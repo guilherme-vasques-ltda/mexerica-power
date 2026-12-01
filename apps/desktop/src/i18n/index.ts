@@ -1,4 +1,5 @@
 import { readLocalStorage, writeLocalStorage } from '../app/localStorage.ts'
+import { brandText } from '../mexerica/brand.ts'
 
 import es from './locales/es.json' with { type: 'json' }
 import id from './locales/id.json' with { type: 'json' }
@@ -67,11 +68,12 @@ export function sourceText(shown: string): string {
  * button "Open" vs. a pull request's "Open|state") and is never shown.
  */
 export function t(text: string, vars?: Record<string, string | number>): string {
-  const english = englishText(text)
+  // The brand name goes into the text before `vars`, so what a person typed is never rewritten.
+  const english = brandText(englishText(text))
   const fill = (s: string, map?: (v: string) => string) => fillText(s, vars, map)
 
   if (locale === 'en') return fill(english)
-  const out = fill(MESSAGES[locale][text] ?? english)
+  const out = fill(brandText(MESSAGES[locale][text] ?? english))
 
   // A Map keeps insertion order, so the first key is the oldest.
   if (sources.size >= 5000) sources.delete(sources.keys().next().value!)

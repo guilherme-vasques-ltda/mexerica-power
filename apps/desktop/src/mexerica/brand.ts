@@ -1,0 +1,16 @@
+// The name people see. The code this app is built on writes its UI text with the
+// upstream product word; the translation function in `i18n/index.ts` passes every
+// text through here, so the brand is set in one place and the upstream sources
+// stay as they are.
+
+export const BRAND_NAME = 'Mexerica'
+
+// The product word on its own. Identifiers, file names, hosts and env names that
+// merely contain it (`NuphosDashboard`, `nuphos-agent.log`, `NUPHOS_API_URL`)
+// are not text about the product and are left alone.
+const PRODUCT_WORD = /(?<![\w.-])Nuphos(?![\w-]|\.\w)/g
+
+/** UI text with the upstream product word shown as the brand name. */
+export function brandText(text: string): string {
+  return text.replace(PRODUCT_WORD, BRAND_NAME)
+}
