@@ -2,13 +2,23 @@
 
 Este arquivo diz o que quem baixa este repositório pode e não pode fazer com as imagens da pasta `brand/`.
 
-A licença Apache-2.0 do repositório cobre o **código**. As imagens desta pasta **não** são licenciadas sob Apache-2.0.
+A licença Apache-2.0 do repositório cobre o **código**. Para as imagens desta pasta valem as duas regras abaixo, uma para cada grupo.
 
 Este texto registra a decisão do dono em linguagem simples. Nenhum advogado o leu, e ele não é parecer jurídico.
 
-## Direitos reservados, uso só dentro da Mexerica
+## Regra A: Apache-2.0 (reuso livre, com os avisos da licença)
 
-A Mexerica reserva os direitos que tiver sobre as imagens desta pasta e **não concede licença de reuso fora da Mexerica**.
+A origem declara Apache-2.0 para este grupo, e a declaração foi mantida.
+
+| Grupo | Caminho | Arquivos |
+| --- | --- | ---: |
+| Mexeriquinhas (pelúcia 3D) | `brand/assets/mexeriquinhas/` | 595 |
+
+São 22 conjuntos de personagem (15 bases, Berga, 5 diretores e a base neutra). Cada um tem 9 quadros em WebP transparente, em 64, 128 e 256 px: livre (2), piscar, trabalhando (2), precisa de resposta, dormindo (2) e erro. A base neutra traz também a imagem de referência em PNG.
+
+## Regra B: direitos reservados, uso só dentro da Mexerica
+
+A Mexerica reserva os direitos que tiver sobre as imagens deste grupo e **não concede licença de reuso fora da Mexerica**.
 
 - **Permitido:** ver, compilar e rodar o app com essas imagens, dentro da Mexerica como distribuída.
 - **Não permitido:** reusar, republicar ou incluir essas imagens em outros produtos.
@@ -19,7 +29,7 @@ A permissão pode ser ampliada depois, sem voltar atrás; o contrário não vale
 
 Este texto não afirma quem é o titular de direito autoral de cada imagem.
 
-## O que está aqui
+Grupo coberto pela regra B:
 
 | Grupo | Caminho | Arquivos |
 | --- | --- | ---: |
@@ -29,10 +39,10 @@ Os textos que descrevem os arquivos dentro dessa pasta (`LEIA-ME.txt`) seguem a 
 
 ## Origem
 
-- Copiado de `brand/` do repositório `mexerica-agents`, revisão `17e4b493` de 20/11/2026.
-- A regra acima repete a "Regra B" do `LICENCA-DA-ARTE.md` daquele repositório, definida pelo dono em 19/11/2026: logo, mascote, símbolo e ícone do app ficam reservados como marca.
-- Não vieram para cá: os arquivos de impressão em PDF, os PNG de 2400 px, os fundos de chat, os personagens e as variantes do ícone.
+- Tudo veio do repositório `mexerica-agents`, revisão `17e4b493` de 20/11/2026: a logo de `brand/assets/logo/` e as Mexeriquinhas de `apps/desktop/src/renderer/lib/mexeriquinhas/assets/`.
+- As duas regras repetem as regras A e B do `LICENCA-DA-ARTE.md` daquele repositório, definidas pelo dono em 19/11/2026: as Mexeriquinhas ficam livres para reuso, e logo, mascote, símbolo e ícone do app ficam reservados como marca.
+- Não vieram para cá: os arquivos de impressão em PDF, os PNG de 2400 px, os fundos de chat, os dez personagens por papel em PNG, as variantes do ícone e o código que desenha as Mexeriquinhas no app.
 
 ## Procedência
 
-`brand/ARTE-HASHES.tsv` lista cada arquivo com o grupo, a regra de uso, se o original trazia credenciais C2PA, e o SHA-256 e o tamanho da origem e do arquivo atual. São as linhas do arquivo de mesmo nome do repositório de origem, filtradas para o que foi copiado. Os 90 arquivos conferem com o SHA-256 registrado.
+`brand/ARTE-HASHES.tsv` lista cada arquivo com o grupo, a regra de uso, se o original trazia credenciais C2PA, e o SHA-256 e o tamanho da origem e do arquivo atual. São as linhas do arquivo de mesmo nome do repositório de origem, filtradas para o que foi copiado. Os 685 arquivos conferem com o SHA-256 registrado.
