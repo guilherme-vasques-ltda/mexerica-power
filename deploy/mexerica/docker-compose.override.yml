@@ -1,0 +1,47 @@
+# Ajustes da Mexerica sobre a receita `deploy/compose` do upstream, para o
+# servidor de producao (Podman sem root, endereco publico por tunel da
+# Cloudflare). Copie para `deploy/compose/docker-compose.override.yml`: o
+# `docker compose` le esse arquivo sozinho, junto com o `docker-compose.yml`.
+# Passo a passo completo em `deploy/mexerica/README.md`.
+services:
+  mongo:
+    # O Podman quebra em espacos os argumentos do teste de saude em forma de
+    # lista, e o script do mongosh chegava cortado. Em forma de shell o script
+    # vai inteiro. O conteudo do teste e o mesmo da receita.
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - >-
+          mongosh --quiet --eval "try { quit(rs.status().members.some((m) => m.stateStr === 'PRIMARY') ? 0 : 1) } catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }); quit(1) }"
+    # Depois de um boot, quem religa os conteineres e o podman-restart.service
+    # do usuario, e ele so religa os de politica "always".
+    restart: always
+  rustfs:
+    restart: always
+  backend:
+    restart: always
+    # E-mail do codigo de login pelo nosso Resend, conectores pelo nosso
+    # Composio e o endereco publico (retorno do login de apps e runtimes fora
+    # do servidor). Os valores vem do .env; vazio = desligado. Sem o Resend, o
+    # codigo de login so sai no log se NUPHOS_DEV_EMAIL_OTP_LOG=true.
+    environment:
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      NUPHOS_EMAIL_FROM: ${NUPHOS_EMAIL_FROM:-}
+      NUPHOS_DEV_EMAIL_OTP_LOG: ${NUPHOS_DEV_EMAIL_OTP_LOG:-false}
+      NUPHOS_COMPOSIO_API_KEY: ${NUPHOS_COMPOSIO_API_KEY:-}
+      NUPHOS_PUBLIC_BACKEND_URL: https://api.mexerica.app
+  runtime:
+    restart: always
+  # Endereco publico: o tunel da Cloudflare so faz conexao de saida e entrega
+  # api.mexerica.app ao backend. Roda como root do conteiner, que no Podman sem
+  # root e o proprio usuario mexerica, para conseguir ler a credencial (600).
+  cloudflared:
+    image: docker.io/cloudflare/cloudflared:2026.11.2
+    command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run
+    user: '0:0'
+    restart: always
+    depends_on:
+      backend:
+        condition: service_healthy
+    volumes:
+      - /home/mexerica/cloudflared:/etc/cloudflared:ro
