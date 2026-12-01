@@ -1,0 +1,108 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:88a6d0143b84b7d1dfe99342881d6705a8d5da0c5e6e8d4b85634fdfecc93140",
+  "claims": [
+    {
+      "id": "claim_9fab3849569446589d00c31317f4c904",
+      "statement": "requireAuth accepts a Bearer token that is either a CLI token or a session/run token, refuses limited principals on routes they may not call, requires a recent verification on step-up routes for normal sessions, enforces the AI consent version header, and stores the user and token details on the request context.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L14-L73",
+          "version": "repo-lines-v1:sha256:32e78aa4e8264f8a2a138522c825d98465e18e39431ead86936de79ce2917968:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmMGFiMTdkNDdjOGI4NWMyYTBiYTRkOGYwMDgyNjUyYjc2Mjk4NDQwMzgyZTlmZWI4YTQxYTk1ZTNmNDljNDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0YjBlYTBhODU0NWY5ZmVkMmYzMmExMDg0YjNmOTZkODM0ZjdhMWFmNDUwMWQzZmU0NzkzODllYWQ1ZjJiYzIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0ZjgwODBhZDkxYzVhNzM2MTFmYmQyYWI3ZDNkN2VjNjVjYWJkMDZhYWUzMTY4MTAxYjdkZmI2ZGQ2MGUwZTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2NmRmZTdhYjQyMTdiMzZjYzIwY2NlMzU2NjMyODdkODIxZDQyOGJhNDRkYmEyNTVkMWU4YjQwZmZlN2ZiNGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cd6cc815a6c84fd1a23f9bc154c4e95f",
+      "statement": "Sign-in sessions are opaque `nus_` tokens stored only as a SHA-256 hash, one row per sign-in, lapsing after 14 days idle or 30 days absolute, and ending immediately on sign-out because the row is deleted.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/identity/sessions.ts#L6-L20",
+          "version": "repo-lines-v1:sha256:b717307d0683e0eebd6fa40d9adc922ae19a554f26b226c40f1138c4c844942b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRmZmJkZjJmZTI4NGFmNjEzZmY0MTJlY2VjNGM2MmNlM2RjYWRiOGRmOWNlMWQzNWFjMTBkOTU1NjkxYWFlM2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlYjcwNGVhZTE3MGQwYzU3ZDRlNDQ1YTZkNzkwMTNkM2VhMzA1YWE4MzgyOTBiOWViZmVmNmU4M2NjNzM2ZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3NzkwNmZiZTFlNWJhMjY1NzllZjEwZjFlNTNkYTkwODhiZGEzNmU3YmVhYjhmMzkwM2M0NTgyYmNlNTBiOGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_93171f3b865948489df975fa9e7d3a92",
+      "statement": "CLI tokens (`nup_`) come in `personal` and `agent` kinds; personal tokens cannot mint agent tokens or approve device codes, agent tokens act for their user inside one team and cannot manage tokens, account, membership or billing; only a hash of the secret is stored.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/identity/cli-tokens.ts#L13-L30",
+          "version": "repo-lines-v1:sha256:e58ef8439641e1ccc126a801d933d5f53281e1a4afb239bcbdf67d2e4bc06e5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVhMzY3ZDc0YjEzNDUwMjY0NTYyZjJjNjViMDAyYmExZDM3OWYwNjY4N2E4YzdiZjE5YTJkMGExYzU3MmMzN2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2ZWViM2RjMDA3NGU2OTlmMDJiNzY2Mzg4ZmVhYmU2ODI4NmUwMTY4Mjk2YWEyY2NhMWVlMTcyMTQwY2YwZGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjUwZDkyYzI2NGI4OGI0NjBhYTAzYmM4MTBhZjExYTZkYTg0NGQ4MTVmMDVlODAzY2VmYmE2YjFjMGQwNGVlZWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyMGVjYjgyNDg1M2IzZTljZTU1NTVmMDdhNGI0YzllMTZhYmNjNjliNTMxOTkxYzA2NmQ5NjIwYzYyZjBjMzMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_23f9848b7a72430689c488009fa468e4",
+      "statement": "Agent-run tokens are HS256 JWTs with audience `nuphos`, signed with the configured JWT secret, with a TTL of at most 24 hours; they are never issued to sign-ins.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/identity/token.ts#L18-L86",
+          "version": "repo-lines-v1:sha256:98c70fe20c0178d1c1ccf11d14e7f370c7436f23f5d8d63cf71e068a32a8ac77:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZjNzZkODg3NDcwMGNmOGE3MmM2NDcyZGJmY2U5ZmQ2YTUxMTMzNDEzNjA1ZGEzNzdiYWJlZjNjOGE2MzZlMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNlNzU5YjU2YzgzMTYzYmQxOGMwZDMzODc4MWVhMGNkZDFjMjZmYWY5MmZlNGYyOWIzODk4MWQ3ZjAxYTE3NTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhMTI0MTFiYmNhM2ViOWQxYjRjYmVhZTFmZjA2Yzg1ZDA4ODc1YmNiYTNmMTY5ZTMzMDY0MjNhOTNmMzZhOTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b95b54bd29cc4e209b9a7492c6087e75",
+      "statement": "authenticateToken checks a live session first, then a run JWT, and loads the user relative to the credential's issue time; JWT-authenticated requests are flagged as agent runs.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/identity/auth.ts#L34-L53",
+          "version": "repo-lines-v1:sha256:0ca9f1eea58506ffd3219283d2e12a60001df503080a6efc66556e79e8ee041c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1NjdhNDNhMWZlZjkwNjViYmEyY2VlYTBjZmIzMWQ3ZGU2ZDBhYTkyOTkzNjUzNDhmZGRmYWI4YjY1NjRmZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxZWNiNzBjODYyZWJiM2Y1NGQ1ZGEyNmVhMjgxZWExNDc4MmEwOTBiMmFiOTg3MWMwZDVhNDc1NmU0NzFlY2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFiMjVmZTRiMjZlM2FjZDI4YTcyMTJjOWU5ZmY3NDE0YjMzYWZlYWZhNzYzYTcwYjg0MTU3NzQxNDRjYmVkOTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e98ebb9271c04c54a99f8191639b5aed",
+      "statement": "A session counts as recently verified for 10 minutes after sign-in or after a re-authentication, and binding connector routes are among the step-up routes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/identity/step-up.ts#L7-L40",
+          "version": "repo-lines-v1:sha256:df4f81ceb144c545ed4e46c366d9ece8d12bdb770ae78d9f7d0229b9da3b6f21:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4NTE1NjgxN2MxNmRjZjA0N2FiMmQ3NzFmOTFiMzY0ZmVhZjZjZGZlMjJiNzk3NjhlNDFkMWNmMDRhNDYxY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVjNGUzMTE0Mjg2MzBiZGYyMjVjNTIxMjMzNmJkNzU3YzJjMjRhM2MzOWEyNDUwMmYyZDljZDM2OTAzZmE0ZDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM5YWE1YzVjZjE0NDY5ZGFhMmU4NGQ3NTRhNzI2YmYzYjAwOTVkYjg5NTM2NDQ0YzlmMDk2ODNmMjUwOWVhZTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_538e5fff364a4db489306b19c3ca9555",
+      "statement": "Terminal sign-in follows RFC 8628 device flow: the terminal polls with a secret device code while a signed-in person types the short user code to approve it as themselves or as a named agent, after which a CLI token is minted; the routes are /auth/device, /auth/device/token and /auth/device/approve.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/identity/device-login.ts#L12-L24",
+          "version": "repo-lines-v1:sha256:73388d091ad6c05937707ae0bcd5efd0a88b3d898a06a4c596da53ff6e2f58d1:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA3M2MyODE2ODdkMzE3Zjc5OTYwOThmNDAwYWY0ZTk3Njc5OTUxYmMxZTQ5YjAxYTU0ZDA0Y2Y3NDcwODZhNmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkOTI1MzllZWMyZGMwZjA0MTMxZDQ0ODkwYzMwYTk1MGI4YzkwMWM5NDBhMDk2Y2I0NDQ4YjIwZGFjNzQyMjYifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/cli-auth.ts#L63-L120",
+          "version": "repo-lines-v1:sha256:e17cfb0a9cc75c854f60848595b0c8a04aac173795051c1fd7b7223b67306de1:eyJzZWxlY3RlZExpbmVDb3VudCI6NTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzODI1NGM0Y2M4OGQyYWFiY2RiNzQ5ZDQxZmVhYTMzMDBhYTk1YTBmM2E5NDUxY2VhMmJhM2RiZjA3YWQyZTkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlZjA3NDhjM2Q5MzM3NDQyOGU0ZDg3Zjg0NDRhN2U1YWUxMzM5NGJjYzUzMmYxMWNkZjQzNjI5OGUzOTRhMzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_738e9739837046ef953660f6ea0b8f15",
+      "statement": "Team roles are ADMINISTRATOR, EDITOR and VIEWER; requireTeamMember loads membership for the :teamId param and requireTeamRole admits only listed roles, exposing them for a route-table test.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/identity/types.ts#L15-L15",
+          "version": "repo-lines-v1:sha256:66d38cca4a3b4bc3f35e4417242f70bb2fa27a32c59fdb72c5f280d311130646:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMzhjY2E0YTNiNGJjM2YzNWU0NDE3MjQyZjcwYmIyZmEyN2EzMmM1OWZkYjcyYzVmMjgwZDMxMTEzMDY0NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjZkMzhjY2E0YTNiNGJjM2YzNWU0NDE3MjQyZjcwYmIyZmEyN2EzMmM1OWZkYjcyYzVmMjgwZDMxMTEzMDY0NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTNkODNkMWJkY2E1MjNkYmU0NWViMTE4NjA2NDM0Nzg0OGFhMDgyYTFhYjVhYTdhMDM3NTc0MDY0NmVjOWZmNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDZkMTBjMjliZWUzMTVkZWQ0NjhkOWUxYjVhYzRlOWJmNDY0ZDE0MTYyZmYxNDE2ODc0ZWQ0ZjFkNTI1YjU5ZiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L75-L116",
+          "version": "repo-lines-v1:sha256:53df5c72ab5b8672f8d8a4c2b0d42125e900b72fc7dcb86f2342599a875933a7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0OTRlZWZlZmFlYWM4YWFlYTAxYzhjNTNlMzUyN2E3OGU0MDE1YzNlNzk5ZDUxMzg3OTZlNWJjYzkxODM4NWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlMmNmODNmMjU1NDIwODc3NTQ2MDAwZTdiOGQwODY2Y2ZkZjhiYWI4ODBjYWM5M2M0NjY1Y2EwZTUxNTRiYWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyOWYzYzM0ZDk2NWFkNTVhYTQxNWQyYTI4NGMwMTZjNGRlZDNjMmZhZjNlYzdjOWE3NDNhODcwYzE1ZDhmMTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_adcd0a95d7ae4fbf92c397a5953f534f",
+      "statement": "MFA routes support TOTP setup and confirmation, recovery codes, passkeys, re-authentication and second-factor verification at sign-in, with factor changes requiring a recent verification.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/auth-mfa.ts#L49-L120",
+          "version": "repo-lines-v1:sha256:5c64bd0b6ccd707152a634d115cccc30a47155ec8db6e48ba14a899c62506154:eyJzZWxlY3RlZExpbmVDb3VudCI6NzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE3NmFjOGIxNGFkMDUzZDdhZmJiN2U0ZTU5YWU1OTY4NWRjMTEyOWZkZjBlZjRhOTA1NTM2YmIwYmExN2Y3YmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2MzRiZjg3Y2E1N2ExYjg0YTk2OTcwOGI5ODJmZTkyM2E4MDg2MDNlZDQ4ODBiYTZiNTM4ZTYzZTY1NmZiM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmZTQ3NGIxN2IyN2MzNTExNTE2YzIyZjliZWIyOTBhYWRkZTcxMmM4NGQ3ZmVhOWRmNTJjOGVmMWI1Mjg3OGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2OTExMjc1N2E5NDNmZjY5ZmNkNGVjOGY2NDRlOWZkZTRkYzhjZjE1NDY0MmRhNjQxNzM0YzljYWIwMzBkMzUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

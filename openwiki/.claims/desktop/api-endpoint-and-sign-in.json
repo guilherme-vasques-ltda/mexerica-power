@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:0f6d70e3ac809ee834bc414abd9a082b59484ab6dd811152a8b489b9cad0d56c",
+  "claims": [
+    {
+      "id": "claim_5639d1e52b1947158cb66996c081f246",
+      "statement": "api-endpoint.ts chooses the backend from a launch-time NUPHOS_API_URL or ATLAS_API_URL, else an endpoint saved in a `.api-url` file beside the CLI config, else https://api.nuphos.ai, mirrors it into process.env.NUPHOS_API_URL and starts the auth session with it.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/api-endpoint.ts#L1-L40",
+          "version": "repo-lines-v1:sha256:9d6e02d8f2777ed9ed0170facfce9c137d34841aa574a8fc46a5884a7dabf35c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhNzFkMTczZDE2NzcwODcyYzA4YTUxZGNiNmU1MWEzMjQxYzdlM2UxMDExOTEyNTFlMWQ0MGJjNTM4YjBlOGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliMTZjYmZlZjk0NDA5NjExMzg0ZWJjZmUwMzZkZjQ1MDMxNTU5NGZhMmE4MTAzZGU1MmMxNTAxMWI1MjE2Y2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1M2QxNmZhN2YxZDk3MTAzYjgyNmUxNzQ4NTY3YTk5Mzg3YjVmOWMzOTQ4OGQ3MjViMDljMTgxODUxMDE0ZDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8c14b861ad5948809b930cf7c9064279",
+      "statement": "isNuphosCloud compares the backend hostname with the default Cloud host, and deviceRegistrationAllowed forbids a dev window from advertising its computer on Nuphos Cloud.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/api-endpoint.test.ts#L24-L40",
+          "version": "repo-lines-v1:sha256:be9d88dc82c959d22dd42206f04def8585eb6306874353955406d7d7a668fab4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc1ZDg3YjZhN2M2MWJlOThjZmM2ZWFkN2E3MmFjZGViOTMyOGNhYTc5OWYzYjgyZWE0Y2JmZGZiYWRkZWE2NzIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY2MzdkNGM0ZmM5OTg1ZDFhZTRkM2QzZjk1ZjEzNDhjOGFjZTJiZTVlN2FkNzM4MTIzNDhmNmQ4NjBmNjgyYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0YzRhMWU4MmU0YTI5NzI0MDViNmQ5MWNlNmJmNThhM2EyNzFmZDE5MDM5Yzk3ZDdjMjkzZWIzOGQyMDNkNTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE2NzQzNGIxMzA0ZDZmOGE2NzA4YjM2MjFkOTY3NjExMWRiMDNhMmZlY2JlNzgyNTg2NTliOTg2ZjNkZTQxZjIifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/api-endpoint.ts#L42-L52",
+          "version": "repo-lines-v1:sha256:4801256de7940676b1841a398018b4324b8663c7faa7cc9bbd202eebe02ecc18:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBmYzY5NDgxMWYyMTY0YjRlZTU1ZGUwNWEyODFjNTMxYjgzMzBkMzk2ZWE5MGYzZjc3NGJjNTEzODVkYzhiZDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4NzY2OThkNTU1NGY0Mzk5ZjU2MGEzNmQyYjM2YTljMmI0NTVjY2JmNWY4ZTc3MDNkZjEzMDMxOGE1OWM2ZDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7a7614929c1e41da8f03f25a44e6939c",
+      "statement": "setApiUrl saves only the origin of an http(s) URL to the saved-endpoint file, or with null deletes it and restores the launch-time URL rather than Nuphos Cloud, then moves the auth session.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/api-endpoint.test.ts#L16-L22",
+          "version": "repo-lines-v1:sha256:d355d2ac9a0c36cbaa24a46f7e91ffc4e28717ea659ae68747a1543ca7744920:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjYwYmJlYzRhZThhNmRmOWE2NjgxOThkYzVkNmIwMTlmMTMzZTA2M2MzNGM3YjllZDhiZDE2YTdlODE3YzdjYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODU4MGI3NjUxOGRhZTk3OWZhZWJkMDIzNjdhMjkyOTJhNTBkOTc2MDkyMjUxYTM4YTZjZTMwODgwYmE0MjgyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiM2M5ZTIzOTEyYWNmZTNlMmFjYWM2ODk3MDFhMDY1MjYxNjJmOGVkNDNkNzhhYTM0NjMxMGIzMGI3NmVlMmQzMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGU2YmQ4YjVlOTY5NmYyMWRlMDk1YTIzNGQ1OTE5MmI3NGY0M2E5MzVmYWRmMTRhZTA4NWQ0YTY2OTJmYzgzMCJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/api-endpoint.ts#L54-L95",
+          "version": "repo-lines-v1:sha256:c97c3e2ae6153a39abac8d8b0750addb346760d30948b2f649d3a11757aad1a7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijc4OTEzNGJhOGY1OGRhMzUxYmE4YTRmYTkwYzY4MTI4M2YzNDI4MzMwYzM1OWFiNTM1NDI5NmMwNDdhNmZiYTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_694f744883f84b25b425e04880e5641c",
+      "statement": "The CLI config path defaults to ~/.config/nuphos/cli.yaml, overridable by NUPHOS_CLI_CONFIG, and Desktop's own sign-in file desktop.yaml is derived as its sibling.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/cli-config-path.ts#L1-L22",
+          "version": "repo-lines-v1:sha256:276f2a238676361006ec7f9183f1d3420bab7bed5cf7cf353b12eb9a2b45687b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3NGVmMDYyN2YzMjFkYTJlOGMyZGE5ZjMwYTdjYjdjZDFjYmFiYzc0MzJmOTQ2Yjk3YmE2MDBmMzNjYzdmNTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwMzY1ZmExNTM3ZmMyOTY2YjI0ODk4YWZkNGMyODM5OTkxYjdjNWEzYzA5MmZhNzU4YTQ1MjY5ODNhNGRiZmYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_629c16e1e7d448f4916020a67e88f314",
+      "statement": "The renderer changes backends via the app:setApiEndpoint IPC channel, which calls changeBackend; a different backend parks the current account rather than sending its token to the new server.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/auth.ts#L162-L175",
+          "version": "repo-lines-v1:sha256:b1d540ce95991cbb45b84a2941ea1576ea5e50c3dced380590f5f0ebe241a035:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI4ZmZkZjE0MjZlYTMyNWRlYzRhZWZmMjVkNTZmYjc3NTM4MjJlNWE2MTMyNzU5ODY5OWM3MTM0OWY1Y2RiOGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiMjY3ZTk4ODFmM2ZkNTE4MTg3NWJhZDg3M2I1MTIxOTAzMWI1NDJmZTA5NDU3MWE4YTQ5OGRjYWViNzM5NDAifQ"
+        },
+        {
+          "resource": "repo://apps/desktop/electron/main/channels-app.ts#L104-L104",
+          "version": "repo-lines-v1:sha256:b4a779d72cda38dcf5e29c8ded2228c8b4f439f0528af44e3e6f1a71b981805b:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRhNzc5ZDcyY2RhMzhkY2Y1ZTI5YzhkZWQyMjI4YzhiNGY0MzlmMDUyOGFmNDRlM2U2ZjFhNzFiOTgxODA1YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjRhNzc5ZDcyY2RhMzhkY2Y1ZTI5YzhkZWQyMjI4YzhiNGY0MzlmMDUyOGFmNDRlM2U2ZjFhNzFiOTgxODA1YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjUxZGE5OGFmZTc4MjVkZGI2Mjc1YThlYzkzMjYzZjkyNzBhNThkZTg4MjRhMjYwZTNhMTUzYTkxOThkNDQwOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGRjNjY4MDBmMDcwZWIxMWFiODc4NjFlYTNmZDk3OGQzYjIzZjEwYTU4OWQ5NzZlMDVmMDc0YTZkMTBjYjhkYiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3008393fa5d14c8b880725455e9c0665",
+      "statement": "AuthSession holds an immutable account context of epoch, backend, token, user id and abort signal; transitions replace it and notify subscribers, ending a session aborts in-flight work with AccountChangedError, and moving to another backend ends the session.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/auth-session.ts#L1-L122",
+          "version": "repo-lines-v1:sha256:8be9c8888356e380fae1e7bb1e86b3914d984d5eacd00f852155807f5ef1ef22:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIyLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJlYWNkYTM0OGI2ODhjOTlmM2NiZTA3M2ZmNDU3YThiNTkzMjNlMjk3NjlkNDIwN2E2N2NlOTBlNWFlOTczNTA2IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI4MzQ2YWYzNTY2OGQwMmQwMDBhOWM1YmMzOTkwM2NkOTk1YjhiYjk1NmFmOWJkMTcyMTA4NzQ2YzRlODQyOTA3IiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MCwiZm9sbG93aW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1In0"
+        }
+      ]
+    },
+    {
+      "id": "claim_69e0343487a34dfa90cbcea24f8fdb53",
+      "statement": "Browser sign-in follows RFC 8252 with a loopback listener and PKCE so no session token travels in a redirect URL; email code sign-in receives the token in the JSON response.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/auth.ts#L41-L87",
+          "version": "repo-lines-v1:sha256:8323a4883ea5650e32e9b40d3a7ddfa28c2183fbc17017ac2025aede4ae801bb:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjZGFmODgzODkzNWE2MzViYzZiZmJmYjI3ZmRiNmUxMjlmMWYzNjk2OTIzNmZiYTZiNWNkMTlmZjQzNDQ3ZjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk4NjNjOTVmM2MzZjAwY2RhOTNlNDMyYWYwNDlkMzc5N2EzMGE2MGEwNjliYTM3OTYwYTdmNjIzMDZhZTk3OTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2ea06fc117b44c849ab23b68f063395d",
+      "statement": "Desktop stores its session token in the OS credential store (macOS keychain, Windows Credential Manager, Linux Secret Service) in an item separate from the CLI's, falling back to a 0600 file when the store refuses.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/auth/token-store.ts#L1-L12",
+          "version": "repo-lines-v1:sha256:29250e2ea7289c291d4b46bffccad8366d6ca6e3f854ecc1afd9cd37a989dfad:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4NzIwYTNjY2NjMDlmYWE0YjYzN2MxMzhhOWUwYmZjYjlkMGZmNjM1ZmYwMThjODE2MmFhOWYwNTFhYmEzOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM2NzMxYmIzYThlMWU2MzYyZjA5OWFhYjRiMDlhNTg4NWM2YzI4ZDJiYTNiNzJmNWE4MDllZTc2ZDkwODEyNDUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2f671639482240a89abfbf1255426ca0",
+      "statement": "Backend WebSockets are dialed through Chromium's PAC proxy result for the backend URL because Node's WebSocket ignores the system proxy, re-resolving so VPN changes are followed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/backend-socket.ts#L42-L124",
+          "version": "repo-lines-v1:sha256:57fcaf93b9a51a75444d6263dcdd08628168aa7818730bcd61513ae500e8e9d9:eyJzZWxlY3RlZExpbmVDb3VudCI6ODMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIyNzhmNmZjOTU5ZDk3ZmQwNjBlYjA2YzY2ZWVhNWI4N2ZiM2NlMjdiNzZiYTg5NmNlNzNjMjQyMTE3NTk0NjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ5MDIwYmFkYzU3ZmY2NTc0YTMxN2EyODMzMWZiOWY0M2JhZGJmMjNhNDgzNGU5YTkyMTQxZDM3ZDlkY2EyNDMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:f2c357b7a2e95345f62d048b13f0a85929278acd082809738b0d93459723cc0a",
+  "claims": [
+    {
+      "id": "claim_ed8e2b40ad894d2d9f3080bf649860b2",
+      "statement": "Triggers are of type cron or webhook and are created with a name, schedule and time zone, a target conversation every fire is delivered into, a message template, optional expiry, an idempotency key, a webhook minimum interval and payload filters.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-db-types.ts#L6-L7",
+          "version": "repo-lines-v1:sha256:84e5c4ce26394b57de7330c0345ec55c300239c2160717c238962968fb17dee1:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDRkMDFlZGJkYTNkMDBiYWE0MDI3YjE4ZTc1MjFkNjQ2NTAxZDRlODBiY2NlNmM3NGY1MmFiODVhMDdlNWIzZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjUwNmY2MzlkYTQ4Y2M3ZGI0OTk1ZDk0MTQ2ZTAyZTQxNDc4NzVkMzkwMzFmOWFhNmU1YzFmMWVjNTMxN2RlZCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjIwYjg1YTEyYjY4ZTg2MzExNTNjMWEzZGQwMGJiN2UyMzU1MmRiMGQ0M2RmNDVkZWI1ZDMwNDQ2ZjZiYjM4NyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-service/shared.ts#L1-L60",
+          "version": "repo-lines-v1:sha256:11dadcab93f536eec66576aa598e49968f3be98985e211776346943c304ed7c9:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5MDFhMGM2NzAyYjQ5ZmYwNWI0MjEzMzk0YzFmYjdlNTFkZmMzN2M1YTJkOTA0YmYzZmU4MzIyNTkwYjFjZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViNWI1MzdiMGU3OTU3Mzc1MDU5ZmU4ZjYwNjYyYjg3YWUzNDkxYmVmMjFlOGM1YTE4YzBkZDY5NTNlNTZkMGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImY5OGE4YzI1YTJmYjM4ODk3NzA2YmQ2MDFkMGQxMTJiZGI3MzE0NzhjMjI2ZmM5NTQxMDhlY2MxYjRlODQxNDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0d08a9abe7e1494cb821e902c08bae99",
+      "statement": "The trigger scheduler runs a BullMQ queue and worker on Redis, is skipped with a warning when Redis is disabled, and the same worker also runs task-report delivery, resource-session turns, answer delivery and held-delivery flushes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-scheduler.ts#L33-L75",
+          "version": "repo-lines-v1:sha256:67d0c2b2e773d9c4b7a4dfbdcaa18cad3204e6d19eed229fb0fcf8652c50abad:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZjZGI1YzM5ZTAyYzY4MzY1ZjY3YWNlNmYwYjI2MWEwYzViMTY4YzcyYWUyZTU0ZjIzODg4ZTM0ZDYwZjg3M2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4MjVkMDMyMmFlYWM5NmRjN2Y4NTkzMGNkNjg1MGQzODJkN2YwYWJmODczYTcwNDczNTk0MGMxMTRiNDFiNjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRmZjYwOGZmZGVkYjRiZWY0NDQ2MGQyNjBjZWVlZDE0NjBlMjc5MmEyYzk2OWQ0Yzg1NWNlOWQxN2IwNTFhMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkNjY0NDNiYmIzMjk0NWVkN2Y1NjdmMmM2MTA0NDFiMGJhZWMzNTE3MDc1YTMzODlkNDQ0MWNkZGQzMmJlZjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f5cfcf83bfa14c04b8f80038358f1d04",
+      "statement": "The trigger executor hands a fire to its bound conversation, starting a turn or parking it behind a running turn where identical parked fires coalesce; fires are attributed to the Trigger and templates expose trigger.* and payload.* context.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-executor.ts#L46-L142",
+          "version": "repo-lines-v1:sha256:3d76bc84ca05972eefee920765faf37f76e4397bd6604b274b3c5f8ddbcb05ec:eyJzZWxlY3RlZExpbmVDb3VudCI6OTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3NTU5NWQzODMyOGZlNjI0YjNiMzY3ZTdiNDNhMTk3ZWYwYmYzMDMxMTI2MDYxZDFiZGMxNmVmNGEzZDk3M2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjN2VlZGE4ZmJmZWVkYjQwMjBhYzYyZGU4MGM5MWJlYzIzYjA4MzY0ZjRkMzQ4OWI0YjM0ZTljYjZiNDE5YTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d1bbe8bb97a1450bbdeeaef81e5e7de4",
+      "statement": "Webhook triggers are authenticated by a shared secret in the X-Webhook-Secret header compared in constant time, chosen over HMAC for senders that cannot sign.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/webhooks.ts#L1-L33",
+          "version": "repo-lines-v1:sha256:07dff7376c20a6688770b3284b4a4f468da1debb01cfeb74227d9ad3842a0429:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NThlNmViNDI1Y2Y5YTRiZTg2MWNjMDk1ZGYyYTMwYThlZjI1YmNkOWQxY2ZkYTJjNWViZjJmNjk2MGFkYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlkNTE2OGI4NWU1NzJmMGE1YWExOTVmZWY2MzgzMjA4MjQwMjEzNTkzY2U3M2U3Y2JkM2NmN2VjZDhhZjMzODMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA3MWJiZTZhN2QwOTk5NTA1M2I0NDYwMzJmNjgyNjY3NzViM2ZiZTUxZGQ2YTZiNDQ5MmZiOTk5ODY2NzNhZjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_aa8df811c0f141cb851cf991d15d77e5",
+      "statement": "Webhook payload filters are exact string in/notIn rules that must all hold; a missing or non-string value never matches in and always passes notIn.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-payload-filter.ts#L5-L61",
+          "version": "repo-lines-v1:sha256:49e794b7ad0461a98bb7e55bce1887ab3f1e69cc1d0b851db0141314726c63d8:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc4YjExYjI3N2NhNTlmZTA3ZGM1MmU5M2JiMzIxMWIzNGU5YTdmNmZmZjQ4MGQxYTVkMzA5NGRhMWY1NWMyODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJiNWEzNTkzYThiY2YwOGYxMGI5ZTcxMzA0OTRjMmQxMjhhYWM4Y2Y2Yzg1M2RhMjZhYTFlOGZiMjFmNmQxMDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjMwMTI3YmIyNmUzNTk0NGNmYjkyMTVkMjAxMDgyN2QxOGNmMjYwMjI4ZjNlMmM1MmRmYTI1ZTE0YWQyOWRmYzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZmOGQ4MTIyYjJhMDEwYzFmZTAxN2YyYmNlNjM0ZWJjNmI4OWIxMDQzZTUwZTEwNzMzZDMxNDY1NzBhZGIyMTEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_850c3a3c264d4fbc94520e6f76a74e5e",
+      "statement": "The webhook flood guard opens one fire window per minimum interval and fires deliveries held while it was closed together in arrival order, dropping the oldest past a cap.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-held-claim.ts#L5-L12",
+          "version": "repo-lines-v1:sha256:855aca46d2cab28a79103865ff28f7687e7ee8ecfb4ba3fa8f79c42dcfc095f7:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTNlMTM1YmFiNDRlY2FiZDdhMTU3NWJhYTM0ODhkZGQ3OWMyYWQyYjI3NTU2Y2ZkYTEyMmEyNTNiODYyYWNmOSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWQxNzA2NzgzODZlMTBjODBmODE4MWIwZDI1NTk3YmViMTYwNzdmNGE2NDc3YmY1Zjc4ZTFkOGVkN2VmOGY4YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDg0YzIwMzc3MjZlNDhmODkzZTkwNmI3M2Y2YTFlODRiYTI1ZmYyN2U0YWEwYmM5NzBkZTZiNDgyNDQxYjIxMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_71702cdd032a4e508d4990c46dcc0cc4",
+      "statement": "A new Trigger binds selected credentials when the caller names a scope and otherwise all, bounded by the originating session's scope only when the user narrowed it.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/trigger-service/quota.ts#L12-L20",
+          "version": "repo-lines-v1:sha256:8f80e64e3f876e90d5abc3a1c2c4e8cdce7f2127891b142252ebebae7f7dd1b6:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODYyNTBjMTQ5MmM5YzJkNWY2ZmY1MjIyOWU5OWM1ZjdiMWUzYWUyMGUwMmI2NTcyMDYzMGViMmY2OTQ4MzViMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2YyZWViMmI5OWJjZTk5ZDNhZjU0MGZlYmZiOGNlNzU4NDcxZTEyOGMxMjM2M2FkMDAwYjYyY2Y1Zjc5MzdiYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZThkZDEzM2FmMjFmODE4ZmVjNDAzNmUwMTdkMmFjMTVlZjBhNjU3Nzc3ODU5YjM5N2E1OGJkM2U3MTU2OWY4YiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_974352f8614146889b124a93ca519bb1",
+      "statement": "Reminders save a message once without needing a turn or model; a sweeper runs every 30 seconds with a two-minute lease and up to five retries, message ids derive from the reminder id, and undeliverable reminders become failed with one notice and one push.",
+      "evidence": [
+        {
+          "resource": "repo://docs/reminders.md#L1-L50",
+          "version": "repo-lines-v1:sha256:7c8ad6005015834100addd1dd690d29ebae1cc98abe54cbc2383966488ffcb74:eyJzZWxlY3RlZExpbmVDb3VudCI6NTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjNmFjMTQyNzFiY2ZjOGNkMWIzYjQyZDljYjJhNTA0YTNhNmNlZjE4YjJhNzQ5OGEyOGQyOGNkZTRjZDE5OTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjllOTIwZTUzYzhhNWFmOWY3NmJjMjRmZmUzMDdmMGFmY2IyMDM2ZjQzNGI0Y2JkN2MxZjY0Mzc3MjQwNWUwYzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2c027fcafe6b4b4b91c8580a47af0c4f",
+      "statement": "Reminder tasks are dispatched once as a normal turn and must be confirmed by the receiving conversation; unconfirmed after 15 minutes they become unconfirmed and are never run again.",
+      "evidence": [
+        {
+          "resource": "repo://docs/reminders.md#L52-L71",
+          "version": "repo-lines-v1:sha256:98f6d34d702ed9839659aa55c395e0774fc513622991a83ffd249145c7df6a48:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzNDQ0NmM0NmY4YWQ5NDkwMjMwNjQ1ZWNkYTNkNmE4ZDRjOGM5NWFhNDA1ZDE4YTMzMzlkODZmNTRhMDZmNmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYzZmVkYmI5NDMwY2RmNWM1ODVlYjQ1NTY4ZDRkM2YzZWM2MGRmNWEzNjZhNjBkOTdmNWVkODI1NjcxODdkZDYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzZjkxZGFkMDY2ZTY4MzU2ZmJlZDU2ZTFmMTY2YWQzNTg4MzJlZmM0ZGY2NDMxM2Q1MzNkMzM2YjNlNzc2MmUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

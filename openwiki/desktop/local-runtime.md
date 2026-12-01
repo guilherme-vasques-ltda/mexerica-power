@@ -1,0 +1,123 @@
+---
+type: subsystem
+title: Desktop local runtime
+description: The agent runtime Nuphos Desktop (and the CLI) runs on a person's own computer — how prepare.mjs stages OpenAB and patched ACP adapters per platform, which runtime-image files are shared, how the main process runs OpenAB on loopback and holds the reverse tunnel, local exec/browser/Computer Use tools, credential refresh, skills sync and Box desktops.
+tags: [desktop, local-runtime, openab, tunnel, computer-use]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-01T18:49:58.420Z
+sources:
+  - id: openwiki-source-578e2ba315b96af1793f9fd1
+    resource: repo://apps/desktop/electron/main/local-runtime/device-credential.ts
+  - id: openwiki-source-73906fac8b6515cd5c734008
+    resource: repo://apps/desktop/electron/main/local-runtime/shell-guard.ts
+  - id: openwiki-source-100c177aac075b38fe5e8795
+    resource: repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts
+  - id: openwiki-source-ca1ec6f5a8d733eb85bf1e71
+    resource: repo://apps/desktop/local-runtime/bundle-stamp.mjs
+  - id: openwiki-source-d27618a5d9a03a99152b3e44
+    resource: repo://apps/desktop/local-runtime/prepare.mjs
+  - id: openwiki-source-e0630785f01ee1df340a94fc
+    resource: repo://apps/desktop/local-runtime/skills-sync.mjs
+  - id: openwiki-source-50653d85dd136bcea03c759a
+    resource: repo://apps/desktop/README.md
+generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+---
+
+# Desktop local runtime
+
+A person's computer can be a Nuphos runtime: the Claude Code, Codex and other
+agent CLIs installed there show up as agents in every team they belong to (see
+[Devices, Boxes and runtime registry](../backend/devices-and-runtimes.md)). The
+same bundle runs inside Desktop and under the CLI's `nuphos agent` (see
+[CLI](../clients/cli.md)).
+
+## The bundle
+
+`apps/desktop/local-runtime/prepare.mjs` stages what ships inside the app, per
+target:
+
+```
+build/local-runtime/<platform>-<arch>/{openab[.exe], adapters/<agent>/, manifest.json}
+```
+
+- **OpenAB** is built from `apps/runtime/openab` with Rust unless `--openab` or
+  `NUPHOS_OPENAB_BINARY` supplies a binary. The build is cached in
+  `~/.cache/nuphos`, shared by every checkout on the machine. Without
+  `--require`, a target that cannot get an OpenAB binary is staged without one and
+  the app reports the local runtime as unavailable in that build.
+- **Adapters** are the runtime image's ACP adapters, patched exactly as the image
+  patches them (`adapter-patches.mjs`).
+- The macOS and Windows bundles also ship a pinned Cua Driver for Computer Use.
+
+`bundle-stamp.mjs` lists `RUNTIME_SOURCES` — the authoritative set of files from
+`apps/runtime/image/` the local runtime reuses (runtime defaults, login programs,
+`acp-shim.mjs`, the MCP HTTP bridge, `runtime-guard.sh`, `session-home.mjs`,
+reply-image helpers, …). The stamp digests these and the OpenAB tree, so a
+changed source produces a new bundle. CI fails a desktop build if a listed file is
+missing or a staged bundle lacks `runtime-guard.sh` or the inlined session-home
+helpers; this is why desktop CI runs on every change under `apps/runtime/image/`
+(see [Runtime image](../runtime/runtime-image.md#shared-with-the-desktop-local-runtime)).
+
+## Running it
+
+`electron/main/local-runtime/` (about 100 modules) runs the bundle inside the
+main process:
+
+- **OpenAB on loopback** (`openab-process.ts`, `openab-start.ts`): agent
+  runtime listeners stay on `127.0.0.1`; nothing is exposed to the network.
+- **Reverse tunnel** (`tunnel-client.ts`, `device-credential.ts`): one
+  reconnecting WebSocket to `/agent/devices/<deviceId>/runtime-tunnel` on the
+  current backend, opened through the system proxy
+  ([backend sockets](api-endpoint-and-sign-in.md#backend-websockets-and-proxies)).
+  The backend pings every 5 s and prolonged silence means the socket is dead.
+  The backend relays ACP streams, terminals, file transfers, browser and screen
+  streams over it (`*-stream.ts`, `tunnel-protocol.ts`).
+- **Registration**: a dev window may use Nuphos Cloud but never registers its
+  computer there (`deviceRegistrationAllowed`).
+- **Agent CLIs** (`agent-cli*.ts`): finds installed CLIs, installs or updates
+  them, probes their models and usage, and drives their sign-ins
+  (`agent-login.ts`); on macOS Claude Code can reuse the terminal's keychain
+  login.
+- **Per-conversation homes** (`agent-home.ts`): each conversation gets its own
+  CLI home, as on managed runtimes.
+- **Credential refresh** (`shell-guard.ts`): the conversation token in the
+  spawn-time environment expires after a day, so every shell an agent runs
+  re-reads the current one from `OPENAB_CREDENTIALS_DIR` through the image's
+  guard — bash via `BASH_ENV`, zsh via `$ZDOTDIR/.zshenv` — with `SHLVL` set so
+  Claude Code's socket-stdin shell still loads it.
+- **Skills** (`local-runtime/skills-sync.mjs`): a session waits, bounded by a
+  timeout, for the team and personal skill bundles before its first turn and
+  re-syncs before each later prompt; a current bundle is answered `304` by the
+  backend (see [Memory, skills and instructions](../backend/memory-and-skills.md#delivering-skills-to-a-runtime)).
+- **Sleep prevention**: optionally keeps a Mac awake while local tasks run.
+
+## Local tools
+
+The backend's `nuphos-tools` surface includes tools that act on the device
+(see [ACP bridge](../backend/acp-runtime-bridge.md#nuphos-tools-exposed-to-the-agent)),
+relayed by Desktop over the tunnel:
+
+- **`local_exec`** runs commands on the computer; it is gated to the owner's own
+  conversations on a selected device with local exec allowed.
+- **`local_browser`** lists the workspace's own browser tabs, opens and navigates
+  pages, runs JavaScript and takes screenshots through each tab's `webContents`
+  (`browser-tabs.ts`); it is gated like `local_exec` and opens no debugging port.
+- **`local_cua`** drives a Mac or Windows computer. With `tool`, it runs one tool
+  of the bundled Cua Driver; on macOS Desktop runs it embedded so it uses Nuphos's
+  own Screen Recording and Accessibility grants. With `code`, it runs the OpenAI
+  App's `cua_repl` through the App's own `codex`. Approval prompts appear as the
+  conversation's approval card, and an app allowed once stays allowed for that
+  conversation. Local Codex also gets `cua_repl` directly when the App's
+  Computer Use manifest is installed.
+- **Screens**: `mac-screen.ts`, `windows-screen.ts` and `vnc-stream.ts` let
+  Desktop and the mobile apps open the computer's screen as a conversation's
+  desktop.
+
+## Box desktops
+
+On a Linux Box every conversation gets a `nuphos-desktop` MCP server
+(`local-runtime/desktop-session.mjs`) that claims a display from a pool on its
+first tool call, not when the session starts. A Box starts from instabox's
+`agent-browser` template and its install adds the newest CLI, which fetches the
+newest runtime bundle, so nothing is built by hand.

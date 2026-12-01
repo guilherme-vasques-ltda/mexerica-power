@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:0bd68b76411cc4b15b77ff6bf55cf2ef8024aa8c915ee9c7ee37f8e420058437",
+  "claims": [
+    {
+      "id": "claim_e81b743340a34cefb6a1d90015582cb4",
+      "statement": "A Nuphos runtime image has three layers: the OpenAB gateway that owns the container, one agent CLI with its ACP adapter (or the acp-shim for natively ACP agents), and the Nuphos toolset layer.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/README.md#L39-L84",
+          "version": "repo-lines-v1:sha256:a38293eac8347556afab572be905dfdbcdbab22963d27e58845f35efd103d60f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmYzViN2NiMDAzZDc4NWY2YjU3ZjJiMmZiYmE5NTNkYWU3NjM5YTk1ZTUxZDQ0OWNkYzk5MGE3ZTk3NTlhYjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZlODY1MDkyZjg0Y2Y0MzM4N2VkODY3ZTQxMThmOGY2Yjc0MzY0NDE5MGE4MDI3YTIyY2EyNWU3ODhjNDg5MWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ5NDQ0ZTQ5MzExNmRjZTQwMWJiMDViODc1N2JiZjRlMzFkNzVhNDYwZTVkYzY1YTIxNzc0ZWQyOWIwN2FhZjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_10db6633b27645428cd300b748225743",
+      "statement": "Adapters are patched at build time with each patch pinning the SHA-256 of the upstream bundle, so an adapter upgrade fails the build until the patch is re-reviewed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/README.md#L85-L92",
+          "version": "repo-lines-v1:sha256:eaf41a117358ffa55aae5adf892b72239eac3d507132c1e598a38ed4a4b7f5ab:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDc4ZDgyNjBiZGQxOWE5OWU2Yzk3N2FkM2Y3YjljMzkyMTA5ZmMxZGFhM2I4NThmZDc5Y2Q3MjdjOTA5MTYxNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTQ4NWQzM2M3ZjgxMzViOWRmZmI0ZGFlZjIxNjhhM2NiMzQ5YjEzY2I1OWYzN2JjNTViN2ZjYWQwZDllOGIxZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTUzZjlhMGEwNTIwZWM5MTNlZGM4ZTQxNTdkOWU0MWYyZjNhOWY3YzJkZTVmN2M5YTNhZmU3Njg0YzM2MGFhNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDlmYmM3ZmM0M2M4ODFkYzNiMzcyY2FhOWE0YjMwM2E0Y2ViMDIzM2YyNDQ5YjJhZjliZjg0YTRmMTE1YjU4MSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_01200b48b74c4e2e8633e2e825036a6b",
+      "statement": "Per-conversation CLI homes are derived from a hash of the conversation id so load, resume and token refresh keep the same home; a teammate acting in another's conversation gets a separate home; this is configuration isolation, not a security boundary.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/image/session-home.mjs#L1-L10",
+          "version": "repo-lines-v1:sha256:5ed6f776674c2c093e97f1a4898a0214286494facf5255cd0e2717a1f88d0f5d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJlZDA4Mzk1MjNjYzQ5YTJhZWIwZjFkNzYyYzE0NmFkZGVkMDU2OTQ5ZDIyYWMxZDlhZjVhYTgxMzFlYmE4OTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg2Njk5Yjc1MjA1NjdiOThmODI5MTEwNTUyYTNkZWE1MTkyMGNkZGU3ZDg3MWJiZTUyNTdhNWJhODM1ODM0NTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwNWFmNzdiYzk0YjU2NWEyYmQ2MDE4ZWIyYzA4OTFiNWMwMzI1OTBlZjJmNGM5ZjkyOTM4ZGVhNTM4MTI5ZmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_35f6326e4dc448c0a2ddbccecd946267",
+      "statement": "runtime-guard.sh is sourced through BASH_ENV and re-reads the current conversation token that OpenAB rewrites into OPENAB_CREDENTIALS_DIR every turn, unsetting it when the file was removed on revocation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/image/runtime-guard.sh#L1-L10",
+          "version": "repo-lines-v1:sha256:bc9920a5b55a9be6e16eda00dfa3da3bd5cc9659b19aabae7c96d34df4d2e48b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyYjNkMjIyZjlkNGQ2MzZmYjgwMzk2MDk3ODcyY2FmNWUyMWI5MTIzNzM4MDAyNmEyMzM3ZGM4Nzc3ZWI3M2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWJmMTcyZjc1NjhmMDBhNDRkODZmZjAzMjBmZGUyODhiZGJiMzNjMjEyODY0Njc2NmNiM2YwNzg2MjRiMDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUwZGQzMDMyNzdlZTU2ZTU0MmFjMzI3OTkzMzA4MTI3OTNjY2EzMzJjYmVjODY0MTIzZWE1NjUwMDM5ZmU1MzYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_726de11509954236957bfa420ce10e40",
+      "statement": "mcp-http-bridge.mjs forwards each JSON-RPC message to one Nuphos MCP endpoint authorised with the current conversation token, sending none when revoked and setting no timeouts because decision waits can hold tool calls open.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/image/mcp-http-bridge.mjs#L1-L8",
+          "version": "repo-lines-v1:sha256:9504fe4e042ff5c0e74f8abf7a509b9f431a1a56ebc7e45ea167df7e27aec88e:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjA5YzU3MjlkNWMxMjE4ODVkYzE5OTg0NTYzZmQ2MTRkMGI2ZWJiN2VhYzI1OTNlYWQ0ZWE1ZGI2OTRiODFiYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWRkNzVhYTZhNzgyNDBiMDhhOWI3MWRkZDQ1NTYxNDJkNzlmZTFiODgwYWQxNjYzODQ0OTA3MmJjOWZkYTdiMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTIwMjA1YTJlNjA2NWI0M2E1NDFmNWQ1MTM4YzFmN2VhNGE1Mjg4ZWI3ODA4M2FiYWE1NTEyMTA3MTNjZjFhOSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3e6ec57cae9e4d40bbafa6fae3c879a9",
+      "statement": "The image ships only git, gh, jq, ripgrep, curl, python3, kubectl and zeabur; other tools are PATH shims that install releases pinned with SHA-256 in image/tools/manifest.json on first use under the home directory.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/README.md#L136-L178",
+          "version": "repo-lines-v1:sha256:6190dc5f16c398072debadc44b9b3b02ea67c068d14a377c0787c61ea9674a14:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlM2NhMzQwODEzODdjYzYxZDA1NmZjMDI5ZDI5NmFiNGQxYzE5YmNiOWFkZDRiNTUwNTU1ZDllOTFhOTY4ZjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZlMDc2N2U1NTdmN2ZjMGE2NGNmMTg0ZTk2NDQ5OTQ1ZmVmN2FmOTgzNDlhNzY5OGMwYzEwYjI1YzZiOTRkMzkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhMWU5YTA5MDFmZTdkZGEzM2YwY2Y5OWIyYmZlMDhkNjk0YjVjZTZhMmZmZWMzZGE1NmFhYzc0NWVkOTMyODMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwYWU3N2Q0YTA1YWYxNWM4ODIwMGMyN2U4ODA3ZjE1YmFmZmIxZTZjMDE5MzBjMTRlNzE4YmIzNTg1OTUyZTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_52a047f4dde64c90b925f128bc7bbf47",
+      "statement": "The image contains no credentials or prompts; system prompt, MCP servers, skills and per-turn credentials are delivered at runtime, so one image serves every workspace.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/README.md#L180-L184",
+          "version": "repo-lines-v1:sha256:18bfa9f3d9a6a488a19a59e343d00e21cd85a55e68b30fdbef958192987f50ae:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmQ3ZTRjMWEyOGU3YWRiODk0OTY2NjU1Nzk2YmQ3MDUyOTQ3YWI4ZGIyYThmNThmOTliMmQyODUyZTYxYTM4MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGE4MzBlNDcwZDYxMjZkMzI0MGIxODIwNTdlYzYxOGYwODljOGE5NTRjYWNhNzZiMDE2NWQ3M2U4MmVjOWI2ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTAwOTcyZDhlNTk5ZWYwZjY4ZjAzYzNlMGRjMjcyMWZmOWQ4ZjRmOGIxOGZkZjU3NjcyMjY4ZDAxMDk0MGJkMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZGZhZWYwNjhlY2Q3MDZhODQxNWUyNzdmOGJhODA5YzlmZDU0ODM0NWJjNjM3NmU5MTk4ZTBiNTU0NmZjZWNmNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_27bfb568bbe3451a8ce34b7c1665bd70",
+      "statement": "A runtime connects to a team with a single-use pairing code valid for 10 minutes; each team sees only its own sessions, but connected teams share one filesystem, provider sign-in and installed tools, which is not isolation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/README.md#L342-L376",
+          "version": "repo-lines-v1:sha256:d52531afdfce7f103eff06986551f10ae4006e135eafccd57e0961ddef01d5fb:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhMTI4NDdhZThjMTE5NzlhYWQzM2JlMmU2YjRiMDM5ZDQ3MmMyZThkMWE1NTAzZTc1ZDlkOWNhZTU2MzE4OWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ3YjRmOGY4ODU4MTcyMjBjYWFjYWE2MmJhNjBkNWMyYmE1ZTJkNzg0MjA0NThiZTRjY2Q4ZDBjMzIyNGEyM2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE4MzEyMTY0OWI4MWJiYWY0NjNmNWU5YzEwYWQ5ZTMzZTVkZmE4ZDQ2MWYwNGRhOTc3NDdiYzEyNmYyMTBhOTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a43f13d1ca464089a6aa4c8ef6d04214",
+      "statement": "Files shared with the Desktop local runtime are listed in RUNTIME_SOURCES, while the Dockerfile, provider OpenAB configs, runtime-start.sh, seed-codex-auth.sh, sync-skills.sh, hermes-login.mjs and tools/ are managed-only.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/README.md#L15-L37",
+          "version": "repo-lines-v1:sha256:766d56f3cf48df8ff024cda5a74d4b7374db2470db45ecc42f3a5a0b115a7e96:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUzMzRjZWYyZWIxYTVhMzRhYTdlZmY3NDhkYTg4NWUzYjY4NTgyZDc5MDY5MzI5M2E3MTZhMmE0NTRhNGIyZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMDllNzcyODg1ODg2NjA1NTllNTIzNjFlODg0NDQ1NzIwYjAwY2NhY2VkNDc3YjU3ZDQ3ZjAzMWY3OTQ2MGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ1MDI1ZDA2YzEyZTY0YjdmMjI3M2RlZjU4MmE4N2QxNDc1MDc4NWRmMDE5ZTBiOTM2NjhiMjRkMmY3YWM4NDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRkNDcwMjM5Mzc2MDk2NzAxYWRjY2MyODNmMTMwMmM4NjljMTZkYzY4NmEyMzgzMjdlZTU3M2ExNWFkN2NiYTQifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

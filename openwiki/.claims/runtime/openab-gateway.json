@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:7515ac3690daaf65a1c704665ef197ba6a825f0ef379a44b519cff8dad837908",
+  "claims": [
+    {
+      "id": "claim_e300b7c1f1574143be43aaebb17e51c1",
+      "statement": "OpenAB is vendored from a fork of openabdev/openab at a pinned commit, keeps only the crates its binary is built from, and is built as one binary with `cargo build --release --locked --features unified`.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/README.md#L1-L9",
+          "version": "repo-lines-v1:sha256:9d5c9197e5851d5499a4f11fd4460ea12109f3e483b4cf09638f78dc5128f87d:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmFiNGJmMDIyNWUxZjU0MjcxNGJmOGNjODI2MjMwMjQzNmViOWI1ZjM0ZDFjZGRlY2NiYjNkNGY5YWFiYzQyMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWRhZTAyMjNlODNmMTUyMjJkNjU0ZmMzMjFiODA4MmJkMzdhY2NhYzA2OGU2OWZiOGNhOTc4OGE1N2E4NjBiYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f41b5112a27143139fc21a634be636e1",
+      "statement": "The OpenAB workspace consists of openab-core, openab-gateway and openab-mcp, and the `unified` feature compiles all gateway adapters including acp into the root binary.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/Cargo.toml#L1-L56",
+          "version": "repo-lines-v1:sha256:f6f9883d7152b1fbd643edff793d29a93c6940ec17c350218acbd14766d463d3:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzNGUxMDJjODYxZjk5NGQyYWFjZTkxMTRkMzkyZGJjMTYyMTkwZTAwYmU4ZmUzNTdkNDcyMTUwY2E0Mzk2MTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoyLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3MDU3NmI0NmJjY2Y5YzQyNjZhY2U3NDQzZjAzZDcxMzZiNWFkZDAxNWVmZjI4NDNjOThkMmZkOWQ4NmM2MGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ef92668fa63246be8f20dec6035d6c9b",
+      "statement": "The ACP server adapter exposes OpenAB over WebSocket at GET /acp; clients send initialize, session/new and session/prompt and receive streamed notifications, with prompts dispatched through OpenAB's event pipeline.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/acp_server.rs#L1-L14",
+          "version": "repo-lines-v1:sha256:ea51a6bef20b709b1a98ea2b62b0f236864ea8bf0d721afc0956e58ecdfe283c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwYjE3NTA5OGYxZGU2OGJkZTM4YTBhYmJmYTQwYzEwYjU1YzA1ZTM3OWUwMDcwN2IwYzY3ODUxMzk5NmU1OTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlOGFlMDk5M2RjZDY5M2U2NDc5OGI3NjY2ZjgxN2E5M2I4MzAyOTExYmFjM2RlYzk0OWUzMmE5MzExMTY2ZGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_94468cbf103d4e7d9cbf991b8eeb84d8",
+      "statement": "The ACP server accepts a bearer token offered as the `openab.bearer.<token>` WebSocket subprotocol alongside `acp.v1`, echoing acp.v1, because browsers cannot set an Authorization header on a WebSocket handshake.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/acp_server.rs#L180-L189",
+          "version": "repo-lines-v1:sha256:ff2973d028f83bcd05582b85fee932679d7eaf315b7104fd7a665354bb05f1bf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNlY2NhNmFlMjI3OGVjNTRhMTdhOWRjYTkzNjc2YzE3MWYwY2MxZTFhNDdlZjEzZDczZTZhY2ViMDgyNzc2OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyNjFiY2U4M2I1ZWJlNWM0MjNmNmY4MDM1ZTZlMGExNzhkNzYzNTgwODNiZmU2YzI2NjFlMWZkNDI4ZTY4NTkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ1MTQ5ZTNiZjNlODE2OTQ2MTIzNDU5YWExZTY4YzNkYjllYWJmNzM1MWE4ZGM0OTE3MGY2YWIxMGE4NTQxMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJiMjU4Y2EzMTczZjk1ZmRmOWZjMjk3YjAxNGJhZjVjZDNiOTc3OWFiZDEyMWMyNGJjMjZhN2I3YzYyNTgzM2QifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fc2eb63c78ef49bfa93a3b7744732bc6",
+      "statement": "The session pool tracks suspended and persisted resumable sessions so a restarted process recovers live threads via session/load, serialises create/resume per thread, and keeps process-group ids for hung-session eviction.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-core/src/acp/pool.rs#L50-L70",
+          "version": "repo-lines-v1:sha256:a6b3cd9871f3bdf6f1cc27b4573be7beb0918d5b829af14ceeb04397a9caaea6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyOTk1MGQwNmQ5MWNhN2NiODBiMzI1OTMxNzVmYmQyMDI2OTg1OTg0NWM4MDRiZDZjYzE4MzE2YTc3NzBhYTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyNjEyYmE1ODliMzdmNjQ2NWMxYmRjYWViODg4YjE0NjVhNjdlODAwZWJiNzMwOThiYmExMGU2YzNhN2Y0MWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1YmRkOTVhMTk5M2I4NjJlOTE3ODZiMzUyNzI0NzMyMWJjMTc2ZjExMDQ2Y2M5NTkwYWM5OWY2NTUyNGI1YjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY2MDlmMzYyMzNmNjhiMzA2MzhjYjgwNmIwNWRiYmQwYWQwNDUxYWQ3MDVkMmE4MzJmNTFjY2Y5ZTFkNWNkY2MifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_20f6ab0a85bf4c5daf6cdf51224f51a0",
+      "statement": "A prompt without agent activity is abandoned after prompt_hard_timeout_secs (default 30 minutes) plus hung_grace_secs (default 120 seconds), with a 30-second liveness check.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-core/src/config.rs#L1726-L1745",
+          "version": "repo-lines-v1:sha256:63f487c909b9752d2a154f1b96055dc05d9fe5f2ab921f008d113e6ad6747447:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhMWUzMTc0MTAyZGM3ZDczMmM3NTEwMTg2ZGE1NTQ2OWY5ZTE0Mzg0YjgyNDkyNjk2MTVmZWNkMTJlNmFiODMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEyMzg2ZjM5ZTE0N2I1MjBkMTQxYWQ2MjdiZjEzYjQ5NGQ0NmVhNWRjYzEzZjdiYjk1NzNmMzQ3Y2NmYWY5MjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRlNWI1MzZmYzlkZTg4MzE0MmEyYmQxMGJkZGQ4NWRkMGFiODljOGQ4YjU0YzdmMWM4NWQwMjVhY2FlNGZkZGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjliZTBiNzQ0YjllYzJlZWNlM2QyZjEyYzFlOTAwY2MwNTlmNGY3NmRlZTIwMTBhM2I1MmEyYjczYmY4YzJmZDEifQ"
+        },
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-core/src/config.rs#L1926-L1934",
+          "version": "repo-lines-v1:sha256:3079761171b3b598622af28f0caaacac6e5731a3bc9b86c789f3bcc385609485:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzY0MDk0NTE2ODZkYzA2YjZmZjZhMjE1ZmFjMzc0MmExYTkwOTA1MTY5NWE0YWE1YTAzMjBkZThmZWJmOGQ2NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjRhMDQ2NWRmOTc0YmNiMjQxN2IzYTUxZjA4NTI5YzkwOGZjYWNiNTVkNTQ4YjY0MzEwZGZiZWQwZDIzYTc3OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzAxMTlmMGQ2NzdiN2VjNmQzNzU2MjAwNmZmMDExNWRkZmRlZGMxMDdlMDM1NDQxMjQ0MzQxMDg4MWVmNDg4MCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_05a6646615234a7bb35d0cafd553d1d1",
+      "statement": "The runtime console handles first-run setup, password login, pairing codes, bindings, password and public URL changes, with setup open only for a window after process start.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_console.rs#L1-L10",
+          "version": "repo-lines-v1:sha256:e0022719910b5e85f76b6a818f6e16d52bc911c607b376c33426594930b0fbdf:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4MWM1Y2I0MzRjYWY5NWRiMjM0YzhlOTIwZjQ1OGI2NzQ0NDA5NDJjZDdhMzhjOWQ1YzAzZTAwMTc5ZDExN2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEwYzcxNzJkOGQxM2Y4NjE5MGNmYjBjMDA5ZTQ2YWYxOTQ5MjBlN2I1OWZmNjBiYTVmMmE0MjE4OGJlNDUzMTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4YmMxNGQ4MjYzZDBhYTNmMzBlN2I0YTM1OTgxZDU3MTUwMTEzMTlkMmFkMTNhN2VjYWQ0YjNlMWZkZTg5YjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f7f6d9533c4a4c99bc57b886a17a4426",
+      "statement": "Pairing trades a short-lived single-use console code at POST /_openab/pairing/exchange for a binding's transport and control keys, which the holder can check or revoke via /_openab/bindings/self.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_pairing.rs#L1-L6",
+          "version": "repo-lines-v1:sha256:464eeecaaccc5384ecefe7814600697cae62588a0f4a858dd81693e405e4652c:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTkzMjE3YzE4NzZiNjBjYjY0ZDRmNTI0OTAwNDJhZWNhYzgzODdhNWUyNjI1M2NkYzI2M2Q4ZjVlNWM2MzhmNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiM2U4NjNhMGM1YmM1OWQ5NjYyOTExNzVkYjMxODhjMjc5MzJmMDgxMmQ4YWExMmUxNjFlYmIyNTE0ZTQzMWQzMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmVjNGQwNWMwNjE1ODNmNzY5YTQyZGRjZGQ4YmJiNTQzNWMzYTI2ZWQ0YjczYzEwYTc4ZDg1YmM5MDQ3N2I3NyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_56a268de67e947ba97a294d9c888a2aa",
+      "statement": "_openab/runtime/job runs only jobs allow-listed in OPENAB_RUNTIME_JOBS, feeding caller stdin and returning capped stdout without accepting argv.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_job.rs#L1-L10",
+          "version": "repo-lines-v1:sha256:2f2d9662bc97464d4f8511d91d6cf5fdeee56ed1309a71ae53ca9828c541849b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkYTE1ZTljYzgzMjJiYmY5YjkwMTljNzQ5NDlkMmU3ZTdkYzgzMjRiY2FkMzg5Zjg2OTU0Mjg5Mjg2ZjQ0OGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkNGY5NTEyZWY1Njc1OTlhNDFmYjBkY2JiYzljYTg4NDA0MDdmZjJjZTNlZTdiZTE4ZjJkZDE0YmE1YWM2YTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFlM2NkYjIyNDNiNjQwMTYwMGE2OGFhNmIwODYyYWE0NDY5NzYzYTNlYWU1ZDRkNzY0MDE0YTk3YmRmMDBlYjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7f4ce23b32574b4f91c174a6238f9cdf",
+      "statement": "openab-mcp provides an outbound MCP client to downstream servers and an inbound facade exposing exactly search_capabilities and execute_capability over loopback Streamable HTTP.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/openab/crates/openab-mcp/src/lib.rs#L1-L20",
+          "version": "repo-lines-v1:sha256:7d5184a047872d53928a180a4026bae519785f13675d3c33c2ecaea47a138b61:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjZGVmOGI2OTgzYjdhNDFhZjQ2OGRjMDg1MGVhZDdkYzJkMjFmZDE3YmMwZTk2YjNmZmM5NTZjZWY0YTk0NzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlNDU5ZWUwY2UyMmU0MDEyNmQxMzkzZTk2MGI4NmY4NzJmN2U5NjRlNzQwNDk0NjI4NDVmMDk1ZDkyNWI4ZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjIwNTc2NzVjMTFmZDJiOTQ3MGZhZDE5OWM0Y2U2OGU2M2QyMjQ4YTMxMTQxZTlkMWMzMzMxZjg3M2E2ZDQ0ODQifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

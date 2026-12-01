@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:3a376cd575811423d497d2118753bd2b40785c0a2a863bd9106b5187355bc1a7",
+  "claims": [
+    {
+      "id": "claim_f10980301d224d42ac925478ef4dde00",
+      "statement": "Vite builds the renderer and, through vite-plugin-electron, the Electron main entry electron/main.ts and the preload and browser-preload scripts into dist-electron; package.json's main is dist-electron/main.js.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/package.json#L4-L8",
+          "version": "repo-lines-v1:sha256:e52b127598784f8c2b8ac9b7ee6f197cfb095550dc1b671b0b02226c5547acf3:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOGEzNWI3NWRmZGI1MDQ0NzgwZGQ5NzM5ZjcxYjhiMzZiOTM3NTk5MjQzOWQ1MTNhMjAwMDAzM2Q4MGJlZDQ3NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzJhMDJiODMzZjIzOWM0MDVhZTcxMGQwMzdiMmU2M2ZmZWYwNDg1ODc5ZDQ5MTYzNjIzY2RkMjBhMjBjZjIyOSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTNlM2M4YTIxMWY1YmNhNmViMGU3OGJjYzNiYTNkYzczYTFjYWM1ZWM4YWJmYjQzNTVhZDA0MWQyOTA2ZWIyYSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTg4YjJhOGQ5OTdjZDM4YmUzYzAwNDljOGQ3YzlhMGRjZDg3NjdjZTc4ODc2YjNhNjc2NDg3YTY4MjU2MmZhMSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/vite.config.ts#L40-L80",
+          "version": "repo-lines-v1:sha256:80a4e240313b2bc64e8379ddbb2e4fbbc52a129b612753db952f3f857d13809f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2MDFlOTVkMWM2ZTc3YWJhMTQ4ZDk0YTFhY2EwMDM0ZWEzZmI3OGYxMzAzMTE3MzAxNDQ3YTlmZGFiZjkwNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5NzYxMGZjYTE5NzU4NWJhZTgzNjc4MDliZjRjZDQ5MzM0M2UxY2Q3NjZlMjkxZDY4ZWU3NmQzNjkwZmZmNTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ0YmJjNzA4MDkwNDA0ODM0NDE1ZmE4NWFiYTUzZjA0ZjI2ZTIwMWY4NDZhZWU0M2FmOGFjMzU4NGUwZmY1NWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmYmEyMjM4MzJkNzhhNTY5ZjE4NTgzNzA2YzQ5ZDhhOGNmNTNiYWY3ZmQ2MDdmODNmNTYwZmRkZTcwZWMzNmYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d4cd446797134063be27b54ed151f9c9",
+      "statement": "The preload merges per-area API objects and exposes them to the renderer as window.api through contextBridge, exporting their type as API.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/preload.ts#L30-L69",
+          "version": "repo-lines-v1:sha256:36d1d88a029fe6cc56c78493ea06affc0132bafcf7d0e6d650e74b6018e53664:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY2OTgyN2RkNDFhMGJmZjAwMzdmMzE1NTg0ZGYyNGQzYTQxYjQ4NGY3ZTE4NWVkYjZkMTM0MjJiMDQ1NjlkMWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4ZWFlMmEwNjAzYmZhNmI4M2UwNGEyNDRmNDI2MGEwZTI5NGY4NjdlYjZhMThlZGZhZDczNGYxNjI1ZGRmMWEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRlZTMzNGIwM2JmN2ZkMjcxZGI1YzJkMDg2MjBmNzRjYmMyNWZhYzMxMGM3M2RhZGM1ZDA5OTQwYWUzZDFkZGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_09d74eee174540f4bf349409d8d78782",
+      "statement": "main.ts spreads the per-area channel maps into one object and registers each channel with ipcMain.handle.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main.ts#L258-L285",
+          "version": "repo-lines-v1:sha256:c8d3c8621c7e9f7807322ac13b43931ddba47ea5ef71a23d08c555a5e38e0b4b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0MWM1NDYwNGYzNGNlY2M3ZjgwMDhkOTlhY2UyNGExZDIxYzYyODViNTVmOTlhZTZkM2RmYTI1MDQ1ZWI0OTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE1NzRjNzZiMWFkYjJmOGQxNGMwZmE2MjJjMmI2OWY1N2JhNjIyNjBkMDM2ZDdiODMwMjA4MjFhZjkzNmM1NzkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bc7afb50e23e4acd8fb39a3c9f1c14bd",
+      "statement": "app-paths.ts must be imported first because it sets the app name and userData directory before any module reads them, and a build packaged with another productName keeps its own profile.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/app-paths.ts#L1-L37",
+          "version": "repo-lines-v1:sha256:7d6770fd9a6140931badb4adadbb17577c48f5473c5a138c39c6f492f416c51d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE1YzBlY2Q5ZmUwMGE4ZDU1YmYwZmExNGZiM2EyOTE4MTlkZTkzNmRkMjY3ZWY5ODc1MDhjYjJiNzFiZTcwOWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiZWYwMGFkOTgxMDlhM2YyNjEwZTBjYWE1MDQ4MDJmYzBkNGVlNTUzMTNiNjU2ZDA0MTBjYzM0YzU2YTk1Y2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8306b99366b043dda0bb16cdcd737a5d",
+      "statement": "Desktop takes a single-instance lock so deep-link relaunches reach the running window via second-instance, handles open-url on macOS, registers the nuphos:// protocol only in packaged builds unless opted in, and opens a CDP port only when ATLAS_DEV_CDP_PORT is set.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main.ts#L1-L120",
+          "version": "repo-lines-v1:sha256:5479f1a3c4740130bdb5e0f186b857dafd0cf76fa8b8d1d4377919c21be97ca3:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIwLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJhODUyMmM1MTcyODA1Nzc4Y2M2OTY0NjNhYjUxZTdhMTg3YjUwMjM3ZjFhMTQ3MTU4ZmMzYmU4MTc0YzBmMmVmIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIxODk0ODNhNDE0Mjc1NTJjZjQyZDEyMjdkNTkwNjUwMGVlMDJlOGM3NTdhNjk3ZTA2ZmYyMWUyYzNlNjg3ZDRjIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MCwicHJlY2VkaW5nQ29udGV4dEhhc2giOiJlM2IwYzQ0Mjk4ZmMxYzE0OWFmYmY0Yzg5OTZmYjkyNDI3YWU0MWU0NjQ5YjkzNGNhNDk1OTkxYjc4NTJiODU1IiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiIyNmQ4OWIyOWJiN2MzNDcxNTlmMzNiMWU3ZjcyM2Q1NTU4M2QxODlhYWQ5ZjNkZjhmZjBhMDNmY2VkMWVkNzRjIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_938eb19385924af9bb5a62880d896ac7",
+      "statement": "On ready, the main process routes fetch through Chromium, initializes browser sessions, resolves the backend socket proxy before starting the local runtime, installs menu and locale, restores windows and starts update and changelog polling.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main.ts#L150-L250",
+          "version": "repo-lines-v1:sha256:741ec5b26b80fff36b4101dafcc90313b5272fa427217157c241a560379801e8:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAxLCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiI3YmNiMmFmNWE1MDUxNzVlYTA0ZGUwMDgxZThiODE0NWRiMTM5M2YyMDNlNjViNjYyMmM0M2UyMTBlMWQ5MzAwIiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiI3YWU4NjVjMGRjMjczZDU0MTlhODVlYWM1YTE4OGZkOWU2ZDJlM2M4ZmY5OTRkMzhkODM1NDBiMGIyMzJjOTljIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiIyODM1MDJiMTJhODI5ZDc3MGNkZWNhZDdiZDljMGRkY2I0ZDY5ZDYyNzk2MDc2ZTgzZGZkZmNiNzc4ODdjMjEyIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiJiYTIyNzk5ZmE4YTAyZmNjZGRmM2FjZWJmYzM4YzdiZjI4ZjkyMjIzOWQzMzZkM2Y2MTA5YzcxYjBiNWFlNzllIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_d36cd2f4dfd7475893abd6670b6adbd6",
+      "statement": "Quit teardown cancels pending integration installs, stops port-forwards, closes terminals, runtime desktops and pod exec sessions, flushes analytics and stops the local runtime, waiting briefly for node-shell pod cleanup.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main.ts#L120-L150",
+          "version": "repo-lines-v1:sha256:ac5e599472d0f638533940cdbc442d69c921941ee6525f157719d53e3f6689e9:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4OTQ4M2E0MTQyNzU1MmNmNDJkMTIyN2Q1OTA2NTAwZWUwMmU4Yzc1N2E2OTdlMDZmZjIxZTJjM2U2ODdkNGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiY2IyYWY1YTUwNTE3NWVhMDRkZTAwODFlOGI4MTQ1ZGIxMzkzZjIwM2U2NWI2NjIyYzQzZTIxMGUxZDkzMDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQ5OTdlMGY1ZWVhYmI2YjA3YzJmZjRlYWM0MDFjZjc4MzllYjcwN2NkMTc0OTg5MjhjMjhiMDkwNzhlZDRlOWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEwZTY2MDkwZmI0Zjk5OWI0YzRmMzNhNGMyM2FjMzg0ZGQ3ODY5MDljZGM3OTQ1ZDM4OTBiZTBlZTJmY2VhYmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_40286925b2194390a61012d207f7c322",
+      "statement": "Auto update installs a downloaded update by itself only when no agent task runs on the computer and nobody has used it for a while, unless the owner turned it off.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/auto-update.ts#L1-L10",
+          "version": "repo-lines-v1:sha256:dc9e5f5a69b79671ff5d824711aaeabdd93624b31a04dffa5b93b6f4ae8e399b:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjY2RiODRkZDg3NmUzM2RjYzU2YmYxMzEzMzMxNzJmNWNlY2JkOTIzZGExODA4NmVkOWFjMDQwYmNiYzE2ZWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJlMTdiYTJkZTNkZTA0Nzg4YmIwODQzYzI2OTE4Zjk3YzlhOTYwZWI5NWVmYTU5OGJjZTU2OTZjNzA3YjUxYzYifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

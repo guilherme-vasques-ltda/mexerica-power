@@ -1,0 +1,105 @@
+---
+type: client
+title: iOS app
+description: The Nuphos SwiftUI iOS client — app structure, services (chat streaming, auth, keychain, push, Live Activities, remote desktop), self-hosted endpoint selection with per-token origin pinning, extensions (notifications, share, widgets), test suites and TestFlight release.
+tags: [ios, swiftui, mobile, client]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-01T18:49:58.420Z
+sources:
+  - id: openwiki-source-d1ee0b48aac7571302ab6a88
+    resource: repo://apps/ios/nuphos-ios/Services/Keychain.swift
+  - id: openwiki-source-80c9ae5095d9bc2add18467f
+    resource: repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
+  - id: openwiki-source-af57edfde5ffcf1fb188015a
+    resource: repo://apps/ios/README.md
+generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+---
+
+# iOS app
+
+`apps/ios` is a SwiftUI client for the Nuphos API, built from
+`nuphos-ios.xcodeproj` (Xcode 26.2+). It lets people pick a conversation back up
+away from the desk.
+
+## Targets
+
+| Target / folder | Purpose |
+| --- | --- |
+| `nuphos-ios/` | the app: `NuphosApp.swift`, `Models/`, `Services/`, `Views/` |
+| `NuphosNotifications/` | notification service extension: draws a Bot's face or a Task's runtime mark using only identity the server supplies |
+| `NuphosShare/` | share extension for sending content into a conversation |
+| `NuphosWidgets/` | widgets and the turn Live Activity |
+| `Shared/` | code and strings shared across targets (`SessionLink`, `TurnActivityAttributes`, `Localizable.xcstrings`) |
+| `BotAvatars/`, `ShareSupport/` | assets and helpers |
+| `tests/`, `UITests/` | unit tests (~80 files) and UI tests (~70 files) |
+
+## Services
+
+`nuphos-ios/Services/`:
+
+- **API** — `NuphosAPIBase.swift` (base URL, error decoding, step-up detection),
+  `NuphosAPI.swift`, `AccountAPI`, `WorkspaceAPI`, `ConnectorsAPI`.
+- **Chat** — `Services/Chat/`: `AgentChatAPI` (calls `POST /agent/chat`),
+  `SSEClient`, `UIStreamReducer` and `StreamingMarkdown` to fold the run's frames
+  into transcript rows, `StreamBacklog`/`ResumeFallback` for reconnects, open
+  questions, tool runs, transfers and composer drafts.
+- **Auth** — `AuthSession`, `SavedAccounts`, `SignInSessions`, `Passkeys`,
+  `StepUp` (a `403 reauth_required` with method `mfa` asks for an authenticator
+  code), `Keychain` (the session token is the only secret the app holds and never
+  touches UserDefaults).
+- **Push and activity** — `PushNotifications`, `PushTarget`, `TurnLiveActivity`.
+- **Remote desktop** — `Services/Desktop/` implements an RFB (VNC) client with
+  H.264 and zlib streams, used to view and control a computer's or Box's screen;
+  `Services/Terminal/` provides a terminal.
+- `Analytics` (PostHog), `VoiceDictation`, `LaunchCache`, `PreviewTransport` for
+  offline fixtures.
+
+## Backend endpoint
+
+`NuphosAPIBase.baseURL` returns a shared-session override, else a self-hosted
+origin saved under the `apiBaseURL` user default, else
+`https://api.nuphos.ai`. The sign-in screen's "Self-hosted? Set API endpoint"
+link writes that default. Each session token is **pinned to its origin**:
+`rememberOrigin` refuses to associate a token with a second origin, and
+`baseURL(for:)` sends every request with that token to the server that issued
+it. Android and Desktop apply the same rule (see
+[Android](android.md#choosing-the-backend) and
+[Desktop](../desktop/api-endpoint-and-sign-in.md)).
+
+## Transcript rendering
+
+The transcript uses ChatLayout with self-sizing UIKit cells hosting SwiftUI rows.
+The controller owns the reading position and applies changed rows only: server
+updates preserve the visible row, a local send returns to the end above the
+composer, and dragging takes over from automatic following.
+`tests/scroll-simulator.sh` drives an offline fixture and fails on per-frame
+drift during positioning, streaming growth, card resizing and rotation.
+
+## Analytics
+
+Release builds on the default Nuphos Cloud endpoint send a curated set of PostHog
+events (`app_active`, `$screen`, `login`/`logout`, …) with the same user id as
+Desktop. Debug builds, signed-out sessions and self-hosted endpoints capture
+nothing, and no prompts, message text, attachment data, tokens or backend URLs
+are recorded.
+
+## Tests
+
+- Unit tests in `tests/` cover account origin pinning, app links, auth sessions,
+  analytics, Bot questions and more.
+- UI tests (`nuphos-iosUITests`) take about an hour serially, so they run nightly
+  on `main` and on demand (`.github/workflows/ios-ui.yml`), not on every PR. A
+  failed nightly opens or updates an issue.
+- `tests/ui-evidence.sh` runs a new UI test against a *before* and *after*
+  checkout and fails unless it fails before the fix and passes after, with a
+  control test proving the build launched.
+
+See [Testing strategy](../testing/testing-strategy.md).
+
+## Release
+
+`.github/workflows/release-ios.yml` archives, signs with the team's App Store
+Connect API key and uploads to TestFlight; it is dispatched from `main` with an
+`ios-vX.Y.Z` tag matching `apps/ios/package.json`, and the build number is the
+workflow run number. See [Releases](../operations/releases.md).

@@ -1,0 +1,92 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:809a41c0bba6ee00ff4e37ca062bbb4ac8d901aa2c1de0f7a4c87b5109b48b27",
+  "claims": [
+    {
+      "id": "claim_b0a6fb95fd604210b99d9e484bd63df4",
+      "statement": "Backend tests run with bun test and a global preload that sets environment variables before any module loads, because @/config freezes on first import; it pins defaults, sets required secrets and strips credentials inherited from a Nuphos runtime.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/bunfig.toml#L6-L9",
+          "version": "repo-lines-v1:sha256:e827fbf15d26b81654608e713d0beeefa6a3fa82409ecdbcbad09136f13915fa:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjc1NTY5MzQ1ZTg2NDIwMTQ5YmI3YTVlOGY0Zjk3MzJlZmRmMTUzNjRiZDFmZTQ2MGIxZDhhZGFjOWIyOGFkNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdmZjQ2NTA1MmVjOTFjOTlhM2JmYTZiNmFlNjQ3ZWViMTUxNTg0NTAyZDM3YjFmNDc4YjUyYjNkOGI5NjU5NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZDRiYzVkYTkzMzMxOGI3YmQyOGE5MmRhMDI5NDQ2NDJmOGIyYWI1MTJiZWI0M2EzODdjNWU4MzRjOWFkNzkyYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/test-preload.ts#L1-L45",
+          "version": "repo-lines-v1:sha256:19170c87ae3ff6552616b77cc4ee3f2b6bd17c1fc58cada148cd3ed2bd67fec3:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgyOGEyZTNiYmI5MWU5ZWFmYjcyYWU5ZTU4YWMwYWRlYTM5MTU2NjQyNzRkNDc4MWIwYmMxNmUyZDFmNjkxNTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlMDY4OWQzYzc3M2Q5ZmVhOGQxMmNlMDM0YjcyYjY4NTBhYTE4MWNlZDNjYzI0ZTZjZWMwMmM3MmVhNGRjNTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8265f4ca54274d0093da601768e784a4",
+      "statement": "In CI, backend suites that mock contended modules or load the whole app are derived by grep and run in their own processes because Bun's mock.module registrations are process-wide.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L420-L445",
+          "version": "repo-lines-v1:sha256:4260d2218217f61a1e8a11d9b80a5034f93e766faf5ca8bc77db84412760948c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5ZTA0MjEyNzQ5NTM0YmExMWQzZjkzOWRlMWJmYmQ3MTQ3YTllZGNjMThmOTcxYmUxMzQ5ZjhhZDEzN2YxYzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjMzVhYTE3ZDU5Yzg0ZWM5Mzg0MDEyMDBiN2RmY2ZiOGNmNmUyMjkwZWM0NTU4NWM0MmE5MDVkYmJmZmQ5MTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBjYTllZjJmNjAzZGJmYTY2OTZiYjM3NzdlZWZiY2EyYjRhZTQ3YmIwZmM4MTdkNDU0YWNmN2VhNDQ1Y2Q1YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRiY2RkMWQ1YjVjODQ5MzA5YjkyN2ExMDBkNzQ0ZWNiZTAwYjk0ZjMyZDM3MTQxM2UwYWY4MGNkZDdmODBjMjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_acd0b8f9930c4060911b9ef9a5fef8a2",
+      "statement": "*.mongo.test.ts suites run in their own process against a real single-node MongoDB replica set in CI, while other unit tests keep an unreachable MONGODB_URI.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L439-L470",
+          "version": "repo-lines-v1:sha256:1b5baa3b9e424b7affba30655bab4926cea6a6a76d775739540024a16c4a4ca8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwNjYwN2MzZjY2YmI2MzBkZjhjMzEyZWExZmY5OWY0MmU0NjVlMGRmMzc2NDk4MGY2MWM4Zjk2ZGNjNDQyMjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0NTEzMDc3M2JkM2I5NjMxOGI4NDZmY2MyMTc5MjExYmM5NDhlOGNmNDgwMTc0ZmYwOTMzY2M1NmFiMzIyMDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE5MmQ3ODdkNzY4Mjc5YjNhZmI0MTFkZDU4MGQ1Nzg4OWU0YjM1ZGMwYWM3ZGY3YmI2M2FjNmYzMDJjNDIyNTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAyNmNlYjZjY2VmNzliZmU4ZTQ3OGMyOTYyNTU1NzMyODU3NDkwOWVhOGNjZjFhNWM3MjczMGJlMTg0ZTFlOTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_affbc333d6a3458498f0df68a5adbb10",
+      "statement": "Desktop tests run with Node's test runner using type stripping and module mocks over electron, src and local-runtime tests, and component tests run via scripts/test-ui.mjs with each file in its own bun test process.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/package.json#L9-L17",
+          "version": "repo-lines-v1:sha256:b0d64d57b31e6217a91cfcea82a729027bc2ffee0a9eee3642d242787ea86ea8:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNThiMTZmNWFmZWM3NWJhY2Y4M2FkMDMyY2U0ZjdhNjI2MTIzYTkwNjgxNjYxMjI5MWY4ZWFhNmZlNjZlNTY4YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTA2M2YzYTU4OGNhZmE1M2IxNTFhZDExYjRiOTNlOTgyOWIxYjE5YjVkYTU2NjA1ZTA3MzI5M2M2YzQ3YWNlNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzU4ZjI5NzExYjA5YmQ2MThiMmVlNjUwY2YxZDYwNDVmNzkyOGJkZTNmYzFkNWJmMTk2YzI1YjQzNjllZGM0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTI3NTQwY2UzNGI2ODgyZjgyZDQzMzg0N2ZiMWZjZjc0OWMxNmIyM2FkMmY1ODFiZjFjZGQ2OTZhMWM0OWI4OSJ9"
+        },
+        {
+          "resource": "repo://apps/desktop/scripts/test-ui.mjs#L1-L18",
+          "version": "repo-lines-v1:sha256:fadbc25e1f5ada1543e4852e6d33a6a4503b67fc20f8e13f71169588cfd2b54d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJkMDFkYmVjMDE5ZDQ4MDY3NGI2ODQ5ODY4NTQyMGVhZDNjNzY5NDZkNTg3ZjY3Y2ViODFmYWEzOThhOGU5ZjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a5a7709cc9914d6a8850c266875b8c3b",
+      "statement": "bun run e2e drives the Desktop app against a real backend, database and OpenAB with a deterministic agent instead of a model, each scenario being a flow a person takes.",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L188-L208",
+          "version": "repo-lines-v1:sha256:1438a3f79c0b7b4b58654eab770ba40504f1cfbb83d503cb0f839bf0a5392fff:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFmN2UyODU2Mzk5N2VjZmQ0MWY3NzA3OWQwNzliNzUyNTExYjQ1NjdiNjQxZDBkMmJiM2ZlNzhkYTRhMWVkZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjMzU4Y2FlMTk0ZWYyNzEwY2UzYmIxMGJjNDgxODJmMTJkNDc5ODIyYmQ2MGZhM2NjZGE5OTIwODY3NWM3MDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjVlZGQ3NWY4ZTZmZGY4ZDk2MGM5ZmVkNmRiNTQwYmRlMDJkOTc0NGZlMzkzNWM3OGFiOGQwOGFiNTMzMDU2ZTIifQ"
+        },
+        {
+          "resource": "repo://scripts/e2e/run.ts#L1-L3",
+          "version": "repo-lines-v1:sha256:c1a7c6e1f749bd4fd330f90cc2dd351fb4c459eba15601dafaf32725caf2ab29:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2I4NGI3NGY5YjhiZDMyMGYyZWNkODczMjNjZmQ3MzY3ZjFhNjQzYjE5YWViMjcxMjY3M2JkZTUyYmFkNGRiMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNThlNzM2ODNkNWE5NmUzYzVkNTViOTVkZjkzNDBlNmNlNjk5MWNjYzgxNDA4YjkzZTk4YjAzYzhhZWJiOWJkNCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDI1ZTJlNDA5M2Q2NzAwMGYwYzhmNDIwNjAyYjA2ZGRiNTcwYWFlNTllMGJlNTAzNDExZDY4NTE4MDlkMjYyNCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_02e262cfe998442b8a398bdf0c085cbb",
+      "statement": "The e2e ACP fixture is a deterministic model substitute behind the real OpenAB executable and ACP transport, using no network tools, credentials or inference.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/e2e/acp-fixture.mjs#L1-L3",
+          "version": "repo-lines-v1:sha256:bb520a069852ec7c4ee026165abdb67d11b945332f2b21927478cf6027276ba5:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2MyNDJiMDZkNDNhYTljZGRmMDU2YWFmNzIyMDcxNjJiYjUzYjQxZjkwNTMyMjM3ZjI1NGI0OWI4NjJiODM2OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmU0NjZkN2ZhYTk2OTlhYzNlYWU4YmIzMjJkYzdkOThiN2Y4ZDM5OTJiMTU4ZGIwNmQ2ZGRmYjAxMGZkYjk0YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWY5NmFjZWY1Yzc2NjNiMDg3NjI0ZmVjYzhlZWNjZWQ4NjM5YWNiZWRlYjQwZjcwNDJhMGFhOTc1MjNhZTlhYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_f28dea49240647eaa68f6597376b9c44",
+      "statement": "The CI e2e job is not part of the merge queue and not a required check; the run on main after a merge catches failures.",
+      "evidence": [
+        {
+          "resource": "repo://.github/workflows/ci.yml#L495-L510",
+          "version": "repo-lines-v1:sha256:49ec8b35baa48bd50fdf389e1417b1229e8919b3d0fc2a0754fbd8aaa9b4b50c:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA0ZDEzOGM2NGQ0MWEwMDM0ZTgwMmVmMWZiMWMxNjA4OTQ4OTc1ODAyMTMzNTZmODdkMzI4NDcxZjg4MTU5MjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyNzgzZDA3ZTc1NWY1NTAzZGMzMWFjN2Q5ZDZkMjg5OGRlNjgyMjc2ZGM0ZGY0YjgyMWE1MGFhNDVkMjVlOTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0NDIzMzVjNzQzY2E0YzU2MDhjMDAxZTUxNGE0ZmY2MmQ3MTc4NzdmZGY5NTNiOTIzYzViZGM4MmY0MTNkZWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQ3NWJlZWI1OTUzNTRjYTIxNDZmOTIzZDAzMGUzOGRlNDE3MDI0MmFjMzY0MTE4NjkwMzIxYjhmODQxOTIzYmMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

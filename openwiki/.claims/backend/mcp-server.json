@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:1ce35809444fa4a874e1669df3e4b16f53646e385b926121d7f1da5c9c7d01c0",
+  "claims": [
+    {
+      "id": "claim_ad2f3522ee3d40b6ba1b48300bcfa2ca",
+      "statement": "The MCP protocol layer is dependency-free (no config, DB or agent imports) so it can be unit-tested without environment setup, and a tool surface is a server name, instructions and tool definitions with handlers injected by each endpoint.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/protocol.ts#L1-L32",
+          "version": "repo-lines-v1:sha256:1633ae0ddb888ab13f6ab05e40ddd26cc14a6a4782b1e155e9f43add1954a190:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhjZmIzZTEwNGFkZmEwZGYwNzc5N2ViOGRkZGNhOWJhNDE5Y2RmZDljNjJjODkyNDcwZDM5NjQ5N2NhOGE4YjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjAxYmY0MjgyYTUwMmEzNGFmMTkwOWExODAwM2U0NzhlMmU2ZGFjMmE3MjA2MTY0Y2FhYzQ5ZjhiY2RmNWUwNDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ee9d5123793f487086ad52cb0f73b65c",
+      "statement": "/mcp accepts an MCP OAuth access token, a Nuphos session token or a CLI token, and answers unauthenticated requests with an RFC 9728 WWW-Authenticate challenge pointing at the protected resource metadata.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/mcp.ts#L36-L88",
+          "version": "repo-lines-v1:sha256:1fe11238fcd954616af75637bfcf4cec4778b23d1a11c0b5d19ec7007283974b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiN2U3ODkxMGM2MjFlN2MwZmNiYjdkZTVjY2UzODdiNmI4NGFkZDBjMmU2ZTdiMGM2YjQ0NGVkN2Q4ZTBjNzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEyYWM0NTMyZjExMGRkOTM4YTYyZDFlZjhmMDI0MzZlN2MyZWUzYzc4NWMzZDBjZWQ4NDQ5MzI4Yjc2OTExYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM1N2YxNmZjMDkwYTE5OWE4NmQ0YmE5MTlmMjVkZmUwMDIxNGUyMTZjYTA2NjViODgxZmY2ZTZkNTQxMjJhMzAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_293a991d150444df80af68ad0a7e3501",
+      "statement": "POST /mcp handles JSON-RPC in JSON-response mode, returning 202 with no body for notification-only payloads, and GET /mcp subscribes to a session's state over SSE rebuilt from persisted answers; a dropped request never cancels the agent's run.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/mcp.ts#L1-L15",
+          "version": "repo-lines-v1:sha256:e9f60c2e264635e5b6706c144f0730f159563e49e8758c401693d1cc6a9d823d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZDhlM2JlMzAzYTRlNzU1NzcxN2Q4OTVlMDlhYTcwZGY2MDQ2OThmMGM5ODIwODg4MWY0ZTk1YmFiZTY4NzciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE1NGU0MGY3NGM4YmVmZTZjZmMyMDFmYWEyOWMxYjEzYzU2MjQ5MjdiZDJjM2UyYTk4MTM4OWNiOGQ2MWY5MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU2MzdjOTAzZDc2OWI2ZGFmN2QzZTc2Njc4MTY2NWNlMzY5MTRkZDlhNjgxMThhNjA2NzM3MDAzNmFmYjFlMzAifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/mcp.ts#L90-L124",
+          "version": "repo-lines-v1:sha256:fc44a4f967d27fac776f1dc2695603a3eb7c28c2999970f72560fc387b844697:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5YmVmMjgyYjM1NzRhYTczMTY1MDQ2MGU1MWI4NzNjZjk4NWY2NGYxMmFmY2IwOWRlN2M1YzY0M2JjYzk2NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIwMjFhOTYxMzViNjU1ZGFlN2Q2NWQxNGRhYzA0NThmMTRkMDY5MzdhMTExMWE0NGQ1MjVkMmM4ZjJjZDRkYTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzNzNiNWIyMDRjMjgxMjBmN2EzMWI5NjE0ZGMxMzk0ZDA1ZDYxN2NmNGQ5MTM3MjBkZjcxNDNhYTMxM2Q5OTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c99ad8a76a3b46b090013af019815a08",
+      "statement": "A Bot's agent token used against /mcp acts as that Bot and is held to its team, while a personal CLI token acts as its person; nuphos_update_credentials preserves omitted GitHub/personal/identity fields and clears on an explicit empty list.",
+      "evidence": [
+        {
+          "resource": "repo://docs/mcp.md#L1-L21",
+          "version": "repo-lines-v1:sha256:828f418edbc12f7af0b546e03d3dce512b875e4ea1d5dbf83ce898915739b22b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5ZDdjYmZiMWFhMDU0OTM1OTNhYmY5MmE5ZGMyMzAyYWE1ZGEyMjc1ODk4NjRlZjI3NTAyOTcyZjI1MjcwOGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmYTg5NzEwZmIxZmQzNTc2NzdmNjQ3ZDFlYmZhODQ2MWQ0OTdjNGZhYTViNjc3MTNhOTBkOWVmNGI1MmRkYmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ab09e1316317410cace5172e29a812d3",
+      "statement": "Team MCP servers must use https without query or fragment (http only for allowed private hosts), store header values encrypted and write-only, and use names matching a conservative identifier pattern.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/team-servers.ts#L9-L38",
+          "version": "repo-lines-v1:sha256:1e539299ca124e84946084c776a42e8eb0b76e276a9c5c9459484fd5355fed90:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImYyMjljZWQ2OWFhN2ZkYjhiODRkMTkyMDQ3YjdmYTRjMzlhZmYxNWU5Nzk3ZjE2MGNiYWIzNGM1MGQxOTgwNTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5MGUzM2MzZmJlYTg0NzcyZDZiMzM1NmZjZTNkYzAxZjljNGMzZDVkM2RjY2ZiOWE2NWQyZDY2OWMyNTcyMjYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjVmMzg1YjU1YTg4MmU4Yjk4ZjMwYTEzMzFlM2ZkOGQ3MzAyNjc3MjExY2U4ZjVmMjBkOTQ5YWI5MjYyMGQ4NTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3NGFkMzFlNzI5MzA5Njk0MTY1ZTczYjExYzI3NDNiNzVlZGUzNWQ4NDgyM2M2NDAzNTFmNmFlMGY0ZDM3MDUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_398ba21d199d4b5a80b48aaf5640ab82",
+      "statement": "assembleConversationMcpServers converts selected team MCP servers into ACP HTTP entries, dropping undecryptable, egress-blocked or over-budget servers with notices, and when proxying gives the runtime a backend proxy URL and conversation bearer instead of the upstream URL and headers.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/session-servers.ts#L163-L244",
+          "version": "repo-lines-v1:sha256:9acca2be81c4840b20a79cd393e0762733185f2bace4511b81e4f6b4b944553c:eyJzZWxlY3RlZExpbmVDb3VudCI6ODIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2YjQ5N2Q0NzI3MmMwYjhlMDUwOGU1M2I2YzliM2JlMTc1MTE0N2IxMTVkM2UyN2ZkYzVjMTU3ZmViOTg2YTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFlNmViZmQ3MGZlOWFmZDc2MGQ2YmQ5NDI1ZTg5ODhkN2M3NTA2YjY2YzMxM2FlODgzNjJmODI2ZTNmNTQ2ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI0MzA4OTI4ZDYxN2M1ZWVjNjE1YmJiZmYyMjY1YTc1MDJjNzg2YjE4MTM4MjY4ZGI4YWUyY2Q1YTE2Y2NjZjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a0253cd8875843a0b6825e23a84c8885",
+      "statement": "The team MCP proxy re-checks the conversation's live server selection, attaches decrypted headers only on the backend, and dials upstream with a DNS-pinned fetch that blocks private hosts unless allowed and refuses redirects.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/proxy.ts#L61-L100",
+          "version": "repo-lines-v1:sha256:2f98105b1d22afa5ce7b49bcfa5c506f272acc2d5af30f7ed5da546c4c778d2d:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzM2E0YWEzMjE4Yjg2OTViYzNmODUyOWQ3NzhlNDZkMTk1YjdlNWIxYWU1NjI0NTYxNTk3N2UyNGUxMjcwNmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhiMDdkNzJiOTE3N2I0ZDgyZjQ2MGFmMjdkMmEyYWI4MTQ5N2IzY2U5ZjEyYjZjNTkzZjlmMzljOGJiOTk0NTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2NDNmNzJkYzZiYzE3ZjljOWU2MmY1YmI2NzhmNmZmZjIyZDMwZDhlNzM2YmU5YjVjYWVmNjMxMzgxMWNhYmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyYzk1NTE1YzI0M2UzYzZkOWJjZDE4ZGQ3NTcwNWQ0YTVkMWRiZTVjMWM5ZjhkZGVhOTU5Y2IyMTI2ZTk0MmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_eef20c542c2749fba0e20f3b01d7ad2a",
+      "statement": "Antigravity has a per-session byte budget for MCP tool declarations; Nuphos reserves a ceiling under a 32 KiB guard for its own servers and only attaches custom servers that fit in the remainder.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/mcp/declaration-budget.ts#L1-L20",
+          "version": "repo-lines-v1:sha256:f9014171577efda9954c4fa8d2a6e63a5e9b474caaa1a0c8618d1de4722b0431:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU3MjQ4NTljMTFjNDZmZDRhNzI0OGUyNDI4ODNkZjc5NjllYmI0Njc0ZGYwOWEwOTBmYzBhZTdhYmUxNWQ3MjQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRmMDA1ZGU2NmNmNDIxMjIzZDFiMDk5OWMyNzdmZjUzMmNhM2YxNThkZWEyY2IxNWI3YmNiZmVhOWNiNTZkZDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdhOTQwNmUxNjhjNTQzZjVjZmUyMWU4NmE0YjZiZGE3NDUzMjEzODZlNDZjOGM2MTI2MmNiZTlmNWE1NWU4NWMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

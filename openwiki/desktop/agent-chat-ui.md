@@ -1,0 +1,122 @@
+---
+type: subsystem
+title: Desktop agent chat and workspace UI
+description: How Desktop runs a conversation — the renderer asks the main process to start a chat over IPC, the main process streams POST /agent/chat with reconnects and forwards events back; the chat column, composer, decision and approval cards, split-pane workspace, and the renderer's data-fetching, error-toast and i18n conventions.
+tags: [desktop, chat, renderer, ipc, react, tanstack-query]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-01T18:49:58.420Z
+sources:
+  - id: openwiki-source-2bbf672b11231c15df4bf505
+    resource: repo://apps/desktop/CLAUDE.md
+  - id: openwiki-source-aad65489ec34dc1148da15ec
+    resource: repo://apps/desktop/electron/agent/chat-attempt.ts
+  - id: openwiki-source-d658417c9bfeb5508054d015
+    resource: repo://apps/desktop/electron/agent/chat-shared.ts
+  - id: openwiki-source-34f138ecaa481b82efb1ced9
+    resource: repo://apps/desktop/electron/main/channels-agent.ts
+  - id: openwiki-source-8842a36f34d98d0d2d7c6b8d
+    resource: repo://apps/desktop/electron/preload-parts/api-agent.ts
+  - id: openwiki-source-2ce3b09b769a6052440469e7
+    resource: repo://apps/desktop/src/i18n/languages.ts
+  - id: openwiki-source-14a4a8533bd8089ff8a3a8f8
+    resource: repo://apps/desktop/src/lib/query/client.ts
+generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+---
+
+# Desktop agent chat and workspace UI
+
+The Desktop chat is split across Electron's processes (see
+[Electron architecture](electron-architecture.md)):
+
+- the **main process** (`apps/desktop/electron/agent/`) owns the network: it
+  holds the signed-in account, calls the backend and streams turns;
+- the **renderer** (`apps/desktop/src/`) draws the workspace and talks to the
+  main process only through the preload bridge.
+
+## Starting and streaming a turn
+
+```mermaid
+sequenceDiagram
+  participant R as Renderer (Composer)
+  participant P as Preload (api-agent)
+  participant M as Main (agent/chat.ts)
+  participant B as Backend
+  R->>P: agent.start({streamId, sessionId, messages, ...})
+  P->>M: ipc invoke 'agent:start'
+  M->>B: POST {account.api}/agent/chat (SSE)
+  B-->>M: run frames
+  M-->>R: 'agent:event' {streamId, event}
+  Note over M,B: on a drop: reconnect with resumeFrom<br/>(backoff 500 ms → 5 s, ≤ 20 attempts)
+  M-->>R: 'agent:event' {type: 'end'}
+```
+
+- `agent:start` (`electron/main/channels-agent.ts`) calls `startChat`
+  (`electron/agent/chat.ts`). If it throws, the main process sends an `error`
+  event followed by `end`, unless the window is already gone.
+- `chat-attempt.ts` performs `fetch(`${account.api}/agent/chat`)` with the
+  account's token — the endpoint and token are read together from the account
+  context (see [endpoint selection](api-endpoint-and-sign-in.md)).
+- `chat-shared.ts` defines the reconnect policy: exponential backoff from 500 ms
+  to 5 s, at most 20 attempts, resuming with `resumeFrom` at the last frame
+  received so nothing is lost or duplicated (the backend's run replay is
+  described in [Conversations and turns](../backend/conversations-and-turns.md#runs-and-streaming)).
+- Every stream event is forwarded on the `agent:event` IPC channel, which the
+  preload exposes as a subscription (`electron/preload-parts/api-agent.ts`).
+- Stops (`chat-abort.ts`), queued messages (`conversation-queue.ts`), decisions
+  and tool approvals (`decisions.ts`, `agent:resolveDecision`,
+  `agent:decideToolApproval`), session configuration (model, effort, mode),
+  participants, memories, triggers and client-side tools (`client-tools.ts`,
+  `local-exec.ts`) are further main-process modules re-exported from
+  `electron/agent.ts`.
+
+Stream tracing (`traceStream`) pairs renderer and main-process events so a turn
+swallowed by the IPC hop can be told apart from a backend failure.
+
+## The conversation UI
+
+`src/components/agent/panel/` holds the chat surface: `Conversation`,
+`ChatColumn`, `AssistantMessage` (text, reasoning and tool-call cards),
+`Composer` (with voice dictation, file drop and mentions), model and effort
+menus, `DecisionOptions`/`ChoiceCard` for questions an agent asks with
+`request_user_decision`, `AuthorizationActions` and `PermissionGrantCard` for
+approvals, computer and connect cards, failure rows and a jump-to-latest
+button. `src/components/agent/` adds avatars, presence tags, sharing and
+participant controls, the journal timeline and artifacts.
+
+### Workspace and split panes
+
+`src/app/workspace/` lays out the window: a tab strip, a sidebar of Bots, Tasks
+and channels, and **split panes** (`WorkspaceSplits.tsx`, `PaneGrip.tsx`,
+`SplitDropOverlay.tsx`). ⌘D splits side by side and ⌘⇧D top and bottom; a chat
+dragged from the sidebar onto a pane edge opens there. Pane types include agent
+sessions, the built-in browser and the infrastructure views (see
+[Infrastructure panes](infrastructure-panes.md)). Workspace layout is persisted
+per account (`workspacePersistence.ts`).
+
+## Renderer conventions
+
+`apps/desktop/CLAUDE.md` sets rules that tests enforce:
+
+- **Components**: prefer Base UI (`@base-ui/react`), then existing components in
+  `src/components/ui/`. Native controls are never restyled in a view — dropdowns
+  use `AppSelect`, toggles `Switch`, actions `Button`, dialogs `Modal`;
+  `primitiveGuard.test.ts` fails CI on a raw `<select>`, `role="switch"` or a
+  filled rounded `<button>`.
+- **Errors**: user-facing errors go through the global toast
+  (`src/components/ui/toast.ts`), never inline. Caught errors use
+  `toast.apiError(title, err)`, which only shows backend-authored business errors
+  (`{code, message}`) and reports network or unexpected errors to PostHog instead;
+  `toast.error` is only for hand-written messages. `toastErrorGuard.test.ts`
+  fails if a toast description is built from a caught error.
+- **Data fetching**: backend reads use **TanStack Query**. The client
+  (`src/lib/query/client.ts`) retries a read once and only when it got no answer
+  (not on a timeout or a backend-written refusal), never retries writes, marks
+  data stale after 30 s, does not poll in a hidden window and refreshes on focus.
+  Keys come from `queryKeys` (`src/lib/query/keys.ts`) and start with their scope
+  (`['team', teamId, …]`), and each domain exports `queryOptions` helpers. Streams
+  (agent SSE, WebSockets, Kubernetes watches, terminals) and local IPC stay
+  outside the query cache.
+- **i18n** (`src/i18n/`): English plus Traditional and Simplified Chinese,
+  Japanese, Korean, Thai, Indonesian and Spanish. The mobile apps reuse these
+  translations.

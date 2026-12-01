@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:9d6b2a7841a0cfe9701354397667c80aa3e34db1950d2b42f0df5370cbc9d73e",
+  "claims": [
+    {
+      "id": "claim_bdf002cce24045b9afd62d308ad7bed1",
+      "statement": "Conversations, messages and events are stored in the agent_conversations, agent_messages and agent_events MongoDB collections.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L232-L241",
+          "version": "repo-lines-v1:sha256:fe64dd3198a032d54d3bf7cbfbda52bbd2a7fc93fd79c5e886f22c7d986a4e09:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFkOWU2ZTliZTU5MmVkODg1Y2YzMzI2Njg2MWY5NTgwYmE0ODFhMzY3NDM4NWE3ZmZiMjI4MDVkYzAxYTdmYWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU2N2ExZDlhNGZlNmRhNzljMGY3ODkzNzE2MzY3MWM3NGE0MjhlMmU1M2Y3NjUzNTVmZDMyM2FkNjEwYTJlMWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_444f42909a5641e6ac2c4a823db1cbee",
+      "statement": "An AgentConversation carries owner, team, title and counters, Bot avatar and instructions, participants, general access, watchers, read markers, timeline events, an uncapped settings history guarded by a revision, a parent session id for Tasks, and archive markers.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/db/shared.ts#L61-L111",
+          "version": "repo-lines-v1:sha256:171bbd82f70ab32b69e6b206daa676d08c567480ff3ff6728fa30e5cd6ffde0b:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNmNjFjNTU3YWZlMzFlNzA5NzFhOGRmNTE2ODM0MzYxMjk3NzMwNDEzZDgzNWRkYjVjYjllZTk2NmNlZDY0MGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmMjFlYjYyZWEwYzQwNjEyNzFiZmI3M2Q5YTZlNzcyMGMwMzc4MTAwMzFlMDAxN2E5MDcwNmNlNDljMWYyNDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNmMGMxMDNkNjljOTdkYzM2NTIzY2NkYjcyZjQ3MDk5ZGNmZjY0OWEyN2FkNTI4NmRkOTA2YmIwZGY5Y2U1YjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5Y2Y5ODQ3NzVlMjk2ODlhMGY5MDQxNzk2YTEyMTk2ZDQyYzA4YTM2M2YxYjA5NDQ1ZDVhMjUwM2E2NjBmNGUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5984a405cf0e4cdd943b9d17202dee10",
+      "statement": "General access is none, view or reply; replying follows the conversation's computer so a stored reply reads as view except for channels, and a Bot is its owner's alone.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/db/access.ts#L1-L36",
+          "version": "repo-lines-v1:sha256:5d5029279d098134a2acfeeaaa79155a002b339a1656bff4a8a4eec3f66e9981:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0NjQ2MjgwYzYwZjMxZWQ0MTAwOGFiZDQxY2QwZDkxZjY2ZDE5MzkzOTQ3NjZkNzZhYzYwYjRlOTY3ZGI3MWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3ZGZkNzNkZDA2OGZiYWU1ODYwMGI2YjM5NmI0OGViOTk1MjU2ZTk4ZDYzOTFhNmI1ZjliNzkzZWFlNjI3YmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4OWI4MTkwZGNjZWEyMTY4NzdiZjZlYzZjMzkzN2ZjNGJjZGYyNWEyNWQ3OTdkNmQyYzk0YmJmZTk1OTkyNjAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5cd75e47f48c4edd9822d42ed707cf93",
+      "statement": "claimAgentRunForSession combines an in-process reservation with a Redis reservation so replicas never run the same conversation at once, and refuses runtime moves or deletion without Redis outside development.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/run-admission.ts#L95-L135",
+          "version": "repo-lines-v1:sha256:0fd985882d1810c112faec861fdc3fd8e118d1a777c89d8e0ab88a3d4c395548:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ0NDA2YTljM2VlMjhmY2QyNTI1MTg3YWU5N2JjNTc1ZDRiMzg0NDU5MGQ1MzA4YWQ0NzliNGJhZWRhNGUyOWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMwNzU2MDA5YTUxMjUzNWNlYzU5YTI1NGEyOTljNGU1ZjEyNTE4NzIyNWQ2Y2Q4NTBiMzU2MzY2NDA5NTE3OTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzYzAwMzkwYjBjNDQ0ODQxZmQxYjhlZjhhZWExY2VlNGMwMjZiMDkwODUzNTJjN2Y5MTAzMGVjNWY5M2UwNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5ZjA5ZDc0NDgxM2Q5YjY2OWNhMWMxZDBiNDUwMGVhNTBiZjcwODZhMGIxZTI3M2M2NGVjNWI2ZTQyNzk3MzIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_516099887a8d4cb9912fc5160e92650f",
+      "statement": "The pending message queue is stored in Redis keyed per owner and session, with a local map only for single-process setups and no fallback on Redis errors; it has no size cap or expiry.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/pending-messages.ts#L1-L40",
+          "version": "repo-lines-v1:sha256:2775e053c4957b28f22825a5329b23ae80e68926956ccca64235b95a76cb02e1:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyYTFlZGVlYjBhYzg1YjlkYzZjMzhjOTIxOGUzNDA1MWQyZjA1YjgxZDJmODdmOTU4ZjdlOTQ0ZjI1MTZkZjIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjYzZGZjZjBiOTRkMzBhNGQwMmU1NWE1NDUxMjdkY2Y4ZmEwNDNmN2JmOTMwZmFmMDg0NjdjMTM2YzRkOWMxZTkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4d6c1017f01945039bef84f6b503f435",
+      "statement": "POST /agent/chat stores a brand-new conversation before accepting the run because clients treat the run's first frame as proof the chat exists, and queues messages when sign-in is pending or the computer is offline.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L100-L120",
+          "version": "repo-lines-v1:sha256:66446fa3f9fddd01d3f716f6380f57898948cbc994aaacd2c51749dfdbf334fb:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4YjFkMTk2M2ZhMGMzZmU4YjBiYTNmZTFjMzk2NWZiYThlYjY4NWNiMzgwZTU3NWMwZWQyNDA0MTVjN2U3YzkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkMWY4MzIzMzUwYjNkNDkyOTg4ZmIwM2E0MTJiMDRmYWRkOTIyNTFhNGI3OTUzNTc5ZmZjMTE5YWQzZGU4MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkzNTZlYTNmM2QxMjE1MGUwOGMxZTUwNzkwNTY5OWZmMWIwNTg2MWE5NmNmYTM2OThjYzkzN2M4MTZkYmNjMzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwNzVmMWI0ZTMwYjMzYjA1NWVlZTVmMmU5ZTgzOTg4MzllMjE4YzJiMWFhNjZjMzRjMzAxZWMyMjg0YWFiY2QifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/routes/agent/routes-chat-post.ts#L183-L201",
+          "version": "repo-lines-v1:sha256:45bac85e41c17f0c3ee202ff4d515ad640db931715ab8eb726056cc350a02f45:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQxMmI1YTZlOTBjMGQ2YjkwZjgwYWQyOGM0NDJjNGM3M2U3NWQ4NzU4ZTAzMTRmMjgwOWUxYzU1NzNiZDIxZTEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyNjczNDdkNWMyMGUwZDgzZjdjZmI2MjJkOGIyOGUxY2UwNDA2Y2FmZWU4NjFhNjc3OGM1ZTAwMjA0ZGE5NjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmNDNhMjM2M2ZlODYzMDZmNmIzMDdjZDM3YjZkNmI3ZGIyN2RjMTU0M2I3ZGUzYjE5OGM3MzA4ZmJhMWU2NzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBkZDQ5M2JjMzYzODk0NTMwYmI4NzE0NmE5NzI0MmE2NzFhYjY2NDY0MDQxYWMyZjgwMmMxOGU3ZGI0ODIzMGEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_980259ffebe14d7b8a1bccc3c2acb5d3",
+      "statement": "Wait kinds for human decisions are permission-grant, client-tool, agent-permission and authorization-rule; blocking requests live in OpenAB and Redis holds only the routing index.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts#L1-L30",
+          "version": "repo-lines-v1:sha256:3452e4cea3b9eb05e5e32d13b9ba1e8b3ba6dbb5249470d9dd3903b651514d3b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlMGQ2NzJlNDkwYzU2YzYzNmFjN2NiZTY2NzViMmU2NTczYmY4MTg2MmExZWUzYWZmNzMzNGU5MDAzMGI5OGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhMDM3ZGM5NGY3NGE3MDFmZDM4OTkwNDNkNzczMTMzNDBhMDAxZTZjOGNiMjgyYmQ1NmJkOGRiZWFmNWE1NjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzODYzZWI4ZDA4OGYzY2E0YTc1ZTBlMWJiNjE4ZGQ3YjJhOGM5N2M3ZmMxZDcxZGM2NzdmZGZmODg5YTYzOTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_dc2a1f684aee4d5eb5bf5e482b6f7e0d",
+      "statement": "The auto-archive sweep runs hourly and archives conversations idle beyond the configured days counted from last activity and last manual restore; Bots never archive themselves unless nobody ever wrote to them.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/conversation-auto-archive.ts#L14-L45",
+          "version": "repo-lines-v1:sha256:0a43145edd0eae0e425940ea5b13ef8adc5f3a460b1eb944d3aceec492f05dc8:eyJzZWxlY3RlZExpbmVDb3VudCI6MzIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU0MmUyMzdhOWMxM2Q0MGYxZDM3ODVlZjM3MzhjZWY1MTBhOWQxNjJhOWUzMDdjNGZhNzhkNGVhNzRkYjFiMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1YTdhNWMxZGEzZTNmYzQyNDZkMTVjZDMwNmUwNDY2ZDEwMWExN2JiYWUyZWVhMjI3NjA4MjBlZWNmMDk3MDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhNjM3OGI3NmYzMmYyOWUxOGNlOGI2OTQwMzQ3ODVkMzNlN2M1MGQ4NGM3N2IxYzBjNTIxY2QyNmNmYzlhYjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4M2NhZDg2OTM3M2NkZGNkMjM1NmJhZmE0MGEwNjVjOGUzOTYzY2FhYzk4ZWYyMDA2NDNhYWQzZWUyMzRmNjgifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

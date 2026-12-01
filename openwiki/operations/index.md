@@ -1,0 +1,5 @@
+# Files
+
+- [Local development stack](local-development.md) - How `bun run dev` brings up Nuphos locally — a shared Docker Compose data plane (MongoDB, RustFS, runtime), a hot-reloading backend, the local agent bundle and an isolated Electron Desktop per checkout — with per-instance ports, profiles, sign-ins and logs, a terminal dashboard, tunnels for remote sandboxes, and the dev-stack commands.
+- [Releases and distribution](releases.md) - How each Nuphos component is versioned and released — per-component tags, dispatch-from-main release workflows gated by a merge-queue provenance check, protected release environments, and what Desktop, Backend, Runtime, CLI, iOS and Android releases publish.
+- [Self-hosting and deployment](self-hosting-deployment.md) - How to run your own Nuphos — the minimal service set (MongoDB replica set, S3-compatible storage, one backend replica, an agent runtime), Docker Compose, Helm and Railway deployments, bootstrapping the first user and team with nuphos-admin, pointing clients at the backend, joining servers, and what is not available self-hosted.

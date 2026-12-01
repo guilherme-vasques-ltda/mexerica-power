@@ -1,0 +1,141 @@
+---
+type: subsystem
+title: Data model and persistence
+description: Where the Nuphos backend keeps state — MongoDB collections and index setup, Redis for cross-replica coordination, S3-compatible object storage, envelope-encrypted secrets with key rotation, and the end-to-end encrypted user vault.
+tags: [backend, mongodb, redis, storage, encryption, vault]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-01T18:49:58.420Z
+sources:
+  - id: openwiki-source-5c50c21499d0860103899d70
+    resource: repo://apps/backend/src/config/core.ts
+  - id: openwiki-source-6023b52aeb2e42ae8aca30d9
+    resource: repo://apps/backend/src/config/storage.ts
+  - id: openwiki-source-5edf7f27b2b8b8bdf7233266
+    resource: repo://apps/backend/src/lib/byos/secrets/shared.ts
+  - id: openwiki-source-1fc4bd76a4498fc72719c86a
+    resource: repo://apps/backend/src/lib/db.ts
+  - id: openwiki-source-368d7f1f25f67608a1e9d13f
+    resource: repo://apps/backend/src/lib/redis.ts
+  - id: openwiki-source-123e3de394e6dd2f9bd541b0
+    resource: repo://apps/backend/src/lib/storage/index.ts
+  - id: openwiki-source-b8d77af2b3af2b1d06f7245c
+    resource: repo://apps/backend/src/lib/vault.ts
+  - id: openwiki-source-84269ae7dfd4c5499af0722a
+    resource: repo://apps/backend/src/models/common.ts
+  - id: openwiki-source-e58454feb12a7ad06482ae9b
+    resource: repo://apps/backend/src/models/indexes.ts
+generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+---
+
+# Data model and persistence
+
+The backend stores durable state in **MongoDB**, coordinates replicas through
+**Redis**, keeps files in **S3-compatible storage**, and encrypts secrets at
+the application layer before they reach the database.
+
+## MongoDB
+
+`apps/backend/src/lib/db.ts` owns the single `MongoClient`. `connectDb()` is
+called at startup and `db()` throws if used before it. Command monitoring is
+only turned on when OpenTelemetry is enabled, so deployments that do not opt in
+do not pay for per-command events. `withTransaction(body)` runs a group of
+writes atomically.
+
+Configuration: `MONGODB_URI` is required and `MONGODB_DB` defaults to `atlas`
+(`config/core.ts`) — the historical internal name of the product, still used for
+the database and Redis key prefixes.
+
+### Where documents are defined
+
+There is no ORM. Each module declares a TypeScript document type and a
+`collection()` accessor next to the code that uses it:
+
+- `src/models/` re-exported by `src/models.ts`: teams and members
+  (`team.ts`), cloud/devtool/integration **bindings**
+  (`bindings-cloud.ts`, `bindings-devtools.ts`, `bindings-integrations.ts`),
+  dashboards, database connections, designs, diagrams, boards, OAuth clients and
+  tokens, instructions and personal credentials.
+- `src/lib/agent/db/`: conversations, messages, events, channels, archive,
+  participants, read state and settings history (see
+  [Conversations and turns](conversations-and-turns.md)).
+- `src/lib/identity/`: users, sessions, CLI tokens, MFA, device logins (see
+  [Authentication](auth-and-identity.md)).
+- Feature folders own their own collections (triggers, memory, runtime
+  registry, vault, …).
+
+Common binding fields are in `models/common.ts`: a `BindingAccess` allow-list
+with the connecting member as owner, a share choice (`private`, `team` or
+`members`), and the `EncryptedEnvelope` type.
+
+### Indexes
+
+`setupIndexes()` (`models/indexes.ts`) creates indexes at startup in named
+groups (core, identity, vault, cli-tokens, user-sessions, agent, triggers, …),
+each group delegating to a `setup*Indexes` function exported by its owning
+module. `tolerateIndexConflict` turns Mongo errors 85/86 (an index with the same
+name but a different spec, typically created by another branch's backend on a
+shared replica set) into a warning, so one conflicting group does not
+crash-loop startup. TTL indexes expire short-lived documents such as sign-in
+sessions.
+
+## Redis
+
+`lib/redis.ts` connects through **Redis Sentinel** (`ATLAS_REDIS_SENTINELS`
+lists `host:port` entries, default port 26379, with an optional NAT map). Redis
+is optional: `redisEnabled()` follows config, and `withRedis(op)` returns `null`
+when Redis is disabled or an operation fails or times out, so callers degrade
+explicitly. Each replica has a stable `replicaId` (the pod `HOSTNAME`, or a
+random per-process id locally) used for pub/sub routing. A socket silent for 5 s
+after a command is treated as half-open and reconnected.
+
+What Redis is used for:
+
+- per-session run reservations and the active-run index, so two replicas never
+  run the same conversation (`lib/agent/run-admission.ts`, `run-store/`);
+- the pending message queue for busy conversations
+  (`lib/agent/pending-messages.ts`);
+- routing decision waits to the runtime that holds them;
+- rate-limit quotas (for example device login) and resumable stream replay.
+
+The local development stack runs a single replica without Redis; code paths
+that need cross-replica guarantees refuse to run without it outside
+development.
+
+## Object storage
+
+`getStorageProvider()` (`lib/storage/index.ts`) returns the S3 provider
+configured by `NUPHOS_FILE_TRANSFER_*` (`config/storage.ts`): bucket, region,
+keys and an optional endpoint for any S3-compatible service (RustFS/MinIO in the
+dev and Compose stacks, R2, …). The function already takes a `teamId` so a
+per-team bring-your-own bucket can be added without changing callers. It is
+used for file transfer, attachments and generated artifacts, typically through
+presigned URLs.
+
+## Secrets at rest
+
+Connected-account credentials, runtime keys and installation tokens are stored
+as `EncryptedEnvelope`s: AES-256-GCM with a `keyId`, IV, auth tag and
+ciphertext. `createSealer` (`lib/byos/secrets/shared.ts`) builds a sealer for one
+key from a list of env vars in fallback order. Rotation needs no downtime: set
+the new key in `NAME` and the old one in `NAME_PREVIOUS`, deploy, run
+`scripts/rewrap-byok-secrets.ts` to re-seal envelopes, then drop the previous
+key. GCM authentication means a wrong key fails instead of returning garbage.
+
+## The Nuphos Vault
+
+`lib/vault.ts` stores a user's personal secrets **encrypted on their own
+devices**. The backend keeps device public keys (X25519), item ciphertext and
+per-device wrapped item keys (HPKE) in `vault_devices` and `vault_items` — never
+a private key or plaintext — and always keeps every item readable by at least
+one device so it can be shared again or rotated. Limits are 50 devices and 1000
+items per user, and writes are serialised per user with a 30-second lock in
+`vault_locks`. Desktop holds one key for every vault; a CLI computer can create
+one per person (`nuphos vault keygen --user`). See [CLI](../clients/cli.md).
+
+## Related
+
+- Startup order (connect, indexes, background jobs):
+  [Backend bootstrap](server-bootstrap-and-config.md).
+- How encrypted credentials are resolved for a turn:
+  [Connected accounts, connectors and credentials](integrations-and-credentials.md).

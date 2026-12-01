@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:64af01b2fd8b0a6091adaed0157deea46707f25939f88ff6cb9f88185771172f",
+  "claims": [
+    {
+      "id": "claim_3c174a9dca4e4d449ebd0eb9e7441ed6",
+      "statement": "OPENAB_PROVIDERS lists the agent kinds a runtime can host: claude-code, codex, grok, antigravity, opencode, hermes, dsh, pi, cursor and codebuddy.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts#L2-L13",
+          "version": "repo-lines-v1:sha256:c1881cb873cb92ee0b04cf67e9d019b815b0336648cfc16f2bb4965b85949fa0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxNDQ0MzVkNjNlOTk3NTVjYjAxNzJlYTg4ZTE1ZjZhZjdmNzM1ZDMwZWExZjJiMWRkMTEyMTEwZjczYWJjZWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1MWU5MTk1MzAyMmZiMjBlNTA0ZTg1MjFmOWJiZmJhNTE4Y2VmZTNmNTYwODA0NzU5ZWY1MjczYTY1NTk4ZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjoxLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAyZmE4MTEwZDcyNzUxMTBmOWY3NzFiZWQ0MjJiZmUxNGQwMTg3NGE1MmQ2ZDljOWJmOGRlMGI5MDM3Njk1YWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2YTc4ODI5MjIwYjkxZDg0NDRhNDg1MDAwOGY2MWNiODQ4MTc1YjRkNDgyMzI3MWQ1MDg4ODA0ZDI4YmFmYjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d4bc31abe5c44b5094fa552099ca8984",
+      "statement": "OpenAbAcpClient creates agent sessions with session/new, reattaches with session/resume, sends prompts with session/prompt routing text deltas, agent updates and permission requests to callbacks, and cancels sessions on request.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L78-L159",
+          "version": "repo-lines-v1:sha256:727b2865329aa2dbff58da18d604d68bcdee90ff47c348a22ea751926064405c:eyJzZWxlY3RlZExpbmVDb3VudCI6ODIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzYmVlOTc4MzEwZDYxMzdhMmZlOTUyYWNlODMzYjgwNmY4N2E2OWNkMjZhOTIzZTRkNWVmMjBjYTAzNzY5ZTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg0OGMwYzU3MWY2M2RkMjc4ZGNmMGUwMzJhYTVjYzZhOTc5YTU1NWZlZDg1MTE4OTlkNDg0ZWNkYjIwNmRmMGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImViYzI2OTFkOTg3NmY5NTRkMWY5ZDE0ZWVjN2Q2NDI2ZjQ5NDk1ZGMzYzhlNDhiNzc1ZjY3ZmNhNDVhNGMwNDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBiZWE0MDljYzczYTFmNGU2OTAyYjdhOGE3MmYyMjEyMmExM2QyODI3ZDIwOThhYjUzZjQ2ODIwYWMzNDdkZGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9d433f18883d4450ae4c9db5f10b138e",
+      "statement": "Incoming runtime frames are parsed after redacting signed tokens, and are dispatched as prompt-accepted notices, session updates that re-arm timers, permission requests answered through the permission bridge, or JSON-RPC replies settling pending calls.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L196-L252",
+          "version": "repo-lines-v1:sha256:04654c51346f506b77d071f9e6af18dbdcbab565a98a0fd26fc95441e3dfb734:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyMjg4YjY1ZDZhNWNkZWY2ZTgzYTQ5MWExZDAxZGY5YzJjOWYzMTQ2NzYyMzkyOGI4ODFiOGU4ZjMwM2IxYTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjljNzlmNjZkZTFhMGY2NmIwZWU2MzVhNDc5OTI2MTJhMzZkMjA2YWEyMzcxODY0M2E4ZTFjMDQxYzM5YTNkZTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM4YzJkOTcxY2VkMWJiZmZkOTM1MGNkOGZjODk2M2JhNjUwNGIxYjQxOGRhZWZmOTViMTI0NWIxNTJhYzdhNTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1e1f5ed8b04946bc9ae338dff77cf014",
+      "statement": "On a call timeout the client cancels the session and, when the socket was silent rather than merely stalled, retires the shared transport and closes it after a grace period.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L170-L190",
+          "version": "repo-lines-v1:sha256:fcb9e8eb79d5a1fc69bfdeb44bc4ca631d0592a29dfc5571677be7e68b977f54:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzYzkzZTlmMTFkYWY5MzVlMmQxNGUxZDg5MjlkNGZjNDFlYTQxMjlmNTY3Mzk0ZDhlNDBiZDc0ZmVlZDQ3MTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhY2M0N2Y0MzI4ZTZkMTNmYzExMzhhZjE3ZmI5OWJiZWI0M2Q3NmRkMmNhY2E3OTVjNmJlZDJmNWQ0NzNlY2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI5NWVkZjA4OGU1NTgxNjVkYTIzOTc0MTEwM2FkOTlmZTBhNTYxOTQxNTljY2M4OGQ4MjgzMjkyYzgwZGM1ZjUifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts#L254-L262",
+          "version": "repo-lines-v1:sha256:39e02ee5786cd0ca92bd9e11bf1714251ae9885f4ebaa1f815db544fa740558d:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjkxYTdjMzI5ZDQxNzU2ZWNlNjg1OWFkNTdlNDFlZjk2MTg3MjhhMGYzMDBjMmFkMDE1ZjU1MDg1Y2VjMDQ2MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjdlNTc4OGQ1ZDlkNzNkMjRhODFkYmMwYTVhNzRiZmE4MmM5YzNiM2FmOTllNTJhZjc5NmU5MGI0NjhhOGEzZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDgwMzM0ZDU5NjU2MGJjM2E4NzFlYmJlYmViYTlhYjZmMjUwNTNiZjIwMzYyNTdkY2EyYjdkZDNmZTQ3Njg4ZSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWVlMDMyZWUxZDU5NzljNzhjNTlkYmRlYjczNTc1NmFhZTVhNmYxN2YyMTcwNTc4NjQ0YzE4MGM2OTE5NTA1MCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_91cb9b34cad84a8cbfbad01f8752a021",
+      "statement": "Permission requests are auto-allowed under Full Access, may be auto-allowed for safe headless unattended turns, are rejected for fail-fast unattended turns with nobody to ask, and otherwise wait up to two minutes for a human decision; a new message from the conversation owner supersedes pending approvals.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L165-L235",
+          "version": "repo-lines-v1:sha256:8e63a98a9df4b9203e809812446b341293a2f4158538ff6fa8435c6c3f8e3a16:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY0NzVlOTRhOTA0YWM0OWIzMTU0ZDQ2NzJhNjZlODYyOWI4NmRhYzc0ZTNlMjkzN2JlNjkyN2FlM2RhMTFjNTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5Nzc0NmRmOTIwMzZhYzFlZWMyYzI2MGE2ODlmOWVjZmE1YzdhYzkyMGZmZDNkYmNkMmZlYTY5YzllYWE0ZmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwMjAxNzJmZGZkNjA5OTUwYTBlMTM5N2ExNGU4ZjVmZTlhZWYyNWI1NDIxM2UwNDNhOTk4ZGYzNGQxOTY1OTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1ZDcwYjhkMGE5ZWVjZGYxMDZkY2U1MDIwOWJiMGNlN2E4NTY2ZmIyZDZiMmEzNGJlOTI2YzgwZDEwYTllZTEifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts#L22-L31",
+          "version": "repo-lines-v1:sha256:923c755306f6e7b1dbcdd73683fe64b03fb2d91c955bdd7b6cef748d1dcc861d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlZjI1ZGZkZDg1ZjY2NjI3MTc3MjA0NzY3ZDEzYjc1M2ZmMDczNjc0ZWEzYTc1ZWYxZWQzOWI5MDQwYWJlNjIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgyOWQ4YWIxOGE1ZTFkNmQxMGMxMmI5MzBiYjU2MmE0ZDY0YTMwZTg2MTZkYTBlYTgzMGQxYmZhM2YxZjdmMWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk2Y2M5MDcxNmFmYThlODdkMzkxMzI0Mzg0MTg2OTQ2YjMzOTAwYWE2ODg4NGM0MWE3MjQ1ZDAzM2NkYTEwYjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2ea62179e2fb41378069c4eb3628bfd4",
+      "statement": "Every session receives a `nuphos-tools` MCP surface of host-control tools (memory, decisions, artifacts, threads, channels, Boxes, connectors, local Desktop actions, meetings); Antigravity sees a dispatcher instead.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts#L1-L60",
+          "version": "repo-lines-v1:sha256:82ff98f11bce56f7aaecc679b996135434635dddd3efb5a2ec08bee4164026a0:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFmZDVkOGJkN2JkNGJjOTM1NmY1NjRmZTg5YjRkYmUyMjg2OGExNTIxNzhjNGZhNjVlOGNmMjAwMDRkNmYzMDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0MjMwMTgzZjU2NDNhMWU1MjU2YmNlMThiMThkYjU5YmZmN2Y5OGRmM2ExYTU3OGQyMTEzMmFmMDFjMDFjZGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_d884cb364c55409f80a2fba6cc7beb57",
+      "statement": "Team runtimes are stored with envelope-encrypted transport and control keys, and a runtime URL must be wss:// or ws:// on a cluster-internal *.svc host.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-registry.ts#L103-L147",
+          "version": "repo-lines-v1:sha256:730512ef06c8024bc4730dc4d182a5bd53a4bbd5e15ddd66cd2ba8c770209512:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU4ZDNmZDExNmQ0Y2FlNjRmMzI5ZTkxMGRhYzIyM2I0YzcxNGQxMWYxMjZlZDFlZDNjY2E1YTA1Y2I3ZTMyNzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5YWJmZDA1OGY5MDc5YmIzNGFlYjE2YTI5MGZlNWIzMWQ1NWY3OGU3MTBhNzYyZjg1Zjc3NGQyOGQ4YmI2YzMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhiNzJjNzQ1ZDM1YzNkNzFkZWU3MjRjODAzZTg2ZGYyNDA3MmFlMzkxNjEyNTg3ZTg5NWExODYwMjE0NjFkYTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkM2MwZmUyMWI1Yzc5MTFjYTY0MjlmYjM5Y2YzMzY2NTY2NWJlM2ViNzU1MjMyZWZiZDEyOGExY2RlNWM2NjEifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-registry.ts#L26-L50",
+          "version": "repo-lines-v1:sha256:4f03229c795454c61ecf351c7066e14b4e65d3d3400d358510f6ee839f69fcb1:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgzZTc5NmQ5OGZkMGNlYWI5YjI0Y2Q2OTFkNjRjMjhkOGQwZDVkMWRmNWMwN2MxODU0YWRjYTJkNzYyZjRjZTgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2ZGQ0YTMwYzVmOGI5YTFkOTlhNGMyNWY4NTQzYWVhYjQ4MWY0YWE1NjUwZjc1Mjc2NmU5YjRmZTE0NTYzM2IiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjJkYmJmM2U0OWY3Y2RhMjg0YmU3MmRhMWJjMWQ5ZDYwNWEzMGUyZWRjYTRmOTNiMmMxNjAzNzM0ZjM1OGMyZWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_78e48b454e8443e18a0122efe6365335",
+      "statement": "The runtime catalog lists a team's registered runtimes per provider, plus one Claude Code and one Codex development runtime when configured for local development.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts#L17-L70",
+          "version": "repo-lines-v1:sha256:8442d1c0153445e134a2d3f4f4cc1b653322f57b1f6c7a861570b258156122f4:eyJzZWxlY3RlZExpbmVDb3VudCI6NTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwMDg1ZGZlZjc3MTg4ZDc2MDg0ZWUxZWMyZjE0ZDUzNTAwYjIxZDQxMGE2ZTE0ZmFhY2E0ZDU5M2JlYTQ0ZGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFiOWQ0NmEyM2NlZjM0N2RmZjY0ZmRlOTE2MjY5NDMxY2NiYmMwMGI3OTYzNzE0NmVhM2M2NDU3YzkxZTFkNGUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM5YjgyNTNiZWI2N2E2NDZkZmVmMzMyYWFkZDc1Yzk4Mjc1ODk2NGI3MDhjMjA1NDFiM2M1MGEzNDIwODQ5MWMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMxMTVhYTgwNGZiOTU4ZDY2ZDE0MTcxY2IzYWUxM2IxNDNmNGYzMmQwOGZjOWVjMzdkNzY1ZTA0ZDNkODE1ZjYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ab55700d44b54830b7e6010533a46bfa",
+      "statement": "Only the conversation owner can move a conversation to another active runtime; only the history moves, replayed as a plain-text preamble into a fresh session, while files stay on the source runtime's shared workspace.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts#L27-L50",
+          "version": "repo-lines-v1:sha256:feab43ccae04012d14eb833d439641a4cdcbee989eff468bb948ab50b4750de4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjNTgzYTg5N2JkOTQ2NjQwMWRkNmYyNDFjYWI2NWZmOTM0YWI4MmRkYTc0YTJkYzY4NzFkZjIwYWJmY2M1Y2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEyNTI0MTdkZTQwNTFkNDlmOTA0YjBhN2YxZjkwNDVlZDc4N2ZjMzIxNGI2NmNhZDMzZGRhZGUwNDhhYTk3N2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjJjOWMyZDhiZmIxNWI2OTFlNWI0YzJlOGFjZjM5Nzk3NjZkODhiMjdjYWFjODA4MGI2NmJlYWUwNDY5NzI1YjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0YWMzNjc2MzQ1YjY4ZmNlZDc1MWViY2Q1MjY4ZGExNzg3OTVjMWI3ZjMyMjY2NjE4Y2Y1M2EyOWZmNmMwNWQifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

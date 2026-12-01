@@ -1,0 +1,102 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:7905d1d37d4fa397d8de7603c578d6f5f0677dcc07124448f213f7b3172568eb",
+  "claims": [
+    {
+      "id": "claim_7880ee4eed364a85b5f9b059253f9ec3",
+      "statement": "The backend uses a single MongoClient whose command monitoring is enabled only when OpenTelemetry is enabled; db() throws before connectDb() and withTransaction runs writes atomically.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/db.ts#L1-L51",
+          "version": "repo-lines-v1:sha256:f5b97f5f04b4492833e1f1706435d72abb79dcd52fa7f96ce2245df48f3368b2:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzYTk0MmI4ZGY1NDhmMWIxNjJjM2U5OTI2OWM2OTE0MzIwNTRhMDlmZWY4ZmZhYmJkMDU4ZTRlNjkzNjdmZDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7f35f98415f746ef85db114f748adacf",
+      "statement": "MONGODB_URI is required and the database name defaults to `atlas`.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/core.ts#L18-L22",
+          "version": "repo-lines-v1:sha256:d2e27b910f010da24ff33b44c9d83a226209bda87057b5ee5b557918e4a2b91b:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDMzZDZmODBmZjU1M2U2OGM5OTVmZTliZjFkNmQxYThjZWY0MDk0Y2UwOWQ3ZmJiNDY0Y2Q1NjBjY2I3OTAzMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWViMjE5ZmUxMGYwMDhmY2NhZTBhNGVmZTdlMDhmZGZkZmY3NmIxYWVhNTg1NTBjNTMzM2I2ZDJhMmFiN2VhOCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmRhMjMyMzE2ZjI4YWM3NTRjMWJkOWI4MjFmYzRjZjdjYWM5YjE4NTYwZWUwZWRiZDFkYmQ0YWE1ZDdmZDUyNyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjFmNGEzOTVmYWYxNDBiZDBkOTM5Y2Q5ZDY2ZmY2MjBhZDNhYzkwOTk0ODExOGI3MTY3OThmNDU2YjA2ZmM5NiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_63fad6a12bec4f98b818c49b8fa48020",
+      "statement": "Bindings share a common access model with a member allow-list, an owner, a private/team/members share choice, and AES-256-GCM encrypted envelopes.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/models/common.ts#L1-L26",
+          "version": "repo-lines-v1:sha256:e92b05eaa4155dd2dbe9833481dbf7a3aff92a4b6336142dbab94b75edef7d4d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJlMmViZGNjNDRmNGE0NTVhMGQzNGU0MWQzMDQ1Y2U2OGJmMDc4Y2JhZjRmNWRlMGZjYWM0ZjVjYmUyYzE2ODUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_34b14edad7e446abb13c7c98e329b235",
+      "statement": "setupIndexes creates indexes in named groups delegated to each module, and tolerates Mongo index conflict errors 85/86 with a warning instead of aborting startup.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/models/indexes.ts#L64-L110",
+          "version": "repo-lines-v1:sha256:fb8796b8864d606e1c4612d22f2e6583a672cea867a92dfbd78e73544e5a18ec:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlMzBmNzAyYjUzMGRlYzg4YTRkOTE4ZWRlN2U0NGVlNTA5ZTJkMjdhMDFkY2Y3YzE0MjBmYTdhZmE5YmY1MDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxYmMyMmU2ZWJiMmQ3ZTc1YmI1OTU3NmU5YTA0NTQ5MmJmYjc2MmZhNTZmZTI2OGMzYTM1ZGNkMjYyOTczYTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM0YTcwZTNiNDg1YTlkYzcyZTE0NTNjYjYyMGU0ZmVlYzMxMDZiODI5YTAxOTM4ZWI2YTgyMmVjMGM0N2U4NDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFlMzcxZWM4N2VjOGMxYzlhYTQwMjcxZDAzYzdmNDQ5MTMzYThjZmE0Y2UyMGE2ZWVmZDYwMWM5MGM5NmM4MDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4dff84336c63411b8239ac7026962aa8",
+      "statement": "Redis is optional and reached through Sentinel; withRedis returns null when Redis is disabled or an operation fails, each replica has a stable replica id, and a socket silent 5 s after a command is treated as dead.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/redis.ts#L141-L160",
+          "version": "repo-lines-v1:sha256:fdd65a9d529d3c304bb1c5512f1413810a09cb7e882ab1b9a01ba372c7e90cd9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1MGMxYzkwZjI3OWFkNTEyNmVhMzNiNjU3ZTUzOWUxMjFiMmFjYjE3YjA5ZGY4ZWM3MGNhYmMxMGY1M2FiYWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU2NzdkMmYwMzFlOThiNWU5MTFjNWFkNGZiOWIyMTg2YTkzMjUyMmU4ZjQ2ZWU0MGJhYmZhZTNkYTAwZmMxMjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0YjQzMmQxZjEwYjFkYjZhNzMyM2M4ZjJlMmI1NmZhYmE5OTY5M2Q3ODEwNmVmMGNjYTJhNmYyZWE5MjY3NzAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5ZTUwY2JhZTZmNWVhOGRlZTQwOTQwZWZjYTE1OGNjZDc3ZjI1ZjcxODJhNWE4Mjc5OTM5N2NkZGNhOWJmZmQifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/redis.ts#L16-L60",
+          "version": "repo-lines-v1:sha256:6683b0203d31f7fa1ec350a24c63f7931a381087e15f21e83cd58a9fe53206ab:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNlNDBjZjg4Y2IzY2IyMGFmZTgyYjZkMDZjYWQ5ZDBmNWIzNzE0YTc2NzkzY2JlMmIyODExMDUwYmUzMGNhMDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdlZDg4NmM5MzJkM2VkMjViMmQ3NzA3YjJlNmEzOWFhMDFhMjBmMjU2YmY3Mjg5ZDBkY2E5MDU1ZTlkOGJhOWMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2MWQ5NjFlNGMyNDNmZDE1ZDhmZTBkMmI4ZmU0ZTViZTc5MmQ1N2RjZWNlYzEzMTg3ZTRkNGVjNzQ5ZDAyMmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI1ZGFhZDk0YWJlNGViOWM1NzU5MGZlOThkOGZmZjQ3NjQ3Yzk5MjQxOGM0ZDVlOTIyZTlhMDcyMjBkYTJmMTEifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/redis.ts#L80-L82",
+          "version": "repo-lines-v1:sha256:251d383ba42fc1bee9e03dd46871ae21af0a724cce308725b4b5baf8642d17dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiM2E2YTMwZDYzNjY0MWQ0YTkwMWZjNmFlODAzZjU2ZWVhOWM2ZWZhZmUzZmEyOTVmNjU4ZTA2ZWE2ZjNhZmM5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI1ODBlOTY0ZjgzYTQ3M2Y0M2Q0NDM4NDYyOTQ5ZDY4YjU2MDBmZGE3ODdmMTYzNzQ1ZDAwZGU4OWNiZjM2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2NiNzY0NGE0ZWY1NjgwNjIzNTVmZDBiMzVhMzExMmE4NjI2MWFhMDg3YjMyMTNiYzg1NjU5OGEyYTZjNGI5NiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a8a1878b55644e7497a20cf420ab0d8c",
+      "statement": "Object storage is resolved by getStorageProvider to an S3-compatible provider configured through NUPHOS_FILE_TRANSFER_* variables, with a teamId parameter reserved for future per-team buckets.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/config/storage.ts#L10-L26",
+          "version": "repo-lines-v1:sha256:6961514ca6f7ddfa6dc0e6108f3536a9b8a7e2243cc9767dfc7361808dde1f7f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlhOGMzNzE0OWEyNjdlM2Q5OWUwMmEyZmMzZWYwNWJhMzVkMmVjYTA5YmRmNDY0NTZlMTliNGEyNzY1NWY1YTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFiYTUxMmZkYmM1NGMxNTBmNTE2MjNkNzg4ZDQzODU1YmNjMDU2ZTcxMTBjZjI3YmI5NjBiZGU5YzlkMjkwY2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBlOTYwMzRkY2QzYzJmMjBiOTljMTNlNmVlYjE3MWEyMDkzZjc5NTI2NTA2NTIzNDhjZWI5ZmEyMmY1ZjgxMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcwYTA2ODM0YmE1NTNlMzIyMTc1N2NlMTk4M2RlMzliNzg2ODg4MTU2MDg4MjUyNWJmNTAyOGI2NjUwNDU3ZDIifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/storage/index.ts#L1-L23",
+          "version": "repo-lines-v1:sha256:ebaf71d65adf2ba3a095d74e5cc9891026eb1c42dc077d37197ce1aa3325a9c9:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM4ZDY3ZDVmNGZiMTJkMmQxZGFiYjZmNGZkODhhZGM3NGFkNTFlZWMxNmVkM2U3MDJiNDIxMjc0YjkxNzVkMDAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_53cab627459b411685d5e153b0414ca2",
+      "statement": "Secrets are sealed as AES-256-GCM envelopes under a key read from env vars, and rotation pairs the key with a `_PREVIOUS` key that still opens old envelopes until scripts/rewrap-byok-secrets.ts re-seals them.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/byos/secrets/shared.ts#L1-L75",
+          "version": "repo-lines-v1:sha256:a43fa099bf3c61cb56e26fe72df4b4f70ef5f6af48d0e379296fef922a276fcb:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ5Y2RmNzY2ZjQ0ZDkyYTU1MTgxZDFkMjMxODI1M2JhMTJhNTFiYTVkYzU0MWVlYzc3YjFiODNkNGQzNDU4ZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzOWViMTUxNWU4MjE1NGY5MjdkMDlkNzNkNjkzYzUyMjM5MmMzOTFlYzAwMmVhZGI3ZmY0ZGRmNjM1Y2YyZDIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ0NjkzMzRkMDAwZGJjZDU1ZDI5NThlNTZhZTllMzk3NDYyZTZiNzU4MGY5MDhkM2RlN2MyMjI5OGQ5MWFmMmQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ec149769a7b64854abc89d03ae359ebe",
+      "statement": "The Nuphos Vault keeps only device public keys, ciphertext and HPKE-wrapped item keys on the server, never private keys or plaintext, with limits of 50 devices and 1000 items and a 30-second per-user write lock.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/vault.ts#L1-L60",
+          "version": "repo-lines-v1:sha256:9ee593bd391c73cf130a2427aa496fc5379e541dd6d586f071087f242d541699:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU1ZDIxZjYwZTQ0NTdlMWZlMjllOGQ1YjE0MjExYjBlNWQzMDc0MDIyMDc3NjQzNWE4M2ZkOGVhYWMyMWRiNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFhODI2ZDNkOTdjNTI2ZmU5M2RmNmEzMDgxZDk1MjU5NDE1NWZhNjc5NGQ5NjQ5OTA3YjdkMzE4NWZkZGJjN2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNkMTc0M2FmYjVmNDM2MDIwOTgyNzE3ODhkMzU2YjhlNmUxMzIyZjdiNDIzNmVkNTNiOGY5YWEyNTNhMjhlYjcifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

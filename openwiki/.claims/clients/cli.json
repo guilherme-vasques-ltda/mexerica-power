@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:eb01c3d7e231266f34c4f86a596c51e4f0dc9c6e7c95fbac0a35cc1841dff447",
+  "claims": [
+    {
+      "id": "claim_188855954f38460bacb50f2b60dbc1af",
+      "statement": "The CLI talks to the same API as the desktop and iOS apps, POST /agent/chat and its event stream, keeping responses as untyped JSON.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/README.md#L1-L8",
+          "version": "repo-lines-v1:sha256:93a281034530f643c62def3b4b4804b3c27ac86df4924cb8294f3f18651e2f0b:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTg4NTM1MjM5NjgyMmUwNTIzYmUyY2Y2NDUwM2JlMmM1ZmZmNDNhYmJkZjcwMzI2M2NiNmUwMzY2NjA3Njg2NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWJiYTBkYjdhM2IwZjQ2NzE3ZDQ2NmNjNGJkYmQwN2U2OTRmMTIyNDRhNWQyZjk3NDY2NmJiNDhkNjE1NTY2NiJ9"
+        },
+        {
+          "resource": "repo://apps/cli/src/api.rs#L1-L3",
+          "version": "repo-lines-v1:sha256:2795c6d4051780ebd5b2ff3f0bb6d84900d89ab6fbba60ad0c713c85a3e75357:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODNmMTczY2VjNzU2YWY3NzdiYjQyZjVlMDg4MTEzNTU3YzJhZGUwYTRmMzI5N2EyODZkY2IxYjBiNWNmM2UxYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTRiNDJmOWUzMTkzOWMyYThhNTQzNWI5MGRmNGFhZDAyYjBkYTlhY2Y4ZWQ5YzQ4NGViNjViNjQ0Nzc3ZTAyNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmI0OGRjNTkyYTU3MTMzODc3ZGYxNGJhMTI4Njg2YWM1MTdkNTdkODdmN2M4YTYxMTJhN2JhMmNmOWIzOTZhZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_851b7388443a429ba26add9aabe7fa2c",
+      "statement": "The install script installs a checksum-verified release into ~/.local/bin and nuphos update reinstalls by running the install script from that release's tag.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/README.md#L10-L24",
+          "version": "repo-lines-v1:sha256:feb1d144c09016ccfc13b59503ccf2203a20e65821bbfd00e35feb1423684ede:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkZjIyZTI0OTAxMTEzMWJmMjk0YzY4NmJkMzM3ZjhjMmE3ZGVjNmIwNDk3MGYzZjA0YTdjOGM1M2QxOGNhOTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQ5ZTE3MTNmZjdlMjAwMTgwMGViZTEzYTg0Mjg1ZTczMmQ5OTA2NTZiNWI0NTA2OGQyNzkyOWE2ZTAwZmE2MmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjY1MTkwYmIxNDY4YTMxNTM4YTE5YTg5MWQ4NDUyZTM3YWNiYmQzZjA1MTFlNDM4NWVhMTAwNjgxOGI1MWY1ZjkifQ"
+        },
+        {
+          "resource": "repo://apps/cli/src/update.rs#L1-L5",
+          "version": "repo-lines-v1:sha256:ad5850eae1afcd577fb55a1d3f8bed993355b87fe9a6d5c9df29092d6bd95a38:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDVmMDRlMTlkZmNiMzJiODRlNjEwZGY5ZDZjNjRiY2M0YjgzMTE5YmNhNDlkZjkwMjdlNTVlOWUxMjk2NzkxNSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZmEzMWYzN2ZhM2I1NGUwZjZlN2ZlNWU5ZWUyNDE4YTEzYjNjN2ZjMWY2YWI4ZTg1NjE4NWY0MTIyMWFlNDZhZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNTBmZDM4ZGZiMzM3MDNhYmQxODY5NTcyY2VjMjQyMDk5YTdiMDU0NmZhMWQ3N2MzYzMzZWM4NTNiZjYxZGZlMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_6097937fc85945d0af111724e130cc42",
+      "statement": "Every TUI action is also a scriptable command with --json; exec exits 0, 1 on error, or 2 when an approval was denied, and in Auto Mode commands needing approval are denied unless --approve is given.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/README.md#L66-L100",
+          "version": "repo-lines-v1:sha256:6c3e5158c4efb17dd623a6b2d757295d7fb5272f3434871a9b4fdc619f236416:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhMTlkMTk4ZjRlN2E1ZjkwOWZiNzNiYTJkZGQ4NzYwNGIxZDQzMmY0NjVkMzFlODQxMmViOWNkZTFlMmVmM2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkNjUyZGViYjM3MWNjM2IzMTBkMDI1NGQ5OTlkZWJhN2E4NmUzZGQxMzFiMTVkNDYyOTZhYmM0YzZlMjkxNjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFiODk2ZDc5YjBiZDdlODI2NzJlYjM1OTk4Zjg3ZDVhMWZkMTk3NWMzNDM4NTRiY2NmZTBlZTBhOTA3Y2ZkZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU1NzRkYTQ5OGM0MjIyYmFkMGJkNzM0YWVmNjRlNzZiZGEwN2U1M2M5MmM0YTg1NDg4YTliNDhkNGYxOGZhMTcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2c873e2472904d3c99e482ef158dbe5d",
+      "statement": "The CLI's sign-in is ~/.config/nuphos/cli.yaml beside Desktop's desktop.yaml, each signing in and out on its own, with the token kept in the OS keychain where available.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/src/config.rs#L1-L5",
+          "version": "repo-lines-v1:sha256:92b39cd1128031391f24752ac2a31adecb82dccf21a534d00e541952e3ca8913:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjViNDI1NDU4MTg4MTkxMTAzYWMyOTZjMDc2NmIwMGE4NWUyYTg2OWI5MWQxZTczMTA3ODZmOGE4M2NiMzY0MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODkyYmNjYjEwZDlhNzBiODEyYmU4NDc3ZTI4YjFhMGM3OGQ4N2I0MjE2Y2E5YWVjZDVhMTk0YjljZTA4NmYyNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZWYzMTljYWNlOTRiNjI4MjM1MGFlOWNjNDc2OGU2Yzk4ZGIzMTVkY2ZhNzM4NDkxOGFjNzNlYTc0OTlmY2IyOCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7f337b852f9248dca6b528938a1dbb2e",
+      "statement": "nuphos agent runs this computer's local runtimes, downloading the release's runtime (openab and ACP adapters) into ~/.local/share/nuphos/runtime and requiring Node.js 22 or newer.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/README.md#L101-L116",
+          "version": "repo-lines-v1:sha256:0804b42c37f6cb8274b287ad0583e5fe640e222a5826e6a6473f59f5f357ba26:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwYTZkNDdlOTI2Njk4NDA4YTI4MThiMWNiODJmNDU1MzU1Y2IxYjJmODIyMDgxNzcxODFkNjY3YWYyZjA3N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAyODhjMjQxNTYzNDU4MTAyM2Y2ZjBiZGI4NzM5Y2U4Mjk5MTY4ZWJhOGY5MWE0ZTU5Y2MzZGExNzJmYmQzZDciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIyMDc5NWY0YzIzYjAyYWI0YTFiY2Q1Y2ZjNjczYzliMDU0ODI4NWYyM2RhMTQ5ZmU5YWQ1ODg2OGM0YmMwMWYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxYmJlMDY0YmMyYWU5Mzk2NDdjZTdlODE4Nzg2NzAzMmQxMTFjNGMyNjc4ZWQ1N2ViOTQ5MjQwN2QzMjc5MjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bbc23b621d5b49b4916f4d1e80b33890",
+      "statement": "A server joins with a one-time token and keeps its own device credential; revoking it disconnects the machine and nuphos agent exits with status 78.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/README.md#L126-L155",
+          "version": "repo-lines-v1:sha256:483cd27bb642970ffb2560e516599000f87aa223a5e40d38c5edd00d92851589:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzNGYyYWZmOTI3M2U1MTllOWY4NGIzZmM3MDBiMDYzY2FkNGE5Y2Y5ODE5NmNhZTYzOTQ5NjA3NGQ3MmI3MDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4NzUxM2I3MDY5MDcyN2I4N2YxY2JmOTY5MzI1ZjIzOGViNDU2ZjYwMmY2YjZiMGRiZmVjMTg0NzIzYWZiOTQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjllYTU4YTdhMmI1N2VhY2IyZGY4MTI0ZjhhNTBkYTliYTlkNWNiMDcwNWRiOTM5OTc3OGQ5OTI3ODkzMzllNzciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM4MWEwOGNkYzA0MDk0ZTNhZmNlYjA3ODIxMDU0ZTkzOGVhY2FhZTJkNThkZWRiZTE5NDdjMWVmNGViMzdlZGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_eae3d1cd94584515a7f61e3901264d52",
+      "statement": "nuphos agent runs as the systemd user service nuphos-agent on Linux or the LaunchAgent ai.nuphos.agent on macOS, and in the foreground when run by a service manager or without one.",
+      "evidence": [
+        {
+          "resource": "repo://apps/cli/src/service.rs#L1-L5",
+          "version": "repo-lines-v1:sha256:fa7742ef4e00bca02855cea3bf3590106e5b65035614d703d04014f6bb6dd603:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWM2MTZjZDI3MjE3MWMyMjc3ZTljOWU4YTIyMjZiZjA3YTQ5ZmQzYjdkOTdmNzc2YTgwMDk1NzhhYTFmYzAzZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjk5OTNhZDYxZjhlNTk1OWZhZDY4ODFkMzJiYTE2MzEzOTVlY2ZhYjI1NDEwYzFmMzY5NWExMmM4Yzc2YTcyNCJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

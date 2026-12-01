@@ -1,0 +1,100 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:de60d0f779ad736de90648a161bffb8064dfc72667de5d05d5f66d04deac7151",
+  "claims": [
+    {
+      "id": "claim_f9430fb07eb842599ec4e2bf24117c54",
+      "statement": "POST /slack/events requires a configured signing secret, verifies the Slack signature over the raw body, answers URL verification, de-duplicates by claiming the event id, and processes the event in the background while refreshing the claim every 60 seconds and marking failures.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/slack/events.ts#L62-L130",
+          "version": "repo-lines-v1:sha256:4293ac6c1b488d70e9a4e5416c73cb3eec25aa9d06b4d78eeba23bd7afbb6f61:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzZGYyYTg3ZDE0MDgzNDNmZDdlZTk0ZTA3M2NjY2I1NGIzZmIwNDgxMjI1ZjVmZWZmYWVmNGNjMDE1NGM0N2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU5MDlhNTNhNjE4ZDAyOGUxZDMwMDBjMGE3YWJjZWVjYmU1ZmIzN2Y0ZTUxMWVmZTQ2NjQzZmFkNmU2Njg3MmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmMThmYzdmMWQwYmEwNDBiNjU4YzI2Zjg5MDBhYjk2NzZmYWVjNzY1ZThkYzY2Y2VlM2U3MjIxNGIyNTZmY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2MzY1YTZlYjcxZWU1NGM1NzlkZmFmYmYyNGQ4NDg2ODY1MWFhODcwMDBmNDYzMGZlYzFjNGU4ZDZjYjljOWQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1cbc7223d07d4ff99791db79a055ba87",
+      "statement": "Slack events are dispatched by type: app home opens, external-chat routing for linked channels, app mentions, assistant thread lifecycle, DM messages as assistant messages and other messages as thread replies.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/slack/events.ts#L21-L60",
+          "version": "repo-lines-v1:sha256:a3fe836170e7edcaa7ff82f4f29c7cba5ef7722a89df939fe8ea81a7e3aa4964:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM1Nzc1ZjFkMGE5ZTYxMzJkYjNkZDcyOTc3ZDE1NWY5ZjRmNzQ3MDMzZTFlNzJkY2M3MTFlOGI0NGE5NjZmMGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI4ZTQ0YjUyMjg3NTg1NjBiNmIzY2NhYTA2YzIwZDA5NjQ3MTYxZTJmOWQzN2QxMzQ0NTQ3MzBjZmQxZjNlMzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBjYjE4NjUwZDI0YWI0MDNhZGFlZGZkNzU4ZjU2MGVkZjBjY2QwOTk5ZWRlZWUzYWFjMWU2NTc3MTQ3ZTY5ZDUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_65e8a8a4ebbd487e8b13c294609fcaba",
+      "statement": "The Slack stream sink turns an agent run's frames into plain thread replies paced at tool calls, with a transient status line for tool labels and reasoning, no streaming or later edits, best-effort delivery and a serial I/O queue.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/slack/stream-sink.ts#L18-L36",
+          "version": "repo-lines-v1:sha256:ae755c101476fa45fd2afc874da29477aebfce0718b4cfca157c92de6fa3709f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdhMDY1MDI4ZDVkMmIwMTgyMGIxYzAzNGZiZmNlZDM3MDQ5MmJhMzdjYWNlNTMwMjViYjdlZTA2MDU3OGEyZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlNWNhZTgzZjBkZTRmYmQ0MGEyYWM3MjE4MzRkZmZhMjFlMDFkMGNjYjM3MGZiYWFjZTZjNDkyNDkyMjFkZjciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcxNzY4OWI5MDBjZDEwZTM2MGQ0OTNjODA3YTRlY2FhYmY4ZWIzZTYzMzI2NmZhYmU3ZGU1MDM3ZDA5YThmMzUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImExNjFiY2RhNzBlYzBkYzk5YzU2NDVjMWVmNGE0NzhmMWFkNjg4Yjg3OWMxOTJmYzA4NjNiODZlNzY1ZDgzZGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bf19799d531542f083fbce93131525f3",
+      "statement": "Slack tool approval button presses resolve the same pending decision wait for the session and tool call that the app's approval card uses.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/slack/tool-approval-decide.ts#L1-L40",
+          "version": "repo-lines-v1:sha256:dad84f2b5938fd0e0985053369a01b705fc623d7596886c9202afcf7607a72a0:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU4MjAwOTY0YTk3ODYzNTUyMmIyYWIwOTBjNjUwNjVkOGVmOGU4NWM0NzMwYmIyZWIwNDYwZDM0YzY3N2RkYmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMzODIxZDRhM2Q0ODc0YzE1MTY3MzI4MTlhNjJhMjk4YjRjOTU1N2JiNjQzNTQxYjQxNzNjODUxNTVkZWY5YmUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRkOWViYzg1ZmJiOGEzZTVlMmFjMWMyMjk4NmQwNGE0YWQ1OWUyY2I5ZDIyOWZjMTMyZTQxNjZiMzlhOTVkZWIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_50e22716641f41e19e4a6e4602a0cac6",
+      "statement": "Discord interactions over HTTP or the gateway are acknowledged with a deferred ephemeral response before any database or agent work, then completed by editing the response.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/discord/interactions.ts#L84-L130",
+          "version": "repo-lines-v1:sha256:672516968b6b4c6b15ca933e4ae77440857a4759efd1bcf529a708240b8dc81c:eyJzZWxlY3RlZExpbmVDb3VudCI6NDcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkOWY0NmNmOWNlMjI2MDM4YzMyYzE0Mzc0MzVmM2JjNmY5YWEzM2ZjMDVlNmRjOWM5MTIxNjU0MzdmNTU4ZGUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk3OGVlOTJlMmM1NzlmNWRkY2U1NWJjNWE4ZTNlYzI5YWQwOWEwZmNkMzgyOWI0YTQ3M2MyMzczMTU3MGFiNzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM1YTE2MjJjZTIzNmQ4MjkwOTQ2YWM5OWJmOThjZDE5YWE1Y2I4YjI5Yzk2YTdiOTIzNGM0MmQ5NjkwMTA4OTQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_540a34352f3f4794b6a6cc41ce80f45e",
+      "statement": "When used, the Discord gateway connection is held by a single backend instance via a 30-second Mongo lease that is renewed while connected.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/discord/gateway.ts#L28-L70",
+          "version": "repo-lines-v1:sha256:45feeac0bfaa0d7479623863f8953ba585192a49b180e15799c6231b049cdb8f:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBjMzE0YmM1ZGIxMjJkODQ3ZTMzNmFmMDkyYmJkZGFhMTFlMWQwMzY3Yjc0OWFmMTJjYTQ1ZmFjNzg0ZmU4ZjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQwZWJiYThlNDdlYTU1NzBkZGM2Y2E5NGEyY2E2NTkxYTU0ZjFlNDBkMjU0ZWZhZmY5MjNlZmRhZGExZjM2N2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhlNmU3ZGYwNzQxMTAzYzYxOTUwOWUxMDkxNjFmYzE0NTkxZGMwOGYyOTczOTZmZmUxZDA5MDNlZDQ5YjhkYjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a644473d5a48404b8a8bb5441ab4e898",
+      "statement": "Lark events arrive at /lark/events/:appId; the per-app Encrypt Key decrypts the payload, proving the sender knows the shared secret, and work is dispatched detached after synchronous verification.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/lark.ts#L15-L50",
+          "version": "repo-lines-v1:sha256:393df024204cf4d9052ca0031434ba98142554d788e296fc4024110a1feafbc9:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJjZDE2YmRhYjVjZjI4NDkzZjc2M2VkZDI5NmE4ODE0ZjdiY2FjN2Y5YWIwZTAxOWJmYThmYWM5MDg1NzM5ZGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRlN2I5NWFjZDc5ZDVhMDRlMzI2Y2JjNThiZjk1ZTZmN2Q3MThjYTg0NzFmYTFkMzAzOTI0Y2EwZGZkYmFlMzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAwZDk5YjdlZjViZTAyYzM1YjRjYTEyNTk1NWQ0NmQzMTMzMjRiYTUzMjgyYzQ2MDM0MzdjM2E4MzUzYjNmMzIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM0NTRmZjAyZmY3OGY5ZGFlNmUxM2UzYjQ4OTZmOGFlMmEyODc1NmNhMDY2YTBhYmNmYzVkZDEyMjFlNjY1ZjcifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_fd3a3dc3b6f74dc8a6f1139e2ce000be",
+      "statement": "The Lark stream sink renders a run's frames into one throttled interactive card with text as body and reasoning and tool calls as steps, so Lark failures never break the frame loop.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/lark/stream-sink.ts#L17-L28",
+          "version": "repo-lines-v1:sha256:cc3a22268a69a5c5df5a5420f92260bf2989181b67c8cbe1576ab1558c2354ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUxNTQxMmU5ODRlOWZiMDJhMjBmODU0MGZjZDI2YjQwNDUxMDYzM2YxNmJlZWMyMjAyNzQwMjYzYjgzOTdlY2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIyZTVmMWNlZGYyYjA0N2IxMmRjNjJiOTk5NWM1NjFlOGJlMTlkMmQ0OWNiNmU4MWNmYzU2ZjhlZjdmNDgxMDUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzMThiZWE1Njc1NjIwODhkMWMwNWRhNjMwM2VjMTFkYTYwNGM2N2UxZjYwMjI5ZTlhYmMwMDg3MjI1MTgyZDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgzMTQ2MTBlODc3ZWY1NmM0MDYzZDIyN2E1MjMyZjBiMjZjMTljMTBmMWVhMDViY2I0ZDAzOWQyNzQ5MGRiYjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_bcf46441430d4481b1c49b2fc0570007",
+      "statement": "Disconnecting Lark wipes the team's bridge records so a reinstall never reuses stale threads or mappings.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/lark/agent-bot.ts#L252-L260",
+          "version": "repo-lines-v1:sha256:a06b863ae81f5b7b3d359dc3617e7bd2dbed60329ef389c7a2e39c4f02f4e0a7:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOTlhZjFhYzU4ZDEyYzMzMmIzY2M2Zjk3NDQ0OWM0MWU1ZDRmMjFkNmFkZDA2YWY2ZmFlY2FlZGIwMjQyZjc2MyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzg3YmJkMGY5M2JjZjVmYTg4MDBiMWVhOTExMmNkMjE1ZDVlOThiZjJjZWVlMGQxYTMxOWY0YzVlMjkzNWIwYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTE4NTE1YmI3YzFhYmMxMzZkN2YzYjU3NDI0MmRhNTBmYTUwZDFmYjU3OTFiMDVhODJmOThlMWJhMTc2OGFjZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMWJlYjFhMWQ4OTYyYTQyOGZjNWNmNGYwYjAyYjVjNDY3Y2UxOTA2NGRiODc1YjY2MjYyZGVkYTNlMzNiZWVjZiJ9"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

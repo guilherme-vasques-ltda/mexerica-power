@@ -1,0 +1,144 @@
+---
+type: subsystem
+title: Connected accounts, connectors and credentials
+description: How Nuphos binds a team's cloud and SaaS accounts (BYOS), who may use a binding, how a conversation's credential selection is resolved, and how an agent receives short-lived credentials through the credentials MCP surface, including AWS and GCP federation and personal grants.
+tags: [backend, byos, credentials, aws, gcp, connectors, security]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-01T18:49:58.420Z
+sources:
+  - id: openwiki-source-80394031d4e05fd581cf151e
+    resource: repo://apps/backend/src/lib/byos/access.ts
+  - id: openwiki-source-fcd816371e0685f44455ae2b
+    resource: repo://apps/backend/src/lib/byos/aws-sts.ts
+  - id: openwiki-source-d6dc553c161c9b91849ba9c4
+    resource: repo://apps/backend/src/lib/byos/gcp-wif.ts
+  - id: openwiki-source-6aa932d8006423be2f77ecbc
+    resource: repo://apps/backend/src/lib/claude-code-preview/credentials-mcp.ts
+  - id: openwiki-source-a518731495b4908999c18ca6
+    resource: repo://apps/backend/src/lib/personal-credentials/handout.ts
+  - id: openwiki-source-deaf191f88ba23193cd74340
+    resource: repo://apps/backend/src/lib/personal-credentials/index.ts
+  - id: openwiki-source-811b0c1903e4a68bd2c98d89
+    resource: repo://apps/backend/src/middleware/auth/binding-access.ts
+  - id: openwiki-source-f4f224046b0368af21311859
+    resource: repo://apps/backend/src/routes/agent/credential-access.ts
+  - id: openwiki-source-f53b838bcf5f73754734f015
+    resource: repo://apps/backend/src/routes/agent/credential-resolve.ts
+generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+---
+
+# Connected accounts, connectors and credentials
+
+Nuphos lets the agent *operate* real accounts: clouds (AWS, GCP, Azure,
+Cloudflare, Linode, Hetzner, Aliyun, Tencent, Volcengine, Huawei, on-prem
+Kubernetes), devtools (GitHub, GitLab, Linear, Jira, Asana, Sentry, PostHog,
+Grafana, Better Stack, Uptime Kuma, …), databases and more. Each connected account
+is a **binding** owned by a team. "BYOS" (bring your own service) is the code's
+name for this; most of it lives in `apps/backend/src/lib/byos/`, with routes
+named after each provider under `apps/backend/src/routes/`.
+
+## Bindings and who may use them
+
+Binding documents are defined in `src/models/bindings-*.ts`. Each carries a
+`BindingAccess` (`models/common.ts`): a member allow-list, the member who
+connected it, and who changed it last; secrets are stored as encrypted
+envelopes (see [Data model](data-model-and-persistence.md#secrets-at-rest)).
+
+Rules (`lib/byos/access.ts`, enforced by `middleware/auth/binding-access.ts`):
+
+- A member chooses on connect to keep the binding **private**, share it with the
+  **team**, or with chosen **members**.
+- Bindings whose credential cannot be scoped down on the provider side (for
+  example an Upstash management key that can read every database) start
+  **closed** — only the binder — instead of open to every member.
+- A private binding is its owner's alone; admins get no way into it. After
+  sharing, only admins manage it, and admins and the owner may see who it is
+  shared with.
+- `VIEWER`s may only use private bindings that are theirs.
+- When a request carries a **conversation token** (an agent acting), there is no
+  admin exception: every principal it acts for — the caller, the message sender
+  and the conversation owner — must be on the allow-list
+  (`bindingAccessPrincipals`, `canRequestUseBinding`).
+- Binding routes are step-up routes (see [Authentication](auth-and-identity.md)).
+- When a member leaves, `lib/byos/departing-member.ts` deals with the bindings
+  they connected.
+
+## What a conversation may use
+
+Each conversation stores a **credential access selection**
+(`AgentCredentialAccess`): lists of AWS role ids, GCP service account ids, cloud
+account ids, on-prem cluster ids, integration ids and so on, plus "all" flags.
+
+- `getAgentCredentialOptions` lists what the user is allowed to use in the team.
+- `resolveAgentCredentialAccess` (`routes/agent/credential-resolve.ts`) merges
+  the client's selection with the stored one (a key an older client omits keeps
+  its stored value; an explicit `[]` clears it) and **drops** ids that are not
+  in the options — a deleted connector and one the caller was never granted look
+  the same and neither is reachable.
+- A new conversation or Bot starts with everything its owner may use
+  (`allCredentialAccessFromOptions` in `credential-access.ts`); a Bot made by an
+  agent never gets more than its maker.
+- `credential-prompt*.ts` writes the selected accounts into the agent's prompt
+  so it knows what it can reach.
+
+## How the agent receives credentials
+
+Credentials are never baked into the runtime. Each conversation's agent session
+is given two MCP servers on the backend (`lib/claude-code-preview/credentials-mcp.ts`):
+
+1. the **credentials** surface — list what the conversation selected, then fetch
+   one value; the fetch dispatches internally to the existing per-provider
+   *vending* routes, so the routes' own authorization is the only gate;
+2. the **nuphos-tools** surface (see [ACP bridge](acp-runtime-bridge.md#nuphos-tools-exposed-to-the-agent)).
+
+The bearer the runtime uses for these is a short-lived token scoped to exactly
+that (conversation, team) mount — never the user's general token, because the
+runtime endpoint is configurable by team admins. Inside the runtime,
+`runtime-guard.sh` refreshes per-turn credentials into the shell environment
+(see [Runtime image](../runtime/runtime-image.md)).
+
+### Cloud federation
+
+Clouds use identity federation rather than stored long-lived keys where possible:
+
+- **AWS** (`lib/byos/aws-sts.ts`, `aws-oidc.ts`): the backend is an OIDC issuer
+  (`/.well-known` routes in `index-app.ts`) and calls
+  `sts:AssumeRoleWithWebIdentity` with a Nuphos-issued token for the team. An
+  optional inline session policy narrows the role, and the session name encodes
+  agent/member/grant provenance for CloudTrail. A role not yet bound with OIDC
+  is refused with instructions to configure its trust.
+- **GCP** (`lib/byos/gcp-wif.ts`): workload identity federation where the pool
+  lives in Nuphos's own project, so the customer only grants Token Creator to
+  the principal. Google checks the grant's `subject` against the token's `sub`,
+  so a token minted for one team cannot impersonate another team's service
+  account. The flow mints a per-team RS256 token, exchanges it at STS, then
+  impersonates the customer's service account.
+
+The README notes the consequence for self-hosting: the deployment's own
+identity must be the trusted principal, so a self-hosted instance binds
+accounts to itself, not to nuphos.ai.
+
+## Personal credentials
+
+`lib/personal-credentials/` stores a member's own GitHub, Linear and Google
+(Gmail, Drive) grants, with OAuth PKCE and a 10-minute pending state. The
+agent-facing handout (`handout.ts`) uses the **turn sender's** personal GitHub
+or Linear token and falls back to the team token; Gmail and Drive have no team
+token. Refreshes rotate the stored grant in place. When several accounts
+qualify and the call names none, the handout lists them rather than picking one.
+
+## Connectors and sharing
+
+`lib/byos/create-connector.ts` and `connector-schemas.ts` back the
+`create_connector` agent tool and the team connector catalog;
+`connector-sharing.ts` classifies catalog rows safely and never returns tokens or
+other members' private entries. Team-level MCP servers are described in
+[Backend MCP endpoints](mcp-server.md).
+
+## OAuth apps
+
+Provider-specific install and OAuth callbacks are mounted per provider
+(`/github-app`, `/gitlab-app`, `/linear-app`, `/jira-app`, `/slack-app`, …).
+`/oauth` is a separate OAuth 2.1 server that lets external MCP clients sign in to
+Nuphos (see [MCP endpoints](mcp-server.md)).

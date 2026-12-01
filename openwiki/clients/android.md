@@ -1,0 +1,125 @@
+---
+type: client
+title: Android app
+description: The Nuphos Android client (Kotlin + Jetpack Compose) — package layout, backend origin selection and token pinning for self-hosted servers, chat and agent features, notifications and FCM push, translations, tests and release.
+tags: [android, kotlin, compose, mobile, client]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-01T18:49:58.420Z
+sources:
+  - id: openwiki-source-9f9369621445ee87b9c25002
+    resource: repo://apps/android/app/build.gradle.kts
+  - id: openwiki-source-552e253426d3b857bf6487b8
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/BackendOrigin.kt
+  - id: openwiki-source-117684dcb27da584db2e0329
+    resource: repo://apps/android/README.md
+  - id: openwiki-source-97f49634b75673cfb0fe84a0
+    resource: repo://apps/android/RELEASE.md
+generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+---
+
+# Android app
+
+`apps/android` is a native Kotlin / Jetpack Compose client (application id
+`ai.nuphos.android`, min SDK 33, target SDK 36, compile SDK 37). It talks to the
+same backend API as Desktop and iOS; it needs no backend changes of its own.
+Build with Gradle from `apps/android` (JDK 21 to launch Gradle, a JDK 17 Kotlin
+toolchain, Android SDK 37):
+
+```sh
+./gradlew :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleDebugAndroidTest
+```
+
+## Package layout
+
+Under `app/src/main/java/ai/nuphos/android/`:
+
+| Package | Contents |
+| --- | --- |
+| `data/` | HTTP clients per area (`AccountApi`, `AgentChatApi`, `AgentRuntimeApi`, `BoxApi`, `ConnectorApi`, …), `BackendOrigin`, attachment transfers, draft preferences |
+| `model/` | wire and UI models (conversations, chat rows, channels, connectors, Bot faces) |
+| `session/` | state holders: `AuthSession`, `AgentStore`, `ChatSession`, `ChannelSession`, composer drafts, connector flow, Bot pins and questions |
+| `ui/` | Compose screens: login, home, chats, chat, agent, inbox, connectors, monitoring |
+| `notifications/` | local notifications, FCM `NuphosMessagingService`, reply-from-notification, push binding policy |
+| `voice/` | microphone capture and Whisper transcription transport |
+| `desktop/` | a VNC/RFB viewer (`RfbProtocol`, `DesktopSession`, trackpad) for remote computer desktops |
+
+`share-sender/` is a separate module used for Sharesheet fixtures.
+
+## Choosing the backend
+
+The app defaults to Nuphos Cloud (`API_BASE_URL` = `https://api.nuphos.ai` in
+`app/build.gradle.kts`; debug builds can override it). On the welcome screen,
+**Server settings** accepts the HTTPS origin of a self-hosted backend.
+
+`BackendOrigin` (`data/BackendOrigin.kt`) enforces the rules:
+
+- only `https://` with a host and an optional port — no path, user info, query,
+  fragment or cleartext HTTP;
+- each session token is **pinned** to the server that issued it (by SHA-256
+  fingerprint), and binding a token to a different origin fails with "This
+  session belongs to another server";
+- a saved token is restored only if its saved origin is the current one.
+
+Changing servers requires signing out and clears the previous local session.
+Cloud FCM push is disabled for self-hosted sessions; local notifications still
+work. Desktop's equivalent logic is described in
+[Desktop endpoint and sign-in](../desktop/api-endpoint-and-sign-in.md).
+
+## Sign-in
+
+Google sign-in and email + password (12–128 characters, via
+`/auth/password/sign-in`, the same endpoint iOS uses) are supported; passwords
+are never saved, only the validated session token. The app does not create
+accounts or reset passwords. MFA codes are handled in `ui/MfaCode.kt`. See
+[Authentication](../backend/auth-and-identity.md).
+
+## Features
+
+- Conversations with shared history, attachments, runtime controls,
+  permissions and approval decisions, Connectors, account settings, read-only
+  Monitoring and read-only Trigger runs, subject to team permissions and backend
+  capabilities.
+- **Agent picker**: the agent chip beside Send opens the picker for a new
+  conversation or the assigned agent's usage for an existing one. Owners and
+  managers can switch idle conversations; only owners can select local or
+  self-hosted agents; moving to a personal computer asks for confirmation. A move
+  carries history but not files (see
+  [ACP bridge](../backend/acp-runtime-bridge.md#moving-a-conversation-to-another-runtime)).
+  Usage reads `GET /teams/:id/agent-runtimes/quota` once a minute while visible.
+- **Drafts** persist per account, workspace and conversation in app-private
+  storage, excluded from backup and device transfer.
+- **App Links**: `https://nuphos.ai/teams/{teamId}/agent/{conversationId}` opens a
+  conversation after re-checking membership and access; a link never sends a
+  message or approves a permission.
+- Sharesheet receive, image saving and sharing, sent-attachment cards with
+  credential-free, size-limited downloads.
+
+## Translations
+
+The app follows the system language with the seven languages Desktop ships
+(`zh-rTW`, `zh-rCN`, `ja`, `ko`, `th`, `in`, `es`) and English fallback.
+`node scripts/fill-mobile-locales.mjs android` copies Desktop translations where
+the English matches; `lintDebug` fails on a missing translation. Legal and
+consent texts are only translated into reviewed languages, enforced by
+`LegalTextTest`.
+
+## Tests
+
+- **JVM unit tests** under `app/src/test` (about 140 files), e.g. transcript and
+  identity parity with other clients, attachments, unlink contracts.
+- **Device fixture tests** under `app/src/androidTest` (about 125 files) run
+  against synthetic transport and storage, never a real account.
+- **Configured live tests** via `scripts/e2e_runner.py` use a dedicated account
+  configured in an ignored `.env.e2e.local`; they verify identity, membership and
+  consent, are opt-in, and never run in public PR CI.
+
+See [Testing strategy](../testing/testing-strategy.md).
+
+## Release
+
+`apps/android/RELEASE.md`: the version lives in `apps/android/package.json` and
+is bumped in a release PR; after merge an `android-vX.Y.Z` tag is pushed and the
+Android release workflow, run from `main` in a protected environment, verifies
+provenance, builds and signs an AAB and releases it to Google Play. See
+[Releases](../operations/releases.md).
