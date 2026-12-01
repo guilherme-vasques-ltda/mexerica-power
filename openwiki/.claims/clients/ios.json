@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:189f9f36a18dbd5d460cb68cebe7361c016c4d9968f6206bce7f420fac0bf47e",
+  "claims": [
+    {
+      "id": "claim_a22bf627204442f987ffb4ffd9561adc",
+      "statement": "The iOS base URL is a shared-session override, else a self-hosted origin saved under the apiBaseURL user default, else https://api.nuphos.ai, and each session token is pinned to one origin so requests with it go to the issuing server.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift#L46-L74",
+          "version": "repo-lines-v1:sha256:5f544c945b69158decd52aeda8f348755ff37c3fb451ce16eab8117c0dbf43c8:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlZWQ2N2RjOTUyMTc1OWRlZDNmMzA5MGI5MGM5M2NmZDQ3NmYxM2EyY2ZhOWUwMmNjNjgwYjQwMzc4YzMwM2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIwNDI3MmRiM2JjYWJjZTkyNGJkMzRmYzliYjg5MmNlYmNlZTgyMmQ4NTIyYTljNTE0MjFiZWZmMDVkNmI1NWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cc2f96a58e584f599f3ac0c7bbe9d486",
+      "statement": "A 403 with code reauth_required and method mfa is treated as a step-up request for an authenticator code.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift#L40-L44",
+          "version": "repo-lines-v1:sha256:e2a87588e6bedc6b190c1c027c7b76bbc92f0535dd09a3b4c9599083b4cacf70:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg4NGI3ZTAyNDJlYTdkODRiM2QxMDUxOGE4YTFkYTlmYzJjYmNmNDc4ZDBhODk0YjdiNWUxZDk0NGZkMDA1NiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDg5M2Y0MGUzNzgxZWI4OTZjODJkMDQ2YTA4MDY3YTExZTM1Y2RmMmYxZGZhZjI2ZmVhOTBiOGRiNjY3NjQxMyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMjliNmExZTQ4ODFhYmNlNzEwOGZkMWE2M2M0MDgxODVmYTNlNGMyYmU3Njk0OTZkZjI0YjI3MWQ4YWJhYTI1NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMmU0YWRkMTU3NzU4ZjJhMDljN2JlOTNkNTkwMzBhN2JkMGE0MGFmMGIwY2M1OGYyMjliYjAwNjA3NmUzNjM2YyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_cacf19bfa3d14006951fc330050242c0",
+      "statement": "The iOS keychain wrapper holds the session token as the only secret, surviving relaunches without touching UserDefaults.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/nuphos-ios/Services/Keychain.swift#L1-L5",
+          "version": "repo-lines-v1:sha256:da0000b43a732cffc4da84fb8878c54903da5bb015894efb618df8e62e301795:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGRhOWI3NWY2NGIxMDZlYjU0NGRlMjAxZjU5OTEyMmQ3NWFiYzQ4M2M1YjE1NmJiYTZjMDVjMGY5NTZkYmMzYyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiOTA3NzNmMjUzOTliNTk1ZjIwN2RlOTM0MGY4OTcyYjMzMDMyNTcxNDVkMDE4ODhkNmQ2ODFkMTI1OGUwYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDMwYmQ5ZDMyZDQxNGRiMGY3ZTg1OGI0MWU3YjVhZDdiNTA2OWZiZDAwY2NhZTVjODYzMjdjYmU4NDNhMmU1OSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_ac3c8e65bfe34689b14f97a4ae5c0ac4",
+      "statement": "iOS UI tests take about an hour serially, run nightly on main and on dispatch via ios-ui.yml rather than on every pull request, and a failed nightly opens or updates an issue.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/README.md#L12-L21",
+          "version": "repo-lines-v1:sha256:c3ef0d106c84d2ee805a2c50f86b987a9a6e4b479e3718e6eaf341304536a344:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmNWM5NWEwMzU0OWFiYmU3MTM5NmExMWJlNDUxN2M1ZGJkNzRmNDkxM2Y3NTNmODdkYzk5NDA0YTFiNWEzMTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5N2RlY2FhNzZlYmI2YTM4YWI5NGIzZDk0MWEzNzU2Y2UyMDQwNTU1YWJiODlhMzdmOTc1Y2EyZGM3ZGYzN2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIzZTg4MGRkMjBmMmMyODgxYjdiZmY1NTAyOWFmZWFjNWQ3YzBhZDIyYmY3OWMwNjg2YTIyMmNjOGY1NjVjMDAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5dc3480b87ba47889970e0656fa910cb",
+      "statement": "tests/ui-evidence.sh compares before and after checkouts and fails unless the new UI test fails before the change and passes after, with another passing test as a control.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/README.md#L23-L38",
+          "version": "repo-lines-v1:sha256:4515f3e5a187a299464d332fcc7317385842806234df57b4bb65afb6434643d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwZTVmMzc4YjhjNzJmYzkzMGQ0YmE4MzJjODM1NzBkYmQ4Mjg5ZDMyYjdhNmY2ZDU2YWU3NjEyMDMwMzI2MGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRkZDAxNDE1NmE3NDI2MGYwNzdiMGZkOTZmYTA3YWU1NjFmZTU0NzdlODZiZmRkM2MyNDFlZTY0NGQ4MThkYzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM5OWE3ZDc2ODgyZWUyNjczYjJiZGY0MDEyYjMzMjQyNjQ5MzM5YjgxNzkyYTE0MWFlODc5NGRjM2ZlMzdmNWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc3OTA0ZjM0M2E5NTQyODNiOWI3MWY5MDE0M2E2MzRjNmRiY2M0NTdhNWE5ZDVhNzEwNTUwY2UyZDEzNmE5NDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_46bf469ba0fd452fbd7c0508242465e1",
+      "statement": "The transcript uses ChatLayout with self-sizing UIKit cells hosting SwiftUI rows, preserving the visible row on server updates and returning to the end on local sends, checked by tests/scroll-simulator.sh.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/README.md#L40-L65",
+          "version": "repo-lines-v1:sha256:a4537a7d1ef40bb65b91c8accca828069e7dca438ed222ba0d56af2d83893c0f:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMxNTMyMTA2ZDQ0NGY2ZmY0NTFjMTQ4ODU1ZGUyM2I3MDY1YjVjZjdiNzY0YjA2NzQ0MTRiZjQ5MTc5MTc1MTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJkZmMxNjI3ZjBkZjEyYTA1ODc5YzQ3MzE0MzlkNTY4ZmZjOGViMDU5Y2IzZWM2MzRiNWFlYmZhNmM0Mzc4YTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxOGI1OGVlZjUxZTkzZTdiNmZkMDdiMmI2OWUyN2U4MTEwZmI3NDVlMDE4YWMyNzNjMjcxZjRiODg3NWYzM2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgyYzQ0NGRjZWFmMDYwYmExNjU4NjBjNjY5ZGNmY2ZjNDE1ZmRiMDg1NDU2YzczYjY4YmFlN2JiNTQyYWExMjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e63d057bae9a42d1a0b8683c916dfdc2",
+      "statement": "release-ios.yml archives, signs with an App Store Connect API key and uploads to TestFlight from main with an ios-vX.Y.Z tag matching apps/ios/package.json, using the workflow run number as build number.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/README.md#L94-L101",
+          "version": "repo-lines-v1:sha256:a8216b4eb4d6a6c6ce3ce616b08029402818c1196eb6f2b1893960a45a457e29:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZDU2MDRhNTc1Y2U3OWY3YjUyNjI4MjNhZGRlYWExODYyZTdjZThiYjNkOWEzM2Q2ZmJmODE0ODljMWQ2NjI0MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTFlZTk3YzZlZjFiYzY5ZDUwYzdlMzQ0NmZhZTQ4Y2Y2ZDY2ODhiNjg1OWZmOTRjZTE4YjM2NjE3Y2EwNGVkYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDliMjFlNDJhMzBlZDQ0MWU4ZTM2NjU5Mzk3ODIyMmI0MmQ2MDk5YjQ4YTdjYTAxZGY1MGIzNDJiZTYxNTBlMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNThiNzlmNzk3OTdiM2E1YzIyMjYyYzJlYTI0NzUyZTU1ODc2N2ZlODFkMzljNzMyZjE4MDQ1OTllMTgxNTQxMyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8f2d3a6069ea4627ab6167dfb07b9063",
+      "statement": "Release builds on Nuphos Cloud send curated PostHog events, while debug builds, signed-out sessions and self-hosted endpoints capture none and no message content, tokens or backend URLs are recorded.",
+      "evidence": [
+        {
+          "resource": "repo://apps/ios/README.md#L116-L130",
+          "version": "repo-lines-v1:sha256:1f9b91c5e756ca3fd2102becfdd956de14430209947b8f8432ffac36a3b522eb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNGQyMGU3MmFmMDgxM2JjYTMyOWEyZWNiOWRlZTRhZjc1ODI5OTY1N2U5NGM3YWZlOTI3MzVmM2ZlNDA4OTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjViZWFmYjBjYzA1NDY0OTRiMzgzZWZkZTc3MmM0NWNhNDQ3ZWUxODhhMjQ2ZmM1MTc0ZDYxNTllNzlmNGY5ZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjgzYTFmOGJlZjM1NTYzYWFhZmQ0OTJiZGMxOWQyMzRkNjZjMmFhYmM4M2NlYzYyNjBkNDM3OWNkZGMwY2MwYWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxOWExNGY2ZDFiOGU3ZWRiMzg1OTg4Y2Y4NzM4NWZmZDM4OTVkNjA1NWQ1OGQ2NWI0OWFhYmRmNTFhMzMyNmUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

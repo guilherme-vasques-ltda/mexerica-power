@@ -1,0 +1,99 @@
+---
+type: operations
+title: Releases and distribution
+description: How each Nuphos component is versioned and released — per-component tags, dispatch-from-main release workflows gated by a merge-queue provenance check, protected release environments, and what Desktop, Backend, Runtime, CLI, iOS and Android releases publish.
+tags: [operations, releases, ci, provenance, signing]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-01T18:49:58.420Z
+sources:
+  - id: openwiki-source-84516e859349142c7f3a6bad
+    resource: repo://apps/runtime/README.md
+  - id: openwiki-source-850ce4df05017c059ef1c57e
+    resource: repo://docs/releases.md
+  - id: openwiki-source-6c28bebb92691ea8c8a3a2b7
+    resource: repo://scripts/release-workflows.test.mjs
+  - id: openwiki-source-02556077605aa456ee61bfc4
+    resource: repo://scripts/verify-release-provenance.sh
+generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+---
+
+# Releases and distribution
+
+Each component has its own version in its `package.json` and its own tag.
+Release workflows publish software for download, self-hosting, TestFlight or app
+stores; they do **not** deploy the hosted service, which is managed separately
+(`docs/releases.md`).
+
+| Component | Version file | Tag | Workflow | Publishes |
+| --- | --- | --- | --- | --- |
+| Desktop | `apps/desktop/package.json` | `vX.Y.Z` | `release-desktop.yml` | macOS (arm64, x64, signed + notarized), Windows and Linux AppImage (x64, arm64), update manifests |
+| Backend | `apps/backend/package.json` | `backend-vX.Y.Z` | `release-backend.yml` | `ghcr.io/nuphos/backend:vX.Y.Z` for amd64 and arm64, signed |
+| CLI | `apps/cli` | `cli-vX.Y.Z` | `release-cli.yml` | macOS and Linux binaries for the install script |
+| iOS | `apps/ios/package.json` | `ios-vX.Y.Z` | `release-ios.yml` | TestFlight (External Beta) and App Store submission |
+| Android | `apps/android/package.json` | `android-vX.Y.Z` | `android-release.yml` | signed AAB to Google Play |
+| Runtime | `apps/runtime/package.json` | `runtime-vX.Y.Z` | `runtime-release.yml` | `ghcr.io/nuphos/runtime` images per provider |
+
+## The release procedure
+
+1. Merge a **version-only PR** after required CI passes. Automated releases may
+   only produce Patch or Minor versions; a Major needs an explicit maintainer
+   decision and an `X.0.0` baseline.
+2. Tag the reviewed commit on `main` with the component's tag; the version must
+   match the package version exactly. Pushing a tag starts nothing.
+3. **Dispatch** the workflow from `main` with the tag as input, e.g.
+   `gh workflow run release-backend.yml --ref main -f tag=backend-vX.Y.Z`.
+
+Releases are dispatched from `main` rather than triggered by tag pushes because
+a tag push would run the workflow file of the tagged commit, which could omit the
+provenance check. Each release environment therefore allows deployments from
+`main` only. To retry, re-run failed jobs or dispatch again with the same tag;
+never move an existing tag — publish a new version instead. Tag creation and
+deletion should be restricted with repository rulesets, and forks skip
+publication.
+
+## Provenance gate
+
+`scripts/verify-release-provenance.sh <commit>` runs first in every release
+workflow and fails unless the commit:
+
+1. is reachable from `origin/main`;
+2. is signed by GitHub (`web-flow` as verified committer);
+3. is the head of a successful `merge_group` run on a `gh-readonly-queue/main/`
+   branch — that is, it passed the merge queue.
+
+Every later job builds exactly that commit. `scripts/release-workflows.test.mjs`
+checks statically that no release workflow can publish without the gate and that
+the gate only runs from `main`.
+
+## Protected environments and secrets
+
+Each workflow uses a GitHub Environment (`desktop-release`, `backend-release`,
+`ios-release`, `android-release`, …) that requires maintainer approval, prevents
+self-review and administrator bypass, and allows only `main`. Signing material
+lives only in Environment secrets. Desktop uploads use a short-lived AWS role
+assumed through GitHub Actions OIDC rather than long-lived keys, scoped to the
+release objects. External pull requests never run release workflows.
+
+## Component notes
+
+- **Desktop**: the two macOS architectures build in parallel; the macOS update
+  manifest that lists both, and the GitHub Release, are published only after all
+  platform builds succeed. Builds include the pinned local runtime (see
+  [Desktop local runtime](../desktop/local-runtime.md)). Installed apps update
+  through `electron-updater`.
+- **Backend**: published with the built-in `GITHUB_TOKEN`; the image signature
+  names `release-backend.yml@refs/heads/main` and carries the release commit, and
+  should be verified before deploying. There is no floating `latest` tag; pin a
+  version or digest (see [Self-hosting](self-hosting-deployment.md)).
+- **iOS**: the build number is the run's UTC minute; after processing, the
+  version is submitted for App Store review and an `iOS vX.Y.Z` GitHub Release is
+  published, both using `apps/ios/whats-new.txt`. `ios-testflight-status.yml` is a
+  read-only status report.
+- **Android**: see `apps/android/RELEASE.md` and [Android](../clients/android.md#release).
+- **Runtime** (`apps/runtime/README.md`): merging a version bump makes the
+  workflow tag `runtime-vX.Y.Z` and publish every provider. Each provider gets a
+  semantic tag (`X.Y.Z-<provider>`) and a revision tag naming the monorepo commit
+  (`commit-<sha>-<provider>`); gateway-only base images are tagged by the git tree
+  of `openab/`, so they change only with the gateway source. Nuphos pins runtimes
+  by **immutable digest**, never by tag. See [Runtime image](../runtime/runtime-image.md).

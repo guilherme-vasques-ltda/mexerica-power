@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:21265a5dbf5d9cac28c074ecb3203800c3ab112f448499138a1fd998cd9f1894",
+  "claims": [
+    {
+      "id": "claim_a223af2d5c0443e2a982a5dfb2443bcd",
+      "statement": "A team's default agent provider for new conversations is claude-code unless the team sets another.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/identity/agent-runtime.ts#L9-L37",
+          "version": "repo-lines-v1:sha256:11a95409e7bf9af0d9db5a01a7a1a096e4308798816dcc52b7cb0b46476d4512:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNmZiN2VkOTRjYTZjNTZiZWQ4MjE2NzIxMmQ4NjdhYzVkZGYwMTQ2NzY3YzgyNzRkZjQ3ZWRmYmUxNjBkYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRkYTUwNWE2NTk1NTU0YzkxNWNiMmI5NmEyZDA5Y2VmYTMzMmRiYzc5YWViZGM2MGVjYWY1MDllZDZkNjdkMGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_83d9ac257b274d4287fb318b0600cc9c",
+      "statement": "An AgentDevice records its owner, device id, label, platform, model, whether local exec is allowed, optional Box details, per-team access grants and the hash of a join-token credential.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/store.ts#L16-L60",
+          "version": "repo-lines-v1:sha256:075c5ab9a3581e9cf1a89e0a0928d890f0563829d2822f1ad534cb01b71645fa:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5NGNmZDBiNzAyZjJlOWQ1MzExNzhhOTQ0MzQ0MzNkYmIxZTg5MTM2OWZhZmJlMTMwMjliOTBjNDAzNGFkZDUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlNzExMjdmN2Y1ZjE3MTdiOTZlN2U5NzY5MGE3ZDE4MWE1MDcyMzdmY2FkMTg4NDBiYmIwOTM0MDIyYTkyMGIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzNjM3MGM2NGM0OTM5NTFjYWQ0YjRlN2YyM2Y1MjJmZjc5ZDA4ZTA0OWU4NDgxODQwZDBlOTI1NzI5M2FlN2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZjNmJjOGYwYzhiZjAzN2VhM2E0YTI5ODRhNmE2MWY5N2RiOGJjZGZjNTcxN2JmMWM4ZDlmYjA2MGJlYTFlN2EifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_83e381dbd7eb41aebd7d741055a540ac",
+      "statement": "Join tokens (`nbj_`, default 15 minutes, at most 24 hours) register a machine as the issuer's device without a browser, leaving a device credential (`nbx_`) that opens only its own runtime tunnel and can be revoked alone.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/join-tokens.ts#L1-L30",
+          "version": "repo-lines-v1:sha256:ae5c96b178acf882c524ee4f479512af2c1a71f3f392e66e9e515522be3dc9ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNWQ2OTU5Y2UxMzI5MzljZjcwM2YxYmYxZWEwNTdjMzczZGY5Yzc3ODE0NzRjOTRiMGEwM2QxM2FiZmRjMzYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImM5ZTk5YzI4YjM2ZjFlZWMxMWZkNTI2OTI5OWNkMjZlMjdjZmIxYTU1Mzg1YmE2NWI4MDY4OWFkZTQ4YTlmN2EifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_955acb972e7a4cbea9640524310c73a3",
+      "statement": "A device credential is accepted only on its own /agent/devices/:deviceId/runtime-tunnel path and for its owner's vault; a person's computer stops when its owner signs out everywhere while a Box has no owner session.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/agent/router.ts#L1-L60",
+          "version": "repo-lines-v1:sha256:4928b7dd9086c6f3867144fe99f86cd1d2cf1cd48056c6d0aa2e86e1c0a43ddc:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NThlNmViNDI1Y2Y5YTRiZTg2MWNjMDk1ZGYyYTMwYThlZjI1YmNkOWQxY2ZkYTJjNWViZjJmNjk2MGFkYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlMWMwNTg2ZjY5MmY0NTBlMzFiY2JkOWJlMWE5OGFlMWEwMTBmZDlmZGVlMzZmOTdkNTUzNmY0MmI5NzcxYTAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_560f56ac4ffb4d7ebd0bd24bd9befe1c",
+      "statement": "A device's reverse tunnel is held on whichever replica it reached; streams from any replica arrive on the device's holder channel and frames return on each stream's own channel.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/holder.ts#L26-L31",
+          "version": "repo-lines-v1:sha256:e8d8d1fb761f14b087c4b7b8a84a8b47f1902b266e7148736914887e8b59a14f:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTUzOGRkNWFiMDcwY2Q3ZDRiN2MyYzVkY2ZlMzg3NzJjYTBlYTJmNzYyN2RiNWI0OGQ1OGIwZTA2ZTU4YWE1OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2Y3YjFhZmZmOGI4MGVhMTU2MjY5ZTVmODhhMTU3ZjAxMjQzNzkwNmY2ZjI0MzFlYzBlNjY0YmQxNzc0MjU5NyJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/socket.ts#L82-L85",
+          "version": "repo-lines-v1:sha256:e4d05e468fbfa45b59122d6b8e6fb7d891e690156a84b745ffe9402cbb348c1f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZmI1ODBlOTY0ZjgzYTQ3M2Y0M2Q0NDM4NDYyOTQ5ZDY4YjU2MDBmZGE3ODdmMTYzNzQ1ZDAwZGU4OWNiZjM2YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiN2UzZWQ2YjNkOGEwNDE5YmY3MjRkMDJjNjQ2ZGU0MmFhMzlkZGY0ZjZlZjVhYTQxNTBhNGM1MDk5MTZlZTJjZSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7d991fa15905458da41da51db3bae466",
+      "statement": "Local device presence exists exactly while a tunnel socket is open, kept alive by the device answering pings.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/presence.ts#L12-L15",
+          "version": "repo-lines-v1:sha256:73f62c5e84df9654796aa57e7ee1a310eb3db963eeabf624a85097ca60ccf302:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTcyYTQyOTM4MmIyZTE0NzE4ZTBlMzdiMDU3MGE4YTE3MDI5OTFmY2Q4NDk4Y2Q4NDA2MGE4YmY0ZjA1MDE3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzYzY2NkNjdhMGU0NjUyOTgxZDEyNjBkNDA1ZTM0NGM3OTFlMDcxMmY1M2I1M2YzMWFkODRmZDNlOTRkYThiYiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2ViY2M2YmI3ZGVjNzA1MDhhMTVmYzZmM2E5NmI3NmVhZmQ4NTdlMDY1NDgwMGVhOTY2NmE4NjFlN2M0ZWIyYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a54965324bb04b5aaaa8b3788b8f6ee1",
+      "statement": "Local runtime ids have the form local_<userId>_<deviceId> with optional provider and instance suffixes, Claude Code ids carrying no provider, and local runtime URLs use the nuphos-device: scheme.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-runtime/address.ts#L10-L30",
+          "version": "repo-lines-v1:sha256:b2a5c977d4c871ee6446ac2ba99a5bc7da122d73b536aebe7989df8b42541204:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzZDQ3Yjg2OWE2MzM0ZWVkNWYxNzU4MDg3NTJkN2QwN2ExNTRmZDE4YWQ5OWYyYmY0OTdlZTIzYzU5MTMzZTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUwYjNiMzE3MWRmNDkyYzNlMTE3NWRjNzg4MmI0NWRhNTk1OGQ2M2RjMjViYjZkOWZmMTdkMDdlNmE4ZWUwY2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjRhMDBiYThlOWM0ZTlhZDRhNDgwMzMwOGQwZWYyNDNlNzc0ZWExMjc3ZWJmMDA5ODU4NTM2OWI3ODUwNmQzNDAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMyZDcxZWMzMGQ3ZjE3NTk5YTY3MTE0NTdlYmVhNDZiZmQ0NDJjZjI3YmIwMDQ5MzljZDFkN2Y3YWNiZTBiNDAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ceeb52fb239d4cceabbed9984d381923",
+      "statement": "Teammate use of another person's computer is recorded as share approvals per owner, device, conversation and actor with pending, approved or denied status.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/local-share-store.ts#L6-L25",
+          "version": "repo-lines-v1:sha256:e88233f21bf51e82b5b99e2ec71c915d1aeaaa874e1eb8feb4ef3eea07ae5878:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlMjQ1ZjRjNmMyZjE5YTRiOWNhYzA4YzQ5YmZmMGVmNGMxOTNhYTdiN2VhOTM3MWM5ZmUyYjljZDVjY2ZjNzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MjY3OTM1ZmM2MzM0NjVkODQ4YjQwYTRlZDY5NjdlN2I3YTMyM2Y4MWNkNTNjMTEwYWUyMTAyOTY4N2FhMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzNjY0NGEyZWM5YjU4ODEyNzFjMzZjYjE5NTUzMjU0OGZmYzU0NjU3ZWRlMGQ4NGJmZWFjYzYwNjU3YzM1NmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjA5MzZlZjNlYWYxNmE2MDFkZmY1OTc5ZGI5M2JkYzkyMDVhOTI2OTg4M2FiNjgxZTY1NDYzMDc1ZmU1OGFmZGYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e2f1dedd325d417e82fc0b640a509643",
+      "statement": "A Box is an instabox machine Nuphos orders that joins as its person's device with a one-time token, is created with vault disabled, and whose state is read from instabox and device presence rather than stored.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/box-instabox.ts#L1-L9",
+          "version": "repo-lines-v1:sha256:e8cd0984982b245332ed52548c591ed37121f3b5d0cb866de9c856f0a8e827f8:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzllYmU5YWVjMDI0M2Q0MzNmY2ZhZmU3NTEyOWRhZDdjODBhOTc3YWNmMjg2NzA5ZjBmYzNlZDI5OWMwZmEyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTc4MDQwMjE3MjMyOWVhZTI1YzkzMDdhZmRkZWQzZTc0NzYxZGQ1Y2I1Mzc0MmM5OTI2YTY3ODYwYmU2NWQwYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODg1ZGE5OGYyZTNlNThjOTkxYmViZWM5NzdhZWUzNmI2YmZjYThlNTVhYzU0ZTUzMmZiMmQzMGJlNmJhZTA4YSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_55a0bb580bcb4d30ba181b3441a0b0ec",
+      "statement": "A send to an offline Box queues while the Box is resumed in the background at most once a minute, and a Box the team's vCPU limit cannot resume is refused with a 402.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/devices/box-wake.ts#L7-L26",
+          "version": "repo-lines-v1:sha256:a66c07cb656b1547a7b4024f02bf14fe077551f23119868d5b21ab16daa451ff:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlODkzN2M3ODk1MjQ4Yzc4OTFjNTI1MzgyOWU1Y2Y5OTkwN2E5YmQzNzQzZTA5OGJkNzQ2OGQzYzU4NTZhZDEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

@@ -1,0 +1,88 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:042a121ff458a70a12ad2dfa3961f5daaff3bede987556940fe307402360f890",
+  "claims": [
+    {
+      "id": "claim_0545ffbd7ea84668b5f224948c388c3a",
+      "statement": "The Docker Compose stack runs mongo as a single-node replica set required by transactions, RustFS S3 storage, one backend replica built from apps/backend/Dockerfile and a runtime image, with no Redis so the backend runs in single-replica in-memory mode.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/compose/README.md#L1-L14",
+          "version": "repo-lines-v1:sha256:c54511eb7cc41a5d9cd76abc7a34596a05e54f3b85f5b5e95315f8c81afb47eb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjEzMWMyYzMxNTIxZTQ5OWRlNDE2NGVlMjY3MjkzOGI4ZjYzM2JhZjFiYjNlNTQxNGE2MDI4YzU4MDAwOWE5ZTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcwZTNlMWI5MWZmNDRkY2ZmOGYyYzk5MzRiZTliMWJkZTk3NmE3NWFjZTZkOWY1OGFjZTI4ZTgyNzE4ZThiNzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZlMDJlMzUxM2U5MmVjY2RkNzM3NTM0ZDcwOWE4MmRlOGRhNzk0N2Y4MWNmNDIyMjBhYzJkYWRhZTEyZDRjYzAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_48557e3808cc4c26b67d91c1594a9740",
+      "statement": "In the Compose stack Mongo is only on the internal data network and the runtime, which executes agent code, is not on it; the runtime pairs with a team via a single-use code from its console and signs in to Claude itself.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/compose/README.md#L14-L20",
+          "version": "repo-lines-v1:sha256:c5092929d4ef666ffbac4548bc5338f917a56d3382bf48cf3cc938c89635348b:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNzBlM2UxYjkxZmY0NGRjZmY4ZjJjOTkzNGJlOWIxYmRlOTc2YTc1YWNlNmQ5ZjU4YWNlMjhlODI3MThlOGI3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWQ4ZmVmZGY0MjlkMDg5NzkzNGYzMDZlMmJhYjM5ZDFiNmJlMjdjYWEzNmY4MzRhYjNhYWQ2YzNlY2U5OTc2MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTBjMWQ2ZjY1ZTg3M2Q0MzE4MDA1MmMwY2FmMWNjZWU3NWVlZmEzNDQyYjZkMzhiN2M0NjkyMDExNTVmNzI0NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZDc0NGRkZjE2ZjZjNDU0N2E2OTlmYzdkNDc5ZjFkYzhhZThmZWMyZGJjYjU4NWExNmE1MzdkYzUwNDA4NDQ4OCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_176dfbef09884b9dae5fa3602867db39",
+      "statement": "The Helm chart deploys authenticated single-node MongoDB, RustFS, the released backend and an optional Claude Code runtime without Redis, needing three TLS hostnames because presigned file URLs name the storage host.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/helm/README.md#L1-L14",
+          "version": "repo-lines-v1:sha256:f6fab7f8b5949f18813f1c8cd4bedd219d4485896fd54705b203e1346644dfca:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5ODZlZGNiYjhiYjBkY2VmZDJlN2FhMzRkZjliZjhkZWZmYzFmMGY2Zjg4YTE0M2IxMjIwNWNlMTYyODMzNWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwYmI4MTBiOTk1MDY3OTdkMDc1NzM5ZTk2YTg2YjU2MjE3MWIwY2I4ZDhmYTc4YWFiZWFkNzBhNzRjODRiMDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFkYzc0ZjEzNGQwZjQ5MTU4ZTViZmViZjcyOTJkYmExNzU1YTQ1OWJlMDI0NDhjN2U4MGUyZmY5OWZhMTk3ZDMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cea6e5ba6cb7445b931de377a4f8675d",
+      "statement": "nuphos-admin bootstrap creates the first user and team, printing the team id, a 10-minute sign-in code and an ATLAS_ADMIN_TEAM_ID line, and is idempotent.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/compose/README.md#L44-L60",
+          "version": "repo-lines-v1:sha256:31ebf86435403981caa8064a1c6f0d8df823ac68b25ccbd983b4ed12d50cbb19:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUyZWE1YTFkNDI0M2M0NWY5MjEzY2NlOTk2NmI3YjUxYjExMDQzYzNjMmMwYmU1OWUyYThkYjNmODJjZmFmOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxNjkzMGRiZDYzNzg0MTVhMjRlMzEwYTcyOWY1MTY3YjVlMjRjNTVkYmI0YjYzNjgzMTI1ZDI3MjQ4MTE2NGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjkyNWI3NDllMzc2MTEzMjIxYWZlM2Y3YjIyYWQxMTRjYTcxNjhkN2U0OTk4ZWUzYWUwNjkzZDFkYzcyNDA0MDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNlMzhiNGEwNWY4YmIwMzkwMmM1NDBkN2MzZGIyNDNlMGFmYjRkOTYxZjdkOGNmY2MxZTJiMWU5MDFiNDc1Y2YifQ"
+        },
+        {
+          "resource": "repo://deploy/helm/README.md#L44-L60",
+          "version": "repo-lines-v1:sha256:c8abba8cf79f6e512e2060daa4cbbad23f77b282c1cca052e5b6f525e0b92279:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZmZjI4ZjBkYjg3Y2ZlZjBmNDJhZjM3OGIyNTdlYjA0OTA2NTJjZGU5YTEwMjg2ZmY1ODk0NGQ2YTY0MzkxOTMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjllZWE0ZjMxOTIwMzY4NWNmM2MxZWQyZWZmY2I5NTFiNGE0NTFkZGI3NDU5MWRjOTFjM2U2MDI2OWM0OGU5MDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjE0OWExNzMzZTRjMmVhNWVlZmM5NDQzY2JjY2VlYjVhODJkMWI1MDRiNzVhOGJlNmRhN2IxODBhYWJjMWEwZTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlZDYxMmJmODMzYzdkNTlmMzY2MWZiMmIzZmZmYjU1NzYyNjNjYWZmYzA4N2Q3OGE5OTMzMmNlZTM0NDExNzgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2396eeac51a2472b8a6487c6b0da902f",
+      "statement": "The backend image installs nuphos-admin, which runs scripts/nuphos-admin.ts.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/Dockerfile#L20-L20",
+          "version": "repo-lines-v1:sha256:8466d300073e2fdcb4bc7797fb0e4d31b6b55823f2061394f55407f982a39087:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ2NmQzMDAwNzNlMmZkY2I0YmM3Nzk3ZmIwZTRkMzFiNmI1NTgyM2YyMDYxMzk0ZjU1NDA3Zjk4MmEzOTA4NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODQ2NmQzMDAwNzNlMmZkY2I0YmM3Nzk3ZmIwZTRkMzFiNmI1NTgyM2YyMDYxMzk0ZjU1NDA3Zjk4MmEzOTA4NyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDU3MjI5ZGE2ZDUxOGFkNjJjODY2OGQ2NTkxNGI5NjRjNmUyMjk0NDRiMjE0NDZkMTllZWNlZjlmOWQzN2QxYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2I4NDYwYmYxN2ZjNzU4NWMwNTFiOTdjYTJmMmIxMTgyZGE0NjRjMWYwYjk5OTNjNTg5ZTk5ZDAwMDE5YjA3NCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/bin/nuphos-admin#L1-L3",
+          "version": "repo-lines-v1:sha256:10916b5653f877f39eb9e670f74804793a41056c533563508fbd2b3c11285141:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYTgwNzZkM2QyOGQyMWUwMjAxMmIyMGVhZjdkYmY3NTQwOWE2Mjc3MTM0NDM5MDI1ZjI4MmUzNjhlMzMwNWFiZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMWIwN2EzYjcxY2VmYjFhNWZhYTU2N2JkYmE2YjdiZDQxYzFiYzE0ZTNjZDU4ZTZhZmI1NjQxZmVhZGU5YTZhMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjAsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_b831925b85f748569434f341b31a88e1",
+      "statement": "nuphos-admin join-token issues a one-time token that joins a server as the team owner's computer via nuphos agent --join.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/compose/README.md#L66-L76",
+          "version": "repo-lines-v1:sha256:7be56416c27e7262381989833b106aea1885406820eb01d84642ea0d1730db19:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdmYzMwYzFjMmE5ZmNmMTBjZGYxOTlmNWMwODE4OTAxZTIzM2MzNTJkOTIwYmM0N2JjZWI1YjRiYTEwYjY1ZWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImFlZWE5NGI3MzViZGIzNTkxZTQ1ZmYzZTM3NTZmYjM5OGFjNjQxMzVjNTgwMWVlYmE0ZDlkYjBiZDQ2MTE4N2UiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImE5NjU3MGI3ZTZlNTg5N2EyNjAyYjk1YWU5ZjJlOWYzYjkwYjJlMDExYzFmYzlhNDBjM2U3OTQyZDRlY2IzNDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f824532761634d31833e12f71bc7557f",
+      "statement": "The Railway templates define a data project (backend, MongoDB replica set, RustFS) and a separate runtime project, with no Redis.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/railway/README.md#L1-L12",
+          "version": "repo-lines-v1:sha256:7de4207441966f65ac1ca876691ab465a81a26d59ca680dc18d7ed2cdbde7862:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ5NzFlNTYwNGQ4NzkzNWQ2OTNkNTlkMjlkYTg5MTUwMjY2ZDBlOTk0NTRhODFhNjU2NzU1ZTViZWE5N2I3NTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjZjNGRhZDRhM2RkY2YyYmNlY2Y0ZWYzYjk5YTI0ZTdlODMwNmJiNjNkMDE5YzY4NTgwYmI4ZmJjNDZhNjJhMGIifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

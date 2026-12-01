@@ -1,0 +1,121 @@
+---
+type: subsystem
+title: Backend MCP endpoints and team MCP servers
+description: The Model Context Protocol surfaces of the Nuphos backend — the public /mcp server that lets external coding assistants drive Nuphos, the per-conversation surfaces a runtime receives, and team-registered remote MCP servers reached through a DNS-pinned backend proxy.
+tags: [backend, mcp, oauth, security, tools]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-01T18:49:58.420Z
+sources:
+  - id: openwiki-source-f55cc782ceddd0cce4b86f1c
+    resource: repo://apps/backend/src/lib/mcp/declaration-budget.ts
+  - id: openwiki-source-2b2a90ef198b7a9176853854
+    resource: repo://apps/backend/src/lib/mcp/protocol.ts
+  - id: openwiki-source-95d8f06cf98bbf13a2ca7fbe
+    resource: repo://apps/backend/src/lib/mcp/proxy.ts
+  - id: openwiki-source-17c0714df2ac0c7d6d07d46c
+    resource: repo://apps/backend/src/lib/mcp/session-servers.ts
+  - id: openwiki-source-670e8031318a0098d64afee2
+    resource: repo://apps/backend/src/lib/mcp/team-servers.ts
+  - id: openwiki-source-0b2a8bff257d0a4d283a0d55
+    resource: repo://apps/backend/src/routes/mcp.ts
+  - id: openwiki-source-901e7aceec6f8736d86de9d4
+    resource: repo://docs/mcp.md
+generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+---
+
+# Backend MCP endpoints and team MCP servers
+
+The backend speaks MCP (JSON-RPC 2.0) in three roles:
+
+1. **Nuphos as an MCP server for external clients** — `POST /mcp` lets Claude
+   Code, Codex or any MCP client talk to Nuphos agents.
+2. **Per-conversation MCP surfaces for runtimes** — the `credentials` and
+   `nuphos-tools` servers every agent session receives (see
+   [ACP bridge](acp-runtime-bridge.md#nuphos-tools-exposed-to-the-agent) and
+   [Credentials](integrations-and-credentials.md#how-the-agent-receives-credentials)).
+3. **Proxy to team MCP servers** — remote MCP servers a team registers, which
+   agents reach through the backend.
+
+The protocol layer (`apps/backend/src/lib/mcp/protocol.ts`, `protocol-rpc.ts`)
+is deliberately dependency-free — no config, DB or agent imports — so it can be
+unit-tested without environment setup. A tool *surface* (`McpSurface`) is a
+server name, instructions and tool definitions; endpoints inject their own
+handlers.
+
+## `/mcp` for external clients
+
+`apps/backend/src/routes/mcp.ts` and `routes/mcp/*`:
+
+- **Auth** (`requireMcpAuth`) accepts an MCP OAuth access token issued by the
+  backend's own OAuth 2.1 server (`/oauth`, with dynamic client registration and
+  PKCE), a raw Nuphos session token, or a CLI token. Without a valid token it
+  answers `401` with an RFC 9728 `WWW-Authenticate` challenge pointing at
+  `/.well-known/oauth-protected-resource`, so native MCP clients can discover the
+  authorization server and run the browser sign-in.
+- A Bot's agent token acts as that Bot and is held to its team; prompts it sends
+  are attributed to the Bot. A personal CLI token acts as its person
+  (`docs/mcp.md`).
+- `POST /mcp` handles JSON-RPC in JSON-response mode; an all-notifications batch
+  returns `202` with no body. The caller is attributed by its OAuth client name
+  or User-Agent.
+- `GET /mcp` subscribes to a session's current state over SSE, rebuilt from
+  persisted answers and Task reports on reconnect. A dropped request never
+  cancels the agent's own run.
+
+Tools (`lib/mcp/protocol-tools*.ts`): `nuphos_list_teams`,
+`nuphos_list_sessions`, `nuphos_ask` (send a prompt), `nuphos_check`,
+`nuphos_events`, `nuphos_stop`, `nuphos_update_session`,
+`nuphos_archive_session`, queue inspection (`nuphos_list_queue`,
+`nuphos_remove_queued`), `nuphos_list_runtimes`, `nuphos_files`,
+credential selection (`nuphos_list_credentials`, `nuphos_update_credentials`),
+`nuphos_find_pr_sessions`, `nuphos_webhooks` and `nuphos_capabilities`.
+Tools can never grant access the caller does not have.
+
+`nuphos_update_credentials` mirrors the conversation's credential picker: for
+GitHub installations, personal credentials and team identity, omission keeps the
+stored value and `[]` clears it; the older cloud and service id lists use
+replacement semantics. Unavailable ids are filtered by the same resolver as
+`PATCH /agent/conversations/:sessionId/credentials`, and the effective selection
+applies to the next run.
+
+## Team MCP servers
+
+A team can register remote MCP servers (`lib/mcp/team-servers.ts`,
+`routes/team-mcp-servers.ts`, collection `team_mcp_servers`):
+
+- URL must be `https://` with no query or fragment; `http://` is allowed only for
+  a private host when the deployment allows private hosts.
+- Header values (API keys) are stored encrypted and are write-only — the API
+  never returns them.
+- Names match `^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$` so they are safe for tool
+  namespacing in ACP and agent CLIs.
+
+### Attaching them to a conversation
+
+`assembleConversationMcpServers` (`lib/mcp/session-servers.ts`) turns the
+conversation's selected server ids into ACP HTTP MCP entries, in selection order,
+with a notice for each server it had to drop (not registered, headers no longer
+decrypt, egress blocked, or too large for Antigravity). With the proxy enabled —
+always the case for agent sessions — the runtime receives a **backend proxy URL**
+and the conversation bearer, never the upstream URL or decrypted headers.
+
+### The proxy
+
+`createTeamMcpProxyHandler` (`lib/mcp/proxy.ts`) forwards each Streamable HTTP MCP
+request (POST, GET, DELETE) from a runtime to the upstream server:
+
+- it re-checks that the server is in the conversation's **live** `mcpServerIds`
+  selection (`403` otherwise) and belongs to the team;
+- decrypted headers are attached only on the backend;
+- the dial uses `pinnedFetch`: DNS-pinned per call, private hosts blocked unless
+  `OUTBOUND_ALLOW_PRIVATE_HOSTS` is set, and redirects refused;
+- request bodies are size-limited while streaming.
+
+### Antigravity declaration budget
+
+Antigravity keeps one byte budget per session for every MCP server's tool
+declarations and silently drops tools past it. `declaration-budget.ts` reserves a
+ceiling for Nuphos's own servers (under a 32 KiB guard) and a custom server is
+only attached if its declaration fits in what remains; a test fails if Nuphos's
+own declaration grows past the ceiling.

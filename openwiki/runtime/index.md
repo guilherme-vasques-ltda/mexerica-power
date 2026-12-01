@@ -1,0 +1,4 @@
+# Files
+
+- [OpenAB gateway](openab-gateway.md) - The vendored Rust OpenAB gateway that owns every Nuphos runtime — its crates and unified binary, the ACP-over-WebSocket server with bearer subprotocol auth, the agent session pool with persistence and session/load recovery, hung-prompt timeouts, the runtime console and pairing, allow-listed jobs, and the MCP facade.
+- [Runtime container image and agent adapters](runtime-image.md) - What the Nuphos runtime image contains and how it works — the OpenAB gateway layer, one agent CLI per image with its ACP adapter or the acp-shim, SHA-pinned build-time adapter patches, login programs, runtime-start, per-conversation homes, credential refresh, the MCP HTTP bridge, skills sync, lazy pinned CLI tools, connecting a runtime to teams, and the files shared with the Desktop local runtime.

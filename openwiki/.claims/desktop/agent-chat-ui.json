@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:a25ebfd7eba29dbe7bb930eae8201795b70063ed31f6f60ece1d77aa2efcf4f0",
+  "claims": [
+    {
+      "id": "claim_1831766ed424442c822b313d50b1a946",
+      "statement": "The renderer starts a chat through the `agent:start` IPC channel, which calls startChat in the main process and, on failure, sends an error event followed by an end event on `agent:event` unless the window is destroyed.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/channels-agent.ts#L16-L56",
+          "version": "repo-lines-v1:sha256:071108c53c17d58f5874d7b9ca29008cce18cfc38e7697fdfbd2800aa5b4ff69:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE3MTliYzFkNjU2NjkyNjNkYjYyNDA1MDM1OGY2NzU2N2M0MmQwZDUxMWFiMjY4YTFhZmJkYjY5N2E3ZjIxYTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRkNWNkMmZiNGYzZGY4ODQ1MTUyNTViMzk1MjNmMmY4YjU0NzJiZWVhOWY1NjZmZmNhMjA0ZGI4MDI1NjEwNDEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY0YmFjMGIxOGEwNjJhMzhjZDBmMmIxN2FlYjViOTRlMWIwYTMwZjA1MzE0ZDc0NGVlMTdjMjFkNWRhNzRhOGUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExNDZiOTAzMzc3YmYzZDBlZDFiOGM3YzY4ZjMxM2EyNzEyMWIwZTFhNDE3YzYwMzA4OWVmODI5ODg2YTgzMjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_1faaf95c271e4161ba36e5a8ad858ecb",
+      "statement": "The preload bridge exposes the `agent:event` IPC channel to the renderer as a subscription.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/preload-parts/api-agent.ts#L255-L265",
+          "version": "repo-lines-v1:sha256:27c3121e1de44bba45962a61c7817873708d3a37b91a6e51a3c7e8bd088a678d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijg2NDA5YzBiMmJiOGY1MTVkM2RkYTY2NjhiMmIwMzg3ZDRiMjEwMGQzYWE1MWQ1ZmU5M2I3ZWE4NTBlNDQyNGIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e256e3be3239423f9881602e7ea4b787",
+      "statement": "The main process sends chat messages with fetch to the signed-in account's API base at /agent/chat.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/agent/chat-attempt.ts#L70-L80",
+          "version": "repo-lines-v1:sha256:bf34790db0e082c029a36c734c0967119c6d3e1ff0b7b4c6a6e5ae3da571a4ac:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFkNjdiYjNkYTNjMzU4NDZhZWEzMWM3NjRiN2E0NmNjMmYzMTY0NGQ3MWY1MzQ4YjhhNzdhOTdlYjBlNjlmMTAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1M2E4ZGVjZjFmMDJkZWEzYjI5NDhjNjdhZDk1NDVkY2JlMDg1YTc0ZTI1M2I3NTBmNGYxOTIwZjQ1ZGY4ZTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM1MjA1MTJhMzNjZmExMGM5NDgzYTljMzRkZmI2NDNlMjdlNTM5YmJkZjJkYzJmYjg1MmIxZWMzN2RmNDIyYzEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcxNmJlZTQxZjRjMjgzM2M1NmY2ZjFlOTI3NjY2NmE4NjA3YmM2NGM5YzI5ODliNzY0YTUyMjk5YTNmYjI2MDkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_0107af7e07444b5b9576fe0fb5c431ef",
+      "statement": "Chat stream reconnects use exponential backoff from 500 ms to 5 s with at most 20 attempts.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/agent/chat-shared.ts#L9-L11",
+          "version": "repo-lines-v1:sha256:e00cf755ab7b0341191d1e9b3ae035cc70a8349f72571d672dc24acb8f7b1041:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWM0YTQzNTY0YmFjOWQ3MDEwNTk3YzJkNWFmMzUwZGMyMzdmNWVmZmMyZDNjNGFkNjUwMDlhNDM5MzAzMGRiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNjhiMzFlZGUwMTUyMDhmYzFkYmI1YzY3MzQxMTFkZjI5YWEzZTQyY2VhZmQyNGRjNDJjMzhhNGI2ZDM3MDQ0ZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMDVlZWY3OGRjZTdmMzA3YzU5YjEwMTllYTAwYjM0NWFlZmZhNjY3ZmZkOTQ1MTRmYThkN2Y3MjcyNTM5YzIwMyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzMzN2QzNGNkZGQyYjY4MjhjMWRlNzI2NjYwNGJmNmYyNjYzYjNlNzgyNDdkMjRmZjI5NGI3YTQyYmJkNDdhYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e38a11e78edc4a9da27e501087fe4a7a",
+      "statement": "The renderer's TanStack Query client retries a read once only when it got no answer, never retries writes, treats data as stale after 30 seconds, does not poll in the background and refetches on window focus.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/lib/query/client.ts#L1-L40",
+          "version": "repo-lines-v1:sha256:a0920679550ea8cb07d120462e05efa3b1c41ff91f9b044235d35d68bf057dc2:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ2ZDc4YWYwYzdlZDA4YjA1MjE4MmU1NjJjMzMwMzZlMGI5YjI4ODMwOTdhMWJmNTVhMzRlNjVlODI5NGY1YTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhZWY1NTI2NTExYjBiOWI5MWJhZGUyNDNmNGQ0M2UwZjIxYWU4ZTY1N2ViNzliMWI2MGRjMzY2NmRlZDhmZmYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNhODM4OTBkMWU5NzBhOGYyNWE4OWFkNmJiOGQzYTRmMjc1NjgwZGIyZDM2YTVlZjZlOGFhZWY0OGEzODZiMDIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_af2babb8cdec4e79af6c9b86534caffb",
+      "statement": "Desktop rules require Base UI components, global toasts for errors with toast.apiError showing only backend business errors, TanStack Query for backend reads with scoped query keys, and keep streams outside the query cache; guard tests enforce primitives and toast usage.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/CLAUDE.md#L1-L60",
+          "version": "repo-lines-v1:sha256:3b1c68b0374409600f57eb450cfd67c70bf138afee9e5574035b917dc073e364:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhYzMxZWMwZGYyYzljZGQyYzczMTk3YTExNzkxMTk3YjIxMTllZjYwNDE4YTU3ZGYwZGE5OTQzM2EyMmQxZGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjliNTljODI0ZjgzZTViNDNlNjFlY2QyNzQxZTIzNDkzNGVkMGUzZDFjMzYyZmNmZDM3NDAyM2IxN2FiMGI1NjQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjoxLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI0YzdiNjMwNTY0ZjNiY2U3ZjliOWY1NjA3YjhhZWI5N2Y3ZWVkNWZlMzY1YmY5MjhmODkwYjYwM2Q3Y2Y3OWUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_224a9597725949c291bcb6ab2780d1b8",
+      "statement": "Desktop supports English, Traditional Chinese, Simplified Chinese, Japanese, Korean, Thai, Indonesian and Spanish.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/i18n/languages.ts#L4-L13",
+          "version": "repo-lines-v1:sha256:63bc48788f2257052f677675625a251e4c558aa5aecf43e7cf3ce45e3498fb11:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5ZmVhNzc3ZGJiODRlZTcwOTZjODhkYjA5ZmQxMmI1NjI1ZmJhNGI4YzhjY2E2M2ZhYTYyZTljNTBmZTc2YjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA1MWU5MTk1MzAyMmZiMjBlNTA0ZTg1MjFmOWJiZmJhNTE4Y2VmZTNmNTYwODA0NzU5ZWY1MjczYTY1NTk4ZWYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVlZmExNGExMDc2MDRmNjMxODBlZDNjYzU2ZDViZWY0MmE5ZTFjNGZjMzE4ZTViM2VhOTIyZGUwZWNmMjAyNDQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkxZGU2NDFjNmRlMDlkZmQ1MDU2ZTE2MmU2ZGQ0NzZiZjRjYjk2YWY4MTVjYTNmOWQ0MzY1YzM0ODc0YjkzYWEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:a74b2126ab3a25f0e4c0c08d1a2a94200ba2212bc5c348ac5d9946df8a5842d0",
+  "claims": [
+    {
+      "id": "claim_a0ae9ad783b54ba8ad0b5410be0f49b0",
+      "statement": "prepare.mjs stages the local runtime per platform target with an openab binary, patched runtime-image adapters and a manifest; openab is built from apps/runtime/openab into a shared cache unless a binary is supplied, and without --require a target lacking openab is staged without it and reported unavailable.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/local-runtime/prepare.mjs#L1-L12",
+          "version": "repo-lines-v1:sha256:05bbddcf0c59adff9850af80151a9e166b60a45e1e9fa5844464532e1295d2de:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljMzRiZGVjZTgwOTI4NmM0YTg1MDZkZDI1MDA0ZDNkYzUxZmJiODYwNzllZjkzMWU1MDg2YzhjOWI0MzgwNGIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE0NGUwMmNmZmQyZjhjNmZlMjllY2FkMWIyMzc3MGFmMDE0ZWMzMjU1OTVhZTU0NTczYmU2YmJmYzM3MzZlYmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNlNmJhMzA0YzI1ZTY3MTg1NjMxZTQxY2ZjMzIwNWYxOTdhZWE5ODhhMDA4MDM2ZjU1MjBiMjkwMTI3ZDMwNTYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8f81d8072ff4460485838ea701c55016",
+      "statement": "RUNTIME_SOURCES in bundle-stamp.mjs is the list of runtime image files the local runtime reuses, and the bundle stamp digests them together with the stamp sources.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/local-runtime/bundle-stamp.mjs#L35-L108",
+          "version": "repo-lines-v1:sha256:275ad230650ae9b077ab50d5b27197e6f848263b5a7796879c81ff2fae94ab35:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI5ZTMxNjM3M2YyNzAzNmFhNjMwYmU1OGQ2M2Y3M2UxMDgyOTBiNjg0NDNiOTllNjI3MmU3MjQ5M2VhMDQ5NWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzYjBiMDM4ZTk2ODExODM2NzA2YzRmYjc4MzgxMzQzNzExN2VkZjZmZGIwZTFiZmE1MmJiNWJkNDczNDdlNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZlY2IzMjBlZmIwYTVhOTRiNmIyMDllYWJjOGM3ZTNkZjExMjA2ZWM5NjY5MmQ5ZjkwOWQxYjExOTQ2NzNmODEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5ff828dc08f547d08d452be237764cc2",
+      "statement": "The local runtime keeps agent runtime listeners on loopback and holds one reconnecting tunnel to the backend, treating prolonged silence after the backend's 5-second pings as a dead socket.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/tunnel-client.ts#L16-L25",
+          "version": "repo-lines-v1:sha256:eba90c89778b497aa6a739b713061d26a450f135ce0fe8057b4491ecf73be999:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwYmJhNzk0NzczNzBiMjMxNzQ5NThkM2UzNTAzNzE4ZWM1NzJmMWNmYjVkZWU4Y2QwMTc3NDQzNGZiZGZjYWMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk1OGVjMzhiZGFjYTkzZTljNzdmNDYzMDA3MGI1MDA4YTE5ZWZiMGZhYTgwY2ZlNzA5NGVlNzJkZjgzZjJmNTIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjM4NWU0ZWNiZThiYjBiNzE1Y2I1MTliZGYwN2UxYzZiMTVkMDMxYjE1NzdjNjFkNDFiMDdlN2E0NTFmM2Y4NTciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNjMjk3NzAzMmQ5MGYyYTE2NTJlMDUxMjM1MmZlN2M1MDgyN2VjZjliNmQ5YjQxNTEyMGFmNDI4ZDRjNjkyMGMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ae9ecdafc7ca40aa9ca7a2c917ae9598",
+      "statement": "The device tunnel URL is the backend's /agent/devices/<deviceId>/runtime-tunnel path, optionally with reclaim.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/device-credential.ts#L30-L35",
+          "version": "repo-lines-v1:sha256:4b97c9000608178d5180c95cc84849a6257f4ff86fa4cb5ff60134c8aa6b0034:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZWFmMjJjZjA3MzI1OTJjMjQ3MTQxY2JlNjFlZmExMTAxMjYxMmY1YTMxMjJiOWFmOWJiYWY1MmY1NzI0ZDE5NCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2M4NDc5M2E5NmM4YWQ2ZDkyMTE1Y2IzMmIyNjVkOGQ0MzJjOThlZTEwOTlmYjU3NDY0ZjE0YjE1NGFiYjM4OSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzJkMDJkMjA5ZjE1Yjk4YzUyNWRhYWY5ZTFjNjkxNjM4YjljYTQ4NGE5NWEwZGU4MjZiZmU0MTY3NjgzZjQ3MCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_400131f20a774698ab363cbb6e4fc641",
+      "statement": "Because the spawn-time conversation token expires after a day, every agent shell re-reads the current token from OPENAB_CREDENTIALS_DIR through the runtime guard via BASH_ENV or ZDOTDIR/.zshenv, with SHLVL making Claude Code's socket-stdin shell load it.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/local-runtime/shell-guard.ts#L1-L31",
+          "version": "repo-lines-v1:sha256:9044b033aa8dc1ce8d1df7bb5f9b1e7dc27432e0f27a3218ac4aa8f41d96d532:eyJzZWxlY3RlZExpbmVDb3VudCI6MzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwMTdlZDZkNjM0OGM2ZGEzZTU4MWE1MTA4ZWYxNDg1NzNlMTMzZjg1OTVkMGU4MjFjYmUxZTQ2NWFkOTQwN2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cf7498a961774ed699bb4fbb2920306a",
+      "statement": "local_cua runs a bundled Cua Driver tool (embedded on macOS so Nuphos's own grants apply) or the OpenAI App's cua_repl, with approvals shown as the conversation's approval card; local_browser drives the workspace's own tabs through webContents, gated like local_exec and without a debugging port.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/README.md#L38-L58",
+          "version": "repo-lines-v1:sha256:edbbd89350faf3e500bfe4ba7254ce6eced7b72f2dda809e76d95e205cd92ee2:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIwNjI1NTBkNDliYWE0MzQzMTJkNWZjZTMyMDMwYzVlMmIzMWVmMjlhNzVhMTI0YWIzMGVhOTgwYmYxN2E4N2UiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYyNzA5NzMyZmUwYzRkNzI2Njc5NTQ1MmZjNmE2ZDMwYjg2MTc1NTdmNTk0MGE0ZTQ3ZDQ4YWY5ZTFlZGFiMWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzMWZkNDkyZjc1MGIxZmJlODQ1ZGFkZmVjNDQ5ZWYxN2MzYjg3NjE3ZmYwMzNlNGUyYWExNTUzZDg2M2RlMDYifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_06de44e7b1e44bf4b09ad3816fc7cea4",
+      "statement": "On a Linux Box each conversation gets a nuphos-desktop MCP server that claims a display from a pool on its first tool call.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/README.md#L60-L67",
+          "version": "repo-lines-v1:sha256:61b4d32ba2245ea481131a52a19a5f70ad21fbaf40b092ca54b7e3fbba93acf8:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDE2ZWRlMjM0ZTkyYWQ2NTA2MGVjNzRjYmY0MDhjNjdlOGJiMDY1MmE1ZWIxYzdhNDZiNzkwZGJkMTkxNTM0YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMTZmODQwOTJkNTU1NDE3NDkwZTNmNDNmZGZjY2MyMjAyZDY3NTMzMzYyYjUxYTJiYmU4YTVkMmQ2MjNkM2U3YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYWJmOTViNTE1ZTdjZTIzZDVjYmQyZGFmNmM4ZjRhYWIzNmZjZjExY2U3Y2NjOGMwOTRhNzI2OTMzOWJjZTcyNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTQ5Y2U2MmY1NDNlZTVjM2Y1NTY5YTQxMDMwMGQ2NWNiZTc0MWI2NGU5MDk1NDA3NWIwZWQzMmE0OTFjZjAwNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3c2779f51ffe4020a3e23e4be6afc74c",
+      "statement": "A runtime session waits, bounded by a timeout, for skill bundles before its first turn and re-syncs before later prompts, with current bundles answered 304.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/local-runtime/skills-sync.mjs#L1-L12",
+          "version": "repo-lines-v1:sha256:d2549550e8240a06271c17216d22360d2dbb8ad63db5925dea808f38bd13df18:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwMDJhMDg4NjdmM2JkMTc5YzJiYjUxNzlmNDQwYjJiMTg2OTY3Y2RkNTVmY2ZjYjMyMWE2NGQ2NWM2OTQ0MDciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBiYzM0ZDFhNGI2YmU3M2QzODkwN2Y0ODIxMDRiMDE5YzMxY2M4OTE4ZWRhM2ZhNTRiMzQ1NmFlMTJjY2VjZDgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2MzljZDJhMzAwYTNjNTdjOTBmZDczYzU3ODlmZjc3ZDcyYTgwMmY1MjliNDZkZmEzOTM1NDJlYTAyMzBkZTEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:8fe359965ec149eeb8f0aa9895cfa6320b2839440f7f36da13fc1771193bc0cc",
+  "claims": [
+    {
+      "id": "claim_8767832068f045fca42c5ce5ab19c884",
+      "statement": "Desktop, Backend, CLI and iOS releases use per-component tags (vX.Y.Z, backend-vX.Y.Z, cli-vX.Y.Z, ios-vX.Y.Z) matching the package version, and are dispatched from main with the tag as input rather than triggered by tag pushes; release workflows do not deploy the hosted service.",
+      "evidence": [
+        {
+          "resource": "repo://docs/releases.md#L1-L30",
+          "version": "repo-lines-v1:sha256:04b13d2c69483b212d590e140a9a10666457c2752e4e86bd2a265f8f6c3967e1:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwMWFlZDYwMDRlYTEzMGUyNDU4ODhjOGEzY2VmZGJhMDZhNTVlNjRlOGVmZjQxNzhkZmQ5M2E3Nzg0YjYzOTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkZjJlMjFkY2EwNTViOGJkYWRjY2QxNmQwMTBmZWNlZDNkNzg2NWE1NTA2MTk0MjE2ZGU5YjZlYjMwZTA4YzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFjM2M2YTY1ODI5ZGMxOTgyZTk5Mzg3OTdkYTUyNTNjNThlZDQyMTBlZmU5MTAzNWI2YWI4NWU3ODViODJlZTgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_2e8f895df0b84477aec7bbf5fafabbd7",
+      "statement": "verify-release-provenance.sh fails unless the release commit is reachable from main, signed by GitHub, and the head of a successful merge_group run on the merge queue branch.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/verify-release-provenance.sh#L1-L24",
+          "version": "repo-lines-v1:sha256:2691e2b545b89e1e6ee5b8e05d460e939022297328cabce74b1643b8ef6dfcec:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkOTVmYzA0YTgwYzk1MmY0OWNlNDE4ODYyN2M1M2IwZmJlOGM0NDA0MWI5NTJkNTkyYWNkMWRlOTk4NjE0NjYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImRhMTRkYTk4MDFlYjdkMzFkMzA3NmVkNmY3NmRjMzhhZGYxY2E4N2YwNzQ2NmVmZGJjNmMwNDg3MGQzZjA4MTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6895564be73548aea6a47c5ca7911fcc",
+      "statement": "release-workflows.test.mjs checks that release workflows cannot publish without the provenance gate and that the gate runs only from main.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/release-workflows.test.mjs#L37-L80",
+          "version": "repo-lines-v1:sha256:7d7031ebc2132de07f4f708e79482e9668dfc4730a953e27c1793dd046f2e330:eyJzZWxlY3RlZExpbmVDb3VudCI6NDQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNmMGY5NDQ0YTY4OTI2ZWY5NzE4MGNlZjFjZGIxZTAxMmU2NmRkODAxNGFlMWJhOTAzMjBkY2NjNjA1ZGIzOTkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxYjAxNjM5MzdiZjM3M2RlMThhOTk1MDZjMTkxMWY0OWEyMzI2NmNlZThkYWU2ZTFkYTE1MDczMjNjZjNiMGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRkYjg0OGFkZDhmZDA2NmE0ZWU0YzNhNGVhNTU0ZjVkMjM4ODllYjhkZjM4MTQ5NTM1NDhjMjAwYTczMjIzY2YiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdiMzc5MzQyMjMyMmE2M2UzOWFkNjFmZjEzZTE1ZTMzMjMzY2RhZjM1NmNjZDgwNjZkY2UxZjVjOWNjNjIxMjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_cd50cea2eca946c28933b17049ad8e58",
+      "statement": "The Desktop release builds macOS arm64 and x64 (signed and notarized), Windows and Linux AppImages, publishes the macOS update manifest and GitHub Release only after all platforms succeed, and uses a short-lived AWS role via GitHub OIDC in a protected environment.",
+      "evidence": [
+        {
+          "resource": "repo://docs/releases.md#L32-L65",
+          "version": "repo-lines-v1:sha256:213fe04fd05b9252cf0a5d9817cb32839f4b554471caffadaaa21989c18c1a51:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk5ODdjZjQ0M2I4OWZkZmUzYjJlMzcyNzYzZmFkY2UzNTg0Y2IzZGVkZWEzZDY3MmE3ZmNjNTJlMzVkN2ZmNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQzODQ3NjJkOWE0MjAwNGQ0MWQwZGRhY2E4NTk3NmYyYWU1ZTNmZjIwNWJiNjFiN2Y3MjA4NWRjMmYwNDk4ZjEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVmM2RmMmI4ZWQ3MWI4MDMzYTZmNGYwYTYxMzQ1NTJjMTIxNTYxYmUyZDkwMGM2MGViN2QyMjMwNzM2NmE3YzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjlmM2QyZTQ2MTZkNGY4MmZmZDFmYjE4YzI4M2VlMGQxZDIyM2Y4N2ZiYjc3MjcwODgyNDM3YmU5YjE5MDM2ZmUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9e6e3f39201f4e25a4f82b3b70ff5c56",
+      "statement": "The Backend release publishes ghcr.io/nuphos/backend:vX.Y.Z for amd64 and arm64 with a signature naming the main-branch workflow and the release commit, with no floating latest tag.",
+      "evidence": [
+        {
+          "resource": "repo://docs/releases.md#L67-L93",
+          "version": "repo-lines-v1:sha256:59e9012ece628964a65172ce4c9be3ba2a264281fc67cb6c9c1325148448b52a:eyJzZWxlY3RlZExpbmVDb3VudCI6MjcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxNTg2Y2E3ZmNjOGYzNjVhYjg5YWUwZWQxYzhmNTU2OWM5ZjE3NjA0OGE1ZmI1M2E1NjlkNDAzMzcyYjY4N2UiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzYmIyM2VhMmMwZjU5MTQxZjJiOTYzNTU0ZDVhOTg1ZDU0YzMwZDQwOTlmY2U5ZTE0MjYwODU1ODYwMWU0NGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkNDBiMWY0YzA3NjY3NzUwNGIzYWNlY2RiZjE4ZTUxMGMyZTM0YzYxZjZlMDNlNDEyYjBkODY0NzVhOTc2OTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE0MjcxNDk4YjBjZTY3OWE2YzU4NTY1NjA3YTE5NTY4NzU4MmJiN2EwNmI5NDU2YTkyN2NkZWEyMDI5ZWUwZWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_4f122f89abb7409c94e23c145dcf3c7a",
+      "statement": "The iOS release uploads to TestFlight External Beta with a UTC-minute build number, then submits for App Store review and publishes a GitHub Release using whats-new.txt.",
+      "evidence": [
+        {
+          "resource": "repo://docs/releases.md#L95-L115",
+          "version": "repo-lines-v1:sha256:074083affcec1df2eab440dc1c2cceb80fbb9570b2a78e5d1a5c5eaf00e46bdd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImJmOGQ2ZmI1NDBhYTM2MTM5YTQ2ZDYzMWM4MTE0MjNlMmQyZjBlMjgyYTMzMzY2NTM2YzYxODMyYjljYmEwMDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkYjU1OGM4ODU1OTc5YjBiODdhNmQyOWY4YzEwZmI4ZDQxOTZhYjU2MmQ3M2UxNjk2OWQzNjM2Mzk0OWQ4OTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFkOThhM2U4NTEwNjhjOWNmMDYwNGExMzUzYzgxZDkxM2M0MmU3ZTQ1YTVlODY2NjgxZjIxYzlkMDcxOWY2MmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI4NGExOTUwNzdmZDg5NGQ3YjEzMGJmOWVkYWUzNmQwZTRjZDJhMTA3OGFlYzJlNTE4NjA3NDIxZTQwNmQ1M2MifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_81a1fd2fd4dc44d38ddd604e656c74f2",
+      "statement": "Merging a runtime version bump tags runtime-vX.Y.Z and publishes semantic and commit revision tags per provider plus gateway-only base images tagged by the openab tree, and Nuphos pins runtimes by digest.",
+      "evidence": [
+        {
+          "resource": "repo://apps/runtime/README.md#L528-L560",
+          "version": "repo-lines-v1:sha256:8ed4fec617bc5d5abc128fd098c2785c93a603c5fcf6ce8bd35aa3ebe00b39cd:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU0NmE3NmE3MzBkMGE4ZTg2MTE0ZGYwZmYxMjE0ZGM1ZGVhMmQwNTlkNjU0NzcxMWQxMzdjMTdhZTVlNzY1YWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ3YzA2YzU2MWQ1YzMyNzM0MzY4NTI2OGE0NmIzMzkxZjM5OThlZWU4OTBkMmJlNTFmMGQyMWNjNGE1M2FlNmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjEwZDkzNGI1ZTk3ZDAxZTg2NzUyZTNiYWI0YjU3MDUzMDk2NzQ4NDM5MGI1NGEwZmNlNDQ4MzIxM2IwNmVhZWIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdmZjA2NzFjNTNmZmFhN2UzY2MxMTQyZTY4MmVmMDc1NmI2MWRhMmRkNTk2N2YzNTQ3MDdiMjdlZmZlNjA3NWQifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

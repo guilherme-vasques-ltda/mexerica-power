@@ -1,0 +1,110 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:c964667f454a63628d8ced27fef7b948f5f84f35362ff181c540f0aebc515380",
+  "claims": [
+    {
+      "id": "claim_a921c688a730475ba1dcc26a8127348f",
+      "statement": "The memory provider registry is the only place that imports provider implementations, currently registers only the `native` provider, runs setup for every registered provider at boot while continuing on failure, and restricts provider ids to a stable pattern with `runtime` reserved.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/memory-slots/index.ts#L1-L40",
+          "version": "repo-lines-v1:sha256:e37d00976eb892f86ee7f77d8b0dfad3f0c072eaf952bb57cc45a3b9b8b3ac01:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyNjQ3NTgxOWM1NWM1MzIwYzM4MTc5MTNhOTk0ZWI3N2JhOGU4MWVhNmE2NTBhY2NlZTJjZTEyZGU4ZGM2ZDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhmMDI5M2ZhNzdmZWY2MDQ4ZGU2ZTZhYjljNDRmM2MwNzliMTlkNTgzYWRiNjdiOGMyMmFmYjcyMGUzNzM2NDAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI3M2FkMjNmMDhkMzA5YzU3MjM0M2EyMmRjOWI4YzQ1ZmFmMDM5ZWUzMDQyZDZhNDMzMGQ5YjkzYTM1NmVkYWMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ad29ef1bd7564de59a7f244b25baa4f3",
+      "statement": "Native memory stores Cases (sanitised handling records with outcome, problem, root cause, actions and evidence, never raw tool output or credentials) and Playbooks (reusable investigation strategies with status active, needs_review, superseded or rejected).",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/memory-native/types.ts#L1-L30",
+          "version": "repo-lines-v1:sha256:b8d3b9b38bd5be99470ab77f90aef5a4c3dc4e23037170fee987b3e1e3540a7b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5MGMyYmE4NTc5NDlhMGNmMDU0OGMyYzdmODA2ZTMxNzVhM2UzOTU5MWQwNTY1OWJhMjMxYWU5OTk4ZmQ0MzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3MDBmMDhhZGJiNTU3Zjc2OTE1MmIyMGUzZjRhNzIyYjg3YTZjNWM4MWRhYTJlZTk1MjlmOTNiYTFjNWY1MTAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmZWEzOGU3NjA5MGFkYjhjNWU4NjIxOWFlZThjMWEzNDI2MDljNThiOTQ1YjcyOTFhNmQ2NDc0Y2JjMjZhNjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a6804e64d7d44131b79527048d64ce33",
+      "statement": "Memory search covers the full readable set of personal and team-scope records, playbook recall returns summaries with detail loaded by memory_get, and loading a memory bumps a relevance clock without touching updatedAt.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/memory-native/store/search.ts#L114-L117",
+          "version": "repo-lines-v1:sha256:f7b3117feca0ee7e6a929219ee60aac9ed5c5730b8a4e2099ac12b599c049eda:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2MwNmQ0MTQxMDQ1YzFlMjVkM2VkODU3ZjZiYjY5NjA5ZTlmNmNjMDMwNGRhNTEwZTIxZDhlZjFkNTIyMTQyNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzgyOTQxODYzYmE4MmFjZmU1YjFkMzZiNjdiMjM1M2JjNDQwMWI5ZTk3M2I1MTQwYmEwOTY0MDRiZDdlMTUxYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMzczZmJhOTlkMjU3NzVjYjhhZThmNGFlMDBiZDFhNzI1NjkzOTZmYWQ1YmZiMTc3MzU2ZWQ0MmNlMzE3NGNmMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDkzZTMwNmMxZTM2ZmQ0YTA3MzA5NmViMWNmNmEyODQzNDBmMWE4ZDZhNzY5OGUwYTM4NzM2ODZkNDZlMjVkZSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/memory-native/store/search.ts#L15-L20",
+          "version": "repo-lines-v1:sha256:3c287ca3cfd7a1ef562d0c8e68ca948e1ca8c4cb2d71919dada32862b67cacf4:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGFiMzEyMTI3OGJlMTU0NjBlZGMwNjk1ZjQwYTNlNTdiZDliNGIyYThlNmU0YTQzYmUwOGU1M2U4OWZhODU3MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMmJlNmY4NzhjYWUwMGM3ZGNlODMzMDRhOTA0NzllYWY5ZWZkOTlhYjJmNDViMTg4ZjkyMjI1YTk4NzY5ODRhMCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2JhYTcxN2Q3OWEzZjdlZjg0MThlOTk0NWQ4ZTg5OGMzMDYxOTIyNWFlMzYyZWVhMzdkNDUxNzVhOWJjMDc3YSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYjY4YTI1MmQ3NGQ5ZmQwZmIzMTQxZDMzZDA2MWI4ZTNmMjc4OWJjZWI0OGE3MmNhNmQ4MTgwOWRjN2ZlNjUwOCJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/memory-native/store/search.ts#L63-L66",
+          "version": "repo-lines-v1:sha256:46ccad973b5ac6dfacaf5fafd2576b6465e394fbfea4677153399bd613f89f5f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzJlMjg2Y2E5MjlkMmU4ODI5N2E3OTdiNWFmNjVjNjFlOTY4MzhmOWY2NDg3MjVhNTE3MjRkOTIyYmFiMGMwNyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYjdkNmZjMzRlNjdhOWZkZDFmNzI4NzVjODQzZjhiOTJmN2FkYTFiOTI0NmI5YmJlYmE3ZWNjMmQ2YTBhYjJjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZGQ1MDY0M2Q3YTcwOWJiNGM3NDM4ZTU4ZTUxNTc3Y2U5MTQxNjgyMjRiYmQwYWVhY2RjMzZhYmQ5ZTM0NDAyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOThiYWM2NGE4YWUwOWY0Mjg3NzhkZDFkMmFkZDhiMDFkMDEyZmJiOWY0MTU5ZDdjMzZhNDk0ZGE0NWE5MmUzYyJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_95343f68640b4b8a8886eb57fc87a627",
+      "statement": "Publishing a memory proposal inserts the memory with a fixed id so re-publishing after a crash repairs a missing document idempotently.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/memory-native/store/proposals.ts#L224-L226",
+          "version": "repo-lines-v1:sha256:d90d0bd612059ef0e90a3604a674612a16367d5e5c9a47e554dadb9fd6e2423a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2I3MTFmYTM4ZWMzYmFmMmE1OTE3MTc3OGMxMzE5M2Y5NmFmNmI5NTU0MzJkYmIzMmE0M2Q0M2NmOTY3OWY2OSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYmE2MjM1ODJlMTlkYjk5NGJkYTMyZjFkY2MzOTVlMGQ5ZjM1NDVlYzFhMmIyM2EzMzY5M2JkZDNjMmZjM2FjMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYzc3Y2M1YmIzNmRkNzExMzU3YmEzZDQ1ZGViZjAzZjhiMzZkNWQ4MmIwMjc2NzQwMWExZWM4OThjNDlkMzM1YiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZjA0M2I0ODEwOTA4ODg4ODQ2ZmYzYTMyZDM0MDBjYWUxYzRiNzEyNDQ1YWEzZTkxMmE2ZGNkNDUxNzI4M2M2OSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_a634e11a3f274b55af5ce7fd8d4a10bd",
+      "statement": "Skills are stored in S3 under scopes global, teams/<teamId> and teams/<teamId>/users/<userId>, using the process-level ATLAS_SKILLS bucket with a team-aware resolver seam.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/skill-store/scope.ts#L1-L2",
+          "version": "repo-lines-v1:sha256:85ebc18136004c0a49f1dce216d81ce8c30399c4a35a48ac740d186a96bd2e47:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmZlOWE3NzkyZWU0NjM2ZDVhYjUyMzI1Y2RkZjQ4NTAyMWNkOTA3NWZkNzBhZTY0ZDZiZTNhM2IyOTU0OTQ5YiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYzA1NGRhY2ZhZTE4YmVmZDA2Y2E3N2M4MjFjMmViNDc2NmRlNjAyNmY2YTRkMmY5NDQyZGM5OTQzZTgwZmFlZSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzg3ZDk3Yzg5MjkxMmUzOGExOWNjNTIxZGU0MjMxZWEyOGRhOTk2OGQxYzdjNjk1YWQ2NDU3YjdiODI2YzM0NiJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/skill-store/skills-s3.ts#L215-L224",
+          "version": "repo-lines-v1:sha256:b5f1e4c518126fddfa22fbc9f4e219238b078d342b4e5a697b616f611f2cf11e:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4NGQ2N2YxYmE2OGVkZTZhZmMyZjA2NDA0ZGM4NTYzMTU2NWYyMWQxY2FmYjYxZjExZjI5Mjk1OGMyZjZmYjIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a1e6ff16b8fa4aeb9e6b71d256385d88",
+      "statement": "Runtimes fetch skill bundles from /internal/claude-code-runtime-skills/:teamId with a runtime-skills token matching the team, optionally the credential's member's personal scope, and get 304 when If-None-Match equals the bundle revision.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/routes/claude-code-runtime-skills.ts#L1-L51",
+          "version": "repo-lines-v1:sha256:0062dd3f95664bda8b9a0e0d39f371245dfc9ec262402df5c9566baecf129be0:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY5NThlNmViNDI1Y2Y5YTRiZTg2MWNjMDk1ZGYyYTMwYThlZjI1YmNkOWQxY2ZkYTJjNWViZjJmNjk2MGFkYWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijg1ODBiNzY1MThkYWU5NzlmYWViZDAyMzY3YTI5MjkyYTUwZDk3NjA5MjI1MWEzOGE2Y2UzMDg4MGJhNDI4MjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_30843b149a164c0d9ea68aa37b3c753a",
+      "statement": "A runtime skill bundle is capped at 2,000 files and one GitHub-installed skill may use at most half of that.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/skill-store/github/install.ts#L27-L29",
+          "version": "repo-lines-v1:sha256:6bfda97e831e56756550250a201ea9ee10b13cdb71be1afcdd27c9f540ffedea:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiODZlOTkxMTk3ODMzMTFiMDRlMzk4YTVmZjAxMGRmNmQ1MmE1MGI5NTAxY2IwNzg3YjA4ZmQzYTRiNDE1YWFmYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjA4MjMwYzE1NzllODVkNmI4MzZlODRmYjg2NzBlNDNlZGMxNjVhYjlkNTRjZTRmMDUxMGVkM2FmMzg1Njc4YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2UyZTExZjZkYWNhNTRmZDI1YzhkODE1NDQ5ZTI0ZDVlN2Q2MGQ5M2ZlMWY4ODBhMzg4NmU0OTU4NDhlY2Y2NyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzMyZmYxNTkzMTIwZjJiYjdmNmVkZmI2NmM0NTk5NTU1NTVlMjAxZWQyNGViZDEyNzFmM2VjZjQxNWEyZDU3NSJ9"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/claude-code-preview/native-skills.ts#L23-L23",
+          "version": "repo-lines-v1:sha256:9e9ede838c5cc2ce547ffb81355b6c4df23cdaeab2780447ba1ebf17daaf33b6:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU5ZWRlODM4YzVjYzJjZTU0N2ZmYjgxMzU1YjZjNGRmMjNjZGFlYWIyNzgwNDQ3YmExZWJmMTdkYWFmMzNiNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOWU5ZWRlODM4YzVjYzJjZTU0N2ZmYjgxMzU1YjZjNGRmMjNjZGFlYWIyNzgwNDQ3YmExZWJmMTdkYWFmMzNiNiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiOTAxNDFiNjY1MGZmMGEzOGQ2ZGI4YjA5ODIwMDU4OWIyMGU0MjhkZTU0YmYwZWViZWJmNDEzNTI0NTM2NjNjOCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNWVjMTY4NTU5ZjRjYmU4OGYyM2YxOGJhOWMyMTE5YjVmMWY0YTY3MDlmYmEyMzhmMDg5NTYwZjYyZWY3YTIzMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_40c297e8b06d4e9a94c6d25f7782182f",
+      "statement": "Team and personal instructions are rendered inside a nuphos_instructions block while a Bot's self-written identity is rendered outside it; agent-written text cannot open or close a Nuphos block, and changed instructions are carried in each turn until the runtime accepts one because agents do not replace their system prompt on session/load.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L113-L153",
+          "version": "repo-lines-v1:sha256:a8b50b4b6ed2c666a5abc2667635025f693ceb83fc9340484955d0bcdd6de7b8:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijk3MmE0MjkzODJiMmUxNDcxOGUwZTM3YjA1NzBhOGExNzAyOTkxZmNkODQ5OGNkODQwNjBhOGJmNGYwNTAxN2IiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYwYWRjNWJkYzM0NmYxM2RmN2U3YzljYzQ2MTU2NTQyYmQ5NjZjZTBiZGI4NDFjNjY0OTM5ODMzNjg0NDgxM2MiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk1MDc1OTY2OTc1OTdmNDQxYjg0MzA0MTRjNTdjZGViNjIxODc4ODQ4ZmFiM2ZmMjc0MTdmMGUwZDE3MDM5MDEifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/instructions/prompt.ts#L22-L35",
+          "version": "repo-lines-v1:sha256:5785954b8537beb6b4c71d9c14aacd67edac6904281bfad41e583e97a91ca649:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYxMDQ0YjlkNmNlZDdmMTA0OTg4YjllMGMyMGIxZTU3ZDNhMzhiMjIwODkzMmQwNGUzODEzYzFkMTFlZjU0NWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBkZDA1NjQ1YzUwODU5Mzg2Y2ViYmY2NTA3MzQyOWExZDI1YTU1NmEwYzYwMGI3ODNhODc1MDk2ODc4ZmZkOWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImIzOGQzMjk0MWM5YmE0NWMzZWJjZmYwYzkyNmQxZmQwMWFiYjliZDQ4MGNhYjc3Y2ZmY2ZhNGQ1MGU2MjQzMjkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwOWZlNTc2YjA2MWNiOGQ5NjMyMmZhZTZhNjdjODIxMTMzOTUzYmEwOTcyNGY0NTUxMDIxYzk5MmNlZDZlMDMifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

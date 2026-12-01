@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:221a95cd1869bab0d1e509973522a3e712473099c2bf33b0ea74ba42a90808cf",
+  "claims": [
+    {
+      "id": "claim_529c0861c1574e0cb636d5a48b4bc181",
+      "statement": "The repository holds apps/backend (Bun/Hono API), apps/desktop (Electron/Vite/React), apps/runtime (runtime images and adapters), apps/ios (SwiftUI) and apps/android (Jetpack Compose), with self-hosting under deploy/compose, deploy/helm and deploy/railway.",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L57-L90",
+          "version": "repo-lines-v1:sha256:dae931c55f91cfe29e40ec648200dd05c76683d12b0667cbf1574cbe473a368d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5YzJhODcwMGNhZjJhNWVjOTc4MDU3M2IyZDZkYjI5ZWNmYzNjNzM5NTMxNTBhZGU2MDhlNzQ3NGRlN2M3ZDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImMxMWQzNTg4NTUzYzU1ZDBhNzRjODVmY2FhMGNkYTZkNDg4NTEwMzQ0ZDFjMzA5Y2JjZjZkYjQyZmQ3YzQ3YzciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU4OWI0NGYyODI0ZTFjZGY3NmMwYWU1ZTViMDI0MTgwN2M0YWFhYTVmZDYxNmM4NWIxZmI2MjJhNTgxNjg5OTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjFjODMyNTkzODk4MDFmOTViNjEwMWUzYzVmNjYwMWNhOWI3MWY2OTVhNTE1OTJiZjhjN2IyZGI2N2U4ODE2NDAifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_6e6cd7f156fc4793b934cbde73cb57a3",
+      "statement": "Local development runs through `bun run dev` from the repository root, which starts the local stack, backend, runtime and Electron Desktop with isolated configuration; Desktop should not be started on its own.",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L178-L189",
+          "version": "repo-lines-v1:sha256:78397fbba96502622a01e03b93a07d5c4f61a2343921779417f9d60b99400eb6:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI4NmU1YWNmMGNmM2E1YjI5ZjlmYjllMzI1YTk5MmZhM2UxNjMzMDM5MTk2ZGU0ZDU5NDY3YzYzMzJjM2I4ZmQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIzY2U5NTViYmExMDU0MjhmZDdlM2RiYTk4NDkwNzJiNDZlZDRlMWU1NjQzOTA5MWZkMTUxOGM2ZjYxYzU5MWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImViNTQyNTE2NjA2YWUyODAyYzYyMzBkOGRiNWIwZWJjN2Y1ZDkyMTM4YTVlNzNlNzJkYzE3Y2MyZjhmOWY2YjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_e54cb2eb6053473c853b50761874a6b6",
+      "statement": "Repository rules require backend env vars to be read only in the config modules with .env.example kept in sync, and contract changes affecting backend and Desktop to land in one PR with Semantic Commit Message titles.",
+      "evidence": [
+        {
+          "resource": "repo://README.md#L240-L298",
+          "version": "repo-lines-v1:sha256:1e21055f17072406b6c82ce3dc8c2f338b987923fb4057a0f2c40f20625bc716:eyJzZWxlY3RlZExpbmVDb3VudCI6NTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE5N2M2ODBkOTMyZjRjMjQ1OTIzZDQ4NDY1ZDdmY2JiNDViMTM2YTAzNDkzZjAzYzg3ZDBlMTdjYTkxNmUwYjkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM4MTA0MWRmNDE0NWNlZDVjNDE5MGE3NzJhN2NjZDMyOTdmZDlhZjE1Mjg4ODVjZWNjNjA1N2JlMzdjZTdhZDQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNhYjI0OTRiYWY3NDhkZTc1YzE4Njg2MWJkYzI1YWE2ODdkYzg2OTNiNmIxMDJlZjc4MDc2MDBiZTc4MjIzMjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

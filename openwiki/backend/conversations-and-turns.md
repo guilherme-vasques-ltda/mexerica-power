@@ -1,0 +1,154 @@
+---
+type: subsystem
+title: Conversations, messages and turns
+description: The Nuphos conversation model (owner, participants, access, archive), how POST /agent/chat admits a message as a running turn or queues it, how runs are streamed and re-attached, how decisions and approvals wait, and how idle conversations are archived.
+tags: [backend, conversations, turns, queue, streaming]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-01T18:49:58.420Z
+sources:
+  - id: openwiki-source-334a9e1e084819ffeef1a85e
+    resource: repo://apps/backend/src/lib/agent/conversation-auto-archive.ts
+  - id: openwiki-source-f808c2c534684e4739c1e7e9
+    resource: repo://apps/backend/src/lib/agent/db/access.ts
+  - id: openwiki-source-1af5a9cac0e31555cace4625
+    resource: repo://apps/backend/src/lib/agent/db/shared.ts
+  - id: openwiki-source-82bc6889088ed27c0c6daf6b
+    resource: repo://apps/backend/src/lib/agent/pending-messages.ts
+  - id: openwiki-source-ba12308d700629e537f6e474
+    resource: repo://apps/backend/src/lib/agent/run-admission.ts
+  - id: openwiki-source-4b1591a11c36afff76a7173c
+    resource: repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts
+  - id: openwiki-source-1fe322301741ed55626dacc9
+    resource: repo://apps/backend/src/routes/agent/routes-chat-post.ts
+generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+---
+
+# Conversations, messages and turns
+
+A **conversation** (also called a session, or a Task when it is a sub-agent
+thread) is the unit people and agents share. Its routes are registered on the
+`agent` Hono router in `apps/backend/src/routes/agent/` and its domain logic is
+in `apps/backend/src/lib/agent/`. For the end-to-end picture see
+[System overview](../architecture/system-overview.md); for what happens on the
+runtime side see [ACP bridge](acp-runtime-bridge.md).
+
+## Data model
+
+Three Mongo collections back it (`lib/agent/db/shared.ts`):
+`agent_conversations`, `agent_messages` and `agent_events`.
+
+Important fields of `AgentConversation`:
+
+- `sessionId` (client-generated UUID), `userId` (owner), `teamId`, `title`,
+  `firstMessage`, `messageCount`, `createdAt`, `lastActiveAt`.
+- **Bot fields**: `avatar`, `avatarBackground`, `instructions` (written by the
+  Bot through `update_self`), `botTemplate`. A conversation with an `avatar`
+  that is not a channel is a Bot (see [Bots and channels](bots.md)).
+- **Sharing**: `participantIds` (teammates who spoke or were invited),
+  `generalAccess` (`none` | `view`, plus `reply` for channels), `watcherIds`
+  (who gets push notifications), `readSeq`/`activitySeq` read markers.
+- **History**: `timelineEvents` (joins, leaves, moves), uncapped
+  `settingsHistory` (agent, model, effort, fast mode), `settingsRevision`
+  guarding concurrent settings writes, compaction summary.
+- **Hierarchy**: `parentSessionId` links a Task to the conversation that
+  manages it.
+- **Archive**: `archivedAt`, per-member `memberArchivedAt`,
+  `archiveRestoredAt` and an `archiveLog`.
+
+### Access
+
+`lib/agent/db/access.ts` defines who may do what. The owner always may; the rest
+of the team sees a conversation only per its `generalAccess`. **Replying follows
+the conversation's computer**: whoever may use the runtime the conversation runs
+on may reply, so a stored `reply` on a non-channel conversation reads as `view`.
+A channel has no computer, so posting follows its members and it may keep
+team-wide `reply`. A Bot is its owner's alone: nobody else is invited to it.
+
+## From message to turn
+
+`POST /agent/chat` (`routes/agent/routes-chat-post.ts`) is the single entry for
+clients. In order it:
+
+1. Resolves the verified team and the stored conversation, and initialises the
+   permission mode for a new conversation.
+2. Accepts the client's message tail (`acceptClientTail`), and resolves any
+   credential access the request asks for.
+3. **Re-attaches** if an in-memory run already exists for
+   `(owner, streamId)`; a `resume` request replays from Redis.
+4. **Waits for sign-in or the computer**: if someone was asked to sign the
+   agent in, or the conversation's computer is offline, the message is queued
+   (`session-queue-sign-in.ts`, `session-queue-offline.ts`) and the client
+   receives `{status: "queued"}`.
+5. **Admits** the message. A turn needs the per-session claim
+   (`claimAgentRunForSession` in `lib/agent/run-admission.ts`). Newer runtimes
+   report their own execution state (schema version 2) and own admission; a
+   message for a busy session is queued for the live turn.
+6. Stores a brand-new conversation *before* accepting the run, because clients
+   treat the run's first frame as proof the chat exists.
+7. Creates the run, launches the turn in the background and returns its SSE
+   stream.
+
+### Session claim
+
+`claimAgentRunForSession` combines an in-process reservation with a Redis
+reservation so two backend replicas never run the same conversation at once.
+Runtime operations (moving or deleting an agent) refuse with
+`503 runtime_coordination_unavailable` without Redis outside development; the
+single-replica dev stack runs without Redis.
+
+### Pending queue
+
+`lib/agent/pending-messages.ts` and `pending-queue.ts` hold messages sent while a
+turn runs. The queue lives in Redis (`atlas:agentrun-pending:<user>:<session>`)
+so the replica owning the run sees it; a local map serves single-process setups,
+and the code never falls back to it on a Redis error because another replica may
+own the run. A queue has no size cap and no expiry: an accepted message waits
+until it runs or its sender is told why it will not.
+
+`claimAgentRunOrEnqueue` (`routes/agent/claim-or-enqueue.ts`) is the race-safe
+helper used by chat bridges: transcript messages never overtake queued ones, and
+if the turn ended between a failed claim and the enqueue, it reclaims the
+session and carries the queued messages into a new turn.
+
+Queued messages are delivered to a running turn as a **steer** where the runtime
+supports it, or start the next turn when the current one releases.
+
+## Runs and streaming
+
+An `AgentRun` (`routes/agent/run-registry.ts`) is an in-memory record keyed by
+`(owner, streamId)` holding the ordered frames of one turn, its subscribers and
+trace. `streamAgentRunResponse` (`run-stream.ts`) serves it as server-sent
+events starting at `resumeFrom`, with heartbeats, so a client that reconnects
+resumes where it left off. Other consumers attach as **frame sinks** — the Slack,
+Discord and Lark bridges render the same frames (see
+[Chat platform integrations](chat-platform-integrations.md)).
+
+Turn phases are appended as frames (`saving-turn`, `connecting-model`,
+`thinking`, …) so clients can show progress before the first token.
+
+## Decisions and approvals
+
+A turn can wait for a person: tool permission requests, permission grants,
+client-side tools that run in Desktop, and approval cards a Nuphos tool shows
+(`PreviewWaitKind` in `lib/claude-code-preview/decision-waiter.ts`). Blocking
+requests live in OpenAB; Redis holds only the index that routes a wait to its
+runtime, never a pending flag or decision payload. Agents also ask questions with
+`request_user_decision`, which registers them in the "Needs your input" inbox;
+the answer arrives as a new message. Routes for answering are in
+`routes-conversation-decisions.ts`.
+
+## Other conversation routes
+
+`routes/agent/routes-conversation*.ts` cover reading the timeline and messages,
+participants and invites, watching, moving between runtimes, queue inspection,
+the conversation's browser, Slack pickup and archive/restore.
+
+## Auto-archive
+
+`lib/agent/conversation-auto-archive.ts` sweeps hourly and archives conversations
+idle longer than `config.agent.autoArchiveIdleDays`, counting from both
+`lastActiveAt` and the last manual restore. A Bot never archives itself — unless
+nobody ever wrote to it, in which case an empty "New Bot" is filed away like a
+Task. Archived conversations stay intact and readable; lists hide them only when
+asked.

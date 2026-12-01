@@ -1,0 +1,151 @@
+---
+type: subsystem
+title: Memory, skills and instructions
+description: How Nuphos gives every agent shared context without extra installs — the pluggable team/personal memory store with save and search tools, the S3-backed skill store and built-in skills synced to runtimes as versioned bundles, and team, personal and Bot instructions injected into the prompt.
+tags: [backend, memory, skills, instructions, prompt]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-01T18:49:58.420Z
+sources:
+  - id: openwiki-source-385809949c57785ab6b151eb
+    resource: repo://apps/backend/src/lib/agent/memory-native/store/proposals.ts
+  - id: openwiki-source-5e1188a3e2980a5125975301
+    resource: repo://apps/backend/src/lib/agent/memory-native/store/search.ts
+  - id: openwiki-source-e26b850cea5c31064c0c5852
+    resource: repo://apps/backend/src/lib/agent/memory-native/types.ts
+  - id: openwiki-source-a072e25c85f7f7622a1cdbc4
+    resource: repo://apps/backend/src/lib/agent/memory-slots/index.ts
+  - id: openwiki-source-13f32e56082df6680254e262
+    resource: repo://apps/backend/src/lib/agent/skill-store/github/install.ts
+  - id: openwiki-source-121c12dfdd13485262ad7ef5
+    resource: repo://apps/backend/src/lib/agent/skill-store/scope.ts
+  - id: openwiki-source-e54807c7a9b45c9207b706c3
+    resource: repo://apps/backend/src/lib/agent/skill-store/skills-s3.ts
+  - id: openwiki-source-e250d0fbe5ad98eee37798fa
+    resource: repo://apps/backend/src/lib/claude-code-preview/native-skills.ts
+  - id: openwiki-source-05ab293c73fa18b0ee3694bb
+    resource: repo://apps/backend/src/lib/instructions/prompt.ts
+  - id: openwiki-source-2fa8b19b0961feaef61f6ea1
+    resource: repo://apps/backend/src/routes/claude-code-runtime-skills.ts
+generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+---
+
+# Memory, skills and instructions
+
+Three kinds of standing context reach an agent session:
+
+| Kind | Who writes it | Where it lives | How the agent gets it |
+| --- | --- | --- | --- |
+| **Memory** | agents (`save_memory`) | MongoDB, native memory provider | prompt index + `memory_get` / search tools |
+| **Skills** | built in, team admins, members, GitHub installs | S3 (`ATLAS_SKILLS_*`) + local cache | bundle synced into the runtime's skills directory |
+| **Instructions** | team, each member, the Bot itself | MongoDB (`lib/instructions/`) | system context block in the prompt |
+
+## Memory
+
+### Provider registry
+
+`lib/agent/memory-slots/index.ts` is a registry of memory providers and the only
+place that imports provider implementations; call sites resolve providers
+through it. Today it registers one provider, `native`. At boot, `setup()` runs
+for every registered provider so dormant stores keep valid indexes; a failing
+setup marks that provider as errored and startup continues. Provider ids match
+`^[a-z][a-z0-9-]{1,31}$`, with `runtime` reserved for runtime-owned collections.
+
+`memory-slots/` also handles attribution (which turn produced or used a memory),
+ingest event ids, a per-turn accumulator and conformance checks shared by any
+provider.
+
+### Native memory
+
+`lib/agent/memory-native/` stores two shapes (`types.ts`):
+
+- **Cases** — one concrete handling record: problem, outcome (`confirmed`,
+  `partial`, `failed`), root cause, actions and evidence pointers. Sanitised
+  assertions only — never raw tool output, credentials or unverified guesses.
+- **Playbooks** — a reusable investigation strategy distilled from cases:
+  trigger signals, an investigation path of steps with checks, traps and when
+  not to use it. Status is `active`, `needs_review`, `superseded` or `rejected`.
+
+Records have a **scope**: `team` for shared infrastructure state, operational
+decisions and reusable findings, or `personal` for user-specific preferences.
+The `nuphos-tools` instructions tell agents to pass the scope explicitly.
+
+Writes go through **proposals** (`store/proposals.ts`): saving or superseding a
+team record creates a proposal keyed so retries do not duplicate, and publishing
+inserts the memory with a fixed id, so a crash between claim and insert is
+repaired by re-publishing. Superseding resolves a lineage rather than editing in
+place.
+
+Reads (`store/search.ts`): the prompt carries a compact index of the most
+relevant records; full-text search covers the entire readable set (personal pool
+plus the team's team-scope records) when the index is not enough; playbook recall
+returns summaries and the agent loads detail with `memory_get`. Loading a memory
+bumps a relevance clock without touching `updatedAt`, so index ordering and the
+cached prompt do not churn on reads.
+
+## Skills
+
+### The skill store
+
+`lib/agent/skill-store/` keeps skill files (a `SKILL.md` plus scripts) in S3
+under **scopes** (`scope.ts`): `global`, `teams/<teamId>`, and
+`teams/<teamId>/users/<userId>` for personal skills. The bucket is the
+process-level one from `ATLAS_SKILLS_*`; the resolver already accepts a team id
+so a per-team bucket could be added later (`skills-s3.ts`). The backend keeps a
+local cache per scope (`sync.ts`) with one sync per scope at a time and
+concurrent fetches, and a revision token for cache invalidation. `merge.ts`
+layers global, team and personal scopes.
+
+Team skill routes (`routes/team-skills.ts`) expose the manifest, objects,
+single object and history, plus writes, promotion and deletion
+(`service/put.ts`, `promote.ts`, `delete.ts`). Skills can be installed from
+GitHub at the exact commit the member previewed (`github/install.ts`), and
+updates are discovered and retried (`github/updates.ts`). Agents can author team
+skills through `nuphos-tools`.
+
+### Built-in skills
+
+`lib/agent/builtin-skills/skills/` ships the skills every team has: cloud and
+infra CLIs (aws, gcloud, azure, kubectl, helm, argocd, fluxcd, eksctl, …),
+devtools (github, gitlab, linear, jira, sentry, posthog, grafana, …), Nuphos's
+own APIs (`nuphos-api`, `nuphos-boards`, `nuphos-dashboards`,
+`nuphos-database`, `triggers`, `file-transfer`) and workflows such as
+`monitoring-workflow` and `soc2-incident-report`. `_runtime/settings.json`
+carries agent CLI settings applied in the runtime. Install scripts under
+`skills/*/scripts/install.sh` have their own CI job.
+
+### Delivering skills to a runtime
+
+Runtimes pull a **bundle** from `GET /internal/claude-code-runtime-skills/:teamId`
+(`routes/claude-code-runtime-skills.ts`), authenticated with a runtime-skills
+token whose `teamId` must match. Without `scope` it returns the team bundle
+(built-in plus team skills, `nativeSkillBundle`); `?scope=personal` returns the
+personal skills of the member the credential names (automation actors get an
+empty bundle). Responses carry the bundle revision as an `ETag`, and a matching
+`If-None-Match` returns `304` without reading the bundle, which makes per-session
+re-syncs cheap. A bundle is capped at 2,000 files (`MAX_RUNTIME_SKILL_FILES` in
+`native-skills.ts`); a single GitHub-installed skill may use at most half of it.
+On the runtime side, `nuphos-sync-skills` swaps the bundle in atomically (see
+[Runtime image](../runtime/runtime-image.md)).
+
+## Instructions
+
+`lib/instructions/` stores **team** and **personal** standing instructions, and a
+Bot's own instructions live on its conversation (written by the Bot through
+`update_self`). `prompt.ts` renders the enabled ones for a member into a system
+context block, failing soft so an outage never blocks a conversation:
+
+- Team and personal instructions go inside `<nuphos_instructions>`.
+- A Bot's identity is rendered **outside** that block, because the agent wrote
+  it itself and it must not borrow the authority of instructions a person
+  configured. Agent-written text cannot open or close a Nuphos block (a leading
+  `<nuphos_` loses its `<`).
+- Agents read the system prompt only when a session starts, and neither Claude
+  Code nor Codex replaces it on `session/load`. So when instructions change, the
+  next turn carries the current ones in the prompt until the runtime accepts that
+  turn; only then is the change recorded as given.
+
+## Related
+
+- How the prompt and MCP servers reach a session: [ACP bridge](acp-runtime-bridge.md).
+- Bot identities and `update_self`: [Bots and channels](bots.md).

@@ -1,0 +1,90 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:5ee8fbee6395d0c1aa16584e089a2209350f2398f0c49cdeceae4701365bf578",
+  "claims": [
+    {
+      "id": "claim_ec4f04aa148b440691dce37b23b0fb82",
+      "statement": "The Android app has application id ai.nuphos.android, min SDK 33, target SDK 36, compile SDK 37, and a default API_BASE_URL of https://api.nuphos.ai that debug builds can override.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/build.gradle.kts#L37-L64",
+          "version": "repo-lines-v1:sha256:e872406da1843519921e03273e0f7632a1adf420899bcd1f76f45a622d98ed1b:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZDQ1MTc3OGYxNGVjMTg4MGEyNWJhMDdiZDQzMWExZDQyYjQ1YmNmYzA2MDc5ZDU0MTk1MTY0YTM2YWQyYmMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0ODc3YjI2ZjI0ZGM1MDFlYmQxYjY3YjYzYzQxM2IwOTJlYzg0NGUyNjVjOWIyZWViYjBkNGIwY2VkNjhiNWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZhYzVjM2RmMzNlNTJmMjg5NGFhMGE1NGI1NmE3NjhjY2E5MDlhMDQ2ZmIxMGMyODA5M2YzNmY1NzhhZDdiOTAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjOTBmNmJmNjFhZWM4YWRhMTc3OTMxNGYwZjg3MGYyMGY4MDU3ZmI5MTUzNDM0NTM2YjY4Yzc4MTRmMDhlZmIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_86012f90340f49bbaba23f2acfd7b249",
+      "statement": "BackendOrigin accepts only an HTTPS origin without path, user info, query or fragment, and pins each session token by SHA-256 fingerprint to its issuing server, refusing to bind it to another origin.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/app/src/main/java/ai/nuphos/android/data/BackendOrigin.kt#L1-L40",
+          "version": "repo-lines-v1:sha256:3c0f61804c3e340a1526d995fb8d271e3889261edcc5ffa66dc1bba6c454404b:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1M2YxNDc3Yjg1MGFmMWVlNTkzMGE5NmVhOWFmMDkxN2FlNGUzMWMyZmMxYTM4YTFiOTk0YWM3MTBlMzQ5Y2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhZmY3MTJjNTJiZTc5NDA2MTkyZDhiNzc1YjNhOGVmZjJiMzZhYWNjNDczZjFiMzZmYzg0NmVjMTU1OTc0OTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUyZTNhMTk5ZTU0MzZiYTc0YTFhZDNlYTE3MzcwN2EwMmE2YjYyNTUzMmQ4ZDRhZmIxOTRiMzBlZmU2MzAwYzQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_5a13ae483def438daa70f144abaa7b08",
+      "statement": "The welcome screen's Server settings accepts a self-hosted backend's HTTPS origin; changing servers requires signing out, and cloud FCM push is disabled for self-hosted sessions while local notifications remain.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/README.md#L84-L101",
+          "version": "repo-lines-v1:sha256:96d77d07a54bb2294f10b21960fb4ef15650bd727f10982373d841aabc7729f2:eyJzZWxlY3RlZExpbmVDb3VudCI6MTgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjgwYTg0MWU3MmRiMWNkOTE5NTRiYjY0MDA2MzQ4MDM2M2E1MGY5YTJkZGE2YmU3YTU4ZjM2MWI0YjVmMjNhNjgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY3Y2QxOGEyYjA3Mzk0MWRiNWExYjZlMDVjYmMyMjI1OWFjYjVhYjA0NDI5NTNlZmRlOGVjYTRiNGE2YzUxNmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNjZWQ3YjE3OWI1Y2QxOTliM2Q1MWU0OWFkM2MyZDdiODExMzczODk4MTYwZDU3NWY1Zjc2NmNjNzQ0NmUwODAiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzYmJhZWE4ZGFlNmYzMWJiYzczNmJmZjk3MzhiNjJjMmU5ZDExYmJlZjIzMTI5OWUzYjRiZGE1YWExNDU2ZjUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_74b3e1aeb81d44efb396519d6544b920",
+      "statement": "Password sign-in uses /auth/password/sign-in with 12–128 character passwords that are never saved; only the validated session token is stored.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/README.md#L7-L14",
+          "version": "repo-lines-v1:sha256:92737329f5f3aeb3a378318373d78c431d7cfa3ee02394e98131cd0fc6be24a7:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjc3Y2U1OTNkOTQ2ZGMxMTUxMDg1MDQ0YTVlODg4MTA4YmM3Y2Q5MjViZWM3MGZiNWJhNTkyMmJjNzliN2M4YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODViYzhmNDY1YzhhMjFiY2Y0Y2VjYjYxMDkyZWU3YThhNzlhMDg1YTg5MGUzZjI4ZjQ4ZTBlYWIzZjAzYzcyMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYjgyZjZjNGRhZjczNDhlYTI4MGRhNWJlZGNiYmVmNTBhNGYxZTdjOTRiMTBhZWJmY2M4OGMzYWM2MWZlN2M2YyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYmIxMzQ4NmM1NGMwZjdiMGVjOGMxNzdjOWY0NzdhNmE3Y2YyYzJmZDBmNzU0MmViYmFjNmEzNzMwZGRjNDc2ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_724b72775f3649628057ebdb8889cb5e",
+      "statement": "The Android app follows the system language with the seven languages Desktop ships, fills translations from Desktop with scripts/fill-mobile-locales.mjs, and lint fails on missing translations while legal texts are limited to reviewed languages.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/README.md#L47-L82",
+          "version": "repo-lines-v1:sha256:7d7ed4ac71acf21658bd7fd19ba1d046b2a9da578289cb0b08a8ef6b8dc1c59b:eyJzZWxlY3RlZExpbmVDb3VudCI6MzYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI5MjNiNTk1YWM4Yjg5MGVlYjE4NjczOGZmMzRlOTgzMDY3OTEyMDVlMjgzOWNmNTg2Mjc4ZDcwN2Y2MjUwMWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImEzNDk3ODIzNTFkOGMxZjdlZjBiYWFkYWFjMjMyNTk0ZjFmN2RiMjgxMGU2YmM0YWE0MGZhYzUwYzY3NTM4YWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2YWZkNzg3YmYyNjFjNGU0MDgzNWIxNTVjNjgzOWYwZjhjNDUwOTgyZDAxZTE4ODgyZTc0M2QxNmNjMjQyY2QiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc1YjU5OWE3ZTliNjY0ZDhiNjk2YTczOTE1NTliN2U4ZDU0MWM2NTdhNzkxODhlY2VkMzhlNTI4ZWVmOGYxYjEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f57ee1dc0aa548688cfbf103015da3fe",
+      "statement": "Conversation App Links of the form https://nuphos.ai/teams/{teamId}/agent/{conversationId} only select a destination after access checks and never send messages or approve permissions.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/README.md#L169-L190",
+          "version": "repo-lines-v1:sha256:9316c37eb9a5687108763d4ae29e6a838b84d77cb1517d79378f055b2260994c:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY3MDBkOTEyNWVlMmM0N2UzNDU2OTljNTE1YTVlY2MyNjYwNWY1YzE1OTI5NTEyMTM5ZWI5Y2YwZTIzYzVlMWUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ0ODdhODQ5NzE3MDVjYWM4NmU1NmQyMzIzMmQ1MTQ2ZTQ0YWI0ODAxNDIxNGI4ZjMxMWM0ZmE4MWVmYjAxM2MiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk1MzAyNjhlYWRkNTBhNTMyOTFlYWUxYjI2Y2YwZjA4YTgyMmY0NjczZWNhZmJkZjM5ZTRiNDI1MDRlNTNmNDkiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIxNjkwYmJiOWE1NjkyYzVkNTE0ZDVhMjY1MjI4NTdhMTY3MzM2NWFjMGFhMjNlODkwNDE1YTQ4MmVlYjIxYjQifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_9039ccfb9e124d57a11ca3c5205e704e",
+      "statement": "Configured live tests run through scripts/e2e_runner.py against a dedicated account configured in an ignored local file, verify identity, membership and consent, and are opt-in rather than part of public PR CI.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/README.md#L227-L267",
+          "version": "repo-lines-v1:sha256:627fe632549aed1d2d79b0e0aa928975b90d193befda3814452d91d8f8eb8122:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY4YmZmZDFkMWU1MGE3MjVhN2NjZGVhZGRjMDlhMDI1ZWUzZTM1ZWIxZGQ1MWQxZWJjY2IwMjhlZDYzYTZjZjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZhYzFhMTIwNjE5NWY5ZTQ3ODkzZTBhMmM0NWZiNjdiOWI3MWIwMDUwYTM4YzQxNmYxNmZhNDY1ZmYxZDBhOWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImNjNWI4ZTcyNTI2NmUxOWQ3MjU1NWNjYmFkZDQ5N2NkMzQ0NWYzYTNlMmVlZTE4YjhmMjBkZjJjYjRkNmYxYmIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjU5MGU0M2FiZDA5NmY3ZWRkY2RkZjkzODgxNDgzZmQ1NzBkODJhYTU0NTZjNWQwMjJkNTI4MjExMTE4ZDhjNWEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ca36db37cb4a4b69801fe77f6fb1ded6",
+      "statement": "Android releases bump the version in apps/android/package.json, tag android-vX.Y.Z on the merge commit, and a workflow verifies provenance, builds and signs an AAB and releases it to Google Play production.",
+      "evidence": [
+        {
+          "resource": "repo://apps/android/RELEASE.md#L1-L12",
+          "version": "repo-lines-v1:sha256:a99fb3de5eab1bfb81476b05b8976d90a9f9a8d56fc47ffc2731eb480f6c13db:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ2MDRjYTRlNjI2ODdhNjkyMmJmMzcxZDU1MWJjZjllYWNiZWU5ZDNmZDRmYTI1NGI0YzYzMTU3MGE4MzIwMzQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjIxYTdkNjAzODlhYTAwMGQ1YjE5YWYxZjRlYjhjOTRkMDc1NTMxYTUzOWQ4ZDM3NmU3OWMxYTRiNGZlNzc0N2YiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE4YmYzY2M1NzY2Y2JkOGVkN2U1OTlmMWFhZDU1MDM1MTUyYmJhNDcyNTlkZmFhZWUzZmUyODY4YjRjYjlhZGUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

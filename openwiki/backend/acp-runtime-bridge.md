@@ -1,0 +1,148 @@
+---
+type: subsystem
+title: ACP bridge to agent runtimes
+description: How the Nuphos backend connects to OpenAB runtimes over the Agent Client Protocol, creates and resumes sessions, streams updates, answers permission requests, exposes its own tools, and moves conversations between runtimes.
+tags: [backend, acp, openab, runtime, permissions]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-01T18:49:58.420Z
+sources:
+  - id: openwiki-source-b834431503595edd8e94dcba
+    resource: repo://apps/backend/src/lib/claude-code-preview/conversation-runtime-move.ts
+  - id: openwiki-source-330621ff5e16cf0a1f076297
+    resource: repo://apps/backend/src/lib/claude-code-preview/nuphos-tools-mcp.ts
+  - id: openwiki-source-df72dd2fbb6a043bc64bd1ff
+    resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-client.ts
+  - id: openwiki-source-3162dbde573470f88ac4b489
+    resource: repo://apps/backend/src/lib/claude-code-preview/openab-permission-bridge.ts
+  - id: openwiki-source-d377c76cdf0361df7b6e3dcf
+    resource: repo://apps/backend/src/lib/claude-code-preview/runtime-catalog.ts
+  - id: openwiki-source-a8e45670913cbdbfd8b232bb
+    resource: repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts
+  - id: openwiki-source-db8a053ec6929ad1f2866877
+    resource: repo://apps/backend/src/lib/claude-code-preview/runtime-registry.ts
+generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+---
+
+# ACP bridge to agent runtimes
+
+The backend never runs a coding agent itself. For each conversation it opens a
+session on an **OpenAB** runtime (see [OpenAB gateway](../runtime/openab-gateway.md))
+and speaks the [Agent Client Protocol](https://agentclientprotocol.com) (ACP,
+JSON-RPC 2.0) over a WebSocket. The code lives in
+`apps/backend/src/lib/claude-code-preview/` (the directory name predates support
+for agents other than Claude Code). It is driven per turn by
+`runClaudeCodePreviewChatTurn` in `apps/backend/src/routes/agent/chat-preview-turn.ts`;
+see [Conversations, messages and turns](conversations-and-turns.md) for how a
+turn is admitted.
+
+## Supported providers
+
+`runtime-provider.ts` lists the agent kinds a runtime can host
+(`OPENAB_PROVIDERS`): `claude-code`, `codex`, `grok`, `antigravity`, `opencode`,
+`hermes`, `dsh`, `pi`, `cursor` and `codebuddy`. The image side of each is
+described in [Runtime image](../runtime/runtime-image.md).
+
+## Connecting
+
+`connectOpenAbAcpSocket` (`openab-acp-connect.ts`) opens the WebSocket with two
+subprotocols: `openab.bearer.<authKey>` (the runtime's transport key) and
+`acp.v1`. URLs that name a local device are opened through the device tunnel
+(`openLocalRuntimeSocket`) instead of a direct socket; a tunnel close with code
+1006 becomes a `runtime_offline` error telling the person to open Nuphos on that
+computer.
+
+Default time limits:
+
+| Window | Default | Purpose |
+| --- | --- | --- |
+| connect | 15 s | runtime did not accept the socket |
+| call | 30 s | any non-prompt JSON-RPC call |
+| prompt idle | 180 s | re-armed by every `session/update`, heartbeats included |
+| prompt progress | 32 min | re-armed only by real progress; sits just above OpenAB's own 30-minute hard timeout plus grace so OpenAB cancels first |
+| first output | 15 min | no text, reasoning or tool call yet |
+| retire grace | 30 s | before a suspect shared socket is closed |
+
+## The client
+
+`OpenAbAcpClient` (`openab-acp-client.ts`) wraps one socket:
+
+- `initialize()` performs the ACP handshake.
+- `createSession(cwd, mcpServers, systemPrompt, runtime)` sends `session/new`;
+  the agent's settings arrive afterwards as a `config_option_update`.
+- `loadSession(...)` sends `session/resume` to reattach an existing agent session
+  (for example after a transport loss) and reports whether it is still alive.
+- `prompt(...)` sends `session/prompt` with text, attachments and metadata, and
+  routes streamed text deltas, agent updates (tools, plans, state) and
+  permission requests to callbacks.
+- `cancel(sessionId)` asks the runtime to stop the turn.
+
+Incoming frames are parsed after `redactSignedTokens`, so backend-signed tokens
+that an agent or terminal echoes never reach logs or clients. Dispatch:
+
+- `_openab/session/prompt_accepted` marks a prompt as received by the runtime.
+- `session/update` refreshes the timers of matching calls and is routed to the
+  session's handlers.
+- `session/request_permission` is answered through the permission bridge below.
+- other replies settle the pending JSON-RPC call by id.
+
+When a call times out, the client cancels that session; if the socket was also
+silent it *retires* the transport (no new work, closed after the grace period)
+rather than killing other conversations sharing it. `runClaudeCodePreviewPrompt`
+(`agent-chat-runtime.ts`) reuses a shared team connection, reattaches with
+`session/load` after a transport loss and keeps one active turn per conversation.
+
+## Permission requests
+
+`handleOpenAbPermissionRequest` (`openab-permission-bridge.ts`) decides how an
+agent's tool-permission request is answered:
+
+1. If the conversation has **Full Access** (session bypass), it selects the
+   agent's `allow_once` option and emits an `authorization-decision` frame.
+2. A **headless** turn (trigger, wake-up) may auto-allow read-only and
+   reply-where-called tools (`unattended-permission.ts`).
+3. A fail-fast unattended turn with nobody to ask is rejected (so the agent can
+   reply with the refusal) unless it runs in its owner's own Bot chat.
+4. Otherwise a wait of kind `agent-permission` is registered and the tool card
+   is revealed for anyone in the conversation to answer. The wait lasts at most
+   two minutes (`OPENAB_PERMISSION_DECISION_TIMEOUT_MS`), inside OpenAB's prompt
+   window, so a missed approval fails closed.
+5. If the conversation owner sends a new message while an approval is pending,
+   pending approvals are superseded and the tool is not run.
+
+A *reject* answer lets the turn continue with the refusal; a *cancel* ends it.
+
+## Nuphos tools exposed to the agent
+
+Besides the team's MCP servers, every session receives the `nuphos-tools` MCP
+surface (`nuphos-tools-mcp.ts`): host-control tools that are not plain REST
+resources — memory (`save_memory`, `memory_get`), decisions
+(`request_user_decision`), artifacts, sub-agent threads (`create_thread`, …),
+channels, Boxes, connector setup, local Desktop actions (`local_exec`,
+`local_browser`, `local_cua`) and meetings. Tool implementations live in
+`preview-tools/`. Antigravity sees a single dispatcher tool instead and is told
+how to reach the rest. The MCP transport itself is described in
+[Backend MCP endpoints](mcp-server.md).
+
+## Runtime catalog and registry
+
+- `runtime-registry.ts` stores team-registered runtimes in MongoDB. A runtime URL
+  must be `wss://`, or `ws://` on a cluster-internal `*.svc` host. The ACP
+  transport key and the operator (control) key are stored envelope-encrypted;
+  the public view never includes them.
+- `runtime-catalog.ts` lists the runtimes a person can pick: the team's
+  registered runtimes, the person's own local devices (only visible to their
+  owner), and, in local development, one Claude Code and one Codex development
+  runtime configured through the backend config.
+
+How devices and Boxes become runtimes is covered in
+[Devices, Boxes and runtime registry](devices-and-runtimes.md).
+
+## Moving a conversation to another runtime
+
+`moveConversationRuntime` (`conversation-runtime-move.ts`) lets only the
+conversation owner switch it to another active runtime. Only the history moves:
+the next turn opens a fresh agent session whose prompt starts with a plain-text
+preamble built from the stored transcript, so Claude Code ↔ Codex is just
+another move. Files stay behind on the source runtime's shared `/workspace`.
+Automatic fallbacks use the same function and record their reason.

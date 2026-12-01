@@ -1,0 +1,140 @@
+---
+type: subsystem
+title: Bots and channels
+description: What a Nuphos Bot is (a persistent agent conversation with a name and face), how Bots are created, onboarded and imported, how their presence is computed, and how group channels wake Bots on posts and mentions.
+tags: [backend, bots, channels, mentions, onboarding]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-01T18:49:58.420Z
+sources:
+  - id: openwiki-source-46e0bbef85c6bf4a0e7d8548
+    resource: repo://apps/backend/src/lib/agent/bot-import/manifest.ts
+  - id: openwiki-source-feed55ec6731e5a7c525a2e5
+    resource: repo://apps/backend/src/lib/agent/bot-onboarding.ts
+  - id: openwiki-source-b1f575079e7af8c07db4bfd1
+    resource: repo://apps/backend/src/lib/agent/bot-presence.ts
+  - id: openwiki-source-1d8e29d9c92b36eb1e23048a
+    resource: repo://apps/backend/src/lib/agent/bots.ts
+  - id: openwiki-source-26d239fdd0f7055d7e709710
+    resource: repo://apps/backend/src/lib/agent/channel-chat.ts
+  - id: openwiki-source-779d95bf27794d7fa3275966
+    resource: repo://apps/backend/src/lib/agent/channel-wake.ts
+  - id: openwiki-source-fb958706942973dd95d8671a
+    resource: repo://apps/backend/src/lib/agent/mentions.ts
+  - id: openwiki-source-30235e7950c333bd644a7581
+    resource: repo://docs/bot-starters.md
+generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+---
+
+# Bots and channels
+
+A **Bot** is not a separate kind of agent: it is an ordinary persistent agent
+conversation that has a name, an avatar and an owner, and that its owner can chat
+with one-on-one. A **channel** is a group conversation where people and several
+Bots post. The code is in `apps/backend/src/lib/agent/` (`bots.ts`,
+`bot-onboarding.ts`, `bot-presence.ts`, `channel-*.ts`, `mentions.ts`) and the
+agent-facing tools in `apps/backend/src/lib/claude-code-preview/preview-tools/`.
+
+## Creating a Bot
+
+`createBot` (`bots.ts`) runs when someone presses "+" on Bots or an agent calls
+the `create_bot` tool. It stores the conversation shell before anyone types:
+
+- **Owner and chat**: the creating user owns it, so it is their 1:1 chat.
+- **Runtime**: resolved for a new conversation unless one was given, and stored
+  before the first turn so every list shows the right agent mark.
+- **Credentials**: a person's Bot may use everything its owner may use (the
+  team's default credential access); a Bot made by an agent gets that agent's
+  own selection, so it never has more than its maker. If the default cannot be
+  computed the Bot is still created and asks its owner to choose.
+- **Avatar**: given, or derived deterministically from the session id.
+- **Permission mode**: full access when a person chose it, the calling agent's
+  own mode when an agent made it (`initializeSessionBypass`).
+- **Starter instructions**: onboarding or the `coordinate` starter store
+  standing instructions (`bot-starters.ts`).
+
+### Starters and onboarding
+
+`docs/bot-starters.md` describes the design. Every Bot is an ordinary agent:
+there is no primary/"chair" Bot or special coordination permission. The default
+starter is discovery (asking about its purpose one question at a time); the
+optional coordination starter establishes delegation, follow-up, reporting and
+validation as its working style through sub-agent Tasks (`create_thread`,
+`list_tasks`, `report_task`). Confirmed responsibilities are saved with the
+`update_self` tool.
+
+`startBotOnboarding` (`bot-onboarding.ts`) runs once, when the owner opens the new
+Bot's private chat, and never wakes an existing Bot. The server validates the
+owner, team and private single-Bot channel, then atomically claims the pending
+introduction so concurrent calls do not duplicate it. `greetFromTask` lets a
+Bot that a Task created greet its owner in their first private chat.
+
+### Importing Bots
+
+`lib/agent/bot-import/` imports Bots from an uploaded bundle validated against a
+manifest schema with hard limits (100 MB upload, 500 MB expanded, 25 MB per file,
+10 000 entries, a maximum compression ratio), with keys, names, instructions
+and memories length-bounded. Routes are in `routes/agent/routes-bot-imports.ts`.
+
+## Presence
+
+`botPresence` (`bot-presence.ts`) gives every surface the same answer to "can
+this Bot reply now?" without storing anything: `online`, `busy` (a turn is
+running) or `offline` with a reason — `owner_removed`, `runtime_deleted`,
+`runtime_disabled`, `computer_offline`, `sign_in_required` or `usage_limit`
+(with a reset time when known).
+
+## Channels
+
+A channel conversation lists its member agents in `agentSessionIds`. Agents read
+and write it with the `channel_read`, `channel_post` and `channel_create` tools
+(`preview-tools/channels.ts`).
+
+```mermaid
+sequenceDiagram
+  participant P as Person
+  participant CH as Channel
+  participant B1 as Bot A
+  participant B2 as Bot B
+  P->>CH: post (postChannelMessage)
+  CH->>B1: wake notice + unread posts
+  CH->>B2: wake notice + unread posts
+  B1->>CH: channel_post during its turn
+  Note over B1: turn ends (wakeAfterTurn)
+  CH->>B2: one wake with everything Bot A said
+```
+
+- `postChannelMessage` (`channel-chat.ts`) records a post with its files. A
+  **person's** post wakes the channel's agents immediately; an **agent's** post
+  waits until its turn ends, so everything it said in that turn wakes the others
+  once (`wakeAfterTurn`). A resent id is stored and announced once.
+- `wakeChannelAgents` notifies every member agent except the author. A failed
+  wake is logged and recorded as a failed reply so it can be retried.
+- No counter stops agents from waking each other; the channel guidance given to
+  agents tells them to post only when a message concerns them.
+- `channel-wake.ts` delivers the notice: if the Bot's owner is already running a
+  turn, the notice **steers** that turn; otherwise it queues and becomes its own
+  turn. A queued notice keeps trying to steer for a bounded number of attempts
+  (15 × 2 s). `withChannelPosts` embeds the posts the agent has not read into the
+  notice, and marks them read only when the turn is handed over; a refused or
+  failed turn gets the same posts again.
+
+## Mentions and invites
+
+`mentions.ts` resolves `@mentions`:
+
+- `resolveMentions` narrows the ids the composer claims to the team's members and
+  names them on the server, so stored metadata never carries client-supplied names.
+- An agent's post has no chips; its `@Name` text is matched against the team.
+- `noteMentions` sends each mentioned person a push and keeps an Inbox entry until
+  they speak in that conversation (people who cannot reply there get the push only).
+- `notePost` pushes a channel post to its mentions and, for an agent's post, to
+  people watching the channel.
+- `inviteToConversation` brings teammates into a conversation on someone's
+  behalf, with an entry so their Desktop announces the invite.
+
+## Related
+
+- Turn admission and queues: [Conversations, messages and turns](conversations-and-turns.md).
+- The same Bot in Slack or Discord: [Chat platform integrations](chat-platform-integrations.md).
+- Bot instructions and memory: [Memory, skills and instructions](memory-and-skills.md).

@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:3e104f73bcfdcd797ed314dd70b3cd1d710fac371ec96aee87e84b0c5ddc8e24",
+  "claims": [
+    {
+      "id": "claim_a6b98c6ece90452fbbf0df9c71b289fd",
+      "statement": "createBot stores a Bot as a conversation shell owned by its creator before any message, resolving its runtime, avatar, starter instructions and credential access (its owner's default for a person's Bot, the maker agent's selection for an agent's Bot) and setting its permission mode.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/bots.ts#L16-L89",
+          "version": "repo-lines-v1:sha256:11c1b6bdbd149304cd70b275726329c0567fd9f898994e282790194ab0789ed8:eyJzZWxlY3RlZExpbmVDb3VudCI6NzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjhkM2ZmNjNkNDUyYTlkMzMyNjVhZTgyMTY5MjlhOTA5ZjgxMDY5Njk3NDJiODM0MWU3YTRhZjc4MDkzOWY2Y2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImU2ZTQ0MmRhNzFlMzQ5MGFjYWY0NDFhNjJiOTFiOGE1YTU1ZDE5YTEzZGRjNDZkNmFjYmQxZjljZGQxZDE5MDIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_b9632a4a1d804e6cafb91eca30e12d13",
+      "statement": "Every Bot is an ordinary persistent agent with no primary or chair identity; the default starter does discovery and the optional coordination starter establishes delegation and follow-up through ordinary Tasks without changing runtime, credentials or permissions.",
+      "evidence": [
+        {
+          "resource": "repo://docs/bot-starters.md#L1-L34",
+          "version": "repo-lines-v1:sha256:0536b60b484456796aa5e0818ddf15597a63f8636222934314d8a901dc2a9d86:eyJzZWxlY3RlZExpbmVDb3VudCI6MzQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJjNGRiOTdiOWQwMGM4ZTFiNTM4NTk0NzZmNjZiMDU2YjI4MTRlM2NiMjZiNzdiMzlhZWVjYzM5YTY0Yjg4NDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdiMWQxYjQ0ZGUyZmI4M2E5NWFjNGY1OWMzNTVlY2JhMGI2ZTM3NjJmODEwZGE4ZjQ0MDU5YTkwYTcyZmI0ZmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdkODFlZGE5OGFkMDg1MDVlZGRmNjMwM2RiN2QyNWJhMDA2M2RmMjBkOTU2NDI3MzdlMWU1ODhjZGM5NTU3NjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_8f8aad1f7a54426a904f78d82a95b58f",
+      "statement": "Bot onboarding starts once when the owner opens the new Bot's private chat and never wakes an existing Bot; a Bot made by a Task greets its owner once in their private chat.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/bot-onboarding.ts#L106-L115",
+          "version": "repo-lines-v1:sha256:d49b910717c8e5b109dfbcd12e910505af2f7fcb1a134736887a6d496a8db061:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVlNzg0ODIwNDI5ZDk3MmI4NzlkYjUzMWZkM2FhMTU1YmYxYTgzNmZlMDUyMDg5MzYyNGMzYmFlNGFhMTU3ZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZiNTgwZTk2NGY4M2E0NzNmNDNkNDQzODQ2Mjk0OWQ2OGI1NjAwZmRhNzg3ZjE2Mzc0NWQwMGRlODljYmYzNmEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiMzFiYWJmYzJmMWIyZDRlZGRhMzU4ZTQ1NTM3NGE5ZTcxNTBjNDQyMGNmZGFjYTU4NGIxODU0Y2NhY2YwNGIifQ"
+        },
+        {
+          "resource": "repo://apps/backend/src/lib/agent/bot-onboarding.ts#L11-L40",
+          "version": "repo-lines-v1:sha256:060a07e77bce7c11b7912bb75c2dca0ab2263f2df0f14936687c13876f5176b3:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQwZWRmZjExN2M1YWZjZGI1ZmEwNGFmYzc4ZGRjMzkxYWUzODJkNWJlMTNiMDA2NGM1ZjJhNDQ2N2IzM2QwNWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE0OWRlNjM0ZjQ0N2VkM2Y5YThjNjlhNTFiOTQ3ZDFkOGZmNTU1YmMwZDE1NTFkOWZhOWQ1NTU4Nzk2YmFiZTgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2YzA0Yjk1OWEzMTc2Y2ZlZTRlZTRhMjQ1ODg5ZWMyNDMyN2Y4NDMxZGVhM2I2OGEyOWUzYmQ0ZjM5NjQxZjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE1NmQxMzI2NzYxODQzMmUxOWM5YmU2NzIxZWRkODNkY2JhZjY5YWRjOGE4ZTM4MWQyMDk4OTE0MjdiMWQyNjMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7d72618bfffd4f3ebf1145867dd7b839",
+      "statement": "Bot import bundles are bounded to 100 MB uploaded, 500 MB expanded, 25 MB per file, 5 MB manifest, 10,000 entries and a maximum compression ratio of 100.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/bot-import/manifest.ts#L3-L10",
+          "version": "repo-lines-v1:sha256:4fe30f7a5cfc8010e1bce6bbab86dbb609d74f8f3c9a87470ab596c535bce76a:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU0MGFiOTY2NTEyZjg0Yzg1ZDE2YmYxNmNiMmRhY2RmMmYwNmFiM2QyOGQxMzdjYjdlYWU0MzAwZDkzZGU1MCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMzc1ZWQ5NTI0MTk5Y2ZjZGMyMjIzZjg1NzM3ZDY2Y2FiYTI0YzY5ZThjZTc5YTAxNjU1YTZmNWRiZDVkOWU2NiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjIsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiYmFhMzQ1ODFiM2NjNDYyOWM1MjA4ZTM2ZDE4YWI2Zjg2MjYxM2E3MDgzMTEzNWQxNTJiZDM0Y2IwODgwZjI1MSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZmVlNzhiYmM3ZjE2OTFiZGU1NjMyYjNkZjgxZDI4NWIwMTE1MTk1ZDVjNmQ1YzlmZjRkMzg5YjFiOGQyNDg3NSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_0243622d4b3143b38287e63fdd5833ec",
+      "statement": "Bot presence is computed, not stored: online, busy, or offline with a reason of owner_removed, runtime_deleted, runtime_disabled, computer_offline, sign_in_required or usage_limit.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/bot-presence.ts#L1-L40",
+          "version": "repo-lines-v1:sha256:bf18008d31b3a4b0585a9d48e779fefdeab3d17fcdb41aab7450bdccf7072ce5:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA5MGM4YWU1NzA2NGNhMTFjNDdkZjQ5ZTZhYTI1ZDgxYmQxMzA2MjczNDU4YzlhOTU1MjIyMzQzNGQ5MzkxNmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmZDNmZjVlOWFmZjdjYmUzYmQ3ZDZjNjFlMGIwMDg4ZTAwMDAyZjkyYzM5MTZhZGExYzI2OGMyZjE5YTBiY2IifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_346acd83c7004a808f434101d9305605",
+      "statement": "A person's channel post wakes the channel's agents immediately, while an agent's posts wake the other agents once when its turn ends; no counter limits agents waking each other.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/channel-chat.ts#L25-L110",
+          "version": "repo-lines-v1:sha256:351ee07c98dd1e7eaf2502097220f746406ff196443f1b73813b5fbdb9242d02:eyJzZWxlY3RlZExpbmVDb3VudCI6ODYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjU2MjY3OTM1ZmM2MzM0NjVkODQ4YjQwYTRlZDY5NjdlN2I3YTMyM2Y4MWNkNTNjMTEwYWUyMTAyOTY4N2FhMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUyNzVlZDY5MjExMjhkZmIxYjEyMGQ1MmZjYWU1MGIxOGIyMWIzMGI2ZWYxYzdkMWZmYjc5ZmFhY2IxZWQ2MTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjM3OTI5ZTkxZTBmOTljM2U4MjVkZTY5YjQzNWZiNjQ4NGQxYjBhMWRmMmY0NjU2MWFiZjFhMjlmMDQxODhiODgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_eb4f1cba08b0483486ee6bf0c3a74865",
+      "statement": "A channel wake notice steers the owner's running turn when possible, otherwise queues; a queued notice retries steering 15 times at 2-second intervals, and unread posts are embedded in the notice and only marked read when the turn is handed over.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/channel-wake.ts#L44-L160",
+          "version": "repo-lines-v1:sha256:f2ca9682a1e94c53d2f80aa6195cab88b7b9c5cf93c482909ec8d03c7db518fb:eyJzZWxlY3RlZExpbmVDb3VudCI6MTE3LCJmaXJzdFNlbGVjdGVkTGluZUhhc2giOiJjZTFiMDk1MTRmYWY5MTU3Y2UwMzU3OGI3MDkyNzRhNDkzMzdiMDFhZDM4MjczNzhhMmU4ZWVjZjc2OTIxYWU0IiwibGFzdFNlbGVjdGVkTGluZUhhc2giOiIwMWJhNDcxOWM4MGI2ZmU5MTFiMDkxYTdjMDUxMjRiNjRlZWVjZTk2NGUwOWMwNThlZjhmOTgwNWRhY2E1NDZiIiwicHJlY2VkaW5nQ29udGV4dExpbmVDb3VudCI6MywicHJlY2VkaW5nQ29udGV4dEhhc2giOiI1NmUwODRlODFjMjk2NDM2YmQxNGE0NDUxOGQ1ZmJjOTJmNGE5MjcwNjJhYzAzOThjYjc4ODhkNWExZWFkNDdiIiwiZm9sbG93aW5nQ29udGV4dExpbmVDb3VudCI6MywiZm9sbG93aW5nQ29udGV4dEhhc2giOiI2MmM2MzkyYTNhZDk2YWUxMGNiOTAyMmRhYTIwOWQ3N2UxNmJjMDNmNTYyNzY3MDgxMjVjNjljOGY3YWU5ZDZmIn0"
+        }
+      ]
+    },
+    {
+      "id": "claim_f84555cfd16443dea208c3ff13b501b3",
+      "statement": "Mentions are narrowed to team members and named server-side; mentioned people get a push and an Inbox entry until they speak in the conversation.",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/lib/agent/mentions.ts#L25-L75",
+          "version": "repo-lines-v1:sha256:99d4a12c7b7f55e1cd2b2cc35857ac9e7c6b4bfeb6aab12762137c3c8395b347:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVhZjIyY2YwNzMyNTkyYzI0NzE0MWNiZTYxZWZhMTEwMTI2MTJmNWEzMTIyYjlhZjliYmFmNTJmNTcyNGQxOTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYwNWE4Y2U0OTgyYWViNDRmZjM2ODUwMmZmOTE0MmNmNGM3YzE5N2I3YThjNzk0ZTI3NmMyMDIzZTljM2M0MmEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYxZmM2MjViOTkyN2Y2ZTU5ZjgwNGJiMDJjNGNhMjAwMGE2NWQ0N2U1N2E3MmI2OGNhZjMzNTFmM2UxZjBlNTgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjExNGZmM2I5MTczOTRkNWVlMDEzZjUwMTgzMzdjNjk1ZDFmYjM5NmU2MTQwMjQ5NWNmZDk4Y2MzM2MyZTEzNzEifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

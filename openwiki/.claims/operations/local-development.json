@@ -1,0 +1,106 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:a2ae8f828e34a4ddbd11914cb6f3cfe4e77f2c3ac156116a0925ae47a059545f",
+  "claims": [
+    {
+      "id": "claim_0fb67d3f6f014ab28986bd86cbe567c8",
+      "statement": "bun run dev starts the local docker compose stack, the backend with hot reload and Desktop, enforces one launcher per instance, renders a dashboard with stall checks, and kills every process group it started on exit.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/dev.ts#L1-L3",
+          "version": "repo-lines-v1:sha256:d53b338ee7645ecd09b8d12b470796b106d6491fb76e2176bceafe436fdb5a9a:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMWFmOWY3MjRkODZhNjI2OGFhNzJjOGExODcyNDhjMWQwNjkzNzUwMTc4NGRhNDAwYjVhMzE5OTI3MGJjM2M0MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiY2NlMDg0NzJjMTI2MTBjZDIwY2VlY2E0ODI5ZGM0N2IxYTFmNjI1MWNmMzJmZmFiNDdkMWIyNmMzMjg3NzU3NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzY0ZDVmODc5ODcwOWNlYTI4NzJiOWQ5MmIyNTllM2E3YjBiNzUwMDRhMDgwMjAyZjc5NmQzYmM0MTBlMDhjMiJ9"
+        },
+        {
+          "resource": "repo://scripts/dev.ts#L150-L229",
+          "version": "repo-lines-v1:sha256:f87e3f3706ddd724383224f75d413a72bc0fff2b03f09fa2d71bf7e8f1ea8ce2:eyJzZWxlY3RlZExpbmVDb3VudCI6ODAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI1ODkxNjRiNGFkOTY4N2QyMzY2ZjJjNmNiNzIyNzg3YTNlNDAxMTBkMDAwNTgwNTVjNTRiNDM0YWMxOTk1MTIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkyNTI1MzBlZTQ3OWNhY2Y1ZWZiN2YxYmFmZTZjMmFkNGViYWI4OTFmMzZlYjExYjAwYjE5NmU3NDgxOTkwZTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxNWY1YjJiODlhMTQzNWZjNTBjMTYxYjc2ZDFmZmMzZWVjYmU4ZjFlM2NlNWQ4ODlhYmI3ZTRkY2VjZjZkMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_f795a13bf142485fa09be6ee31332dc5",
+      "statement": "The dev data plane is deploy/compose's mongo, rustfs and runtime with the dev override, shared by all worktrees, left running on quit and wiped by bun run dev:reset.",
+      "evidence": [
+        {
+          "resource": "repo://deploy/compose/docker-compose.dev.yml#L1-L17",
+          "version": "repo-lines-v1:sha256:54dbb0f7d60dd846992c548426a0f922e1e645fc6e5e763814e9ca4730369a42:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQyYzc5ZDE0ODEwNDcxMDEyY2MwYjdjOTQzMWFmMjI0ZTc3ZGNlMTQ0Njc5MWVjMzBmMzExMTYyNDRjNzE0NDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQzMDQ2MzNhYWU2NDRhNmE1OGQxMzg5MGZiMWJhOTZhZDU3NWNkM2ViYTRjZDAxMjZhNGU1MTU5NjhhOGZiNjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        },
+        {
+          "resource": "repo://scripts/dev-stack.ts#L1-L3",
+          "version": "repo-lines-v1:sha256:95286c1e76c1f48e8bb33450aa63e5d604e2152be4125ca232bcd34adedd6d62:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMTFiNjliY2U0ODIyNWIyOTJlNGU1ODdmM2VkMmQ0Y2Y1MzEyNzdlMTQyZWFhZDcwZWMyOTA5MmRhN2Y2OThiNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjU5YjNiZTA1MDliYWRlYzJhZDk4NjVkNDI0MDgwNTAzNDVkNjQzMjM4NGRjYTRjN2RjNjRlMDJjYzJlYTBlYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTI0NWQ2MzljNTdkZGM2ZDYyZWE5MTAwN2I3ZTc5N2ZkY2NmYTFlNzllMWE1NjQzNmNjYjVhNGE5YjA0OTZjNiJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_e2f6ff10eccb44fbaaae3a9b56d1dbe5",
+      "statement": "One launcher per instance key is enforced by a loopback listener lease that the OS releases on exit, and each instance writes a record used by dev:instances.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/dev-instance.ts#L1-L3",
+          "version": "repo-lines-v1:sha256:908411d8686b8c26062b17180bc695407dc6616f277671834b6472910a0ed79d:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzMyZjBkZGUyMmFkOWYwOWNiZjY5Y2U2NTM4Y2U3NmRiMmMyNzQ4NGE2ODMwOTY4MjQwMzRkNjZmMjg0NGU5ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiODdmNjcyZmY1MjBmZjMyNWU0NzVmNWEyNDU2OThmYzBkM2QxYjlkYWM4NjRlYThkMDFiMjVlNWNjM2VkYzVlNyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNmYwMDY2ZDcwZmJmMDA3MmY0M2JhZDk0ZTA2ODhiYjViMmE5ZmRiZDA5MDRmMWRmNGIwNTA4MGE4YjI3NTM2NyJ9"
+        },
+        {
+          "resource": "repo://scripts/dev-instance.ts#L66-L140",
+          "version": "repo-lines-v1:sha256:d24072a4c4c5dc584518d64a6404623d6e05d2e0df6b41aa92a5999af66fe1cb:eyJzZWxlY3RlZExpbmVDb3VudCI6NzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVmY2YxODFjMzdhMjdiMzk5ZGRmZDNhNGNjMzY0ZjFiNGU4MzkwN2UyNDQ2ZGNiZWJiZDEzMDUwZDU4MTg3ZjMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQyNGI3MWZiNTBmZGMzZGUwMzk4NDYwYjg2NjFhNjA3MTdlNDJlNTY2NjJkNDk4YzI3N2IwZDM5ZTY0OGE4MWUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjZjk1ZjJhMmZmNDU0NDJlMTM1ZDA0ZjY2ZmIyNTRiYTcwMTBlZTMyYmU4YjNhY2EwMDI3M2UxNzdkMDlmMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkyOTIyOWU0NTFjZTFhYjhmMmRlYzUyZDgxN2I2YTRkOTBlNTY4NjRiOTAxYjY4MTE0MjdiMGE0ZTFjYTRhYTMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_a11c0dc99a52407f85e8bd433078ccf7",
+      "statement": "Dev ports are reserved immediately with exclusive-create lock files so parallel worktrees never pick the same port, with stale locks stolen.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/dev-ports.ts#L1-L15",
+          "version": "repo-lines-v1:sha256:7a5bcedc0d0ee8f5c676d96d6a4e5baf46d91b9ddc5a522e62a891addacc3805:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVkMWVlMTQ3OGVjNTIyZWNjYzA0YTUyZmY5MTJhZjM3ZWZiOGM5NDgzNmEzY2RiYjMzZjk4OWY3NWU1ZDE4MjEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZTU3ODhkNWQ5ZDczZDI0YTgxZGJjMGE1YTc0YmZhODJjOWMzYjNhZjk5ZTUyYWY3OTZlOTBiNDY4YThhM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjMzMzAzNWI2YzM3MmYzNDE3MTRlOTEzYzMzY2QyNzMwMjM0NjAzODI5NjkxNGIzNTE0MmM4YWVlZjYyYmMzZjMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_082b48e1febf492587341daeb7347850",
+      "statement": "The dev backend runs in its own process group with its log parsed into dashboard state, and retries on a fresh port after an EADDRINUSE race.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/dev-backend.ts#L1-L8",
+          "version": "repo-lines-v1:sha256:f34a7c5acc4ca7f2d0960d7d09333d0b6f233c59f123a1e19b29a647443b74b9:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMDJiYmJmNDI3YTYzYmQ0Mzg4MjVkYjkwZTgzZDY0NjA2Y2RmNmRjMzgwZTZlMjk3YjVkYmFjOTk1MGE2ZjA0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjhjMTVjM2I1NDU2MTExMDk2ZTBjYTg5OTY3MjBhM2M2ZWE5NzE1OGIxYzk3Nzg4YTYwMGUwN2I0NzVhNGE0NSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNjNjNzM5Yzc2ZGNiNWIyMTQ0NjE3MTUwODU4OWVmZTY2YjRmMGE3MTNlZmE1MjI1NGUwNjdlYjkzMzc2NjQzNSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_3dbb72d08bee49fca9c36718f1ae23c0",
+      "statement": "A local backend is exposed through the machine's named tunnel or a per-run quick tunnel because remote agent sandboxes fetch credentials from the backend by URL.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/dev-tunnel.ts#L1-L8",
+          "version": "repo-lines-v1:sha256:d209c6a453a5b03037d3d21e4c8d21123fee24352b90ac66dc63e81cbba9a974:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjM3ZTVmN2UxNGYxYjc4MjMwM2Q3OTczYzhlODBkZDI0OGEzYzc2YTgzYWUzYjJhYjA1MzZmMzQ2ZGEzMGY0YyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNzRjMDZhMTNjYWJkOWNiNDY2ZjlmNzYxMTQxODBlYmJjYWIxMmRmMmRmNThhNTcyNWM5MDg4OWUyODU5ODM2MCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_55920a31986b461b89f748c44117100b",
+      "statement": "Desktop is launched by the dev launcher with NUPHOS_API_URL set to the local backend.",
+      "evidence": [
+        {
+          "resource": "repo://scripts/dev-desktop.ts#L175-L185",
+          "version": "repo-lines-v1:sha256:39d7e831d984a1c13705a1b1cd6081b82a973b7f1d3c5edeb68108c26be7a61d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjYyYzJjN2ViZjg4MjYwNDRjNzUzMjhkNjNiZDQ3MDQwNWI1OTVhMzU4OWEyYTBlOTU5MTZiN2EzYjVjNDU5MTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyOTk4NDhkMmNkZjliZDJmZmI0ZTI1ZjU5N2EwMjU2N2NkZjcwODEwOTE3NmVhNmFhNTVkMDg0NWEyMjg1OTciLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImM0OWEzNzhiNzExZTg2ZjU5MmZlYWQ5MDAxNTAxMTMzOTZiZGZhOWRkNzJlYTZjZGM1ZGI1MGMxYzBhYTkwNTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkzOTZiNTQ4ZmQxZTk5OTliNjgzMTI3N2VlMDllMjFjMmYyN2Q0YjRhMmRmMDk1NWY1N2YzODBlNTA4MjI4N2UifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_28388ba16a4c48579beb692a3d18e34d",
+      "statement": "The dev-stack CLI provides stop, reset, logs, ps, login, runtime-password and instances commands.",
+      "evidence": [
+        {
+          "resource": "repo://package.json#L22-L28",
+          "version": "repo-lines-v1:sha256:ac8cafb74610ffeeba942f8d4c57f1c21b375ce5d9682b6e9ffe6cc2f3f66246:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNjE3ZGFiYjI0NmZmMTEyNjBmOGI1OTY0YjkyMzE3MzBlYjlmNjc2OTgwNTRkZmNlYzRmNDFkZjgzNDU1MzBhMyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZTA2MTk4NzAyNDIyZmNlMjE5YmM4MWFhNGEyYWE1MTM0Y2JiYzE1ZTdlZTdkZjc0NzdjZTQ3NTM5YTQyZTY3YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjg2NDFmY2JmNDhlNDkzODUyZWM4N2U5MzE3YzU3YjYxYTIyZGY1ZGRiNDUzOTUwMWI3NGQ5OTc2OTkzNzg3NCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjA4NzNlNDdiMzZhYWM5N2RhMzY3MzMxODYzMTBjYmZiYWQ4MTk5MzBiYzdhM2VjNGFmYmIxYTFlMjlkMjMzYiJ9"
+        },
+        {
+          "resource": "repo://scripts/dev-stack-cli.ts#L1-L60",
+          "version": "repo-lines-v1:sha256:fee414cd32b58e055466b615af7df271bc4f0dc74adc72008c910f9effd6f53e:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFhZjlmNzI0ZDg2YTYyNjhhYTcyYzhhMTg3MjQ4YzFkMDY5Mzc1MDE3ODRkYTQwMGI1YTMxOTkyNzBiYzNjNDEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjA4ZGI3NDYwODE4MmNiN2NhNGQ5ZmJhNDlhMzk0OTlhN2YzOTA3YjRlYTAzM2IxNDkyYWQ1Y2YwYmVlZWVjZWQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjI5YjdkMDcyMGQ2MTk0ZmRmZDM2NTRmMTYwMTBlZTdmOGVmMDk3MjM1NWViZmI5MTAxN2JjOWU1NTZkYzdjNzgifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

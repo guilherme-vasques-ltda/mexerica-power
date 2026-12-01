@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "pageVersion": "sha256:3bf28849d85f33c2d063fcea35349dffc840eaccea57afd8216e2bc8a7d487b7",
+  "claims": [
+    {
+      "id": "claim_7b75fecfee604af1ac44f07c8135263d",
+      "statement": "The Desktop Kubernetes module keeps no global current context: every operation takes a context and resolves its own clients, so tabs on different clusters share no mutable state.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/k8s/kubeconfig.ts#L1-L7",
+          "version": "repo-lines-v1:sha256:d4e501920acf86d8efee93a73bd3b7cc7a3b54f3852ae195549b08cb9105f2c8:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTgyMDA5NjRhOTc4NjM1NTIyYjJhYjA5MGM2NTA2NWQ4ZWY4ZTg1YzQ3MzBiYjJlYjA0NjBkMzRjNjc3ZGRiYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMjkzZjcwMWU0OTA4ZDVkMDJlYWQ2OWFkODgzZmFlZDhlYzU3YTRiOWM1ODk2MTg5ZmE2YmY4MjA2M2E2Y2MxYyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTA2MWRhMjBmMGZhZjEzOWI1YmI3ZWQ2NGNlYmJiOGM5OTczMGIzNWRkMThlN2Y3NmRiZTY2YzNhOGJjZGI5ZCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_35cf24552af74392b87ab0be282447fd",
+      "statement": "Available Kubernetes contexts are the union of the on-disk kubeconfig and kubeconfigs registered at runtime for Nuphos-fetched clusters, and a registered kubeconfig without a current context is rejected.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/k8s/kubeconfig.ts#L14-L110",
+          "version": "repo-lines-v1:sha256:b2dbebe2bf9f4f1255dbc9a074cb3fbe4e682710fb7d4b5e2e94454d92f164fb:eyJzZWxlY3RlZExpbmVDb3VudCI6OTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImI1OTVlODgwNzQxN2U0MzcyOTY0Nzk5MzdkYTVkMWY1MzgxNzI0MGI5MGNiYTIzZmI0YmM1YzBhMGQyZWU0YWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVjMGNkMzg0MjU0NGQ4ZmE3NDM0Y2U3NDlhNThmMGE5YmExNjk5YzMyNTY1MTFiNzU5OTg3YjMxMmVmYzc5MDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImY3ZTVlMWJhMjUyMGUwNTQ5YTliMTYwYjBmNWM0NWQxYzZiNmFlMzc5ZGUzZjc5MWE4YWQ4YTZlNmRlOTBmNjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgxZjkwYzUwNTEzYTU5ZDk0NDE3YTc0MjkzZWM2NGQ0ZTI2ZmYyZTA0MGJiMjlhMzRhNWI5YmIyNTE2MzFmMDEifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c8144ee03b804096a38412a7100a0db8",
+      "statement": "Kubernetes operations are exposed to the renderer as k8s:* IPC channels such as k8s:listContexts, k8s:listPods and k8s:listDeployments.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/channels-k8s.ts#L1-L30",
+          "version": "repo-lines-v1:sha256:30fae55b7c922f49fb01ea2b5d8a95861b831334460db6e3e6f24f4c94e00f3d:eyJzZWxlY3RlZExpbmVDb3VudCI6MzAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBlOWZmOGY0MDg1ODUzMDI2Y2VmZGFkMTM5ZDMzZWU2YTMzOTM2NWNmZGRjNTQ5ZDEzZWVkYjYwMDk1ZTU0YzMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxMmEwOWVlMTVkZjgzZThmM2UyYTU3OWIwYmVmNTk2ZjY2ZmNmYjI0OGFmMjk0YjQxMDc4YmI1ODIyZmQ3MjkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg5ZmU4NzdhYzNkM2E5NGM1YmM2YzBiMTA5MWRjZjBkNWE3MGU5NGU3ZWVlYjNhZDRhMzhjZWQyN2MyZDU1MjkifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7520b40c7c664d2181964cc07d33ebae",
+      "statement": "Grafana instances are managed per team and Desktop calls Grafana through the backend proxy route /teams/:teamId/grafana-instances/:id/proxy/<path>.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/atlas/grafana.ts#L15-L56",
+          "version": "repo-lines-v1:sha256:9ba3b562e2037911502c68a4cafdb5fe87cbb3413507d6a3f1c7bd386d7860f0:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjkzYzY0YjVhOTk2NTQzMmRmMzFhMWIwNWQxYzM4NDRiOTBiNDk4MGZmNjRmM2M3YWYzYTM3NTEwNTg0MTZmMTciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImQ4YTM2MDVhZGYxNzQ0NDY3YzBkMmM1NWZlZjU0ZmQ0ZTc3YTUyY2IwMzU5NWQ4NzM5MTA4NGQ0M2Q5YzFjM2QiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImMwZDk1ZmI4Y2NiYTliNzE3YjMyYmRjMzUxM2QyNjE5ZjBjZjMxZTAzMDE0NzZkMDlmNTlmZTNjOTc5OTI3NjUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZkZTg4YzJmMTE4OWZmNjUwZDhhNjk2YjRmOTliNzI4MDVkODQ2NDI1N2NlYzQ3NWEwZDJlOGYwOGI4MTQwNmMifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_c32c60a56f1f4671a513c34918be38a3",
+      "statement": "The Grafana proxy runs as an admin-bound service account, so viewers may only perform reads (GET, HEAD and the data-source query POST).",
+      "evidence": [
+        {
+          "resource": "repo://apps/backend/src/middleware/auth/core.ts#L118-L136",
+          "version": "repo-lines-v1:sha256:2cb815d8511f72665bffbc84168e0959e98a3644961ff8e4166656d9821d8447:eyJzZWxlY3RlZExpbmVDb3VudCI6MTksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjYzMzIzMzAyMzdlNWJhMGQ0MTYxZWIxMGZkZmQ1YTQyMTBiNDRkZmEzMDk4MjU5MjIyYzJjMGMxNjQ0ZGM1NWQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_ac69cbccabb54d528109aee6ee358290",
+      "statement": "Nuphos dashboards are Grafana-style canvases whose panels are stored JavaScript scripts re-executed on a team agent runtime on a daily, weekly or monthly cadence, producing immutable snapshots.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/src/dashboards/schema.ts#L1-L8",
+          "version": "repo-lines-v1:sha256:a0da240593e88aa310e21c9f515caba63e540700f87f04316aec5bb24cb6d6ea:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYWQyMGFhY2M1MTAzNzIzYTFmODBiOTA5ZGYxYzcxMTZkN2U0MTNhMzMwMjg3OWVmMjVlOTRlZmEzNDJlMDkwYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZDNhMGQzZTMxYTdiOTdjOTA4ODJiZTMzZmRiMzc3YjFkODIxYzMzNWFhZTNkNDIwN2EzMTE1YmNmNGQ5NDM2MiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjAsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTNiMGM0NDI5OGZjMWMxNDlhZmJmNGM4OTk2ZmI5MjQyN2FlNDFlNDY0OWI5MzRjYTQ5NTk5MWI3ODUyYjg1NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNDM5OTM0N2Q3OThhNDYwYzJjOGFlMWZmZjMwNDUxYzkzOGVhZjNjZjhiMjUxOWMwMDJjZGJlZGQyNTY1NWRkYSJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_7acb42013dec438cadb42d19115cec92",
+      "statement": "The in-app browser's sessions install a guard on every guest and load Chrome extensions into the user's session before any window exists.",
+      "evidence": [
+        {
+          "resource": "repo://apps/desktop/electron/main/browser-sessions.ts#L1-L37",
+          "version": "repo-lines-v1:sha256:92b4572d771d55add7edd13d67440c6bd0c58a480db7fc35dfbc724c71353e75:eyJzZWxlY3RlZExpbmVDb3VudCI6MzcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiMzkwZTVmYWIwM2IwM2YyMGNiNDU3MDYwMWFjMGEzOWM4ODEwYTIyNWRiY2ZkOTc1MjU4NjMwMDk5YTczN2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjowLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+        }
+      ]
+    }
+  ],
+  "verification": {
+    "by": "openwiki/0.9.0",
+    "at": "2026-12-01T18:49:58.420Z"
+  }
+}

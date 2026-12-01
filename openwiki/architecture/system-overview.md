@@ -1,0 +1,186 @@
+---
+type: architecture
+title: System overview
+description: How the Nuphos backend, Desktop, agent runtimes, mobile apps and CLI fit together, and the path one agent turn takes from a client message to a runtime and back.
+tags: [architecture, overview, agent-turn, acp]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-01T18:49:58.420Z
+sources:
+  - id: openwiki-source-59df317e89c1892d57549540
+    resource: repo://apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt
+  - id: openwiki-source-db55fb884fc416664bb28299
+    resource: repo://apps/backend/src/index-app.ts
+  - id: openwiki-source-78369e1a6b03f9e3861b48e2
+    resource: repo://apps/backend/src/lib/claude-code-preview/openab-acp-connect.ts
+  - id: openwiki-source-104487670d1f73c0bce87ea8
+    resource: repo://apps/backend/src/routes/agent/claim-or-enqueue.ts
+  - id: openwiki-source-1fe322301741ed55626dacc9
+    resource: repo://apps/backend/src/routes/agent/routes-chat-post.ts
+  - id: openwiki-source-556b90781b28cbbf301e5d6a
+    resource: repo://apps/backend/src/routes/agent/run-stream.ts
+  - id: openwiki-source-844a005bc163ff3c58387858
+    resource: repo://apps/cli/src/api.rs
+  - id: openwiki-source-aad65489ec34dc1148da15ec
+    resource: repo://apps/desktop/electron/agent/chat-attempt.ts
+  - id: openwiki-source-cb65cab512adc293f83d9fac
+    resource: repo://apps/desktop/electron/api-endpoint.ts
+  - id: openwiki-source-84516e859349142c7f3a6bad
+    resource: repo://apps/runtime/README.md
+generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+---
+
+# System overview
+
+Nuphos runs coding agents (Claude Code, Codex and other ACP-speaking agents) for
+teams. People talk to an agent in a shared conversation from Desktop, iOS,
+Android, the CLI or a chat platform; the backend owns the conversation and
+streams the agent's output; a separate **runtime** process actually runs the
+agent.
+
+<!-- openwiki: mermaid parse failed and this diagram was converted to a text fence so it does not break rendering. Fix the diagram source and restore the mermaid fence. Parser error: Heuristic: an unescaped angle bracket inside a label breaks rendering; rephrase the label. -->
+```text
+flowchart LR
+  subgraph Clients
+    D[Desktop<br/>Electron]
+    I[iOS]
+    A[Android]
+    C[CLI]
+    S[Slack / Discord / Lark]
+  end
+  B[Backend<br/>Bun + Hono]
+  M[(MongoDB)]
+  R[(Redis)]
+  O[(S3-compatible storage)]
+  subgraph Runtime["Runtime (container, server or local device)"]
+    G[OpenAB gateway]
+    AD[ACP adapter + agent CLI]
+  end
+  D -- HTTPS / SSE --> B
+  I -- HTTPS / SSE --> B
+  A -- HTTPS / SSE --> B
+  C -- HTTPS / SSE --> B
+  S -- webhooks --> B
+  B --- M
+  B --- R
+  B --- O
+  B -- ACP over WebSocket --> G
+  G --> AD
+  AD -- MCP over HTTP --> B
+```
+
+## The pieces
+
+- **Backend** (`apps/backend`): a single Hono app assembled in
+  `apps/backend/src/index-app.ts`. It mounts route groups for auth, teams,
+  agent conversations (`/agent`), triggers and reminders, MCP (`/mcp`) and its
+  OAuth server (`/oauth`), per-provider integration apps (`/github-app`,
+  `/slack-app`, …), chat platforms (`/slack`, `/discord`, `/lark`), the vault and
+  admin. See [Backend bootstrap](../backend/server-bootstrap-and-config.md).
+- **Runtime** (`apps/runtime`): a long-lived process with one coding agent
+  behind the [OpenAB gateway](../runtime/openab-gateway.md). The backend does
+  not run the agent; it opens an ACP session against a runtime. Runtimes can be
+  managed containers, self-hosted servers, or a person's own computer through
+  the [Desktop local runtime](../desktop/local-runtime.md). See
+  [Runtime image](../runtime/runtime-image.md) and
+  [Devices and runtimes](../backend/devices-and-runtimes.md).
+- **Desktop** (`apps/desktop`): the main workspace — chat plus infrastructure
+  panes and a built-in browser. Its Electron main process holds the signed-in
+  account and talks to the backend; see
+  [Electron architecture](../desktop/electron-architecture.md) and
+  [endpoint selection](../desktop/api-endpoint-and-sign-in.md).
+- **iOS / Android** (`apps/ios`, `apps/android`): mobile clients that pick a
+  conversation back up away from the desk. See [iOS](../clients/ios.md) and
+  [Android](../clients/android.md).
+- **CLI** (`apps/cli`): Rust client for conversations, bots, triggers and the
+  vault, and a way to run a local runtime as a service. See [CLI](../clients/cli.md).
+
+All clients reach the same conversation endpoint, `POST /agent/chat`
+(Desktop in `apps/desktop/electron/agent/chat-attempt.ts`, Android in
+`AgentChatApi.kt`, iOS in `Services/Chat/AgentChatAPI.swift`, the CLI in
+`apps/cli/src/api.rs`).
+
+## Which backend a client talks to
+
+Every client defaults to Nuphos Cloud and can be pointed at a self-hosted
+backend. Desktop resolves its endpoint in `apps/desktop/electron/api-endpoint.ts`:
+a launch-time `NUPHOS_API_URL` (what `bun run dev` sets) wins, then the endpoint
+saved from the sign-in screen, then `https://api.nuphos.ai`. Details are in
+[Desktop backend endpoint selection and sign-in](../desktop/api-endpoint-and-sign-in.md).
+
+## One agent turn, end to end
+
+```mermaid
+sequenceDiagram
+  participant Client
+  participant Route as POST /agent/chat
+  participant Queue as Run admission / pending queue
+  participant Turn as Preview turn runner
+  participant GW as OpenAB (runtime)
+  participant Agent as ACP adapter + agent
+  Client->>Route: message, conversation id, streamId
+  Route->>Route: resolve team, conversation, credential access
+  Route->>Route: resolve runtime for conversation
+  Route->>Queue: claim session or enqueue
+  alt session busy
+    Queue-->>Client: {status: queued}
+  else claimed
+    Route->>Turn: launchAcceptedChatTurn (background)
+    Route-->>Client: SSE stream of run frames
+    Turn->>GW: WebSocket (acp.v1, bearer) + session/new or load
+    Turn->>GW: session/prompt
+    GW->>Agent: prompt
+    Agent-->>GW: session/update (text, tools, permission requests)
+    GW-->>Turn: updates
+    Turn-->>Client: frames (text, tool cards, decisions)
+  end
+```
+
+1. **Accept.** `apps/backend/src/routes/agent/routes-chat-post.ts` validates the
+   body, resolves the verified team, the stored conversation (if any) and any
+   requested credential access, and reuses an existing in-memory run for the
+   same `streamId` so a reconnecting client re-attaches instead of starting a
+   new turn.
+2. **Pick a runtime.** `resolveConversationChatRuntime` chooses the runtime for
+   the conversation. If the agent still needs someone to sign it in, or its
+   computer is offline, the message is queued instead of run.
+3. **Admit.** A new message must hold the per-session claim. When the session is
+   already running, `claimAgentRunOrEnqueue`
+   (`routes/agent/claim-or-enqueue.ts`) parks the message in the pending queue
+   for the live turn; transcript messages never overtake ones already queued,
+   and a message that raced the end of the previous turn is recovered and run.
+   See [Conversations and turns](../backend/conversations-and-turns.md).
+4. **Run.** The route creates an in-memory agent run, starts the turn in the
+   background (`launchAcceptedChatTurn` in `chat-post-run.ts`) and immediately
+   returns `streamAgentRunResponse`, a server-sent-event stream that replays
+   frames from `resumeFrom` and then follows new ones with heartbeats.
+5. **Talk ACP.** `runClaudeCodePreviewChatTurn`
+   (`routes/agent/chat-preview-turn.ts`) prepares the prompt, memory, MCP servers
+   and credentials, then drives an `OpenAbAcpClient`. The client connects a
+   WebSocket to the runtime with subprotocols `openab.bearer.<key>` and
+   `acp.v1`; a local device's runtime is reached through its tunnel instead of a
+   direct socket. See [ACP bridge to agent runtimes](../backend/acp-runtime-bridge.md).
+6. **Stream back.** ACP `session/update` messages become run frames (text,
+   reasoning, tool cards). Permission requests become approval cards that any
+   participant can answer; the decision flows back to the runtime.
+7. **Agent tools.** The agent reaches Nuphos features (files, resources,
+   credentials, webhooks, memory) through the backend's MCP endpoint, bridged
+   into the runtime over HTTP. See [MCP endpoints](../backend/mcp-server.md).
+
+Timeouts in `openab-acp-connect.ts` bound each stage: 15 s to connect, 30 s per
+call, a 3-minute idle window re-armed by any update, a 32-minute progress window
+(just above OpenAB's own 30-minute hard timeout plus grace) and a 15-minute
+window for the first model output.
+
+## Persistence and shared state
+
+MongoDB holds accounts, teams, conversations, messages and integration bindings;
+Redis coordinates runs and queues across backend instances; S3-compatible
+storage holds files and attachments. See
+[Data model and persistence](../backend/data-model-and-persistence.md).
+
+## Where to go next
+
+- Running everything locally: [Local development stack](../operations/local-development.md).
+- Deploying your own: [Self-hosting and deployment](../operations/self-hosting-deployment.md).
+- Repository conventions and CI: [Repository layout and tooling](repository-layout-and-tooling.md).

@@ -1,0 +1,132 @@
+---
+type: architecture
+title: Desktop Electron architecture
+description: How Nuphos Desktop is built — Vite builds the React renderer and the Electron main and preload scripts; the main process owns accounts, network, local runtime and OS integration and exposes typed channel maps over IPC; the preload bridge exposes `window.api`; plus userData/profile isolation, single-instance deep links, auto-update and quit teardown.
+tags: [desktop, electron, ipc, preload, architecture]
+verified:
+  - by: openwiki/0.9.0
+    at: 2026-12-01T18:49:58.420Z
+sources:
+  - id: openwiki-source-234b0115ee4a03e0d6dce57b
+    resource: repo://apps/desktop/electron/main.ts
+  - id: openwiki-source-4b70f331f2e90d5ca23cc156
+    resource: repo://apps/desktop/electron/main/app-paths.ts
+  - id: openwiki-source-e02271d06aac3393d411adf4
+    resource: repo://apps/desktop/electron/main/auto-update.ts
+  - id: openwiki-source-ecfa3ecbcd2377c4bfab181b
+    resource: repo://apps/desktop/electron/preload.ts
+  - id: openwiki-source-bd419873501c28f93dc23d21
+    resource: repo://apps/desktop/package.json
+  - id: openwiki-source-540f89b2e13706ed5c4d9ed4
+    resource: repo://apps/desktop/vite.config.ts
+generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+---
+
+# Desktop Electron architecture
+
+Nuphos Desktop (`apps/desktop`) is an Electron app with a React renderer, built
+with Vite (`vite.config.ts` uses `vite-plugin-electron` to build
+`electron/main.ts` and the `preload` and `browser-preload` scripts into
+`dist-electron/`; `package.json` points `main` at `dist-electron/main.js`).
+Develop it only through `bun run dev` from the repository root, which gives each
+checkout an isolated profile, sign-in, ports and single-instance lock (see
+[Local development](../operations/local-development.md)).
+
+<!-- openwiki: mermaid parse failed and this diagram was converted to a text fence so it does not break rendering. Fix the diagram source and restore the mermaid fence. Parser error: Heuristic: an unescaped angle bracket inside a label breaks rendering; rephrase the label. -->
+```text
+flowchart LR
+  subgraph Renderer["Renderer (src/)"]
+    UI[React views<br/>TanStack Query]
+  end
+  subgraph Preload["Preload (electron/preload.ts)"]
+    API["window.api<br/>(contextBridge)"]
+  end
+  subgraph Main["Main process (electron/)"]
+    CH[channel maps<br/>ipcMain.handle]
+    ACC[auth-session<br/>api-endpoint]
+    AG[agent/*<br/>chat streams]
+    LR[local runtime<br/>+ device tunnel]
+    OS[k8s, terminals,<br/>browser sessions, updater]
+  end
+  B[(Backend)]
+  UI --> API --> CH
+  CH --> ACC
+  CH --> AG --> B
+  CH --> OS
+  LR --> B
+  AG -. 'agent:event' .-> UI
+```
+
+## Processes and responsibilities
+
+- **Main process** (`electron/`): owns the signed-in account and backend choice
+  ([endpoint and sign-in](api-endpoint-and-sign-in.md)), makes every backend
+  call, streams agent turns ([chat UI](agent-chat-ui.md)), runs the
+  [local runtime](local-runtime.md) and device tunnel, and integrates with the OS
+  (Kubernetes clients and port-forwards, pod exec, SSH and local terminals, file
+  transfer, browser sessions, menus, notifications, keychain, auto-update).
+- **Preload** (`electron/preload.ts`): merges per-area API objects from
+  `electron/preload-parts/api-*.ts` (agent, team, k8s, cloud accounts, databases,
+  device, vault, webhooks, …) and exposes them as `window.api` with
+  `contextBridge.exposeInMainWorld`. `export type API = typeof api` gives the
+  renderer a typed surface.
+- **Renderer** (`src/`): React views and components; it never touches Node or
+  the network directly for backend data. Its conventions (Base UI, toasts,
+  TanStack Query, i18n) are covered in [agent chat UI](agent-chat-ui.md).
+- **Browser preload** (`electron/browser-preload.ts`): a separate preload for
+  the built-in browser's web contents.
+
+## IPC
+
+Request/response IPC is organised as **channel maps**: objects whose keys are
+channel names such as `agent:start`, `app:setApiEndpoint` or
+`agent:resolveDecision` and whose values are handlers
+(`electron/main/channels-*.ts`, about 30 files). `main.ts` spreads them into one
+`channels` object and registers each with `ipcMain.handle`. Push events from
+main to renderer use `webContents.send` on named channels (for example
+`agent:event` for chat streams, `app:nativeThemeUpdated` for theme changes),
+subscribed through the preload.
+
+## Startup
+
+`electron/main.ts`:
+
+1. **`main/app-paths.ts` is imported first.** It sets the app name and the
+   `userData` directory before any other module reads it; reading it creates the
+   directory, so a reordered import would silently use Electron's default name.
+   A build packaged with a different `productName` keeps its own profile beside
+   the installed app. `app-paths.test.ts` fails if the import moves.
+2. Command-line switches that must precede readiness (macOS scroll bounce; a
+   DevTools/CDP port only when `ATLAS_DEV_CDP_PORT` is set by the dev launcher).
+3. Registers the `nuphos://` protocol client in packaged builds (dev builds do
+   not steal it unless explicitly opted in) and the app scheme.
+4. Takes the **single-instance lock**: a second launch (for example a deep link
+   on Windows/Linux) is delivered to the running window via `second-instance`;
+   macOS delivers links via `open-url`. Deep links are queued until a window can
+   take them (`main/deep-links.ts`).
+5. On `whenReady`: routes Node fetch through Chromium's network stack, sets up
+   browser sessions and webview guards, warms the shell environment, starts
+   analytics, resolves the system proxy for backend sockets and then starts the
+   local runtime, applies theme and icon, installs the menu and locale, restores
+   saved windows, and starts update and changelog polling.
+6. Registers all IPC channel maps.
+
+## Updates and quitting
+
+- `main/updater*.ts` and `main/auto-update*.ts` use `electron-updater`. Auto
+  update installs a downloaded update by itself only when no agent task runs on
+  this computer and nobody has touched it for a while, unless the owner turned it
+  off.
+- `teardownOnQuit` runs at `will-quit` (a window can still cancel a quit after
+  `before-quit`): it cancels pending OAuth installs, stops port-forwards, closes
+  SSH, local and runtime terminals and runtime desktops, closes pod exec sessions
+  (waiting briefly so privileged node-shell pods are deleted), flushes analytics
+  and stops the local runtime.
+
+## Windows and web content
+
+Windows are restored from saved window sessions (`main/window-session*.ts`), and
+a page can be opened in a new window (`window:open-page`). `main/webview-guard.ts`
+decides which popups become real windows (sign-in pages that report back to their
+opener) and constrains embedded web content; `main/browser-sessions.ts` gives the
+built-in browser its own sessions, downloads and Chrome extensions.
