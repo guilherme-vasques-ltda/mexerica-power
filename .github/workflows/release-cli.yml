@@ -1,0 +1,245 @@
+name: Release CLI
+
+# Dispatch from main with a `cli-vX.Y.Z` tag, matching apps/cli/Cargo.toml, to publish
+# the `nuphos` binaries as a GitHub Release. apps/cli/install.sh and
+# `nuphos update` install from the newest of these releases.
+
+on:
+  # Dispatch from main after creating the tag; see release-provenance.yml.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: cli-vX.Y.Z tag to publish (on a merge-queue commit of main)
+        type: string
+        required: true
+
+concurrency:
+  group: release-cli
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  provenance:
+    uses: ./.github/workflows/release-provenance.yml
+    with:
+      tag: ${{ inputs.tag }}
+      prefix: cli-v
+    permissions:
+      contents: read
+      actions: read
+
+  validate:
+    needs: provenance
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.provenance.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate release tag
+        id: version
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/^version = "\(.*\)"$/\1/p' apps/cli/Cargo.toml | head -1)
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo '::error::Expected a stable SemVer version'; exit 1; }
+          [[ "$RELEASE_TAG" == "cli-v$VERSION" ]] || { echo '::error::Tag must match apps/cli/Cargo.toml'; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+      # A draft until every binary is attached, so the installer never sees a
+      # release with missing assets.
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            printf 'Install or update:\n\n```sh\ncurl -fsSL https://nuphos.ai/install | sh\n```\n' > notes.md
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --latest=false \
+              --title "CLI ${TAG#cli-}" --generate-notes --notes-file notes.md
+          fi
+
+  build:
+    needs: [provenance, validate]
+    # Only macOS needs Desktop's signing secrets and its release approval.
+    environment: ${{ contains(matrix.target, 'apple-darwin') && 'desktop-release' || '' }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - target: aarch64-apple-darwin
+            runner: macos-15
+          - target: x86_64-apple-darwin
+            runner: macos-15
+          # musl: one static binary for any Linux distribution.
+          - target: x86_64-unknown-linux-musl
+            runner: ubuntu-24.04
+          - target: aarch64-unknown-linux-musl
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/cli
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.provenance.outputs.sha }}
+          persist-credentials: false
+      - name: Install musl tools
+        if: contains(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - name: Build
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          rustup target add "$TARGET"
+          cargo build --release --locked --target "$TARGET"
+      - name: Import macOS signing certificate
+        if: contains(matrix.target, 'apple-darwin')
+        id: signing
+        uses: apple-actions/import-codesign-certs@77ba2a2a8f5cfc8c405ebf3159f767c323e238f9 # v7
+        with:
+          p12-file-base64: ${{ secrets.MAC_CERTS }}
+          p12-password: ${{ secrets.MAC_CERTS_PASSWORD }}
+      - name: Sign and notarize macOS CLI
+        if: contains(matrix.target, 'apple-darwin')
+        env:
+          TARGET: ${{ matrix.target }}
+          SIGNING_IDENTITIES: ${{ steps.signing.outputs.identities }}
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+        run: bash scripts/sign-macos.sh "target/$TARGET/release/nuphos"
+      - name: Upload to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          TARGET: ${{ matrix.target }}
+        run: |
+          set -euo pipefail
+          ASSET="nuphos-$TARGET.tar.gz"
+          tar -czf "$ASSET" -C "target/$TARGET/release" nuphos
+          if command -v sha256sum >/dev/null; then sha256sum "$ASSET" > "$ASSET.sha256"; else shasum -a 256 "$ASSET" > "$ASSET.sha256"; fi
+          gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --repo "$GITHUB_REPOSITORY" --clobber
+
+  # The runtime `nuphos agent` fetches on first use: the desktop's staged
+  # local runtime (openab and the ACP adapters) plus its host for plain Node.
+  agent:
+    needs: [provenance, validate]
+    # macOS signs the bundle's helpers with Desktop's identity, behind its release approval.
+    environment: ${{ startsWith(matrix.runner, 'macos') && 'desktop-release' || '' }}
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - runner: macos-26
+            targets: darwin-arm64,darwin-x64
+          # 22.04: the glibc openab links against is the oldest it can run
+          # on, and 22.04 (2.35) covers Debian 12 as well.
+          - runner: ubuntu-22.04
+            targets: linux-x64
+          - runner: ubuntu-22.04-arm
+            targets: linux-arm64
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      contents: write
+      attestations: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.provenance.outputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # Attested openab from openab-cache.yml on main; otherwise the next step compiles it.
+      - uses: ./.github/actions/openab-binaries
+      - name: Stage local runtime
+        env:
+          TARGETS: ${{ matrix.targets }}
+        run: node local-runtime/prepare.mjs --targets "$TARGETS" --require
+      - name: Import macOS signing certificate
+        if: runner.os == 'macOS'
+        id: signing
+        uses: apple-actions/import-codesign-certs@77ba2a2a8f5cfc8c405ebf3159f767c323e238f9 # v7
+        with:
+          p12-file-base64: ${{ secrets.MAC_CERTS }}
+          p12-password: ${{ secrets.MAC_CERTS_PASSWORD }}
+      # Under the CLI, mac-screen-host and cua-driver hold Screen Recording and
+      # Accessibility themselves. A Developer ID signature with a fixed identifier keeps those
+      # grants across updates; an ad-hoc one would change with every release.
+      # Not notarized: the CLI downloads the bundle itself, so it is not quarantined.
+      - name: Sign the macOS helpers
+        if: runner.os == 'macOS'
+        env:
+          TARGETS: ${{ matrix.targets }}
+          SIGNING_IDENTITIES: ${{ steps.signing.outputs.identities }}
+        run: |
+          set -euo pipefail
+          IDENTITY=$(jq -er '
+            [.[] | select(.name | startswith("Developer ID Application:") and endswith("(6T873K59LQ)"))]
+            | if length == 1 then .[0].hash else error("Expected one Nuphos Developer ID identity") end
+          ' <<< "$SIGNING_IDENTITIES")
+          for target in ${TARGETS//,/ }; do
+            for helper in mac-screen-host cua-permission cua-driver; do
+              file="build/local-runtime/$target/$helper"
+              codesign --force --sign "$IDENTITY" --identifier "ai.nuphos.$helper" \
+                --options runtime --timestamp "$file"
+              codesign --verify --strict --verbose=2 "$file"
+            done
+          done
+      - name: Pack and upload
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          TARGETS: ${{ matrix.targets }}
+        run: |
+          set -euo pipefail
+          for target in ${TARGETS//,/ }; do
+            dir="build/local-runtime/$target"
+            bun build electron/main/local-runtime/cli-host.ts --target=node --format=esm --external @napi-rs/keyring --outfile "$dir/host.mjs"
+            # The host must load under plain Node before it ships (#2749).
+            (env -u NUPHOS_AGENT_HOME node "$dir/host.mjs" 2>&1 || true) | tee /dev/stderr | grep -qF 'NUPHOS_AGENT_HOME is not set'
+            ASSET="nuphos-agent-$target.tar.gz"
+            tar -czf "$ASSET" -C "$dir" .
+            if command -v sha256sum >/dev/null; then sha256sum "$ASSET" > "$ASSET.sha256"; else shasum -a 256 "$ASSET" > "$ASSET.sha256"; fi
+            gh release upload "$TAG" "$ASSET" "$ASSET.sha256" --repo "$GITHUB_REPOSITORY" --clobber
+          done
+
+  publish:
+    needs: [provenance, validate, build, agent]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+        run: gh release edit "$TAG" --repo "$GITHUB_REPOSITORY" --draft=false --latest=false

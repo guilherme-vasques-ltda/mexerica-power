@@ -1,0 +1,258 @@
+import { afterEach, beforeEach, expect, test } from 'bun:test'
+
+import { sessionsByConversation } from '@/lib/claude-code-preview/agent-chat-registry'
+import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
+import { useDb } from '@/lib/test/doubles/db'
+import { useIdentity } from '@/lib/test/doubles/identity'
+
+import { startConversationTurn } from './conversation-turn'
+import { systemSender } from './message-metadata'
+import { clearPendingUserMessages } from './pending-messages'
+import { listPendingUserMessages } from './pending-queue'
+import { startThreadTurn } from './thread-bridge'
+import { installTurnRunner, resetTurnRunner } from './turn-runner'
+
+import type { AgentConversation, AgentCredentialAccess } from './db'
+import type { ThreadTurn } from './thread-bridge'
+import type { TurnRunner } from './turn-runner'
+import type { TeamSession } from '@/lib/claude-code-preview/team-openab-runtime'
+import type * as dbActual from '@/lib/db'
+
+const data: ThreadTurn = {
+  userId: 'owner',
+  teamId: 'team',
+  sessionId: 'parent',
+  targetSessionId: 'child',
+  messageId: 'delivery',
+  prompt: 'run the tests',
+  locale: 'en',
+}
+const conversation = {
+  userId: 'owner',
+  teamId: 'team',
+  title: 'Child',
+  firstMessage: 'Original task',
+  credentialAccess: { awsRoleIds: [] } as unknown as AgentCredentialAccess,
+  agentRuntime: 'claude-code',
+  runtimeId: 'runtime',
+} as AgentConversation
+const runs: Parameters<TurnRunner['runAgentForTrigger']>[0][] = []
+let released = 0
+let finishReasons: (string | undefined)[] = []
+
+useIdentity({
+  getTeamMembership: async () => ({ role: 'MEMBER' }),
+  signNuphosToken: () => 'test-token',
+})
+useConversationChatRoute({
+  resolveConversationChatRuntime: async () => ({ runtime: 'claude-code' }),
+})
+// The questions put back on a conversation's open list.
+const reopened: unknown[] = []
+
+useDb({
+  db: (() => ({
+    collection: () => ({
+      // Every Trigger here is live.
+      findOne: async () => ({ _id: 'trigger' }),
+      updateOne: async (
+        _filter: unknown,
+        update: { $push?: { inputRequests?: { $each: [] } } },
+      ) => {
+        reopened.push(...(update.$push?.inputRequests?.$each ?? []))
+
+        return { matchedCount: 1, modifiedCount: 1 }
+      },
+    }),
+  })) as unknown as typeof dbActual.db,
+})
+useAgentDb({
+  agentMessages: () => ({ findOne: async () => null, find: () => ({ toArray: async () => [] }) }),
+  getConversationBySessionId: async (id) => ({ ...conversation, sessionId: id }),
+  getConversationWithMessages: async (id) => ({
+    conversation: { ...conversation, sessionId: id },
+    messages: [],
+  }),
+})
+
+function attach(
+  reattached: boolean | Promise<boolean> | undefined,
+  state = 'dormant',
+  lastOutcome?: unknown,
+) {
+  sessionsByConversation.set('team:child', {
+    openabSessionId: 'sess-1',
+    ...(reattached === undefined ? {} : { reattached: Promise.resolve(reattached) }),
+    client: { getSessionExecutionState: async () => ({ state, lastOutcome }) },
+  } as unknown as TeamSession)
+}
+
+/** Lets the report that follows the child's run finish. */
+const settle = () => Bun.sleep(10)
+
+beforeEach(() => {
+  runs.length = 0
+  reopened.length = 0
+  released = 0
+  finishReasons = ['connection-lost', 'stop']
+  installTurnRunner({
+    claimAgentRunOrEnqueue: async () => ({
+      mode: 'run',
+      carried: [],
+      release: () => {
+        released += 1
+      },
+    }),
+    runAgentForTrigger: async (args) => {
+      runs.push(args)
+
+      return { status: 'completed', finishReason: finishReasons.shift() }
+    },
+  })
+})
+afterEach(async () => {
+  resetTurnRunner()
+  sessionsByConversation.delete('team:child')
+  await clearPendingUserMessages('owner', 'child')
+  await clearPendingUserMessages('owner', 'parent')
+})
+
+test('a thread turn lost to a runtime restart tells its sender, once', async () => {
+  attach(true, 'dormant')
+  await (
+    await startThreadTurn(data)
+  ).run
+  await settle()
+
+  expect(runs.map((run) => run.sessionId)).toEqual(['child', 'parent'])
+  expect(runs[1]?.messages.at(-1)).toMatchObject({
+    metadata: {
+      source: 'agent.resource',
+      resourceUrl: '/teams/team/agent/child',
+      sender: { type: 'system', id: 'nuphos' },
+    },
+  })
+  expect(JSON.stringify(runs[1]?.messages.at(-1)?.parts)).toContain('was cut off')
+})
+
+test('an answer whose turn a runtime restart cut off keeps its question answered', async () => {
+  attach(true, 'dormant')
+  await (
+    await startConversationTurn(
+      {
+        ...data,
+        messageId: 'answer',
+        answers: {
+          id: 'q1',
+          category: 'approval',
+          question: 'Publish the draft?',
+          status: 'open',
+          askedAt: new Date(),
+        },
+      },
+      { ...conversation, sessionId: 'child' },
+      'Your question (requestId q1) was answered.',
+      'agent.resource',
+      systemSender('nuphos:decision', 'Nuphos'),
+    )
+  ).run
+  await settle()
+
+  expect(reopened).toHaveLength(0)
+  expect(runs.map((run) => run.sessionId)).toEqual(['child'])
+})
+
+// #5370: a Trigger's fire has nobody to read a cut-off notice, so it was just gone.
+test('a Trigger fire a runtime restart cut off goes back to the queue', async () => {
+  attach(true, 'idle')
+  await (
+    await startConversationTurn(
+      { ...data, messageId: 'fire' },
+      { ...conversation, sessionId: 'child' },
+      'Nightly check',
+      'agent.resource',
+      systemSender('trigger:0123456789abcdef01234567', 'Nightly check'),
+    )
+  ).run
+  await settle()
+
+  expect(runs.map((run) => run.sessionId)).toEqual(['child'])
+  expect((await listPendingUserMessages('owner', 'child')).map((m) => m.id)).toEqual(['fire'])
+})
+
+test('a reattach that did not bring the session back reports nothing', async () => {
+  attach(false)
+  await (
+    await startThreadTurn(data)
+  ).run
+  await settle()
+
+  expect(runs.map((run) => run.sessionId)).toEqual(['child'])
+})
+
+test('a lost notice is not reported back', async () => {
+  attach(true, 'dormant')
+  await (
+    await startConversationTurn(
+      { ...data, messageId: 'notice' },
+      { ...conversation, sessionId: 'child' },
+      'Your message to thread other was cut off.',
+      'agent.resource',
+      systemSender('nuphos', 'Nuphos'),
+    )
+  ).run
+  await settle()
+
+  expect(runs.map((run) => run.sessionId)).toEqual(['child'])
+})
+
+test('a live runtime that finished the turn while disconnected reports nothing', async () => {
+  attach(true, 'idle', { result: { stopReason: 'end_turn' } })
+  await (
+    await startThreadTurn(data)
+  ).run
+  await settle()
+
+  expect(runs.map((run) => run.sessionId)).toEqual(['child'])
+})
+
+test('a runtime still running the turn reports nothing', async () => {
+  attach(true, 'active')
+  await (
+    await startThreadTurn(data)
+  ).run
+  await settle()
+
+  expect(runs.map((run) => run.sessionId)).toEqual(['child'])
+})
+
+test('a turn that finished normally reports nothing', async () => {
+  attach(true, 'dormant')
+  finishReasons = ['stop']
+  await (
+    await startThreadTurn(data)
+  ).run
+  await settle()
+
+  expect(runs.map((run) => run.sessionId)).toEqual(['child'])
+})
+
+test('no reattach in progress means nothing to report', async () => {
+  attach(undefined)
+  await (
+    await startThreadTurn(data)
+  ).run
+  await settle()
+
+  expect(runs.map((run) => run.sessionId)).toEqual(['child'])
+})
+
+test('a computer that never comes back does not hold the session', async () => {
+  attach(new Promise<boolean>(() => {}))
+  await (
+    await startThreadTurn(data)
+  ).run
+
+  expect(released).toBe(1)
+})

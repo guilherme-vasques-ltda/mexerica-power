@@ -1,0 +1,256 @@
+import { useEffect, useState } from 'react'
+
+import { api } from '../api.ts'
+import { toast } from '../components/ui/toast.ts'
+import { t } from '../i18n/index.ts'
+import { agentTier } from '../lib/agentName.ts'
+import { localUpdateVersion } from '../lib/agentUpdate.ts'
+
+import {
+  setResult,
+  isStarting,
+  setStarting,
+  useResults,
+  useStarting,
+  withResult,
+} from './agentUpdateStore.ts'
+import { useLocalRuntimeState } from './useLocalRuntimeState.ts'
+import { useThisComputer } from './useThisComputer.ts'
+
+import type { AgentCliStatus, CliLoginProvider, LocalAgentProvider } from '../api'
+import type { AgentUpdate } from './agentUpdateStore.ts'
+import type { RuntimeInstance } from '../types/runtime'
+import type { RuntimeUpdateStatus } from '../types/team'
+
+export type { AgentUpdate } from './agentUpdateStore.ts'
+
+type LatestVersions = Partial<Record<LocalAgentProvider, string>>
+type RemoteStatus = Pick<RuntimeUpdateStatus, 'state' | 'latestVersion' | 'targetVersion'>
+
+const STATUS_TTL_MS = 10 * 60_000
+/** A queued or rolling update is checked more often, so it clears soon after it lands. */
+const PENDING_TTL_MS = 30_000
+const CLI = {
+  'claude-code': { name: 'Claude Code', command: 'claude' },
+  codex: { name: 'Codex', command: 'codex' },
+} as const
+
+/** Shared by every selector, so open tabs ask each runtime once per hold. */
+const remote = new Map<string, { at: number; ttl: number; status: Promise<RemoteStatus | null> }>()
+
+function remoteStatus(teamId: string, runtimeId: string): Promise<RemoteStatus | null> {
+  const key = `${teamId}:${runtimeId}`
+  const cached = remote.get(key)
+
+  if (cached && Date.now() - cached.at < cached.ttl) return cached.status
+  const entry = {
+    at: Date.now(),
+    ttl: STATUS_TTL_MS,
+    status: api.atlasGetRuntimeInstanceStatus(teamId, runtimeId).then(
+      (status) => status.runtimeUpdate ?? null,
+      () => null,
+    ),
+  }
+
+  remote.set(key, entry)
+  void entry.status.then((status) => {
+    if (status?.state === 'waiting' || status?.state === 'updating') entry.ttl = PENDING_TTL_MS
+  })
+
+  return entry.status
+}
+
+async function updateLocal(provider: CliLoginProvider, before?: string) {
+  const key = `local:${provider}`
+  const { name, command } = CLI[provider]
+
+  if (isStarting(key)) return
+  setResult(key, null)
+  setStarting(key, true)
+  try {
+    const state = await api.localRuntimeUpdateAgent(provider)
+    const cli = state.agents[provider].cli
+    const version = cli?.installed ? cli.version : undefined
+
+    if (version && version === before) {
+      const reason = t('It may be installed by a package manager that updates it separately.')
+
+      setResult(key, { state: 'failed', reason })
+      toast.info(t('{name} did not change', { name }), reason)
+    } else {
+      setResult(key, { state: 'done', version })
+      toast.success(
+        version
+          ? t('{name} updated to v{version}', { name, version })
+          : t('{name} updated', { name }),
+        t('New tasks use it; running ones finish on the version they started with.'),
+      )
+    }
+  } catch (err) {
+    const reason = t('Run `{command} update` in a terminal to see why.', { command })
+
+    setResult(key, { state: 'failed', reason })
+    toast.apiError(t('Could not update {name}', { name }), err, {
+      fallback: reason,
+    })
+  } finally {
+    setStarting(key, false)
+  }
+}
+
+async function updateTeamAgent(teamId: string, runtimeId: string) {
+  if (isStarting(runtimeId)) return
+  setResult(runtimeId, null)
+  setStarting(runtimeId, true)
+  try {
+    const { version } = await api.atlasRequestRuntimeUpdate(teamId, runtimeId)
+
+    remote.set(`${teamId}:${runtimeId}`, {
+      at: Date.now(),
+      ttl: PENDING_TTL_MS,
+      status: Promise.resolve({ state: 'waiting', targetVersion: version }),
+    })
+    toast.success(
+      t('Update queued'),
+      t('It starts once Bots and tasks on this runtime finish replying.'),
+    )
+  } catch (err) {
+    setResult(runtimeId, { state: 'failed', reason: t('The runtime did not accept the update.') })
+    toast.apiError(t('Could not update this runtime'), err)
+  } finally {
+    setStarting(runtimeId, false)
+  }
+}
+
+function useLocalAgentLatest(): LatestVersions {
+  const [latest, setLatest] = useState<LatestVersions>({})
+
+  useEffect(() => {
+    let cancelled = false
+
+    api.localRuntimeLatestAgentVersions().then(
+      (versions) => !cancelled && setLatest(versions),
+      () => {},
+    )
+
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  return latest
+}
+
+function localAgentUpdate(
+  provider: CliLoginProvider,
+  cli: AgentCliStatus | null | undefined,
+  latest: string | undefined,
+): AgentUpdate | undefined {
+  const version = localUpdateVersion(cli, latest)
+
+  if (!version) return
+  const before = cli?.installed ? cli.version : undefined
+
+  return { state: 'available', version, start: () => void updateLocal(provider, before) }
+}
+
+/** `teamId` is set only for someone allowed to update the team's agents. */
+function teamAgentUpdate(
+  instance: RuntimeInstance,
+  status: RemoteStatus | undefined,
+  busy: ReadonlySet<string>,
+  teamId: string | undefined,
+): AgentUpdate | undefined {
+  const { id, kind } = instance
+
+  if (busy.has(id) || status?.state === 'waiting' || status?.state === 'updating')
+    return { state: 'updating', version: status?.targetVersion }
+  if (status?.state !== 'available' && status?.state !== 'failed') return
+  const version = status.latestVersion
+
+  if (kind !== 'managed')
+    return {
+      state: 'available',
+      version,
+      reason: t('Update this runtime on the computer that runs it.'),
+    }
+  if (!teamId)
+    return {
+      state: 'available',
+      version,
+      reason: t('Ask a team administrator to update this runtime.'),
+    }
+
+  return { state: 'available', version, start: () => void updateTeamAgent(teamId, id) }
+}
+
+/** The agents among `instances` that run an older release, and how to update each. */
+export function useAgentUpdates(
+  teamId: string | undefined,
+  instances: readonly RuntimeInstance[],
+  canUpdateTeamAgents = false,
+): ReadonlyMap<string, AgentUpdate> {
+  const owner = useThisComputer()
+  const local = useLocalRuntimeState()
+  const latest = useLocalAgentLatest()
+  const busy = useStarting()
+  const ended = useResults()
+  const [statuses, setStatuses] = useState<ReadonlyMap<string, RemoteStatus>>(new Map())
+  // Another computer's agent cannot be asked from here; team agents report their own.
+  const remoteKey = instances
+    .filter((i) => agentTier(i, owner) === 'cloud' && i.status === 'active' && !i.deletion)
+    .map((i) => i.id)
+    .join(',')
+
+  useEffect(() => {
+    if (!teamId || !remoteKey) return
+    let cancelled = false
+    const ids = remoteKey.split(',')
+    const load = () => {
+      void Promise.all(ids.map((id) => remoteStatus(teamId, id))).then((list) => {
+        if (cancelled) return
+        setStatuses(new Map(ids.flatMap((id, i) => (list[i] ? [[id, list[i]] as const] : []))))
+      })
+    }
+
+    load()
+    const timer = setInterval(load, PENDING_TTL_MS)
+
+    return () => {
+      cancelled = true
+      clearInterval(timer)
+    }
+  }, [teamId, remoteKey, busy])
+
+  const updates = new Map<string, AgentUpdate>()
+
+  for (const instance of instances) {
+    const { id, provider } = instance
+    const tier = agentTier(instance, owner)
+    const update =
+      tier === 'local' && (provider === 'claude-code' || provider === 'codex')
+        ? withResult(
+            `local:${provider}`,
+            busy,
+            ended,
+            localAgentUpdate(provider, local?.agents[provider].cli, latest[provider]),
+          )
+        : tier === 'cloud'
+          ? withResult(
+              id,
+              busy,
+              ended,
+              teamAgentUpdate(
+                instance,
+                statuses.get(id),
+                busy,
+                canUpdateTeamAgents ? teamId : undefined,
+              ),
+            )
+          : undefined
+
+    if (update) updates.set(id, update)
+  }
+
+  return updates
+}

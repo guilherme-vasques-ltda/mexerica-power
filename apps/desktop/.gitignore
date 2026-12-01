@@ -1,0 +1,35 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-electron
+dist-ssr
+release
+*.local
+.claude
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Packaging resources (icons, entitlements) are tracked despite the root
+# `build` rule; only the local runtime staging under it is generated.
+!build/
+# Local runtime staging (local-runtime/prepare.mjs)
+build/local-runtime
+
+build/native

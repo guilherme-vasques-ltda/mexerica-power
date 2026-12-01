@@ -1,0 +1,685 @@
+// The replica that adopts a handed-off session carries the rest of the turn:
+// its output streams on a run clients can attach to and lands in the transcript.
+import '@/routes/agent'
+
+import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
+
+import { getLocalActiveAgentRun } from '@/lib/agent/run-admission'
+import { localRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
+import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useConversationChatRoute } from '@/lib/test/doubles/conversation-chat-route'
+import { useDb } from '@/lib/test/doubles/db'
+import { useRedis } from '@/lib/test/doubles/redis'
+import { autonomous } from '@/routes/agent/chat-preview-autonomous-runs'
+
+import { registry, sessionsByConversation } from './agent-chat-registry'
+import { setClaudeCodeAutonomousUpdateHandler } from './agent-chat-runtime'
+import {
+  adoptRuntimeHandoff,
+  adoptRuntimeHandoffs,
+  publishRuntimeHandoffs,
+} from './runtime-handoff'
+import {
+  HANDOFF_MAX_AGE_MS,
+  HANDOFF_SETTLE_MS,
+  claimRuntimeHandoffs,
+} from './runtime-handoff-claim'
+
+import type { OpenAbSessionUpdate } from './openab-acp-client'
+import type { RuntimeHandoff } from './runtime-handoff'
+import type { TeamPreviewClient, TeamSession } from './team-openab-runtime'
+import type { BackgroundWorkLoss } from '@/lib/agent/db/shared'
+
+const endpoint = {
+  url: 'wss://runtime.invalid/acp',
+  authKey: 'k',
+  provider: 'claude-code' as const,
+}
+const attachment = { openabSessionId: 'sess_live', runtimeUrl: endpoint.url }
+const noop = () => {}
+const stored = new Map<string, string>()
+const loads: { session: string; servers: unknown }[] = []
+const persisted: { sessionId: string; userId: string; parts: unknown[] }[] = []
+const workLost: { sessionId: string; reason: BackgroundWorkLoss }[] = []
+let replay: OpenAbSessionUpdate[] = []
+let hasAttachment = true
+let attachedRuntimeUrl = endpoint.url
+let activeStream: string | null = null
+let restoredOwner = false
+let emit: (update: OpenAbSessionUpdate) => void = noop
+let acquire: ReturnType<typeof spyOn>
+
+const client = {
+  loadSession: async (session: string, _cwd: string, servers: unknown) => {
+    loads.push({ session, servers })
+    for (const update of replay) emit(update)
+
+    return { alive: true }
+  },
+  cancel: noop,
+  onSessionUpdate: (_session: string, handler: (update: OpenAbSessionUpdate) => void) => {
+    emit = handler
+
+    return noop
+  },
+  onSessionPermission: () => noop,
+  onClosed: () => noop,
+  onRetired: () => noop,
+} as unknown as TeamPreviewClient
+
+useRedis({
+  redisEnabled: () => activeStream !== null,
+  withRedis: (op) =>
+    op({
+      hgetall: async () => Object.fromEntries(stored),
+      hmget: async () => [activeStream, '0', 'actor'],
+      get: async () => (activeStream || restoredOwner ? 'live-replica' : null),
+      set: async () => 'OK',
+      eval: async (_script: string, _count: number, _key: string, field: string, raw: string) =>
+        stored.get(field) === raw && stored.delete(field) ? 1 : 0,
+      hset: async (_key: string, fields: Record<string, string>) => {
+        for (const [field, value] of Object.entries(fields)) stored.set(field, value)
+
+        return Object.keys(fields).length
+      },
+      hsetnx: async (_key: string, field: string, value: string) => {
+        if (stored.has(field)) return 0
+        stored.set(field, value)
+
+        return 1
+      },
+    } as never),
+})
+useDb({
+  db: () => ({ collection: () => ({ findOne: async () => null, updateOne: async () => ({}) }) }),
+})
+useAgentDb({
+  getConversationBySessionId: async (sessionId: string) => ({
+    sessionId,
+    teamId: 'team',
+    userId: 'owner',
+    claudeCodePreview: hasAttachment
+      ? { ...attachment, runtimeUrl: attachedRuntimeUrl }
+      : undefined,
+  }),
+  getConversationPreviewAttachment: async () => attachment,
+  appendAutonomousConversationTurn: async (data: {
+    sessionId: string
+    userId: string
+    message: { parts: unknown[] }
+  }) => {
+    persisted.push({ sessionId: data.sessionId, userId: data.userId, parts: data.message.parts })
+  },
+  markConversationWorkLost: async (
+    sessionId: string,
+    _teamId: string,
+    reason: BackgroundWorkLoss,
+  ) => {
+    workLost.push({ sessionId, reason })
+  },
+})
+useConversationChatRoute({
+  resolveConversationChatRuntime: async () => ({ endpoint }),
+})
+
+async function until(check: () => boolean): Promise<void> {
+  for (let i = 0; i < 100 && !check(); i++) await Bun.sleep(5)
+}
+
+const handoff = (at: number): RuntimeHandoff => ({
+  teamId: 'team',
+  conversationId: 'conv',
+  ownerUserId: 'owner',
+  actorUserId: 'actor',
+  locale: 'en-US',
+  at,
+})
+
+beforeEach(() => {
+  stored.clear()
+  replay = []
+  hasAttachment = true
+  attachedRuntimeUrl = endpoint.url
+  activeStream = null
+  restoredOwner = false
+  loads.length = 0
+  persisted.length = 0
+  workLost.length = 0
+  emit = noop
+  setClaudeCodeAutonomousUpdateHandler(autonomous.update)
+  acquire = spyOn(registry, 'acquire').mockResolvedValue(client)
+})
+afterEach(() => {
+  acquire.mockRestore()
+  sessionsByConversation.get('team:conv')?.stopObserving?.()
+  sessionsByConversation.clear()
+})
+
+/** A session this replica holds while no turn of it runs here. */
+function hold(conversationId: string, state: Promise<Record<string, unknown>>) {
+  const closed: string[] = []
+
+  sessionsByConversation.set(`team:${conversationId}`, {
+    teamId: 'team',
+    conversationId,
+    userId: 'actor',
+    conversationOwnerUserId: 'owner',
+    locale: 'en-US',
+    openabSessionId: `sess_${conversationId}`,
+    endpoint,
+    client: {
+      getSessionExecutionState: () => state,
+      close: () => closed.push(conversationId),
+    } as unknown as TeamPreviewClient,
+  } as TeamSession)
+
+  return closed
+}
+
+const snapshot = {
+  schemaVersion: 2,
+  epoch: 'e',
+  revision: 0,
+  label: '',
+  tools: [],
+  actions: { send: false, cancel: false, steer: false },
+}
+
+const published = () => [...stored.keys()].sort((a, b) => a.localeCompare(b))
+
+test('exactly one replica claims a handoff, and only once the old connection had time to go', async () => {
+  const now = Date.now()
+
+  stored.set('team:conv', JSON.stringify(handoff(now)))
+  expect(await claimRuntimeHandoffs(now)).toEqual([])
+
+  const later = now + HANDOFF_SETTLE_MS
+  const [first, second] = await Promise.all([
+    claimRuntimeHandoffs(later),
+    claimRuntimeHandoffs(later),
+  ])
+
+  expect([...first, ...second]).toEqual([handoff(now)])
+})
+
+test('each claimed handoff is adopted once', async () => {
+  const adopted: string[] = []
+
+  stored.set('team:conv', JSON.stringify(handoff(Date.now() - HANDOFF_SETTLE_MS)))
+  await adoptRuntimeHandoffs(async (claimed) => {
+    adopted.push(claimed.conversationId)
+  })
+  await adoptRuntimeHandoffs(async (claimed) => {
+    adopted.push(claimed.conversationId)
+  })
+
+  expect(adopted).toEqual(['conv'])
+})
+
+test('a handoff inside the window is still adopted, and its turn resumes', async () => {
+  stored.set('team:conv', JSON.stringify(handoff(Date.now() - 60_000)))
+
+  await adoptRuntimeHandoffs()
+
+  expect(loads).toEqual([{ session: 'sess_live', servers: expect.any(Array) }])
+  expect(workLost).toEqual([])
+})
+
+test('a failed adoption is retried a bounded number of times, never dropped silently', async () => {
+  let tries = 0
+
+  stored.set('team:conv', JSON.stringify(handoff(Date.now() - HANDOFF_SETTLE_MS)))
+  for (let round = 0; round < 7; round++) {
+    await adoptRuntimeHandoffs(async () => {
+      tries++
+      throw new Error('runtime lookup failed')
+    })
+  }
+
+  expect(tries).toBe(5)
+  expect(stored.size).toBe(0)
+})
+
+test('a handoff for an offline computer waits for it inside the window, and is adopted once it is back', async () => {
+  // Each 2 s tick used to spend an attempt on a computer that could not answer,
+  // so a computer offline at deploy time lost its session for good. It is still
+  // waited for, but only while the handed-off turn is still current.
+  const computer = { userId: 'owner', deviceId: 'laptop', provider: 'claude-code' as const }
+  const tries: string[] = []
+  const adopt = async (claimed: RuntimeHandoff) => {
+    tries.push(claimed.conversationId)
+  }
+
+  attachedRuntimeUrl = localRuntimeUrl(computer, 'team')
+  stored.set(
+    'team:conv',
+    JSON.stringify({
+      ...handoff(Date.now() - HANDOFF_MAX_AGE_MS + 60_000),
+      runtimeUrl: localRuntimeUrl(computer, 'team'),
+    }),
+  )
+  for (let round = 0; round < 7; round++) await adoptRuntimeHandoffs(adopt)
+
+  expect(tries).toEqual([])
+  expect(stored.has('team:conv')).toBe(true)
+
+  await runtimePresenceStore().claim(computer.userId, computer.deviceId, 'tunnel')
+  await runtimePresenceStore().put(computer.userId, computer.deviceId, {
+    conn: 'tunnel',
+    seenAt: Date.now(),
+  })
+  try {
+    await adoptRuntimeHandoffs(adopt)
+  } finally {
+    await runtimePresenceStore().clear(computer.userId, computer.deviceId, 'tunnel')
+  }
+
+  expect(tries).toEqual(['conv'])
+  expect(stored.size).toBe(0)
+})
+
+test('a handoff older than the window is refused when its computer comes back, and the turn is not run', async () => {
+  // The issue's scenario: a deploy hands off a teammate's turn while their
+  // computer is offline, and it comes back hours later. Resuming it then would
+  // run that turn again unattended, as the teammate, with nobody watching.
+  const computer = { userId: 'owner', deviceId: 'laptop', provider: 'claude-code' as const }
+
+  attachedRuntimeUrl = localRuntimeUrl(computer, 'team')
+  stored.set(
+    'team:conv',
+    JSON.stringify({
+      ...handoff(Date.now() - HANDOFF_MAX_AGE_MS - 60 * 60_000),
+      runtimeUrl: localRuntimeUrl(computer, 'team'),
+    }),
+  )
+  await adoptRuntimeHandoffs()
+
+  // Removed at the first sweep, not kept waiting for the computer.
+  expect(stored.size).toBe(0)
+
+  await runtimePresenceStore().claim(computer.userId, computer.deviceId, 'tunnel')
+  await runtimePresenceStore().put(computer.userId, computer.deviceId, {
+    conn: 'tunnel',
+    seenAt: Date.now(),
+  })
+  try {
+    await adoptRuntimeHandoffs()
+  } finally {
+    await runtimePresenceStore().clear(computer.userId, computer.deviceId, 'tunnel')
+  }
+
+  expect(loads).toEqual([])
+  expect(workLost).toEqual([{ sessionId: 'conv', reason: 'unreachable' }])
+})
+
+test('claims a handoff up to the window and refuses it at the window', async () => {
+  const now = Date.now()
+  const inside = handoff(now - HANDOFF_MAX_AGE_MS + 1)
+
+  stored.set('team:conv', JSON.stringify(inside))
+  expect(await claimRuntimeHandoffs(now)).toEqual([inside])
+  expect(workLost).toEqual([])
+
+  stored.set('team:conv', JSON.stringify(handoff(now - HANDOFF_MAX_AGE_MS)))
+  expect(await claimRuntimeHandoffs(now)).toEqual([])
+  expect(workLost).toEqual([{ sessionId: 'conv', reason: 'unreachable' }])
+})
+
+test('a stale handoff is refused once, even when two replicas sweep it together', async () => {
+  const now = Date.now()
+
+  stored.set('team:conv', JSON.stringify(handoff(now - HANDOFF_MAX_AGE_MS)))
+
+  const [first, second] = await Promise.all([claimRuntimeHandoffs(now), claimRuntimeHandoffs(now)])
+
+  expect([...first, ...second]).toEqual([])
+  expect(workLost).toEqual([{ sessionId: 'conv', reason: 'unreachable' }])
+})
+
+test('a handoff for an offline computer is dropped once the conversation has moved off it', async () => {
+  // Keyed on a computer the conversation no longer uses, it would otherwise
+  // wait for that computer forever.
+  const computer = { userId: 'owner', deviceId: 'laptop', provider: 'claude-code' as const }
+  const tries: string[] = []
+
+  stored.set(
+    'team:conv',
+    JSON.stringify({
+      ...handoff(Date.now() - HANDOFF_SETTLE_MS),
+      runtimeUrl: localRuntimeUrl(computer, 'team'),
+    }),
+  )
+  await adoptRuntimeHandoffs(async (claimed) => {
+    tries.push(claimed.conversationId)
+  })
+
+  expect(tries).toEqual([])
+  expect(stored.size).toBe(0)
+})
+
+test('the adopting replica streams and saves the rest of the turn', async () => {
+  await adoptRuntimeHandoff(handoff(Date.now()))
+
+  expect(loads).toEqual([{ session: 'sess_live', servers: expect.any(Array) }])
+  emit({
+    kind: 'agent',
+    update: {
+      kind: 'runtime-state',
+      snapshot: { schemaVersion: 2, state: 'active', phase: 'working' },
+    },
+  })
+  emit({ kind: 'text', text: 'Project created.' })
+  await until(() => getLocalActiveAgentRun('owner', 'conv') !== null)
+
+  expect(getLocalActiveAgentRun('owner', 'conv')).not.toBeNull()
+
+  emit({
+    kind: 'agent',
+    update: { kind: 'runtime-state', snapshot: { schemaVersion: 2, state: 'idle', phase: 'idle' } },
+  })
+  await until(() => persisted.length > 0)
+
+  expect(getLocalActiveAgentRun('owner', 'conv')).toBeNull()
+  expect(persisted).toEqual([
+    { sessionId: 'conv', userId: 'owner', parts: [{ type: 'text', text: 'Project created.' }] },
+  ])
+})
+
+test('crash adoption saves output replayed inside session/resume, under the durable owner', async () => {
+  replay = [
+    {
+      kind: 'agent',
+      update: {
+        kind: 'runtime-state',
+        snapshot: {
+          schemaVersion: 2,
+          state: 'active',
+          phase: 'working',
+        },
+      },
+    },
+    { kind: 'text', text: 'Recovered final result.' },
+    {
+      kind: 'agent',
+      update: {
+        kind: 'runtime-state',
+        snapshot: {
+          schemaVersion: 2,
+          state: 'idle',
+          phase: 'idle',
+        },
+      },
+    },
+  ]
+  await adoptRuntimeHandoff({ ...handoff(Date.now()), abandonedStreamId: 'dead-stream' })
+  await until(() => persisted.length > 0)
+  expect(persisted).toEqual([
+    {
+      sessionId: 'conv',
+      userId: 'owner',
+      parts: [{ type: 'text', text: 'Recovered final result.' }],
+    },
+  ])
+  expect(getLocalActiveAgentRun('owner', 'conv')).toBeNull()
+})
+
+test('crash adoption skips a conversation moved away from its attachment', async () => {
+  hasAttachment = false
+  await adoptRuntimeHandoff({ ...handoff(Date.now()), abandonedStreamId: 'dead-stream' })
+  expect(loads).toEqual([])
+})
+
+test('crash adoption never takes output from a newer live run', async () => {
+  activeStream = 'new-stream'
+  await adoptRuntimeHandoff({ ...handoff(Date.now()), abandonedStreamId: 'dead-stream' })
+  expect(loads).toEqual([])
+})
+
+test('crash adoption skips an owner restored after failover without its active guard', async () => {
+  restoredOwner = true
+  await adoptRuntimeHandoff({ ...handoff(Date.now()), abandonedStreamId: 'dead-stream' })
+  expect(loads).toEqual([])
+  expect(acquire).not.toHaveBeenCalled()
+})
+
+test('shutdown hands on a session whose runtime still owns work, and leaves idle ones and user turns', async () => {
+  hold(
+    'parked',
+    Promise.resolve({
+      ...snapshot,
+      state: 'active',
+      phase: 'resume_disconnected',
+    }),
+  )
+  hold(
+    'continuing',
+    Promise.resolve({
+      ...snapshot,
+      state: 'active',
+      phase: 'resuming',
+    }),
+  )
+  hold(
+    'waiting',
+    Promise.resolve({
+      ...snapshot,
+      state: 'idle',
+      phase: 'background_tools',
+    }),
+  )
+  hold('idle', Promise.resolve({ ...snapshot, state: 'idle', phase: 'idle' }))
+  hold(
+    'dormant',
+    Promise.resolve({
+      ...snapshot,
+      state: 'dormant',
+      phase: 'dormant',
+    }),
+  )
+  hold(
+    'turn-elsewhere',
+    Promise.resolve({
+      ...snapshot,
+      state: 'active',
+      phase: 'working',
+    }),
+  )
+  hold('gone', Promise.reject(new Error('connection closed')))
+
+  expect(await publishRuntimeHandoffs()).toBe(3)
+  expect(published()).toEqual(['team:continuing', 'team:parked', 'team:waiting'])
+  expect(JSON.parse(stored.get('team:parked')!)).toMatchObject({
+    ownerUserId: 'owner',
+    actorUserId: 'actor',
+    locale: 'en-US',
+    runtimeUrl: endpoint.url,
+  })
+})
+
+test('shutdown hands on a runtime-started turn this replica carries, even mid-turn', async () => {
+  // A wakeup or background-task continuation is still running (here waiting on
+  // a deploy) when the drain ends. It has no turn route to hand it on, so the
+  // open transcript is what says this replica owns its output.
+  hold(
+    'carried',
+    Promise.resolve({
+      ...snapshot,
+      state: 'active',
+      phase: 'running_tools',
+    }),
+  )
+  sessionsByConversation.get('team:carried')!.autonomousTranscriptOpen = true
+  hold(
+    'turn-elsewhere',
+    Promise.resolve({
+      ...snapshot,
+      state: 'active',
+      phase: 'running_tools',
+    }),
+  )
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(published()).toEqual(['team:carried'])
+})
+
+test('shutdown hands on a force-paused turn still running here, and closes its connection', async () => {
+  // The drain let go of the turn, but the runtime keeps running it and sends
+  // its output to this replica's connection until that connection closes.
+  const closed = hold(
+    'force-paused',
+    Promise.resolve({
+      ...snapshot,
+      state: 'active',
+      phase: 'running_tools',
+    }),
+  )
+
+  sessionsByConversation.get('team:force-paused')!.activeTurn = { cancelled: false }
+  hold('stopped', Promise.resolve({ ...snapshot, state: 'active', phase: 'cancelling' }))
+  sessionsByConversation.get('team:stopped')!.activeTurn = { cancelled: true }
+
+  expect(await publishRuntimeHandoffs()).toBe(1)
+  expect(published()).toEqual(['team:force-paused'])
+  expect(closed).toEqual(['force-paused'])
+  expect(JSON.parse(stored.get('team:force-paused')!)).toMatchObject({
+    ownerUserId: 'owner',
+    actorUserId: 'actor',
+  })
+})
+
+test('shutdown lets go of an idle session too, so a transport it loses later reaches no observer', async () => {
+  // Nothing hands an idle session on. Were it still observed, a computer that
+  // leaves another draining replica after storage closed would run its reattach
+  // against a closed database (#4866).
+  const closed = hold('idle', Promise.resolve({ ...snapshot, state: 'idle', phase: 'idle' }))
+  const stopObserving = mock(() => {})
+
+  sessionsByConversation.get('team:idle')!.stopObserving = stopObserving
+
+  expect(await publishRuntimeHandoffs()).toBe(0)
+  expect(stopObserving).toHaveBeenCalledTimes(1)
+  expect(closed).toEqual(['idle'])
+})
+
+test('a runtime that never answers does not hold up shutdown', async () => {
+  hold('hung', new Promise(() => {}))
+  const started = Date.now()
+
+  expect(await publishRuntimeHandoffs()).toBe(0)
+  expect(Date.now() - started).toBeLessThan(2_000)
+})
+
+test('concurrent resumes of a handed-off session load it once', async () => {
+  await Promise.all([
+    adoptRuntimeHandoff(handoff(Date.now())),
+    adoptRuntimeHandoff(handoff(Date.now())),
+  ])
+
+  expect(loads).toEqual([{ session: 'sess_live', servers: expect.any(Array) }])
+})
+
+test('an adopter that held the session before resumes it instead of reusing the stale entry', async () => {
+  hold(
+    'conv',
+    Promise.resolve({
+      ...snapshot,
+      state: 'active',
+      phase: 'resume_disconnected',
+    }),
+  )
+  await adoptRuntimeHandoff(handoff(Date.now()))
+
+  expect(loads).toEqual([{ session: 'sess_live', servers: expect.any(Array) }])
+})
+
+test('a transient offline failure does not exhaust a local handoff before its age limit', async () => {
+  const { AppError } = await import('@/lib/errors')
+  const computer = { userId: 'owner', deviceId: 'laptop', provider: 'claude-code' as const }
+  let now = Date.now()
+  const clock = spyOn(Date, 'now').mockImplementation(() => now)
+
+  attachedRuntimeUrl = localRuntimeUrl(computer, 'team')
+  stored.set(
+    'team:conv',
+    JSON.stringify({ ...handoff(now - HANDOFF_SETTLE_MS), runtimeUrl: attachedRuntimeUrl }),
+  )
+  await runtimePresenceStore().claim(computer.userId, computer.deviceId, 'tunnel')
+  await runtimePresenceStore().put(computer.userId, computer.deviceId, {
+    conn: 'tunnel',
+    seenAt: Date.now(),
+  })
+  try {
+    let tries = 0
+
+    for (let i = 0; i < 6; i++) {
+      await runtimePresenceStore().put(computer.userId, computer.deviceId, {
+        conn: 'tunnel',
+        seenAt: now,
+      })
+      await adoptRuntimeHandoffs(async () => {
+        tries++
+        throw new AppError(409, 'runtime_offline', 'offline')
+      })
+      await adoptRuntimeHandoffs(async () => {
+        tries++
+      })
+      expect(tries).toBe(i + 1)
+      now += 10_000
+    }
+    await runtimePresenceStore().put(computer.userId, computer.deviceId, {
+      conn: 'tunnel',
+      seenAt: now,
+    })
+    expect(stored.has('team:conv')).toBe(true)
+    expect(tries).toBeGreaterThan(0)
+    const adopted: string[] = []
+
+    await adoptRuntimeHandoffs(async (claimed) => {
+      adopted.push(claimed.conversationId)
+    })
+    expect(adopted).toEqual(['conv'])
+  } finally {
+    clock.mockRestore()
+    await runtimePresenceStore().clear(computer.userId, computer.deviceId, 'tunnel')
+  }
+})
+
+test('a handoff retained after an offline failure is refused at the age limit', async () => {
+  const { AppError } = await import('@/lib/errors')
+  const now = Date.now()
+
+  stored.set('team:conv', JSON.stringify(handoff(now - HANDOFF_SETTLE_MS)))
+  await adoptRuntimeHandoffs(async () => {
+    throw new AppError(409, 'runtime_offline', 'offline')
+  })
+  expect(stored.has('team:conv')).toBe(true)
+  const claimed = await claimRuntimeHandoffs(now + HANDOFF_MAX_AGE_MS)
+
+  expect(claimed).toEqual([])
+  expect(stored.has('team:conv')).toBe(false)
+  expect(workLost).toEqual([{ sessionId: 'conv', reason: 'unreachable' }])
+})
+
+test('an offline adoption failure logs which offline condition refused it', async () => {
+  const { AppError } = await import('@/lib/errors')
+  const logged = spyOn(console, 'error')
+
+  try {
+    for (const cause of ['no_presence', 'agent_unreported']) {
+      stored.set('team:conv', JSON.stringify(handoff(Date.now() - HANDOFF_SETTLE_MS)))
+      logged.mockClear()
+      await adoptRuntimeHandoffs(async () => {
+        throw new AppError(409, 'runtime_offline', 'offline', { cause })
+      })
+      const failure = logged.mock.calls
+        .map(([line]) => JSON.parse(String(line)))
+        .find((entry) => entry.event === 'agent.runtime_handoff.adopt_failed')
+
+      expect(failure).toMatchObject({ offline_cause: cause, retry: true })
+      stored.delete('team:conv')
+    }
+  } finally {
+    logged.mockRestore()
+  }
+})

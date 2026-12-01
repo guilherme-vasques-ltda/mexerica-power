@@ -1,0 +1,28 @@
+import { callJson, teamQuery } from './http'
+
+import type { SessionResourcesResponse } from '../../src/api/session-resource-types'
+
+export function getSessionResources(
+  sessionId: string,
+  teamId: string,
+): Promise<SessionResourcesResponse> {
+  return callJson(
+    'GET',
+    `/agent/conversations/${encodeURIComponent(sessionId)}/resources${teamQuery(teamId)}`,
+    undefined,
+    12_000,
+  )
+}
+
+export function unlinkSessionResource(
+  sessionId: string,
+  teamId: string,
+  resourceId: string,
+): Promise<{ ok: boolean }> {
+  return callJson(
+    'DELETE',
+    `/agent/conversations/${encodeURIComponent(sessionId)}/resources/${encodeURIComponent(resourceId)}${teamQuery(teamId)}`,
+    undefined,
+    12_000,
+  )
+}

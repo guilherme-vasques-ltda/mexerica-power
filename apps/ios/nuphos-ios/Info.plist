@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>CFBundleURLName</key>
+			<string>ai.nuphos.auth</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>nuphos</string>
+			</array>
+		</dict>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSUserActivityTypes</key>
+	<array>
+		<string>INSendMessageIntent</string>
+	</array>
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Nuphos records your voice only while you dictate a message, then sends it to OpenAI to transcribe.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Nuphos saves the images and videos you choose to share from an agent to your photo library.</string>
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
+	<key>NuphosSharedKeychainGroup</key>
+	<string>$(AppIdentifierPrefix)ai.nuphos.ios.shared-auth</string>
+</dict>
+</plist>

@@ -1,0 +1,126 @@
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+
+import { useAgentRuntimeStates } from '../../../lib/agentRuntimeStates'
+
+import { AGENT_WIDTH_KEY, DEFAULT_WIDTH_VW, MAX_WIDTH_VW, MIN_WIDTH_VW } from './constants'
+import { HOME_TAB_ID } from './model'
+import { panelVisible } from './panelVisibility'
+import { useNewConversationRuntime } from './useNewConversationRuntime'
+
+import type { PanelCtx } from './ctx'
+import type { Tab } from './model'
+
+type Acc = Pick<
+  PanelCtx,
+  'kubeContext' | 'open' | 'runtimeKubeContextRef' | 'runtimeUrlRef' | 'teamId' | 'url' | 'variant'
+>
+
+export function usePanelBase(acc: Acc) {
+  const { kubeContext, open, runtimeKubeContextRef, runtimeUrlRef, teamId, url, variant } = acc
+
+  const conversationRuntime = useNewConversationRuntime(teamId)
+  const visible = panelVisible(variant, open)
+  const isSidebarMode = variant === 'panel'
+  // Read the latest URL inside callbacks without re-creating them on every nav.
+  const localUrlRef = useRef<string | undefined>(url)
+
+  useEffect(() => {
+    localUrlRef.current = url
+  }, [url])
+  const urlRef = runtimeUrlRef ?? localUrlRef
+  // Same pattern for the workspace tab's kubeconfig context — `agentStart`
+  // calls live inside long-lived callbacks (resume handler, retry handler,
+  // etc.) and a ref keeps them current without re-creating closures.
+  const localKubeContextRef = useRef<string | null | undefined>(kubeContext)
+
+  useEffect(() => {
+    localKubeContextRef.current = kubeContext
+  }, [kubeContext])
+  const kubeContextRef = runtimeKubeContextRef ?? localKubeContextRef
+  // Same pattern for teamId so the long-lived agent event listener can fire
+  // auto-resume requests with the active team without tearing down + re-
+  // registering the IPC subscription on every team switch.
+  const teamIdRef = useRef<string | undefined>(teamId)
+
+  useEffect(() => {
+    teamIdRef.current = teamId
+  }, [teamId])
+
+  const [widthVw, setWidthVw] = useState<number>(() => {
+    if (typeof window === 'undefined') return DEFAULT_WIDTH_VW
+    const v = Number(localStorage.getItem(AGENT_WIDTH_KEY))
+
+    if (!v || Number.isNaN(v)) return DEFAULT_WIDTH_VW
+
+    return Math.min(MAX_WIDTH_VW, Math.max(MIN_WIDTH_VW, v))
+  })
+  const [dragging, setDragging] = useState(false)
+
+  useEffect(() => {
+    if (!dragging) return
+    function move(e: MouseEvent) {
+      const next = ((window.innerWidth - e.clientX) / window.innerWidth) * 100
+
+      setWidthVw(Math.min(MAX_WIDTH_VW, Math.max(MIN_WIDTH_VW, next)))
+    }
+    function up() {
+      setDragging(false)
+    }
+    document.addEventListener('mousemove', move)
+    document.addEventListener('mouseup', up)
+
+    return () => {
+      document.removeEventListener('mousemove', move)
+      document.removeEventListener('mouseup', up)
+    }
+  }, [dragging])
+
+  useEffect(() => {
+    localStorage.setItem(AGENT_WIDTH_KEY, String(widthVw))
+  }, [widthVw])
+
+  const [localTabs, setTabs] = useState<Tab[]>([])
+  const runtimeStates = useAgentRuntimeStates()
+  const [withRuntime] = useState(() => new WeakMap<Tab, Tab>())
+  const tabs = useMemo(
+    () =>
+      localTabs.map((tab) => {
+        // Tabs never hold their own copy: the shared store is the only one.
+        const runtimeState = runtimeStates.get(tab.sessionId)
+        const known = withRuntime.get(tab)
+
+        if (!runtimeState) return tab
+        if (known?.runtimeState === runtimeState) return known
+        const next = { ...tab, runtimeState }
+
+        withRuntime.set(tab, next)
+
+        return next
+      }),
+    [localTabs, runtimeStates, withRuntime],
+  )
+  const [activeId, setActiveId] = useState<string>(HOME_TAB_ID)
+  const tabsRef = useRef(tabs)
+
+  useLayoutEffect(() => {
+    tabsRef.current = tabs
+  }, [tabs])
+
+  return {
+    ...conversationRuntime,
+    visible,
+    isSidebarMode,
+    urlRef,
+    kubeContextRef,
+    teamIdRef,
+    widthVw,
+    setWidthVw,
+    dragging,
+    setDragging,
+    tabs,
+    setTabs,
+    activeId,
+    setActiveId,
+    tabsRef,
+  }
+}

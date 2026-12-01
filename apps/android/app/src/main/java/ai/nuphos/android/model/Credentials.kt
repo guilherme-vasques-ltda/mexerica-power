@@ -1,0 +1,264 @@
+package ai.nuphos.android.model
+
+import androidx.annotation.StringRes
+import ai.nuphos.android.R
+import ai.nuphos.android.data.JsonValue
+import kotlinx.serialization.Serializable
+
+data class CredentialCatalog(
+    val sections: List<Section>,
+) {
+    data class Provider(
+        val optionsKey: String,
+        val selectionKey: String,
+        val title: String,
+        val idKey: String,
+        val labelKeys: List<String>,
+        val detailKeys: List<String>,
+    )
+
+    data class Item(
+        val provider: Provider,
+        val id: String,
+        val label: String,
+        val detail: String?,
+        // A computer that is offline or has local exec off; listed only while selected, so it can be unticked.
+        val unavailable: Boolean = false,
+    )
+
+    data class Section(val provider: Provider, val items: List<Item>)
+
+    val isEmpty: Boolean get() = sections.isEmpty()
+    val allItems: List<Item> get() = sections.flatMap { it.items }
+
+    /**
+     * Only what answers a question asking for [providers], as the server decides: a credential of that
+     * kind, or the member's own one of that name. Null keeps everything.
+     */
+    fun answering(providers: List<String>?): CredentialCatalog {
+        if (providers == null) return this
+        val keys = providers.mapNotNull { CONNECT_KEYS[it] }.toSet()
+        return CredentialCatalog(sections.mapNotNull { section ->
+            val items = section.items.filter {
+                it.provider.selectionKey in keys || (it.provider.selectionKey == "personalCredentialIds" && it.id in providers)
+            }
+            if (items.isEmpty()) null else Section(section.provider, items)
+        })
+    }
+
+    constructor(json: JsonValue, providers: List<Provider> = PROVIDERS) : this(
+        providers.mapNotNull { provider ->
+            val rows = json[provider.optionsKey]?.arrayValue ?: emptyList()
+            val items = rows.mapNotNull { row ->
+                val id = row[provider.idKey]?.stringValue ?: return@mapNotNull null
+                val label = provider.labelKeys.firstNotNullOfOrNull { row[it]?.stringValue?.takeIf { v -> v.isNotEmpty() } } ?: id
+                val detail = provider.detailKeys.firstNotNullOfOrNull {
+                    row[it]?.stringValue?.takeIf { v -> v.isNotEmpty() && v != label }
+                }
+                val unavailable = provider.optionsKey == "devices" && row["available"]?.boolValue == false
+                Item(provider, id, label, if (provider.optionsKey == "devices") computerDetail(detail, unavailable) else detail, unavailable)
+            }
+            if (items.isEmpty()) null else Section(provider, items)
+        },
+    )
+
+    companion object {
+        /** The backend's `CONNECTABLE_PROVIDERS`: the selection key an integration question's provider is answered by. */
+        val CONNECT_KEYS = mapOf(
+            "github" to "githubInstallationIds", "gitlab" to "gitlabBindingIds", "linear" to "linearWorkspaceIds",
+            "jira" to "jiraSiteIds", "asana" to "asanaAccountIds", "sentry" to "sentryAccountIds",
+            "posthog" to "posthogIntegrationIds", "plaud" to "plaudAccountIds", "grafana" to "grafanaInstanceIds",
+            "sonarqube" to "sonarqubeIntegrationIds", "notion" to "notionIntegrationIds", "upstash" to "upstashAccountIds",
+            "resend" to "resendIntegrationIds", "trello" to "trelloIntegrationIds", "figma" to "figmaIntegrationIds", "cloudflare" to "cloudflareAccountIds",
+            "betterstack" to "betterStackIntegrationIds", "uptime-kuma" to "uptimeKumaInstanceIds",
+            "tailscale" to "tailscaleClientIds", "zeabur" to "zeaburIds", "vanta" to "vantaIntegrationIds",
+            "secureframe" to "secureframeIntegrationIds", "aws" to "awsRoleIds", "gcp" to "gcpServiceAccountIds",
+            "azure" to "azureAccountIds", "linode" to "linodeAccountIds", "hetzner" to "hetznerAccountIds",
+            "tencent" to "tencentAccountIds", "aliyun" to "aliyunAccountIds", "volcengine" to "volcengineAccountIds",
+            "huawei" to "huaweiAccountIds", "onprem-k8s" to "onpremClusterIds",
+        )
+
+        private fun computerDetail(platform: String?, unavailable: Boolean): String? {
+            val name = platform?.let(::platformName)
+            return if (unavailable) listOfNotNull(name, Words(R.string.storetext_credentials_unavailable)).joinToString(" · ") else name
+        }
+
+        private fun platformName(platform: String) = when (platform) {
+            "darwin" -> "macOS"
+            "win32" -> "Windows"
+            "linux" -> "Linux"
+            else -> platform
+        }
+
+        val PROVIDERS = listOf(
+            Provider("devices", "deviceIds", "Computers", "deviceId", listOf("label"), listOf("platform")),
+            Provider("awsRoles", "awsRoleIds", "AWS", "roleId", listOf("accountAlias", "accountId"), listOf("roleArn")),
+            Provider("gcpServiceAccounts", "gcpServiceAccountIds", "Google Cloud / Firebase", "serviceAccountId", listOf("projectId"), listOf("serviceAccountEmail")),
+            Provider("azureAccounts", "azureAccountIds", "Azure", "accountId", listOf("label"), listOf("subscriptionId")),
+            Provider("linodeAccounts", "linodeAccountIds", "Linode", "accountId", listOf("label"), emptyList()),
+            Provider("hetznerAccounts", "hetznerAccountIds", "Hetzner", "accountId", listOf("label"), emptyList()),
+            Provider("tencentAccounts", "tencentAccountIds", "Tencent Cloud", "accountId", listOf("label"), listOf("roleArn")),
+            Provider("aliyunAccounts", "aliyunAccountIds", "Alibaba Cloud", "accountId", listOf("label"), listOf("roleArn")),
+            Provider("volcengineAccounts", "volcengineAccountIds", "Volcengine", "accountId", listOf("label"), listOf("roleTrn")),
+            Provider("zeaburProviders", "zeaburIds", "Zeabur", "zeaburId", listOf("name"), listOf("kind")),
+            Provider("onpremClusters", "onpremClusterIds", "Clusters", "clusterId", listOf("label"), listOf("contextName")),
+            Provider("tailscaleClients", "tailscaleClientIds", "Tailscale", "clientId", listOf("label"), listOf("oauthClientId")),
+            Provider("betterStackIntegrations", "betterStackIntegrationIds", "Better Stack", "integrationId", listOf("label"), emptyList()),
+            Provider("uptimeKumaInstances", "uptimeKumaInstanceIds", "Uptime Kuma", "instanceId", listOf("label"), listOf("baseUrl")),
+            Provider("sentryAccounts", "sentryAccountIds", "Sentry", "accountId", listOf("label"), listOf("userEmail")),
+            Provider("linearWorkspaces", "linearWorkspaceIds", "Linear", "workspaceId", listOf("label", "workspaceName"), listOf("workspaceName")),
+            Provider("jiraSites", "jiraSiteIds", "Jira", "siteId", listOf("label"), listOf("siteUrl")),
+            Provider("trelloIntegrations", "trelloIntegrationIds", "Trello", "integrationId", listOf("label"), listOf("username")),
+            Provider("figmaIntegrations", "figmaIntegrationIds", "Figma", "integrationId", listOf("label"), listOf("handle")),
+            Provider("asanaAccounts", "asanaAccountIds", "Asana", "accountId", listOf("label"), listOf("accountEmail")),
+            Provider("plaudAccounts", "plaudAccountIds", "Plaud", "bindingId", listOf("label"), emptyList()),
+            Provider("vantaIntegrations", "vantaIntegrationIds", "Vanta", "integrationId", listOf("label"), emptyList()),
+            Provider("secureframeIntegrations", "secureframeIntegrationIds", "Secureframe", "integrationId", listOf("label"), listOf("region")),
+            Provider("resendIntegrations", "resendIntegrationIds", "Resend", "integrationId", listOf("label"), listOf("permission")),
+        )
+
+        // New-composer catalog parity with iOS. Stored conversation parsing and its
+        // existing wire keys keep using PROVIDERS, so opening a chat cannot expand access.
+        val NEW_CONVERSATION_PROVIDERS = PROVIDERS + listOf(
+            Provider("posthogIntegrations", "posthogIntegrationIds", "PostHog", "integrationId", listOf("label"), listOf("apiBaseUrl")),
+            Provider("githubInstallations", "githubInstallationIds", "GitHub", "installationId", listOf("accountLogin"), listOf("accountType")),
+            Provider("gitlabBindings", "gitlabBindingIds", "GitLab", "bindingId", listOf("username"), listOf("hostUrl")),
+            Provider("grafanaInstances", "grafanaInstanceIds", "Grafana", "instanceId", listOf("name"), listOf("grafanaUrl")),
+            Provider("sonarqubeIntegrations", "sonarqubeIntegrationIds", "SonarQube", "integrationId", listOf("label"), listOf("baseUrl")),
+            Provider("notionIntegrations", "notionIntegrationIds", "Notion", "integrationId", listOf("label"), listOf("workspaceName")),
+            Provider("upstashAccounts", "upstashAccountIds", "Upstash", "accountId", listOf("label"), listOf("email")),
+            Provider("cloudflareAccounts", "cloudflareAccountIds", "Cloudflare", "accountId", listOf("accountName"), listOf("accountId")),
+            // The member's own GitHub / Linear, where the team has no binding of it; its id is the provider.
+            Provider("personalCredentials", "personalCredentialIds", "Personal Credentials", "provider", listOf("login"), listOf("provider")),
+        )
+    }
+}
+
+@Serializable
+data class CredentialSelection(
+    val ids: Map<String, Set<String>> = emptyMap(),
+    @kotlinx.serialization.Transient val newConversation: Boolean = false,
+    /**
+     * The kinds a stored selection had, an explicit empty one included; null for one not read from storage.
+     * Such a selection sends only these and the kinds changed here: for several kinds a missing key
+     * means "all", which an empty list would revoke.
+     */
+    @kotlinx.serialization.Transient val stored: Set<String>? = null,
+    /**
+     * All: every credential (or computer) the owner can use when the server reads the selection, ones
+     * added later included, as the desktop's `allCredentials` / `allDevices`. Narrowing a scope here
+     * turns its All off; adding to it keeps All.
+     */
+    val allCredentials: Boolean = false,
+    val allDevices: Boolean = false,
+) {
+    val isEmpty: Boolean get() = ids.values.all { it.isEmpty() }
+    val count: Int get() = ids.values.sumOf { it.size }
+
+    fun contains(item: CredentialCatalog.Item): Boolean =
+        ids[item.provider.selectionKey]?.contains(item.id) == true
+
+    fun toggle(item: CredentialCatalog.Item): CredentialSelection {
+        val set = (ids[item.provider.selectionKey] ?: emptySet()).toMutableSet()
+        if (set.add(item.id)) return copy(ids = ids + (item.provider.selectionKey to set))
+        set.remove(item.id)
+        val computer = item.provider.selectionKey == "deviceIds"
+        return copy(ids = ids + (item.provider.selectionKey to set),
+            allCredentials = allCredentials && computer, allDevices = allDevices && !computer)
+    }
+
+    /**
+     * Fresh composer defaults: All, so ones added later are included too, with every usable one ticked,
+     * Resend, Trello and the member's own Personal Credentials included, as the desktop's
+     * `defaultCredentialAccess` (#4940). Never used for stored chats.
+     */
+    fun selectDefaults(catalog: CredentialCatalog): CredentialSelection {
+        val usable = catalog.allItems.filter { !it.unavailable }
+        val defaults = usable.groupBy { it.provider.selectionKey }.mapValues { (_, items) -> items.map { it.id }.toSet() }
+        return copy(newConversation = true, allCredentials = true, allDevices = true,
+            ids = ids.mapValues { (key, selected) -> selected + defaults[key].orEmpty() } + defaults.filterKeys { it !in ids })
+    }
+
+    /** Add usable computers without revoking an already selected unavailable computer. */
+    fun selectAllComputers(catalog: CredentialCatalog): CredentialSelection {
+        val usable = catalog.allItems.filter { it.provider.optionsKey == "devices" && !it.unavailable }
+        return copy(ids = ids + ("deviceIds" to (ids["deviceIds"].orEmpty() + usable.map { it.id })))
+    }
+
+    fun containsAllComputers(catalog: CredentialCatalog): Boolean {
+        val usable = catalog.allItems.filter { it.provider.optionsKey == "devices" && !it.unavailable }
+        return usable.isNotEmpty() && usable.all(::contains)
+    }
+
+    fun clearComputers(): CredentialSelection = copy(ids = ids + ("deviceIds" to emptySet()), allDevices = false)
+
+    // The flags are sent only when on: the server reads a missing one as off, so a narrowed All is stored as the list.
+    val json: JsonValue
+        get() = JsonValue.Obj(
+            CredentialCatalog.NEW_CONVERSATION_PROVIDERS.filter {
+                stored?.let { kinds -> it.selectionKey in kinds || it.selectionKey in ids }
+                    ?: (newConversation || it in CredentialCatalog.PROVIDERS)
+            }.associate { provider ->
+                provider.selectionKey to JsonValue.Arr(
+                    (ids[provider.selectionKey] ?: emptySet()).sorted().map { JsonValue.Str(it) },
+                )
+            } + listOfNotNull(
+                ("allCredentials" to JsonValue.Bool(true)).takeIf { allCredentials },
+                ("allDevices" to JsonValue.Bool(true)).takeIf { allDevices },
+            ),
+        )
+
+    /**
+     * A stored conversation's selection in every kind this build knows: [json] sends back the kinds it
+     * had and those changed since, and the server keeps the rest as stored.
+     */
+    constructor(json: JsonValue) : this(
+        CredentialCatalog.NEW_CONVERSATION_PROVIDERS.mapNotNull { provider ->
+            val set = json[provider.selectionKey]?.arrayValue?.mapNotNull { it.stringValue }?.toSet().orEmpty()
+            if (set.isEmpty()) null else provider.selectionKey to set
+        }.toMap(),
+        // null is unset, as the server reads it; anything else is stored, and a value that
+        // isn't a list is sent back as an empty one rather than left to mean "all".
+        stored = CredentialCatalog.NEW_CONVERSATION_PROVIDERS.map { it.selectionKey }
+            .filter { json[it]?.isNull == false }.toSet(),
+        allCredentials = json["allCredentials"]?.boolValue == true,
+        allDevices = json["allDevices"]?.boolValue == true,
+    )
+
+    /**
+     * What a stored selection reaches: each kind the server reads as every one when unset, and that
+     * it left unset, ticked in full, so the picker shows what the agent can use and an edit there
+     * stores it as a list (#4034). The desktop's `TEAM_WIDE_WHEN_UNSET`.
+     */
+    fun reaching(catalog: CredentialCatalog?): CredentialSelection {
+        val kinds = stored ?: return this
+        val unset = catalog?.allItems.orEmpty()
+            .filter { it.provider.selectionKey in TEAM_WIDE_WHEN_UNSET && it.provider.selectionKey !in kinds }
+            .groupBy { it.provider.selectionKey }
+        return copy(ids = ids + unset.mapValues { (key, items) -> ids[key].orEmpty() + items.map { it.id } })
+    }
+
+    fun pruned(catalog: CredentialCatalog): CredentialSelection {
+        val valid = catalog.allItems.groupBy { it.provider.selectionKey }.mapValues { e -> e.value.map { it.id }.toSet() }
+        return copy(ids = ids.mapValues { (key, set) -> set.intersect(valid[key] ?: emptySet()) })
+    }
+
+    companion object {
+        private val TEAM_WIDE_WHEN_UNSET = setOf(
+            "githubInstallationIds", "gitlabBindingIds", "grafanaInstanceIds", "sonarqubeIntegrationIds",
+            "notionIntegrationIds", "upstashAccountIds", "cloudflareAccountIds", "instaboxAccountIds", "personalCredentialIds",
+        )
+    }
+}
+
+enum class PermissionMode(val raw: String, @StringRes private val titleId: Int, @StringRes private val subtitleId: Int) {
+    Auto("auto", R.string.auto_mode, R.string.storetext_permission_auto_subtitle),
+    Bypass("bypass", R.string.bypass_permissions, R.string.storetext_permission_bypass_subtitle);
+
+    val title: String get() = Words(titleId)
+    val subtitle: String get() = Words(subtitleId)
+
+    companion object {
+        fun from(raw: String?) = entries.firstOrNull { it.raw == raw } ?: Auto
+    }
+}

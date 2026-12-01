@@ -1,0 +1,126 @@
+# Sign-in sessions
+
+Every sign-in (Google, email code, password, native app redeem) starts a
+server-side session. The client holds an opaque `nus_` secret; the backend
+stores only its SHA-256 in `user_sessions`, with where the sign-in came from:
+IP, Cloudflare's city and country for that IP, and the app's `x-atlas-client`
+name. A session lapses after 14 days unused or 30 days after sign-in, and ends
+at once when revoked.
+
+- `GET /auth/sessions` lists the account's sessions (`current` marks the caller).
+- `DELETE /auth/sessions/:id` ends one; `current` signs this client out.
+- `DELETE /auth/sessions` signs out every other device.
+
+These need a sign-in session. A CLI token or an agent run token has none and
+gets a `403`. A sign-in from before sessions existed is no longer accepted at
+all: every request with it gets `401 unauthorized`, and the user has to sign in
+again.
+
+## Two-factor authentication
+
+Optional, per account: an authenticator app (TOTP, RFC 6238: SHA-1, six digits,
+30 seconds) plus ten single-use recovery codes. The TOTP secret is sealed with
+the BYOK key; recovery codes are stored hashed.
+
+- `GET /auth/mfa` reports whether it is on and how many recovery codes remain.
+- `POST /auth/mfa/totp/setup` returns a new secret and its `otpauth://` URL;
+  `POST /auth/mfa/totp/confirm` with `{ code }` turns it on and returns the
+  recovery codes, shown only this once.
+- `POST /auth/mfa/recovery-codes` and `POST /auth/mfa/disable` take a current
+  `{ code }` (authenticator or recovery code).
+
+Managing it takes a sign-in session; CLI tokens and agent runs get `403`.
+
+With it on, every sign-in path ends in `401 mfa_required` instead of a session.
+`error.details.mfaToken` is a single-use challenge valid for five minutes; send
+it with a code to `POST /auth/mfa/verify` for the usual `{ token, user }`. An
+app that predates this shows the error message, which asks the user to update.
+
+An authenticator code is accepted once (the last accepted time step is kept),
+a recovery code is spent when used. Every attempt is counted before its code
+is checked, so parallel guesses share one budget: after ten attempts within 15
+minutes without a right code, code entry is locked for the rest of that window. Turning it on or off and
+using a recovery code send an email, best effort.
+
+Someone who lost both the authenticator and the recovery codes contacts
+support. Once support confirms who is asking, an admin calls
+`POST /admin/directory/users/:id/mfa-reset`, which turns MFA off, signs the
+account out everywhere as a password reset does (every session and CLI token)
+and emails the user.
+
+### Passkeys
+
+Once two-factor authentication is on, passkeys (WebAuthn) can be added as more
+ways to answer; only their public keys are stored. They belong to the RP ID in
+`WEBAUTHN_RP_ID` (default `nuphos.ai`), and a ceremony may run only on an origin
+in `WEBAUTHN_ORIGINS` (the website, and `android:apk-key-hash:…` for Android).
+
+- `POST /auth/mfa/passkeys/options`, then `POST /auth/mfa/passkeys` with
+  `{ response, name }`, add one. Like any new second factor, it takes a recent
+  check. `DELETE /auth/mfa/passkeys/:id` takes a code or a passkey.
+- Wherever a code is accepted, `{ passkey: <AuthenticationResponseJSON> }` is
+  too, answering the last challenge given out: `POST /auth/mfa/verify/options`
+  with `{ mfaToken }` for a sign-in, `POST /auth/mfa/passkey-options` for a
+  session (step-up, turning MFA off, new recovery codes). A challenge lasts five
+  minutes, and a passkey answer counts against the same failure budget as codes.
+  Passkeys ask for user verification as `preferred`, not `required`: as a
+  second factor after the first sign-in step, possession of the device is the
+  point.
+
+## Step-up re-authentication
+
+A session counts as recently verified for 10 minutes after its sign-in, or
+after a code is entered on `POST /auth/mfa/reauth` (`{ code }`, 204). With MFA
+on, the sign-in itself took the second factor, so both are second-factor checks.
+An action that needs a recent check answers `403 reauth_required` otherwise;
+`error.details.method` is `mfa` (ask for a code, call `/auth/mfa/reauth`, then
+retry) or `sign_in` (the account has no MFA, so sign in again).
+
+For an account with MFA on, these need a recent check (`isStepUpRoute` in
+`lib/identity/step-up.ts`): connecting or changing a tool or cloud credential
+(including starting its OAuth flow and completing a connector or personal
+credential), creating a CLI token, approving a device sign-in, creating a device
+join token, deleting a team, changing a member's role, transferring ownership and
+deleting the account. CLI tokens and agent runs are exempt: minting one already
+took a check, and they cannot answer a prompt.
+
+MFA is optional, and accounts without it are not asked, except to turn MFA on:
+`POST /auth/mfa/totp/setup` needs a sign-in in the last 10 minutes from every
+account, so a stolen session cannot add its own authenticator.
+
+## New sign-in alert
+
+When a sign-in starts, only its IP decides, checked against the account's
+other sessions (all from the last 30 days, the longest a session lives):
+
+| Situation                                                   | Email |
+| ----------------------------------------------------------- | ----- |
+| an earlier session used this exact IP                       | no    |
+| account created within the hour, no other session (sign-up) | no    |
+| anything else, including an unknown IP                      | yes   |
+
+City and country only describe the sign-in in the email.
+
+The email leads with what the server saw, the time (UTC) and IP, then the
+approximate location and device as hints, and says how to sign that device out
+and reset the password. Sending is best effort and never blocks the sign-in.
+
+The device name in any email is never the request's header text: `x-atlas-client`
+and `User-Agent` are whatever the caller sends, and the sign-in code endpoint is
+public. Emails show a known app name without its version (`nuphos-desktop/1.2.0` →
+"Nuphos Desktop"), a browser and system from a fixed list, or "Unknown device". The raw
+values stay on the session record.
+
+The sign-in code email also says where the code was requested from.
+
+The IP, city and country come only from Cloudflare (`CF-Connecting-IP`,
+`CF-IPCity`, `CF-IPCountry`). Hosted Nuphos only accepts traffic from Cloudflare
+(Authenticated Origin Pulls), so these are trustworthy there. `X-Forwarded-For`
+is never used for a sign-in: any caller can set it, and the alert trusts the IP.
+Off Cloudflare the IP is unknown. An unknown IP never counts as familiar, so the
+sign-in is reported with "IP address: Unknown"; a deployment without Cloudflare
+gets an alert for every sign-in except a new account's first. A browser Google sign-in on
+nuphos.ai is made server-to-server by the website, without authentication, so
+the address the backend sees is the website's. That sign-in is recorded with an
+unknown IP (and so always reported) until the website can pass the visitor's
+address on in a way the backend can verify (NUPS-1388).

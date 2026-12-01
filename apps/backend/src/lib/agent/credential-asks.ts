@@ -1,0 +1,133 @@
+// A question that asks for a connector is answered by selecting it: whoever
+// selects it (the user in the picker, a parent agent's grant), the question
+// leaves the Inbox and the agent that asked is told to continue.
+import { randomUUID } from 'node:crypto'
+
+import { logError, logEvent } from '@/lib/observability'
+
+import { credentialHeirs, getConversationBySessionId } from './db'
+import { openInputRequests, resolveInputRequest } from './db/pending-decision'
+import { systemSender } from './message-metadata'
+import { CONNECTABLE_PROVIDERS, isConnectableProvider } from './tools-skilled/decision-tools'
+
+import type { AgentConversation, AgentCredentialAccess } from './db'
+import type { InputRequest } from './db/pending-decision'
+import type { SelectionKey } from '@/lib/claude-code-preview/credential-lister'
+
+export type AddedCredentialIds = Partial<Record<SelectionKey, string[]>>
+
+/** The ids each selection field has in `after` and did not have in `before`. */
+export function addedCredentialIds(
+  before: Partial<AgentCredentialAccess> | undefined,
+  after: Partial<AgentCredentialAccess>,
+): AddedCredentialIds {
+  const added: AddedCredentialIds = {}
+
+  for (const [key, ids] of Object.entries(after)) {
+    if (!Array.isArray(ids)) continue
+    const had = new Set(before?.[key as SelectionKey] ?? [])
+    const fresh = ids.filter((id: string) => !had.has(id))
+
+    if (fresh.length) added[key as SelectionKey] = fresh
+  }
+
+  return added
+}
+
+/** The providers of `request` that `added` selects; a personal credential's id is its provider. */
+export function selectedProviders(request: InputRequest, added: AddedCredentialIds): string[] {
+  // An exact own credential is answered only by selecting it, never by a team binding.
+  if (request.credentials?.length) {
+    return request.credentials
+      .filter((ref) => added.personalCredentialIds?.includes(ref.id))
+      .map((ref) => `${ref.provider} ${ref.id}`)
+  }
+
+  return (request.providers ?? []).filter((provider) => {
+    const key = isConnectableProvider(provider) ? CONNECTABLE_PROVIDERS[provider] : undefined
+
+    return Boolean((key && added[key]?.length) || added.personalCredentialIds?.includes(provider))
+  })
+}
+
+/**
+ * Answers the open questions that `added` selects a provider of, in the
+ * conversation and in the Tasks below it that use its selection, then starts a
+ * turn that tells each agent so. It returns once the questions are closed, so a
+ * client that reloads them when the selection is saved sees them gone; the
+ * agents wake after. Best-effort: the selection is already saved, and a
+ * question left open can still be answered by hand.
+ */
+export async function answerCredentialAsks(sessionId: string, added: AddedCredentialIds) {
+  if (Object.keys(added).length === 0) return
+  const conversation = await getConversationBySessionId(sessionId).catch(() => null)
+
+  if (!conversation) return
+  const heirs = await credentialHeirs(conversation).catch(() => [sessionId])
+
+  await Promise.all(heirs.map((heir) => answerAsksIn(heir, added)))
+}
+
+async function answerAsksIn(sessionId: string, added: AddedCredentialIds) {
+  try {
+    const conversation = await getConversationBySessionId(sessionId)
+
+    if (!conversation?.teamId) return
+    const answered: string[] = []
+    const providers = new Set<string>()
+
+    for (const request of openInputRequests(conversation)) {
+      const selected = selectedProviders(request, added)
+
+      // Only the call that resolves it wakes the agent, so a question wakes it once.
+      if (
+        selected.length &&
+        (await resolveInputRequest(sessionId, conversation.userId, request.id))
+      ) {
+        answered.push(request.id)
+        selected.forEach((provider) => providers.add(provider))
+      }
+    }
+    if (!answered.length) return
+    logEvent('info', 'agent.pending_decision.credential_selected', {
+      session_id: sessionId,
+      request_ids: answered.join(','),
+    })
+    void wake(conversation, conversation.teamId, answered, [...providers])
+  } catch (error) {
+    logError('agent.pending_decision.credential_selected_failed', error, { session_id: sessionId })
+  }
+}
+
+/** Tells the agent its questions are answered by the credentials now selected. */
+async function wake(
+  conversation: AgentConversation,
+  teamId: string,
+  answered: string[],
+  providers: string[],
+) {
+  try {
+    const { startConversationTurn } = await import('./conversation-turn')
+    const { run } = await startConversationTurn(
+      {
+        userId: conversation.userId,
+        teamId,
+        targetSessionId: conversation.sessionId,
+        messageId: randomUUID(),
+        locale: conversation.metadata?.locale ?? 'en-US',
+      },
+      conversation,
+      `The credentials you asked for are now selected for this conversation (${providers.join(', ')}), ` +
+        `so your question is answered (requestId ${answered.join(', ')}). ` +
+        'Call list_credentials to see them, then continue the task.',
+      'agent.resource',
+      systemSender('nuphos:credentials', 'Nuphos'),
+    )
+
+    await run
+  } catch (error) {
+    logError('agent.pending_decision.credential_selected_failed', error, {
+      session_id: conversation.sessionId,
+    })
+  }
+}

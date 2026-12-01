@@ -1,0 +1,257 @@
+name: Release Desktop
+
+on:
+  # Dispatch from main after creating the tag; see release-provenance.yml.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: vX.Y.Z tag to publish (on a merge-queue commit of main)
+        type: string
+        required: true
+
+concurrency:
+  group: release-desktop
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  provenance:
+    uses: ./.github/workflows/release-provenance.yml
+    with:
+      tag: ${{ inputs.tag }}
+      prefix: v
+    permissions:
+      contents: read
+      actions: read
+
+  validate:
+    needs: provenance
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.provenance.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Validate release tag
+        id: version
+        env:
+          RELEASE_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          VERSION=$(node -p "require('./apps/desktop/package.json').version")
+          [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo '::error::Expected a stable SemVer version'; exit 1; }
+          [[ "$RELEASE_TAG" == "v$VERSION" ]] || { echo '::error::Tag must match the component package version'; exit 1; }
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: [provenance, validate]
+    environment: desktop-release
+    permissions:
+      contents: read
+      id-token: write
+      attestations: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-26
+            platform: mac
+            arch: arm64
+            targets: darwin-arm64
+          - runner: macos-26
+            platform: mac
+            arch: x64
+            targets: darwin-x64
+          - runner: windows-2025
+            platform: win
+            targets: win32-x64,win32-arm64
+          - runner: ubuntu-24.04
+            platform: linux
+            arch: x64
+            targets: linux-x64
+          - runner: ubuntu-24.04-arm
+            platform: linux
+            arch: arm64
+            targets: linux-arm64
+    runs-on: ${{ matrix.runner }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: apps/desktop
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.provenance.outputs.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: apps/desktop/pnpm-lock.yaml
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      # Attested openab from openab-cache.yml on main; otherwise the next step compiles it.
+      - uses: ./.github/actions/openab-binaries
+      - name: Stage local runtime
+        env:
+          TARGETS: ${{ matrix.targets }}
+        run: node local-runtime/prepare.mjs --targets "$TARGETS" --require
+      - name: Build application
+        run: pnpm exec vite build
+      - name: Restore notarization key
+        if: matrix.platform == 'mac'
+        env:
+          APPLE_API_KEY_BASE64: ${{ secrets.APPLE_API_KEY_BASE64 }}
+        run: |
+          set -euo pipefail
+          test -n "$APPLE_API_KEY_BASE64"
+          printf '%s' "$APPLE_API_KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+          chmod 600 "$RUNNER_TEMP/AuthKey.p8"
+      - name: Configure release upload credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_RELEASE_ROLE_ARN }}
+          aws-region: us-east-1
+          role-duration-seconds: 3600
+          mask-aws-account-id: true
+      # Each arch is its own job, so the two notarizations run in parallel. Name
+      # the targets: with only an arch flag, electron-builder also builds the
+      # other arch listed in package.json. Nothing is published here, so
+      # latest-mac.yml, which must list both archs, goes live only once below.
+      - name: Sign and notarize macOS
+        if: matrix.platform == 'mac'
+        run: |
+          set -euo pipefail
+          test -n "$CSC_LINK" && test -n "$CSC_KEY_PASSWORD" && test -n "$APPLE_API_KEY_ID" && test -n "$APPLE_API_ISSUER" && test -n "$APPLE_TEAM_ID"
+          pnpm exec electron-builder --mac zip dmg --"$ARCH" --publish never --config.forceCodeSigning=true
+        env:
+          ARCH: ${{ matrix.arch }}
+          CSC_LINK: ${{ secrets.MAC_CERTS }}
+          CSC_KEY_PASSWORD: ${{ secrets.MAC_CERTS_PASSWORD }}
+          APPLE_API_KEY: ${{ runner.temp }}/AuthKey.p8
+          APPLE_API_KEY_ID: ${{ secrets.APPLE_API_KEY_ID }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      - name: Upload macOS downloads
+        if: matrix.platform == 'mac'
+        env:
+          AWS_DEFAULT_REGION: us-east-1
+        run: |
+          set -euo pipefail
+          # Same content types electron-builder's S3 publisher sets.
+          for f in release/Nuphos-*.zip release/Nuphos-*.dmg release/Nuphos-*.blockmap; do
+            case "$f" in
+              *.blockmap) type=application/gzip ;;
+              *.zip) type=application/zip ;;
+              *) type=application/octet-stream ;;
+            esac
+            aws s3 cp "$f" s3://nuphos-releases/desktop/ --content-type "$type"
+          done
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        if: matrix.platform == 'mac'
+        with:
+          name: latest-mac-${{ matrix.arch }}
+          path: apps/desktop/release/latest-mac.yml
+          if-no-files-found: error
+      - name: Remove notarization key
+        if: always() && matrix.platform == 'mac'
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8"
+      # Federated login right before packaging so the short-lived GitHub token is still valid.
+      - name: Log in to Azure Artifact Signing
+        if: matrix.platform == 'win'
+        uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - name: Sign and publish Windows installers
+        if: matrix.platform == 'win'
+        env:
+          PUBLISHER_NAME: ${{ vars.AZURE_SIGNING_PUBLISHER_NAME }}
+        run: |
+          set -euo pipefail
+          test -n "$PUBLISHER_NAME"
+          pnpm exec electron-builder --win --publish always --config.forceCodeSigning=true \
+            --config.win.azureSignOptions.endpoint=https://eus.codesigning.azure.net/ \
+            --config.win.azureSignOptions.codeSigningAccountName=nuphos-signing \
+            --config.win.azureSignOptions.certificateProfileName=nuphos-desktop \
+            --config.win.azureSignOptions.publisherName="$PUBLISHER_NAME"
+      - name: Publish Linux AppImage
+        if: matrix.platform == 'linux'
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: pnpm exec electron-builder --linux --"$ARCH" --publish always
+
+  # electron-updater reads one latest-mac.yml and picks the arch from it.
+  mac-update-manifest:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: desktop-release
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
+        with:
+          pattern: latest-mac-*
+      - name: Configure release upload credentials
+        uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_RELEASE_ROLE_ARN }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+      - name: Publish latest-mac.yml
+        env:
+          AWS_DEFAULT_REGION: us-east-1
+        run: |
+          set -euo pipefail
+          # x64 first, so the legacy top-level path and sha512 stay on the x64 zip.
+          yq '.files += load("latest-mac-arm64/latest-mac.yml").files' latest-mac-x64/latest-mac.yml > latest-mac.yml
+          # electron-updater compares os.release(): macOS 12 is Darwin 21.
+          yq -i '.minimumSystemVersion = (.minimumSystemVersion // "21.0.0")' latest-mac.yml
+          cat latest-mac.yml
+          # Fail closed, keeping the previous manifest live, unless it lists
+          # exactly one zip and one dmg per arch for this version.
+          v=$(yq '.version' latest-mac.yml)
+          want=$(for f in arm64.dmg arm64.zip x64.dmg x64.zip; do echo "Nuphos-$v-$f"; done)
+          got=$(yq '.files[].url' latest-mac.yml | LC_ALL=C sort)
+          [ "$got" = "$want" ] || { echo "::error::latest-mac.yml must list exactly: $want"; exit 1; }
+          aws s3 cp latest-mac.yml s3://nuphos-releases/desktop/latest-mac.yml --content-type text/yaml
+
+  announce:
+    needs: [validate, build, mac-update-manifest]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.validate.outputs.version }}
+        run: |
+          set -euo pipefail
+          TAG="v$VERSION"
+          BASE='https://nuphos-releases.s3.amazonaws.com/desktop'
+          cat > release-notes.md <<EOF
+          macOS builds are signed and notarized. Windows builds are signed. Linux builds are unsigned.
+
+          - [macOS Apple Silicon]($BASE/Nuphos-$VERSION-arm64.dmg)
+          - [macOS Intel]($BASE/Nuphos-$VERSION-x64.dmg)
+          - [Windows x64]($BASE/Nuphos-$VERSION-x64.exe)
+          - [Windows arm64]($BASE/Nuphos-$VERSION-arm64.exe)
+          - [Linux x64]($BASE/Nuphos-$VERSION-x86_64.AppImage)
+          - [Linux arm64]($BASE/Nuphos-$VERSION-arm64.AppImage)
+          EOF
+          if ! gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --verify-tag --title "Desktop $TAG" --latest --generate-notes --notes-file release-notes.md
+          fi

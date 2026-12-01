@@ -1,0 +1,299 @@
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import { BrowserWindow, session } from 'electron'
+
+import { apiUrl } from '../api-endpoint'
+import * as k8s from '../k8s'
+import * as podExec from '../pod-exec'
+import * as terminal from '../terminal'
+import { raiseWindow } from '../window-raise'
+
+import { flushPendingDeepLinks } from './deep-links'
+import { APP_NAME, isDev } from './env'
+import { guardFilePreviewFrames } from './file-preview-guard'
+import { closeBrowserTabs } from './local-runtime/browser-tabs'
+import { openExternal } from './open-external'
+import { initSidebarGestures } from './sidebar-gestures'
+import { sidebarShortcutAction } from './sidebar-shortcuts'
+import { lastClosedWindow, placementFor, readSavedWindows, trackWindow } from './window-session'
+import { MIN_WINDOW_SIZE } from './window-session-core'
+import { windowShortcut } from './window-shortcuts'
+import { titleBarOverlayFor } from './window-titlebar'
+import { trafficLightPositionFor, zoom, zoomStepForKey } from './zoom'
+
+import type { SavedWindow } from './window-session-core'
+import type { AppShortcutAction as AppShortcut } from '../../src/api/window-shell'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+
+const appWindows = new Set<BrowserWindow>()
+const appWindowFocusOrder: BrowserWindow[] = []
+
+function rememberAppWindowFocus(win: BrowserWindow) {
+  const index = appWindowFocusOrder.indexOf(win)
+
+  if (index !== -1) appWindowFocusOrder.splice(index, 1)
+  appWindowFocusOrder.push(win)
+}
+
+function forgetAppWindow(win: BrowserWindow) {
+  appWindows.delete(win)
+  const index = appWindowFocusOrder.indexOf(win)
+
+  if (index !== -1) appWindowFocusOrder.splice(index, 1)
+}
+
+function mostRecentlyFocusedAppWindow(except?: BrowserWindow): BrowserWindow | null {
+  for (let index = appWindowFocusOrder.length - 1; index >= 0; index -= 1) {
+    const win = appWindowFocusOrder[index]
+
+    if (win === except || win.isDestroyed() || !appWindows.has(win)) continue
+
+    return win
+  }
+
+  return [...appWindows].find((win) => win !== except && !win.isDestroyed()) ?? null
+}
+
+export function mostRecentlyFocusedVisibleAppWindow(except?: BrowserWindow): BrowserWindow | null {
+  for (let index = appWindowFocusOrder.length - 1; index >= 0; index -= 1) {
+    const win = appWindowFocusOrder[index]
+
+    if (win === except || win.isDestroyed() || !appWindows.has(win) || !win.isVisible()) continue
+
+    return win
+  }
+
+  return (
+    [...appWindows].find((win) => win !== except && !win.isDestroyed() && win.isVisible()) ?? null
+  )
+}
+
+export function focusedAppWindow(): BrowserWindow | null {
+  const focused = BrowserWindow.getFocusedWindow()
+
+  if (focused && appWindows.has(focused)) return focused
+
+  return mostRecentlyFocusedAppWindow()
+}
+
+export function showMainWindow(): BrowserWindow {
+  const existing = focusedAppWindow()
+
+  if (existing) {
+    raiseWindow(existing)
+
+    return existing
+  }
+
+  // A freshly created window starts hidden (show: false) and reveals itself
+  // via its own 'ready-to-show' handler. Calling raiseWindow() here would fire
+  // win.show() before the first paint, causing the blank-window flash the
+  // ready-to-show pattern exists to prevent.
+  return createWindow()
+}
+
+export function dispatchAppShortcut(action: AppShortcut) {
+  const win = showMainWindow()
+
+  win.webContents.send('app:shortcut', action)
+}
+
+/** Reopens the windows the last run left open, or one default window. */
+export function restoreWindows() {
+  // Connect to the backend while the window loads, so its first request skips
+  // the DNS lookup and TLS handshake.
+  session.defaultSession.preconnect({ url: apiUrl(), numSockets: 1 })
+  const saved = readSavedWindows()
+
+  if (saved.length === 0) createWindow(null)
+  for (const window of saved) createWindow(window)
+}
+
+/** With no window open, a new one takes the last closed window's place. */
+export function createWindow(restore: SavedWindow | null = lastClosedWindow()): BrowserWindow {
+  const isDarwin = process.platform === 'darwin'
+  const isWindows = process.platform === 'win32'
+  const placement = placementFor(restore)
+  const win = new BrowserWindow({
+    title: APP_NAME,
+    ...placement.bounds,
+    minWidth: MIN_WINDOW_SIZE.width,
+    minHeight: MIN_WINDOW_SIZE.height,
+    // macOS uses hidden chrome so native traffic lights can track page zoom.
+    // Windows/Linux use a frameless titlebar; hiddenInset is ignored on Windows.
+    titleBarStyle: 'hidden',
+    ...(isDarwin ? { trafficLightPosition: trafficLightPositionFor(1) } : {}),
+    // Windows and Linux: draw the native minimize/maximize/close caption buttons
+    // as an overlay on the top-right of our custom titlebar. Transparent
+    // background lets them sit over whatever chrome color the active theme
+    // paints, and the height is the titlebar row's own so they line up with the
+    // tab strip they overlap.
+    ...titleBarOverlayFor(process.platform),
+    // macOS paints the sidebar region with native vibrancy/blur; Windows 11 gets
+    // the equivalent via the Mica backdrop material. Both need a transparent
+    // window background so the material shows through where the renderer leaves
+    // gaps (root + translucent `.sidebar-surface`). Linux has no backdrop API, so
+    // it keeps the opaque background to avoid flashes during load.
+    ...(isDarwin
+      ? { vibrancy: 'sidebar' as const, visualEffectState: 'active' as const }
+      : isWindows
+        ? { backgroundColor: '#00000000', backgroundMaterial: 'mica' as const }
+        : { backgroundColor: '#0f0e11' }),
+    show: false,
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.cjs'),
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: false,
+      // Use the native macOS rubber-band effect when a scroll container reaches
+      // either edge. Other platforms keep Chromium's default scroll behavior.
+      scrollBounce: isDarwin,
+      // Used by the What's New reader and Browser dock tabs; webview-guard
+      // enforces isolated browser sessions and restricts the reader to the
+      // changelog origin by initWebviewGuard().
+      webviewTag: true,
+    },
+  })
+
+  initSidebarGestures()
+
+  const publishFullScreen = () => {
+    if (!win.isDestroyed()) win.webContents.send('app:fullScreenChanged', win.isFullScreen())
+  }
+
+  win.on('enter-full-screen', publishFullScreen)
+  win.on('leave-full-screen', publishFullScreen)
+  win.webContents.on('did-finish-load', publishFullScreen)
+
+  appWindows.add(win)
+  rememberAppWindowFocus(win)
+  trackWindow(win, restore)
+
+  win.once('ready-to-show', () => {
+    if (placement.maximized) win.maximize()
+    win.show()
+    if (placement.fullScreen) win.setFullScreen(true)
+    // Readiness marker for scripts/dev-desktop.ts.
+    if (isDev) console.log('[nuphos-dev] electron window opened')
+  })
+  win.on('focus', () => rememberAppWindowFocus(win))
+  win.on('closed', () => {
+    forgetAppWindow(win)
+    // These teardown APIs are global (they close every active session, not
+    // just this window's), so running them per-window would drop sessions
+    // still in use by other open windows. On macOS, closing the final window
+    // doesn't quit the app (before-quit won't fire), so tear the global
+    // streams down here once the last tracked window is gone — otherwise their
+    // websockets (and the remote exec shells behind them) would outlive the UI.
+    if (appWindows.size === 0) {
+      k8s.stopAllPortForwards()
+      terminal.closeAllSshSessions()
+      podExec.closeAllPodExecSessions()
+      // Where the last window quits the app, an agent's hidden tab would keep it running.
+      if (process.platform !== 'darwin') closeBrowserTabs()
+    }
+  })
+
+  win.webContents.setWindowOpenHandler(({ url }) => {
+    openExternal(url).catch((e: unknown) => {
+      console.error('[open-external]', url, e)
+    })
+
+    return { action: 'deny' }
+  })
+
+  guardFilePreviewFrames(win.webContents)
+
+  win.webContents.on('did-fail-load', (_e, code, desc, url) => {
+    console.error('[did-fail-load]', code, desc, url)
+  })
+
+  win.webContents.on('did-finish-load', () => {
+    flushPendingDeepLinks(win)
+  })
+
+  // Flush queued deep links once the window regains focus.
+  win.on('focus', () => {
+    flushPendingDeepLinks(win)
+  })
+
+  win.webContents.on('before-input-event', (event, input) => {
+    if (input.type !== 'keyDown' || input.isAutoRepeat) return
+    const key = input.key.toLowerCase()
+    const code = input.code
+    const commandOrControl = input.meta || input.control
+    const modOnly =
+      process.platform === 'darwin' ? input.meta && !input.control : input.control && !input.meta
+    // Session-menu combos (⌥⌘R, ⇧⌘A, …) match the physical key, and F6 has no
+    // modifier at all, so they run before the bail-out below. F6 must leave a terminal.
+    const sessionAction =
+      sidebarShortcutAction(input, process.platform === 'darwin') ??
+      windowShortcut(win.webContents, input)
+
+    if (sessionAction) {
+      event.preventDefault()
+      win.webContents.send('app:shortcut', sessionAction)
+
+      return
+    }
+
+    if (!commandOrControl || input.alt) return
+    const zoomStep = modOnly ? zoomStepForKey(key) : null
+
+    if (zoomStep) {
+      event.preventDefault()
+      zoom(win.webContents, zoomStep)
+
+      return
+    }
+
+    // Prevent duplicate delivery from the matching macOS menu accelerator.
+    const sendShortcut = (action: AppShortcut) => {
+      event.preventDefault()
+      win.webContents.send('app:shortcut', action)
+    }
+
+    if (input.shift && key === 'n') {
+      event.preventDefault()
+      createWindow(null)
+    } else if (!input.shift && key === 'k' && modOnly) {
+      sendShortcut('search-sessions')
+    } else if (!input.shift && key === 'n') {
+      sendShortcut('new-chat')
+    } else if (!input.shift && key === 't') {
+      sendShortcut('new-tab')
+    } else if (!input.shift && key === 'w') {
+      sendShortcut('close-tab')
+    } else if (input.shift && (key === '[' || key === '{' || code === 'BracketLeft')) {
+      sendShortcut('previous-tab')
+    } else if (input.shift && (key === ']' || key === '}' || code === 'BracketRight')) {
+      sendShortcut('next-tab')
+    } else if (input.shift && (key === ',' || key === '<' || code === 'Comma')) {
+      sendShortcut('open-team-settings')
+    } else if (!input.shift && key === ',') {
+      sendShortcut('open-settings')
+    } else if (!input.shift && key === 'b') {
+      sendShortcut('toggle-sidebar')
+    } else if (input.shift && key === 'enter') {
+      sendShortcut('toggle-dock-expanded')
+    } else if (!input.shift && key === 'j' && modOnly) {
+      sendShortcut('toggle-dock')
+    } else if (!input.shift && (key === '/' || code === 'Slash')) {
+      sendShortcut('shortcuts-help')
+    } else if (input.shift && key === 't') {
+      sendShortcut('reopen-closed-tab')
+    } else if (!input.shift && /^[1-9]$/.test(key)) {
+      sendShortcut(`select-tab-${key}` as AppShortcut)
+    }
+  })
+
+  const startUrl = isDev ? process.env.VITE_DEV_SERVER_URL! : 'app://./index.html'
+
+  win.loadURL(startUrl).catch((e: unknown) => {
+    console.error('[load-url]', startUrl, e)
+  })
+
+  return win
+}

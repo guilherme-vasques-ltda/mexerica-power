@@ -1,0 +1,16 @@
+{
+  "name": "nuphos-railway",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "check": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test test.mjs"
+  },
+  "dependencies": {
+    "railway": "3.13.1"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "@types/node": "22.18.6"
+  }
+}

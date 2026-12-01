@@ -1,0 +1,197 @@
+// codex-acp 1.1.4 has no session-scoped instructions/environment extension.
+// Patch the three config handoffs, and release the thread before a load or
+// resume so its config applies, in the locked upstream bundle. Fail
+// the build if its bytes change, so adapter upgrades require a reviewed port.
+import { createHash } from 'node:crypto'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { fileURLToPath } from 'node:url'
+
+import { patchRuntimeDefaults, patchSkillsRefresh } from '../runtime-defaults.mjs'
+
+import { patchCodexUserInput } from './ask-user-input.mjs'
+import { patchCodexTurnUsage } from './turn-usage.mjs'
+import { patchCodexUltrafast } from './ultrafast.mjs'
+
+export function patchAdapter(source, helper) {
+  const sessionHome = readFileSync(new URL('../session-home.mjs', import.meta.url), 'utf8')
+  helper = helper.replace("import { nuphosSessionHomeEnv } from '../session-home.mjs'", '')
+  const digest = createHash('sha256').update(source).digest('hex')
+  if (digest !== '7534a0ad3cc4c9affd0b2da5007fa53ea0f1d6fcd71b2c5ef202e2056a976a97')
+    throw new Error(
+      'Codex ACP bundle changed; review the Nuphos session config patch before upgrading.',
+    )
+  const pattern =
+    /config: await this\.createSessionConfig\(request\.cwd, additionalDirectories, request\.mcpServers( \?\? \[\])?\),/g
+  let count = 0
+  const patched = source.replace(pattern, (_, fallback = '') => {
+    count++
+    return `config: nuphosCodexSessionConfig(await this.createSessionConfig(request.cwd, additionalDirectories, nuphosBridgeMcpServers(request.mcpServers${fallback})), request._meta),`
+  })
+  if (count !== 3) throw new Error('Expected exactly three Codex session config handoffs.')
+
+  const steering = readFileSync(new URL('./steering.mjs', import.meta.url), 'utf8').replace(
+    'export async function',
+    'async function',
+  )
+  const mcpBridge = readFileSync(
+    new URL('../mcp-bridge-config.mjs', import.meta.url),
+    'utf8',
+  ).replace('export function', 'function')
+  const routeAnchor =
+    '.onRequest(GOAL_CONTROL_METHOD, goalControlParamsParser, (ctx) => getAgent().extMethod(GOAL_CONTROL_METHOD, ctx.params))'
+  const initializeAnchor = '      authMethods: getCodexAuthMethods(_params.clientCapabilities)'
+  if (patched.split(routeAnchor).length !== 2 || patched.split(initializeAnchor).length !== 2)
+    throw new Error('Expected Codex steering route and capability handoffs')
+  const withSteering = patched
+    .replace(
+      routeAnchor,
+      routeAnchor +
+        '.onRequest("_session/steering", { parse: (params) => params }, (ctx) => nuphosSteerCodex(getAgent(), ctx.params, buildPromptItems))',
+    )
+    .replace(
+      initializeAnchor,
+      '      _meta: { steering: { supported: true } },\n' + initializeAnchor,
+    )
+
+  // A teammate's load must reach a thread this process already holds; see
+  // nuphosReleaseMovedThread. New threads record the home they started in.
+  const resumeCall = '    const response = await this.codexClient.threadResume({'
+  const startCall = '    const response = await this.codexClient.threadStart({'
+  const startAnchor =
+    '      cwd: request.cwd\n    });\n    const codexModels = await this.fetchAvailableModels();\n    if (codexModels.length === 0) {'
+  if (
+    withSteering.split(resumeCall).length !== 3 ||
+    withSteering.split(startCall).length !== 2 ||
+    withSteering.split(startAnchor).length !== 2
+  )
+    throw new Error('Expected Codex start, load and resume thread handoffs')
+  // thread/resume already returns populated turns. Reading the same history
+  // again can exhaust the load deadline for image-heavy conversations.
+  const historyRead = `    const historyResponse = await this.codexClient.threadRead({
+      threadId: response.thread.id,
+      includeTurns: true
+    });`
+  const historyResult = '      thread: historyResponse.thread,'
+  if (
+    withSteering.split(historyRead).length !== 2 ||
+    withSteering.split(historyResult).length !== 2
+  )
+    throw new Error('Expected one Codex load history read and result handoff')
+  // A resume discards the history thread/resume returns. A long one in a single
+  // response line outgrows the longest string Node can read.
+  const resumeEnd =
+    '      threadId: request.sessionId\n    });\n    onSubscribed?.();\n    const codexModels'
+  if (withSteering.split(resumeEnd).length !== 2)
+    throw new Error('Expected one Codex resume without a history read')
+  const resubscribing = withSteering
+    .replace(
+      resumeEnd,
+      resumeEnd.replace('request.sessionId\n', 'request.sessionId,\n      excludeTurns: true\n'),
+    )
+    .replace(historyRead, '')
+    .replace(historyResult, '      thread: response.thread,')
+    .replaceAll(
+      resumeCall,
+      '    await nuphosReleaseMovedThread(this.codexClient, request.sessionId, request._meta);\n' +
+        resumeCall,
+    )
+    .replace(
+      startAnchor,
+      startAnchor.replace(
+        '    });\n',
+        '    });\n    nuphosRememberThreadHome(response.thread.id, request._meta);\n',
+      ),
+    )
+
+  const processDeath = readFileSync(new URL('../process-death.mjs', import.meta.url), 'utf8')
+  const codexDeath = readFileSync(new URL('./process-death.mjs', import.meta.url), 'utf8')
+  const restoreHistory = readFileSync(
+    new URL('./restore-history.mjs', import.meta.url),
+    'utf8',
+  ).replaceAll('export function', 'function')
+  const readerStart = 'function createJSONRPCReader(readable) {\n  return {\n    listen(callback) {'
+  const readerEnd = '\n    onError: new import_node.Emitter().event,'
+  const start = resubscribing.indexOf(readerStart)
+  const end = resubscribing.indexOf(readerEnd, start)
+  const fallback = '    const record2 = parseJsonRecord(line);'
+  if (start < 0 || end < 0 || resubscribing.split(fallback).length !== 2)
+    throw new Error('Expected Codex JSON reader and history fallback handoffs')
+  const withRestore = (
+    resubscribing.slice(0, start) +
+    readerStart +
+    '\n      return nuphosListenJsonLines(readable, callback);\n    },' +
+    resubscribing.slice(end)
+  )
+    .replace(
+      '      thread: response.thread,',
+      '      thread: nuphosOmitRestoreImages(response.thread),',
+    )
+    .replace(fallback, '    const record2 = nuphosOmitRestoreImages(parseJsonRecord(line));')
+
+  // When App Server dies, upstream only disposes its connection: the turn waits
+  // for a turn/completed that never comes and the adapter keeps running, so
+  // OpenAB keeps routing to a dead session. Fail the turn with the cause and
+  // exit, as the Claude adapter does; the next message resumes the session.
+  const exitHandler = '  codex.on("exit", (_) => {\n    connection.dispose();\n'
+  const turnWait =
+    '  async awaitTurnCompleted(threadId, turnId) {\n    return await new Promise((resolve) => {\n      const threadResolvers = this.getOrCreatePendingTurnCompletionResolvers(threadId);\n      threadResolvers.set(turnId, resolve);\n    });'
+  if (withRestore.split(exitHandler).length !== 2 || withRestore.split(turnWait).length !== 2)
+    throw new Error('Expected one Codex exit handler and turn completion wait')
+  const withDeath = withRestore
+    .replace(
+      exitHandler,
+      '  codex.on("exit", (code, signal) => {\n    connection.dispose();\n    if (!codex.killed) nuphosCodexDied(code, signal);\n',
+    )
+    .replace(
+      turnWait,
+      turnWait
+        .replace('await new Promise(', 'await Promise.race([nuphosCodexDeath, new Promise(')
+        .replace(/\}\);$/, '})]);'),
+    )
+  // App Server warns in chat once per process when a batch of its own
+  // diagnostic logs fails to reach SQLite. The turn is unaffected and the advice
+  // (/feedback, codex doctor) does not apply in Nuphos, so keep it out of chat.
+  const warning = '  createWarningEvent(event) {\n'
+  if (withDeath.split(warning).length !== 2)
+    throw new Error('Expected one Codex warning event handler')
+  const quiet = withDeath.replace(
+    warning,
+    warning +
+      '    if (event.message.startsWith("Codex couldn\'t save diagnostic logs")) return null;\n',
+  )
+  // A prompt can carry changed standing instructions; see nuphosInjectInstructions.
+  const turn = '    return await this.codexClient.runTurn({'
+  if (quiet.split(turn).length !== 2) throw new Error('Expected one Codex turn start')
+  const instructed = quiet.replace(
+    turn,
+    '    await nuphosInjectInstructions(this.codexClient, request);\n' + turn,
+  )
+  // request_user_input asks through Nuphos; see native-question.mjs.
+  const asking = patchCodexTurnUsage(patchCodexUltrafast(patchCodexUserInput(instructed)))
+  const nativeQuestion = readFileSync(
+    new URL('../native-question.mjs', import.meta.url),
+    'utf8',
+  ).replaceAll(/^export /gmu, '')
+
+  // The upstream adapter hardcodes a speed multiplier that newer models do
+  // not share. Preserve the usage tradeoff without claiming a fixed speed.
+  return patchSkillsRefresh(
+    patchRuntimeDefaults(
+      asking
+        .replace(
+          'var FAST_MODE_DESCRIPTION = "1.5x speed, increased usage";',
+          'var FAST_MODE_DESCRIPTION = "Faster responses, increased usage";',
+        )
+        .replace(
+          '// src/index.ts',
+          `${restoreHistory}\n${sessionHome}\n${processDeath}\n${codexDeath}\n${helper}\n${steering}\n${mcpBridge}\n${nativeQuestion}\n// src/index.ts`,
+        ),
+    ),
+  )
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const target = process.argv[2]
+  const helper = readFileSync(new URL('./session-config.mjs', import.meta.url), 'utf8')
+  writeFileSync(target, patchAdapter(readFileSync(target, 'utf8'), helper))
+}

@@ -1,0 +1,334 @@
+{
+  "GET /teams": {
+    "status": 200,
+    "body": {
+      "teams": [
+        {
+          "id": "64b5f1c2e4b0a1d2c3e4f5a6",
+          "name": "Preview workspace",
+          "isOwner": true,
+          "role": "ADMINISTRATOR"
+        }
+      ]
+    }
+  },
+  "GET /teams/discoverable": {
+    "status": 200,
+    "body": {
+      "teams": []
+    }
+  },
+  "GET /teams/64b5f1c2e4b0a1d2c3e4f5a6/favorites": {
+    "status": 200,
+    "body": {
+      "entries": [
+        {
+          "label": "Sign in \u00b7 Example Finance",
+          "href": "/teams/64b5f1c2e4b0a1d2c3e4f5a6/browser?url=https%3A%2F%2Fexample.com%2Flogin"
+        }
+      ],
+      "revision": 1
+    }
+  },
+  "GET /agent/credential-options": {
+    "status": 200,
+    "body": {}
+  },
+  "POST /push/devices": {
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  "GET /teams/64b5f1c2e4b0a1d2c3e4f5a6/agent-runtimes": {
+    "status": 200,
+    "body": {
+      "runtimes": [
+        {
+          "id": "11111111-1111-4111-8111-111111111111",
+          "provider": "claude-code",
+          "label": "Claude Code on Preview Mac",
+          "status": "active",
+          "kind": "local",
+          "local": {
+            "ownerUserId": "preview",
+            "deviceId": "preview-mac",
+            "deviceLabel": "Preview Mac",
+            "online": true,
+            "signedIn": true
+          }
+        }
+      ]
+    }
+  },
+  "GET /agent/conversations": {
+    "status": 200,
+    "body": {
+      "conversations": [
+        {
+          "sessionId": "dock-a",
+          "teamId": "64b5f1c2e4b0a1d2c3e4f5a6",
+          "title": "Sign up for the docs site",
+          "firstMessage": "Open the docs site for me",
+          "messageCount": 2,
+          "createdAt": "2026-09-28T12:00:00Z",
+          "lastActiveAt": "2026-09-28T12:00:00Z",
+          "isOwner": true,
+          "readOnly": false,
+          "agentRuntime": "claude-code",
+          "runtimeId": "11111111-1111-4111-8111-111111111111",
+          "runtimeLabel": "Claude Code on Preview Mac",
+          "runtimeState": {
+            "schemaVersion": 2,
+            "epoch": "test",
+            "revision": 1,
+            "state": "idle",
+            "phase": "idle",
+            "actions": {
+              "send": true,
+              "cancel": false,
+              "reply": false,
+              "steer": false
+            },
+            "canOpenDesktop": true
+          }
+        }
+      ],
+      "hasMore": false,
+      "nextCursor": null
+    }
+  },
+  "GET /agent/conversations/dock-a": {
+    "status": 200,
+    "body": {
+      "sessionId": "dock-a",
+      "teamId": "64b5f1c2e4b0a1d2c3e4f5a6",
+      "title": "Sign up for the docs site",
+      "firstMessage": "Open the docs site for me",
+      "messageCount": 2,
+      "createdAt": "2026-09-28T12:00:00Z",
+      "lastActiveAt": "2026-09-28T12:00:00Z",
+      "isOwner": true,
+      "readOnly": false,
+      "agentRuntime": "claude-code",
+      "runtimeId": "11111111-1111-4111-8111-111111111111",
+      "runtimeLabel": "Claude Code on Preview Mac",
+      "runtimeState": {
+        "schemaVersion": 2,
+        "epoch": "test",
+        "revision": 1,
+        "state": "idle",
+        "phase": "idle",
+        "actions": {
+          "send": true,
+          "cancel": false,
+          "reply": false,
+          "steer": false
+        },
+        "canOpenDesktop": true
+      },
+      "messages": [
+        {
+          "id": "user-dock-a",
+          "role": "user",
+          "parts": [
+            {
+              "type": "text",
+              "text": "Open the docs site for me so I can sign up."
+            }
+          ],
+          "metadata": {
+            "version": 1,
+            "sender": {
+              "type": "user",
+              "id": "preview",
+              "displayName": "Test sender"
+            }
+          }
+        },
+        {
+          "id": "assistant-dock-a",
+          "role": "assistant",
+          "parts": [
+            {
+              "type": "text",
+              "text": "I opened the sign-up page in the Nuphos browser on your Mac. Type your email and password there."
+            }
+          ]
+        }
+      ],
+      "messagesFirstIndex": 0
+    }
+  },
+  "GET /teams/64b5f1c2e4b0a1d2c3e4f5a6/browser-tabs/dock-a": {
+    "status": 200,
+    "body": {
+      "tabs": [
+        {
+          "id": "tab-signup",
+          "url": "https://example.com/signup",
+          "title": "Create your account"
+        },
+        {
+          "id": "tab-docs",
+          "url": "https://example.org/docs/getting-started",
+          "title": "Getting started"
+        },
+        {
+          "id": "tab-local",
+          "url": "http://localhost:3000/",
+          "title": "Preview app"
+        }
+      ],
+      "dock": {
+        "tabs": [
+          {
+            "id": "tab-signup",
+            "kind": "team.browser",
+            "title": "Create your account",
+            "href": "/teams/64b5f1c2e4b0a1d2c3e4f5a6/browser?url=https%3A%2F%2Fexample.com%2Fsignup",
+            "url": "https://example.com/signup"
+          },
+          {
+            "id": "tab-docs",
+            "kind": "team.browser",
+            "title": "Getting started",
+            "href": "/teams/64b5f1c2e4b0a1d2c3e4f5a6/browser?url=https%3A%2F%2Fexample.org%2Fdocs%2Fgetting-started",
+            "url": "https://example.org/docs/getting-started"
+          },
+          {
+            "id": "tab-local",
+            "kind": "team.browser",
+            "title": "Preview app",
+            "href": "/teams/64b5f1c2e4b0a1d2c3e4f5a6/browser?url=http%3A%2F%2Flocalhost%3A3000%2F",
+            "url": "http://localhost:3000/"
+          },
+          {
+            "id": "tab-terminal",
+            "kind": "team.terminal",
+            "title": "Local terminal",
+            "href": "/teams/64b5f1c2e4b0a1d2c3e4f5a6/terminal"
+          }
+        ],
+        "activeTabId": "tab-docs",
+        "recent": [
+          {
+            "href": "/teams/64b5f1c2e4b0a1d2c3e4f5a6/terminal",
+            "title": "Local terminal"
+          },
+          {
+            "href": "/teams/64b5f1c2e4b0a1d2c3e4f5a6/runtimes",
+            "title": "Runtimes"
+          },
+          {
+            "href": "/teams/64b5f1c2e4b0a1d2c3e4f5a6/browser?url=http%3A%2F%2Flocalhost%3A3000%2F",
+            "title": "Browser",
+            "url": "http://localhost:3000/"
+          },
+          {
+            "href": "/teams/64b5f1c2e4b0a1d2c3e4f5a6/browser?url=http%3A%2F%2F127.0.0.1%3A5173%2F",
+            "title": "Browser",
+            "url": "http://127.0.0.1:5173/"
+          },
+          {
+            "href": "/teams/64b5f1c2e4b0a1d2c3e4f5a6/browser?url=https%3A%2F%2Fexample.net%2Fdeployments",
+            "title": "Deployments \u2013 Example",
+            "url": "https://example.net/deployments"
+          }
+        ]
+      }
+    }
+  },
+  "POST /teams/64b5f1c2e4b0a1d2c3e4f5a6/browser-tabs/dock-a/tab-signup/focus": {
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  "POST /teams/64b5f1c2e4b0a1d2c3e4f5a6/browser-tabs/dock-a/tab-docs/focus": {
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  "GET /agent/conversations?kind=channel": {
+    "status": 200,
+    "body": {
+      "conversations": [],
+      "hasMore": false,
+      "nextCursor": null
+    }
+  },
+  "GET /teams/64b5f1c2e4b0a1d2c3e4f5a6/connectors": {
+    "status": 200,
+    "body": {
+      "github": [
+        {
+          "id": "gh-1",
+          "installationId": 101,
+          "accountLogin": "example-org",
+          "accountType": "Organization"
+        }
+      ]
+    }
+  },
+  "DELETE /teams/64b5f1c2e4b0a1d2c3e4f5a6/browser-tabs/dock-a/tab-signup": {
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  "DELETE /teams/64b5f1c2e4b0a1d2c3e4f5a6/browser-tabs/dock-a/tab-docs": {
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  "POST /teams/64b5f1c2e4b0a1d2c3e4f5a6/browser-tabs/dock-a/tab-local/focus": {
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  "DELETE /teams/64b5f1c2e4b0a1d2c3e4f5a6/browser-tabs/dock-a/tab-local": {
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  "POST /teams/64b5f1c2e4b0a1d2c3e4f5a6/browser-tabs/dock-a/tab-terminal/focus": {
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  "DELETE /teams/64b5f1c2e4b0a1d2c3e4f5a6/browser-tabs/dock-a/tab-terminal": {
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  "POST /teams/64b5f1c2e4b0a1d2c3e4f5a6/browser-tabs/dock-a": {
+    "status": 200,
+    "body": {
+      "id": "tab-new"
+    }
+  },
+  "POST /teams/64b5f1c2e4b0a1d2c3e4f5a6/browser-tabs/dock-a/tab-new/focus": {
+    "status": 200,
+    "body": {
+      "ok": true
+    }
+  },
+  "POST /teams/64b5f1c2e4b0a1d2c3e4f5a6/browser-tabs/dock-a/fetch": {
+    "status": 200,
+    "body": {
+      "status": 200,
+      "url": "http://localhost:3000/",
+      "headers": {
+        "content-type": "text/html; charset=utf-8"
+      },
+      "body": "PCFkb2N0eXBlIGh0bWw+PG1ldGEgbmFtZT12aWV3cG9ydCBjb250ZW50PSJ3aWR0aD1kZXZpY2Utd2lkdGgsaW5pdGlhbC1zY2FsZT0xIj48dGl0bGU+UHJldmlldyBhcHA8L3RpdGxlPgo8Ym9keSBzdHlsZT0iZm9udDoxN3B4IC1hcHBsZS1zeXN0ZW0sc2Fucy1zZXJpZjttYXJnaW46MDtiYWNrZ3JvdW5kOiNmMGZkZjQiPjxkaXYgc3R5bGU9InBhZGRpbmc6MjhweCAyMnB4Ij4KPGRpdiBzdHlsZT0iZm9udC13ZWlnaHQ6NzAwO2ZvbnQtc2l6ZToxM3B4O2NvbG9yOiMxNTgwM2Q7bGV0dGVyLXNwYWNpbmc6LjA0ZW0iPkxPQ0FMSE9TVDozMDAwPC9kaXY+CjxoMSBzdHlsZT0iZm9udC1zaXplOjI2cHg7bWFyZ2luOjEwcHggMCA4cHgiPlByZXZpZXcgYXBwIHJ1bm5pbmcgb24geW91ciBNYWM8L2gxPgo8cCBzdHlsZT0iY29sb3I6IzU1NSI+QSBmaXh0dXJlIGRldiBzZXJ2ZXIgcGFnZSwgZmV0Y2hlZCBvbiB0aGUgTWFjIGFuZCBzaG93biBvbiB0aGUgcGhvbmUuPC9wPgo8YSBocmVmPSIvc2V0dGluZ3MiIHN0eWxlPSJkaXNwbGF5OmlubGluZS1ibG9jazttYXJnaW4tdG9wOjEycHg7cGFkZGluZzoxMnB4IDE4cHg7Ym9yZGVyLXJhZGl1czoxMHB4O2JhY2tncm91bmQ6IzE2YTM0YTtjb2xvcjp3aGl0ZTt0ZXh0LWRlY29yYXRpb246bm9uZSI+T3BlbiBzZXR0aW5nczwvYT4KPC9kaXY+PC9ib2R5Pg=="
+    }
+  }
+}

@@ -1,0 +1,68 @@
+package ai.nuphos.android
+
+import android.app.Application
+import ai.nuphos.android.data.TokenStore
+import ai.nuphos.android.session.AuthSession
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+
+class NuphosApplication : Application() {
+    lateinit var incomingShares: ai.nuphos.android.session.IncomingShares
+        private set
+    lateinit var shareDraftStore: ai.nuphos.android.data.ShareDraftStore
+        private set
+    val incomingShareScope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main.immediate)
+
+    val conversationLinks = ai.nuphos.android.session.PendingConversationLink()
+    lateinit var localNotifications: ai.nuphos.android.notifications.LocalNotifications
+        private set
+    lateinit var tokenStore: TokenStore
+        private set
+    lateinit var authSession: AuthSession
+        private set
+
+    lateinit var pushNotifications: ai.nuphos.android.notifications.PushNotifications
+        private set
+
+    private val appearancePreferences by lazy { getSharedPreferences("nuphos.appearance", MODE_PRIVATE) }
+    var botAvatarsEnabled by mutableStateOf(true)
+        private set
+
+    fun updateBotAvatars(enabled: Boolean) {
+        botAvatarsEnabled = enabled
+        appearancePreferences.edit().putBoolean("botAvatars", enabled).apply()
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        botAvatarsEnabled = appearancePreferences.getBoolean("botAvatars", true)
+        ai.nuphos.android.model.Words.context = this
+        getSharedPreferences("nuphos.backend", MODE_PRIVATE).getString("origin", null)?.let {
+            runCatching { ai.nuphos.android.data.BackendOrigin.select(it) }
+        }
+        // One-time cleanup of the legacy process-local layout; it had no recoverable metadata.
+        val legacyDraftText = ai.nuphos.android.data.ComposerDraftPreferences(this)
+        shareDraftStore = ai.nuphos.android.data.ShareDraftStore(java.io.File(noBackupFilesDir, "share-drafts-v1"),
+            discardLegacyText = legacyDraftText::erase)
+        incomingShares = ai.nuphos.android.session.IncomingShares(shareDraftStore,
+            beforeLoad = { java.io.File(filesDir, "incoming-share-attachments").deleteRecursively() },
+            onLegacyErased = { keys -> if (::authSession.isInitialized) authSession.composerDrafts.eraseMemory(keys) })
+        tokenStore = TokenStore(this)
+        authSession = AuthSession(this, tokenStore)
+        localNotifications = ai.nuphos.android.notifications.LocalNotifications(this, { authSession.user?.id }, { authSession.aiAllowed })
+        pushNotifications = ai.nuphos.android.notifications.PushNotifications(this)
+        ai.nuphos.android.session.AiAccess.onRevoked = { pushNotifications.reset(clearPending = false); incomingShares.identityReset() }
+        authSession.onIdentityReset = {
+            pushNotifications.reset()
+            // An unfinished Archive Bot is the account's own business.
+            ai.nuphos.android.session.BotArchiveIssues.clearAll()
+            incomingShares.identityReset()
+            // Downloaded attachments must not outlive the account that could read them.
+            cacheDir.listFiles { file -> file.name.startsWith("transfer-") }?.forEach { it.deleteRecursively() }
+        }
+        authSession.awaitIdentityCleanup = { incomingShares.awaitIdle() }
+        authSession.beforeSessionEnd = { pushNotifications.awaitUnregistered() }
+        registerActivityLifecycleCallbacks(pushNotifications)
+    }
+}

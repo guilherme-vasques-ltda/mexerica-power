@@ -1,0 +1,130 @@
+# Public HTTPS URLs. Desktop, iOS and the runtime reach the backend and storage
+# through them, and presigned file URLs name the storage host.
+backend:
+  url: '' # required, e.g. https://api.nuphos.example.com
+  image:
+    repository: ghcr.io/nuphos/backend
+    tag: '' # defaults to v{{ .Chart.AppVersion }}
+    pullPolicy: IfNotPresent
+  # Extra env vars, e.g. ATLAS_ADMIN_TEAM_ID, Bedrock credentials or the opt-in
+  # NUPHOS_TELEMETRY_KEY (see deploy/compose/README.md).
+  extraEnv: []
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+# Optional. With both set, sign-in codes are emailed through Resend. Without
+# them, email sign-in is off and an operator issues codes with
+# `kubectl exec deploy/<release>-backend -- nuphos-admin sign-in-code --email <email>`.
+email:
+  resendApiKey: '' # RESEND_API_KEY, or put it in secrets.existingSecret
+  from: '' # a sender on a verified domain, e.g. Nuphos <noreply@example.com>
+
+# Optional. With both set, sign-in offers "Continue with Google". The Google
+# OAuth client (type Web application) must allow the redirect URI
+# <backend.url>/auth/social/google/callback.
+google:
+  clientId: '' # GOOGLE_OAUTH_CLIENT_ID
+  clientSecret: '' # GOOGLE_OAUTH_CLIENT_SECRET, or put it in secrets.existingSecret
+
+# Optional. With issuer, clientId and clientSecret set, sign-in offers
+# "Continue with <name>" through any OpenID Connect provider, e.g. Logto with
+# issuer https://<tenant>.logto.app/oidc. Its client must allow the redirect URI
+# <backend.url>/auth/social/oidc/callback. A verified email links to an existing
+# account with that email.
+oidc:
+  issuer: '' # OIDC_ISSUER
+  clientId: '' # OIDC_CLIENT_ID
+  clientSecret: '' # OIDC_CLIENT_SECRET, or put it in secrets.existingSecret
+  name: SSO # OIDC_DISPLAY_NAME
+
+# Left empty, each value is generated on first install and kept on upgrade.
+# Tools that render without cluster access (helm template, Argo CD) regenerate
+# them on every render, so set them explicitly or use existingSecret there.
+secrets:
+  # Name of a Secret with the keys listed below. The chart then creates none.
+  existingSecret: ''
+  jwtSecret: '' # NUPHOS_JWT_SECRET
+  mongoPassword: '' # MONGO_PASSWORD
+  storageSecretKey: '' # STORAGE_SECRET_KEY
+  runtimeAuthKey: '' # RUNTIME_AUTH_KEY
+  # Base64 of 32 random bytes. Seals stored runtime credentials, so changing it disconnects every runtime.
+  runtimeTokenEncryptionKey: '' # RUNTIME_TOKEN_ENCRYPTION_KEY
+
+mongo:
+  image:
+    repository: mongo
+    tag: 8.0.32
+    pullPolicy: IfNotPresent
+  persistence:
+    size: 10Gi
+    storageClass: ''
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+storage:
+  url: '' # required, e.g. https://storage.nuphos.example.com
+  accessKey: nuphos
+  image:
+    repository: rustfs/rustfs
+    tag: 1.0.0
+    pullPolicy: IfNotPresent
+  persistence:
+    size: 20Gi
+    storageClass: ''
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+runtime:
+  # The runtime executes agent code. Its pod mounts no backend secret and no
+  # service account token, and a NetworkPolicy keeps it away from MongoDB.
+  enabled: true
+  url: '' # required when enabled, e.g. https://runtime.nuphos.example.com
+  image:
+    repository: ghcr.io/nuphos/runtime
+    tag: 0.1.85-claude-code
+    pullPolicy: IfNotPresent
+  persistence:
+    home:
+      size: 10Gi
+      storageClass: ''
+    workspace:
+      size: 20Gi
+      storageClass: ''
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+ingress:
+  enabled: true
+  className: ''
+  # Agent turns stream over WebSockets, so raise proxy timeouts here,
+  # e.g. nginx.ingress.kubernetes.io/proxy-read-timeout: '3600'.
+  annotations: {}
+  # e.g. [{ secretName: nuphos-tls, hosts: [api.example.com, storage.example.com] }]
+  tls: []
+
+networkPolicy:
+  # Only the backend may connect to MongoDB.
+  enabled: true
+
+# Manifests rendered with the release, e.g. an ExternalSecret behind secrets.existingSecret.
+extraObjects: []

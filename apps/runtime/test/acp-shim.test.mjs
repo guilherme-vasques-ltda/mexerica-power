@@ -1,0 +1,1151 @@
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import { mkdtemp, realpath, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { PassThrough } from 'node:stream'
+import { syncBuiltinESMExports } from 'node:module'
+import { createInterface } from 'node:readline'
+import { mock, test } from 'node:test'
+
+import { SESSION_META, SPAWN_ENV_META, processTree, runShim } from '../image/acp-shim.mjs'
+
+// A native ACP agent stand-in: answers every request with what it was asked and
+// the env it runs under, so the test can see exactly what reached the agent.
+const FAKE_AGENT = `
+const rl = require('node:readline').createInterface({ input: process.stdin })
+let sessions = 0
+rl.on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.id === undefined) return
+  const seen = { method: m.method, params: m.params, pid: process.pid, env: {
+    HOME: process.env.HOME, NUPHOS_TOKEN: process.env.NUPHOS_TOKEN, EXTRA: process.env.EXTRA,
+    GROK_HOME: process.env.GROK_HOME, NUPHOS_AGENT_HOME: process.env.NUPHOS_AGENT_HOME,
+    XDG_DATA_HOME: process.env.XDG_DATA_HOME, XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME,
+    OPENCODE_DISABLE_AUTOUPDATE: process.env.OPENCODE_DISABLE_AUTOUPDATE,
+    DSH_HOME: process.env.DSH_HOME, OPENAB_CREDENTIALS_DIR: process.env.OPENAB_CREDENTIALS_DIR,
+    NODE_OPTIONS: process.env.NODE_OPTIONS, NUPHOS_ADOPT_FD: process.env.NUPHOS_ADOPT_FD,
+    AGENT_CLI_CREDENTIAL_STORE: process.env.AGENT_CLI_CREDENTIAL_STORE }, cwd: process.cwd() }
+  const result = m.method === 'session/new' ? { sessionId: 's' + ++sessions, configOptions: [], seen } : { seen }
+  process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }) + '\\n')
+})
+`
+
+async function withShim(provider, run, agentScript = FAKE_AGENT, readOpenCodeRefusal, options) {
+  const home = await mkdtemp(join(tmpdir(), 'nuphos-shim-test-'))
+  const input = new PassThrough()
+  const output = new PassThrough()
+  const children = []
+  const replies = new Map()
+  const notifications = []
+  const outputs = []
+  const exits = []
+  createInterface({ input: output }).on('line', (line) => {
+    const message = JSON.parse(line)
+    outputs.push(message)
+    if (message.method) notifications.push(message)
+    replies.get(message.id)?.(message)
+  })
+  const { runtimeEnv, ...rest } = options ?? {}
+  runShim({
+    provider,
+    input,
+    output,
+    runtimeEnv: { HOME: home, PATH: process.env.PATH, ...runtimeEnv },
+    spawnAgent: (command, env, handoff) => {
+      const child = spawn(process.execPath, ['-e', agentScript], {
+        env: { ...env, FAKE_STATUS_PORT: command.includes('--port') ? command.at(-1) : '' },
+        stdio: ['pipe', 'pipe', 'inherit', ...(handoff ? ['pipe'] : [])],
+      })
+      children.push({ command, child })
+      return child
+    },
+    onExit: (code) => exits.push(code),
+    settleMs: 20,
+    refusalPollMs: 50,
+    refusalQuietMs: 200,
+    ...(readOpenCodeRefusal ? { readOpenCodeRefusal } : {}),
+    log: () => {},
+    ...rest,
+  })
+  let id = 0
+  const call = (method, params) =>
+    new Promise((resolve) => {
+      replies.set(++id, resolve)
+      input.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`)
+    })
+  try {
+    await run({ call, children, home, notifications, outputs, exits })
+  } finally {
+    for (const { child } of children) child.kill()
+    await rm(home, { recursive: true, force: true })
+  }
+}
+
+const session = (systemPrompt) => ({
+  cwd: '/workspace',
+  mcpServers: [],
+  _meta: {
+    [SESSION_META]: {
+      systemPrompt,
+      env: { NUPHOS_SESSION_ID: 'conversation-1', NUPHOS_TOKEN: 'token', EXTRA: 'dropped' },
+    },
+  },
+})
+
+test('grok opens the session under its own env and takes the instructions as rules', async () => {
+  await withShim('grok', async ({ call, children, home }) => {
+    const init = await call('initialize', {
+      protocolVersion: 1,
+      clientCapabilities: { terminal: true, fs: { readTextFile: true } },
+    })
+    assert.equal(init.result.seen.method, 'initialize')
+    // Commands run in the agent's own process, never in the gateway's.
+    assert.deepEqual(init.result.seen.params.clientCapabilities, {
+      terminal: false,
+      fs: { readTextFile: true },
+    })
+    const reply = await call('session/new', session('Be Nuphos.'))
+    const { seen } = reply.result
+
+    // Respawned once, and the replayed initialize never reached the client.
+    assert.equal(children.length, 2)
+    assert.deepEqual(children[1].command, ['grok', 'agent', '--no-leader', 'stdio'])
+    assert.notEqual(seen.pid, init.result.seen.pid)
+    assert.equal(seen.env.NUPHOS_TOKEN, 'token')
+    assert.equal(seen.env.EXTRA, undefined)
+    assert.match(seen.env.HOME, /\.nuphos\/session-homes\/[0-9a-f]{64}$/)
+    assert.equal(seen.env.GROK_HOME, join(home, '.grok'))
+    assert.equal(seen.params._meta.rules, 'Be Nuphos.')
+
+    const prompt = await call('session/prompt', {
+      sessionId: 's1',
+      prompt: [{ type: 'text', text: 'hi' }],
+    })
+    assert.deepEqual(prompt.result.seen.params.prompt, [{ type: 'text', text: 'hi' }])
+  })
+})
+
+test('a teammate reloading the session restarts the agent in their own home, and back', async () => {
+  await withShim('grok', async ({ call, children }) => {
+    const load = (actor) => {
+      const params = session('Be Nuphos.')
+      const env = {
+        ...params._meta[SESSION_META].env,
+        ...(actor ? { NUPHOS_SESSION_ACTOR: actor } : {}),
+      }
+      return call('session/load', {
+        ...params,
+        sessionId: 's1',
+        _meta: { [SESSION_META]: { ...params._meta[SESSION_META], env } },
+      })
+    }
+    await call('initialize', { protocolVersion: 1 })
+    const owner = (await load()).result.seen
+    const again = (await load()).result.seen
+    const guest = (await load('guest')).result.seen
+    const back = (await load()).result.seen
+
+    // Same principal: same process. A different home: a new agent each time.
+    assert.equal(again.pid, owner.pid)
+    assert.notEqual(guest.env.HOME, owner.env.HOME)
+    assert.notEqual(guest.pid, owner.pid)
+    assert.equal(back.env.HOME, owner.env.HOME)
+    assert.notEqual(back.pid, guest.pid)
+    assert.equal(children.length, 4)
+  })
+})
+
+test('opencode shares only its own data directory with the runtime home', async () => {
+  await withShim('opencode', async ({ call, children, home }) => {
+    await call('initialize', { protocolVersion: 1 })
+    const { seen } = (await call('session/new', session('Be Nuphos.'))).result
+
+    assert.deepEqual(children[1].command.slice(0, 5), [
+      'opencode',
+      'acp',
+      '--hostname',
+      '127.0.0.1',
+      '--port',
+    ])
+    assert.ok(Number(children[1].command[5]) > 0)
+    assert.match(seen.env.HOME, /\.nuphos\/session-homes\/[0-9a-f]{64}$/)
+    // The rest of XDG_DATA_HOME stays the conversation's own.
+    assert.equal(seen.env.XDG_DATA_HOME, join(seen.env.HOME, '.local', 'share'))
+    assert.equal(
+      await realpath(join(seen.env.XDG_DATA_HOME, 'opencode')),
+      await realpath(join(home, '.local', 'share', 'opencode')),
+    )
+    // Its provider settings too, such as Bedrock's region; not the rest of the config.
+    assert.equal(seen.env.XDG_CONFIG_HOME, join(seen.env.HOME, '.config'))
+    assert.equal(
+      await realpath(join(seen.env.XDG_CONFIG_HOME, 'opencode')),
+      await realpath(join(home, '.config', 'opencode')),
+    )
+    assert.equal(seen.env.OPENCODE_DISABLE_AUTOUPDATE, '1')
+    assert.equal(seen.params._meta.rules, undefined)
+  })
+})
+
+test('cursor runs `cursor-agent acp` with its file login shared from the runtime home', async () => {
+  await withShim('cursor', async ({ call, children, home }) => {
+    await call('initialize', { protocolVersion: 1 })
+    const { seen } = (await call('session/new', session('Be Nuphos.'))).result
+
+    assert.deepEqual(children[1].command, ['cursor-agent', 'acp'])
+    assert.match(seen.env.HOME, /\.nuphos\/session-homes\/[0-9a-f]{64}$/)
+    assert.equal(seen.env.AGENT_CLI_CREDENTIAL_STORE, 'file')
+    // Its login and settings: ~/.cursor on macOS, ~/.config/cursor elsewhere.
+    for (const dir of ['.cursor', join('.config', 'cursor')])
+      assert.equal(await realpath(join(seen.env.HOME, dir)), await realpath(join(home, dir)))
+    // No system prompt over ACP: the instructions lead the first prompt.
+    assert.equal(seen.params._meta?.rules, undefined)
+    const prompt = (
+      await call('session/prompt', { sessionId: 's1', prompt: [{ type: 'text', text: 'hi' }] })
+    ).result.seen.params.prompt
+    assert.match(prompt[0].text, /<nuphos-instructions>\nBe Nuphos\.\n/u)
+    assert.equal(prompt[1].text, 'hi')
+  })
+})
+
+test('codebuddy runs `codebuddy --acp` with its login file shared from the runtime home', async () => {
+  await withShim('codebuddy', async ({ call, children, home }) => {
+    await call('initialize', { protocolVersion: 1 })
+    const { seen } = (await call('session/new', session('Be Nuphos.'))).result
+
+    assert.deepEqual(children[1].command, ['codebuddy', '--acp'])
+    assert.match(seen.env.HOME, /\.nuphos\/session-homes\/[0-9a-f]{64}$/)
+    const auth = join(
+      process.platform === 'darwin'
+        ? join('Library', 'Application Support')
+        : join('.local', 'share'),
+      'CodeBuddyExtension',
+      'Data',
+      'Public',
+      'auth',
+    )
+    assert.equal(await realpath(join(seen.env.HOME, auth)), await realpath(join(home, auth)))
+    // No system prompt over ACP: the instructions lead the first prompt.
+    assert.equal(seen.params._meta?.rules, undefined)
+    const prompt = (
+      await call('session/prompt', { sessionId: 's1', prompt: [{ type: 'text', text: 'hi' }] })
+    ).result.seen.params.prompt
+    assert.match(prompt[0].text, /<nuphos-instructions>\nBe Nuphos\.\n/u)
+    assert.equal(prompt[1].text, 'hi')
+  })
+})
+
+test('a cursor agent OpenAB warmed takes the session in place of a restart (#5158)', async () => {
+  await withShim(
+    'cursor',
+    async ({ call, children, home }) => {
+      await call('initialize', { protocolVersion: 1 })
+      const params = session('Be Nuphos.')
+      const reply = await call('session/new', {
+        ...params,
+        cwd: home,
+        _meta: { ...params._meta, [SPAWN_ENV_META]: { OPENAB_CREDENTIALS_DIR: '/credentials' } },
+      })
+      const { seen } = reply.result
+
+      // The throwaway session warmed it; the client gets the next one, from the same process.
+      assert.equal(reply.result.sessionId, 's2')
+      assert.equal(children.length, 1)
+      assert.match(seen.env.HOME, /\.nuphos\/session-homes\/[0-9a-f]{64}$/)
+      assert.equal(seen.env.NUPHOS_TOKEN, 'token')
+      assert.equal(seen.env.OPENAB_CREDENTIALS_DIR, '/credentials')
+      assert.equal(seen.cwd, await realpath(home))
+      // The preload leaves nothing behind for the commands the agent runs.
+      assert.equal(seen.env.NODE_OPTIONS, undefined)
+      assert.equal(seen.env.NUPHOS_ADOPT_FD, undefined)
+      assert.equal(seen.params._meta[SPAWN_ENV_META], undefined)
+    },
+    FAKE_AGENT,
+    undefined,
+    { runtimeEnv: { NUPHOS_PREWARM: '1' }, platform: 'linux' },
+  )
+})
+
+test('a warmed cursor agent takes the spawn env of a session without its own home', async () => {
+  await withShim(
+    'cursor',
+    async ({ call, children, home }) => {
+      await call('initialize', { protocolVersion: 1 })
+      const { seen } = (
+        await call('session/new', {
+          cwd: home,
+          mcpServers: [],
+          _meta: { [SPAWN_ENV_META]: { OPENAB_CREDENTIALS_DIR: '/credentials' } },
+        })
+      ).result
+
+      assert.equal(children.length, 1)
+      assert.equal(seen.env.OPENAB_CREDENTIALS_DIR, '/credentials')
+    },
+    FAKE_AGENT,
+    undefined,
+    { runtimeEnv: { NUPHOS_PREWARM: '1' }, platform: 'linux' },
+  )
+})
+
+test('a warmed cursor agent that cannot take the session is restarted under it', async () => {
+  await withShim(
+    'cursor',
+    async ({ call, children }) => {
+      await call('initialize', { protocolVersion: 1 })
+      // A working directory it cannot enter: the handoff fails.
+      const { seen } = (await call('session/new', session('Be Nuphos.'))).result
+
+      assert.equal(children.length, 2)
+      assert.match(seen.env.HOME, /\.nuphos\/session-homes\/[0-9a-f]{64}$/)
+      assert.equal(seen.env.NODE_OPTIONS, undefined)
+    },
+    FAKE_AGENT,
+    undefined,
+    { runtimeEnv: { NUPHOS_PREWARM: '1' }, platform: 'linux' },
+  )
+})
+
+test('a link the OS refuses never fails the turn, and Windows gets a junction', async () => {
+  // Windows refuses a symlink to a user without Developer Mode or an administrator.
+  const links = []
+  const refused = mock.method(fs, 'symlinkSync', (...args) => {
+    links.push(args)
+    throw Object.assign(new Error('EPERM: operation not permitted, symlink'), { code: 'EPERM' })
+  })
+  syncBuiltinESMExports()
+  try {
+    await withShim('opencode', async ({ call }) => {
+      await call('initialize', { protocolVersion: 1 })
+      const reply = await Promise.race([
+        call('session/new', session('Be Nuphos.')),
+        new Promise((resolve) => setTimeout(() => resolve({ timedOut: true }), 5000)),
+      ])
+
+      assert.match(reply.result?.seen?.env.HOME ?? '', /\.nuphos\/session-homes\/[0-9a-f]{64}$/)
+      // OpenCode's two links and Gradle's caches.
+      assert.equal(links.length, 3)
+      // Node makes a junction from this on Windows and ignores it elsewhere.
+      for (const args of links) assert.equal(args[2], 'junction')
+    })
+  } finally {
+    refused.mock.restore()
+    syncBuiltinESMExports()
+  }
+})
+
+// Like DeepSeek Harness: resumes sessions, but has no session/load.
+const RESUMING_AGENT = `
+const rl = require('node:readline').createInterface({ input: process.stdin })
+rl.on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.id === undefined) return
+  const result = m.method === 'initialize'
+    ? { protocolVersion: 1, agentCapabilities: { sessionCapabilities: { resume: {} } }, authMethods: [] }
+    : { method: m.method, sessionId: m.params?.sessionId, dshHome: process.env.DSH_HOME }
+  process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }) + '\\n')
+})
+`
+
+test('dsh keeps its home in the runtime home and resumes the sessions OpenAB loads', async () => {
+  await withShim(
+    'dsh',
+    async ({ call, children, home }) => {
+      const init = await call('initialize', { protocolVersion: 1 })
+      // OpenAB restores only agents that advertise load.
+      assert.equal(init.result.agentCapabilities.loadSession, true)
+      assert.deepEqual(init.result.agentCapabilities.sessionCapabilities, { resume: {} })
+
+      const reply = await call('session/load', { ...session('Be Nuphos.'), sessionId: 's1' })
+      assert.deepEqual(children[1].command, ['dsh', '--profile', 'acp'])
+      assert.equal(reply.result.method, 'session/resume')
+      assert.equal(reply.result.sessionId, 's1')
+      assert.equal(reply.result.dshHome, join(home, '.dsh'))
+    },
+    RESUMING_AGENT,
+  )
+})
+
+// Like DeepSeek Harness, groups its models by provider, as ACP allows a select to.
+const GROUPING_AGENT = `
+const rl = require('node:readline').createInterface({ input: process.stdin })
+const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
+let model = 'ds/flash'
+const configOptions = () => [{ id: 'model', name: 'Model', category: 'model', type: 'select',
+  currentValue: model, options: [
+    { group: 'ds', name: 'DeepSeek', options: [{ value: 'ds/flash', name: 'Flash' }] },
+    { group: 'go', name: 'OpenCode Go', options: [{ value: 'go/glm', name: 'GLM' }] }] }]
+rl.on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.id === undefined) return
+  if (m.method === 'session/set_config_option') {
+    model = m.params.value
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 's1',
+      update: { sessionUpdate: 'config_option_update', configOptions: configOptions() } } })
+    return send({ jsonrpc: '2.0', id: m.id, result: { configOptions: configOptions() } })
+  }
+  send({ jsonrpc: '2.0', id: m.id, result: m.method === 'session/new' ? { sessionId: 's1', configOptions: configOptions() } : {} })
+})
+`
+
+test('grouped choices reach OpenAB as one list, and a stored pick among them is applied', async () => {
+  await withShim(
+    'dsh',
+    async ({ call, notifications }) => {
+      await call('initialize', { protocolVersion: 1 })
+      const reply = await call('session/new', {
+        ...session('Be Nuphos.'),
+        _meta: { 'ai.nuphos/runtimeDefaults': { model: 'go/glm' } },
+      })
+      const [model] = reply.result.configOptions
+      assert.deepEqual(model.options, [
+        { value: 'ds/flash', name: 'Flash' },
+        { value: 'go/glm', name: 'GLM' },
+      ])
+      assert.equal(model.currentValue, 'go/glm')
+
+      const changed = await call('session/set_config_option', {
+        sessionId: 's1',
+        configId: 'model',
+        value: 'ds/flash',
+      })
+      assert.equal(changed.result.configOptions[0].options.length, 2)
+      const update = notifications.findLast(
+        (n) => n.params?.update?.sessionUpdate === 'config_option_update',
+      )
+      assert.equal(update.params.update.configOptions[0].options.length, 2)
+    },
+    GROUPING_AGENT,
+  )
+})
+
+// Like OpenCode, replays a loaded session's history before answering session/load.
+const REPLAYING_AGENT = `
+const rl = require('node:readline').createInterface({ input: process.stdin })
+const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
+rl.on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.id === undefined) return
+  if (m.method === 'session/load')
+    send({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 's1',
+      update: { sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'old' } } } })
+  send({ jsonrpc: '2.0', id: m.id, result: {} })
+})
+`
+
+test('history replayed while a session loads does not open a turn', async () => {
+  await withShim(
+    'opencode',
+    async ({ call, notifications }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/load', { ...session('Be Nuphos.'), sessionId: 's1' })
+
+      assert.ok(notifications.some((m) => m.params?.update?.content?.text === 'old'))
+      assert.ok(!notifications.some((m) => m.params?.update?._meta?.['ai.nuphos/sessionState']))
+    },
+    REPLAYING_AGENT,
+  )
+})
+
+test('antigravity takes the instructions on the first prompt only', async () => {
+  await withShim('antigravity', async ({ call, children, home }) => {
+    await call('initialize', { protocolVersion: 1 })
+    const reply = await call('session/new', session('Be Nuphos.'))
+    assert.deepEqual(children[1].command, [
+      'agy',
+      'acp',
+      '--process-per-session',
+      '--gemini-dir',
+      join(home, '.gemini'),
+    ])
+    assert.equal(reply.result.seen.env.NUPHOS_AGENT_HOME, home)
+    assert.equal(reply.result.seen.params._meta.rules, undefined)
+
+    const first = await call('session/prompt', {
+      sessionId: 's1',
+      prompt: [{ type: 'text', text: 'hi' }],
+    })
+    assert.deepEqual(first.result.seen.params.prompt, [
+      { type: 'text', text: '<nuphos-instructions>\nBe Nuphos.\n</nuphos-instructions>' },
+      { type: 'text', text: 'hi' },
+    ])
+    const second = await call('session/prompt', {
+      sessionId: 's1',
+      prompt: [{ type: 'text', text: 'again' }],
+    })
+    assert.deepEqual(second.result.seen.params.prompt, [{ type: 'text', text: 'again' }])
+  })
+})
+
+test('antigravity takes refreshed instructions after a load or resume', async () => {
+  const prompt = (call, text) =>
+    call('session/prompt', { sessionId: 's1', prompt: [{ type: 'text', text }] })
+  const block = (text) => ({
+    type: 'text',
+    text: `<nuphos-instructions>\n${text}\n</nuphos-instructions>`,
+  })
+
+  // Same process: new with A, then load with B.
+  await withShim('antigravity', async ({ call }) => {
+    await call('initialize', { protocolVersion: 1 })
+    await call('session/new', session('A'))
+    await prompt(call, 'hi')
+    await call('session/load', { ...session('B'), sessionId: 's1' })
+    const next = await prompt(call, 'again')
+    assert.deepEqual(next.result.seen.params.prompt, [block('B'), { type: 'text', text: 'again' }])
+  })
+
+  // Fresh process restoring an existing session.
+  await withShim('antigravity', async ({ call }) => {
+    await call('initialize', { protocolVersion: 1 })
+    await call('session/resume', { ...session('C'), sessionId: 's1' })
+    const first = await prompt(call, 'back')
+    assert.deepEqual(first.result.seen.params.prompt, [block('C'), { type: 'text', text: 'back' }])
+  })
+})
+
+test('a session without Nuphos context keeps the first agent', async () => {
+  await withShim('grok', async ({ call, children }) => {
+    await call('initialize', { protocolVersion: 1 })
+    await call('session/new', { cwd: '/workspace', mcpServers: [] })
+    assert.equal(children.length, 1)
+  })
+})
+
+// Grok: every turn ends with its own `turn_completed`; a scheduled wakeup runs a
+// turn after the prompt has answered, opening with a user message of its own.
+const GROK_TURNS = `
+const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
+const update = (sessionUpdate, extra = {}) =>
+  send({ jsonrpc: '2.0', method: sessionUpdate === 'turn_completed' ? '_x.ai/session/update' : 'session/update',
+    params: { sessionId: 's1', update: { sessionUpdate, ...extra } } })
+const text = { content: { type: 'text', text: 'x' } }
+require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.method === 'session/prompt') {
+    update('user_message_chunk', text)
+    update('agent_message_chunk', text)
+    update('turn_completed', { prompt_id: 'p1' })
+    // As Grok does: the wakeup starts before the prompt's answer is written.
+    update('user_message_chunk', text)
+    update('agent_message_chunk', { content: { type: 'text', text: 'hi' } })
+    send({ jsonrpc: '2.0', id: m.id, result: { stopReason: 'end_turn' } })
+    setTimeout(() => update('turn_completed', { prompt_id: 'subagent-completed-1' }), 20)
+  } else if (m.id !== undefined) {
+    send({ jsonrpc: '2.0', id: m.id, result: m.method === 'session/new' ? { sessionId: 's1', configOptions: [] } : {} })
+  }
+})
+`
+
+test('a turn grok starts on its own ends with the marker the backend reads', async () => {
+  await withShim(
+    'grok',
+    async ({ call, notifications, outputs }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session('Be Nuphos.'))
+      const answerId = 3
+      await call('session/prompt', { sessionId: 's1', prompt: [{ type: 'text', text: 'hi' }] })
+      await new Promise((resolve) => setTimeout(resolve, 200))
+
+      const states = (m) => m.params?.update?._meta?.['ai.nuphos/sessionState']?.state
+      // The prompt's turn, then the wakeup's: each opens active and closes idle,
+      // and the wakeup's message sits inside its own.
+      const order = outputs
+        .map((m) => (m.id === answerId ? 'answer' : (states(m) ?? m.params?.update?.content?.text)))
+        .filter((step) => ['answer', 'active', 'idle', 'hi'].includes(step))
+      assert.deepEqual(order, ['active', 'answer', 'idle', 'active', 'hi', 'idle'])
+    },
+    GROK_TURNS,
+  )
+})
+
+// Like Google's ACP server, answers a prompt only after a delay, and reports
+// whether another prompt reached it in the meantime.
+const SLOW_AGENT = `
+let busy = false
+require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.id === undefined) return
+  const reply = (result) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, result }) + '\\n')
+  if (m.method !== 'session/prompt')
+    return reply(m.method === 'session/new' ? { sessionId: 's1', configOptions: [] } : {})
+  const overlapped = busy
+  busy = true
+  setTimeout(() => { busy = false; reply({ stopReason: 'end_turn', overlapped, text: m.params.prompt.at(-1).text }) }, 50)
+})
+`
+
+test('antigravity takes one prompt at a time per session', async () => {
+  await withShim(
+    'antigravity',
+    async ({ call }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session(''))
+      const prompt = (text) =>
+        call('session/prompt', { sessionId: 's1', prompt: [{ type: 'text', text }] })
+      const [first, second] = await Promise.all([prompt('one'), prompt('two')])
+      assert.deepEqual(
+        [first.result, second.result].map(({ overlapped, text }) => ({ overlapped, text })),
+        [
+          { overlapped: false, text: 'one' },
+          { overlapped: false, text: 'two' },
+        ],
+      )
+    },
+    SLOW_AGENT,
+  )
+})
+
+// Grok: a command sent to the background finishes its tool at once and reports
+// the command's end later with its own task updates.
+const GROK_BACKGROUND = `
+const send = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
+const update = (method, sessionUpdate, extra = {}) =>
+  send({ jsonrpc: '2.0', method, params: { sessionId: 's1', update: { sessionUpdate, ...extra } } })
+require('node:readline').createInterface({ input: process.stdin }).on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.method === 'session/prompt') {
+    update('session/update', 'tool_call', { toolCallId: 'call-1', title: 'run_terminal_command' })
+    update('_x.ai/session/update', 'task_backgrounded', { tool_call_id: 'call-1', task_id: 't1', command: 'sleep 1' })
+    update('session/update', 'tool_call_update', { toolCallId: 'call-1', status: 'completed' })
+    send({ jsonrpc: '2.0', id: m.id, result: { stopReason: 'end_turn' } })
+    setTimeout(() => {
+      update('_x.ai/session/update', 'task_completed', { task_snapshot: { task_id: 't1', exit_code: 0, output: 'done\\n' } })
+      // Its wakeup opens straight with text, no reminder first.
+      update('session/update', 'agent_message_chunk', { content: { type: 'text', text: 'done' } })
+      update('_x.ai/session_notification', 'turn_completed', { prompt_id: 'task-completed-t1' })
+    }, 20)
+  } else if (m.id !== undefined) {
+    send({ jsonrpc: '2.0', id: m.id, result: m.method === 'session/new' ? { sessionId: 's1', configOptions: [] } : {} })
+  }
+})
+`
+
+test('a grok background command stays a running terminal until it ends', async () => {
+  await withShim(
+    'grok',
+    async ({ call, outputs }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session('Be Nuphos.'))
+      await call('session/prompt', { sessionId: 's1', prompt: [{ type: 'text', text: 'run it' }] })
+      await new Promise((resolve) => setTimeout(resolve, 100))
+
+      const tool = outputs
+        .map((m) => m.params?.update)
+        .filter((u) => u?.sessionUpdate === 'tool_call_update' && u.toolCallId === 'call-1')
+      assert.deepEqual(
+        tool.map((u) => u.status),
+        ['in_progress', 'in_progress', 'completed'],
+      )
+      assert.deepEqual(tool[0]._meta.terminal_info, { terminalId: 't1', command: 'sleep 1' })
+      const states = (m) => m.params?.update?._meta?.['ai.nuphos/sessionState']?.state
+      // The command's end is a background update; the wakeup that reports it is a turn.
+      const order = outputs
+        .map(
+          (m) =>
+            states(m) ??
+            (m.params?.update?._meta?.terminal_exit ? 'exit' : m.params?.update?.content?.text),
+        )
+        .filter((step) => ['active', 'idle', 'exit', 'done'].includes(step))
+      assert.deepEqual(order, ['active', 'idle', 'exit', 'active', 'done', 'idle'])
+      assert.deepEqual(tool[2]._meta, {
+        terminal_info: { terminalId: 't1' },
+        terminal_output: 'done\n',
+        terminal_exit: { exitCode: 0, signal: null },
+      })
+    },
+    GROK_BACKGROUND,
+  )
+})
+
+// Runs one tool to the end, starts a second and then says nothing more.
+const QUIET_AGENT = `
+const rl = require('node:readline').createInterface({ input: process.stdin })
+const send = (m) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\\n')
+const update = (u) => send({ method: 'session/update', params: { sessionId: 's1', update: u } })
+rl.on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.method !== 'session/prompt') return send({ id: m.id, result: { sessionId: 's1' } })
+  update({ sessionUpdate: 'tool_call', toolCallId: 'call-1', kind: 'read', status: 'pending', title: 'secret.txt' })
+  update({ sessionUpdate: 'tool_call_update', toolCallId: 'call-1', status: 'completed' })
+  update({ sessionUpdate: 'tool_call', toolCallId: 'call-2', kind: 'execute', status: 'in_progress', title: 'sleep' })
+})
+`
+
+test('a turn the agent goes quiet in is described once, by structure only', async () => {
+  const logged = []
+  await withShim(
+    'antigravity',
+    async ({ call }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session('Be Nuphos.'))
+      void call('session/prompt', { sessionId: 's1', prompt: [{ type: 'text', text: 'hi' }] })
+      await new Promise((resolve) => setTimeout(resolve, 300))
+    },
+    QUIET_AGENT,
+    undefined,
+    {
+      log: (line) => logged.push(line),
+      stallLogMs: 100,
+      stallCheckMs: 20,
+      listProcesses: () => '',
+    },
+  )
+
+  assert.equal(logged.length, 2)
+  assert.match(logged[0], /^tool_call call-1 kind=read completed after \d+ms$/)
+  const quiet = JSON.parse(logged[1].replace(/^turn quiet: /, ''))
+  assert.ok(quiet.quietMs >= 100)
+  assert.deepEqual(
+    quiet.openToolCalls.map(({ id, kind }) => ({ id, kind })),
+    [{ id: 'call-2', kind: 'execute' }],
+  )
+  assert.deepEqual(
+    quiet.lastFrames
+      .slice(-4)
+      .map(({ from, method, kind, toolCallId, status }) => [
+        from,
+        method,
+        kind,
+        toolCallId,
+        status,
+      ]),
+    [
+      ['client', 'session/prompt', undefined, undefined, undefined],
+      ['agent', 'session/update', 'tool_call', 'call-1', 'pending'],
+      ['agent', 'session/update', 'tool_call_update', 'call-1', 'completed'],
+      ['agent', 'session/update', 'tool_call', 'call-2', 'in_progress'],
+    ],
+  )
+  assert.deepEqual(quiet.processes, [])
+  assert.doesNotMatch(logged.join('\n'), /secret|sleep|hi"/)
+})
+
+test('the process tree names the agent and its descendants only', () => {
+  const ps = [
+    '  10     1    01:00 /usr/bin/node',
+    '  20    10    00:30 /opt/agy/agy',
+    '  30    20    00:29 bash',
+    '  40     1    02:00 other',
+  ].join('\n')
+
+  assert.deepEqual(
+    processTree(20, () => ps),
+    [
+      { pid: 20, ppid: 10, age: '00:30', name: 'agy' },
+      { pid: 30, ppid: 20, age: '00:29', name: 'bash' },
+    ],
+  )
+  assert.equal(
+    processTree(20, () => {
+      throw new Error('no ps')
+    }),
+    undefined,
+  )
+})
+
+test('a stop also ends the antigravity prompts waiting their turn', async () => {
+  await withShim(
+    'antigravity',
+    async ({ call, outputs }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session(''))
+      const prompt = (text) =>
+        call('session/prompt', { sessionId: 's1', prompt: [{ type: 'text', text }] })
+      const first = prompt('one')
+      const second = prompt('two')
+      await call('session/cancel', { sessionId: 's1' })
+
+      assert.deepEqual((await second).result, { stopReason: 'cancelled' })
+      assert.equal((await first).result.text, 'one')
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      // The waiting prompt never reached the agent.
+      assert.equal(
+        outputs.some((m) => m.result?.text === 'two'),
+        false,
+      )
+    },
+    SLOW_AGENT,
+  )
+})
+
+// Restores model a, offers a-d. Setting c fails, and setting d is answered with a still set.
+const RESTORING_AGENT = `
+const rl = require('node:readline').createInterface({ input: process.stdin })
+let model = 'a'
+const config = () => ({ configOptions: [{ id: 'model', currentValue: model,
+  options: ['a', 'b', 'c', 'd'].map((value) => ({ value, name: value })) }] })
+rl.on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.id === undefined) return
+  const reply = (body) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, ...body }) + '\\n')
+  if (m.method === 'session/load') { model = 'a'; return reply({ result: config() }) }
+  if (m.method === 'session/set_config_option') {
+    if (m.params.value === 'c') return reply({ error: { code: -32000, message: 'set_config_option rejected' } })
+    if (m.params.value !== 'd') model = m.params.value
+    return reply({ result: config() })
+  }
+  reply({ result: {} })
+})
+`
+
+test('a reopened session takes the stored settings; a value not offered or not taken is left as restored', async () => {
+  await withShim(
+    'grok',
+    async ({ call }) => {
+      await call('initialize', { protocolVersion: 1, clientCapabilities: {} })
+      const load = (model) =>
+        call('session/load', {
+          sessionId: 's1',
+          cwd: '/workspace',
+          mcpServers: [],
+          _meta: { 'ai.nuphos/runtimeDefaults': { model } },
+        })
+
+      assert.equal((await load('b')).result.configOptions[0].currentValue, 'b')
+      assert.equal((await load('retired')).result.configOptions[0].currentValue, 'a')
+      assert.match((await load('c')).error.message, /rejected/)
+      assert.equal((await load('d')).result.configOptions[0].currentValue, 'a')
+    },
+    RESTORING_AGENT,
+  )
+})
+
+test('Antigravity forwards advertised capabilities, errors and process exit', async () => {
+  await withShim(
+    'antigravity',
+    async ({ call, children, exits }) => {
+      const init = await call('initialize', { protocolVersion: 1 })
+      assert.equal(init.result.agentCapabilities.sessionCapabilities.resume !== undefined, true)
+      assert.equal(init.result.agentCapabilities.promptCapabilities.audio, false)
+      const failed = await call('session/new', { cwd: '/workspace', mcpServers: [] })
+      assert.deepEqual(failed.error, { code: -32000, message: 'Authentication required' })
+      const done = new Promise((resolve) => children[0].child.once('exit', resolve))
+      children[0].child.kill('SIGTERM')
+      await done
+      assert.deepEqual(exits, [1])
+    },
+    `require('node:readline').createInterface({ input: process.stdin }).on('line', line => {
+  const m = JSON.parse(line)
+  const response = m.method === 'initialize'
+   ? { result: { agentCapabilities: { sessionCapabilities: { resume: {}, close: {} }, promptCapabilities: { image: true, audio: false } } } }
+   : { error: { code: -32000, message: 'Authentication required' } }
+  process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id: m.id, ...response }) + '\\n')
+ })`,
+  )
+})
+
+test('an agent killed mid-turn fails the turn with why it died (#4345)', async () => {
+  const stderr = mock.method(process.stderr, 'write', () => true)
+
+  try {
+    await withShim(
+      'opencode',
+      async ({ call, exits }) => {
+        await call('initialize', { protocolVersion: 1 })
+        await call('session/new', session('Be Nuphos.'))
+        const reply = await call('session/prompt', {
+          sessionId: 's1',
+          prompt: [{ type: 'text', text: 'hi' }],
+        })
+        const reason =
+          'OpenCode stopped unexpectedly (process terminated by signal SIGKILL). Send a message to continue.'
+
+        assert.deepEqual(reply.error, { code: -32603, message: `Internal error: ${reason}` })
+        assert.deepEqual(exits, [1])
+        assert.ok(
+          stderr.mock.calls.some(
+            ({ arguments: [line] }) => line === `nuphos-process-death: ${reason}\n`,
+          ),
+        )
+      },
+      FAKE_AGENT.replace(
+        'if (m.id === undefined) return',
+        "if (m.id === undefined) return\n  if (m.method === 'session/prompt') process.kill(process.pid, 'SIGKILL')",
+      ),
+    )
+  } finally {
+    stderr.mock.restore()
+  }
+})
+
+test('pi runs through the pi-acp adapter and gets the session MCP servers as its mcp.json', async () => {
+  await withShim('pi', async ({ call, children, home }) => {
+    await call('initialize', { protocolVersion: 1 })
+    const servers = [{ name: 'nuphos', command: 'node', args: ['bridge.mjs'], env: [] }]
+    await call('session/new', { ...session('Be Nuphos.'), mcpServers: servers })
+    const [executable, adapter] = children.at(-1).command
+    assert.equal(executable, process.execPath)
+    assert.match(adapter, /node_modules[\\/]pi-acp[\\/]dist[\\/]index\.js$/u)
+    const { readdir, readFile } = await import('node:fs/promises')
+    const sessions = join(home, '.nuphos', 'session-homes')
+    const [sessionHome] = await readdir(sessions)
+    const mcp = JSON.parse(
+      await readFile(join(sessions, sessionHome, '.pi', 'agent', 'mcp.json'), 'utf8'),
+    )
+    assert.deepEqual(Object.keys(mcp.mcpServers), ['nuphos'])
+  })
+})
+
+// pi-acp as it answers a provider's refusal: Pi records the error in its session file
+// (here a prompt over the model's context, then the context_edit Pi adds), and pi-acp
+// ends the turn as if Pi had replied.
+const PI_REFUSED = `
+const fs = require('node:fs')
+const path = require('node:path')
+const rl = require('node:readline').createInterface({ input: process.stdin })
+const reply = (id, result) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, result }) + '\\n')
+rl.on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.id === undefined) return
+  if (m.method === 'session/new') return reply(m.id, { sessionId: 's1', configOptions: [] })
+  if (m.method !== 'session/prompt') return reply(m.id, {})
+  const text = m.params.prompt.at(-1).text
+  const folder = path.join(process.env.PI_CODING_AGENT_DIR, 'sessions', '--workspace--')
+  fs.mkdirSync(folder, { recursive: true })
+  const entry = (e) => JSON.stringify(e) + '\\n'
+  fs.writeFileSync(path.join(folder, '2026-11-18T00-00-00-000Z_s1.jsonl'),
+    text === 'too long'
+      ? entry({ type: 'message', message: { role: 'assistant', stopReason: 'error', errorMessage: '400: request (46055 tokens) exceeds the available context size (8192 tokens)' } }) +
+        entry({ type: 'context_edit', targetId: 'm1', replacement: [] })
+      : entry({ type: 'message', message: { role: 'assistant', stopReason: 'stop', content: [] } }))
+  reply(m.id, { stopReason: 'end_turn' })
+})
+`
+
+test("a provider's refusal fails Pi's turn with the provider's words", async () => {
+  await withShim(
+    'pi',
+    async ({ call, notifications }) => {
+      await call('initialize', { protocolVersion: 1, clientCapabilities: {} })
+      await call('session/new', session('Be Nuphos.'))
+      const prompt = (text) =>
+        call('session/prompt', { sessionId: 's1', prompt: [{ type: 'text', text }] })
+
+      const refused = await prompt('too long')
+      assert.equal(refused.result, undefined)
+      assert.deepEqual(refused.error, {
+        code: -32603,
+        message:
+          'Internal error: The model provider refused the request: 400: request (46055 tokens) exceeds the available context size (8192 tokens)',
+      })
+      // The failure is the turn's answer, never a reply the agent seems to have written.
+      assert.equal(
+        notifications.some((n) => n.params?.update?.sessionUpdate === 'agent_message_chunk'),
+        false,
+      )
+      assert.deepEqual((await prompt('hi')).result, { stopReason: 'end_turn' })
+    },
+    PI_REFUSED,
+  )
+})
+
+// OpenCode 1.19 stand-in: a prompt never answers on its own, as when OpenCode retries a
+// provider error inside the turn; a cancel ends it.
+const STALLED_OPENCODE = `
+const rl = require('node:readline').createInterface({ input: process.stdin })
+const open = new Map()
+const reply = (id, result) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', id, result }) + '\\n')
+rl.on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.method === 'session/cancel') {
+    for (const id of open.values()) reply(id, { stopReason: 'end_turn' })
+    return open.clear()
+  }
+  if (m.id === undefined) return
+  if (m.method === 'session/prompt') return void open.set(m.params.sessionId, m.id)
+  reply(m.id, m.method === 'session/new' ? { sessionId: 'ses_1', configOptions: [] } : {})
+})
+`
+
+const LIMIT =
+  'Free usage limit reached. Free models work in OpenCode (https://opencode.ai); subscribe to OpenCode Go to keep going: https://opencode.ai/go'
+
+test('an opencode turn its provider refuses fails with OpenCode’s own error instead of hanging (#3630, #3705)', async () => {
+  let refusal
+  await withShim(
+    'opencode',
+    async ({ call, notifications }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session('Be Nuphos.'))
+      const answered = call('session/prompt', {
+        sessionId: 'ses_1',
+        prompt: [{ type: 'text', text: 'hi' }],
+      })
+      const early = await Promise.race([answered, new Promise((r) => setTimeout(r, 300, 'open'))])
+      assert.equal(early, 'open', 'a retrying turn stays open until OpenCode reports why')
+      refusal = LIMIT
+      const reply = await Promise.race([answered, new Promise((r) => setTimeout(r, 5000, 'hung'))])
+
+      assert.notEqual(reply, 'hung', 'the turn ends once OpenCode reports the refusal')
+      // A failed turn, as Pi's: every client shows why, a Bot's chat included (#3705).
+      assert.equal(reply.result, undefined)
+      assert.equal(reply.error.code, -32603)
+      assert.match(
+        reply.error.message,
+        /^Internal error: The model provider refused the request: Free usage limit reached\./u,
+      )
+      // Never a reply the agent seems to have written.
+      assert.equal(
+        notifications.filter((n) => n.params?.update?.sessionUpdate === 'agent_message_chunk')
+          .length,
+        0,
+      )
+    },
+    STALLED_OPENCODE,
+    async (_endpoint, id) => (id === 'ses_1' ? refusal : undefined),
+  )
+})
+
+test('an opencode turn that answers is left alone', async () => {
+  await withShim('opencode', async ({ call, notifications }) => {
+    await call('initialize', { protocolVersion: 1 })
+    await call('session/new', session('Be Nuphos.'))
+    const reply = await call('session/prompt', {
+      sessionId: 's1',
+      prompt: [{ type: 'text', text: 'hi' }],
+    })
+
+    assert.ok(reply.result.seen, 'the agent’s own answer')
+    assert.equal(
+      notifications.filter((n) => n.params?.update?.sessionUpdate === 'agent_message_chunk').length,
+      0,
+    )
+  })
+})
+
+test('an opencode turn still answering is never ended for a refusal', async () => {
+  // Streams for a while, then answers: a refusal OpenCode retried past.
+  const streaming = `
+const rl = require('node:readline').createInterface({ input: process.stdin })
+const say = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
+rl.on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.id === undefined) return
+  if (m.method !== 'session/prompt') return say({ jsonrpc: '2.0', id: m.id, result: m.method === 'session/new' ? { sessionId: 'ses_1', configOptions: [] } : {} })
+  let n = 0
+  const timer = setInterval(() => {
+    say({ jsonrpc: '2.0', method: 'session/update', params: { sessionId: 'ses_1', update: { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'x' } } } })
+    if (++n === 12) { clearInterval(timer); say({ jsonrpc: '2.0', id: m.id, result: { stopReason: 'end_turn' } }) }
+  }, 50)
+})
+`
+  await withShim(
+    'opencode',
+    async ({ call, notifications }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session('Be Nuphos.'))
+      const reply = await call('session/prompt', {
+        sessionId: 'ses_1',
+        prompt: [{ type: 'text', text: 'hi' }],
+      })
+
+      assert.equal(reply.result.stopReason, 'end_turn')
+      const text = notifications
+        .filter((n) => n.params?.update?.sessionUpdate === 'agent_message_chunk')
+        .map((n) => n.params.update.content.text)
+        .join('')
+      assert.equal(text, 'x'.repeat(12), 'only the agent’s own words')
+    },
+    streaming,
+    async () => LIMIT,
+  )
+})
+
+test('an OpenCode status response cannot cancel a turn that resumed while it was in flight', async () => {
+  const resumes = `
+const rl = require('node:readline').createInterface({ input: process.stdin })
+const say = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
+rl.on('line', (line) => {
+  const m = JSON.parse(line)
+  if (m.method === 'session/cancel') return say({jsonrpc:'2.0', id: 3, result:{stopReason:'cancelled'}})
+  if (m.id === undefined) return
+  if (m.method !== 'session/prompt') return say({jsonrpc:'2.0', id:m.id, result:m.method === 'session/new' ? {sessionId:'ses_1',configOptions:[]} : {}})
+  setTimeout(() => say({jsonrpc:'2.0',method:'session/update',params:{sessionId:'ses_1',update:{sessionUpdate:'agent_message_chunk',content:{type:'text',text:'resumed'}}}}), 300)
+  setTimeout(() => say({jsonrpc:'2.0',id:m.id,result:{stopReason:'end_turn'}}), 450)
+})
+
+`
+  let calls = 0
+  await withShim(
+    'opencode',
+    async ({ call, notifications }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session(''))
+      const result = await call('session/prompt', {
+        sessionId: 'ses_1',
+        prompt: [{ type: 'text', text: 'hi' }],
+      })
+
+      assert.equal(result.result.stopReason, 'end_turn')
+      assert.ok(calls > 0)
+      assert.ok(notifications.some((item) => item.params?.update?.content?.text === 'resumed'))
+    },
+    resumes,
+    async () => {
+      calls++
+      await new Promise((resolve) => setTimeout(resolve, 200))
+      return LIMIT
+    },
+  )
+})
+
+test('OpenCode retries without endpoint flags if it exits before initialize', async () => {
+  const failsWithFlags = `if (process.env.FAKE_STATUS_PORT) process.exit(9);\n${FAKE_AGENT}`
+
+  await withShim(
+    'opencode',
+    async ({ call, children, exits }) => {
+      const result = await Promise.race([
+        call('initialize', { protocolVersion: 1 }),
+        new Promise((resolve) => setTimeout(() => resolve({ timeout: true }), 3000)),
+      ])
+
+      assert.equal(result.result?.seen.method, 'initialize')
+      assert.deepEqual(children[0].command.slice(0, 2), ['opencode', 'acp'])
+      assert.deepEqual(children[1].command, ['opencode', 'acp'])
+      assert.deepEqual(exits, [])
+      const opened = await call('session/new', session(''))
+
+      assert.equal(opened.result.sessionId, 's1')
+    },
+    failsWithFlags,
+  )
+})
+
+test('OpenCode shim reads its spawned process status over authenticated HTTP', async () => {
+  const serverAgent = `
+const http = require('node:http')
+const rl = require('node:readline').createInterface({input:process.stdin})
+const say = (m) => process.stdout.write(JSON.stringify(m) + '\\n')
+http.createServer((req,res) => {
+  const expected = 'Basic ' + Buffer.from('opencode:' + process.env.OPENCODE_SERVER_PASSWORD).toString('base64')
+  if (req.headers.authorization !== expected || !req.url.includes('directory=')) { res.writeHead(401); return res.end() }
+  res.setHeader('content-type','application/json')
+  res.end(JSON.stringify({ses_1:{type:'retry',message:'Free usage exceeded',action:{reason:'free_tier_limit'}}}))
+}).listen(Number(process.env.FAKE_STATUS_PORT), '127.0.0.1')
+let prompt
+rl.on('line', line => {
+  const m=JSON.parse(line)
+  if (m.method==='session/cancel' && prompt) return say({jsonrpc:'2.0',id:prompt,result:{stopReason:'cancelled'}})
+  if (m.id === undefined) return
+  if (m.method==='session/prompt') { prompt=m.id; return }
+  say({jsonrpc:'2.0',id:m.id,result:m.method==='session/new'?{sessionId:'ses_1',configOptions:[]}:{}})
+})
+`
+  await withShim(
+    'opencode',
+    async ({ call }) => {
+      await call('initialize', { protocolVersion: 1 })
+      await call('session/new', session(''))
+      const reply = await Promise.race([
+        call('session/prompt', { sessionId: 'ses_1', prompt: [{ type: 'text', text: 'hi' }] }),
+        new Promise((resolve) => setTimeout(() => resolve({ timeout: true }), 5000)),
+      ])
+
+      assert.match(reply.error?.message ?? '', /Free usage exceeded/)
+    },
+    serverAgent,
+  )
+})

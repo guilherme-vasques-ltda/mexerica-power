@@ -1,0 +1,162 @@
+package ai.nuphos.android.session
+
+import ai.nuphos.android.model.AgentConversation
+import java.time.Instant
+
+/** A bounded, iterative forest over the authorized, loaded page only. No detail fetches. */
+object ConversationNesting {
+    enum class Section(val title: String) { Mine("My tasks"), Shared("Shared") }
+    data class Row(
+        val conversation: AgentConversation,
+        val section: Section,
+        val depth: Int,
+        val threads: Int,
+        val folded: Boolean,
+        val hidden: List<AgentConversation> = emptyList(),
+        val trail: List<Boolean> = emptyList(),
+        /** The first family that asks nothing of the viewer, after those that do. */
+        val divider: Boolean = false,
+    )
+    data class Result(val rows: List<Row>)
+
+    const val PROJECT_PREFIX = "project:"
+    const val NO_PROJECT = PROJECT_PREFIX + "none"
+
+    private data class FamilyRank(val waiting: Boolean, val asks: Boolean, val activity: Instant)
+
+    /**
+     * With [attention], the top-level rows are ordered as Desktop's Tasks: a family with an
+     * open question first, then by the newest activity anywhere in it, and the families that
+     * need the viewer before a divider and the rest.
+     */
+    fun nest(
+        conversations: List<AgentConversation>,
+        folded: Set<String> = emptySet(), accountId: String? = null, groupSections: Boolean = true,
+        attention: ((AgentConversation) -> Boolean)? = null,
+    ): Result {
+        val byFamily = attention != null
+        fun familyRank(row: AgentConversation) = FamilyRank(row.isWaiting, attention?.invoke(row) == true, row.lastActiveAt)
+        val rows = conversations.distinctBy { it.sessionId }
+        val byId = rows.associateBy { it.sessionId }
+        val parent = rows.associate { row ->
+            val candidate = row.parentSessionId?.let(byId::get)
+            row.sessionId to candidate?.takeIf {
+                it.sessionId != row.sessionId && (it.teamId == row.teamId || it.isProject)
+            }?.sessionId
+        }.toMutableMap()
+        // Break one edge per cycle. Each node is visited at most once, including deep chains.
+        val done = mutableSetOf<String>()
+        for (row in rows) {
+            val path = mutableSetOf<String>()
+            var id: String? = row.sessionId
+            while (id != null && id !in done) {
+                if (!path.add(id)) { parent[id] = null; break }
+                id = parent[id]
+            }
+            done.addAll(path)
+        }
+        val children = rows.groupBy { parent[it.sessionId] }
+        val sections = mutableMapOf<String, Section>()
+        val depths = mutableMapOf<String, Int>()
+        val order = mutableListOf<AgentConversation>()
+        val stack = ArrayDeque<AgentConversation>()
+        children[null].orEmpty().asReversed().forEach(stack::addLast)
+        while (stack.isNotEmpty()) {
+            val row = stack.removeLast()
+            val p = parent[row.sessionId]
+            sections[row.sessionId] = when {
+                row.isOwner == true || (row.isOwner == null && (row.owner == null || row.owner.id == accountId)) -> Section.Mine
+                else -> Section.Shared
+            }
+            // Cross-section children remain visible roots in their own section.
+            if (groupSections && p != null && sections[p] != sections[row.sessionId]) parent[row.sessionId] = null
+            children[row.sessionId].orEmpty().asReversed().forEach(stack::addLast)
+        }
+        // Rebuild after cross-section cuts: newly promoted roots retain source order,
+        // rather than their former parent's position in the first traversal.
+        val finalChildren = rows.groupBy { parent[it.sessionId] }
+        finalChildren[null].orEmpty().asReversed().forEach(stack::addLast)
+        while (stack.isNotEmpty()) {
+            val row = stack.removeLast()
+            depths[row.sessionId] = parent[row.sessionId]?.let { depths.getValue(it) + 1 } ?: 0
+            order += row
+            finalChildren[row.sessionId].orEmpty().asReversed().forEach(stack::addLast)
+        }
+        val counts = mutableMapOf<String, Int>()
+        val familyRanks = mutableMapOf<String, FamilyRank>()
+        for (row in order.asReversed()) {
+            val id = row.sessionId
+            val p = parent[id] ?: continue
+            if (byFamily) {
+                val child = familyRanks[id] ?: familyRank(row)
+                val ancestor = byId.getValue(p)
+                val rank = familyRanks[p] ?: familyRank(ancestor)
+                familyRanks[p] = FamilyRank(rank.waiting || child.waiting, rank.asks || child.asks, maxOf(rank.activity, child.activity))
+            }
+            counts[p] = (counts[p] ?: 0) + 1 + (counts[row.sessionId] ?: 0)
+        }
+        val hiddenRoot = mutableMapOf<String, String>()
+        val hiddenChildren = mutableMapOf<String, MutableList<AgentConversation>>()
+        val trails = mutableMapOf<String, List<Boolean>>()
+        val visible = mutableListOf<Row>()
+        var divider: String? = null
+        if (byFamily) {
+            val rank = { row: AgentConversation -> familyRanks[row.sessionId] ?: familyRank(row) }
+            val sorted = finalChildren[null].orEmpty().sortedWith(
+                compareByDescending<AgentConversation> { rank(it).waiting }.thenByDescending { rank(it).activity },
+            )
+            val (asking, rest) = sorted.partition { rank(it).asks }
+            if (asking.isNotEmpty()) divider = rest.firstOrNull()?.sessionId
+            val roots = asking + rest
+            order.clear()
+            roots.asReversed().forEach(stack::addLast)
+            while (stack.isNotEmpty()) {
+                val row = stack.removeLast()
+                order += row
+                finalChildren[row.sessionId].orEmpty().asReversed().forEach(stack::addLast)
+            }
+        }
+        for (row in order) {
+            val id = row.sessionId
+            val p = parent[id]
+            trails[id] = if (p == null) emptyList() else
+                (trails[p].orEmpty() + (finalChildren[p]?.lastOrNull()?.sessionId != id)).take(4)
+            val foldedRoot = hiddenRoot[p] ?: p?.takeIf { it in folded }
+            if (foldedRoot != null) {
+                hiddenRoot[id] = foldedRoot
+                hiddenChildren.getOrPut(foldedRoot) { mutableListOf() }.add(row)
+                continue
+            }
+            visible += Row(row, sections.getValue(id), depths.getValue(id), counts[id] ?: 0, id in folded, trail = trails[id].orEmpty(), divider = id == divider)
+        }
+        val displayed = if (groupSections) Section.entries.flatMap { section -> visible.filter { it.section == section } } else visible
+        return Result(displayed.map { it.copy(hidden = hiddenChildren[it.conversation.sessionId].orEmpty()) })
+    }
+    /**
+     * Desktop's `withProjects`: with any Task in a folder, one row per folder, in list order,
+     * then No project for the rest. A thread stays under its parent; every other Task goes
+     * under its project. With no folder at all the list stays as it was.
+     */
+    fun withProjects(tasks: List<AgentConversation>, noProject: String): List<AgentConversation> {
+        val paths = tasks.mapNotNull { it.workspace?.path?.takeIf(String::isNotEmpty) }.distinct()
+        if (paths.isEmpty()) return tasks
+        val listed = tasks.mapTo(mutableSetOf()) { it.sessionId }
+        val nested = tasks.map { task ->
+            if (task.parentSessionId != null && task.parentSessionId in listed) task
+            else task.copy(parentSessionId = task.workspace?.path?.takeIf(String::isNotEmpty)?.let { PROJECT_PREFIX + it } ?: NO_PROJECT)
+        }
+        val loose = nested.any { it.parentSessionId == NO_PROJECT }
+        return paths.map { AgentConversation(sessionId = PROJECT_PREFIX + it, title = projectName(it)) } +
+            (if (loose) listOf(AgentConversation(sessionId = NO_PROJECT, title = noProject)) else emptyList()) + nested
+    }
+
+    /** A folder's last component, as Desktop names a project. */
+    fun projectName(path: String): String = path.split('/', '\\').lastOrNull { it.isNotEmpty() } ?: path
+
+    /** Only visible folded roots retain hidden rows, so total retained descendants stays O(n). */
+    fun status(row: Row, label: (AgentConversation) -> String?): String? =
+        (sequenceOf(row.conversation) + row.hidden.asSequence())
+            .mapNotNull { label(it) ?: if (HistoryStatus.unread(it)) "Unread" else null }
+            .maxByOrNull { when (it) { "Running" -> 4; "Paused" -> 3; "Background tools" -> 2; else -> 1 } }
+
+}

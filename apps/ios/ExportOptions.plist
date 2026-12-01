@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>destination</key>
+	<string>upload</string>
+	<key>signingStyle</key>
+	<string>manual</string>
+	<key>signingCertificate</key>
+	<string>Apple Distribution</string>
+	<key>provisioningProfiles</key>
+	<dict>
+		<key>ai.nuphos.ios</key>
+		<string>Nuphos iOS App Store CI 2026-10</string>
+		<key>ai.nuphos.ios.widgets</key>
+		<string>Nuphos Widgets App Store CI 2026-10</string>
+		<key>ai.nuphos.ios.notifications</key>
+		<string>Nuphos Notifications App Store CI 2026-10</string>
+		<key>ai.nuphos.ios.share</key>
+		<string>Nuphos Share App Store</string>
+	</dict>
+	<key>teamID</key>
+	<string>6T873K59LQ</string>
+	<key>uploadSymbols</key>
+	<true/>
+	<key>manageAppVersionAndBuildNumber</key>
+	<false/>
+</dict>
+</plist>

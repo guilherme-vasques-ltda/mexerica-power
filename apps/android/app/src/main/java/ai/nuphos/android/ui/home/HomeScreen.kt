@@ -1,0 +1,759 @@
+package ai.nuphos.android.ui.home
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.MoreVert
+import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Computer
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.ExpandMore
+import androidx.compose.material.icons.outlined.MonitorHeart
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.ui.semantics.selected
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Forum
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.MonitorHeart
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.Button
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
+import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
+import androidx.compose.material3.adaptive.layout.ThreePaneScaffoldValue
+import androidx.compose.material3.adaptive.layout.calculatePaneScaffoldDirective
+import ai.nuphos.android.ui.agent.NewChatComposer
+import androidx.navigation.navArgument
+import ai.nuphos.android.model.HomePage
+import ai.nuphos.android.model.NuphosUser
+import ai.nuphos.android.data.WorkspaceApi
+import ai.nuphos.android.session.WorkspaceSetupStore
+import ai.nuphos.android.session.AiAccess
+import ai.nuphos.android.ui.workspace.WorkspaceSetupSheet
+import ai.nuphos.android.data.NuphosApi
+import ai.nuphos.android.session.AgentStore
+import ai.nuphos.android.session.PlansStore
+import ai.nuphos.android.session.ConnectorsStore
+import ai.nuphos.android.session.ConnectorIntents
+import ai.nuphos.android.ui.LocalConnectorsStore
+import ai.nuphos.android.ui.connectors.ConnectorsPage
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import androidx.compose.material3.Badge
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Inbox
+import androidx.compose.material.icons.rounded.Inbox
+import ai.nuphos.android.ui.LocalAgentStore
+import ai.nuphos.android.ui.LocalAuthSession
+import ai.nuphos.android.ui.LocalPlansStore
+import ai.nuphos.android.ui.agent.AgentPage
+import ai.nuphos.android.ui.chat.ConversationScreen
+import ai.nuphos.android.ui.chat.NewTaskSheet
+import ai.nuphos.android.ui.chat.LocalNewTaskRequest
+import ai.nuphos.android.session.HomeCreation
+import ai.nuphos.android.ui.components.NuphosAvatar
+import ai.nuphos.android.ui.plans.PlanDetailScreen
+import ai.nuphos.android.ui.chats.CreateBotDialog
+import ai.nuphos.android.ui.profile.ProfileSheet
+import ai.nuphos.android.ui.profile.TwoFactorResume
+import ai.nuphos.android.ui.profile.WorkspacePickerContent
+import ai.nuphos.android.ui.login.SplashScreen
+import androidx.compose.ui.res.stringResource
+import ai.nuphos.android.R
+import androidx.annotation.StringRes
+
+@OptIn(androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+fun HomeRoute(
+    user: NuphosUser,
+    agentStore: AgentStore,
+    plansStore: PlansStore,
+    connectorsStore: ConnectorsStore,
+) {
+    val shareDrafts = (LocalContext.current.applicationContext as ai.nuphos.android.NuphosApplication).incomingShares
+    val membershipAuth = LocalAuthSession.current
+    val strings = androidx.compose.ui.platform.LocalResources.current
+    // Keep the controller registered for Activity state restoration while memberships load.
+    val nav = rememberNavController()
+    val newChatComposer = remember(nav) { movableContentOf { NewChatComposer(nav) } }
+    LaunchedEffect(agentStore) {
+        val generation = membershipAuth.generation
+        val token = membershipAuth.token
+        val access = AiAccess.bind(token.orEmpty())
+        agentStore.loadTeams {
+            if (membershipAuth.generation == generation && membershipAuth.token == token && access())
+                membershipAuth.signOut(NuphosApi.Failure.Unauthorized.message)
+        }
+    }
+    val token = LocalAuthSession.current.token.orEmpty()
+    CompositionLocalProvider(
+        LocalAgentStore provides agentStore,
+        LocalPlansStore provides plansStore,
+        LocalConnectorsStore provides connectorsStore,
+    ) {
+        LaunchedEffect(agentStore.selectedTeam) { connectorsStore.select(agentStore.selectedTeam) }
+        LaunchedEffect(connectorsStore, connectorsStore.team?.id) {
+            if (connectorsStore.team != null) ConnectorIntents.callback.collect { uri ->
+                if (uri != null) {
+                    ConnectorIntents.callback.value = null
+                    connectorsStore.handleCallback(uri)
+                }
+            }
+        }
+        LaunchedEffect(connectorsStore) {
+            while (true) { delay(1000); connectorsStore.expire() }
+        }
+        // Keep NavHost attached during membership loading so restored entries receive lifecycle events.
+        // Defer team-bound screens and link resolution until the selected workspace is known.
+        val membershipsLoading = agentStore.selectedTeam == null &&
+            agentStore.teamsPhase in setOf(AgentStore.Phase.Idle, AgentStore.Phase.Loading)
+        val links = (LocalContext.current.applicationContext as ai.nuphos.android.NuphosApplication).conversationLinks
+        val pendingLink by links.value.collectAsState()
+        var linkError by remember(token, user.id) { mutableStateOf<String?>(null) }
+        LaunchedEffect(pendingLink, token, user.id, membershipAuth.generation, membershipAuth.aiAllowed, agentStore.workspaceRevision, membershipsLoading) {
+            if (membershipsLoading) return@LaunchedEffect
+            val request = pendingLink ?: return@LaunchedEffect
+            if (!membershipAuth.aiAllowed || membershipAuth.user?.id != user.id) return@LaunchedEffect
+            val generation = membershipAuth.generation
+            val workspaceRevision = agentStore.workspaceRevision
+            val access = AiAccess.bind(token)
+            fun current() = membershipAuth.generation == generation && membershipAuth.token == token &&
+                membershipAuth.user?.id == user.id && access() && links.value.value == request &&
+                agentStore.workspaceRevision == workspaceRevision
+            linkError = null
+            try {
+                val resolved = ai.nuphos.android.session.ConversationLinkAccess(
+                    memberships = { WorkspaceApi(token).memberships() },
+                    teamId = { team: ai.nuphos.android.model.Team -> team.id },
+                    conversation = { destination ->
+                        NuphosApi.conversationDetail(token, destination.teamId, destination.conversationId, tail = 1, runtimeState = false)
+                    },
+                ).resolve(request.destination, ::current)
+                // Navigation and workspace mutations require the Android main thread.
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
+                    if (!current()) return@withContext
+                    if (resolved == null) {
+                        links.complete(request)
+                        linkError = strings.getString(R.string.shell_link_unavailable)
+                    } else if (agentStore.acceptMemberships(resolved.first, resolved.second.id)) {
+                        nav.navigate("conversation/${android.net.Uri.encode(request.destination.conversationId)}") {
+                            popUpTo("home")
+                            launchSingleTop = true
+                        }
+                        links.complete(request)
+                    }
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main.immediate) {
+                    if (current()) {
+                        if (e is NuphosApi.Failure.Unauthorized || (e is NuphosApi.Failure.Http && e.code in setOf(403, 404))) {
+                            val key = ai.nuphos.android.session.ComposerDrafts.Key(user.id, request.destination.teamId,
+                                ai.nuphos.android.session.ComposerDrafts.Destination.Chat(request.destination.conversationId))
+                            shareDrafts.drop(key)
+                        }
+                        if (!current()) return@withContext
+                        linkError = when (e) {
+                            is NuphosApi.Failure.Unauthorized -> strings.getString(R.string.shell_link_expired)
+                            is NuphosApi.Failure.Http -> if (e.code == 403 || e.code == 404)
+                                strings.getString(R.string.shell_link_unavailable)
+                                else strings.getString(R.string.shell_link_retry)
+                            else -> strings.getString(R.string.shell_link_offline)
+                        }
+                        // Completing this request cancels its LaunchedEffect; do it after the awaited cleanup and error update.
+                        links.complete(request)
+                    }
+                }
+            }
+        }
+        linkError?.let { message ->
+            AlertDialog(onDismissRequest = { linkError = null }, title = { Text(stringResource(R.string.shell_link_error_title)) },
+                text = { Text(message) }, confirmButton = { TextButton(onClick = { linkError = null }) { Text(stringResource(R.string.shell_ok)) } })
+        }
+        val notifications = (LocalContext.current.applicationContext as ai.nuphos.android.NuphosApplication).localNotifications
+        val notificationAuth = LocalAuthSession.current
+        ai.nuphos.android.notifications.NotificationNavigationEffect(notifications.pending,
+            notificationAuth.user?.id, agentStore.selectedTeam?.id, notificationAuth.aiAllowed) { target ->
+            nav.navigate("conversation/${android.net.Uri.encode(target.sessionId)}") { launchSingleTop = true }
+        }
+        ai.nuphos.android.ui.chat.IncomingShareSheet(nav)
+        val entry by nav.currentBackStackEntryAsState()
+        val showingDetail = entry?.destination?.route?.let { it != "home" } == true
+        val info = currentWindowAdaptiveInfoV2()
+        val wide = info.windowSizeClass.isWidthAtLeastBreakpoint(600)
+        LaunchedEffect(showingDetail) {
+            if (!showingDetail && !membershipsLoading) agentStore.refreshOnResume()
+        }
+        AdaptiveHomePanes(
+            wide = wide,
+            showingDetail = showingDetail,
+            listPane = {
+                Box(Modifier.fillMaxSize()) {
+                    if (membershipsLoading) SplashScreen()
+                    else HomeScreen(user, nav,
+                        showComposer = !wide,
+                        // On a phone the list pane stays composed behind an open chat; it must not poll there.
+                        listVisible = wide || !showingDetail,
+                        selectedSessionId = entry?.arguments?.getString("id"), newChatComposer = newChatComposer)
+                }
+            },
+            detailPane = {
+                NavHost(nav, startDestination = "home") {
+                    composable("home") {
+                        if (wide && !membershipsLoading) Column(Modifier.fillMaxSize().safeDrawingPadding().wrapContentWidth(Alignment.CenterHorizontally).widthIn(max = 720.dp)) {
+                            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                                Text(stringResource(R.string.shell_start_new_task), style = MaterialTheme.typography.headlineSmall)
+                            }
+                            newChatComposer()
+                        }
+                    }
+                    composable(
+                        "conversation/{id}?fresh={fresh}",
+                        arguments = listOf(
+                            navArgument("id") { type = NavType.StringType },
+                            navArgument("fresh") { type = NavType.BoolType; defaultValue = false },
+                        ),
+                    ) { entry ->
+                        val id = entry.arguments?.getString("id").orEmpty()
+                        val fresh = entry.arguments?.getBoolean("fresh") == true
+                        if (membershipsLoading) SplashScreen()
+                        // A link or notification can name a chat: it opens as a chat, never as an agent.
+                        else if (!fresh && agentStore.channel(id) != null)
+                            ai.nuphos.android.ui.chats.ChannelScreen(sessionId = id, onBack = { nav.popBackStack() },
+                                onLink = ai.nuphos.android.ui.chat.rememberLinkHandler(nav),
+                                onOpenTask = { bot -> nav.navigate("conversation/${android.net.Uri.encode(bot)}") { launchSingleTop = true } },
+                            onOpenConnectors = { nav.navigate("dock-connectors") { launchSingleTop = true } })
+                        else ConversationScreen(sessionId = id, fresh = fresh, onBack = { nav.popBackStack() }, nav = nav,
+                            newChat = wide)
+                    }
+                    composable("channel/{id}") { entry ->
+                        val id = entry.arguments?.getString("id").orEmpty()
+                        if (membershipsLoading) SplashScreen()
+                        else ai.nuphos.android.ui.chats.ChannelScreen(sessionId = id, onBack = { nav.popBackStack() },
+                            onLink = ai.nuphos.android.ui.chat.rememberLinkHandler(nav),
+                            onOpenTask = { bot -> nav.navigate("conversation/${android.net.Uri.encode(bot)}") { launchSingleTop = true } },
+                            onOpenConnectors = { nav.navigate("dock-connectors") { launchSingleTop = true } })
+                    }
+                    composable("dock-connectors") {
+                        if (membershipsLoading) SplashScreen()
+                        else Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+                            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { nav.popBackStack() }) { Text(stringResource(R.string.chat_back)) }
+                                Text(stringResource(R.string.shell_page_connectors), style = MaterialTheme.typography.titleLarge)
+                            }
+                            Box(Modifier.weight(1f)) { ConnectorsPage() }
+                        }
+                    }
+                    composable("plan/{id}") { entry ->
+                        val id = entry.arguments?.getString("id").orEmpty()
+                        if (membershipsLoading) SplashScreen()
+                        else PlanDetailScreen(planId = id, nav = nav, teamId = agentStore.selectedTeam?.id)
+                    }
+                }
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun HomeScreen(
+    user: NuphosUser,
+    nav: NavHostController,
+    showComposer: Boolean = true,
+    selectedSessionId: String? = null,
+    newChatComposer: @Composable () -> Unit = { NewChatComposer(nav) },
+    listVisible: Boolean = true,
+) {
+    val store = LocalAgentStore.current
+    val toolbarFocus = androidx.compose.ui.platform.LocalFocusManager.current
+    var page by rememberSaveable { mutableStateOf(HomePage.launch(store.rememberedHasChats).route) }
+    // Once chats load, the launch page is corrected unless the viewer already picked one or opened something.
+    var pagePicked by rememberSaveable { mutableStateOf(false) }
+    // The Bots without a chat come from the history, so wait for both before choosing.
+    val historySettled = store.phase == AgentStore.Phase.Loaded || store.phase == AgentStore.Phase.Failed
+    LaunchedEffect(store.channelsLoaded, historySettled, store.botsList.isEmpty(), store.workspaceRevision) {
+        if (!store.channelsLoaded || !historySettled || pagePicked || selectedSessionId != null || store.search.isNotEmpty()) return@LaunchedEffect
+        val current = HomePage.fromRoute(page)
+        if (current == HomePage.Chats || current == HomePage.Agent) page = HomePage.launch(store.botsList.isNotEmpty()).route
+        pagePicked = true
+    }
+    val shares = (LocalContext.current.applicationContext as ai.nuphos.android.NuphosApplication).incomingShares
+    val shared by shares.state.collectAsState()
+    val current = HomePage.fromRoute(page)
+    val unavailablePage = HomePage.unavailableRoute(page)
+    var searching by rememberSaveable { mutableStateOf(false) }
+    val context = LocalContext.current
+    var showProfile by remember { mutableStateOf(TwoFactorResume.pending(context)) }
+    var showSetup by remember { mutableStateOf(false) }
+    val auth = LocalAuthSession.current
+    var showWorkspacePicker by remember(user.id, auth.generation, store.workspaceRevision, AiAccess.revision) { mutableStateOf(false) }
+    var showRuntimes by rememberSaveable(user.id, auth.generation, store.workspaceRevision, AiAccess.revision) { mutableStateOf(false) }
+    var showNewBot by remember(auth.generation, store.workspaceRevision, AiAccess.revision) { mutableStateOf(false) }
+    var showNewTask by rememberSaveable(auth.generation, store.workspaceRevision, AiAccess.revision) { mutableStateOf(false) }
+    var showCreateMenu by remember(auth.generation, store.workspaceRevision, AiAccess.revision) { mutableStateOf(false) }
+    LaunchedEffect(shared?.id, shared?.destination) {
+        if (shared?.destination?.destination == ai.nuphos.android.session.ComposerDrafts.Destination.NewChat) {
+            page = HomePage.Agent.route
+            showRuntimes = false; showWorkspacePicker = false; showProfile = false; showCreateMenu = false
+        }
+    }
+    val canCreate = auth.aiAllowed && store.selectedTeam != null &&
+        HomeCreation.canStart(store.creationRuntimes)
+    val setupScope = rememberCoroutineScope()
+    val setupStrings = androidx.compose.ui.platform.LocalResources.current
+    var setupEpoch by remember { mutableStateOf(0L) }
+    val setup = remember(store, auth.generation, auth.token, AiAccess.revision, setupEpoch) {
+        val accountGeneration = auth.generation
+        val token = auth.token.orEmpty()
+        val access = AiAccess.bind(token)
+        var workspaceRevision = store.workspaceRevision
+        val current = { auth.generation == accountGeneration && auth.token == token && auth.user?.id == user.id &&
+            access() && store.workspaceRevision == workspaceRevision }
+        WorkspaceSetupStore(WorkspaceApi(token), setupScope, current,
+            { saved, selected ->
+                if (!current()) false else {
+                    val accepted = store.acceptMemberships(saved, selected?.id)
+                    if (accepted) workspaceRevision = store.workspaceRevision
+                    // A verified workspace is now selected, so the sheet has done its job.
+                    if (accepted && selected != null) showSetup = false
+                    accepted
+                }
+            }, { if (current()) auth.signOut(NuphosApi.Failure.Unauthorized.message) }, auth.workspaceWriteReview, setupStrings)
+    }
+    DisposableEffect(setup) { onDispose { setup.close() } }
+    LaunchedEffect(store.workspaceRevision, auth.generation, auth.token, AiAccess.revision) {
+        if (!setup.isSourceCurrent()) {
+            setup.close()
+            showSetup = false
+            if (auth.aiAllowed && auth.user?.id == user.id) setupEpoch++
+        }
+    }
+
+
+    // The workspace's open questions, polled while in the foreground as Desktop's badge is.
+    val inbox = remember(store, store.selectedTeam?.id, store.workspaceRevision, AiAccess.revision) { store.openQuestions() }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(inbox, lifecycle) {
+        if (inbox == null) return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                inbox.refresh()
+                delay(15_000)
+            }
+        }
+    }
+
+    // While no runtime is usable and a Box is on its way, Home reads the runtimes again every 3 s on any tab,
+    // as iOS's poll does (#5538): a Box coming up or its host coming back then shows without leaving. With no
+    // Box on its way or a usable runtime, the store reads no runtimes here.
+    LaunchedEffect(store, store.selectedTeam?.id, store.workspaceRevision, lifecycle) {
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(3_000)
+                store.pollRuntimes()
+            }
+        }
+    }
+
+    fun selectPage(destination: HomePage) {
+        if (destination == current) return
+        pagePicked = true
+        if (current == HomePage.Agent || current == HomePage.Chats) store.updateSearch("")
+        page = destination.route
+        searching = false
+    }
+
+    val inboxBadgeLabel = stringResource(R.string.shell_inbox_badge, inbox?.waiting?.size ?: 0)
+    val profileLabel = stringResource(R.string.home_toolbar_account)
+    val switchTeamLabel = stringResource(R.string.home_toolbar_switch_team)
+    // The Bots and Tasks lists sit on the surface, as on iOS.
+    val canvas = if (current == HomePage.Chats || current == HomePage.Agent) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.background
+    Scaffold(
+        containerColor = canvas,
+        contentWindowInsets = WindowInsets.safeDrawing,
+        bottomBar = {
+            NavigationBar {
+                listOf(HomePage.Chats, HomePage.Agent, HomePage.Inbox).forEach { destination ->
+                    NavigationBarItem(
+                        selected = current == destination,
+                        onClick = { selectPage(destination) },
+                        modifier = Modifier.testTag("home-tab-${destination.route}"),
+                        label = { Text(stringResource(destination.label)) },
+                        icon = {
+                            BadgedBox(badge = {
+                                if (destination == HomePage.Inbox && (inbox?.waiting?.size ?: 0) > 0)
+                                    Badge(Modifier.testTag("inbox-badge").semantics {
+                                        contentDescription = inboxBadgeLabel
+                                    }) { Text("${inbox?.waiting?.size}") }
+                            }) { Icon(painterResource(when (destination) {
+                                    HomePage.Chats -> R.drawable.home_tab_bots
+                                    HomePage.Agent -> R.drawable.home_tab_tasks
+                                    else -> R.drawable.home_tab_inbox
+                                }), contentDescription = null) }
+                        },
+                    )
+                }
+            }
+        },
+        topBar = {
+            TopAppBar(
+                title = {
+                    if (store.teams.isNotEmpty()) {
+                        TextButton(
+                            onClick = { toolbarFocus.clearFocus(); showWorkspacePicker = true },
+                            modifier = Modifier.testTag("home-workspace-picker").semantics { contentDescription = switchTeamLabel },
+                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+                        ) {
+                            Text(
+                                store.selectedTeam?.name ?: stringResource(R.string.home_toolbar_choose_team),
+                                maxLines = 1,
+                                style = MaterialTheme.typography.titleMedium,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
+                            )
+                            Icon(painterResource(R.drawable.home_toolbar_chevron_down), contentDescription = null, modifier = Modifier.size(18.dp))
+                        }
+                    } else {
+                        Text(stringResource(if (unavailablePage) R.string.shell_page_unavailable else current.label))
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = canvas),
+                actions = {
+                    Box {
+                        IconButton(
+                            onClick = { toolbarFocus.clearFocus(); showCreateMenu = true },
+                            enabled = canCreate,
+                            modifier = Modifier.testTag("home-create"),
+                        ) {
+                            Icon(painterResource(R.drawable.home_toolbar_plus),
+                                contentDescription = stringResource(R.string.home_toolbar_create), modifier = Modifier.size(20.dp))
+                        }
+                        DropdownMenu(expanded = showCreateMenu && canCreate, onDismissRequest = { showCreateMenu = false }) {
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.home_toolbar_new_bot)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.home_tab_bots), null) },
+                                // Like New Task, it asks for a runtime when the remembered one is unavailable (#3947).
+                                onClick = { if (canCreate && !store.creatingBot) { showCreateMenu = false; showNewBot = true } },
+                                enabled = canCreate && !store.creatingBot,
+                            )
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.home_toolbar_new_task)) },
+                                leadingIcon = { Icon(painterResource(R.drawable.home_tab_tasks), null) },
+                                onClick = { if (canCreate) { showCreateMenu = false; showNewTask = true } },
+                                enabled = canCreate,
+                            )
+                        }
+                    }
+                    IconButton(onClick = { toolbarFocus.clearFocus(); showRuntimes = true }, modifier = Modifier.testTag("home-runtimes")) {
+                        Icon(painterResource(R.drawable.home_toolbar_monitor),
+                            contentDescription = stringResource(R.string.home_toolbar_runtimes), modifier = Modifier.size(20.dp))
+                    }
+                    FilledIconButton(
+                        onClick = { showProfile = true },
+                        modifier = Modifier.semantics { contentDescription = profileLabel },
+                        colors = IconButtonDefaults.filledIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        ),
+                    ) {
+                        NuphosAvatar(user, size = 28.dp)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                },
+            )
+        },
+    ) { padding ->
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .consumeWindowInsets(padding),
+        ) {
+            if (store.selectedTeam != null) Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(current.label), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f))
+                PageSwitcher(selected = current, onSelect = ::selectPage, pages = listOf(HomePage.Connectors))
+                    if (current == HomePage.Agent || current == HomePage.Chats) {
+                        IconButton(onClick = { searching = !searching }, modifier = Modifier.testTag("home-search")) {
+                            Icon(Icons.Outlined.Search, contentDescription = stringResource(R.string.shell_search))
+                        }
+                    }
+            }
+            if (store.selectedTeam == null && store.teamsPhase == AgentStore.Phase.Loaded) {
+                Column(Modifier.fillMaxWidth().weight(1f).padding(20.dp), verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(stringResource(R.string.shell_choose_workspace))
+                    Button(onClick = { showSetup = true }, modifier = Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.shell_set_up_workspace)) }
+                }
+            } else if (unavailablePage) {
+                Column(Modifier.weight(1f).fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.Center) {
+                    Text(stringResource(R.string.shell_page_gone), style = MaterialTheme.typography.titleMedium)
+                    Button(onClick = { page = HomePage.Agent.route; searching = false }, modifier = Modifier.padding(top = 16.dp)) { Text(stringResource(R.string.shell_back_to_tasks)) }
+                }
+            } else {
+            AnimatedContent(current, modifier = Modifier.weight(1f), label = "page") { dest ->
+                when (dest) {
+                    HomePage.Chats -> ai.nuphos.android.ui.chats.ChatsPage(nav, selectedSessionId, searching, { searching = it }, active = listVisible, showCreateButton = false,
+                        onNewBot = { showNewBot = true }.takeIf { canCreate && !store.creatingBot })
+                    HomePage.Agent -> CompositionLocalProvider(LocalNewTaskRequest provides { showNewTask = true }) {
+                        AgentPage(searching = searching, onSearchingChange = { searching = it }, nav = nav, showComposer = showComposer, selectedSessionId = selectedSessionId, newChatComposer = newChatComposer)
+                    }
+                    HomePage.Inbox -> {
+                        val consent = AiAccess.revision
+                        val team = store.selectedTeam?.id
+                        ai.nuphos.android.ui.inbox.InboxPage(inbox, nav, allowed = {
+                            AiAccess.revision == consent && store.selectedTeam?.id == team && auth.aiAllowed
+                        })
+                    }
+                    HomePage.Runtimes -> ai.nuphos.android.ui.agent.RuntimesPage()
+                    HomePage.Connectors -> ConnectorsPage()
+
+                }
+            }
+            }
+        }
+    }
+    val workspacePicker: @Composable (() -> Unit) -> Unit = { back ->
+        WorkspacePickerContent(
+            teams = store.teams,
+            selectedId = store.selectedTeam?.id,
+            onBack = back,
+            onSelect = { team ->
+                setup.close()
+                showSetup = false
+                if (store.selectedTeam?.id != team.id) nav.popBackStack("home", false)
+                store.select(team)
+                back()
+            },
+            onSetup = {
+                back()
+                showProfile = false
+                showSetup = true
+            },
+        )
+    }
+    if (showNewBot) CreateBotDialog(nav, requireCurrentRuntime = true) { showNewBot = false }
+    if (showNewTask && auth.aiAllowed) NewTaskSheet(nav) { showNewTask = false }
+    if (showWorkspacePicker) {
+        ModalBottomSheet(onDismissRequest = { showWorkspacePicker = false }) {
+            workspacePicker { showWorkspacePicker = false }
+        }
+    }
+    if (showRuntimes) {
+        ModalBottomSheet(onDismissRequest = { showRuntimes = false; store.refreshRuntimes() }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.home_toolbar_runtimes), modifier = Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                IconButton(onClick = { showRuntimes = false; store.refreshRuntimes() }, modifier = Modifier.testTag("home-runtimes-close")) {
+                    Icon(Icons.Outlined.Close, stringResource(R.string.home_toolbar_close_workspace))
+                }
+            }
+            ai.nuphos.android.ui.agent.RuntimesPage()
+        }
+    }
+    if (showSetup) WorkspaceSetupSheet(setup) { showSetup = false }
+    if (showProfile) {
+        ProfileSheet(
+            user = user,
+            onDismiss = { showProfile = false },
+            showIntegrations = true,
+            workspaceName = store.selectedTeam?.name,
+            teamId = store.selectedTeam?.id,
+            workspacePicker = workspacePicker,
+        )
+    }
+}
+
+@Composable
+internal fun PageSwitcher(
+    selected: HomePage,
+    onSelect: (HomePage) -> Unit,
+    modifier: Modifier = Modifier,
+    /** Open questions waiting in the Inbox, badged like Desktop's sidebar. */
+    inboxCount: Int = 0,
+    pages: List<HomePage> = HomePage.entries,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val anchorFocus = remember { FocusRequester() }
+    var restoreFocus by remember { mutableStateOf(false) }
+    LaunchedEffect(expanded) {
+        if (!expanded && restoreFocus) {
+            androidx.compose.runtime.withFrameNanos { }
+            anchorFocus.requestFocus()
+            restoreFocus = false
+        }
+    }
+    fun dismiss() { restoreFocus = true; expanded = false }
+    val expandedLabel = stringResource(R.string.shell_expanded)
+    val collapsedLabel = stringResource(R.string.shell_collapsed)
+    val inboxBadgeLabel = stringResource(R.string.shell_inbox_badge, inboxCount)
+    val pageLabels = pages.map { stringResource(it.label) }
+    Box(modifier) {
+        TextButton(
+            onClick = { expanded = true },
+            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurface),
+            modifier = Modifier.heightIn(min = 48.dp).focusRequester(anchorFocus).testTag("home-page-switcher")
+                .semantics { stateDescription = if (expanded) expandedLabel else collapsedLabel },
+        ) {
+            if (pages.size <= 2) {
+                Icon(Icons.Outlined.MoreVert, contentDescription = pageLabels.joinToString(", "))
+            } else {
+                Text(stringResource(selected.label), style = MaterialTheme.typography.headlineSmall,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Spacer(Modifier.width(4.dp))
+                Icon(Icons.Outlined.ExpandMore, contentDescription = null)
+            }
+            if (inboxCount > 0 && selected != HomePage.Inbox) {
+                Spacer(Modifier.width(4.dp))
+                Badge(Modifier.testTag("inbox-badge").semantics { contentDescription = inboxBadgeLabel }) { Text("$inboxCount") }
+            }
+        }
+        DropdownMenu(expanded, onDismissRequest = ::dismiss, modifier = Modifier.testTag("home-page-menu")) {
+            pages.forEach { page ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(page.label)) },
+                    trailingIcon = if (page == HomePage.Inbox && inboxCount > 0) { { Badge { Text("$inboxCount") } } } else null,
+                    modifier = Modifier.testTag("home-page-${page.route}").semantics { this.selected = selected == page },
+                    leadingIcon = {
+                        if (selected == page) Icon(Icons.Outlined.Check, contentDescription = null)
+                        else Spacer(Modifier.size(24.dp))
+                    },
+                    onClick = { dismiss(); onSelect(page) },
+                )
+            }
+        }
+    }
+}
+
+/** The page name shown on screen; [HomePage.title] stays the English identifier. */
+@get:StringRes
+internal val HomePage.label: Int get() = when (this) {
+    HomePage.Chats -> R.string.shell_page_bots
+    HomePage.Agent -> R.string.page_agent
+    HomePage.Inbox -> R.string.shell_page_inbox
+    HomePage.Runtimes -> R.string.shell_page_runtimes
+    HomePage.Connectors -> R.string.shell_page_connectors
+}
+
+private fun HomePage.icon(selected: Boolean): ImageVector = when (this) {
+    HomePage.Chats -> if (selected) Icons.Rounded.Forum else Icons.Outlined.Forum
+    HomePage.Agent -> if (selected) Icons.Rounded.AutoAwesome else Icons.Outlined.AutoAwesome
+    HomePage.Inbox -> if (selected) Icons.Rounded.Inbox else Icons.Outlined.Inbox
+    HomePage.Runtimes -> Icons.Outlined.Computer
+    HomePage.Connectors -> if (selected) Icons.Rounded.Link else Icons.Outlined.Link
+}
+
+@Composable
+fun PlaceholderPage(page: HomePage) {
+    Column(
+        Modifier.fillMaxSize(),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(page.icon(true), contentDescription = null, modifier = Modifier.size(48.dp), tint = MaterialTheme.colorScheme.primary)
+        Text(stringResource(page.label), style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(top = 16.dp))
+        Text(
+            stringResource(R.string.coming_soon),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
+}
+
+@OptIn(androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+internal fun AdaptiveHomePanes(
+    wide: Boolean,
+    showingDetail: Boolean,
+    listPane: @Composable () -> Unit,
+    detailPane: @Composable () -> Unit,
+) {
+    val directive = calculatePaneScaffoldDirective(currentWindowAdaptiveInfoV2()).copy(
+        maxHorizontalPartitions = if (wide) 2 else 1,
+        horizontalPartitionSpacerSize = 1.dp,
+        defaultPanePreferredWidth = 320.dp,
+    )
+    val panes = ThreePaneScaffoldValue(
+        primary = if (wide || showingDetail) PaneAdaptedValue.Expanded else PaneAdaptedValue.Hidden,
+        secondary = if (wide || !showingDetail) PaneAdaptedValue.Expanded else PaneAdaptedValue.Hidden,
+        tertiary = PaneAdaptedValue.Hidden,
+    )
+    // Keep the single NavHost composed even when its pane is hidden.
+    ListDetailPaneScaffold(directive = directive, value = panes,
+        listPane = { listPane() }, detailPane = { detailPane() })
+}

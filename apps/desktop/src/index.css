@@ -1,0 +1,2611 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    /* Legacy status names, aliases of the semantic status tokens (#1632). */
+    --color-success: var(--color-status-success);
+    --color-error: var(--color-status-danger);
+    --color-warning: var(--color-status-warning);
+    /* Slack badge text — the brand's light aubergine reads on the dark canvas. */
+    --color-slack-text: 215, 154, 221;
+    /* The workspace sheet: inset from the desk, its corner, and its lift. */
+    --sheet-inset: 8px;
+    --sheet-radius: 14px;
+    --sheet-shadow:
+      0 0 0 1px rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.2),
+      0 3px 8px -3px rgba(0, 0, 0, 0.5);
+    --mention-chip-bg: rgba(var(--color-text-primary), 0.18);
+
+    /* transitions-dev: Text states swap */
+    --text-swap-dur: 150ms;
+    --text-swap-translate-y: 4px;
+    --text-swap-blur: 2px;
+    --text-swap-ease: ease-in-out;
+
+    /* transitions-dev: Menu dropdowns */
+    --dropdown-open-dur: 180ms;
+    --dropdown-close-dur: 140ms;
+    --dropdown-pre-scale: 0.98;
+    --dropdown-closing-scale: 0.985;
+    --dropdown-ease: cubic-bezier(0.16, 1, 0.3, 1);
+
+    /* transitions-dev: Tabs sliding */
+    --tabs-dur: 120ms;
+    --tabs-ease: cubic-bezier(0.16, 1, 0.3, 1);
+    --tabs-text-muted: rgb(var(--color-text-tertiary));
+    --tabs-text-active: rgb(var(--color-text-base));
+    --tabs-bar-bg: transparent;
+    --tabs-pill-bg: rgba(var(--color-line-control), 0.48);
+  }
+
+  html {
+    color-scheme: dark;
+    /* Legacy names, now aliases of the semantic tokens in packages/design-tokens
+       (#1632). Text secondary/tertiary are defined there under the same names. */
+    --color-text-base: var(--color-text-primary);
+    --color-border: var(--color-line-control);
+    --color-background-base: var(--color-surface-sheet);
+    --color-background-surface: var(--color-surface-sheet);
+    --color-background-elevated: var(--color-surface-raised);
+    /* App canvas background / sidebar — night mode #0E0F11, deeper than the
+       content surface (#1C1D1F). */
+    --color-appBg: var(--color-surface-canvas);
+    /*
+     * The agent page shares the workspace content canvas in both themes. Keep
+     * the semantic token so agent-specific overlays can track that surface
+     * without introducing a second page background.
+     */
+    --color-agent-canvas: var(--color-background-base);
+    --color-composer-surface: var(--color-surface-raised);
+    /*
+     * Team Activity heatmap: empty, then four steps of the data color mixed
+     * into the sheet, so busier cells read as stronger without a second hue.
+     */
+    --color-heatmap-0: 39, 38, 36;
+    --color-heatmap-1: 48, 54, 63;
+    --color-heatmap-2: 67, 80, 99;
+    --color-heatmap-3: 91, 111, 142;
+    --color-heatmap-4: 124, 156, 203;
+    --scrollbar-thumb: rgba(255, 255, 255, 0.18);
+    --scrollbar-thumb-hover: rgba(255, 255, 255, 0.28);
+    /*
+     * Primary-button interaction shades. On dark surfaces hover lightens the
+     * fill and press darkens it. These flip in light mode (see html.light).
+     */
+    /* Sidebar item interaction overlays use the shared state tints. */
+    --sidebar-overlay-hover: var(--color-state-hover);
+    --sidebar-overlay-active: var(--color-state-selected);
+    --sidebar-overlay-focus: var(--color-state-hover);
+    /*
+     * Raised-surface edge. Alpha rather than a fixed color so the same value
+     * works over any backdrop, and so depth comes from the shadow instead of
+     * from a high-contrast line.
+     */
+    --surface-hairline: rgba(255, 255, 255, 0.09);
+    --surface-hairline-strong: rgba(255, 255, 255, 0.16);
+    --surface-inner-highlight: rgba(255, 255, 255, 0.045);
+    --surface-shadow: 0 1px 2px rgba(0, 0, 0, 0.28), 0 10px 28px -14px rgba(0, 0, 0, 0.65);
+    --surface-shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.32), 0 16px 40px -16px rgba(0, 0, 0, 0.75);
+    /* Cast leftwards onto whatever is sliding under a pinned column — the only
+       cue that columns are hiding under there. A gradient rather than a drop
+       shadow: a shadow blurs away at each cell's top and bottom, and a pinned
+       column is one cell per row, so it would scallop down the table instead
+       of reading as one edge. */
+    --table-sticky-shade: linear-gradient(
+      to right,
+      rgba(0, 0, 0, 0) 0%,
+      rgba(0, 0, 0, 0.012) 40%,
+      rgba(0, 0, 0, 0.045) 66%,
+      rgba(0, 0, 0, 0.105) 86%,
+      rgba(0, 0, 0, 0.2) 100%
+    );
+    --composer-shadow: 0 1px 2px rgba(0, 0, 0, 0.18), 0 14px 36px -20px rgba(0, 0, 0, 0.5);
+    --composer-shadow-raised: 0 1px 2px rgba(0, 0, 0, 0.22), 0 18px 44px -22px rgba(0, 0, 0, 0.6);
+  }
+
+  /*
+   * Accessible fallback for interactive elements that have not opted into a
+   * component-specific focus treatment. Without this, Chromium falls back to
+   * the host OS accent color, so otherwise-identical controls can show a
+   * different ring depending on both the element type and the user's macOS
+   * settings. Tailwind utilities are emitted after the base layer and can
+   * still intentionally replace this with a component-specific ring.
+   */
+  :where(
+    button,
+    a[href],
+    input:is([type='checkbox'], [type='radio'], [type='range'], [type='color'], [type='file']),
+    select,
+    summary,
+    [role='button'],
+    [tabindex]:not([tabindex='-1'], input, textarea)
+  ):focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px rgb(var(--color-line-focus));
+  }
+
+  /* Text-entry controls show focus themselves (a bordered field's focus: border,
+     or an InputGroup wrapper's focus-within ring); an inset ring here would
+     draw a hard rectangle inside every rounded wrapper. */
+  :where(input, textarea):focus-visible {
+    outline: none;
+  }
+
+  /* Give otherwise-unstyled semantic controls a consistent shape as well as
+     a consistent color. Component utilities emitted later still win (for
+     example rounded-full icon buttons and bespoke segmented controls). */
+  :where(button, a[href], summary, [role='button'], [role='link']):focus-visible {
+    border-radius: 0.375rem;
+  }
+
+  /*
+   * Light theme. Semantic colors switch in packages/design-tokens; this block
+   * keeps only the light values still local to Desktop.
+   */
+  html.light {
+    color-scheme: light;
+    /* Heatmap: the same data steps over the light sheet. */
+    --color-heatmap-0: 238, 236, 232;
+    --color-heatmap-1: 207, 213, 222;
+    --color-heatmap-2: 166, 179, 198;
+    --color-heatmap-3: 117, 137, 168;
+    --color-heatmap-4: 47, 79, 127;
+    --scrollbar-thumb: rgba(36, 35, 38, 0.16);
+    --scrollbar-thumb-hover: rgba(36, 35, 38, 0.26);
+    /*
+     * On a light canvas a lighter hover would wash the button out, so both
+     * hover and press darken the fill (press goes one rung deeper).
+     */
+
+    /* The dark-mode Slack pink is 1.7:1 on its own light tint; use the brand
+       aubergine instead. */
+    --color-slack-text: 97, 31, 105;
+    --sheet-shadow:
+      0 0 0 1px rgba(28, 26, 23, 0.05), 0 1px 2px rgba(0, 0, 0, 0.04),
+      0 3px 8px -3px rgba(0, 0, 0, 0.1);
+    /* A light ink tint, matching the @member chip. */
+    --mention-chip-bg: rgba(var(--color-text-primary), 0.1);
+
+    /* Black alpha on the light canvas; shadows tinted cool rather than neutral. */
+    --surface-hairline: rgba(0, 0, 0, 0.07);
+    --surface-hairline-strong: rgba(0, 0, 0, 0.14);
+    --surface-inner-highlight: rgba(255, 255, 255, 0.9);
+    --surface-shadow: 0 1px 2px rgba(16, 24, 40, 0.05), 0 10px 28px -12px rgba(16, 24, 40, 0.14);
+    --table-sticky-shade: linear-gradient(
+      to right,
+      rgba(16, 24, 40, 0) 0%,
+      rgba(16, 24, 40, 0.004) 40%,
+      rgba(16, 24, 40, 0.015) 66%,
+      rgba(16, 24, 40, 0.035) 86%,
+      rgba(16, 24, 40, 0.065) 100%
+    );
+    --surface-shadow-raised:
+      0 1px 2px rgba(16, 24, 40, 0.06), 0 16px 40px -14px rgba(16, 24, 40, 0.2);
+    --composer-shadow: 0 1px 2px rgba(16, 24, 40, 0.035), 0 14px 36px -20px rgba(16, 24, 40, 0.1);
+    --composer-shadow-raised:
+      0 1px 2px rgba(16, 24, 40, 0.045), 0 18px 44px -22px rgba(16, 24, 40, 0.14);
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  body {
+    background-color: rgb(var(--color-background-base));
+    color: rgb(var(--color-text-base));
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+    font-size: 13px;
+    line-height: 1.45;
+    letter-spacing: -0.005em;
+    /* Keep the lighter greyscale rendering across themes. Combined with the
+       light theme's near-black token, this avoids the dense pure-black texture
+       that made Nuphos typography look heavier than Codex at the same weight. */
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    cursor: default;
+  }
+
+  .cloud-logo-aws,
+  .cloud-logo-github,
+  .cloud-logo-tailscale,
+  .cloud-logo-zeabur {
+    display: inline-flex;
+  }
+
+  .cloud-logo-zeabur {
+    box-sizing: border-box;
+    padding: 2px;
+  }
+
+  .cloud-logo-aws-light,
+  .cloud-logo-github-light,
+  .cloud-logo-tailscale-light,
+  .cloud-logo-zeabur-light {
+    display: none;
+  }
+
+  html.light .cloud-logo-aws-dark,
+  html.light .cloud-logo-github-dark,
+  html.light .cloud-logo-tailscale-dark,
+  html.light .cloud-logo-zeabur-dark {
+    display: none;
+  }
+
+  html.light .cloud-logo-aws-light,
+  html.light .cloud-logo-github-light,
+  html.light .cloud-logo-tailscale-light,
+  html.light .cloud-logo-zeabur-light {
+    display: block;
+  }
+
+  /*
+   * On macOS we set `vibrancy: 'sidebar'` on the BrowserWindow so the sidebar
+   * can show the native blur. The vibrancy only shows through where the page
+   * is transparent, so kill the body fill and let individual surfaces
+   * (sidebar, toolbar, main content) opt into their own backgrounds.
+   */
+  html.platform-darwin,
+  html.platform-darwin body,
+  html.platform-windows,
+  html.platform-windows body {
+    background-color: transparent;
+  }
+
+  input,
+  textarea,
+  [contenteditable],
+  pre,
+  code,
+  .selectable,
+  .selectable * {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+
+  input,
+  textarea,
+  [contenteditable],
+  pre,
+  code {
+    cursor: text;
+  }
+
+  .selectable {
+    cursor: default;
+  }
+
+  button:not(:disabled),
+  a,
+  [role='button']:not([aria-disabled='true']),
+  button:not(:disabled) *,
+  a *,
+  [role='button']:not([aria-disabled='true']) * {
+    user-select: none;
+    -webkit-user-select: none;
+    /* Every enabled control shows the pointer, on the control and on its nested
+       icons and text alike, so the cursor never splits between hand and arrow
+       inside one button. Disabled controls fall back to their own cursor. */
+    cursor: pointer !important;
+  }
+
+  button.summary-drag-handle:not(:disabled),
+  button.summary-drag-handle:not(:disabled) * {
+    cursor: grab !important;
+  }
+
+  button.summary-drag-handle:not(:focus-visible),
+  html.summary-dragging button.summary-drag-handle {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  html.summary-dragging.summary-dragging,
+  html.summary-dragging.summary-dragging * {
+    cursor: grabbing !important;
+  }
+}
+
+@layer components {
+  /*
+   * Raised surface (composer, attachment chips). The edge is a hairline plus a
+   * two-layer shadow — contact and depth — so the box reads as lifted instead
+   * of outlined, and an inner top highlight gives it a light direction.
+   */
+  .surface-raised {
+    border: 1px solid var(--surface-hairline);
+    /* Continuous curvature; the corner flows out of the edge with no joint. */
+    corner-shape: squircle;
+    box-shadow:
+      inset 0 1px 0 var(--surface-inner-highlight),
+      var(--surface-shadow);
+    transition:
+      border-color 150ms ease,
+      box-shadow 150ms ease;
+  }
+
+  /* Session find (SessionFindBar): every match, then the one stepped to. */
+  ::highlight(session-find) {
+    background-color: rgb(250 204 21 / 0.35);
+  }
+
+  ::highlight(session-find-current) {
+    background-color: rgb(249 115 22 / 0.85);
+    color: #000;
+  }
+
+  .composer-attached-strip {
+    background-color: rgb(var(--color-composer-surface) / 0.5);
+  }
+
+  html.light .composer-attached-strip {
+    background-color: rgb(244, 244, 246);
+  }
+
+  .composer-surface {
+    box-shadow:
+      inset 0 1px 0 var(--surface-inner-highlight),
+      var(--composer-shadow);
+  }
+
+  /* On 2x displays 1px is two device pixels; .5px is a true hairline. */
+  @media (min-resolution: 2dppx) {
+    .surface-raised {
+      border-width: 0.5px;
+    }
+  }
+
+  /* Hovering the composer promises the same thing focusing it delivers, so it
+     lights the same edge. Scoped to `.composer-surface` — a raised surface is
+     not a control in general, and menus and cards have no business reacting to
+     a pointer passing over them. */
+  .composer-surface:hover {
+    border-color: var(--surface-hairline-strong);
+  }
+
+  .surface-raised:focus-within {
+    border-color: var(--surface-hairline-strong);
+    box-shadow:
+      inset 0 1px 0 var(--surface-inner-highlight),
+      var(--surface-shadow-raised);
+  }
+  .composer-surface:focus-within {
+    box-shadow:
+      inset 0 1px 0 var(--surface-inner-highlight),
+      var(--composer-shadow-raised);
+  }
+
+  .user-message-bubble {
+    /* Both bubble fills are dark, even when the surrounding app is light, so
+       the text tokens are pinned to light values: links and chips inside use
+       text-primary, which is ink in the light theme and vanishes on the fill. */
+    --color-text-base: 255, 255, 255;
+    --color-text-primary: 255, 255, 255;
+    --color-text-secondary: 184, 180, 173;
+    --color-text-tertiary: 160, 156, 149;
+    color: #ffffff;
+    background-color: #2e2e2e;
+  }
+
+  /* A link is the same white as the text around it; the underline marks it. */
+  .user-message-bubble a:not(.atlas-mention, .chat-resource-chip) {
+    color: inherit;
+    text-decoration-line: underline;
+    text-decoration-color: rgba(255, 255, 255, 0.45);
+    text-underline-offset: 2px;
+  }
+
+  .user-message-bubble a:not(.atlas-mention, .chat-resource-chip):hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* Resource chips are controls, not underlined prose links. Their border and
+     fill need contrast against the dark outgoing bubble in either theme. */
+  .user-message-bubble .chat-resource-chip {
+    --color-line-control: 44, 44, 44;
+    --color-state-selected: rgba(255, 255, 255, 0.08);
+    --color-state-hover: rgba(255, 255, 255, 0.16);
+  }
+
+  html.light .user-message-bubble {
+    background-color: #000000;
+  }
+
+  /* The theme's own text and control colors under a second name, resolved on
+     <html> so they follow the theme. A bubble that pins --color-text-* to
+     white can hand the theme's values back with them. */
+  html {
+    --theme-text-primary: var(--color-text-primary);
+    --theme-text-secondary: var(--color-text-secondary);
+    --theme-text-tertiary: var(--color-text-tertiary);
+    --theme-line-control: var(--color-line-control);
+    --theme-state-selected: var(--color-state-selected);
+    --theme-state-hover: var(--color-state-hover);
+  }
+
+  /* Your post in a chat. It keeps .user-message-bubble, so chips, mentions and
+     its selectors work as in a conversation, and overrides only the fill and
+     the tokens that fill pins: a bubble a shade apart from an agent's
+     (state.selected), the text color at a step beyond its alpha, with the
+     theme's own text on it. One rule for both themes, a neutral warm gray;
+     blue is kept for links and data. The text stays at WCAG AA
+     (chatBubble.test.ts). `html` lifts it past `html.light .user-message-bubble`. */
+  html .user-message-bubble.chat-bubble-mine {
+    --color-text-base: var(--theme-text-primary);
+    --color-text-primary: var(--theme-text-primary);
+    --color-text-secondary: var(--theme-text-secondary);
+    --color-text-tertiary: var(--theme-text-tertiary);
+    color: rgb(var(--color-text-primary));
+    background-color: rgba(var(--color-text-primary), 0.21);
+  }
+
+  html .user-message-bubble.chat-bubble-mine a:not(.atlas-mention, .chat-resource-chip) {
+    text-decoration-color: rgba(var(--color-text-primary), 0.45);
+  }
+
+  /* A resource chip on the light fill takes the theme's controls back. */
+  html .user-message-bubble.chat-bubble-mine .chat-resource-chip {
+    --color-line-control: var(--theme-line-control);
+    --color-state-selected: var(--theme-state-selected);
+    --color-state-hover: var(--theme-state-hover);
+  }
+
+  .resource-meter {
+    --resource-meter-fill: rgb(var(--color-data-1));
+    --resource-meter-warning: rgb(var(--color-warning));
+  }
+
+  .resource-meter-track {
+    background: rgba(var(--color-text-base), 0.06);
+  }
+
+  .resource-meter-reserved {
+    background: rgba(var(--color-text-primary), 0.13);
+  }
+
+  .resource-meter-request {
+    background: rgb(var(--color-text-secondary));
+    box-shadow: 0 0 0 1px rgb(var(--color-background-base));
+  }
+
+  /* Composer (contenteditable) placeholder. */
+  .atlas-composer:empty::before {
+    content: attr(data-placeholder);
+    color: rgba(var(--color-text-tertiary), 1);
+    pointer-events: none;
+  }
+  .atlas-composer {
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  /* Inline mention chip rendered inside the composer for Nuphos row links. */
+  .atlas-mention {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    padding: 0.05rem 0.55rem 0.05rem 0.4rem;
+    margin: 0 1px;
+    border-radius: 0.375rem;
+    background-color: var(--mention-chip-bg);
+    color: rgba(var(--color-text-primary), 1);
+    font-size: 12.5px;
+    line-height: 1.35;
+    /* A flex chip's baseline is its icon's bottom edge, so baseline alignment
+       lifts it above the text. Middle centers it on the text's x-height. */
+    vertical-align: middle;
+    user-select: none;
+    cursor: default;
+    white-space: nowrap;
+  }
+  .atlas-mention-icon {
+    flex-shrink: 0;
+    opacity: 0.95;
+  }
+  .atlas-mention-avatar {
+    width: 16px;
+    height: 16px;
+    object-fit: contain;
+    opacity: 1;
+  }
+  .atlas-mention-label {
+    display: inline-block;
+    max-width: 24ch;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    vertical-align: bottom;
+  }
+  .atlas-mention:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px rgb(var(--color-line-focus));
+  }
+  /* A long paste: click it to read it, × takes it out. */
+  .atlas-mention[data-pasted-text],
+  button.atlas-mention {
+    cursor: pointer;
+  }
+  .atlas-mention[data-pasted-text] .atlas-mention-label,
+  button.atlas-mention .atlas-mention-label {
+    max-width: none;
+  }
+  .atlas-mention-remove {
+    display: inline-flex;
+    margin-right: -0.25rem;
+    padding: 1px;
+    border-radius: 0.25rem;
+    opacity: 0.7;
+  }
+  .atlas-mention-remove:hover {
+    opacity: 1;
+    background-color: rgba(var(--color-text-primary), 0.15);
+  }
+
+  .user-message-bubble .atlas-mention {
+    gap: 0.35rem;
+    padding: 0.1rem 0.5rem;
+    margin: 0 0.15rem;
+    border-radius: 0.5rem;
+    background-color: rgba(var(--color-text-primary), 0.1);
+    box-shadow: inset 0 0 0 1px rgba(var(--color-text-primary), 0.18);
+    font-size: 0.9em;
+    line-height: 1.4;
+    transition:
+      background-color 150ms,
+      box-shadow 150ms;
+  }
+
+  /* A chip on a row of its own (a pasted text) is a block, not a line of text. */
+  .user-message-bubble > .atlas-mention {
+    display: flex;
+    width: fit-content;
+    margin: 0;
+  }
+
+  .user-message-bubble .atlas-mention-icon {
+    width: 0.95em;
+    height: 0.95em;
+    opacity: 0.8;
+  }
+
+  .user-message-bubble .atlas-mention[role='link']:hover {
+    background-color: rgba(var(--color-text-primary), 0.18);
+    box-shadow: inset 0 0 0 1px rgba(var(--color-text-primary), 0.3);
+  }
+
+  .user-message-bubble .atlas-mention:focus-visible {
+    outline: 2px solid rgb(var(--color-text-primary));
+    outline-offset: 2px;
+  }
+
+  @keyframes cell-flash {
+    0% {
+      background-color: rgba(var(--color-text-primary), 0.22);
+    }
+    100% {
+      background-color: transparent;
+    }
+  }
+  .cell-flash {
+    animation: cell-flash 700ms ease-out;
+  }
+
+  /*
+   * Row background for `components/Table`. The tint lives in a custom property
+   * rather than a `bg-*` class so the pinned actions cell can re-apply the
+   * exact same value (see `.table-sticky-end`) — a sticky cell paints its own
+   * backdrop and cannot show the row's through. Checked/selected rows set the
+   * property inline, which outranks the hover rule below exactly the way the
+   * old class ternary did.
+   */
+  tr.table-row-tint {
+    background-color: var(--row-tint, transparent);
+  }
+  tr.table-row-tint:hover {
+    --row-tint: rgb(var(--color-surface-sunken));
+  }
+
+  /*
+   * A column pinned to an edge of the scroll pane, so it stays put while the
+   * rest of the table scrolls sideways underneath it. Which edge and how far
+   * from it are inline (columns stack), everything else is here.
+   * Element-qualified so it outranks the `relative` utility the header cell
+   * carries — utilities are emitted after this layer.
+   *
+   * A pinned cell brings its own backdrop: it has to hide the cells sliding
+   * under it, and `background` on the <tr> stops at the row's own layer, so the
+   * row's tint is repainted on top of that backdrop.
+   */
+  td.table-sticky-end,
+  th.table-sticky-end {
+    position: sticky;
+    /*
+     * Every header cell is `relative` (its resize handle needs a containing
+     * block), so they all paint as positioned siblings in DOM order — and a
+     * pinned column, being early in that order, would be painted over by the
+     * very columns scrolling under it. Body cells are static and never had the
+     * problem; the trailing run only escaped it by being last.
+     */
+    z-index: 1;
+    background-color: rgb(var(--color-background-base));
+  }
+  /*
+   * The row's tint, repainted over that backdrop. It rides a pseudo rather
+   * than a second background layer so it animates: the row fades its own
+   * `background-color` in and out (`transition-colors`), and a background
+   * image cannot transition — the pinned cell would snap while the rest of
+   * the row faded, and each would look like the other was lagging.
+   *
+   * `z-index: -1` puts it above the cell's backdrop and below its content;
+   * `position: sticky` is what keeps that -1 contained. `inset: 0` covers the
+   * padding box exactly — the row rule is the cell's own bottom border, which
+   * sits outside that box, so nothing has to be left clear for it. Insetting
+   * anyway left the tint 1px short, and a hovered row showed a pale seam along
+   * the bottom of this cell alone.
+   */
+  td.table-sticky-end::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-color: var(--row-tint, transparent);
+    transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  /*
+   * The shade hangs off the innermost cell of a pinned run, over the columns
+   * sliding past it — the ones stacked outside it would only shade their own
+   * neighbours. Each edge shows its own only while something is actually
+   * hidden under that side: a permanent edge on a table that draws no vertical
+   * rules reads as a stray divider, and scrolled hard right the right-hand run
+   * covers nothing at all.
+   *
+   * Square-ended and exactly cell-height (plus the row rule it has to cross),
+   * so each row's picks up where the last left off and the run reads as one
+   * unbroken edge. Its host cell therefore cannot clip — see the `pin` note
+   * on `Column`.
+   */
+  [data-scrolled-x-end] .table-sticky-end[data-sticky-edge='right']::before,
+  [data-scrolled-x-start] .table-sticky-end[data-sticky-edge='left']::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: -1px;
+    width: 28px;
+    pointer-events: none;
+    background-image: var(--table-sticky-shade);
+  }
+  [data-scrolled-x-end] .table-sticky-end[data-sticky-edge='right']::before {
+    right: 100%;
+  }
+  /* The same gradient, mirrored, on the other side: it falls away from the
+     pinned run in both cases, so the left-hand one runs dark-to-light. */
+  [data-scrolled-x-start] .table-sticky-end[data-sticky-edge='left']::before {
+    left: 100%;
+    transform: scaleX(-1);
+  }
+  /* A left-pinned header cell's own column divider lands exactly where its
+     shade begins — two lines drawn for one edge. While the shade is up the
+     divider stands down, and comes back on hover, where it stops being
+     decoration and becomes the resize affordance. */
+  [data-scrolled-x-start]
+    th.table-sticky-end[data-sticky-edge='left']
+    .group:not(:hover)
+    > .table-col-divider {
+    background-color: transparent;
+  }
+
+  /*
+   * Table row/header checkboxes — custom-drawn instead of native so the
+   * border and fill track the theme palette: the native rendering is too
+   * dark in light mode and too bright in dark mode. Semantic tokens switch
+   * with the theme, so one rule reads right in both.
+   */
+  .table-checkbox {
+    appearance: none;
+    -webkit-appearance: none;
+    /* appearance: none leaves the UA's I-beam cursor on inputs. */
+    cursor: default;
+    /* The control line reads as a dim gray on dark and a light gray on light;
+       hovering steps one notch toward the text color in both themes. */
+    border: 1px solid rgb(var(--color-line-control));
+    border-radius: 3px;
+    background-color: transparent;
+  }
+  /* The whole cell is the hit target, so hovering anywhere in it (margin
+     included) shows the checkbox's hover state. */
+  .table-checkbox:hover,
+  .table-checkbox-cell:hover .table-checkbox {
+    border-color: rgb(var(--color-text-tertiary));
+  }
+  /* appearance: none also drops the native focus ring — restore one for
+     keyboard users (and force visibility past the hover-only opacity). */
+  .table-checkbox:focus-visible {
+    outline: 2px solid rgb(var(--color-text-primary));
+    outline-offset: 2px;
+    opacity: 1;
+  }
+  .table-checkbox:checked,
+  .table-checkbox:indeterminate {
+    border-color: rgb(var(--color-text-primary));
+    background-color: rgb(var(--color-text-primary));
+    background-repeat: no-repeat;
+    background-position: center;
+  }
+  .table-checkbox:checked {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' d='M2.5 6.5l2.5 2.5 4.5-5'/%3E%3C/svg%3E");
+  }
+  .table-checkbox:indeterminate {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath fill='none' stroke='white' stroke-width='2' stroke-linecap='round' d='M3 6h6'/%3E%3C/svg%3E");
+  }
+
+  @keyframes codex-shimmer {
+    0% {
+      background-position: 160% 0;
+    }
+    100% {
+      background-position: -160% 0;
+    }
+  }
+
+  .codex-shimmer-text {
+    display: inline-block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    vertical-align: bottom;
+    color: transparent;
+    background-image: linear-gradient(
+      90deg,
+      rgb(var(--color-text-tertiary)) 0%,
+      rgb(var(--color-text-tertiary)) 35%,
+      rgb(var(--color-text-primary)) 50%,
+      rgb(var(--color-text-tertiary)) 65%,
+      rgb(var(--color-text-tertiary)) 100%
+    );
+    background-size: 220% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    animation: codex-shimmer 1.45s linear infinite;
+  }
+
+  .t-text-swap {
+    display: inline-block;
+    transform: translateY(0);
+    filter: blur(0);
+    opacity: 1;
+    transition:
+      transform var(--text-swap-dur) var(--text-swap-ease),
+      filter var(--text-swap-dur) var(--text-swap-ease),
+      opacity var(--text-swap-dur) var(--text-swap-ease);
+    will-change: transform, filter, opacity;
+  }
+  .t-text-swap.is-exit {
+    transform: translateY(calc(var(--text-swap-translate-y) * -1));
+    filter: blur(var(--text-swap-blur));
+    opacity: 0;
+  }
+  .t-text-swap.is-enter-start {
+    transform: translateY(var(--text-swap-translate-y));
+    filter: blur(var(--text-swap-blur));
+    opacity: 0;
+    transition: none;
+  }
+
+  @keyframes sd-atlas-stream-in {
+    from {
+      opacity: 0.08;
+      filter: blur(2px);
+      transform: translateY(2px);
+    }
+    to {
+      opacity: 1;
+      filter: blur(0);
+      transform: translateY(0);
+    }
+  }
+
+  @keyframes atlas-stream-caret {
+    0%,
+    45% {
+      opacity: 0.85;
+    }
+    46%,
+    100% {
+      opacity: 0.25;
+    }
+  }
+
+  .agent-streaming-response::after {
+    content: '';
+    display: inline-block;
+    width: 0.42em;
+    height: 1.05em;
+    margin-left: 0.12em;
+    border-radius: 999px;
+    background: rgb(var(--color-text-secondary));
+    vertical-align: -0.16em;
+    animation: atlas-stream-caret 1s steps(2, end) infinite;
+  }
+
+  /* Streamdown's fenced code block (card > header, copy action, highlighted body),
+     restyled to match the message surface. */
+  .message-response [data-streamdown='code-block'] {
+    @apply my-2 gap-0 rounded-md border-0 bg-surface-sunken/50 p-0 ring-1 ring-line-control/50;
+  }
+
+  .message-response [data-streamdown='code-block-header'] {
+    @apply h-7 border-b border-line-control/40 px-2.5 font-mono text-[11px] uppercase tracking-wider text-tertiary;
+  }
+
+  .message-response [data-streamdown='code-block-header'] > span {
+    @apply ml-0 uppercase;
+  }
+
+  .message-response [data-streamdown='code-block-actions'] {
+    @apply mr-1.5 border-0 bg-transparent p-0 text-tertiary backdrop-blur-none;
+  }
+
+  .message-response [data-streamdown='code-block-actions'] svg {
+    @apply h-3.5 w-3.5;
+  }
+
+  .message-response
+    [data-streamdown='code-block']
+    > div:has(> [data-streamdown='code-block-actions']) {
+    @apply -mt-7 h-7;
+  }
+
+  .message-response [data-streamdown='code-block-body'] {
+    @apply rounded-none border-0 bg-transparent px-3 py-2.5 font-mono text-[13.5px] leading-[1.55];
+  }
+
+  .message-response [data-streamdown='code-block-body'] pre {
+    @apply m-0 whitespace-pre-wrap break-words [overflow-wrap:anywhere];
+  }
+
+  /* Without line numbers Streamdown leaves each line an inline span. */
+  .message-response [data-streamdown='code-block-body'] code > span {
+    @apply block;
+  }
+
+  /* Streamdown switches tokens to the dark theme with `dark:`, but the app themes
+     with `html.light`, so apply the dark colors here. */
+  html:not(.light) .message-response [data-streamdown='code-block-body'] code > span > span {
+    color: var(--shiki-dark, var(--sdm-c, inherit));
+  }
+
+  .agent-streaming-response:has(pre:last-child)::after,
+  .agent-streaming-response:has(table:last-child)::after {
+    display: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .codex-shimmer-text {
+      color: rgb(var(--color-text-secondary));
+      background-image: none;
+      animation: none;
+    }
+
+    .t-text-swap {
+      transition: none !important;
+    }
+
+    .agent-streaming-response::after {
+      animation: none;
+    }
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+    /* Floating pill: a full-radius thumb inset from the track by a transparent
+       border (clipped to the padding box) so it reads like macOS. */
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    min-height: 40px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+
+  /* Overlay scrollbar (used by the sidebar nav): thumb hidden by default,
+     revealed on hover or while actively scrolling (JS sets `data-scrolling`).
+     Placed after `.scrollbar-thin` so the equal-specificity thumb rules below
+     win by source order. */
+  .scrollbar-overlay {
+    /* Always reserve the scrollbar gutter so element widths never shift when the
+       scrollbar appears/disappears. On macOS (native overlay scrollbars) this is
+       a no-op, so nothing regresses there. */
+    scrollbar-gutter: stable;
+    /* `.scrollbar-thin` sets a non-auto `scrollbar-color`; when that standard
+       property is present Chromium may render the standard scrollbar and ignore
+       the `::-webkit-scrollbar` thumb, keeping it visible. Hide it here too and
+       restore the color on hover / while scrolling so both rendering paths agree. */
+    scrollbar-color: transparent transparent;
+  }
+  .scrollbar-overlay:hover,
+  .scrollbar-overlay[data-scrolling='true'] {
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+  .scrollbar-overlay::-webkit-scrollbar-thumb {
+    background-color: transparent;
+    transition: background-color 0.2s ease;
+  }
+  .scrollbar-overlay:hover::-webkit-scrollbar-thumb,
+  .scrollbar-overlay[data-scrolling='true']::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+  }
+  .scrollbar-overlay:hover::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+
+  /* Scrollable but with no visible scrollbar (used by the tab strip). */
+  .scrollbar-none {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Default scrollbars everywhere: the sidebar's look — a thin floating pill
+     over a transparent track, hidden until the pointer is over the scroll
+     container. Both rendering paths are styled the same way: Chromium prefers
+     the standard `scrollbar-*` properties once they are set, and the -webkit
+     rules keep the identical look wherever the engine takes that path instead
+     (the same dual-path note as `.scrollbar-overlay` above). `:where()` keeps
+     everything at zero specificity, so the `.scrollbar-thin` /
+     `.scrollbar-overlay` / `.scrollbar-none` utilities still win on the
+     elements that opt into them. Note this styles macOS too — styled
+     scrollbars render as classic (space-taking) there, which is exactly the
+     stable-gutter behavior the sidebar opted into. */
+  :where(*) {
+    scrollbar-width: thin;
+    scrollbar-color: transparent transparent;
+  }
+  :where(:hover) {
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+  :where(*)::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  :where(*)::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  :where(*)::-webkit-scrollbar-thumb {
+    background-color: transparent;
+    /* Floating pill: full-radius thumb inset from the track by a transparent
+       border (clipped to the padding box), like `.scrollbar-thin`. */
+    border-radius: 9999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    min-height: 40px;
+    transition: background-color 0.2s ease;
+  }
+  :where(:hover)::-webkit-scrollbar-thumb {
+    background-color: var(--scrollbar-thumb);
+  }
+  :where(:hover)::-webkit-scrollbar-thumb:hover {
+    background-color: var(--scrollbar-thumb-hover);
+  }
+  :where(*)::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  .titlebar-drag {
+    -webkit-app-region: drag;
+  }
+  .titlebar-no-drag {
+    -webkit-app-region: no-drag;
+  }
+
+  /* A collapsed dock retains its content for the width animation. Ancestor
+     scrolling (e.g. scrollIntoView) can move that clipped content over the
+     session header; Electron's drag regions do not respect overflow clipping. */
+  [data-dock-open='false'] .titlebar-drag {
+    -webkit-app-region: no-drag;
+  }
+
+  /* Electron derives draggable regions geometrically from the layout, so an
+     overlay's `no-drag` never cancels a `drag` region sitting underneath it —
+     the same reason the settings overlay has to hide the whole app shell (see
+     App.tsx). A titlebar strip that stays draggable while a popup is open
+     therefore swallows the mouse press as a window drag, and the popup never
+     sees the outside-press that should dismiss it (e.g. right-click a tab,
+     then click the breadcrumb bar). Popups suspend every drag region for as
+     long as they are mounted. */
+  html.titlebar-drag-suspended .titlebar-drag {
+    -webkit-app-region: no-drag;
+  }
+
+  /* Reserve room for the macOS traffic lights on the leading edge of the custom
+     titlebar. Off macOS there are no traffic lights, so leading icons sit flush
+     left (fixes them being pushed right on Windows). The insets are divided by
+     --zoom-factor so they stay a fixed physical size under cmd +/- page zoom —
+     the buttons are a constant OS size, so a scaling inset would drift away from
+     them. (Their vertical position is tracked in electron/main.ts.) */
+  .titlebar-lead-pad {
+    padding-left: 0;
+  }
+  /* Room for the macOS traffic lights, in two parts because they behave
+     differently under zoom: the buttons' leading offset scales with the layout
+     (14 CSS px, see trafficLightPositionFor in electron/main.ts), while the
+     fixed-device portion includes the buttons plus breathing room beside them.
+     Counter-scaling only that second part keeps the gap even without pushing
+     the sidebar toggle too far away when zoomed in. Both resolve to their
+     intended flat values at 100%. */
+  html.platform-darwin:not(.window-fullscreen) .titlebar-lead-pad {
+    padding-left: calc(14px + 54px / var(--zoom-factor, 1));
+  }
+  /* The same clearance as `.titlebar-lead-pad`, for the toggle that reappears
+     in the tab strip once the sidebar is collapsed. It has to resolve to the
+     sidebar header's own leading edge — that header's `px-3.5` plus its
+     lead-pad — or the button jumps sideways on collapse and lands hard against
+     the last traffic light. Split the same way, so both track zoom alike. */
+  .titlebar-lead-ml {
+    margin-left: 0;
+  }
+  html.platform-darwin:not(.window-fullscreen) .titlebar-lead-ml {
+    margin-left: calc(28px + 54px / var(--zoom-factor, 1));
+  }
+
+  /* The room the Windows and Linux caption buttons (minimize/maximize/close)
+     take: the native title-bar overlay draws them over the top-right of the
+     window and reports where they start, already in zoomed CSS px, so the
+     reserve follows the real buttons at any display scale, page zoom or button
+     layout. It is 0 on macOS, whose traffic lights sit on the leading edge. */
+  :root {
+    --caption-reserve: calc(100vw - env(titlebar-area-x, 0px) - env(titlebar-area-width, 100vw));
+  }
+
+  /* The workspace-dock toggle is viewport-anchored so opening the dock never
+     pushes it left. Whatever runs under it, the dock's tab strip or a header
+     while the dock is closed, pads its right end by --dock-toggle-pad and so
+     stops 4px short of it. */
+  :root {
+    --dock-toggle-pad: calc(2.5rem + 4px);
+  }
+  html.platform-windows,
+  html.platform-linux {
+    --dock-toggle-pad: calc(var(--caption-reserve) + 2.5rem + 4px);
+  }
+  .workspace-dock-toggle {
+    position: fixed;
+    z-index: 40;
+    top: calc(8px + var(--sheet-inset));
+    right: calc(0.75rem + var(--sheet-inset));
+  }
+  html.platform-windows .workspace-dock-toggle,
+  html.platform-linux .workspace-dock-toggle {
+    right: calc(var(--caption-reserve) + 0.75rem + var(--sheet-inset));
+  }
+
+  [data-base-ui-inert] {
+    z-index: 999;
+    -webkit-app-region: no-drag;
+  }
+
+  .t-dropdown {
+    transform-origin: top left;
+    transform: scale(var(--dropdown-pre-scale));
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform var(--dropdown-open-dur) var(--dropdown-ease),
+      opacity var(--dropdown-open-dur) var(--dropdown-ease);
+    will-change: transform, opacity;
+  }
+  /* Dropdowns carry a strong dark shadow (tuned for dark mode). In light mode
+     that reads far too heavy, so soften it to a light, diffuse drop shadow.
+     More specific than the Tailwind `shadow-[...]` utility, so it wins. */
+  html.light .t-dropdown {
+    box-shadow:
+      0 8px 24px -12px rgba(0, 0, 0, 0.16),
+      0 2px 6px -3px rgba(0, 0, 0, 0.08);
+  }
+  .t-dropdown[data-origin='top-right'] {
+    transform-origin: top right;
+  }
+  .t-dropdown[data-origin='top-center'] {
+    transform-origin: top center;
+  }
+  .t-dropdown[data-origin='bottom-left'] {
+    transform-origin: bottom left;
+  }
+  .t-dropdown[data-origin='bottom-center'] {
+    transform-origin: bottom center;
+  }
+  .t-dropdown[data-origin='bottom-right'] {
+    transform-origin: bottom right;
+  }
+  .t-dropdown.is-open,
+  .t-dropdown[data-state='open'],
+  .t-dropdown[data-open] {
+    transform: scale(1);
+    opacity: 1;
+    pointer-events: auto;
+  }
+  @starting-style {
+    .t-dropdown.is-open,
+    .t-dropdown[data-state='open'] {
+      transform: scale(var(--dropdown-pre-scale));
+      opacity: 0;
+    }
+  }
+  /*
+   * Base UI popups (Menu/Select/Combobox) tag the entering frame with
+   * `data-starting-style` and the leaving frame with `data-ending-style`.
+   * These rules sit after `.is-open` so they win on those frames, giving the
+   * popup a collapsed "from"/"to" state to transition against.
+   */
+  .t-dropdown[data-starting-style] {
+    transform: scale(var(--dropdown-pre-scale));
+    opacity: 0;
+  }
+  .t-dropdown[data-ending-style] {
+    transform: scale(var(--dropdown-closing-scale));
+    opacity: 0;
+    transition:
+      transform var(--dropdown-close-dur) var(--dropdown-ease),
+      opacity var(--dropdown-close-dur) var(--dropdown-ease);
+  }
+  .t-dropdown.is-closing,
+  .t-dropdown[data-state='closed'] {
+    transform: scale(var(--dropdown-closing-scale));
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      transform var(--dropdown-close-dur) var(--dropdown-ease),
+      opacity var(--dropdown-close-dur) var(--dropdown-ease);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .t-dropdown {
+      transition: none !important;
+    }
+  }
+
+  /* transitions.dev toast: the running-shells chip rising into the composer toolbar. */
+  .t-toast {
+    opacity: 0;
+    transform: translateY(var(--toast-distance)) scale(var(--toast-scale));
+    filter: blur(var(--toast-blur));
+    will-change: transform, opacity, filter;
+    transition:
+      opacity var(--toast-close) var(--toast-ease),
+      transform var(--toast-close) var(--toast-ease),
+      filter var(--toast-close) var(--toast-ease);
+  }
+  .t-toast.is-open {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+    transition:
+      opacity var(--toast-open) var(--toast-ease),
+      transform var(--toast-open) var(--toast-ease),
+      filter var(--toast-open) var(--toast-ease);
+  }
+  /* Mounted already open, the chip still rises in from the toast's resting offset. */
+  @starting-style {
+    .t-toast.is-open {
+      opacity: 0;
+      transform: translateY(var(--toast-distance)) scale(var(--toast-scale));
+      filter: blur(var(--toast-blur));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .t-toast {
+      transition: none !important;
+    }
+  }
+
+  /*
+   * App "canvas" surfaces — the login page, the sidebar, and the area behind
+   * the floating content card all share one solid background (`appBg`) so they
+   * read as the same surface. No macOS vibrancy bleed-through; the content card
+   * (`bg-main`) is the only distinct surface floating on top.
+   */
+  .login-surface,
+  .content-canvas {
+    background-color: rgb(var(--color-appBg));
+  }
+
+  /* Dark mode stays opaque: the window's vibrancy blurs whatever sits behind
+     it, so a light window there (a browser, say) bled through the 25% gap as a
+     white glow that came and went with window order. */
+  .sidebar-surface {
+    background-color: rgb(var(--color-appBg));
+  }
+  html.light .sidebar-surface {
+    background-color: rgba(var(--color-appBg), 0.65);
+  }
+  /* Docked in light mode, the partial alpha lets the window's vibrancy through.
+     Floating over the content while collapsed there is no vibrancy behind it —
+     only the page, which then ghosts through the panel. Keep that state opaque. */
+  .sidebar-surface.is-floating,
+  html.light .sidebar-surface.is-floating {
+    background-color: rgb(var(--color-appBg));
+  }
+
+  /*
+   * "Sketch" style dotted lines — a soft, evenly-spaced dot pattern used for
+   * the composer's extending guide lines and as separators in the agent home
+   * page list. Built as a radial-gradient background so we control dot size
+   * and spacing explicitly (CSS `border-style: dotted` on a 1px border renders
+   * too dense to read as dotted on most displays).
+   */
+  .sketch-line-h {
+    background-image: radial-gradient(
+      circle,
+      rgba(var(--color-text-tertiary), 0.35) 0.85px,
+      transparent 1.3px
+    );
+    background-size: 7px 1px;
+    background-repeat: repeat-x;
+    background-position: top left;
+  }
+  .sketch-line-v {
+    background-image: radial-gradient(
+      circle,
+      rgba(var(--color-text-tertiary), 0.35) 0.85px,
+      transparent 1.3px
+    );
+    background-size: 1px 7px;
+    background-repeat: repeat-y;
+    background-position: top left;
+  }
+  .sketch-divider-bottom {
+    background-image: radial-gradient(
+      circle,
+      rgba(var(--color-text-tertiary), 0.35) 0.85px,
+      transparent 1.3px
+    );
+    background-size: 7px 1px;
+    background-repeat: repeat-x;
+    background-position: bottom left;
+  }
+}
+
+/* transitions-dev — semantic tokens + the t-* transitions used by the app.
+   (card resize / skeleton reveal / icon swap / panel reveal / page side-by-side). */
+:root {
+  --resize-dur: 300ms;
+  --resize-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --pulse-dur: 1000ms;
+  --pulse-count: 1;
+  --pulse-min: 0.5;
+  --reveal-dur: 400ms;
+  --reveal-blur: 2px;
+  --reveal-ease: ease-in-out;
+  --icon-swap-dur: 200ms;
+  --icon-swap-blur: 2px;
+  --icon-swap-start-scale: 0.25;
+  --icon-swap-ease: ease-in-out;
+  --panel-open-dur: 400ms;
+  --panel-close-dur: 350ms;
+  --panel-translate-y: 100px;
+  --panel-blur: 2px;
+  --panel-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --page-slide-dur: 200ms;
+  --page-fade-dur: 200ms;
+  --page-slide-distance: 8px;
+  --page-blur: 3px;
+  --page-stagger: 0ms;
+  --page-exit-enabled: 1;
+  --page-slide-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --page-fade-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --stagger-dur: 600ms;
+  --stagger-distance: 12px;
+  --stagger-stagger: 40ms;
+  --stagger-blur: 3px;
+  --stagger-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --modal-open-dur: 250ms;
+  --modal-close-dur: 150ms;
+  --modal-scale: 0.96;
+  --modal-scale-close: 0.96;
+  --modal-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Modal open / close — scale-up from center, softer scale-down on close. */
+.t-modal {
+  transform-origin: center;
+  transform: scale(var(--modal-scale));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--modal-open-dur) var(--modal-ease),
+    opacity var(--modal-open-dur) var(--modal-ease);
+  will-change: transform, opacity;
+}
+.t-modal.is-open {
+  transform: scale(1);
+  opacity: 1;
+  pointer-events: auto;
+}
+.t-modal.is-closing {
+  transform: scale(var(--modal-scale-close));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--modal-close-dur) var(--modal-ease),
+    opacity var(--modal-close-dur) var(--modal-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-modal {
+    transition: none !important;
+  }
+}
+
+/* Skeleton loader and reveal — pulse placeholder, then cross-fade + cross-blur to content. */
+.t-skel {
+  position: relative;
+}
+.t-skel-skeleton,
+.t-skel-content {
+  position: absolute;
+  inset: 0;
+}
+.t-skel-skeleton {
+  z-index: 1;
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity var(--reveal-dur) var(--reveal-ease);
+}
+.t-skel-content {
+  z-index: 2;
+  opacity: 0;
+  transition: opacity var(--reveal-dur) var(--reveal-ease);
+}
+.t-skel.is-revealed .t-skel-skeleton {
+  opacity: 0;
+}
+.t-skel.is-revealed .t-skel-content {
+  opacity: 1;
+}
+.t-skel.is-resetting .t-skel-skeleton,
+.t-skel.is-resetting .t-skel-content {
+  transition: none !important;
+}
+.t-skel-skeleton.is-pulsing > * {
+  animation: t-skel-pulse var(--pulse-dur) ease-in-out var(--pulse-count);
+}
+@keyframes t-skel-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: var(--pulse-min);
+  }
+}
+.t-memory-detail-reveal {
+  --pulse-dur: 900ms;
+  --reveal-dur: 260ms;
+  min-height: 440px;
+}
+.t-memory-detail-reveal.is-revealed {
+  min-height: 0;
+}
+.t-memory-detail-reveal.is-revealed .t-skel-content {
+  position: static;
+}
+.t-sidebar-section-reveal {
+  --pulse-dur: 900ms;
+  --reveal-dur: 240ms;
+  --reveal-blur: 2px;
+  min-height: 104px;
+}
+.t-sidebar-section-reveal.is-revealed {
+  min-height: 0;
+}
+.t-sidebar-section-reveal.is-revealed .t-skel-content {
+  position: static;
+}
+.t-sidebar-section-reveal:not(.is-revealed) .t-skel-content {
+  pointer-events: none;
+}
+.t-sidebar-segment-reveal {
+  --pulse-dur: 850ms;
+  --reveal-dur: 180ms;
+  --reveal-blur: 2px;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+.t-sidebar-segment-reveal.is-revealed .t-skel-content {
+  position: static;
+}
+.t-sidebar-segment-reveal:not(.is-revealed) .t-skel-content {
+  pointer-events: none;
+}
+.t-access-avatar-reveal {
+  --pulse-dur: 800ms;
+  --reveal-dur: 180ms;
+  --reveal-blur: 1px;
+  min-height: 24px;
+}
+.t-access-avatar-reveal.is-revealed .t-skel-content {
+  position: static;
+}
+.t-access-avatar-reveal:not(.is-revealed) .t-skel-content {
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-skel-skeleton,
+  .t-skel-content {
+    transition: none !important;
+  }
+  .t-skel-skeleton.is-pulsing > * {
+    animation: none !important;
+  }
+}
+
+/* Texts reveal — staged content rises into place with a small blur. */
+.t-stagger-line {
+  display: block;
+  opacity: 0;
+  transform: translateY(var(--stagger-distance));
+  transition:
+    opacity var(--stagger-dur) var(--stagger-ease),
+    transform var(--stagger-dur) var(--stagger-ease);
+  will-change: transform, opacity;
+}
+.t-stagger-line--2 {
+  transition-delay: var(--stagger-stagger);
+}
+
+.t-stagger.is-shown .t-stagger-line {
+  opacity: 1;
+  transform: translateY(0);
+}
+.t-stagger.is-hiding .t-stagger-line {
+  opacity: 0;
+  transform: translateY(0);
+  transition:
+    opacity 200ms ease,
+    transform 0s linear;
+  transition-delay: 0s;
+}
+.t-plan-reveal {
+  --stagger-dur: 360ms;
+  --stagger-distance: 6px;
+  --stagger-stagger: 24ms;
+  --stagger-blur: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-stagger-line {
+    transition: none !important;
+  }
+}
+
+/* Card resize — collapse to/from auto height via the grid-rows 1fr↔0fr trick
+   (the snippet's width/height tween can't animate an auto height). */
+.t-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--resize-dur) var(--resize-ease);
+}
+.t-collapse[data-open='false'] {
+  grid-template-rows: 0fr;
+}
+.t-collapse > .t-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-collapse {
+    transition: none !important;
+  }
+}
+
+/* Scroll-edge fade — soften the hard clip at the top/bottom of a scroll
+   container with a mask that reacts to scroll position: no fade at the edge
+   you are already at, no fade at all when the content fits. Pure CSS via
+   scroll-driven animations (self timeline); when the element does not
+   scroll, the timeline is inactive and both fades stay at their 0px
+   initial values. */
+@property --t-scroll-fade-top {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --t-scroll-fade-bottom {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.t-scroll-fade {
+  --t-scroll-fade-size: 1.5rem;
+
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 var(--t-scroll-fade-top),
+    #000 calc(100% - var(--t-scroll-fade-bottom)),
+    transparent 100%
+  );
+  animation:
+    t-scroll-fade-in-top linear both,
+    t-scroll-fade-out-bottom linear both;
+  animation-timeline: scroll(self), scroll(self);
+  animation-range:
+    0 var(--t-scroll-fade-size),
+    calc(100% - var(--t-scroll-fade-size)) 100%;
+}
+@keyframes t-scroll-fade-in-top {
+  from {
+    --t-scroll-fade-top: 0px;
+  }
+  to {
+    --t-scroll-fade-top: var(--t-scroll-fade-size, 1.5rem);
+  }
+}
+@keyframes t-scroll-fade-out-bottom {
+  from {
+    --t-scroll-fade-bottom: var(--t-scroll-fade-size, 1.5rem);
+  }
+  to {
+    --t-scroll-fade-bottom: 0px;
+  }
+}
+
+/* Inline scroll-edge fade — .t-scroll-fade on the horizontal axis, for a row
+   that scrolls sideways: each side fades only while content is hidden past it. */
+@property --t-scroll-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --t-scroll-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.t-scroll-fade-x {
+  --t-scroll-fade-size: 3rem;
+
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--t-scroll-fade-start),
+    #000 calc(100% - var(--t-scroll-fade-end)),
+    transparent 100%
+  );
+  animation:
+    t-scroll-fade-in-start linear both,
+    t-scroll-fade-out-end linear both;
+  animation-timeline: scroll(self inline), scroll(self inline);
+  animation-range:
+    0 var(--t-scroll-fade-size),
+    calc(100% - var(--t-scroll-fade-size)) 100%;
+}
+@keyframes t-scroll-fade-in-start {
+  from {
+    --t-scroll-fade-start: 0px;
+  }
+  to {
+    --t-scroll-fade-start: var(--t-scroll-fade-size, 3rem);
+  }
+}
+@keyframes t-scroll-fade-out-end {
+  from {
+    --t-scroll-fade-end: var(--t-scroll-fade-size, 3rem);
+  }
+  to {
+    --t-scroll-fade-end: 0px;
+  }
+}
+
+/* Hover marquee — a single-line label that fades out at the inline edge it is
+   clipped on instead of ending in an ellipsis. Same scroll-driven technique as
+   .t-scroll-fade on the inline axis: no fade when the label fits, and as
+   useHoverMarquee scrolls it in place the fade moves from the end to the start.
+   The fade widens a little while the row is hovered or focused; it stays short
+   so a title runs nearly to the row's edge unless something needs the space. */
+@property --t-marquee-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --t-marquee-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.t-marquee {
+  --t-marquee-fade-size: 0.75rem;
+
+  overflow: hidden;
+  white-space: nowrap;
+  mask-image: linear-gradient(
+    to right,
+    transparent 0,
+    #000 var(--t-marquee-fade-start),
+    #000 calc(100% - var(--t-marquee-fade-end)),
+    transparent 100%
+  );
+  animation:
+    t-marquee-fade-in-start linear both,
+    t-marquee-fade-out-end linear both;
+  animation-timeline: scroll(self inline), scroll(self inline);
+  animation-range:
+    0 var(--t-marquee-fade-size),
+    calc(100% - var(--t-marquee-fade-size)) 100%;
+}
+.group:hover .t-marquee,
+.group:focus-visible .t-marquee {
+  --t-marquee-fade-size: 1rem;
+}
+@keyframes t-marquee-fade-in-start {
+  from {
+    --t-marquee-fade-start: 0px;
+  }
+  to {
+    --t-marquee-fade-start: var(--t-marquee-fade-size, 0.75rem);
+  }
+}
+@keyframes t-marquee-fade-out-end {
+  from {
+    --t-marquee-fade-end: var(--t-marquee-fade-size, 0.75rem);
+  }
+  to {
+    --t-marquee-fade-end: 0px;
+  }
+}
+
+/* Card resize — tween an element's width/height when its layout state changes
+   (used to collapse/expand the sidebar to/from zero width). */
+.t-resize {
+  transition:
+    width var(--resize-dur) var(--resize-ease),
+    height var(--resize-dur) var(--resize-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-resize {
+    transition: none !important;
+  }
+}
+
+/* Icon swap — both icons stacked in one grid cell; data-state picks the winner. */
+.t-icon-swap {
+  position: relative;
+  display: inline-grid;
+}
+.t-icon-swap .t-icon {
+  grid-area: 1 / 1;
+  transition:
+    opacity var(--icon-swap-dur) var(--icon-swap-ease),
+    filter var(--icon-swap-dur) var(--icon-swap-ease),
+    transform var(--icon-swap-dur) var(--icon-swap-ease);
+  will-change: opacity, filter, transform;
+}
+.t-icon-swap[data-state='a'] .t-icon[data-icon='a'],
+.t-icon-swap[data-state='b'] .t-icon[data-icon='b'] {
+  opacity: 1;
+  filter: blur(0);
+  transform: scale(1);
+}
+.t-icon-swap[data-state='a'] .t-icon[data-icon='b'],
+.t-icon-swap[data-state='b'] .t-icon[data-icon='a'] {
+  opacity: 0;
+  filter: blur(var(--icon-swap-blur));
+  transform: scale(var(--icon-swap-start-scale));
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-icon-swap .t-icon {
+    transition: none !important;
+  }
+}
+
+/* Panel reveal — slide + fade + cross-blur into a region. */
+.t-panel-slide {
+  transform: translateY(var(--panel-translate-y));
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    transform var(--panel-close-dur) var(--panel-ease),
+    opacity var(--panel-close-dur) var(--panel-ease);
+  will-change: transform, opacity;
+}
+.t-panel-slide[data-open='true'] {
+  transform: translateY(0);
+  opacity: 1;
+  pointer-events: auto;
+  transition:
+    transform var(--panel-open-dur) var(--panel-ease),
+    opacity var(--panel-open-dur) var(--panel-ease);
+}
+/* A sent message and its sender enter together. Reuse the panel reveal with
+   a smaller travel; the class is removed when the one-shot entrance finishes. */
+.t-message-send {
+  --panel-translate-y: 6px;
+  --panel-open-dur: 250ms;
+}
+/* Establish the entrance pose immediately before animating to data-open=true.
+   Transitioning into this pose would reverse at zero progress in the same frame. */
+.t-message-send[data-open='false'] {
+  transition: none;
+}
+.t-agent-memory-event {
+  --panel-translate-y: 6px;
+  --panel-open-dur: 220ms;
+  --panel-close-dur: 150ms;
+}
+.t-agent-composer-reveal {
+  --panel-translate-y: 14px;
+  --panel-open-dur: 360ms;
+  --panel-close-dur: 160ms;
+  --panel-blur: 2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-panel-slide {
+    transition: none !important;
+  }
+}
+
+/* Turn fold (Worked for Xs) — grid-rows collapse with the panel-reveal fade +
+   cross-blur. Content stays mounted; the inner row clips via overflow. */
+.t-turn-fold {
+  --panel-open-dur: 320ms;
+  --panel-close-dur: 200ms;
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  filter: blur(var(--panel-blur));
+  transition:
+    grid-template-rows var(--panel-close-dur) var(--panel-ease),
+    opacity var(--panel-close-dur) var(--panel-ease),
+    filter var(--panel-close-dur) var(--panel-ease);
+}
+.t-turn-fold.is-open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  filter: blur(0);
+  transition-duration: var(--panel-open-dur);
+}
+.t-turn-fold > div {
+  overflow: hidden;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-turn-fold {
+    transition: none !important;
+  }
+}
+
+/* Tool run — a new call replaces the previous one in the same slot: the
+   incoming line rises in from just below as the old one is dropped. The
+   earlier calls unfold above it with the same grid-rows fold as a turn. */
+@keyframes t-tool-run-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+    filter: blur(var(--panel-blur));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+.t-tool-run-latest {
+  animation: t-tool-run-in 220ms var(--panel-ease) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-tool-run-latest {
+    animation: none !important;
+  }
+}
+
+/* An action chip or card the transcript adds under an answer settles in the
+   same way. */
+.t-chat-card-in {
+  animation: t-tool-run-in 220ms var(--panel-ease) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-chat-card-in {
+    animation: none !important;
+  }
+}
+
+/* Channel bubble — a new post springs up from its tail, like iMessage. */
+@keyframes t-bubble-in {
+  0% {
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(0) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.t-bubble-in {
+  animation: t-bubble-in 340ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  transform-origin: bottom left;
+}
+.t-bubble-in-mine {
+  animation: t-bubble-in 340ms cubic-bezier(0.2, 0.9, 0.3, 1.15) both;
+  transform-origin: bottom right;
+}
+/* Typing dots — each rises in turn. */
+@keyframes t-typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.4;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+.t-typing-dot {
+  animation: t-typing-dot 1.2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-bubble-in,
+  .t-bubble-in-mine,
+  .t-typing-dot {
+    animation: none !important;
+  }
+}
+
+/* Share card — a view, chip or receipt settles in; a check pops on. */
+@keyframes t-share-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+    filter: blur(var(--panel-blur));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+@keyframes t-share-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.t-share-in {
+  animation: t-share-in 220ms var(--panel-ease) both;
+}
+.t-share-pop {
+  animation: t-share-pop 240ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-share-in,
+  .t-share-pop {
+    animation: none;
+  }
+}
+
+/* Update notification — slides up into the sidebar's bottom-left corner. */
+@keyframes update-notif-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+.update-notif-enter {
+  animation: update-notif-in 280ms var(--panel-ease, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .update-notif-enter {
+    animation: none;
+  }
+}
+
+/* Page side-by-side — list/detail transitions for agent history. */
+.t-page-slide {
+  position: relative;
+}
+.t-page-slide .t-page[data-page-id='1'] {
+  --t-page-from-x: calc(var(--page-slide-distance) * -1);
+}
+.t-page-slide .t-page[data-page-id='2'] {
+  --t-page-from-x: var(--page-slide-distance);
+}
+/* History (page 3) sits spatially between home (1) and conversation (2): it
+   enters from the right of home, but exits left when a conversation opens on
+   top of it. */
+.t-page-slide .t-page[data-page-id='3'] {
+  --t-page-from-x: var(--page-slide-distance);
+}
+.t-page-slide[data-page='2'] .t-page[data-page-id='3'] {
+  --t-page-from-x: calc(var(--page-slide-distance) * -1);
+}
+.t-page-slide .t-page {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  visibility: hidden;
+  transform: translateX(calc(var(--t-page-from-x, 0px) * var(--page-exit-enabled)));
+  transition:
+    opacity var(--page-fade-dur) var(--page-fade-ease),
+    transform var(--page-slide-dur) var(--page-slide-ease);
+  will-change: opacity, transform;
+}
+.t-page-slide[data-page='1'] .t-page[data-page-id='1'],
+.t-page-slide[data-page='2'] .t-page[data-page-id='2'],
+.t-page-slide[data-page='3'] .t-page[data-page-id='3'] {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+  transform: translateX(0);
+  transition-delay: var(--page-stagger);
+}
+
+/* Multi-step bind wizard (AWS: 5 steps, Volcengine: 3) — variant of the page
+   slide. Pages stack in one grid cell (instead of absolute + inset) so the
+   dialog keeps the height of the tallest step. Direction is relative to the
+   active step: earlier steps exit left, later steps wait on the right — the
+   per-page --t-page-from-x is set inline from React, replacing the fixed
+   page-1/page-2 rules above. */
+.t-wizard-slide {
+  display: grid;
+}
+.t-wizard-slide .t-page {
+  position: static;
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.t-wizard-slide[data-page='3'] .t-page[data-page-id='3'],
+.t-wizard-slide[data-page='4'] .t-page[data-page-id='4'],
+.t-wizard-slide[data-page='5'] .t-page[data-page-id='5'] {
+  opacity: 1;
+  pointer-events: auto;
+  visibility: visible;
+  transform: translateX(0);
+  transition-delay: var(--page-stagger);
+}
+.t-detail-sidebar-frame {
+  overflow: hidden;
+  transition:
+    width 200ms ease-out,
+    min-width 200ms ease-out,
+    border-color 200ms ease-out;
+}
+.t-detail-sidebar-frame[data-open='false'] {
+  border-left-color: transparent;
+}
+.t-detail-sidebar-content {
+  --panel-translate-y: 10px;
+  --panel-open-dur: 220ms;
+  --panel-close-dur: 150ms;
+  --panel-blur: 2px;
+}
+.t-detail-loaded-content {
+  --panel-translate-y: 14px;
+  --panel-open-dur: 280ms;
+  --panel-close-dur: 160ms;
+  --panel-blur: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-page-slide .t-page {
+    transition: none !important;
+  }
+}
+
+/* Sidebar navigation hierarchy slide — directional, key-based.
+   Drilling deeper (--nav-dir: 1) slides the new section list in from the
+   right while the old one exits left; going back (--nav-dir: -1) reverses.
+   Same-level switches (--nav-dir: 0) cross-fade with a soft blur. Both layers
+   use keyframe animations (not transitions) so the entering list — which
+   re-mounts on every navigation — always replays from its start offset. */
+.t-nav-stack {
+  position: relative;
+}
+.t-nav-stack__layer[data-role='out'] {
+  position: absolute;
+  inset: 0 0 auto 0;
+  pointer-events: none;
+}
+.t-nav-stack__layer[data-anim='enter'] {
+  /* No persistent will-change: the entering layer outlives its animation for
+     the whole view, so a standing compositing-layer hint would leak GPU memory.
+     Browsers already promote a running keyframe animation on their own. */
+  animation: t-nav-enter var(--page-slide-dur) var(--page-slide-ease) both;
+}
+.t-nav-stack__layer[data-anim='exit'] {
+  animation: t-nav-exit var(--page-slide-dur) var(--page-slide-ease) both;
+  /* Safe here — the outgoing layer unmounts when the transition ends. */
+  will-change: transform, opacity;
+}
+@keyframes t-nav-enter {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--page-slide-distance) * var(--nav-dir, 0)));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes t-nav-exit {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(calc(var(--page-slide-distance) * var(--nav-dir, 0) * -1));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-nav-stack__layer {
+    animation: none !important;
+  }
+  .t-nav-stack__layer[data-role='out'] {
+    display: none !important;
+  }
+}
+
+/* Workspace tabs — quiet inactive labels around one compact active pill. */
+.t-tab {
+  display: flex;
+  flex: 0 1 200px;
+  min-width: 76px;
+  max-width: 200px;
+  overflow: hidden;
+  position: relative;
+  transform-origin: left center;
+  transition:
+    opacity var(--tabs-dur) var(--tabs-ease),
+    transform var(--tabs-dur) var(--tabs-ease);
+  will-change: opacity, transform;
+}
+.t-tab[data-active='true'] {
+  min-width: 128px;
+}
+.t-tab:not([data-active]) + .t-tab:not([data-active])::before,
+/* A collapsing copy sits between two tabs: keep the divider they will share. */
+.t-tab:not([data-active]) + .t-tab-closing + .t-tab:not([data-active])::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 1px;
+  background: rgba(var(--color-line-control), 0.85);
+}
+.t-tab[data-dragging='true'] {
+  opacity: 0.95;
+  overflow: visible;
+  position: relative;
+  z-index: 20;
+}
+.t-tab[data-dragging='true'] .t-tab-content {
+  pointer-events: none;
+  transform: translateX(var(--tab-drag-x, 0px));
+  transition: none !important;
+}
+.t-tab[data-preview-shift] {
+  transform: translateX(var(--tab-preview-x, 0px));
+}
+.t-tab-strip[data-drop-settling='true'] .t-tab,
+.t-tab-strip[data-drop-settling='true'] .t-tab-content {
+  transition: none !important;
+}
+.t-tab-content {
+  width: 100%;
+  min-width: 0;
+  transition:
+    opacity var(--tabs-dur) var(--tabs-ease),
+    transform 140ms cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+/* A just-closed tab, kept only while it collapses so its neighbours slide over. */
+.t-tab-closing {
+  display: flex;
+  flex: none;
+  overflow: hidden;
+  animation: t-tab-close var(--tabs-dur) var(--tabs-ease) forwards;
+}
+.t-tab-closing > .t-tab {
+  flex: 0 0 var(--tab-closing-w);
+  min-width: 0;
+}
+@keyframes t-tab-close {
+  from {
+    width: var(--tab-closing-w);
+    opacity: 1;
+  }
+  to {
+    width: 0;
+    opacity: 0;
+    /* Absorb the strip's gap too, so nothing snaps when the copy unmounts. */
+    margin-right: -0.125rem;
+  }
+}
+/* Hover-revealed trailing controls inside a tab (favorite star, close). */
+.t-workspace-tab-action {
+  transition:
+    color var(--tabs-dur) var(--tabs-ease),
+    opacity var(--tabs-dur) var(--tabs-ease);
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-tab,
+  .t-workspace-tab-action,
+  .t-tab-content {
+    transition: none !important;
+  }
+}
+
+/* Journal timeline code blocks: shiki emits inline token colors;
+   strip its own chrome so the block inherits the journal card. */
+.journal-shiki pre {
+  margin: 0;
+  padding: 0;
+  background: transparent !important;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 11px;
+  line-height: 1.45;
+}
+.journal-shiki code {
+  white-space: inherit;
+  word-break: inherit;
+}
+
+/* Mongo document results use Shiki token colours while the surrounding card
+   owns spacing, borders, and background. Keep JSON lines intact horizontally. */
+.mongo-json-shiki pre {
+  margin: 0;
+  padding: 0;
+  background: transparent !important;
+  font-size: 10.5px;
+  line-height: 17px;
+}
+.mongo-json-shiki code {
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New',
+    monospace;
+  white-space: pre;
+}
+
+/* Split PoC: anchor dock controls to each pane, not the app viewport. */
+[data-workspace-split-pane] .workspace-dock-toggle {
+  position: absolute;
+  right: calc(0.75rem + var(--sheet-inset));
+}
+
+/* Inactive headers receive clicks to select their pane. The active pane keeps
+   native window dragging; tab buttons retain their existing no-drag regions. */
+[data-split-multiple='true'][data-pane-active='false'] .titlebar-drag {
+  -webkit-app-region: no-drag;
+}
+
+/* With the sidebar hidden, the header in the top-left corner sits under macOS's
+   native traffic lights; its toggle lands where the sidebar's own did. Keep the
+   clearance stable at every app zoom. */
+html.platform-darwin:not(.window-fullscreen) .workspace-corner-titlebar {
+  padding-left: calc(28px + 54px / var(--zoom-factor, 1));
+}
+
+/* Home cards grid (react-grid-layout): the dragged card follows the pointer,
+   lifted and translucent, the others make room, and an accent outline marks
+   where it lands. The extra .home-grid outranks the library's stylesheet,
+   which loads after this one. */
+.home-grid .react-grid-item.react-grid-placeholder {
+  border: 1.5px dashed rgba(var(--color-text-primary), 0.7);
+  border-radius: 0.5rem;
+  background: rgba(var(--color-text-primary), 0.08);
+  opacity: 1;
+}
+
+.home-grid .react-grid-item.react-draggable-dragging {
+  border-radius: 0.5rem;
+  background-color: rgb(var(--color-background-base));
+  opacity: 0.92;
+  box-shadow: 0 12px 28px rgb(0 0 0 / 0.14);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-grid .react-grid-item,
+  .home-grid .react-grid-item.react-grid-placeholder {
+    transition: none;
+  }
+}
+
+.react-grid-item > .react-resizable-handle::after {
+  border-color: rgb(128 128 128 / 0.6);
+}
+
+/* The home page is text-selectable, so pressing a card's header to drag it
+   would start a selection. The header is the drag handle, never text to copy,
+   and nothing on the page selects while a card is moving. Unlayered, so these
+   win over the base layer's .selectable rule. */
+.home-card-drag,
+.home-card-drag * {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.selectable:has(.react-draggable-dragging, .resizing),
+.selectable:has(.react-draggable-dragging, .resizing) * {
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* Sidebar sessions share the existing resize and stagger motion tokens. */
+.t-sidebar-session {
+  --stagger-dur: var(--resize-dur);
+  --stagger-distance: 4px;
+  --stagger-stagger: 0ms;
+}
+/* A row that slides on reorder has no entrance: React re-inserts the rows a move passes, and
+   each would replay it. */
+@starting-style {
+  .t-sidebar-session:not([data-task-reflow-key])[data-open='true'] {
+    grid-template-rows: 0fr;
+  }
+  .t-sidebar-session:not([data-task-reflow-key]).is-shown > .t-stagger-line {
+    opacity: 0;
+    transform: translateY(var(--stagger-distance));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-sidebar-session > .t-stagger-line {
+    transform: none !important;
+  }
+}
+
+/* Chat summary panel: eases in from the right edge. */
+@keyframes t-summary-in {
+  from {
+    opacity: 0;
+    transform: translateX(8px);
+    filter: blur(var(--panel-blur));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+.t-summary-in {
+  animation: t-summary-in 220ms var(--panel-ease) both;
+}
+.t-summary-out {
+  animation: t-summary-in 200ms var(--panel-ease) reverse both;
+}
+/* The slot beside the transcript opens and closes with the dock's timing, so
+   the transcript narrows and widens with it instead of jumping. */
+@keyframes t-summary-slot-in {
+  from {
+    width: 0;
+  }
+}
+@keyframes t-summary-slot-out {
+  to {
+    width: 0;
+  }
+}
+.t-summary-slot-in {
+  animation: t-summary-slot-in 300ms var(--panel-ease) both;
+}
+.t-summary-slot-out {
+  animation: t-summary-slot-out 300ms var(--panel-ease) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-summary-in,
+  .t-summary-out,
+  .t-summary-slot-in,
+  .t-summary-slot-out {
+    animation: none;
+  }
+}
+
+/* A Task's linked resource chips fade in as they appear in its title bar. */
+.t-session-heading {
+  animation: t-session-heading-enter var(--text-swap-dur) var(--text-swap-ease) both;
+}
+@keyframes t-session-heading-enter {
+  from {
+    opacity: 0;
+    transform: translateY(var(--text-swap-translate-y));
+    filter: blur(var(--text-swap-blur));
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-session-heading {
+    animation: none;
+  }
+}
+
+/* Small resource labels need theme-specific contrast, including hover fills. */
+:root {
+  --resource-linear: rgb(var(--color-text-secondary));
+  --resource-started: #f2c94c;
+  --resource-triage: #fc7840;
+  --resource-open: #66d98c;
+  --resource-merged: #c4a2ff;
+  --resource-closed: #ff9aa3;
+  --resource-failing: #ff9aa3;
+  --resource-pending: #f2c94c;
+}
+html.light {
+  --resource-linear: rgb(var(--color-text-secondary));
+  --resource-started: #9a6700;
+  --resource-triage: #c2410c;
+  --resource-open: #16713a;
+  --resource-merged: #7541b1;
+  --resource-closed: #b42332;
+  --resource-failing: #b42332;
+  --resource-pending: #9a6700;
+}
+.session-resource-linear {
+  color: var(--resource-linear);
+}
+.session-resource-triage {
+  color: var(--resource-triage);
+}
+.session-resource-started {
+  color: var(--resource-started);
+}
+.session-resource-open {
+  color: var(--resource-open);
+}
+/* Git merge state is independent of the neutral brand/action palette. */
+.session-resource-merged {
+  color: var(--resource-merged);
+}
+.session-resource-merged-fill {
+  background-color: var(--resource-merged);
+  color: rgb(var(--color-text-inverse));
+}
+.session-resource-closed {
+  color: var(--resource-closed);
+}
+.session-resource-failing {
+  color: var(--resource-failing);
+}
+.session-resource-pending {
+  color: var(--resource-pending);
+}
+/* A sidebar row lifts its title for the detail line only when that line has
+   something to show; rows without one just change their background on hover. */
+[data-sidebar-row]:has([data-row-detail]:not(:empty)):is(:hover, :focus-within) [data-row-title] {
+  transform: translateY(-7px);
+}
+
+/* Under a fixed header, scrolled content fades out over 12px (see HeaderEdge). */
+@property --header-edge-fade {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+.header-edge {
+  mask-image: linear-gradient(to bottom, transparent 0, #000 var(--header-edge-fade));
+  transition: --header-edge-fade 200ms ease-out;
+}
+.header-edge[data-scrolled] {
+  --header-edge-fade: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .header-edge {
+    transition: none;
+  }
+}
+
+/* A row's resting state and its hover actions trade places with a short slide. */
+@keyframes sidebar-swap-in {
+  from {
+    opacity: 0;
+    transform: translateX(4px);
+  }
+}
+.sidebar-swap-in {
+  animation: sidebar-swap-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sidebar-swap-in {
+    animation: none;
+  }
+}
+
+/* A bar for work with no known end: a third of the track sweeps across it. */
+@keyframes setup-bar {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+.setup-bar {
+  background: linear-gradient(90deg, transparent, rgb(var(--color-text-base)), transparent);
+  animation: setup-bar 1.4s ease-in-out infinite;
+}
+/* Dots that run from the agent's maker to the computer while it downloads. */
+@keyframes setup-route {
+  to {
+    background-position-x: 8px;
+  }
+}
+.setup-route {
+  background: radial-gradient(circle, currentColor 1px, transparent 1.5px) 0 50% / 8px 4px repeat-x;
+  animation: setup-route 0.6s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .setup-bar,
+  .setup-route {
+    animation: none;
+  }
+}
+
+/*
+ * The workspace is a sheet on a desk: the sidebar and window chrome sit on the
+ * canvas, and each working area is one raised sheet, separated by its edge and
+ * elevation instead of dividers. A sheet inside a sheet (a dock tab's page
+ * inside the dock) stays flat.
+ */
+.workspace-content-surface {
+  margin: var(--sheet-inset);
+  border-radius: var(--sheet-radius);
+  background-color: rgb(var(--color-surface-sheet));
+  box-shadow: var(--sheet-shadow);
+}
+/*
+ * The 44px title-bar row starts one sheet inset below the window edge, so the
+ * traffic lights (trafficLightPositionFor, TITLEBAR_TOP_INSET), a sheet's top
+ * row and the sidebar's header share one centre line, and a 28px control in
+ * either row keeps space above and below it. All are CSS px, so they stay
+ * aligned at every zoom level.
+ */
+.sheet-titlebar-row {
+  height: 44px;
+}
+.desk-titlebar-row {
+  height: calc(44px + var(--sheet-inset));
+  padding-top: var(--sheet-inset);
+}
+/* Two sheets side by side share one desk gap instead of doubling it. */
+.workspace-content-surface--leading {
+  margin-right: calc(var(--sheet-inset) / 2);
+}
+/* Beside the dock the session keeps its width as the dock slides over it, less
+   the sheet's own margins, or its title bar would run past the sheet's edge. */
+.workspace-content-surface--leading > .workspace-session-body {
+  min-width: calc(100cqw - var(--workspace-dock-width) - 1.5 * var(--sheet-inset));
+}
+.workspace-content-surface--trailing {
+  margin-left: calc(var(--sheet-inset) / 2);
+}
+/* A sheet squeezed to nothing while the dock is expanded leaves no margin or
+   edge behind, so the expanded dock gets the whole desk. */
+.workspace-content-surface--collapsed {
+  margin: 0;
+  box-shadow: none;
+}
+.workspace-content-surface .workspace-content-surface {
+  margin: 0;
+  border-radius: 0;
+  background-color: transparent;
+  box-shadow: none;
+}
+/* The desk behind the sheets matches the sidebar it continues. */
+.workspace-desk {
+  background-color: rgb(var(--color-surface-canvas));
+}
+html.light .workspace-desk {
+  background-color: rgba(var(--color-surface-canvas), 0.65);
+}
+.workspace-content-surface .agent-page-layout,
+.workspace-content-surface .workspace-page-toolbar {
+  background-color: transparent;
+}
+
+/* The Connectors list and a connector's detail page use a quiet neutral focus outline instead of
+   the app's inset focus ring, so it keeps contrast in both themes. */
+.connector-quiet-focus
+  :where(button, a[href], summary, [role='button'], [tabindex]:not([tabindex='-1'])):focus-visible {
+  box-shadow: none;
+  outline: 1px solid rgb(var(--color-text-tertiary));
+  outline-offset: -1px;
+}
+
+/* Connector rows: an overflowing description slides to its end on hover or keyboard focus, then
+   back (see OverflowMarquee). Reduced motion wraps it to two lines instead of moving it. */
+@keyframes connector-marquee {
+  0%,
+  15% {
+    text-indent: 0;
+  }
+  50%,
+  65% {
+    text-indent: var(--marquee-shift);
+  }
+  100% {
+    text-indent: 0;
+  }
+}
+
+.group:hover .connector-marquee,
+.group:has(:focus-visible) .connector-marquee {
+  animation: connector-marquee var(--marquee-duration) ease-in-out 200ms 1;
+  text-overflow: clip;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .connector-marquee,
+  .group:has(:focus-visible) .connector-marquee {
+    animation: none;
+  }
+}
+
+/* Temporary Bot work enters and leaves over the preserved conversation. */
+.t-bot-task-mode {
+  transform: translateX(100%);
+  transition: transform var(--resize-dur) var(--resize-ease);
+}
+.t-bot-task-mode[data-open='true'] {
+  transform: translateX(0);
+  @starting-style {
+    transform: translateX(100%);
+  }
+}
+/* A full-page blur costs frames, so the Task's skeleton reveal only fades. */
+.t-bot-task-mode .t-skel > * {
+  filter: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .t-bot-task-mode {
+    transition: none;
+  }
+}
+
+/* The Bots start page's intro: a texts reveal of its four lines, in turn. */
+.t-bot-start {
+  --stagger-dur: 350ms;
+  --stagger-distance: 8px;
+  --stagger-stagger: 55ms;
+}
+.t-bot-start .t-stagger-line {
+  transition-delay: calc(var(--stagger-stagger) * var(--line, 0));
+}

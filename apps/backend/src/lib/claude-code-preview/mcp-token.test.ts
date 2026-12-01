@@ -1,0 +1,169 @@
+import { describe, expect, test } from 'bun:test'
+
+import { mintRuntimeSkillsToken } from './runtime-skills-token'
+import {
+  mintPreviewMcpToken,
+  personalCredentialSubject,
+  redactSignedTokens,
+  scopedPathAllowed,
+  verifyPreviewMcpToken,
+} from './mcp-token'
+
+describe('preview MCP token', () => {
+  test('round-trips its (user, session, team) scope', async () => {
+    const token = await mintPreviewMcpToken({
+      userId: 'user-1',
+      sessionId: 'conv-1',
+      teamId: 'team-1',
+    })
+    const claims = verifyPreviewMcpToken(token)
+
+    expect(claims).toMatchObject({
+      sub: 'user-1',
+      own: 'user-1',
+      sid: 'conv-1',
+      tid: 'team-1',
+      ori: 'https://api.nuphos.ai',
+    })
+    // Never the general session-token shape — only conversation-aware
+    // middleware may accept it.
+    expect(token.split('.')).toHaveLength(3)
+  })
+
+  test('binds a shared-channel actor separately from the conversation owner', async () => {
+    const token = await mintPreviewMcpToken({
+      userId: 'actor-2',
+      conversationOwnerUserId: 'owner-1',
+      sessionId: 'conv-1',
+      teamId: 'team-1',
+    })
+
+    expect(verifyPreviewMcpToken(token)).toMatchObject({
+      sub: 'actor-2',
+      own: 'owner-1',
+      sid: 'conv-1',
+      tid: 'team-1',
+    })
+  })
+
+  test('rejects tampered payloads and garbage', async () => {
+    const token = await mintPreviewMcpToken({
+      userId: 'user-1',
+      sessionId: 'conv-1',
+      teamId: 'team-1',
+    })
+    const [head = '', payload = '', signature = ''] = token.split('.')
+    const forged = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      tid: string
+    }
+
+    forged.tid = 'team-2'
+    const forgedToken = `${head}.${Buffer.from(JSON.stringify(forged)).toString('base64url')}.${signature}`
+
+    expect(verifyPreviewMcpToken(forgedToken)).toBeNull()
+    expect(verifyPreviewMcpToken('not-a-token')).toBeNull()
+    expect(verifyPreviewMcpToken('')).toBeNull()
+  })
+
+  test('rejects expired tokens', async () => {
+    const token = await mintPreviewMcpToken({
+      userId: 'user-1',
+      sessionId: 'conv-1',
+      teamId: 'team-1',
+      ttlSec: -10,
+    })
+
+    expect(verifyPreviewMcpToken(token)).toBeNull()
+  })
+
+  test('binds the token to its API origin', async () => {
+    const token = await mintPreviewMcpToken({
+      userId: 'user-1',
+      sessionId: 'conv-1',
+      teamId: 'team-1',
+      apiOrigin: 'https://local-tunnel.example/',
+    })
+
+    expect(verifyPreviewMcpToken(token)).toMatchObject({ ori: 'https://local-tunnel.example' })
+  })
+})
+
+describe('scopedPathAllowed', () => {
+  const claims = { sid: 'conv-1', tid: 'team-1' }
+
+  test('accepts everything under the conversation team mount, with or without prefix', async () => {
+    expect(scopedPathAllowed('/agent-sessions/conv-1/teams/team-1/mcp', claims)).toBe(true)
+    expect(scopedPathAllowed('/agent-sessions/conv-1/teams/team-1/mcp-tools', claims)).toBe(true)
+    expect(
+      scopedPathAllowed(
+        '/agent-sessions/conv-1/teams/team-1/aws-accounts/123/clusters/prod/exec-credential',
+        claims,
+      ),
+    ).toBe(true)
+    expect(scopedPathAllowed('/conv-1/teams/team-1/aws-accounts/123/credentials', claims)).toBe(
+      true,
+    )
+  })
+
+  test('rejects other sessions, other teams, and non-team paths', async () => {
+    expect(scopedPathAllowed('/agent-sessions/other/teams/team-1/mcp', claims)).toBe(false)
+    expect(scopedPathAllowed('/agent-sessions/conv-1/teams/other/mcp', claims)).toBe(false)
+    expect(scopedPathAllowed('/agent-sessions/conv-1/kubeconfig', claims)).toBe(false)
+    expect(scopedPathAllowed('/teams/team-1/claude-code-runtimes', claims)).toBe(false)
+  })
+})
+
+describe('personalCredentialSubject', () => {
+  const mint = (humanTurn?: boolean) =>
+    mintPreviewMcpToken({
+      userId: 'actor-2',
+      conversationOwnerUserId: 'owner-1',
+      sessionId: 'conv-1',
+      teamId: 'team-1',
+      humanTurn,
+    })
+
+  test('is the sender on a member’s own turn and the session owner otherwise', async () => {
+    expect(personalCredentialSubject(`Bearer ${await mint(true)}`)).toBe('actor-2')
+    expect(personalCredentialSubject(`Bearer ${await mint(false)}`)).toBe('owner-1')
+    expect(personalCredentialSubject(`Bearer ${await mint()}`)).toBe('owner-1')
+  })
+
+  test('is nobody when the agent asks for the team identity', async () => {
+    expect(personalCredentialSubject(`Bearer ${await mint(true)}`, 'team')).toBeNull()
+    expect(personalCredentialSubject(`Bearer ${await mint()}`, 'team')).toBeNull()
+  })
+
+  test('ignores missing, non-bearer and forged tokens', async () => {
+    const [head = '', , signature = ''] = (await mint()).split('.')
+    const forged = Buffer.from(JSON.stringify({ sub: 'x', own: 'x', hum: true })).toString(
+      'base64url',
+    )
+
+    expect(personalCredentialSubject(undefined)).toBeNull()
+    expect(personalCredentialSubject(await mint(true))).toBeNull()
+    expect(personalCredentialSubject(`Bearer ${head}.${forged}.${signature}`)).toBeNull()
+  })
+})
+
+describe('redactSignedTokens', () => {
+  test('replaces tokens this backend signed, including inside raw JSON', async () => {
+    const token = await mintPreviewMcpToken({
+      userId: 'user-1',
+      sessionId: 'conv-1',
+      teamId: 'team-1',
+    })
+    const skills = mintRuntimeSkillsToken('team-1', 'user-1')
+    const frame = JSON.stringify({ text: `NUPHOS_TOKEN=${token}\nBearer ${token}\tS=${skills}` })
+
+    expect(JSON.parse(redactSignedTokens(frame))).toEqual({
+      text: 'NUPHOS_TOKEN=[redacted]\nBearer [redacted]\tS=[redacted]',
+    })
+  })
+
+  test('keeps JWTs it did not sign and plain text', async () => {
+    const foreign = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJ4In0.c2lnbmF0dXJl'
+
+    expect(redactSignedTokens(`id_token=${foreign} ok`)).toBe(`id_token=${foreign} ok`)
+  })
+})

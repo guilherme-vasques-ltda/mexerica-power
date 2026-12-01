@@ -1,0 +1,52 @@
+.t-agents-row {
+  transition:
+    background-color var(--duration-quick) var(--ease-smooth-out),
+    border-color var(--duration-quick) var(--ease-smooth-out),
+    color var(--duration-quick) var(--ease-smooth-out),
+    box-shadow var(--duration-quick) var(--ease-smooth-out);
+}
+
+.t-agents-page [role='progressbar'] > * {
+  transition: width var(--duration-fast) var(--ease-smooth-out);
+}
+
+/* The agent panel opens like the dock: its width eases while the content inside
+   keeps its final width. Switching agents fades the body; the overview fades in. */
+.t-agent-panel {
+  width: var(--agent-panel-w);
+  transition: width 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.t-agent-panel-body,
+.t-agents-reveal {
+  transition: opacity var(--duration-fast) var(--ease-smooth-out);
+}
+
+@starting-style {
+  .t-agent-panel {
+    width: 0;
+  }
+
+  .t-agent-panel-body,
+  .t-agents-reveal {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-agent-panel,
+  .t-agent-panel-body,
+  .t-agents-reveal,
+  .t-agents-row,
+  .t-agents-page [role='progressbar'] > * {
+    transition: none !important;
+  }
+}
+
+/* Detail content reads as settings sections rather than a stack of status cards. */
+.t-agents-page h4 {
+  font-size: 13px;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: normal;
+}
