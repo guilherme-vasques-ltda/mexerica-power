@@ -97,8 +97,8 @@
     "vite-plugin-electron-renderer": "^0.14.6"
   },
   "build": {
-    "appId": "ai.nuphos.desktop",
-    "productName": "Nuphos",
+    "appId": "computer.mexerica.desktop",
+    "productName": "Mexerica",
     "artifactName": "${productName}-${version}-${arch}.${ext}",
     "directories": {
       "output": "release",
@@ -110,7 +110,7 @@
     ],
     "protocols": [
       {
-        "name": "Nuphos",
+        "name": "Mexerica",
         "schemes": [
           "nuphos"
         ]
@@ -151,8 +151,8 @@
       "entitlements": "build/entitlements.mac.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "extendInfo": {
-        "NSAppleEventsUsageDescription": "Nuphos uses automation to notify Computer Use when an agent turn ends.",
-        "NSMicrophoneUsageDescription": "Nuphos uses the microphone for voice input in the composer."
+        "NSAppleEventsUsageDescription": "Mexerica uses automation to notify Computer Use when an agent turn ends.",
+        "NSMicrophoneUsageDescription": "Mexerica uses the microphone for voice input in the composer."
       },
       "notarize": true,
       "binaries": [

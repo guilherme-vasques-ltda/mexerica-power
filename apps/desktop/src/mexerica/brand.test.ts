@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+// The locale is read once at load, so pick Japanese before the first import.
+Object.assign(globalThis, {
+  window: { addEventListener() {} },
+  localStorage: { getItem: () => 'ja' },
+})
+const { MESSAGES, sourceText, t } = await import('../i18n/index.ts')
+const { BRAND_NAME, brandText } = await import('./brand.ts')
+
+test('the product word becomes the brand name', () => {
+  assert.equal(BRAND_NAME, 'Mexerica')
+  assert.equal(brandText('Send to Nuphos'), 'Send to Mexerica')
+  assert.equal(brandText('Nuphos will change “{screen}”.'), 'Mexerica will change “{screen}”.')
+})
+
+test('names that only contain the word are left alone', () => {
+  for (const kept of ['nuphos-agent.log', 'NuphosDashboard', 'https://nuphos.ai/teams/', 'NUPHOS_API_URL'])
+    assert.equal(brandText(kept), kept)
+})
+
+test('a translation shows the brand name and keeps its own wording', () => {
+  const key = 'Send to Nuphos'
+  const translated = MESSAGES.ja[key]
+
+  assert.ok(translated, 'the Japanese locale translates this key')
+  const shown = t(key)
+
+  assert.equal(shown, translated.replace('Nuphos', 'Mexerica'))
+  assert.ok(!shown.includes('Nuphos'))
+})
+
+test('text a person typed is not rewritten', () => {
+  assert.ok(t('Failed to remove {name}', { name: 'Nuphos' }).includes('Nuphos'))
+})
+
+test('error reports carry the English text with the brand name', () => {
+  assert.equal(sourceText(t('Send to Nuphos')), 'Send to Mexerica')
+})
