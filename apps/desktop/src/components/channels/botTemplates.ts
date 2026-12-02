@@ -2,6 +2,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api } from '../../api'
+import { parseAtlasError } from '../../api/errors'
 import { BOT_AVATARS } from '../../lib/botAvatars'
 import { queryKeys } from '../../lib/query/keys'
 import { isMexeriquinha } from '../../mexerica/mexeriquinhas'
@@ -23,9 +24,11 @@ const builtInAvatar = (avatar: string) =>
 // `Error invoking remote method 'agent:foo': Error: <message>`.
 const IPC_WRAPPER = /^Error invoking remote method '[^']*':\s*(?:[A-Za-z]*Error:\s*)?/
 
-/** The message a failed IPC call carried, without Electron's wrapper. */
+/** The message a failed IPC call carried, without Electron's wrapper or the backend's
+ *  structured error encoding (a failed apply or status call arrives encoded). */
 export const ipcErrorMessage = (cause: unknown, fallback: string) => {
-  const message = cause instanceof Error ? cause.message.replace(IPC_WRAPPER, '').trim() : ''
+  const message =
+    cause instanceof Error ? parseAtlasError(cause).message.replace(IPC_WRAPPER, '').trim() : ''
 
   return message || fallback
 }

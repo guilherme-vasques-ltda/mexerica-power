@@ -1,13 +1,18 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 if [ "$#" -ne 3 ] || ! [[ "$1" =~ ^[a-fA-F0-9]{24}$ && "$2" =~ ^[a-fA-F0-9]{24}$ && "$3" =~ ^FIGMA_[A-Z0-9_]+$ ]]; then
   echo 'Usage: composio.sh <teamId> <bindingId> <FIGMA_TOOL> < arguments.json' >&2
   exit 2
 fi
+base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:-}}"
+if [[ -z "$base" ]]; then
+  echo 'Set NUPHOS_BACKEND_URL or NUPHOS_API_URL to run the Figma connector.' >&2
+  exit 1
+fi
 script_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)
 source "$script_dir/../../_runtime/scripts/nuphos-token.sh"
 auth_token="$(nuphos_token)"
-base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:-https://api.nuphos.ai}}"
 body=$(python3 -c 'import json, sys; print(json.dumps({"tool": sys.argv[1], "arguments": json.load(sys.stdin)}))' "$3")
 # Server resolves the selected binding, account and authorizing member. No raw secrets.
 curl -sS --fail-with-body --max-time 60 \

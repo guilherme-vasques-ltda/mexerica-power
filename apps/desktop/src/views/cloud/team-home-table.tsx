@@ -1,10 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
 import { useContext, useEffect, useMemo, useState } from 'react'
 
 import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { CATALOG } from '../addIntegrationCatalog'
 import { credentialsFor } from '../settings/personalAccounts'
 import { matchingPersonalConnectors, nameOf } from '../settings/personalCredentials'
 
@@ -13,7 +13,7 @@ import { ConnectorGroups } from './connector-groups'
 import { ConnectorHeaderContext } from './connector-header'
 import { connectionOwnership } from './connector-ownership'
 import { ConnectorSearch } from './connector-search'
-import { searchTerms } from './connector-suggestions'
+import { matchingConnectorCategories, searchTerms } from './connector-suggestions'
 import { ConnectorServiceDetail } from './ConnectorServiceDetail'
 import { githubConnectedSummary, visibleGithubInstallations } from './github-installation-display'
 import { PersonalConnectors } from './personal-connectors'
@@ -82,19 +82,19 @@ export function IntegrationCatalog({
   onOpenSettingsSection: (section: string) => void
 }) {
   const [catalogTab, setCatalogTab] = useState<'mine' | 'shared' | 'browse'>('browse')
-  const terms = filter.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const installedKeys = useMemo(() => new Set<string>(rows.map((row) => row.provider)), [rows])
-  const visibleCategories = CATALOG.map((category) => ({
-    ...category,
-    items: category.items.filter((item) => terms.every((term) => item.haystack.includes(term))),
-    personalItems: matchingPersonalConnectors(terms).filter(
-      ({ provider }) =>
-        (category.id === 'messaging' && provider === 'gmail') ||
-        (category.id === 'document' && provider === 'google-drive') ||
-        (category.id === 'project-management' && provider === 'google-calendar'),
-    ),
-  })).filter((category) => category.items.length > 0 || category.personalItems.length > 0)
   const personal = useMemo(() => matchingPersonalConnectors(searchTerms(filter)), [filter])
+  const visibleCategories = matchingConnectorCategories(searchTerms(filter))
+    .map((category) => ({
+      ...category,
+      personalItems: personal.filter(
+        ({ provider }) =>
+          (category.id === 'messaging' && provider === 'gmail') ||
+          (category.id === 'document' && provider === 'google-drive') ||
+          (category.id === 'project-management' && provider === 'google-calendar'),
+      ),
+    }))
+    .filter((category) => category.items.length > 0 || category.personalItems.length > 0)
   const [personalProvider, setPersonalProvider] = useState<PersonalCredentialProvider | null>(null)
   const credentialsQuery = useQuery({
     queryKey: ['catalog-personal-credentials', personalProvider],

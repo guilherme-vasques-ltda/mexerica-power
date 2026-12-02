@@ -1,12 +1,20 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { Hono } from 'hono'
 
 import { claimConnectorOAuth, stagedGrantAccess } from '@/lib/connector-oauth'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
+import {
+  PAUSED_CONNECTOR_PROVIDERS,
+  mexericaConnectorAvailability,
+} from '@/mexerica/connector-availability'
 import { persistAsanaBinding } from '@/routes/asana-app'
 import { persistCloudflareBinding } from '@/routes/cloudflare-app'
 import { persistDiscordBinding } from '@/routes/discord-app'
 import { persistFigmaBinding } from '@/routes/figma-integrations'
+import { persistSupabaseBinding } from '@/routes/supabase-integrations'
+import { persistVercelBinding } from '@/routes/vercel-integrations'
 import { persistGitlabBinding } from '@/routes/gitlab-app'
 import { persistJiraBinding } from '@/routes/jira-app'
 import { persistLinearBinding } from '@/routes/linear-app'
@@ -25,6 +33,8 @@ const PERSISTS = {
   cloudflare: persistCloudflareBinding,
   discord: persistDiscordBinding,
   figma: persistFigmaBinding,
+  supabase: persistSupabaseBinding,
+  vercel: persistVercelBinding,
   gitlab: persistGitlabBinding,
   jira: persistJiraBinding,
   linear: persistLinearBinding,
@@ -54,7 +64,9 @@ connectorOAuthRoutes.post('/:state/complete', async (c) => {
     // is an administrator's job, while any member may link their own Discord.
     scope:
       c.get('teamRole') === 'ADMINISTRATOR'
-        ? {}
+        ? mexericaConnectorAvailability.supabaseAndVercel
+          ? {}
+          : { provider: { $nin: PAUSED_CONNECTOR_PROVIDERS } }
         : { provider: 'discord', 'binding.pending.operation': 'link' },
   })
   const persist = PERSISTS[ready.provider]

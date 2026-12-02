@@ -40,7 +40,7 @@ export function Typing({
           >
             <div className="t-collapse-inner">
               <div
-                className="t-panel-slide flex origin-bottom-left items-end gap-2.5 pt-3 [--panel-translate-y:8px]"
+                className="t-panel-slide flex origin-bottom-left items-end gap-2.5 pt-3 pb-1.5 [--panel-translate-y:8px]"
                 data-open={open}
                 style={{ transitionDelay }}
                 role="status"
@@ -50,8 +50,9 @@ export function Typing({
                 <AgentAvatar
                   agentId={agent.sessionId}
                   avatar={agent.avatar}
+                  avatarBackground={agent.avatarBackground}
                   provider={agent.provider}
-                  size={28}
+                  size={33}
                   looping={open === 'true'}
                 />
                 <div className="flex items-center gap-1 rounded-2xl rounded-bl-md bg-state-selected px-3.5 py-3 text-tertiary">
