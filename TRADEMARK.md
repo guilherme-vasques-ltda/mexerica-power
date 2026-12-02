@@ -31,8 +31,8 @@ You do need to ask before you name your own product, service, company, domain
 or app "Mexerica" or something close enough to be confused with it, use the
 logo, mascot or app icon as the mark of your own product, or imply endorsement,
 affiliation or official status. If you distribute a modified build as a product
-of your own, rename it and replace the logo and icon. You keep every right
-Apache-2.0 gives you over the code.
+of your own, rename it and replace the logo, mascot, symbol and app icon. You
+keep every right Apache-2.0 gives you over the code.
 
 To ask, open a discussion in this repository.
 
