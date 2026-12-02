@@ -12,12 +12,13 @@ Passo a passo para levar um servidor que já roda esta receita no perfil de dese
 | Código de login pode sair no log                         | Código só por e-mail (Resend) ou pelo `nuphos-admin sign-in-code`                            |
 | Runtime pode ser registrado como `ws://runtime:8080/acp` | Runtime novo é registrado como `ws://runtime.mexerica.svc:8080/acp`                          |
 
-O Redis guarda filas e agendas num volume próprio, que sobrevive a um reinício. As agendas dos gatilhos (cron) o backend refaz a partir do banco ao subir. Os trabalhos que já estão na fila não: um acionamento de recurso aceito e ainda não processado (`resource-session-turn`) ou uma entrega de resposta adiada existe só no Redis. Se o volume do Redis for perdido, esses trabalhos se perdem e a restauração do banco não os traz de volta; as respostas em si ficam no banco e saem por outros gatilhos. O Redis não entra no backup: numa máquina nova ele começa vazio e só se perde o que estava na fila naquele momento. Numa restauração sobre um servidor que já roda, o volume do Redis fica como estava, e os trabalhos postos na fila depois do backup rodariam contra um banco que não os conhece. Por isso, nesse caso, apague o volume do Redis antes de subir o resto da pilha (passo 7 da restauração):
+O Redis guarda filas e agendas num volume próprio, que sobrevive a um reinício. As agendas dos gatilhos (cron) o backend refaz a partir do banco ao subir. Os trabalhos que já estão na fila não: um acionamento de recurso aceito e ainda não processado (`resource-session-turn`) ou uma entrega de resposta adiada existe só no Redis. Se o volume do Redis for perdido, esses trabalhos se perdem e a restauração do banco não os traz de volta; as respostas em si ficam no banco e saem por outros gatilhos. O Redis não entra no backup: numa máquina nova ele começa vazio e só se perde o que estava na fila naquele momento. Numa restauração sobre um servidor que já roda, o volume do Redis fica como estava, e os trabalhos postos na fila depois do backup rodariam contra um banco que não os conhece. Por isso, nesse caso, apague o volume do Redis antes de subir o resto da pilha (antes do passo 7 da restauração). A restauração remove o contêiner do Redis, então o primeiro comando o cria de novo, sem subir, só para achar o volume:
 
 ```sh
 cd ~/mexerica-power/deploy/compose
+docker compose create redis
 vol=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}' "$(docker compose ps -aq redis)")
-echo "$vol"   # termina em _redis-data
+echo "$vol"   # termina em _redis-data; se vier vazio, pare aqui
 docker compose rm -sf redis
 docker volume rm "$vol"
 ```
