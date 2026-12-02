@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #4505: the sidebar's Tasks tab after a switch of workspace, in the app against the real backend.
 import { api } from './dashboard-scenarios.ts'
 import { artifacts, until } from './processes.ts'
@@ -40,7 +41,7 @@ export const teamSwitchTasksScenarios: Scenario[] = [
       const { teams } = body as unknown as { teams: { id: string; name: string }[] }
       const other = teams.find((candidate) => candidate.name === 'No agent E2E')
 
-      await desktop.openDeepLink(`nuphos://open?path=/teams/${String(other?.id)}`)
+      await desktop.openDeepLink(`mexerica://open?path=/teams/${String(other?.id)}`)
       await until('the app to show No agent E2E', async () =>
         (await team(page)).includes('No agent'),
       )

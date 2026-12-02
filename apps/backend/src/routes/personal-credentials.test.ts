@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -133,7 +134,7 @@ Object.assign(config.agent, { publicBackendUrl: 'https://api.nuphos.test/' })
 Object.assign(config.byos.github, {
   clientId: 'Iv1.client',
   clientSecret: 'gh-secret',
-  setupRedirect: 'nuphos://github-callback',
+  setupRedirect: 'mexerica://github-callback',
   encryptionKey: 'k',
 })
 Object.assign(config.byos.linear, {
@@ -263,7 +264,7 @@ describe.each(['github', 'linear', 'gmail', 'google-drive', 'google-calendar'])(
       const state = await start(provider, 'alice')
       const link = await callback(provider, state)
 
-      expect(link.protocol).toBe('nuphos:')
+      expect(link.protocol).toBe('mexerica:')
       expect(saved).toHaveLength(0)
       const res = await complete(provider, 'alice', state, link.searchParams.get('code') ?? '')
 

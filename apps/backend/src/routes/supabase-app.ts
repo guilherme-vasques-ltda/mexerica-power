@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { appLink } from '@/mexerica/app-link'
+
 import { Hono } from 'hono'
 
 import { executeSupabaseTool } from '@/lib/byos/supabase'
@@ -31,7 +34,7 @@ export function supabaseOrganization(data: unknown): { id: string; name: string 
 supabaseAppRoutes.get('/setup', async (c) => {
   const state = c.req.query('state') ?? ''
   const back = (params: Record<string, string>) =>
-    desktopCallbackResponse(c, 'nuphos://supabase-callback', { state, ...params })
+    desktopCallbackResponse(c, appLink('supabase-callback'), { state, ...params })
 
   if (!/^[a-f0-9]{48}$/iu.test(state)) return back({ error: 'invalid_state' })
   const pending = await supabasePendingOAuth().findOneAndDelete({ _id: state })

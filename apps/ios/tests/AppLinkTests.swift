@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 enum AppLinkTests {
@@ -6,7 +7,7 @@ enum AppLinkTests {
         let child = "6797aa32-c875-42d7-8530-1c635060bae5"
         func route(_ link: String) -> AppLink? { AppLink(URL(string: link)!) }
         func handoff(_ page: String) -> String {
-            var components = URLComponents(string: "nuphos://open")!
+            var components = URLComponents(string: "mexerica://open")!
             components.queryItems = [.init(name: "url", value: page), .init(name: "path", value: URL(string: page)?.path())]
             return components.url!.absoluteString
         }
@@ -43,9 +44,9 @@ enum AppLinkTests {
             handoff("https://dev.nuphos.ai/teams/\(team)/agent/\(child)"),
             handoff("http://nuphos.ai/teams/\(team)/agent/\(child)"),
             handoff(handoff(session)),
-            "nuphos://open?path=/teams/\(team)/agent/\(child)",
-            "nuphos://agent-chat?url=\(session)",
-            "nuphos://open",
+            "mexerica://open?path=/teams/\(team)/agent/\(child)",
+            "mexerica://agent-chat?url=\(session)",
+            "mexerica://open",
         ] {
             precondition(route(link) == nil, link)
         }

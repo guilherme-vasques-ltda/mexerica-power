@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
 
@@ -231,7 +232,7 @@ for (const native of [true, false]) {
     async () => {
       const verifier = 'v'.repeat(43)
       const registration = await registerNativeSession({
-        redirectUri: 'nuphos://google-callback',
+        redirectUri: 'mexerica://google-callback',
         codeChallenge: createHash('sha256').update(verifier).digest('base64url'),
         codeChallengeMethod: 'S256',
         clientState: 'ios-state',

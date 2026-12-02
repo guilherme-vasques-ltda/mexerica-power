@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Figma
 
 Figma connections use Composio-managed OAuth2, like Trello. Nuphos stores the
@@ -28,7 +30,7 @@ creates one when the project has none. Without the key, connecting returns
 The backend needs a public HTTPS origin, resolved like the other OAuth
 connectors: `NUPHOS_PUBLIC_BACKEND_URL`, or `NUPHOS_BACKEND_URL` when that is
 public. The Connect Link returns to `<origin>/figma-app/setup?state=…`, which
-reads the authorized Figma user and then opens the `nuphos://figma-callback`
+reads the authorized Figma user and then opens the `mexerica://figma-callback`
 application link. Completion requires the initiating administrator's
 authenticated session and a one-time code, the same deferred completion Trello
 uses. A pending authorization expires after 10 minutes.

@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { publicProtocol } from '../../backend/src/mexerica/app-link.ts'
+
 import { parseAtlasError } from '../src/api/errors.ts'
 
 import type {
@@ -12,10 +15,9 @@ type Complete = (
   code: string,
 ) => Promise<PersonalCredential>
 
-// nuphos://personal-credential?provider=…&state=…&code=… (or &error=…). The
+// mexerica://personal-credential?provider=…&state=…&code=… (or &error=…). The
 // backend only stages the grant; the member who started the flow claims it
 // with the one-time code, so the code never leaves the main process.
-const PROTOCOL = 'nuphos:'
 const HOST = 'personal-credential'
 const PROVIDERS: readonly PersonalCredentialProvider[] = [
   'github',
@@ -29,7 +31,7 @@ function parse(rawUrl: string): URL | null {
   try {
     const url = new URL(rawUrl)
 
-    return url.protocol === PROTOCOL && url.hostname === HOST ? url : null
+    return url.protocol === publicProtocol && url.hostname === HOST ? url : null
   } catch {
     return null
   }

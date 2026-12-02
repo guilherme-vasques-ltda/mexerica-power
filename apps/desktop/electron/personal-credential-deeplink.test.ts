@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -8,7 +9,7 @@ const never = () => Promise.reject(new Error('should not be called'))
 test('claims the staged grant with the one-time code', async () => {
   const calls: string[][] = []
   const result = await completePersonalCredentialUrl(
-    'nuphos://personal-credential?provider=github&state=s&code=c',
+    'mexerica://personal-credential?provider=github&state=s&code=c',
     (provider, state, code) => {
       calls.push([provider, state, code])
 
@@ -28,7 +29,7 @@ test('claims the staged grant with the one-time code', async () => {
 
 test('passes a provider error through without completing', async () => {
   const result = await completePersonalCredentialUrl(
-    'nuphos://personal-credential?provider=linear&error=access_denied',
+    'mexerica://personal-credential?provider=linear&error=access_denied',
     never,
   )
 
@@ -40,7 +41,7 @@ test('reports the backend error code of a failed claim', async () => {
     `__ATLAS_API_ERROR__${JSON.stringify({ message: 'gone', code: 'oauth_not_ready' })}`,
   )
   const result = await completePersonalCredentialUrl(
-    'nuphos://personal-credential?provider=github&state=s&code=c',
+    'mexerica://personal-credential?provider=github&state=s&code=c',
     () => Promise.reject(err),
   )
 
@@ -49,8 +50,8 @@ test('reports the backend error code of a failed claim', async () => {
 
 test('ignores unknown providers and other links', async () => {
   assert.equal(
-    await completePersonalCredentialUrl('nuphos://personal-credential?provider=x', never),
+    await completePersonalCredentialUrl('mexerica://personal-credential?provider=x', never),
     null,
   )
-  assert.equal(await completePersonalCredentialUrl('nuphos://open', never), null)
+  assert.equal(await completePersonalCredentialUrl('mexerica://open', never), null)
 })

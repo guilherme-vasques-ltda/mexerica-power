@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { appLink } from '@/mexerica/app-link'
+
 import { Hono } from 'hono'
 
 import { executeVercelTool } from '@/lib/byos/vercel'
@@ -28,7 +31,7 @@ export function vercelUser(data: unknown): { handle: string; email: string | nul
 vercelAppRoutes.get('/setup', async (c) => {
   const state = c.req.query('state') ?? ''
   const back = (params: Record<string, string>) =>
-    desktopCallbackResponse(c, 'nuphos://vercel-callback', { state, ...params })
+    desktopCallbackResponse(c, appLink('vercel-callback'), { state, ...params })
 
   if (!/^[a-f0-9]{48}$/iu.test(state)) return back({ error: 'invalid_state' })
   const pending = await vercelPendingOAuth().findOneAndDelete({ _id: state })

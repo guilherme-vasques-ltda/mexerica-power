@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.connectors
 
 import ai.nuphos.android.data.JsonValue
@@ -78,18 +79,18 @@ class ConnectorContractTest {
     }
     @Test fun callbackRequiresExactStateTeamHostExpiryAndSingleQueries() {
         val pending = ConnectorPending("team", "linear", "abc", 1000)
-        assertTrue(ConnectorCallback.validate("nuphos://linear-callback?state=abc&team_id=team&binding_id=b", pending, 999) is ConnectorReturn.OAuth)
-        listOf("https://linear-callback?state=abc", "nuphos://jira-callback?state=abc", "nuphos://linear-callback?state=abc&state=abc&team_id=team&binding_id=b", "nuphos://linear-callback?state=abc&team_id=other&binding_id=b", "nuphos://linear-callback?state=abc&team_id=team", "nuphos://linear-callback?state=abc&error=denied").forEach {
+        assertTrue(ConnectorCallback.validate("mexerica://linear-callback?state=abc&team_id=team&binding_id=b", pending, 999) is ConnectorReturn.OAuth)
+        listOf("https://linear-callback?state=abc", "mexerica://jira-callback?state=abc", "mexerica://linear-callback?state=abc&state=abc&team_id=team&binding_id=b", "mexerica://linear-callback?state=abc&team_id=other&binding_id=b", "mexerica://linear-callback?state=abc&team_id=team", "mexerica://linear-callback?state=abc&error=denied").forEach {
             assertTrue(it, ConnectorCallback.validate(it, pending, 999) is ConnectorReturn.Invalid)
         }
-        assertTrue(ConnectorCallback.validate("nuphos://linear-callback?state=abc&team_id=team&binding_id=b", pending, 1000) is ConnectorReturn.Invalid)
+        assertTrue(ConnectorCallback.validate("mexerica://linear-callback?state=abc&team_id=team&binding_id=b", pending, 1000) is ConnectorReturn.Invalid)
     }
     @Test fun githubRejectsUnicodeNonpositiveAndUnexpectedActions() {
         val pending = ConnectorPending("team", "github", "abc", 1000)
-        assertEquals(42L, (ConnectorCallback.validate("nuphos://github-callback?state=abc&installation_id=42&setup_action=update", pending, 0) as ConnectorReturn.Github).installationId)
+        assertEquals(42L, (ConnectorCallback.validate("mexerica://github-callback?state=abc&installation_id=42&setup_action=update", pending, 0) as ConnectorReturn.Github).installationId)
         listOf("0", "-1", "４２", "9007199254740992").forEach { id ->
-            assertTrue(ConnectorCallback.validate("nuphos://github-callback?state=abc&installation_id=$id", pending, 0) is ConnectorReturn.Invalid)
+            assertTrue(ConnectorCallback.validate("mexerica://github-callback?state=abc&installation_id=$id", pending, 0) is ConnectorReturn.Invalid)
         }
-        assertTrue(ConnectorCallback.validate("nuphos://github-callback?state=abc&installation_id=42&setup_action=delete", pending, 0) is ConnectorReturn.Invalid)
+        assertTrue(ConnectorCallback.validate("mexerica://github-callback?state=abc&installation_id=42&setup_action=delete", pending, 0) is ConnectorReturn.Invalid)
     }
 }

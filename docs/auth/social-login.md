@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Google and Apple sign-in across clients
 
 Tracks https://github.com/nuphos/nuphos/issues/700.
@@ -9,7 +11,7 @@ system browser, so the same provider flow works on desktop (macOS, Windows,
 Linux), iOS, Android and CLI. The native apps register
 `POST /auth/native/session` with an S256 challenge and open the chooser with the
 returned opaque `handle`. Desktop, Android and CLI retain their loopback listener;
-iOS uses the exact `nuphos://google-callback` URI with ASWebAuthenticationSession.
+iOS uses the exact `mexerica://google-callback` URI with ASWebAuthenticationSession.
 Only a one-time delivery code and the original client state reach the callback.
 The process that registered the attempt redeems the code with its in-memory
 verifier. Session tokens never appear in native callback URLs.

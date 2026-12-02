@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
@@ -27,6 +28,6 @@ test('the image turns on the runtime console with its state on the home volume',
   assert.match(dockerfile, /^ {4}OPENAB_RUNTIME_STATE_DIR=\/home\/node\/\.nuphos-runtime \\$/mu)
   assert.match(
     dockerfile,
-    /^ {4}OPENAB_RUNTIME_CONNECT_URL_TEMPLATE="nuphos:\/\/connect-runtime\?url=\{url\}&code=\{code\}&exp=\{exp\}"$/mu,
+    /^ {4}OPENAB_RUNTIME_CONNECT_URL_TEMPLATE="mexerica:\/\/connect-runtime\?url=\{url\}&code=\{code\}&exp=\{exp\}"$/mu,
   )
 })

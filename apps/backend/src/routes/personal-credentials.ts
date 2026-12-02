@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { appLink } from '@/mexerica/app-link'
+
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -39,7 +42,7 @@ import type { PersonalCredentialProvider } from '@/models'
 export const personalCredentialRoutes = new Hono<{ Variables: AuthVariables }>()
 
 // The approver's app claims the staged grant with its signed-in session.
-const DESKTOP_RETURN = 'nuphos://personal-credential'
+const DESKTOP_RETURN = appLink('personal-credential')
 
 function providerParam(value: string | undefined): PersonalCredentialProvider {
   if (!PERSONAL_CREDENTIAL_PROVIDERS.includes(value as PersonalCredentialProvider)) {

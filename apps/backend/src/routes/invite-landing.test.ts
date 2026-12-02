@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import { inviteLandingPage } from './invite-landing'
@@ -7,10 +8,10 @@ describe('inviteLandingPage', () => {
     const html = inviteLandingPage('Acme')
 
     expect(html).toContain('Join <b>Acme</b> on Nuphos')
-    expect(html).toContain('href="nuphos://open"')
+    expect(html).toContain('href="mexerica://open"')
     expect(html).toContain('href="https://nuphos.ai/download"')
     // The auto-launch script fires the same deep link the button offers.
-    expect(html).toContain('location.href = "nuphos://open"')
+    expect(html).toContain('location.href = "mexerica://open"')
   })
 
   test('falls back to a generic heading without a team name', () => {

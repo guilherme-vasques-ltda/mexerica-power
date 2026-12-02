@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { publicProtocol } from '../../backend/src/mexerica/app-link.ts'
+
 import { shell } from 'electron'
 
 import * as atlas from './atlas'
@@ -74,7 +77,7 @@ export function isCallbackUrl(rawUrl: string): boolean {
   try {
     const u = new URL(rawUrl)
 
-    return u.protocol === 'nuphos:' && u.hostname === TRELLO_CALLBACK_HOST
+    return u.protocol === publicProtocol && u.hostname === TRELLO_CALLBACK_HOST
   } catch {
     return false
   }
@@ -90,7 +93,7 @@ export async function handleCallback(rawUrl: string): Promise<void> {
 
     return
   }
-  if (parsed.protocol !== 'nuphos:' || parsed.hostname !== TRELLO_CALLBACK_HOST) return
+  if (parsed.protocol !== publicProtocol || parsed.hostname !== TRELLO_CALLBACK_HOST) return
 
   const state = parsed.searchParams.get('state')
 
