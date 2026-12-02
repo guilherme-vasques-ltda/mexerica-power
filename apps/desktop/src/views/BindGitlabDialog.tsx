@@ -12,7 +12,6 @@ import { t } from '../i18n'
 import { shareFromAllowList } from '../lib/bindingShare'
 
 import { BindShareField } from './bind-account/share-field'
-
 import { useResetOnKey } from './useResetOnKey'
 
 type Props = {
