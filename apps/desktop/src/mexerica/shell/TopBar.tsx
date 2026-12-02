@@ -125,7 +125,9 @@ export function TopBar({
           {hasTeam ? (
             <SidebarTeamSwitcher
               compact
-              teamSegment={teamSegment}
+              teamSegment={
+                teamSegment && { ...teamSegment, icon: teamSegment.barIcon ?? teamSegment.icon }
+              }
               loading={teamLoading}
               {...teamActions}
             />

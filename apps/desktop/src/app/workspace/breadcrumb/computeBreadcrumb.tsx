@@ -6,6 +6,7 @@ import { CloudLogo } from '../../../components/CloudLogo'
 import { GithubMark } from '../../../components/GithubMark'
 import { t } from '../../../i18n'
 import { isIntegrationNavigation } from '../../../lib/connectorScopeCrumb'
+import { TeamBarIcon } from '../../../mexerica/TeamIconPicker'
 import { connectorDetailForScope } from '../store/connectorsDialog'
 
 import { pushClusterCrumbs } from './clusterCrumbs'
@@ -52,6 +53,8 @@ export function computeBreadcrumb(
         className="rounded-[5px] !shadow-none"
       />
     ),
+    // The top bar shows a discreet icon instead of the initials square.
+    barIcon: <TeamBarIcon src={currentTeam?.avatarUrl} name={currentTeam?.name ?? '?'} />,
     options: teams.map((team) => ({
       key: team.id,
       label: team.name,

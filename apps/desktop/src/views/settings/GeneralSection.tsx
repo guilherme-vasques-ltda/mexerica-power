@@ -8,6 +8,8 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { UiIcon } from '../../components/ui/ui-icon'
 import { t } from '../../i18n'
+import { renderTeamIcon } from '../../mexerica/renderTeamIcon'
+import { TeamIconPicker } from '../../mexerica/TeamIconPicker'
 
 import { AllowedEmailDomainCard } from './AllowedEmailDomainCard'
 import { AvatarPicker } from './AvatarPicker'
@@ -100,6 +102,19 @@ export function GeneralSection({
       {team ? (
         <>
           <form onSubmit={(e) => void submit(e)} className="space-y-5">
+            {canEdit && (
+              <TeamIconPicker
+                onPick={async (icon) => {
+                  try {
+                    const image = await renderTeamIcon(icon)
+
+                    onTeamUpdated(await api.atlasSetTeamAvatar(team.id, image))
+                  } catch (err) {
+                    toast.apiError(t('Could not update team'), err)
+                  }
+                }}
+              />
+            )}
             {canEdit ? (
               <AvatarPicker
                 key={team.id}

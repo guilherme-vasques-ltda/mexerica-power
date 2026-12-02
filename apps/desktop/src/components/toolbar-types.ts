@@ -25,4 +25,6 @@ export type BreadcrumbSegment = {
    * the page path, not resource attributes.
    */
   isResource?: boolean
+  /** The icon the window's top bar shows for this segment, when it differs from `icon`. */
+  barIcon?: ReactNode
 }
