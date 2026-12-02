@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
+import { parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { useStableCallback } from '../../hooks/useStableCallback'
@@ -87,8 +88,14 @@ export function useRuntimeLogin(
           if (status.online) start()
           else timer = setTimeout(whenReachable, 2_000)
         },
-        () => {
-          if (!stopped) timer = setTimeout(whenReachable, 3_000)
+        (cause: unknown) => {
+          if (stopped) return
+          if (parseAtlasError(cause).code === 'box_unavailable') {
+            setError(t('Cloud computers are unavailable on this server.'))
+
+            return
+          }
+          timer = setTimeout(whenReachable, 3_000)
         },
       )
     }

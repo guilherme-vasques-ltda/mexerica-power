@@ -1,11 +1,17 @@
 // A new conversation is stored before its run is accepted: the app takes the
 // run's first frame to mean the chat exists and reads it from then on (#2168).
-import { beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { config } from '@/config'
+import { localRuntimeId } from '@/lib/agent/devices/local-runtime/address'
 import { AppError, errorHandler } from '@/lib/errors'
+import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useAgentDevicePresence } from '@/lib/test/doubles/agent-devices-presence'
+import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useAgentTranscript } from '@/lib/test/doubles/agent-transcript'
 import { useAuthMiddleware } from '@/lib/test/doubles/auth-middleware'
+import { useBoxInstaboxLimit } from '@/lib/test/doubles/box-instabox-limit'
 import { useChatConversation } from '@/lib/test/doubles/chat-conversation'
 import { useChatPreviewResume } from '@/lib/test/doubles/chat-preview-resume'
 import { useChatPreviewTurn } from '@/lib/test/doubles/chat-preview-turn'
@@ -46,10 +52,14 @@ useChatValidate({
       : Promise.resolve(body.messages),
 })
 useSessionQueueSignIn({ queueForSignIn: () => Promise.resolve(null) })
-useClaudeCodePreviewRuntime({
+const installRuntime = useClaudeCodePreviewRuntime({
   resolveConversationChatRuntime: () =>
     Promise.resolve({ runtime: 'claude-code', endpoint: { url: 'ws://runtime', authKey: 'k' } }),
 })
+const installAgentDb = useAgentDb({})
+const installPresence = useAgentDevicePresence({})
+const installDevices = useAgentDeviceStore({})
+const installLimit = useBoxInstaboxLimit({})
 const installPreviewResume = useChatPreviewResume({
   resolvePreviewWaitFromChat: () => Promise.resolve(null),
 })
@@ -90,6 +100,13 @@ const { agent } = await import('./router')
 const { agentRunKey, agentRuns } = await import('./run-registry')
 
 const app = new Hono().route('/agent', agent).onError(errorHandler)
+const savedInstabox = config.box.instabox
+const savedBackendUrl = config.agent.publicBackendUrl
+
+afterEach(() => {
+  config.box.instabox = savedInstabox
+  config.agent.publicBackendUrl = savedBackendUrl
+})
 
 function post(id: string) {
   return app.request('/agent/chat', {
@@ -179,6 +196,67 @@ test('a new message to a runtime that does not answer queues without asking it f
   expect(await response.text()).toContain('atlas-stream-done')
   expect(order).toEqual([])
 })
+
+for (const enabled of [false, true]) {
+  test(`a linked chat ${enabled ? 'wakes and queues for' : 'refuses'} an offline cloud computer`, async () => {
+    const sessionId = `linked-box-${String(enabled)}`
+    const runtimeId = localRuntimeId({ userId: USER, deviceId: sessionId, provider: 'codex' })
+
+    config.box.instabox = enabled ? { apiKey: 'test' } : null
+    config.agent.publicBackendUrl = 'https://api.example.test'
+    state.conversation = { sessionId, userId: USER, teamId: 'team-1' }
+    installRuntime({
+      resolveConversationChatRuntime: async () => {
+        throw new AppError(409, 'runtime_offline', 'The computer is offline.', { runtimeId })
+      },
+    })
+    installPresence({ isDevicePresent: async () => false })
+    installDevices({
+      getAgentDevice: async () => ({ box: { sandboxId: 'sandbox', teamId: 'team-1' } }),
+    })
+    installLimit({
+      assertCanResume: async () => {
+        order.push('check-limit')
+      },
+      startWithinLimit: async () => {
+        order.push('resume')
+        throw new Error('not started in this test')
+      },
+    })
+    installAgentDb({
+      stampConversationRuntimeInstance: async (_sessionId, id) => {
+        expect(id).toBe(runtimeId)
+        order.push('stamp')
+      },
+    })
+    installQueueTurn({
+      admitQueueableChat: async (request) => {
+        expect(request.runtimeOffline).toBe(true)
+        order.push('queue')
+
+        return { mode: 'queued' }
+      },
+    })
+    const response = await post(sessionId)
+
+    if (enabled) {
+      expect(response.status).toBe(200)
+      expect(await response.text()).toContain('atlas-stream-done')
+      await settled(() => order.includes('resume'))
+      expect(order.toSorted()).toEqual(['check-limit', 'queue', 'resume', 'stamp'])
+    } else {
+      expect(response.status).toBe(503)
+      expect(await response.json()).toMatchObject({
+        error: {
+          code: 'box_unavailable',
+          message: 'Cloud computers are unavailable on this server.',
+        },
+      })
+      await Bun.sleep(0)
+      expect(order).toEqual([])
+    }
+  })
+}
 
 test('a stale client tail during the Slack lookup is the 409 reply, not an unhandled rejection', async () => {
   state.conversation = { sessionId: 'old-3', userId: USER, teamId: 'team-1' }

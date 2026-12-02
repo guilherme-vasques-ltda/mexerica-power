@@ -103,7 +103,11 @@ async function waitForBox(
   try {
     if (!(await wakeOfflineBox(target?.runtimeId))) return false
   } catch (error) {
-    if (!(error instanceof AppError) || error.code !== 'box_vcpu_limit') throw error
+    if (
+      !(error instanceof AppError) ||
+      (error.code !== 'box_vcpu_limit' && error.code !== 'box_unavailable')
+    )
+      throw error
     const refused = await takePendingUserMessages(userId, sessionId, queueHead(queue, userId))
 
     await reportUndelivered(

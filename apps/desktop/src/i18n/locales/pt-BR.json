@@ -868,6 +868,7 @@
   "Cloud ID": "Cloud ID",
   "Cloud Monitoring pagination limit reached": "Limite de paginação do Cloud Monitoring atingido",
   "Cloud Run access denied": "Acesso ao Cloud Run negado",
+  "Cloud computers are unavailable on this server.": "Computadores na nuvem estão indisponíveis neste servidor.",
   "Cloudflare API tokens can only list their own policies if they include the \"User Details: Read\" permission. Add it to your Nuphos token to see what was granted.": "Tokens da API da Cloudflare só conseguem listar as próprias políticas se incluírem a permissão \"User Details: Read\". Adicione-a ao seu token do Nuphos para ver o que foi concedido.",
   "Cloudflare D1 Query Console": "Console de consultas do Cloudflare D1",
   "Cloudflare D1 changes unavailable": "Alterações do Cloudflare D1 indisponíveis",

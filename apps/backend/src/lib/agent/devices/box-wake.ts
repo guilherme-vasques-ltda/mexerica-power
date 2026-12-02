@@ -1,4 +1,7 @@
+import { AppError } from '@/lib/errors'
+
 import { healBox } from './box-instabox'
+import { boxesAvailable } from './box-instabox-client'
 import { assertCanResume } from './box-instabox-limit'
 import { parseLocalRuntimeId } from './local-runtime/address'
 import { isDevicePresent } from './presence'
@@ -18,6 +21,8 @@ export async function wakeOfflineBox(runtimeId: string | undefined): Promise<boo
   const box = (await getAgentDevice(ref.userId, ref.deviceId))?.box
 
   if (!box?.sandboxId) return false
+  if (!boxesAvailable())
+    throw new AppError(503, 'box_unavailable', 'Cloud computers are unavailable on this server.')
   // Only the deployment's account has a vCPU limit; a team's own account bills it.
   if (!box.accountId) await assertCanResume(box.teamId, box.sandboxId)
   healBox(ref.userId, ref.deviceId)

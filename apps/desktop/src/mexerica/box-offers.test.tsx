@@ -5,6 +5,8 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, useEffect, useState } from 'react'
 
+import { buildAtlasError } from '../../electron/atlas/error'
+
 import type { AgentDeviceList } from '../api'
 import type { ReactNode } from 'react'
 
@@ -14,6 +16,8 @@ let boxWaits = 0
 let deviceReadFails = false
 const boxUsage = mock(async () => ({ limitVcpus: 0, subscribed: false, billingUrl: null }))
 const resume = mock(async () => {})
+const runtimeStatus = mock(async () => ({ online: true }))
+const startRuntimeLogin = mock(async () => ({ state: 'failed', error: 'Test sign-in reached' }))
 
 const dom = new Window()
 
@@ -34,6 +38,8 @@ Object.defineProperty(dom, 'api', {
     boxUsage,
     boxUsageHistory: async () => ({ points: [] }),
     boxResume: resume,
+    atlasGetRuntimeInstanceStatus: runtimeStatus,
+    atlasStartRuntimeLogin: startRuntimeLogin,
   },
 })
 mock.module('posthog-js', () => ({ default: {} }))
@@ -77,6 +83,7 @@ const { AddIntegrationModal } = await import('../views/AddIntegrationModal')
 const { AddAgentDialog } = await import('../views/settings/AddAgentDialog')
 const { BillingSection } = await import('../views/settings/BillingSection')
 const { BoxRow } = await import('../views/settings/BoxRow')
+const { RuntimeLoginDialog } = await import('../views/settings/RuntimeLoginDialog')
 const { ConnectorInfoView } = await import('../views/ConnectorInfoView')
 const { LocalAgentSetupCards } = await import('../views/onboarding/setup/LocalAgentsStep')
 const { RuntimesPage } = await import('../views/onboarding/tour/RuntimesPage')
@@ -85,6 +92,50 @@ const { FirstBotPage } = await import('../views/onboarding/tour/FirstBotPage')
 const { useBoxAvailable } = await import('../views/settings/useAgentDevices')
 const { boxConnectorCatalog } = await import('./box-connector-catalog')
 const { connectorSuggestions } = await import('../views/cloud/connector-suggestions')
+
+for (const available of [false, true]) {
+  test(`runtime sign-in ${available ? 'starts when reachable' : 'shows cloud unavailability'}`, async () => {
+    runtimeStatus.mockClear()
+    startRuntimeLogin.mockClear()
+    if (!available)
+      runtimeStatus.mockRejectedValueOnce(
+        buildAtlasError('Cloud computers are unavailable on this server.', 'box_unavailable'),
+      )
+    const container = dom.document.createElement('div')
+
+    dom.document.body.append(container)
+    const root = createRoot(container as unknown as HTMLElement)
+
+    try {
+      await act(async () =>
+        root.render(
+          <RuntimeLoginDialog
+            teamId="team"
+            instance={{
+              id: 'box-runtime',
+              provider: 'codex',
+              label: 'Cloud test computer',
+              status: 'active',
+              kind: 'local',
+              createdAt: '',
+            }}
+            onClose={mock()}
+          />,
+        ),
+      )
+      assert.deepEqual(runtimeStatus.mock.calls, [['team', 'box-runtime', true]])
+      assert.equal(startRuntimeLogin.mock.calls.length, available ? 1 : 0)
+      assert.ok(
+        container.textContent?.includes(
+          available ? 'Test sign-in reached' : t('Cloud computers are unavailable on this server.'),
+        ),
+      )
+    } finally {
+      await act(() => root.unmount())
+      container.remove()
+    }
+  })
+}
 
 for (const [label, boxAvailable] of [
   ['disabled', false],

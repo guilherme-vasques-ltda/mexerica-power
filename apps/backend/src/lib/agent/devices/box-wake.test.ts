@@ -44,16 +44,43 @@ useBoxInstaboxLimit({
 })
 
 const saved = config.agent.publicBackendUrl
+const savedInstabox = config.box.instabox
 
 beforeEach(() => {
   checked.length = 0
   resumed.length = 0
   config.agent.publicBackendUrl = 'https://api.example.test'
+  config.box.instabox = { apiKey: 'test' }
 })
 
 // Config is shared by every test file in this process: put it back after each case.
 afterEach(() => {
   config.agent.publicBackendUrl = saved
+  config.box.instabox = savedInstabox
+})
+
+test('a disabled deployment does not check limits or resume an offline Box, including a team Box', async () => {
+  config.box.instabox = null
+  const connect = spyOn(Sandbox, 'connect').mockRejectedValue(new Error('unexpected provider call'))
+
+  try {
+    for (const accountId of [undefined, '65f0000000000000000000a1']) {
+      installStore({
+        getAgentDevice: () => Promise.resolve({ ...paused, box: { ...paused.box, accountId } }),
+      })
+      await expect(
+        wakeOfflineBox(
+          localRuntimeId({ userId: 'u1', deviceId: 'disabled', provider: 'claude-code' }),
+        ),
+      ).rejects.toMatchObject({ status: 503, code: 'box_unavailable' })
+    }
+    await Bun.sleep(0)
+    expect(checked).toEqual([])
+    expect(resumed).toEqual([])
+    expect(connect).not.toHaveBeenCalled()
+  } finally {
+    connect.mockRestore()
+  }
 })
 
 test('a Box the team limit cannot resume is refused with the 402, and nothing is resumed', async () => {
