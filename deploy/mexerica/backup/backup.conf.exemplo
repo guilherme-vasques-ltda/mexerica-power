@@ -29,7 +29,8 @@ CHAVE_PUBLICA=
 # 0 = o script nao apaga nada; a limpeza fica com o ciclo de vida do bucket.
 MANTER=14
 
-# Enderecos de aviso, opcionais. O backup.sh chama (POST) o primeiro quando
+# Enderecos de aviso (o README pede pelo menos o de sucesso, num servico de
+# "dead man's switch"). O backup.sh chama (POST) o primeiro quando
 # termina bem e o segundo quando falha, com uma linha de texto. Servicos de
 # "dead man's switch" como o healthchecks.io tambem avisam quando nenhum
 # sucesso chega no prazo, o que cobre maquina desligada ou timer parado.

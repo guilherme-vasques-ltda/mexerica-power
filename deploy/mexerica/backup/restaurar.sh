@@ -72,6 +72,7 @@ encerrar() {
   docker rm -f "$MONGO_TEMPORARIO" >/dev/null 2>&1 || true
   rm -rf "$PASTA"
   [ "$codigo" != 0 ] && [ -n "$PASSO" ] || exit "$codigo"
+  [ "$PASSO_NUMERO" -lt 6 ] || dc stop >/dev/null 2>&1 9>&- || true
   if [ "$PASSO_NUMERO" -lt 5 ]; then
     config="A configuracao antiga (.env e tunel) nao foi tocada."
   else
@@ -172,6 +173,16 @@ ENV_PILHA=$PILHA_DIR/.env
 dcr() { (cd "$PILHA_DIR" && docker compose --env-file "$ENV_PILHA" "$@") </dev/null; }
 PROJETO=$(dcr config 2>/dev/null | sed -n 's/^name: //p' | head -n 1)
 [ -n "$PROJETO" ] || falha 6 "nao consegui ler a receita da pilha em $PILHA_DIR; nada foi alterado"
+# O passo 6 sobe a pilha com o .env do backup e o override que ficar. O nome do
+# projeto tem de ser o mesmo, senao ela sobe com volumes vazios de outro nome.
+OVERRIDE_FINAL=$PILHA_DIR/docker-compose.override.yml
+[ -e "$OVERRIDE_FINAL" ] || OVERRIDE_FINAL=$C/configuracao/docker-compose.override.yml
+receita=(-f "$PILHA_DIR/docker-compose.yml")
+[ ! -f "$OVERRIDE_FINAL" ] || receita+=(-f "$OVERRIDE_FINAL")
+PROJETO_FINAL=$( (cd "$PILHA_DIR" && docker compose --env-file "$C/configuracao/env" "${receita[@]}" config) </dev/null 2>/dev/null |
+  sed -n 's/^name: //p' | head -n 1)
+[ "$PROJETO_FINAL" = "$PROJETO" ] ||
+  falha 6 "a pilha de hoje se chama '$PROJETO', mas com a configuracao do backup ela subiria como '${PROJETO_FINAL:-?}' (COMPOSE_PROJECT_NAME ou name: do override); ajuste para o mesmo nome e rode de novo. Nada foi alterado"
 volumes=""
 for v in mongo-data mongo-config rustfs-data; do
   nome=$(docker volume ls -q --filter "label=com.docker.compose.project=$PROJETO" --filter "label=com.docker.compose.volume=$v")

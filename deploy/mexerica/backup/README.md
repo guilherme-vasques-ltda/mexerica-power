@@ -38,7 +38,7 @@ Faça isto uma vez, no seu computador, não no servidor.
 
    Ele mostra a chave pública (começa com `age1`). Guarde o arquivo `chave-privada-backup.txt` inteiro no seu gerenciador de senhas e numa segunda cópia fora do computador (por exemplo, um pendrive guardado). **Sem a chave privada nenhum backup pode ser restaurado.** Depois apague o arquivo do computador. Para ter duas pessoas capazes de restaurar, cada uma gera o seu par e as duas chaves públicas entram na configuração.
 
-5. **Aviso de falha** (opcional, recomendado). Crie uma verificação num serviço de "dead man's switch", como o [healthchecks.io](https://healthchecks.io), com período de 1 dia e tolerância de algumas horas. Ele avisa por e-mail quando o backup falha **e também quando o sucesso não chega**, o que cobre a máquina desligada ou o agendamento parado, coisa que um aviso só de falha não pega. O aviso de sucesso leva o nome e o sha256 do backup, que servem para conferir uma restauração.
+5. **Aviso de falha** (obrigatório). Crie uma verificação num serviço de "dead man's switch", como o [healthchecks.io](https://healthchecks.io), com período de 1 dia e tolerância de algumas horas. Ele avisa por e-mail quando o backup falha **e também quando o sucesso não chega**, o que cobre a máquina desligada ou o agendamento parado, coisa que um aviso só de falha não pega. O aviso de sucesso leva o nome e o sha256 do backup, que servem para conferir uma restauração. Sem esse aviso, um backup parado pode passar semanas sem ninguém notar; não pule este passo.
 
 ## Instalar no servidor
 
@@ -76,8 +76,8 @@ journalctl --user -u mexerica-backup -n 30 --no-pager
 
 Na primeira vez o backup é enviado, mas termina com o **código 9**: a chave pública ainda não foi confirmada e, por isso, nada antigo é apagado. É de propósito. Uma chave pública errada (de um par cuja chave privada se perdeu, ou copiada pela metade) gera backups que ninguém abre; se a retenção continuasse, ela apagaria aos poucos os backups bons. O script guarda a identificação da chave pública (16 caracteres, mostrada na linha `cifrado: ...`) e só volta a apagar depois que você prova que a chave funciona:
 
-1. Faça um ensaio de restauração desse backup numa máquina de teste, com a chave privada, como em [Restaurar do zero](#restaurar-do-zero).
-2. Deu certo? No servidor, rode:
+1. Para **cada** chave pública em `CHAVE_PUBLICA`, faça um ensaio de restauração desse backup numa máquina de teste, com a chave privada correspondente, como em [Ensaio de restauração](#ensaio-de-restauração). Basta uma chave abrir o backup para o ensaio passar, então ensaie todas.
+2. Deram certo? No servidor, rode:
 
    ```sh
    ~/mexerica-power/deploy/mexerica/backup/backup.sh --confirmar-chave
@@ -136,9 +136,18 @@ Numa máquina nova:
    docker compose up -d --build --wait --wait-timeout 600
    ```
 
-8. Ligue o backup diário de novo, como na seção Instalar, e confirme a chave (`backup.sh --confirmar-chave`), já que a restauração acabou de provar que ela funciona.
+8. Só nesta máquina, que passa a ser o servidor: ligue o backup diário de novo, como na seção Instalar, e confirme a chave (`backup.sh --confirmar-chave`), já que a restauração acabou de provar que ela funciona.
 
 O túnel volta com a mesma credencial, então o endereço público passa a apontar para a máquina nova assim que o `cloudflared` sobe. Desligue a máquina antiga antes, para as duas não atenderem ao mesmo tempo.
+
+### Ensaio de restauração
+
+Para ensaiar (troca de chave ou de tempos em tempos) sem mexer na produção, use uma máquina de teste e pare antes de subir a pilha inteira:
+
+1. Faça os passos 1 a 6 de [Restaurar do zero](#restaurar-do-zero). A restauração só sobe o mongo e o RustFS e confere a contagem; o túnel não sobe.
+2. **Não** faça o passo 7: o `cloudflared` entraria no túnel de produção e passaria a receber parte do tráfego.
+3. **Não** faça o passo 8: não ligue o temporizador nem rode `--confirmar-chave` na máquina de teste. Um backup dela iria para o mesmo prefixo e entraria na retenção da produção. A confirmação é feita no servidor.
+4. Ao terminar, apague tudo da máquina de teste: `cd ~/mexerica-power/deploy/compose && docker compose down -v`, depois `shred -u .env` e apague a pasta do túnel e o `~/.config/mexerica-backup`.
 
 ### Em quem a restauração confia
 
@@ -146,7 +155,8 @@ A cifragem do age garante que só quem tem a chave privada **lê** o backup. Ela
 
 O que reduz esse risco:
 
-- **Confira o sha256** mostrado antes do `APAGAR` com o do aviso de sucesso ou do registro do servidor (`journalctl --user -u mexerica-backup`), ou passe `--sha256`. O aviso de sucesso sai do servidor, não do bucket.
+- **Confira o sha256** mostrado antes do `APAGAR` com o do aviso de sucesso ou do registro do servidor (`journalctl --user -u mexerica-backup`), ou passe `--sha256`. O aviso de sucesso sai do servidor, não do bucket, e fica guardado no serviço de aviso, fora do servidor.
+- **Depois de uma invasão**, não use `--ultimo`: o invasor pode ter gravado backups e avisos novos. Escolha com `--remoto` um backup de antes da invasão e passe o sha256 que o serviço de aviso recebeu naquela data.
 - **Bloqueio do bucket** (passo 3 de "Antes de instalar"): um backup já gravado não pode ser trocado por outro com o mesmo nome enquanto durar o prazo.
 - **Desconfie** de backup com data estranha (o script avisa se a data estiver no futuro) ou que você não esperava ver na lista.
 - A chave de acesso fica só no servidor e na máquina de restauração. Trate-a como senha.

@@ -77,12 +77,17 @@ travar() {
 # pausado pelo backup, o mongo provisorio da restauracao e as copias em claro
 # na pasta de trabalho. So rode com a trava na mao.
 reconciliar() {
-  local id
+  local id pausado
   if [ -f "$ESTADO_DIR/pausado" ]; then
     id=$(cat "$ESTADO_DIR/pausado")
-    if [ "$(docker inspect -f '{{.State.Paused}}' "$id" 2>/dev/null)" = true ]; then
-      docker unpause "$id" >/dev/null || return 1
-      log "reconciliacao: despausei o rustfs que uma execucao anterior deixou pausado"
+    if pausado=$(docker inspect -f '{{.State.Paused}}' "$id" 2>&1); then
+      if [ "$pausado" = true ]; then
+        docker unpause "$id" >/dev/null || return 1
+        log "reconciliacao: despausei o rustfs que uma execucao anterior deixou pausado"
+      fi
+    elif ! printf '%s\n' "$pausado" | grep -qiE 'no such (object|container)'; then
+      log "ERRO: nao consegui ver se o rustfs ($id) esta pausado: $pausado"
+      return 1
     fi
     rm -f "$ESTADO_DIR/pausado"
   fi
