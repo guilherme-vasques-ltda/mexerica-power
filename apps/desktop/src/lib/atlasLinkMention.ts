@@ -6,14 +6,16 @@
 // inline mention pills with a type-specific icon and the resource's real name,
 // instead of a raw URL or a path segment.
 
-import { agentAvatarPick } from './agentAvatarChoices'
+import { mexeriquinhaArt, mexeriquinhaUrl } from '../mexerica/mexeriquinhas.ts'
+
+import { agentAvatarBackground, agentAvatarPick } from './agentAvatarChoices'
 import { AGENT_SUBPAGE_SEGMENTS } from './appRoutes'
 import { iconNameForType, svg } from './atlas-link-mention/icons.ts'
 import { initialLabel } from './atlas-link-mention/label.ts'
 import { parseClusterOrResource, parseInfraLink } from './atlas-link-mention/parseInfra.ts'
 import { resolveMentionLabel } from './atlas-link-mention/resolveLabel.ts'
 import { trustedAvatarURL } from './avatarUrl'
-import { botAvatarUrl } from './botAvatars'
+import { botAvatarBackground, botAvatarBackgroundColor } from './botAvatarBackgrounds'
 import { isKubernetesClusterProvider } from './kubernetesClusterRoutes'
 import { ATLAS_WEB_BASE_URL } from './webBaseUrl'
 
@@ -249,7 +251,15 @@ function chipIcon(target: MentionTarget): string {
   if (target.type === 'agent-session' && avatar) {
     const photo = trustedAvatarURL(avatar)
 
-    return `<img src="${photo ?? botAvatarUrl(target.sessionId, avatar)}" alt="" draggable="false" class="atlas-mention-icon atlas-mention-avatar${photo ? ' rounded-full' : ''}">`
+    if (photo)
+      return `<img src="${photo}" alt="" draggable="false" class="atlas-mention-icon atlas-mention-avatar rounded-full">`
+    // The Mexeriquinha AgentAvatar draws, at its still free frame as next to a sent message
+    // (a chip in text does not follow the turn), on the Bot's tint when it has one.
+    const face = mexeriquinhaUrl(mexeriquinhaArt(target.sessionId, avatar), 'livre-1', 16)
+    const tint = botAvatarBackground(agentAvatarBackground(target.sessionId))
+    const disc = tint === 'none' ? '' : ` style="background:${botAvatarBackgroundColor(tint)}"`
+
+    return `<img src="${face}" alt="" draggable="false" class="atlas-mention-icon atlas-mention-avatar${disc ? ' rounded-full' : ''}"${disc}>`
   }
 
   return svg(iconNameForType(target))

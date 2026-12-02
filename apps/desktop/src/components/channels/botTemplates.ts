@@ -3,15 +3,20 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../../api'
 import { BOT_AVATARS } from '../../lib/botAvatars'
 import { queryKeys } from '../../lib/query/keys'
+import { isMexeriquinha } from '../../mexerica/mexeriquinhas'
+
+import { templateRole } from './templateRoles'
 
 import type { BotTemplate } from '../../api/bot-import-types'
-import type { BotAvatarFile } from '../../lib/botAvatars'
 
-/** What a template card shows before a Bot is added, read from the nuphos/bot-templates catalog. */
-export type BotTemplateCard = Omit<BotTemplate, 'avatar'> & { avatar: BotAvatarFile }
+/**
+ * What a template card shows before a Bot is added, read from the nuphos/bot-templates catalog.
+ * `role` is the Mexeriquinha it wears and the avatar a Bot made from it starts with.
+ */
+export type BotTemplateCard = BotTemplate & { role: string }
 
-const builtInAvatar = (file: string): file is BotAvatarFile =>
-  (BOT_AVATARS as readonly string[]).includes(file)
+const builtInAvatar = (avatar: string) =>
+  (BOT_AVATARS as readonly string[]).includes(avatar) || isMexeriquinha(avatar)
 
 // `ipcRenderer.invoke` rejections arrive as
 // `Error invoking remote method 'agent:foo': Error: <message>`.
@@ -32,7 +37,8 @@ export function useBotTemplates() {
       const templates = await api.agentListBotTemplates()
 
       return templates
-        .filter((template): template is BotTemplateCard => builtInAvatar(template.avatar))
+        .filter((template) => builtInAvatar(template.avatar))
+        .map((template): BotTemplateCard => ({ ...template, role: templateRole(template) }))
         .sort((a, b) => Number(b.featured) - Number(a.featured))
     },
     staleTime: 60_000,

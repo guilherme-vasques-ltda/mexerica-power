@@ -1,6 +1,6 @@
+import { AgentAvatar } from '../../components/agent/AgentAvatar'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
-import { botAvatarUrl } from '../../lib/botAvatars'
 
 import type { SlackChannelBot, SlackChannelMapping } from '../../types'
 
@@ -9,12 +9,7 @@ const NONE = 'none'
 function BotFace({ bot }: { bot: SlackChannelBot }) {
   return (
     <span className="inline-flex min-w-0 items-center gap-1.5">
-      <img
-        src={botAvatarUrl(bot.sessionId, bot.avatar)}
-        alt=""
-        className="h-4 w-4 flex-shrink-0 rounded-full"
-        draggable={false}
-      />
+      <AgentAvatar agentId={bot.sessionId} avatar={bot.avatar} size={16} still />
       <span className="truncate">{bot.title || 'Bot'}</span>
     </span>
   )

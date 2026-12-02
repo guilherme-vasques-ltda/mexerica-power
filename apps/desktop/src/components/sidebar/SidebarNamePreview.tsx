@@ -9,23 +9,24 @@ import {
 } from 'lucide-react'
 
 import { t } from '../../i18n'
+import { MexeriquinhaImage } from '../../mexerica/MexeriquinhaImage'
+import { mexeriquinhaArt } from '../../mexerica/mexeriquinhas'
 import { AppRail } from '../../mexerica/shell/AppRail'
 import { TeamBarIcon } from '../../mexerica/TeamIconPicker'
-import { BotAvatarImage } from '../agent/BotAvatarImage'
 import { Kbd } from '../ui/kbd'
 
 import { SidebarTeamSwitcher } from './header'
 import { SidebarSectionHeading } from './SidebarSectionHeading'
 import './sidebar-pages.css'
 
-import type { BotAvatarFile } from '../../lib/botAvatars'
 import type { UserInfo } from '../../types'
 
-// The bots a team starts with are not there yet, so their names stay blank.
-const BOTS: [BotAvatarFile, string][] = [
-  ['01-vermeer-girl.svg', '56%'],
-  ['07-ada.svg', '40%'],
-  ['03-mona-lisa.svg', '48%'],
+// The bots a team starts with are not there yet, so their names stay blank. Their faces are
+// Mexeriquinhas of the defaults a new Bot may get, by role id.
+const BOTS: [string, string][] = [
+  ['pincelima', '56%'],
+  ['codaba', '40%'],
+  ['pomita', '48%'],
 ]
 
 const noop = () => {}
@@ -90,9 +91,14 @@ export function SidebarNamePreview({ name, user }: { name: string; user: UserInf
             <Plus className="mr-2 h-3.5 w-3.5 text-tertiary" strokeWidth={2} />
           </div>
           <div className="flex-1 space-y-0.5 px-2.5">
-            {BOTS.map(([file, width]) => (
-              <div key={file} className="flex h-9 items-center gap-2.5 px-2">
-                <BotAvatarImage file={file} className="size-6 flex-shrink-0 object-contain" />
+            {BOTS.map(([role, width]) => (
+              <div key={role} className="flex h-9 items-center gap-2.5 px-2">
+                <MexeriquinhaImage
+                  art={mexeriquinhaArt(role, role)}
+                  state="livre"
+                  size={24}
+                  className="size-6 flex-shrink-0 object-contain"
+                />
                 <div className="h-2 rounded-full bg-state-selected" style={{ width }} />
               </div>
             ))}

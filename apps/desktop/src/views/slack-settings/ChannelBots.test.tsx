@@ -69,6 +69,10 @@ test('a teammate’s Bot is the channel’s one Bot: shown, not changeable, and 
   assert.equal(picker(container)?.disabled, true)
   assert.match(picker(container)!.textContent, /Mei Bot/)
   assert.match(container.textContent, /Mei’s Bot\. Only they can change it\./)
+  // Its face is the Mexeriquinha AgentAvatar draws for it, not the old character it stores.
+  const face = picker(container)?.querySelector('img')?.getAttribute('src') ?? ''
+
+  assert.match(face, /^\/mexerica\/mexeriquinhas\/[a-z-]+\/64\/livre-1\.webp$/)
   unmount()
 })
 

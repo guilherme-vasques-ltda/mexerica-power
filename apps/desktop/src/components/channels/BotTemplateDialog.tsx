@@ -5,7 +5,8 @@ import { useRef, useState } from 'react'
 import { api } from '../../api'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
-import { BotAvatarImage } from '../agent/BotAvatarImage'
+import { MexeriquinhaImage } from '../../mexerica/MexeriquinhaImage'
+import { mexeriquinhaArt } from '../../mexerica/mexeriquinhas'
 import { useNewConversationRuntime } from '../agent/panel/useNewConversationRuntime'
 import { Modal } from '../Modal'
 import { Button } from '../ui/button'
@@ -78,11 +79,9 @@ export function BotTemplateDialog({
       const chatId = bot.privateChatId ?? bot.sessionId
 
       // A template names a built-in avatar instead of shipping an image, so the bundle
-      // carries none; give the Bot the one the template shows. A failure keeps the
+      // carries none; give the Bot the Mexeriquinha the template shows. A failure keeps the
       // Bot's default avatar rather than failing an import that already succeeded.
-      await api
-        .agentSetConversationAvatar(bot.sessionId, card.avatar.replace(/\.svg$/, ''), teamId)
-        .catch(() => undefined)
+      await api.agentSetConversationAvatar(bot.sessionId, card.role, teamId).catch(() => undefined)
 
       // Opened only once the sidebar lists the Bot (with its runtime state, so its first
       // turn shows as under way) and its chat is in memory: no blank screen in between.
@@ -116,7 +115,13 @@ export function BotTemplateDialog({
         {card ? (
           <>
             <div className="space-y-2 text-center">
-              <BotAvatarImage file={card.avatar} className="mx-auto size-14 object-contain" />
+              <MexeriquinhaImage
+                art={mexeriquinhaArt(card.id, card.role)}
+                state="livre"
+                blinkOnHover
+                size={56}
+                className="mx-auto size-14 object-contain"
+              />
               <h2 className="text-lg font-semibold">{card.name}</h2>
               <p className="flex items-center justify-center gap-1 text-xs text-secondary">
                 {card.official && <BadgeCheck className="size-3.5" aria-hidden="true" />}
