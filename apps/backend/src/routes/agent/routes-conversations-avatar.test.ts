@@ -233,6 +233,7 @@ test('a legacy editor echo preserves the stored role; a different face is a choi
 
 test('the legacy echo cannot bypass ownership or replace a concurrent face pick', async () => {
   const fallback = derivedUpstreamAvatar('s1')
+
   currentAvatar = 'codaba'
   owner = 'someone-else'
   expect((await pick(fallback, teamId, 'none')).status).toBe(404)

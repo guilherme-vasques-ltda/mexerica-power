@@ -8,7 +8,7 @@ records which files changed and how.
 
 Each modified file that accepts comments carries a notice at its top, including
 .github/pull_request_template.md. These modified files cannot carry one:
-package.json, apps/desktop/package.json,
+package.json, apps/desktop/package.json, apps/backend/src/routes/route-access.json,
 apps/desktop/build/icon.icns, apps/desktop/build/icon.png and
 apps/desktop/public/nuphos-icon.png, the es.json, id.json, ja.json, ko.json,
 th.json, zh-CN.json and zh-TW.json files under apps/desktop/src/i18n/locales/,

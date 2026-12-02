@@ -67,6 +67,7 @@ agent.patch('/conversations/:sessionId/avatar', async (c) => {
     throw new AppError(404, 'not_found', 'Conversation not found')
   const { avatar: requested, background } = body.data
   const legacyEcho = background !== undefined && requested === derivedUpstreamAvatar(sessionId)
+
   if (legacyEcho && !conversation.avatar)
     throw new AppError(400, 'invalid_request', 'Only a Bot has a face to change')
   const avatar =
