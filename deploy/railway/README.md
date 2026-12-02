@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Railway deployment templates
 
 Railway [Infrastructure as Code](https://docs.railway.com/infrastructure-as-code)

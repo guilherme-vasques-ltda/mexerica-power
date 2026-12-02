@@ -12,17 +12,6 @@ A base é a receita do upstream em [`deploy/compose`](../compose/README.md), que
 
 Segredos (o `.env` e a credencial do túnel) nunca entram no repositório. Ficam no 1Password e no servidor.
 
-## Estado atual e o que ainda falta
-
-Este passo a passo descreve o servidor que está no ar em `https://api.mexerica.app` desde 01/12/2026. Ele ainda roda o perfil da receita do upstream, que é um perfil de desenvolvimento:
-
-- `NODE_ENV=development` e **sem Redis**: gatilhos agendados, filas em segundo plano e o fechamento do diário ficam desligados.
-- Arquivos no RustFS local, não no R2. O envio de arquivos do Desktop para fora do servidor ainda não funciona.
-- **Sem backup.**
-- O contêiner `runtime` roda no servidor, como na receita. Em produção os bots rodam nos computadores das pessoas.
-
-Esses pontos são o resto da MEP-2 no Linear. Atualize esta página quando cada um mudar.
-
 ## 1. Máquina (como administrador, com sudo)
 
 Testado em Ubuntu 26.04, com os pacotes do próprio Ubuntu.
@@ -121,6 +110,8 @@ No painel da Cloudflare, zona `mexerica.app`, crie o registro `CNAME` de nome `a
 
 ## 5. Subir e verificar
 
+Os comandos abaixo sobem os contêineres e depois só leem o estado de saúde do servidor:
+
 ```sh
 cd ~/mexerica-power/deploy/compose
 docker compose up -d --build --wait --wait-timeout 600
@@ -129,9 +120,9 @@ curl -s http://127.0.0.1:3000/health/ready      # {"status":"ok"}
 curl -s https://api.mexerica.app/health/ready   # de qualquer lugar
 ```
 
-A verificação completa do upstream roda com `python3 smoke.py` na mesma pasta, em cerca de dois minutos. Ela cria usuários e times de teste no banco e reinicia todos os serviços no meio.
+**Atenção: só em servidor próprio de teste.** A verificação completa do upstream, `python3 smoke.py` na mesma pasta, cria usuários e times de teste no banco e reinicia todos os serviços no meio. Leva cerca de dois minutos. Nunca rode num servidor com gente usando.
 
-Para conferir que tudo volta depois de um boot sem reiniciar a máquina:
+**Atenção: só em servidor próprio de teste.** O par de comandos abaixo para e religa todos os contêineres, e o servidor fica fora do ar nesse intervalo. Nunca rode num servidor com gente usando. Ele confere que tudo volta depois de um boot sem reiniciar a máquina:
 
 ```sh
 systemctl --user stop podman-restart.service    # para os contêineres

@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Mexerica local stack (docker compose)
 
 One `docker compose up` brings up a complete, minimal Mexerica:
@@ -8,6 +10,8 @@ One `docker compose up` brings up a complete, minimal Mexerica:
 | `rustfs`  | `rustfs/rustfs:1.0.0`                   | S3-compatible storage; initializes buckets on boot        |
 | `backend` | built from `apps/backend/Dockerfile`    | Mexerica backend, one replica                             |
 | `runtime` | `ghcr.io/nuphos/runtime:${RUNTIME_TAG}` | Claude Code agent runtime                                 |
+
+The `runtime` image is published by the upstream project. Mexerica does not publish images or builds yet.
 
 All data lives in local volumes and **never touches production Mongo, Redis or S3**. There is no Redis: the backend runs in single-replica in-memory mode.
 

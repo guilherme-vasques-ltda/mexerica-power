@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Mexerica Desktop
 
 Electron desktop app for Mexerica.
@@ -5,7 +7,8 @@ Electron desktop app for Mexerica.
 ## Releases
 
 There are no published Desktop releases of Mexerica yet. The release process
-is described in [the release guide](../../docs/releases.md).
+is described in [the release guide](../../docs/releases.md); downloads and
+update channels named there belong to the upstream project, not to Mexerica.
 
 ## Develop
 

@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Mexerica Android
 
 Native Android client built with Kotlin and Jetpack Compose. This contribution

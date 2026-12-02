@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Helm chart
 
 [`nuphos/`](nuphos) deploys Mexerica onto any Kubernetes cluster: authenticated single-node MongoDB, RustFS, the

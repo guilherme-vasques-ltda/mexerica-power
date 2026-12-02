@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Trademarks
 
 The code in this repository is Apache-2.0. The names and logos are not.
@@ -34,12 +36,13 @@ affiliation or official status. If you distribute a modified build as a product
 of your own, rename it and replace the logo, mascot, symbol and app icon. You
 keep every right Apache-2.0 gives you over the code.
 
-To ask, open a discussion in this repository.
+To ask, open an issue in this repository.
 
 ## Third-party marks
 
 "Nuphos" and the Nuphos logo are trademarks of Zeabur Inc. This project is not
-affiliated with or endorsed by Zeabur Inc. The name appears in this repository
-only in the NOTICE file and as an inherited technical identifier (environment
-variables, commands, paths, package and folder names) that the code needs to
-keep working.
+affiliated with or endorsed by Zeabur Inc. The name still appears in this
+repository in three ways: as attribution in the NOTICE file, in documentation
+inherited from the original project that has not been rewritten yet, and as
+inherited technical identifiers (environment variables, commands, paths,
+package and folder names) that the code needs to keep working.

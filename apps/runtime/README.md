@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Mexerica Runtime
 
 The container image that runs a coding agent for Mexerica.

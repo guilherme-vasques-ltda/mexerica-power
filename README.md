@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="brand/assets/logo/01-logo-mascote/png-pequeno-600px/mexerica-logo-mascote-escuro-pequeno.png">
   <img alt="Mexerica" src="brand/assets/logo/01-logo-mascote/png-pequeno-600px/mexerica-logo-mascote-claro-pequeno.png" width="360">
@@ -70,9 +72,9 @@ Build and test instructions live in each app's README:
 [`apps/android`](apps/android/README.md), [`apps/cli`](apps/cli/README.md) and
 [`apps/runtime`](apps/runtime/README.md).
 
-The default server built into the clients is not switched to a Mexerica server
-yet. Until it is, point each client at your backend from its sign-in screen
-(see [Self-hosting](#self-hosting)).
+The clients do not come with a Mexerica server configured. Before you sign in,
+set the address of your own server on the client's sign-in screen (see
+[Self-hosting](#self-hosting)).
 
 ## Code documentation
 
@@ -89,6 +91,10 @@ or cutting any release; the runtime has its own `runtime-vX.Y.Z` tags, covered
 in [`apps/runtime/README.md`](apps/runtime/README.md). Automated releases may
 only produce Patch or Minor versions — a Major needs an explicit manual `X.0.0`.
 
+Mexerica does not publish builds or images yet. Downloads, images and update
+channels named in the release guide belong to the upstream project, not to
+Mexerica.
+
 ## Self-hosting
 
 [![Docker Compose setup](https://img.shields.io/badge/Docker%20Compose-Setup-2496ED?logo=docker&logoColor=white)](deploy/compose/README.md)
@@ -97,9 +103,9 @@ only produce Patch or Minor versions — a Major needs an explicit manual `X.0.0
 `docker compose up` — MongoDB, S3-compatible storage, the backend, and one agent
 runtime. Start at [`deploy/compose/README.md`](deploy/compose/README.md).
 
-[`deploy/mexerica`](deploy/mexerica/README.md) is the recipe for the Mexerica
-production server: the same compose stack on Ubuntu with rootless containers
-and a Cloudflare Tunnel in front (in Portuguese).
+[`deploy/mexerica`](deploy/mexerica/README.md) is a recipe for running Mexerica
+on an Ubuntu server: the same compose stack with rootless containers and a
+Cloudflare Tunnel in front (in Portuguese).
 
 For Kubernetes, install the [Helm chart](deploy/helm/README.md). Railway
 specifications are in [`deploy/railway`](deploy/railway/README.md).
@@ -130,9 +136,10 @@ instance binds accounts to itself, not to any hosted service.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). CI runs on every pull request:
-typecheck, tests, lint, import-cycle and format checks across the apps your
-change touches.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Before you open a pull request, run
+the checks for the apps your change touches on your own machine: typecheck,
+tests, lint, import-cycle and format checks (`bun run format:check` at the
+root). Each app's README lists its commands.
 
 ## Prerequisites
 

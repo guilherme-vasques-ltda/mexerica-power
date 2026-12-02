@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Mexerica CLI
 
 `nuphos` is the terminal client for Mexerica agents. It talks to the

@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Mexerica iOS
 
 SwiftUI client for Mexerica. Open `nuphos-ios.xcodeproj` in Xcode 26.2 or later.
