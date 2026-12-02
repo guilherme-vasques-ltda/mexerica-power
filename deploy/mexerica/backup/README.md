@@ -143,6 +143,8 @@ Numa máquina nova:
    docker compose --env-file .env -f docker-compose.yml -f docker-compose.override.yml up -d --build --wait --wait-timeout 600
    ```
 
+   Se a restauração foi sobre um servidor que já rodava com Redis, apague antes o volume do Redis, como diz a [troca para produção](../producao.md#o-que-muda), para a fila de depois do backup não rodar contra o banco restaurado.
+
 8. Só nesta máquina, que passa a ser o servidor: ligue o backup diário de novo, como na seção Instalar, e confirme a chave (`backup.sh --confirmar-chave`), já que a restauração acabou de provar que ela funciona.
 
 O túnel volta com a mesma credencial, então o endereço público passa a apontar para a máquina nova assim que o `cloudflared` sobe. Desligue a máquina antiga antes, para as duas não atenderem ao mesmo tempo.

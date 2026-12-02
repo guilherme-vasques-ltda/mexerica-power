@@ -58,8 +58,8 @@ services:
         aliases: [runtime.mexerica.svc]
   # Redis (Valkey, licenca BSD) so na rede interna `data`, com senha, gravando
   # em disco (appendonly) e sem descartar chaves quando a memoria enche, como
-  # pedem as filas. O que ele guarda o backend refaz a partir do banco ao subir,
-  # entao ele nao entra no backup.
+  # pedem as filas. Ele nao entra no backup: o backend refaz as agendas cron ao
+  # subir, mas os trabalhos ja na fila existem so aqui (veja producao.md).
   redis:
     image: docker.io/valkey/valkey:8.1.12-alpine
     networks: [data]
