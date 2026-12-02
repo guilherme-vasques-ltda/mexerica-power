@@ -141,6 +141,25 @@ test(
       rmSync(privateBin, { recursive: true })
       symlinkSync(pathBin, privateBin, 'dir')
       assert.equal(child().status, 1)
+      rmSync(privateBin)
+      mkdirSync(privateBin)
+      writeFileSync(join(privateBin, 'nuphos'), '#!/bin/sh\n: > "$HOME/unexpected"\n', {
+        mode: 0o700,
+      })
+      const upstreamHome = join(home, '.local', 'share', 'nuphos', 'agent')
+
+      mkdirSync(upstreamHome, { recursive: true })
+      writeFileSync(join(upstreamHome, 'device-credential.json'), '{"deviceId":"official-fixture"}')
+      symlinkSync(upstreamHome, join(privateRoot, 'agent'), 'dir')
+      const linked = child()
+
+      assert.equal(linked.status, 1)
+      assert.match(linked.stderr, /Refusing to use linked Mexerica agent data or log paths/u)
+      assert.equal(linked.stdout, '')
+      rmSync(join(privateRoot, 'agent'))
+      symlinkSync(join(upstreamHome, 'device-credential.json'), join(home, '.mexerica-agent.log'))
+      assert.equal(child().status, 1)
+      rmSync(join(home, '.mexerica-agent.log'))
       assert.equal(existsSync(join(home, 'unexpected')), false)
       assert.equal(existsSync(join(home, '.mexerica-agent.log')), false)
     } finally {

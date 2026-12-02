@@ -9,6 +9,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -39,11 +40,20 @@ test(
       }
       mkdirSync(pathBin, { recursive: true })
       writeFileSync(official, original, { mode: 0o700 })
+      const alias = path.join(home, 'config alias')
+
+      symlinkSync(path.dirname(config), alias)
       const join = { token: "to'k", expiresAt: '', apiUrl: 'https://api.example.test' }
-      const run = (apiUrl: string | null) =>
+      const run = (apiUrl: string | null, inherited = path.dirname(config)) =>
         spawnSync('/bin/sh', ['-c', joinCommand({ ...join, apiUrl })], {
           encoding: 'utf8',
-          env: { HOME: home, PATH: `${pathBin}:/usr/bin:/bin` },
+          env: {
+            HOME: home,
+            PATH: `${pathBin}:/usr/bin:/bin`,
+            NUPHOS_CLI_CONFIG: path.join(inherited, 'config.yaml'),
+            NUPHOS_AGENT_HOME: inherited,
+            NUPHOS_LOCAL_RUNTIME_DIR: inherited,
+          },
         })
 
       const absent = run(join.apiUrl)
@@ -53,11 +63,11 @@ test(
       mkdirSync(privateBin, { recursive: true })
       writeFileSync(
         path.join(privateBin, 'nuphos'),
-        '#!/bin/sh\nprintf "%s|%s|%s" "$NUPHOS_API_URL" "$NUPHOS_JOIN_TOKEN" "$1"\n',
+        '#!/bin/sh\ntest -z "${NUPHOS_CLI_CONFIG+x}${NUPHOS_AGENT_HOME+x}${NUPHOS_LOCAL_RUNTIME_DIR+x}" || exit 98\nprintf "%s|%s|%s" "$NUPHOS_API_URL" "$NUPHOS_JOIN_TOKEN" "$1"\n',
         { mode: 0o700 },
       )
       assert.equal(run(join.apiUrl).stdout, "https://api.example.test|to'k|agent")
-      assert.equal(run(null).stdout, "|to'k|agent")
+      assert.equal(run(null, alias).stdout, "|to'k|agent")
       assert.equal(readFileSync(official, 'utf8'), original)
       for (const file of [service, config]) assert.equal(readFileSync(file, 'utf8'), 'unchanged')
     } finally {
@@ -112,7 +122,7 @@ test(
       writeFileSync(path.join(home, 'checksum'), hash('sha256', readFileSync(asset)))
       writeFileSync(
         path.join(home, 'installer'),
-        `export NUPHOS_DOWNLOAD_URL=https://mexerica.app/assets NUPHOS_VERSION=0.0.1\n${readFileSync(sourcePath, 'utf8')}`,
+        `test -z "\${NUPHOS_CLI_CONFIG+x}\${NUPHOS_AGENT_HOME+x}\${NUPHOS_LOCAL_RUNTIME_DIR+x}" || exit 98\nexport NUPHOS_DOWNLOAD_URL=https://mexerica.app/assets NUPHOS_VERSION=0.0.1\n${readFileSync(sourcePath, 'utf8')}`,
       )
       writeFileSync(
         path.join(bin, 'curl'),
@@ -147,7 +157,16 @@ test(
       const run = (STATUS: string, TRANSFER: string) =>
         spawnSync('/bin/sh', ['-c', command], {
           encoding: 'utf8',
-          env: { HOME: home, PATH: pathEnv, STATUS, TRANSFER, NUPHOS_INSTALL_DIR: bin },
+          env: {
+            HOME: home,
+            PATH: pathEnv,
+            STATUS,
+            TRANSFER,
+            NUPHOS_INSTALL_DIR: bin,
+            NUPHOS_CLI_CONFIG: path.join(home, '.config/nuphos/cli.yaml'),
+            NUPHOS_AGENT_HOME: path.join(home, '.local/share/nuphos/agent'),
+            NUPHOS_LOCAL_RUNTIME_DIR: path.join(home, '.local/share/nuphos/runtime'),
+          },
         })
 
       assert.notEqual(run('302', '0').status, 0)
