@@ -1,19 +1,20 @@
 #!/bin/sh
-# Installs or updates the `nuphos` CLI from the newest release:
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+# Installs or updates the `nuphos` CLI from a release:
 #
-#   curl -fsSL https://nuphos.ai/install | sh
+#   sh install.sh
 #
 # and joins this machine as one of your computers with a one-time token:
 #
-#   curl -fsSL https://nuphos.ai/install | sh -s -- --join TOKEN [--api-url URL]
+#   sh install.sh --join TOKEN [--api-url URL]
 #
+# No release of this CLI is published yet, so nothing is downloaded by default:
+# NUPHOS_DOWNLOAD_URL must point at a mirror of the release assets.
 # NUPHOS_VERSION=X.Y.Z pins a version, NUPHOS_INSTALL_DIR changes where it
-# goes (default ~/.local/bin), NUPHOS_DOWNLOAD_URL points at a mirror of the
-# release assets, NUPHOS_LATEST_URL at another backend's /cli/latest, and
-# NUPHOS_NO_MODIFY_PATH=1 leaves your shell profile alone.
+# goes (default ~/.local/bin), NUPHOS_LATEST_URL names another backend's
+# /cli/latest, and NUPHOS_NO_MODIFY_PATH=1 leaves your shell profile alone.
 set -eu
 
-REPO=nuphos/nuphos
 DIR=${NUPHOS_INSTALL_DIR:-$HOME/.local/bin}
 VERSION=${NUPHOS_VERSION:-}
 JOIN=
@@ -45,22 +46,23 @@ case "$(uname -m)" in
   *) fail "unsupported architecture $(uname -m)" ;;
 esac
 target="$arch-$os"
+[ -n "${NUPHOS_DOWNLOAD_URL:-}" ] ||
+  fail "no release of this CLI is published yet. Build it from source in apps/cli, or set NUPHOS_DOWNLOAD_URL to a mirror of the release assets."
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
 if [ -z "$VERSION" ]; then
-  # Asked of Nuphos rather than the GitHub API, which rate-limits shared IPs.
-  latest=${NUPHOS_LATEST_URL:-https://api.nuphos.ai/cli/latest}
+  latest=${NUPHOS_LATEST_URL:-https://api.mexerica.app/cli/latest}
   VERSION=$(curl -fsS "$latest" 2>"$tmp/latest.err") ||
     fail "could not look up the newest version at $latest: $(cat "$tmp/latest.err")
-Set NUPHOS_VERSION=X.Y.Z to install a known version (see https://github.com/$REPO/releases)."
+Set NUPHOS_VERSION=X.Y.Z to install a known version."
   case "$VERSION" in
     [0-9]*.[0-9]*.[0-9]*) ;;
     *) fail "unexpected answer from $latest: $VERSION" ;;
   esac
 fi
 
-base=${NUPHOS_DOWNLOAD_URL:-https://github.com/$REPO/releases/download/cli-v$VERSION}
+base=$NUPHOS_DOWNLOAD_URL
 asset="nuphos-$target.tar.gz"
 echo "Installing nuphos $VERSION ($target) into $DIR"
 curl -fsSL "$base/$asset" -o "$tmp/$asset" || fail "could not download $base/$asset"

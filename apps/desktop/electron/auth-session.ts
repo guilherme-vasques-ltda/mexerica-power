@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The main process's one view of who is signed in, and on which backend.
 // Every auth transition (login, logout, a probe that finds the token rejected,
 // a new endpoint) replaces the context here, so anything bound to "the
@@ -35,7 +36,7 @@ export class AuthSession {
   private controller = new AbortController()
   private readonly listeners = new Set<AuthSessionListener>()
 
-  constructor(api = 'https://api.nuphos.ai') {
+  constructor(api = 'https://api.mexerica.app') {
     this.ctx = { epoch: 0, api, token: null, userId: null, signal: this.controller.signal }
   }
 

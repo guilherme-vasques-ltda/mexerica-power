@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The backend this app talks to: a launch-time NUPHOS_API_URL (e.g. from
 // `bun run dev`), else the endpoint saved on the sign-in screen, else Nuphos
 // Cloud. It is part of the account context (auth-session.ts), so a request's
@@ -11,7 +12,7 @@ import { normalizedApi } from './auth/accounts.ts'
 import { authSession } from './auth-session.ts'
 import { CLI_CONFIG_PATH } from './cli-config-path.ts'
 
-const DEFAULT_API_URL = 'https://api.nuphos.ai'
+const DEFAULT_API_URL = 'https://api.mexerica.app'
 
 // What this process was launched with; resetting the switch returns here, so a
 // `bun run dev` build never falls through to Nuphos Cloud.

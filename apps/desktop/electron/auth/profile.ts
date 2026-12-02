@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { authSession } from '../auth-session.ts'
 import { isValidUserInfo } from '../auth-status.ts'
 
@@ -32,10 +33,10 @@ async function sendProfileRequest(
   init: { method: string; headers?: Record<string, string>; body?: string | Uint8Array },
 ) {
   const start = authSession.context()
-  const read = await readConfig()
-  const cfg = { ...read, api: read.api ?? start.api }
+  const cfg = await readConfig()
 
-  if (!cfg.token) throw new Error('Please sign in again')
+  // The token goes only to the backend saved with it.
+  if (!cfg.token || !cfg.api) throw new Error('Please sign in again')
   const res = await fetch(`${cfg.api}${path}`, {
     ...init,
     headers: { ...init.headers, authorization: `Bearer ${cfg.token}` },

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -88,7 +89,11 @@ test('the script starts the agent in the background with the token from stdin', 
     script,
     /NUPHOS_API_URL='https:\/\/api.dev' NUPHOS_JOIN_TOKEN='nj_1' nohup "\$HOME\/.local\/bin\/nuphos" agent .*&\n/,
   )
-  assert.doesNotMatch(sshJoinScript({ token: 'nj_1', apiUrl: 'https://api.nuphos.ai' }), /API_URL/)
+  assert.match(
+    sshJoinScript({ token: 'nj_1', apiUrl: 'https://api.mexerica.app' }),
+    /NUPHOS_API_URL='https:\/\/api.mexerica.app' /,
+  )
+  assert.doesNotMatch(sshJoinScript({ token: 'nj_1', apiUrl: null }), /API_URL/)
   // An agent that exits without joining fails the run with its log, instead of a silent wait;
   // one that installed the systemd service exits once it joined.
   assert.match(

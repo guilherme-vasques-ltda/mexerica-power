@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import electron from 'vite-plugin-electron/simple'
@@ -51,6 +52,10 @@ export default defineConfig({
         onstart: ({ startup }) =>
           startup(process.platform === 'linux' ? ['.', '--no-sandbox'] : ['.']),
         vite: {
+          // The usage-analytics project key is a build option; without it none is sent.
+          define: {
+            'process.env.POSTHOG_KEY': JSON.stringify(process.env.POSTHOG_KEY ?? ''),
+          },
           build: {
             outDir: 'dist-electron',
             rollupOptions: {

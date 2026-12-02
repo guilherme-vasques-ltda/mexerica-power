@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Main-process PostHog (posthog-node). Captures app-lifecycle, auto-update,
 // deep-link, and crash events, plus the outcome of privileged IPC operations
 // (pod delete, deployment restart, …) where the main process — not the
@@ -16,16 +17,9 @@ import { randomUUID } from 'node:crypto'
 
 import { PostHog } from 'posthog-node'
 
-import { isDev } from './main/env.ts'
-
-// phc_ project keys are public ingest keys (safe to embed in a shipped app).
-// Override per-build via POSTHOG_KEY.
-//
-// Like the renderer, the default key only applies outside dev so local runs
-// don't send app_launched/crash events to the production PostHog project
-//. Set POSTHOG_KEY explicitly to test telemetry in dev.
-const DEFAULT_KEY = 'phc_tD7X8fho5ug5BcC6zTZRWDn7wKFqGk3t3Y5bVE9Z67a9'
-const KEY = process.env.POSTHOG_KEY || (isDev ? undefined : DEFAULT_KEY)
+// No project key ships in the code: without POSTHOG_KEY, set when the app is
+// built (vite.config.ts), nothing here is ever sent.
+const KEY = process.env.POSTHOG_KEY || undefined
 const HOST = process.env.POSTHOG_HOST || 'https://us.i.posthog.com'
 
 let client: PostHog | null = null

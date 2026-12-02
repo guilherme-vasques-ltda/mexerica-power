@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Where the session token is kept: in the OS credential store, so `cli.yaml`
 //! keeps only who is signed in. That is a generic password in the login
 //! keychain on macOS, Credential Manager on Windows, and the Secret Service
@@ -32,7 +33,7 @@ pub fn enabled() -> bool {
     imp::available()
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", not(test)))]
 pub(crate) mod imp {
     use anyhow::{Context, Result};
     use security_framework::os::macos::keychain::SecKeychain;
@@ -72,7 +73,7 @@ pub(crate) mod imp {
     }
 }
 
-#[cfg(any(target_os = "windows", target_os = "linux"))]
+#[cfg(all(any(target_os = "windows", target_os = "linux"), not(test)))]
 pub(crate) mod imp {
     use std::sync::{Arc, LazyLock};
 
@@ -131,7 +132,7 @@ pub(crate) mod imp {
     }
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
+#[cfg(all(not(any(target_os = "macos", target_os = "windows", target_os = "linux")), not(test)))]
 pub(crate) mod imp {
     use anyhow::{bail, Result};
 
@@ -167,4 +168,37 @@ pub fn delete(account: &str) -> Result<()> {
 /// The desktop app's token; macOS asks once whether the CLI may read it.
 pub fn desktop_token(account: &str) -> Result<Option<String>> {
     imp::get(DESKTOP_SERVICE, account)
+}
+
+/// Under `cargo test` the store is this process's memory: a unit test never
+/// reaches the machine's credential store, and can tell which items were read.
+#[cfg(test)]
+pub(crate) mod imp {
+    use std::collections::BTreeMap;
+    use std::sync::Mutex;
+
+    use anyhow::Result;
+
+    pub static ITEMS: Mutex<BTreeMap<(String, String), String>> = Mutex::new(BTreeMap::new());
+    /// Every item `get` was asked for, as `service/account`.
+    pub static READS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+    pub fn available() -> bool {
+        true
+    }
+
+    pub fn get(service: &str, account: &str) -> Result<Option<String>> {
+        READS.lock().unwrap().push(format!("{service}/{account}"));
+        Ok(ITEMS.lock().unwrap().get(&(service.to_string(), account.to_string())).cloned())
+    }
+
+    pub fn set(service: &str, account: &str, token: &str) -> Result<()> {
+        ITEMS.lock().unwrap().insert((service.to_string(), account.to_string()), token.to_string());
+        Ok(())
+    }
+
+    pub fn delete(service: &str, account: &str) -> Result<()> {
+        ITEMS.lock().unwrap().remove(&(service.to_string(), account.to_string()));
+        Ok(())
+    }
 }

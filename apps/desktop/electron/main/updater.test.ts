@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
@@ -108,6 +109,8 @@ before(() => {
     },
   })
   mock.module('../api-endpoint.ts', { namedExports: { isNuphosCloud: () => cloud } })
+  // A build that has a release feed; the shipped switch is covered in mexerica/release-channel.test.ts.
+  mock.module('../mexerica/release-channel.ts', { namedExports: { UPDATES_ENABLED: true } })
   mock.module('../analytics.ts', {
     namedExports: { captureMain: mock.fn(), captureMainException: mock.fn() },
   })

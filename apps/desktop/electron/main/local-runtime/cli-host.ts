@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // `nuphos agent`: local agents on Node beside the staged openab, without Electron.
 
 import { randomUUID } from 'node:crypto'
@@ -26,7 +27,7 @@ import { cliAutoUpdate } from './cli-auto-update.ts'
 import { cliBrowser } from './cli-browser.ts'
 import { readCliCache, writeCliCache } from './cli-cache.ts'
 import { findBrowser } from './cli-chromium.ts'
-import { cliSessionToken, hostOwner, readCliConfig } from './cli-host-session.ts'
+import { cliSession, hostOwner } from './cli-host-session.ts'
 import { signInClaude } from './cli-sign-in.ts'
 import { readBundle } from './config.ts'
 import { LocalRuntimeController } from './controller.ts'
@@ -97,8 +98,7 @@ const launchToken = process.env.NUPHOS_SESSION_TOKEN || null
 
 delete process.env.NUPHOS_SESSION_TOKEN
 
-const launch = { token: launchToken, keychainAccount: readCliConfig()?.keychainAccount }
-const currentToken = () => cliSessionToken(readCliConfig(), launch)
+const currentToken = cliSession(launchToken, apiUrl)
 
 setTokenSource(() => Promise.resolve(currentToken())) // API calls go out with the session.
 

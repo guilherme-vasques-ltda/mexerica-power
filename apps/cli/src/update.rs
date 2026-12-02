@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! New releases: the TUI checks for one on start, and `nuphos update`
 //! installs it by running the install script from that release's tag, so
 //! what runs is what shipped with it rather than whatever is on main.
@@ -44,14 +45,22 @@ pub fn is_newer(version: &str) -> bool {
     }
 }
 
+/// Off until this CLI has releases of its own to check for and install: turning
+/// it on also takes a release to point the install script below at.
+const UPDATES_ENABLED: bool = false;
+
 /// `NUPHOS_NO_UPDATE_CHECK=1` turns the check on start off.
 pub fn check_enabled() -> bool {
-    std::env::var_os("NUPHOS_NO_UPDATE_CHECK").is_none()
+    UPDATES_ENABLED && std::env::var_os("NUPHOS_NO_UPDATE_CHECK").is_none()
 }
 
 /// `nuphos update`: installs the newest release over this binary.
 pub async fn update() -> Result<i32> {
     let current = env!("CARGO_PKG_VERSION");
+    if !UPDATES_ENABLED {
+        println!("nuphos {current}: automatic updates are off in this build. To update, build the CLI from source.");
+        return Ok(0);
+    }
     let latest = latest().await.ok_or_else(|| anyhow!("could not look up the newest release at {}", latest_url()))?;
     if !is_newer(&latest) {
         println!("nuphos {current} is up to date.");
