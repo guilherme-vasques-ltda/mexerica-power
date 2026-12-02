@@ -10,6 +10,8 @@
 #   restaurar.sh --listar
 #   restaurar.sh --chave CHAVE_PRIVADA (--ultimo | --remoto NOME | --arquivo CAMINHO) --sha256 SOMA
 #   restaurar.sh ... --sem-sha256-por-minha-conta   (so sem registro do sha256; veja o README)
+#   restaurar.sh ... --ensaio                       (nao envia nada aos buckets de fora; passo 7 pulado)
+#   restaurar.sh ... --chaves-arquivos-da-pilha     (usa as linhas ARQUIVOS_S3_ do .env da pilha, nao as do backup)
 #
 # Codigos de saida: 0 ok, 1 erro inesperado, 2 configuracao ou uso,
 # 3 download, 4 decifragem, integridade ou conteudo recusado,
@@ -27,7 +29,7 @@ uso() {
   exit 2
 }
 
-CHAVE="" ORIGEM="" VALOR="" LISTAR=0 SOMA_ESPERADA="" SEM_SHA256=0
+CHAVE="" ORIGEM="" VALOR="" LISTAR=0 SOMA_ESPERADA="" SEM_SHA256=0 ENSAIO=0 CHAVES_DA_PILHA=0
 while [ $# -gt 0 ]; do
   case $1 in
     --listar) LISTAR=1 ;;
@@ -37,6 +39,8 @@ while [ $# -gt 0 ]; do
     --arquivo) ORIGEM=arquivo VALOR=${2:-} && shift ;;
     --sha256) SOMA_ESPERADA=${2:-} && shift ;;
     --sem-sha256-por-minha-conta) SEM_SHA256=1 ;;
+    --ensaio) ENSAIO=1 ;;
+    --chaves-arquivos-da-pilha) CHAVES_DA_PILHA=1 ;;
     *) uso ;;
   esac
   shift
@@ -103,7 +107,7 @@ $([ "$PASSO_NUMERO" -lt 3 ] || echo "O conteudo antigo dos volumes do mongo e do
 $config
 
 Para retomar: corrija a causa mostrada acima e rode de novo, com o mesmo backup:
-  $(printf '%q ' "$0" --chave "$CHAVE" "--$([ "$ORIGEM" = arquivo ] && echo arquivo || echo remoto)" "$VALOR")$([ "$SEM_SHA256" = 1 ] && echo --sem-sha256-por-minha-conta || echo "--sha256 $SOMA_ESPERADA")
+  $(printf '%q ' "$0" --chave "$CHAVE" "--$([ "$ORIGEM" = arquivo ] && echo arquivo || echo remoto)" "$VALOR")$([ "$SEM_SHA256" = 1 ] && echo --sem-sha256-por-minha-conta || echo "--sha256 $SOMA_ESPERADA")$([ "$ENSAIO" = 0 ] || echo " --ensaio")$([ "$CHAVES_DA_PILHA" = 0 ] || echo " --chaves-arquivos-da-pilha")
 Todos os passos sao refeitos do comeco.
 
 Para voltar ao estado de antes: restaure, do mesmo jeito, o backup feito antes
@@ -175,6 +179,18 @@ conferir_tar "a copia dos arquivos do rustfs" -zf "$C/arquivos/arquivos.tar.gz"
 [ ! -d "$C/configuracao/tunel" ] || [ -n "$TUNEL_DIR" ] ||
   falha 6 "o backup tem a credencial do tunel, mas TUNEL_DIR esta vazio; nada foi alterado"
 
+# Chaves do armazenamento de fora trocadas depois do backup: as linhas
+# ARQUIVOS_S3_ do .env da pilha entram no lugar das do backup antes de qualquer
+# conferencia, e o passo 5 grava o .env ja com elas, entao rodar de novo mantem
+# as chaves novas.
+if [ "$CHAVES_DA_PILHA" = 1 ]; then
+  novas=$(grep '^ARQUIVOS_S3_' "$PILHA_DIR/.env" 2>/dev/null) ||
+    falha 2 "--chaves-arquivos-da-pilha: $PILHA_DIR/.env nao tem linhas ARQUIVOS_S3_; nada foi alterado"
+  { { grep -v '^ARQUIVOS_S3_' "$C/configuracao/env" || true; printf '%s\n' "$novas"; } >"$C/configuracao/env.novo" &&
+    mv "$C/configuracao/env.novo" "$C/configuracao/env"; } || falha 6 "nao consegui trocar as linhas ARQUIVOS_S3_; nada foi alterado"
+  log "linhas ARQUIVOS_S3_ do .env da pilha no lugar das do backup"
+fi
+
 campo() { sed -n "/^$1: /{s///p;q}" "$C/MANIFESTO.txt"; }
 CRIADO_EM=$(campo criado_em)
 DATA_ALERTA=""
@@ -240,7 +256,11 @@ for pasta in "$C"/arquivos-fora/*/; do
   [ -d "$pasta" ] || continue
   loja=$(basename "$pasta")
   [ -n "${LOJA_BUCKET[$loja]:-}" ] || falha 4 "o backup tem arquivos de uma loja desconhecida ($loja); nada foi alterado"
-  fora+="  - enviar $(find "$pasta" -type f | wc -l) arquivos de $loja ao bucket ${LOJA_BUCKET[$loja]} em ${LOJA_ENDPOINT[$loja]} (sem apagar o que ja estiver la)"$'\n'
+  if [ "$ENSAIO" = 1 ]; then
+    fora+="  - ensaio: NAO enviar os $(find "$pasta" -type f | wc -l) arquivos de $loja ao bucket ${LOJA_BUCKET[$loja]}"$'\n'
+  else
+    fora+="  - enviar $(find "$pasta" -type f | wc -l) arquivos de $loja ao bucket ${LOJA_BUCKET[$loja]} em ${LOJA_ENDPOINT[$loja]} (sem apagar o que ja estiver la)"$'\n'
+  fi
 done
 volumes=""
 for v in "rustfs:/data $VOLUME_ARQUIVOS" "mongo:/data/db $VOLUME_BANCO" "mongo:/data/configdb $VOLUME_BANCO_CONFIG"; do
@@ -393,6 +413,10 @@ RUSTFS=$(dcf ps -q rustfs)
 for pasta in "$C"/arquivos-fora/*/; do
   [ -d "$pasta" ] || continue
   loja=$(basename "$pasta")
+  if [ "$ENSAIO" = 1 ]; then
+    log "ensaio: arquivos de $loja nao enviados ao bucket ${LOJA_BUCKET[$loja]}: $(find "$pasta" -type f | wc -l)"
+    continue
+  fi
   rclone_docker "$RUSTFS" -v "$pasta:/copia:ro" -- copy /copia "$loja:${LOJA_BUCKET[$loja]}" --quiet ||
     falha 7 "nao consegui enviar os arquivos de $loja ao bucket ${LOJA_BUCKET[$loja]}"
   rclone_docker "$RUSTFS" -v "$pasta:/copia:ro" -- check /copia "$loja:${LOJA_BUCKET[$loja]}" --one-way --quiet ||

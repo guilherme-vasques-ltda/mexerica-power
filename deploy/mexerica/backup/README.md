@@ -152,7 +152,7 @@ O túnel volta com a mesma credencial, então o endereço público passa a apont
 
 Para ensaiar (troca de chave ou de tempos em tempos) sem mexer na produção, use uma máquina de teste e pare antes de subir a pilha inteira:
 
-1. Faça os passos 1 a 6 de [Restaurar do zero](#restaurar-do-zero). A restauração só sobe o mongo e o RustFS e confere a contagem; o túnel não sobe.
+1. Faça os passos 1 a 6 de [Restaurar do zero](#restaurar-do-zero), com `--ensaio` no comando do `restaurar.sh`. A restauração sobe só o mongo e o RustFS, confere a contagem e não sobe o túnel. Com `--ensaio`, o passo 7 do script não envia nada aos buckets de fora (o R2): ele só conta os arquivos que o backup traz. Sem `--ensaio`, ele enviaria a versão do backup aos buckets da produção e poderia trocar uma skill editada depois do backup pela versão antiga.
 2. **Não** faça o passo 7: o `cloudflared` entraria no túnel de produção e passaria a receber parte do tráfego.
 3. **Não** faça o passo 8: não ligue o temporizador nem rode `--confirmar-chave` na máquina de teste. Um backup dela iria para o mesmo prefixo e entraria na retenção da produção. A confirmação é feita no servidor.
 4. Ao terminar, apague tudo da máquina de teste: `cd ~/mexerica-power/deploy/compose && docker compose down -v`, depois `shred -u .env` e apague a pasta do túnel e o `~/.config/mexerica-backup`.
@@ -183,7 +183,7 @@ Primeiro vêm todas as conferências. Depois do `APAGAR`, os passos seguem esta 
 4. Apaga os volumes do banco e grava o banco com um mongo **provisório e sem rede**. Confere a contagem de documentos e para o provisório.
 5. Grava a configuração: `.env`, override (só se não existir) e túnel. Os que existiam ficam ao lado com o sufixo `.antes-da-restauracao-<data>`.
 6. Sobe o mongo e o RustFS da pilha e confere a contagem de novo.
-7. Se o backup tem arquivos fora da pilha, envia cada pasta ao bucket de fora que a receita restaurada indica e confere a cópia arquivo por arquivo. Não apaga o que já estiver no bucket. Sem arquivos fora, o passo não faz nada.
+7. Se o backup tem arquivos fora da pilha, envia cada pasta ao bucket de fora que a receita restaurada indica e confere a cópia arquivo por arquivo. Não apaga o que já estiver no bucket. Sem arquivos fora, ou com `--ensaio`, o passo não envia nada.
 
 **Se falhar no meio** (erro, Ctrl+C, máquina desligada), o script para, tenta parar a pilha e mostra:
 
