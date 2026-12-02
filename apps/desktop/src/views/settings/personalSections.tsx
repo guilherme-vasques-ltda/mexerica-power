@@ -1,15 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Sun as SunIcon, Moon as MoonIcon, Monitor as MonitorIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
 
-import { api } from '../../api'
 import { AppSelect } from '../../components/ui/select'
-import { toast } from '../../components/ui/toast'
 import { UiIcon } from '../../components/ui/ui-icon'
 import { useTheme } from '../../hooks/useTheme'
 import { LOCALES, locale, setLocale, t } from '../../i18n'
-import { isMac } from '../../lib/platform'
+import { AppIconPicker } from '../../mexerica/AppIconPicker'
 import { AuditLogView } from '../AuditLogView'
 import { TeamMembersView } from '../TeamMembersView'
 
@@ -73,69 +70,6 @@ const THEME_OPTIONS: { value: ThemePreference; label: string; icon: LucideIcon }
   { value: 'dark', label: t('Dark'), icon: MoonIcon },
 ]
 
-// Rendered by scripts/render-app-icons.mjs; B2 is the bundled icon, A the original mark.
-const APP_ICON_CHARACTERS = [
-  t('Napoleon'),
-  t('Pearl Earring'),
-  t('Van Gogh'),
-  t('The Scream'),
-  t('Son of Man'),
-]
-const APP_ICON_LAYOUTS = [t('Classic'), t('Bleed'), t('Peek')]
-const APP_ICONS = [
-  { id: 'A', name: t('Nuphos') },
-  ...APP_ICON_CHARACTERS.flatMap((character, c) =>
-    APP_ICON_LAYOUTS.map((layout, l) => ({
-      id: `${'BCDEF'[c]}${String(l + 1)}`,
-      name: t('{character}, {layout}', { character, layout }),
-    })),
-  ),
-]
-
-function AppIconPicker() {
-  const [selected, setSelected] = useState<string>()
-
-  useEffect(() => {
-    void api.appGetAppIcon().then(setSelected)
-  }, [])
-
-  const choose = (id: string) => {
-    setSelected(id)
-    api
-      .appSetAppIcon(id)
-      .catch((e: unknown) => toast.apiError(t('Could not change the app icon'), e))
-  }
-
-  return (
-    <fieldset className="mt-8">
-      <legend className="mb-1.5 text-[12.5px] font-medium text-secondary">{t('App icon')}</legend>
-      <div className="grid grid-cols-8 gap-2" role="group" aria-label={t('App icon')}>
-        {APP_ICONS.map(({ id, name }) => (
-          <button
-            key={id}
-            type="button"
-            title={name}
-            aria-label={name}
-            aria-pressed={selected === id}
-            onClick={() => choose(id)}
-            className={clsx(
-              'aspect-square rounded-xl border-2 transition-colors',
-              selected === id
-                ? 'border-action-primary/70 bg-state-selected'
-                : 'border-transparent hover:border-line-control',
-            )}
-          >
-            <img src={`/app-icons/${id}.png`} alt="" className="w-full h-full" draggable={false} />
-          </button>
-        ))}
-      </div>
-      <p className="mt-1.5 text-[12px] text-tertiary">
-        {t('Shown in the Dock while Nuphos runs.')}
-      </p>
-    </fieldset>
-  )
-}
-
 export function AppearanceSection() {
   const { preference, setPreference } = useTheme()
 
@@ -183,7 +117,7 @@ export function AppearanceSection() {
           />
         </Field>
       </div>
-      {isMac && <AppIconPicker />}
+      <AppIconPicker />
     </div>
   )
 }

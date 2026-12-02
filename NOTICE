@@ -10,7 +10,9 @@ Each modified file that accepts comments carries a notice at its top, including
 .github/pull_request_template.md. These modified files cannot carry one:
 package.json, apps/desktop/package.json,
 apps/desktop/build/icon.icns, apps/desktop/build/icon.png and
-apps/desktop/public/nuphos-icon.png, apps/ios/Shared/Localizable.xcstrings and
+apps/desktop/public/nuphos-icon.png, apps/desktop/src/i18n/locales/es.json,
+id.json, ja.json, ko.json, th.json, zh-CN.json and zh-TW.json,
+apps/ios/Shared/Localizable.xcstrings and
 apps/ios/nuphos-ios.xcodeproj/project.pbxproj.
 
 The Mexerica name, logo and mascots are covered by TRADEMARK.md. The images in
