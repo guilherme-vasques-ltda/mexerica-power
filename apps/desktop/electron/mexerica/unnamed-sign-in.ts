@@ -18,14 +18,29 @@ export function isBuiltIn(api: string): boolean {
   }
 }
 
+/**
+ * Whether `account` may be used on `api`. The built-in backend takes only a
+ * sign-in that names its backend; elsewhere one that names none is the current
+ * backend's, as before.
+ */
+export function usableOn(account: StoredAccount, api: string): boolean {
+  return Boolean(account.api) || !isBuiltIn(api)
+}
+
+/** The accounts of `accounts` that may be used on `api`. */
+export function usableAccounts(accounts: StoredAccount[], api: string): StoredAccount[] {
+  return accounts.filter((account) => usableOn(account, api))
+}
+
 type SignInFile = StoredAccount & { accounts?: StoredAccount[] }
 
 /**
  * The sign-in file at `path`, read for use on `api`. On the built-in backend
  * an active sign-in that names no backend is signed out before anything reads
- * it, so its token is never sent or given a backend it did not come from; the
- * accounts waiting in the list each name theirs and stay. Its keychain item is
- * another build's and is left alone.
+ * it, so its token is never sent or given a backend it did not come from. The
+ * accounts waiting in the list stay as they are; one that names no backend is
+ * refused when it is asked for (`usableOn`). Its keychain item is another
+ * build's and is left alone.
  */
 export async function readSignInFile<T extends SignInFile>(
   path: string,

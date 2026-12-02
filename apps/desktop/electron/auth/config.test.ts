@@ -272,6 +272,42 @@ test('a sign-in that names the built-in backend is used there', async () => {
   assert.equal((await h.config.read()).token, 'tok-1')
 })
 
+test('a waiting account that names no backend is not used on the built-in backend', async () => {
+  const h = await harness({ api: BUILT_IN, secure: false })
+  const named = { api: BUILT_IN, token: 'tok-9', userInfo: { ...USER, id: 'u9' } }
+  const file = { accounts: [{ token: 'tok-old', userInfo: USER }, named] }
+  const unnamed = `u1@${BUILT_IN}`
+
+  await fs.writeFile(h.file, yaml.dump(file))
+
+  assert.deepEqual(
+    (await h.config.list()).map((a) => a.key),
+    [`u9@${BUILT_IN}`],
+  )
+  assert.equal(await h.config.credentialsOf(unnamed), null)
+  await assert.rejects(h.config.switchTo(unnamed), /Sign in to that account again/u)
+  assert.deepEqual(await h.onDisk(), file)
+  assert.deepEqual(h.tokens, [])
+
+  await h.config.switchTo(`u9@${BUILT_IN}`)
+  assert.deepEqual(h.tokens, ['tok-9'])
+  assert.deepEqual(await h.config.forgetAll(), [{ api: BUILT_IN, token: 'tok-9' }])
+
+  await fs.writeFile(h.file, yaml.dump(file))
+  assert.equal(await h.config.forgetAccount(unnamed), null)
+  assert.deepEqual(await h.onDisk(), { accounts: [named] })
+})
+
+test('a waiting account that names no backend is the current one elsewhere, as before', async () => {
+  const h = await harness({ secure: false })
+
+  await fs.writeFile(h.file, yaml.dump({ accounts: [{ token: 'tok-old', userInfo: USER }] }))
+
+  assert.deepEqual(await h.config.credentialsOf(ACCOUNT), { api: API, token: 'tok-old' })
+  await h.config.switchTo(ACCOUNT)
+  assert.deepEqual(h.tokens, ['tok-old'])
+})
+
 test('the built-in backend does not start from a CLI sign-in that names no backend', async () => {
   const h = await harness({ api: BUILT_IN })
 

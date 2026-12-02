@@ -167,7 +167,11 @@ fn desktop_session_for(text: &str, backend: &str) -> Option<Session> {
 /// its backend, so a saved one that names none predates it and the built-in
 /// backend never issued it: its token is not sent there.
 pub(crate) fn is_built_in(backend: &str) -> bool {
-    let host = |api: &str| url::Url::parse(api.trim()).ok().and_then(|url| url.host_str().map(str::to_owned));
+    let host = |api: &str| {
+        url::Url::parse(api.trim())
+            .ok()
+            .and_then(|url| url.host_str().map(|host| host.trim_end_matches('.').to_owned()))
+    };
     host(backend).is_some() && host(backend) == host(DEFAULT_API_URL)
 }
 
@@ -426,6 +430,7 @@ mod tests {
         let unnamed = || Session { token: Some("tok-old".into()), ..Session::default() };
         assert!(usable_on(unnamed(), DEFAULT_API_URL).token.is_none());
         assert!(usable_on(unnamed(), "http://api.mexerica.app:8080/").token.is_none());
+        assert!(usable_on(unnamed(), "https://API.mexerica.app./").token.is_none());
         let item = Session { keychain_account: Some("u1@x".into()), ..Session::default() };
         assert!(usable_on(item, DEFAULT_API_URL).keychain_account.is_none());
         // A backend the user chose keeps it, as before.

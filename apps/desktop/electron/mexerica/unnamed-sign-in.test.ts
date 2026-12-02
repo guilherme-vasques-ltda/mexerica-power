@@ -6,7 +6,7 @@ import { test } from 'node:test'
 
 import yaml from 'js-yaml'
 
-import { isBuiltIn, readSignInFile } from './unnamed-sign-in.ts'
+import { isBuiltIn, readSignInFile, usableOn } from './unnamed-sign-in.ts'
 
 test('the built-in backend is known by its host, however it is spelt', () => {
   assert.equal(isBuiltIn('https://api.mexerica.app'), true)
@@ -15,6 +15,12 @@ test('the built-in backend is known by its host, however it is spelt', () => {
   assert.equal(isBuiltIn('https://api.nuphos.ai'), false)
   assert.equal(isBuiltIn('https://api.mexerica.app.example.com'), false)
   assert.equal(isBuiltIn('not a url'), false)
+})
+
+test('the built-in backend takes only a sign-in that names its backend', () => {
+  assert.equal(usableOn({ token: 'tok-old' }, 'https://api.mexerica.app'), false)
+  assert.equal(usableOn({ api: 'https://api.mexerica.app' }, 'https://api.mexerica.app'), true)
+  assert.equal(usableOn({ token: 'tok-old' }, 'https://nuphos.example.com'), true)
 })
 
 test('a file with no unnamed sign-in is read without being written', async () => {

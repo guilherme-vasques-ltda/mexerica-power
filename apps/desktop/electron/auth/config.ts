@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { apiUrl, saveBackend, useAccount } from '../api-endpoint.ts'
 import { CLI_CONFIG_PATH, DESKTOP_CONFIG_PATH } from '../cli-config-path.ts'
-import { readSignInFile } from '../mexerica/unnamed-sign-in.ts'
+import { readSignInFile, usableAccounts, usableOn } from '../mexerica/unnamed-sign-in.ts'
 
 import {
   AccountUnavailableError,
@@ -112,7 +112,7 @@ export function configFile(deps: ConfigFileDeps) {
     // Already the one in use, as when two windows ask at once: nothing to do.
     if (!target && keyOf(previous, api) === key && (await tokenOf(previous))) return
     if (!target) throw new AccountUnavailableError('That account is not signed in on this computer')
-    const token = await tokenOf(target)
+    const token = usableOn(target, api) ? await tokenOf(target) : null
 
     if (!token) throw new AccountUnavailableError('Sign in to that account again')
     const rest = waiting(others, previous, key, api)
@@ -136,7 +136,7 @@ export function configFile(deps: ConfigFileDeps) {
   async function credentialsOf(key: string): Promise<{ api: string; token: string } | null> {
     const file = (await readFile(deps.path)) ?? {}
     const target = (file.accounts ?? []).find((a) => keyOf(a, currentApi()) === key)
-    const token = target ? await tokenOf(target) : null
+    const token = target && usableOn(target, currentApi()) ? await tokenOf(target) : null
 
     return target && token ? { api: target.api ?? currentApi(), token } : null
   }
@@ -149,7 +149,7 @@ export function configFile(deps: ConfigFileDeps) {
     const target = others.find((a) => keyOf(a, api) === key)
 
     if (!target) return null
-    const token = await tokenOf(target)
+    const token = usableOn(target, api) ? await tokenOf(target) : null
     const rest = others.filter((a) => a !== target)
 
     await writeFile(deps.path, { ...previous, accounts: listed(rest) })
@@ -190,7 +190,7 @@ export function configFile(deps: ConfigFileDeps) {
     const api = currentApi()
     const all = [...(signedIn(previous) ? [previous] : []), ...(previous.accounts ?? [])]
     const ended = await Promise.all(
-      all.map(async (a) => ({ api: a.api ?? api, token: await tokenOf(a) })),
+      usableAccounts(all, api).map(async (a) => ({ api: a.api ?? api, token: await tokenOf(a) })),
     )
 
     await writeFile(deps.path, {})
@@ -211,7 +211,7 @@ export function configFile(deps: ConfigFileDeps) {
   async function list(): Promise<AccountSummary[]> {
     const cfg = (await readFile(deps.path)) ?? {}
 
-    return summaries(cfg, cfg.accounts ?? [], currentApi())
+    return summaries(cfg, usableAccounts(cfg.accounts ?? [], currentApi()), currentApi())
   }
 
   async function load(): Promise<Config> {
