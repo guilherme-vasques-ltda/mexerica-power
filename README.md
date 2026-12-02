@@ -74,7 +74,9 @@ Build and test instructions live in each app's README:
 
 The clients do not come with a Mexerica server configured. Before you sign in,
 set the address of your own server on the client's sign-in screen (see
-[Self-hosting](#self-hosting)).
+[Self-hosting](#self-hosting)). The CLI has no sign-in screen: it uses the
+address saved by the Desktop sign-in screen, or set `NUPHOS_API_URL` to your
+server's address before you run `nuphos login`.
 
 ## Code documentation
 
@@ -139,7 +141,9 @@ instance binds accounts to itself, not to any hosted service.
 See [CONTRIBUTING.md](CONTRIBUTING.md). Before you open a pull request, run
 the checks for the apps your change touches on your own machine: typecheck,
 tests, lint, import-cycle and format checks (`bun run format:check` at the
-root). Each app's README lists its commands.
+root). Each app's README lists its commands. Today `bun run format:check`
+also flags pages in `openwiki/` that came unformatted, so compare its list
+with the list from the `main` branch: your change must not add files to it.
 
 ## Prerequisites
 

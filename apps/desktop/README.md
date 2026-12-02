@@ -85,6 +85,9 @@ it on other users' machines. Use the signed release flow below for distribution.
 The app uses `electron-updater` (`autoUpdater.checkForUpdates()` runs on startup
 and every 6 hours). Updates are downloaded silently and installed on next quit.
 
+The steps below are the upstream project's: they upload to its bucket and name
+its files. Change the release target before you publish a Mexerica build.
+
 ### One-time setup
 
 1. **Apple Developer Program** ($99/yr) — enroll at
