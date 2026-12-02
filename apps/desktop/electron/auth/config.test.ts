@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import os from 'node:os'
@@ -15,8 +16,9 @@ import type { TokenStore } from './token-store.ts'
 const USER: UserInfo = { id: 'u1', name: 'Bruce', email: 'bruce@example.com', username: 'bruce' }
 const ACCOUNT = 'u1@https://api.nuphos.ai'
 const API = 'https://api.nuphos.ai'
+const BUILT_IN = 'https://api.mexerica.app'
 
-async function harness({ secure = true, failSet = false, gated = false } = {}) {
+async function harness({ secure = true, failSet = false, gated = false, api = API } = {}) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'nuphos-config-'))
   const file = path.join(dir, 'desktop.yaml')
   const legacy = path.join(dir, 'cli.yaml')
@@ -52,7 +54,7 @@ async function harness({ secure = true, failSet = false, gated = false } = {}) {
     path: file,
     store,
     secure: () => secure,
-    apiUrl: () => 'https://api.nuphos.ai/',
+    apiUrl: () => `${api}/`,
     onAccount: (_api: string, token: string | null) => tokens.push(token),
     saveBackend: () => {},
     legacyPath: legacy,
@@ -240,6 +242,60 @@ test('without a keychain the shared sign-in is copied and the CLI keeps its own'
   assert.equal((await h.config.read()).token, 'tok-old')
   assert.deepEqual(await h.onDisk(), { api: API, token: 'tok-old', userInfo: USER })
   assert.deepEqual(await h.onDisk(h.legacy), { token: 'tok-old', userInfo: USER })
+})
+
+test('a sign-in that names no backend is signed out on the built-in backend', async () => {
+  const h = await harness({ api: BUILT_IN })
+  const other = { api: 'https://nuphos.example.com', token: 'tok-self', userInfo: USER }
+
+  await fs.writeFile(h.file, yaml.dump({ token: 'tok-old', userInfo: USER, accounts: [other] }))
+
+  assert.equal((await h.config.read()).token, undefined)
+  assert.deepEqual(await h.onDisk(), { accounts: [other] })
+  assert.deepEqual(h.calls, [])
+  assert.deepEqual(h.tokens, [])
+
+  await fs.writeFile(h.file, yaml.dump({ keychainAccount: ACCOUNT, userInfo: USER }))
+  h.items.set(ACCOUNT, 'tok-item')
+
+  assert.equal((await h.config.read()).token, undefined)
+  assert.deepEqual(await h.onDisk(), {})
+  assert.deepEqual(h.calls, [])
+  assert.equal(h.items.get(ACCOUNT), 'tok-item')
+})
+
+test('a sign-in that names the built-in backend is used there', async () => {
+  const h = await harness({ api: BUILT_IN, secure: false })
+
+  await fs.writeFile(h.file, yaml.dump({ api: BUILT_IN, token: 'tok-1', userInfo: USER }))
+
+  assert.equal((await h.config.read()).token, 'tok-1')
+})
+
+test('the built-in backend does not start from a CLI sign-in that names no backend', async () => {
+  const h = await harness({ api: BUILT_IN })
+
+  await fs.writeFile(h.legacy, yaml.dump({ token: 'tok-old', userInfo: USER }))
+
+  assert.equal((await h.config.read()).token, undefined)
+  assert.deepEqual(await h.onDisk(h.legacy), { token: 'tok-old', userInfo: USER })
+  assert.deepEqual(h.calls, [])
+  assert.deepEqual(h.tokens, [])
+})
+
+test('a CLI sign-in another backend issued is not taken', async () => {
+  const h = await harness()
+  const theirs = { api: 'https://nuphos.example.com', token: 'tok-self', userInfo: USER }
+
+  await fs.writeFile(h.legacy, yaml.dump(theirs))
+
+  assert.equal((await h.config.read()).token, undefined)
+  assert.deepEqual(await h.onDisk(h.legacy), theirs)
+  assert.deepEqual(h.calls, [])
+
+  await fs.writeFile(h.legacy, yaml.dump({ ...theirs, api: `${API}/` }))
+
+  assert.equal((await h.config.read()).token, 'tok-self')
 })
 
 test('signing out of the app does not pick the CLI sign-in up again', async () => {

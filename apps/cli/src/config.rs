@@ -151,15 +151,24 @@ pub fn desktop_signed_in(backend: &str) -> Option<String> {
 /// The desktop's active sign-in in `text`, unless another backend than
 /// `backend` issued it: a token is never sent to a backend that did not issue
 /// it. A file from before the desktop recorded its backend (no `api`) is taken
-/// as is; an `api` that is not a URL string is not.
+/// as is, except on the built-in backend (`is_built_in`); an `api` that is not
+/// a URL string is not.
 fn desktop_session_for(text: &str, backend: &str) -> Option<Session> {
     let session = serde_yaml::from_str::<Option<Session>>(text).ok().flatten()?;
     let issuer = serde_yaml::from_str::<serde_yaml::Value>(text).ok()?.get("api").cloned();
     match issuer {
-        None | Some(serde_yaml::Value::Null) => Some(session),
+        None | Some(serde_yaml::Value::Null) if !is_built_in(backend) => Some(session),
         Some(serde_yaml::Value::String(api)) if same_backend(&api, backend) => Some(session),
-        Some(_) => None,
+        _ => None,
     }
+}
+
+/// Whether `backend` is the built-in one. Every sign-in this build saves names
+/// its backend, so a saved one that names none predates it and the built-in
+/// backend never issued it: its token is not sent there.
+pub(crate) fn is_built_in(backend: &str) -> bool {
+    let host = |api: &str| url::Url::parse(api.trim()).ok().and_then(|url| url.host_str().map(str::to_owned));
+    host(backend).is_some() && host(backend) == host(DEFAULT_API_URL)
 }
 
 /// Whether two endpoints name one backend, as the desktop compares them
@@ -235,7 +244,18 @@ pub fn login_url(api_url: &str) -> String {
 /// The saved sign-in as its file has it, without reading the token from the
 /// keychain: who it is and which backend, for listing.
 pub fn saved_session() -> Session {
-    read_session_file()
+    usable_on(read_session_file(), &api_url())
+}
+
+/// `session`, or none when it names no backend and `backend`, where its token
+/// would go, is the built-in one (`is_built_in`): signed out, with the file
+/// left as it is.
+fn usable_on(session: Session, backend: &str) -> Session {
+    let signed_in = session.token.is_some() || session.keychain_account.is_some();
+    if signed_in && session.api.is_none() && is_built_in(backend) {
+        return Session::default();
+    }
+    session
 }
 
 /// An endpoint set in the environment, which outranks a sign-in's own backend.
@@ -265,7 +285,7 @@ pub fn read_session() -> Session {
     if let Some(token) = env_token() {
         return Session { token: Some(token), from_env: true, ..Session::default() };
     }
-    let mut session = read_session_file();
+    let mut session = saved_session();
     if session.token.is_some() {
         if secret::enabled() {
             match write_session(&session) {
@@ -397,8 +417,27 @@ mod tests {
     use std::path::Path;
 
     use super::{
-        desktop_session_for, forget_rejected, read_session_file, same_backend, sibling, write_private, Prefs, Session,
+        desktop_session_for, forget_rejected, read_session_file, same_backend, sibling, usable_on, write_private,
+        Prefs, Session, DEFAULT_API_URL,
     };
+
+    #[test]
+    fn a_sign_in_that_names_no_backend_is_not_used_on_the_built_in_one() {
+        let unnamed = || Session { token: Some("tok-old".into()), ..Session::default() };
+        assert!(usable_on(unnamed(), DEFAULT_API_URL).token.is_none());
+        assert!(usable_on(unnamed(), "http://api.mexerica.app:8080/").token.is_none());
+        let item = Session { keychain_account: Some("u1@x".into()), ..Session::default() };
+        assert!(usable_on(item, DEFAULT_API_URL).keychain_account.is_none());
+        // A backend the user chose keeps it, as before.
+        assert_eq!(usable_on(unnamed(), "https://nuphos.example.com").token.as_deref(), Some("tok-old"));
+        // One that names the built-in backend is its own.
+        let named = Session { api: Some(DEFAULT_API_URL.into()), ..unnamed() };
+        assert_eq!(usable_on(named, DEFAULT_API_URL).token.as_deref(), Some("tok-old"));
+        // The desktop's sign-in follows the same rule.
+        assert!(desktop_session_for("token: tok-old\n", DEFAULT_API_URL).is_none());
+        let file = format!("api: {DEFAULT_API_URL}\ntoken: tok-new\n");
+        assert_eq!(desktop_session_for(&file, DEFAULT_API_URL).and_then(|s| s.token), Some("tok-new".into()));
+    }
 
     #[test]
     fn a_desktop_sign_in_is_taken_only_on_the_backend_that_issued_it() {

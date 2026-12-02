@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { apiUrl, saveBackend, useAccount } from '../api-endpoint.ts'
 import { CLI_CONFIG_PATH, DESKTOP_CONFIG_PATH } from '../cli-config-path.ts'
+import { readSignInFile } from '../mexerica/unnamed-sign-in.ts'
 
 import {
   AccountUnavailableError,
@@ -15,7 +17,7 @@ import {
 import { keychainItems } from './keychain-items.ts'
 import { adoptLegacySignIn } from './legacy-adopt.ts'
 import { keychainStore, secureStorageEnabled } from './token-store.ts'
-import { readYaml, writeYaml } from './yaml-file.ts'
+import { writeYaml } from './yaml-file.ts'
 
 import type { UserInfo } from '../auth-status.ts'
 import type { AccountSummary, StoredAccount } from './accounts.ts'
@@ -55,11 +57,9 @@ const listed = (accounts: StoredAccount[]) => (accounts.length > 0 ? accounts : 
 
 /** This app's sign-in file, with its token in the keychain where there is one. */
 export function configFile(deps: ConfigFileDeps) {
-  const readFile = (at: string) => readYaml<Config>(at)
+  const readFile = (at: string) => readSignInFile<Config>(at, deps.apiUrl())
   const writeFile = writeYaml
-
   const currentApi = () => normalizedApi(deps.apiUrl())
-
   const { forget, tokenOf, intoKeychain } = keychainItems(deps.store, deps.secure, deps.path)
 
   // Every read and write of the file runs one at a time, each from the file as

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! The accounts signed in to Nuphos Desktop, for `nuphos auth list/switch` and
 //! `--account`. The desktop keeps the active one at the top of `desktop.yaml`
 //! and the others in its `accounts` list, each with the backend that issued
@@ -46,7 +47,8 @@ pub fn desktop_accounts() -> Vec<DesktopAccount> {
         .unwrap_or_default()
 }
 
-/// `fallback_api` is the backend of an entry from before the desktop recorded one.
+/// `fallback_api` is the backend of an entry from before the desktop recorded
+/// one; on the built-in backend such an entry is not listed (`config::is_built_in`).
 fn desktop_accounts_in(text: &str, fallback_api: &str) -> Vec<DesktopAccount> {
     let Ok(file) = serde_yaml::from_str::<Value>(text) else { return Vec::new() };
     let others = file.get("accounts").and_then(Value::as_sequence).cloned().unwrap_or_default();
@@ -59,6 +61,7 @@ fn desktop_accounts_in(text: &str, fallback_api: &str) -> Vec<DesktopAccount> {
 fn account(entry: &Value, active: bool, fallback_api: &str) -> Option<DesktopAccount> {
     // An `api` that is not a string is not taken, as for the active sign-in.
     let api = match entry.get("api") {
+        None | Some(Value::Null) if config::is_built_in(fallback_api) => return None,
         None | Some(Value::Null) => fallback_api.to_string(),
         Some(Value::String(api)) => api.trim_end_matches('/').to_string(),
         Some(_) => return None,
@@ -142,6 +145,13 @@ accounts:
                 ("sam@http://127.0.0.1:3718".into(), "http://localhost:3718".into(), false),
             ]
         );
+    }
+
+    #[test]
+    fn an_account_that_names_no_backend_is_not_listed_on_the_built_in_one() {
+        let keys: Vec<String> =
+            desktop_accounts_in(FILE, "https://api.mexerica.app").into_iter().map(|a| a.key).collect();
+        assert_eq!(keys, vec!["alex@https://api.nuphos.ai", "alex@https://nuphos.example.com"]);
     }
 
     #[test]
