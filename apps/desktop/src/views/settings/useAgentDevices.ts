@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
@@ -42,7 +43,6 @@ export function useAgentDevices(
     let cancelled = false
     let waiting = false
     let timer: ReturnType<typeof setTimeout> | undefined
-    let last: AgentDeviceList | null = null
     let failures = 0
     const schedule = (ms: number) => {
       if (!document.hidden) timer = setTimeout(load, ms)
@@ -51,16 +51,15 @@ export function useAgentDevices(
       if (cancelled) return
       setState((current) => ({
         key,
-        list: current?.key === key ? current.list : null,
+        list:
+          current?.key === key && current.list ? { ...current.list, boxAvailable: false } : null,
         error: true,
       }))
-      if (last && pollRef.current(last) === 0) return
       failures += 1
       schedule(Math.min(BOX_CREATING_POLL_MS * 2 ** failures, MAX_RETRY_MS))
     }
     const onSuccess = (next: AgentDeviceList) => {
       if (cancelled) return
-      last = next
       failures = 0
       setState({ key, list: next, error: false })
       const delay = pollRef.current(next)
@@ -74,6 +73,11 @@ export function useAgentDevices(
     const load = () => {
       clearTimeout(timer)
       if (cancelled || document.hidden) return
+      setState((current) =>
+        current?.key === key && current.list?.boxAvailable
+          ? { ...current, list: { ...current.list, boxAvailable: false } }
+          : current,
+      )
       // Reload / key changes cancel the old subscriber, not the underlying request.
       // Wait for it, then fetch fresh data for the current effect instead of reusing its result.
       if (inFlight.current) {
@@ -117,5 +121,5 @@ export function useAgentDevices(
 
 /** Whether this backend can make Boxes; false until it says so. Needs no team. */
 export function useBoxAvailable(): boolean {
-  return useAgentDevices(() => 0).list?.boxAvailable === true
+  return useAgentDevices(() => MAX_RETRY_MS).list?.boxAvailable === true
 }

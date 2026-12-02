@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Dialog } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
 import { useEffect, useSyncExternalStore } from 'react'
@@ -10,6 +11,7 @@ import { memberDisplayName, useTeamMembers } from '../../lib/bindingAccess'
 import { useOpenBilling } from './billing'
 import { PlanCards } from './BillingNoPlan'
 import { boxPaywall, boxPaywallLimitRead, paywallAudience } from './boxPaywallStore'
+import { useBoxAvailable } from './useAgentDevices'
 import { useBoxUsage } from './useBoxUsage'
 
 import type { BoxPaywallRequest } from './boxPaywallStore'
@@ -79,6 +81,7 @@ function BoxPaywall({ request }: { request: BoxPaywallRequest }) {
 /** The one Box paywall, mounted once at the app root and opened by `openBoxPaywall`. */
 export function BoxPaywallHost() {
   const request = useSyncExternalStore(boxPaywall.subscribe, boxPaywall.current)
+  const boxAvailable = useBoxAvailable()
 
-  return request ? <BoxPaywall key={request.id} request={request} /> : null
+  return request && boxAvailable ? <BoxPaywall key={request.id} request={request} /> : null
 }

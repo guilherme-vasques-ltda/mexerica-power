@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef, useState } from 'react'
 
 import { toast } from '../components/ui/toast'
@@ -14,6 +15,7 @@ import { hasConnectorManagement } from './connector-info/managementProviders'
 import { useEscapeToExit } from './connector-info/useEscapeToExit'
 import { ManageOnpremCredentialDialog } from './ManageOnpremCredentialDialog'
 import { ReplaceInstaboxKeyDialog } from './ReplaceInstaboxKeyDialog'
+import { useBoxAvailable } from './settings/useAgentDevices'
 import { useResetOnKey } from './useResetOnKey'
 
 import type { ConnectorInfoProvider } from '../lib/appRoutes'
@@ -172,7 +174,9 @@ export function ConnectorInfoView({
   useEscapeToExit(onExit, rootRef)
 
   const providerLabel = CONNECTOR_INFO_LABELS[provider]
-  const addAction = installedConnectorAddAction(provider)
+  const boxAvailable = useBoxAvailable()
+  const addAction =
+    provider !== 'instabox' || boxAvailable ? installedConnectorAddAction(provider) : undefined
   const onBindingsChanged = () => {
     setReloadKey((key) => key + 1)
     onConnectionsChanged()

@@ -11,6 +11,9 @@ import type { ReactNode } from 'react'
 let devices: AgentDeviceList
 let reads = 0
 let boxWaits = 0
+let deviceReadFails = false
+const boxUsage = mock(async () => ({ limitVcpus: 0, subscribed: false, billingUrl: null }))
+const resume = mock(async () => undefined)
 
 const dom = new Window()
 
@@ -20,6 +23,7 @@ Object.defineProperty(dom, 'api', {
     boxListDevices: async (options?: { teamId?: string }) => {
       reads += 1
       if (options?.teamId === 'starter-team') boxWaits += 1
+      if (deviceReadFails) throw new Error('Device read failed')
 
       return devices
     },
@@ -27,8 +31,9 @@ Object.defineProperty(dom, 'api', {
     onLocalRuntimeState: mock(),
     atlasListTeams: async () => [{ id: 'starter-team', isOwner: true }],
     instaboxAccounts: async () => [{ id: 'connected-account', label: 'Existing connection' }],
-    boxUsage: async () => ({ limitVcpus: 0, subscribed: false, billingUrl: null }),
+    boxUsage,
     boxUsageHistory: async () => ({ points: [] }),
+    boxResume: resume,
   },
 })
 mock.module('posthog-js', () => ({ default: {} }))
@@ -71,6 +76,8 @@ const { NoAgentNotice } = await import('../dashboards/NoAgentNotice')
 const { AddIntegrationModal } = await import('../views/AddIntegrationModal')
 const { AddAgentDialog } = await import('../views/settings/AddAgentDialog')
 const { BillingSection } = await import('../views/settings/BillingSection')
+const { BoxRow } = await import('../views/settings/BoxRow')
+const { ConnectorInfoView } = await import('../views/ConnectorInfoView')
 const { LocalAgentSetupCards } = await import('../views/onboarding/setup/LocalAgentsStep')
 const { RuntimesPage } = await import('../views/onboarding/tour/RuntimesPage')
 const { NotificationsPage } = await import('../views/onboarding/tour/NotificationsPage')
@@ -197,3 +204,79 @@ for (const [label, boxAvailable] of [
     }
   })
 }
+
+test('a failed recheck closes new offers without hiding existing management', async () => {
+  devices = { devices: [], canCreateBox: true, boxAvailable: true }
+  boxUsage.mockRejectedValueOnce(new Error('Billing read failed'))
+  boxUsage.mockResolvedValueOnce({
+    limitVcpus: 4,
+    subscribed: true,
+    billingUrl: null,
+  })
+  const container = dom.document.createElement('div')
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })
+  function ExistingResources() {
+    const available = useBoxAvailable()
+
+    return (
+      <QueryClientProvider client={queryClient}>
+        <ConnectorInfoView
+          teamId="team"
+          currentUserId="user"
+          provider="instabox"
+          connectorId="connected-account"
+          refreshKey={0}
+          inAppActionsForConnection={() => []}
+          disconnectActionForConnection={() => mock()}
+          onConnectionsChanged={mock()}
+          onOpenAgentChat={mock()}
+          onOpenSettingsSection={mock()}
+        />
+        <BoxRow
+          boxAvailable={available}
+          thisComputer={false}
+          teamId="team"
+          device={{
+            deviceId: 'existing-box',
+            label: 'Existing computer',
+            platform: 'linux',
+            access: 'owner',
+            box: { provider: 'instabox', state: 'paused' },
+          }}
+          agents={[]}
+          onSelect={mock()}
+          onChanged={mock()}
+        />
+        <BillingSection teamId="team" isAdmin />
+      </QueryClientProvider>
+    )
+  }
+  const button = (label: string) =>
+    [...container.querySelectorAll('button')].find((item) => item.textContent?.trim() === label)
+
+  try {
+    await act(async () => root.render(<ExistingResources />))
+    assert.ok(button(t('Resume')))
+    assert.ok(button(t('Add connection')))
+    deviceReadFails = true
+    await act(async () => dom.document.dispatchEvent(new dom.Event('visibilitychange')))
+    assert.equal(button(t('Add connection')), undefined)
+    assert.equal(button(t('Resume')), undefined)
+    assert.equal(resume.mock.calls.length, 0)
+    assert.ok(container.textContent?.includes('Existing computer'))
+    assert.ok(container.textContent?.includes('Existing connection'))
+    const retry = button(t('Retry'))
+
+    assert.ok(retry)
+    await act(async () => retry.click())
+    assert.ok(container.textContent?.includes(t('Plans')))
+    assert.equal(button(t('Retry')), undefined)
+  } finally {
+    deviceReadFails = false
+    await act(() => root.unmount())
+    queryClient.clear()
+    container.remove()
+  }
+})
