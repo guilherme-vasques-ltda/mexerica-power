@@ -243,7 +243,12 @@ for (const enabled of [false, true]) {
       expect(response.status).toBe(200)
       expect(await response.text()).toContain('atlas-stream-done')
       await settled(() => order.includes('resume'))
-      expect(order.toSorted()).toEqual(['check-limit', 'queue', 'resume', 'stamp'])
+      expect(order.toSorted((a, b) => a.localeCompare(b))).toEqual([
+        'check-limit',
+        'queue',
+        'resume',
+        'stamp',
+      ])
     } else {
       expect(response.status).toBe(503)
       expect(await response.json()).toMatchObject({

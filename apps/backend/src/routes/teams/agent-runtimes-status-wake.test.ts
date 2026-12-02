@@ -31,6 +31,7 @@ useAgentDevicePresence({ isDevicePresent: async () => false })
 const installDeviceStore = useAgentDeviceStore({
   getAgentDevice: async () => ({ box: { sandboxId: 'sandbox', teamId: 'team-1' } }),
 })
+
 useBoxInstaboxLimit({
   assertCanResume: async (_teamId, sandboxId) => {
     checked.push(sandboxId)
@@ -65,6 +66,7 @@ async function status(query = '') {
     await next()
   })
   registerAgentRuntimeRoutes(app)
+
   return app.request(`/agent-runtimes/${boxRuntime}/status${query}`)
 }
 
