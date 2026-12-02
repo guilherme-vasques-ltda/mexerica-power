@@ -2,8 +2,10 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import {
+  DERIVED_COUNT,
   MEXERIQUINHA_BASE,
   MEXERIQUINHA_CATEGORIES,
+  MEXERIQUINHA_DEFAULTS,
   MEXERIQUINHA_ROLES,
   derivedMexeriquinha,
   isMexeriquinha,
@@ -28,8 +30,8 @@ test('a picked role wears its own art, and `base` the neutral one', () => {
   assert.equal(mexeriquinhaArt('qualquer', MEXERIQUINHA_BASE), 'base')
 })
 
-// Worked out by hand with FNV-1a (offset 2166136261, prime 16777619) over each id's UTF-16
-// code units, modulo the 21 defaults; the backend's derivedAvatar picks the same roles.
+// Worked out by hand with FNV-1a (offset 2166136261, prime 16777619) over the first UTF-16 code
+// unit of each code point of the id, modulo the first 21 defaults; the backend's derivedAvatar picks the same roles.
 const SERVER_DEFAULTS: [id: string, role: string, art: string][] = [
   ['abc', 'chiperica', 'chiperica'],
   ['bot-1', 'gritamelo', 'marketing'],
@@ -43,6 +45,19 @@ test('a Bot with no role, an old character or an unknown name wears the default 
     assert.equal(derivedMexeriquinha(id), role, id)
     for (const picked of [undefined, null, '', '07-ada', 'nao-existe'])
       assert.equal(mexeriquinhaArt(id, picked), art, `${id} ${String(picked)}`)
+  }
+})
+
+test("appending to the defaults changes nobody's face, as on the backend", () => {
+  assert.equal(DERIVED_COUNT, 21)
+  assert.ok(MEXERIQUINHA_DEFAULTS.length >= DERIVED_COUNT)
+  const grown = [...MEXERIQUINHA_DEFAULTS, 'codaba', 'gentileza', 'contamora']
+
+  for (const [id, role] of SERVER_DEFAULTS) assert.equal(derivedMexeriquinha(id, grown), role, id)
+  for (let index = 0; index < 200; index++) {
+    const id = `bot-${String(index)}`
+
+    assert.equal(derivedMexeriquinha(id, grown), derivedMexeriquinha(id), id)
   }
 })
 

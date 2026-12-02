@@ -1,23 +1,23 @@
-import { failureOf, runtimeTurnActive } from '../lib/runtimeExecution.ts'
+import { chatRowIndicator, failureOf, runtimeTurnActive } from '../lib/runtimeExecution.ts'
 
 import type { MexeriquinhaFrame } from './mexeriquinhas.ts'
 import type { RuntimeExecution } from '../lib/runtimeExecution.ts'
 
 export type MexeriquinhaState = 'erro' | 'precisa-resposta' | 'trabalhando' | 'dormindo' | 'livre'
 
-/** Priority: failed, waiting on the person, working, dormant, free. */
+/**
+ * Priority: failed, waiting on the person, working, dormant, free. Failed is exactly where the
+ * chat row shows its error indicator (`chatRowIndicator`), so a row never shows an alert beside
+ * a calm face: a failed or resume-failed phase, a stopped one, and any runtime state other than
+ * idle or dormant outside a turn (disconnected, interrupted, a dropped turn, unknown…).
+ */
 export function mexeriquinhaState(snapshot: RuntimeExecution | undefined): MexeriquinhaState {
   if (!snapshot) return 'livre'
-  if (failureOf(snapshot) !== undefined) return 'erro'
+  if (failureOf(snapshot) !== undefined || chatRowIndicator(snapshot, false) === 'error')
+    return 'erro'
   if (snapshot.requestPending || (snapshot.requests?.length ?? 0) > 0) return 'precisa-resposta'
   if (runtimeTurnActive(snapshot)) return 'trabalhando'
-  // An active turn whose runtime dropped (`resume_disconnected`) waits like a disconnected one.
-  if (
-    snapshot.state === 'dormant' ||
-    snapshot.state === 'disconnected' ||
-    snapshot.state === 'active'
-  )
-    return 'dormindo'
+  if (snapshot.state === 'dormant') return 'dormindo'
 
   return 'livre'
 }

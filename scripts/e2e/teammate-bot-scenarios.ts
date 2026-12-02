@@ -1,4 +1,6 @@
 // A group chat with a teammate's Bot, set up by that teammate through the API and read in the app.
+import { mexeriquinhaArt } from '../../apps/desktop/src/mexerica/mexeriquinhas.ts'
+
 import { joinTeam } from './dashboard-scenarios.ts'
 import { artifacts } from './processes.ts'
 
@@ -84,9 +86,10 @@ export const teammateBotScenarios: Scenario[] = [
 
       if (botFill !== 1 || teammateFill !== 1 || ownFill !== 0)
         throw new Error(`Bubble fills: bot=${botFill}, teammate=${teammateFill}, own=${ownFill}`)
-      // The face, not only the runtime mark: an old character's name wears a Mexeriquinha.
+      // The face, not only the runtime mark: an old character's name wears the Mexeriquinha
+      // the Bot's id selects.
       await post
-        .locator('img[src^="/mexerica/mexeriquinhas/"]')
+        .locator(`img[src^="/mexerica/mexeriquinhas/${mexeriquinhaArt(bot.sessionId, '07-ada')}/"]`)
         .first()
         .waitFor({ timeout: 10_000 })
       // #3428: its sidebar row wears the design system's cluster of three: the Bot, then both teammates.

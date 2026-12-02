@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
+import { chatRowIndicator } from '../lib/runtimeExecution.ts'
+
 import { mexeriquinhaState, stateFrames } from './mexeriquinhaState.ts'
 
 import type { RuntimeExecution } from '../lib/runtimeExecution.ts'
@@ -21,15 +23,47 @@ test('a failure outranks everything, then a pending question, then work', () => 
   assert.equal(at({ state: 'active' }), 'trabalhando')
 })
 
-test('a stopped or unreachable runtime sleeps; anything else is free', () => {
+test('the face shows a failure exactly where the chat row shows its error indicator', () => {
+  const rowError = (snapshot: RuntimeExecution) => chatRowIndicator(snapshot, false) === 'error'
+  const cases: Partial<RuntimeExecution>[] = [
+    { state: 'idle', phase: 'resume_failed' },
+    { state: 'dormant', phase: 'resume_failed' },
+    { state: 'idle', phase: 'stopped' },
+    { state: 'dormant', phase: 'failed' },
+    { state: 'disconnected' },
+    // An active turn whose runtime dropped is not working (runtimeTurnActive), and the row alerts.
+    { state: 'active', phase: 'resume_disconnected' },
+    { state: 'interrupted' },
+    { state: 'unknown' },
+    { state: 'unsupported' },
+    // Waiting on the person does not hide an alert the row shows.
+    { state: 'disconnected', requestPending: true },
+  ]
+
+  for (const snapshot of cases) {
+    const full = { state: 'idle', ...snapshot } as RuntimeExecution
+
+    assert.equal(rowError(full), true, JSON.stringify(snapshot))
+    assert.equal(mexeriquinhaState(full), 'erro', JSON.stringify(snapshot))
+  }
+  // And nowhere else: what the row leaves calm, the face does too.
+  for (const snapshot of [
+    { state: 'idle' },
+    { state: 'idle', phase: 'interrupted' },
+    { state: 'idle', phase: 'completed' },
+    { state: 'dormant' },
+    { state: 'active' },
+  ] as RuntimeExecution[]) {
+    assert.equal(rowError(snapshot), false, JSON.stringify(snapshot))
+    assert.notEqual(mexeriquinhaState(snapshot), 'erro', JSON.stringify(snapshot))
+  }
+})
+
+test('a dormant runtime sleeps; idle is free, whatever its last stop', () => {
   assert.equal(at({ state: 'dormant' }), 'dormindo')
-  assert.equal(at({ state: 'disconnected' }), 'dormindo')
-  // An active turn whose runtime dropped is not working (runtimeTurnActive): it waits to come back.
-  assert.equal(at({ state: 'active', phase: 'resume_disconnected' }), 'dormindo')
   assert.equal(at({ state: 'idle' }), 'livre')
+  assert.equal(at({ state: 'idle', phase: 'interrupted' }), 'livre')
   assert.equal(mexeriquinhaState(undefined), 'livre')
-  for (const state of ['interrupted', 'unknown', 'unsupported'] as const)
-    assert.equal(at({ state }), 'livre', state)
 })
 
 const near = (ms: number, target: number, slack: number) =>

@@ -53,16 +53,26 @@ export function isMexeriquinha(picked?: string | null): boolean {
 }
 
 /**
- * The default role an id selects: FNV-1a over its UTF-16 code units, as `derivedBotAvatar`
- * (lib/botAvatars.ts) hashes and as the backend's `derivedAvatar` picks, so every client shows
- * the face the server would store.
+ * How many of the defaults an id picks from: fixed, as the backend's `DERIVED_COUNT`
+ * (apps/backend/src/lib/agent/bot-avatars.ts), so appending a default changes nobody's face.
  */
-export function derivedMexeriquinha(agentId: string): string {
+export const DERIVED_COUNT = 21
+
+/**
+ * The default role an id selects: FNV-1a over the first UTF-16 code unit of each code point
+ * (what `for…of` with `charCodeAt(0)` walks), as `derivedBotAvatar` (lib/botAvatars.ts) hashes
+ * and as the backend's `derivedAvatar` picks, so every client shows the face the server would
+ * store. `defaults` is only for tests.
+ */
+export function derivedMexeriquinha(
+  agentId: string,
+  defaults: readonly string[] = MEXERIQUINHA_DEFAULTS,
+): string {
   let hash = 2166136261
 
   for (const char of agentId) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0
 
-  return MEXERIQUINHA_DEFAULTS[hash % MEXERIQUINHA_DEFAULTS.length]
+  return defaults[hash % DERIVED_COUNT]
 }
 
 /** The art set a Bot shows: its picked role's, `base`, or the one its id selects. */

@@ -58,7 +58,7 @@ export function isBotAvatar(name?: string | null): name is BotAvatar {
 }
 
 // The tints a Bot's character may sit on, by name; clients own the colors.
-// `none` (or no value) puts the character on a white disc; clients own the colors.
+// `none` (or no value) puts no disc behind the character.
 export const BOT_AVATAR_BACKGROUNDS = [
   'none',
   'sand',
@@ -73,10 +73,16 @@ export const BOT_AVATAR_BACKGROUNDS = [
 
 export type BotAvatarBackground = (typeof BOT_AVATAR_BACKGROUNDS)[number]
 
-/** Only the first 21 defaults are derived from an id, so appending one changes no one's. */
+/**
+ * Only the first 21 defaults are derived from an id, so appending one changes no one's. The
+ * Desktop keeps the same count (apps/desktop/src/mexerica/mexeriquinhas.ts `DERIVED_COUNT`).
+ */
 const DERIVED_COUNT = 21
 
-/** FNV-1a of the id, over UTF-16 units as the clients hash it. */
+/**
+ * FNV-1a of the id, over the first UTF-16 code unit of each code point (what `for…of` with
+ * `charCodeAt(0)` walks), as the clients hash it.
+ */
 function idHash(sessionId: string): number {
   let hash = 2166136261
 
