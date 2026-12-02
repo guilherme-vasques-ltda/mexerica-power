@@ -60,7 +60,9 @@
   padding: 0;
   border: 0;
   border-radius: 8px;
-  color: rgb(var(--color-text-tertiary));
+  /* Secondary, not tertiary: the filled icons' lighter parts keep 4.5:1 on the dark canvas
+     (railIconContrast.test.ts). */
+  color: rgb(var(--color-text-secondary));
   background: transparent;
   transition:
     background-color 150ms,

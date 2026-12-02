@@ -1,7 +1,7 @@
-import { ChartNoAxesColumn } from 'lucide-react'
 import { useRef } from 'react'
 
 import { t } from '../../i18n'
+import { StatsIcon } from '../../mexerica/icons/RailIcons'
 import { Tooltip } from '../ui/tooltip'
 
 export type SidebarStatsButtonProps = {
@@ -47,12 +47,9 @@ export function SidebarStatsButton({
             onSelect('team.home')
           }
         }}
-        className={`titlebar-no-drag flex items-center justify-center text-tertiary transition-colors hover:bg-[var(--sidebar-overlay-hover)] hover:text-secondary ${rail ? 'size-9 rounded-[10px]' : 'size-8 rounded-md'} ${selected ? 'bg-[var(--sidebar-overlay-active)] text-secondary' : ''}`}
+        className={`titlebar-no-drag flex items-center justify-center transition-colors hover:bg-[var(--sidebar-overlay-hover)] hover:text-primary ${rail ? 'size-9 rounded-[10px]' : 'size-8 rounded-md'} ${selected ? 'bg-[var(--sidebar-overlay-active)] text-primary' : 'text-secondary'}`}
       >
-        <ChartNoAxesColumn
-          className={rail ? 'size-[18px]' : 'size-[15px]'}
-          strokeWidth={rail ? 1.8 : 1.5}
-        />
+        <StatsIcon className={rail ? 'size-[18px]' : 'size-[15px]'} />
       </button>
     </Tooltip>
   )

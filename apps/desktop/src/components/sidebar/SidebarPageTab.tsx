@@ -1,13 +1,12 @@
 import clsx from 'clsx'
 import { Reorder, useDragControls, useReducedMotion } from 'framer-motion'
-import { Inbox, MessagesSquare } from 'lucide-react'
 
 import { api } from '../../api'
 import { comboText } from '../../lib/platform'
+import { BotsIcon, InboxIcon, TasksIcon } from '../../mexerica/icons/RailIcons'
 import { CountBadge } from '../ui/count-badge'
 import { Tooltip } from '../ui/tooltip'
 
-import { BotsModeIcon } from './BotsModeIcon'
 import { SIDEBAR_PAGES } from './swipe-gesture'
 import { useTabPickup } from './useTabPickup'
 
@@ -119,9 +118,9 @@ export function SidebarPageTab({
           />
         }
       >
-        {id === 'bots' && <BotsModeIcon />}
-        {id === 'tasks' && <MessagesSquare aria-hidden strokeWidth={1.8} className="size-4" />}
-        {id === 'inbox' && <Inbox aria-hidden strokeWidth={1.8} className="size-4" />}
+        {id === 'bots' && <BotsIcon className="size-5 shrink-0" />}
+        {id === 'tasks' && <TasksIcon className="size-4" />}
+        {id === 'inbox' && <InboxIcon className="size-4" />}
         {shortcutHint && (
           <kbd aria-hidden data-sidebar-shortcut-hint className="sidebar-page-shortcut">
             {shortcutHint}

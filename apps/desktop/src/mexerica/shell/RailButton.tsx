@@ -41,7 +41,7 @@ export const RailButton = forwardRef<HTMLButtonElement, RailButtonProps>(functio
           ref={ref}
           aria-label={label}
           className={clsx(
-            'titlebar-no-drag relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-tertiary outline-none',
+            'titlebar-no-drag relative inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[10px] text-secondary outline-none',
             'transition-[background-color,color,transform] duration-150 ease-out',
             'hover:bg-[var(--sidebar-overlay-hover)] hover:text-primary active:scale-[0.94]',
             'aria-pressed:bg-[var(--sidebar-overlay-active)] aria-pressed:text-primary',
