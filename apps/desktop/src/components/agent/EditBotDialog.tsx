@@ -181,7 +181,7 @@ export function EditBotDialog({
         </div>
       }
     >
-      <div className="flex h-[560px]">
+      <div className="flex h-[min(560px,calc(80vh-136px))]">
         <PageNav formId={formId} page={page} onPage={setPage} />
         <form
           id={formId}

@@ -42,8 +42,9 @@ test('Background is one radio group: None first, then each tint by name', async 
     ['None', 'Sand', 'Peach', 'Rose', 'Lilac', 'Sky', 'Mint', 'Sage', 'Slate'],
   )
   assert.equal(radios[0]?.getAttribute('aria-checked'), 'true')
-  // None is an empty, dashed circle: no disc goes behind the character. Each tint is its token.
-  assert.match(radios[0]?.innerHTML ?? '', /border-dashed border-line-control/)
+  // None is an empty, dashed circle in the tertiary text colour, which still shows on the
+  // selected tile in both themes: no disc goes behind the character. Each tint is its token.
+  assert.match(radios[0]?.innerHTML ?? '', /border-dashed border-current text-tertiary/)
   assert.doesNotMatch(radios[0]?.innerHTML ?? '', /--color-avatar-white/)
   assert.match(radios[5]?.innerHTML ?? '', /--color-avatar-sky/)
 

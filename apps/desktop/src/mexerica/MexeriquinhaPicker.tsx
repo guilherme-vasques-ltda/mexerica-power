@@ -14,6 +14,7 @@ import {
   mexeriquinhaUrl,
 } from './mexeriquinhas'
 import { searchRoles } from './mexeriquinhaSearch'
+import { moveFocus, scrollToShow } from './pickerFocus'
 
 import type { MexeriquinhaRole } from './mexeriquinhas'
 import type React from 'react'
@@ -54,6 +55,8 @@ function Choice({
       data-mexeriquinha-choice
       onClick={onPick}
       onPointerEnter={onPreview && (() => onPreview(art))}
+      // A choice reached with the keyboard previews too, as one under the pointer does.
+      onFocus={onPreview && (() => onPreview(art))}
       className={clsx(
         'flex min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 text-left outline-none transition-colors duration-150 focus-visible:ring-2 focus-visible:ring-line-focus',
         pressed ? 'bg-state-selected ring-1 ring-line-focus' : 'hover:bg-state-hover',
@@ -117,46 +120,33 @@ function useOpeningFocus(
   }, [input, root, enabled])
 }
 
-/** Moves focus between choices: left and right step, up and down go to the nearest one a row away. */
-function moveFocus(event: React.KeyboardEvent<HTMLElement>, list: HTMLElement | null) {
-  const choices = [
-    ...(list?.querySelectorAll<HTMLButtonElement>('[data-mexeriquinha-choice]') ?? []),
-  ]
-  const from = choices.indexOf(event.target as HTMLButtonElement)
+/** What a search finds, as one list; how many is announced, and so is finding none. */
+function SearchResults({
+  wanted,
+  found,
+  grid,
+  choice,
+}: {
+  wanted: string
+  found: readonly MexeriquinhaRole[]
+  grid: string
+  choice: (role: MexeriquinhaRole) => React.ReactNode
+}) {
+  if (!found.length)
+    return (
+      <p role="status" className="px-2 py-6 text-center text-[12.5px] text-tertiary">
+        {t('No role matches “{query}”', { query: wanted })}
+      </p>
+    )
 
-  if (from < 0) return
-  let to: number | undefined
-
-  if (event.key === 'ArrowRight') to = from + 1
-  else if (event.key === 'ArrowLeft') to = from - 1
-  else if (event.key === 'Home') to = 0
-  else if (event.key === 'End') to = choices.length - 1
-  else if (event.key === 'ArrowDown' || event.key === 'ArrowUp')
-    to = rowAway(choices, from, event.key === 'ArrowDown' ? 1 : -1)
-  if (to === undefined) return
-  event.preventDefault()
-  choices[Math.min(Math.max(to, 0), choices.length - 1)]?.focus()
-}
-
-/** The choice in the next row (or the previous) closest to this one's column. */
-function rowAway(choices: HTMLElement[], from: number, direction: 1 | -1): number {
-  const here = choices[from].getBoundingClientRect()
-  let best: { index: number; top: number; gap: number } | undefined
-
-  choices.forEach((choice, index) => {
-    const box = choice.getBoundingClientRect()
-    const beyond = direction === 1 ? box.top > here.top + 2 : box.top < here.top - 2
-
-    if (!beyond) return
-    const gap = Math.abs(box.left - here.left)
-    const nearer = best && (direction === 1 ? box.top < best.top : box.top > best.top)
-    const sameRow = best && Math.abs(box.top - best.top) <= 2
-
-    if (!best || nearer || (sameRow && gap < best.gap)) best = { index, top: box.top, gap }
-  })
-
-  // Without layout (or past the last row) a row is one step.
-  return best?.index ?? from + direction
+  return (
+    <>
+      <p role="status" className="sr-only">
+        {found.length === 1 ? t('1 role') : t('{count} roles', { count: found.length })}
+      </p>
+      <div className={grid}>{found.map(choice)}</div>
+    </>
+  )
 }
 
 /**
@@ -202,10 +192,12 @@ export function MexeriquinhaPicker({
 
   useOpeningFocus(field, root, autoFocus)
   // The current choice may sit far down its category: bring it into the list's view on open.
+  // Only the list scrolls, so a page around it (Edit Bot) keeps its name field in view.
   useEffect(() => {
-    list.current
-      ?.querySelector<HTMLElement>('[aria-pressed="true"]')
-      ?.scrollIntoView?.({ block: 'nearest' })
+    const box = list.current
+    const pressed = box?.querySelector<HTMLElement>('[aria-pressed="true"]')
+
+    if (box && pressed) box.scrollTop += scrollToShow(box, pressed)
   }, [])
   const grid = 'grid grid-cols-[repeat(auto-fill,minmax(168px,1fr))] gap-1'
 
@@ -242,17 +234,20 @@ export function MexeriquinhaPicker({
       <div
         ref={list}
         onKeyDown={(event) => moveFocus(event, list.current)}
+        role="group"
+        aria-label={t('Character')}
         onPointerLeave={onPreview && (() => onPreview(null))}
+        onBlur={
+          onPreview &&
+          ((event) => {
+            // Focus leaving the list puts the pending choice back, as the pointer leaving does.
+            if (!event.currentTarget.contains(event.relatedTarget)) onPreview(null)
+          })
+        }
         className={clsx('-mx-1 min-h-0 overflow-y-auto px-1 py-0.5 scrollbar-thin', listClassName)}
       >
         {wanted ? (
-          found.length ? (
-            <div className={grid}>{found.map(choice)}</div>
-          ) : (
-            <p role="status" className="px-2 py-6 text-center text-[12.5px] text-tertiary">
-              {t('No role matches “{query}”', { query: wanted })}
-            </p>
-          )
+          <SearchResults wanted={wanted} found={found} grid={grid} choice={choice} />
         ) : (
           <div className="flex flex-col gap-3">
             <div className={grid}>

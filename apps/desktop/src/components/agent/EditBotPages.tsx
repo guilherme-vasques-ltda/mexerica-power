@@ -3,10 +3,10 @@ import { useState } from 'react'
 
 import { t } from '../../i18n'
 import { botAvatarBackgroundColor } from '../../lib/botAvatarBackgrounds'
-import { Field } from '../../views/settings/shared'
 import { MexeriquinhaImage } from '../../mexerica/MexeriquinhaImage'
 import { MexeriquinhaPicker } from '../../mexerica/MexeriquinhaPicker'
 import { mexeriquinhaArt } from '../../mexerica/mexeriquinhas'
+import { Field } from '../../views/settings/shared'
 import { inputClasses } from '../../views/settings/styles'
 
 import { AvatarBackgroundPicker } from './AvatarBackgroundPicker'
@@ -103,10 +103,11 @@ export function GeneralPage({
           onPreview={setPreview}
           // The name field takes focus first.
           autoFocus={false}
-          listClassName="max-h-[260px]"
+          // Short enough that Background shows without scrolling in a 900px-tall window.
+          listClassName="max-h-[min(232px,30vh)]"
         />
       </Group>
-      {(avatar || defaultArt) && (
+      {(Boolean(avatar) || Boolean(defaultArt)) && (
         <Group label={t('Background')}>
           <AvatarBackgroundPicker value={background} onChange={onBackgroundChange} start />
         </Group>

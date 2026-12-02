@@ -2,12 +2,11 @@ import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { t } from '../../i18n'
-import { Button } from '../ui/button'
-
 import { botAvatarBackgroundColor } from '../../lib/botAvatarBackgrounds'
 import { MexeriquinhaImage } from '../../mexerica/MexeriquinhaImage'
 import { MexeriquinhaPicker } from '../../mexerica/MexeriquinhaPicker'
 import { mexeriquinhaArt } from '../../mexerica/mexeriquinhas'
+import { Button } from '../ui/button'
 
 import { AvatarBackgroundPicker } from './AvatarBackgroundPicker'
 

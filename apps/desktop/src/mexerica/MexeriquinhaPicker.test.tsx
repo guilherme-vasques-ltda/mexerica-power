@@ -87,9 +87,19 @@ test('a search narrows to one list, and says so when nothing matches', async () 
       'Codaba is found by its alias',
     )
     assert.ok(!choices(container).some((button) => button.textContent?.includes('No role')))
+    // The list is a labelled group, and how many roles a search finds is announced.
+    const group = container.querySelector('[role="group"]')
+
+    assert.equal(group?.getAttribute('aria-label'), 'Character')
+    const status = () =>
+      [...container.querySelectorAll('[role="status"]')].map((n) => n.textContent)
+
+    assert.deepEqual(status(), [`${String(choices(container).length)} roles`])
+    await search(container, 'codaba')
+    assert.deepEqual(status(), ['1 role'])
     await search(container, 'zzzz')
     assert.equal(choices(container).length, 0)
-    assert.match(container.textContent ?? '', /No role matches “zzzz”/)
+    assert.deepEqual(status(), ['No role matches “zzzz”'])
   } finally {
     await view.unmount()
   }
@@ -153,6 +163,53 @@ test('arrow keys move between choices, and down from the search reaches the firs
     assert.equal(dom.document.activeElement, choices(container)[0])
     await key(choices(container)[0]!, 'End')
     assert.equal(dom.document.activeElement, choices(container)[119])
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('pointing at or focusing a choice previews it; leaving the list puts the choice back', async () => {
+  const previews: (string | null)[] = []
+  const view = await render(
+    createElement(MexeriquinhaPicker, {
+      value: 'codaba',
+      onPick: () => {},
+      onPreview: (art) => previews.push(art),
+    }),
+  )
+
+  try {
+    const { container } = view
+    const input = container.querySelector('input')!
+    const list = choices(container)[0]!.closest('.overflow-y-auto')!
+    const gentileza = choices(container).find((button) =>
+      button.textContent?.includes('Gentileza'),
+    )!
+
+    await act(() => {
+      gentileza.dispatchEvent(new dom.PointerEvent('pointerover', { bubbles: true }))
+    })
+    assert.deepEqual(previews, ['suporte'])
+    await act(() => {
+      list.dispatchEvent(
+        new dom.PointerEvent('pointerout', { bubbles: true, relatedTarget: dom.document.body }),
+      )
+    })
+    assert.deepEqual(previews, ['suporte', null])
+
+    previews.length = 0
+    await act(() => {
+      input.dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }))
+    })
+    await act(() => {
+      choices(container)[0]!.dispatchEvent(
+        new dom.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }),
+      )
+    })
+    // No role, then the first role, each previewed as focus reaches it.
+    assert.deepEqual(previews, ['base', 'berga'])
+    await act(() => input.focus())
+    assert.deepEqual(previews, ['base', 'berga', null])
   } finally {
     await view.unmount()
   }

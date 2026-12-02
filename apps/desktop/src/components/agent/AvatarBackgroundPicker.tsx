@@ -76,11 +76,12 @@ export function AvatarBackgroundPicker({
                 selected ? 'bg-state-selected ring-1 ring-line-focus' : 'hover:bg-state-hover',
               )}
             >
-              {/* None puts no disc behind the character: an empty, dashed circle. */}
+              {/* None puts no disc behind the character: an empty, dashed circle, drawn in the
+                tertiary text colour so it still shows on the selected tile in either theme. */}
               <span
                 className={clsx(
                   'size-6 rounded-full',
-                  name === 'none' && 'border border-dashed border-line-control',
+                  name === 'none' && 'border-[1.5px] border-dashed border-current text-tertiary',
                 )}
                 style={name === 'none' ? undefined : { background: color }}
               />
