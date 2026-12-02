@@ -8,7 +8,7 @@ import { SidebarSwipePages } from './SidebarSwipePages'
 import type { SidebarSectionList } from './sections-list'
 import type { SidebarPage } from './swipe-gesture'
 import type { Section } from './types'
-import type { SidebarArchive } from './useSidebarArchive'
+import type { SidebarArchive } from '../../mexerica/shell/useSidebarArchive'
 import type { ComponentProps, UIEventHandler } from 'react'
 
 /**

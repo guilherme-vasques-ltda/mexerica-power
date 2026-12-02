@@ -2,9 +2,9 @@ import { useEffect } from 'react'
 
 import { api } from '../../api'
 
-import { useInboxBadge } from './use-inbox-badge'
+import { useInboxBadge } from '../../components/sidebar/use-inbox-badge'
 
-import type { Section } from './types'
+import type { Section } from '../../components/sidebar/types'
 
 /** Unread Bots, Tasks waiting on the viewer, and the Inbox, in page order. */
 export type SidebarCounts = readonly [number, number, number]

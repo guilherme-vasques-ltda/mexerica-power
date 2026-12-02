@@ -4,7 +4,7 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
-import type { Item, Section } from './types'
+import type { Item, Section } from '../../components/sidebar/types'
 
 const dom = new Window()
 const browser: Record<string, unknown> = {
@@ -30,7 +30,7 @@ mock.module('../../api', () => ({
     },
   },
 }))
-mock.module('./use-inbox-badge', () => ({ useInboxBadge: () => inbox }))
+mock.module('../../components/sidebar/use-inbox-badge', () => ({ useInboxBadge: () => inbox }))
 
 const { sidebarCounts, useSidebarCounts } = await import('./useSidebarCounts')
 const { createRoot } = await import('react-dom/client')

@@ -7,7 +7,7 @@ import { Button } from '../ui/button'
 
 import { SidebarSectionList } from './sections-list'
 
-import type { SidebarArchive } from './useSidebarArchive'
+import type { SidebarArchive } from '../../mexerica/shell/useSidebarArchive'
 import type { ComponentProps, RefObject } from 'react'
 
 type ListProps = Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
