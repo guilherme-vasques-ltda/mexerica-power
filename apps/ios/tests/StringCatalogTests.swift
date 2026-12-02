@@ -1,7 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 // The languages Desktop ships; every string needs all of them unless it is marked not to be translated.
-let languages: Set = ["zh-Hant", "zh-Hans", "ja", "ko", "th", "id", "es"]
+let languages: Set = ["zh-Hant", "zh-Hans", "ja", "ko", "th", "id", "es", "pt-BR"]
 let reviewedLegal: Set = ["zh-Hant", "zh-Hans"]
 let file = URL(filePath: CommandLine.arguments[1])
 let catalog = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as! [String: Any]

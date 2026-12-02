@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// The language the sign-in screens and the onboarding are shown in, picked before signing in.
@@ -8,6 +9,7 @@ enum OnboardingLanguage {
         ("en", "English"), ("zh-Hant", "繁體中文"), ("zh-Hans", "简体中文"),
         ("ja", "日本語"), ("ko", "한국어"), ("th", "ไทย"),
         ("id", "Bahasa Indonesia"), ("es", "Español"),
+        ("pt-BR", "Português (Brasil)"),
     ]
 
     static func effectiveCode(_ selection: String) -> String {
