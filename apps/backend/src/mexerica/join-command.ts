@@ -1,4 +1,5 @@
 export const privateCliPosix = '"$HOME/.local/share/mexerica/bin/nuphos"'
+export const privateCliAvailable = `test -f ${privateCliPosix} && test -x ${privateCliPosix} && test ! -L ${privateCliPosix} && test "$(cd -P "$HOME/.local/share/mexerica/bin" && pwd -P)" = "$(cd -P "$HOME" && pwd -P)/.local/share/mexerica/bin"`
 
 export const cliNotDistributed =
   'Installation by command is not yet available. This requires an already provisioned Mexerica CLI.'
@@ -8,7 +9,7 @@ const shellValue = (value: string) => `'${value.replaceAll("'", "'\\''")}'`
 export function privateJoinCommand(token: string, apiUrl: string | null): string {
   const api = apiUrl ? `NUPHOS_API_URL=${shellValue(apiUrl)} ` : ''
 
-  return `test -x ${privateCliPosix} && ${api}NUPHOS_JOIN_TOKEN=${shellValue(token)} ${privateCliPosix} agent`
+  return `${privateCliAvailable} && ${api}NUPHOS_JOIN_TOKEN=${shellValue(token)} ${privateCliPosix} agent`
 }
 
 export function publishedCliInstaller(value: string | undefined): string | undefined {

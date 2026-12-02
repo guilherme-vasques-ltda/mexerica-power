@@ -1,4 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 
 import { AppError } from '@/lib/errors'
 
@@ -51,7 +56,10 @@ describe('addComputerToVault', () => {
     expect(await addComputerToVault(actor, 't1', 'box-1', value)).toMatchObject({
       state: 'pending',
     })
-    expect(calls.commands).toEqual([`nuphos vault keygen --user ${actor}`])
+    expect(calls.commands).toHaveLength(1)
+    expect(calls.commands[0]).toEndWith(
+      `"$HOME/.local/share/mexerica/bin/nuphos" vault keygen --user ${actor}`,
+    )
     expect(calls.added).toEqual([[actor, 'Build box', KEY, { userId: 'owner', deviceId: 'box-1' }]])
   })
 
@@ -126,7 +134,7 @@ describe('addComputerToVault', () => {
       expect(calls.added).toEqual([])
     }
   })
-  test('a computer whose Nuphos CLI cannot make a key is told about that CLI', async () => {
+  test('a computer without key generation is told about the Mexerica CLI', async () => {
     const { value } = deps({
       run: async () => ({
         status: 'ok' as const,
@@ -134,11 +142,51 @@ describe('addComputerToVault', () => {
       }),
     })
 
-    // Its Nuphos Desktop may be up to date: the message names the CLI that made no key.
     expect(await addComputerToVault(actor, 't1', 'box-1', value).catch((e) => e.message)).toBe(
-      'The computer could not make a vault key with `nuphos vault keygen`. Install or update the Nuphos CLI on it, then retry.',
+      'The computer could not make a vault key. Link its Mexerica Desktop to the vault or provision the private Mexerica CLI there.',
     )
   })
+
+  test.skipIf(process.platform === 'win32')(
+    'never uses the official CLI when the private binary is absent or aliased',
+    async () => {
+      const home = mkdtempSync(path.join(tmpdir(), 'vault command '))
+      const officialBin = path.join(home, '.local', 'bin')
+      const official = path.join(officialBin, 'nuphos')
+      const priv = path.join(home, '.local', 'share', 'mexerica', 'bin')
+      const sentinel = path.join(home, 'official-ran')
+
+      try {
+        mkdirSync(officialBin, { recursive: true })
+        writeFileSync(official, `#!/bin/sh\ntouch "$HOME/official-ran"\nprintf '%s' '${KEY}'\n`, {
+          mode: 0o700,
+        })
+        const { value, calls } = deps({
+          run: async (_actor, _team, _device, command) => {
+            const { status, stdout, stderr } = spawnSync('/bin/sh', ['-c', command], {
+              encoding: 'utf8',
+              env: { HOME: home, PATH: `${officialBin}:/usr/bin:/bin` },
+            })
+
+            return { status: 'ok', result: { exitCode: status ?? -1, stdout, stderr } }
+          },
+        })
+
+        await expect(addComputerToVault(actor, 't1', 'box-1', value)).rejects.toMatchObject({
+          status: 409,
+        })
+        mkdirSync(priv, { recursive: true })
+        symlinkSync(official, path.join(priv, 'nuphos'))
+        await expect(addComputerToVault(actor, 't1', 'box-1', value)).rejects.toMatchObject({
+          status: 409,
+        })
+        expect(existsSync(sentinel)).toBe(false)
+        expect(calls.added).toEqual([])
+      } finally {
+        rmSync(home, { recursive: true, force: true })
+      }
+    },
+  )
 })
 
 describe('offerComputerKey', () => {
