@@ -1,6 +1,8 @@
 import { HTTPException } from 'hono/http-exception'
 import { matchedRoutes } from 'hono/route'
 
+import { conversationTeamApiPathAllowed } from '@/routes/teams/conversation-api-routes'
+
 import type { Context, MiddlewareHandler } from 'hono'
 import type { ReadableStreamDefaultReader } from 'node:stream/web'
 
@@ -63,6 +65,11 @@ const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
     path: /^\/teams\/[^/]+\/cloudflare-accounts\/[^/]+\/d1\/databases\/[^/]+\/query$/,
     maxMiB: 2,
   },
+  {
+    method: 'PUT',
+    path: /^\/teams\/[^/]+\/cloudflare-accounts\/[^/]+\/kv\/namespaces\/[^/]+\/values$/,
+    maxMiB: 128,
+  },
   { method: 'POST', path: /^\/teams\/[^/]+\/dashboards\/[^/]+\/panels$/, maxMiB: 3 },
   { method: 'PUT', path: /^\/teams\/[^/]+\/dashboards\/[^/]+\/panels\/[^/]+$/, maxMiB: 3 },
   {
@@ -90,6 +97,12 @@ const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
   { method: 'PUT', path: /^\/teams\/[^/]+\/avatar$/ },
 ]
 
+function matchesConversationDispatch(method: string, path: string): boolean {
+  const suffix = /^\/teams\/[^/]+(\/.*)$/su.exec(path)?.[1]
+
+  return suffix !== undefined && conversationTeamApiPathAllowed(method, suffix)
+}
+
 export const limitRequestBody: MiddlewareHandler = async (c, next) => {
   const { body, headers } = c.req.raw
 
@@ -100,7 +113,12 @@ export const limitRequestBody: MiddlewareHandler = async (c, next) => {
     (route) => route.method === 'ALL' && route.path === grafanaProxyRoute,
   )
 
-  if (!isGrafanaProxy && !routes.some((route) => route.method === c.req.method)) return next()
+  if (
+    !isGrafanaProxy &&
+    !routes.some((route) => route.method === c.req.method) &&
+    !matchesConversationDispatch(c.req.method, c.req.path)
+  )
+    return next()
 
   const rule = exceptions.find(
     (entry) => entry.method === c.req.method && entry.path.test(c.req.path),

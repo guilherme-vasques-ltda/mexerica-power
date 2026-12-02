@@ -1,9 +1,18 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
 
+import { errorHandler } from '@/lib/errors'
+import { agentSessions } from '@/routes/agent-sessions'
+import {
+  dispatchConversationTeamApi,
+  requireUserOrConversationAuth,
+} from '@/routes/teams/conversation-auth'
+
 import { limitRequestBody } from './request-body-limit'
+
+import type { ConversationTeamAuthVariables } from '@/routes/teams/conversation-auth'
 
 const MiB = 1024 * 1024
 const json = (bytes: number) => JSON.stringify({ text: 'a'.repeat(bytes - 11) })
@@ -154,6 +163,101 @@ describe('limitRequestBody', () => {
     expect((await app.request('/health')).status).toBe(200)
   })
 
+  test('limits session dispatch only when the authenticated dispatcher reads the body', async () => {
+    const app = new Hono<{ Variables: ConversationTeamAuthVariables }>()
+    let pulls = 0
+    const forwarded = spyOn(agentSessions, 'fetch').mockImplementation(
+      () => new Response(null, { status: 204 }),
+    )
+
+    app.onError(errorHandler)
+    app.use('*', limitRequestBody)
+    app.use(
+      '/teams/:teamId/*',
+      async (c, next) => {
+        if (c.req.header('Authorization') !== 'fixture') {
+          return requireUserOrConversationAuth(c, next)
+        }
+        c.set('conversationAgent', {
+          userId: 'fixture-user',
+          sessionId: 'fixture-session',
+          conversationOwnerUserId: 'fixture-user',
+        })
+        await next()
+      },
+      dispatchConversationTeamApi,
+    )
+    const send = (path: string, bytes: Uint8Array, authorized = true) =>
+      app.request(`/teams/team/${path}`, {
+        method: 'POST',
+        headers: authorized ? { Authorization: 'fixture' } : {},
+        body: new ReadableStream<Uint8Array>(
+          {
+            pull(controller) {
+              pulls++
+              controller.enqueue(bytes)
+              controller.close()
+            },
+          },
+          { highWaterMark: 0 },
+        ),
+      })
+
+    try {
+      const tailscale = 'tailscale-clients/client/tailnet-sessions'
+      const kuma = 'uptime-kuma-instances/instance/monitors'
+      const oversized = new Uint8Array(MiB + 1)
+
+      expect((await send(tailscale, oversized, false)).status).toBe(401)
+      expect(pulls).toBe(0)
+      for (const path of [tailscale, kuma]) {
+        const response = await send(path, oversized)
+
+        expect(response.status).toBe(413)
+        expect(await response.json()).toMatchObject({ error: { code: 'payload_too_large' } })
+      }
+      expect(pulls).toBe(2)
+      expect(forwarded).not.toHaveBeenCalled()
+
+      expect((await send(kuma, new TextEncoder().encode('{"name":"monitor"}'))).status).toBe(204)
+      expect(forwarded).toHaveBeenCalledTimes(1)
+    } finally {
+      forwarded.mockRestore()
+    }
+  })
+
+  test('preserves larger KV writes and rejects declarations above the transport ceiling', async () => {
+    const app = new Hono()
+    let writes = 0
+    const route = '/teams/:teamId/cloudflare-accounts/:accountId/kv/namespaces/:namespaceId/values'
+    const path = '/teams/team/cloudflare-accounts/account/kv/namespaces/namespace/values'
+    const value = '\u0001'.repeat(MiB / 2)
+    const body = JSON.stringify({ key: 'key', value, expirationTtl: 60 })
+
+    app.use('*', limitRequestBody)
+    app.put(route, async (c) => {
+      const input = await c.req.json<{ value: string }>()
+
+      writes++
+
+      return c.json({ length: input.value.length })
+    })
+
+    expect(body.length).toBeGreaterThan(MiB)
+    const accepted = await app.request(path, { method: 'PUT', body })
+
+    expect(accepted.status).toBe(200)
+    expect(await accepted.json()).toEqual({ length: value.length })
+    const refused = await app.request(path, {
+      method: 'PUT',
+      headers: { 'content-length': String(128 * MiB + 1) },
+      body,
+    })
+
+    expect(refused.status).toBe(413)
+    expect(writes).toBe(1)
+  })
+
   test('keeps the existing design limit and scopes other exceptions to their method and path', async () => {
     const { app } = fixture()
     const design = await app.request('/teams/team/designs', {
@@ -211,6 +315,15 @@ describe('limitRequestBody', () => {
       )
 
     expect((await app.request('/unknown', { method: 'POST', body: body() })).status).toBe(404)
+    expect(
+      (
+        await app.request('/unknown', {
+          method: 'POST',
+          headers: { 'content-length': String(MiB + 1) },
+          body: body(),
+        })
+      ).status,
+    ).toBe(404)
     expect(
       (await app.request('/gitlab-app/webhook', { method: 'POST', body: body() })).status,
     ).toBe(401)
