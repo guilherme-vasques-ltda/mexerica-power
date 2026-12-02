@@ -2551,16 +2551,20 @@ html.light {
  * as the gap between them. Its resize handle runs along the straight part of
  * the trailing edge, clear of the rounded corners.
  */
-.list-card {
-  top: var(--sheet-inset);
-  bottom: var(--sheet-inset);
-  border-radius: var(--sheet-radius);
-  background-color: rgb(var(--color-surface-panel));
-  box-shadow: var(--sheet-shadow);
-}
-.list-card-resize {
-  top: var(--sheet-radius);
-  bottom: var(--sheet-radius);
+/* In the components layer, so a utility on the same element (the floating
+   card's `shadow-2xl` while it peeks) wins without `!important`. */
+@layer components {
+  .list-card {
+    top: var(--sheet-inset);
+    bottom: var(--sheet-inset);
+    border-radius: var(--sheet-radius);
+    background-color: rgb(var(--color-surface-panel));
+    box-shadow: var(--sheet-shadow);
+  }
+  .list-card-resize {
+    top: var(--sheet-radius);
+    bottom: var(--sheet-radius);
+  }
 }
 /* The desk behind the sheets matches the sidebar it continues. */
 .workspace-desk {
@@ -2568,6 +2572,15 @@ html.light {
 }
 html.light .workspace-desk {
   background-color: rgba(var(--color-surface-canvas), 0.65);
+}
+/* Under the window's top bar the canvas is opaque in the light theme too: the
+   rail, the desk behind the sheets and the list's spacer. At 65% a lighter
+   backdrop (the window's vibrancy, or plain white) lifted it to within a shade
+   of the list card (surface.panel), and the card stopped reading as a box. The
+   top bar paints the same canvas itself (`bg-surface-canvas` on its header). */
+html.light .window-below-top-bar .sidebar-surface,
+html.light .window-below-top-bar .workspace-desk {
+  background-color: rgb(var(--color-surface-canvas));
 }
 .workspace-content-surface .agent-page-layout,
 .workspace-content-surface .workspace-page-toolbar {

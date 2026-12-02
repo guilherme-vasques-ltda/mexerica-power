@@ -106,7 +106,9 @@ export function TopBar({
   const hasTeam = Boolean(teamSegment) || teamLoading
 
   return (
-    <header className="flex-shrink-0" data-mexerica-top-bar="">
+    // The bar paints the canvas itself, opaque in both themes, so it neither shows
+    // the window's vibrancy (macOS) nor the sheet colour behind it (Linux).
+    <header className="flex-shrink-0 bg-surface-canvas" data-mexerica-top-bar="">
       {/* One sheet inset above a 44px row, like the old sidebar header: the
         macOS traffic lights and the Windows/Linux caption buttons are placed
         on that row's centre line (electron/main/zoom.ts, window-titlebar.ts). */}

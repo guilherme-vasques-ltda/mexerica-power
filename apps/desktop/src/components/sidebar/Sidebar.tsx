@@ -229,7 +229,7 @@ export const Sidebar = memo(function Sidebar({
           'transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
           showSidebar ? 'pointer-events-auto' : 'pointer-events-none',
           // Lift the card off the content while it floats; docked it sits on the desk.
-          collapsed && peek && '!shadow-2xl',
+          collapsed && peek && 'shadow-2xl',
         )}
       >
         {!collapsed && <ListResizeHandle dragging={dragging} onStart={() => setDragging(true)} />}
