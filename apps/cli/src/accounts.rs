@@ -3,7 +3,8 @@
 //! `--account`. The desktop keeps the active one at the top of `desktop.yaml`
 //! and the others in its `accounts` list, each with the backend that issued
 //! its token (`apps/desktop/electron/auth/accounts.ts`). One saved with no
-//! backend is not an account here: its token is sent nowhere.
+//! backend is not an account here: its token is sent nowhere. Nor is one that
+//! names a keychain item such a sign-in names too: that item is never opened.
 
 use std::fs;
 
@@ -49,19 +50,23 @@ pub fn desktop_accounts() -> Vec<DesktopAccount> {
 fn desktop_accounts_in(text: &str) -> Vec<DesktopAccount> {
     let Ok(file) = serde_yaml::from_str::<Value>(text) else { return Vec::new() };
     let others = file.get("accounts").and_then(Value::as_sequence).cloned().unwrap_or_default();
+    let parked = config::parked_items(&file);
     std::iter::once((file.clone(), true))
         .chain(others.into_iter().map(|entry| (entry, false)))
-        .filter_map(|(entry, active)| account(&entry, active))
+        .filter_map(|(entry, active)| account(&entry, active, &parked))
         .collect()
 }
 
-fn account(entry: &Value, active: bool) -> Option<DesktopAccount> {
+fn account(entry: &Value, active: bool, parked: &[&str]) -> Option<DesktopAccount> {
     // Only an entry saved with its backend: no other backend is guessed for it.
-    let Some(Value::String(api)) = entry.get("api") else { return None };
-    let api = api.trim_end_matches('/').to_string();
+    let api = config::backend_of(entry)?.trim().trim_end_matches('/').to_string();
     let mut session = serde_yaml::from_value::<Session>(entry.clone()).ok()?;
     session.cli_token = None;
     if session.token.is_none() && session.keychain_account.is_none() {
+        return None;
+    }
+    // An item a sign-in saved with no backend names too is never opened.
+    if session.keychain_account.as_deref().is_some_and(|item| parked.contains(&item)) {
         return None;
     }
     let info = session.user_info.as_ref();
@@ -102,7 +107,8 @@ pub fn key_of(session: &Session) -> Option<String> {
         return None;
     }
     let id = session.user_info.as_ref().and_then(|u| u["id"].as_str()).unwrap_or("default");
-    Some(format!("{id}@{}", config::normalized_backend(session.api.as_deref()?)))
+    let api = session.api.as_deref().filter(|api| config::valid_backend(api))?;
+    Some(format!("{id}@{}", config::normalized_backend(api)))
 }
 
 #[cfg(test)]
@@ -126,6 +132,12 @@ accounts:
   - api: 42
     token: tok-bad
     userInfo: { id: bad }
+  - api: ''
+    token: tok-blank
+    userInfo: { id: blank, email: blank@example.com }
+  - api: ftp://nuphos.example.com
+    token: tok-ftp
+    userInfo: { id: ftp, email: ftp@example.com }
 ";
 
     #[test]
@@ -145,13 +157,48 @@ accounts:
 
     #[test]
     fn an_account_saved_with_no_backend_is_not_an_account_on_any_backend() {
-        // `sam` names no backend and `bad` names one that is not a URL: neither is
-        // listed, found by `--account` or `auth switch`, nor given a backend.
+        // `sam` names no backend, and `bad`, `blank` and `ftp` name one that is not
+        // an http(s) URL: none is listed, found by `--account` or `auth switch`,
+        // nor given a backend.
         let accounts = desktop_accounts_in(FILE);
-        assert!(accounts.iter().all(|a| !a.key.starts_with("sam@") && !a.key.starts_with("bad@")));
-        assert!(find(desktop_accounts_in(FILE), "sam@example.com").is_err());
+        for id in ["sam", "bad", "blank", "ftp"] {
+            assert!(accounts.iter().all(|a| !a.key.starts_with(&format!("{id}@"))), "{id}");
+            assert!(find(desktop_accounts_in(FILE), &format!("{id}@example.com")).is_err(), "{id}");
+        }
         // The same for the desktop's active sign-in.
         assert!(desktop_accounts_in("token: tok-legacy\nuserInfo: { id: sam }\n").is_empty());
+    }
+
+    #[test]
+    fn an_account_whose_keychain_item_a_sign_in_with_no_backend_names_is_not_an_account() {
+        // `alex` (active) and `kim` (waiting) each name an item a sign-in saved with
+        // no backend names too; `sam`'s item is its own.
+        let file = "\
+api: https://api.nuphos.ai
+keychainAccount: shared
+userInfo: { id: alex, email: alex@example.com }
+accounts:
+  - api: https://nuphos.example.com
+    keychainAccount: shared-2
+    userInfo: { id: kim, email: kim@example.com }
+  - keychainAccount: shared
+  - api: ''
+    keychainAccount: shared-2
+  - api: http://localhost:3718
+    keychainAccount: own
+    userInfo: { id: sam, email: sam@example.com }
+";
+        let keys: Vec<String> = desktop_accounts_in(file).into_iter().map(|a| a.key).collect();
+        assert_eq!(keys, vec!["sam@http://127.0.0.1:3718"]);
+        // Not found, so nothing switches to them or reads their item.
+        for selector in ["alex@example.com", "alex@https://api.nuphos.ai", "kim@https://nuphos.example.com"] {
+            assert!(find(desktop_accounts_in(file), selector).is_err(), "{selector}");
+        }
+        assert!(find(desktop_accounts_in(file), "sam@example.com").unwrap().sign_in().is_err());
+        let reads = crate::secret::imp::READS.lock().unwrap().clone();
+        let desktop = |item: &str| format!("{}/{item}", crate::secret::DESKTOP_SERVICE);
+        assert!(reads.contains(&desktop("own")), "{reads:?}");
+        assert!(!reads.contains(&desktop("shared")) && !reads.contains(&desktop("shared-2")), "{reads:?}");
     }
 
     #[test]

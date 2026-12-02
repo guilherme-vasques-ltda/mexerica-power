@@ -7,8 +7,12 @@
 //!
 //! A saved sign-in is sent only to the backend saved with it, compared by
 //! scheme, host and effective port (`same_backend`). One saved with no backend
-//! is sent to none. Reading never changes the file or the keychain, and a write
-//! leaves a sign-in saved with no backend as it is, set aside in `accounts`.
+//! is sent to none, and a backend that is blank or not an http(s) URL is none
+//! (`valid_backend`). Reading never changes the file or the keychain, and a
+//! write leaves a sign-in saved with no backend as it is, set aside in
+//! `accounts`. A keychain item such a sign-in names is never read, reused nor
+//! removed: a new sign-in takes another item, and one that names its backend
+//! and that same item is not used either (`sign_ins`).
 
 use std::collections::HashMap;
 use std::fs;
@@ -156,14 +160,37 @@ pub fn desktop_signed_in(backend: &str) -> Option<String> {
 
 /// The desktop's active sign-in in `text`, only if `backend` is the one saved
 /// with it: a token is never sent to a backend that did not issue it. One saved
-/// with no backend, or with an `api` that is not a URL string, is not taken.
+/// with no backend is not taken, nor one whose keychain item a sign-in saved
+/// with no backend names too (`parked_items`).
 fn desktop_session_for(text: &str, backend: &str) -> Option<Session> {
-    let session = serde_yaml::from_str::<Option<Session>>(text).ok().flatten()?;
-    let issuer = serde_yaml::from_str::<serde_yaml::Value>(text).ok()?.get("api").cloned();
-    match issuer {
-        Some(serde_yaml::Value::String(api)) if same_backend(&api, backend) => Some(session),
-        _ => None,
-    }
+    let file = serde_yaml::from_str::<serde_yaml::Value>(text).ok()?;
+    backend_of(&file).filter(|api| same_backend(api, backend))?;
+    let session = serde_yaml::from_value::<Session>(file.clone()).ok()?;
+    let shared = session.keychain_account.as_deref().is_some_and(|item| parked_items(&file).contains(&item));
+    (!shared).then_some(session)
+}
+
+/// Whether `api` can be the backend saved with a sign-in: an http(s) URL.
+/// Anything else, a blank one included, is no backend.
+pub(crate) fn valid_backend(api: &str) -> bool {
+    url::Url::parse(api.trim()).is_ok_and(|url| matches!(url.scheme(), "http" | "https") && url.has_host())
+}
+
+/// The backend saved with the sign-in `entry` of a sign-in file, when it has one.
+pub(crate) fn backend_of(entry: &serde_yaml::Value) -> Option<&str> {
+    entry.get("api").and_then(|api| api.as_str()).filter(|api| valid_backend(api))
+}
+
+/// The keychain items that the sign-ins saved with no backend name in the
+/// desktop's `file`. A sign-in that names its backend and one of these items is
+/// not used: whose token the item holds cannot be told, so nothing reads it.
+pub(crate) fn parked_items(file: &serde_yaml::Value) -> Vec<&str> {
+    let listed = file.get("accounts").and_then(|list| list.as_sequence()).map(Vec::as_slice).unwrap_or_default();
+    std::iter::once(file)
+        .chain(listed)
+        .filter(|entry| backend_of(entry).is_none())
+        .filter_map(|entry| entry.get("keychainAccount")?.as_str())
+        .collect()
 }
 
 /// Whether two endpoints name one backend, as the desktop compares them
@@ -248,7 +275,7 @@ fn saved_sign_in() -> (String, Session) {
 /// sign-in saved with no backend is none on every backend.
 fn issued_by(session: Session, backend: &str) -> Session {
     match session.api.as_deref() {
-        Some(api) if same_backend(api, backend) => session,
+        Some(api) if valid_backend(api) && same_backend(api, backend) => session,
         _ => Session::default(),
     }
 }
@@ -263,10 +290,40 @@ pub fn env_api_override() -> Option<String> {
 }
 
 fn read_session_file() -> Session {
-    fs::read_to_string(session_path())
-        .ok()
-        .and_then(|s| serde_yaml::from_str::<Option<Session>>(&s).ok().flatten())
-        .unwrap_or_default()
+    sign_ins(&fs::read_to_string(session_path()).unwrap_or_default()).0
+}
+
+/// The file `text` as this client may use it: the sign-in at its top, and the
+/// ones a write leaves as they are. Those are every entry of `accounts`, which
+/// this client never uses, and the top one when it cannot be used: saved with
+/// no backend, or naming a keychain item that one of them names too, so whose
+/// token the item holds cannot be told. That one is then none here. It waits in
+/// `accounts` as it is with the keychain item it names, is given no backend
+/// and joins no other sign-in.
+fn sign_ins(text: &str) -> (Session, Vec<serde_yaml::Value>) {
+    let Ok(serde_yaml::Value::Mapping(mut top)) = serde_yaml::from_str(text) else {
+        return (Session::default(), Vec::new());
+    };
+    let mut kept = match top.remove("accounts") {
+        Some(serde_yaml::Value::Sequence(list)) => list,
+        _ => Vec::new(),
+    };
+    let top = serde_yaml::Value::Mapping(top);
+    let shared = top.get("keychainAccount").and_then(|item| item.as_str()).is_some_and(|item| names(&kept, item));
+    if backend_of(&top).is_some() && !shared {
+        if let Ok(session) = serde_yaml::from_value::<Session>(top.clone()) {
+            return (session, kept);
+        }
+    }
+    if top.get("token").is_some() || top.get("keychainAccount").is_some() {
+        kept.push(top);
+    }
+    (Session::default(), kept)
+}
+
+/// Whether one of the sign-ins `kept` as they are names the keychain item `item`.
+fn names(kept: &[serde_yaml::Value], item: &str) -> bool {
+    kept.iter().any(|entry| entry.get("keychainAccount").and_then(|i| i.as_str()) == Some(item))
 }
 
 /// The sign-in with its token: `NUPHOS_CLI_TOKEN`, then the keychain, or the
@@ -313,16 +370,14 @@ pub fn target() -> (String, Session) {
 /// when it names none), removing the keychain item too; a sign-in another
 /// backend issued is then left alone.
 ///
-/// A sign-in saved with no backend is never replaced or removed: it stays as
-/// it is, set aside in `accounts` (`set_aside`), and its keychain item is
-/// neither read, reused nor removed.
+/// A sign-in the file holds that this client cannot use is never replaced or
+/// removed: it stays as it is, set aside in `accounts` (`sign_ins`), and its
+/// keychain item is neither read, reused nor removed.
 pub fn write_session(session: &Session) -> anyhow::Result<()> {
     let path = session_path();
     let backend = session.api.clone().unwrap_or_else(api_url);
-    let kept = set_aside(&fs::read_to_string(&path).unwrap_or_default());
-    let theirs = |item: &str| kept.iter().any(|a| a.get("keychainAccount").and_then(|i| i.as_str()) == Some(item));
-    // The sign-in this write may replace: one that names its backend.
-    let top = Some(read_session_file()).filter(|s| s.api.is_some()).unwrap_or_default();
+    // The sign-in this write may replace, and the ones it leaves as they are.
+    let (top, kept) = sign_ins(&fs::read_to_string(&path).unwrap_or_default());
     let Some(token) = &session.token else {
         let mine = issued_by(top, &backend);
         // Not signed in on this backend: nothing is touched.
@@ -330,19 +385,30 @@ pub fn write_session(session: &Session) -> anyhow::Result<()> {
             return Ok(());
         }
         // Signed out either way; an item left behind is only reported.
-        if let Some(Err(e)) = mine.keychain_account.filter(|item| !theirs(item)).map(|item| secret::delete(&item)) {
+        if let Some(Err(e)) = mine.keychain_account.map(|item| secret::delete(&item)) {
             eprintln!("nuphos: could not remove the session token from the keychain: {e:#}");
         }
         return write_private(&path, with_set_aside(&Session::default(), kept)?.as_bytes());
     };
-    let previous = top.keychain_account.filter(|item| !theirs(item));
+    if !valid_backend(&backend) {
+        anyhow::bail!("a sign-in must name the backend that issued it, and `{backend}` is not one");
+    }
+    let previous = top.keychain_account;
     let mut stored = session.clone();
     stored.keychain_account = None;
     // Every saved token names the backend that issued it.
     stored.api = Some(backend.clone());
-    let account = keychain_account(session, &backend);
-    // Never into an item a set-aside sign-in names: the token then stays in the file.
-    if secret::enabled() && !theirs(&account) {
+    // Never an item a set-aside sign-in names: the new one then takes the next
+    // name free, which the file records, and the account is known as before.
+    let base = keychain_account(session, &backend);
+    let mut account = base.clone();
+    for n in 2.. {
+        if !names(&kept, &account) {
+            break;
+        }
+        account = format!("{base}#{n}");
+    }
+    if secret::enabled() {
         // Update in place only an item this client made: one that was already
         // there could carry another app's access (a pre-created item, as in
         // the XARA attacks), so it is replaced.
@@ -362,25 +428,6 @@ pub fn write_session(session: &Session) -> anyhow::Result<()> {
         let _ = secret::delete(&old);
     }
     write_private(&path, with_set_aside(&stored, kept)?.as_bytes())
-}
-
-/// What a write keeps of the file `text` as it is: the sign-ins already set
-/// aside in `accounts`, and the one at the top when it names no backend. That
-/// one waits in `accounts` with the keychain item it names; it is given no
-/// backend and joins no other sign-in.
-fn set_aside(text: &str) -> Vec<serde_yaml::Value> {
-    let Ok(serde_yaml::Value::Mapping(mut top)) = serde_yaml::from_str(text) else {
-        return Vec::new();
-    };
-    let mut kept = match top.remove("accounts") {
-        Some(serde_yaml::Value::Sequence(list)) => list,
-        _ => Vec::new(),
-    };
-    let signed_in = top.contains_key("token") || top.contains_key("keychainAccount");
-    if signed_in && !matches!(top.get("api"), Some(serde_yaml::Value::String(_))) {
-        kept.push(serde_yaml::Value::Mapping(top));
-    }
-    kept
 }
 
 /// The file's text for `session` with the sign-ins set aside after it.
@@ -461,12 +508,156 @@ pub fn write_private(path: &PathBuf, data: &[u8]) -> anyhow::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
+    use std::sync::Mutex;
 
     use super::{
-        desktop_session_for, forget_rejected, issued_by, read_session_file, same_backend, set_aside, sibling,
-        with_set_aside, write_private, Prefs, Session, DEFAULT_API_URL,
+        desktop_session_for, forget_rejected, issued_by, read_session_file, same_backend, saved_session, sibling,
+        sign_ins, target, valid_backend, with_set_aside, write_private, write_session, Prefs, Session, DEFAULT_API_URL,
     };
+    use crate::secret;
+
+    /// The tests that point `NUPHOS_CLI_CONFIG` at a file of their own run one at a time.
+    static OWN_FILE: Mutex<()> = Mutex::new(());
+
+    /// A sign-in file of this test's own, holding `text`.
+    fn own_file(name: &str, text: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("nuphos-cli-test-{}-{name}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        std::env::set_var("NUPHOS_CLI_CONFIG", dir.join("cli.yaml"));
+        write_private(&dir.join("cli.yaml"), text.as_bytes()).unwrap();
+        dir.join("cli.yaml")
+    }
+
+    fn yaml(text: &str) -> serde_yaml::Value {
+        serde_yaml::from_str(text).unwrap()
+    }
+
+    /// What the test credential store holds for the CLI's item `account`, and whether it was read.
+    fn item(account: &str) -> Option<String> {
+        secret::imp::ITEMS.lock().unwrap().get(&(secret::SERVICE.to_string(), account.to_string())).cloned()
+    }
+
+    fn was_read(account: &str) -> bool {
+        secret::imp::READS.lock().unwrap().contains(&format!("{}/{account}", secret::SERVICE))
+    }
+
+    #[test]
+    fn a_backend_that_is_blank_or_not_an_http_url_is_no_backend() {
+        for api in
+            ["", "  ", "api.mexerica.app", "localhost:3718", "ftp://a.example.com", "file:///etc/hosts", "https://"]
+        {
+            assert!(!valid_backend(api), "{api:?}");
+            let saved = Session {
+                token: Some("tok-old".into()),
+                keychain_account: Some("old-item".into()),
+                api: Some(api.into()),
+                ..Session::default()
+            };
+            let file = serde_yaml::to_string(&saved).unwrap();
+            // Sent nowhere: not to what it names, not to the built-in backend.
+            for backend in [api, DEFAULT_API_URL] {
+                let none = issued_by(saved.clone(), backend);
+                assert!(none.token.is_none() && none.keychain_account.is_none(), "{api:?} on {backend:?}");
+                assert!(desktop_session_for(&file, backend).is_none(), "{api:?} on {backend:?}");
+            }
+            // Not the sign-in this client uses, so its item is never named; a write keeps it as it is.
+            let (top, kept) = sign_ins(&file);
+            assert!(top.token.is_none() && top.keychain_account.is_none() && top.api.is_none(), "{api:?}");
+            assert_eq!(kept, vec![yaml(&file)], "{api:?}");
+        }
+        for api in ["https://a.example.com", " http://localhost:3718/ ", "HTTPS://A.example.com:8443"] {
+            assert!(valid_backend(api), "{api:?}");
+        }
+    }
+
+    #[test]
+    fn a_new_sign_in_takes_another_keychain_item_than_one_a_set_aside_sign_in_names() {
+        let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
+        let api = "https://collide.example.com";
+        // The item an older build may have named as this build names the new one.
+        let theirs = format!("u9@{api}");
+        let ours = format!("{theirs}#2");
+        let old = format!("keychainAccount: {theirs}\nuserInfo:\n  id: u9\n");
+        let path = own_file("collide", &old);
+        let on_disk = || yaml(&std::fs::read_to_string(&path).unwrap());
+        secret::set(&theirs, "tok-old").unwrap();
+        let new = |token: &str| Session {
+            token: Some(token.into()),
+            api: Some(api.into()),
+            user_info: Some(serde_json::json!({ "id": "u9" })),
+            ..Session::default()
+        };
+
+        // Into the keychain under the next name, which the file records; never into the file.
+        write_session(&new("tok-new")).unwrap();
+        assert_eq!(on_disk()["keychainAccount"], ours.as_str());
+        assert!(on_disk().get("token").is_none());
+        assert_eq!(on_disk()["accounts"], yaml(&format!("- keychainAccount: {theirs}\n  userInfo:\n    id: u9\n")));
+        assert_eq!((item(&theirs).as_deref(), item(&ours).as_deref()), (Some("tok-old"), Some("tok-new")));
+
+        // Read back from that item, and known by the same key as before.
+        let (backend, session) = target();
+        assert_eq!((backend.as_str(), session.token.as_deref()), (api, Some("tok-new")));
+        assert_eq!(crate::accounts::key_of(&saved_session()), Some(theirs.clone()));
+        assert!(was_read(&ours) && !was_read(&theirs));
+
+        // Signed in again: the same item, updated. Signed out: it goes, and the old one stays.
+        write_session(&new("tok-newer")).unwrap();
+        assert_eq!((item(&theirs).as_deref(), item(&ours).as_deref()), (Some("tok-old"), Some("tok-newer")));
+        write_session(&Session { api: Some(api.into()), ..Session::default() }).unwrap();
+        assert_eq!((item(&theirs).as_deref(), item(&ours)), (Some("tok-old"), None));
+        assert_eq!(on_disk(), yaml(&format!("accounts:\n- keychainAccount: {theirs}\n  userInfo:\n    id: u9\n")));
+        std::env::remove_var("NUPHOS_CLI_CONFIG");
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    fn a_sign_in_that_shares_its_keychain_item_with_a_set_aside_one_is_not_used() {
+        let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
+        let api = "https://shared.example.com";
+        let top = format!("api: {api}\nkeychainAccount: shared-item\nuserInfo:\n  id: u8\n");
+        let text = format!("{top}accounts:\n- keychainAccount: shared-item\n");
+        let path = own_file("shared", &text);
+        secret::set("shared-item", "tok-shared").unwrap();
+
+        // Signed out on its own backend, and the keychain is not asked.
+        let (backend, session) = target();
+        assert_ne!(backend, api);
+        assert!(session.token.is_none() && session.keychain_account.is_none());
+        assert!(saved_session().user_info.is_none());
+        // Signing out, or a token its backend rejected, ends and removes nothing.
+        write_session(&Session { api: Some(api.into()), ..Session::default() }).unwrap();
+        let rejected = Session { token: Some("tok-shared".into()), api: Some(api.into()), ..Session::default() };
+        forget_rejected(&rejected).unwrap();
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), text);
+
+        // It takes a new sign-in; both records and the item stay as they were.
+        let new = Session {
+            token: Some("tok-new".into()),
+            api: Some(api.into()),
+            user_info: Some(serde_json::json!({ "id": "u8" })),
+            ..Session::default()
+        };
+        write_session(&new).unwrap();
+        let file = yaml(&std::fs::read_to_string(&path).unwrap());
+        assert_eq!(file["keychainAccount"], format!("u8@{api}").as_str());
+        assert_eq!(
+            file["accounts"],
+            serde_yaml::Value::Sequence(vec![yaml("keychainAccount: shared-item\n"), yaml(&top)])
+        );
+        assert_eq!(item("shared-item").as_deref(), Some("tok-shared"));
+        assert_eq!(target().1.token.as_deref(), Some("tok-new"));
+        assert!(!was_read("shared-item"));
+
+        // The desktop's file reads the same way; with the item its own, it is taken.
+        assert!(desktop_session_for(&text, api).is_none());
+        assert!(desktop_session_for(&top, api).is_some());
+        let listed = format!("{top}accounts:\n- api: https://b.example.com\n  keychainAccount: shared-item\n");
+        assert!(desktop_session_for(&listed, api).is_some());
+        std::env::remove_var("NUPHOS_CLI_CONFIG");
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
 
     #[test]
     fn a_sign_in_saved_with_no_backend_is_sent_to_no_backend() {
@@ -520,6 +711,7 @@ mod tests {
     #[test]
     fn a_write_sets_a_sign_in_with_no_backend_aside_as_it_is() {
         let file = "token: tok-old\nkeychainAccount: old-item\nuserInfo:\n  id: u1\nfuture: kept\n";
+        let set_aside = |text: &str| sign_ins(text).1;
         let kept = set_aside(file);
         assert_eq!(kept, vec![serde_yaml::from_str::<serde_yaml::Value>(file).unwrap()]);
         // Given no backend, and not merged into the sign-in written above it.
@@ -583,6 +775,7 @@ mod tests {
 
     #[test]
     fn a_rejected_env_token_keeps_the_saved_sign_in() {
+        let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
         let dir = std::env::temp_dir().join(format!("nuphos-cli-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         std::env::set_var("NUPHOS_CLI_CONFIG", dir.join("cli.yaml"));

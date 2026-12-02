@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Before this app had its own sign-in file it shared cli.yaml with the CLI.
 
-import { issuedBy } from '../mexerica/unnamed-sign-in.ts'
+import { signIns } from '../mexerica/unnamed-sign-in.ts'
 
 import { readYaml, writeYaml } from './yaml-file.ts'
 
@@ -20,12 +20,12 @@ type AdoptDeps = {
  * it leaves cli.yaml as well, and `nuphos login` then takes it from here.
  */
 export async function adoptLegacySignIn(deps: AdoptDeps): Promise<StoredAccount | null> {
-  const legacy = deps.legacyPath ? await readYaml<StoredAccount>(deps.legacyPath) : null
+  const file = deps.legacyPath ? await readYaml<StoredAccount>(deps.legacyPath) : null
+  // A token goes only to the backend saved with it: a sign-in cli.yaml names
+  // for another backend, or for none, or sets aside, is left there.
+  const legacy = signIns(file, deps.api).active
 
   if (!deps.legacyPath || !legacy?.token) return null
-  // A token goes only to the backend saved with it: a sign-in cli.yaml names
-  // for another backend, or for none, is left there.
-  if (!issuedBy(legacy, deps.api)) return null
   const account = {
     token: legacy.token,
     api: deps.api,
@@ -35,7 +35,7 @@ export async function adoptLegacySignIn(deps: AdoptDeps): Promise<StoredAccount 
   }
 
   await deps.save(account)
-  if (deps.secure()) await writeYaml(deps.legacyPath, { ...legacy, token: undefined })
+  if (deps.secure()) await writeYaml(deps.legacyPath, { ...file, token: undefined })
 
   return account
 }

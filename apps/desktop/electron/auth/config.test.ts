@@ -409,12 +409,48 @@ test('a new sign-in keeps the one saved with no backend as it was, in the list',
   }
 })
 
-test('a new sign-in never takes over the keychain item of one saved with no backend', async () => {
+test('a new sign-in takes another keychain item than the one a sign-in saved with no backend names', async () => {
   const h = await harness()
   // The item an older build may have named as this build names the new one.
   const old = { keychainAccount: ACCOUNT, userInfo: USER }
+  const OURS = `${ACCOUNT}#2`
+  const signedIn = { api: API, keychainAccount: OURS, userInfo: USER, accounts: [old] }
+  const theirsUntouched = () => {
+    assert.equal(h.items.get(ACCOUNT), 'tok-item')
+    assert.ok(!h.calls.some((c) => c.endsWith(` ${ACCOUNT}`)), h.calls.join(', '))
+  }
 
   h.items.set(ACCOUNT, 'tok-item')
+  await fs.writeFile(h.file, yaml.dump(old))
+  await h.config.write({ api: API, token: 'tok-new', userInfo: USER })
+
+  // Into the keychain under the next name, which the file records; never into the file.
+  assert.deepEqual(await h.onDisk(), signedIn)
+  assert.equal(h.items.get(OURS), 'tok-new')
+  // Read back from that item, and known by the same key as before.
+  assert.equal((await h.config.read()).token, 'tok-new')
+  assert.deepEqual(
+    (await h.config.list()).map((a) => [a.key, a.active]),
+    [[ACCOUNT, true]],
+  )
+  theirsUntouched()
+
+  // Signed in again: the same item, updated in place.
+  await h.config.write({ api: API, token: 'tok-newer', userInfo: USER })
+  assert.deepEqual(await h.onDisk(), signedIn)
+  assert.equal(h.items.get(OURS), 'tok-newer')
+  assert.deepEqual(h.calls.slice(-1), [`set ${OURS}`])
+  // Signed out: its item goes, and the old one stays.
+  assert.deepEqual(await h.config.signOut(), { api: API, token: 'tok-newer' })
+  assert.deepEqual(await h.onDisk(), { accounts: [old] })
+  assert.equal(h.items.has(OURS), false)
+  theirsUntouched()
+})
+
+test('without a keychain a new sign-in stays in the file, whatever item one saved with no backend names', async () => {
+  const h = await harness({ secure: false })
+  const old = { keychainAccount: ACCOUNT, userInfo: USER }
+
   await fs.writeFile(h.file, yaml.dump(old))
   await h.config.write({ api: API, token: 'tok-new', userInfo: USER })
 
@@ -424,12 +460,97 @@ test('a new sign-in never takes over the keychain item of one saved with no back
     userInfo: USER,
     accounts: [old],
   })
-  assert.equal(h.items.get(ACCOUNT), 'tok-item')
   assert.deepEqual(h.calls, [])
-  assert.equal((await h.config.read()).token, 'tok-new')
-  assert.deepEqual(await h.config.signOut(), { api: API, token: 'tok-new' })
-  assert.deepEqual(await h.onDisk(), { accounts: [old] })
-  assert.equal(h.items.get(ACCOUNT), 'tok-item')
+})
+
+test('a sign-in whose backend is blank or not an http(s) URL is used on no backend, and stays as it is', async () => {
+  for (const none of ['', '  ', 'api.nuphos.ai', 'ftp://nuphos.example.com', 'file:///etc/hosts']) {
+    const h = await harness()
+    const top = { api: none, keychainAccount: OLD_ITEM, userInfo: USER }
+    const listed = { api: none, token: 'tok-old', userInfo: U2 }
+    const stays = { accounts: [listed, top] }
+
+    h.items.set(OLD_ITEM, 'tok-item')
+    await fs.writeFile(h.file, yaml.dump({ ...top, accounts: [listed] }))
+
+    // Not listed, not selected, and its keychain item is not opened.
+    assert.equal((await h.config.read()).token, undefined)
+    assert.deepEqual(await h.config.list(), [])
+    for (const key of [`u1@${none}`, `u2@${none}`, `u1@${API}`, `u2@${API}`]) {
+      assert.equal(await h.config.credentialsOf(key), null)
+      await assert.rejects(h.config.switchTo(key), /not signed in on this computer/u)
+      assert.equal(await h.config.forgetAccount(key), null)
+    }
+    assert.deepEqual(await h.onDisk(), { ...top, accounts: [listed] }, 'reading changes nothing')
+    // Signing out ends nothing; a write keeps both as they are, and the item.
+    assert.equal(await h.config.signOut(), null)
+    assert.deepEqual(await h.config.forgetAll(), [])
+    assert.deepEqual(await h.onDisk(), stays)
+    await h.config.write({ api: API, token: 'tok-new', userInfo: USER })
+    assert.deepEqual(await h.onDisk(), {
+      api: API,
+      keychainAccount: ACCOUNT,
+      userInfo: USER,
+      ...stays,
+    })
+    assert.deepEqual(
+      (await h.config.list()).map((a) => a.key),
+      [ACCOUNT],
+    )
+    assert.equal(h.items.get(OLD_ITEM), 'tok-item')
+    assert.ok(!h.calls.some((c) => c.endsWith(OLD_ITEM)), h.calls.join(', '))
+    // The old token never became the one in use.
+    assert.deepEqual(h.tokens.filter(Boolean), ['tok-new'])
+  }
+})
+
+test('an account that shares its keychain item with a sign-in saved with no backend is neither read nor ended', async () => {
+  for (const api of [API, OTHER]) {
+    const h = await harness({ api })
+    // `alex` is the file's active account and `kim` waits; each names its
+    // backend, and an item a sign-in saved with no backend names too.
+    const alex = { api: API, keychainAccount: 'shared', userInfo: USER }
+    const kim = { api: OTHER, keychainAccount: 'shared-2', userInfo: U2 }
+    const old = { keychainAccount: 'shared' }
+    const blank = { api: '', keychainAccount: 'shared-2' }
+    const stays = { accounts: [kim, old, blank, alex] }
+
+    h.items.set('shared', 'tok-shared')
+    h.items.set('shared-2', 'tok-shared-2')
+    await fs.writeFile(h.file, yaml.dump({ ...alex, accounts: [kim, old, blank] }))
+
+    // Signed out, and not among the accounts: it takes a new sign-in.
+    assert.equal((await h.config.read()).token, undefined)
+    assert.deepEqual(await h.config.list(), [])
+    for (const key of [ACCOUNT, `u2@${OTHER}`]) {
+      assert.equal(await h.config.credentialsOf(key), null)
+      await assert.rejects(h.config.switchTo(key), /not signed in on this computer/u)
+      assert.equal(await h.config.forgetAccount(key), null)
+    }
+    assert.deepEqual(await h.onDisk(), { ...alex, accounts: [kim, old, blank] })
+    // No token is handed back to end on a backend, and no record is dropped.
+    assert.equal(await h.config.signOut(), null)
+    assert.deepEqual(await h.config.forgetAll(), [])
+    assert.deepEqual(await h.onDisk(), stays)
+    assert.deepEqual(h.calls, [], 'the keychain is never asked')
+
+    // The new sign-in is its own account, with its own item.
+    await h.config.write({ api, token: 'tok-new', userInfo: USER })
+    assert.deepEqual(await h.onDisk(), {
+      api,
+      keychainAccount: `u1@${api}`,
+      userInfo: USER,
+      ...stays,
+    })
+    assert.equal((await h.config.read()).token, 'tok-new')
+    assert.deepEqual(await h.config.forgetAll(), [{ api, token: 'tok-new' }])
+    assert.deepEqual(await h.onDisk(), stays)
+    assert.deepEqual(
+      [h.items.get('shared'), h.items.get('shared-2')],
+      ['tok-shared', 'tok-shared-2'],
+    )
+    assert.ok(!h.calls.some((c) => /shared/u.test(c)), h.calls.join(', '))
+  }
 })
 
 test('signing out neither ends nor drops a sign-in saved with no backend', async () => {
@@ -543,6 +664,26 @@ test('no backend starts from a CLI sign-in saved with no backend', async () => {
 
     assert.equal((await h.config.read()).token, undefined)
     assert.deepEqual(await h.onDisk(h.legacy), { token: 'tok-old', userInfo: USER })
+    assert.deepEqual(await fs.readdir(path.dirname(h.file)), ['cli.yaml'])
+    assert.deepEqual(h.calls, [])
+    assert.deepEqual(h.tokens, [])
+  }
+})
+
+test('no backend starts from a CLI sign-in whose backend is not an http(s) URL, or whose keychain item is shared', async () => {
+  const shared = { keychainAccount: 'shared' }
+
+  for (const legacy of [
+    { api: '', token: 'tok-old', userInfo: USER },
+    { api: 'ftp://nuphos.example.com', token: 'tok-old', userInfo: USER },
+    { api: API, token: 'tok-old', keychainAccount: 'shared', userInfo: USER, accounts: [shared] },
+  ]) {
+    const h = await harness()
+
+    await fs.writeFile(h.legacy, yaml.dump(legacy))
+
+    assert.equal((await h.config.read()).token, undefined)
+    assert.deepEqual(await h.onDisk(h.legacy), legacy)
     assert.deepEqual(await fs.readdir(path.dirname(h.file)), ['cli.yaml'])
     assert.deepEqual(h.calls, [])
     assert.deepEqual(h.tokens, [])

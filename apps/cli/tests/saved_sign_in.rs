@@ -185,3 +185,52 @@ fn a_sign_in_saved_with_no_backend_is_sent_nowhere_and_stays_in_the_file() {
     assert!(b.requests().iter().all(|r| !r.contains("tok-old") && !r.contains("device-0")));
     assert!(trap.requests().is_empty());
 }
+
+#[test]
+fn a_sign_in_whose_backend_is_blank_or_not_an_http_url_is_sent_nowhere_and_stays_in_the_file() {
+    let (b, trap) = (Backend::answering("200 OK", "{}"), Backend::answering("502 Trap", "{}"));
+    for (name, api) in [("blank", "''"), ("spaces", "'  '"), ("ftp", "ftp://a.example.com"), ("word", "nowhere")] {
+        let saved =
+            format!("api: {api}\ntoken: tok-old\ncliToken:\n  kind: personal\n  id: device-0\nuserInfo:\n  id: u1\n");
+        let home = Home::with(name, &saved);
+
+        // Signed out on the built-in backend and on one the environment names; signing out changes nothing.
+        for api_url in [None, Some(b.url.as_str())] {
+            for args in [&["auth", "status"][..], &["token", "list"]] {
+                let output = nuphos(&home.0, &trap, api_url, args);
+                assert!(text(&output).contains("not signed in"), "{name} {api_url:?} {args:?}: {}", text(&output));
+            }
+            let output = nuphos(&home.0, &trap, api_url, &["logout"]);
+            assert!(output.status.success(), "{name} {api_url:?}: {}", text(&output));
+            let listed = nuphos(&home.0, &trap, api_url, &["auth", "list"]);
+            assert!(text(&listed).contains("CLI: not signed in"), "{name} {api_url:?}: {}", text(&listed));
+        }
+        assert!(
+            b.requests().is_empty() && trap.requests().is_empty(),
+            "{name}: {:?} {:?}",
+            b.requests(),
+            trap.requests()
+        );
+        assert_eq!(home.file(), saved, "{name}: reading and signing out must not change the file");
+    }
+}
+
+#[test]
+fn a_sign_in_that_shares_its_keychain_item_with_a_set_aside_one_is_neither_used_nor_revoked() {
+    let (a, trap) = (Backend::answering("200 OK", "{}"), Backend::answering("502 Trap", "{}"));
+    // The top sign-in names its backend, and the keychain item one saved with no backend names too.
+    let saved = format!(
+        "api: {}\nkeychainAccount: shared-item\ncliToken:\n  kind: personal\n  id: device-1\naccounts:\n- keychainAccount: shared-item\n",
+        a.url
+    );
+    let home = Home::with("shared", &saved);
+
+    for args in [&["auth", "status"][..], &["token", "list"]] {
+        let output = nuphos(&home.0, &trap, None, args);
+        assert!(text(&output).contains("not signed in"), "{args:?}: {}", text(&output));
+    }
+    let output = nuphos(&home.0, &trap, None, &["logout"]);
+    assert!(output.status.success(), "{}", text(&output));
+    assert!(a.requests().is_empty() && trap.requests().is_empty(), "{:?} {:?}", a.requests(), trap.requests());
+    assert_eq!(home.file(), saved, "neither record is removed, and the item is not named for removal");
+}

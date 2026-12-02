@@ -85,9 +85,9 @@ export function configFile(deps: ConfigFileDeps) {
 
   type Now = Awaited<ReturnType<typeof signInsNow>>
 
-  // Every write of the file: a sign-in saved with no backend stays as it was.
+  // Every write of the file: a sign-in set aside stays as it was.
   const write = (now: Now, active: StoredAccount | null, others: StoredAccount[]) =>
-    writeYaml(deps.path, signInFile(active, others, now.unnamed))
+    writeYaml(deps.path, signInFile(active, others, now.setAside))
 
   // A keychain item named by a sign-in saved with no backend is never removed.
   const drop = async (now: Now, item: string | undefined) => {
@@ -103,13 +103,14 @@ export function configFile(deps: ConfigFileDeps) {
     // so every sign-in names that backend.
     if (cfg.token) savedAs(cfg, api)
     // One item per user and backend, so a dev backend's sign-in never replaces Nuphos Cloud's.
-    const item = accountKey(api, cfg.userInfo)
+    const key = accountKey(api, cfg.userInfo)
     const active: Config = { ...stored(cfg, api), api, keychainAccount: undefined }
-    const others = cfg.token ? waiting(now.waiting, previous, item, api) : now.waiting
+    const others = cfg.token ? waiting(now.waiting, previous, key, api) : now.waiting
 
-    // Never into an item a sign-in saved with no backend names: the token then stays in the file.
-    if (cfg.token && deps.secure() && !now.holds(item))
-      await intoKeychain(active, item, cfg.token, previous?.keychainAccount)
+    // Never into an item a sign-in saved with no backend names: the new one
+    // takes the next name, which the file records, and its key stays the same.
+    if (cfg.token && deps.secure())
+      await intoKeychain(active, now.itemFor(key), cfg.token, previous?.keychainAccount)
     // A sign-in that now waits in the list keeps its item.
     const kept = others.some((a) => a.keychainAccount === previous?.keychainAccount)
 

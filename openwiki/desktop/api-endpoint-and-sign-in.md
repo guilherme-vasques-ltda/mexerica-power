@@ -144,7 +144,8 @@ Every sign-in the app saves names the backend that issued its token (`api`), and
 a saved sign-in is sent only to that backend, compared by scheme, host and
 effective port. One saved with no backend is sent to none, the built-in one
 included: it is not listed, switched to, asked about a link's team, adopted from
-`cli.yaml`, signed out or revoked. The rule is the same for the account in use
+`cli.yaml`, signed out or revoked. A backend that is blank or not an http(s) URL
+counts as no backend. The rule is the same for the account in use
 and for the ones waiting, and whatever goes out — a request, a link's team
 lookup, the call that ends a session — pairs the saved backend with its own
 token, never with the backend in use at that moment
@@ -158,7 +159,19 @@ backend and joins no other account. Two consequences: someone with such a
 sign-in signs in again, and another installation sharing the file finds its
 account in that list after a write, no longer as the active one.
 
-The CLI applies the same rule to `cli.yaml` (`apps/cli/src/config.rs`). When
+The credential-store item a set-aside sign-in names is never read, reused or
+removed. A new sign-in normally keeps its token in the item named
+`<user id>@<backend>`; when a set-aside sign-in already names that item, the new
+one takes the next free name (`<user id>@<backend>#2`, then `#3`), the file
+records it in `keychainAccount`, and the account keeps the same key in the
+account list. The token stays in the file only where no credential store is
+usable. An account that names its backend but points at an item a set-aside
+sign-in names too is set aside with it, before the credential store is asked:
+it is not used and not revoked, both records and the item stay, and the person
+signs in again.
+
+The CLI applies the same rule to `cli.yaml` and to the accounts it reads from
+`desktop.yaml` (`apps/cli/src/config.rs`, `apps/cli/src/accounts.rs`). When
 `NUPHOS_API_URL` names another backend than the one saved with the sign-in, the
 CLI is signed out there and sends the saved token nowhere; `NUPHOS_CLI_TOKEN` is
 a credential of its own, sent to the backend the environment or the saved
