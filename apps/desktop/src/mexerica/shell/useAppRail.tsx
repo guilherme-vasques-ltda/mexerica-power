@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { withChatSections } from '../../components/sidebar/chat-sections'
 import { teamSections } from '../../components/sidebar/sections-services'
 import { useSidebarArchive } from './useSidebarArchive'

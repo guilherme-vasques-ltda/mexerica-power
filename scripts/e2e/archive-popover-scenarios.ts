@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The sidebar's Archived reads the archive afresh each time it opens (#4604), and lists
 // what Tasks would have: a Bot's work stays with the Bot (#4605).
 import { randomUUID } from 'node:crypto'

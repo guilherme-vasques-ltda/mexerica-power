@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../../api'
 import { rememberOnboardingConnectors } from '../../../components/channels/onboardingConnectors'
 import { locale } from '../../../i18n'

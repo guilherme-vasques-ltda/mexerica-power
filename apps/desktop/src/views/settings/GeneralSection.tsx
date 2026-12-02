@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMutation } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { Copy as CopyIcon, Check as CheckIcon } from 'lucide-react'

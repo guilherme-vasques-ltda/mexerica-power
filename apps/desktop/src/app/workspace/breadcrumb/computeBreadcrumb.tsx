@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Cloud, Database, Folder, FolderGit2 } from 'lucide-react'
 
 import { k8sResourceIcon } from '../../../app/navItems'

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useAgentAvatarBackground, useAgentAvatarPick } from '../../lib/agentAvatarChoices'
 import { trustedAvatarURL } from '../../lib/avatarUrl'
 import { botAvatarBackground, botAvatarBackgroundColor } from '../../lib/botAvatarBackgrounds'

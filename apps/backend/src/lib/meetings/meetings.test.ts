@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHmac } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 

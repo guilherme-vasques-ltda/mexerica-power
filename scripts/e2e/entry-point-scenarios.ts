@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // One scenario per way into the product (#4205): each starts where a person
 // already is and clicks what they would click. None reaches a page through `⌘K`,
 // which finds it by name whether or not the product points at it.

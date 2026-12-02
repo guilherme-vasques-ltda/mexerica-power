@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The Mexeriquinhas a Bot's face can be: a role of the catalog, or `base` for none.
 // `catalog.json` is a copy of packages/mexeriquinhas/src/catalog.json; change the source and
 // run `node scripts/sync-mexeriquinhas.mjs`. The backend reads the same catalog

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { LayoutTemplate, Plus, Upload } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /**
  * Semantic design tokens: named for what they do, never for how they look.
  *

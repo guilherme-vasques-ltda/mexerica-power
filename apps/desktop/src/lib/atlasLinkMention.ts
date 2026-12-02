@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Parse an Nuphos row link into a structured `MentionTarget`, render a
 // contenteditable-safe chip element for it, and resolve the chip's display
 // label by fetching the underlying resource where applicable.

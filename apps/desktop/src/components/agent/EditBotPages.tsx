@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AlarmClock } from 'lucide-react'
 import { useState } from 'react'
 

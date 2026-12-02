@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AgentAvatar } from '../../components/agent/AgentAvatar'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'

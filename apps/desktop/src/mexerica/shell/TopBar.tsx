@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Users } from 'lucide-react'
 import { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'

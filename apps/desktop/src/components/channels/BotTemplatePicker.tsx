@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BadgeCheck } from 'lucide-react'
 
 import { t } from '../../i18n'

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { SidebarHeaderBar, SidebarTeamSwitcher } from '../../components/sidebar/header'
 
 import type { TopBarProps } from './TopBar'

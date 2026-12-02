@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useWorkspacePane } from '../../app/workspace/WorkspacePaneContext'
 import { AppRail } from '../../mexerica/shell/AppRail'
 import { TopBar } from '../../mexerica/shell/TopBar'

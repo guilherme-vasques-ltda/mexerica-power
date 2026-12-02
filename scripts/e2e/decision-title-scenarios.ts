@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #3273: a question is its card's one-line title; what to decide from goes in its body.
 // A long body is cut at a whole line, and Show more opens the rest.
 import { must } from './binding-access-scenarios.ts'

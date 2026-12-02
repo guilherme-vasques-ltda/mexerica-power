@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A teammate's Task, archived for yourself alone, keeping access to it (#3686).
 // The teammates set things up and speak through the API; the signed-in person archives in the app.
 import { randomUUID } from 'node:crypto'

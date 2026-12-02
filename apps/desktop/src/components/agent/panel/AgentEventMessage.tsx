@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { useId, useState } from 'react'
 

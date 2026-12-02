@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { tool } from 'ai'
 import { z } from 'zod'
 

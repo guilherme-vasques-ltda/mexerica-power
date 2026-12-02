@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { onChatArchived, onChatUnarchived } from '../../lib/chatArchiveEvents'

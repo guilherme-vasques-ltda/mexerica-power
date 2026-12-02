@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Bot, Inbox, ListChecks, LoaderCircle } from 'lucide-react'

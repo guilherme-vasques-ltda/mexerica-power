@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Plug } from 'lucide-react'
 
 import { SidebarUserEntry } from '../../components/sidebar/header'

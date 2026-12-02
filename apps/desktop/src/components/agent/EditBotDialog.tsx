@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 import { Loader2 } from 'lucide-react'
 import { useId, useRef, useState } from 'react'

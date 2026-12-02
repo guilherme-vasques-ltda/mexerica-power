@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { ReactNode } from 'react'
 
 export type BreadcrumbOption = {

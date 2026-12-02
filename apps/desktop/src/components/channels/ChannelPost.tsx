@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { AlarmClock, Inbox } from 'lucide-react'
 import { Fragment } from 'react'

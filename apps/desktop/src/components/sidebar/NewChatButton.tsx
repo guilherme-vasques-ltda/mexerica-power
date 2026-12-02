@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Bot, Plus, Users } from 'lucide-react'
 import { useRef, useState } from 'react'
 

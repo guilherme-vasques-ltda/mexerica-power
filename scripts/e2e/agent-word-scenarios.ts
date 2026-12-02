@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #3250: people meet Bots and Tasks, so no label on screen says "Agent".
 // Runs in the Task the scenario before opened and answered.
 import { artifacts } from './processes.ts'

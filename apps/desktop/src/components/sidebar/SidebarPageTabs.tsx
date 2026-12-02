@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MotionConfig, Reorder } from 'framer-motion'
 import { useEffect, useId, useRef, useState } from 'react'
 

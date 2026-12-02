@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BOT_AVATAR_BACKGROUNDS, BOT_AVATARS, derivedUpstreamAvatar } from '../agent/bot-avatars.ts'
 import { isMexeriquinha } from '../agent/mexeriquinhas.ts'
 import { isOpenAbProvider } from '../claude-code-preview/runtime-provider.ts'

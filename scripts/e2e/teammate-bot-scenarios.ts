@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A group chat with a teammate's Bot, set up by that teammate through the API and read in the app.
 import { mexeriquinhaArt } from '../../apps/desktop/src/mexerica/mexeriquinhas.ts'
 

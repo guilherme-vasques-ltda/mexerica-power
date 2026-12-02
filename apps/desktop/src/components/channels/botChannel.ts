@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../api'
 import { openInApp } from '../../app/workspace/openInApp'
 import { t } from '../../i18n'

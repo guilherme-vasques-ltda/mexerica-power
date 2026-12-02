@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 
 import { MEXERIQUINHA_DEFAULTS, MEXERIQUINHA_ROLE_IDS } from '@/lib/agent/mexeriquinhas'

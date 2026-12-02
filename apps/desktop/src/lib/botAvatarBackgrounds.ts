@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../i18n'
 
 // The tints a Bot's character may sit on, as the backend stores them

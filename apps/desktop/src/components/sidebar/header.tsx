@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { LogOut, Settings, Users } from 'lucide-react'
 import { useState } from 'react'

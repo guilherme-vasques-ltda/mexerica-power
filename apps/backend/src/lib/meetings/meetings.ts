@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readFile } from 'node:fs/promises'
 
 import { config } from '@/config'

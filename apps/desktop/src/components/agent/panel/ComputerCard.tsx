@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Check, CircleCheck, Monitor, MousePointer2, ShieldCheck } from 'lucide-react'
 import { useContext, useId } from 'react'

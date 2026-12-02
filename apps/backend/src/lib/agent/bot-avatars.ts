@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MEXERIQUINHA_BASE, MEXERIQUINHA_DEFAULTS, MEXERIQUINHA_IDS } from './mexeriquinhas'
 
 // The upstream faces, by name (the file in each client without `.svg`). Bots that

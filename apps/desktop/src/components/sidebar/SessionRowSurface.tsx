@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 
 import { SESSION_DRAG_TYPE } from '../../app/workspace/splitLayout'
