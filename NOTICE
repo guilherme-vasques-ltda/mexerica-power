@@ -9,7 +9,8 @@ records which files changed and how.
 Each modified file that accepts comments carries a notice at its top. These
 modified files cannot carry one: package.json, apps/desktop/package.json,
 apps/desktop/build/icon.icns, apps/desktop/build/icon.png and
-apps/desktop/public/nuphos-icon.png.
+apps/desktop/public/nuphos-icon.png, apps/ios/Shared/Localizable.xcstrings and
+apps/ios/nuphos-ios.xcodeproj/project.pbxproj.
 
 The Mexerica name, logo and mascots are covered by TRADEMARK.md. The images in
 brand/ have their own usage rules in brand/LICENCA-DA-ARTE.md.
