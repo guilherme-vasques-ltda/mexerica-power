@@ -2,7 +2,12 @@
   "name": "nuphos",
   "private": true,
   "version": "0.0.0",
-  "description": "Nuphos monorepo \u2014 `bun run dev` boots backend + desktop with a live dashboard.",
+  "description": "Mexerica monorepo \u2014 `bun run dev` boots backend + desktop with a live dashboard.",
+  "homepage": "https://github.com/guilherme-vasques-ltda/mexerica-power#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/guilherme-vasques-ltda/mexerica-power.git"
+  },
   "scripts": {
     "dev": "bun scripts/dev.ts",
     "e2e": "bun scripts/e2e/run.ts",

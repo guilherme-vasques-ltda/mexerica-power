@@ -25,7 +25,7 @@ sources:
     resource: repo://apps/backend/src/routes/agent/credential-access.ts
   - id: openwiki-source-f53b838bcf5f73754734f015
     resource: repo://apps/backend/src/routes/agent/credential-resolve.ts
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Connected accounts, connectors and credentials

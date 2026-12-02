@@ -21,7 +21,7 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/decision-waiter.ts
   - id: openwiki-source-1fe322301741ed55626dacc9
     resource: repo://apps/backend/src/routes/agent/routes-chat-post.ts
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Conversations, messages and turns

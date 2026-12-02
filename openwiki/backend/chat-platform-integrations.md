@@ -23,7 +23,7 @@ sources:
     resource: repo://apps/backend/src/routes/slack/events.ts
   - id: openwiki-source-6cce6031d056d7d363d4d424
     resource: repo://apps/backend/src/routes/slack/tool-approval-decide.ts
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Slack, Discord and Lark integrations

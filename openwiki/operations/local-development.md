@@ -27,7 +27,7 @@ sources:
     resource: repo://scripts/dev-tunnel.ts
   - id: openwiki-source-c781c6131274697ff120e65d
     resource: repo://scripts/dev.ts
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Local development stack

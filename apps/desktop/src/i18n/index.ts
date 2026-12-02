@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readLocalStorage, writeLocalStorage } from '../app/localStorage.ts'
 import { brandText } from '../mexerica/brand.ts'
 

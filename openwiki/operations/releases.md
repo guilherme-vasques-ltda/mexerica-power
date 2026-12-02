@@ -15,7 +15,7 @@ sources:
     resource: repo://scripts/release-workflows.test.mjs
   - id: openwiki-source-02556077605aa456ee61bfc4
     resource: repo://scripts/verify-release-provenance.sh
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Releases and distribution

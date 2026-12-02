@@ -17,7 +17,7 @@ sources:
     resource: repo://apps/cli/src/service.rs
   - id: openwiki-source-03e89f873b5a23d0d6d95e59
     resource: repo://apps/cli/src/update.rs
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Nuphos CLI

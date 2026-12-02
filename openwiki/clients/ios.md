@@ -13,7 +13,7 @@ sources:
     resource: repo://apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
   - id: openwiki-source-af57edfde5ffcf1fb188015a
     resource: repo://apps/ios/README.md
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # iOS app

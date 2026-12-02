@@ -25,7 +25,7 @@ sources:
     resource: repo://apps/runtime/openab/crates/openab-mcp/src/lib.rs
   - id: openwiki-source-e1c80946b9727f58d4dba088
     resource: repo://apps/runtime/openab/README.md
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # OpenAB gateway

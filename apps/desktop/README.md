@@ -1,11 +1,14 @@
-# Nuphos
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
-Electron desktop app for Nuphos — multi-cloud BYOS infra control plane.
+# Mexerica Desktop
+
+Electron desktop app for Mexerica.
 
 ## Releases
 
-Release notes and version history are published on
-[GitHub Releases](https://github.com/zeabur/nuphos/releases).
+There are no published Desktop releases of Mexerica yet. The release process
+is described in [the release guide](../../docs/releases.md); downloads and
+update channels named there belong to the upstream project, not to Mexerica.
 
 ## Develop
 
@@ -26,7 +29,7 @@ Each profile has its own login state. Do not launch Desktop separately.
 Local Codex automatically exposes `cua_repl` when the OpenAI App has installed
 an enabled `unified-computer-use` MCP manifest in the owner's Codex plugin cache.
 It uses the App's existing runtime, so that App and its Computer Use permissions
-must remain available; Nuphos does not download or install Computer Use itself.
+must remain available; the app does not download or install Computer Use itself.
 New or resumed conversations discover the installed runtime automatically.
 
 The agent keeps its isolated Codex home. Only the CUA server is imported, not
@@ -41,11 +44,11 @@ the `local_cua` tool, with or without the App. A call with `tool` runs one tool
 of the [Cua Driver](https://github.com/trycua/cua) (MIT) that the macOS and
 Windows bundles ship (`cua-driver.exe` on Windows), pinned in
 `local-runtime/prepare.mjs`. On macOS, Desktop starts it embedded, so macOS
-answers it with Nuphos's own Screen Recording and Accessibility grants and
+answers it with the app's own Screen Recording and Accessibility grants and
 shows no second app. Under the CLI it uses the grants of whatever macOS holds
 responsible for the CLI, its terminal or, under launchd, its own runtime, like
 the commands `local_exec` runs. Windows has no such grants, so there the driver
-is never embedded and Nuphos asks for none. A call with `code` runs the App's `cua_repl` on the Mac for the
+is never embedded and the app asks for none. A call with `code` runs the App's `cua_repl` on the Mac for the
 conversation, started through the App's own `codex` because Computer Use only
 answers a caller whose parent OpenAI signed. Desktop relays each call over the
 device tunnel; approval prompts appear as the conversation's approval card, and
@@ -81,6 +84,9 @@ it on other users' machines. Use the signed release flow below for distribution.
 
 The app uses `electron-updater` (`autoUpdater.checkForUpdates()` runs on startup
 and every 6 hours). Updates are downloaded silently and installed on next quit.
+
+The steps below are the upstream project's: they upload to its bucket and name
+its files. Change the release target before you publish a Mexerica build.
 
 ### One-time setup
 
@@ -157,12 +163,12 @@ In **Settings → Local agent**, choose **Prevent Mac auto-sleep**:
   Approval waits count as part of an unfinished prompt; an idle conversation or
   a control/file connection does not. All tasks must finish before the assertion
   is released. Closing a stream or disconnecting clears its tracked activity.
-- **While signed in to Nuphos**: stay awake to receive new work, even while idle.
+- **While signed in to Mexerica**: stay awake to receive new work, even while idle.
 
 **Only while connected to power** is enabled by default. Battery/power changes
 apply immediately. Preferences are stored in this Mac's Desktop app data, rather
 than your team or account settings. Signing out or quitting releases the sleep
-assertion. Closing a window keeps the policy only if Nuphos remains running.
+assertion. Closing a window keeps the policy only if the app remains running.
 
 The display may turn off and the screen may lock. This prevents **idle system
 sleep**; it does not guarantee operation with the lid closed, after choosing Sleep,
@@ -170,7 +176,7 @@ or during low-battery shutdown. Keeping a computer awake increases energy use.
 
 ### Verification on macOS
 
-Use `pmset -g assertions` to inspect Nuphos's `PreventUserIdleSystemSleep`
+Use `pmset -g assertions` to inspect the app's `PreventUserIdleSystemSleep`
 assertion (Electron may label it `NoIdleSleepAssertion`). Confirm it appears in host mode while signed in, disappears in Off
 mode/on sign-out/quit, and follows the power condition. In task mode, test two
 concurrent prompts and a failed/cancelled prompt, approval waits, a remote terminal,
