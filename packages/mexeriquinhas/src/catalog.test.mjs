@@ -142,6 +142,14 @@ test('a context is a lowercase word', () => {
     if ('context' in item) assert.match(item.context, /^[a-z]+$/, item.id)
 })
 
+test('the Portuguese picker translates each searchable label with the catalog text', () => {
+  const messages = JSON.parse(read('apps/desktop/src/i18n/locales/pt-BR.json'))
+
+  for (const item of [...catalog.roles, ...catalog.categories]) {
+    assert.equal(messages[textKey(item)], item.pt, item.id)
+  }
+})
+
 /**
  * Catalog texts that are also app strings in the same sense, so one translation serves
  * both. Add one here only after checking every other use means the same thing.
