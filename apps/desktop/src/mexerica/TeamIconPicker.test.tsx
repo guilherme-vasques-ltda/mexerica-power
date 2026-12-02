@@ -79,3 +79,38 @@ test('the top bar shows a stroke icon without an image and the image when there 
     await withImage.unmount()
   }
 })
+
+test('an image that fails to load falls back to the person icon, not to initials', async () => {
+  const view = await render(
+    createElement(TeamBarIcon, { name: 'Example team', src: 'https://example.com/broken.png' }),
+  )
+
+  try {
+    const image = view.container.querySelector('img')
+
+    assert.ok(image)
+    await act(() => {
+      image.dispatchEvent(new dom.Event('error') as unknown as Event)
+    })
+    assert.equal(view.container.querySelector('img'), null)
+    assert.ok(view.container.querySelector('svg'))
+    assert.ok(!view.container.textContent?.includes('EX'), 'no initials')
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('the picker is disabled while something else saves the team image', async () => {
+  const view = await render(
+    createElement(TeamIconPicker, { disabled: true, onPick: async () => undefined }),
+  )
+
+  try {
+    const buttons = [...view.container.querySelectorAll('[role="group"] button')]
+
+    assert.equal(buttons.length, 8)
+    assert.ok(buttons.every((button) => button.hasAttribute('disabled')))
+  } finally {
+    await view.unmount()
+  }
+})
