@@ -1,4 +1,5 @@
 ---
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 name: google-workspace
 description: "The sender's own Gmail, Drive and Calendar: search, draft and send mail; find files; manage events."
 ---
@@ -22,12 +23,19 @@ actions and wait for them to confirm, even when they asked for a filter.
 
 ## Setup
 
-Run once per conversation, and again on a 401 (tokens last about an hour).
+For Gmail, run setup before each operation. For Drive and Calendar, run setup once per
+conversation and again on a 401 (tokens last about an hour).
 
 Several Google accounts: `list_credentials` shows each account with its `connectionId`. When more
 than one is authorized and the request does not say which, ask the user; never pick one yourself.
 Pass the chosen id as `GOOGLE_CONNECTION_ID=<id>` before `setup-credentials.sh` or `composio.sh`.
-A 409 `personal_credential_account_required` lists the choices.
+A 409 `personal_credential_account_required` can list choices for legacy connections. If it
+does not, ask the owner to choose in Bot details. Do not try another identity.
+
+When Gmail is pinned in Bot details, use only the account shown as selected. Say which account
+you are using. If the request names a different sender or its sender is unclear, ask the owner
+to choose in Bot details before acting. Do not retry using another account. Obtain the Gmail
+credential again before using it; do not reuse an older `gmail.env` after a failed setup.
 `<teamId>` is the current team id from the session context:
 
 ```bash
@@ -45,10 +53,10 @@ A 404 `personal_credential_not_connected` means this member has not connected
 that provider through this team: ask them to connect Gmail, Google Drive or Google Calendar in
 Connectors, then retry. A 403
 `personal_credential_not_selected` means the member has connected it, but it is
-not selected for this conversation: ask them to select it with
-`request_user_decision` (category `integration`, `credentials`
-`[{provider: "personal", id: "gmail"}]`, or `google-drive` / `google-calendar`),
-then retry. Do not tell them to reconnect it. A 409
+not selected for this conversation: for Gmail, ask the owner to choose in Bot details.
+For Drive and Calendar, ask them to select it with `request_user_decision` (category
+`integration`, provider `personal`, id `google-drive` or `google-calendar`).
+Then retry. Do not tell them to reconnect it. A 409
 `google_oauth_client_not_configured` means the team has no Google OAuth client
 yet: a team administrator adds one in Team settings (guide:
 https://docs.nuphos.ai/connectors/google-workspace). There is no team fallback.

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db } from '@/lib/db'
 
 import type { EncryptedSecret } from '@/lib/byos/secrets/shared'
@@ -22,6 +23,7 @@ export type PersonalCredential = {
   provider: PersonalCredentialProvider
   providerUserId: string
   login: string
+  mexericaGmailName?: string
   /** Linear only: the organization this grant belongs to. */
   workspaceId?: string
   /** Linear: the organization's name. Gmail / Google Drive: the Nuphos team's name. */
@@ -55,7 +57,10 @@ export type PersonalCredentialPendingOAuth = {
   /** GitHub / Google PKCE verifier, sealed with the provider's key. */
   encryptedCodeVerifier?: EncryptedSecret
   /** After the callback: the exchanged grant, waiting for its starter to claim it with the code. */
-  staged?: Omit<PersonalCredential, '_id' | 'userId' | 'provider' | 'createdAt' | 'updatedAt'>
+  staged?: Omit<
+    PersonalCredential,
+    '_id' | 'userId' | 'provider' | 'createdAt' | 'updatedAt' | 'mexericaGmailName'
+  >
   codeHash?: string
   // Mongo TTL index removes expired pending records once expiresAt passes.
   expiresAt: Date

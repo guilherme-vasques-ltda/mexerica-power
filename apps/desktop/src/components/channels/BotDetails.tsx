@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ChevronRight } from 'lucide-react'
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
@@ -202,7 +203,13 @@ export function BotDetailsPanel({
         requestsLoaded={inputQueue.loaded}
         requestsFailed={inputQueue.failed}
         access={
-          <BotAccessSection credentials={credentials} bypassControl={bypassControl} owned={owned} />
+          <BotAccessSection
+            credentials={credentials}
+            bypassControl={bypassControl}
+            owned={owned}
+            teamId={teamId}
+            botId={bot}
+          />
         }
         lead={
           <>

@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { useByosSecrets } from '@/lib/test/doubles/byos-secrets'
+import { useDb } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
 import { usePersonalCredentialsGithub } from '@/lib/test/doubles/personal-credentials-github'
 
@@ -22,6 +24,8 @@ let visible: Record<string, number[]> = {}
 const sealed = (plaintext: string) => ({ plaintext }) as unknown as EncryptedSecret
 const matches = (row: PersonalCredential, filter: Record<string, unknown>) =>
   Object.entries(filter).every(([key, value]) => (row as Record<string, unknown>)[key] === value)
+
+useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 
 useModels({
   personalCredentials: () =>

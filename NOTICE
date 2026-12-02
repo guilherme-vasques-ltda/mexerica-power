@@ -66,6 +66,37 @@ apps/desktop/src/components/agent/visualize/visualizePromptContext.ts,
 apps/desktop/src/components/channels/ChannelPane.tsx and
 apps/desktop/src/views/settings/SettingsSectionBody.tsx.
 
+Additional inherited files modified for named Gmail accounts and Bot access:
+apps/backend/.env.example,
+apps/backend/src/config/byos-integrations.ts,
+apps/backend/src/lib/agent/bots.ts,
+apps/backend/src/lib/agent/db/credential-source.ts,
+apps/backend/src/lib/agent/db/shared.ts,
+apps/backend/src/lib/agent/builtin-skills/skills/google-workspace/SKILL.md,
+apps/backend/src/lib/agent/builtin-skills/skills/google-workspace/scripts/setup-credentials.sh,
+apps/backend/src/lib/claude-code-preview/credential-listing.ts,
+apps/backend/src/lib/identity/step-up.ts,
+apps/backend/src/lib/personal-credentials/composio.ts,
+apps/backend/src/lib/personal-credentials/index.ts,
+apps/backend/src/lib/personal-credentials/multi-account.test.ts,
+apps/backend/src/lib/personal-credentials/revoke.ts,
+apps/backend/src/models/personal-credentials.ts,
+apps/backend/src/routes/composio.test.ts,
+apps/backend/src/routes/personal-credentials.test.ts,
+apps/backend/src/routes/personal-credentials.ts,
+apps/backend/src/routes/route-access.json,
+apps/desktop/electron/main/channels-app.ts,
+apps/desktop/electron/preload-parts/api-k8s-app.ts,
+apps/desktop/src/api/app-api.ts,
+apps/desktop/src/api/window-app.ts,
+apps/desktop/src/components/channels/BotAccessSection.tsx,
+apps/desktop/src/components/channels/BotDetails.tsx,
+apps/desktop/src/views/cloud/personal-account-manager.tsx,
+apps/desktop/src/views/settings/PersonalAccountLines.tsx,
+and apps/desktop/src/i18n/locales/{es,id,ja,ko,pt-BR,th,zh-CN,zh-TW}.json.
+JSON cannot carry comments; the shell script and skill preserve their required
+first-line shebang and front-matter delimiter, respectively.
+
 The Mexerica name, logo and mascots are covered by TRADEMARK.md. The images in
 brand/ have their own usage rules in brand/LICENCA-DA-ARTE.md.
 

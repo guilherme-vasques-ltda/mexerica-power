@@ -1,0 +1,39 @@
+import { credentialSourceOf } from '@/lib/agent/db/credential-source'
+import { isBot } from '@/lib/agent/db/read-state'
+
+import { gmailAccountSummaries, legacyGmailAccount } from './gmail-accounts'
+import { GMAIL_ACTIVE_HINT, gmailAccountId, legacyGmailId } from './gmail-policy'
+
+import type { AgentRef } from '@/lib/agents/identity'
+
+export async function catalogGmailAccess(agent: AgentRef, teamId: string) {
+  const source = await credentialSourceOf(agent.sessionId)
+
+  if (
+    !source ||
+    source.archivedAt ||
+    source.teamId !== teamId ||
+    source.userId !== agent.userId ||
+    agent.credentialLimit
+  ) {
+    return { account: undefined, hint: GMAIL_ACTIVE_HINT }
+  }
+  const grant = source.mexericaGmailGrant
+  const legacy = grant ? undefined : await legacyGmailAccount(agent.userId, teamId)
+
+  if (!grant && !legacy) return undefined
+  const providers = source.credentialAccess?.personalCredentialIds
+  const id = gmailAccountId(
+    grant,
+    !providers || providers.includes('gmail'),
+    legacyGmailId(legacy, isBot(source) ? source.createdAt : undefined),
+  )
+  const account = id
+    ? (await gmailAccountSummaries(agent.userId, teamId)).find((entry) => entry.id === id)
+    : undefined
+
+  return {
+    account,
+    hint: `${GMAIL_ACTIVE_HINT} Use the google-workspace skill and connectionId ${id ?? ''}.`,
+  }
+}

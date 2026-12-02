@@ -1,12 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { config } from '@/config'
 import { credentialSource, getConversationBySessionId } from '@/lib/agent/db'
+import { isBot } from '@/lib/agent/db/read-state'
 import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
-import { getNuphosUserById } from '@/lib/identity'
+import { getNuphosUserById, getTeamMembership } from '@/lib/identity'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
 import { logError } from '@/lib/observability'
 import {
@@ -29,6 +31,9 @@ import { NAMES } from '@/lib/personal-credentials/exchange'
 import { isGoogleProvider, teamGoogleClient } from '@/lib/personal-credentials/google'
 import { zv } from '@/lib/validate'
 import { requireAuth } from '@/middleware/auth'
+import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
+import { legacyGmailId, requireGmailAccount } from '@/mexerica/gmail-policy'
+import { gmailAccountRoutes } from '@/mexerica/gmail-routes'
 
 import type { AuthVariables } from '@/middleware/auth'
 import type { PersonalCredentialProvider } from '@/models'
@@ -37,6 +42,7 @@ import type { PersonalCredentialProvider } from '@/models'
 // these: conversation tokens are not accepted by requireAuth, so an agent can
 // never start, list or remove a Personal Credential.
 export const personalCredentialRoutes = new Hono<{ Variables: AuthVariables }>()
+personalCredentialRoutes.route('/gmail-accounts', gmailAccountRoutes)
 
 // The approver's app claims the staged grant with its signed-in session.
 const DESKTOP_RETURN = 'nuphos://personal-credential'
@@ -131,7 +137,11 @@ personalCredentialRoutes.get('/:provider/callback', async (c) => {
 export const personalCredentialTokenRoutes = new Hono()
 
 /** The conversation token's claims, when its owner is asking and selected `provider`. */
-async function ownerClaims(authorization: string, provider: PersonalCredentialProvider) {
+async function ownerClaims(
+  authorization: string,
+  provider: PersonalCredentialProvider,
+  requested?: string,
+) {
   const what = `Your own ${NAMES[provider]} credential`
   const claims = authorization.startsWith('Bearer ')
     ? verifyPreviewMcpToken(authorization.slice('Bearer '.length))
@@ -152,11 +162,40 @@ async function ownerClaims(authorization: string, provider: PersonalCredentialPr
     )
   }
   const conversation = await getConversationBySessionId(claims.sid)
-  const access = conversation && (await credentialSource(conversation)).credentialAccess
-  const ids = access?.personalCredentialIds
+  const source = conversation && (await credentialSource(conversation))
+  const ids = source?.credentialAccess?.personalCredentialIds
+  const allowed = !ids || ids.includes(provider)
+
+  if (provider === 'gmail' && conversation?.userId === claims.own) {
+    const grant = source?.mexericaGmailGrant
+    const legacy = grant ? undefined : await legacyGmailAccount(claims.own, claims.tid)
+
+    if (grant || legacy) {
+      if (
+        conversation.archivedAt ||
+        source?.archivedAt ||
+        source?.userId !== claims.own ||
+        conversation.teamId !== claims.tid ||
+        source.teamId !== claims.tid ||
+        !(await getTeamMembership(claims.own, claims.tid))
+      ) {
+        throw new AppError(403, 'forbidden', 'Gmail requires a conversation in your team')
+      }
+
+      return {
+        ...claims,
+        connectionId: requireGmailAccount(
+          grant,
+          allowed,
+          legacyGmailId(legacy, isBot(source) ? source?.createdAt : undefined),
+          requested,
+        ),
+      }
+    }
+  }
 
   // As for connectors, a conversation with no list keeps its reach.
-  if (conversation?.userId !== claims.own || (ids && !ids.includes(provider))) {
+  if (conversation?.userId !== claims.own || !allowed) {
     throw new AppError(
       403,
       'personal_credential_not_selected',
@@ -164,7 +203,7 @@ async function ownerClaims(authorization: string, provider: PersonalCredentialPr
     )
   }
 
-  return claims
+  return { ...claims, connectionId: requested }
 }
 
 const notConnected = (name: string) =>
@@ -204,7 +243,7 @@ personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
   if (!isGoogleProvider(provider)) {
     throw new AppError(404, 'not_found', 'Unknown Personal Credential provider')
   }
-  const claims = await ownerClaims(authorization, provider)
+  const claims = await ownerClaims(authorization, provider, c.req.query('connectionId'))
   // The conversation token is only valid under its own /teams/:teamId.
   const teamId = claims.tid
 
@@ -215,12 +254,7 @@ personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
       'This team has not added a Google OAuth client. An administrator can add one in Team settings.',
     )
   }
-  const credential = await googleCredentialFor(
-    claims.own,
-    provider,
-    teamId,
-    c.req.query('connectionId'),
-  )
+  const credential = await googleCredentialFor(claims.own, provider, teamId, claims.connectionId)
 
   if (credential?.composioAccountId) {
     throw new AppError(
@@ -261,8 +295,14 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
       'Only Gmail, Google Drive and Google Calendar event tools, other than permanent mail deletion, can run here',
     )
   }
-  const claims = await ownerClaims(c.req.header('Authorization') ?? '', provider)
-  const credential = await googleCredentialFor(claims.own, provider, claims.tid, connectionId, true)
+  const claims = await ownerClaims(c.req.header('Authorization') ?? '', provider, connectionId)
+  const credential = await googleCredentialFor(
+    claims.own,
+    provider,
+    claims.tid,
+    claims.connectionId,
+    true,
+  )
 
   if (!credential?.composioAccountId) {
     throw notConnected(NAMES[provider])
