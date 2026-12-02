@@ -102,10 +102,11 @@ All clients reach the same conversation endpoint, `POST /agent/chat`
 
 ## Which backend a client talks to
 
-Every client defaults to Nuphos Cloud and can be pointed at a self-hosted
-backend. Desktop resolves its endpoint in `apps/desktop/electron/api-endpoint.ts`:
-a launch-time `NUPHOS_API_URL` (what `bun run dev` sets) wins, then the endpoint
-saved from the sign-in screen, then `https://api.nuphos.ai`. Details are in
+Every client starts on the same built-in backend, `https://api.mexerica.app`,
+and can be pointed at another one. Desktop resolves its endpoint in
+`apps/desktop/electron/api-endpoint.ts`: a launch-time `NUPHOS_API_URL` (what
+`bun run dev` sets) wins, then the endpoint saved from the sign-in screen, then
+the built-in default. Details are in
 [Desktop backend endpoint selection and sign-in](../desktop/api-endpoint-and-sign-in.md).
 
 ## One agent turn, end to end
