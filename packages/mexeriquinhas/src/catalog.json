@@ -1,0 +1,1095 @@
+{
+  "version": 1,
+  "arts": [
+    "amazon",
+    "assistente",
+    "base",
+    "berga",
+    "ceo",
+    "chefe",
+    "chiperica",
+    "colheitor",
+    "compras",
+    "designer",
+    "developer",
+    "dono",
+    "financeiro",
+    "hacker",
+    "holofruta",
+    "marketing",
+    "pesquisa",
+    "pomarca",
+    "rh",
+    "suporte",
+    "tesourango",
+    "vendas"
+  ],
+  "frames": [
+    "livre-1",
+    "livre-2",
+    "piscar",
+    "trabalhando-1",
+    "trabalhando-2",
+    "precisa-resposta",
+    "dormindo-1",
+    "dormindo-2",
+    "erro"
+  ],
+  "sizes": [64, 128, 256],
+  "categories": [
+    {
+      "id": "diretoria",
+      "en": "Leadership",
+      "pt": "Diretoria"
+    },
+    {
+      "id": "produtividade",
+      "en": "Productivity",
+      "pt": "Produtividade"
+    },
+    {
+      "id": "conteudo",
+      "en": "Content",
+      "pt": "Conteúdo"
+    },
+    {
+      "id": "design",
+      "en": "Design",
+      "pt": "Design"
+    },
+    {
+      "id": "tecnologia",
+      "en": "Technology",
+      "pt": "Tecnologia"
+    },
+    {
+      "id": "ecommerce-operacao",
+      "en": "E-commerce & operations",
+      "pt": "E-commerce e operação"
+    },
+    {
+      "id": "marketing-redes",
+      "en": "Marketing & social",
+      "pt": "Marketing e redes"
+    },
+    {
+      "id": "vendas-atendimento",
+      "en": "Sales & support",
+      "pt": "Vendas e atendimento"
+    },
+    {
+      "id": "financas",
+      "en": "Finance",
+      "pt": "Finanças"
+    },
+    {
+      "id": "negocio-gestao",
+      "en": "Business & management",
+      "pt": "Negócio e gestão"
+    },
+    {
+      "id": "profissoes",
+      "en": "Professions",
+      "pt": "Profissões"
+    },
+    {
+      "id": "vida-pessoal",
+      "en": "Personal life & well-being",
+      "pt": "Vida pessoal e bem-estar"
+    }
+  ],
+  "roles": [
+    {
+      "id": "berga",
+      "name": "Berga",
+      "en": "Orchestrator",
+      "pt": "Orquestrador",
+      "category": "diretoria",
+      "art": "berga",
+      "aliases": ["orquestrador", "dono"]
+    },
+    {
+      "id": "pomarca",
+      "name": "Pomarca",
+      "en": "CEO",
+      "pt": "CEO",
+      "category": "diretoria",
+      "art": "pomarca",
+      "aliases": ["ceo"]
+    },
+    {
+      "id": "colheitor",
+      "name": "Colheitor",
+      "en": "COO",
+      "pt": "COO",
+      "category": "diretoria",
+      "art": "colheitor",
+      "aliases": ["coo", "chefe"]
+    },
+    {
+      "id": "tesourango",
+      "name": "Tesourango",
+      "en": "CFO",
+      "pt": "CFO",
+      "category": "diretoria",
+      "art": "tesourango",
+      "aliases": ["cfo", "financeiro"]
+    },
+    {
+      "id": "holofruta",
+      "name": "Holofruta",
+      "en": "CMO",
+      "pt": "CMO",
+      "category": "diretoria",
+      "art": "holofruta",
+      "aliases": ["cmo", "marketing"]
+    },
+    {
+      "id": "chiperica",
+      "name": "Chiperica",
+      "en": "CIO",
+      "pt": "CIO",
+      "category": "diretoria",
+      "art": "chiperica",
+      "aliases": ["cio"]
+    },
+    {
+      "id": "futurango",
+      "name": "Futurango",
+      "en": "Visionary",
+      "pt": "Visionário",
+      "category": "negocio-gestao",
+      "art": "ceo"
+    },
+    {
+      "id": "maracuja-lunar",
+      "name": "Maracujá Lunar",
+      "en": "Moonshot thinker",
+      "pt": "Ideias fora da caixa",
+      "category": "negocio-gestao",
+      "art": "pesquisa"
+    },
+    {
+      "id": "jabuticlausula",
+      "name": "Jabuticláusula",
+      "en": "Contracts lawyer",
+      "pt": "Advogado de contratos",
+      "category": "negocio-gestao",
+      "art": "dono"
+    },
+    {
+      "id": "leiranja",
+      "name": "Leiranja",
+      "en": "Legal & data privacy (LGPD)",
+      "pt": "Jurídico e LGPD",
+      "category": "negocio-gestao",
+      "art": "dono"
+    },
+    {
+      "id": "licitacai",
+      "name": "Licitaçaí",
+      "en": "Public tenders",
+      "pt": "Licitações",
+      "category": "negocio-gestao",
+      "art": "compras"
+    },
+    {
+      "id": "feirante",
+      "name": "Feirante",
+      "en": "Purchasing & suppliers",
+      "pt": "Compras e fornecedores",
+      "category": "negocio-gestao",
+      "art": "compras",
+      "aliases": ["compras"]
+    },
+    {
+      "id": "datamelao",
+      "name": "Datamelão",
+      "en": "Data & BI analyst",
+      "pt": "Analista de dados e BI",
+      "category": "negocio-gestao",
+      "art": "pesquisa"
+    },
+    {
+      "id": "planilhaca",
+      "name": "Planilhaca",
+      "en": "Spreadsheets",
+      "pt": "Planilhas",
+      "category": "negocio-gestao",
+      "art": "financeiro"
+    },
+    {
+      "id": "sabioliva",
+      "name": "Sábioliva",
+      "en": "Business consultant",
+      "pt": "Consultor de negócios",
+      "category": "negocio-gestao",
+      "art": "ceo"
+    },
+    {
+      "id": "pitchaya",
+      "name": "Pitchaya",
+      "en": "Pitch & fundraising",
+      "pt": "Pitch e captação",
+      "category": "negocio-gestao",
+      "art": "vendas"
+    },
+    {
+      "id": "feirometro",
+      "name": "Feirômetro",
+      "en": "Market research",
+      "pt": "Pesquisa de mercado",
+      "category": "negocio-gestao",
+      "art": "pesquisa"
+    },
+    {
+      "id": "espiaranja",
+      "name": "Espiaranja",
+      "en": "Competitor analysis",
+      "pt": "Análise de concorrência",
+      "category": "negocio-gestao",
+      "art": "pesquisa"
+    },
+    {
+      "id": "lancafruta",
+      "name": "Lançafruta",
+      "en": "Go-to-market (GTM)",
+      "pt": "Lançamento (GTM)",
+      "category": "negocio-gestao",
+      "art": "marketing"
+    },
+    {
+      "id": "feirinha",
+      "name": "Feirinha",
+      "en": "Head of e-commerce",
+      "pt": "Chefe de e-commerce",
+      "category": "ecommerce-operacao",
+      "art": "chefe"
+    },
+    {
+      "id": "amazoja",
+      "name": "Amazoja",
+      "en": "Amazon",
+      "pt": "Amazon",
+      "category": "ecommerce-operacao",
+      "art": "amazon",
+      "aliases": ["amazon"]
+    },
+    {
+      "id": "mercaju",
+      "name": "Mercaju",
+      "en": "Mercado Livre",
+      "pt": "Mercado Livre",
+      "category": "ecommerce-operacao",
+      "art": "compras"
+    },
+    {
+      "id": "shopequi",
+      "name": "Shopequi",
+      "en": "Shopee",
+      "pt": "Shopee",
+      "category": "ecommerce-operacao",
+      "art": "compras"
+    },
+    {
+      "id": "baiacu",
+      "name": "Baiaçu",
+      "en": "eBay",
+      "pt": "eBay",
+      "category": "ecommerce-operacao",
+      "art": "compras"
+    },
+    {
+      "id": "estocado",
+      "name": "Estocado",
+      "en": "Inventory manager",
+      "pt": "Gerente de estoque",
+      "category": "ecommerce-operacao",
+      "art": "amazon"
+    },
+    {
+      "id": "caquifrete",
+      "name": "Caquifrete",
+      "en": "Logistics & shipping",
+      "pt": "Logística e frete",
+      "category": "ecommerce-operacao",
+      "art": "amazon"
+    },
+    {
+      "id": "lichia-boy",
+      "name": "Lichia Boy",
+      "en": "Imports",
+      "pt": "Importação",
+      "category": "ecommerce-operacao",
+      "art": "compras"
+    },
+    {
+      "id": "etiquetamara",
+      "name": "Etiquetâmara",
+      "en": "Pricing",
+      "pt": "Precificação",
+      "category": "ecommerce-operacao",
+      "art": "financeiro"
+    },
+    {
+      "id": "carambolinha",
+      "name": "Carambolinha",
+      "en": "Reviews & reputation",
+      "pt": "Avaliações e reputação",
+      "category": "ecommerce-operacao",
+      "art": "suporte"
+    },
+    {
+      "id": "trocaja",
+      "name": "Trocajá",
+      "en": "After-sales & returns",
+      "pt": "Pós-venda e devoluções",
+      "category": "ecommerce-operacao",
+      "art": "suporte"
+    },
+    {
+      "id": "vendoca",
+      "name": "Vendoca",
+      "en": "Sales",
+      "pt": "Vendas",
+      "category": "vendas-atendimento",
+      "art": "vendas",
+      "aliases": ["vendas"]
+    },
+    {
+      "id": "prospecaqui",
+      "name": "Prospecaqui",
+      "en": "Sales development (SDR)",
+      "pt": "Prospecção (SDR)",
+      "category": "vendas-atendimento",
+      "art": "vendas"
+    },
+    {
+      "id": "alogoiaba",
+      "name": "Alôgoiaba",
+      "en": "Sales calls",
+      "pt": "Ligações de vendas",
+      "category": "vendas-atendimento",
+      "art": "assistente"
+    },
+    {
+      "id": "gentileza",
+      "name": "Gentileza",
+      "en": "Customer support",
+      "pt": "Atendimento ao cliente",
+      "category": "vendas-atendimento",
+      "art": "suporte",
+      "aliases": ["suporte"]
+    },
+    {
+      "id": "zapim",
+      "name": "Zapim",
+      "en": "WhatsApp",
+      "pt": "WhatsApp",
+      "category": "vendas-atendimento",
+      "art": "assistente"
+    },
+    {
+      "id": "discoco",
+      "name": "Discoco",
+      "en": "Discord",
+      "pt": "Discord",
+      "category": "vendas-atendimento",
+      "art": "suporte"
+    },
+    {
+      "id": "cifrao-azedo",
+      "name": "Cifrão Azedo",
+      "en": "Tough finance",
+      "pt": "Financeiro linha-dura",
+      "category": "financas",
+      "art": "financeiro"
+    },
+    {
+      "id": "contamora",
+      "name": "Contamora",
+      "en": "Accounting",
+      "pt": "Contabilidade",
+      "category": "financas",
+      "art": "financeiro"
+    },
+    {
+      "id": "livrinho",
+      "name": "Livrinho",
+      "en": "Bookkeeper",
+      "pt": "Escrituração",
+      "category": "financas",
+      "art": "financeiro"
+    },
+    {
+      "id": "lupima",
+      "name": "Lupima",
+      "en": "Auditor",
+      "pt": "Auditor",
+      "category": "financas",
+      "art": "pesquisa"
+    },
+    {
+      "id": "notinha",
+      "name": "Notinha",
+      "en": "Tax compliance",
+      "pt": "Fiscal (notas)",
+      "category": "financas",
+      "art": "financeiro"
+    },
+    {
+      "id": "leaoranja",
+      "name": "Leãoranja",
+      "en": "Taxes",
+      "pt": "Impostos",
+      "category": "financas",
+      "art": "financeiro"
+    },
+    {
+      "id": "carimbacaxi",
+      "name": "Carimbacaxi",
+      "en": "Government & paperwork",
+      "pt": "Governo e burocracia",
+      "category": "negocio-gestao",
+      "art": "dono"
+    },
+    {
+      "id": "cartangerina",
+      "name": "Cartangerina",
+      "en": "Credit cards",
+      "pt": "Cartão de crédito",
+      "category": "financas",
+      "art": "financeiro"
+    },
+    {
+      "id": "boletinho",
+      "name": "Boletinho",
+      "en": "Accounts payable",
+      "pt": "Contas a pagar",
+      "category": "financas",
+      "art": "financeiro"
+    },
+    {
+      "id": "pixtache",
+      "name": "Pixtache",
+      "en": "Accounts receivable",
+      "pt": "Contas a receber",
+      "category": "financas",
+      "art": "financeiro"
+    },
+    {
+      "id": "gentarina",
+      "name": "Gentarina",
+      "en": "HR",
+      "pt": "RH",
+      "category": "negocio-gestao",
+      "art": "rh",
+      "aliases": ["rh"]
+    },
+    {
+      "id": "cacapera",
+      "name": "Caçapera",
+      "en": "Recruiter",
+      "pt": "Recrutador",
+      "category": "negocio-gestao",
+      "art": "pesquisa"
+    },
+    {
+      "id": "tradoiaba",
+      "name": "Tradoiaba",
+      "en": "Trading bot",
+      "pt": "Trader",
+      "category": "financas",
+      "art": "financeiro"
+    },
+    {
+      "id": "bolsaranja",
+      "name": "Bolsaranja",
+      "en": "Brazilian stock market (B3)",
+      "pt": "Bolsa brasileira (B3)",
+      "category": "financas",
+      "art": "dono"
+    },
+    {
+      "id": "macahattan",
+      "name": "Maçãhattan",
+      "en": "Wall Street",
+      "pt": "Wall Street",
+      "category": "financas",
+      "art": "dono"
+    },
+    {
+      "id": "gritamelo",
+      "name": "Gritamelo",
+      "en": "Marketing",
+      "pt": "Marketing",
+      "category": "marketing-redes",
+      "art": "marketing"
+    },
+    {
+      "id": "anuncia",
+      "name": "Anunciá",
+      "en": "Head of ads",
+      "pt": "Chefe de anúncios",
+      "category": "marketing-redes",
+      "art": "chefe"
+    },
+    {
+      "id": "metuva",
+      "name": "Metuva",
+      "en": "Meta Ads",
+      "pt": "Meta Ads",
+      "category": "marketing-redes",
+      "art": "marketing"
+    },
+    {
+      "id": "googaba",
+      "name": "Googaba",
+      "en": "Google Ads",
+      "pt": "Google Ads",
+      "category": "marketing-redes",
+      "art": "marketing"
+    },
+    {
+      "id": "polpinha",
+      "name": "Polpinha",
+      "en": "Head of social media",
+      "pt": "Chefe de redes sociais",
+      "category": "marketing-redes",
+      "art": "chefe"
+    },
+    {
+      "id": "instapera",
+      "name": "Instapera",
+      "en": "Instagram",
+      "pt": "Instagram",
+      "category": "marketing-redes",
+      "art": "marketing"
+    },
+    {
+      "id": "tiktomate",
+      "name": "Tiktomate",
+      "en": "TikTok",
+      "pt": "TikTok",
+      "category": "marketing-redes",
+      "art": "marketing"
+    },
+    {
+      "id": "tubacate",
+      "name": "Tubacate",
+      "en": "YouTube",
+      "pt": "YouTube",
+      "category": "marketing-redes",
+      "art": "marketing"
+    },
+    {
+      "id": "xuxu",
+      "name": "Xuxu",
+      "en": "X (Twitter)",
+      "pt": "X (Twitter)",
+      "category": "marketing-redes",
+      "art": "marketing"
+    },
+    {
+      "id": "famora",
+      "name": "Famora",
+      "en": "Influencer",
+      "pt": "Influenciador",
+      "category": "marketing-redes",
+      "art": "vendas"
+    },
+    {
+      "id": "comissao",
+      "name": "Comissão",
+      "en": "Affiliate",
+      "pt": "Afiliados",
+      "category": "marketing-redes",
+      "art": "vendas"
+    },
+    {
+      "id": "fofoquiwi",
+      "name": "Fofoquiwi",
+      "en": "Gossip radar",
+      "pt": "Radar de fofoca",
+      "category": "marketing-redes",
+      "art": "pesquisa"
+    },
+    {
+      "id": "fucaranja",
+      "name": "Fuçaranja",
+      "en": "Researcher",
+      "pt": "Pesquisador",
+      "category": "conteudo",
+      "art": "pesquisa",
+      "aliases": ["pesquisa"]
+    },
+    {
+      "id": "pitanguel",
+      "name": "Pitanguel",
+      "en": "Writer",
+      "pt": "Escritor",
+      "category": "conteudo",
+      "art": "designer"
+    },
+    {
+      "id": "palavrango",
+      "name": "Palavrango",
+      "en": "Copywriter",
+      "pt": "Redator publicitário",
+      "category": "conteudo",
+      "art": "marketing"
+    },
+    {
+      "id": "humanana",
+      "name": "Humanana",
+      "en": "Copy humanizer",
+      "pt": "Humanizador de texto",
+      "category": "conteudo",
+      "art": "rh"
+    },
+    {
+      "id": "rankiwi",
+      "name": "Rankiwi",
+      "en": "SEO & AEO",
+      "pt": "SEO e AEO",
+      "category": "conteudo",
+      "art": "pesquisa"
+    },
+    {
+      "id": "cortelao",
+      "name": "Cortelão",
+      "en": "Video & clips editor",
+      "pt": "Editor de vídeo e cortes",
+      "category": "conteudo",
+      "art": "designer"
+    },
+    {
+      "id": "roteiruva",
+      "name": "Roteiruva",
+      "en": "Scriptwriter",
+      "pt": "Roteirista",
+      "category": "conteudo",
+      "art": "designer"
+    },
+    {
+      "id": "papaia",
+      "name": "Papaia",
+      "en": "Podcaster",
+      "pt": "Podcast",
+      "category": "conteudo",
+      "art": "assistente"
+    },
+    {
+      "id": "figuinho",
+      "name": "Figuinho",
+      "en": "Newsletter",
+      "pt": "Newsletter",
+      "category": "conteudo",
+      "art": "designer"
+    },
+    {
+      "id": "imaginanas",
+      "name": "Imaginanás",
+      "en": "Image generator",
+      "pt": "Gerador de imagens",
+      "category": "design",
+      "art": "designer"
+    },
+    {
+      "id": "clicacau",
+      "name": "Clicacau",
+      "en": "Product photographer",
+      "pt": "Fotógrafo de produto",
+      "category": "design",
+      "art": "designer"
+    },
+    {
+      "id": "brandamora",
+      "name": "Brandamora",
+      "en": "Branding",
+      "pt": "Branding",
+      "category": "design",
+      "art": "marketing"
+    },
+    {
+      "id": "pincelima",
+      "name": "Pincelima",
+      "en": "Designer",
+      "pt": "Designer",
+      "category": "design",
+      "art": "designer",
+      "aliases": ["designer"]
+    },
+    {
+      "id": "figmigo",
+      "name": "Figmigo",
+      "en": "Figma",
+      "pt": "Figma",
+      "category": "design",
+      "art": "designer"
+    },
+    {
+      "id": "liquidifruta",
+      "name": "Liquidifruta",
+      "en": "Blender",
+      "pt": "Blender",
+      "category": "design",
+      "art": "developer"
+    },
+    {
+      "id": "retoquinho",
+      "name": "Retoquinho",
+      "en": "Photoshop",
+      "pt": "Photoshop",
+      "category": "design",
+      "art": "designer"
+    },
+    {
+      "id": "molduraca",
+      "name": "Molduraca",
+      "en": "Canva",
+      "pt": "Canva",
+      "category": "design",
+      "art": "designer"
+    },
+    {
+      "id": "codaba",
+      "name": "Codaba",
+      "en": "Developer",
+      "pt": "Desenvolvedor",
+      "category": "tecnologia",
+      "art": "developer",
+      "aliases": ["dev", "developer"]
+    },
+    {
+      "id": "bugerica",
+      "name": "Bugerica",
+      "en": "QA",
+      "pt": "QA (testes)",
+      "category": "tecnologia",
+      "art": "pesquisa"
+    },
+    {
+      "id": "limao-sombrio",
+      "name": "Limão Sombrio",
+      "en": "Hacker",
+      "pt": "Hacker",
+      "category": "tecnologia",
+      "art": "hacker",
+      "aliases": ["hacker"]
+    },
+    {
+      "id": "cachopo",
+      "name": "Cachopo",
+      "en": "DevOps & infrastructure",
+      "pt": "DevOps e infraestrutura",
+      "category": "tecnologia",
+      "art": "developer"
+    },
+    {
+      "id": "automango",
+      "name": "Automango",
+      "en": "Automation",
+      "pt": "Automação",
+      "category": "tecnologia",
+      "art": "developer"
+    },
+    {
+      "id": "sitiozinho",
+      "name": "Sitiozinho",
+      "en": "No-code & websites",
+      "pt": "Sites e no-code",
+      "category": "tecnologia",
+      "art": "developer"
+    },
+    {
+      "id": "guardacoco",
+      "name": "Guardacoco",
+      "en": "Security analyst",
+      "pt": "Analista de segurança",
+      "category": "tecnologia",
+      "art": "hacker"
+    },
+    {
+      "id": "jamelao",
+      "name": "Jamelão",
+      "en": "IT support",
+      "pt": "Suporte de TI",
+      "category": "tecnologia",
+      "art": "suporte"
+    },
+    {
+      "id": "dutoranja",
+      "name": "Dutoranja",
+      "en": "Data engineer",
+      "pt": "Engenheiro de dados",
+      "category": "tecnologia",
+      "art": "developer"
+    },
+    {
+      "id": "cajuca",
+      "name": "Cajuca",
+      "en": "Project manager",
+      "pt": "Gerente de projetos",
+      "category": "tecnologia",
+      "art": "chefe"
+    },
+    {
+      "id": "pomita",
+      "name": "Pomita",
+      "en": "General assistant",
+      "pt": "Assistente geral",
+      "category": "produtividade",
+      "art": "assistente",
+      "aliases": ["assistente"]
+    },
+    {
+      "id": "brotinho",
+      "name": "Brotinho",
+      "en": "Intern",
+      "pt": "Estagiário",
+      "category": "produtividade",
+      "art": "assistente"
+    },
+    {
+      "id": "agendrica",
+      "name": "Agendrica",
+      "en": "Calendar",
+      "pt": "Agenda",
+      "category": "produtividade",
+      "art": "assistente"
+    },
+    {
+      "id": "rabisco",
+      "name": "Rabisco",
+      "en": "Note-taker",
+      "pt": "Anotações",
+      "category": "produtividade",
+      "art": "designer"
+    },
+    {
+      "id": "pautinha",
+      "name": "Pautinha",
+      "en": "Meetings",
+      "pt": "Reuniões",
+      "category": "produtividade",
+      "art": "assistente"
+    },
+    {
+      "id": "prontopera",
+      "name": "Prontopera",
+      "en": "Task organizer (GTD)",
+      "pt": "Organização de tarefas (GTD)",
+      "category": "produtividade",
+      "art": "chefe"
+    },
+    {
+      "id": "mangueira",
+      "name": "Mangueira",
+      "en": "Travel planner",
+      "pt": "Planejamento de viagens",
+      "category": "produtividade",
+      "art": "pesquisa"
+    },
+    {
+      "id": "linguim",
+      "name": "Linguim",
+      "en": "Translator",
+      "pt": "Tradutor",
+      "category": "produtividade",
+      "art": "assistente"
+    },
+    {
+      "id": "bananafit",
+      "name": "Bananafit",
+      "en": "Personal trainer",
+      "pt": "Personal trainer",
+      "category": "vida-pessoal",
+      "art": "vendas"
+    },
+    {
+      "id": "saladinha",
+      "name": "Saladinha",
+      "en": "Nutritionist",
+      "pt": "Nutricionista",
+      "category": "vida-pessoal",
+      "art": "rh"
+    },
+    {
+      "id": "mestre-jaca",
+      "name": "Mestre Jaca",
+      "en": "Teacher & tutor",
+      "pt": "Professor e tutor",
+      "category": "vida-pessoal",
+      "art": "pesquisa"
+    },
+    {
+      "id": "carreirola",
+      "name": "Carreirola",
+      "en": "Career coach",
+      "pt": "Coach de carreira",
+      "category": "vida-pessoal",
+      "art": "rh"
+    },
+    {
+      "id": "gavetinha",
+      "name": "Gavetinha",
+      "en": "Home organizer",
+      "pt": "Organização da casa",
+      "category": "vida-pessoal",
+      "art": "compras"
+    },
+    {
+      "id": "cofrinha",
+      "name": "Cofrinha",
+      "en": "Personal finance",
+      "pt": "Finanças pessoais",
+      "category": "vida-pessoal",
+      "art": "financeiro"
+    },
+    {
+      "id": "cripitanga",
+      "name": "Cripitanga",
+      "en": "Investing & crypto",
+      "pt": "Investimentos e cripto",
+      "category": "vida-pessoal",
+      "art": "financeiro"
+    },
+    {
+      "id": "provinha",
+      "name": "Provinha",
+      "en": "Exams & study",
+      "pt": "Concursos e estudos",
+      "category": "vida-pessoal",
+      "art": "pesquisa"
+    },
+    {
+      "id": "lancheira",
+      "name": "Lancheira",
+      "en": "Family organizer",
+      "pt": "Rotina da família",
+      "category": "vida-pessoal",
+      "art": "rh"
+    },
+    {
+      "id": "chacarinha",
+      "name": "Chacarinha",
+      "en": "Real estate",
+      "pt": "Imobiliário",
+      "category": "profissoes",
+      "art": "vendas"
+    },
+    {
+      "id": "doutora-acerola",
+      "name": "Doutora Acerola",
+      "en": "Medical clinic",
+      "pt": "Clínica e consultório",
+      "category": "profissoes",
+      "art": "assistente"
+    },
+    {
+      "id": "cardapinha",
+      "name": "Cardapinha",
+      "en": "Restaurant",
+      "pt": "Restaurante",
+      "category": "profissoes",
+      "art": "compras"
+    },
+    {
+      "id": "togaca",
+      "name": "Togaçá",
+      "en": "Law firm",
+      "pt": "Advocacia",
+      "category": "profissoes",
+      "art": "dono"
+    },
+    {
+      "id": "pomarzao",
+      "name": "Pomarzão",
+      "en": "Agency",
+      "pt": "Agência",
+      "category": "profissoes",
+      "art": "marketing"
+    },
+    {
+      "id": "avulsa",
+      "name": "Avulsa",
+      "en": "Freelancer",
+      "pt": "Freelancer",
+      "category": "profissoes",
+      "art": "developer"
+    },
+    {
+      "id": "telegoiaba",
+      "name": "Telegoiaba",
+      "en": "Telegram",
+      "pt": "Telegram",
+      "category": "marketing-redes",
+      "art": "assistente"
+    },
+    {
+      "id": "gravatanga",
+      "name": "Gravatanga",
+      "en": "LinkedIn",
+      "pt": "LinkedIn",
+      "category": "marketing-redes",
+      "art": "ceo"
+    },
+    {
+      "id": "xerifruta",
+      "name": "Xerifruta",
+      "en": "Community moderator",
+      "pt": "Moderador de comunidade",
+      "category": "marketing-redes",
+      "art": "chefe"
+    },
+    {
+      "id": "quermesse",
+      "name": "Quermesse",
+      "en": "Events",
+      "pt": "Eventos",
+      "category": "marketing-redes",
+      "art": "marketing"
+    },
+    {
+      "id": "calmaca",
+      "name": "Calmaçã",
+      "en": "Psychologist",
+      "pt": "Psicóloga",
+      "category": "vida-pessoal",
+      "art": "rh"
+    },
+    {
+      "id": "abracai",
+      "name": "Abraçaí",
+      "en": "Therapist",
+      "pt": "Terapeuta",
+      "category": "vida-pessoal",
+      "art": "rh"
+    }
+  ],
+  "defaults": [
+    "berga",
+    "pomarca",
+    "colheitor",
+    "tesourango",
+    "holofruta",
+    "chiperica",
+    "futurango",
+    "pomita",
+    "cifrao-azedo",
+    "gritamelo",
+    "codaba",
+    "fucaranja",
+    "vendoca",
+    "feirante",
+    "gentarina",
+    "gentileza",
+    "pincelima",
+    "amazoja",
+    "jabuticlausula",
+    "cajuca",
+    "limao-sombrio"
+  ],
+  "notProfessional": ["calmaca", "abracai"]
+}
