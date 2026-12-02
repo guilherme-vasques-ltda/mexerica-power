@@ -1,3 +1,4 @@
+import { useMutation } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { Copy as CopyIcon, Check as CheckIcon } from 'lucide-react'
 import { useState } from 'react'
@@ -94,14 +95,19 @@ export function GeneralSection({
     }
   }
 
+  const presetIcon = useMutation({
+    mutationFn: async ({ teamId, icon }: { teamId: string; icon: TeamIconId }) =>
+      api.atlasSetTeamAvatar(teamId, await renderTeamIcon(icon)),
+    onSuccess: (updated) => onTeamUpdated(updated),
+    onError: (err) => toast.apiError(t('Could not update team'), err),
+  })
+
   async function setIcon(teamId: string, icon: TeamIconId) {
     await savingTeamImage(async () => {
       try {
-        const image = await renderTeamIcon(icon)
-
-        onTeamUpdated(await api.atlasSetTeamAvatar(teamId, image))
-      } catch (err) {
-        toast.apiError(t('Could not update team'), err)
+        await presetIcon.mutateAsync({ teamId, icon })
+      } catch {
+        // Already shown by the mutation's onError.
       }
     })
   }

@@ -1,3 +1,4 @@
+import { Button as BaseButton } from '@base-ui/react/button'
 import clsx from 'clsx'
 import { Search } from 'lucide-react'
 import { useEffect, useId, useRef, useState } from 'react'
@@ -49,7 +50,7 @@ function Choice({
   onPreview?: (art: string | null) => void
 }) {
   return (
-    <button
+    <BaseButton
       type="button"
       aria-pressed={pressed}
       data-mexeriquinha-choice
@@ -83,7 +84,7 @@ function Choice({
           </span>
         )}
       </span>
-    </button>
+    </BaseButton>
   )
 }
 

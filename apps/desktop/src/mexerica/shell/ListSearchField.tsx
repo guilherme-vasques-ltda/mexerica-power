@@ -1,3 +1,4 @@
+import { Button as BaseButton } from '@base-ui/react/button'
 import { Search } from 'lucide-react'
 
 import { noteSearchSource } from '../../components/session-search/searchSource'
@@ -16,9 +17,9 @@ export function ListSearchField({ onSearch }: { onSearch: () => void }) {
   }
 
   return (
-    <button
+    <BaseButton
       type="button"
-      // A native button: Enter and Space click it, as they did the top bar's button.
+      // Base UI's button renders a native button: Enter and Space click it, as they did the top bar's button.
       onClick={open}
       aria-label={t('Search')}
       data-search-trigger
@@ -27,6 +28,6 @@ export function ListSearchField({ onSearch }: { onSearch: () => void }) {
       <Search className="h-[15px] w-[15px] flex-shrink-0" strokeWidth={1.5} />
       <span className="min-w-0 flex-1 truncate">{t('Search')}</span>
       <Kbd combo="mod+k" />
-    </button>
+    </BaseButton>
   )
 }
