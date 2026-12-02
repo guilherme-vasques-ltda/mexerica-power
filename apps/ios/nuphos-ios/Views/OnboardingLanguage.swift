@@ -15,6 +15,7 @@ enum OnboardingLanguage {
     static func effectiveCode(_ selection: String) -> String {
         if !selection.isEmpty { return selection }
         for preferred in Locale.preferredLanguages {
+            if preferred == "pt" || preferred.hasPrefix("pt-") { return "pt-BR" }
             if let match = options.first(where: { preferred == $0.0 || preferred.hasPrefix($0.0 + "-") }) {
                 return match.0
             }
