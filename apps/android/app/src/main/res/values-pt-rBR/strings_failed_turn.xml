@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="failed_turn_failed">A rodada falhou.</string>
+    <string name="failed_turn_timed_out">A rodada expirou.</string>
+    <string name="failed_turn_stopped">Interrompido.</string>
+    <string name="failed_turn_retry">Tentar de novo</string>
+    <string name="failed_turn_copy">Copiar</string>
+    <string name="failed_turn_copied">Copiado</string>
+</resources>
