@@ -82,7 +82,9 @@ Regras:
 - O teste que compara com valores fixos do upstream (`'20, 19, 18'`) é atualizado para os
   nossos. `themeContrast.test.ts` ainda não foi rodado com esta paleta; se pedir ajuste, o
   ajuste é no valor do token.
-- As cores de dados (`data.1`), os mapas de calor e os fundos de avatar não mudam.
+- As cores de dados (`data.1`), os degraus coloridos dos mapas de calor e os fundos de avatar não
+  mudam. A célula vazia do mapa de calor (`--color-heatmap-0`) acompanha o `surface.sunken`
+  novo, porque era uma cópia do antigo.
 
 `action.primary` aparece em cerca de 140 lugares (fundos, bordas, marcação de seleção). Todos
 viram laranja. Isso é intencional e é conferido por captura de tela (ver Verificação).
@@ -96,7 +98,9 @@ fonte de `font-sans` em `tailwind.config.js` e em `index.css`. A fonte monoespa�
 
 - **Login:** `LoginView.tsx` troca `/nuphos-lockup-{tema}.png` pela logo plana da marca
   (`brand/assets/logo/02-logo-plana/svg/`, `claro` e `escuro`).
-- **Tela de erro:** `AppErrorBoundary.tsx` troca `/nuphos-icon.png` pelo símbolo da marca.
+- **Ícone do app nas telas:** onde aparecia `/nuphos-icon.png` (tela de erro, consentimento,
+  tour, primeira abertura, ícone da aba) entra o ícone do app da Mexerica; nos selos pequenos e
+  redondos, o símbolo (a fruta).
 - A logo na faixa do topo entra na Parte 2.
 
 Os arquivos da logo são copiados de `brand/` para o Desktop no mesmo passo de cópia das
