@@ -206,7 +206,12 @@ test('the runtime badge sits on the circle edge for characters and photos', asyn
 })
 
 test('a cluster face (no badge) keeps the disc within its slot and insets the artwork', async () => {
-  const html = await render({ avatarBackground: 'sky', showBadge: false, provider: 'claude', size: 18 })
+  const html = await render({
+    avatarBackground: 'sky',
+    showBadge: false,
+    provider: 'claude',
+    size: 18,
+  })
 
   assert.match(html, /data-avatar-background[^>]*width: 18px; height: 18px/)
   assert.match(html, /<img[^>]*scale: 0\.84/)
