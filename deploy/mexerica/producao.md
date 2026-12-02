@@ -108,76 +108,77 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
    docker compose exec -T backend node -e "$deriva" >/dev/null
    ```
 
-   - `derivada do NUPHOS_JWT_SECRET`: é o caso de quem seguiu este guia. Siga para o bloco abaixo, que grava o valor derivado.
+   - `derivada do NUPHOS_JWT_SECRET`: é o caso de quem seguiu este guia. O bloco abaixo grava o valor derivado.
    - `chave própria do .env`: o servidor já usa uma chave própria. O bloco abaixo grava esse mesmo valor; não calcule outra.
-   - `nenhuma`: o servidor antigo não usava chave de runtime, então não há token cifrado a preservar. Pule o bloco abaixo e rode o último bloco deste passo, que gera uma chave nova.
+   - `nenhuma`: o servidor antigo não usava chave de runtime, então não há token cifrado a preservar. O bloco abaixo gera uma chave nova.
 
-   Com a pilha ainda no ar, o bloco lê a chave em uso no backend e grava os valores direto no `.env`, sem mostrá-los. A chave só passa por variáveis do shell e por comandos internos dele (`[` e `printf`), então não vira argumento de nenhum processo. O bloco não grava nada se o shell tiver `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` ou `REDIS_PASSWORD` definida (o Compose usaria o valor do shell no lugar do `.env`), se o `.env` já tiver `REDIS_PASSWORD`, se não conseguir ler a chave, se o `.env` tiver mais de uma linha `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` ou se a que está lá for diferente da chave em uso. O valor do `.env` é comparado sem as aspas simples ou duplas que o envolvam, como o Compose o lê; se ele usar uma variável (`$`) fora de aspas simples, o bloco para, porque o Compose trocaria a variável pelo valor dela. Uma `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` vazia no `.env`, com ou sem aspas, é trocada pela chave em uso, gravada entre aspas simples para o Compose não interpretar um `$` dela (se a chave tiver aspas simples, o bloco para); uma igual fica como está:
+   Com a pilha ainda no ar, rode o bloco abaixo num shell Bash. Ele monta o `.env` novo num arquivo temporário ao lado do `.env`, que só o seu usuário lê, e só põe esse arquivo no lugar do `.env` depois de conferir, em silêncio, que a receita final (o `docker-compose.yml` com o override novo da `main` e o `.env` novo) entrega ao backend a mesma chave que ele usa hoje e a senha do Redis que o bloco acabou de gerar. A chave só passa por variáveis do shell, por comandos internos dele (`[`, `[[` e `printf`) e por pipes, então não vira argumento de nenhum processo nem aparece na tela. Se alguma conferência falhar, o temporário é apagado e o `.env` fica como estava. O bloco para sem gravar nada quando:
+
+   - o shell define `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` ou `REDIS_PASSWORD` (o Compose usaria o valor do shell no lugar do `.env`);
+   - o `.env` já tem `REDIS_PASSWORD`;
+   - o `.env` escreve `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` de um jeito que o bloco não confere: em mais de uma linha, com `export`, espaço ou `:` antes do valor, ou com `$`, `\`, crase, espaço, `#` ou aspas fora de um par de aspas simples (aspas duplas valem só sem `$` e `\` dentro);
+   - não consegue ler a chave em uso no backend;
+   - a `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` do `.env` é diferente da chave em uso, ou, no caso `nenhuma`, já está preenchida. Vazia, com ou sem aspas, ela é trocada pela chave, gravada entre aspas simples para o Compose não interpretar um `$` dela; se a chave tiver aspas simples, o bloco para. Uma igual fica como está;
+   - a receita final não renderiza com o `.env` novo (por exemplo, falta `NUPHOS_PUBLIC_BACKEND_URL`) ou não entrega ao backend a mesma chave e a mesma senha do Redis.
 
    ```bash
    (
-     if [ -n "${OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY+x}${REDIS_PASSWORD+x}" ]; then
-       echo 'PARE: este shell define OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY ou REDIS_PASSWORD, e o Compose usaria esse valor no lugar do .env. Rode unset OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY REDIS_PASSWORD e rode de novo. Nada foi gravado.'
+     novo=""
+     trap 'rm -f "$novo"' EXIT
+     pare() {
+       echo "PARE: $1 Nada foi gravado."
        exit 1
-     fi
-     if grep -q '^REDIS_PASSWORD=' .env; then
-       echo 'PARE: o .env já tem REDIS_PASSWORD. Nada foi gravado.'
-       exit 1
-     fi
-     chave=$(docker compose exec -T backend node -e "$deriva" 2>/dev/null)
-     if [ -z "$chave" ]; then
-       echo 'PARE: não li a chave em uso no backend. Nada foi gravado.'
-       exit 1
-     fi
-     linhas=$(grep -c '^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=' .env)
-     if [ "$linhas" -gt 1 ]; then
-       echo 'PARE: o .env tem mais de uma linha OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY. Deixe só uma e rode de novo. Nada foi gravado.'
-       exit 1
-     fi
+     }
+     [ -z "${OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY+x}${REDIS_PASSWORD+x}" ] ||
+       pare 'este shell define OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY ou REDIS_PASSWORD, e o Compose usaria esse valor no lugar do .env. Rode unset OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY REDIS_PASSWORD e rode de novo.'
+     ! grep -Eq '^[[:space:]]*(export[[:space:]]+)?REDIS_PASSWORD[[:space:]]*[=:]' .env ||
+       pare 'o .env já tem REDIS_PASSWORD.'
+     solta=$(grep -Ec '^[[:space:]]*(export[[:space:]]+)?OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY[[:space:]]*[=:]' .env)
+     exata=$(grep -c '^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=' .env)
+     { [ "$solta" = "$exata" ] && [ "$exata" -le 1 ]; } ||
+       pare 'o .env escreve OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY em mais de uma linha ou num formato que este bloco não confere. Deixe uma linha só, como OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=valor, e rode de novo.'
      atual=$(sed -n 's/^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=//p' .env)
-     if [[ $atual == \'*\' ]]; then
-       atual=${atual:1:-1}
-     elif [[ $atual == *'$'* ]]; then
-       echo 'PARE: a OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY do .env usa uma variável ($), que o Compose troca pelo valor dela. Escreva a chave sem variável e rode de novo. Nada foi gravado.'
-       exit 1
-     elif [[ $atual == \"*\" ]]; then
-       atual=${atual:1:-1}
+     simples="^'([^']*)'\$"
+     duplas='^"([^"$\\]*)"$'
+     solto='^[^"'\''$\\`#[:space:]]*$'
+     if [[ $atual =~ $simples || $atual =~ $duplas ]]; then
+       atual=${BASH_REMATCH[1]}
+     elif ! [[ $atual =~ $solto ]]; then
+       pare 'a OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY do .env tem $, \, crase, espaço, # ou aspas num formato que este bloco não confere. Escreva a chave sem variável, entre aspas simples, e rode de novo.'
      fi
-     if [ -n "$atual" ] && [ "$atual" != "$chave" ]; then
-       echo 'PARE: a OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY do .env é diferente da chave em uso no backend. Com ela, os tokens gravados ficariam ilegíveis. Nada foi gravado.'
-       exit 1
-     fi
-     if [ -z "$atual" ]; then
-       if [[ $chave == *\'* ]]; then
-         echo 'PARE: a chave em uso no backend tem aspas simples, e o bloco não consegue gravá-la de forma que o Compose leia o mesmo valor. Nada foi gravado.'
-         exit 1
-       fi
-       sed -Ei "/^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=(''|\"\")?$/d" .env
-       printf "OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY='%s'\n" "$chave" >> .env
-     fi
-     printf 'REDIS_PASSWORD=%s\n' "$(openssl rand -hex 32)" >> .env
+     origem=$(docker compose exec -T backend node -e "$deriva" 2>&1 >/dev/null)
+     case $origem in
+       *'origem: nenhuma'*)
+         [ -z "$atual" ] || pare 'o backend não usa chave de runtime, mas o .env já tem uma OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY preenchida.'
+         chave=$(openssl rand -base64 32)
+         ;;
+       *'origem: chave'* | *'origem: derivada'*) chave=$(docker compose exec -T backend node -e "$deriva" 2>/dev/null) ;;
+       *) chave="" ;;
+     esac
+     [ -n "$chave" ] || pare 'não li a chave em uso no backend.'
+     [ -z "$atual" ] || [ "$atual" = "$chave" ] ||
+       pare 'a OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY do .env é diferente da chave em uso no backend. Com ela, os tokens gravados ficariam ilegíveis.'
+     [ -n "$atual" ] || [[ $chave != *\'* ]] ||
+       pare 'a chave em uso no backend tem aspas simples, e o bloco não consegue gravá-la de forma que o Compose leia o mesmo valor.'
+     senha=$(openssl rand -hex 32)
+     novo=$(mktemp .env.novo.XXXXXX) || pare 'não consegui criar o arquivo temporário.'
+     if [ -n "$atual" ]; then
+       sed -e '$a\' .env >"$novo"
+     else
+       sed -e '/^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=/d' -e '$a\' .env >"$novo" &&
+         printf "OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY='%s'\n" "$chave" >>"$novo"
+     fi && printf 'REDIS_PASSWORD=%s\n' "$senha" >>"$novo" || pare 'não consegui montar o .env novo.'
+     receita=(--env-file "$novo" -f docker-compose.yml -f ~/mexerica-power/deploy/mexerica/docker-compose.override.yml)
+     { IFS= read -r renderizada && IFS= read -r senha_renderizada; } < <(
+       docker compose "${receita[@]}" config --format json 2>/dev/null |
+         jq -r '.services.backend.environment | .OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY // "", .REDIS_PASSWORD // ""'
+     )
+     { [ "${renderizada//\$\$/\$}" = "$chave" ] && [ "$senha_renderizada" = "$senha" ]; } ||
+       pare 'a receita final com o .env novo não renderiza ou não entrega ao backend a mesma chave e a mesma senha do Redis.'
+     mv -f "$novo" .env || pare 'não consegui pôr o .env novo no lugar.'
+     echo 'OK: .env novo no lugar. A receita final entrega ao backend a chave em uso e a senha do Redis nova.'
    )
    unset deriva
-   grep -c '^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=.\|^REDIS_PASSWORD=.' .env   # espera 2
-   ```
-
-   Só no caso `nenhuma`, em vez do bloco acima, rode este, que gera uma chave nova e a senha do Redis. Ele não grava nada se o shell tiver uma dessas duas variáveis definida ou se o `.env` já tiver `REDIS_PASSWORD` ou uma `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` preenchida (vazia, com ou sem aspas, ele troca):
-
-   ```bash
-   (
-     if [ -n "${OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY+x}${REDIS_PASSWORD+x}" ]; then
-       echo 'PARE: este shell define OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY ou REDIS_PASSWORD, e o Compose usaria esse valor no lugar do .env. Rode unset OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY REDIS_PASSWORD e rode de novo. Nada foi gravado.'
-       exit 1
-     fi
-     if grep -q '^REDIS_PASSWORD=' .env || grep '^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=' .env | grep -qvE "=(''|\"\")?$"; then
-       echo 'PARE: o .env já tem REDIS_PASSWORD ou OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY. Nada foi gravado.'
-       exit 1
-     fi
-     sed -Ei "/^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=(''|\"\")?$/d" .env
-     printf 'OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=%s\nREDIS_PASSWORD=%s\n' "$(openssl rand -base64 32)" "$(openssl rand -hex 32)" >> .env
-   )
-   unset deriva
-   grep -c '^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=.\|^REDIS_PASSWORD=.' .env   # espera 2
    ```
 
    Guarde os dois valores no cofre de senhas, junto com os outros do `.env`.
