@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Sign-in and preferences on disk. The CLI's sign-in is `~/.config/nuphos/cli.yaml`
 //! and the desktop app's is `desktop.yaml` beside it; each signs in and out on
 //! its own, and `nuphos login` starts from the desktop's sign-in when there is
@@ -14,7 +15,7 @@ use serde_json::Value;
 
 use crate::secret;
 
-const DEFAULT_API_URL: &str = "https://api.nuphos.ai";
+const DEFAULT_API_URL: &str = "https://api.mexerica.app";
 
 /// As the desktop's `Config` (`apps/desktop/electron/auth/config.ts`).
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]

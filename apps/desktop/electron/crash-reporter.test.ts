@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import * as childProcess from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -24,7 +25,7 @@ let launchSteps: string[] = []
 let analytics: boolean[] = []
 let broadcasts: unknown[][] = []
 const syncHandlers = new Map<string, (event: { returnValue?: unknown }) => void>()
-const CLOUD = 'https://api.nuphos.ai'
+const CLOUD = 'https://api.mexerica.app'
 const SELF_HOSTED = 'https://api.example.test'
 let setApiUrl: (url: string | null) => string
 const extra = new Map<string, string>()
@@ -196,7 +197,7 @@ test('a launch ends the Crashpad handlers a quit Nuphos left running before star
     '/Nuphos.app/Contents/Frameworks/Electron Framework.framework/Helpers/chrome_crashpad_handler'
 
   processes = [
-    `  501 ${handler} --database=${userData} --url=https://api.nuphos.ai/desktop/crash-reports --annotation=_version=0.132.0`,
+    `  501 ${handler} --database=${userData} --url=https://api.mexerica.app/desktop/crash-reports --annotation=_version=0.132.0`,
     ` 1204 ${handler} --monitor-self --database=${userData}`,
     `  733 /Other.app/Contents/Frameworks/Electron Framework.framework/Helpers/chrome_crashpad_handler --database=${userData}-other --url=x`,
     `  801 /usr/bin/vim --database=${userData} notes.txt`,
