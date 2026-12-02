@@ -1,9 +1,19 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { buildGcpCredentialSections } from '../components/agent/panel/credentialSections.ts'
 
-import { CATALOG } from './addIntegrationCatalog.ts'
+import { AVAILABLE_CATALOG, CATALOG } from './addIntegrationCatalog.ts'
+
+test('the visible catalog does not offer either paused connector', () => {
+  const keys = AVAILABLE_CATALOG.flatMap((category) => category.items.map((item) => item.key))
+
+  assert.ok(keys.includes('figma'))
+  assert.ok(!keys.includes('supabase'))
+  assert.ok(!keys.includes('vercel'))
+})
 
 test('Firebase discovery reuses the Google Cloud connection entry and selection', () => {
   const matches = CATALOG.flatMap((category) => category.items).filter((item) =>

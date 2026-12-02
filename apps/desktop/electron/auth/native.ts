@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { buildAtlasError } from '../atlas/error.ts'
 import { isValidUserInfo } from '../auth-status.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
@@ -20,6 +21,7 @@ import type { CallbackHit } from './callback-server.ts'
 import type { LoginPlan } from './plan.ts'
 import type { SignInAttempt } from './sign-in-attempt.ts'
 import type { Server } from 'node:http'
+import { brandText } from '../../src/mexerica/brand.ts'
 
 type RedeemOutcome =
   | { status: 'ready'; token: string; user: UserInfo }
@@ -147,7 +149,9 @@ export async function completeNativeLogin(
 
           browser.hit?.respond(
             500,
-            errorPage(reason ?? 'Nuphos could not finish the sign-in. Please try again.'),
+            errorPage(
+              reason ?? brandText('Nuphos could not finish the sign-in. Please try again.'),
+            ),
           )
           throw reason ? buildAtlasError(reason, 'sign_in_not_saved') : e
         }
@@ -162,6 +166,6 @@ export async function completeNativeLogin(
     await new Promise((r) => setTimeout(r, CALLBACK_WAIT_INTERVAL_MS))
   }
 
-  browser.hit?.respond(408, errorPage('Nuphos gave up waiting for this sign-in.'))
+  browser.hit?.respond(408, errorPage(brandText('Nuphos gave up waiting for this sign-in.')))
   throw new Error('Login timed out')
 }

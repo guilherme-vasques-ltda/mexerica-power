@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
 
 import { t } from '../../../i18n'
@@ -21,7 +22,7 @@ function OptionRow({ option }: { option: SlashOption }) {
         {nuphos && (
           // Nuphos actions run when picked, so they never pass for something the agent runs.
           <span className="shrink-0 rounded bg-state-selected px-1 text-[10px] leading-4 text-tertiary">
-            Nuphos
+            {t('Nuphos')}
           </span>
         )}
         {hint && <span className="truncate text-[10.5px] leading-4 text-tertiary">{hint}</span>}

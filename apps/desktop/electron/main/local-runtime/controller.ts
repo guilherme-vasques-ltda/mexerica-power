@@ -1,3 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the brand switch adds its import */
+import { brandText } from '../../../src/mexerica/brand.ts'
+
 import { executable } from './agent-cli-apps.ts'
 import { cliPath, LOCAL_AGENT_PROVIDERS } from './agent-cli.ts'
 import { discoverModels, rereadModels } from './agent-models.ts'
@@ -228,7 +232,9 @@ export class LocalRuntimeController {
     const adapter = this.deps.bundle()?.adapters[provider]
 
     if (!adapter) {
-      agent.error = 'This build of Nuphos does not include this local runtime for this computer.'
+      agent.error = brandText(
+        'This build of Nuphos does not include this local runtime for this computer.',
+      )
 
       return
     }

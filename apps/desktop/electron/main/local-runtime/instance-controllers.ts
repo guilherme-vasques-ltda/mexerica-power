@@ -1,5 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the brand switch adds its import */
 import { rmSync } from 'node:fs'
 import path from 'node:path'
+
+import { brandText } from '../../../src/mexerica/brand.ts'
 
 import { parseInstance, readInstances, writeInstances } from './agent-instances.ts'
 import { deleteClaudeKeychainEntry } from './claude-keychain.ts'
@@ -253,7 +257,7 @@ export class InstanceControllers {
   }
 
   async request(request: unknown, userId: string | null): Promise<unknown> {
-    if (!userId) throw new Error('Sign in to Nuphos first')
+    if (!userId) throw new Error(brandText('Sign in to Nuphos first'))
     if (!request || typeof request !== 'object') throw new Error('Invalid instance request')
     const body = request as { method?: string; instanceId?: unknown; provider?: unknown }
     const { method } = body

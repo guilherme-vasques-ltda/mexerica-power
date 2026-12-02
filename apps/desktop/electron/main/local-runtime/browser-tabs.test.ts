@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { before, mock, test } from 'node:test'
@@ -132,7 +134,7 @@ const opens: { window: Window; args: unknown[] }[] = []
 
 /** The app window's renderer: opens an agent's page in a dock tab, as `nuphosOpenAgentTab` does. */
 function ask(window: Window, fn: string, args: unknown[]) {
-  if (fn !== 'nuphosOpenAgentTab') return Promise.resolve(null)
+  if (window.isDestroyed() || fn !== 'nuphosOpenAgentTab') return Promise.resolve(null)
   opens.push({ window, args })
   const page = new Page(browserSession, window.webContents)
   const tab = `dock-${String(page.id)}`
@@ -268,6 +270,26 @@ test('open loads the page in a dock tab of the window last focused, and opens no
   assert.equal(done, false, 'the page is still loading')
   page.finish()
   assert.equal((JSON.parse(textOf(await result)) as { tab: number }).tab, page.id)
+})
+
+test('when the target window is gone, open reports that it could not open the tab', async () => {
+  const previous = appWindow
+  const gone = new Window({})
+
+  gone.destroy()
+  appWindow = gone
+  try {
+    const result = await runBrowserCall({
+      action: 'open',
+      team: 't1',
+      session: 'gone',
+      url: 'https://example.test',
+    })
+
+    assert.equal(textOf(result), 'Could not open the browser tab in Desktop.')
+  } finally {
+    appWindow = previous
+  }
 })
 
 test('with no app window open, open makes a hidden one to hold the dock tab', async () => {

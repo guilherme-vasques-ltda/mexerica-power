@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { createBinderOnlyAccess } from '@/lib/byos/access'
+import { mexericaConnectorAvailability } from '@/mexerica/connector-availability'
 
 import { installVercelHarness, MEMBER, TEAM, app, s, start } from './vercel-app-testing'
 import { persistVercelBinding, publicView } from './vercel-integrations'
@@ -18,6 +21,22 @@ const draft = {
 }
 const cancel = (state: string) =>
   app().request(`/vercel-integrations/start-oauth/${state}`, { method: 'DELETE' })
+
+test('Vercel can be paused without making OAuth or binding data calls', async () => {
+  mexericaConnectorAvailability.supabaseAndVercel = false
+  const routes = app()
+  const state = 'a'.repeat(48)
+  const catalog = await routes.request('/vercel-integrations')
+  const started = await routes.request('/vercel-integrations/start-oauth', { method: 'POST' })
+  const callback = await routes.request(`/vercel-app/setup?state=${state}`)
+
+  expect(await catalog.json()).toEqual({ integrations: [] })
+  expect(started.status).toBe(503)
+  expect(await callback.text()).toContain('error=connector_unavailable')
+  expect(s.reads).toBe(0)
+  expect(s.writes).toBe(0)
+  expect(s.calls).toEqual([])
+})
 
 describe('Vercel authorization cancel', () => {
   test('cancel removes the pending connection and prevents late approval', async () => {

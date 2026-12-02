@@ -1,4 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
+
+import { isMexericaConnectorAvailable } from '../../mexerica/connector-availability'
 
 import { AddIntegrationModal } from '../AddIntegrationModal'
 import { BindFigmaDialog } from '../BindFigmaDialog'
@@ -93,6 +97,7 @@ export const TeamHomeBindFlow = forwardRef<
   }
 
   function handlePickIntegration(key: AddIntegrationKey, mode: BindMode = 'install') {
+    if (!isMexericaConnectorAvailable(key)) return
     setAddOpen(false)
     setBindMode(mode)
     if (!isBindDialogKey(key)) {
@@ -226,24 +231,28 @@ export const TeamHomeBindFlow = forwardRef<
           onChanged()
         }}
       />
-      <BindSupabaseDialog
-        open={bindSupabaseOpen}
-        teamId={teamId}
-        onClose={() => setBindSupabaseOpen(false)}
-        onBound={() => {
-          setBindSupabaseOpen(false)
-          onChanged()
-        }}
-      />
-      <BindVercelDialog
-        open={bindVercelOpen}
-        teamId={teamId}
-        onClose={() => setBindVercelOpen(false)}
-        onBound={() => {
-          setBindVercelOpen(false)
-          onChanged()
-        }}
-      />
+      {isMexericaConnectorAvailable('supabase') && (
+        <BindSupabaseDialog
+          open={bindSupabaseOpen}
+          teamId={teamId}
+          onClose={() => setBindSupabaseOpen(false)}
+          onBound={() => {
+            setBindSupabaseOpen(false)
+            onChanged()
+          }}
+        />
+      )}
+      {isMexericaConnectorAvailable('vercel') && (
+        <BindVercelDialog
+          open={bindVercelOpen}
+          teamId={teamId}
+          onClose={() => setBindVercelOpen(false)}
+          onBound={() => {
+            setBindVercelOpen(false)
+            onChanged()
+          }}
+        />
+      )}
       <BindPlaudDialog
         open={bindPlaudOpen}
         teamId={teamId}

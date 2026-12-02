@@ -1,3 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
+import { AVAILABLE_CATALOG } from '../addIntegrationCatalog.ts'
+
 import type { AddIntegrationKey, CatalogCategory, CatalogItem } from '../addIntegrationCatalog'
 
 // The connectors most teams add first. An empty search suggests these ahead of
@@ -22,24 +26,30 @@ export function searchTerms(filter: string): string[] {
   return filter.trim().toLowerCase().split(/\s+/).filter(Boolean)
 }
 
+export function matchingConnectorCategories(
+  terms: readonly string[],
+  catalog: readonly CatalogCategory[] = AVAILABLE_CATALOG,
+): CatalogCategory[] {
+  return catalog.map((category) => ({
+    ...category,
+    items: category.items.filter((item) => terms.every((term) => item.haystack.includes(term))),
+  }))
+}
+
 /**
  * What the search field's dropdown lists. With nothing typed: connectors the
  * team has not added yet, popular first. While typing: every match, installed
  * or not, in catalog order.
  */
 export function connectorSuggestions(
-  catalog: readonly CatalogCategory[],
   filter: string,
   installed: ReadonlySet<string>,
+  catalog: readonly CatalogCategory[] = AVAILABLE_CATALOG,
 ): CatalogItem[] {
-  const items = catalog.flatMap((category) => category.items)
   const terms = searchTerms(filter)
+  const items = matchingConnectorCategories(terms, catalog).flatMap((category) => category.items)
 
-  if (terms.length > 0) {
-    return items
-      .filter((item) => terms.every((term) => item.haystack.includes(term)))
-      .slice(0, SUGGESTION_LIMIT)
-  }
+  if (terms.length > 0) return items.slice(0, SUGGESTION_LIMIT)
   const rank = (item: CatalogItem) => {
     const index = POPULAR.indexOf(item.key)
 

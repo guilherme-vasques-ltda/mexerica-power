@@ -1,17 +1,15 @@
 // What an answer to a question card leaves in the channel it was asked in.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { randomUUID } from 'node:crypto'
 
-import {
-  agentConversations,
-  appendConversationMessages,
-  bumpConversationActivity,
-  getConversationBySessionId,
-} from './db'
+import { agentConversations, appendConversationMessages } from './db'
 import { conversationParticipantIds } from './db/participants'
 
 import type { AgentConversation } from './db'
 import type { InputRequest } from './db/pending-decision'
 import type { MessageMetadata } from './message-metadata'
+import type { Filter } from 'mongodb'
 
 /** What a person picked or typed: for one question, or per question of a card that asks several. */
 export type DecisionAnswer = {
@@ -29,21 +27,24 @@ export type DecisionAnswer = {
 export async function ownerBotChat(botId: string, owner: string): Promise<string | undefined> {
   const chats = (
     await agentConversations()
-      .find(
-        {
-          userId: owner,
-          kind: 'channel',
-          agentSessionIds: [botId],
-          generalAccess: 'none',
-          external: { $exists: false },
-          archivedAt: { $exists: false },
-        },
-        { projection: { sessionId: 1, userId: 1, participantIds: 1 } },
-      )
+      .find(privateBotChat(botId, owner), {
+        projection: { sessionId: 1, userId: 1, participantIds: 1 },
+      })
       .toArray()
   ).filter((chat) => conversationParticipantIds(chat).length === 1)
 
   return chats.length === 1 ? chats[0]!.sessionId : undefined
+}
+
+function privateBotChat(botId: string, owner: string): Filter<AgentConversation> {
+  return {
+    userId: owner,
+    kind: 'channel',
+    agentSessionIds: [botId],
+    generalAccess: 'none',
+    external: { $exists: false },
+    archivedAt: { $exists: false },
+  }
 }
 
 /** The person answering, as their posts name them. */
@@ -75,10 +76,9 @@ export async function recordInChannel(
   request: InputRequest,
   answer: DecisionAnswer,
   actor: Actor,
+  teamId: string,
 ) {
-  const channel = request.channelId ? await getConversationBySessionId(request.channelId) : null
-
-  if (!channel?.teamId) return
+  if (!request.channelId) return
   const sentAt = new Date().toISOString()
   const sender = {
     type: 'user' as const,
@@ -88,9 +88,14 @@ export async function recordInChannel(
   }
 
   await appendConversationMessages({
-    sessionId: channel.sessionId,
-    userId: channel.userId,
-    teamId: channel.teamId,
+    sessionId: request.channelId,
+    userId: asker.userId,
+    teamId,
+    requireConversation: {
+      ...privateBotChat(asker.sessionId, asker.userId),
+      teamId,
+      participantIds: { $not: { $elemMatch: { $ne: asker.userId } } },
+    },
     messages: answered(request, answer).map((entry) => ({
       id: randomUUID(),
       role: 'user',
@@ -106,5 +111,4 @@ export async function recordInChannel(
       } satisfies MessageMetadata,
     })),
   })
-  await bumpConversationActivity(channel.sessionId, channel.userId)
 }

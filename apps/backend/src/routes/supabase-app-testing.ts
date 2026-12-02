@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { afterAll, afterEach, beforeAll, beforeEach, expect, spyOn } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -7,12 +9,13 @@ import * as composioClient from '@/lib/composio'
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useModels } from '@/lib/test/doubles/models'
+import { mexericaConnectorAvailability } from '@/mexerica/connector-availability'
 
 import { supabaseAppRoutes } from './supabase-app'
 import { supabaseIntegrationsRoutes } from './supabase-integrations'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
-import type { SupabaseIntegrationBinding } from '@/models'
+import type { BindingAccess, BindingShareChoice, SupabaseIntegrationBinding } from '@/models'
 
 // Shared harness for the Supabase route tests: in-memory models and a fake
 // Composio API. Each test file calls installSupabaseHarness() to register them.
@@ -34,6 +37,7 @@ export const s = {
   staged: [] as Staged[],
   stored: [] as SupabaseIntegrationBinding[],
   writes: 0,
+  reads: 0,
   calls: [] as string[],
   callbackUrls: [] as string[],
   deleted: [] as string[],
@@ -42,6 +46,7 @@ export const s = {
   role: 'ADMINISTRATOR' as 'ADMINISTRATOR' | 'VIEWER',
   // An owner changed who may use the binding after its disconnect was allowed.
   accessChanged: false,
+  accessAtWrite: null as BindingAccess | null,
 }
 
 /** Installs the doubles and hooks; call once at the top of each test file. */
@@ -61,6 +66,7 @@ export function installSupabaseHarness() {
     publicBackendUrl: config.agent.publicBackendUrl,
     backendUrl: config.agent.backendUrl,
     deferred: config.byos.connectorOAuthDeferredBind,
+    connectors: mexericaConnectorAvailability.supabaseAndVercel,
   }
 
   useModels({
@@ -71,6 +77,7 @@ export function installSupabaseHarness() {
         return { acknowledged: true }
       },
       findOneAndDelete: async (filter: { _id: string }) => {
+        s.reads++
         const index = s.pending.findIndex((p) => p._id === filter._id)
 
         return index < 0 ? null : s.pending.splice(index, 1)[0]
@@ -91,9 +98,17 @@ export function installSupabaseHarness() {
       },
     }),
     teamByosBindings: () => ({
-      findOne: async () => ({ supabaseIntegrations: s.stored }),
+      findOne: async () => {
+        s.reads++
+
+        return { supabaseIntegrations: s.stored }
+      },
       updateOne: async (
-        _filter: unknown,
+        filter: {
+          supabaseIntegrations?: {
+            $elemMatch: { id: ObjectId; composioAccountId: string; 'access.updatedAt': Date | null }
+          }
+        },
         update: {
           $push?: { supabaseIntegrations: SupabaseIntegrationBinding }
           $pull?: { supabaseIntegrations: { id: ObjectId } }
@@ -109,8 +124,25 @@ export function installSupabaseHarness() {
           return { matchedCount: 1 }
         }
         if (update.$push) s.stored.push(update.$push.supabaseIntegrations)
-        if (update.$set?.['supabaseIntegrations.$'])
-          s.stored = [update.$set['supabaseIntegrations.$'] as SupabaseIntegrationBinding]
+        if (update.$set?.['supabaseIntegrations.$']) {
+          const replacement = update.$set['supabaseIntegrations.$'] as SupabaseIntegrationBinding
+          const existing = s.stored.findIndex((binding) => binding.id.equals(replacement.id))
+          const current = s.stored[existing]
+
+          if (!current) return { matchedCount: 0 }
+          if (s.accessAtWrite) current.access = s.accessAtWrite
+          const expected = filter.supabaseIntegrations?.$elemMatch
+
+          if (
+            expected &&
+            (!current.id.equals(expected.id) ||
+              current.composioAccountId !== expected.composioAccountId ||
+              (current.access?.updatedAt.getTime() ?? null) !==
+                (expected['access.updatedAt']?.getTime() ?? null))
+          )
+            return { matchedCount: 0 }
+          s.stored[existing] = replacement
+        }
         s.writes += 1
 
         return { matchedCount: 1 }
@@ -124,6 +156,7 @@ export function installSupabaseHarness() {
       pending: [],
       staged: [],
       writes: 0,
+      reads: 0,
       stored: [],
       calls: [],
       deleted: [],
@@ -132,11 +165,13 @@ export function installSupabaseHarness() {
       cleanupFails: false,
       role: 'ADMINISTRATOR',
       accessChanged: false,
+      accessAtWrite: null,
     })
     Object.assign(config.byos.composio, { apiKey: 'fixture-key' })
     config.agent.publicBackendUrl = 'https://app.example'
     config.agent.backendUrl = undefined
     config.byos.connectorOAuthDeferredBind = false
+    mexericaConnectorAvailability.supabaseAndVercel = true
     globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
       const path = new URL(url instanceof Request ? url.url : url.toString()).pathname
 
@@ -174,12 +209,13 @@ export function installSupabaseHarness() {
   })
   afterEach(() => {
     globalThis.fetch = realFetch
-    const { publicBackendUrl, backendUrl, deferred, ...composio } = saved
+    const { publicBackendUrl, backendUrl, deferred, connectors, ...composio } = saved
 
     Object.assign(config.byos.composio, composio)
     config.agent.publicBackendUrl = publicBackendUrl
     config.agent.backendUrl = backendUrl
     config.byos.connectorOAuthDeferredBind = deferred
+    mexericaConnectorAvailability.supabaseAndVercel = connectors
   })
 }
 
@@ -199,8 +235,11 @@ export function app() {
   return outer
 }
 
-export async function start() {
-  const response = await app().request('/supabase-integrations/start-oauth', { method: 'POST' })
+export async function start(share?: BindingShareChoice) {
+  const response = await app().request('/supabase-integrations/start-oauth', {
+    method: 'POST',
+    ...(share ? { body: JSON.stringify({ share }) } : {}),
+  })
 
   expect(response.status).toBe(200)
 

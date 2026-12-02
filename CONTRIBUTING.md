@@ -96,25 +96,57 @@ dependency bumps covered by CI) can write "not applicable" and one line of why.
 ## Developer Certificate of Origin
 
 This project uses the [Developer Certificate of Origin 1.1](DCO). Sign off
-every commit to certify that you wrote it or otherwise have the right to submit
-it under the project licence:
+every commit you contribute to certify that you wrote it or otherwise have the
+right to submit it under the project licence:
 
 ```sh
 git commit -s
 ```
 
 That appends a `Signed-off-by: Your Name <you@example.com>` trailer built from
-your Git `user.name` and `user.email`. CI's `DCO` check rejects a pull request
-when any non-merge commit lacks a `Signed-off-by` line that matches the
-commit's author exactly, so the name and email must be the ones the commit is
-authored with.
+your Git `user.name` and `user.email`. The name and email must match the commit
+author exactly, except for Dependabot as noted below.
 
-If you forgot, add the sign-off to the commits already on your branch and
-force-push it:
+Pull requests do not run CI here today. Before merging, a maintainer runs the
+check from a trusted checkout of `main` with full Git history, without
+checking out the pull request. If `git rev-parse --is-shallow-repository`
+prints `true`, run `git fetch --unshallow origin` first. Run the following
+from the repository root, replacing `15` with the pull request number:
 
 ```sh
-git rebase --signoff origin/main
+pr=15
+base=$(gh pr view "$pr" --json baseRefName --jq .baseRefName) &&
+  git fetch origin "refs/heads/$base" &&
+  checked_base=$(git rev-parse FETCH_HEAD) &&
+  git fetch origin "refs/pull/$pr/head" &&
+  checked_head=$(git rev-parse FETCH_HEAD) &&
+  bash scripts/check-dco.sh "$checked_base" "$checked_head"
 ```
+
+The script checks every non-merge commit in the pull request. It skips merge
+commits, so list them separately and check each one's `Signed-off-by` line
+against its author:
+
+```sh
+git log --merges --format='%h %an <%ae>%n%B' "$checked_base..$checked_head"
+```
+
+Do not merge if either check fails. Before merging, confirm that the target
+branch still matches the one you checked. If the head or target changes,
+repeat both checks. Use a merge commit to preserve the checked commits and
+their attribution:
+
+```sh
+gh pr merge "$pr" --merge --match-head-commit "$checked_head"
+```
+
+The new merge commit created by GitHub records the integration. It is not a
+commit contributed by the pull request and does not need a sign-off. Merge
+commits already on the pull request branch are contributions and do need one.
+
+If you forgot a sign-off, ask a maintainer how to proceed before replacing
+published commits. Each author must sign off their own commits. Preserve any
+conflict resolutions when replacing a merge commit.
 
 A few rules that follow from what the sign-off certifies:
 
@@ -135,9 +167,8 @@ A few rules that follow from what the sign-off certifies:
 ## Commit messages
 
 Imperative subject, under about 72 characters, optionally prefixed with a scope
-(`fix(desktop):`). The body is for _why_. We squash on merge, so the pull
-request title and description end up as the permanent record — write them for
-whoever is bisecting this in a year.
+(`fix(desktop):`). Use the body to explain why the change is needed. Write
+commit messages and the pull request description for the next maintainer.
 
 ## Dependencies
 

@@ -130,7 +130,7 @@ test('a Computer Use that refuses its caller says so instead of failing vaguely'
   )
 
   await cua.close()
-  assert.match(JSON.stringify(result.content), /refused Nuphos as its caller/u)
+  assert.match(JSON.stringify(result.content), /refused Mexerica as its caller/u)
 })
 
 test('a call carries Codex turn metadata, and only approval requests get an approval answer', async () => {
@@ -372,7 +372,7 @@ test('Computer Use is served where the bundle ships a driver: a Mac and a Window
   const { result: failure } = await result
 
   assert.equal(failure.isError, true)
-  assert.match(failure.content[0]?.text ?? '', /Update Nuphos on this computer/u)
+  assert.match(failure.content[0]?.text ?? '', /Update Mexerica on this computer/u)
   assert.deepEqual(asked, [])
 })
 

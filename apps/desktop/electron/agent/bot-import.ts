@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { open, writeFile } from 'node:fs/promises'
 
 import { dialog } from 'electron'
 import { strToU8, zipSync } from 'fflate'
 
+import { brandText } from '../../src/mexerica/brand.ts'
 import { accountSignal, stillCurrent } from '../account-request'
 
 import { botTemplateBundle } from './bot-templates'
@@ -25,7 +27,7 @@ async function chosenBytes() {
   const chosen = await dialog.showOpenDialog({
     title: 'Choose a Grok Bot export',
     properties: ['openFile'],
-    filters: [{ name: 'Nuphos Bot bundle', extensions: ['zip'] }],
+    filters: [{ name: brandText('Nuphos Bot bundle'), extensions: ['zip'] }],
   })
   const path = chosen.filePaths[0]
 
@@ -81,7 +83,7 @@ export function previewStarterBot(target: BotImportTarget, options: StarterBotOp
           locale: options.locale,
           connectorNames: options.connectorNames,
           agentRuntime: target.agentRuntime,
-          template: template.instructions,
+          template: brandText(template.instructions),
         }),
       },
     ],
@@ -111,7 +113,7 @@ async function previewBotImport(
   if (!response.ok) {
     if (response.status === 404)
       throw new Error(
-        'This Nuphos server does not support Bot imports. Update it before importing.',
+        brandText('This Nuphos server does not support Bot imports. Update it before importing.'),
       )
     const failure = (await response.json().catch(() => null)) as {
       error?: { message?: string }

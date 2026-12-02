@@ -3,7 +3,6 @@ import path from 'node:path'
 
 import { app, ipcMain, webContents } from 'electron'
 
-import { brandText } from '../../../src/mexerica/brand.ts'
 import { raiseWindow } from '../../window-raise.ts'
 import { createWindow, focusedAppWindow } from '../windows.ts'
 
@@ -215,7 +214,7 @@ export async function runBrowserCall(call: BrowserCall): Promise<CuaToolResult> 
     if (!isHttp(call.url)) return failed('url must be an http(s) URL.')
     const contents = await openTab(call.url, call.session, call.team)
 
-    if (!contents) return failed(brandText('No Nuphos Desktop window is signed in to this team.'))
+    if (!contents) return failed('Could not open the browser tab in Desktop.')
     await loaded(contents)
 
     return text(describe(contents))

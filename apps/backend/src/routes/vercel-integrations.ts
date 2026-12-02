@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { randomBytes } from 'node:crypto'
 
 import { Hono } from 'hono'
@@ -11,6 +13,7 @@ import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { errorTelemetryProperties, logEvent } from '@/lib/observability'
 import { composioUserId, deleteComposioAccount } from '@/lib/personal-credentials/composio'
+import { isMexericaConnectorAvailable } from '@/mexerica/connector-availability'
 import {
   disconnectBinding,
   requireCanDisconnect,
@@ -46,6 +49,7 @@ export function publicView(binding: VercelIntegrationBinding) {
 }
 
 vercelIntegrationsRoutes.get('/', async (c) => {
+  if (!isMexericaConnectorAvailable('vercel')) return c.json({ integrations: [] })
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const doc = await teamByosBindings().findOne(
     { _id: teamId },
@@ -56,6 +60,9 @@ vercelIntegrationsRoutes.get('/', async (c) => {
 })
 
 vercelIntegrationsRoutes.post('/start-oauth', requireTeamRole('ADMINISTRATOR'), async (c) => {
+  if (!isMexericaConnectorAvailable('vercel'))
+    throw new AppError(503, 'connector_unavailable', 'Vercel is not available yet')
+
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const requesterUserId = c.get('userId')
   const state = randomBytes(24).toString('hex')

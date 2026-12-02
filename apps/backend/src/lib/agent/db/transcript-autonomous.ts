@@ -1,7 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { agentConversations, withTeamScope } from './shared'
 import { appendTranscriptMessages } from './transcript'
 
+import type { AgentConversation } from './shared'
 import type { ConversationTranscriptSync } from './transcript'
+import type { Filter } from 'mongodb'
 
 /** A runtime-owned turn, appended outside any interactive turn. */
 export function appendAutonomousConversationTurn(data: {
@@ -28,13 +32,14 @@ export async function appendConversationMessages(data: {
   messages: ConversationTranscriptSync['messages']
   locale?: string
   provider?: string
+  requireConversation?: Filter<AgentConversation>
 }): Promise<boolean> {
   const conversation = await agentConversations().findOne(
     withTeamScope({ sessionId: data.sessionId, userId: data.userId }, data.teamId),
   )
 
   if (!conversation) return false
-  await appendTranscriptMessages({
+  const transcript = {
     sessionId: data.sessionId,
     userId: data.userId,
     teamId: data.teamId,
@@ -44,7 +49,12 @@ export async function appendConversationMessages(data: {
     locale: conversation.metadata?.locale ?? data.locale,
     provider: conversation.metadata?.provider ?? data.provider,
     preserveTitle: true,
-  })
+  }
+
+  if (data.requireConversation) {
+    return Boolean(await appendTranscriptMessages(transcript, data.requireConversation))
+  }
+  await appendTranscriptMessages(transcript)
 
   return true
 }

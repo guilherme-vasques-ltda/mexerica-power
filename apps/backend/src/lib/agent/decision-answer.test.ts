@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { beforeEach, expect, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -9,6 +11,10 @@ import type * as dbActual from '@/lib/db'
 
 // Whether the open question is still open when the answer resolves it.
 let matchedCount = 1
+let resolved = 0
+let ownerChatLookupFails = false
+let chatOpenedToTeamDuringWake = false
+let chatIsPrivate = true
 const turns: {
   text: string
   sender: string
@@ -32,12 +38,19 @@ let ownerChats: Record<string, unknown>[] = [{ sessionId: 'chan-1', userId: 'own
 useDb({
   db: (() => ({
     collection: () => ({
-      updateOne: async (filter: Record<string, unknown>) => {
+      updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
         if (JSON.stringify(filter).includes('"answered"')) reopened++
+        if ('$pull' in update) resolved++
 
         return { matchedCount }
       },
-      find: () => ({ toArray: async () => ownerChats }),
+      find: () => ({
+        toArray: async () => {
+          if (ownerChatLookupFails) throw new Error('chat lookup unavailable')
+
+          return ownerChats
+        },
+      }),
     }),
   })) as unknown as typeof dbActual.db,
 })
@@ -45,7 +58,8 @@ useIdentity({ getTeamMembership: async () => ({ role: 'member' }) as never })
 useAgentDb({
   getConversationBySessionId: async (sessionId) =>
     ({ sessionId, userId: 'owner', teamId: 't1', ...others[sessionId] }) as never,
-  appendConversationMessages: async ({ sessionId, messages }) => {
+  appendConversationMessages: async ({ sessionId, messages, ...options }) => {
+    if (!chatIsPrivate && 'requireConversation' in options) return false
     channelRecords.push({ sessionId, messages: messages as Record<string, unknown>[] })
 
     return true
@@ -55,6 +69,7 @@ useAgentDb({
 useConversationTurn({
   startConversationTurn: async (data, _target, text, _source, metadata) => {
     if (unreachable.has(data.targetSessionId)) throw new Error('runtime offline')
+    if (chatOpenedToTeamDuringWake) chatIsPrivate = false
     turns.push({
       text,
       sender: metadata?.sender.id ?? '',
@@ -92,12 +107,39 @@ const teammate = { id: 'u2', displayName: 'Sam' }
 
 beforeEach(() => {
   matchedCount = 1
+  resolved = 0
+  ownerChatLookupFails = false
+  chatOpenedToTeamDuringWake = false
+  chatIsPrivate = true
   turns.length = 0
   channelRecords.length = 0
   unreachable.clear()
   reopened = 0
   ownerChats = [{ sessionId: 'chan-1', userId: 'owner' }]
 })
+
+test.each([answerDecision, dismissDecision])(
+  'an unavailable private chat lookup leaves the question unanswered',
+  async (decide) => {
+    ownerChatLookupFails = true
+    const args = {
+      conversation: ask({ channelId: 'chan-1' }),
+      requestId: 'q1',
+      answer: { choices: ['us-east'] },
+      actor,
+      teamId: 't1',
+    }
+
+    await expect(decide(args)).rejects.toThrow('chat lookup unavailable')
+    expect(resolved).toBe(0)
+    expect(turns).toEqual([])
+    ownerChatLookupFails = false
+
+    await decide(args)
+    expect(resolved).toBe(1)
+    expect(turns).toHaveLength(1)
+  },
+)
 
 test('an answer wakes the asking agent with the card and the answer, and sends no message', async () => {
   await answerDecision({
@@ -117,6 +159,19 @@ test('an answer wakes the asking agent with the card and the answer, and sends n
   expect(turns[0]!.text).toContain('- Which regions? → us-east, eu-west')
   expect(turns[0]!.text).toContain('Options: us-east | eu-west')
   expect(turns[0]!.text).toContain('About: res-1')
+  expect(channelRecords).toEqual([])
+})
+
+test('an answer is not appended when the owner chat stops being private before the write', async () => {
+  chatOpenedToTeamDuringWake = true
+  await answerDecision({
+    conversation: ask({ channelId: 'chan-1' }),
+    requestId: 'q1',
+    answer: { choices: ['us-east'] },
+    actor,
+    teamId: 't1',
+  })
+  expect(turns).toHaveLength(1)
   expect(channelRecords).toEqual([])
 })
 

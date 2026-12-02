@@ -15,6 +15,7 @@ import { LOGIN_FILE } from './providers.ts'
 
 import type { LocalAgentProvider } from './agent-cli.ts'
 import type { LocalRuntimeControllerDeps } from './controller-types.ts'
+import { brandText } from '../../../src/mexerica/brand.ts'
 
 export const ANTIGRAVITY_SIGN_OUT =
   'Sign out with the official Antigravity CLI; this may sign out other local Antigravity apps'
@@ -103,12 +104,14 @@ export function deleteDefaultCredentials(
   if (provider === 'codex') rmSync(path.join(codexOwnerHome(env), 'auth.json'), { force: true })
 }
 
-const OPENCODE_SIGNED_IN =
-  'OpenCode still holds provider credentials Nuphos cannot remove. Sign them out in OpenCode, then try again'
+const OPENCODE_SIGNED_IN = brandText(
+  'OpenCode still holds provider credentials Nuphos cannot remove. Sign them out in OpenCode, then try again',
+)
 const STILL_SIGNED_IN =
   'The agent is still signed in, for example with an API key set on this computer. Remove it there, then try again'
-const OPENCODE_UNREAD =
-  'Nuphos could not read which providers OpenCode is signed in to, so it did not sign it out. Try again'
+const OPENCODE_UNREAD = brandText(
+  'Nuphos could not read which providers OpenCode is signed in to, so it did not sign it out. Try again',
+)
 
 /**
  * Logs OpenCode 2.x out of every provider credential its database holds in this home, one at a

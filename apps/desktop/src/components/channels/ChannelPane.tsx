@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useRef, useState, useSyncExternalStore } from 'react'
 
 import { api } from '../../api'
@@ -90,6 +91,7 @@ export function ChannelPane({
     restore,
     () => setRestore(null),
     Boolean(detail && !detail.readOnly),
+    JSON.stringify([teamId, channelId]),
   )
   const { canRead, canOpenTask, earlier } = useBotTaskEntry(teamId, bot, botOwned, detail)
 
