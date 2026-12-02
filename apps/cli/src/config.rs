@@ -16,15 +16,18 @@
 
 use std::collections::HashMap;
 use std::fs;
-use std::io::Write;
+use std::io::{ErrorKind, Write};
 use std::path::{Path, PathBuf};
+use std::time::{Duration, Instant};
 
+use anyhow::{bail, Context};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::{local_paths, secret};
 
 const DEFAULT_API_URL: &str = "https://api.mexerica.app";
+const SESSION_LOCK_WAIT: Duration = Duration::from_secs(2);
 
 /// As the desktop's `Config` (`apps/desktop/electron/auth/config.ts`).
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
@@ -385,12 +388,58 @@ pub fn target() -> (String, Session) {
 /// removed: it stays as it is, set aside in `accounts` (`sign_ins`), and its
 /// keychain item is neither read, reused nor removed.
 pub fn write_session(session: &Session) -> anyhow::Result<()> {
-    let path = checked_path(&session_path())?;
-    let backend = session.api.clone().unwrap_or_else(api_url);
-    write_session_with(&path, session, &backend, write_private)
+    write_session_with(session, write_private)
 }
 
-fn write_session_with(
+fn write_session_with(session: &Session, write: impl FnOnce(&Path, &[u8]) -> anyhow::Result<()>) -> anyhow::Result<()> {
+    let path = checked_path(&session_path())?;
+    let _lock = lock_session(&path, SESSION_LOCK_WAIT)?;
+    let backend = session.api.clone().unwrap_or_else(api_url);
+    write_session_locked(&path, session, &backend, write)
+}
+
+pub fn sign_out() -> anyhow::Result<(String, Session)> {
+    let path = checked_path(&session_path())?;
+    let _lock = lock_session(&path, SESSION_LOCK_WAIT)?;
+    let (backend, session) = target();
+    write_session_locked(&path, &Session::default(), &backend, write_private)?;
+    Ok((backend, session))
+}
+
+fn lock_session(path: &Path, wait: Duration) -> anyhow::Result<fs::File> {
+    let mut name = path.file_name().context("the CLI session path must name a file")?.to_os_string();
+    name.push(".session.lock");
+    let lock_path = path.with_file_name(name);
+    let checked = checked_path(&lock_path)?;
+    match fs::symlink_metadata(&lock_path) {
+        Ok(meta) if !meta.is_file() => bail!("the CLI session lock must be a regular file"),
+        Ok(_) => {}
+        Err(error) if error.kind() == ErrorKind::NotFound => {}
+        Err(error) => return Err(error).context("checking the CLI session lock"),
+    }
+    create_private_dir(path.parent().context("the CLI session path must have a parent")?)?;
+    let mut options = fs::OpenOptions::new();
+    options.write(true).create(true).truncate(false);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    let file = options.open(checked).context("opening the CLI session lock")?;
+    let deadline = Instant::now() + wait;
+    loop {
+        match file.try_lock() {
+            Ok(()) => return Ok(file),
+            Err(fs::TryLockError::WouldBlock) => {
+                let remaining = deadline.saturating_duration_since(Instant::now());
+                if remaining.is_zero() {
+                    bail!("timed out waiting for another CLI sign-in operation to finish");
+                }
+                std::thread::sleep(remaining.min(Duration::from_millis(20)));
+            }
+            Err(fs::TryLockError::Error(error)) => return Err(error).context("locking the CLI session"),
+        }
+    }
+}
+
+fn write_session_locked(
     path: &Path,
     session: &Session,
     backend: &str,
@@ -399,7 +448,7 @@ fn write_session_with(
     // The sign-in this write may replace, and the ones it leaves as they are.
     let text = match fs::read_to_string(path) {
         Ok(text) => text,
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(error) if error.kind() == ErrorKind::NotFound => String::new(),
         Err(error) => return Err(error.into()),
     };
     let (top, kept) = sign_ins(&text);
@@ -423,19 +472,14 @@ fn write_session_with(
     stored.keychain_account = None;
     // Every saved token names the backend that issued it.
     stored.api = Some(backend.to_owned());
-    // Never an item a set-aside sign-in names: the new one then takes the next
-    // name free, which the file records, and the account is known as before.
-    let base = keychain_account(session, backend);
-    let mut account = base.clone();
-    for n in 2.. {
-        if previous.as_deref() != Some(account.as_str()) && !names(&kept, &account) {
-            break;
-        }
-        account = format!("{base}#{n}");
-    }
     if secret::enabled() {
-        // The staged item may have been pre-created with different access.
-        let _ = secret::delete(&account);
+        let base = keychain_account(session, backend);
+        let account = loop {
+            let candidate = format!("{base}#{}", uuid::Uuid::new_v4());
+            if previous.as_deref() != Some(candidate.as_str()) && !names(&kept, &candidate) {
+                break candidate;
+            }
+        };
         match secret::set(&account, token) {
             Ok(()) => {
                 stored.token = None;
@@ -513,14 +557,7 @@ pub fn write_prefs(prefs: &Prefs) {
 
 pub fn write_private(path: &Path, data: &[u8]) -> anyhow::Result<()> {
     let dir = path.parent().filter(|dir| !dir.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
-    let mut builder = fs::DirBuilder::new();
-    builder.recursive(true);
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        builder.mode(0o700);
-    }
-    builder.create(dir)?;
+    create_private_dir(dir)?;
     let mut options = tempfile::Builder::new();
     #[cfg(unix)]
     {
@@ -537,6 +574,14 @@ pub fn write_private(path: &Path, data: &[u8]) -> anyhow::Result<()> {
     file.as_file().sync_all()?;
     file.persist(path).map_err(|error| error.error)?;
     Ok(())
+}
+
+fn create_private_dir(path: &Path) -> std::io::Result<()> {
+    let mut builder = fs::DirBuilder::new();
+    builder.recursive(true);
+    #[cfg(unix)]
+    std::os::unix::fs::DirBuilderExt::mode(&mut builder, 0o700);
+    builder.create(path)
 }
 
 #[cfg(test)]
@@ -575,6 +620,18 @@ mod tests {
         secret::imp::READS.lock().unwrap().contains(&format!("{}/{account}", secret::SERVICE.as_str()))
     }
 
+    fn items_for(account_prefix: &str) -> Vec<(String, String)> {
+        secret::imp::ITEMS
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|((service, account), _)| {
+                service == secret::SERVICE.as_str() && account.starts_with(account_prefix)
+            })
+            .map(|((_, account), token)| (account.clone(), token.clone()))
+            .collect()
+    }
+
     #[test]
     fn a_backend_that_is_blank_or_not_an_http_url_is_no_backend() {
         for api in
@@ -610,7 +667,6 @@ mod tests {
         let api = "https://collide.example.com";
         // The item an older build may have named as this build names the new one.
         let theirs = format!("u9@{api}");
-        let ours = format!("{theirs}#2");
         let old = format!("keychainAccount: {theirs}\nuserInfo:\n  id: u9\n");
         let path = own_file("collide", &old);
         let on_disk = || yaml(&std::fs::read_to_string(&path).unwrap());
@@ -622,9 +678,10 @@ mod tests {
             ..Session::default()
         };
 
-        // Into the keychain under the next name, which the file records; never into the file.
+        // Into the keychain under a new name, which the file records; never into the file.
         write_session(&new("tok-new")).unwrap();
-        assert_eq!(on_disk()["keychainAccount"], ours.as_str());
+        let ours = on_disk()["keychainAccount"].as_str().unwrap().to_owned();
+        assert!(ours.starts_with(&format!("{theirs}#")));
         assert!(on_disk().get("token").is_none());
         assert_eq!(on_disk()["accounts"], yaml(&format!("- keychainAccount: {theirs}\n  userInfo:\n    id: u9\n")));
         assert_eq!((item(&theirs).as_deref(), item(&ours).as_deref()), (Some("tok-old"), Some("tok-new")));
@@ -637,8 +694,9 @@ mod tests {
 
         // Signing in again stages a new item. Signing out removes only the current item.
         write_session(&new("tok-newer")).unwrap();
-        let replacement = format!("{theirs}#3");
-        assert_eq!(on_disk()["keychainAccount"], replacement.as_str());
+        let replacement = on_disk()["keychainAccount"].as_str().unwrap().to_owned();
+        assert!(replacement.starts_with(&format!("{theirs}#")));
+        assert_ne!(replacement, ours);
         assert_eq!(item(&replacement).as_deref(), Some("tok-newer"));
         assert_eq!((item(&theirs).as_deref(), item(&ours)), (Some("tok-old"), None));
         write_session(&Session { api: Some(api.into()), ..Session::default() }).unwrap();
@@ -657,7 +715,7 @@ mod tests {
         let _own = OWN_FILE.lock().unwrap_or_else(|error| error.into_inner());
         let api = "https://rotate.example.test";
         let previous = format!("fixture@{api}");
-        let staged = format!("{previous}#2");
+        let prefix = format!("{previous}#");
         let text = format!("api: {api}\nkeychainAccount: {previous}\n");
         let path = own_file("rotate", &text);
         let dir = path.parent().unwrap();
@@ -673,20 +731,22 @@ mod tests {
         };
 
         for session in [&replacement, &Session::default()] {
-            let result = super::write_session_with(&path, session, api, |active, bytes| {
-                assert_eq!(active, path);
+            let result = super::write_session_with(session, |active, bytes| {
+                assert_eq!(active, path.canonicalize().unwrap());
                 assert_eq!(item(&previous).as_deref(), Some("earlier-fixture"));
                 if session.token.is_some() {
-                    assert_eq!(item(&staged).as_deref(), Some("replacement-fixture"));
+                    let staged = sign_ins(std::str::from_utf8(bytes).unwrap()).0.keychain_account.unwrap();
+                    assert_eq!(items_for(&prefix), vec![(staged, "replacement-fixture".into())]);
                 }
                 write_private(&blocked_destination, bytes)
             });
             assert!(result.is_err());
-            assert!(item(&staged).is_none());
+            assert!(items_for(&prefix).is_empty());
             assert_eq!(target().1.token.as_deref(), Some("earlier-fixture"));
             assert_eq!(fs::read_to_string(&path).unwrap(), text);
             assert_eq!(fs::metadata(dir).unwrap().permissions().mode() & 0o777, 0o750);
-            assert_eq!(fs::read_dir(dir).unwrap().count(), 2);
+            assert_eq!(fs::read_dir(dir).unwrap().count(), 3);
+            assert_eq!(fs::metadata(dir.join("cli.yaml.session.lock")).unwrap().permissions().mode() & 0o777, 0o600);
         }
 
         write_session(&replacement).unwrap();
@@ -694,9 +754,61 @@ mod tests {
         assert!(item(&previous).is_none());
         assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
         assert_eq!(fs::metadata(dir).unwrap().permissions().mode() & 0o777, 0o750);
-        secret::delete(&staged).unwrap();
+        secret::delete(&saved_session().keychain_account.unwrap()).unwrap();
         std::env::remove_var("NUPHOS_CLI_CONFIG");
         fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn concurrent_sign_ins_leave_one_live_credential_without_reusing_names() {
+        use std::collections::HashSet;
+        use std::sync::Barrier;
+
+        let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
+        let api = "https://concurrent.example.test";
+        let prefix = format!("fixture@{api}#");
+        let path = own_file("concurrent", "");
+        let mut seen = HashSet::new();
+
+        for round in 0..24 {
+            let start = Barrier::new(2);
+            let accounts = std::thread::scope(|scope| {
+                let write = |index| {
+                    let token = format!("fixture-{round}-{index}");
+                    let session = Session {
+                        token: Some(token.clone()),
+                        api: Some(api.into()),
+                        user_info: Some(serde_json::json!({ "id": "fixture" })),
+                        ..Session::default()
+                    };
+                    let mut account = None;
+                    start.wait();
+                    super::write_session_with(&session, |path, bytes| {
+                        account = sign_ins(std::str::from_utf8(bytes).unwrap()).0.keychain_account;
+                        write_private(path, bytes)?;
+                        std::thread::yield_now();
+                        Ok(())
+                    })
+                    .unwrap();
+                    (account.unwrap(), token)
+                };
+                let first = scope.spawn(move || write(0));
+                let second = write(1);
+                [first.join().unwrap(), second]
+            });
+            let active = saved_session().keychain_account.unwrap();
+            let expected = &accounts.iter().find(|(account, _)| account == &active).unwrap().1;
+            assert_eq!(items_for(&prefix), vec![(active, expected.clone())]);
+            assert_eq!(target().1.token.as_deref(), Some(expected.as_str()));
+            for (account, _) in accounts {
+                assert!(seen.insert(account));
+            }
+        }
+
+        super::sign_out().unwrap();
+        assert!(items_for(&prefix).is_empty());
+        std::env::remove_var("NUPHOS_CLI_CONFIG");
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
     }
 
     #[test]
@@ -728,7 +840,9 @@ mod tests {
         };
         write_session(&new).unwrap();
         let file = yaml(&std::fs::read_to_string(&path).unwrap());
-        assert_eq!(file["keychainAccount"], format!("u8@{api}").as_str());
+        let new_item = file["keychainAccount"].as_str().unwrap();
+        assert!(new_item.starts_with(&format!("u8@{api}#")));
+        assert_eq!(item(new_item).as_deref(), Some("tok-new"));
         assert_eq!(
             file["accounts"],
             serde_yaml::Value::Sequence(vec![yaml("keychainAccount: shared-item\n"), yaml(&top)])

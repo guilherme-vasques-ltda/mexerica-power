@@ -145,9 +145,8 @@ pub async fn logout() -> Result<()> {
     // The token and the backend it is revoked on come from one reading, and the
     // sign-out is of that backend: a sign-in another one issued is neither
     // revoked there nor removed.
-    let (api_url, session) = config::target();
-    config::write_session(&Session { api: Some(api_url.clone()), ..Session::default() })
-        .context("could not save the local sign-out; no server revocation was attempted")?;
+    let (api_url, session) =
+        config::sign_out().context("could not save the local sign-out; no server revocation was attempted")?;
     if let (Some(token), Some(id)) = (session.token.as_deref(), own_device_token(&session)) {
         let api = Api::new(api_url, token.to_string());
         // Best effort: signing out must not depend on reaching the server.
