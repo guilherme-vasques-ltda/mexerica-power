@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { execFile, spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
+
+import { brandText } from '../../../src/mexerica/brand.ts'
 
 import { CUA_CLIENT } from './agent-home.ts'
 import { BrowserAccessHost } from './cua-browser-access.ts'
@@ -29,8 +32,9 @@ export const CUA_IDLE_MS = 60_000
 const TURN_END_MS = 2_000
 const CANCELLED = 'The call was cancelled before it ran.'
 const REFUSED = 'Sky Computer Use native pipe startup failed'
-const REFUSED_HELP =
-  'Computer Use on this Mac refused Nuphos as its caller, so retrying will not help. Update the ChatGPT app on this Mac and try again.'
+const REFUSED_HELP = brandText(
+  'Computer Use on this Mac refused Nuphos as its caller, so retrying will not help. Update the ChatGPT app on this Mac and try again.',
+)
 
 export const failed = (text: string): CuaToolResult => ({
   content: [{ type: 'text', text }],

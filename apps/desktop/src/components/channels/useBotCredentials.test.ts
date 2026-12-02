@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
@@ -8,6 +9,7 @@ const saved: { sessionId: string; teamId?: string; credentialAccess: AgentCreden
 let refreshes = 0
 const announced: { sessionId: string; credentialAccess: AgentCredentialSelection }[] = []
 let options: unknown = {}
+let optionsLoad: (() => Promise<unknown>) | undefined
 let conversation: unknown = { credentialAccess: {} }
 const slots: unknown[] = []
 let cursor = 0
@@ -15,7 +17,7 @@ let cursor = 0
 mock.module('../../api.ts', {
   namedExports: {
     api: {
-      agentGetCredentialOptions: async () => options,
+      agentGetCredentialOptions: async () => (optionsLoad ? optionsLoad() : options),
       agentGetConversation: async () => conversation,
       agentUpdateConversationCredentials: async (args: (typeof saved)[number]) => {
         saved.push(args)
@@ -52,6 +54,11 @@ mock.module('../../lib/query/client.ts', {
     },
   },
 })
+const PERSONAL_CREDENTIALS_CHANGED = 'personal-credentials:changed'
+
+mock.module('../../views/settings/personalCredentials.ts', {
+  namedExports: { PERSONAL_CREDENTIALS_CHANGED },
+})
 mock.module('../ui/toast.ts', { namedExports: { toast: { apiError: () => {} } } })
 mock.module('../../i18n/index.ts', { namedExports: { t: (text: string) => text } })
 mock.module('react', {
@@ -82,6 +89,8 @@ mock.module('react', {
     },
   },
 })
+
+Object.defineProperty(globalThis, 'window', { configurable: true, value: new EventTarget() })
 
 const { useBotCredentials } = await import('./useBotCredentials.ts')
 const { emptyCredentialAccess } = await import('../agent/panel/credentialAccess.ts')
@@ -147,4 +156,44 @@ test('a Bot with nothing stored shows no computers selected, and is asked to cho
 
   assert.deepEqual(control?.value.deviceIds, [])
   assert.equal(control?.unset, true)
+})
+
+// MEP-26: Gmail connected in Connectors while the Bot's chat stayed open; its
+// Connect card kept the options it loaded first and showed "Not connected".
+test('a personal credential connected while the chat is open reaches its Connect card', async () => {
+  options = { personalCredentials: [] }
+  conversation = { credentialAccess: {} }
+  render('open-chat')
+  await settle()
+
+  options = { personalCredentials: [{ id: 'gmail-1', provider: 'gmail', login: 'member' }] }
+  window.dispatchEvent(new Event(PERSONAL_CREDENTIALS_CHANGED))
+  await settle()
+
+  assert.deepEqual(
+    render('open-chat')?.options.personalCredentials.map(({ provider }) => provider),
+    ['gmail'],
+  )
+})
+
+test('an older options load that answers last does not undo a newer one', async () => {
+  let answerFirst: ((value: unknown) => void) | undefined
+
+  optionsLoad = () =>
+    new Promise((resolve) => {
+      answerFirst = resolve
+    })
+  render('slow-chat')
+  optionsLoad = undefined
+
+  options = { personalCredentials: [{ id: 'gmail-1', provider: 'gmail', login: 'member' }] }
+  window.dispatchEvent(new Event(PERSONAL_CREDENTIALS_CHANGED))
+  await settle()
+  answerFirst?.({ personalCredentials: [] })
+  await settle()
+
+  assert.deepEqual(
+    render('slow-chat')?.options.personalCredentials.map(({ provider }) => provider),
+    ['gmail'],
+  )
 })

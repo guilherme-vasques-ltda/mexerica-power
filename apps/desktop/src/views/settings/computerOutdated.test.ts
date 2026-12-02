@@ -21,7 +21,7 @@ test('a computer on a supported Nuphos says nothing', () => {
 
 test('every outdated computer says so in the same words', () => {
   for (const device of [computer({}), computer({ box, outdated: 'cli' })])
-    assert.equal(outdatedNotice(device, false)?.text, 'Nuphos on this computer is out of date')
+    assert.equal(outdatedNotice(device, false)?.text, 'Mexerica on this computer is out of date')
 })
 
 test('the way to update is the one this viewer has for this computer', () => {
@@ -35,20 +35,23 @@ test('the way to update is the one this viewer has for this computer', () => {
     'Ask a team administrator to update it.',
   )
   // The app the viewer is looking at.
-  assert.equal(hint({}, true), 'Restart Nuphos from the Help menu to update it.')
+  assert.equal(hint({}, true), 'Restart Mexerica from the Help menu to update it.')
   // Another of the viewer's computers: quit by hand there, since a restart can hang (#4524).
   assert.equal(
     hint({ app: { version: '0.125.0', update: { version: '0.133.2', ready: true } } }),
-    'Quit Nuphos fully on it (⌘Q on a Mac) and reopen it. If it doesn’t close, quit it again.',
+    'Quit Mexerica fully on it (⌘Q on a Mac) and reopen it. If it doesn’t close, quit it again.',
   )
   assert.equal(
     hint({ app: { version: '0.125.0' } }),
-    'Open Nuphos on it and let the update download, then quit it fully (⌘Q on a Mac) and reopen it.',
+    'Open Mexerica on it and let the update download, then quit it fully (⌘Q on a Mac) and reopen it.',
   )
   assert.equal(hint({ outdated: 'cli' }), 'Run “nuphos update” on it.')
   // A teammate's computer is its owner's to update.
-  assert.equal(hint({ access: 'use' }), 'Ask its owner to update Nuphos on it.')
-  assert.equal(hint({ access: 'manage', outdated: 'cli' }), 'Ask its owner to update Nuphos on it.')
+  assert.equal(hint({ access: 'use' }), 'Ask its owner to update Mexerica on it.')
+  assert.equal(
+    hint({ access: 'manage', outdated: 'cli' }),
+    'Ask its owner to update Mexerica on it.',
+  )
 })
 
 test('only Nuphos Desktop 0.133.2 and later is restarted into its update from another computer', () => {

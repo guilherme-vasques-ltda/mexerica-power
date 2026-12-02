@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { Hono } from 'hono'
 import { getCookie } from 'hono/cookie'
 
@@ -7,6 +9,7 @@ import { authenticateToken } from '@/lib/identity/auth'
 import { decideDeviceLogin, findPendingDeviceLogin } from '@/lib/identity/device-login'
 import { deviceGuessQuota, redisQuota } from '@/lib/identity/device-login-quota'
 import { providerSettings, SOCIAL_PROVIDERS } from '@/lib/identity/social'
+import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
 
 import type { Quota } from '@/lib/identity/device-login-quota'
 import type { SocialProvider } from '@/lib/identity/social'
@@ -23,7 +26,7 @@ export function escapeHtml(text: string) {
 }
 
 function page(body: string) {
-  return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Approve sign-in</title><style>${STYLE}</style><h1>Approve a sign-in</h1>${body}</html>`
+  return `<!doctype html><html lang="${browserLanguage}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${browserCopy.device.heading}</title><style>${STYLE}</style><h1>${browserCopy.device.heading}</h1>${body}</html>`
 }
 
 export function providerName(provider: SocialProvider) {
@@ -52,8 +55,8 @@ async function signInLinks(next: string, switching = false) {
     .filter((p): p is SocialProvider => p !== null)
     .map((p) =>
       switching
-        ? `<a href="${p}/start?prompt=login&amp;next=${encodeURIComponent(next)}">Use another ${escapeHtml(providerName(p))} account</a>`
-        : `<a href="${p}/start?next=${encodeURIComponent(next)}">Continue with ${escapeHtml(providerName(p))}</a>`,
+        ? `<a href="${p}/start?prompt=login&amp;next=${encodeURIComponent(next)}">${browserCopy.device.switchAccount(escapeHtml(providerName(p)))}</a>`
+        : `<a href="${p}/start?next=${encodeURIComponent(next)}">${browserCopy.continueWith(escapeHtml(providerName(p)))}</a>`,
     )
     .join('')
 }
@@ -86,25 +89,28 @@ export function createDeviceApproval(quota: Quota = redisQuota) {
       if (!links)
         throw new AppError(503, 'provider_unavailable', 'Social sign-in is not configured')
 
-      return c.html(page(`<p>Sign in first, then enter the code your terminal shows.</p>${links}`))
+      return c.html(page(`<p>${browserCopy.device.signInFirst}</p>${links}`))
     }
     if (code) await deviceGuessQuota(user.id, quota)
     const pending = code ? await findPendingDeviceLogin(code) : null
-    const signedInAs = `<p class="muted">Signed in as ${showEmail(user.email)}</p>`
+    const signedInAs = `<p class="muted">${browserCopy.device.signedInAs(showEmail(user.email))}</p>`
     const switchLinks = await signInLinks(next, true)
 
     if (!pending) {
+      const error = code ? `<p>${browserCopy.device.codeError}</p>` : ''
+
       return c.html(
         page(
-          `${signedInAs}${code ? '<p>That code is wrong or has expired.</p>' : ''}<form method="get"><input name="code" placeholder="ABCD-EFGH" autocomplete="off" autofocus required><button>Continue</button></form>${switchLinks}`,
+          `${signedInAs}${error}<form method="get"><input name="code" placeholder="ABCD-EFGH" autocomplete="off" autofocus required><button>${browserCopy.continue}</button></form>${switchLinks}`,
         ),
       )
     }
-    const from = pending.requesterIp ? ` from ${escapeHtml(pending.requesterIp)}` : ''
+    const from = pending.requesterIp ? escapeHtml(pending.requesterIp) : ''
+    const client = escapeHtml(browserCopy.device.clientName(pending.clientName))
 
     return c.html(
       page(
-        `<p><b>${escapeHtml(pending.clientName)}</b>${from} wants to sign in to Nuphos as <b>${showEmail(user.email)}</b>.</p><p>Code <code>${escapeHtml(code.toUpperCase())}</code></p><p class="muted">This signs the terminal in as you; agent tokens are not offered here. Approve only a code you started yourself.</p><form method="post"><input type="hidden" name="code" value="${escapeHtml(code)}"><button name="decision" value="approve">Approve</button><button name="decision" value="deny">Deny</button></form>${switchLinks}`,
+        `<p>${browserCopy.device.request(client, from, showEmail(user.email))}</p><p>${browserCopy.device.code} <code>${escapeHtml(code.toUpperCase())}</code></p><p class="muted">${browserCopy.device.instructions}</p><form method="post"><input type="hidden" name="code" value="${escapeHtml(code)}"><button name="decision" value="approve">${browserCopy.device.approve}</button><button name="decision" value="deny">${browserCopy.device.deny}</button></form>${switchLinks}`,
       ),
     )
   })
@@ -127,11 +133,7 @@ export function createDeviceApproval(quota: Quota = redisQuota) {
     await decideDeviceLogin(form.code, user, { decision: deny ? 'deny' : 'personal' })
 
     return c.html(
-      page(
-        deny
-          ? '<p>Denied. The terminal will not be signed in.</p>'
-          : '<p>Approved. Return to your terminal.</p>',
-      ),
+      page(deny ? `<p>${browserCopy.device.denied}</p>` : `<p>${browserCopy.device.approved}</p>`),
     )
   })
 

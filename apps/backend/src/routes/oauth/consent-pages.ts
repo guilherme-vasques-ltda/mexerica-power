@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
+import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
 import { escapeHtml, isLoopbackHost } from '@/routes/oauth/shared'
 
 import type { AuthorizeParams } from '@/routes/oauth/authorize-validate'
@@ -10,14 +13,11 @@ const KNOWN_CLIENT_HOSTS = new Set(['claude.ai', 'claude.com', 'chatgpt.com'])
 export function redirectNotice(redirectUri: string): string {
   const { hostname, host } = new URL(redirectUri)
 
-  if (isLoopbackHost(hostname))
-    return '<p class="dest">Returns to an app on <b>this computer</b>.</p>'
+  if (isLoopbackHost(hostname)) return `<p class="dest">${browserCopy.oauth.returnsHere}</p>`
   const known = KNOWN_CLIENT_HOSTS.has(hostname)
-  const warning = known
-    ? ''
-    : '<p class="warn">Unverified app. Only continue if you started this connection.</p>'
+  const warning = known ? '' : `<p class="warn">${browserCopy.oauth.unverified}</p>`
 
-  return `<p class="dest">Returns to <b>${escapeHtml(host)}</b></p>${warning}`
+  return `<p class="dest">${browserCopy.oauth.returnsTo(escapeHtml(host))}</p>${warning}`
 }
 
 const NOTICE_CSS =
@@ -29,14 +29,14 @@ export function consentPage(
 ): string {
   const hidden = (name: string, value: string) =>
     `<input type="hidden" name="${name}" value="${escapeHtml(value)}" />`
-  const appName = escapeHtml(opts.clientName || 'An application')
+  const appName = escapeHtml(opts.clientName || browserCopy.oauth.appFallback)
   const errorHtml = opts.error
     ? `<p style="color:#c0392b;margin:0 0 12px">${escapeHtml(opts.error)}</p>`
     : ''
 
   return `<!doctype html>
-<html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Authorize · Nuphos</title>
+<html lang="${browserLanguage}"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${browserCopy.oauth.title}</title>
 <style>
   body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#0f1115;color:#e6e6e6;display:flex;min-height:100vh;margin:0;align-items:center;justify-content:center}
   .card{background:#171a21;border:1px solid #262b36;border-radius:12px;padding:28px;width:360px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
@@ -50,11 +50,11 @@ export function consentPage(
   ${NOTICE_CSS}
 </style></head>
 <body><div class="card">
-  <h1>Authorize access</h1>
-  <p class="sub"><b>${appName}</b> wants to connect to your Nuphos account.</p>
+  <h1>${browserCopy.oauth.heading}</h1>
+  <p class="sub">${browserCopy.oauth.wantsAccess(appName)}</p>
   ${redirectNotice(params.redirectUri)}
   ${errorHtml}
-  <div class="scope">Scope: <b>${escapeHtml(params.scope)}</b> — talk to the Nuphos Agent on your behalf.</div>
+  <div class="scope">${browserCopy.oauth.scope(escapeHtml(params.scope))}</div>
   <form method="post" action="/oauth/authorize">
     ${hidden('response_type', 'code')}
     ${hidden('client_id', params.clientId)}
@@ -64,26 +64,26 @@ export function consentPage(
     ${hidden('code_challenge', params.codeChallenge)}
     ${hidden('code_challenge_method', 'S256')}
     ${hidden('resource', params.resource)}
-    <label for="email">Email</label>
+    <label for="email">${browserCopy.oauth.email}</label>
     <input id="email" name="email" type="email" autocomplete="email" required />
-    <button type="button" class="secondary" id="send">Send code</button>
-    <label for="code">Verification code</label>
+    <button type="button" class="secondary" id="send">${browserCopy.oauth.send}</button>
+    <label for="code">${browserCopy.oauth.code}</label>
     <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]*" required />
-    <button type="submit">Authorize</button>
+    <button type="submit">${browserCopy.oauth.authorize}</button>
   </form>
   <script>
     document.getElementById('send').addEventListener('click', async () => {
       const email = document.getElementById('email').value.trim()
       if (!email) return
       const btn = document.getElementById('send')
-      btn.disabled = true; btn.textContent = 'Sending…'
+      btn.disabled = true; btn.textContent = ${JSON.stringify(browserCopy.oauth.sending)}
       try {
         const r = await fetch('/oauth/authorize/email', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ email }),
         })
-        btn.textContent = r.ok ? 'Code sent ✓' : 'Failed — retry'
-      } catch { btn.textContent = 'Failed — retry' }
+        btn.textContent = r.ok ? ${JSON.stringify(browserCopy.oauth.sent)} : ${JSON.stringify(browserCopy.oauth.retry)}
+      } catch { btn.textContent = ${JSON.stringify(browserCopy.oauth.retry)} }
       finally { setTimeout(() => { btn.disabled = false }, 1500) }
     })
   </script>
@@ -99,7 +99,7 @@ export function oneClickConsentPage(
 ): string {
   const hidden = (name: string, value: string) =>
     `<input type="hidden" name="${name}" value="${escapeHtml(value)}" />`
-  const appName = escapeHtml(opts.clientName || 'An application')
+  const appName = escapeHtml(opts.clientName || browserCopy.oauth.appFallback)
   const switchParams = new URLSearchParams({
     response_type: 'code',
     client_id: params.clientId,
@@ -113,8 +113,8 @@ export function oneClickConsentPage(
   })
 
   return `<!doctype html>
-<html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Authorize · Nuphos</title>
+<html lang="${browserLanguage}"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${browserCopy.oauth.title}</title>
 <style>
   body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#0f1115;color:#e6e6e6;display:flex;min-height:100vh;margin:0;align-items:center;justify-content:center}
   .card{background:#171a21;border:1px solid #262b36;border-radius:12px;padding:28px;width:360px;box-shadow:0 8px 30px rgba(0,0,0,.4)}
@@ -127,11 +127,11 @@ export function oneClickConsentPage(
   a.switch{display:block;margin-top:12px;font-size:12px;color:#9aa4b2;text-align:center}
 </style></head>
 <body><div class="card">
-  <h1>Authorize access</h1>
-  <p class="sub"><b>${appName}</b> wants to connect to your Nuphos account.</p>
+  <h1>${browserCopy.oauth.heading}</h1>
+  <p class="sub">${browserCopy.oauth.wantsAccess(appName)}</p>
   ${redirectNotice(params.redirectUri)}
-  <div class="scope">Scope: <b>${escapeHtml(params.scope)}</b> — talk to the Nuphos Agent on your behalf.</div>
-  <p class="who">Signed in as <b>${escapeHtml(opts.email)}</b></p>
+  <div class="scope">${browserCopy.oauth.scope(escapeHtml(params.scope))}</div>
+  <p class="who">${browserCopy.oauth.signedInAs(escapeHtml(opts.email))}</p>
   <form method="post" action="/oauth/authorize">
     ${hidden('response_type', 'code')}
     ${hidden('client_id', params.clientId)}
@@ -142,8 +142,12 @@ export function oneClickConsentPage(
     ${hidden('code_challenge_method', 'S256')}
     ${hidden('resource', params.resource)}
     ${hidden('consent_token', opts.consentToken)}
-    <button type="submit">Authorize</button>
+    <button type="submit">${browserCopy.oauth.authorize}</button>
   </form>
-  <a class="switch" href="/oauth/authorize?${switchParams.toString()}">Use a different account</a>
+  <a class="switch" href="/oauth/authorize?${switchParams.toString()}">${browserCopy.oauth.switchAccount}</a>
 </div></body></html>`
+}
+
+export function invalidConsentPage(): string {
+  return `<!doctype html><html lang="${browserLanguage}"><meta charset="utf-8"><title>${browserCopy.oauth.title}</title><p>${browserCopy.oauth.requestError}</p></html>`
 }

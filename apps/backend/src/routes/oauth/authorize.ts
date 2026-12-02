@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { getCookie } from 'hono/cookie'
 
 import { authenticateUserFromCookies } from '@/lib/cookie-auth'
@@ -6,9 +8,10 @@ import { FIRST_TOUCH_COOKIE, recordSignupSource } from '@/lib/identity/signup-so
 import { clientIp, signInSource } from '@/lib/request-origin'
 import { getClient, issueAuthCode } from '@/lib/oauth/store'
 import { signConsentToken, verifyConsentToken } from '@/lib/oauth/tokens'
+import { browserCopy } from '@/mexerica/browser-brand'
 import { redirectBackWithError, validateAuthorize } from '@/routes/oauth/authorize-validate'
-import { consentPage, oneClickConsentPage } from '@/routes/oauth/consent-pages'
-import { CONSENT_TOKEN_TTL_SEC, consentPageHeaders, escapeHtml } from '@/routes/oauth/shared'
+import { consentPage, invalidConsentPage, oneClickConsentPage } from '@/routes/oauth/consent-pages'
+import { CONSENT_TOKEN_TTL_SEC, consentPageHeaders } from '@/routes/oauth/shared'
 
 import type { Hono } from 'hono'
 
@@ -40,10 +43,7 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
         )
       }
 
-      return c.html(
-        `<p>${escapeHtml(validation.error)}: ${escapeHtml(validation.description)}</p>`,
-        400,
-      )
+      return c.html(invalidConsentPage(), 400)
     }
 
     const client = await getClient(validation.params.clientId)
@@ -120,10 +120,7 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
         )
       }
 
-      return c.html(
-        `<p>${escapeHtml(validation.error)}: ${escapeHtml(validation.description)}</p>`,
-        400,
-      )
+      return c.html(invalidConsentPage(), 400)
     }
 
     let userId: string
@@ -143,7 +140,7 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
         return c.html(
           consentPage(validation.params, {
             clientName: client?.clientName ?? null,
-            error: 'Your session could not be verified. Sign in with your email to continue.',
+            error: browserCopy.oauth.sessionError,
           }),
           400,
         )
@@ -165,7 +162,7 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
         return c.html(
           consentPage(validation.params, {
             clientName: client?.clientName ?? null,
-            error: 'Incorrect or expired code. Request a new one and try again.',
+            error: browserCopy.oauth.codeError,
           }),
           400,
         )

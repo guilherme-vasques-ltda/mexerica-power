@@ -6,8 +6,9 @@ this file, used under the Apache License, Version 2.0. Files from that work
 have been changed in this repository; the Git history of this repository
 records which files changed and how.
 
-Each modified file that accepts comments carries a notice at its top. These
-modified files cannot carry one: package.json, apps/desktop/package.json,
+Each modified file that accepts comments carries a notice at its top, including
+.github/pull_request_template.md. These modified files cannot carry one:
+package.json, apps/desktop/package.json,
 apps/desktop/build/icon.icns, apps/desktop/build/icon.png and
 apps/desktop/public/nuphos-icon.png, apps/desktop/src/i18n/locales/es.json,
 id.json, ja.json, ko.json, th.json, zh-CN.json and zh-TW.json,

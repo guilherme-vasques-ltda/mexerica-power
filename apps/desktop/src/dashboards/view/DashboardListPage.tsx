@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { LayoutGrid, Plus } from 'lucide-react'
 import { useState } from 'react'
 
@@ -72,8 +73,9 @@ export function DashboardListPage({
               },
               agentAction: {
                 label: t('Build it for me'),
-                prompt:
+                prompt: t(
                   'Build me a Nuphos dashboard from my connected accounts — add a useful set of panels automatically.',
+                ),
               },
             }
           : {})}
