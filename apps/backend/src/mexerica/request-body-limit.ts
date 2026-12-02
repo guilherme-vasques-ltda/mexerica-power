@@ -68,7 +68,7 @@ const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
   {
     method: 'PUT',
     path: /^\/teams\/[^/]+\/cloudflare-accounts\/[^/]+\/kv\/namespaces\/[^/]+\/values$/,
-    maxMiB: 128,
+    maxMiB: 32,
   },
   { method: 'POST', path: /^\/teams\/[^/]+\/dashboards\/[^/]+\/panels$/, maxMiB: 3 },
   { method: 'PUT', path: /^\/teams\/[^/]+\/dashboards\/[^/]+\/panels\/[^/]+$/, maxMiB: 3 },

@@ -250,7 +250,7 @@ describe('limitRequestBody', () => {
     expect(await accepted.json()).toEqual({ length: value.length })
     const refused = await app.request(path, {
       method: 'PUT',
-      headers: { 'content-length': String(128 * MiB + 1) },
+      headers: { 'content-length': String(32 * MiB + 1) },
       body,
     })
 
