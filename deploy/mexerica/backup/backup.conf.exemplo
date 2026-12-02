@@ -1,0 +1,44 @@
+# Configuracao do backup.sh e do restaurar.sh. Copie para
+# ~/.config/mexerica-backup/backup.conf e deixe com permissao 600: este arquivo
+# guarda a chave de acesso ao bucket. Nunca coloque valores reais no repositorio.
+
+# Pasta da pilha (onde ficam docker-compose.yml e .env).
+PILHA_DIR=$HOME/mexerica-power/deploy/compose
+# Pasta com a configuracao e a credencial do tunel. Vazio = sem tunel.
+TUNEL_DIR=$HOME/cloudflared
+
+# Bucket de destino, S3 compativel, separado do bucket de arquivos do produto.
+# No Cloudflare R2: https://<ID_DA_CONTA>.r2.cloudflarestorage.com e regiao auto.
+DESTINO_ENDPOINT=https://<ID_DA_CONTA>.r2.cloudflarestorage.com
+DESTINO_REGIAO=auto
+DESTINO_BUCKET=
+# Pasta dentro do bucket (termine com /). Vazio = raiz do bucket.
+DESTINO_PREFIXO=servidor/
+# Chave de acesso limitada a esse bucket (leitura e escrita de objetos).
+DESTINO_CHAVE_ID=
+DESTINO_CHAVE_SECRETA=
+
+# Chave publica do age (comeca com age1). Pode ter mais de uma, separadas por
+# espaco: qualquer uma das chaves privadas correspondentes decifra o backup.
+# A chave privada NUNCA fica no servidor.
+CHAVE_PUBLICA=
+
+# Quantos backups manter no bucket. Os mais antigos sao apagados depois de
+# cada envio bem-sucedido. Com um backup por dia, 14 = duas semanas.
+MANTER=14
+
+# Enderecos de aviso, opcionais. O backup.sh chama (POST) o primeiro quando
+# termina bem e o segundo quando falha, com uma linha de texto. Servicos de
+# "dead man's switch" como o healthchecks.io tambem avisam quando nenhum
+# sucesso chega no prazo, o que cobre maquina desligada ou timer parado.
+# Exemplo no healthchecks.io: SUCESSO=https://hc-ping.com/<UUID> e
+# FALHA=https://hc-ping.com/<UUID>/fail
+AVISO_URL_SUCESSO=
+AVISO_URL_FALHA=
+
+# Pausa o rustfs durante a copia dos arquivos (alguns segundos a minutos),
+# para a copia ficar consistente. 0 = copia sem pausar.
+PAUSAR_ARQUIVOS=1
+# Pasta de trabalho. Precisa de espaco livre de cerca de duas vezes o tamanho
+# do banco mais os arquivos. E apagada ao fim de cada execucao.
+# TRABALHO_DIR=$HOME/.cache/mexerica-backup

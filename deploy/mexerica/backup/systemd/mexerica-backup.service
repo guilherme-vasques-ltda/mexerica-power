@@ -1,0 +1,14 @@
+# Backup diario do servidor. Instale em ~/.config/systemd/user/ do usuario que
+# roda a pilha (veja o README.md da pasta deploy/mexerica/backup).
+[Unit]
+Description=Backup cifrado do servidor (banco, arquivos e configuracao)
+
+[Service]
+Type=oneshot
+# Servicos do usuario nao leem o ~/.profile: o docker compose precisa do
+# socket do Podman do proprio usuario.
+Environment=DOCKER_HOST=unix://%t/podman/podman.sock
+ExecStart=%h/mexerica-power/deploy/mexerica/backup/backup.sh
+TimeoutStartSec=3h
+Nice=10
+IOSchedulingClass=idle
