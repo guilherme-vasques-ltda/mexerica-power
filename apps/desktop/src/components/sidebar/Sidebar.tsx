@@ -3,15 +3,13 @@ import { memo, useState } from 'react'
 
 import { useSuspendTitlebarDrag } from '../../hooks/useSuspendTitlebarDrag'
 import { RAIL_WIDTH } from '../../mexerica/shell/AppRail'
-import { TopBar } from '../../mexerica/shell/TopBar'
 import { useAppRail } from '../../mexerica/shell/useAppRail'
-import { useTopBar } from '../../mexerica/shell/useTopBar'
+import { useSidebarHeader } from '../../mexerica/shell/useTopBar'
 import { RenameConversationDialog } from '../agent/panel/ConversationTitleEditor'
 import { openBotChannel } from '../channels/botChannel'
 import { SIDEBAR_PANEL_PADDING_CLASS } from '../SidebarNavItem'
 
 import { isChatSection, withChatSections, withSectionActions } from './chat-sections'
-import { SidebarHeaderBar, SidebarTeamSwitcher } from './header'
 import { SidebarItemContextMenu } from './item-context-menu'
 import { SidebarBackControl, SidebarNavStack } from './nav-stack'
 import { SidebarIdentitySelector } from './parts'
@@ -171,7 +169,8 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
     page: sidebarPage,
     onPage: changeSidebarPage,
   })
-  const headerProps = {
+  // The window's top bar takes the header and the team switcher when there is one.
+  const header = useSidebarHeader({
     collapsed,
     onToggleCollapse,
     canGoBack,
@@ -181,10 +180,12 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
     history,
     chatOf: (id: string) => agentSessions.find((chat) => chat.sessionId === id),
     onSearch,
-    ...{ teamSegment, onOpenComputers, onOpenSettings, onOpenMyPreferences, onCreateTeam },
-  }
-  // The window's top bar takes the header and the team switcher when there is one.
-  const topBar = useTopBar(<TopBar {...headerProps} />)
+    teamSegment,
+    onOpenComputers,
+    onOpenSettings,
+    onOpenMyPreferences,
+    onCreateTeam,
+  })
 
   useSuspendTitlebarDrag(collapsed && peek)
 
@@ -235,8 +236,7 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
             )}
           />
         )}
-        {!topBar && <SidebarHeaderBar {...headerProps} />}
-        {!topBar && <SidebarTeamSwitcher {...headerProps} loading={false} />}
+        {header}
         {teamView ? (
           <SidebarTeamPages
             page={sidebarPage}

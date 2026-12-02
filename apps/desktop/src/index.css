@@ -1106,6 +1106,15 @@
   html.platform-linux .workspace-dock-toggle {
     right: calc(var(--caption-reserve) + 0.75rem + var(--sheet-inset));
   }
+  /* Under the window's top bar (`WindowWithTopBar`) the panes start below the
+     caption buttons, so nothing there reserves room for them. Both properties
+     are redeclared: --dock-toggle-pad is resolved where it is declared, so
+     zeroing --caption-reserve alone would leave the pad as it was. */
+  html.platform-windows .window-below-top-bar,
+  html.platform-linux .window-below-top-bar {
+    --caption-reserve: 0px;
+    --dock-toggle-pad: calc(2.5rem + 4px);
+  }
 
   [data-base-ui-inert] {
     z-index: 999;

@@ -11,6 +11,8 @@ import { ThemeContext } from '../../hooks/useTheme'
 import { t } from '../../i18n'
 import { BRAND_SYMBOL, brandLogo } from '../brandAssets'
 
+import { TopBarSlotContext } from './topBarSlot'
+
 import type { SidebarSlot } from '../../app/workspace/sidebarSlot'
 import type { ChatLookup, HistoryTimeline } from '../../components/sidebar/historyRows'
 import type { TeamSwitcherActions } from '../../components/sidebar/team-switcher-menu'
@@ -108,11 +110,16 @@ export function TopBar({
   const hasTeam = Boolean(teamSegment) || teamLoading
 
   return (
-    <div className="flex-shrink-0" data-mexerica-top-bar="">
+    <header className="flex-shrink-0" data-mexerica-top-bar="">
       {/* One sheet inset above a 44px row, like the old sidebar header: the
         macOS traffic lights and the Windows/Linux caption buttons are placed
         on that row's centre line (electron/main/zoom.ts, window-titlebar.ts). */}
-      <div ref={bar} className="titlebar-drag desk-titlebar-row relative flex items-center px-3.5">
+      {/* The trailing padding keeps clear of the Windows/Linux caption buttons,
+        which the OS draws over this bar's right end (0 on macOS). */}
+      <div
+        ref={bar}
+        className="titlebar-drag desk-titlebar-row relative flex items-center pl-3.5 pr-[calc(var(--caption-reserve)+0.875rem)]"
+      >
         {/* On macOS the leading padding clears the traffic lights; elsewhere
           there are none, so the controls sit flush left. */}
         <div
@@ -144,14 +151,17 @@ export function TopBar({
             <SidebarToggleButton collapsed={collapsed} onClick={onToggleCollapse} />
           )}
           {(onBack ?? onForward) && (
-            <SidebarHistoryButtons
-              canGoBack={canGoBack}
-              canGoForward={canGoForward}
-              onBack={onBack}
-              onForward={onForward}
-              history={history}
-              chatOf={chatOf}
-            />
+            // Narrowed beside the other buttons, as the old header did beside Stats.
+            <div className="[&_button]:w-6">
+              <SidebarHistoryButtons
+                canGoBack={canGoBack}
+                canGoForward={canGoForward}
+                onBack={onBack}
+                onForward={onForward}
+                history={history}
+                chatOf={chatOf}
+              />
+            </div>
           )}
           {onSearch && <SidebarSearchButton onSearch={onSearch} />}
         </div>
@@ -165,7 +175,7 @@ export function TopBar({
         </div>
       </div>
       <div aria-hidden className="h-0.5 bg-line-brand" />
-    </div>
+    </header>
   )
 }
 
@@ -182,7 +192,10 @@ export function TopBarHost({ slot }: { slot: SidebarSlot }) {
 /**
  * The window as a column: the top bar across the full width, and under it the
  * row that holds the sidebar and the panes (`className` styles that row). The
- * row is positioned so the sidebar's absolute panel starts below the bar.
+ * row is positioned so the sidebar's absolute panel starts below the bar, and
+ * it gives everything inside the slot (`useTopBar`). Nothing in the row sits
+ * under the Windows/Linux caption buttons any more, so it drops their reserve
+ * (`.window-below-top-bar` in index.css).
  */
 export function WindowWithTopBar({
   topBar,
@@ -196,7 +209,9 @@ export function WindowWithTopBar({
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden">
       <TopBarHost slot={topBar} />
-      <div className={clsx('relative min-h-0 flex-1', className)}>{children}</div>
+      <div className={clsx('window-below-top-bar relative min-h-0 flex-1', className)}>
+        <TopBarSlotContext.Provider value={topBar}>{children}</TopBarSlotContext.Provider>
+      </div>
     </div>
   )
 }

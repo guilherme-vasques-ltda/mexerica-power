@@ -1,3 +1,4 @@
+import { useWorkspacePane } from '../../app/workspace/WorkspacePaneContext'
 import { AppRail } from '../../mexerica/shell/AppRail'
 import { TopBar } from '../../mexerica/shell/TopBar'
 import { useTopBar } from '../../mexerica/shell/useTopBar'
@@ -25,8 +26,11 @@ type Props = Pick<
  */
 export function NoTeamSidebar({ loading, onCreateTeam, ...account }: Props) {
   // The window's top bar shows the loading switcher (or "Create or join team") and the logo.
+  // Every pane draws this sidebar; only the active one fills the bar.
+  const active = useWorkspacePane()?.active ?? true
   const topBar = useTopBar(
     <TopBar teamLoading={loading} showCreateTeam onCreateTeam={onCreateTeam} />,
+    active,
   )
 
   return (

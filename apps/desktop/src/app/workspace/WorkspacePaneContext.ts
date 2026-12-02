@@ -25,8 +25,6 @@ export type WorkspacePaneValue = {
   active: boolean
   /** The window's one sidebar; the active pane hands it what to show. */
   sidebar: SidebarSlot
-  /** The window's top bar, above the sidebar and the panes; the active pane's sidebar fills it. */
-  topBar?: SidebarSlot
   initialState?: WorkspaceState
   registerStore: (store: WorkspaceStore) => () => void
   /** How this pane opens a Nuphos link someone outside it asked for; only the focused pane is asked. */

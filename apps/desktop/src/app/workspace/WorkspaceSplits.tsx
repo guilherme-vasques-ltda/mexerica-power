@@ -239,7 +239,6 @@ export function WorkspaceSplits({
                 split: multiple,
                 active: activeId === rect.id,
                 sidebar,
-                topBar,
                 initialState: seeds.get(rect.id),
                 registerStore,
                 registerLinkOpener,
