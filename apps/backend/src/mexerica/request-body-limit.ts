@@ -90,7 +90,7 @@ const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
   { method: 'PUT', path: /^\/teams\/[^/]+\/avatar$/ },
 ]
 
-export const limitRequestBody: MiddlewareHandler = (c, next) => {
+export const limitRequestBody: MiddlewareHandler = async (c, next) => {
   const { body, headers } = c.req.raw
 
   if (!body) return next()
