@@ -46,14 +46,13 @@ while [ $# -gt 0 ]; do
   shift
 done
 
-# Ensaio: o docker compose da preferencia as variaveis exportadas no shell sobre
-# o .env, entao uma ARQUIVOS_S3_ herdada levaria a pilha de teste aos buckets da
-# producao mesmo sem as linhas no .env. Para em vez de limpar em silencio.
-if [ "$ENSAIO" = 1 ]; then
-  herdadas=$(compgen -e | grep '^ARQUIVOS_S3_' | tr '\n' ' ') || true
-  [ -z "$herdadas" ] ||
-    falha 2 "--ensaio: este shell exporta $herdadas; o docker compose usaria esses valores no lugar do .env e o ensaio poderia gravar nos buckets da producao. Rode num shell sem elas (unset $herdadas); nada foi alterado"
-fi
+# O docker compose da preferencia as variaveis exportadas no shell sobre o
+# .env: uma ARQUIVOS_S3_ herdada levaria o ensaio aos buckets da producao, e a
+# restauracao normal a um destino que nao e o do .env que ela grava. Para em vez
+# de limpar em silencio.
+herdadas=$(compgen -e | grep '^ARQUIVOS_S3_' | tr '\n' ' ') || true
+[ -z "$herdadas" ] ||
+  falha 2 "este shell exporta $herdadas; o docker compose usaria esses valores no lugar do .env (no ensaio, poderia gravar nos buckets da producao). Rode num shell sem elas (unset $herdadas); nada foi alterado"
 
 carregar_config
 precisa curl tar gzip sha256sum docker flock jq
@@ -190,15 +189,12 @@ conferir_tar "a copia dos arquivos do rustfs" -zf "$C/arquivos/arquivos.tar.gz"
 
 # Chaves do armazenamento de fora trocadas depois do backup: as linhas
 # ARQUIVOS_S3_ do .env da pilha entram no lugar das do backup antes de qualquer
-# conferencia, e o passo 5 grava o .env ja com elas, entao rodar de novo mantem
-# as chaves novas.
+# conferencia, e o passo 6 grava o .env ja com elas, entao rodar de novo mantem
+# as chaves novas. Se elas valem de fato (nao vazias, com a origem aprovada) e
+# conferido na receita final, mais abaixo.
 if [ "$CHAVES_DA_PILHA" = 1 ]; then
   novas=$(grep '^ARQUIVOS_S3_' "$PILHA_DIR/.env" 2>/dev/null) ||
     falha 2 "--chaves-arquivos-da-pilha: $PILHA_DIR/.env nao tem linhas ARQUIVOS_S3_; nada foi alterado"
-  for n in ENDPOINT CHAVE_ID CHAVE_SECRETA; do
-    grep -q "^ARQUIVOS_S3_$n=." <<<"$novas" ||
-      falha 2 "--chaves-arquivos-da-pilha: ARQUIVOS_S3_$n esta vazio ou falta em $PILHA_DIR/.env; nada foi alterado"
-  done
   { { grep -v '^ARQUIVOS_S3_' "$C/configuracao/env" || true; printf '%s\n' "$novas"; } >"$C/configuracao/env.novo" &&
     mv "$C/configuracao/env.novo" "$C/configuracao/env"; } || falha 6 "nao consegui trocar as linhas ARQUIVOS_S3_; nada foi alterado"
   log "linhas ARQUIVOS_S3_ do .env da pilha no lugar das do backup"
@@ -277,11 +273,27 @@ lojas "$JSON_FINAL" || falha 6 "nao achei na receita final onde o backend guarda
 if [ "$ENSAIO" = 1 ] && [ "${#LOJAS_FORA[@]}" -gt 0 ]; then
   falha 2 "--ensaio: a receita final ainda manda ${LOJAS_FORA[*]} para fora do RustFS da pilha (o endereco vem do override ou da configuracao, nao do backup). Ajuste para http://rustfs:9000 e rode de novo. Nada foi alterado"
 fi
+# Fora do ensaio, cada loja que o backup trouxe de fora volta para fora, e so
+# para fora: a receita final (o que o compose de fato entrega ao backend, depois
+# de aspas, linhas repetidas e padroes) tem de mandar exatamente essas lojas a
+# um endereco aprovado e com chave propria, ja conferidos pelo lojas acima. O
+# RustFS da pilha so recebe arquivos de fora no ensaio.
+PACOTE_FORA=$(campo arquivos_fora)
+if [ "$ENSAIO" = 0 ]; then
+  # shellcheck disable=SC2086
+  pacote=$(printf '%s\n' $PACOTE_FORA | sort -u | tr '\n' ' ')
+  final=$(printf '%s\n' "${LOJAS_FORA[@]}" | sort -u | tr '\n' ' ')
+  [ "$CHAVES_DA_PILHA" = 0 ] || [ -n "$PACOTE_FORA" ] ||
+    falha 2 "--chaves-arquivos-da-pilha: este backup nao tem arquivos fora da pilha; rode sem a opcao. Nada foi alterado"
+  [ "$pacote" = "$final" ] ||
+    falha 6 "o backup guardava fora da pilha: ${PACOTE_FORA:-nada}; a receita final manda para fora: ${LOJAS_FORA[*]:-nada}. Com ARQUIVOS_S3_ENDPOINT, ARQUIVOS_S3_CHAVE_ID ou ARQUIVOS_S3_CHAVE_SECRETA vazios de fato (aspas vazias ou uma linha vazia depois), os arquivos iriam para o RustFS da pilha e o backend procuraria no lugar errado. Corrija as linhas ARQUIVOS_S3_ (com --chaves-arquivos-da-pilha, as do .env da pilha) ou, para restaurar no RustFS de uma pilha de teste, use --ensaio. Nada foi alterado"
+fi
 fora=""
 for pasta in "$C"/arquivos-fora/*/; do
   [ -d "$pasta" ] || continue
   loja=$(basename "$pasta")
-  [ -n "${LOJA_BUCKET[$loja]:-}" ] || falha 4 "o backup tem arquivos de uma loja desconhecida ($loja); nada foi alterado"
+  { [ -n "${LOJA_BUCKET[$loja]:-}" ] && [[ " $PACOTE_FORA " == *" $loja "* ]]; } ||
+    falha 4 "o backup tem arquivos de uma loja desconhecida ou fora do manifesto ($loja); nada foi alterado"
   fora+="  - enviar $(find "$pasta" -type f | wc -l) arquivos de $loja ao bucket ${LOJA_BUCKET[$loja]} em ${LOJA_ENDPOINT[$loja]} (sem apagar o que ja estiver la)"$'\n'
 done
 volumes=""
