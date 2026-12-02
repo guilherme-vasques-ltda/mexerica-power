@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
+
+import { configRoot } from '../../../../brand/local-paths.ts'
 
 import { describeError } from './tty'
 
@@ -27,7 +29,7 @@ let cachedOwnerId: string | null = null
 
 function nodeShellOwnerId(): string {
   if (cachedOwnerId) return cachedOwnerId
-  const dir = join(homedir(), '.config', 'nuphos')
+  const dir = configRoot()
   const file = join(dir, 'node-shell-owner')
 
   try {

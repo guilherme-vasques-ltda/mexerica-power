@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-//! Sign-in and preferences on disk. The CLI's sign-in is `~/.config/nuphos/cli.yaml`
+//! Sign-in and preferences on disk. The CLI's sign-in is `cli.yaml` in the product config directory
 //! and the desktop app's is `desktop.yaml` beside it; each signs in and out on
 //! its own, and `nuphos login` starts from the desktop's sign-in when there is
 //! one. The token itself is in the keychain where there is one (`secret.rs`);
@@ -22,7 +22,7 @@ use std::path::PathBuf;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
-use crate::secret;
+use crate::{local_paths, secret};
 
 const DEFAULT_API_URL: &str = "https://api.mexerica.app";
 
@@ -109,13 +109,9 @@ impl Default for Prefs {
     }
 }
 
-fn home() -> PathBuf {
-    std::env::var_os("HOME").map(PathBuf::from).unwrap_or_default()
-}
-
-/// `NUPHOS_CLI_CONFIG` or `~/.config/nuphos/cli.yaml`, as on the desktop.
+/// `NUPHOS_CLI_CONFIG` or the product config directory, as on the desktop.
 pub fn session_path() -> PathBuf {
-    std::env::var_os("NUPHOS_CLI_CONFIG").map(PathBuf::from).unwrap_or_else(|| home().join(".config/nuphos/cli.yaml"))
+    std::env::var_os("NUPHOS_CLI_CONFIG").filter(|path| !path.is_empty()).map(PathBuf::from).unwrap_or_else(|| local_paths::config_root().join("cli.yaml"))
 }
 
 /// The desktop app's sign-in beside this one: `cli.yaml` → `desktop.yaml`,

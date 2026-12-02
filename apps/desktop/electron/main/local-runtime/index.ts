@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 
@@ -10,7 +11,6 @@ import { authSession } from '../../auth-session.ts'
 import { keychainFor, secureStorageEnabled } from '../../auth/token-store.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-version.ts'
 import { resolveShellEnv } from '../../shell-env.ts'
-import { leftAloneDir } from '../app-paths.ts'
 import { readAutoInstall, writeAutoInstall } from '../auto-update-electron.ts'
 import { dialDeviceTunnel, syncDeviceRegistration } from '../device-controller.ts'
 import { readDeviceIdentity, thisMachineDeviceIds } from '../device-identity.ts'
@@ -208,7 +208,7 @@ export function initLocalRuntime(): void {
         ),
       ]
     },
-    leftAlone: leftAloneDir,
+    leftAlone: null,
     log: logLocalTool,
   })
   // A new backend always comes with a new session, so this one subscription

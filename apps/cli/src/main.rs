@@ -8,6 +8,8 @@ mod app;
 mod bots;
 mod cli;
 mod config;
+#[path = "../../../brand/local-paths.rs"]
+mod local_paths;
 mod login;
 mod render;
 mod secret;
