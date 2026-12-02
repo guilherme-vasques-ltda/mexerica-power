@@ -27,7 +27,7 @@ sources:
     resource: repo://apps/desktop/electron/api-endpoint.ts
   - id: openwiki-source-84516e859349142c7f3a6bad
     resource: repo://apps/runtime/README.md
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # System overview

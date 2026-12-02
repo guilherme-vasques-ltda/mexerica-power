@@ -29,7 +29,7 @@ sources:
     resource: repo://apps/backend/src/lib/identity/agent-runtime.ts
   - id: openwiki-source-20f5ca016a4f8df01f94b562
     resource: repo://apps/backend/src/routes/agent/router.ts
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Devices, Boxes and runtime registry

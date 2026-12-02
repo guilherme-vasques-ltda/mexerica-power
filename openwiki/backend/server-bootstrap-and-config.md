@@ -23,7 +23,7 @@ sources:
     resource: repo://apps/backend/src/otel/bootstrap.ts
   - id: openwiki-source-66fce167a9ef3f9920f30ca1
     resource: repo://apps/backend/src/routes/health.ts
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Backend bootstrap, configuration and observability

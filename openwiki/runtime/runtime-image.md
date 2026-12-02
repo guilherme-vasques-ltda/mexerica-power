@@ -15,7 +15,7 @@ sources:
     resource: repo://apps/runtime/image/session-home.mjs
   - id: openwiki-source-84516e859349142c7f3a6bad
     resource: repo://apps/runtime/README.md
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Runtime container image and agent adapters

@@ -1,4 +1,4 @@
-# Servidor de produção da Mexerica
+# Receita de servidor da Mexerica com túnel da Cloudflare
 
 Como montar o servidor da Mexerica numa máquina Ubuntu, do zero, com contêineres sem root e endereço público por túnel da Cloudflare.
 
@@ -11,6 +11,15 @@ A base é a receita do upstream em [`deploy/compose`](../compose/README.md), que
 | `env.exemplo`                    | Linhas que entram no `.env` além das que o `init-env.sh` gera                        |
 
 Segredos (o `.env` e a credencial do túnel) nunca entram no repositório. Ficam no 1Password e no servidor.
+
+## Limites desta receita
+
+- A pilha usa o perfil de desenvolvimento do compose.
+- Sem Redis, os gatilhos agendados e as filas em segundo plano ficam desligados.
+- O banco e os arquivos ficam em volumes locais da máquina.
+- A receita não configura backup.
+
+Antes de pôr dados de gente de verdade, configure backup com restauração testada e o perfil de produção.
 
 ## 1. Máquina (como administrador, com sudo)
 

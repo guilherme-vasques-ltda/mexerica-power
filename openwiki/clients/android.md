@@ -15,7 +15,7 @@ sources:
     resource: repo://apps/android/README.md
   - id: openwiki-source-97f49634b75673cfb0fe84a0
     resource: repo://apps/android/RELEASE.md
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Android app
