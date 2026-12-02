@@ -14,6 +14,7 @@ import { CODE_LENGTH, completesCode, singleFlight } from '../lib/codeEntry'
 import { signInEmailError } from '../lib/emailDomain'
 import { mfaChallenge } from '../lib/stepUp'
 import { cssDurationMs, prefersReducedMotion } from '../lib/motion'
+import { BRAND_NAME } from '../mexerica/brand'
 import { brandLogo } from '../mexerica/brandAssets'
 
 import { LoginAccounts } from './LoginAccounts'
@@ -150,7 +151,7 @@ export function LoginView({ onLogin, accounts = [], notice, onCancel, switching 
   if (notice) title = t('Sign in again')
   else if (onCancel && !switching) title = t('Add an account')
 
-  const lockup = <img className="block h-10" src={brandLogo(resolved)} alt="Mexerica" />
+  const lockup = <img className="block h-10" src={brandLogo(resolved)} alt={BRAND_NAME} />
 
   const [codeBefore, codeAfter] = t('Enter the 6-digit code sent to {email}').split('{email}')
 
