@@ -2,8 +2,10 @@ name: Mexerica PR checks
 
 # Pull-request checks of our own, kept apart from the workflows inherited from
 # upstream so upstream updates never touch them. Every job runs on a
-# GitHub-hosted Linux runner with a read-only token, no secrets and no cache,
-# on the exact head commit of the pull request.
+# GitHub-hosted Linux runner with a read-only token and no secrets, on the exact
+# head commit of the pull request. No job restores or saves a cache: setup-bun
+# runs with no-cache, setup-node with package-manager-cache off, and
+# pnpm/action-setup has no cache by default.
 #
 # The heavier suites run in `heavy-tests`, which stays off until a maintainer
 # sets the repository variable MEXERICA_HEAVY_TESTS_RUNNER (see that job).
@@ -89,6 +91,7 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
+          package-manager-cache: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
@@ -129,6 +132,7 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
+          package-manager-cache: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version
@@ -167,6 +171,7 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
+          package-manager-cache: false
       - name: Install dependencies
         working-directory: apps/desktop
         run: pnpm install --frozen-lockfile
@@ -223,6 +228,7 @@ jobs:
       - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
+          package-manager-cache: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version-file: .bun-version

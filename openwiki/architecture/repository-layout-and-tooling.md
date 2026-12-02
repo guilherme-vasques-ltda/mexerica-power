@@ -136,7 +136,9 @@ integrity, import cycles and the end-to-end suite.
 `.github/workflows/mexerica-pr-checks.yml` is this fork's own pull-request
 check, kept in a separate file so upstream updates to `ci.yml` never touch it.
 It runs on pull requests to `main` only, on the exact head commit, with a
-read-only token, no secrets and no cache:
+read-only token and no secrets. No job restores or saves a cache: `setup-bun`
+runs with `no-cache`, `setup-node` with `package-manager-cache: false`, and
+`pnpm/action-setup` has no cache by default:
 
 - `dco` runs the base branch's copy of `scripts/check-dco.sh` over the pull
   request's commits;
