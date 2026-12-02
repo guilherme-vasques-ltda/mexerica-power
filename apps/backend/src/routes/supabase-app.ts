@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { Hono } from 'hono'
 
 import { executeSupabaseTool } from '@/lib/byos/supabase'
@@ -6,6 +8,7 @@ import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { composioUserId, deleteComposioAccount } from '@/lib/personal-credentials/composio'
+import { isMexericaConnectorAvailable } from '@/mexerica/connector-availability'
 import { supabasePendingOAuth } from '@/models'
 import { persistSupabaseBinding } from '@/routes/supabase-integrations'
 
@@ -33,6 +36,11 @@ supabaseAppRoutes.get('/setup', async (c) => {
   const back = (params: Record<string, string>) =>
     desktopCallbackResponse(c, 'nuphos://supabase-callback', { state, ...params })
 
+  if (!isMexericaConnectorAvailable('supabase'))
+    return back({
+      error: 'connector_unavailable',
+      error_description: 'Supabase is not available yet',
+    })
   if (!/^[a-f0-9]{48}$/iu.test(state)) return back({ error: 'invalid_state' })
   const pending = await supabasePendingOAuth().findOneAndDelete({ _id: state })
 

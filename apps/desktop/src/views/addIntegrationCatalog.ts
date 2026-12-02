@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 // The "Add connector" catalog's data: which connectors exist, their copy, and
 // the search haystacks. Split from AddIntegrationModal so the component file
 // stays inside the max-lines limit; category membership and order still come
@@ -5,6 +7,7 @@
 
 import { t } from '../i18n/index.ts'
 import { CONNECTOR_CATEGORIES } from '../lib/connectorCategories.ts'
+import { isMexericaConnectorAvailable } from '../mexerica/connector-availability.ts'
 
 import type { ConnectorCategoryId } from '../lib/connectorCategories.ts'
 
@@ -170,4 +173,9 @@ export const CATALOG: CatalogCategory[] = CONNECTOR_CATEGORIES.map((category) =>
     haystack:
       `${ITEM_META[key].name} ${ITEM_META[key].description} ${key} ${category.label} ${ALIASES[key] ?? ''}`.toLowerCase(),
   })),
+})).filter((category) => category.items.length > 0)
+
+export const AVAILABLE_CATALOG: CatalogCategory[] = CATALOG.map((category) => ({
+  ...category,
+  items: category.items.filter((item) => isMexericaConnectorAvailable(item.key)),
 })).filter((category) => category.items.length > 0)

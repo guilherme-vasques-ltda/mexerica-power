@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { createBinderOnlyAccess } from '@/lib/byos/access'
+import { mexericaConnectorAvailability } from '@/mexerica/connector-availability'
 
 import { installSupabaseHarness, MEMBER, TEAM, app, s, start } from './supabase-app-testing'
 import { persistSupabaseBinding, publicView } from './supabase-integrations'
@@ -19,6 +22,22 @@ const draft = {
 }
 const cancel = (state: string) =>
   app().request(`/supabase-integrations/start-oauth/${state}`, { method: 'DELETE' })
+
+test('Supabase can be paused without making OAuth or binding data calls', async () => {
+  mexericaConnectorAvailability.supabaseAndVercel = false
+  const routes = app()
+  const state = 'a'.repeat(48)
+  const catalog = await routes.request('/supabase-integrations')
+  const started = await routes.request('/supabase-integrations/start-oauth', { method: 'POST' })
+  const callback = await routes.request(`/supabase-app/setup?state=${state}`)
+
+  expect(await catalog.json()).toEqual({ integrations: [] })
+  expect(started.status).toBe(503)
+  expect(await callback.text()).toContain('error=connector_unavailable')
+  expect(s.reads).toBe(0)
+  expect(s.writes).toBe(0)
+  expect(s.calls).toEqual([])
+})
 
 describe('Supabase authorization cancel', () => {
   test('cancel removes the pending connection and prevents late approval', async () => {

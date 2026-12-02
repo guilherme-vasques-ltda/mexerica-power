@@ -15,8 +15,24 @@ apps/ios/nuphos-ios.xcodeproj/project.pbxproj.
 Additional inherited files modified in the integration follow-up:
 apps/backend/src/lib/agent/decision-answer.ts,
 apps/backend/src/lib/agent/decision-answer.test.ts,
-apps/backend/src/lib/agent/trigger-service/create.ts and
-apps/backend/src/lib/agent/trigger-service/composio.test.ts.
+apps/backend/src/lib/agent/trigger-service/create.ts,
+apps/backend/src/lib/agent/trigger-service/composio.test.ts,
+apps/backend/src/routes/connector-oauth.ts,
+apps/backend/src/routes/connector-oauth.test.ts,
+apps/backend/src/routes/supabase-app.ts,
+apps/backend/src/routes/supabase-app-testing.ts,
+apps/backend/src/routes/supabase-integrations.ts,
+apps/backend/src/routes/supabase-integrations.test.ts,
+apps/backend/src/routes/vercel-app.ts,
+apps/backend/src/routes/vercel-app-testing.ts,
+apps/backend/src/routes/vercel-integrations.ts,
+apps/backend/src/routes/vercel-integrations.test.ts,
+apps/desktop/src/components/agent/panel/ConnectCard.tsx,
+apps/desktop/src/views/AddIntegrationModal.tsx,
+apps/desktop/src/views/addIntegrationCatalog.ts,
+apps/desktop/src/views/addIntegrationCatalog.test.ts,
+apps/desktop/src/views/cloud/team-home-bind-flow.tsx and
+apps/desktop/src/views/cloud/team-home.tsx.
 
 The Mexerica name, logo and mascots are covered by TRADEMARK.md. The images in
 brand/ have their own usage rules in brand/LICENCA-DA-ARTE.md.
