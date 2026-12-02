@@ -1,7 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 // Connector OAuth callbacks must not end in a bare 302 to the nuphos:// deep
 // link: a custom-scheme navigation never commits a document, so the provider's
 // authorize page (and its submit spinner) would stay on screen forever. This
 // page commits, then fires the same deep link from script.
+
+import { browserCopy, browserFavicon, browserLanguage } from '@/mexerica/browser-brand'
 
 import type { Context } from 'hono'
 
@@ -29,14 +33,14 @@ export function desktopCallbackPage(deepLink: string): string {
   const js = JSON.stringify(deepLink).replaceAll('<', '\\u003c')
 
   return `<!doctype html>
-<html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Nuphos</title>
-<link rel="icon" href="https://nuphos.ai/favicon.svg" type="image/svg+xml" />
+<html lang="${browserLanguage}"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${browserCopy.product}</title>
+${browserFavicon}
 ${PAGE_STYLE}</head>
 <body><div class="card">
-  <h1>Returning to Nuphos&hellip;</h1>
-  <p class="sub">You can close this window. If the app didn't open, use the button below.</p>
-  <a class="btn" href="${href}">Open Nuphos</a>
+  <h1>${browserCopy.callback.heading}</h1>
+  <p class="sub">${browserCopy.callback.instructions}</p>
+  <a class="btn" href="${href}">${browserCopy.open}</a>
 </div>
 <script>location.href = ${js}</script>
 </body></html>`
@@ -65,16 +69,16 @@ export function githubInstallConfirmPage(args: {
   state: string
 }): string {
   return `<!doctype html>
-<html><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Nuphos</title>
-<link rel="icon" href="https://nuphos.ai/favicon.svg" type="image/svg+xml" />
+<html lang="${browserLanguage}"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>${browserCopy.product}</title>
+${browserFavicon}
 ${PAGE_STYLE}</head>
 <body><div class="card">
-  <h1>Connect GitHub to Nuphos</h1>
-  <p class="sub">Give the Nuphos team <strong>${escapeHtml(args.teamName)}</strong> access to the GitHub App installation on <strong>${escapeHtml(args.accountLogin)}</strong>? Only continue if you started this from that team.</p>
+  <h1>${browserCopy.github.heading}</h1>
+  <p class="sub">${browserCopy.github.instructions(escapeHtml(args.teamName), escapeHtml(args.accountLogin))}</p>
   <form method="post" action="${escapeHtml(args.action)}">
     <input type="hidden" name="state" value="${escapeHtml(args.state)}" />
-    <button class="btn" type="submit">Connect</button>
+    <button class="btn" type="submit">${browserCopy.connect}</button>
   </form>
 </div></body></html>`
 }
