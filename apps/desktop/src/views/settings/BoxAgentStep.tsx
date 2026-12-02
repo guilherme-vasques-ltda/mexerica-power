@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Loader2 } from 'lucide-react'
-import { useEffect, useLayoutEffect } from 'react'
+import { useEffect } from 'react'
 
 import { AgentProviderIcon } from '../../components/agent/panel/icons'
 import { Button } from '../../components/ui/button'
@@ -17,6 +17,7 @@ import { useBoxUsage } from './useBoxUsage'
 import { useNewBox } from './useNewBox'
 
 import type { InstaboxAccount } from '../../api/device-types'
+import type { BoxRental } from '../../mexerica/box-rental'
 import type { RuntimeInstance } from '../../types/runtime'
 
 /** Makes a Box with New Box's form, waits for its agents, then hands the chosen one to sign-in. */
@@ -33,7 +34,8 @@ export function BoxAgentForm({
   available,
   deviceId,
   onDeviceId,
-  onCreating,
+  rental,
+  rentalPhase,
 }: {
   teamId: string
   /** The team's own instabox accounts, and whether Nuphos's own can make Boxes here. */
@@ -42,7 +44,8 @@ export function BoxAgentForm({
   available: boolean
   deviceId: string | null
   onDeviceId: (id: string | null) => void
-  onCreating: (value: boolean) => void
+  rental: BoxRental
+  rentalPhase: ReturnType<BoxRental['phase']>
   footer: HTMLElement | null
   /** Hands the dialog whether it may close now: not while creating, nor on an Escape meant for the plans. */
   onCloseGuard: (canClose: (() => boolean) | null) => void
@@ -62,10 +65,10 @@ export function BoxAgentForm({
     onCreated: onCreated ?? onDeviceId,
     accounts,
     deployment,
+    rental,
+    rentalPhase,
   })
   const { creating, canClose } = newBox
-
-  useLayoutEffect(() => onCreating(creating), [creating, onCreating])
 
   useEffect(() => {
     onCloseGuard(canClose)
@@ -84,7 +87,9 @@ export function BoxAgentForm({
           {!newBox.account.accountId && (
             <p className="text-[12.5px] leading-5 text-secondary">{NEW_BOX_DESCRIPTION}</p>
           )}
-          <NewBoxFields box={newBox} className="space-y-5" onPlanChanged={reloadUsage} />
+          <div inert={rentalPhase !== 'idle'}>
+            <NewBoxFields box={newBox} className="space-y-5" onPlanChanged={reloadUsage} />
+          </div>
         </>
       )}
       {box.phase === 'idle' && !available && creating && <p role="status">{t('Creating…')}</p>}
@@ -119,7 +124,7 @@ export function BoxAgentForm({
           {cancel ? t('Cancel') : t('Back')}
         </button>
         {box.phase === 'idle' && available && (
-          <Button size="sm" type="submit" form={NEW_BOX_FORM} disabled={creating}>
+          <Button size="sm" type="submit" form={NEW_BOX_FORM} disabled={rentalPhase !== 'idle'}>
             {creating ? t('Creating…') : t('Create computer')}
           </Button>
         )}

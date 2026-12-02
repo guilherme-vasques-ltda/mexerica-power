@@ -98,7 +98,8 @@ const { AddIntegrationModal } = await import('../views/AddIntegrationModal')
 const { AddAgentDialog } = await import('../views/settings/AddAgentDialog')
 const { BillingSection } = await import('../views/settings/BillingSection')
 const { BoxPaywallHost } = await import('../views/settings/BoxPaywall')
-const { boxPaywall, openBoxPlans } = await import('../views/settings/boxPaywallStore')
+const { boxPaywall, boxPaywallLimitRead, openBoxPlans } =
+  await import('../views/settings/boxPaywallStore')
 const { BoxRow } = await import('../views/settings/BoxRow')
 const { RuntimeLoginDialog } = await import('../views/settings/RuntimeLoginDialog')
 const { ConnectorInfoView } = await import('../views/ConnectorInfoView')
@@ -479,6 +480,82 @@ test('revoking rental permission keeps an accepted create alive without offering
     container.remove()
   }
 })
+
+for (const closeWindow of [false, true]) {
+  test(`rental checkout ${closeWindow ? 'stops when the window closes' : 'survives a replacement form without duplicating the rental'}`, async () => {
+    devices = { devices: [], boxAvailable: true, canCreateBox: true }
+    const queryClient = new QueryClient()
+    const container = dom.document.createElement('div')
+    const completed = mock()
+
+    dom.document.body.append(container)
+    const root = createRoot(container as unknown as HTMLElement)
+    const render = () =>
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <AddAgentDialog teamId="team" onClose={mock()} onBoxCreated={completed} />
+        </QueryClientProvider>,
+      )
+    const form = () => dom.document.querySelector('#new-box-form')
+    const refresh = () =>
+      act(async () => dom.document.dispatchEvent(new dom.Event('visibilitychange')))
+    const submit = (element: NonNullable<ReturnType<typeof form>>) =>
+      act(async () => element.dispatchEvent(new dom.Event('submit', { bubbles: true })))
+
+    boxCreate.mockClear()
+    boxCreate.mockRejectedValueOnce(buildAtlasError('Choose a plan', 'box_vcpu_limit'))
+    try {
+      await act(async () => render())
+      const original = form()
+
+      assert.ok(original)
+      await submit(original)
+      const checkout = boxPaywall.current()
+
+      assert.ok(checkout)
+      await act(() => boxPaywallLimitRead(0))
+      devices = { ...devices, canCreateBox: false }
+      await refresh()
+      assert.equal(form(), null)
+
+      if (closeWindow) {
+        const cancel = [...dom.document.querySelectorAll('button')].find(
+          (button) => button.textContent === t('Cancel'),
+        )
+
+        assert.ok(cancel)
+        await act(async () => cancel.click())
+        assert.equal(boxPaywall.current(), null)
+        await act(() => checkout.retry())
+      } else {
+        assert.equal(boxPaywall.current(), checkout)
+      }
+      devices = { ...devices, canCreateBox: true }
+      await refresh()
+      assert.equal(boxCreate.mock.calls.length, 1)
+      if (!closeWindow) {
+        const replacement = form()
+
+        assert.ok(replacement)
+        assert.notEqual(replacement, original)
+        await submit(replacement)
+        assert.equal(boxCreate.mock.calls.length, 1)
+        await act(() => boxPaywallLimitRead(4))
+        assert.deepEqual(boxCreate.mock.calls[1], boxCreate.mock.calls[0])
+        assert.equal(boxCreate.mock.calls.length, 2)
+      } else {
+        await act(() => boxPaywallLimitRead(4))
+        assert.equal(boxCreate.mock.calls.length, 1)
+        assert.equal(completed.mock.calls.length, 0)
+      }
+    } finally {
+      await act(() => root.unmount())
+      await act(() => boxPaywall.close())
+      queryClient.clear()
+      container.remove()
+    }
+  })
+}
 
 test('starter Bot keeps Retry when capability cannot be confirmed', async () => {
   devices = { devices: [], boxAvailable: false }

@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Dialog } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
@@ -10,6 +10,7 @@ import { useDialogPresence } from '../../hooks/useDialogPresence'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { useTextSwap } from '../../hooks/useTextSwap'
 import { t } from '../../i18n'
+import { createBoxRental } from '../../mexerica/box-rental'
 
 import { AddAgentChoices } from './AddAgentChoice'
 import { BoxAgentForm } from './BoxAgentStep'
@@ -46,14 +47,25 @@ export function AddAgentDialog({
   onBack?: () => void
 }) {
   const [requestedStep, setStep] = useState<Step>(onBoxCreated ? 'box' : 'choose')
-  const [creating, setCreating] = useState(false)
+  const rental = useMemo(() => createBoxRental(teamId), [teamId])
+  const rentalPhase = useSyncExternalStore(rental.subscribe, rental.phase)
   const [createdDeviceId, setCreatedDeviceId] = useState<string | null>(null)
   const devices = useAgentDevices(() => 0, teamId, { teamId }).list
   const deploymentBoxes = devices?.boxAvailable === true
   const instaboxAccounts = useInstaboxAccounts(teamId)
   // Only administrators can rent a computer when this deployment offers Boxes.
   const boxAvailable = deploymentBoxes && devices.canCreateBox === true
-  const step = boxAvailable || creating || createdDeviceId ? requestedStep : 'choose'
+
+  useLayoutEffect(() => {
+    rental.open()
+
+    return rental.close
+  }, [rental])
+  useLayoutEffect(() => rental.setAvailable(boxAvailable), [rental, boxAvailable])
+
+  let step: Step = boxAvailable ? requestedStep : 'choose'
+
+  if (rentalPhase === 'creating' || createdDeviceId) step = 'box'
   const [signingIn, setSigningIn] = useState<RuntimeInstance | null>(null)
   const [join, setJoin] = useState<BoxJoin | null>(null)
   // Slide direction of the step that just entered: deeper from the right, back
@@ -64,7 +76,30 @@ export function AddAgentDialog({
     setDir(next === 'box' ? 1 : -1)
     setStep(next)
   }
-  const presence = useDialogPresence(onClose)
+  const close = () => {
+    rental.close()
+    onClose()
+  }
+  const presence = useDialogPresence(close)
+  const closeDialog = () => {
+    rental.close()
+    presence.onOpenChange(false)
+  }
+  const backFromBox = () => {
+    if (onBack) {
+      rental.close()
+      onBack()
+
+      return
+    }
+    if (onBoxCreated) {
+      closeDialog()
+
+      return
+    }
+    setCreatedDeviceId(null)
+    go('choose')
+  }
   // The Box step's say on closing, so a Box being made or the plans over it keep the dialog open.
   const closeGuard = useRef<(() => boolean) | null>(null)
   const [footer, setFooter] = useState<HTMLDivElement | null>(null)
@@ -73,10 +108,10 @@ export function AddAgentDialog({
   const added = (runtimeId: string) => {
     window.dispatchEvent(new Event(RUNTIME_INSTANCES_CHANGED))
     onAdded?.(runtimeId)
-    onClose()
+    close()
   }
 
-  if (join) return <JoinDialog join={join} onClose={onClose} />
+  if (join) return <JoinDialog join={join} onClose={close} />
   if (signingIn)
     return (
       <RuntimeLoginDialog
@@ -90,7 +125,8 @@ export function AddAgentDialog({
     <Dialog.Root
       {...presence}
       onOpenChange={(next) => {
-        if (next || (closeGuard.current?.() ?? true)) presence.onOpenChange(next)
+        if (!next && rental.phase() !== 'creating' && (closeGuard.current?.() ?? true))
+          closeDialog()
       }}
     >
       <Dialog.Portal>
@@ -124,13 +160,16 @@ export function AddAgentDialog({
                       footer={footer}
                       onCloud={() => go('box')}
                       onJoin={() =>
-                        void api
-                          .boxJoinToken()
-                          .then(setJoin, (error: unknown) =>
+                        void api.boxJoinToken().then(
+                          (command) => {
+                            rental.close()
+                            setJoin(command)
+                          },
+                          (error: unknown) =>
                             toast.apiError(t('Could not make a join command'), error),
-                          )
+                        )
                       }
-                      onCancel={() => presence.onOpenChange(false)}
+                      onCancel={closeDialog}
                     />
                   )}
                   {step === 'box' && (
@@ -141,27 +180,20 @@ export function AddAgentDialog({
                       available={boxAvailable}
                       deviceId={createdDeviceId}
                       onDeviceId={setCreatedDeviceId}
-                      onCreating={setCreating}
+                      rental={rental}
+                      rentalPhase={rentalPhase}
                       footer={footer}
                       onCloseGuard={(guard) => {
                         closeGuard.current = guard
                       }}
                       // Opened on this step with nowhere to go back to, it can only be cancelled.
                       cancel={Boolean(onBoxCreated) && !onBack}
-                      onBack={
-                        onBack ??
-                        (onBoxCreated
-                          ? () => presence.onOpenChange(false)
-                          : () => {
-                              setCreatedDeviceId(null)
-                              go('choose')
-                            })
-                      }
+                      onBack={backFromBox}
                       onChosen={setSigningIn}
                       onCreated={
                         onBoxCreated &&
                         (() => {
-                          onClose()
+                          close()
                           onBoxCreated()
                         })
                       }
