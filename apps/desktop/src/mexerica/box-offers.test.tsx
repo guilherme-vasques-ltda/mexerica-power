@@ -13,7 +13,7 @@ let reads = 0
 let boxWaits = 0
 let deviceReadFails = false
 const boxUsage = mock(async () => ({ limitVcpus: 0, subscribed: false, billingUrl: null }))
-const resume = mock(async () => undefined)
+const resume = mock(async () => {})
 
 const dom = new Window()
 
@@ -214,9 +214,11 @@ test('a failed recheck closes new offers without hiding existing management', as
     billingUrl: null,
   })
   const container = dom.document.createElement('div')
+
   dom.document.body.append(container)
   const root = createRoot(container as unknown as HTMLElement)
   const queryClient = new QueryClient({ defaultOptions: { queries: { gcTime: Infinity } } })
+
   function ExistingResources() {
     const available = useBoxAvailable()
 

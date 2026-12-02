@@ -25,9 +25,6 @@ import type { ConnectorInfoAction } from './connector-info/ConnectorInfoPage'
 import type { DisconnectTarget } from './connector-info/DisconnectConnectorDialog'
 import type { LoadedConnectorInfo } from './connector-info/loadConnectorInfo'
 
-// Every installed connector row opens this shared info page. Providers with a
-// resource browser expose it as a primary action; providers with management UI
-// render that UI below the same identity, connection, and information shell.
 export {
   CONNECTOR_INFO_PROVIDERS,
   CONNECTOR_INFO_LABELS,

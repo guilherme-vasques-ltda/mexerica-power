@@ -1,17 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ADD_COMPUTER_ENABLED, ADD_COMPUTER_UNAVAILABLE } from '../../src/mexerica/availability.ts'
 import { signedIn, stillCurrent } from '../account-request.ts'
-import { isApprovedBoxOrigin } from '../api-endpoint.ts'
+import { requireBoxes } from '../mexerica/box-availability.ts'
 import { desktopPath } from '../runtime-desktop-path.ts'
 
 import { call } from './client.ts'
 import { buildAtlasError } from './error.ts'
 
-import type { SignedIn } from '../account-request.ts'
 import type {
   AgentDevice,
-  AgentDeviceList,
-  AgentDeviceListOptions,
   BillingSummary,
   BoxAccess,
   BoxSize,
@@ -21,6 +18,9 @@ import type {
   InstaboxAccount,
   LocalAgentProvider,
 } from '../../src/api/device-types.ts'
+import type { SignedIn } from '../account-request.ts'
+
+export { listAgentDevices } from '../mexerica/box-availability.ts'
 
 // Boxes belong to a team: every Box route is scoped to the page's team.
 const deviceRoute = (deviceId: string, teamId: string) =>
@@ -28,44 +28,6 @@ const deviceRoute = (deviceId: string, teamId: string) =>
 const box = (deviceId: string, action: string, teamId: string) =>
   `/agent/devices/${encodeURIComponent(deviceId)}/box${action}?teamId=${encodeURIComponent(teamId)}`
 
-function listQuery(metrics: boolean, teamId: string | undefined): string {
-  const query = new URLSearchParams()
-
-  if (metrics) query.set('metrics', 'true')
-  if (teamId) query.set('teamId', teamId)
-
-  return query.size ? `?${query.toString()}` : ''
-}
-
-async function readDeviceList(
-  account: SignedIn,
-  options?: AgentDeviceListOptions,
-): Promise<AgentDeviceList> {
-  const approved = isApprovedBoxOrigin(account.api)
-  const route = `/agent/devices${listQuery(options?.metrics === true, options?.teamId)}`
-  const list = await call<AgentDeviceList | null>('GET', route, undefined, {
-    account,
-    ...(approved ? { noRedirect: true, retry: false } : {}),
-  })
-
-  stillCurrent(account)
-  if (!Array.isArray(list?.devices)) throw new Error('Invalid device list')
-
-  return { ...list, boxAvailable: approved && list.boxAvailable === true }
-}
-
-export async function listAgentDevices(options?: AgentDeviceListOptions): Promise<AgentDeviceList> {
-  return readDeviceList(await signedIn(), options)
-}
-
-async function requireBoxes(): Promise<SignedIn> {
-  const account = await signedIn()
-
-  if (!isApprovedBoxOrigin(account.api) || !(await readDeviceList(account)).boxAvailable)
-    throw new Error('Cloud computers are not available on this server')
-
-  return account
-}
 export async function createBox(
   label?: string,
   teamId?: string,

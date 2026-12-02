@@ -138,6 +138,7 @@ test('only the approved HTTPS origin can enable new cloud operations', async (t)
     origin = 'https://api.example.test'
     assert.deepEqual(await listAgentDevices(), { ...list, boxAvailable: false })
     const before = calls.length
+
     await assert.rejects(createBox('Example', 'team'), /not available/)
     await assert.rejects(bindInstaboxAccount('team', 'Example', 'fake-key'), /not available/)
     await assert.rejects(resumeBox('box', 'team'), /not available/)

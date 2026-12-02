@@ -223,12 +223,12 @@ export function BillingSection({ teamId, isAdmin }: { teamId: string; isAdmin: b
           description={showBoxPlan ? t("Your team's computer plan, billed monthly.") : ''}
         />
         <FreeCreditCards teamId={teamId} isAdmin={isAdmin} />
-        {!usage &&
-          (failed ? (
-            <LoadFailed message={t('Couldn’t load your plan.')} onRetry={reload} />
-          ) : boxAvailable ? (
-            <p className="text-[13px] text-tertiary">{t('Loading…')}</p>
-          ) : null)}
+        {!usage && failed && (
+          <LoadFailed message={t('Couldn’t load your plan.')} onRetry={reload} />
+        )}
+        {!usage && !failed && boxAvailable && (
+          <p className="text-[13px] text-tertiary">{t('Loading…')}</p>
+        )}
         {boxAvailable && usage?.limitVcpus === null && (
           <p className="text-[13px] text-tertiary">
             {t('Computers have no vCPU limit on this deployment.')}

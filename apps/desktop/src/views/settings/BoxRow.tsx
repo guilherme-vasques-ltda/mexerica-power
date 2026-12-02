@@ -60,7 +60,6 @@ export function BoxRow({
   onChanged: () => void
 }) {
   const [busy, setBusy] = useState(false)
-  // An older host's existing agent, signing in.
   const [signingIn, setSigningIn] = useState<string | null>(null)
   const [adding, setAdding] = useState<LocalAgentProvider | null>(null)
   const signingInAgent = agents.find((agent) => agent.id === signingIn)
@@ -79,7 +78,6 @@ export function BoxRow({
   const remove = removal(device)
   const badge = computerBadge(state, useThisComputerConnection(thisComputer))
   const actions = cloud && !restart ? boxActions(state) : { pause: false, resume: false }
-  // Every Box action names the Box and the page's team.
   const act = (
     title: string,
     call: (deviceId: string, teamId: string) => Promise<unknown>,
