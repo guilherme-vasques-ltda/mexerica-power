@@ -96,8 +96,8 @@ dependency bumps covered by CI) can write "not applicable" and one line of why.
 ## Developer Certificate of Origin
 
 This project uses the [Developer Certificate of Origin 1.1](DCO). Sign off
-every commit to certify that you wrote it or otherwise have the right to submit
-it under the project licence:
+every commit you contribute to certify that you wrote it or otherwise have the
+right to submit it under the project licence:
 
 ```sh
 git commit -s
@@ -114,10 +114,12 @@ pull request number:
 
 ```sh
 pr=15
-git fetch origin main &&
+base=$(gh pr view "$pr" --json baseRefName --jq .baseRefName) &&
+  git fetch origin "refs/heads/$base" &&
+  checked_base=$(git rev-parse FETCH_HEAD) &&
   git fetch origin "refs/pull/$pr/head" &&
   checked_head=$(git rev-parse FETCH_HEAD) &&
-  bash scripts/check-dco.sh origin/main "$checked_head"
+  bash scripts/check-dco.sh "$checked_base" "$checked_head"
 ```
 
 The script checks every non-merge commit in the pull request. It skips merge
@@ -125,12 +127,20 @@ commits, so list them separately and check each one's `Signed-off-by` line
 against its author:
 
 ```sh
-git log --merges --format='%h %an <%ae>%n%B' "origin/main..$checked_head"
+git log --merges --format='%h %an <%ae>%n%B' "$checked_base..$checked_head"
 ```
 
-Do not merge if either check fails. Merge only the checked head SHA; with the
-GitHub CLI, use `gh pr merge "$pr" --match-head-commit "$checked_head"`. If the
-pull request head changes, repeat both checks.
+Do not merge if either check fails. If the pull request head or target branch
+changes, repeat both checks. Use a merge commit to preserve the checked commits
+and their attribution:
+
+```sh
+gh pr merge "$pr" --merge --match-head-commit "$checked_head"
+```
+
+The new merge commit created by GitHub records the integration. It is not a
+commit contributed by the pull request and does not need a sign-off. Merge
+commits already on the pull request branch are contributions and do need one.
 
 If you forgot, add the sign-off to the commits already on your branch and
 force-push it:
