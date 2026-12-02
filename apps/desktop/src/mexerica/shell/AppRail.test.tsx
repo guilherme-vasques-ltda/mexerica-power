@@ -168,7 +168,7 @@ test('a ready update marks the gear', async () => {
   }
 })
 
-test('invitations show only when there is one; without a team only Settings and the profile', async () => {
+test('without a team the rail keeps invitations and the profile but no empty menu', async () => {
   const view = await render({
     user: { ...user },
     onLogout: () => {},
@@ -181,7 +181,7 @@ test('invitations show only when there is one; without a team only Settings and 
     assert.equal(view.button('Stats'), undefined)
     assert.ok(view.button('1 team invitation'))
     assert.ok(view.button('Example Person'))
-    assert.deepEqual(await view.settingsItems(), ['Help'])
+    assert.equal(view.button('Settings'), undefined)
   } finally {
     await view.unmount()
   }

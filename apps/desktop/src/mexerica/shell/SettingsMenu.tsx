@@ -57,6 +57,11 @@ export function SettingsMenu({
   const hasPages = Boolean(
     onOpenMyPreferences ?? onOpenSettings ?? onOpenComputers ?? onOpenArchive,
   )
+  const hasHelp = Boolean(
+    update || changelog.entries.length || onOpenShortcutsHelp || import.meta.env.DEV,
+  )
+
+  if (!hasPages && !hasHelp) return help.dialogs
 
   return (
     <>
@@ -128,22 +133,24 @@ export function SettingsMenu({
               {t('Archive')}
             </MenuItem>
           )}
-          {hasPages && <MenuSeparator />}
-          <MenuSubmenu
-            onOpenChange={(open) => {
-              if (open) changelog.markSeen()
-            }}
-          >
-            <MenuSubmenuTrigger
-              icon={<CircleHelp className="h-3.5 w-3.5" />}
-              chevron={<ChevronRight className="h-3 w-3" />}
+          {hasPages && hasHelp && <MenuSeparator />}
+          {hasHelp && (
+            <MenuSubmenu
+              onOpenChange={(open) => {
+                if (open) changelog.markSeen()
+              }}
             >
-              {t('Help')}
-            </MenuSubmenuTrigger>
-            <MenuContent align="start" className="w-[300px]">
-              <HelpMenuItems help={help} />
-            </MenuContent>
-          </MenuSubmenu>
+              <MenuSubmenuTrigger
+                icon={<CircleHelp className="h-3.5 w-3.5" />}
+                chevron={<ChevronRight className="h-3 w-3" />}
+              >
+                {t('Help')}
+              </MenuSubmenuTrigger>
+              <MenuContent align="start" className="w-[300px]">
+                <HelpMenuItems help={help} />
+              </MenuContent>
+            </MenuSubmenu>
+          )}
         </MenuContent>
       </Menu>
       {help.dialogs}

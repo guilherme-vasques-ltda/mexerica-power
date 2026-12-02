@@ -21,8 +21,8 @@ type Props = Pick<
 
 /**
  * The sidebar before any team is open: teams loading, the backend unreachable,
- * or only invitations. Its icon rail has Settings (Help alone: the rest is a
- * team's), the invitations and the account, and nothing of a team, so no
+ * or only invitations. Its icon rail has Help when available, invitations
+ * and the account, and nothing of a team, so no
  * team-scoped request can start without one.
  */
 export function NoTeamSidebar({ loading, onCreateTeam, ...account }: Props) {
