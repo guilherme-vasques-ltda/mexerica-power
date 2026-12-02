@@ -21,7 +21,9 @@ const BODIES: [string, string][] = [
       '**Why**: the staging bucket has had no writes since the March migration, and the new bucket has served every deploy since then. ',
       'Its lifecycle rule still keeps every object version, so the bill grows each month even though nothing reads it. ',
       'Two dashboards still point at it, both unused for a quarter. ',
-      'Retiring it removes the cost and the stale dashboards; restoring from the nightly snapshot takes about ten minutes if anything turns out to need it.',
+      'Retiring it removes the cost and the stale dashboards; restoring from the nightly snapshot takes about ten minutes if anything turns out to need it. ',
+      // Without this sentence the app's narrower Nunito draws the body in exactly four lines, uncut.
+      'Its access logs show no reads from any service or person since the migration either.',
     ].join(''),
   ],
   [
