@@ -1,9 +1,18 @@
-import { ArrowUp, PanelLeft, Plus, Search, SquarePen } from 'lucide-react'
+import {
+  ArrowUp,
+  ChevronLeft,
+  ChevronRight,
+  PanelLeft,
+  Plus,
+  Search,
+  SquarePen,
+} from 'lucide-react'
 
 import { t } from '../../i18n'
 import { AppRail } from '../../mexerica/shell/AppRail'
+import { TeamBarIcon } from '../../mexerica/TeamIconPicker'
 import { BotAvatarImage } from '../agent/BotAvatarImage'
-import { Avatar } from '../Avatar'
+import { Kbd } from '../ui/kbd'
 
 import { SidebarTeamSwitcher } from './header'
 import { SidebarSectionHeading } from './SidebarSectionHeading'
@@ -34,9 +43,11 @@ export function SidebarNamePreview({ name, user }: { name: string; user: UserInf
     <div
       inert
       aria-hidden
-      className="sidebar-surface flex h-[540px] w-[680px] flex-shrink-0 select-none flex-col rounded-l-xl border-y border-l border-line-control/60"
+      className="flex h-[540px] w-[680px] flex-shrink-0 select-none flex-col rounded-l-xl border-y border-l border-line-control/60 bg-surface-canvas"
     >
-      {/* The top bar: the team switcher carries the name as it is typed. */}
+      {/* The top bar, as the window draws it: the team switcher with the team's
+        discreet icon carries the name as it is typed, then the list toggle and
+        history. Search lives in the list card, not here. */}
       <div className="flex h-11 flex-shrink-0 items-center gap-2 px-4">
         {['#ff5f57', '#febc2e', '#28c840'].map((color) => (
           <span key={color} className="h-3 w-3 rounded-full" style={{ background: color }} />
@@ -45,14 +56,12 @@ export function SidebarNamePreview({ name, user }: { name: string; user: UserInf
           <SidebarTeamSwitcher
             compact
             loading={false}
-            teamSegment={{
-              label,
-              icon: <Avatar name={label} size={20} className="rounded-[5px] !shadow-none" />,
-            }}
+            teamSegment={{ label, icon: <TeamBarIcon name={label} /> }}
           />
         </div>
         <PanelLeft className="h-4 w-4 flex-shrink-0 text-tertiary" strokeWidth={1.8} />
-        <Search className="h-4 w-4 flex-shrink-0 text-tertiary" strokeWidth={1.8} />
+        <ChevronLeft className="h-4 w-4 flex-shrink-0 text-tertiary" strokeWidth={1.8} />
+        <ChevronRight className="h-4 w-4 flex-shrink-0 text-tertiary" strokeWidth={1.8} />
       </div>
       <div className="h-0.5 flex-shrink-0 bg-line-brand" />
       <div className="flex min-h-0 flex-1">
@@ -62,7 +71,16 @@ export function SidebarNamePreview({ name, user }: { name: string; user: UserInf
           user={user}
           onLogout={noop}
         />
-        <div className="flex w-[196px] flex-shrink-0 flex-col border-r border-line-control/60 pt-2">
+        {/* The list card, with the search field at its top (a picture of
+          ListSearchField, not the control: this preview does nothing). */}
+        <div className="list-card my-[var(--sheet-inset)] flex w-[196px] flex-shrink-0 flex-col pt-2">
+          <div className="px-2.5 pb-1.5">
+            <div className="flex h-8 w-full items-center gap-2 rounded-lg border border-line-control bg-surface-sheet px-2.5 text-[13px] text-tertiary">
+              <Search className="h-[15px] w-[15px] flex-shrink-0" strokeWidth={1.5} />
+              <span className="min-w-0 flex-1 truncate">{t('Search')}</span>
+              <Kbd combo="mod+k" />
+            </div>
+          </div>
           <div className="flex items-center px-2.5 pb-1">
             <SidebarSectionHeading
               section={{ title: 'Channels', items: [], nonCollapsible: true }}
@@ -81,7 +99,7 @@ export function SidebarNamePreview({ name, user }: { name: string; user: UserInf
           </div>
         </div>
         {/* An empty chat: its title, then the composer waiting at the bottom. */}
-        <div className="flex flex-1 flex-col bg-main">
+        <div className="workspace-content-surface flex min-w-0 flex-1 flex-col">
           <div className="flex h-11 items-center gap-2 px-4 text-[13px] text-secondary">
             <SquarePen className="h-4 w-4 text-tertiary" strokeWidth={1.8} />
             {t('New chat')}

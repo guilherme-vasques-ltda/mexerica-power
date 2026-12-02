@@ -33,6 +33,22 @@ export function NoTeamSidebar({ loading, onCreateTeam, ...account }: Props) {
     active,
   )
 
+  // Under the top bar the list column is the same card the team's list sits in
+  // (`.list-card`), empty: one sheet inset above and below it, on the canvas.
+  if (topBar) {
+    return (
+      <>
+        <AppRail {...account} />
+        <div
+          style={{ width: storedSidebarWidth() }}
+          className="sidebar-surface relative flex-shrink-0"
+        >
+          <aside className="list-card absolute inset-x-0 flex flex-col" />
+        </div>
+      </>
+    )
+  }
+
   return (
     <>
       <AppRail {...account} />
@@ -40,8 +56,8 @@ export function NoTeamSidebar({ loading, onCreateTeam, ...account }: Props) {
         style={{ width: storedSidebarWidth() }}
         className="sidebar-surface flex flex-shrink-0 flex-col"
       >
-        {!topBar && <div className="titlebar-drag desk-titlebar-row flex-shrink-0" />}
-        {!topBar && <SidebarTeamSwitcher loading={loading} onCreateTeam={onCreateTeam} />}
+        <div className="titlebar-drag desk-titlebar-row flex-shrink-0" />
+        <SidebarTeamSwitcher loading={loading} onCreateTeam={onCreateTeam} />
         <div className="flex-1" />
       </aside>
     </>

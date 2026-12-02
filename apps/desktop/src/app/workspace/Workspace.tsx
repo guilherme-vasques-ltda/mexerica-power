@@ -168,7 +168,9 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
           onAcceptInvitation={acceptInvitation}
           onRejectInvitation={rejectInvitation}
         />
-        <main className="flex-1 flex flex-col min-w-0 bg-main">
+        <main
+          className={`flex min-w-0 flex-1 flex-col ${topBar ? 'workspace-content-surface' : 'bg-main'}`}
+        >
           {!topBar && <div className="titlebar-drag h-[44px] flex-shrink-0" />}
           <div className="flex-1 flex flex-col items-center justify-center gap-3 text-tertiary text-[13px]">
             {backendUnreachable ? (
