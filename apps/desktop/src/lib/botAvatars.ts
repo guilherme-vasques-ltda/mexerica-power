@@ -1,3 +1,5 @@
+import { isMexeriquinha } from '../mexerica/mexeriquinhas.ts'
+
 // Keep this order stable and only append: existing Agents derive their character from their ID.
 export const BOT_AVATARS = [
   '01-vermeer-girl.svg',
@@ -70,4 +72,13 @@ export function botAvatarFile(agentId: string, picked?: string | null): BotAvata
 
 export function botAvatarUrl(agentId: string, picked?: string | null): string {
   return `/bot-avatars/${botAvatarFile(agentId, picked)}`
+}
+
+/**
+ * A stored name that is a Mexeriquinha (a role of the catalog, or `base`) rather than one of
+ * the characters above. Those stay valid for what is already stored, and draw as the
+ * Mexeriquinha the ID selects.
+ */
+export function isMexeriquinhaAvatar(picked?: string | null): boolean {
+  return isMexeriquinha(picked)
 }

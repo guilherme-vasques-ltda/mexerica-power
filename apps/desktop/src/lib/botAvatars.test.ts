@@ -5,10 +5,12 @@ import test from 'node:test'
 import {
   BOT_AVATARS,
   DEFAULT_BOT_AVATAR_COUNT,
+  botAvatarFile,
   botAvatarLabel,
   botAvatarName,
   botAvatarUrl,
   derivedBotAvatar,
+  isMexeriquinhaAvatar,
 } from './botAvatars.ts'
 
 test('Agent identities resolve consistently to one of the first 28 shipped vector assets', () => {
@@ -81,4 +83,14 @@ test('a picked character wins; a name this build does not ship falls back to the
   assert.equal(botAvatarLabel('10-van-gogh.svg'), 'Van Gogh')
   assert.equal(botAvatarLabel('29-amelia-earhart.svg'), 'Amelia Earhart')
   assert.equal(botAvatarName('29-amelia-earhart.svg'), '29-amelia-earhart')
+})
+
+test('a stored role or `base` is a Mexeriquinha; a character, a photo or nothing is not', () => {
+  assert.equal(isMexeriquinhaAvatar('codaba'), true)
+  assert.equal(isMexeriquinhaAvatar('base'), true)
+  for (const name of [undefined, null, '', 'nao-existe', 'https://example.com/a.png'])
+    assert.equal(isMexeriquinhaAvatar(name), false, String(name))
+  for (const file of BOT_AVATARS) assert.equal(isMexeriquinhaAvatar(botAvatarName(file)), false)
+  // Knowing the roles changes no character an ID derives.
+  assert.equal(derivedBotAvatar('any-agent'), botAvatarFile('any-agent', 'codaba'))
 })
