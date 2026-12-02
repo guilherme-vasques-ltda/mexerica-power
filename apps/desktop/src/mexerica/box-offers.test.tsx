@@ -1,0 +1,168 @@
+import assert from 'node:assert/strict'
+
+import { mock, test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, useEffect, useState } from 'react'
+
+import type { AgentDeviceList } from '../api'
+import type { ReactNode } from 'react'
+
+let devices: AgentDeviceList
+let reads = 0
+let boxWaits = 0
+
+const dom = new Window()
+
+Object.defineProperty(dom.HTMLElement.prototype, 'animate', { value: undefined })
+Object.defineProperty(dom, 'api', {
+  value: {
+    boxListDevices: async (options?: { teamId?: string }) => {
+      reads += 1
+      if (options?.teamId === 'starter-team') boxWaits += 1
+
+      return devices
+    },
+    localRuntimeGetState: async () => null,
+    onLocalRuntimeState: mock(),
+    atlasListTeams: async () => [{ id: 'starter-team', isOwner: true }],
+    instaboxAccounts: async () => [{ id: 'connected-account', label: 'Existing connection' }],
+  },
+})
+mock.module('posthog-js', () => ({ default: {} }))
+mock.module('../views/onboarding/tour/sequence', () => ({
+  useSequence: (build: () => [number, () => void][]) => {
+    const [steps] = useState(build)
+
+    useEffect(() => {
+      for (const [, step] of steps) step()
+    }, [steps])
+
+    return { revealed: true }
+  },
+}))
+mock.module('../components/Modal', () => ({
+  Modal: ({ open, children }: { open: boolean; children: ReactNode }) => (open ? children : null),
+}))
+
+for (const [key, value] of Object.entries({
+  window: dom,
+  document: dom.document,
+  navigator: dom.navigator,
+  HTMLElement: dom.HTMLElement,
+  Element: dom.Element,
+  Node: dom.Node,
+  ResizeObserver: dom.ResizeObserver,
+  MutationObserver: dom.MutationObserver,
+  getComputedStyle: (element: Element) => dom.getComputedStyle(element as never),
+  requestAnimationFrame: (callback: FrameRequestCallback) => dom.requestAnimationFrame(callback),
+  cancelAnimationFrame: (id: number) => dom.cancelAnimationFrame(id),
+  IS_REACT_ACT_ENVIRONMENT: true,
+})) {
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+}
+
+const { createRoot } = await import('react-dom/client')
+const { t } = await import('../i18n')
+const { NoAgentNotice } = await import('../dashboards/NoAgentNotice')
+const { AddIntegrationModal } = await import('../views/AddIntegrationModal')
+const { AddAgentDialog } = await import('../views/settings/AddAgentDialog')
+const { RuntimesPage } = await import('../views/onboarding/tour/RuntimesPage')
+const { NotificationsPage } = await import('../views/onboarding/tour/NotificationsPage')
+const { FirstBotPage } = await import('../views/onboarding/tour/FirstBotPage')
+const { useBoxAvailable } = await import('../views/settings/useAgentDevices')
+const { boxConnectorCatalog } = await import('./box-connector-catalog')
+const { connectorSuggestions } = await import('../views/cloud/connector-suggestions')
+
+for (const [label, boxAvailable] of [
+  ['disabled', false],
+  ['enabled', true],
+  ['old server', undefined],
+] as const) {
+  test(`cloud computer offers: ${label}`, async () => {
+    devices = {
+      devices: [],
+      canCreateBox: true,
+      ...(boxAvailable === undefined ? {} : { boxAvailable }),
+    }
+    reads = 0
+    const enabled = boxAvailable === true
+    const container = dom.document.createElement('div')
+
+    dom.document.body.append(container)
+    const root = createRoot(container as unknown as HTMLElement)
+    const advance = mock()
+
+    function Offers() {
+      const available = useBoxAvailable()
+
+      return (
+        <>
+          <RuntimesPage boxAvailable={available} onNext={advance} />
+          <NotificationsPage boxAvailable={available} onNext={mock()} />
+          <NoAgentNotice teamId="team" message="No team runtime" />
+          <AddIntegrationModal open onPick={mock()} onClose={mock()} />
+          <AddAgentDialog teamId="team" onClose={mock()} />
+        </>
+      )
+    }
+
+    try {
+      await act(async () => root.render(<Offers />))
+      await act(() => new Promise((resolve) => dom.requestAnimationFrame(() => resolve(null))))
+      assert.ok(reads > 0)
+      assert.equal(container.textContent?.includes('OpenCode · InstaBox'), enabled)
+      assert.equal(container.textContent?.includes(t('Rent a computer from Nuphos')), enabled)
+      assert.equal(dom.document.body.textContent?.includes(t('Your own computer')), true)
+      assert.equal(
+        [...dom.document.body.querySelectorAll('[role="dialog"] button')].some((button) =>
+          button.textContent?.startsWith(t('Rent a computer from Nuphos')),
+        ),
+        enabled,
+      )
+      assert.equal(container.textContent?.includes('No team runtime'), !enabled)
+      assert.equal(container.textContent?.includes('billed to your instabox account'), enabled)
+      assert.equal(
+        connectorSuggestions(boxConnectorCatalog(enabled), 'instabox', new Set()).some(
+          (item) => item.key === 'instabox',
+        ),
+        enabled,
+      )
+      const next = [...container.querySelectorAll('button')].find(
+        (button) => button.textContent === 'Next',
+      )
+
+      assert.ok(next)
+
+      await act(() => next.click())
+      assert.equal(advance.mock.calls.length, enabled ? 0 : 1)
+      assert.equal(container.textContent?.includes('Claim computer'), enabled)
+      assert.equal(container.textContent?.includes('Powered by'), enabled)
+
+      if (!enabled) {
+        boxWaits = 0
+        const finish = mock()
+
+        await act(() =>
+          root.render(
+            <FirstBotPage
+              boxAvailable={enabled}
+              picks={[]}
+              onCreateWorkspace={() => Promise.reject(new Error('Expected the existing workspace'))}
+              onStarted={mock()}
+              onFinish={finish}
+            />,
+          ),
+        )
+        const submit = container.querySelector<HTMLButtonElement>('button[type=submit]')
+
+        assert.ok(submit)
+        await act(async () => submit.click())
+        assert.deepEqual(finish.mock.calls, [['starter-team']])
+        assert.equal(boxWaits, 0)
+      }
+    } finally {
+      await act(() => root.unmount())
+      container.remove()
+    }
+  })
+}

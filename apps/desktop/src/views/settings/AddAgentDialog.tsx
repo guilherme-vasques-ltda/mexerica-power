@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Dialog } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -44,14 +45,13 @@ export function AddAgentDialog({
   /** Where Back from the cloud computer goes when the dialog opened on it. */
   onBack?: () => void
 }) {
-  const [step, setStep] = useState<Step>(onBoxCreated ? 'box' : 'choose')
+  const [requestedStep, setStep] = useState<Step>(onBoxCreated ? 'box' : 'choose')
   const devices = useAgentDevices(() => 0, teamId, { teamId }).list
   const deploymentBoxes = devices?.boxAvailable === true
   const instaboxAccounts = useInstaboxAccounts(teamId)
-  // Only administrators create one, on the deployment's or the team's own instabox account;
-  // everyone else adds their own computer.
-  const boxAvailable =
-    devices?.canCreateBox === true && (deploymentBoxes || instaboxAccounts.length > 0)
+  // Only administrators can rent a computer when this deployment offers Boxes.
+  const boxAvailable = deploymentBoxes && devices.canCreateBox === true
+  const step = boxAvailable ? requestedStep : 'choose'
   const [signingIn, setSigningIn] = useState<RuntimeInstance | null>(null)
   const [join, setJoin] = useState<BoxJoin | null>(null)
   // Slide direction of the step that just entered: deeper from the right, back

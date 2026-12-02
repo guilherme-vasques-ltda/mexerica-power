@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AddIntegrationKey, CatalogCategory, CatalogItem } from '../addIntegrationCatalog'
+import type { PersonalConnector } from '../settings/personalCredentials'
 
 // The connectors most teams add first. An empty search suggests these ahead of
 // the rest of the catalog.
@@ -20,6 +22,25 @@ const SUGGESTION_LIMIT = 8
 /** The words of a search, folded the way catalog haystacks are. */
 export function searchTerms(filter: string): string[] {
   return filter.trim().toLowerCase().split(/\s+/).filter(Boolean)
+}
+
+export function withVisibleConnectors(
+  catalog: readonly CatalogCategory[],
+  terms: readonly string[],
+  personal: readonly PersonalConnector[],
+) {
+  return catalog
+    .map((category) => ({
+      ...category,
+      items: category.items.filter((item) => terms.every((term) => item.haystack.includes(term))),
+      personalItems: personal.filter(
+        ({ provider }) =>
+          (category.id === 'messaging' && provider === 'gmail') ||
+          (category.id === 'document' && provider === 'google-drive') ||
+          (category.id === 'project-management' && provider === 'google-calendar'),
+      ),
+    }))
+    .filter((category) => category.items.length > 0 || category.personalItems.length > 0)
 }
 
 /**

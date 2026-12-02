@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../../api'
 
 import { plannedLocalProvider, usableRuntime, waitForLocalStarter } from './starterSelection'
@@ -24,8 +25,9 @@ export class ClaimFailure extends Error {}
  */
 export async function starterRuntime(
   teamId: string,
+  boxAvailable: boolean,
   cancelled: () => boolean,
-): Promise<StarterRuntime> {
+): Promise<StarterRuntime | undefined> {
   const state = await api.localRuntimeGetState().catch(() => null)
   // Off in a development window on Nuphos Cloud, which never registers this computer there.
   const deviceId = state?.detectionDisabled ? undefined : state?.deviceId
@@ -36,7 +38,10 @@ export async function starterRuntime(
     })
   }
 
-  return { runtimeId: await waitForOpenCode(teamId, cancelled), agentRuntime: 'opencode' }
+  if (boxAvailable)
+    return { runtimeId: await waitForOpenCode(teamId, cancelled), agentRuntime: 'opencode' }
+
+  return undefined
 }
 
 /**
