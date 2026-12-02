@@ -156,7 +156,7 @@ export function sshJoinScript({ token, apiUrl }: { token: string; apiUrl: string
     'set -e',
     'root="$HOME/.local/share/mexerica"',
     'cli="$root/bin/nuphos"',
-    'test -x "$cli" || { echo "Provision the Mexerica CLI at ~/.local/share/mexerica/bin/nuphos before joining over SSH." >&2; exit 1; }',
+    '{ test -x "$cli" && test -f "$cli" && test ! -L "$cli" && test "$(cd -P "$root/bin" && pwd -P)" = "$(cd -P "$HOME" && pwd -P)/.local/share/mexerica/bin"; } || { echo "Provision the Mexerica CLI at ~/.local/share/mexerica/bin/nuphos before joining over SSH." >&2; exit 1; }',
     'export NUPHOS_AGENT_HOME="$root/agent"',
     `${env} nohup "$cli" agent >"$HOME/.mexerica-agent.log" 2>&1 </dev/null &`,
     'agent=$!',
