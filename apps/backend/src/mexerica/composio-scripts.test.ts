@@ -13,6 +13,10 @@ afterAll(() => rmSync(stub, { force: true, recursive: true }))
 
 const team = 'a'.repeat(24)
 const binding = 'b'.repeat(24)
+const missingEnvironments: Record<string, string>[] = [
+  {},
+  { NUPHOS_BACKEND_URL: '', NUPHOS_API_URL: '', NUPHOS_TOKEN: '' },
+]
 
 function run(provider: string, env: Record<string, string> = {}) {
   const args =
@@ -36,7 +40,7 @@ function run(provider: string, env: Record<string, string> = {}) {
 test.each(['figma', 'google-workspace', 'supabase', 'trello', 'vercel'])(
   '%s requires an explicit server before using curl',
   (provider) => {
-    for (const env of [{}, { NUPHOS_BACKEND_URL: '', NUPHOS_API_URL: '', NUPHOS_TOKEN: '' }]) {
+    for (const env of missingEnvironments) {
       const missing = run(provider, env)
 
       expect(missing.exitCode).toBe(1)
