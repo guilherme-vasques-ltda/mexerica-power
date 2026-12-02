@@ -52,8 +52,12 @@ export const avatarBackgroundScenarios: Scenario[] = [
         .first()
 
       await row.waitFor({ timeout: 30_000 })
-      // A new Bot has no tint picked, so its face sits on the white disc.
-      await row.locator('[data-avatar-background="none"]').waitFor({ timeout: 10_000 })
+      // A new Bot has no tint picked, so its Mexeriquinha stands on no disc at all.
+      await row.locator('img[src^="/mexerica/mexeriquinhas/"]').first().waitFor({ timeout: 10_000 })
+      must(
+        (await row.locator('[data-avatar-background]').count()) === 0,
+        'no disc behind a face with no tint picked',
+      )
       await shootBothThemes(page, 'none-sidebar')
       await row.click({ button: 'right' })
       await page.getByRole('menuitem', { name: 'Change avatar' }).click()

@@ -84,8 +84,11 @@ export const teammateBotScenarios: Scenario[] = [
 
       if (botFill !== 1 || teammateFill !== 1 || ownFill !== 0)
         throw new Error(`Bubble fills: bot=${botFill}, teammate=${teammateFill}, own=${ownFill}`)
-      // The face, not only the runtime mark.
-      await post.locator('img[src*="bot-avatars/07-ada"]').first().waitFor({ timeout: 10_000 })
+      // The face, not only the runtime mark: an old character's name wears a Mexeriquinha.
+      await post
+        .locator('img[src^="/mexerica/mexeriquinhas/"]')
+        .first()
+        .waitFor({ timeout: 10_000 })
       // #3428: its sidebar row wears the design system's cluster of three: the Bot, then both teammates.
       const discs = await row
         .locator('[data-chat-face]')
