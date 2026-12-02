@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -5,6 +7,7 @@ import { config } from '@/config'
 import * as composioTriggers from '@/lib/composio-triggers'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDb } from '@/lib/test/doubles/db'
+import { useIdentity } from '@/lib/test/doubles/identity'
 import { useModels } from '@/lib/test/doubles/models'
 
 import * as authorization from '../trigger-executor-authorization'
@@ -15,6 +18,7 @@ import {
   resolveComposioBinding,
 } from './composio'
 import { releaseComposioInstance, withComposioInstanceLock } from './composio-instance'
+import { createTrigger } from './create'
 
 import type { AgentTrigger } from '../trigger-db'
 
@@ -26,7 +30,11 @@ let credential: Record<string, unknown> | null = null
 let rows: Partial<AgentTrigger>[] = []
 let active = true
 
-useAgentDb({ getConversationBySessionId: async () => target as never })
+useAgentDb({
+  getConversationBySessionId: async (sessionId) =>
+    (sessionId === 'local-source' ? null : target) as never,
+})
+useIdentity({ getTeamMembership: async () => ({ role: 'ADMINISTRATOR' }) })
 useModels({
   personalCredentials: () => ({ findOne: async () => credential }),
 })
@@ -51,12 +59,18 @@ useDb({
     collection: () => ({
       find: (filter: Record<string, unknown>) => ({ toArray: async () => matches(filter) }),
       findOne: async (filter: Record<string, unknown>) => matches(filter)[0] ?? null,
+      countDocuments: async () => rows.length,
     }),
   }),
 })
 
 const calls: string[] = []
 const spies = [
+  spyOn(composioTriggers, 'upsertComposioTrigger').mockImplementation(async () => {
+    calls.push('watch started')
+
+    return 'fixture-instance'
+  }),
   spyOn(composioTriggers, 'deleteComposioTrigger').mockImplementation(async (id) => {
     calls.push(`delete ${id}`)
   }),
@@ -88,6 +102,45 @@ beforeEach(() => {
 })
 
 const input = { event: 'gmail.new_message', credentialId: CREDENTIAL.toHexString() }
+
+test('a trigger without a valid source does not start external collection', async () => {
+  await expect(
+    createTrigger(
+      {
+        name: 'Fixture',
+        triggerType: 'composio',
+        targetSessionId: 's',
+        messageTemplate: 'Fixture input',
+        composio: input,
+      },
+      { ...owner, source: 'user', sessionId: 'local-source' },
+    ),
+  ).rejects.toMatchObject({ code: 'forbidden' })
+  expect(calls).toEqual([])
+})
+
+test('creating a Composio trigger without the webhook secret never starts a watcher', async () => {
+  const { webhookSecret } = config.byos.composio
+
+  try {
+    Object.assign(config.byos.composio, { webhookSecret: undefined })
+    await expect(
+      createTrigger(
+        {
+          name: 'Fixture',
+          triggerType: 'composio',
+          targetSessionId: 's',
+          messageTemplate: 'Fixture input',
+          composio: input,
+        },
+        { ...owner, source: 'user', credentialMode: 'all' },
+      ),
+    ).rejects.toMatchObject({ status: 503, code: 'composio_triggers_unavailable' })
+    expect(calls).toEqual([])
+  } finally {
+    Object.assign(config.byos.composio, { webhookSecret })
+  }
+})
 
 describe('resolveComposioBinding', () => {
   test('binds the owner credential connection to their own Bot', async () => {

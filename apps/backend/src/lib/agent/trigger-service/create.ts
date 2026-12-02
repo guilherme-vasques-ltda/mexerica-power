@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { randomUUID } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
@@ -99,13 +101,14 @@ export async function createTrigger(
   async function insertTrigger(
     resolved: ComposioTriggerBinding | undefined,
   ): Promise<{ doc: AgentTrigger & { _id: ObjectId } } | { existing: AgentTrigger }> {
+    const credentials = await resolveTriggerCredentialSelection(ctx)
+
     // The instance exists before the row that routes its events, so an enabled
     // Trigger never sits in MongoDB with nothing watching for it.
     const composio =
       resolved && input.enabled !== false ? await startComposioInstance(resolved, ctx) : resolved
     const now = new Date()
     const webhookSecret = input.triggerType === 'webhook' ? generateWebhookSecret() : undefined
-    const credentials = await resolveTriggerCredentialSelection(ctx)
 
     const doc: AgentTrigger & { _id: ObjectId } = {
       _id: new ObjectId(),

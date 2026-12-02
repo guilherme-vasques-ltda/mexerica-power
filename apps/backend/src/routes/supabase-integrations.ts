@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { randomBytes } from 'node:crypto'
 
 import { Hono } from 'hono'
@@ -11,6 +13,7 @@ import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { errorTelemetryProperties, logError, logEvent } from '@/lib/observability'
 import { composioUserId, deleteComposioAccount } from '@/lib/personal-credentials/composio'
+import { isMexericaConnectorAvailable } from '@/mexerica/connector-availability'
 import {
   disconnectBinding,
   requireCanDisconnect,
@@ -45,6 +48,7 @@ export function publicView(binding: SupabaseIntegrationBinding) {
 }
 
 supabaseIntegrationsRoutes.get('/', async (c) => {
+  if (!isMexericaConnectorAvailable('supabase')) return c.json({ integrations: [] })
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const doc = await teamByosBindings().findOne(
     { _id: teamId },
@@ -55,6 +59,9 @@ supabaseIntegrationsRoutes.get('/', async (c) => {
 })
 
 supabaseIntegrationsRoutes.post('/start-oauth', requireTeamRole('ADMINISTRATOR'), async (c) => {
+  if (!isMexericaConnectorAvailable('supabase'))
+    throw new AppError(503, 'connector_unavailable', 'Supabase is not available yet')
+
   const teamId = parseObjectId(c.get('teamId'), 'teamId')
   const requesterUserId = c.get('userId')
   const state = randomBytes(24).toString('hex')
@@ -63,6 +70,8 @@ supabaseIntegrationsRoutes.post('/start-oauth', requireTeamRole('ADMINISTRATOR')
 
   if (!base?.startsWith('https://'))
     throw new AppError(503, 'supabase_not_configured', 'A public HTTPS backend URL is required')
+  const { share } = await requestedBindingShare(c)
+  const requestedAccessAt = share ? new Date() : undefined
   const callback = new URL('/supabase-app/setup', base)
 
   callback.searchParams.set('state', state)
@@ -72,7 +81,7 @@ supabaseIntegrationsRoutes.post('/start-oauth', requireTeamRole('ADMINISTRATOR')
   )
 
   await supabasePendingOAuth().insertOne({
-    ...(await requestedBindingShare(c)),
+    ...(share ? { share, requestedAccessAt } : {}),
     _id: state,
     teamId,
     requesterUserId,
@@ -139,13 +148,14 @@ supabaseIntegrationsRoutes.route('/:integrationId', integrationScoped)
 type Draft = Pick<
   SupabaseIntegrationBinding,
   'supabaseOrgId' | 'handle' | 'email' | 'composioAccountId' | 'composioUserId' | 'authorizedBy'
->
+> & { requestedAccessAt?: Date }
 
 export async function persistSupabaseBinding(
   teamId: ObjectId,
   draft: Draft,
   access: BindingAccess,
 ): Promise<Record<string, string>> {
+  const { requestedAccessAt, ...grant } = draft
   const doc = await teamByosBindings().findOne(
     { _id: teamId },
     { projection: { supabaseIntegrations: 1 } },
@@ -154,17 +164,31 @@ export async function persistSupabaseBinding(
     (binding) =>
       binding.supabaseOrgId === draft.supabaseOrgId && binding.authorizedBy === draft.authorizedBy,
   )
+  const existingAccess = existing?.access
+  const replaceAccess =
+    requestedAccessAt && (!existingAccess || existingAccess.updatedAt < requestedAccessAt)
   const binding: SupabaseIntegrationBinding = {
-    ...draft,
+    ...grant,
     id: existing?.id ?? new ObjectId(),
     label: existing?.label ?? draft.handle,
     createdAt: existing?.createdAt ?? new Date(),
-    access: existing?.access ?? access,
+    access: replaceAccess
+      ? { ...access, updatedAt: requestedAccessAt }
+      : (existingAccess ?? access),
   }
 
   if (existing) {
     const result = await teamByosBindings().updateOne(
-      { _id: teamId, 'supabaseIntegrations.id': existing.id },
+      {
+        _id: teamId,
+        supabaseIntegrations: {
+          $elemMatch: {
+            id: existing.id,
+            composioAccountId: existing.composioAccountId,
+            'access.updatedAt': existingAccess?.updatedAt ?? null,
+          },
+        },
+      },
       { $set: { 'supabaseIntegrations.$': binding, updatedAt: new Date() } },
     )
 

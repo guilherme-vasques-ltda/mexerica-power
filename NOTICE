@@ -6,14 +6,18 @@ this file, used under the Apache License, Version 2.0. Files from that work
 have been changed in this repository; the Git history of this repository
 records which files changed and how.
 
-Each modified file that accepts comments carries a notice at its top. These
-modified files cannot carry one: package.json, apps/desktop/package.json,
+Each modified file that accepts comments carries a notice at its top, including
+.github/pull_request_template.md. These modified files cannot carry one:
+package.json, apps/desktop/package.json,
 apps/desktop/build/icon.icns, apps/desktop/build/icon.png and
-apps/desktop/public/nuphos-icon.png, apps/ios/Shared/Localizable.xcstrings and
+apps/desktop/public/nuphos-icon.png, apps/desktop/src/i18n/locales/es.json,
+id.json, ja.json, ko.json, th.json, zh-CN.json and zh-TW.json,
+apps/ios/Shared/Localizable.xcstrings and
 apps/ios/nuphos-ios.xcodeproj/project.pbxproj.
 
 Modified paths for the Mexerica local identity change:
 
+README.md
 apps/android/app/build.gradle.kts
 apps/android/app/src/androidTest/java/ai/nuphos/android/AuthCallbackFixtureDeviceTest.kt
 apps/android/app/src/androidTest/java/ai/nuphos/android/ConversationLinksFixtureDeviceTest.kt
@@ -28,6 +32,9 @@ apps/android/app/src/test/java/ai/nuphos/android/connectors/ConnectorContractTes
 apps/android/app/src/test/java/ai/nuphos/android/connectors/ConnectorsStoreTest.kt
 apps/android/app/src/test/java/ai/nuphos/android/session/ConversationLinksTest.kt
 apps/backend/.env.example
+apps/backend/scripts/nuphos-admin.ts
+apps/backend/src/config.env-sync.test.ts
+apps/backend/src/config/agent.ts
 apps/backend/src/config/storage.ts
 apps/backend/src/lib/agent/builtin-skills/credential-file-scripts.test.ts
 apps/backend/src/lib/agent/builtin-skills/git-signing-skill.test.ts
@@ -96,7 +103,11 @@ apps/backend/src/lib/native-auth.test.ts
 apps/backend/src/lib/native-auth.ts
 apps/backend/src/lib/team-migration/archive.ts
 apps/backend/src/lib/team-migration/validate.ts
+apps/backend/src/lib/vault-computer.test.ts
+apps/backend/src/lib/vault-computer.ts
 apps/backend/src/routes/agent/credential-prompt-sections-devtools.ts
+apps/backend/src/routes/agent/routes-devices.test.ts
+apps/backend/src/routes/agent/routes-devices.ts
 apps/backend/src/routes/agent/shared-turn-control.test.ts
 apps/backend/src/routes/asana-app.ts
 apps/backend/src/routes/auth-social.test.ts
@@ -122,6 +133,7 @@ apps/backend/src/routes/supabase-app.ts
 apps/backend/src/routes/trello-app.ts
 apps/backend/src/routes/vercel-app.ts
 apps/cli/README.md
+apps/cli/install.sh
 apps/cli/src/accounts.rs
 apps/cli/src/agent.rs
 apps/cli/src/config.rs
@@ -131,9 +143,13 @@ apps/cli/src/service.rs
 apps/cli/src/vault.rs
 apps/desktop/electron/agent-chat-deeplink.ts
 apps/desktop/electron/agent-chat-skill/content-open-in-nuphos.ts
+apps/desktop/electron/api-endpoint.test.ts
+apps/desktop/electron/api-endpoint.ts
 apps/desktop/electron/app-open-deeplink.ts
+apps/desktop/electron/atlas/boxes.ts
 apps/desktop/electron/atlas/team-migration.ts
 apps/desktop/electron/auth/token-store.ts
+apps/desktop/electron/auth/yaml-file.ts
 apps/desktop/electron/bot-template-deeplink.test.ts
 apps/desktop/electron/bot-template-deeplink.ts
 apps/desktop/electron/cli-config-path.ts
@@ -155,15 +171,21 @@ apps/desktop/electron/main/local-runtime/agent-credentials.test.ts
 apps/desktop/electron/main/local-runtime/agent-credentials.ts
 apps/desktop/electron/main/local-runtime/attachment-stream.test.ts
 apps/desktop/electron/main/local-runtime/attachment-stream.ts
+apps/desktop/electron/main/local-runtime/cli-host-session.ts
 apps/desktop/electron/main/local-runtime/cli-host.ts
 apps/desktop/electron/main/local-runtime/config.test.ts
+apps/desktop/electron/main/local-runtime/config.ts
 apps/desktop/electron/main/local-runtime/cua-browser-access.ts
 apps/desktop/electron/main/local-runtime/custom-provider-codex.ts
 apps/desktop/electron/main/local-runtime/custom-provider.test.ts
 apps/desktop/electron/main/local-runtime/custom-provider.ts
 apps/desktop/electron/main/local-runtime/device-credential.ts
 apps/desktop/electron/main/local-runtime/download-stream.ts
+apps/desktop/electron/main/local-runtime/file-stream.ts
 apps/desktop/electron/main/local-runtime/index.ts
+apps/desktop/electron/main/local-runtime/openab-process.ts
+apps/desktop/electron/main/local-runtime/tunnel-client.ts
+apps/desktop/electron/main/local-runtime/tunnel-streams.ts
 apps/desktop/electron/main/local-runtime/vault-requests.ts
 apps/desktop/electron/main/local-runtime/vault-token.ts
 apps/desktop/electron/main/open-external.test.ts
@@ -180,11 +202,13 @@ apps/desktop/electron/trello-install.ts
 apps/desktop/electron/vault/vault.ts
 apps/desktop/electron/vercel-install.ts
 apps/desktop/local-runtime/skills-plugin.mjs
+apps/desktop/local-runtime/skills-sync.mjs
 apps/desktop/local-runtime/skills-sync.test.mjs
 apps/desktop/package.json
 apps/desktop/scripts/browser-downloads-smoke.cjs
 apps/desktop/scripts/test-xlsx-preview.mjs
 apps/desktop/scripts/windows-npm-opencode-turn.ts
+apps/desktop/src/api/window-device.ts
 apps/desktop/src/app/workspace/useWorkspaceLinkOpeners.test.tsx
 apps/desktop/src/components/agent/panel/connectCardModel.test.ts
 apps/desktop/src/components/agent/visualize/visualizeSandbox.test.ts
@@ -212,6 +236,9 @@ apps/desktop/src/views/BindSupabaseDialog.tsx
 apps/desktop/src/views/BindTrelloDialog.tsx
 apps/desktop/src/views/BindVercelDialog.tsx
 apps/desktop/src/views/bind-lark/steps.tsx
+apps/desktop/src/views/settings/JoinDialog.tsx
+apps/desktop/src/views/settings/joinCommand.test.ts
+apps/desktop/src/views/settings/joinCommand.ts
 apps/desktop/src/views/settings/sshJoinPresentation.ts
 apps/ios/NuphosShare/ShareViewController.swift
 apps/ios/nuphos-ios/Info.plist
@@ -245,6 +272,7 @@ docs/connectors/supabase.md
 docs/connectors/trello.md
 docs/connectors/vercel.md
 package.json
+scripts/dev-desktop.ts
 scripts/dev-instance.ts
 scripts/dev-ports.ts
 scripts/dev-workspace.ts
@@ -252,6 +280,57 @@ scripts/dev.ts
 scripts/e2e/connector-scenarios.ts
 scripts/e2e/run-agent-reset.ts
 scripts/e2e/team-switch-tasks-scenarios.ts
+
+Additional inherited files modified in the integration follow-up:
+apps/backend/src/lib/agent/decision-answer.ts,
+apps/backend/src/lib/agent/decision-answer.test.ts,
+apps/backend/src/lib/agent/decision-channel-reply.ts,
+apps/backend/src/lib/agent/db/transcript-autonomous.ts,
+apps/backend/src/lib/agent/db/transcript.ts,
+apps/backend/src/lib/agent/trigger-service/create.ts,
+apps/backend/src/lib/agent/trigger-service/composio.test.ts,
+apps/backend/src/lib/agent/trigger-service/composio-instance.ts,
+apps/backend/src/lib/agent/trigger-service/composio-instance.test.ts,
+apps/backend/src/lib/desktop-callback-page.ts,
+apps/backend/src/routes/auth-social.test.ts,
+apps/backend/src/routes/auth-social.ts,
+apps/backend/src/routes/connector-oauth.ts,
+apps/backend/src/routes/connector-oauth.test.ts,
+apps/backend/src/routes/device-approval.ts,
+apps/backend/src/routes/invite-landing.test.ts,
+apps/backend/src/routes/invite-landing.ts,
+apps/backend/src/routes/oauth/authorize.ts,
+apps/backend/src/routes/oauth/consent-pages.test.ts,
+apps/backend/src/routes/oauth/consent-pages.ts,
+apps/backend/src/routes/webhooks-composio.test.ts,
+apps/backend/src/models/oauth.ts,
+apps/backend/src/routes/supabase-app.ts,
+apps/backend/src/routes/supabase-app.test.ts,
+apps/backend/src/routes/supabase-app-testing.ts,
+apps/backend/src/routes/supabase-integrations.ts,
+apps/backend/src/routes/supabase-integrations.test.ts,
+apps/backend/src/routes/vercel-app.ts,
+apps/backend/src/routes/vercel-app-testing.ts,
+apps/backend/src/routes/vercel-integrations.ts,
+apps/backend/src/routes/vercel-integrations.test.ts,
+apps/desktop/electron/main/local-runtime/browser-tabs.ts,
+apps/desktop/electron/main/local-runtime/browser-tabs.test.ts,
+apps/desktop/src/components/agent/panel/ConnectCard.tsx,
+apps/desktop/src/views/AddIntegrationModal.tsx,
+apps/desktop/src/views/addIntegrationCatalog.ts,
+apps/desktop/src/views/addIntegrationCatalog.test.ts,
+apps/desktop/src/views/cloud/connector-search.tsx,
+apps/desktop/src/views/cloud/connector-suggestions.ts,
+apps/desktop/src/views/cloud/connector-suggestions.test.ts,
+apps/desktop/src/views/cloud/team-home-bind-flow.tsx,
+apps/desktop/src/views/cloud/team-home-table.tsx,
+apps/desktop/src/views/cloud/team-home.tsx,
+apps/desktop/src/components/agent/panel/panelViews.tsx,
+apps/desktop/src/components/agent/panel/useComposerSeed.ts,
+apps/desktop/src/components/agent/panel/useComposerSeed.test.ts,
+apps/desktop/src/components/agent/visualize/visualizePromptContext.ts,
+apps/desktop/src/components/channels/ChannelPane.tsx and
+apps/desktop/src/views/settings/SettingsSectionBody.tsx.
 
 The Mexerica name, logo and mascots are covered by TRADEMARK.md. The images in
 brand/ have their own usage rules in brand/LICENCA-DA-ARTE.md.

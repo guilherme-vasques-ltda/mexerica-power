@@ -6,7 +6,6 @@
 //! backend is not an account here: its token is sent nowhere. Nor is one that
 //! names a keychain item such a sign-in names too: that item is never opened.
 
-use std::fs;
 
 use anyhow::{anyhow, bail, Result};
 use serde_yaml::Value;
@@ -44,7 +43,7 @@ impl DesktopAccount {
 
 /// Every account signed in to Nuphos Desktop, the active one first.
 pub fn desktop_accounts() -> Vec<DesktopAccount> {
-    fs::read_to_string(config::desktop_session_path()).map(|text| desktop_accounts_in(&text)).unwrap_or_default()
+    config::read_checked(&config::desktop_session_path()).map(|text| desktop_accounts_in(&text)).unwrap_or_default()
 }
 
 fn desktop_accounts_in(text: &str) -> Vec<DesktopAccount> {

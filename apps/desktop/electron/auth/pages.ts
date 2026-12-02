@@ -1,4 +1,7 @@
-export const SUCCESS_HTML = `<!DOCTYPE html>
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { BRAND_NAME, brandText } from '../../src/mexerica/brand.ts'
+
+export const SUCCESS_HTML = brandText(`<!DOCTYPE html>
 <html>
 <head>
   <meta charset="utf-8" />
@@ -18,7 +21,7 @@ export const SUCCESS_HTML = `<!DOCTYPE html>
     <div class="sub">You can close this tab and return to Nuphos.</div>
   </div>
 </body>
-</html>`
+</html>`)
 
 // The browser part is done, but the account has two-factor authentication on,
 // so the app asks for the code.
@@ -28,8 +31,8 @@ export const MFA_HTML = SUCCESS_HTML.replace(
 )
   .replace("You're logged in", 'Almost there')
   .replace(
-    'You can close this tab and return to Nuphos.',
-    'Return to Nuphos and enter the code from your authenticator app.',
+    brandText('You can close this tab and return to Nuphos.'),
+    brandText('Return to Nuphos and enter the code from your authenticator app.'),
   )
 
 // The browser part of a passkey ceremony is done; the app takes it from here.
@@ -37,8 +40,8 @@ export const PASSKEY_DONE_HTML = SUCCESS_HTML.replace(
   '<title>Logged in</title>',
   '<title>Passkey</title>',
 )
-  .replace("You're logged in", 'Return to Nuphos')
-  .replace('You can close this tab and return to Nuphos.', 'You can close this tab.')
+  .replace("You're logged in", brandText('Return to Nuphos'))
+  .replace(brandText('You can close this tab and return to Nuphos.'), 'You can close this tab.')
 
 function escapeHtml(value: string): string {
   const entities: Record<string, string> = {
@@ -71,7 +74,7 @@ export function errorPage(message: string): string {
     <div class="mark">!</div>
     <div class="title">Sign-in failed</div>
     <div class="sub">${escapeHtml(message)}</div>
-    <div class="sub">You can close this tab and try again from Nuphos.</div>
+    <div class="sub">You can close this tab and try again from ${BRAND_NAME}.</div>
   </div>
 </body>
 </html>`
@@ -86,8 +89,8 @@ export function errorPage(message: string): string {
 const CALLBACK_ERROR_COPY: Record<string, string> = {
   access_denied: 'Sign-in was cancelled.',
   invalid_request: 'Sign-in did not complete. Please try again.',
-  server_error: 'Nuphos could not complete the sign-in. Please try again.',
-  temporarily_unavailable: 'Nuphos took too long to answer. Please try again.',
+  server_error: brandText('Nuphos could not complete the sign-in. Please try again.'),
+  temporarily_unavailable: brandText('Nuphos took too long to answer. Please try again.'),
 }
 
 /** Anything on this machine can reach the listener, so treat both fields as untrusted text. */

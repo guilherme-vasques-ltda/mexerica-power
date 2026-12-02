@@ -17,7 +17,7 @@
 use std::collections::HashMap;
 use std::fs;
 use std::io::Write;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -120,6 +120,21 @@ pub fn desktop_session_path() -> PathBuf {
     sibling(&session_path(), "desktop")
 }
 
+pub fn checked_path(path: &Path) -> anyhow::Result<PathBuf> {
+    crate::protected_paths::mexerica_path(path, "NUPHOS_CLI_CONFIG")
+}
+
+pub fn validate_paths() -> anyhow::Result<()> {
+    for path in [session_path(), desktop_session_path(), api_url_path(), prefs_path()] {
+        checked_path(&path)?;
+    }
+    Ok(())
+}
+
+pub fn read_checked(path: &Path) -> Option<String> {
+    fs::read_to_string(checked_path(path).ok()?).ok()
+}
+
 fn sibling(path: &std::path::Path, name: &str) -> PathBuf {
     let base = path.file_name().and_then(|n| n.to_str()).unwrap_or("cli.yaml");
     let file = match base.strip_prefix("cli") {
@@ -134,7 +149,7 @@ fn sibling(path: &std::path::Path, name: &str) -> PathBuf {
 /// could pick another once the CLI's own sign-in, and its pin, is gone. Reading
 /// its token from the keychain is what makes macOS ask once.
 pub fn read_desktop_session(backend: &str) -> Option<Session> {
-    let text = fs::read_to_string(desktop_session_path()).ok()?;
+    let text = read_checked(&desktop_session_path())?;
     let mut session = desktop_session_for(&text, backend)?;
     if session.token.is_none() {
         session.token = secret::desktop_token(session.keychain_account.as_deref()?).ok().flatten();
@@ -145,7 +160,7 @@ pub fn read_desktop_session(backend: &str) -> Option<Session> {
 
 /// Whether the desktop app is signed in on `backend`, without reading its token.
 pub fn desktop_signed_in(backend: &str) -> Option<String> {
-    let text = fs::read_to_string(desktop_session_path()).ok()?;
+    let text = read_checked(&desktop_session_path())?;
     let session = desktop_session_for(&text, backend)?;
     if session.token.is_none() && session.keychain_account.is_none() {
         return None;
@@ -233,8 +248,7 @@ fn backend_for(saved: &Session) -> String {
     if let Some(api) = saved.api.as_ref().filter(|_| env_token().is_none()) {
         return api.trim_end_matches('/').to_string();
     }
-    fs::read_to_string(api_url_path())
-        .ok()
+    read_checked(&api_url_path())
         .map(|s| s.trim().trim_end_matches('/').to_string())
         .filter(|s| !s.is_empty())
         .unwrap_or_else(|| DEFAULT_API_URL.to_string())
@@ -286,7 +300,8 @@ pub fn env_api_override() -> Option<String> {
 }
 
 fn read_session_file() -> Session {
-    sign_ins(&fs::read_to_string(session_path()).unwrap_or_default()).0
+    let text = read_checked(&session_path()).unwrap_or_default();
+    sign_ins(&text).0
 }
 
 /// The file `text` as this client may use it: the sign-in at its top, and the
@@ -370,7 +385,7 @@ pub fn target() -> (String, Session) {
 /// removed: it stays as it is, set aside in `accounts` (`sign_ins`), and its
 /// keychain item is neither read, reused nor removed.
 pub fn write_session(session: &Session) -> anyhow::Result<()> {
-    let path = session_path();
+    let path = checked_path(&session_path())?;
     let backend = session.api.clone().unwrap_or_else(api_url);
     // The sign-in this write may replace, and the ones it leaves as they are.
     let (top, kept) = sign_ins(&fs::read_to_string(&path).unwrap_or_default());
@@ -471,18 +486,25 @@ pub fn token_storage(session: &Session) -> String {
 }
 
 pub fn read_prefs() -> Prefs {
-    fs::read_to_string(prefs_path()).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
+    read_checked(&prefs_path()).and_then(|s| serde_json::from_str(&s).ok()).unwrap_or_default()
 }
 
 pub fn write_prefs(prefs: &Prefs) {
-    if let Ok(text) = serde_json::to_vec_pretty(prefs) {
-        let _ = write_private(&prefs_path(), &text);
+    if let (Ok(path), Ok(text)) = (checked_path(&prefs_path()), serde_json::to_vec_pretty(prefs)) {
+        let _ = write_private(&path, &text);
     }
 }
 
 pub fn write_private(path: &PathBuf, data: &[u8]) -> anyhow::Result<()> {
     if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir)?;
+        let mut builder = fs::DirBuilder::new();
+        builder.recursive(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+        builder.create(dir)?;
     }
     let mut options = fs::OpenOptions::new();
     options.write(true).create(true).truncate(true);
@@ -492,13 +514,13 @@ pub fn write_private(path: &PathBuf, data: &[u8]) -> anyhow::Result<()> {
         options.mode(0o600);
     }
     let mut file = options.open(path)?;
-    file.write_all(data)?;
     // `mode` applies only when the file is created.
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
+        file.set_permissions(fs::Permissions::from_mode(0o600))?;
     }
+    file.write_all(data)?;
     Ok(())
 }
 

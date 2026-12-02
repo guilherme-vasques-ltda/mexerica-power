@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Cloud, FolderTree, Server, Users } from 'lucide-react'
 
 import { sidebarMode } from '../components/sidebar/sidebarModeStore'
@@ -167,7 +168,7 @@ export function isObservabilityActive(active: string): boolean {
 export function titleFromLocation(location: PageLocation): string {
   const segment = location.pathname.split('/').findLast(Boolean)
 
-  if (!segment) return 'Nuphos'
+  if (!segment) return t('Nuphos')
 
   return decodeURIComponent(segment)
     .split('-')

@@ -9,6 +9,7 @@ import { callJson, setTokenSource } from '../../agent/http.ts'
 import { apiUrl } from '../../api-endpoint.ts'
 import { dialBackend } from '../../backend-socket.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-version.ts'
+import { cliHostPaths } from '../../mexerica/cli-host-paths.ts'
 import {
   defaultDeviceLabel,
   machineModel,
@@ -53,15 +54,9 @@ import type { DeviceIdentity } from '../device-identity-core.ts'
 import type { Instances } from './app-update-request.ts'
 import type { LocalRuntimeTunnelStatus } from './tunnel-protocol.ts'
 
-const bundleRoot = process.env.NUPHOS_LOCAL_RUNTIME_DIR ?? path.dirname(process.argv[1] ?? '.')
-const dataDir = process.env.NUPHOS_AGENT_HOME ?? ''
+const { bundleRoot, dataDir } = cliHostPaths(process.argv[1])
 const cli = process.argv[2]
 const vaultCli = cli && path.isAbsolute(cli) ? cli : undefined
-
-if (!dataDir) {
-  console.error('NUPHOS_AGENT_HOME is not set; run this through `nuphos agent`.')
-  process.exit(1)
-}
 
 function deviceIdentity(): DeviceIdentity {
   const file = path.join(dataDir, 'device-identity.json')
@@ -80,7 +75,7 @@ function deviceIdentity(): DeviceIdentity {
     createdAt: new Date().toISOString(),
   }
 
-  mkdirSync(dataDir, { recursive: true })
+  mkdirSync(dataDir, { recursive: true, mode: 0o700 })
   writeFileSync(file, JSON.stringify(identity), { mode: 0o600 })
 
   return identity
@@ -184,7 +179,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
       onRevoked: () => {
         void controller.shutdown().then(() => exitRevoked())
       },
-      ...localFileConnectors(() => controller.state(), bundleRoot),
+      ...localFileConnectors(() => controller.state(), bundleRoot, runtime),
       ...localToolStreams(bundleRoot),
       ...cliBrowser(dataDir, findBrowser(), desktopPool),
       connectRuntime: (purpose, provider, instanceId) => {

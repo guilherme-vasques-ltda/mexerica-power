@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { createHmac } from 'node:crypto'
 
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
@@ -152,6 +154,21 @@ beforeEach(() => {
 })
 
 describe('POST /webhooks/composio', () => {
+  test('refuses delivery without the configured webhook secret', async () => {
+    const { webhookSecret } = config.byos.composio
+
+    try {
+      Object.assign(config.byos.composio, { webhookSecret: undefined })
+      const response = await post(mailEvent())
+
+      expect(response.status).toBe(503)
+      expect(delivered).toEqual([])
+      expect(paused).toEqual([])
+    } finally {
+      Object.assign(config.byos.composio, { webhookSecret })
+    }
+  })
+
   test('refuses a wrong or stale signature', async () => {
     expect((await post(mailEvent(), { secret: 'other' })).status).toBe(401)
     expect(

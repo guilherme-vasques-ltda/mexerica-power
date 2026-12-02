@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { afterAll, afterEach, beforeAll, beforeEach, expect, spyOn } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -7,6 +9,7 @@ import * as composioClient from '@/lib/composio'
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useModels } from '@/lib/test/doubles/models'
+import { mexericaConnectorAvailability } from '@/mexerica/connector-availability'
 
 import { vercelAppRoutes } from './vercel-app'
 import { vercelIntegrationsRoutes } from './vercel-integrations'
@@ -34,6 +37,7 @@ export const s = {
   staged: [] as Staged[],
   stored: [] as VercelIntegrationBinding[],
   writes: 0,
+  reads: 0,
   calls: [] as string[],
   callbackUrls: [] as string[],
   deleted: [] as string[],
@@ -61,6 +65,7 @@ export function installVercelHarness() {
     publicBackendUrl: config.agent.publicBackendUrl,
     backendUrl: config.agent.backendUrl,
     deferred: config.byos.connectorOAuthDeferredBind,
+    connectors: mexericaConnectorAvailability.supabaseAndVercel,
   }
 
   useModels({
@@ -71,6 +76,7 @@ export function installVercelHarness() {
         return { acknowledged: true }
       },
       findOneAndDelete: async (filter: { _id: string }) => {
+        s.reads++
         const index = s.pending.findIndex((p) => p._id === filter._id)
 
         return index < 0 ? null : s.pending.splice(index, 1)[0]
@@ -91,7 +97,11 @@ export function installVercelHarness() {
       },
     }),
     teamByosBindings: () => ({
-      findOne: async () => ({ vercelIntegrations: s.stored }),
+      findOne: async () => {
+        s.reads++
+
+        return { vercelIntegrations: s.stored }
+      },
       updateOne: async (
         _filter: unknown,
         update: {
@@ -124,6 +134,7 @@ export function installVercelHarness() {
       pending: [],
       staged: [],
       writes: 0,
+      reads: 0,
       stored: [],
       calls: [],
       deleted: [],
@@ -137,6 +148,7 @@ export function installVercelHarness() {
     config.agent.publicBackendUrl = 'https://app.example'
     config.agent.backendUrl = undefined
     config.byos.connectorOAuthDeferredBind = false
+    mexericaConnectorAvailability.supabaseAndVercel = true
     globalThis.fetch = (async (url: string | URL | Request, init?: RequestInit) => {
       const path = new URL(url instanceof Request ? url.url : url.toString()).pathname
 
@@ -174,12 +186,13 @@ export function installVercelHarness() {
   })
   afterEach(() => {
     globalThis.fetch = realFetch
-    const { publicBackendUrl, backendUrl, deferred, ...composio } = saved
+    const { publicBackendUrl, backendUrl, deferred, connectors, ...composio } = saved
 
     Object.assign(config.byos.composio, composio)
     config.agent.publicBackendUrl = publicBackendUrl
     config.agent.backendUrl = backendUrl
     config.byos.connectorOAuthDeferredBind = deferred
+    mexericaConnectorAvailability.supabaseAndVercel = connectors
   })
 }
 

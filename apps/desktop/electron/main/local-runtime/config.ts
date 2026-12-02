@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHmac } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import path from 'node:path'
+
+import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
 
 import { envValue } from './agent-cli-apps.ts'
 import { LOCAL_AGENT_PROVIDERS, shimEnv } from './providers.ts'
@@ -124,6 +126,7 @@ export function agentCliEnv(launch: AgentCliLaunch): Record<string, string> {
 export function agentEnv(launch: LocalRuntimeLaunch): Record<string, string> {
   return {
     ...agentCliEnv(launch),
+    MEXERICA_SESSION_HOMES_ROOT: sessionHomesRoot(launch.agentHome),
     MCP_TOOL_TIMEOUT: '1800000',
     MCP_TIMEOUT: '30000',
     NUPHOS_MCP_BRIDGE: launch.adapter.bridge,
@@ -131,6 +134,10 @@ export function agentEnv(launch: LocalRuntimeLaunch): Record<string, string> {
     NUPHOS_RUNTIME_WORKSPACE: launch.workspace,
     ...shellGuardEnv(launch),
   }
+}
+
+export function sessionHomesRoot(agentHome: string): string {
+  return path.join(agentHome, '.mexerica', 'session-homes')
 }
 
 export function openabConfigToml(launch: LocalRuntimeLaunch): string {
@@ -206,18 +213,14 @@ export function openabEnv(launch: LocalRuntimeLaunch): Record<string, string> {
     ...(launch.bundle.openabCommit ? { OPENAB_BUILD_SHA: launch.bundle.openabCommit } : {}),
     ...runtimeJobs(launch),
     ...launch.secretEnv,
+    MEXERICA_SESSION_HOMES_ROOT: sessionHomesRoot(launch.agentHome),
   }
 }
 
-/**
- * The jobs this runtime offers: everywhere the bundled attachment and session-home programs
- * (v2 takes a home generation); on a machine Nuphos made also `panel`. openab gives a job its
- * own HOME, so Electron's run-as-Node switch and the user's HOME, where session homes are,
- * ride in through `env`. The jobs go as a JSON object of argv arrays, so a path may hold a space.
- */
+/** Bundled jobs use argv arrays; session-homes-v2 takes a generation. */
 function runtimeJobs(launch: LocalRuntimeLaunch): Record<string, string> {
   const program = (file: string) => path.join(launch.bundle.root, file)
-  const home = `HOME=${launch.env.HOME ?? homedir()}`
+  const homes = `MEXERICA_SESSION_HOMES_ROOT=${sessionHomesRoot(launch.agentHome)}`
   const job = (name: string, env: string[], ...args: string[]) => ({
     name,
     argv: ['/usr/bin/env', 'ELECTRON_RUN_AS_NODE=1', ...env, launch.nodeExecPath, ...args],
@@ -225,10 +228,10 @@ function runtimeJobs(launch: LocalRuntimeLaunch): Record<string, string> {
   })
   const jobs = [
     job('attachments', [], program('attachment-job.mjs')),
-    job('session-homes', [home], program('session-home-reclaim-job.mjs')),
-    job('session-homes-v2', [home], program('session-home-reclaim-job.mjs')),
+    job('session-homes', [homes], program('session-home-reclaim-job.mjs')),
+    job('session-homes-v2', [homes], program('session-home-reclaim-job.mjs')),
     ...(launch.ownsMachine
-      ? [job('panel', [], '--max-old-space-size=512', program('panel-job.mjs'))]
+      ? [job('panel', [homes], '--max-old-space-size=512', program('panel-job.mjs'))]
       : []),
   ].filter((entry) => existsSync(entry.program))
 
@@ -262,15 +265,15 @@ export function bundleFromManifest(root: string, manifest: Manifest): LocalRunti
     const dir = path.join(root, 'adapters', provider)
 
     adapters[provider] = {
-      entry: path.join(dir, adapter.entry),
-      bridge: path.join(dir, 'mcp-http-bridge.mjs'),
+      entry: runtimeOverridePath(dir, adapter.entry),
+      bridge: runtimeOverridePath(dir, 'mcp-http-bridge.mjs'),
       version: adapter.version,
     }
   }
 
   return {
     root,
-    openab: path.join(root, manifest.openab),
+    openab: runtimeOverridePath(root, manifest.openab),
     adapters,
     ...(typeof manifest.openabCommit === 'string' ? { openabCommit: manifest.openabCommit } : {}),
   }
@@ -279,7 +282,8 @@ export function bundleFromManifest(root: string, manifest: Manifest): LocalRunti
 /** The bundle staged at `root`, less any adapter whose files are missing; null without openab. */
 export function readBundle(root: string): LocalRuntimeBundle | null {
   try {
-    const manifest = JSON.parse(readFileSync(path.join(root, 'manifest.json'), 'utf8')) as Manifest
+    const file = runtimeOverridePath(root, 'manifest.json')
+    const manifest = JSON.parse(readFileSync(file, 'utf8')) as Manifest
     const bundle = bundleFromManifest(root, manifest)
 
     if (!bundle || !existsSync(bundle.openab)) return null

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Dialog } from '@base-ui/react/dialog'
 import { RadioGroup } from '@base-ui/react/radio-group'
 import { faSlack } from '@fortawesome/free-brands-svg-icons'
@@ -176,7 +177,7 @@ export function WatchDestinationDialog({
               value="nuphos"
               selected={destination === 'nuphos'}
               icon={<UiIcon size={14} icon={InboxIcon} className="h-3.5 w-3.5" />}
-              title="Nuphos"
+              title={t('Nuphos')}
               description={t('Investigate and keep the findings in Nuphos.')}
             />
             <WatchDestinationCard

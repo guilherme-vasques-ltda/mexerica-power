@@ -1,4 +1,5 @@
-import { chmodSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -7,6 +8,57 @@ import { describe, expect, test } from 'bun:test'
 import { getBuiltinSkillsDirectory } from '@/lib/agent/skill-store/inject'
 
 const skills = getBuiltinSkillsDirectory()
+
+test.each([
+  ['hetzner', 'hcloud/cli.toml'],
+  ['linode', 'linode-cli'],
+])('%s writes credentials privately without changing the user config directory', (skill, name) => {
+  const home = mkdtempSync(join(tmpdir(), 'mexerica-credentials-'))
+
+  try {
+    const config = join(home, '.config')
+    const bin = join(home, 'bin')
+
+    mkdirSync(config)
+    chmodSync(config, 0o755)
+    mkdirSync(bin)
+    writeFileSync(
+      join(bin, 'curl'),
+      [
+        '#!/bin/sh',
+        'while [ "$#" -gt 0 ]; do',
+        '  if [ "$1" = "-o" ]; then',
+        '    shift',
+        '    printf \'%s\' \'{"token":"fixture","label":"fixture","accountId":"fixture"}\' > "$1"',
+        '  fi',
+        '  shift',
+        'done',
+        'printf 200',
+      ].join('\n'),
+      { mode: 0o700 },
+    )
+    const result = Bun.spawnSync(
+      ['bash', '-c', 'umask 022; exec bash "$@"', '_', join(skills, skill, 'scripts/setup-credentials.sh'), 'team', 'fixture'],
+      {
+        env: {
+          HOME: home,
+          PATH: `${bin}:${process.env.PATH ?? ''}`,
+          NUPHOS_TOKEN: 'fixture',
+          NUPHOS_BACKEND_URL: 'http://example.invalid',
+        },
+      },
+    )
+
+    expect(result.exitCode).toBe(0)
+    expect(statSync(config).mode & 0o777).toBe(0o755)
+    expect(statSync(join(home, '.mexerica')).mode & 0o777).toBe(0o700)
+    expect(statSync(join(home, '.mexerica', 'skills')).mode & 0o777).toBe(0o700)
+    expect(statSync(join(home, '.mexerica', 'skills', `${skill}.env`)).mode & 0o777).toBe(0o600)
+    expect(statSync(join(config, name)).mode & 0o777).toBe(0o600)
+  } finally {
+    rmSync(home, { recursive: true, force: true })
+  }
+})
 
 function jwt(secret: string) {
   const payload = Buffer.from(JSON.stringify({ ori: 'http://backend.invalid' })).toString(

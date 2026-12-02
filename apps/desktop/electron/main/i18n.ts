@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Text the main process shows itself, the menu bar and notifications, in the
 // language picked in the app. The windows report that language; the strings
 // come from the same locale files, so i18n.test.ts checks them too.
@@ -5,6 +6,7 @@
 // Runtime imports stay free of Electron so this loads under plain `node --test`.
 
 import { englishText, fillText, LOCALES, matchLocale } from '../../src/i18n/languages.ts'
+import { brandText } from '../../src/mexerica/brand.ts'
 
 import type { Locale } from '../../src/i18n/languages.ts'
 
@@ -18,7 +20,7 @@ export function setMessages(next: Messages): void {
 
 /** Same as the windows' t(): English is the key, missing text stays English. */
 export function t(text: string, vars?: Record<string, string | number>): string {
-  return fillText(messages[text] ?? englishText(text), vars)
+  return fillText(brandText(messages[text] ?? englishText(text)), vars)
 }
 
 export function parseLocale(value: unknown): Locale {

@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { GeneralSection } from './GeneralSection'
 import { InstructionsSection } from './InstructionsSection'
 import { LocalExecSection } from './LocalExecSection'
@@ -36,7 +38,7 @@ const SECTIONS: Partial<Record<string, (props: SectionProps) => ReactNode>> = {
   ),
   'workspace.instructions': ({ team }) => <InstructionsSection team={team} scope="team" />,
   'workspace.webhooks': ({ team }) => <WebhooksSection team={team} />,
-  'workspace.mcpServers': ({ team }) => <McpServersSection team={team} />,
+  'workspace.mcpServers': ({ team }) => <McpServersSection key={team?.id} team={team} />,
   'preferences.instructions': ({ team }) => <InstructionsSection team={team} scope="personal" />,
   'preferences.localSetup': ({ team }) => <LocalSetupSection team={team} />,
   'account.profile': ({ user, onSignOut, onUserUpdated }) => (

@@ -1,19 +1,186 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { hash } from 'node:crypto'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  symlinkSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
 import { test } from 'node:test'
+
+import { installAndJoinCommand } from '../../../../backend/src/mexerica/join-command.ts'
 
 import { joinCommand } from './joinCommand.ts'
 
-test('the command to run on the machine names the API it joins', () => {
-  const join = { token: 'tok', expiresAt: '', apiUrl: 'https://api.mexerica.app' }
+test(
+  'the command names the API and runs only the provisioned Mexerica CLI',
+  { skip: process.platform === 'win32' },
+  () => {
+    const home = mkdtempSync(path.join(tmpdir(), 'join command '))
 
-  assert.equal(
-    joinCommand(join),
-    'curl -fsSL https://nuphos.ai/install | sh -s -- --join tok --api-url https://api.mexerica.app',
-  )
-  assert.equal(
-    joinCommand({ ...join, apiUrl: null }),
-    'curl -fsSL https://nuphos.ai/install | sh -s -- --join tok',
-  )
-  assert.match(joinCommand({ ...join, apiUrl: 'https://api.dev' }), / --api-url https:\/\/api.dev$/)
+    try {
+      const pathBin = path.join(home, '.local', 'bin')
+      const privateBin = path.join(home, '.local', 'share', 'mexerica', 'bin')
+      const official = path.join(pathBin, 'nuphos')
+      const original = '#!/bin/sh\nprintf "official executed" >&2\n'
+      const service = path.join(home, '.config', 'systemd', 'user', 'nuphos-agent.service')
+      const config = path.join(home, '.config', 'nuphos', 'config.yaml')
+
+      for (const file of [service, config]) {
+        mkdirSync(path.dirname(file), { recursive: true })
+        writeFileSync(file, 'unchanged')
+      }
+      mkdirSync(pathBin, { recursive: true })
+      writeFileSync(official, original, { mode: 0o700 })
+      const alias = path.join(home, 'config alias')
+
+      symlinkSync(path.dirname(config), alias)
+      const join = { token: "to'k", expiresAt: '', apiUrl: 'https://api.example.test' }
+      const run = (apiUrl: string | null, inherited = path.dirname(config)) =>
+        spawnSync('/bin/sh', ['-c', joinCommand({ ...join, apiUrl })], {
+          encoding: 'utf8',
+          env: {
+            HOME: home,
+            PATH: `${pathBin}:/usr/bin:/bin`,
+            NUPHOS_CLI_CONFIG: path.join(inherited, 'config.yaml'),
+            NUPHOS_AGENT_HOME: inherited,
+            NUPHOS_LOCAL_RUNTIME_DIR: inherited,
+          },
+        })
+
+      const absent = run(join.apiUrl)
+
+      assert.equal(absent.status, 1)
+      assert.equal(absent.stdout + absent.stderr, '')
+      mkdirSync(privateBin, { recursive: true })
+      writeFileSync(
+        path.join(privateBin, 'nuphos'),
+        '#!/bin/sh\ntest -z "${NUPHOS_CLI_CONFIG+x}${NUPHOS_AGENT_HOME+x}${NUPHOS_LOCAL_RUNTIME_DIR+x}" || exit 98\nprintf "%s|%s|%s" "$NUPHOS_API_URL" "$NUPHOS_JOIN_TOKEN" "$1"\n',
+        { mode: 0o700 },
+      )
+      assert.equal(run(join.apiUrl).stdout, "https://api.example.test|to'k|agent")
+      assert.equal(run(null, alias).stdout, "|to'k|agent")
+      assert.equal(readFileSync(official, 'utf8'), original)
+      for (const file of [service, config]) assert.equal(readFileSync(file, 'utf8'), 'unchanged')
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+    }
+  },
+)
+
+test('missing or unauthorized installer metadata never generates an install command', () => {
+  for (const value of [
+    undefined,
+    '',
+    'https://nuphos.example/install',
+    'http://mexerica.app/install',
+    'https://mexerica.app.example/install',
+    'https://user@mexerica.app/install',
+    'https://mexerica.app/install?other=address',
+  ]) {
+    assert.equal(installAndJoinCommand('unused', null, value), null)
+  }
 })
+
+test(
+  'the published installer runs only after a complete transfer and installs privately',
+  { skip: process.platform !== 'linux' },
+  () => {
+    const home = mkdtempSync(path.join(tmpdir(), 'cli installer '))
+
+    try {
+      const bin = path.join(home, '.local', 'bin')
+      const installed = path.join(home, '.local', 'share', 'mexerica', 'bin', 'nuphos')
+      const sourcePath = new URL('../../../../cli/install.sh', import.meta.url)
+      const fixtures = [
+        [path.join(bin, 'nuphos'), '#!/bin/sh\necho official; exit 1\n'],
+        [path.join(home, '.profile'), 'original profile'],
+        [path.join(home, '.config', 'nuphos', 'cli.yaml'), 'original config'],
+        [path.join(home, '.config', 'systemd', 'user', 'nuphos-agent.service'), 'original service'],
+      ] as const
+
+      for (const [file, text] of fixtures) {
+        mkdirSync(path.dirname(file), { recursive: true })
+        writeFileSync(file, text, { mode: 0o700 })
+      }
+      writeFileSync(
+        path.join(home, 'nuphos'),
+        '#!/bin/sh\ncase "$1" in --version) echo fixture;; agent) printf "%s|%s|%s\\n" "$NUPHOS_JOIN_TOKEN" "$NUPHOS_API_URL" "$PATH";; esac\n',
+      )
+      const asset = path.join(home, 'asset')
+      const tar = spawnSync('/usr/bin/tar', ['-czf', asset, '-C', home, 'nuphos'])
+
+      assert.equal(tar.status, 0, tar.stderr.toString())
+      writeFileSync(path.join(home, 'checksum'), hash('sha256', readFileSync(asset)))
+      writeFileSync(
+        path.join(home, 'installer'),
+        `test -z "\${NUPHOS_CLI_CONFIG+x}\${NUPHOS_AGENT_HOME+x}\${NUPHOS_LOCAL_RUNTIME_DIR+x}" || exit 98\nexport NUPHOS_DOWNLOAD_URL=https://mexerica.app/assets NUPHOS_VERSION=0.0.1\n${readFileSync(sourcePath, 'utf8')}`,
+      )
+      writeFileSync(
+        path.join(bin, 'curl'),
+        [
+          '#!/bin/sh',
+          'while [ "$#" -gt 0 ]; do',
+          '  case "$1" in',
+          '    https://mexerica.app/*) url=$1;;',
+          '    -o) shift; output=$1;;',
+          '    -L|--location) follows=1;;',
+          '  esac',
+          '  shift',
+          'done',
+          'case "$url" in',
+          '  */install) test -z "$follows" || exit 7; cp "$HOME/installer" "$output"; printf "%s" "$STATUS"; exit "$TRANSFER";;',
+          '  */assets/*.sha256) cp "$HOME/checksum" "$output";;',
+          '  */assets/*.tar.gz) cp "$HOME/asset" "$output";;',
+          '  *) exit 8;;',
+          'esac',
+          '',
+        ].join('\n'),
+        { mode: 0o700 },
+      )
+      const command = installAndJoinCommand(
+        "test'token",
+        'https://example.test',
+        'https://mexerica.app/install',
+      )
+
+      assert.ok(command)
+      const pathEnv = `${bin}:/usr/bin:/bin`
+      const run = (STATUS: string, TRANSFER: string) =>
+        spawnSync('/bin/sh', ['-c', command], {
+          encoding: 'utf8',
+          env: {
+            HOME: home,
+            PATH: pathEnv,
+            STATUS,
+            TRANSFER,
+            NUPHOS_INSTALL_DIR: bin,
+            NUPHOS_CLI_CONFIG: path.join(home, '.config/nuphos/cli.yaml'),
+            NUPHOS_AGENT_HOME: path.join(home, '.local/share/nuphos/agent'),
+            NUPHOS_LOCAL_RUNTIME_DIR: path.join(home, '.local/share/nuphos/runtime'),
+          },
+        })
+
+      assert.notEqual(run('302', '0').status, 0)
+      assert.notEqual(run('200', '18').status, 0)
+      assert.equal(existsSync(installed), false)
+      const success = run('200', '0')
+
+      assert.equal(success.status, 0, success.stderr)
+      assert.match(success.stdout, /Installed fixture/)
+      assert.ok(success.stdout.includes(`test'token|https://example.test|${pathEnv}`))
+      assert.equal(statSync(installed).mode & 0o777, 0o700)
+      for (const [file, text] of fixtures) assert.equal(readFileSync(file, 'utf8'), text)
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+    }
+  },
+)

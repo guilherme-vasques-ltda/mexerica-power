@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Adds a computer to its manager's vault from afar (nuphos/nuphos#5016). The computer
 // makes its own key pair with `nuphos vault keygen` over the channel `local_exec` uses,
 // so its private key never leaves it; only the public key comes back, and the device
@@ -12,6 +13,7 @@ import { requireShellAccess } from '@/lib/agent/devices/manage-access'
 import { AppError } from '@/lib/errors'
 import { users } from '@/lib/identity/shared'
 import { addVaultDevice, devices, itemView, items } from '@/lib/vault'
+import { privateCliAvailable, privateCliPosix } from '@/mexerica/join-command'
 
 import type { LocalExecDispatchOutcome } from '@/lib/agent/devices/dispatch'
 import type { Computer } from '@/lib/vault'
@@ -73,18 +75,22 @@ export async function addComputerToVault(
   if (own) return deps.addVaultDevice(actorId, deviceName(computer), own, linkOf(computer))
   // An empty vault is refused after this, when the key is registered; the computer
   // keeps the unused key and offers it again next time.
-  const outcome = await deps.run(actorId, teamId, deviceId, `nuphos vault keygen --user ${actorId}`)
+  const outcome = await deps.run(
+    actorId,
+    teamId,
+    deviceId,
+    `${privateCliAvailable} && ${privateCliPosix} vault keygen --user ${actorId}`,
+  )
 
   if (outcome.status !== 'ok')
     throw new AppError(409, 'runtime_offline', 'The computer did not answer. Open it, then retry.')
   const publicKey = outcome.result.stdout.trim()
 
-  // The CLI on its PATH, not Desktop: its Desktop can be up to date while that CLI is old or missing.
   if (outcome.result.exitCode !== 0 || !X25519_PUBLIC_KEY.test(publicKey))
     throw new AppError(
       409,
       'vault_keygen_failed',
-      'The computer could not make a vault key with `nuphos vault keygen`. Install or update the Nuphos CLI on it, then retry.',
+      'The computer could not make a vault key. Link its Mexerica Desktop to the vault or provision the private Mexerica CLI there.',
     )
 
   return deps.addVaultDevice(actorId, deviceName(computer), publicKey, linkOf(computer))

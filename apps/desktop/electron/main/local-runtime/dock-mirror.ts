@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A conversation's dock as the iPhone mirrors it: every tab with its page, the
 // one in front, and New Tab's Recent, read from each window's workspace store;
 // and the phone's changes to it (show a tab here, close one, open a page).
 import { BrowserWindow } from 'electron'
 
+import { brandText } from '../../../src/mexerica/brand.ts'
 import { raiseWindow } from '../../window-raise.ts'
 import { browserSession } from '../browser-extensions/manage.ts'
 
@@ -106,7 +108,7 @@ export async function focusDockTab(call: BrowserCall): Promise<CuaToolResult> {
   const window = call.dockTab ? await windowWith(call) : undefined
 
   if (!window) return notInDock(call)
-  if (!raiseWindow(window)) return failed('No Nuphos window is showing this tab.')
+  if (!raiseWindow(window)) return failed(brandText('No Nuphos window is showing this tab.'))
   window.webContents.send('agent:focus-session', {
     sessionId: call.session,
     teamId: call.team,
@@ -142,6 +144,8 @@ export async function openDockTab(call: BrowserCall): Promise<CuaToolResult> {
   }
 
   return failed(
-    'No Nuphos window could open it. Nuphos Desktop needs a window signed in to this team.',
+    brandText(
+      'No Nuphos window could open it. Nuphos Desktop needs a window signed in to this team.',
+    ),
   )
 }

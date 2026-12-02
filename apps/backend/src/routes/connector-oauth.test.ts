@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { afterEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -5,6 +7,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { errorHandler } from '@/lib/errors'
 import { useModels } from '@/lib/test/doubles/models'
+import { mexericaConnectorAvailability } from '@/mexerica/connector-availability'
 
 type Ready = Record<string, unknown> & { _id: string }
 const staged = new Map<string, Ready>()
@@ -19,7 +22,9 @@ function matches(doc: Ready, filter: Record<string, unknown>): boolean {
   return Object.entries(filter).every(([key, expected]) =>
     key === 'expiresAt'
       ? (doc.expiresAt as Date) > (expected as { $gt: Date }).$gt
-      : String(valueAt(doc, key)) === String(expected),
+      : key === 'provider' && expected && typeof expected === 'object' && '$nin' in expected
+        ? !(expected.$nin as string[]).includes(String(doc.provider))
+        : String(valueAt(doc, key)) === String(expected),
   )
 }
 
@@ -85,6 +90,20 @@ function complete(state: string, code: string, teamRole: string) {
 }
 
 describe('POST /connector-oauth/:state/complete', () => {
+  test('the imported connectors are unavailable by default', () => {
+    expect(mexericaConnectorAvailability.supabaseAndVercel).toBe(false)
+  })
+
+  test.each(['supabase', 'vercel'])(
+    'a paused connector leaves an approved grant untouched',
+    async (provider) => {
+      const code = await stage('paused', provider, {})
+
+      expect((await complete('paused', code, 'ADMINISTRATOR')).status).toBe(404)
+      expect(staged.has('paused')).toBe(true)
+    },
+  )
+
   test.each(['EDITOR', 'VIEWER'])(
     'a requester who is now %s cannot finish connecting a workspace',
     async (role) => {

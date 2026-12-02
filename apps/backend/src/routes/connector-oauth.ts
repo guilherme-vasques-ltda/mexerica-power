@@ -1,8 +1,14 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { Hono } from 'hono'
 
 import { claimConnectorOAuth, stagedGrantAccess } from '@/lib/connector-oauth'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
+import {
+  PAUSED_CONNECTOR_PROVIDERS,
+  mexericaConnectorAvailability,
+} from '@/mexerica/connector-availability'
 import { persistAsanaBinding } from '@/routes/asana-app'
 import { persistCloudflareBinding } from '@/routes/cloudflare-app'
 import { persistDiscordBinding } from '@/routes/discord-app'
@@ -58,7 +64,9 @@ connectorOAuthRoutes.post('/:state/complete', async (c) => {
     // is an administrator's job, while any member may link their own Discord.
     scope:
       c.get('teamRole') === 'ADMINISTRATOR'
-        ? {}
+        ? mexericaConnectorAvailability.supabaseAndVercel
+          ? {}
+          : { provider: { $nin: PAUSED_CONNECTOR_PROVIDERS } }
         : { provider: 'discord', 'binding.pending.operation': 'link' },
   })
   const persist = PERSISTS[ready.provider]

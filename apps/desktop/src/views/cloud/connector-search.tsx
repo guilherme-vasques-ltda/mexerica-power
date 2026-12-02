@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
@@ -11,7 +13,6 @@ import {
   ComboboxList,
 } from '../../components/ui/combobox'
 import { t } from '../../i18n'
-import { CATALOG } from '../addIntegrationCatalog'
 import { nameOf } from '../settings/personalCredentials'
 
 import { CatalogLogo } from './catalog-logo'
@@ -54,7 +55,7 @@ export function ConnectorSearch({
   const [open, setOpen] = useState(false)
   const items = useMemo<Suggestion[]>(
     () => [
-      ...connectorSuggestions(CATALOG, filter, installed).map((item) => ({
+      ...connectorSuggestions(filter, installed).map((item) => ({
         kind: 'team' as const,
         key: item.key,
         name: item.name,

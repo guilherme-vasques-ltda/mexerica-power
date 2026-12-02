@@ -2,20 +2,20 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash, createHmac } from 'node:crypto'
-import {
-  copyFileSync,
-  existsSync,
-  mkdirSync,
-  mkdtempSync,
-  readdirSync,
-  rmSync,
-  writeFileSync,
-} from 'node:fs'
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
 
-import { agentEnv, agentLoginEnv, deriveControlKey, openabConfigToml, openabEnv } from './config.ts'
+import {
+  agentEnv,
+  agentLoginEnv,
+  deriveControlKey,
+  openabConfigToml,
+  openabEnv,
+  sessionHomesRoot,
+} from './config.ts'
+import { LocalFileStream } from './file-stream.ts'
 
 import type { LocalRuntimeLaunch } from './config.ts'
 
@@ -140,46 +140,46 @@ test('the runtime offers only its bundled fixed programs as jobs', () => {
     writeFileSync(path.join(root, 'session-home-reclaim-job.mjs'), '')
     const reclaim = (home: string, nodeExecPath: string) => [
       ...node,
-      `HOME=${home}`,
+      `MEXERICA_SESSION_HOMES_ROOT=${sessionHomesRoot(home)}`,
       nodeExecPath,
       path.join(root, 'session-home-reclaim-job.mjs'),
     ]
 
     assert.deepEqual(jobsOf(openabEnv(bundled)), {
       attachments,
-      'session-homes': reclaim('/Users/me', launch.nodeExecPath),
-      'session-homes-v2': reclaim('/Users/me', launch.nodeExecPath),
+      'session-homes': reclaim(launch.agentHome, launch.nodeExecPath),
+      'session-homes-v2': reclaim(launch.agentHome, launch.nodeExecPath),
     })
     // Each job is an argv array, so a path with a space still runs.
     const spaced = jobsOf(
       openabEnv({
         ...bundled,
         nodeExecPath: '/Apps/Nuphos 2.app/Nuphos',
-        env: { ...launch.env, HOME: '/Users/Jane Doe' },
+        agentHome: '/Users/Jane Doe/agent',
       }),
     )
 
     assert.deepEqual(
       spaced?.['session-homes'],
-      reclaim('/Users/Jane Doe', '/Apps/Nuphos 2.app/Nuphos'),
+      reclaim('/Users/Jane Doe/agent', '/Apps/Nuphos 2.app/Nuphos'),
     )
   } finally {
     rmSync(root, { recursive: true, force: true })
   }
 })
 
-// openab runs a job with only its own, isolated HOME; the adapter makes session homes under
-// the user's. Run the job as openab does and the archived conversation's home must go.
-test('the session-homes job removes a home where the adapter made it', (t) => {
+test('Claude and Pi create, read and reclaim the same conversation in separate roots', async (t) => {
   if (process.platform === 'win32') return t.skip('no runtime jobs on Windows')
   const root = mkdtempSync(path.join(tmpdir(), 'jobs-'))
-  const user = path.join(root, 'Jane Doe')
-  const homes = path.join(user, '.mexerica', 'session-homes')
   const archived = createHash('sha256').update('archived').digest('hex')
+  const user = path.join(root, 'user home')
+  const old = path.join(user, '.mexerica', 'session-homes', archived)
+  const official = path.join(user, '.nuphos', 'session-homes', archived)
+  const image = (file: string) => new URL(`../../../../runtime/image/${file}`, import.meta.url)
 
   t.after(() => rmSync(root, { recursive: true, force: true }))
-  mkdirSync(path.join(homes, archived), { recursive: true })
-  mkdirSync(path.join(homes, createHash('sha256').update('other').digest('hex')))
+  mkdirSync(old, { recursive: true })
+  mkdirSync(official, { recursive: true })
   copyFileSync(
     new URL(
       '../../../../backend/src/lib/claude-code-preview/session-home-reclaim-job.mjs',
@@ -187,24 +187,71 @@ test('the session-homes job removes a home where the adapter made it', (t) => {
     ),
     path.join(root, 'session-home-reclaim-job.mjs'),
   )
-  const env = openabEnv({
+  const runs = (['claude-code', 'pi'] as const).map((provider) => ({
     ...launch,
+    provider,
     bundle: { ...launch.bundle, root },
     nodeExecPath: process.execPath,
     openabHome: path.join(root, 'openab-home'),
-    env: { ...launch.env, HOME: user },
-  })
-  const argv = jobsOf(env)?.['session-homes']
+    workspace: root,
+    agentHome: path.join(root, `${provider} home`),
+    env: { HOME: user, PATH: '/usr/bin:/bin' },
+  }))
 
-  assert.ok(argv)
-  const run = spawnSync(argv[0], argv.slice(1), {
-    env: { HOME: env.HOME, PATH: '/usr/bin:/bin' },
-    input: JSON.stringify({ sessionId: 'archived' }),
-  })
+  for (const run of runs) {
+    const homes = sessionHomesRoot(run.agentHome)
+    const provider = run.provider
+    const script =
+      provider === 'pi'
+        ? `import { agentEnv } from ${JSON.stringify(image('acp-shim.mjs').href)}; console.log(agentEnv('pi', { env: { NUPHOS_SESSION_ID: 'archived' } }).HOME)`
+        : `import { nuphosClaudeSessionEnv } from ${JSON.stringify(image('session-home.mjs').href)}; console.log(nuphosClaudeSessionEnv({}, { NUPHOS_SESSION_ID: 'archived' }).HOME)`
+    const producer = spawnSync(process.execPath, ['--input-type=module', '-e', script], {
+      encoding: 'utf8',
+      env: agentEnv(run),
+    })
 
-  assert.equal(JSON.parse(run.stdout.toString()).result, 'removed')
-  assert.equal(existsSync(path.join(homes, archived)), false)
-  assert.equal(readdirSync(homes).length, 1)
+    assert.equal(producer.status, 0, producer.stderr)
+    const home = path.join(homes, archived)
+
+    assert.equal(producer.stdout.trim(), home)
+    assert.equal(openabEnv(run).MEXERICA_SESSION_HOMES_ROOT, homes)
+    const file = path.join(home, 'output.txt')
+
+    writeFileSync(file, provider)
+    const workspace = path.join(root, 'workspace')
+
+    mkdirSync(workspace, { recursive: true })
+    const stream = new LocalFileStream(workspace, homes)
+    const result = await new Promise<{ data?: string }>((resolve, reject) => {
+      stream.addEventListener('open', () =>
+        stream.send(JSON.stringify({ path: file, sessionId: 'archived', action: 'read' })),
+      )
+      stream.addEventListener('message', ({ data }) => resolve(JSON.parse(String(data))))
+      stream.addEventListener('close', () => reject(new Error('closed without a result')))
+    })
+
+    assert.equal(Buffer.from(result.data ?? '', 'base64').toString(), provider)
+  }
+
+  for (const [index, run] of runs.entries()) {
+    const env = openabEnv(run)
+    const argv = jobsOf(env)?.['session-homes']
+
+    assert.ok(argv)
+    const archivedRun = spawnSync(argv[0], argv.slice(1), {
+      encoding: 'utf8',
+      env: { HOME: env.HOME, PATH: '/usr/bin:/bin' },
+      input: JSON.stringify({ sessionId: 'archived' }),
+    })
+
+    assert.equal(archivedRun.status, 0, archivedRun.stderr)
+    assert.equal(JSON.parse(archivedRun.stdout).result, 'removed')
+    assert.equal(existsSync(path.join(sessionHomesRoot(run.agentHome), archived)), false)
+    if (index === 0)
+      assert.equal(existsSync(path.join(sessionHomesRoot(runs[1].agentHome), archived)), true)
+    assert.equal(existsSync(old), true)
+    assert.equal(existsSync(official), true)
+  }
 })
 
 test('only a machine Nuphos made also runs the panel scripts the backend sends', () => {
@@ -225,7 +272,13 @@ test('only a machine Nuphos made also runs the panel scripts the backend sends',
 
     assert.deepEqual(jobsOf(env), {
       attachments,
-      panel: [...node, '--max-old-space-size=512', path.join(root, 'panel-job.mjs')],
+      panel: [
+        ...node.slice(0, 2),
+        `MEXERICA_SESSION_HOMES_ROOT=${sessionHomesRoot(launch.agentHome)}`,
+        launch.nodeExecPath,
+        '--max-old-space-size=512',
+        path.join(root, 'panel-job.mjs'),
+      ],
     })
     assert.equal(env.OPENAB_RUNTIME_JOB_MAX_TIMEOUT_MS, '300000')
   } finally {

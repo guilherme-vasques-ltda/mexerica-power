@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { createBinderOnlyAccess } from '@/lib/byos/access'
+import { mexericaConnectorAvailability } from '@/mexerica/connector-availability'
 
 import { installSupabaseHarness, MEMBER, TEAM, app, s, start } from './supabase-app-testing'
 import { persistSupabaseBinding, publicView } from './supabase-integrations'
@@ -19,6 +22,22 @@ const draft = {
 }
 const cancel = (state: string) =>
   app().request(`/supabase-integrations/start-oauth/${state}`, { method: 'DELETE' })
+
+test('Supabase can be paused without making OAuth or binding data calls', async () => {
+  mexericaConnectorAvailability.supabaseAndVercel = false
+  const routes = app()
+  const state = 'a'.repeat(48)
+  const catalog = await routes.request('/supabase-integrations')
+  const started = await routes.request('/supabase-integrations/start-oauth', { method: 'POST' })
+  const callback = await routes.request(`/supabase-app/setup?state=${state}`)
+
+  expect(await catalog.json()).toEqual({ integrations: [] })
+  expect(started.status).toBe(503)
+  expect(await callback.text()).toContain('error=connector_unavailable')
+  expect(s.reads).toBe(0)
+  expect(s.writes).toBe(0)
+  expect(s.calls).toEqual([])
+})
 
 describe('Supabase authorization cancel', () => {
   test('cancel removes the pending connection and prevents late approval', async () => {
@@ -51,6 +70,48 @@ describe('Supabase authorization cancel', () => {
 })
 
 describe('Supabase bindings', () => {
+  test('an explicit decision to reduce sharing is kept on reconnection', async () => {
+    const old = createBinderOnlyAccess(MEMBER, new Date(100))
+    const reduced = createBinderOnlyAccess(MEMBER, new Date(200))
+
+    await persistSupabaseBinding(TEAM, draft, {
+      ...old,
+      memberAllowList: [MEMBER, 'fixture-member'],
+    })
+    await persistSupabaseBinding(
+      TEAM,
+      { ...draft, composioAccountId: 'ca_reconnected', requestedAccessAt: reduced.updatedAt },
+      reduced,
+    )
+
+    expect(s.stored[0]?.access?.memberAllowList).toEqual([MEMBER])
+    expect(s.stored[0]).not.toHaveProperty('requestedAccessAt')
+  })
+
+  test('newer access decisions are kept before and during reconnection', async () => {
+    const request = createBinderOnlyAccess(MEMBER, new Date(100))
+    const newer = { ...createBinderOnlyAccess(MEMBER, new Date(200)), memberAllowList: [] }
+    const independentEdit = { ...newer, updatedAt: new Date(300) }
+    const reconnect = {
+      ...draft,
+      composioAccountId: 'ca_reconnected',
+      requestedAccessAt: request.updatedAt,
+    }
+
+    await persistSupabaseBinding(TEAM, draft, newer)
+    await persistSupabaseBinding(TEAM, reconnect, request)
+    expect(s.stored[0]?.access).toEqual(newer)
+    s.deleted = []
+    s.accessAtWrite = independentEdit
+
+    await expect(
+      persistSupabaseBinding(TEAM, { ...reconnect, composioAccountId: 'ca_later' }, request),
+    ).rejects.toMatchObject({ code: 'supabase_reconnect_conflict' })
+    expect(s.stored[0]?.access).toEqual(independentEdit)
+    expect(s.stored[0]?.composioAccountId).toBe('ca_reconnected')
+    expect(s.deleted).toEqual([])
+  })
+
   test('reconnecting preserves the selected binding and explicit ACL', async () => {
     const first = await persistSupabaseBinding(TEAM, draft, createBinderOnlyAccess(MEMBER))
 

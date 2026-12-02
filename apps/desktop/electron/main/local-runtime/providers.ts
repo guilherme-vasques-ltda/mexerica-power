@@ -1,6 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { mkdirSync } from 'node:fs'
 import { stat } from 'node:fs/promises'
 import path from 'node:path'
+
+import { brandText } from '../../../src/mexerica/brand.ts'
 
 import type { LocalAgentProvider } from '../../../src/api/local-agent-providers.ts'
 
@@ -78,16 +81,18 @@ export async function homeLogin(
 
 /** An agent never serves Nuphos from the owner's own home, where their personal config lives. */
 export const AGENT_HOME_UNAVAILABLE: Record<LocalAgentProvider, string> = {
-  'claude-code': 'Nuphos could not prepare a separate Claude Code home on this computer.',
+  'claude-code': brandText(
+    'Nuphos could not prepare a separate Claude Code home on this computer.',
+  ),
   codex: 'Sign in to Codex on this computer with `codex login`, then check again.',
-  grok: 'Nuphos could not prepare a separate Grok Build home on this computer.',
-  antigravity: 'Nuphos could not prepare a separate Antigravity home on this computer.',
-  opencode: 'Nuphos could not prepare a separate OpenCode home on this computer.',
-  dsh: 'Nuphos could not prepare a separate DeepSeek Harness home on this computer.',
-  hermes: 'Nuphos could not prepare a separate Hermes Agent home on this computer.',
-  pi: 'Nuphos could not prepare a separate Pi home on this computer.',
-  cursor: 'Nuphos could not prepare a separate Cursor home on this computer.',
-  codebuddy: 'Nuphos could not prepare a separate CodeBuddy home on this computer.',
+  grok: brandText('Nuphos could not prepare a separate Grok Build home on this computer.'),
+  antigravity: brandText('Nuphos could not prepare a separate Antigravity home on this computer.'),
+  opencode: brandText('Nuphos could not prepare a separate OpenCode home on this computer.'),
+  dsh: brandText('Nuphos could not prepare a separate DeepSeek Harness home on this computer.'),
+  hermes: brandText('Nuphos could not prepare a separate Hermes Agent home on this computer.'),
+  pi: brandText('Nuphos could not prepare a separate Pi home on this computer.'),
+  cursor: brandText('Nuphos could not prepare a separate Cursor home on this computer.'),
+  codebuddy: brandText('Nuphos could not prepare a separate CodeBuddy home on this computer.'),
 }
 
 export const INSTALL_HINT: Record<LocalAgentProvider, string> = {

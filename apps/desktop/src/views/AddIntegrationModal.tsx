@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import clsx from 'clsx'
 import { ExternalLink } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -11,7 +13,7 @@ import { SearchBox } from '../components/Toolbar'
 import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
 
-import { CATALOG } from './addIntegrationCatalog'
+import { AVAILABLE_CATALOG } from './addIntegrationCatalog'
 import { useResetOnKey } from './useResetOnKey'
 
 import type { AddIntegrationKey, CatalogCategory } from './addIntegrationCatalog'
@@ -93,9 +95,9 @@ export function AddIntegrationModal({
     // "cloud google" both land on GCP.
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
 
-    if (terms.length === 0) return CATALOG
+    if (terms.length === 0) return AVAILABLE_CATALOG
 
-    return CATALOG.map((cat) => ({
+    return AVAILABLE_CATALOG.map((cat) => ({
       ...cat,
       items: cat.items.filter((item) => terms.every((term) => item.haystack.includes(term))),
     })).filter((cat) => cat.items.length > 0)

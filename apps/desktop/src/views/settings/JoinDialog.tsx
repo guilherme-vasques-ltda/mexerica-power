@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
+
+import { installAndJoinCommand } from '../../../../backend/src/mexerica/join-command'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
@@ -20,13 +23,15 @@ import type { BoxJoin } from './joinCommand'
  */
 export function JoinDialog({ join, onClose }: { join: BoxJoin; onClose: () => void }) {
   const [host, setHost] = useState('')
+  const [cliProvisioned, setCliProvisioned] = useState(false)
   const ssh = useSshJoin()
   const busy = ssh.phase === 'connecting' || ssh.phase === 'waiting'
   const target = host.trim()
   const connect = () => {
-    if (!busy && SSH_TARGET.test(target)) void ssh.connect(target)
+    if (cliProvisioned && !busy && SSH_TARGET.test(target)) void ssh.connect(target)
   }
-  const command = joinCommand(join)
+  const installer = installAndJoinCommand(join.token, join.apiUrl, join.cliInstallUrl)
+  const command = cliProvisioned ? joinCommand(join) : installer
 
   return (
     <Modal
@@ -38,9 +43,25 @@ export function JoinDialog({ join, onClose }: { join: BoxJoin; onClose: () => vo
     >
       <div className="space-y-5 p-5">
         <section className="space-y-2">
+          <p className="text-[12px] text-secondary">
+            {t('SSH only works if the Mexerica CLI is already installed on the remote computer.')}
+          </p>
+          <label className="flex items-center gap-2 text-[12px] text-secondary">
+            <input
+              type="checkbox"
+              checked={cliProvisioned}
+              disabled={busy}
+              onChange={(event) => setCliProvisioned(event.target.checked)}
+            />
+            {t('The Mexerica CLI is already provisioned on this computer.')}
+          </label>
           <div className="flex gap-2">
             <SshHostField value={host} onChange={setHost} onSubmit={connect} disabled={busy} />
-            <Button className="h-9" disabled={busy || !SSH_TARGET.test(target)} onClick={connect}>
+            <Button
+              className="h-9"
+              disabled={!cliProvisioned || busy || !SSH_TARGET.test(target)}
+              onClick={connect}
+            >
               {busy ? t('Connecting…') : t('Connect')}
             </Button>
           </div>
@@ -68,22 +89,35 @@ export function JoinDialog({ join, onClose }: { join: BoxJoin; onClose: () => vo
           )}
         </section>
         <section className="space-y-2 border-t border-line-control pt-4">
-          <p className="text-[12px] text-secondary">
-            {t('Or run this on the machine. The token works once and expires in an hour.')}
-          </p>
-          <pre className="whitespace-pre-wrap break-all rounded-lg border border-line-control bg-main p-3 font-mono text-[12px] text-main">
-            {command}
-          </pre>
+          {!cliProvisioned && (
+            <p className="text-[12px] text-secondary">
+              {installer
+                ? t('The command installs the Mexerica CLI in its private directory.')
+                : t('Installation by command is not yet available.')}
+            </p>
+          )}
+          {command && (
+            <>
+              <p className="text-[12px] text-secondary">
+                {t('Or run this on the machine. The token works once and expires in an hour.')}
+              </p>
+              <pre className="whitespace-pre-wrap break-all rounded-lg border border-line-control bg-main p-3 font-mono text-[12px] text-main">
+                {command}
+              </pre>
+            </>
+          )}
           <div className="flex justify-end gap-2">
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={() =>
-                void navigator.clipboard.writeText(command).then(() => toast.success(t('Copied')))
-              }
-            >
-              {t('Copy')}
-            </Button>
+            {command && (
+              <Button
+                size="sm"
+                variant="secondary"
+                onClick={() =>
+                  void navigator.clipboard.writeText(command).then(() => toast.success(t('Copied')))
+                }
+              >
+                {t('Copy')}
+              </Button>
+            )}
             <Button size="sm" onClick={onClose}>
               {t('Done')}
             </Button>

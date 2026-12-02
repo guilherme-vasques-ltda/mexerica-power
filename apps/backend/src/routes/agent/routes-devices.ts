@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -47,6 +48,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
 import { zv } from '@/lib/validate'
+import { configuredCliInstallerUrl, joinTokenResponse } from '@/mexerica/join-token-response'
 
 import { agent } from './router'
 import { createDeviceAgentRoutes } from './routes-device-agents'
@@ -112,6 +114,7 @@ export type AgentDeviceRouteDependencies = {
   renameDevice: (userId: string, deviceId: string, label: string) => Promise<boolean>
   /** Where a joining machine dials: this deployment's public URL, if it has one. */
   publicUrl: () => string | undefined
+  cliInstallUrl?: () => string | undefined
   /** Null only in tests that have no Box provider. */
   box: BoxProvider | null
 }
@@ -143,6 +146,7 @@ const defaultDependencies: AgentDeviceRouteDependencies = {
   forgetOwnSignIn,
   renameDevice: renameAgentDevice,
   publicUrl: boxBackendUrl,
+  cliInstallUrl: configuredCliInstallerUrl,
   // Always on: a team may bring its own instabox account when the deployment has none.
   box: {
     create: createBox,
@@ -178,16 +182,12 @@ export function createAgentDeviceRoutes(deps: AgentDeviceRouteDependencies = def
   // this user's device, as if they had signed in there.
   routes.post('/devices/join-tokens', zv('json', joinTokenSchema), async (c) => {
     const { label, expiresInSec } = c.req.valid('json')
-    const { token, expiresAt } = await deps.issueJoinToken(c.get('userId'), {
+    const join = await deps.issueJoinToken(c.get('userId'), {
       ...(label ? { label } : {}),
       expiresInSec,
     })
 
-    // Where the joining machine dials: this deployment's public URL.
-    return c.json(
-      { token, expiresAt: expiresAt.toISOString(), apiUrl: deps.publicUrl() ?? null },
-      201,
-    )
+    return c.json(joinTokenResponse(join, deps.publicUrl(), deps.cliInstallUrl?.()), 201)
   })
 
   // Revokes the credential a join token gave this device and drops its tunnel.

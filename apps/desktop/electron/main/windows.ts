@@ -1,8 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the brand switch adds its import */
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { BrowserWindow, session } from 'electron'
 
+import { brandText } from '../../src/mexerica/brand.ts'
 import { apiUrl } from '../api-endpoint'
 import { raiseWindow } from '../window-raise'
 
@@ -125,7 +128,7 @@ export function createWindow(
   const isWindows = process.platform === 'win32'
   const placement = placementFor(restore)
   const win = new BrowserWindow({
-    title: APP_NAME,
+    title: brandText(APP_NAME),
     ...placement.bounds,
     minWidth: MIN_WINDOW_SIZE.width,
     minHeight: MIN_WINDOW_SIZE.height,

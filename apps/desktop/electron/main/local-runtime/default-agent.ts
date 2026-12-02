@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { brandText } from '../../../src/mexerica/brand.ts'
+
 import { LOCAL_AGENT_PROVIDERS } from './agent-cli.ts'
 import { installAgentCli } from './agent-cli-install.ts'
 import {
@@ -53,7 +56,7 @@ export async function removeDefaultAgent(
   refresh: RefreshDefault | undefined,
 ): Promise<unknown> {
   if (!deps.ownsMachine || !refresh)
-    throw new Error('Only a computer from Nuphos removes its default runtimes')
+    throw new Error(brandText('Only a computer from Nuphos removes its default runtimes'))
   const agent = deletableProvider(provider)
 
   deleteDefaultLogin(agent, userDir(deps.dataDir(), userId), await deps.userEnv())
@@ -75,7 +78,7 @@ async function resetDefaultAgent(
   pause: PauseDefault | undefined,
 ): Promise<unknown> {
   if (!deps.ownsMachine || !refresh || !pause)
-    throw new Error('Only a computer from Nuphos resets its default runtimes')
+    throw new Error(brandText('Only a computer from Nuphos resets its default runtimes'))
   const agent = deletableProvider(provider)
   const env = await deps.userEnv()
 

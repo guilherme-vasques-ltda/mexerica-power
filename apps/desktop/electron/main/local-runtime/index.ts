@@ -10,6 +10,7 @@ import { apiUrl, deviceRegistrationAllowed } from '../../api-endpoint.ts'
 import { authSession } from '../../auth-session.ts'
 import { keychainFor, secureStorageEnabled } from '../../auth/token-store.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-version.ts'
+import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
 import { resolveShellEnv } from '../../shell-env.ts'
 import { readAutoInstall, writeAutoInstall } from '../auto-update-electron.ts'
 import { dialDeviceTunnel, syncDeviceRegistration } from '../device-controller.ts'
@@ -50,7 +51,8 @@ const dataDir = () => path.join(app.getPath('userData'), 'local-runtime')
 const devBuild = () => !app.isPackaged && !process.env.NUPHOS_LOCAL_RUNTIME_DIR
 
 function bundleRoot(): string {
-  if (process.env.NUPHOS_LOCAL_RUNTIME_DIR) return process.env.NUPHOS_LOCAL_RUNTIME_DIR
+  if (process.env.NUPHOS_LOCAL_RUNTIME_DIR)
+    return runtimeOverridePath(process.env.NUPHOS_LOCAL_RUNTIME_DIR)
   if (app.isPackaged) return path.join(process.resourcesPath, 'local-runtime')
 
   return path.join(
@@ -138,7 +140,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
           [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
         })
       },
-      ...localFileConnectors(() => controller.state(), bundleRoot()),
+      ...localFileConnectors(() => controller.state(), bundleRoot(), runtime),
       ...localToolStreams(bundleRoot(), askAccessibility),
       ...browserStreams,
       connectTerminal: createDockTerminalStream,

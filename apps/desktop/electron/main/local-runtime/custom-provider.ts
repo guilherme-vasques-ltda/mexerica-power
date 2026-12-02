@@ -9,6 +9,7 @@ import path from 'node:path'
 
 import { credentialServices } from '../../../../../brand/credential-services.ts'
 
+import { BRAND_NAME } from '../../../src/mexerica/brand.ts'
 import { atlasErrorInfo, buildAtlasError } from '../../atlas/error.ts'
 
 import { CODEX_KEY_ENV, prepareCodexCatalog } from './custom-provider-codex.ts'
@@ -225,7 +226,7 @@ export async function saveCustomProvider(
       await store.set(providerAccount(userDir, provider), key)
     } catch {
       throw new Error(
-        `This computer has no secure credential store Nuphos can use, so the key was not saved.${
+        `This computer has no secure credential store ${BRAND_NAME} can use, so the key was not saved.${
           process.platform === 'linux'
             ? '\n\nOn Linux, install and unlock a Secret Service keyring (GNOME Keyring or KWallet), then try again.'
             : ''
