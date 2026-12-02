@@ -6,7 +6,7 @@ name: Mexerica PR checks
 # restores or saves a cache: setup-bun runs with no-cache, setup-node with
 # package-manager-cache off, and pnpm/action-setup has no cache by default.
 #
-# dco and format run the base branch's scripts and tools against
+# changes, dco and format run the base branch's scripts and tools against
 # the pull request's commits, so a pull request cannot loosen the checks that
 # judge it. scripts, backend and desktop run the pull request's own code.
 #
@@ -34,26 +34,40 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       desktop: ${{ steps.filter.outputs.desktop }}
     steps:
+      # The base branch is the trusted copy: scripts, tools and policy come from
+      # it. The pull request is checked out apart, in pr/, as data to judge.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
           fetch-depth: 0
           persist-credentials: false
-      # Same cross-app dependencies as the upstream CI filters, plus the brand
-      # assets the desktop app bundles. A change to this workflow or to the
-      # shared lint setup runs both areas.
+      # Bootstrap: until scripts/mexerica/ exists on the base (the pull request
+      # that adds it), the pull request's copy runs, with a warning. Once it is
+      # on main this branch is never taken, and a missing script fails.
+      - name: Pick the base branch's scripts
+        id: tools
+        run: |
+          if [ -d scripts/mexerica ]; then
+            echo "dir=$GITHUB_WORKSPACE/scripts/mexerica" >>"$GITHUB_OUTPUT"
+          else
+            echo "::warning::Bootstrap: the base has no scripts/mexerica yet, so the pull request's copy runs"
+            cp -R pr/scripts/mexerica "$RUNNER_TEMP/mexerica"
+            echo "dir=$RUNNER_TEMP/mexerica" >>"$GITHUB_OUTPUT"
+          fi
       - id: filter
         env:
+          TOOLS: ${{ steps.tools.outputs.dir }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          changed="$(git diff --name-only "$(git merge-base "$BASE" "$HEAD")" "$HEAD")"
-          shared='^(\.github/workflows/mexerica-pr-checks\.yml|eslint\.config\.mjs|eslint-rules/|\.bun-version$)'
-          backend='^(apps/backend/|apps/desktop/electron/|apps/desktop/src/api/|apps/desktop/src/types/|apps/runtime/image/antigravity-status\.mjs$)'
-          desktop='^(apps/desktop/|apps/backend/src/lib/claude-code-preview/runtime-file-program\.ts$|apps/backend/src/lib/claude-code-preview/runtime-quota-grok-billing\.ts$|apps/runtime/image/|brand/assets/)'
-          match() { if grep -qE "$1|$shared" <<<"$changed"; then echo true; else echo false; fi; }
-          echo "backend=$(match "$backend")" >>"$GITHUB_OUTPUT"
-          echo "desktop=$(match "$desktop")" >>"$GITHUB_OUTPUT"
+          areas="$(bash "$TOOLS/changed-areas.sh" pr "$BASE" "$HEAD")"
+          echo "$areas"
+          echo "$areas" >>"$GITHUB_OUTPUT"
 
   dco:
     name: DCO

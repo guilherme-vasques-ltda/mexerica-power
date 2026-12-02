@@ -8,6 +8,7 @@ set -euo pipefail
 root="$PWD"
 dco="$root/scripts/check-dco.sh"
 ratchet="$root/scripts/mexerica/format-ratchet.mjs"
+areas="$root/scripts/mexerica/changed-areas.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 out="$work/out"
@@ -170,6 +171,59 @@ expect 2 "format: a revision Git cannot read is an error" \
 expect 2 "format: a policy root without Prettier is an error" \
   node "$policy/scripts/mexerica/format-ratchet.mjs" "$work" "$work/repo" "$base" HEAD
 git worktree remove --force "$policy"
+
+# ---- changed areas -----------------------------------------------------------
+new_repo
+mkdir -p apps/backend apps/desktop docs brand/assets
+printf 'a\n' >apps/backend/r.ts
+printf 'a\n' >apps/desktop/d.ts
+printf 'a\n' >docs/readme.md
+git add . && git commit --quiet -s -m "base"
+base="$(git rev-parse HEAD)"
+areas_case() {
+  local name="$1" want="$2"
+  expect 0 "areas: $name" bash "$areas" "$work/repo" "$base" HEAD
+  if [[ "$(tr '\n' ' ' <"$out")" != "$want" ]]; then
+    echo "FAIL - areas: $name printed '$(tr '\n' ' ' <"$out")', wanted '$want'"
+    failures=$((failures + 1))
+  fi
+  git reset --quiet --hard "$base" && git clean --quiet -fdx
+}
+
+printf 'b\n' >docs/readme.md
+git commit --quiet -s -am "docs only"
+areas_case "an unrelated change selects nothing" "backend=false desktop=false "
+
+printf 'b\n' >'apps/backend/a b.ts'
+git add . && git commit --quiet -s -m "space"
+areas_case "a name with a space selects its area" "backend=true desktop=false "
+
+printf 'b\n' >'apps/desktop/-x.ts'
+git add . && git commit --quiet -s -m "dash"
+areas_case "a name with a leading dash selects its area" "backend=false desktop=true "
+
+printf 'b\n' >'apps/backend/ação.ts'
+git add . && git commit --quiet -s -m "non-ASCII"
+areas_case "a non-ASCII name selects its area" "backend=true desktop=false "
+
+mkdir -p brand/assets
+printf 'b\n' >"$(printf 'brand/assets/line\nbreak.png')"
+git add . && git commit --quiet -s -m "newline"
+areas_case "a name with a newline selects its area" "backend=false desktop=true "
+
+git mv apps/backend/r.ts docs/r.ts
+git commit --quiet -s -m "move out of the backend"
+areas_case "a file moved out of an area selects that area" "backend=true desktop=false "
+
+git mv apps/backend/r.ts apps/desktop/r.ts
+git commit --quiet -s -m "move from the backend to Desktop"
+areas_case "a file that changes area selects both areas" "backend=true desktop=true "
+
+git rm --quiet apps/desktop/d.ts
+git commit --quiet -s -m "delete"
+areas_case "a deletion selects its area" "backend=false desktop=true "
+
+expect 128 "areas: a revision Git cannot read is an error" bash "$areas" "$work/repo" "$base" no-such-revision
 
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."
