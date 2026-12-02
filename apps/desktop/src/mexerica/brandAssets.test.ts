@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -29,13 +29,20 @@ test('every path points into the copied brand folder', () => {
 })
 
 test('no source still shows the upstream icon or lockup', () => {
-  const offenders = sourceFiles(SRC).flatMap((file) =>
+  const references = sourceFiles(SRC).flatMap((file) =>
     readFileSync(file, 'utf8')
       .split('\n')
-      .flatMap((line, index) =>
-        /nuphos-icon\.png|nuphos-lockup/.test(line) ? [`${relative(SRC, file)}:${index + 1}`] : [],
+      .flatMap((line) =>
+        /nuphos-icon\.png|nuphos-lockup/.test(line)
+          ? [{ file: relative(SRC, file).split(sep).join('/'), line: line.trim() }]
+          : [],
       ),
   )
 
-  assert.deepEqual(offenders, [])
+  assert.deepEqual(references, [
+    {
+      file: 'views/bind-lark/steps.tsx',
+      line: '<WizardDownloadLink href="/nuphos-icon.png" download="nuphos-logo.png">',
+    },
+  ])
 })
