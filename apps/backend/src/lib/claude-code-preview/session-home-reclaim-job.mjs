@@ -1,5 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Removes the conversation's CLI homes that apps/runtime/image/session-home.mjs
-// creates: <runtime HOME>/.nuphos/session-homes/<sha256(sessionId)> for the
+// creates: <runtime HOME>/.mexerica/session-homes/<sha256(sessionId)> for the
 // owner and <sha256(sessionId)>.<sha256(actor)> for each teammate, unless a
 // process still runs with that HOME or inside it (a turn that just started, or
 // a shell left running). The next session start recreates a home.
@@ -28,7 +29,8 @@ const ours = new RegExp(
     createHash('sha256').update(sessionId).digest('hex') +
     '(?:\\.g-([1-9][0-9]*))?(?:\\.[0-9a-f]{64})?)(\\.reclaim-([0-9]+)-.*)?$',
 )
-const homes = path.join(os.homedir(), '.nuphos', 'session-homes')
+const homes =
+  process.env.MEXERICA_SESSION_HOMES_ROOT || path.join(os.homedir(), '.mexerica', 'session-homes')
 let unreadable
 const done = (result) => {
   process.stdout.write(JSON.stringify({ result, unreadable }))
@@ -129,7 +131,13 @@ const inUse = async (dir, byHome) => {
   }
   return false
 }
-const matches = (await fs.readdir(homes).catch(() => []))
+const root = await fs.lstat(homes).catch((err) => {
+  if (err.code !== 'ENOENT') throw err
+  return null
+})
+if (!root) done('absent')
+if (!root.isDirectory()) done('in_use')
+const matches = (await fs.readdir(homes))
   .map((name) => ours.exec(name))
   .filter((match) => match && Number(match[2] ?? 0) <= (epoch ?? 0))
 // A job killed during the rm, or a failed rename back, leaves a home's

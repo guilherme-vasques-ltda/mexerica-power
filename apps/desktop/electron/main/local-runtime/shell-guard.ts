@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { mkdirSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+
+import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
 
 type GuardLaunch = { bundle: { root: string }; openabHome: string }
 type GuardEnv = { BASH_ENV: string; SHLVL: string; ZDOTDIR: string }
@@ -14,7 +17,7 @@ type GuardEnv = { BASH_ENV: string; SHLVL: string; ZDOTDIR: string }
  */
 export function shellGuardEnv(launch: GuardLaunch): GuardEnv {
   return {
-    BASH_ENV: path.join(launch.bundle.root, 'runtime-guard.sh'),
+    BASH_ENV: runtimeOverridePath(launch.bundle.root, 'runtime-guard.sh'),
     SHLVL: '1',
     ZDOTDIR: path.join(launch.openabHome, 'zsh'),
   }

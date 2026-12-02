@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 # kubectl ExecCredential plugin (client.authentication.k8s.io/v1). kubectl,
 # helm, and every other client-go tool invoke this automatically through the
 # exec stanza in ~/.kube/config — it is never meant to be run by hand. It
@@ -45,7 +46,7 @@ base="${NUPHOS_BACKEND_URL:-https://api.nuphos.ai}"
 base="${base%/}"
 url="${base}${path}"
 
-cache_dir="$HOME/.kube/nuphos-cred-cache"
+cache_dir="$HOME/.mexerica/kube/credential-cache"
 mkdir -p "$cache_dir"
 chmod 700 "$cache_dir"
 # Region belongs in the key: two clusters in one account can share a name

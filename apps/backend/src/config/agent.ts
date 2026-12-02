@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { bool, boundedInt, optional } from './env'
 
 // The configurable output-token envelope; deployments should keep
@@ -28,6 +29,7 @@ export function agentConfig() {
     // Reachable from outside the cluster. Self-hosted runtimes fetch skills
     // and call Nuphos tools here; managed pods keep using the Service.
     publicBackendUrl: optional('NUPHOS_PUBLIC_BACKEND_URL'),
+    cliInstallUrl: optional('MEXERICA_CLI_INSTALL_URL'),
     triggers: {
       maxPerTeam: 500,
     },

@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { GmailChange } from '../mexerica/gmail-contract'
 import type {
   AgentChatDeepLinkPayload,
   AgentChatSkillId,
@@ -28,6 +30,10 @@ export const appApi = {
   appRequestNotifications: () => window.api.appRequestNotifications(),
   appOpenNotificationSettings: () => window.api.appOpenNotificationSettings(),
   atlasListPersonalCredentials: () => window.api.atlasListPersonalCredentials(),
+  atlasGmailAccounts: (teamId: string, botId?: string) =>
+    window.api.atlasGmailAccounts(teamId, botId),
+  atlasWriteGmailAccount: (teamId: string, change: GmailChange) =>
+    window.api.atlasWriteGmailAccount(teamId, change),
   atlasStartPersonalCredential: (provider: PersonalCredentialProvider, teamId?: string) =>
     window.api.atlasStartPersonalCredential(provider, teamId),
   atlasDeletePersonalCredential: (

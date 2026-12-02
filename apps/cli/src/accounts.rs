@@ -6,7 +6,6 @@
 //! backend is not an account here: its token is sent nowhere. Nor is one that
 //! names a keychain item such a sign-in names too: that item is never opened.
 
-use std::fs;
 
 use anyhow::{anyhow, bail, Result};
 use serde_yaml::Value;
@@ -44,7 +43,7 @@ impl DesktopAccount {
 
 /// Every account signed in to Nuphos Desktop, the active one first.
 pub fn desktop_accounts() -> Vec<DesktopAccount> {
-    fs::read_to_string(config::desktop_session_path()).map(|text| desktop_accounts_in(&text)).unwrap_or_default()
+    config::read_checked(&config::desktop_session_path()).map(|text| desktop_accounts_in(&text)).unwrap_or_default()
 }
 
 fn desktop_accounts_in(text: &str) -> Vec<DesktopAccount> {
@@ -196,7 +195,7 @@ accounts:
         }
         assert!(find(desktop_accounts_in(file), "sam@example.com").unwrap().sign_in().is_err());
         let reads = crate::secret::imp::READS.lock().unwrap().clone();
-        let desktop = |item: &str| format!("{}/{item}", crate::secret::DESKTOP_SERVICE);
+        let desktop = |item: &str| format!("computer.mexerica.desktop.session/{item}");
         assert!(reads.contains(&desktop("own")), "{reads:?}");
         assert!(!reads.contains(&desktop("shared")) && !reads.contains(&desktop("shared-2")), "{reads:?}");
     }
@@ -239,3 +238,4 @@ accounts:
         assert!(!override_conflicts(None, "https://nuphos.example.com"));
     }
 }
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.

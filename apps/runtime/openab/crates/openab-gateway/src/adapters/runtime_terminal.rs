@@ -1,3 +1,4 @@
+//! Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Operator-only interactive PTYs. Each socket owns its processes; disconnect kills them.
 use serde_json::{json, Value};
 use tokio::sync::mpsc::{self, UnboundedSender};
@@ -119,7 +120,14 @@ mod unix {
         let account = std::ffi::OsStr::from_bytes(
             unsafe { std::ffi::CStr::from_ptr(entry.pw_dir) }.to_bytes(),
         );
-        std::fs::create_dir_all(home.join("Library"))?;
+        use std::os::unix::fs::DirBuilderExt;
+        match std::fs::DirBuilder::new()
+            .mode(0o700)
+            .create(home.join("Library"))
+        {
+            Err(error) if error.kind() != io::ErrorKind::AlreadyExists => return Err(error),
+            _ => {}
+        }
         match std::os::unix::fs::symlink(
             std::path::Path::new(account).join("Library/Keychains"),
             home.join("Library/Keychains"),
@@ -130,7 +138,7 @@ mod unix {
     }
     // Match the runtime adapters' session-home contract. Never inherit runtime secrets.
     // A restored Task's home is a new generation, `<hash>.g-<epoch>`, as in session-home.mjs.
-    fn session_environment(
+    pub(super) fn session_environment(
         session: &str,
         epoch: u64,
     ) -> io::Result<std::collections::HashMap<String, String>> {
@@ -139,22 +147,27 @@ mod unix {
         } else {
             String::new()
         };
-        let root = std::path::PathBuf::from(
+        let root = if let Some(root) = std::env::var_os("MEXERICA_SESSION_HOMES_ROOT") {
+            std::path::PathBuf::from(root)
+        } else {
             std::env::var("OPENAB_RUNTIME_TERMINAL_HOME")
                 .or_else(|_| std::env::var("HOME"))
-                .map_err(io::Error::other)?,
-        );
-        let home = root.join(".nuphos/session-homes").join(format!(
+                .map(std::path::PathBuf::from)
+                .map_err(io::Error::other)?
+                .join(".mexerica/session-homes")
+        };
+        let home = root.join(format!(
             "{:x}{generation}",
             Sha256::digest(session.as_bytes())
         ));
-        use std::os::unix::fs::PermissionsExt;
+        use std::os::unix::fs::DirBuilderExt;
+        let mut private = std::fs::DirBuilder::new();
+        private.recursive(true).mode(0o700);
         for dir in [home.parent().unwrap(), home.as_path()] {
-            std::fs::create_dir_all(dir)?;
+            private.create(dir)?;
             if std::fs::symlink_metadata(dir)?.file_type().is_symlink() {
                 return Err(io::Error::other("Invalid session home"));
             }
-            std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
         }
         #[cfg(target_os = "macos")]
         link_keychains(&home)?;
@@ -400,7 +413,7 @@ mod tests {
         std::fs::create_dir_all(&root).unwrap();
         std::env::set_var("OPENAB_RUNTIME_TERMINAL_CWD", &root);
         std::env::set_var("OPENAB_RUNTIME_TERMINAL_HOME", &root);
-        let homes = root.join(".nuphos/session-homes");
+        let homes = root.join(".mexerica/session-homes");
         use sha2::{Digest, Sha256};
         let hash = format!("{:x}", Sha256::digest(b"conversation"));
         let (out, _frames) = mpsc::unbounded_channel();
@@ -427,6 +440,70 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn terminal_reads_only_the_launchers_session_root() {
+        use sha2::{Digest, Sha256};
+        let _guard = super::super::runtime_login::TEST_GUARD.lock().await;
+        let root = std::env::temp_dir().join(format!("runtime-pty-{}", uuid::Uuid::new_v4()));
+        let agent = root.join("agent home");
+        let other = root.join("other home");
+        let hash = format!("{:x}", Sha256::digest(b"conversation"));
+        let second = other.join(&hash);
+        std::fs::create_dir_all(&second).unwrap();
+        std::fs::write(second.join("report"), "other").unwrap();
+        std::env::set_var("OPENAB_RUNTIME_TERMINAL_HOME", &other);
+        std::env::set_var("MEXERICA_SESSION_HOMES_ROOT", &agent);
+        let home = agent.join(&hash);
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::write(home.join("report"), "ours").unwrap();
+        let env = unix::session_environment("conversation", 0).unwrap();
+        std::env::remove_var("OPENAB_RUNTIME_TERMINAL_HOME");
+        std::env::remove_var("MEXERICA_SESSION_HOMES_ROOT");
+        let active = std::path::Path::new(&env["HOME"]);
+        assert_eq!(active, home);
+        assert_eq!(
+            std::fs::read_to_string(active.join("report")).unwrap(),
+            "ours"
+        );
+        assert_eq!(
+            std::fs::read_to_string(second.join("report")).unwrap(),
+            "other"
+        );
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn terminal_creates_empty_session_homes_privately() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let _guard = super::super::runtime_login::TEST_GUARD.lock().await;
+        let parent = std::env::temp_dir().join(format!("runtime-pty-{}", uuid::Uuid::new_v4()));
+        let root = parent.join(".mexerica/session-homes");
+        std::fs::create_dir(&parent).unwrap();
+        std::fs::set_permissions(&parent, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::env::set_var("MEXERICA_SESSION_HOMES_ROOT", &root);
+        let env = unix::session_environment("conversation", 0);
+        std::env::remove_var("MEXERICA_SESSION_HOMES_ROOT");
+
+        let env = env.unwrap();
+        for dir in [
+            parent.join(".mexerica").as_path(),
+            root.as_path(),
+            std::path::Path::new(&env["HOME"]),
+        ] {
+            assert_eq!(
+                std::fs::metadata(dir).unwrap().permissions().mode() & 0o777,
+                0o700
+            );
+        }
+        assert_eq!(
+            std::fs::metadata(&parent).unwrap().permissions().mode() & 0o777,
+            0o755
+        );
+        std::fs::remove_dir_all(parent).unwrap();
+    }
+
+    #[tokio::test]
     async fn duplicate_and_future_acknowledgements_do_not_release_output() {
         // Runtime login and terminal tests share process-global environment variables.
         let _guard = super::super::runtime_login::TEST_GUARD.lock().await;
@@ -438,7 +515,7 @@ mod tests {
         let tx = unix::start("flow", &json!({"sessionId":"conversation"}), out).unwrap();
         use std::os::unix::fs::PermissionsExt;
         assert_eq!(
-            std::fs::metadata(root.join(".nuphos/session-homes"))
+            std::fs::metadata(root.join(".mexerica/session-homes"))
                 .unwrap()
                 .permissions()
                 .mode()
@@ -449,7 +526,7 @@ mod tests {
         {
             use sha2::{Digest, Sha256};
             let link = std::fs::read_link(
-                root.join(".nuphos/session-homes")
+                root.join(".mexerica/session-homes")
                     .join(format!("{:x}", sha2::Sha256::digest(b"conversation")))
                     .join("Library/Keychains"),
             )

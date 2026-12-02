@@ -2,6 +2,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { resolveNewConversationRuntime } from '@/lib/claude-code-preview/conversation-chat-route'
+import { gmailAccountsEnabled, legacyGmailAccount } from '@/mexerica/gmail-accounts'
 import { defaultCredentialAccess } from '@/routes/agent/credential-access'
 
 import { initializeSessionBypass } from './auto-mode/store'
@@ -67,6 +68,7 @@ export async function createBot(
         })
       : bot.credentialAccess
 
+  if (gmailAccountsEnabled()) await legacyGmailAccount(userId, teamId)
   await upsertConversationShell({
     sessionId,
     userId,

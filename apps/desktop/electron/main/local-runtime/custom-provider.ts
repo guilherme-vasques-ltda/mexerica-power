@@ -7,6 +7,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { credentialServices } from '../../../../../brand/credential-services.ts'
+
 import { BRAND_NAME } from '../../../src/mexerica/brand.ts'
 import { atlasErrorInfo, buildAtlasError } from '../../atlas/error.ts'
 
@@ -35,7 +37,7 @@ export type KeyStore = {
 }
 
 /** The credential store's service the keys are kept under, one item per account and agent. */
-export const PROVIDER_KEYCHAIN_SERVICE = 'ai.nuphos.desktop.provider'
+export const PROVIDER_KEYCHAIN_SERVICE = credentialServices.provider
 
 /** Claude Code's gateway token, and the variables Codex's and OpenCode's configs name. */
 export const PROVIDER_KEY_ENV: Record<CustomProviderAgent, string> = {

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { bool, optional, optionalList } from './env'
 
 // Per-team SaaS connectors. Most bind with a credential the team pastes, so the
@@ -5,6 +6,7 @@ import { bool, optional, optionalList } from './env'
 // ones additionally need the app's client id/secret and callback URL.
 export function byosIntegrationsConfig() {
   return {
+    mexericaGmailAccounts: bool('MEXERICA_GMAIL_ACCOUNTS', false),
     github: {
       appId: optional('GITHUB_APP_ID'),
       appSlug: optional('GITHUB_APP_SLUG'),

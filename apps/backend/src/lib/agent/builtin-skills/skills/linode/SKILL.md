@@ -2,6 +2,7 @@
 name: linode
 description: "Linode/Akamai Cloud resources, including LKE, with linode-cli and a Nuphos-bound account."
 ---
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # Linode CLI
 
@@ -41,7 +42,7 @@ Authenticate before any `linode-cli` call:
 bash skills/linode/scripts/setup-credentials.sh <teamId> <accountId>
 ```
 
-The setup script uses the selected account for this agent session when `NUPHOS_SESSION_ID` is present, writes `~/.config/linode-cli`, and also writes `~/.linode/nuphos.env` for tools that prefer `LINODE_CLI_TOKEN`.
+The setup script uses the selected account for this agent session when `NUPHOS_SESSION_ID` is present, writes `~/.config/linode-cli`, and also writes `~/.mexerica/skills/linode.env` for tools that prefer `LINODE_CLI_TOKEN`.
 
 Confirm identity before mutating anything:
 

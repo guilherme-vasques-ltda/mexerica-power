@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 """Local port-forward to any TCP address inside an on-prem cluster's network.
 
 kubectl reaches those clusters through the relay because a kubeconfig can carry
@@ -26,7 +27,7 @@ import sys
 import threading
 import urllib.parse
 
-STATE_DIR = os.path.expanduser("~/.nuphos/tunnels")
+STATE_DIR = os.path.expanduser("~/.mexerica/tunnels")
 BUFFER_BYTES = 64 * 1024
 CONNECT_TIMEOUT_SEC = 15
 

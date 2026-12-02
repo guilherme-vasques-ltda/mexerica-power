@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import {
@@ -14,6 +15,7 @@ import {
 import { tmpdir, userInfo } from 'node:os'
 import { join, dirname, relative } from 'node:path'
 import { createServer } from 'node:net'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
 import {
@@ -34,6 +36,36 @@ function put(file, text) {
   mkdirSync(dirname(file), { recursive: true })
   writeFileSync(file, text, { mode: 0o600 })
 }
+
+test('creation and cleanup leave a matching Nuphos conversation untouched', (t) => {
+  const host = runtime(t)
+  const sessionId = 'coexistence'
+  const home = nuphosSessionHomeEnv({ NUPHOS_SESSION_ID: sessionId }, host).HOME
+  const other = join(
+    host.HOME,
+    '.nuphos',
+    'session-homes',
+    relative(join(host.HOME, '.mexerica', 'session-homes'), home),
+  )
+
+  put(join(other, 'sentinel'), 'other app')
+  put(join(home, 'sentinel'), 'this app')
+  const cleanup = new URL(
+    '../../backend/src/lib/claude-code-preview/session-home-reclaim-job.mjs',
+    import.meta.url,
+  )
+  const result = spawnSync(process.execPath, [fileURLToPath(cleanup)], {
+    env: host,
+    input: JSON.stringify({ sessionId }),
+    encoding: 'utf8',
+  })
+
+  if (!['linux', 'darwin'].includes(process.platform))
+    return t.skip('Cleanup is only supported on Linux and macOS')
+  assert.equal(result.status, 0, result.stderr)
+  assert.equal(readFileSync(join(other, 'sentinel'), 'utf8'), 'other app')
+  assert.throws(() => statSync(home), { code: 'ENOENT' })
+})
 
 test('concurrent sessions keep HOME state separate, resume it, and never copy the runtime home', (t) => {
   const host = runtime(t)
@@ -67,7 +99,7 @@ test('concurrent sessions keep HOME state separate, resume it, and never copy th
     'pnpm_config_store_dir',
   ]) {
     assert.equal(a[key], b[key])
-    assert.equal(relative(host.HOME, a[key]).startsWith('.nuphos'), false)
+    assert.equal(relative(host.HOME, a[key]).startsWith('.mexerica'), false)
   }
   // Tools keep login state under XDG_CACHE_HOME (e.g. Hugging Face tokens).
   assert.notEqual(a.XDG_CACHE_HOME, b.XDG_CACHE_HOME)
@@ -77,7 +109,7 @@ test('concurrent sessions keep HOME state separate, resume it, and never copy th
   assert.equal(readFileSync(join(host.HOME, '.aws', 'credentials'), 'utf8'), 'host-credentials')
   const traversal = nuphosSessionHomeEnv({ NUPHOS_SESSION_ID: '../../outside' }, host)
   assert.match(
-    relative(join(host.HOME, '.nuphos', 'session-homes'), traversal.HOME),
+    relative(join(host.HOME, '.mexerica', 'session-homes'), traversal.HOME),
     /^[a-f0-9]{64}$/,
   )
   assert.throws(() => nuphosSessionHomeEnv({ NUPHOS_TOKEN: 'scoped' }, host), /SESSION_ID/)

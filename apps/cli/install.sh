@@ -11,13 +11,14 @@
 # No release of this CLI is published yet, so nothing is downloaded by default:
 # NUPHOS_DOWNLOAD_URL must point at a mirror of the release assets.
 # NUPHOS_VERSION=X.Y.Z pins a version, NUPHOS_INSTALL_DIR changes where it
-# goes (default ~/.local/bin), NUPHOS_LATEST_URL names another backend's
-# /cli/latest, and NUPHOS_NO_MODIFY_PATH=1 leaves your shell profile alone.
+# goes (default ~/.local/share/mexerica/bin), and NUPHOS_LATEST_URL names
+# another backend's /cli/latest. The installer does not modify PATH.
 set -eu
+umask 077
 
-DIR=${NUPHOS_INSTALL_DIR:-$HOME/.local/bin}
+DIR=${NUPHOS_INSTALL_DIR:-$HOME/.local/share/mexerica/bin}
 VERSION=${NUPHOS_VERSION:-}
-JOIN=
+JOIN=${NUPHOS_JOIN_TOKEN:-}
 
 fail() {
   echo "nuphos install: $*" >&2
@@ -49,7 +50,8 @@ target="$arch-$os"
 [ -n "${NUPHOS_DOWNLOAD_URL:-}" ] ||
   fail "no release of this CLI is published yet. Build it from source in apps/cli, or set NUPHOS_DOWNLOAD_URL to a mirror of the release assets."
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+staged=
+trap 'rm -rf "$tmp"; if [ -n "$staged" ]; then rm -f "$staged"; fi' EXIT
 
 if [ -z "$VERSION" ]; then
   latest=${NUPHOS_LATEST_URL:-https://api.mexerica.app/cli/latest}
@@ -75,42 +77,28 @@ else
 fi
 [ "$expected" = "$actual" ] || fail "checksum mismatch for $asset"
 
-tar -xzf "$tmp/$asset" -C "$tmp"
-mkdir -p "$DIR"
+tar -xzf "$tmp/$asset" -C "$tmp" nuphos
+[ -f "$tmp/nuphos" ] && [ ! -L "$tmp/nuphos" ] || fail "missing CLI file in $asset"
+if [ "$DIR" = "$HOME/.local/share/mexerica/bin" ]; then
+  DIR=$(cd -P "$HOME" && pwd -P)
+  for component in .local share mexerica bin; do
+    DIR="$DIR/$component"
+    [ ! -L "$DIR" ] || fail "private CLI directory must not traverse a symbolic link"
+    [ -d "$DIR" ] || mkdir "$DIR"
+  done
+else
+  mkdir -p "$DIR"
+fi
+[ ! -L "$DIR/nuphos" ] && [ ! -d "$DIR/nuphos" ] ||
+  fail "private CLI destination must be a regular file"
+staged=$(mktemp "$DIR/.nuphos.XXXXXX")
 # Moved into place rather than overwritten, so a running nuphos keeps working.
-mv "$tmp/nuphos" "$DIR/nuphos.new"
-chmod 755 "$DIR/nuphos.new"
-mv -f "$DIR/nuphos.new" "$DIR/nuphos"
+cat "$tmp/nuphos" >"$staged"
+chmod 700 "$staged"
+mv -f "$staged" "$DIR/nuphos"
+staged=
 
 echo "Installed $("$DIR/nuphos" --version)"
-# Like rustup and bun, put $DIR on PATH for new shells by adding one line to the
-# login shell's profile, once.
-line="export PATH=\"$DIR:\$PATH\""
-case "${SHELL:-}" in
-  *zsh) profile=${ZDOTDIR:-$HOME}/.zprofile ;;
-  *bash)
-    # A login bash reads only the first of these that exists.
-    profile=$HOME/.profile
-    for f in "$HOME/.bash_login" "$HOME/.bash_profile"; do
-      if [ -f "$f" ]; then profile=$f; fi
-    done
-    ;;
-  *) profile=$HOME/.profile ;;
-esac
-case ":$PATH:" in
-  *":$DIR:"*) ;;
-  *)
-    if [ "${NUPHOS_NO_MODIFY_PATH:-}" != 1 ] &&
-      { grep -qsxF "$line" "$profile" || printf '\n%s\n' "$line" >>"$profile"; }; then
-      echo "Added $DIR to PATH in $profile; open a new shell to run \`nuphos\`."
-    else
-      echo "warning: $DIR is not on your PATH, so \`nuphos\` will not be found. Add it, e.g. in your shell profile:" >&2
-      echo "  $line" >&2
-    fi
-    ;;
-esac
-
-# Started here by its path, since this shell's PATH change cannot reach the caller's.
 if [ -n "$JOIN" ]; then
   rm -rf "$tmp"
   NUPHOS_JOIN_TOKEN=$JOIN exec "$DIR/nuphos" agent

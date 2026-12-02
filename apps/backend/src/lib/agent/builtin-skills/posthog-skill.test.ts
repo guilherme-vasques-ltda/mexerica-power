@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { accessSync, chmodSync, constants, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -43,7 +44,7 @@ function runSetup(body: unknown) {
     },
   )
 
-  return { proc, envFile: join(home, '.posthog', 'nuphos.env') }
+  return { proc, envFile: join(home, '.mexerica', 'skills', 'posthog.env') }
 }
 
 describe('posthog skill', () => {

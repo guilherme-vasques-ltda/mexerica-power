@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 """PostHog API helper for the Nuphos posthog skill.
 
   posthog.py scopes
@@ -43,7 +44,7 @@ def fail(message: str, code: int = 1) -> None:
 def env(name: str) -> str:
     value = os.environ.get(name, "").strip()
     if not value:
-        fail(f"{name} is not set; run setup-credentials.sh and `source ~/.posthog/nuphos.env` first.", 2)
+        fail(f"{name} is not set; run setup-credentials.sh and `source ~/.mexerica/skills/posthog.env` first.", 2)
     return value
 
 

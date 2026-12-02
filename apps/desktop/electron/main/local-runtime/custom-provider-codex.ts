@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Codex's own entry for a custom provider in its config.toml, kept in step with the saved one.
 
 import { execFile } from 'node:child_process'
@@ -17,7 +18,7 @@ const CODEX_PROVIDER_ID = 'nuphos-custom'
 /** The variable Codex's provider names as its `env_key`, which holds the key. */
 export const CODEX_KEY_ENV = 'NUPHOS_CODEX_PROVIDER_KEY'
 /** The custom provider's models as Codex's own catalog, beside config.toml. */
-const CATALOG = 'nuphos-models.json'
+const CATALOG = 'mexerica-models.json'
 
 /**
  * Codex's own `model_providers` entry, as root keys at the top of its config.toml: an inline
@@ -81,7 +82,7 @@ export async function codexModelCatalog(
   models: string[],
 ): Promise<string | undefined> {
   // A home of its own, so the catalog is the CLI's own and not one written here before.
-  const home = mkdtempSync(path.join(tmpdir(), 'nuphos-codex-models-'))
+  const home = mkdtempSync(path.join(tmpdir(), 'mexerica-codex-models-'))
 
   try {
     const { stdout } = await promisify(execFile)(cliPath, ['debug', 'models'], {

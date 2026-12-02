@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { safePromptField } from './credential-prompt-sections'
 
 import type { AgentCredentialOptions } from './types'
@@ -131,7 +132,7 @@ export function appendPosthogIntegrationLines(
       .join(', ')
 
     lines.push(
-      `- integrationId=${integration.integrationId}; label=${safePromptField(integration.label)}; host=${safePromptField(integration.apiBaseUrl)}; projects=[${projects}]; setupCommand="bash skills/posthog/scripts/setup-credentials.sh ${teamId} ${integration.integrationId} && source ~/.posthog/nuphos.env"`,
+      `- integrationId=${integration.integrationId}; label=${safePromptField(integration.label)}; host=${safePromptField(integration.apiBaseUrl)}; projects=[${projects}]; setupCommand="bash skills/posthog/scripts/setup-credentials.sh ${teamId} ${integration.integrationId} && source ~/.mexerica/skills/posthog.env"`,
     )
   }
 }
@@ -187,7 +188,7 @@ export function appendPlaudAccountLines(
   lines.push('', 'Plaud accounts:')
   for (const account of plaudAccounts) {
     lines.push(
-      `- bindingId=${account.bindingId}; label=${safePromptField(account.label)}; setupCommand="bash skills/plaud/scripts/setup-credentials.sh ${teamId} ${account.bindingId} && source ~/.plaud/nuphos.env"`,
+      `- bindingId=${account.bindingId}; label=${safePromptField(account.label)}; setupCommand="bash skills/plaud/scripts/setup-credentials.sh ${teamId} ${account.bindingId} && source ~/.mexerica/skills/plaud.env"`,
     )
   }
 }

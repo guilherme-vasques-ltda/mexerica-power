@@ -1,10 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Start: pnpm exec vite --config vite.xlsx-preview.config.mjs
 // Run: CHROMIUM_EXECUTABLE=/path/to/chrome node scripts/test-xlsx-preview.mjs
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
 import { chromium } from 'playwright-core'
 
-const evidence = process.env.XLSX_EVIDENCE_DIR || '/tmp/nuphos-xlsx-preview-evidence'
+const evidence = process.env.XLSX_EVIDENCE_DIR || '/tmp/mexerica-xlsx-preview-evidence'
 await mkdir(evidence, { recursive: true })
 const browser = await chromium.launch({
   headless: true,

@@ -39,7 +39,7 @@ export const tunnelUrlFor = (apiUrl: string, deviceId: string, reclaim = false) 
  * systemd by RestartPreventExitStatus=78, and the LaunchAgent, which restarts only a
  * failed exit, by 0.
  */
-export const EXIT_REVOKED = process.env.XPC_SERVICE_NAME === 'ai.nuphos.agent' ? 0 : 78
+export const EXIT_REVOKED = process.env.XPC_SERVICE_NAME === 'computer.mexerica.agent' ? 0 : 78
 
 export function deviceCredentialStore(dataDir: string) {
   const file = path.join(dataDir, 'device-credential.json')

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Vault for Desktop, as the CLI's `nuphos vault` (`apps/cli/src/vault.rs`).
 // This app enrolls as a device of its own, and its private key never leaves
 // the main process: the renderer gets fingerprints, names and the one value it
@@ -7,6 +8,8 @@ import { randomBytes } from 'node:crypto'
 import fs from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
+
+import { credentialServices } from '../../../../brand/credential-services.ts'
 
 import { signedIn } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
@@ -38,8 +41,7 @@ type RemoteDevice = {
 export type Item = { ciphertext: string; keys: { deviceId: string; wrapped: string }[] }
 type Device = { deviceId: string; privateKey: string }
 
-/** This app's own item: the CLI's is `ai.nuphos.vault.device`, so neither asks for the other's. */
-const keychain = keychainFor('ai.nuphos.desktop.vault')
+const keychain = keychainFor(credentialServices.vault)
 
 /** A failure worth showing as written: the toast shows only errors with a code. */
 export const fail = (message: string) => buildAtlasError(message, 'vault_desktop')

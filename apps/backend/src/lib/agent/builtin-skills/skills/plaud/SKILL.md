@@ -2,6 +2,7 @@
 name: plaud
 description: "Read Plaud recordings: transcripts, summaries and highlights from a recorded call."
 ---
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # plaud
 
@@ -21,7 +22,7 @@ The session's credential context lists each enabled Plaud account with an exact
 `setupCommand`. Run it once per conversation (and again on a 401):
 
 ```bash
-bash skills/plaud/scripts/setup-credentials.sh <teamId> <bindingId> && source ~/.plaud/nuphos.env
+bash skills/plaud/scripts/setup-credentials.sh <teamId> <bindingId> && source ~/.mexerica/skills/plaud.env
 ```
 
 It writes `PLAUD_ACCESS_TOKEN`, `PLAUD_API_BASE_URL` and `PLAUD_MCP_URL` to a
@@ -40,7 +41,7 @@ All calls are `GET` with `Authorization: Bearer $PLAUD_ACCESS_TOKEN` against
 `$PLAUD_API_BASE_URL` (`https://platform.plaud.ai/developer/api`).
 
 ```bash
-source ~/.plaud/nuphos.env
+source ~/.mexerica/skills/plaud.env
 plaud() { curl -sS --fail-with-body -H @<(printf 'Authorization: Bearer %s\n' "$PLAUD_ACCESS_TOKEN") -H 'Accept: application/json' "$PLAUD_API_BASE_URL$1"; }
 
 plaud /open/third-party/users/current                  # the connected account
@@ -71,7 +72,7 @@ Authorization header. Transcript content is a JSON array of segments with
 `start_time` / `end_time` (milliseconds), `speaker` and `content`:
 
 ```bash
-source ~/.plaud/nuphos.env
+source ~/.mexerica/skills/plaud.env
 plaud "/open/third-party/files/$FILE_ID" | python3 -c '
 import json, sys, urllib.request
 file = json.load(sys.stdin)

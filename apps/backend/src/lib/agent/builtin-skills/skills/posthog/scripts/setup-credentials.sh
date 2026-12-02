@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
@@ -47,10 +48,10 @@ if [ "$status" != "200" ]; then
   exit 1
 fi
 
-mkdir -p "$HOME/.posthog"
-chmod 700 "$HOME/.posthog"
+mkdir -p "$HOME/.mexerica/skills"
+chmod 700 "$HOME/.mexerica/skills"
 
-python3 - "$tmp" "$HOME/.posthog/nuphos.env" <<'PY'
+python3 - "$tmp" "$HOME/.mexerica/skills/posthog.env" <<'PY'
 import json, os, shlex, sys
 src, dst = sys.argv[1], sys.argv[2]
 data = json.load(open(src))
@@ -79,5 +80,5 @@ for p in data.get("projects") or []:
     print(f"  project {p.get('id')}: {p.get('name')} ({p.get('organizationName') or 'unknown org'})")
 PY
 
-chmod 600 "$HOME/.posthog/nuphos.env"
-echo "Wrote PostHog credentials to ~/.posthog/nuphos.env"
+chmod 600 "$HOME/.mexerica/skills/posthog.env"
+echo "Wrote PostHog credentials to ~/.mexerica/skills/posthog.env"

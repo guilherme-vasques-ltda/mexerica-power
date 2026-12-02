@@ -2,6 +2,7 @@
 name: betterstack
 description: "Better Stack Uptime monitors and Telemetry, using a Nuphos-bound integration."
 ---
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # Better Stack
 
@@ -25,7 +26,7 @@ The script calls the ordinary team API with the current `NUPHOS_TOKEN`:
 
 When the bearer is a conversation principal, the backend automatically enforces that the integration is selected for this conversation.
 
-It writes `~/.betterstack/nuphos.env` containing:
+It writes `~/.mexerica/skills/betterstack.env` containing:
 
 - `BETTERSTACK_UPTIME_API_TOKEN` when the integration has an Uptime API token
 - `BETTERSTACK_TELEMETRY_API_TOKEN` when the integration has a Telemetry API token

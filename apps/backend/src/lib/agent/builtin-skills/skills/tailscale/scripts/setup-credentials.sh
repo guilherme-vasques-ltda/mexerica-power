@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 if [[ -n "${OPENAB_CREDENTIALS_DIR:-}" ]]; then
   NUPHOS_TOKEN=$(cat "$OPENAB_CREDENTIALS_DIR/NUPHOS_TOKEN" 2>/dev/null || true)
@@ -10,7 +11,7 @@ if [ "$#" -lt 2 ]; then
 Usage: setup-credentials.sh <teamId> <clientId>
 
 Fetches a short-lived Tailscale OAuth access token from Nuphos backend and
-writes ~/.tailscale/nuphos.env for later Tailscale API calls.
+writes ~/.mexerica/skills/tailscale.env for later Tailscale API calls.
 USAGE
   exit 2
 fi
@@ -48,10 +49,10 @@ if [ "$status" != "200" ]; then
   exit 1
 fi
 
-mkdir -p "$HOME/.tailscale"
-chmod 700 "$HOME/.tailscale"
+mkdir -p "$HOME/.mexerica/skills"
+chmod 700 "$HOME/.mexerica/skills"
 
-python3 - "$tmp" "$HOME/.tailscale/nuphos.env" <<'PY'
+python3 - "$tmp" "$HOME/.mexerica/skills/tailscale.env" <<'PY'
 import json
 import shlex
 import sys
@@ -79,7 +80,7 @@ with open(dest, "w", encoding="utf-8") as f:
     f.write("\n".join(lines))
 PY
 
-chmod 600 "$HOME/.tailscale/nuphos.env"
+chmod 600 "$HOME/.mexerica/skills/tailscale.env"
 
-echo "Wrote Tailscale credentials to ~/.tailscale/nuphos.env"
-echo "Run: source ~/.tailscale/nuphos.env"
+echo "Wrote Tailscale credentials to ~/.mexerica/skills/tailscale.env"
+echo "Run: source ~/.mexerica/skills/tailscale.env"

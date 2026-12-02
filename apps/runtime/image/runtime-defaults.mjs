@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { nuphosStreamReplyImages } from './reply-image-stream.mjs'
 import { nuphosReplyImages, nuphosUploadReplyImages } from './reply-images.mjs'
 
@@ -234,10 +235,10 @@ export async function nuphosSyncRuntimeSkills(params, run) {
   // exits, and one whose process is gone without that (killed, crashed) is swept by
   // the next session to start.
   const hidden = new Set(String(env.NUPHOS_HIDDEN_SKILLS ?? '').split(','))
-  const prefix = 'nuphos-skill-plugins-'
+  const prefix = 'mexerica-skill-plugins-'
 
   for (const entry of await fs.readdir(os.tmpdir()).catch(() => [])) {
-    const owner = Number(/^nuphos-skill-plugins-(\d+)-/u.exec(entry)?.[1])
+    const owner = Number(/^mexerica-skill-plugins-(\d+)-/u.exec(entry)?.[1])
 
     if (!owner || owner === process.pid) continue
     try {
@@ -344,7 +345,7 @@ export async function nuphosTraceRestore(params, operation, restore) {
       const { createHash, randomUUID } = await import('node:crypto')
       const dir = join(
         process.env.HOME || process.env.USERPROFILE || homedir(),
-        '.nuphos',
+        '.mexerica',
         'session-homes',
         createHash('sha256').update(sessionId).digest('hex'),
       )

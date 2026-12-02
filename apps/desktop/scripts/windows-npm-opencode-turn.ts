@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Runs a first turn on the OpenCode that findAgentCli picks, through the runtime's ACP shim, as
 // Desktop does: the shim spawns the CLI without a shell. It must not pick npm's opencode.cmd, which
 // Node refuses to spawn that way (EINVAL).
@@ -22,7 +23,7 @@ console.log(`findAgentCli: ${cli}`)
 if (!cli || cli.toLowerCase().endsWith('.cmd')) throw new Error('no spawnable OpenCode found')
 
 // Desktop's shimEnv: an empty home of its own, so no login; OpenCode's free models need none.
-const home = mkdtempSync(path.join(os.tmpdir(), 'nuphos-opencode-home-'))
+const home = mkdtempSync(path.join(os.tmpdir(), 'mexerica-opencode-home-'))
 const shim = spawn(process.execPath, [path.resolve(shimPath), 'opencode'], {
   env: {
     ...process.env,

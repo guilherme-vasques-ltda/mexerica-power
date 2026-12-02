@@ -1,8 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Laptop, Lock, Shield, Unlock } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 import { t } from '../../i18n'
 import { takeBotAccessAsk, useBotAccessAsks } from '../../lib/botDetailsPanel'
+import { BotGmailAccess } from '../../mexerica/BotGmailAccess'
+import { keepGmailProvider } from '../../mexerica/gmail-contract'
+import { useGmailAccounts } from '../../mexerica/use-gmail-accounts'
 import { BypassControlMenu } from '../agent/panel/composerMenus'
 import { CredentialSelectorButton } from '../agent/panel/CredentialSelectorButton'
 import { countSelectedCredentials } from '../agent/panel/credentialSelectorButtonCounts'
@@ -18,15 +22,20 @@ export function BotAccessSection({
   credentials,
   bypassControl,
   owned,
+  teamId,
+  botId,
 }: {
   /** Undefined until the Bot's selection loads. */
   credentials: CredentialSelectorControl | undefined
   /** Undefined until the Bot's mode loads. */
   bypassControl?: { active: boolean | undefined; onSelect: (bypass: boolean) => void }
   owned: boolean
+  teamId?: string
+  botId?: string
 }) {
   const ref = useRef<HTMLElement>(null)
   const asks = useBotAccessAsks()
+  const gmail = useGmailAccounts(teamId ?? '', Boolean(owned && teamId && botId), botId)
 
   // The chat's choose-access banner asked for this section, before or after it was drawn.
   useEffect(() => {
@@ -34,12 +43,52 @@ export function BotAccessSection({
   }, [asks, credentials])
 
   if (!credentials) return null
+  const gmailGrant = gmail?.grant
+  const gmailProviderAllowed =
+    gmailGrant?.revision === 0
+      ? gmailGrant.activeId !== null
+      : credentials.value.personalCredentialIds?.includes('gmail') === true
 
   return (
     <SummarySection ref={ref} title={t('Access')}>
       {owned ? (
         <>
-          <CredentialSelectorButton {...credentials} hero={false} personalIdentity asRow />
+          <CredentialSelectorButton
+            {...credentials}
+            options={
+              gmailGrant
+                ? {
+                    ...credentials.options,
+                    personalCredentials: credentials.options.personalCredentials.filter(
+                      ({ provider }) => provider !== 'gmail',
+                    ),
+                  }
+                : credentials.options
+            }
+            onChange={
+              gmailGrant
+                ? (value) =>
+                    credentials.onChange({
+                      ...value,
+                      personalCredentialIds: keepGmailProvider(
+                        value.personalCredentialIds,
+                        gmailProviderAllowed,
+                      ),
+                    })
+                : credentials.onChange
+            }
+            hero={false}
+            personalIdentity
+            asRow
+          />
+          {gmail?.grant && teamId && botId && (
+            <BotGmailAccess
+              teamId={teamId}
+              botId={botId}
+              accounts={gmail.accounts}
+              grant={gmail.grant}
+            />
+          )}
           {bypassControl && <BypassControlMenu bypassControl={bypassControl} hero={false} asRow />}
         </>
       ) : (

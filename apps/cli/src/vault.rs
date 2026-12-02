@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! `nuphos vault`: the user's secrets, encrypted on their own devices. Each
 //! device holds an X25519 key in the OS credential store. An item is sealed
 //! with a random AES-256-GCM key, and that key is wrapped with HPKE (RFC 9180)
@@ -28,7 +29,8 @@ use crate::secret;
 type PrivateKey = <X25519HkdfSha256 as Kem>::PrivateKey;
 type PublicKey = <X25519HkdfSha256 as Kem>::PublicKey;
 
-const SERVICE: &str = "ai.nuphos.vault.device";
+static SERVICE: std::sync::LazyLock<String> =
+    std::sync::LazyLock::new(|| crate::local_paths::credential_service("vault.device"));
 const WRAP_INFO: &[u8] = b"nuphos-vault/v1 item-key";
 const ITEM_AAD: &str = "nuphos-vault/v1 item:";
 /// An item is a secret, not a file.
@@ -46,12 +48,12 @@ fn device_file(user: &str) -> Result<std::path::PathBuf> {
     if user.is_empty() || !user.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
         bail!("Nuphos returned an unexpected user id");
     }
-    Ok(config::session_path().with_file_name(format!("vault-{user}.json")))
+    config::checked_path(&config::session_path().with_file_name(format!("vault-{user}.json")))
 }
 
 fn load_device(user: &str) -> Result<Option<Device>> {
     let text = if secret::enabled() {
-        secret::imp::get(SERVICE, user)?
+        secret::imp::get(&SERVICE, user)?
     } else {
         std::fs::read_to_string(device_file(user)?).ok()
     };
@@ -65,7 +67,7 @@ fn load_device(user: &str) -> Result<Option<Device>> {
 fn save_device(user: &str, device: &Device) -> Result<()> {
     let text = json!({ "deviceId": device.id, "privateKey": B64.encode(device.key.to_bytes()) }).to_string();
     if secret::enabled() {
-        secret::imp::set(SERVICE, user, &text)
+        secret::imp::set(&SERVICE, user, &text)
     } else {
         config::write_private(&device_file(user)?, text.as_bytes())
     }
@@ -73,7 +75,7 @@ fn save_device(user: &str, device: &Device) -> Result<()> {
 
 fn forget_device(user: &str) -> Result<()> {
     if secret::enabled() {
-        secret::imp::delete(SERVICE, user)
+        secret::imp::delete(&SERVICE, user)
     } else {
         match std::fs::remove_file(device_file(user)?) {
             Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.into()),
@@ -426,6 +428,23 @@ pub async fn remove(ctx: &Ctx, name: &str) -> Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn vault_enrollment_and_revocation_leave_the_old_store_alone() {
+        const USER: &str = "vault-isolation-test";
+        const OLD: &str = "ai.nuphos.vault.device";
+        secret::imp::set(OLD, USER, "sentinel").unwrap();
+        assert!(load_device(USER).unwrap().is_none());
+        let (key, _) = X25519HkdfSha256::gen_keypair(&mut OsRng);
+        save_device(USER, &Device { id: "device".into(), key }).unwrap();
+        assert_eq!(load_device(USER).unwrap().unwrap().id, "device");
+        forget_device(USER).unwrap();
+        assert!(load_device(USER).unwrap().is_none());
+        let items = secret::imp::ITEMS.lock().unwrap();
+        assert_eq!(items.get(&(OLD.into(), USER.into())).map(String::as_str), Some("sentinel"));
+        let reads = secret::imp::READS.lock().unwrap();
+        assert!(!reads.iter().any(|read| read == &format!("{OLD}/{USER}")));
+    }
 
     #[test]
     fn an_item_round_trips_through_a_wrapped_key() {

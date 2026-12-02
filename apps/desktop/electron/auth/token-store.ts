@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Where the session token is kept: in the OS credential store, so desktop.yaml
 // keeps only who is signed in. That is a generic password in the login
 // keychain on macOS, Credential Manager on Windows, and the Secret Service
@@ -7,8 +8,10 @@
 // write (locked, or a Linux without a Secret Service) leaves the token in the
 // file (mode 0600).
 
-/** This app's item; the account names the user and backend. The CLI's is `ai.nuphos.cli.session`. */
-export const KEYCHAIN_SERVICE = 'ai.nuphos.desktop.session'
+import { credentialServices } from '../../../../brand/credential-services.ts'
+
+/** This app's item; the account names the user and backend. */
+export const KEYCHAIN_SERVICE = credentialServices.session
 
 export type TokenStore = {
   get: (account: string) => Promise<string | null>

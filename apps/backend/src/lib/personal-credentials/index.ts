@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Personal Credentials: a member's own GitHub / Linear / Google grant. Connect,
 // list and disconnect live here; the agent-facing handout is in ./handout.
 import { createHash, randomBytes } from 'node:crypto'
@@ -9,6 +10,7 @@ import { getDefaultClientCredentials } from '@/lib/byos/linear'
 import { buildAuthorizeUrl } from '@/lib/byos/linear-oauth'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
+import { saveScopedGmail } from '@/mexerica/gmail-accounts'
 import { personalCredentialPendingOAuth, personalCredentials } from '@/models'
 
 import { stagedComposioConnection, startComposioConnection } from './composio'
@@ -23,6 +25,7 @@ import type {
   PersonalCredentialPendingOAuth,
   PersonalCredentialProvider,
 } from '@/models'
+import type { ClientSession } from 'mongodb'
 
 const PENDING_TTL_MS = 10 * 60 * 1000
 const LINEAR_SCOPE = 'read,write'
@@ -200,6 +203,7 @@ export async function claimPersonalCredential(
   if (!ready?.staged) {
     throw new AppError(404, 'oauth_not_ready', 'No approved connection is waiting for this request')
   }
+  const staged = ready.staged
   const now = new Date()
   // Switching between a team-client grant and a Composio connection drops the other's fields.
   const other: Record<string, ''> = ready.staged.composioAccountId
@@ -211,20 +215,25 @@ export async function claimPersonalCredential(
     ? { login: ready.staged.login, composioAccountId: { $exists: true } }
     : { providerUserId: ready.staged.providerUserId }
   const newId = new ObjectId()
-  const previous = await personalCredentials().findOneAndUpdate(
-    {
-      userId,
-      provider,
-      ...(ready.staged.teamId ? { teamId: ready.staged.teamId } : {}),
-      ...same,
-    },
-    {
-      $set: { ...ready.staged, updatedAt: now },
-      $unset: other,
-      $setOnInsert: { _id: newId, createdAt: now },
-    },
-    { upsert: true, returnDocument: 'before' },
-  )
+  const save = (session?: ClientSession) =>
+    personalCredentials().findOneAndUpdate(
+      {
+        userId,
+        provider,
+        ...(staged.teamId ? { teamId: staged.teamId } : {}),
+        ...same,
+      },
+      {
+        $set: { ...staged, updatedAt: now },
+        $unset: other,
+        $setOnInsert: { _id: newId, createdAt: now },
+      },
+      { upsert: true, returnDocument: 'before', ...(session ? { session } : {}) },
+    )
+  const previous =
+    provider === 'gmail' && staged.teamId
+      ? await saveScopedGmail(userId, staged.teamId, save)
+      : await save()
 
   // Google revokes a member's whole grant to one client, so a replaced Google
   // grant (always the same team's client) is left alone: revoking it would end

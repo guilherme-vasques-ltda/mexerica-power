@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
+
+import { configRoot } from '../../../brand/local-paths.ts'
 
 import type { WebContents } from 'electron'
 import type { ChildProcessWithoutNullStreams } from 'node:child_process'
@@ -105,7 +108,7 @@ export async function startSshSession(
       })
     }
 
-    const knownHostsDir = path.join(os.homedir(), '.config', 'nuphos')
+    const knownHostsDir = configRoot()
 
     await fs.mkdir(knownHostsDir, { recursive: true })
     const knownHostsPath = path.join(knownHostsDir, 'atlas_known_hosts')
@@ -126,7 +129,7 @@ export async function startSshSession(
         '-o',
         'StrictHostKeyChecking=accept-new',
         '-o',
-        `UserKnownHostsFile=${knownHostsPath}`,
+        'UserKnownHostsFile=${MEXERICA_SSH_KNOWN_HOSTS}',
         '-o',
         'IdentitiesOnly=yes',
         '-o',
@@ -137,7 +140,7 @@ export async function startSshSession(
       ],
       {
         stdio: 'pipe',
-        env: { ...process.env, TERM: 'xterm-256color' },
+        env: { ...process.env, TERM: 'xterm-256color', MEXERICA_SSH_KNOWN_HOSTS: knownHostsPath },
       },
     )
 

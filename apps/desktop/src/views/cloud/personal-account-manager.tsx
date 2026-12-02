@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
 import { api } from '../../api'
@@ -7,6 +8,8 @@ import { INLINE_LINK } from '../../components/ui/inline-link'
 import { toast } from '../../components/ui/toast'
 import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
+import { GmailAccountRename } from '../../mexerica/GmailAccountRename'
+import { refreshGmailAccounts, useGmailAccounts } from '../../mexerica/use-gmail-accounts'
 import { isGoogle } from '../../types'
 import { needsTeamGoogleClient } from '../settings/googleClient'
 import { GOOGLE_CLIENT_GUIDE_URL } from '../settings/GoogleOAuthClientCard'
@@ -69,6 +72,7 @@ export function PersonalAccountManager({
   onOpenTeamSettings: () => void
 }) {
   const { credentials, googleClient, refresh } = usePersonalCredentials(teamId)
+  const namedGmail = useGmailAccounts(teamId, provider === 'gmail')
   const [busy, setBusy] = useState(false)
   const [disconnecting, setDisconnecting] = useState<PersonalCredential | null>(null)
   const name = nameOf(provider)
@@ -94,6 +98,7 @@ export function PersonalAccountManager({
     } finally {
       setBusy(false)
       refresh()
+      if (provider === 'gmail') void refreshGmailAccounts(teamId)
     }
   }
 
@@ -112,7 +117,17 @@ export function PersonalAccountManager({
         <PersonalAccountLines
           accounts={accounts}
           busy={busy}
-          canAddMore={MULTI_ACCOUNT_PROVIDERS.includes(provider)}
+          canAddMore={Boolean(namedGmail) || MULTI_ACCOUNT_PROVIDERS.includes(provider)}
+          displayNames={namedGmail?.accounts}
+          extraAction={
+            namedGmail
+              ? (id) => {
+                  const account = namedGmail.accounts.find((row) => row.id === id)
+
+                  return account && <GmailAccountRename account={account} teamId={teamId} />
+                }
+              : undefined
+          }
           onDisconnect={setDisconnecting}
           onConnectAnother={() => void connect()}
         />

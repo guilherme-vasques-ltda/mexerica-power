@@ -173,6 +173,7 @@ export function boxJoinToken(): Promise<{
   token: string
   expiresAt: string
   apiUrl: string | null
+  cliInstallUrl?: string
 }> {
   // Refused before the backend is asked for a pairing credential (mexerica/availability.ts).
   if (!ADD_COMPUTER_ENABLED) return Promise.reject(new Error(ADD_COMPUTER_UNAVAILABLE))

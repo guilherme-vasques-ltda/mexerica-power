@@ -2,6 +2,7 @@
 name: resend
 description: "Send email or check delivery through a team-bound Resend account."
 ---
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # resend
 
@@ -48,10 +49,10 @@ another way to send.
 
 ```bash
 bash skills/resend/scripts/setup-credentials.sh <teamId> <integrationId>
-source ~/.resend/nuphos.env
+source ~/.mexerica/skills/resend.env
 ```
 
-That writes `~/.resend/nuphos.env` (mode 600) with `RESEND_API_KEY`,
+That writes `~/.mexerica/skills/resend.env` (mode 600) with `RESEND_API_KEY`,
 `RESEND_API_BASE_URL`, `RESEND_PERMISSION` and `RESEND_BINDING_ID`.
 
 If setup fails with **HTTP 403**, this Resend binding is not enabled for this

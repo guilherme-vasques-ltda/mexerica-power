@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Serialized into the adapter with `.toString()`, so it must stay self-contained:
 // no top-level imports and no references outside its own body.
 //
@@ -48,7 +49,7 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
     const safeRevision = /^[A-Za-z0-9._-]{1,128}$/u
 
     try {
-      await fs.mkdir(claudeDir, { recursive: true })
+      await fs.mkdir(claudeDir, { recursive: true, mode: 0o700 })
       const installed = await readRevision()
       const headers = { authorization: `Bearer ${bearer}` }
 
@@ -68,7 +69,7 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
       if (!shared && bundle.scope !== 'personal') return true
       const staging = path.join(claudeDir, `.skills-sync.${randomUUID()}`)
 
-      await fs.mkdir(staging, { recursive: true })
+      await fs.mkdir(staging, { mode: 0o700 })
       try {
         for (const file of bundle.files) {
           const relative = file?.path
@@ -84,9 +85,9 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
             throw new Error(`unsafe runtime skill path: ${String(relative)}`)
           const destination = path.join(staging, relative)
 
-          await fs.mkdir(path.dirname(destination), { recursive: true })
+          await fs.mkdir(path.dirname(destination), { recursive: true, mode: 0o700 })
           await fs.writeFile(destination, Buffer.from(String(file.contentBase64 ?? ''), 'base64'), {
-            mode: file.executable === true ? 0o755 : 0o644,
+            mode: file.executable === true ? 0o700 : 0o600,
           })
         }
 
@@ -94,7 +95,7 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
 
         for (;;) {
           try {
-            await fs.mkdir(lockDir)
+            await fs.mkdir(lockDir, { mode: 0o700 })
             break
           } catch {
             const stale = await fs.stat(lockDir).then(
@@ -114,14 +115,15 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
           if (!shared) {
             if ((await fs.lstat(skillsDir).catch(() => null))?.isSymbolicLink())
               await fs.rm(skillsDir, { force: true })
-            await fs.mkdir(skillsDir, { recursive: true })
+            await fs.mkdir(skillsDir, { recursive: true, mode: 0o700 })
             // The marker goes first: a run cut off halfway must not leave a partial
             // tree that later runs take for the complete one.
             await fs.rm(revisionFile, { force: true })
             for (const entry of await fs.readdir(skillsDir))
               await fs.rm(path.join(skillsDir, entry), { recursive: true, force: true })
-            await fs.cp(staging, skillsDir, { recursive: true })
-            await fs.writeFile(`${revisionFile}.incoming`, bundle.revision)
+            for (const entry of await fs.readdir(staging))
+              await fs.rename(path.join(staging, entry), path.join(skillsDir, entry))
+            await fs.writeFile(`${revisionFile}.incoming`, bundle.revision, { mode: 0o600 })
             await fs.rename(`${revisionFile}.incoming`, revisionFile)
 
             return true
@@ -144,7 +146,7 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
           if (process.platform !== 'win32') {
             const agentsDir = path.join(workspace, '.agents')
 
-            await fs.mkdir(agentsDir, { recursive: true })
+            await fs.mkdir(agentsDir, { recursive: true, mode: 0o700 })
             if (!(await exists(path.join(agentsDir, 'skills'))))
               await fs.symlink(path.join('..', '.claude', 'skills'), path.join(agentsDir, 'skills'))
           }
@@ -155,10 +157,10 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
           if (await exists(settings)) {
             const incoming = path.join(claudeDir, '.settings.json.incoming')
 
-            await fs.copyFile(settings, incoming)
+            await fs.writeFile(incoming, await fs.readFile(settings), { mode: 0o600 })
             await fs.rename(incoming, path.join(claudeDir, 'settings.json'))
           }
-          await fs.writeFile(`${revisionFile}.incoming`, bundle.revision)
+          await fs.writeFile(`${revisionFile}.incoming`, bundle.revision, { mode: 0o600 })
           await fs.rename(`${revisionFile}.incoming`, revisionFile)
           for (const entry of await fs.readdir(claudeDir)) {
             if (entry.startsWith('skills.') && entry !== path.basename(tree))
@@ -230,7 +232,7 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
 
     if (!credential) await empty()
     else if (await install(personalClaude, `${url}?scope=personal`, false, credential, timeoutMs))
-      await fs.writeFile(holderFile, holder(credential))
+      await fs.writeFile(holderFile, holder(credential), { mode: 0o600 })
     // A failed sync must not leave another member's skills in place. For the same
     // member it changes nothing: what is installed stays.
     else if (holder(credential) !== (await owner())) await empty()
@@ -266,7 +268,7 @@ export async function nuphosLocalSyncSkills(params, options = {}) {
   const [synced] = await Promise.all([syncTeam(), syncPersonal().catch(() => false)])
 
   // Present even when empty, so a skill synced for a later turn is picked up.
-  await fs.mkdir(personalSkills, { recursive: true })
+  await fs.mkdir(personalSkills, { recursive: true, mode: 0o700 })
   claudeOptions.additionalDirectories = [
     ...(claudeOptions.additionalDirectories ?? []).filter((dir) => dir !== personal),
     personal,

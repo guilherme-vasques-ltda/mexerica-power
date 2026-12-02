@@ -1,6 +1,9 @@
 #!/usr/bin/env bun
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 // nuphos dev — the local docker compose stack, the backend with hot reload, and Desktop.
+import { devProfileName } from '../brand/local-paths.ts'
+
 import { ensureBackendEnv, resetBackendRetries, startBackend } from './dev-backend.ts'
 import { BOLD, DIM, GREEN, RESET, enterAltScreen, leaveAltScreen, render } from './dev-dashboard.ts'
 import { claimDesktopPorts, desktopPorts, startDesktop } from './dev-desktop.ts'
@@ -39,7 +42,7 @@ function recordInstance(live = true) {
     backend: backend.port,
     vite: desktopPorts.vite,
     cdp: desktopPorts.cdp,
-    appData: electronAppData(`Nuphos Dev (${DESKTOP_SUFFIX})`),
+    appData: electronAppData(devProfileName(DESKTOP_SUFFIX)),
     cliConfig: DEV_CLI_CONFIG,
     logDir: LOG_DIR,
     groups: live ? services.flatMap((s) => (s.proc?.pid ? [s.proc.pid] : [])) : [],

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Serialized into the adapter with `.toString()` beside `nuphosLocalSyncSkills`, which
 // calls them, so each function must stay self-contained: no top-level imports and no
 // references outside its own body.
@@ -63,10 +64,10 @@ export async function nuphosOfferTeamSkills(claudeOptions, teamClaude, offer, hi
   const os = await import('node:os')
   // The provider skills the backend names as unselected for this conversation.
   const hidden = new Set(String(hiddenSkills ?? '').split(','))
-  const prefix = 'nuphos-skill-plugins-'
+  const prefix = 'mexerica-skill-plugins-'
 
   for (const entry of await fs.readdir(os.tmpdir()).catch(() => [])) {
-    const owner = Number(/^nuphos-skill-plugins-(\d+)-/u.exec(entry)?.[1])
+    const owner = Number(/^mexerica-skill-plugins-(\d+)-/u.exec(entry)?.[1])
 
     if (!owner || owner === process.pid) continue
     try {
