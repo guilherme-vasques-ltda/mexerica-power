@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Installing, loading, updating and removing the user's extensions, each step
 // that adds access or deletes data asked first.
 import { readFile, writeFile } from 'node:fs/promises'
@@ -5,6 +6,7 @@ import path from 'node:path'
 
 import { BrowserWindow, session } from 'electron'
 
+import { brandText } from '../../../src/mexerica/brand.ts'
 import { showAppDialog } from '../../app-dialog.ts'
 
 import { logError } from './log.ts'
@@ -142,7 +144,7 @@ export async function remove(id: string): Promise<boolean> {
   const allowed = await confirm(
     'Remove extension',
     `Remove "${name}"?`,
-    ['The extension and its data in the Nuphos browser are deleted.'],
+    [brandText('The extension and its data in the Nuphos browser are deleted.')],
     'Remove',
   )
 

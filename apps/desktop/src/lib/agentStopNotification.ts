@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The native notification fired when an agent turn stops.
 //
 // "A stream ended" is not "the turn stopped": a transport drop and a
@@ -154,7 +155,7 @@ export function buildAgentStopNotification(args: {
   const { outcome, title, messages = [] } = args
 
   return {
-    title: title?.trim() || 'Nuphos',
+    title: title?.trim() || t('Nuphos'),
     body: truncate(stopNotificationBody(outcome, messages)),
   }
 }

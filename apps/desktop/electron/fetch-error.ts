@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
+
+import { BRAND_NAME } from '../src/mexerica/brand.ts'
 
 import { captureMain } from './analytics.ts'
 import { AccountChangedError } from './auth-session.ts'
@@ -123,7 +126,10 @@ export function backendFailure(error: unknown, route: string, requestId: string)
   })
   const why = reason((error as ErrorLike | undefined)?.cause) ?? reason(error) ?? 'unknown error'
 
-  return new Error(`Nuphos backend request failed: ${why} (trace ${requestId.slice(0, 8)}…)`, {
-    cause: error,
-  })
+  return new Error(
+    `${BRAND_NAME} backend request failed: ${why} (trace ${requestId.slice(0, 8)}…)`,
+    {
+      cause: error,
+    },
+  )
 }

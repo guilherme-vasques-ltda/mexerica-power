@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // This computer's custom providers as the app saves and shows them: one per runtime, the own
 // agents' in the account's directory and each added agent's in that runtime's directory.
 
@@ -16,6 +17,7 @@ import {
 import type { LocalRuntimeController } from './controller.ts'
 import type { LocalRuntimeControllerDeps, RuntimeProcess } from './controller-types.ts'
 import type { CustomProvider, CustomProviderAgent, KeyStore } from './custom-provider.ts'
+import { brandText } from '../../../src/mexerica/brand.ts'
 
 export function localProviders(
   dataDir: () => string,
@@ -31,7 +33,7 @@ export function localProviders(
   function dirOf(provider: unknown, instanceId: unknown): string {
     const { userId } = controller().state()
 
-    if (!userId) return notSaved(new Error('Sign in to Nuphos first.'))
+    if (!userId) return notSaved(new Error(brandText('Sign in to Nuphos first.')))
     if (!instanceId) return ownDir(userId)
     if (!added().some((agent) => agent.instanceId === instanceId && agent.provider === provider))
       return notSaved(new Error('Runtime instance not found'))

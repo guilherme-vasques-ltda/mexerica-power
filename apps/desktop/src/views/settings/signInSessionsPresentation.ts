@@ -1,12 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n/index.ts'
 
 import type { SignInSession } from '../../types'
 
 const APPS: Record<string, string> = {
-  'nuphos-desktop': 'Nuphos Desktop',
+  'nuphos-desktop': t('Nuphos Desktop'),
   'nuphos-ios': t('Nuphos for iOS'),
   'nuphos-android': t('Nuphos for Android'),
-  'nuphos-cli': 'Nuphos CLI',
+  'nuphos-cli': t('Nuphos CLI'),
 }
 const BROWSERS: [RegExp, string][] = [
   [/Edg\//, 'Edge'],
@@ -31,7 +32,7 @@ const SYSTEMS: [RegExp, string][] = [
 export function sessionDevice(session: Pick<SignInSession, 'client' | 'userAgent'>): string {
   const app = session.client?.split('/')[0] ?? ''
 
-  if (Object.hasOwn(APPS, app)) return APPS[app]!
+  if (Object.hasOwn(APPS, app)) return APPS[app]
   const ua = session.userAgent ?? ''
 
   // The nuphos.ai web sign-in reaches the backend from the website's server.

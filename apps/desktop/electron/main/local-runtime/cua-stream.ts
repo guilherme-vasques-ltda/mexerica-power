@@ -1,6 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
+
+import { brandText } from '../../../src/mexerica/brand.ts'
 
 import { CUA_PLUGIN_CACHE } from './agent-home.ts'
 import { CuaHost, codexHome, failed } from './cua-host.ts'
@@ -189,7 +192,7 @@ export class LocalCuaStream implements SocketLike {
     if (!config)
       return failed(
         call.tool
-          ? 'This Nuphos build has no Cua Driver. Update Nuphos on this computer.'
+          ? brandText('This Nuphos build has no Cua Driver. Update Nuphos on this computer.')
           : 'The ChatGPT/Codex App’s Computer Use is not installed on this computer. Call a Cua Driver tool with `tool` instead.',
       )
     const key = `${call.tool ? 'driver' : 'codex'}:${call.session}`

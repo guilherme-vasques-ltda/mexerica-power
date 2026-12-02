@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { brandText } from '../../src/mexerica/brand.ts'
+
 export function complianceReadme(): string {
-  return `Nuphos compliance audit export
+  return brandText(`Nuphos compliance audit export
 ================================
 
 audit-events.csv is the human-readable record of who acted, when, which
@@ -30,7 +33,7 @@ signatures and historical anchor proofs are planned but not yet implemented.
 
 To verify after extracting the ZIP (Node.js 20+):
   node verify.mjs
-`
+`)
 }
 
 export function verifierScript(): string {

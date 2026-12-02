@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { existsSync, mkdirSync } from 'node:fs'
 import path from 'node:path'
+
+import { brandText } from '../../../src/mexerica/brand.ts'
 
 import { findAgentCli } from './agent-cli.ts'
 import { prepareAgentHome } from './agent-home.ts'
@@ -35,7 +38,7 @@ export function loginWrapper(
 ) {
   const wrapper = path.join(bundleRoot, `${provider === 'codex' ? 'codex' : 'claude'}-login.mjs`)
 
-  if (!existsSync(wrapper)) throw new Error('Update Nuphos to sign in with an API key.')
+  if (!existsSync(wrapper)) throw new Error(brandText('Update Nuphos to sign in with an API key.'))
 
   return {
     command: process.execPath,
