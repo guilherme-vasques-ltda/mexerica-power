@@ -215,12 +215,7 @@ export async function runBrowserCall(call: BrowserCall): Promise<CuaToolResult> 
     if (!isHttp(call.url)) return failed('url must be an http(s) URL.')
     const contents = await openTab(call.url, call.session, call.team)
 
-    if (!contents)
-      return failed(
-        brandText(
-          'No Nuphos window could open the tab. Nuphos Desktop needs a window signed in to this team.',
-        ),
-      )
+    if (!contents) return failed(brandText('No Nuphos Desktop window is signed in to this team.'))
     await loaded(contents)
 
     return text(describe(contents))
