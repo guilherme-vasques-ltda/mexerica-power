@@ -32,7 +32,7 @@ const SESSION_LOCK_WAIT: Duration = Duration::from_secs(2);
 /// As the desktop's `Config` (`apps/desktop/electron/auth/config.ts`).
 #[derive(Debug, Default, Clone, Serialize, Deserialize)]
 pub struct Session {
-    /// Filled from the keychain by `read_session`; written to the file only
+    /// Filled from the keychain by `target`; written to the file only
     /// when there is no keychain.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub token: Option<String>,
@@ -340,19 +340,13 @@ fn names(kept: &[serde_yaml::Value], item: &str) -> bool {
     kept.iter().any(|entry| entry.get("keychainAccount").and_then(|i| i.as_str()) == Some(item))
 }
 
-/// The sign-in with its token: `NUPHOS_CLI_TOKEN`, then the keychain, or the
-/// file. The environment variable is not `NUPHOS_TOKEN`: Nuphos's own agent
-/// sandboxes set that one to a conversation credential.
-pub fn read_session() -> Session {
-    target().1
-}
-
 /// Where this run sends its requests and the credential it sends there,
 /// decided together. A saved sign-in comes with the backend saved with it, or
 /// not at all: whether it may be used is settled before its keychain item is
 /// read. `NUPHOS_CLI_TOKEN` is a credential of its own, for the backend the
-/// environment or the endpoint file names. Nothing here writes the file or the
-/// keychain: a token found in the file stays there until the next sign-in.
+/// environment or the endpoint file names. The variable is not `NUPHOS_TOKEN`,
+/// which agent sandboxes use for a conversation. Reading changes neither the
+/// file nor the keychain: a token in the file stays there until the next sign-in.
 pub fn target() -> (String, Session) {
     if let Some(account) = ACCOUNT.get() {
         // A desktop account always names its backend (`accounts.rs`).
@@ -386,12 +380,16 @@ pub fn target() -> (String, Session) {
 ///
 /// A sign-in the file holds that this client cannot use is never replaced or
 /// removed: it stays as it is, set aside in `accounts` (`sign_ins`), and its
-/// keychain item is neither read, reused nor removed.
-pub fn write_session(session: &Session) -> anyhow::Result<()> {
+/// keychain item is neither read, reused nor removed. Returns the saved
+/// sign-in with its token and keychain item so the caller can use both.
+pub fn write_session(session: &Session) -> anyhow::Result<Session> {
     write_session_with(session, write_private)
 }
 
-fn write_session_with(session: &Session, write: impl FnOnce(&Path, &[u8]) -> anyhow::Result<()>) -> anyhow::Result<()> {
+fn write_session_with(
+    session: &Session,
+    write: impl FnOnce(&Path, &[u8]) -> anyhow::Result<()>,
+) -> anyhow::Result<Session> {
     let path = checked_path(&session_path())?;
     let _lock = lock_session(&path, SESSION_LOCK_WAIT)?;
     let backend = session.api.clone().unwrap_or_else(api_url);
@@ -444,25 +442,14 @@ fn write_session_locked(
     session: &Session,
     backend: &str,
     write: impl FnOnce(&Path, &[u8]) -> anyhow::Result<()>,
-) -> anyhow::Result<()> {
-    // The sign-in this write may replace, and the ones it leaves as they are.
-    let text = match fs::read_to_string(path) {
-        Ok(text) => text,
-        Err(error) if error.kind() == ErrorKind::NotFound => String::new(),
-        Err(error) => return Err(error.into()),
-    };
-    let (top, kept) = sign_ins(&text);
+) -> anyhow::Result<Session> {
+    let (top, kept) = read_sign_ins(path)?;
     let Some(token) = &session.token else {
         let mine = issued_by(top, backend);
-        // Not signed in on this backend: nothing is touched.
-        if mine.token.is_none() && mine.keychain_account.is_none() {
-            return Ok(());
+        if mine.token.is_some() || mine.keychain_account.is_some() {
+            remove_sign_in(path, mine, kept, write)?;
         }
-        write(path, with_set_aside(&Session::default(), kept)?.as_bytes())?;
-        if let Some(Err(e)) = mine.keychain_account.map(|item| secret::delete(&item)) {
-            eprintln!("nuphos: could not remove the session token from the keychain: {e:#}");
-        }
-        return Ok(());
+        return Ok(Session::default());
     };
     if !valid_backend(backend) {
         anyhow::bail!("a sign-in must name the backend that issued it, and `{backend}` is not one");
@@ -498,6 +485,28 @@ fn write_session_locked(
     if let Some(old) = previous {
         let _ = secret::delete(&old);
     }
+    stored.token = session.token.clone();
+    Ok(stored)
+}
+
+fn read_sign_ins(path: &Path) -> anyhow::Result<(Session, Vec<serde_yaml::Value>)> {
+    match fs::read_to_string(path) {
+        Ok(text) => Ok(sign_ins(&text)),
+        Err(error) if error.kind() == ErrorKind::NotFound => Ok((Session::default(), Vec::new())),
+        Err(error) => Err(error.into()),
+    }
+}
+
+fn remove_sign_in(
+    path: &Path,
+    session: Session,
+    kept: Vec<serde_yaml::Value>,
+    write: impl FnOnce(&Path, &[u8]) -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
+    write(path, with_set_aside(&Session::default(), kept)?.as_bytes())?;
+    if let Some(Err(e)) = session.keychain_account.map(|item| secret::delete(&item)) {
+        eprintln!("nuphos: could not remove the session token from the keychain: {e:#}");
+    }
     Ok(())
 }
 
@@ -517,21 +526,34 @@ fn keychain_account(session: &Session, backend: &str) -> String {
     format!("{user}@{backend}")
 }
 
-/// Signs out after the backend rejected `session`'s token, as the desktop
-/// does. A rejected `NUPHOS_CLI_TOKEN` is only reported: the saved sign-in it
-/// overrode is a different credential.
-pub fn forget_rejected(session: &Session) -> anyhow::Result<()> {
+/// Removes the rejected sign-in only if it is still the saved sign-in.
+pub fn forget_rejected(session: &Session) -> anyhow::Result<bool> {
     if session.from_env {
         anyhow::bail!("NUPHOS_CLI_TOKEN was rejected (revoked or expired); unset it or set a valid token");
     }
     if session.from_account {
         anyhow::bail!("that desktop account's sign-in was rejected; sign in to it again in Nuphos Desktop");
     }
-    // Out of the backend that rejected it, whichever one this run talks to by now.
-    write_session(&Session { api: session.api.clone(), ..Session::default() })
+    let (Some(backend), Some(rejected_token)) = (&session.api, &session.token) else { return Ok(false) };
+    let path = checked_path(&session_path())?;
+    let _lock = lock_session(&path, SESSION_LOCK_WAIT)?;
+    let (top, kept) = read_sign_ins(&path)?;
+    let mut saved = issued_by(top, backend);
+    if saved.keychain_account != session.keychain_account {
+        return Ok(false);
+    }
+    let token = match (saved.token.take(), &saved.keychain_account) {
+        (None, Some(account)) => secret::get(account)?,
+        (token, _) => token,
+    };
+    if token.as_ref() != Some(rejected_token) {
+        return Ok(false);
+    }
+    remove_sign_in(&path, saved, kept, write_private)?;
+    Ok(true)
 }
 
-/// Where `read_session` found the token, for `nuphos auth status`.
+/// Where `target` found the token, for `nuphos auth status`.
 pub fn token_storage(session: &Session) -> String {
     if session.from_env {
         return "the NUPHOS_CLI_TOKEN environment variable".to_string();
@@ -975,6 +997,34 @@ mod tests {
     }
 
     #[test]
+    fn a_rejected_sign_in_does_not_clear_a_new_keychain_item_for_the_same_token() {
+        let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
+        let path = own_file("delayed-keychain-rejection", "");
+        let sign_in = Session {
+            token: Some("fixture".into()),
+            api: Some("https://delayed.example.test".into()),
+            ..Session::default()
+        };
+        let rejected = write_session(&sign_in).unwrap();
+        let replacement = write_session(&sign_in).unwrap();
+        let old_item = rejected.keychain_account.as_deref().unwrap();
+        let new_item = replacement.keychain_account.as_deref().unwrap();
+        assert_ne!(old_item, new_item);
+        assert!(item(old_item).is_none());
+        let saved = std::fs::read_to_string(&path).unwrap();
+
+        assert!(!forget_rejected(&rejected).unwrap());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), saved);
+        assert_eq!(item(new_item), replacement.token);
+        assert!(forget_rejected(&replacement).unwrap());
+        assert!(item(new_item).is_none());
+        assert!(read_session_file().keychain_account.is_none());
+
+        std::env::remove_var("NUPHOS_CLI_CONFIG");
+        std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    }
+
+    #[test]
     fn a_rejected_env_token_keeps_the_saved_sign_in() {
         let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
         let dir = std::env::temp_dir().join(format!("nuphos-cli-test-{}", std::process::id()));
@@ -996,8 +1046,7 @@ mod tests {
         assert_eq!(std::fs::read_to_string(dir.join("cli.yaml")).unwrap(), file);
 
         // The saved sign-in itself rejected: signed out.
-        let saved =
-            Session { token: Some("saved".into()), api: Some("https://a.example.com/".into()), ..Session::default() };
+        let saved = Session { api: Some("https://a.example.com/".into()), ..read_session_file() };
         forget_rejected(&saved).unwrap();
         assert!(read_session_file().token.is_none());
 
