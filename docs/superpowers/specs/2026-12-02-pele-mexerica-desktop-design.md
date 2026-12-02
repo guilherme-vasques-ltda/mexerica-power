@@ -326,6 +326,10 @@ revista.
 - Sem time, a barra mostra Ajustes (só a Ajuda), os convites e o Perfil.
 - Com a lista recolhida, a busca pelo mouse pede abrir a lista; o atalho de teclado continua
   funcionando de qualquer lugar.
+- **Ícones próprios.** Bots, Tarefas, Caixa de entrada e Estatísticas usam desenhos próprios de
+  formas cheias e arredondadas (o conjunto "Gomo", escolhido pelo dono em 02/12/2026), no lugar
+  do rosto do upstream e dos ícones de biblioteca. As partes mais claras de cada desenho têm um
+  piso de contraste para o tema escuro, e o ícone não selecionado usa a cor de texto secundário.
 
 **Ícone do time**
 
