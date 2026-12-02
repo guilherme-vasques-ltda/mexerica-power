@@ -20,6 +20,7 @@ function deferBodyLimit(request: Request, body: ReadableStream<Uint8Array>): Req
 
         if (done) {
           controller.close()
+
           return
         }
 
@@ -27,6 +28,7 @@ function deferBodyLimit(request: Request, body: ReadableStream<Uint8Array>): Req
         if (size > MiB) {
           controller.error(new HTTPException(413, { message: 'Request body is too large' }))
           await reader.cancel()
+
           return
         }
         controller.enqueue(value)
@@ -90,8 +92,10 @@ export const limitRequestBody: MiddlewareHandler = (c, next) => {
   if (!raw.body || !matchedRoutes(c).some((route) => route.method === c.req.method)) return next()
 
   const path = c.req.path
+
   if (c.req.method === 'POST' && path === '/gitlab-app/webhook') {
     c.req.raw = deferBodyLimit(raw, raw.body)
+
     return next()
   }
   const rule = rules.find((entry) => entry.method === c.req.method && entry.path.test(path))

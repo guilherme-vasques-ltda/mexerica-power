@@ -36,6 +36,7 @@ function fixture() {
   )
   app.post('/gitlab-app/webhook', async (c) => {
     if (c.req.header('X-Gitlab-Token') !== 'fixture') return c.text('unauthorized', 401)
+
     return c.text(await c.req.text())
   })
 
@@ -113,6 +114,7 @@ describe('limitRequestBody', () => {
       const form = new FormData()
 
       form.set('file', new Blob(['a'.repeat(bytes)]), 'sample.txt')
+
       return app.request(path, { method: 'POST', body: form })
     }
     const path = '/teams/team/skills/object'
