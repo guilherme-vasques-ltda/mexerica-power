@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Dialog } from '@base-ui/react/dialog'
 import { Loader2, X } from 'lucide-react'
 import { Fragment, useState } from 'react'
@@ -11,6 +12,7 @@ import { Button } from '../components/ui/button'
 import { fieldClass } from '../components/ui/input-group'
 import { AppSelect } from '../components/ui/select'
 import { t } from '../i18n'
+import { brandText } from '../mexerica/brand.ts'
 
 import { usePanelCredentials } from './usePanelCredentials'
 
@@ -24,7 +26,7 @@ const PANEL_KINDS = [
 ]
 
 const STARTERS: Record<DashboardPanelKind, string> = {
-  chart: `// Globals: params, nuphos (calls Nuphos APIs as you), emit(payload).
+  chart: brandText(`// Globals: params, nuphos (calls Nuphos APIs as you), emit(payload).
 // Emit a ChartPayload-shaped object.
 const rows = [
   { date: '2026-07-01', usd: 120 },
@@ -38,7 +40,7 @@ emit({
   series: [{ key: 'usd', label: 'USD' }],
   data: rows,
 });
-`,
+`),
   scalar: `// Emit a single number (e.g. total spend — this is just a panel).
 emit({ kind: 'scalar', title: 'Total spend', value: 17442, unit: 'usd', deltaPct: 14.6 });
 `,
@@ -72,7 +74,7 @@ type Props = {
 }
 
 export function PanelEditorModal({ teamId, panel, saving, onCancel, onSave }: Props) {
-  const editing = !!panel
+  const editing = Boolean(panel)
   const [title, setTitle] = useState(panel?.title ?? '')
   const [kind, setKind] = useState<DashboardPanelKind>(panel?.kind ?? 'chart')
   const [code, setCode] = useState(panel?.code ?? STARTERS.chart)

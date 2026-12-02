@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A model provider of the user's own (a gateway, a proxy, another vendor's compatible API) for
 // this computer's Claude Code, Codex and OpenCode, wired the way each CLI already supports one.
 // The base URL and model ids are kept in a file; the key only in the OS credential store, and it
@@ -6,6 +7,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { BRAND_NAME } from '../../../src/mexerica/brand.ts'
 import { atlasErrorInfo, buildAtlasError } from '../../atlas/error.ts'
 
 import { CODEX_KEY_ENV, prepareCodexCatalog } from './custom-provider-codex.ts'
@@ -222,7 +224,7 @@ export async function saveCustomProvider(
       await store.set(providerAccount(userDir, provider), key)
     } catch {
       throw new Error(
-        `This computer has no secure credential store Nuphos can use, so the key was not saved.${
+        `This computer has no secure credential store ${BRAND_NAME} can use, so the key was not saved.${
           process.platform === 'linux'
             ? '\n\nOn Linux, install and unlock a Secret Service keyring (GNOME Keyring or KWallet), then try again.'
             : ''

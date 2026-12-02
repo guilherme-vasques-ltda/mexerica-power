@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { execFile } from 'node:child_process'
+
+import { BRAND_NAME } from '../src/mexerica/brand.ts'
 
 import { findExecutable } from './agent/cloud-cli-probe-core.ts'
 import { requireMainProcessConsent } from './consent.ts'
@@ -149,7 +152,7 @@ export async function githubCliMerge(
   const confirmed = await requireMainProcessConsent(sender, {
     title: 'Merge pull request?',
     message: `Merge ${pull.owner}/${pull.repo}#${String(pull.number)} using your GitHub CLI account?`,
-    detail: `Method: ${method}. GitHub will record this merge as your account, not Nuphos.`,
+    detail: `Method: ${method}. GitHub will record this merge as your account, not ${BRAND_NAME}.`,
     confirmLabel: 'Merge',
   })
 
