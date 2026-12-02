@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 
 import { config } from '@/config'

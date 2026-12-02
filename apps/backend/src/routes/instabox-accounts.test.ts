@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Replace key swaps the API key of the same binding, so the team's computers on it stay
 // attached, and only after instabox takes the new key as it takes a new account's.
 import { afterEach, beforeEach, expect, mock, test } from 'bun:test'

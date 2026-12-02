@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   CHAT_INITIAL_GATEWAY_RETRY_BASE_MS,
   CHAT_INITIAL_GATEWAY_RETRY_MAX_ATTEMPTS,

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A new conversation is stored before its run is accepted: the app takes the
 // run's first frame to mean the chat exists and reads it from then on (#2168).
 import { afterEach, beforeEach, expect, test } from 'bun:test'

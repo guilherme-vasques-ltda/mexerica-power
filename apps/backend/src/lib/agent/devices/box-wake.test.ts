@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Sandbox } from '@insforge/instabox-sdk'
 import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
 

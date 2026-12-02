@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { healBox } from './box-instabox'
 import { requireBoxesAvailable } from './box-instabox-client'
 import { assertCanResume } from './box-instabox-limit'

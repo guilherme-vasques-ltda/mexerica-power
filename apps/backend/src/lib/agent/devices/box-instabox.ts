@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A Box: a cloud machine Nuphos orders on instabox for a person, which joins as
 // that person's device with a one-time token and then behaves like any other
 // computer of theirs. The machine is on the deployment's instabox account or on one
