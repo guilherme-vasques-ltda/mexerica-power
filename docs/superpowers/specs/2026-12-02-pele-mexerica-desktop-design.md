@@ -13,8 +13,8 @@ nossos (`apps/desktop/src/mexerica/`) e os arquivos do upstream recebem o mínim
 ## Fora de escopo
 
 - iOS e Android. Seguem como estão até a MEP-9.
-- Personagens novos. As 3D não têm "executivo" nem "presidente"; entram só os 22 conjuntos de
-  `brand/assets/mexeriquinhas/`.
+- Desenhos novos. Entram só os 22 conjuntos 3D de `brand/assets/mexeriquinhas/`; as 119 funções
+  do catálogo compartilham esses desenhos.
 - Mexeriquinhas em vetor e o renderizador Open Bot Avatar. Foram prototipados e descartados.
 - Mudança no conteúdo da lista de bots, no chat, nos painéis e nas telas de ajustes.
 
@@ -172,18 +172,49 @@ Comportamento:
 
 ## Parte 3: Mexeriquinhas 3D
 
-### Catálogo
+### Catálogo de funções
 
-- Os 22 nomes são os nomes dos conjuntos em `brand/assets/mexeriquinhas/` (`developer`,
-  `financeiro`, `ceo`...).
-- **Servidor** (`apps/backend/src/lib/agent/`): a lista nova fica em arquivo próprio e é
-  somada à do upstream, que continua intacta e válida para o que já está gravado. O rosto
-  padrão de um bot novo passa a ser uma Mexeriquinha calculada pelo id. As ferramentas com que
-  o bot escolhe o próprio rosto oferecem só as 22.
-- **Desktop** (`lib/botAvatars.ts`): mesmo catálogo. Nome que não seja uma Mexeriquinha (os 29
-  do upstream, já gravados em bots existentes) é mostrado como a Mexeriquinha calculada pelo
-  id. Nenhum dado é migrado.
+O catálogo antigo da Mexerica tinha 119 funções (Desenvolvedor, Contabilidade, Atendimento ao
+cliente...) em 17 categorias, só em português. Cada função tem um nome próprio (Codaba,
+Contamora, Gentileza) e usa um dos 21 conjuntos 3D; várias funções têm o mesmo desenho. Escolher
+uma função escolhe só a aparência do bot: não cria instruções nem permissões.
+
+Entram as 119, em 12 categorias. A lista completa, com o texto de cada função em português e em
+inglês, a arte e o que mudou em relação ao catálogo antigo, está no anexo
+[2026-12-02-mexeriquinhas-funcoes.md](2026-12-02-mexeriquinhas-funcoes.md).
+
+- **Um arquivo de catálogo**, em `packages/mexeriquinhas/`, lido pelo Desktop e pelo servidor:
+  id, nome, função em inglês, categoria, arte e apelidos de busca.
+- **O que o servidor guarda:** o id da função (`codaba`, `contamora`...) no campo de avatar que
+  já existe, ou `base`. A lista nova é somada à do upstream, que continua intacta e válida para
+  o que já está gravado.
+- **Bot sem escolha:** ganha uma das 21 aparências, calculada pelo id.
+- **Bot com nome antigo** (os 29 do upstream): é mostrado com a aparência calculada pelo id.
+  Nenhum dado é migrado.
+- **O bot escolhendo o próprio rosto:** as ferramentas do servidor oferecem as 119 funções, com
+  a função em inglês na descrição, para o bot acertar o papel.
 - Foto enviada pelo usuário como avatar continua funcionando como hoje.
+
+### Tradução
+
+- O **nome** do personagem é nome próprio e não é traduzido.
+- A **função** e o nome da **categoria** são traduzidos para todas as línguas do app: inglês
+  (a chave), chinês tradicional e simplificado, japonês, coreano, tailandês, indonésio e
+  espanhol, do jeito que o app já faz (`src/i18n/locales/`). O português entra junto com a
+  MEP-17; o texto já está no anexo.
+- Nomes de produto (Amazon, Figma, WhatsApp...) ficam iguais em todas as línguas.
+- Um teste falha se alguma função ou categoria ficar sem tradução em alguma língua.
+- No catálogo antigo, cerca de 20 funções estavam em inglês dentro do português (Researcher,
+  Bookkeeper, Talent Hunter...) e algumas eram piada interna (Lunático, X Boy, Figma Bro). O
+  anexo traz o texto proposto para cada uma, com o original ao lado.
+
+### Tela de escolha
+
+- Campo de busca no topo. Procura no nome, na função (na língua do app), na categoria e nos
+  apelidos, sem diferenciar maiúsculas nem acentos.
+- Sem busca, as funções aparecem agrupadas pelas 12 categorias, cada uma com desenho, nome e
+  função.
+- Psicóloga e Terapeuta mantêm o aviso "Não substitui profissional" do catálogo antigo.
 
 ### Desenho
 
@@ -191,7 +222,7 @@ Comportamento:
 - O selo do runtime no canto do avatar continua.
 - Tamanho do arquivo pelo tamanho na tela, contando tela de alta densidade: até 32 px usa o de
   64, até 64 px usa o de 128, acima disso o de 256.
-- A tela de escolher personagem e o tour de boas-vindas mostram as 22.
+- O tour de boas-vindas usa Mexeriquinhas no lugar dos personagens do upstream.
 
 ### Estado pelo quadro
 
@@ -224,7 +255,8 @@ de `dev` e de `build`. A cópia não entra no git. O app cresce cerca de 5,6 MB.
 
 ### Onde mexe
 
-- Novo, em `apps/desktop/src/mexerica/`: catálogo, regra de estado para quadro, componente de
+- Novo, em `packages/mexeriquinhas/`: o arquivo de catálogo.
+- Novo, em `apps/desktop/src/mexerica/`: busca, regra de estado para quadro, componente de
   imagem com troca de quadro.
 - Upstream, com mudança pequena: `components/agent/AgentAvatar.tsx`, `lib/botAvatars.ts`, a
   tela de escolha de avatar, e `bot-avatars.ts` e `tools-sessions.ts` no servidor.
@@ -235,8 +267,9 @@ de `dev` e de `build`. A cópia não entra no git. O app cresce cerca de 5,6 MB.
   `apps/desktop/src/lib/themeContrast.test.ts`.
 - Guardas que já existem e têm de continuar passando: `retiredPalette.test.ts`,
   `primitiveGuard.test.ts`, checagem de marca.
-- Testes novos: catálogo igual entre Desktop e servidor; nome antigo cai na Mexeriquinha do id;
-  regra de estado para quadro, incluindo a prioridade.
+- Testes novos: toda função aponta para uma arte que existe; toda função e categoria tem
+  tradução em todas as línguas; a busca acha por nome, função, categoria e apelido; nome antigo
+  cai na aparência do id; regra de estado para quadro, incluindo a prioridade.
 - `bun run e2e`: os cenários que hoje clicam nas abas ou no rodapé passam a usar a barra de
   ícones. As capturas de tela do e2e, no claro e no escuro, são a conferência visual de cada PR.
 - Typecheck, lint e formatação do Desktop e do servidor.
