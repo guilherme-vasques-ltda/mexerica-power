@@ -49,19 +49,48 @@ carregar_config() {
   ESTADO_DIR=${ESTADO_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/mexerica-backup}
 }
 
-# Nome do conteiner provisorio do mongo que a restauracao usa para gravar o banco.
+# Comeco do nome do conteiner provisorio do mongo que a restauracao usa para
+# gravar o banco. O nome completo leva o identificador da execucao, que tambem
+# vai no rotulo ROTULO_EXECUCAO do conteiner.
 MONGO_TEMPORARIO=mexerica-restauracao-mongo
+ROTULO_EXECUCAO=mexerica-backup.execucao
+
+# Arquivo que marca a pasta de trabalho como criada por este script. Sem ele, a
+# limpeza nao apaga nada na pasta.
+MARCA_TRABALHO=.pasta-de-trabalho-do-mexerica-backup
 
 # Cria a pasta de trabalho (copias em claro durante a execucao) e a de estado
-# (trava, marcas e chave confirmada), so para o proprio usuario.
+# (trava, marcas e chave confirmada), so para o proprio usuario. A pasta de
+# trabalho so e aceita se ja tiver a marca ou estiver vazia (ai recebe a marca).
 preparar_pastas() {
   local pasta
   for pasta in "$TRABALHO_DIR" "$ESTADO_DIR"; do
     [ ! -L "$pasta" ] || falha 2 "$pasta e um link simbolico; use uma pasta comum"
     mkdir -p "$pasta"
     [ -O "$pasta" ] || falha 2 "$pasta pertence a outro usuario"
+    if [ "$pasta" = "$TRABALHO_DIR" ] && [ ! -f "$pasta/$MARCA_TRABALHO" ]; then
+      [ -z "$(ls -A "$pasta")" ] ||
+        falha 2 "$pasta nao esta vazia e nao tem a marca $MARCA_TRABALHO, entao nao foi criada por este script; nada foi mexido. Aponte TRABALHO_DIR para uma pasta vazia e so do backup"
+      : >"$pasta/$MARCA_TRABALHO"
+    fi
     chmod 700 "$pasta"
   done
+}
+
+# remover_mongo_provisorio EXECUCAO: remove o mongo provisorio dessa execucao,
+# so se o rotulo do conteiner provar que ele e dela.
+remover_mongo_provisorio() {
+  local nome=$MONGO_TEMPORARIO-$1 dono
+  if ! dono=$(docker inspect --type container -f "{{index .Config.Labels \"$ROTULO_EXECUCAO\"}}" "$nome" 2>&1); then
+    grep -qiE 'no such (object|container)' <<<"$dono" && return 0
+    log "ERRO: nao consegui ver o conteiner $nome: $dono"
+    return 1
+  fi
+  if [ "$dono" != "$1" ]; then
+    log "AVISO: o conteiner $nome nao tem o rotulo desta execucao; nao mexi nele"
+    return 0
+  fi
+  docker rm -f "$nome" >/dev/null
 }
 
 # Uma trava so para o backup e a restauracao: nunca rodam dois ao mesmo tempo.
@@ -73,11 +102,12 @@ travar() {
   flock -n 9
 }
 
-# Desfaz o que uma execucao anterior, morta no meio, deixou para tras: o rustfs
-# pausado pelo backup, o mongo provisorio da restauracao e as copias em claro
-# na pasta de trabalho. So rode com a trava na mao.
+# Desfaz o que uma execucao anterior, morta no meio, deixou para tras, so quando
+# ha prova de que foi ela: o rustfs que o backup registrou ter pausado, o mongo
+# provisorio com o rotulo da restauracao registrada e as copias em claro com
+# nome conhecido na pasta de trabalho marcada. So rode com a trava na mao.
 reconciliar() {
-  local id pausado
+  local id pausado item
   if [ -f "$ESTADO_DIR/pausado" ]; then
     id=$(cat "$ESTADO_DIR/pausado")
     if pausado=$(docker inspect -f '{{.State.Paused}}' "$id" 2>&1); then
@@ -91,14 +121,25 @@ reconciliar() {
     fi
     rm -f "$ESTADO_DIR/pausado"
   fi
-  if docker inspect "$MONGO_TEMPORARIO" >/dev/null 2>&1; then
-    docker rm -f "$MONGO_TEMPORARIO" >/dev/null || return 1
-    log "reconciliacao: removi o mongo provisorio de uma restauracao anterior"
+  if [ -f "$ESTADO_DIR/mongo-provisorio" ]; then
+    remover_mongo_provisorio "$(cat "$ESTADO_DIR/mongo-provisorio")" || return 1
+    rm -f "$ESTADO_DIR/mongo-provisorio"
+    log "reconciliacao: conferi o mongo provisorio de uma restauracao anterior"
   fi
-  if [ -n "$(ls -A "$TRABALHO_DIR")" ]; then
-    find "$TRABALHO_DIR" -mindepth 1 -delete || return 1
-    log "reconciliacao: apaguei as copias de uma execucao anterior em $TRABALHO_DIR"
+  if [ ! -f "$TRABALHO_DIR/$MARCA_TRABALHO" ]; then
+    log "AVISO: $TRABALHO_DIR nao tem a marca $MARCA_TRABALHO; nao mexi nela"
+    return 0
   fi
+  while IFS= read -r -d '' item; do
+    case ${item##*/} in
+      "$MARCA_TRABALHO") ;;
+      montagem | restauracao | SOMAS.sha256 | resposta-retencao | backup-*.tar.age)
+        rm -rf -- "$item" || return 1
+        log "reconciliacao: apaguei $item, deixado por uma execucao anterior"
+        ;;
+      *) log "AVISO: $item nao foi criado pelo backup; nao mexi nele" ;;
+    esac
+  done < <(find "$TRABALHO_DIR" -mindepth 1 -maxdepth 1 -print0)
 }
 
 # Identificacao curta do conjunto de chaves publicas em CHAVE_PUBLICA.

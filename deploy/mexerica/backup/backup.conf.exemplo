@@ -36,6 +36,8 @@ MANTER=14
 # sucesso chega no prazo, o que cobre maquina desligada ou timer parado.
 # Exemplo no healthchecks.io: SUCESSO=https://hc-ping.com/<UUID> e
 # FALHA=https://hc-ping.com/<UUID>/fail
+# O aviso de sucesso leva o sha256 do backup, que a restauracao exige. Os
+# enderecos vao ao curl pela entrada padrao, nunca na linha de comando.
 AVISO_URL_SUCESSO=
 AVISO_URL_FALHA=
 
@@ -44,7 +46,8 @@ AVISO_URL_FALHA=
 PAUSAR_ARQUIVOS=1
 # Pasta de trabalho (copias em claro durante a execucao, permissao 700).
 # Precisa de espaco livre de cerca de duas vezes o tamanho do banco mais os
-# arquivos. E esvaziada ao fim de cada execucao.
+# arquivos. E esvaziada ao fim de cada execucao. Use uma pasta so para isso:
+# o script so aceita pasta vazia ou ja marcada por ele.
 # TRABALHO_DIR=$HOME/.cache/mexerica-backup
 # Pasta de estado: trava, chave confirmada e marca de restauracao incompleta.
 # ESTADO_DIR=$HOME/.local/state/mexerica-backup

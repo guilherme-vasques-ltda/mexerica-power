@@ -59,11 +59,17 @@ PASTA=""
 SAIDA=""
 PAUSADO=0
 
+# avisar URL TEXTO: o endereco leva a credencial do servico de aviso, entao vai
+# ao curl pela entrada padrao (nunca na linha de comando) e nao vai ao registro.
 avisar() {
-  local url=$1 texto=$2
+  local url=$1 texto=$2 codigo=0
   [ -n "$url" ] || return 0
-  curl --silent --show-error --max-time 20 --retry 3 --data-raw "$texto" "$url" >/dev/null ||
-    log "aviso: nao consegui chamar o endereco de aviso"
+  url=${url//\\/\\\\}
+  url=${url//\"/\\\"}
+  printf 'url = "%s"\n' "$url" |
+    curl --config - --silent --fail --max-time 20 --retry 3 --data-raw "$texto" -o /dev/null 2>/dev/null ||
+    codigo=$?
+  [ "$codigo" = 0 ] || log "aviso: nao consegui chamar o endereco de aviso (codigo $codigo do curl)"
 }
 
 encerrar() {
@@ -139,13 +145,14 @@ IMAGEM_RUSTFS=$(docker inspect -f '{{.Config.Image}}' "$RUSTFS")
 VOLUME_RUSTFS=$(volume_em "$RUSTFS" /data)
 [ -n "$VOLUME_RUSTFS" ] || falha 4 "nao achei o volume de dados do rustfs"
 if [ "$PAUSAR_ARQUIVOS" = 1 ]; then
-  # A marca vem antes da pausa: se o job morrer no meio, a proxima execucao
-  # (ou o ExecStopPost do systemd) sabe que precisa despausar.
+  # A marca so e gravada depois que esta execucao pausou: a limpeza so desfaz
+  # pausa registrada. Se outro processo pausar antes, o docker pause falha e
+  # ninguem despausa a pausa dele.
   [ "$(docker inspect -f '{{.State.Paused}}' "$RUSTFS")" = false ] ||
     falha 4 "o rustfs ja estava pausado por outra pessoa ou processo; despause e rode de novo"
-  printf '%s\n' "$RUSTFS" >"$ESTADO_DIR/pausado"
+  docker pause "$RUSTFS" >/dev/null || falha 4 "nao consegui pausar o rustfs (outro processo o pausou, ou o sistema nao permite pausa: use PAUSAR_ARQUIVOS=0)"
   PAUSADO=1
-  docker pause "$RUSTFS" >/dev/null || falha 4 "nao consegui pausar o rustfs (use PAUSAR_ARQUIVOS=0 se o sistema nao permite pausa)"
+  printf '%s\n' "$RUSTFS" >"$ESTADO_DIR/pausado"
 fi
 docker run --rm --network none -v "$VOLUME_RUSTFS:/origem:ro" --entrypoint sh "$IMAGEM_MONGO" \
   -c 'cd /origem && find . -type f -print0 | sort -z | xargs -0r sha256sum' \

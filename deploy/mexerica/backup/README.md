@@ -9,7 +9,7 @@ Backup diário, cifrado, do servidor montado com a receita de [`deploy/compose`]
 | `lib.sh`                          | Funções usadas pelos dois scripts                              |
 | `backup.conf.exemplo`             | Modelo da configuração, sem nenhum valor real                  |
 | `systemd/mexerica-backup.service` | Serviço do usuário que roda o `backup.sh`                      |
-| `systemd/mexerica-backup.timer`   | Agenda o serviço todo dia às 03:30                             |
+| `systemd/mexerica-backup.timer`   | Agenda o serviço todo dia (03:30 no exemplo)                   |
 
 ## O que o backup guarda
 
@@ -38,7 +38,9 @@ Faça isto uma vez, no seu computador, não no servidor.
 
    Ele mostra a chave pública (começa com `age1`). Guarde o arquivo `chave-privada-backup.txt` inteiro no seu gerenciador de senhas e numa segunda cópia fora do computador (por exemplo, um pendrive guardado). **Sem a chave privada nenhum backup pode ser restaurado.** Depois apague o arquivo do computador. Para ter duas pessoas capazes de restaurar, cada uma gera o seu par e as duas chaves públicas entram na configuração.
 
-5. **Aviso de falha** (obrigatório). Crie uma verificação num serviço de "dead man's switch", como o [healthchecks.io](https://healthchecks.io), com período de 1 dia e tolerância de algumas horas. Ele avisa por e-mail quando o backup falha **e também quando o sucesso não chega**, o que cobre a máquina desligada ou o agendamento parado, coisa que um aviso só de falha não pega. O aviso de sucesso leva o nome e o sha256 do backup, que servem para conferir uma restauração. Sem esse aviso, um backup parado pode passar semanas sem ninguém notar; não pule este passo.
+5. **Aviso de falha** (obrigatório). Crie uma verificação num serviço de "dead man's switch", como o [healthchecks.io](https://healthchecks.io), com período de 1 dia e tolerância de algumas horas. Ele avisa por e-mail quando o backup falha **e também quando o sucesso não chega**, o que cobre a máquina desligada ou o agendamento parado, coisa que um aviso só de falha não pega. O aviso de sucesso leva o nome e o sha256 do backup. **A restauração exige esse sha256** (veja [Em quem a restauração confia](#em-quem-a-restauração-confia)), e o serviço de aviso é o lugar fora do servidor onde ele fica guardado. Sem esse aviso, um backup parado pode passar semanas sem ninguém notar e uma restauração fica sem conferência; não pule este passo.
+
+   O endereço de aviso costuma levar uma credencial do serviço. O script o entrega ao `curl` pela entrada padrão, não pela linha de comando, e não o grava no registro: ele não aparece na lista de processos nem no `journalctl`. Mesmo assim, ele fica no `backup.conf` (permissão 600); trate-o como senha.
 
 ## Instalar no servidor
 
@@ -115,13 +117,15 @@ Numa máquina nova:
    (umask 077; cat > ~/chave-privada-backup.txt)   # cole a chave e aperte Ctrl+D
    ```
 
-5. Restaure o backup mais novo (ou um específico com `--remoto NOME`, ou um arquivo já baixado com `--arquivo CAMINHO`). Se tiver o sha256 do backup (do aviso de sucesso ou do registro do servidor), passe com `--sha256`: o script recusa um arquivo diferente.
+5. Pegue no serviço de aviso o sha256 do backup que vai restaurar (a mensagem `backup ok: <NOME> sha256 <SOMA>`). Restaure o backup mais novo (ou um específico com `--remoto NOME`, ou um arquivo já baixado com `--arquivo CAMINHO`) passando esse valor em `--sha256`. **A conferência é obrigatória**: sem `--sha256` o script para antes de mexer em qualquer coisa (código 2), e com um sha256 diferente do arquivo ele recusa (código 4).
 
    ```sh
    ~/mexerica-power/deploy/mexerica/backup/restaurar.sh --ultimo --chave ~/chave-privada-backup.txt --sha256 <SOMA>
    ```
 
-   O script mostra a origem do backup (bucket e objeto, ou arquivo local), o sha256, a data em que foi feito e a lista do que vai mudar nesta máquina: quais volumes serão apagados ou criados, se o `.env`, o override e a pasta do túnel serão criados ou trocados. Só continua se você digitar `APAGAR`.
+   O script mostra a origem do backup (bucket e objeto, ou arquivo local), o sha256, a data em que foi feito e a lista do que vai mudar nesta máquina: quais volumes serão apagados (com o caminho real de cada um no disco) ou criados, se o `.env`, o override e a pasta do túnel serão criados ou trocados. Só continua se você digitar `APAGAR`.
+
+   Antes disso, ele recusa (código 6, nada alterado) quando a pilha, com a configuração do backup, montaria no mongo ou no RustFS volumes diferentes dos que ela monta hoje, ou subiria com uma imagem do RustFS diferente da registrada no backup. A mensagem mostra as duas listas ou as duas imagens; ajuste o `.env`, o override ou a imagem e rode de novo.
 
 6. Apague a chave privada da máquina:
 
@@ -155,11 +159,13 @@ A cifragem do age garante que só quem tem a chave privada **lê** o backup. Ela
 
 O que reduz esse risco:
 
-- **Confira o sha256** mostrado antes do `APAGAR` com o do aviso de sucesso ou do registro do servidor (`journalctl --user -u mexerica-backup`), ou passe `--sha256`. O aviso de sucesso sai do servidor, não do bucket, e fica guardado no serviço de aviso, fora do servidor.
+- **O sha256 é obrigatório.** O `restaurar.sh` só segue com `--sha256 <SOMA>` e só se o arquivo tiver exatamente essa soma. Tire o valor do aviso de sucesso: ele sai do servidor no momento do backup, não do bucket, e fica guardado no serviço de aviso, fora do servidor. O registro do servidor (`journalctl --user -u mexerica-backup`) também mostra a soma, mas só sirva-se dele se o servidor for confiável.
 - **Depois de uma invasão**, não use `--ultimo`: o invasor pode ter gravado backups e avisos novos. Escolha com `--remoto` um backup de antes da invasão e passe o sha256 que o serviço de aviso recebeu naquela data.
 - **Bloqueio do bucket** (passo 3 de "Antes de instalar"): um backup já gravado não pode ser trocado por outro com o mesmo nome enquanto durar o prazo.
 - **Desconfie** de backup com data estranha (o script avisa se a data estiver no futuro) ou que você não esperava ver na lista.
 - A chave de acesso fica só no servidor e na máquina de restauração. Trate-a como senha.
+
+**Sem registro do sha256** (o serviço de aviso perdeu o histórico, por exemplo), existe a opção `--sem-sha256-por-minha-conta`, no lugar de `--sha256`. Ela imprime o risco e pede uma confirmação própria (digitar `SEM SHA256`) antes do `APAGAR`. Use só se não houver outro jeito e se você confiar em quem pode gravar no bucket: nada prova que o arquivo foi feito pelo servidor.
 
 Antes do `APAGAR`, nada fora de uma pasta só do usuário muda. O script decifra o backup em `~/.cache/mexerica-backup`, recusa o pacote se ele tiver link, arquivo especial, caminho absoluto ou `..` (vale também para a cópia dos arquivos do RustFS dentro dele), confere as somas e lê o manifesto.
 
@@ -174,11 +180,13 @@ Primeiro vêm todas as conferências. Depois do `APAGAR`, os passos seguem esta 
 5. Grava a configuração: `.env`, override (só se não existir) e túnel. Os que existiam ficam ao lado com o sufixo `.antes-da-restauracao-<data>`.
 6. Sobe o mongo e o RustFS da pilha e confere a contagem de novo.
 
-**Se falhar no meio** (erro, Ctrl+C, máquina desligada), o script para, deixa a pilha **parada de propósito** e mostra:
+**Se falhar no meio** (erro, Ctrl+C, máquina desligada), o script para, tenta parar a pilha e mostra:
 
 - em que passo parou;
 - se os volumes antigos já foram apagados e se a configuração já foi trocada;
 - o comando exato para retomar, com o mesmo backup e o `--sha256` dele.
+
+**A pilha não fica necessariamente parada.** O script tenta pará-la, mas a máquina pode ter desligado antes, e a marca de restauração incompleta só impede o `backup.sh`: ela não impede o Podman, o `podman-restart` depois de um boot (política `always`) ou alguém de subir os serviços com dados pela metade. Antes de retomar, rode `docker compose ps` na pasta da pilha e pare o que estiver de pé.
 
 Retomar refaz todos os passos do começo. Enquanto isso, a máquina fica marcada em `~/.local/state/mexerica-backup/restauracao-incompleta`, e o `backup.sh` se recusa a rodar (código 2), para não mandar ao bucket um servidor pela metade. A marca some quando uma restauração termina bem.
 
@@ -190,17 +198,17 @@ Funciona, mas **apaga os volumes atuais do banco e do RustFS**. Antes, faça um 
 
 Códigos de saída do `restaurar.sh`:
 
-| Código | O que houve                                             |
-| ------ | ------------------------------------------------------- |
-| 2      | Configuração, uso ou outra execução rodando             |
-| 3      | Download ou listagem do bucket                          |
-| 4      | Decifragem, soma, sha256 diferente ou conteúdo recusado |
-| 5      | Cancelado (resposta diferente de `APAGAR`)              |
-| 6      | Pilha ou configuração da pilha                          |
-| 7      | Arquivos do RustFS                                      |
-| 8      | Banco                                                   |
+| Código | O que houve                                              |
+| ------ | -------------------------------------------------------- |
+| 2      | Configuração, uso, falta do `--sha256` ou outra execução |
+| 3      | Download ou listagem do bucket                           |
+| 4      | Decifragem, soma, sha256 diferente ou conteúdo recusado  |
+| 5      | Cancelado (resposta diferente da pedida)                 |
+| 6      | Pilha ou configuração da pilha                           |
+| 7      | Arquivos do RustFS                                       |
+| 8      | Banco                                                    |
 
-Os códigos 2 a 5 acontecem antes do `APAGAR` (ou na recusa dele) e não mudam nada. Os códigos 6 a 8, depois do `APAGAR`, vêm com a mensagem de passo descrita acima.
+Os códigos 2 a 5 acontecem antes do `APAGAR` (ou na recusa dele) e não mudam nada. O código 6 também pode vir antes do `APAGAR`, quando a receita da pilha não confere com a do backup, e aí diz que nada foi alterado. Os códigos 6 a 8 depois do `APAGAR` vêm com a mensagem de passo descrita acima.
 
 ## Conferir que a restauração deu certo
 
@@ -223,8 +231,11 @@ E entre no Desktop com uma conta conhecida: conversas, times e arquivos anexados
 ## Trava, limpeza e pasta de trabalho
 
 - **Uma execução por vez.** O backup e a restauração usam a mesma trava (`~/.local/state/mexerica-backup/trava`). Não rodam dois backups juntos, nem backup e restauração, nem duas restaurações. Quem chega depois sai com código 2.
-- **Limpeza.** Se uma execução morrer no meio (kill, tempo esgotado, máquina reiniciada), a próxima começa desfazendo o que sobrou: despausa o RustFS, remove o mongo provisório e apaga as cópias em claro da pasta de trabalho. O serviço do systemd também roda `backup.sh --limpar` ao fim de toda execução (`ExecStopPost`), mesmo quando o backup morreu.
-- **Pasta de trabalho.** `~/.cache/mexerica-backup` guarda cópias **em claro** do banco, dos arquivos e da configuração durante a execução. Ela e a pasta de estado são criadas com permissão 700 (só o usuário), não podem ser link simbólico e são esvaziadas ao fim de cada execução.
+- **Limpeza.** Se uma execução morrer no meio (kill, tempo esgotado, máquina reiniciada), a próxima começa desfazendo o que sobrou, **só quando há prova de que foi o próprio script**. Sem prova, ela não mexe e escreve um `AVISO` no registro. O serviço do systemd também roda `backup.sh --limpar` ao fim de toda execução (`ExecStopPost`), mesmo quando o backup morreu.
+  - **RustFS pausado**: só despausa se a pasta de estado tiver o registro `pausado`, gravado logo depois de o backup pausar. Se o RustFS já estava pausado antes, o backup falha sem tocar nele. Se a máquina cair entre a pausa e o registro (fração de segundo), o RustFS fica pausado sem registro: despause com `docker unpause`.
+  - **Mongo provisório**: o nome leva um identificador sorteado a cada restauração, que também vai num rótulo do contêiner e no registro `mongo-provisorio`. Só é removido o contêiner cujo rótulo bate com o registro.
+  - **Pasta de trabalho**: só é limpa se tiver o arquivo de marca `.pasta-de-trabalho-do-mexerica-backup`, que o script cria numa pasta vazia, e só nos nomes que ele mesmo cria. Uma pasta com outro conteúdo e sem a marca é recusada (código 2).
+- **Pasta de trabalho.** `~/.cache/mexerica-backup` guarda cópias **em claro** do banco, dos arquivos e da configuração durante a execução. Ela e a pasta de estado são criadas com permissão 700 (só o usuário), não podem ser link simbólico e são esvaziadas ao fim de cada execução. Use uma pasta só para isso.
 
 ## Quem pode apagar ou trocar um backup
 
@@ -238,6 +249,8 @@ A proteção fica **no bucket**, configurada por você, fora do alcance do servi
 - Escolha um prazo maior do que o tempo que você levaria para perceber uma invasão. 30 dias é um bom começo. O custo é guardar cerca de 30 backups em vez de 14.
 - Para tirar o bloqueio (por exemplo, ao encerrar o servidor): painel, _Settings_, _Bucket lock rules_, `...`, _Delete_, ou `npx wrangler r2 bucket lock remove <BUCKET> --id <ID_DA_REGRA>`.
 
+**O script não confere se o bloqueio está ligado.** A chave do servidor não lê as regras do bucket, e uma resposta vinda do servidor valeria tão pouco quanto o próprio servidor invadido. Confira por fora, no seu computador: no painel (_Settings_, _Bucket lock rules_) ou com `npx wrangler r2 bucket lock list <BUCKET>`, ao instalar e a cada ensaio de restauração.
+
 Sem bloqueio, o risco continua: quem tem a chave de acesso apaga tudo. Num provedor S3 sem esse recurso, use o _Object Lock_ do S3 (pede versionamento ligado no bucket) ou uma segunda cópia puxada por outra máquina, com uma chave que o servidor não tem.
 
 ## Escolhas e limites
@@ -245,8 +258,12 @@ Sem bloqueio, o risco continua: quem tem a chave de acesso apaga tudo. Num prove
 - **Cifragem com age**: ferramenta pequena, auditada e empacotada no Ubuntu, feita para cifrar com chave pública. O arquivo cifrado também detecta qualquer alteração, mas não prova quem o fez (veja [Em quem a restauração confia](#em-quem-a-restauração-confia)).
 - **Envio com curl**: o curl do sistema assina as chamadas S3 (`--aws-sigv4`), sem instalar cliente de nuvem. A chave secreta vai ao curl pela entrada padrão e não aparece na lista de processos.
 - **Formato**: um `tar` com o `mongodump --archive --gzip`, um `tar.gz` do volume do RustFS, a configuração, um manifesto e as somas sha256, tudo cifrado num arquivo só. Restaurar exige só age, tar, gzip e o contêiner do Mongo.
-- **Retenção**: guarda os `MANTER` backups mais novos (14 por padrão) e apaga os outros só depois de conferir que o novo chegou ao bucket e que a chave pública está confirmada. A conta é por quantidade, então dias sem backup não apagam os bons. Se o bucket tiver `MANTER` backups com data posterior à do novo (relógio atrasado), nada é apagado (código 8). Com `MANTER=0`, o script não apaga nada e deixa a limpeza para o ciclo de vida do bucket.
+- **Retenção**: guarda os `MANTER` backups mais novos (14 no exemplo) e apaga os outros só depois de conferir que o novo chegou ao bucket e que a chave pública está confirmada. A conta é por quantidade, então dias sem backup não apagam os bons. Se o bucket tiver `MANTER` backups com data posterior à do novo (relógio atrasado), nada é apagado (código 8). Com `MANTER=0`, o script não apaga nada e deixa a limpeza para o ciclo de vida do bucket.
 - **Banco e arquivos em momentos diferentes** (limite conhecido): o banco é copiado primeiro, consistente no instante em que o `mongodump` termina, e os arquivos logo depois, com o RustFS pausado. Os dois não saem do mesmo instante. Um arquivo enviado nesse intervalo fica no backup sem registro no banco, o que não atrapalha. Um arquivo apagado nesse intervalo fica citado no banco e ausente nos arquivos. O intervalo dura segundos, de madrugada. Fechar essa janela exigiria parar o servidor durante todo o backup.
 - **Volume do RustFS copiado inteiro**: a restauração precisa da mesma versão do RustFS (o manifesto registra a imagem). Ao trocar de versão, faça um backup novo logo depois de atualizar.
 - **Tamanho**: o envio é feito numa única chamada, que aceita até 5 GiB no S3 e no R2. Acima disso o backup falha com mensagem clara (código 6) e precisa de envio em partes.
 - **Espaço**: a pasta de trabalho precisa de cerca de duas vezes o tamanho do banco mais os arquivos.
+- **Exemplos, não regras**: o horário do temporizador (03:30), a topologia (um servidor, um bucket S3 compatível separado, o túnel da Cloudflare), o `MANTER=14` e o prazo de 30 dias do bloqueio são exemplos. Ajuste ao seu caso no `backup.conf`, no `.timer` e na regra do bucket.
+- **A chave de acesso também apaga** (limite conhecido): a retenção precisa apagar, então a chave do servidor apaga. A proteção contra quem roubá-la é o bloqueio do bucket (veja [Quem pode apagar ou trocar um backup](#quem-pode-apagar-ou-trocar-um-backup)).
+- **Retomar refaz do zero** (limite conhecido): uma restauração interrompida não continua de onde parou; todos os passos são refeitos, com o mesmo backup.
+- **O temporizador sozinho não avisa** (limite conhecido): se a máquina ficar desligada ou o temporizador parar, ninguém roda o script para avisar. Quem percebe é o serviço de aviso, quando o sucesso diário não chega. Por isso o passo 5 de "Antes de instalar" é obrigatório.

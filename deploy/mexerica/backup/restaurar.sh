@@ -8,7 +8,8 @@
 #
 # Uso:
 #   restaurar.sh --listar
-#   restaurar.sh --chave CHAVE_PRIVADA (--ultimo | --remoto NOME | --arquivo CAMINHO) [--sha256 SOMA]
+#   restaurar.sh --chave CHAVE_PRIVADA (--ultimo | --remoto NOME | --arquivo CAMINHO) --sha256 SOMA
+#   restaurar.sh ... --sem-sha256-por-minha-conta   (so sem registro do sha256; veja o README)
 #
 # Codigos de saida: 0 ok, 1 erro inesperado, 2 configuracao ou uso,
 # 3 download, 4 decifragem, integridade ou conteudo recusado,
@@ -26,7 +27,7 @@ uso() {
   exit 2
 }
 
-CHAVE="" ORIGEM="" VALOR="" LISTAR=0 SOMA_ESPERADA=""
+CHAVE="" ORIGEM="" VALOR="" LISTAR=0 SOMA_ESPERADA="" SEM_SHA256=0
 while [ $# -gt 0 ]; do
   case $1 in
     --listar) LISTAR=1 ;;
@@ -35,6 +36,7 @@ while [ $# -gt 0 ]; do
     --remoto) ORIGEM=remoto VALOR=${2:-} && shift ;;
     --arquivo) ORIGEM=arquivo VALOR=${2:-} && shift ;;
     --sha256) SOMA_ESPERADA=${2:-} && shift ;;
+    --sem-sha256-por-minha-conta) SEM_SHA256=1 ;;
     *) uso ;;
   esac
   shift
@@ -52,7 +54,15 @@ fi
 { [ -n "$CHAVE" ] && [ -n "$ORIGEM" ]; } || uso
 [ "$ORIGEM" = ultimo ] || [ -n "$VALOR" ] || uso
 [ -r "$CHAVE" ] || falha 2 "nao consigo ler a chave privada $CHAVE"
-precisa age
+if [ "$SEM_SHA256" = 1 ]; then
+  [ -z "$SOMA_ESPERADA" ] || uso
+else
+  [ -n "$SOMA_ESPERADA" ] ||
+    falha 2 "falta --sha256: passe a soma que o aviso de sucesso recebeu quando este backup foi feito (veja \"Em quem a restauracao confia\" no README); nada foi alterado"
+  [[ $SOMA_ESPERADA =~ ^[0-9a-fA-F]{64}$ ]] || falha 2 "--sha256 precisa ter 64 caracteres hexadecimais; nada foi alterado"
+  SOMA_ESPERADA=${SOMA_ESPERADA,,}
+fi
+precisa age jq
 [ -f "$PILHA_DIR/docker-compose.yml" ] || falha 2 "nao achei a pilha em PILHA_DIR=$PILHA_DIR (copie o codigo antes)"
 
 preparar_pastas
@@ -60,6 +70,8 @@ travar || falha 2 "outra execucao (backup ou restauracao) ja esta rodando"
 reconciliar || falha 2 "nao consegui desfazer o que uma execucao anterior deixou (veja as linhas acima)"
 
 MARCA=$ESTADO_DIR/restauracao-incompleta
+EXECUCAO=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')
+MONGO_PROVISORIO=$MONGO_TEMPORARIO-$EXECUCAO
 PASTA=$TRABALHO_DIR/restauracao
 C=$PASTA/conteudo
 mkdir -p "$C"
@@ -69,7 +81,9 @@ SUFIXO=antes-da-restauracao-$(date -u +%Y%m%dT%H%M%SZ)
 encerrar() {
   local codigo=$? config
   trap - EXIT
-  docker rm -f "$MONGO_TEMPORARIO" >/dev/null 2>&1 || true
+  if [ -f "$ESTADO_DIR/mongo-provisorio" ] && remover_mongo_provisorio "$EXECUCAO" 2>/dev/null; then
+    rm -f "$ESTADO_DIR/mongo-provisorio"
+  fi
   rm -rf "$PASTA"
   [ "$codigo" != 0 ] && [ -n "$PASSO" ] || exit "$codigo"
   [ "$PASSO_NUMERO" -lt 6 ] || dc stop >/dev/null 2>&1 9>&- || true
@@ -81,13 +95,15 @@ encerrar() {
   cat >&2 <<EOF
 
 A RESTAURACAO PAROU NO PASSO $PASSO (codigo $codigo).
-A pilha ficou parada de proposito; nao suba a pilha. O backup.sh se recusa a
-rodar ate a restauracao terminar.
+O script tentou deixar a pilha parada, mas isso nao e garantido: a marca de
+restauracao incompleta so impede o backup.sh de rodar, nao impede o docker ou o
+reinicio automatico de subir servicos. Antes de retomar, confira com
+'docker compose ps' na pasta da pilha e pare o que estiver de pe.
 $([ "$PASSO_NUMERO" -lt 3 ] || echo "O conteudo antigo dos volumes do mongo e do rustfs ja foi apagado.")
 $config
 
 Para retomar: corrija a causa mostrada acima e rode de novo, com o mesmo backup:
-  $(printf '%q ' "$0" --chave "$CHAVE" "--$([ "$ORIGEM" = arquivo ] && echo arquivo || echo remoto)" "$VALOR" --sha256 "$SOMA")
+  $(printf '%q ' "$0" --chave "$CHAVE" "--$([ "$ORIGEM" = arquivo ] && echo arquivo || echo remoto)" "$VALOR")$([ "$SEM_SHA256" = 1 ] && echo --sem-sha256-por-minha-conta || echo "--sha256 $SOMA_ESPERADA")
 Todos os passos sao refeitos do comeco.
 
 Para voltar ao estado de antes: restaure, do mesmo jeito, o backup feito antes
@@ -122,9 +138,11 @@ conferir_tar() {
 
 # --- Conferencias. Nada fora da pasta de trabalho muda ate o APAGAR. ---
 
+ARQUIVO=$PASTA/backup.tar.age
 if [ "$ORIGEM" = arquivo ]; then
   [ -r "$VALOR" ] || falha 2 "nao consigo ler $VALOR"
-  ARQUIVO=$VALOR
+  # Soma e decifra a mesma copia, na pasta so do usuario.
+  cp "$VALOR" "$ARQUIVO" || falha 2 "nao consegui copiar $VALOR para a pasta de trabalho"
   DE_ONDE="arquivo local $VALOR"
 else
   exige DESTINO_ENDPOINT DESTINO_BUCKET DESTINO_CHAVE_ID DESTINO_CHAVE_SECRETA
@@ -132,13 +150,12 @@ else
     VALOR=$(listar_backups | tail -n 1) || falha 3 "nao consegui listar o bucket"
     [ -n "$VALOR" ] || falha 3 "nao ha backup no bucket"
   fi
-  ARQUIVO=$PASTA/backup.tar.age
   DE_ONDE="bucket $DESTINO_BUCKET em $DESTINO_ENDPOINT, objeto $VALOR"
   log "baixando $VALOR"
   s3 "$VALOR" -o "$ARQUIVO" || falha 3 "nao consegui baixar $VALOR"
 fi
 SOMA=$(sha256sum "$ARQUIVO" | cut -d' ' -f1)
-if [ -n "$SOMA_ESPERADA" ] && [ "$SOMA" != "${SOMA_ESPERADA,,}" ]; then
+if [ "$SEM_SHA256" = 0 ] && [ "$SOMA" != "$SOMA_ESPERADA" ]; then
   falha 4 "o arquivo tem sha256 $SOMA, diferente do informado em --sha256; recusado, nada foi alterado"
 fi
 
@@ -149,9 +166,9 @@ conferir_tar "o backup" -f "$PASTA/backup.tar"
 tar -C "$C" --no-same-owner --no-same-permissions -xf "$PASTA/backup.tar" || falha 4 "nao consegui abrir o backup"
 rm -f "$PASTA/backup.tar"
 { [ -f "$C/SOMAS.sha256" ] && [ -f "$C/MANIFESTO.txt" ]; } || falha 4 "o backup nao tem SOMAS.sha256 ou MANIFESTO.txt"
-(cd "$C" && sha256sum --quiet -c SOMAS.sha256) || falha 4 "as somas de verificacao do backup nao conferem"
 diff <(cd "$C" && find . -type f ! -path ./SOMAS.sha256 | sort) <(sed 's/^[0-9a-f]\{64\}  //' "$C/SOMAS.sha256" | sort) >/dev/null ||
   falha 4 "a lista de somas nao cobre exatamente os arquivos do backup"
+(cd "$C" && sha256sum --quiet -c SOMAS.sha256) || falha 4 "as somas de verificacao do backup nao conferem"
 { [ -s "$C/banco/mongo.archive.gz" ] && [ -f "$C/arquivos/arquivos.tar.gz" ] && [ -f "$C/configuracao/env" ]; } ||
   falha 4 "o backup esta incompleto"
 conferir_tar "a copia dos arquivos do rustfs" -zf "$C/arquivos/arquivos.tar.gz"
@@ -183,13 +200,43 @@ PROJETO_FINAL=$( (cd "$PILHA_DIR" && docker compose --env-file "$C/configuracao/
   sed -n 's/^name: //p')
 [ "$PROJETO_FINAL" = "$PROJETO" ] ||
   falha 6 "a pilha de hoje se chama '$PROJETO', mas com a configuracao do backup ela subiria como '${PROJETO_FINAL:-?}' (COMPOSE_PROJECT_NAME ou name: do override); ajuste para o mesmo nome e rode de novo. Nada foi alterado"
+
+# Montagens do mongo e do rustfs, uma por linha: servico, tipo, volume real
+# (ou origem) e ponto de montagem. Le o JSON do docker compose config.
+montagens() {
+  jq -r '. as $r | ("mongo", "rustfs") as $s | ($r.services[$s].volumes // [])[]
+    | [$s, .type, (if .type == "volume" then ($r.volumes[.source].name // .source) else (.source // "") end), .target]
+    | @tsv' | sort
+}
+RECEITA_HOJE=$(dcr config --format json | montagens) ||
+  falha 6 "nao consegui ler as montagens da receita de hoje; nada foi alterado"
+JSON_FINAL=$( (cd "$PILHA_DIR" && docker compose --env-file "$C/configuracao/env" "${receita[@]}" config --format json) </dev/null) ||
+  falha 6 "nao consegui ler a receita com a configuracao do backup; nada foi alterado"
+RECEITA_FINAL=$(montagens <<<"$JSON_FINAL") || falha 6 "nao consegui ler as montagens da receita final; nada foi alterado"
+[ "$RECEITA_HOJE" = "$RECEITA_FINAL" ] ||
+  falha 6 "a receita de hoje e a que vai subir com a configuracao do backup montam volumes diferentes no mongo ou no rustfs. Hoje:
+$RECEITA_HOJE
+Depois:
+$RECEITA_FINAL
+Os dados seriam gravados num lugar e a pilha subiria com outro. Ajuste .env ou override e rode de novo. Nada foi alterado"
+montagem() { awk -F'\t' -v s="$1" -v d="$2" '$1 == s && $2 == "volume" && $4 == d { print $3 }' <<<"$RECEITA_HOJE"; }
+VOLUME_ARQUIVOS=$(montagem rustfs /data)
+VOLUME_BANCO=$(montagem mongo /data/db)
+VOLUME_BANCO_CONFIG=$(montagem mongo /data/configdb)
+{ [ "$(wc -l <<<"$RECEITA_HOJE")" = 3 ] && [ -n "$VOLUME_ARQUIVOS" ] && [ -n "$VOLUME_BANCO" ] && [ -n "$VOLUME_BANCO_CONFIG" ]; } ||
+  falha 6 "a receita monta no mongo e no rustfs algo diferente de um volume em /data (rustfs), /data/db e /data/configdb (mongo):
+$RECEITA_HOJE
+A restauracao so sabe gravar nesse formato. Nada foi alterado"
+IMAGEM_RUSTFS_FINAL=$(jq -r '.services.rustfs.image // ""' <<<"$JSON_FINAL")
+[ "$IMAGEM_RUSTFS_FINAL" = "$(campo imagem_rustfs)" ] ||
+  falha 6 "o backup foi feito com o RustFS $(campo imagem_rustfs), e a pilha subiria com $IMAGEM_RUSTFS_FINAL. O volume do RustFS e copiado inteiro e so volta na mesma versao: ajuste a imagem na receita, ou restaure um backup feito com a versao atual. Nada foi alterado"
 volumes=""
-for v in mongo-data mongo-config rustfs-data; do
-  nome=$(docker volume ls -q --filter "label=com.docker.compose.project=$PROJETO" --filter "label=com.docker.compose.volume=$v")
-  if [ -n "$nome" ]; then
-    volumes+="  - APAGAR o volume $nome, que existe hoje"$'\n'
+for v in "rustfs:/data $VOLUME_ARQUIVOS" "mongo:/data/db $VOLUME_BANCO" "mongo:/data/configdb $VOLUME_BANCO_CONFIG"; do
+  nome=${v#* }
+  if caminho=$(docker volume inspect -f '{{.Mountpoint}}' "$nome" 2>/dev/null); then
+    volumes+="  - APAGAR todo o conteudo do volume $nome (${v%% *}), que existe hoje em $caminho"$'\n'
   else
-    volumes+="  - criar o volume do $v (nao existe hoje)"$'\n'
+    volumes+="  - criar o volume $nome (${v%% *}), que nao existe hoje"$'\n'
   fi
 done
 if [ -e "$PILHA_DIR/docker-compose.override.yml" ]; then
@@ -212,8 +259,7 @@ $DATA_ALERTA
   imagens: $(campo imagem_mongo), $(campo imagem_rustfs)
   colecoes: $(wc -l <"$C/banco/contagem.txt"), arquivos: $(wc -l <"$C/arquivos/arquivos.sha256")
 
-Quem consegue gravar no bucket consegue montar um backup falso com a sua chave
-publica. Confira se a soma sha256 acima e a do aviso ou do registro do backup.
+$([ "$SEM_SHA256" = 1 ] && echo "  ATENCAO: sem --sha256, nada prova que este arquivo foi feito pelo servidor." || echo "  o sha256 confere com o informado em --sha256")
 
 A restauracao vai, nesta maquina:
   - parar a pilha $PROJETO ($rodando conteineres rodando agora)
@@ -222,13 +268,25 @@ $volumes  - gravar neles o banco e os arquivos do backup
   - $OVERRIDE
 $([ ! -d "$C/configuracao/tunel" ] || { [ -e "$TUNEL_DIR" ] && echo "  - trocar a pasta do tunel $TUNEL_DIR (a atual fica com o sufixo .$SUFIXO)" || echo "  - criar a pasta do tunel $TUNEL_DIR"; })
   - subir o mongo e o rustfs e conferir
-
-Para continuar, digite APAGAR e Enter. Qualquer outra resposta cancela.
 EOF
+if [ "$SEM_SHA256" = 1 ]; then
+  cat >&2 <<EOF
+
+RISCO: voce pediu para restaurar sem o sha256 registrado. Quem consegue gravar no
+bucket (ou trocar o arquivo local) consegue montar um backup falso que decifra
+com a sua chave, com .env, override e tunel escolhidos por ele. So siga se nao
+existe registro do sha256 e voce aceita esse risco.
+Para aceitar, digite SEM SHA256 e Enter. Qualquer outra resposta cancela.
+EOF
+  read -r resposta || resposta=""
+  [ "$resposta" = "SEM SHA256" ] || falha 5 "cancelado; nada foi alterado"
+  log "AVISO: restauracao sem sha256 aceita pelo operador"
+fi
+printf '\nPara continuar, digite APAGAR e Enter. Qualquer outra resposta cancela.\n' >&2
 read -r resposta || resposta=""
 [ "$resposta" = APAGAR ] || falha 5 "cancelado; nada foi alterado"
 
-# --- Daqui em diante muda a maquina. Uma falha deixa a pilha parada. ---
+# --- Daqui em diante muda a maquina. Uma falha tenta deixar a pilha parada. ---
 
 passo 1 "parar a pilha"
 dcr down >/dev/null || falha 6 "docker compose down falhou"
@@ -239,11 +297,13 @@ MONGO=$(dcr ps -aq mongo)
 RUSTFS=$(dcr ps -aq rustfs)
 { [ -n "$MONGO" ] && [ -n "$RUSTFS" ]; } || falha 6 "nao achei os conteineres criados"
 IMAGEM_MONGO=$(docker inspect -f '{{.Config.Image}}' "$MONGO")
-VOLUME_RUSTFS=$(volume_em "$RUSTFS" /data)
-[ -n "$VOLUME_RUSTFS" ] || falha 7 "nao achei o volume de dados do rustfs"
+{ [ "$(volume_em "$RUSTFS" /data)" = "$VOLUME_ARQUIVOS" ] &&
+  [ "$(volume_em "$MONGO" /data/db)" = "$VOLUME_BANCO" ] &&
+  [ "$(volume_em "$MONGO" /data/configdb)" = "$VOLUME_BANCO_CONFIG" ]; } ||
+  falha 6 "os conteineres criados nao montam os volumes mostrados antes do APAGAR; nenhum volume foi apagado"
 
 passo 3 "arquivos"
-docker run --rm --network none -v "$VOLUME_RUSTFS:/destino" -v "$C/arquivos:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
+docker run --rm --network none -v "$VOLUME_ARQUIVOS:/destino" -v "$C/arquivos:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
   set -e
   find /destino -mindepth 1 -delete
   gzip -dc /restauracao/arquivos.tar.gz | tar -C /destino -xpf -
@@ -252,22 +312,25 @@ docker run --rm --network none -v "$VOLUME_RUSTFS:/destino" -v "$C/arquivos:/res
 log "arquivos gravados e conferidos: $(wc -l <"$C/arquivos/arquivos.sha256")"
 
 passo 4 "banco"
-docker run --rm --network none --volumes-from "$MONGO" --entrypoint sh "$IMAGEM_MONGO" \
+BANCO=(-v "$VOLUME_BANCO:/data/db" -v "$VOLUME_BANCO_CONFIG:/data/configdb")
+docker run --rm --network none "${BANCO[@]}" --entrypoint sh "$IMAGEM_MONGO" \
   -c 'find /data/db /data/configdb -mindepth 1 -delete' </dev/null || falha 8 "nao consegui limpar o volume do banco"
-# Um mongo provisorio, sem rede, grava o banco; a pilha so sobe no passo 6.
-docker run -d --name "$MONGO_TEMPORARIO" --network none --volumes-from "$MONGO" \
+# Um mongo provisorio, sem rede, grava o banco; a pilha so sobe no passo 6. O
+# rotulo e a marca provam que ele e desta execucao, para a limpeza.
+printf '%s\n' "$EXECUCAO" >"$ESTADO_DIR/mongo-provisorio"
+docker run -d --name "$MONGO_PROVISORIO" --label "$ROTULO_EXECUCAO=$EXECUCAO" --network none "${BANCO[@]}" \
   -e GLIBC_TUNABLES=glibc.pthread.rseq=1 "$IMAGEM_MONGO" --bind_ip 127.0.0.1 >/dev/null </dev/null 9>&- ||
   falha 8 "nao consegui iniciar o mongo provisorio"
 for _ in $(seq 120); do
-  docker exec "$MONGO_TEMPORARIO" mongosh --quiet --eval 'db.hello().ok' >/dev/null 2>&1 && break
+  docker exec "$MONGO_PROVISORIO" mongosh --quiet --eval 'db.hello().ok' >/dev/null 2>&1 && break
   sleep 1
 done
-docker exec "$MONGO_TEMPORARIO" mongosh --quiet --eval 'db.hello().ok' >/dev/null 2>&1 || falha 8 "o mongo provisorio nao respondeu"
+docker exec "$MONGO_PROVISORIO" mongosh --quiet --eval 'db.hello().ok' >/dev/null 2>&1 || falha 8 "o mongo provisorio nao respondeu"
 oplog=()
 [ "$(campo oplog)" != sim ] || oplog=(--oplogReplay)
-docker exec -i "$MONGO_TEMPORARIO" mongorestore --quiet --archive --gzip --drop "${oplog[@]}" \
+docker exec -i "$MONGO_PROVISORIO" mongorestore --quiet --archive --gzip --drop "${oplog[@]}" \
   <"$C/banco/mongo.archive.gz" || falha 8 "o mongorestore falhou"
-contar_documentos docker exec "$MONGO_TEMPORARIO" >"$PASTA/contagem-restaurada.txt" </dev/null ||
+contar_documentos docker exec "$MONGO_PROVISORIO" >"$PASTA/contagem-restaurada.txt" </dev/null ||
   falha 8 "nao consegui contar os documentos restaurados"
 if diff -u "$C/banco/contagem.txt" "$PASTA/contagem-restaurada.txt" >&2; then
   log "banco gravado: a contagem de documentos de cada colecao confere com a do backup"
@@ -276,8 +339,9 @@ elif [ ${#oplog[@]} -eq 0 ]; then
 else
   log "AVISO: a contagem acima difere da tirada no inicio do backup. Com oplog, documentos gravados durante o backup explicam uma pequena diferenca."
 fi
-{ docker stop "$MONGO_TEMPORARIO" >/dev/null && docker rm "$MONGO_TEMPORARIO" >/dev/null; } ||
+{ docker stop "$MONGO_PROVISORIO" >/dev/null && docker rm "$MONGO_PROVISORIO" >/dev/null; } ||
   falha 8 "nao consegui parar o mongo provisorio"
+rm -f "$ESTADO_DIR/mongo-provisorio"
 
 passo 5 "configuracao"
 [ ! -e "$PILHA_DIR/.env" ] || mv "$PILHA_DIR/.env" "$PILHA_DIR/.env.$SUFIXO"
