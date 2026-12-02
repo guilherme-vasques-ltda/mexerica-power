@@ -48,15 +48,15 @@ Depende das partes 1 e 2.
 Verificação:
 
 ```bash
-cd apps/desktop && pnpm typecheck && pnpm lint
+(cd apps/desktop && pnpm typecheck && pnpm lint)
 ```
 
 ```bash
-cd apps/desktop && pnpm test > /tmp/desktop-test.txt 2>&1; echo "pnpm test saiu com $?"; grep "^not ok" /tmp/desktop-test.txt | sed 's/^not ok [0-9]* - //' | sort
+(cd apps/desktop && pnpm test) > /tmp/desktop-test.txt 2>&1; echo "pnpm test saiu com $?"; grep "^not ok" /tmp/desktop-test.txt | sed 's/^not ok [0-9]* - //' | sort
 ```
 
 ```bash
-cd apps/backend && bun run typecheck && bun run lint && bun test src/lib/agent && bun run check:api
+(cd apps/backend && bun run typecheck && bun run lint && bun test src/lib/agent && bun run check:api)
 ```
 
 ```bash
@@ -338,8 +338,8 @@ personagens:
 Tour de boas-vindas: os rostos de exemplo passam a ser Mexeriquinhas (use funções de `defaults`),
 com os mesmos nomes e textos de hoje.
 
-Traduções: os 119 textos de função, os 12 de categoria e os textos novos de tela, nas 7 línguas
-(`es`, `id`, `ja`, `ko`, `th`, `zh-CN`, `zh-TW`).
+Traduções: os 119 textos de função, os 12 de categoria e os textos novos de tela, nas 8 línguas
+(`es`, `id`, `ja`, `ko`, `pt-BR`, `th`, `zh-CN`, `zh-TW`).
 
 - Traduza a **função**, no registro em que um app de trabalho nomeia um cargo naquela língua.
 - Nomes de produto e siglas ficam como estão: Amazon, Mercado Livre, Shopee, eBay, Meta Ads,
@@ -356,7 +356,7 @@ Traduções: os 119 textos de função, os 12 de categoria e os textos novos de 
 - [ ] **Passo 2:** implementar o seletor e trocar a grade antiga por ele nos diálogos e
       formulários. `AgentAvatarGrid` continua existindo para quem ainda o importar.
 - [ ] **Passo 3:** tour.
-- [ ] **Passo 4:** traduções nas 7 línguas e ordenação. Rode
+- [ ] **Passo 4:** traduções nas 8 línguas e ordenação. Rode
       `node --experimental-strip-types --test src/i18n/*.test.ts` até passar.
 - [ ] **Passo 5:** suíte inteira do Desktop comparada com as 16 falhas conhecidas; todos os
       comandos de verificação do topo. Commit
