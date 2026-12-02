@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! `nuphos` — a terminal client for Nuphos agent conversations.
 
 mod accounts;
@@ -414,13 +415,13 @@ async fn run(args: Args) -> Result<i32> {
 async fn auth(command: &AuthCommand, json: bool) -> Result<i32> {
     match command {
         AuthCommand::Status => {
-            let session = config::read_session();
+            let (api_url, session) = config::target();
             if session.token.is_none() {
                 eprintln!("nuphos: not signed in; run `nuphos login`");
                 return Ok(1);
             }
             println!("Signed in as {}", who(&session));
-            println!("API: {}", config::api_url());
+            println!("API: {api_url}");
             println!("Token: {}", config::token_storage(&session));
         }
         AuthCommand::List => {
@@ -600,8 +601,8 @@ async fn read_avatar(source: &str) -> Result<Vec<u8>> {
 /// Opens the TUI at once; it signs in and picks the team behind a loading
 /// state. Only a missing session waits, for the browser sign-in.
 async fn tui(start: app::Start, team: Option<String>) -> Result<i32> {
-    let api_url = config::api_url();
-    let token = match config::read_session().token {
+    let (api_url, session) = config::target();
+    let token = match session.token {
         Some(token) => token,
         None => login::login(&api_url, false).await?.token.unwrap_or_default(),
     };
@@ -620,8 +621,7 @@ async fn tui(start: app::Start, team: Option<String>) -> Result<i32> {
 /// the browser when there is none; commands fail instead, since nobody may be
 /// there to finish a browser sign-in.
 async fn sign_in(interactive: bool) -> Result<(Api, Value, Vec<Value>)> {
-    let api_url = config::api_url();
-    let session = config::read_session();
+    let (api_url, session) = config::target();
     if let Some(token) = session.token.clone() {
         let api = Api::new(api_url.clone(), token);
         match tokio::try_join!(api.me(), api.teams()) {

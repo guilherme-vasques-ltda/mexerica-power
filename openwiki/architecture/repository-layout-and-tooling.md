@@ -25,7 +25,7 @@ sources:
     resource: repo://scripts/check-import-cycles.mjs
   - id: openwiki-source-8f321d387056c1f1e8f63ad3
     resource: repo://scripts/check-lint-config-integrity.mjs
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Repository layout and tooling

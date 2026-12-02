@@ -17,7 +17,7 @@ sources:
     resource: repo://deploy/helm/README.md
   - id: openwiki-source-17b8000b91e4fbc4d5feb938
     resource: repo://deploy/railway/README.md
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Self-hosting and deployment

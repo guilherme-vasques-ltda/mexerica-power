@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AnimatePresence, motion } from 'framer-motion'
 import { CheckCircle2, CircleDashed } from 'lucide-react'
 import { useState } from 'react'

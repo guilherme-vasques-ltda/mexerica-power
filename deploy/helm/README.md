@@ -1,6 +1,8 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Helm chart
 
-[`nuphos/`](nuphos) deploys Nuphos onto any Kubernetes cluster: authenticated single-node MongoDB, RustFS, the
+[`nuphos/`](nuphos) deploys Mexerica onto any Kubernetes cluster: authenticated single-node MongoDB, RustFS, the
 released backend, and an optional Claude Code runtime. There is no Redis, so
 the backend runs as one replica in in-memory mode.
 

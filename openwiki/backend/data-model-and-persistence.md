@@ -25,7 +25,7 @@ sources:
     resource: repo://apps/backend/src/models/common.ts
   - id: openwiki-source-e58454feb12a7ad06482ae9b
     resource: repo://apps/backend/src/models/indexes.ts
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Data model and persistence

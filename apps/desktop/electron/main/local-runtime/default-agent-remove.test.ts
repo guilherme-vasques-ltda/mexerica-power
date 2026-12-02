@@ -147,7 +147,7 @@ test('a person’s computer never removes a default agent or touches its login',
 
   await assert.rejects(
     controller.instanceRequest({ method: 'remove', provider: 'codex' }),
-    /Only a computer from Nuphos/u,
+    /Only a computer from Mexerica/u,
   )
   assert.equal(existsSync(path.join(owner, 'auth.json')), true)
   assert.deepEqual(signedIn(controller), { 'claude-code': true, codex: true })
@@ -240,7 +240,7 @@ test('a person’s computer never resets a default agent or touches its login', 
 
   await assert.rejects(
     controller.instanceRequest({ method: 'reset', provider: 'claude-code' }),
-    /Only a computer from Nuphos/u,
+    /Only a computer from Mexerica/u,
   )
   assert.equal(stops(), before)
   assert.equal(existsSync(path.join(owner, 'auth.json')), true)

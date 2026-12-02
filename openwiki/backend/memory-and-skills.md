@@ -27,7 +27,7 @@ sources:
     resource: repo://apps/backend/src/lib/instructions/prompt.ts
   - id: openwiki-source-2fa8b19b0961feaef61f6ea1
     resource: repo://apps/backend/src/routes/claude-code-runtime-skills.ts
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Memory, skills and instructions

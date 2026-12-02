@@ -1,6 +1,8 @@
-# Nuphos iOS
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
-SwiftUI client for api.nuphos.ai. Open `nuphos-ios.xcodeproj` in Xcode 26.2 or later.
+# Mexerica iOS
+
+SwiftUI client for Mexerica. Open `nuphos-ios.xcodeproj` in Xcode 26.2 or later.
 
 ## Run on a simulator
 
@@ -115,10 +117,12 @@ xcodebuild -exportArchive -archivePath build/nuphos.xcarchive -exportOptionsPlis
 
 ## Product analytics
 
-Release builds using the default Nuphos Cloud endpoint send curated events to
-PostHog project 439957, using the same backend user ID as Desktop. Debug builds
-(including preview fixtures), signed-out sessions and self-hosted endpoints do
-not capture events. PostHog Swift is pinned to 3.89.1. Automatic screen/tap
+No PostHog project token ships in the code, so a build sends nothing unless it
+is given one: the `POSTHOG_PROJECT_TOKEN` build setting fills the
+`PostHogProjectToken` entry of Info.plist. With a token, release builds using
+the default endpoint send curated events, using the same backend user ID as
+Desktop. Debug builds (including preview fixtures), signed-out sessions and
+self-hosted endpoints do not capture events. PostHog Swift is pinned to 3.89.1. Automatic screen/tap
 capture, lifecycle events, feature flag preloading, surveys and replay are disabled;
 only explicitly named screens and properties are sent. No prompts, message
 text, attachment names/content, access tokens or backend URLs are recorded.
@@ -137,9 +141,7 @@ carry explicit `team_id`. A send event means dispatch intent, not a completed
 agent response. A steering send is recorded only after the server accepts it.
 
 For iOS DAU, count unique persons per day for `$screen`, filtered to
-`platform=ios`. The existing PostHog DAU insight is
-https://us.posthog.com/project/439957/insights/BkJ3h8vU — its unfiltered series
-also includes website pageviews and must not be presented as app-only DAU.
+`platform=ios`.
 For foreground-active users, use `app_active`; compare with screen/action
 activity when defining an engagement metric. Existing Desktop events do not
 all carry `platform`, so they need their own screen/URL filter until aligned.

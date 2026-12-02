@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isAbsolute, join } from 'node:path'
 
 import { SSH_TARGET } from '../../src/lib/sshTarget.ts'
@@ -144,7 +145,8 @@ const SAFE = /^[\w.:/-]+$/
  * command line. The agent keeps running after ssh ends and logs to ~/.nuphos-agent.log.
  */
 export function sshJoinScript({ token, apiUrl }: { token: string; apiUrl: string | null }): string {
-  const api = apiUrl && apiUrl !== 'https://api.nuphos.ai' ? apiUrl : null
+  // Always named: the installed CLI's own default may be another deployment.
+  const api = apiUrl || null
 
   if (!SAFE.test(token) || (api && !SAFE.test(api))) throw new Error('Unexpected join token')
   const env = [api && `NUPHOS_API_URL='${api}'`, `NUPHOS_JOIN_TOKEN='${token}'`]

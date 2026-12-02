@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -28,7 +29,10 @@ const { changeBackend } = await import('./auth.ts')
 const { authSession } = await import('./auth-session.ts')
 
 test('a new backend sets the sign-in aside, on disk too, so no launch sends it to the new one', async () => {
-  fs.writeFileSync(desktopFile, yaml.dump({ token: 'tok-a', userInfo: { id: 'u1' } }))
+  fs.writeFileSync(
+    desktopFile,
+    yaml.dump({ api: 'https://a.example.test', token: 'tok-a', userInfo: { id: 'u1' } }),
+  )
   authSession.set('tok-a', 'u1')
 
   assert.equal(await changeBackend('https://b.example.test'), 'https://b.example.test')
@@ -41,7 +45,10 @@ test('a new backend sets the sign-in aside, on disk too, so no launch sends it t
 })
 
 test('the same backend again keeps the sign-in', async () => {
-  fs.writeFileSync(desktopFile, yaml.dump({ token: 'tok-b', userInfo: { id: 'u1' } }))
+  fs.writeFileSync(
+    desktopFile,
+    yaml.dump({ api: 'https://b.example.test', token: 'tok-b', userInfo: { id: 'u1' } }),
+  )
   authSession.set('tok-b', 'u1')
   ended.length = 0
 
@@ -111,4 +118,50 @@ test('switching to an account whose token is gone signs it out, to sign in again
   assert.equal(await switchAccount('u3@https://b.example.test'), 'signInAgain')
   assert.ok(!(await listAccounts()).some((a) => a.key === 'u3@https://b.example.test'))
   assert.equal(authSession.current(), before, 'the active account is untouched')
+})
+
+test('signing out of every account ends each on the backend saved with it, and no other', async () => {
+  const { signOutAllAccounts } = await import('./auth.ts')
+  const old = { token: 'tok-old', userInfo: { id: 'u9' } }
+
+  // The app is on a.example.test; one account waits on b, one names no backend.
+  fs.writeFileSync(
+    desktopFile,
+    yaml.dump({
+      api: 'https://a.example.test',
+      token: 'tok-a',
+      userInfo: { id: 'u1' },
+      accounts: [{ api: 'https://b.example.test', token: 'tok-b', userInfo: { id: 'u2' } }, old],
+    }),
+  )
+  ended.length = 0
+
+  await signOutAllAccounts()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(
+    ended.toSorted((x, y) => x.url.localeCompare(y.url)),
+    [
+      { url: 'https://a.example.test/auth/sessions/current', authorization: 'Bearer tok-a' },
+      { url: 'https://b.example.test/auth/sessions/current', authorization: 'Bearer tok-b' },
+    ],
+  )
+  assert.deepEqual(yaml.load(fs.readFileSync(desktopFile, 'utf8')), { accounts: [old] })
+})
+
+test('signing out ends nothing for a sign-in saved with no backend, and keeps it', async () => {
+  const { logout, signOutAccount, signOutAllAccounts, listAccounts } = await import('./auth.ts')
+  const active = { token: 'tok-old', userInfo: { id: 'u8' } }
+  const waiting = { keychainAccount: 'an-older-item', userInfo: { id: 'u9' } }
+
+  fs.writeFileSync(desktopFile, yaml.dump({ ...active, accounts: [waiting] }))
+  ended.length = 0
+
+  assert.deepEqual(await listAccounts(), [])
+  await logout()
+  await signOutAccount('u9@https://a.example.test')
+  await signOutAllAccounts()
+  await new Promise((resolve) => setImmediate(resolve))
+  assert.deepEqual(ended, [], 'no backend is asked to end either session')
+  // Both are still there, as they were, in the list.
+  assert.deepEqual(yaml.load(fs.readFileSync(desktopFile, 'utf8')), { accounts: [waiting, active] })
 })

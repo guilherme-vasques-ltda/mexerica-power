@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { requestId } from 'hono/request-id'
@@ -5,6 +6,7 @@ import { trimTrailingSlash } from 'hono/trailing-slash'
 
 import openApiDocument from '@/generated/api/openapi.json'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
+import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { analyticsMiddleware } from '@/middleware/analytics'
 import { responseCompression } from '@/middleware/compression'
 import { jsonEtag } from '@/middleware/etag'
@@ -90,6 +92,7 @@ app.use('*', analyticsMiddleware)
 // Innermost, so request logs, spans and analytics record the 304 that is sent;
 // still inside compression, so the tag hashes the uncompressed body.
 app.use('*', jsonEtag())
+app.use('*', limitRequestBody)
 
 app.get('/openapi.json', (c) => c.json(openApiDocument))
 app.route('/health', health)

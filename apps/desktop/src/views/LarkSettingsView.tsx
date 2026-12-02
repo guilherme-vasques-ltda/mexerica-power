@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Check as CheckIcon, Copy as CopyIcon } from 'lucide-react'
 import { useState } from 'react'
 
@@ -211,7 +212,9 @@ export function LarkSettingsView({
               <li>
                 <Fill
                   text={t('Search for your app — {name} — and add it.')}
-                  name={<span className="text-main">{installation?.tenantName || 'Nuphos'}</span>}
+                  name={
+                    <span className="text-main">{installation?.tenantName || t('Nuphos')}</span>
+                  }
                 />
               </li>
               <li>
@@ -228,7 +231,7 @@ export function LarkSettingsView({
                 text={t(
                   'Shortcut: just @mention {name} in a group the bot is already in — it auto-links on the first mention.',
                 )}
-                name={<span className="text-main">{installation?.tenantName || 'Nuphos'}</span>}
+                name={<span className="text-main">{installation?.tenantName || t('Nuphos')}</span>}
               />
             </div>
           </div>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! `nuphos agent`: runs this computer's Claude Code and Codex as local agents
 //! for Nuphos, as the desktop app does, without the app. The runtime (openab,
 //! the ACP adapters and the desktop's host code) is a per-platform asset of
@@ -65,7 +66,8 @@ pub async fn run(join: Option<String>) -> Result<i32> {
     }
     // The session for a host on plain Node, which cannot read the keychain;
     // it drops the variable at once so the agents it starts never see it.
-    if let Some(token) = config::read_session().token {
+    let (api_url, session) = config::target();
+    if let Some(token) = session.token {
         host.env("NUPHOS_SESSION_TOKEN", token);
     }
     // Under the service only: the restart `nuphos update` ends with starts the new one, so the
@@ -77,7 +79,7 @@ pub async fn run(join: Option<String>) -> Result<i32> {
         .arg(runtime.join("host.mjs"))
         .env("NUPHOS_AGENT_HOME", agent_home()?)
         .env("NUPHOS_LOCAL_RUNTIME_DIR", &runtime)
-        .env("NUPHOS_API_URL", config::api_url())
+        .env("NUPHOS_API_URL", api_url)
         .env("NUPHOS_CLI_VERSION", VERSION)
         .exec();
     Err(error).context("could not start node")
@@ -169,8 +171,10 @@ async fn fetch() -> Result<PathBuf> {
         return Ok(dir);
     }
 
-    let base = std::env::var("NUPHOS_DOWNLOAD_URL")
-        .unwrap_or_else(|_| format!("https://github.com/nuphos/nuphos/releases/download/cli-v{VERSION}"));
+    // No release carries this runtime yet, so there is no default place to fetch it from.
+    let base = std::env::var("NUPHOS_DOWNLOAD_URL").map_err(|_| {
+        anyhow!("no local runtime is published for this build yet; set NUPHOS_DOWNLOAD_URL to a mirror of the release assets, or NUPHOS_LOCAL_RUNTIME_DIR to a runtime built from source")
+    })?;
     let asset = format!("nuphos-agent-{platform}.tar.gz");
     eprintln!("Downloading the local runtime for {platform}…");
     let checksum = get(format!("{base}/{asset}.sha256")).await?;

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -23,10 +24,10 @@ test('resetting the endpoint returns to the launch-time one, not Nuphos Cloud', 
 
 test('dev devices stay off Cloud, including normalized hostnames and alternate ports', () => {
   for (const url of [
-    'https://api.nuphos.ai',
-    'https://API.NUPHOS.AI/',
-    'https://api.nuphos.ai.:443/path',
-    'http://api.nuphos.ai:8080',
+    'https://api.mexerica.app',
+    'https://API.MEXERICA.APP/',
+    'https://api.mexerica.app.:443/path',
+    'http://api.mexerica.app:8080',
   ]) {
     setApiUrl(url)
     assert.equal(deviceRegistrationAllowed(true), false, url)
@@ -45,12 +46,12 @@ test('endpoint changes notify runtime listeners after the new endpoint takes eff
   const allowed: boolean[] = []
   const unsubscribe = authSession.subscribe(() => allowed.push(deviceRegistrationAllowed(true)))
 
-  setApiUrl('https://api.nuphos.ai')
-  setApiUrl('https://api.nuphos.ai/')
+  setApiUrl('https://api.mexerica.app')
+  setApiUrl('https://api.mexerica.app/')
   setApiUrl(null)
   assert.deepEqual(allowed, [false, true])
   unsubscribe()
-  setApiUrl('https://api.nuphos.ai')
+  setApiUrl('https://api.mexerica.app')
   assert.deepEqual(allowed, [false, true])
   setApiUrl(null)
 })

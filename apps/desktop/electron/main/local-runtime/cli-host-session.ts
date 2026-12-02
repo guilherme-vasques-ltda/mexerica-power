@@ -1,11 +1,18 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readFileSync } from 'node:fs'
 
 import yaml from 'js-yaml'
 
 import { CLI_CONFIG_PATH } from '../../cli-config-path.ts'
+import { signIns } from '../../mexerica/unnamed-sign-in.ts'
 
-/** What `nuphos login` leaves in cli.yaml: the token, or the keychain item holding it. */
-export type CliConfig = { token?: string; keychainAccount?: string } | null
+import type { SignInFile } from '../../mexerica/unnamed-sign-in.ts'
+
+/**
+ * What `nuphos login` leaves in cli.yaml: the token, or the keychain item
+ * holding it, with the backend that issued it.
+ */
+export type CliConfig = SignInFile | null
 
 export function readCliConfig(): CliConfig {
   try {
@@ -16,19 +23,36 @@ export function readCliConfig(): CliConfig {
 }
 
 /**
- * The CLI's session: the token in cli.yaml, or the launch token while cli.yaml
- * still names the keychain item the CLI read it from. Tokens are opaque here:
- * a device-login or agent token (`nup_…`) is not a JWT.
+ * The CLI's session on the backend `api`: the token in cli.yaml, only if
+ * `api` is the backend saved with it (mexerica/unnamed-sign-in.ts), or the
+ * launch token while cli.yaml still names the keychain item the CLI read it
+ * from. Tokens are opaque here: a device-login or agent token (`nup_…`) is
+ * not a JWT.
  */
 export function cliSessionToken(
   cfg: CliConfig,
   launch: { token: string | null; keychainAccount: string | undefined },
+  api: string,
 ): string | null {
-  if (cfg?.token) return cfg.token
+  let saved: string | undefined
+
+  try {
+    saved = signIns(cfg, api).active?.token
+  } catch {
+    // A file that does not read as sign-ins holds no session.
+  }
+  if (saved) return saved
 
   return launch.token && cfg?.keychainAccount && cfg.keychainAccount === launch.keychainAccount
     ? launch.token
     : null
+}
+
+/** The session of a host launched with `launchToken`, as cli.yaml has it at each call. */
+export function cliSession(launchToken: string | null, api: () => string): () => string | null {
+  const launch = { token: launchToken, keychainAccount: readCliConfig()?.keychainAccount }
+
+  return () => cliSessionToken(readCliConfig(), launch, api())
 }
 
 /** Whose agents this host runs, from `/auth/me`; an agent token may not run a computer. */

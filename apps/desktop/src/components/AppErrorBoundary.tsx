@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AlertTriangle, Clipboard, RefreshCw } from 'lucide-react'
 import { Component } from 'react'
 

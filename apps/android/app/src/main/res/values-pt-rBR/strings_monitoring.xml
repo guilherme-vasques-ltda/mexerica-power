@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="monitoring_search">Pesquisar monitoramento</string>
+    <string name="monitoring_clear_filters">Limpar filtros</string>
+    <string name="monitoring_refresh">Atualizar</string>
+    <string name="monitoring_all_providers">Todos os provedores</string>
+    <string name="monitoring_all_statuses">Todos os status</string>
+    <string name="monitoring_select_team">Selecione uma equipe para ver o monitoramento.</string>
+    <string name="monitoring_loading">Carregando monitoramento…</string>
+    <string name="monitoring_access_denied">Acesso ao monitoramento negado. Confira sua participação na equipe.</string>
+    <string name="monitoring_load_failed">Não foi possível carregar o monitoramento. %1$s</string>
+    <string name="monitoring_stale">Dados desatualizados: a atualização falhou. %1$s</string>
+    <string name="monitoring_provider_errors_title">Alguns provedores não puderam ser carregados</string>
+    <string name="monitoring_hide_provider_errors">Ocultar erros dos provedores</string>
+    <string name="monitoring_show_provider_errors">Mostrar erros dos provedores</string>
+    <string name="monitoring_empty_title">Nenhuma verificação de monitoramento</string>
+    <string name="monitoring_empty_body">As verificações compatíveis do Better Stack, Grafana e GCP aparecem aqui.</string>
+    <string name="monitoring_open_connectors">Abrir Conectores</string>
+    <string name="monitoring_no_matching_checks">Nenhuma verificação correspondente</string>
+    <string name="monitoring_detail_status">Status: %1$s</string>
+    <string name="monitoring_detail_provider">Provedor: %1$s</string>
+    <string name="monitoring_detail_connector">Conector: %1$s</string>
+    <string name="monitoring_detail_last_incident">Último incidente: %1$s</string>
+    <string name="monitoring_detail_kind">Tipo: %1$s</string>
+    <string name="monitoring_detail_resource">Recurso: %1$s</string>
+    <string name="monitoring_detail_target">Destino: %1$s</string>
+    <string name="monitoring_open_provider">Abrir provedor</string>
+    <string name="monitoring_open_provider_failed">Não foi possível abrir o link do provedor.</string>
+    <string name="monitoring_close">Fechar</string>
+</resources>

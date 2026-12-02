@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -16,8 +17,8 @@ import {
 import type { AccountSummary } from '../types'
 
 const alice: AccountSummary = {
-  key: 'alice@https://api.nuphos.ai',
-  api: 'https://api.nuphos.ai',
+  key: 'alice@https://api.mexerica.app',
+  api: 'https://api.mexerica.app',
   userInfo: { id: 'alice', name: 'Alice', email: 'a@example.com', username: 'alice' },
   active: true,
 }
@@ -33,7 +34,7 @@ test('an account is named by its user, else by its id', () => {
 })
 
 test('only a backend other than Nuphos Cloud is named', () => {
-  assert.equal(backendLabel('https://api.nuphos.ai'), null)
+  assert.equal(backendLabel('https://api.mexerica.app'), null)
   assert.equal(backendLabel('https://nuphos.example.com'), 'nuphos.example.com')
   assert.equal(backendLabel('http://127.0.0.1:3718'), '127.0.0.1:3718')
 })
@@ -42,7 +43,7 @@ test('the waiting accounts are every one but the active', () => {
   assert.deepEqual(waitingAccounts([alice, bob]), [bob])
 })
 
-function switchDeps(outcome: 'switched' | 'signInAgain', current = 'https://api.nuphos.ai') {
+function switchDeps(outcome: 'switched' | 'signInAgain', current = 'https://api.mexerica.app') {
   const events: string[] = []
 
   return {
@@ -76,7 +77,7 @@ test('an account that can no longer be used is asked for again on this backend',
 })
 
 test('one on another backend moves the app there before asking for it', async () => {
-  const { events, deps } = switchDeps('signInAgain', 'https://api.nuphos.ai')
+  const { events, deps } = switchDeps('signInAgain', 'https://api.mexerica.app')
 
   await switchToAccount(bob, (n) => `again: ${n}`, deps)
   assert.deepEqual(events, [`switch ${bob.key}`, 'move https://nuphos.example.com', 'reload'])

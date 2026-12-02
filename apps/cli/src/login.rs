@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Browser sign-in, the desktop's native flow (RFC 8252 loopback + PKCE):
 //! register a session, open the browser, take the `code` from the redirect to
 //! 127.0.0.1, and redeem it for the token. Without a browser here, a code
@@ -141,13 +142,16 @@ pub async fn logout() -> Result<()> {
     if config::running_as_account() {
         bail!("this run uses a desktop account (--account); run `nuphos logout` without it to sign the CLI out");
     }
-    let session = config::read_session();
+    // The token and the backend it is revoked on come from one reading, and the
+    // sign-out is of that backend: a sign-in another one issued is neither
+    // revoked there nor removed.
+    let (api_url, session) = config::target();
     if let (Some(token), Some(id)) = (session.token.as_deref(), own_device_token(&session)) {
-        let api = Api::new(config::api_url(), token.to_string());
+        let api = Api::new(api_url.clone(), token.to_string());
         // Best effort: signing out must not depend on reaching the server.
         let _ = tokio::time::timeout(Duration::from_secs(5), api.revoke_cli_token(&id)).await;
     }
-    config::write_session(&Session::default())
+    config::write_session(&Session { api: Some(api_url), ..Session::default() })
 }
 
 /// The id of this computer's own device sign-in, if that is what it holds.

@@ -27,7 +27,7 @@ sources:
     resource: repo://apps/backend/src/routes/auth-mfa.ts
   - id: openwiki-source-e98b3c94c88be1093f55179e
     resource: repo://apps/backend/src/routes/cli-auth.ts
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Authentication, identity and teams

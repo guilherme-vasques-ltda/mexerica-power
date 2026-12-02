@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="pins_pin_bot">Fixar Bot</string>
+    <string name="pins_unpin_bot">Desafixar Bot</string>
+    <string name="pins_pin">Fixar</string>
+    <string name="pins_unpin">Desafixar</string>
+    <string name="pins_no_messages">Nenhuma mensagem ainda</string>
+    <string name="pins_needs_input">Precisa da sua resposta</string>
+    <string name="pins_running">Em execução</string>
+    <string name="pins_unread">Posts não lidos</string>
+</resources>

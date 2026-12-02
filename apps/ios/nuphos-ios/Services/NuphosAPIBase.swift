@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// The backend this app talks to. Kept apart from the calls in
@@ -61,7 +62,7 @@ enum NuphosAPI {
         return originsLock.withLock { tokenOrigins[token] } ?? baseURL
     }
 
-    static let defaultBaseURL = URL(string: "https://api.nuphos.ai")!
+    static let defaultBaseURL = URL(string: "https://api.mexerica.app")!
     /// UserDefaults key for a self-hosted backend origin; unset means Nuphos Cloud.
     static let baseURLKey = "apiBaseURL"
 

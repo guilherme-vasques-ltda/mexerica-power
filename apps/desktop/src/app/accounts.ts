@@ -1,10 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The accounts signed in on this computer, as the account menu and the
 // sign-in screen show them. Switching is the main process's (auth.ts): it
 // reloads every window, so nothing here outlives the account it was for.
 
 import type { AccountSummary } from '../types'
 
-const CLOUD_ORIGIN = 'https://api.nuphos.ai'
+const CLOUD_ORIGIN = 'https://api.mexerica.app'
 
 export function accountName(account: AccountSummary): string {
   const user = account.userInfo

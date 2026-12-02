@@ -1,3 +1,25 @@
+Mexerica
+Copyright 2026 Guilherme Vasques Ltda
+
+Mexerica is a modified version of the work described in the second block of
+this file, used under the Apache License, Version 2.0. Files from that work
+have been changed in this repository; the Git history of this repository
+records which files changed and how.
+
+Each modified file that accepts comments carries a notice at its top. These
+modified files cannot carry one: package.json, apps/desktop/package.json,
+apps/desktop/build/icon.icns, apps/desktop/build/icon.png and
+apps/desktop/public/nuphos-icon.png, apps/ios/Shared/Localizable.xcstrings and
+apps/ios/nuphos-ios.xcodeproj/project.pbxproj.
+
+The Mexerica name, logo and mascots are covered by TRADEMARK.md. The images in
+brand/ have their own usage rules in brand/LICENCA-DA-ARTE.md.
+
+The notice below is kept as received, as section 4 of the Apache License,
+Version 2.0 requires.
+
+--------------------------------------------------------------------------------
+
 Nuphos
 Copyright 2026 Zeabur Inc.
 

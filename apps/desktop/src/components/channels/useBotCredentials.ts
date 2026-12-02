@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api.ts'
@@ -6,6 +7,7 @@ import { refreshInputRequests } from '../../lib/inputRequestRefresh.ts'
 import { queryClient } from '../../lib/query/client.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
 import { announceSavedSelection } from '../../lib/savedCredentialSelection.ts'
+import { PERSONAL_CREDENTIALS_CHANGED } from '../../views/settings/personalCredentials.ts'
 import { EMPTY_CREDENTIAL_OPTIONS } from '../agent/panel/constants.ts'
 import { storedConversationCredentialAccess } from '../agent/panel/conversationCredentialAccess.ts'
 import {
@@ -61,10 +63,16 @@ export function useBotCredentials(
   const [saving, setSaving] = useState(false)
   // Only the latest change's answer is kept when toggles overlap.
   const latest = useRef(0)
+  // Only the newest options load is kept; an older answer can arrive last.
+  const latestLoad = useRef(0)
 
   const loadOptions = useCallback(async () => {
+    const request = ++latestLoad.current
+
     try {
-      keepOptions(await api.agentGetCredentialOptions(teamId))
+      const loaded = await api.agentGetCredentialOptions(teamId)
+
+      if (latestLoad.current === request) keepOptions(loaded)
     } catch (err) {
       console.warn('[bot-chat] failed to load credential options', err)
     }
@@ -73,6 +81,7 @@ export function useBotCredentials(
   useEffect(() => {
     if (!botId) return
     let alive = true
+    const request = ++latestLoad.current
 
     Promise.all([
       api.agentGetCredentialOptions(teamId),
@@ -80,7 +89,7 @@ export function useBotCredentials(
     ])
       .then(([loaded, detail]) => {
         if (!alive) return
-        keepOptions(loaded)
+        if (latestLoad.current === request) keepOptions(loaded)
         setStored({ botId, value: detail.credentialAccess ?? null })
       })
       .catch((err: unknown) => console.warn('[bot-chat] failed to load credentials', err))
@@ -89,6 +98,16 @@ export function useBotCredentials(
       alive = false
     }
   }, [teamId, botId, keepOptions])
+
+  // A personal credential connected while this chat stays open, as its Connect card asks.
+  useEffect(() => {
+    if (!botId) return
+    const reload = () => void loadOptions()
+
+    window.addEventListener(PERSONAL_CREDENTIALS_CHANGED, reload)
+
+    return () => window.removeEventListener(PERSONAL_CREDENTIALS_CHANGED, reload)
+  }, [botId, loadOptions])
 
   if (!botId || stored?.botId !== botId) return undefined
 

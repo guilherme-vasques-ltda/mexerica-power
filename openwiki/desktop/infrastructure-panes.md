@@ -19,7 +19,7 @@ sources:
     resource: repo://apps/desktop/electron/main/channels-k8s.ts
   - id: openwiki-source-4e0a7ebb03ffb816d3f1c41b
     resource: repo://apps/desktop/src/dashboards/schema.ts
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Desktop infrastructure and integration panes

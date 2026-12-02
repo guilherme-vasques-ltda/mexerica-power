@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BrowserWindow } from 'electron'
 
 import { isNuphosCloud } from '../api-endpoint.ts'
+import { CHANGELOG_ENABLED } from '../mexerica/release-channel.ts'
 
 import { CHANGELOG_FEED_URL, parseChangelogFeed } from './changelog-feed.ts'
 
@@ -27,7 +29,7 @@ export function getChangelogState(): ChangelogState {
 }
 
 export async function fetchChangelogOnce() {
-  if (!isNuphosCloud()) {
+  if (!CHANGELOG_ENABLED || !isNuphosCloud()) {
     setChangelogState({ kind: 'unavailable' })
 
     return

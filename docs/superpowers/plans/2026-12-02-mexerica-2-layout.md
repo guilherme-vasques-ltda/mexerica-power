@@ -64,7 +64,7 @@ pnpm test 2>&1 | grep "^not ok" | sed 's/^not ok [0-9]* - //' | sort
 ```
 
 ```bash
-for f in $({ git diff --relative --name-only --diff-filter=d main... -- 'src/**/*.test.tsx'; git ls-files --others --modified --exclude-standard -- 'src/**/*.test.tsx'; ls src/components/sidebar/*.test.tsx src/mexerica/*.test.tsx src/mexerica/*/*.test.tsx 2>/dev/null; } | sort -u); do bun test "$f" || break; done
+for f in $({ git diff --relative --name-only --diff-filter=d main... -- 'src/**/*.test.tsx'; git ls-files --others --modified --exclude-standard -- 'src/**/*.test.tsx'; ls src/components/sidebar/*.test.tsx src/mexerica/*.test.tsx src/mexerica/*/*.test.tsx 2>/dev/null; } | sort -u); do [ -f "$f" ] || continue; bun test "$f" || break; done
 ```
 
 ```bash

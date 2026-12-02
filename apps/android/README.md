@@ -1,4 +1,6 @@
-# Nuphos Android
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
+# Mexerica Android
 
 Native Android client built with Kotlin and Jetpack Compose. This contribution
 contains the app, Gradle wrapper, JVM tests, and isolated device fixture tests.
@@ -83,7 +85,7 @@ it. To add a reviewed language, translate every key and add the locale to
 
 ## Service support
 
-The app defaults to Nuphos Cloud (`api.nuphos.ai`). On the welcome screen,
+The app defaults to the hosted server (`api.mexerica.app`). On the welcome screen,
 **Server settings** accepts the HTTPS origin of a self-hosted backend, including
 an optional port. Paths, credentials, queries, fragments and cleartext HTTP are
 not accepted. Use **Use Nuphos Cloud** to return to the default server.
