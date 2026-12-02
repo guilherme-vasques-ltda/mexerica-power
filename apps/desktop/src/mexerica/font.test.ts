@@ -18,3 +18,12 @@ test('the font ships with the app instead of loading from the network', () => {
 
   assert.match(entry, /@fontsource-variable\/nunito/)
 })
+
+test('the public assets include the complete license of the bundled font', () => {
+  const license = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8')
+
+  assert.equal(
+    license('../../public/licenses/Nunito-OFL.txt'),
+    license('../../node_modules/@fontsource-variable/nunito/LICENSE'),
+  )
+})

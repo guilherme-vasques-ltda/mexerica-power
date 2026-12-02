@@ -18,6 +18,10 @@ apps/ios/nuphos-ios.xcodeproj/project.pbxproj.
 The Mexerica name, logo and mascots are covered by TRADEMARK.md. The images in
 brand/ have their own usage rules in brand/LICENCA-DA-ARTE.md.
 
+Mexerica Desktop bundles the Nunito variable font, Copyright 2014 The Nunito
+Project Authors, under the SIL Open Font License, Version 1.1. The full license
+ships with the Desktop assets as licenses/Nunito-OFL.txt.
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
