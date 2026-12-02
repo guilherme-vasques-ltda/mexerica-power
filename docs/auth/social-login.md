@@ -31,9 +31,6 @@ Without the header it offers no provider button, so a server without social sign
 full provider chooser URL; its default now follows the selected API endpoint
 rather than `NUPHOS_WEB_URL`. iOS also reads the provider header, displays separate provider buttons, and opens the selected start URL directly. Email code and password sign-in remain available when provider discovery fails.
 
-Deploy the backend before mobile/CLI
-updates; those clients require the new chooser.
-
 ## Security decisions
 
 Provider exchanges run only on the server. The backend validates RS256
@@ -48,7 +45,7 @@ Native PKCE and delivery-code checks remain independent: the verifier proves who
 registered the attempt, while the code proves who received the browser redirect.
 An intercepted iOS scheme callback cannot redeem without its verifier. An arbitrary
 scheme/path cannot be registered. Prefer claimed HTTPS links in a future app-link
-migration; this change preserves the installed iOS scheme.
+migration; the Mexerica client and server use only the new iOS callback scheme.
 
 Provider subjects (`googleID`, `appleID`) identify accounts. Apple private relay
 addresses are accepted when verified, and repeat Apple sign-ins work without a
@@ -74,8 +71,14 @@ is retained for compatibility and keeps its existing linking behavior.
 5. Configure Apple's private email relay sender registration for OTP/account
    deletion mail. Verify cancellation, existing accounts, relay addresses, MFA,
    browser cookie restrictions, app switching and replay on real devices.
-6. Deploy backend/indexes first, then desktop/mobile/CLI. No cloud/provider
-   configuration or production deployment is performed by this PR.
+6. If social sign-in is not yet enabled, provision the chooser and its indexes
+   before enabling mobile or CLI sign-in. For the Mexerica scheme cutover, make the
+   updated iOS build available and verify Google and Apple sign-in against a
+   staging backend that accepts `mexerica://google-callback`. Do not switch the
+   production backend while older Mexerica iOS builds must still be supported:
+   they send `nuphos://google-callback` and the new backend rejects it before
+   starting provider sign-in. Require users to update before resuming social
+   sign-in at cutover. Do not register or accept both schemes.
 
 Account deletion already uses an operator-assisted purge runbook. Apple grant
 revocation must be included in that runbook before production enablement. This PR
