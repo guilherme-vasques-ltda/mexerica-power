@@ -131,7 +131,7 @@ Numa máquina nova:
 
    Antes disso, ele recusa (código 6, nada alterado) quando a pilha, com a configuração do backup, montaria no mongo ou no RustFS volumes diferentes dos que ela monta hoje, ou quando a imagem do RustFS ou do Mongo difere da registrada no backup (no Mongo, vale também a imagem da receita de hoje, que grava o banco). A mensagem mostra as duas listas ou as imagens; ajuste o `.env`, o override ou a imagem e rode de novo.
 
-   No passo 6, ele sobe o mongo e o RustFS com os mesmos arquivos que conferiu (`-f docker-compose.yml`, mais `-f docker-compose.override.yml` se existir) e com o `.env` que gravou (`--env-file .env`), e confere de novo os volumes montados (`/data` do RustFS, `/data/db` e `/data/configdb` do mongo). Um `COMPOSE_FILE` no `.env` não muda o que sobe. Se a restauração falhar daqui em diante, ela para a pilha com esses mesmos `-f` e `--env-file`.
+   No passo 7, ele sobe o mongo e o RustFS com os mesmos arquivos que conferiu (`-f docker-compose.yml`, mais `-f docker-compose.override.yml` se existir) e com o `.env` que gravou (`--env-file .env`), e confere de novo os volumes montados (`/data` do RustFS, `/data/db` e `/data/configdb` do mongo). Um `COMPOSE_FILE` no `.env` não muda o que sobe. Se a restauração falhar daqui em diante, ela para a pilha com esses mesmos `-f` e `--env-file`.
 
 6. Apague a chave privada da máquina:
 
@@ -177,15 +177,16 @@ Antes do `APAGAR`, nada fora de uma pasta só do usuário muda. O script decifra
 
 ### O que acontece depois do APAGAR
 
-Primeiro vêm todas as conferências. Depois do `APAGAR`, os passos seguem esta ordem, e cada um aparece no registro como `passo N/7`:
+Primeiro vêm todas as conferências. Depois do `APAGAR`, os passos seguem esta ordem, e cada um aparece no registro como `passo N/8`:
 
 1. Para a pilha inteira.
-2. Cria os contêineres do mongo e do RustFS, sem subir.
-3. Apaga o volume do RustFS, grava os arquivos e confere a soma de cada um.
-4. Apaga os volumes do banco e grava o banco com um mongo **provisório e sem rede**. Confere a contagem de documentos e para o provisório.
-5. Grava a configuração: `.env`, override (só se não existir) e túnel. Os que existiam ficam ao lado com o sufixo `.antes-da-restauracao-<data>`.
-6. Sobe o mongo e o RustFS da pilha e confere a contagem de novo.
-7. Se o backup tem arquivos fora da pilha, envia cada pasta ao bucket de fora que a receita restaurada indica e confere a cópia arquivo por arquivo. Não apaga o que já estiver no bucket. Sem arquivos fora, o passo não envia nada. Com `--ensaio`, a receita restaurada já não tem as linhas `ARQUIVOS_S3_`, então os arquivos vão para o RustFS da pilha de teste.
+2. Se o backup tem arquivos fora da pilha, prepara os buckets de fora **antes de tocar no mongo e no RustFS**. Primeiro grava e apaga um objeto de teste em cada bucket, para provar que a chave escreve nos dois. Depois envia cada pasta ao seu bucket sem trocar nem apagar nada que já esteja lá e confere a cópia arquivo por arquivo, baixando o conteúdo. Um objeto que já exista com conteúdo diferente do backup para a restauração aqui, com a lista dos objetos, e os volumes ficam intactos: confira cada um antes de decidir. Um arquivo que já está lá e é igual ao do backup não é enviado de novo. Com `--ensaio`, ou sem arquivos fora, o passo não envia nada.
+3. Cria os contêineres do mongo e do RustFS, sem subir.
+4. Apaga o volume do RustFS, grava os arquivos e confere a soma de cada um.
+5. Apaga os volumes do banco e grava o banco com um mongo **provisório e sem rede**. Confere a contagem de documentos e para o provisório.
+6. Grava a configuração: `.env`, override (só se não existir) e túnel. Os que existiam ficam ao lado com o sufixo `.antes-da-restauracao-<data>`.
+7. Sobe o mongo e o RustFS da pilha e confere a contagem de novo.
+8. Só com `--ensaio`: grava os arquivos de fora do backup no RustFS da pilha de teste e confere a cópia.
 
 **Se falhar no meio** (erro, Ctrl+C, máquina desligada), o script para, tenta parar a pilha e mostra:
 

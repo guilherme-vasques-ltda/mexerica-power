@@ -98,8 +98,8 @@ encerrar() {
   fi
   rm -rf "$PASTA"
   [ "$codigo" != 0 ] && [ -n "$PASSO" ] || exit "$codigo"
-  [ "$PASSO_NUMERO" -lt 6 ] || dcf stop >/dev/null 2>&1 9>&- || true
-  if [ "$PASSO_NUMERO" -lt 5 ]; then
+  [ "$PASSO_NUMERO" -lt 7 ] || dcf stop >/dev/null 2>&1 9>&- || true
+  if [ "$PASSO_NUMERO" -lt 6 ]; then
     config="A configuracao antiga (.env e tunel) nao foi tocada."
   else
     config="A configuracao antiga, se existia, esta ao lado com o sufixo .$SUFIXO."
@@ -111,7 +111,8 @@ O script tentou deixar a pilha parada, mas isso nao e garantido: a marca de
 restauracao incompleta so impede o backup.sh de rodar, nao impede o docker ou o
 reinicio automatico de subir servicos. Antes de retomar, confira com
 'docker compose ps' na pasta da pilha e pare o que estiver de pe.
-$([ "$PASSO_NUMERO" -lt 3 ] || echo "O conteudo antigo dos volumes do mongo e do rustfs ja foi apagado.")
+$([ "$PASSO_NUMERO" -lt 4 ] || echo "O conteudo antigo dos volumes do mongo e do rustfs ja foi apagado.")
+$([ "$PASSO_NUMERO" -lt 2 ] || [ -z "$PACOTE_FORA" ] || [ "$ENSAIO" = 1 ] || echo "Os buckets de fora podem ter recebido arquivos do backup que faltavam neles; nada que ja estava la foi trocado ou apagado.")
 $config
 
 Para retomar: corrija a causa mostrada acima e rode de novo, com o mesmo backup:
@@ -130,7 +131,7 @@ trap 'exit 129' HUP
 
 passo() {
   PASSO_NUMERO=$1
-  PASSO="$1/7 ($2)"
+  PASSO="$1/8 ($2)"
   printf 'passo: %s\nbackup: %s\nsha256: %s\n' "$PASSO" "$VALOR" "$SOMA" >"$MARCA"
   log "passo $PASSO"
 }
@@ -288,13 +289,20 @@ if [ "$ENSAIO" = 0 ]; then
   [ "$pacote" = "$final" ] ||
     falha 6 "o backup guardava fora da pilha: ${PACOTE_FORA:-nada}; a receita final manda para fora: ${LOJAS_FORA[*]:-nada}. Com ARQUIVOS_S3_ENDPOINT, ARQUIVOS_S3_CHAVE_ID ou ARQUIVOS_S3_CHAVE_SECRETA vazios de fato (aspas vazias ou uma linha vazia depois), os arquivos iriam para o RustFS da pilha e o backend procuraria no lugar errado. Corrija as linhas ARQUIVOS_S3_ (com --chaves-arquivos-da-pilha, as do .env da pilha) ou, para restaurar no RustFS de uma pilha de teste, use --ensaio. Nada foi alterado"
 fi
+for loja in $PACOTE_FORA; do
+  [ -d "$C/arquivos-fora/$loja" ] || falha 4 "o manifesto lista $loja em arquivos_fora, mas o backup nao tem a pasta dela; nada foi alterado"
+done
 fora=""
 for pasta in "$C"/arquivos-fora/*/; do
   [ -d "$pasta" ] || continue
   loja=$(basename "$pasta")
   { [ -n "${LOJA_BUCKET[$loja]:-}" ] && [[ " $PACOTE_FORA " == *" $loja "* ]]; } ||
     falha 4 "o backup tem arquivos de uma loja desconhecida ou fora do manifesto ($loja); nada foi alterado"
-  fora+="  - enviar $(find "$pasta" -type f | wc -l) arquivos de $loja ao bucket ${LOJA_BUCKET[$loja]} em ${LOJA_ENDPOINT[$loja]} (sem apagar o que ja estiver la)"$'\n'
+  if [ "$ENSAIO" = 1 ]; then
+    fora+="  - por fim, gravar $(find "$pasta" -type f | wc -l) arquivos de $loja no bucket ${LOJA_BUCKET[$loja]} do RustFS desta pilha"$'\n'
+  else
+    fora+="  - antes de tocar nos volumes: conferir que consegue gravar no bucket ${LOJA_BUCKET[$loja]} em ${LOJA_ENDPOINT[$loja]} e enviar a ele $(find "$pasta" -type f | wc -l) arquivos de $loja. Nao troca nem apaga o que ja estiver la: se um objeto ja existir com outro conteudo, para sem tocar no mongo e no rustfs"$'\n'
+  fi
 done
 volumes=""
 for v in "rustfs:/data $VOLUME_ARQUIVOS" "mongo:/data/db $VOLUME_BANCO" "mongo:/data/configdb $VOLUME_BANCO_CONFIG"; do
@@ -329,12 +337,12 @@ $([ "$SEM_SHA256" = 1 ] && echo "  ATENCAO: sem --sha256, nada prova que este ar
 
 A restauracao vai, nesta maquina:
   - parar a pilha $PROJETO ($rodando conteineres rodando agora)
-$volumes  - gravar neles o banco e os arquivos do backup
+$([ "$ENSAIO" = 1 ] || printf %s "$fora")$volumes  - gravar neles o banco e os arquivos do backup
   - $([ -f "$PILHA_DIR/.env" ] && echo "trocar $PILHA_DIR/.env (o atual fica como .env.$SUFIXO)" || echo "criar $PILHA_DIR/.env")
   - $OVERRIDE
 $([ ! -d "$C/configuracao/tunel" ] || { [ -e "$TUNEL_DIR" ] && echo "  - trocar a pasta do tunel $TUNEL_DIR (a atual fica com o sufixo .$SUFIXO)" || echo "  - criar a pasta do tunel $TUNEL_DIR"; })
   - subir o mongo e o rustfs e conferir
-$fora
+$([ "$ENSAIO" = 0 ] || printf %s "$fora")
 EOF
 if [ "$SEM_SHA256" = 1 ]; then
   cat >&2 <<EOF
@@ -358,7 +366,29 @@ read -r resposta || resposta=""
 passo 1 "parar a pilha"
 dcr down >/dev/null || falha 6 "docker compose down falhou"
 
-passo 2 "criar os conteineres do mongo e do rustfs, sem subir"
+# Os buckets de fora vem antes dos volumes: uma chave sem permissao, um bucket
+# que falta ou um objeto que ja existe com outro conteudo param a restauracao
+# com o mongo e o rustfs intactos. O envio so acrescenta: nada e trocado nem
+# apagado la.
+passo 2 "preparar os buckets de fora"
+if [ "$ENSAIO" = 0 ]; then
+  for loja in "${LOJAS_FORA[@]}"; do
+    sonda="$loja:${LOJA_BUCKET[$loja]}/.mexerica-restauracao-$EXECUCAO"
+    { rclone_docker "" -- touch "$sonda" && rclone_docker "" -- deletefile "$sonda"; } ||
+      falha 7 "nao consegui gravar e apagar um objeto de teste no bucket ${LOJA_BUCKET[$loja]} ($loja); confira o bucket e a permissao da chave. O mongo e o rustfs nao foram tocados"
+  done
+  for loja in "${LOJAS_FORA[@]}"; do
+    codigo=0
+    copiar_sem_trocar "" -v "$C/arquivos-fora/$loja:/copia:ro" -- /copia "$loja:${LOJA_BUCKET[$loja]}" || codigo=$?
+    case $codigo in
+      0) log "arquivos fora da pilha enviados e conferidos ($loja): $(find "$C/arquivos-fora/$loja" -type f | wc -l)" ;;
+      3) falha 7 "o bucket ${LOJA_BUCKET[$loja]} ja tem objetos com conteudo diferente do backup (acima); nada foi trocado nem apagado nele, e o mongo e o rustfs nao foram tocados. Confira cada objeto antes de decidir" ;;
+      *) falha 7 "nao consegui enviar ou conferir os arquivos de $loja no bucket ${LOJA_BUCKET[$loja]}; o mongo e o rustfs nao foram tocados" ;;
+    esac
+  done
+fi
+
+passo 3 "criar os conteineres do mongo e do rustfs, sem subir"
 dcr create mongo rustfs >/dev/null || falha 6 "docker compose create falhou"
 MONGO=$(dcr ps -aq mongo)
 RUSTFS=$(dcr ps -aq rustfs)
@@ -369,7 +399,7 @@ IMAGEM_MONGO=$(docker inspect -f '{{.Config.Image}}' "$MONGO")
   [ "$(volume_em "$MONGO" /data/configdb)" = "$VOLUME_BANCO_CONFIG" ]; } ||
   falha 6 "os conteineres criados nao montam os volumes mostrados antes do APAGAR; nenhum volume foi apagado"
 
-passo 3 "arquivos"
+passo 4 "arquivos"
 docker run --rm --network none -v "$VOLUME_ARQUIVOS:/destino" -v "$C/arquivos:/restauracao:ro" --entrypoint sh "$IMAGEM_MONGO" -c '
   set -e
   find /destino -mindepth 1 -delete
@@ -378,12 +408,13 @@ docker run --rm --network none -v "$VOLUME_ARQUIVOS:/destino" -v "$C/arquivos:/r
   falha 7 "nao consegui gravar ou conferir os arquivos"
 log "arquivos gravados e conferidos: $(wc -l <"$C/arquivos/arquivos.sha256")"
 
-passo 4 "banco"
+passo 5 "banco"
 BANCO=(-v "$VOLUME_BANCO:/data/db" -v "$VOLUME_BANCO_CONFIG:/data/configdb")
 docker run --rm --network none "${BANCO[@]}" --entrypoint sh "$IMAGEM_MONGO" \
   -c 'find /data/db /data/configdb -mindepth 1 -delete' </dev/null || falha 8 "nao consegui limpar o volume do banco"
 # Um mongo provisorio, sem rede, grava o banco; a pilha so sobe no passo 6. O
-# rotulo e a marca provam que ele e desta execucao, para a limpeza.
+# rotulo e a marca provam que ele e desta execucao, para a limpeza. A pilha so
+# sobe no passo 7.
 printf '%s\n' "$EXECUCAO" >"$ESTADO_DIR/mongo-provisorio"
 docker run -d --name "$MONGO_PROVISORIO" --label "$ROTULO_EXECUCAO=$EXECUCAO" --network none "${BANCO[@]}" \
   -e GLIBC_TUNABLES=glibc.pthread.rseq=1 "$IMAGEM_MONGO" --bind_ip 127.0.0.1 >/dev/null </dev/null 9>&- ||
@@ -410,7 +441,7 @@ fi
   falha 8 "nao consegui parar o mongo provisorio"
 rm -f "$ESTADO_DIR/mongo-provisorio"
 
-passo 5 "configuracao"
+passo 6 "configuracao"
 # O .env novo entra por troca atomica: uma parada no meio deixa o antigo ou o
 # novo no lugar, nunca a pilha sem .env.
 install -m 600 "$C/configuracao/env" "$PILHA_DIR/.env.novo" || falha 6 "nao consegui gravar $PILHA_DIR/.env.novo"
@@ -436,7 +467,7 @@ arquivos="-f docker-compose.yml"
 [ ! -f "$PILHA_DIR/docker-compose.override.yml" ] || arquivos+=" -f docker-compose.override.yml"
 read -ra receita <<<"$arquivos"
 dcf() { (cd "$PILHA_DIR" && docker compose --env-file "$PILHA_DIR/.env" "${receita[@]}" "$@") </dev/null; }
-passo 6 "subir o mongo e o rustfs e conferir"
+passo 7 "subir o mongo e o rustfs e conferir"
 dcf up -d --wait --wait-timeout 300 mongo rustfs >/dev/null 9>&- || falha 6 "o mongo ou o rustfs nao ficou saudavel"
 { [ "$(volume_em "$(dcf ps -q rustfs)" /data)" = "$VOLUME_ARQUIVOS" ] &&
   [ "$(volume_em "$(dcf ps -q mongo)" /data/db)" = "$VOLUME_BANCO" ] &&
@@ -446,21 +477,23 @@ contar_documentos dcf exec -T mongo >"$PASTA/contagem-final.txt" || falha 8 "nao
 diff -u "$PASTA/contagem-restaurada.txt" "$PASTA/contagem-final.txt" >&2 ||
   falha 8 "a contagem mudou entre a gravacao e a subida do mongo"
 
-passo 7 "arquivos fora da pilha"
-RUSTFS=$(dcf ps -q rustfs)
-for pasta in "$C"/arquivos-fora/*/; do
-  [ -d "$pasta" ] || continue
-  loja=$(basename "$pasta")
-  if [ "${LOJA_ENDPOINT[$loja]}" = http://rustfs:9000 ]; then
+# So no ensaio: os arquivos que o backup trouxe de fora vao para o RustFS desta
+# pilha de teste. Fora do ensaio eles ja foram para fora no passo 2.
+passo 8 "arquivos de fora no RustFS do ensaio"
+if [ "$ENSAIO" = 1 ]; then
+  RUSTFS=$(dcf ps -q rustfs)
+  for pasta in "$C"/arquivos-fora/*/; do
+    [ -d "$pasta" ] || continue
+    loja=$(basename "$pasta")
     rclone_docker "$RUSTFS" -- mkdir "$loja:${LOJA_BUCKET[$loja]}" ||
       falha 7 "nao consegui criar o bucket ${LOJA_BUCKET[$loja]} no RustFS da pilha"
-  fi
-  rclone_docker "$RUSTFS" -v "$pasta:/copia:ro" -- copy /copia "$loja:${LOJA_BUCKET[$loja]}" --quiet ||
-    falha 7 "nao consegui enviar os arquivos de $loja ao bucket ${LOJA_BUCKET[$loja]}"
-  rclone_docker "$RUSTFS" -v "$pasta:/copia:ro" -- check /copia "$loja:${LOJA_BUCKET[$loja]}" --one-way --quiet ||
-    falha 7 "os arquivos de $loja no bucket ${LOJA_BUCKET[$loja]} nao conferem com o backup"
-  log "arquivos fora da pilha enviados e conferidos ($loja): $(find "$pasta" -type f | wc -l)"
-done
+    rclone_docker "$RUSTFS" -v "$pasta:/copia:ro" -- copy /copia "$loja:${LOJA_BUCKET[$loja]}" --quiet ||
+      falha 7 "nao consegui gravar os arquivos de $loja no bucket ${LOJA_BUCKET[$loja]}"
+    rclone_docker "$RUSTFS" -v "$pasta:/copia:ro" -- check /copia "$loja:${LOJA_BUCKET[$loja]}" --one-way --download --quiet ||
+      falha 7 "os arquivos de $loja no bucket ${LOJA_BUCKET[$loja]} nao conferem com o backup"
+    log "arquivos fora da pilha gravados e conferidos no RustFS do ensaio ($loja): $(find "$pasta" -type f | wc -l)"
+  done
+fi
 
 rm -f "$MARCA"
 PASSO=""

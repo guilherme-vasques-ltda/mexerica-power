@@ -327,7 +327,8 @@ remoto_s3() {
 
 # rclone_docker CONTEINER [opcoes do docker run...] -- ARGUMENTOS DO RCLONE: roda o
 # rclone na rede do CONTEINER (o rustfs da pilha), que alcanca o RustFS e a
-# internet, como o usuario de quem chamou, para ler e gravar as pastas 700 dele.
+# internet, ou na rede padrao com CONTEINER vazio (so a internet), como o
+# usuario de quem chamou, para ler e gravar as pastas 700 dele.
 # Sem root (Podman ou Docker), esse usuario e o root do conteiner; outro numero
 # viraria um usuario subordinado sem acesso. Com root, e o proprio numero.
 rclone_docker() {
@@ -337,7 +338,8 @@ rclone_docker() {
     docker info --format '{{.SecurityOptions}}' 2>/dev/null | grep -q rootless; then
     usuario=0:0
   fi
-  local opcoes=(--rm --network "container:$rede" --user "$usuario" -e RCLONE_CONFIG=/dev/null)
+  local opcoes=(--rm --user "$usuario" -e RCLONE_CONFIG=/dev/null)
+  [ -z "$rede" ] || opcoes+=(--network "container:$rede")
   shift
   while [ $# -gt 0 ] && [ "$1" != -- ]; do
     opcoes+=("$1")

@@ -40,7 +40,12 @@ travar || falha 2 "um backup ou uma restauracao esta rodando; espere terminar e 
 [ -f "$PILHA_DIR/docker-compose.yml" ] || falha 2 "nao achei a pilha em PILHA_DIR=$PILHA_DIR"
 MARCA=$PILHA_DIR/$MARCA_TROCA
 
+# Desde quando, sem conteiner do backend, esta maquina conta a espera dos
+# enderecos assinados (veja abaixo).
+SEM_BACKEND=$ESTADO_DIR/sem-backend-desde
+
 if [ "$ACAO" = comecar ]; then
+  rm -f "$SEM_BACKEND"
   printf 'troca de armazenamento comecada em %s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >>"$MARCA"
   log "troca marcada em $MARCA; o backup nao roda ate o --concluir"
   exit 0
@@ -54,7 +59,7 @@ if [ "$ACAO" = concluir ]; then
   [ -n "$BACKEND" ] || falha 2 "o backend nao esta rodando; suba antes com: docker compose up -d --wait --wait-timeout 600"
   conferir_aplicada "$JSON" "$BACKEND" ||
     falha 2 "o backend que esta rodando nao usa a configuracao do .env; suba de novo com: docker compose up -d --wait --wait-timeout 600"
-  rm -f "$MARCA"
+  rm -f "$MARCA" "$SEM_BACKEND"
   log "o backend usa a configuracao do .env; marca da troca retirada, o backup volta a rodar"
   exit 0
 fi
@@ -62,12 +67,31 @@ fi
 [ -z "$(dc ps -q backend)" ] ||
   falha 2 "o backend esta rodando; pare antes com: docker compose stop backend (um arquivo enviado durante a copia ficaria de fora)"
 BACKEND=$(dc ps -aq backend)
-if [ -n "$BACKEND" ]; then
+iniciado=""
+[ -z "$BACKEND" ] || iniciado=$(docker inspect -f '{{.State.StartedAt}}' "$BACKEND")
+if [ -n "$BACKEND" ] && [[ $iniciado != 0001-* ]]; then
+  rm -f "$SEM_BACKEND"
   parado=$(docker inspect -f '{{.State.FinishedAt}}' "$BACKEND" | sed 's/ [A-Z][A-Z]*$//')
   parado_s=$(date -u -d "$parado" +%s 2>/dev/null) || falha 2 "nao consegui ler quando o backend parou ($parado)"
   falta=$((parado_s + ESPERA_ASSINADOS - $(date -u +%s)))
   [ "$falta" -le 0 ] ||
     falha 2 "o backend parou ha pouco, e os enderecos assinados que ele entregou ainda valem: um arquivo pode chegar depois da copia. Rode de novo depois de $(date -d "@$((parado_s + ESPERA_ASSINADOS))" +%H:%M) (faltam $(((falta + 59) / 60)) minutos)"
+else
+  # Sem conteiner que ja rodou, nao ha como saber quando o ultimo backend
+  # parou, e remover o conteiner nao cancela os enderecos que ele entregou. A
+  # prova de drenagem e esta: a primeira execucao sem backend anota a hora, e a
+  # copia so roda 16 minutos depois, se o registro de eventos do docker mostrar
+  # que nenhum backend desta pilha subiu nesse meio-tempo.
+  [ -s "$SEM_BACKEND" ] || date -u +%s >"$SEM_BACKEND"
+  desde=$(cat "$SEM_BACKEND")
+  falta=$((desde + ESPERA_ASSINADOS - $(date -u +%s)))
+  [ "$falta" -le 0 ] ||
+    falha 2 "nao ha conteiner do backend que ja tenha rodado, entao nao da para saber quando o ultimo parou, e os enderecos assinados que ele entregou podem valer ainda. A espera conta desde $(date -d "@$desde" +%H:%M): rode de novo depois de $(date -d "@$((desde + ESPERA_ASSINADOS))" +%H:%M) (faltam $(((falta + 59) / 60)) minutos), sem subir o backend"
+  subidas=$(docker events --since "$desde" --until "$(date -u +%s)" --filter type=container --filter event=start     --filter "label=com.docker.compose.project=$(jq -r .name <<<"$JSON")" --filter label=com.docker.compose.service=backend     --format '{{json .}}' </dev/null) || falha 2 "nao consegui ler o registro de eventos do docker, que prova que nenhum backend subiu na espera"
+  if [ -n "$subidas" ]; then
+    rm -f "$SEM_BACKEND"
+    falha 2 "um backend desta pilha subiu depois de $(date -d "@$desde" +%H:%M); a espera dos enderecos assinados recomeca. Pare e remova o backend e rode de novo"
+  fi
 fi
 RUSTFS=$(dc ps -q rustfs)
 [ -n "$RUSTFS" ] || falha 2 "o rustfs nao esta rodando; suba com: docker compose up -d --wait rustfs"
