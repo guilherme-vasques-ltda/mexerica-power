@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 if [[ -n "${OPENAB_CREDENTIALS_DIR:-}" ]]; then
   NUPHOS_TOKEN=$(cat "$OPENAB_CREDENTIALS_DIR/NUPHOS_TOKEN" 2>/dev/null || true)
@@ -12,7 +13,15 @@ fi
 
 team_id="$1"
 provider="$2"
-base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:-https://api.nuphos.ai}}"
+env_file="$HOME/.google/${provider}.env"
+if [[ "$provider" == gmail ]]; then
+  rm -f -- "$env_file"
+fi
+base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:-}}"
+if [[ -z "$base" ]]; then
+  echo 'Set NUPHOS_BACKEND_URL or NUPHOS_API_URL to run the Google Workspace connector.' >&2
+  exit 1
+fi
 base="${base%/}"
 
 if [ -z "${NUPHOS_TOKEN:-}" ]; then
@@ -46,7 +55,6 @@ fi
 
 mkdir -p "$HOME/.google"
 chmod 700 "$HOME/.google"
-env_file="$HOME/.google/${provider}.env"
 case "$provider" in
   gmail) var=GMAIL ;;
   google-drive) var=GOOGLE_DRIVE ;;
