@@ -99,7 +99,6 @@ let tunnel: RuntimeTunnelClient | undefined
 const launchToken = process.env.NUPHOS_SESSION_TOKEN || null
 
 delete process.env.NUPHOS_SESSION_TOKEN
-
 const currentToken = cliSession(launchToken, apiUrl)
 
 setTokenSource(() => Promise.resolve(currentToken())) // API calls go out with the session.
@@ -138,7 +137,6 @@ if (!bundle()) {
   console.error(`No local runtime bundle at ${bundleRoot}.`)
   process.exit(1)
 }
-
 const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   bundle,
   ownsMachine: ownsMachine(deviceCredential),
