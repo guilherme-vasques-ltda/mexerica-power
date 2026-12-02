@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 
-env_path="${LINEAR_ENV_PATH:-$HOME/.linear/nuphos.env}"
+env_path="${LINEAR_ENV_PATH:-$HOME/.mexerica/skills/linear.env}"
 graphql_url="https://api.linear.app/graphql"
 payload_path="${1:--}"
 

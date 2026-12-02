@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
@@ -115,7 +116,7 @@ test('grok opens the session under its own env and takes the instructions as rul
     assert.notEqual(seen.pid, init.result.seen.pid)
     assert.equal(seen.env.NUPHOS_TOKEN, 'token')
     assert.equal(seen.env.EXTRA, undefined)
-    assert.match(seen.env.HOME, /\.nuphos\/session-homes\/[0-9a-f]{64}$/)
+    assert.match(seen.env.HOME, /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
     assert.equal(seen.env.GROK_HOME, join(home, '.grok'))
     assert.equal(seen.params._meta.rules, 'Be Nuphos.')
 
@@ -170,7 +171,7 @@ test('opencode shares only its own data directory with the runtime home', async 
       '--port',
     ])
     assert.ok(Number(children[1].command[5]) > 0)
-    assert.match(seen.env.HOME, /\.nuphos\/session-homes\/[0-9a-f]{64}$/)
+    assert.match(seen.env.HOME, /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
     // The rest of XDG_DATA_HOME stays the conversation's own.
     assert.equal(seen.env.XDG_DATA_HOME, join(seen.env.HOME, '.local', 'share'))
     assert.equal(
@@ -194,7 +195,7 @@ test('cursor runs `cursor-agent acp` with its file login shared from the runtime
     const { seen } = (await call('session/new', session('Be Nuphos.'))).result
 
     assert.deepEqual(children[1].command, ['cursor-agent', 'acp'])
-    assert.match(seen.env.HOME, /\.nuphos\/session-homes\/[0-9a-f]{64}$/)
+    assert.match(seen.env.HOME, /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
     assert.equal(seen.env.AGENT_CLI_CREDENTIAL_STORE, 'file')
     // Its login and settings: ~/.cursor on macOS, ~/.config/cursor elsewhere.
     for (const dir of ['.cursor', join('.config', 'cursor')])
@@ -215,7 +216,7 @@ test('codebuddy runs `codebuddy --acp` with its login file shared from the runti
     const { seen } = (await call('session/new', session('Be Nuphos.'))).result
 
     assert.deepEqual(children[1].command, ['codebuddy', '--acp'])
-    assert.match(seen.env.HOME, /\.nuphos\/session-homes\/[0-9a-f]{64}$/)
+    assert.match(seen.env.HOME, /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
     const auth = join(
       process.platform === 'darwin'
         ? join('Library', 'Application Support')
@@ -252,7 +253,7 @@ test('a cursor agent OpenAB warmed takes the session in place of a restart (#515
       // The throwaway session warmed it; the client gets the next one, from the same process.
       assert.equal(reply.result.sessionId, 's2')
       assert.equal(children.length, 1)
-      assert.match(seen.env.HOME, /\.nuphos\/session-homes\/[0-9a-f]{64}$/)
+      assert.match(seen.env.HOME, /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
       assert.equal(seen.env.NUPHOS_TOKEN, 'token')
       assert.equal(seen.env.OPENAB_CREDENTIALS_DIR, '/credentials')
       assert.equal(seen.cwd, await realpath(home))
@@ -298,7 +299,7 @@ test('a warmed cursor agent that cannot take the session is restarted under it',
       const { seen } = (await call('session/new', session('Be Nuphos.'))).result
 
       assert.equal(children.length, 2)
-      assert.match(seen.env.HOME, /\.nuphos\/session-homes\/[0-9a-f]{64}$/)
+      assert.match(seen.env.HOME, /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
       assert.equal(seen.env.NODE_OPTIONS, undefined)
     },
     FAKE_AGENT,
@@ -323,7 +324,7 @@ test('a link the OS refuses never fails the turn, and Windows gets a junction', 
         new Promise((resolve) => setTimeout(() => resolve({ timedOut: true }), 5000)),
       ])
 
-      assert.match(reply.result?.seen?.env.HOME ?? '', /\.nuphos\/session-homes\/[0-9a-f]{64}$/)
+      assert.match(reply.result?.seen?.env.HOME ?? '', /\.mexerica\/session-homes\/[0-9a-f]{64}$/)
       // OpenCode's two links and Gradle's caches.
       assert.equal(links.length, 3)
       // Node makes a junction from this on Windows and ignores it elsewhere.
@@ -879,7 +880,7 @@ test('pi runs through the pi-acp adapter and gets the session MCP servers as its
     assert.equal(executable, process.execPath)
     assert.match(adapter, /node_modules[\\/]pi-acp[\\/]dist[\\/]index\.js$/u)
     const { readdir, readFile } = await import('node:fs/promises')
-    const sessions = join(home, '.nuphos', 'session-homes')
+    const sessions = join(home, '.mexerica', 'session-homes')
     const [sessionHome] = await readdir(sessions)
     const mcp = JSON.parse(
       await readFile(join(sessions, sessionHome, '.pi', 'agent', 'mcp.json'), 'utf8'),

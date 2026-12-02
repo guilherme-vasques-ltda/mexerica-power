@@ -161,7 +161,7 @@ again after a crash or a reboot. With `--join` it returns once the machine has
 joined. The service runs `nuphos agent` with the `PATH` and `NUPHOS_*`
 variables of the shell that installed it, plus any
 [model-provider variables](#your-own-model-provider) set there (kept in
-`~/.config/nuphos/agent.env`);
+`~/.config/mexerica/agent.env`);
 run `nuphos agent` again to refresh them. A revoked computer or a refused token
 exits with status 78, which the service does not restart. `nuphos update`
 restarts the service on the new version. Its log is
@@ -192,7 +192,7 @@ ChatGPT sign-in: Amazon Bedrock, Google Vertex AI, Microsoft Foundry, Azure
 OpenAI, or any Anthropic- or OpenAI-compatible gateway. Set the variables each
 CLI already reads where you run `nuphos agent`; it passes on only the ones in
 the list below, and only when set. The service keeps them with its other
-variables (`~/.config/nuphos/agent.env` or the LaunchAgent plist, both readable
+variables (`~/.config/mexerica/agent.env` or the LaunchAgent plist, both readable
 only by you), so run `nuphos agent` again from a shell with the new values to
 change or remove them. A container or a hand-written unit just sets them in the
 environment of `nuphos agent`.
@@ -226,7 +226,7 @@ the agent id. New agents use the mode last picked in `/full-access`
 (Full Access by default). In Full Access nothing asks for approval. In Auto Mode,
 a command that needs approval is denied unless `--approve` is given; the exit status is 0, 1 on error, or 2 when an approval was denied.
 
-The CLI keeps its own sign-in in `~/.config/nuphos/cli.yaml`
+The CLI keeps its own sign-in in `~/.config/mexerica/cli.yaml`
 (`NUPHOS_CLI_CONFIG` overrides it), next to the desktop app's `desktop.yaml`.
 `nuphos login` starts from the desktop app's sign-in when it has one, and opens
 the browser otherwise; `nuphos logout` signs out of the CLI only. The API

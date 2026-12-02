@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 if [[ -n "${OPENAB_CREDENTIALS_DIR:-}" ]]; then
   NUPHOS_TOKEN=$(cat "$OPENAB_CREDENTIALS_DIR/NUPHOS_TOKEN" 2>/dev/null || true)
@@ -59,8 +60,8 @@ fi
 
 config_dir="$HOME/.config"
 config_path="$config_dir/linode-cli"
-env_dir="$HOME/.linode"
-env_path="$env_dir/nuphos.env"
+env_dir="$HOME/.mexerica/skills"
+env_path="$env_dir/linode.env"
 mkdir -p "$config_dir" "$env_dir"
 chmod 700 "$env_dir"
 

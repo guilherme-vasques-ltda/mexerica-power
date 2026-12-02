@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 
 team_id=""
@@ -7,7 +8,7 @@ assignee_id=""
 state_id=""
 priority=""
 description_file="-"
-env_path="${LINEAR_ENV_PATH:-$HOME/.linear/nuphos.env}"
+env_path="${LINEAR_ENV_PATH:-$HOME/.mexerica/skills/linear.env}"
 
 usage() {
   cat >&2 <<'EOF'

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -273,7 +274,7 @@ describe('local_browser fill', () => {
   const VALUE = 'A123-secret-value-456'
   const SITE = 'www.clinic.example'
   // eslint-disable-next-line sonarjs/publicly-writable-directories -- A path the tool is given as text; no file is opened.
-  const path = '/tmp/nuphos-secret-Ab12Cd/0/NATIONAL_ID'
+  const path = '/tmp/mexerica-secret-Ab12Cd/0/NATIONAL_ID'
   const filled = {
     content: [{ type: 'text' as const, text: '[{"selector":"#id","filled":true}]' }],
   }
@@ -348,7 +349,7 @@ describe('local_browser fill', () => {
     )
 
     // eslint-disable-next-line sonarjs/publicly-writable-directories -- Paths the tool must refuse, given as text; no file is opened.
-    for (const other of ['/workspace/.env', '/etc/passwd', '/tmp/nuphos-secret-x/NAME', 'NAME'])
+    for (const other of ['/workspace/.env', '/etc/passwd', '/tmp/mexerica-secret-x/NAME', 'NAME'])
       expect(
         (await handler({ action: 'fill', tab: 7, fields: [{ selector: '#id', path: other }] }))
           .isError,

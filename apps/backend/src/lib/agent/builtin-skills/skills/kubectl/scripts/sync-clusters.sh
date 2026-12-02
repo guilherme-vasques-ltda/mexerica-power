@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 # Sync ~/.kube/config with every cluster this agent session can reach, across
 # all supported providers. No arguments, idempotent, safe to re-run (e.g. after
 # the user connects a new cluster). EKS/GKE contexts carry no credential at all
@@ -60,11 +61,11 @@ http_code="$(curl -sS -o "$tmp" -w '%{http_code}' \
   -H 'Accept: application/yaml' \
   "$url")"
 
-mkdir -p "$HOME/.kube"
+mkdir -p "$HOME/.kube" "$HOME/.mexerica/kube"
 # Distinguishes "this session has no clusters" from "the sync never ran", so the
 # backend's per-turn repair poke doesn't re-fire forever on a session that has
 # nothing to sync (there is no kubeconfig to find in that case).
-no_clusters_marker="$HOME/.kube/.nuphos-no-clusters"
+no_clusters_marker="$HOME/.mexerica/kube/no-clusters"
 
 if [ "$http_code" = "204" ]; then
   : > "$no_clusters_marker"

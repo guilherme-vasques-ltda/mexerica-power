@@ -173,9 +173,9 @@ describe('builtin setup scripts share one Nuphos token lookup', () => {
   }
 })
 
-test('no skill script reads the session token from ~/.config/nuphos', () => {
+test('no skill script reads the global session token for either product', () => {
   const offenders = Array.from(new Bun.Glob('**/*.sh').scanSync(skills)).filter((file) =>
-    /\.config\/nuphos\/|"nuphos" \/ name|read_local_nuphos_token/u.test(
+    /\.config\/(?:nuphos|mexerica)\/|"nuphos" \/ name|read_local_nuphos_token/u.test(
       // Comments may mention the file; only code is checked.
       readFileSync(join(skills, file), 'utf8').replace(/^\s*#.*$/gmu, ''),
     ),

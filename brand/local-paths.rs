@@ -36,6 +36,17 @@ pub fn config_root() -> PathBuf {
     resolve_config_root(windows, base, system_home)
 }
 
+pub fn data_root() -> PathBuf {
+    if cfg!(windows) {
+        return absolute_env("LOCALAPPDATA")
+            .unwrap_or_else(|| system_home().join("AppData").join("Local"))
+            .join(&IDENTITY.profile_name);
+    }
+    absolute_env("XDG_DATA_HOME")
+        .unwrap_or_else(|| system_home().join(".local").join("share"))
+        .join(&IDENTITY.disk_slug)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

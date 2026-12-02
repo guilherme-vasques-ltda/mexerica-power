@@ -2,6 +2,7 @@
 name: hetzner
 description: "Hetzner Cloud resources with hcloud, using a Nuphos-bound account."
 ---
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # Hetzner Cloud CLI
 
@@ -54,9 +55,9 @@ bash skills/hetzner/scripts/setup-credentials.sh <teamId> <accountId>
 
 The setup script uses the selected account for this agent session when
 `NUPHOS_SESSION_ID` is present, writes `~/.config/hcloud/cli.toml` with an
-active context, and also writes `~/.hetzner/nuphos.env` exporting `HCLOUD_TOKEN`
+active context, and also writes `~/.mexerica/skills/hetzner.env` exporting `HCLOUD_TOKEN`
 for tools that read it from the environment. `hcloud` prefers `HCLOUD_TOKEN`
-when it is set, so `source ~/.hetzner/nuphos.env` if a later shell doesn't pick
+when it is set, so `source ~/.mexerica/skills/hetzner.env` if a later shell doesn't pick
 up the context.
 
 Confirm the token works before mutating anything:

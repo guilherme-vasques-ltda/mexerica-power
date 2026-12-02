@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -21,7 +22,7 @@ export const ANTIGRAVITY_SIGN_OUT =
 /** The files besides its LOGIN_FILE in which an agent's home keeps a sign-in. */
 const CREDENTIAL_FILES: Partial<Record<LocalAgentProvider, readonly string[]>> = {
   'claude-code': ['.credentials.json', '.nuphos-oauth-token.json'],
-  codex: ['auth.json', '.nuphos-auth-revision'],
+  codex: ['auth.json', '.mexerica-auth-revision'],
   // OpenCode 1.x; 2.x keeps its credentials in a database, which logoutOpenCode empties.
   opencode: ['.local/share/opencode/auth.json'],
 }
@@ -77,7 +78,7 @@ export function deleteAgentCredentials(provider: LocalAgentProvider, home: strin
   if (provider === 'antigravity') throw new Error(ANTIGRAVITY_SIGN_OUT)
   const files = [...(CREDENTIAL_FILES[provider] ?? []), LOGIN_FILE[provider] ?? []].flat()
   // Each conversation's home mirrors this one, and Pi copies its login into it.
-  const sessions = path.join(home, '.nuphos', 'session-homes')
+  const sessions = path.join(home, '.mexerica', 'session-homes')
   const homes = [home, ...homesIn(sessions)]
 
   for (const at of homes) for (const file of files) rmSync(path.join(at, file), { force: true })

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { createHash, createHmac } from 'node:crypto'
@@ -173,7 +174,7 @@ test('the session-homes job removes a home where the adapter made it', (t) => {
   if (process.platform === 'win32') return t.skip('no runtime jobs on Windows')
   const root = mkdtempSync(path.join(tmpdir(), 'jobs-'))
   const user = path.join(root, 'Jane Doe')
-  const homes = path.join(user, '.nuphos', 'session-homes')
+  const homes = path.join(user, '.mexerica', 'session-homes')
   const archived = createHash('sha256').update('archived').digest('hex')
 
   t.after(() => rmSync(root, { recursive: true, force: true }))

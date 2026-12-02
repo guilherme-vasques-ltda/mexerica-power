@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
@@ -328,7 +329,7 @@ test(
     const dir = tempDir(t)
     const home = path.join(dir, 'codex-home')
     const config = path.join(home, 'config.toml')
-    const catalog = path.join(home, 'nuphos-models.json')
+    const catalog = path.join(home, 'mexerica-models.json')
     const cli = path.join(dir, 'codex')
     const own = { slug: 'gpt-x', display_name: 'GPT-X', shell_type: 'shell', priority: 9 }
 

@@ -55,6 +55,8 @@ import type { LocalRuntimeTunnelStatus } from './tunnel-protocol.ts'
 
 const bundleRoot = process.env.NUPHOS_LOCAL_RUNTIME_DIR ?? path.dirname(process.argv[1] ?? '.')
 const dataDir = process.env.NUPHOS_AGENT_HOME ?? ''
+const cli = process.argv[2]
+const vaultCli = cli && path.isAbsolute(cli) ? cli : undefined
 
 if (!dataDir) {
   console.error('NUPHOS_AGENT_HOME is not set; run this through `nuphos agent`.')
@@ -115,7 +117,7 @@ const deviceCredential = await deviceCredentialFor({
   label: device.label,
   joinToken: process.env.NUPHOS_JOIN_TOKEN?.trim() || undefined,
   headers: { [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE },
-  vaultCli: process.env.NUPHOS_CLI_EXE || 'nuphos',
+  vaultCli,
 })
 const deviceId = deviceCredential?.deviceId ?? device.deviceId
 // Signed out or signed in again since (the token changed): the agents stop.
@@ -143,7 +145,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   dataDir: () => dataDir,
   nodeExecPath: process.execPath,
   backendUrl: apiUrl(),
-  ...agentHostDeps(deviceCredential),
+  ...agentHostDeps(deviceCredential, vaultCli),
   probeCli: probeAgentCli,
   readUsage: readAgentUsage,
   readCliCache: (userId) => readCliCache(dataDir, userId),

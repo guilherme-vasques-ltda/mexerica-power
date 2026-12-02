@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { promises as fs } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -60,7 +61,7 @@ async function uploadEntriesAsArchive(
   archiveName: string,
   label?: string,
 ): Promise<TransferGroup> {
-  const tmpZip = join(tmpdir(), `nuphos-upload-${String(Date.now())}-${String(uploadTmpSeq++)}.zip`)
+  const tmpZip = join(tmpdir(), `mexerica-upload-${String(Date.now())}-${String(uploadTmpSeq++)}.zip`)
 
   try {
     await zipEntriesToFile(entries, tmpZip)

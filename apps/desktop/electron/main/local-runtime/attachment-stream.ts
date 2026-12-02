@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { spawn } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
@@ -84,7 +85,7 @@ export class LocalAttachmentStream implements SocketLike {
     }
     const child = spawn(
       process.execPath,
-      [this.program, '--local-root', join(this.workspace, '.nuphos-attachments')],
+      [this.program, '--local-root', join(this.workspace, '.mexerica-attachments')],
       {
         env: {
           ELECTRON_RUN_AS_NODE: '1',

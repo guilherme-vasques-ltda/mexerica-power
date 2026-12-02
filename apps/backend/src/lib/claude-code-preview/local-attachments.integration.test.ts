@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -62,7 +63,7 @@ test('the real backend tunnel and fixed host downloader deliver bytes into a pri
 
     expect(result.paths).toHaveLength(1)
     expect(await readFile(result.paths[0], 'utf8')).toBe('image')
-    expect(result.paths[0]).toStartWith(join(workspace, '.nuphos-attachments'))
+    expect(result.paths[0]).toStartWith(join(workspace, '.mexerica-attachments'))
   } finally {
     for (const stream of streams.values()) stream.close()
     tunnel.closed()

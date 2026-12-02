@@ -1,3 +1,4 @@
+//! Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Real Cursor conversations through the pool's warmed agent (#5158): each is served by an
 //! agent started before it, answers a prompt, and runs under its own home, working
 //! directory and credentials. A restored conversation takes a warmed agent too.
@@ -182,7 +183,7 @@ impl Conversation {
             self.id
         );
         assert!(
-            home.starts_with(&format!("{runtime_home}/.nuphos/session-homes/")),
+            home.starts_with(&format!("{runtime_home}/.mexerica/session-homes/")),
             "{}: its own home, not the runtime's: {home}",
             self.id
         );

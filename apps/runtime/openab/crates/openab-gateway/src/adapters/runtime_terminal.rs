@@ -1,3 +1,4 @@
+//! Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Operator-only interactive PTYs. Each socket owns its processes; disconnect kills them.
 use serde_json::{json, Value};
 use tokio::sync::mpsc::{self, UnboundedSender};
@@ -144,7 +145,7 @@ mod unix {
                 .or_else(|_| std::env::var("HOME"))
                 .map_err(io::Error::other)?,
         );
-        let home = root.join(".nuphos/session-homes").join(format!(
+        let home = root.join(".mexerica/session-homes").join(format!(
             "{:x}{generation}",
             Sha256::digest(session.as_bytes())
         ));
@@ -400,7 +401,7 @@ mod tests {
         std::fs::create_dir_all(&root).unwrap();
         std::env::set_var("OPENAB_RUNTIME_TERMINAL_CWD", &root);
         std::env::set_var("OPENAB_RUNTIME_TERMINAL_HOME", &root);
-        let homes = root.join(".nuphos/session-homes");
+        let homes = root.join(".mexerica/session-homes");
         use sha2::{Digest, Sha256};
         let hash = format!("{:x}", Sha256::digest(b"conversation"));
         let (out, _frames) = mpsc::unbounded_channel();
@@ -438,7 +439,7 @@ mod tests {
         let tx = unix::start("flow", &json!({"sessionId":"conversation"}), out).unwrap();
         use std::os::unix::fs::PermissionsExt;
         assert_eq!(
-            std::fs::metadata(root.join(".nuphos/session-homes"))
+            std::fs::metadata(root.join(".mexerica/session-homes"))
                 .unwrap()
                 .permissions()
                 .mode()
@@ -449,7 +450,7 @@ mod tests {
         {
             use sha2::{Digest, Sha256};
             let link = std::fs::read_link(
-                root.join(".nuphos/session-homes")
+                root.join(".mexerica/session-homes")
                     .join(format!("{:x}", sha2::Sha256::digest(b"conversation")))
                     .join("Library/Keychains"),
             )

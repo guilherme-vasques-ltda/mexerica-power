@@ -2,6 +2,7 @@
 name: notion
 description: "Search, read and edit a team-bound Notion workspace: find a doc, capture notes, write a runbook."
 ---
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # notion
 
@@ -31,7 +32,7 @@ run its `setupCommand` verbatim:
 ```bash
 # 1. Load the integration's token into the env.
 bash skills/notion/scripts/setup-credentials.sh <teamId> <integrationId>
-source ~/.notion/nuphos.env
+source ~/.mexerica/skills/notion.env
 
 # 2. Helper for Notion REST calls. Notion requires the Notion-Version header.
 notion() {

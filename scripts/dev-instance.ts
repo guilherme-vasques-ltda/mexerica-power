@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // One launcher per instance key, and a record of what it owns for `dev:instances`.
 // The lease is a loopback listener the OS releases on exit, including crashes,
 // so no stale lock can admit two launchers for one key.
@@ -15,7 +16,7 @@ import {
 } from 'node:fs'
 import { connect, createServer } from 'node:net'
 import { homedir } from 'node:os'
-import { basename, dirname, join, sep } from 'node:path'
+import { basename, dirname, isAbsolute, join, sep } from 'node:path'
 
 import { mainRoot } from './dev-workspace.ts'
 
@@ -34,7 +35,12 @@ export type InstanceRecord = {
   groups: number[]
 }
 
-const DIR = join(homedir(), '.cache', 'nuphos-dev', 'instances')
+const xdgCache = process.env.XDG_CACHE_HOME
+const DIR = join(
+  xdgCache && isAbsolute(xdgCache) ? xdgCache : join(homedir(), '.cache'),
+  'mexerica-dev',
+  'instances',
+)
 
 function leasePort(key: string): number {
   const hash = createHash('sha256').update(key).digest('hex')
@@ -98,12 +104,20 @@ export async function acquireDevInstance(key: string): Promise<() => void> {
   }
 }
 
-/** Where Electron keeps the profile of `Nuphos Dev (<suffix>)`. */
+/** Where Electron keeps the profile of `Mexerica Dev (<suffix>)`. */
 export function electronAppData(name: string): string {
+  const xdg = process.env.XDG_CONFIG_HOME
+  const appData = process.env.APPDATA
   const base =
     process.platform === 'darwin'
       ? join(homedir(), 'Library', 'Application Support')
-      : (process.env.XDG_CONFIG_HOME ?? join(homedir(), '.config'))
+      : process.platform === 'win32'
+        ? appData && isAbsolute(appData)
+          ? appData
+          : join(homedir(), 'AppData', 'Roaming')
+        : xdg && isAbsolute(xdg)
+          ? xdg
+          : join(homedir(), '.config')
 
   return join(base, name)
 }

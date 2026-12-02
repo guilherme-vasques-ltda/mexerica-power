@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 import { closeSync, mkdtempSync, openSync, rmSync, writeSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -13,7 +14,7 @@ import type { MigrationManifest, MigrationPart } from './format'
 
 // Stage the bounded archive so failures never return a successful partial ZIP.
 export function createMigrationArchive(manifest: MigrationManifest) {
-  const directory = mkdtempSync(join(tmpdir(), 'nuphos-migration-'))
+  const directory = mkdtempSync(join(tmpdir(), 'mexerica-migration-'))
   const path = join(directory, 'team.zip')
   const fd = openSync(path, 'wx', 0o600)
   let closed = false

@@ -81,13 +81,13 @@ test('ssh runs without prompts, with a port when given, and never reads the targ
 test('the script starts the agent in the background with the token from stdin', () => {
   const script = sshJoinScript({ token: 'nj_1', apiUrl: 'https://api.dev' })
 
+  assert.doesNotMatch(script, /curl|\.local\/bin\/nuphos|\.local\/share\/nuphos/)
+  assert.match(script, /root="\$HOME\/\.local\/share\/mexerica"/)
+  assert.match(script, /cli="\$root\/bin\/nuphos"/)
+  assert.match(script, /test -x "\$cli"/)
   assert.match(
     script,
-    /curl -fsSL https:\/\/nuphos.ai\/install \| PATH="\$HOME\/.local\/bin:\$PATH" sh/,
-  )
-  assert.match(
-    script,
-    /NUPHOS_API_URL='https:\/\/api.dev' NUPHOS_JOIN_TOKEN='nj_1' nohup "\$HOME\/.local\/bin\/nuphos" agent .*&\n/,
+    /NUPHOS_API_URL='https:\/\/api.dev' NUPHOS_JOIN_TOKEN='nj_1' nohup "\$cli" agent .*&\n/,
   )
   assert.match(
     sshJoinScript({ token: 'nj_1', apiUrl: 'https://api.mexerica.app' }),
@@ -98,7 +98,7 @@ test('the script starts the agent in the background with the token from stdin', 
   // one that installed the systemd service exits once it joined.
   assert.match(
     script,
-    /\[ -s "\$cred" \] \|\| kill -0 \$agent 2>\/dev\/null \|\| \{ cat "\$HOME\/.nuphos-agent.log" >&2; exit 1; \}/,
+    /\[ -s "\$cred" \] \|\| kill -0 \$agent 2>\/dev\/null \|\| \{ cat "\$HOME\/.mexerica-agent.log" >&2; exit 1; \}/,
   )
   // It names the computer it joined, so Desktop waits for that one.
   assert.match(script, /device-credential\.json[\s\S]*"deviceId"[\s\S]*Device: /)

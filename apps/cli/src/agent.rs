@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! `nuphos agent`: runs this computer's Claude Code and Codex as local agents
 //! for Nuphos, as the desktop app does, without the app. The runtime (openab,
 //! the ACP adapters and the desktop's host code) is a per-platform asset of
@@ -37,8 +38,7 @@ pub(crate) fn agent_home() -> Result<PathBuf> {
     if let Some(dir) = std::env::var_os("NUPHOS_AGENT_HOME") {
         return Ok(PathBuf::from(dir));
     }
-    let home = std::env::var_os("HOME").context("HOME is not set")?;
-    Ok(PathBuf::from(home).join(".local/share/nuphos/agent"))
+    Ok(crate::local_paths::data_root().join("agent"))
 }
 
 /// Whether an earlier `--join` left this computer a credential. The host checks
@@ -77,6 +77,7 @@ pub async fn run(join: Option<String>) -> Result<i32> {
     }
     let error = host
         .arg(runtime.join("host.mjs"))
+        .arg(std::env::current_exe()?)
         .env("NUPHOS_AGENT_HOME", agent_home()?)
         .env("NUPHOS_LOCAL_RUNTIME_DIR", &runtime)
         .env("NUPHOS_API_URL", api_url)
@@ -89,7 +90,7 @@ pub async fn run(join: Option<String>) -> Result<i32> {
 const NODE_DIST: &str = "https://nodejs.org/dist/latest-v22.x";
 
 /// The Node.js on PATH when it is new enough. Otherwise Node.js 22 LTS kept in
-/// `~/.local/share/nuphos/node`, fetched once and checked against the release's
+/// Node in the product data directory, fetched once and checked against the release's
 /// SHASUMS256.txt, with its bin directory to put first on the host's PATH.
 async fn node() -> Result<(PathBuf, Option<PathBuf>)> {
     let Err(missing) = system_node() else {
@@ -156,11 +157,10 @@ fn platform() -> Result<&'static str> {
 }
 
 fn data_dir() -> Result<PathBuf> {
-    let home = std::env::var_os("HOME").map(PathBuf::from).ok_or_else(|| anyhow!("HOME is not set"))?;
-    Ok(home.join(".local/share/nuphos"))
+    Ok(crate::local_paths::data_root())
 }
 
-/// `~/.local/share/nuphos/runtime/<platform>`, downloaded once per CLI version.
+/// `runtime/<platform>` in the product data directory, downloaded once per CLI version.
 /// The path stays the same across versions: macOS keeps the Screen Recording and
 /// Accessibility grants of the bundled helpers by path, so a new path asks again.
 async fn fetch() -> Result<PathBuf> {

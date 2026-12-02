@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Resetting an added agent signs it out but keeps it (#2648): its credentials go, here and in
 // each conversation's home, and it signs in again. Its own stack with Redis, so this script asks
 // for the reset as a backend replica does, since no route asks for one yet. All fictional.
@@ -33,7 +34,7 @@ type Computer = { ownerId: string; deviceId: string; agentHome: string }
 /** The credential files each agent's home holds once signed in, as agent-credentials.ts names them. */
 const CREDENTIALS = {
   'claude-code': ['.credentials.json', '.nuphos-oauth-token.json'],
-  codex: ['auth.json', '.nuphos-auth-revision'],
+  codex: ['auth.json', '.mexerica-auth-revision'],
 } as const
 
 type Provider = keyof typeof CREDENTIALS
@@ -122,7 +123,7 @@ async function signInCodex(stack: Stack, computer: Computer, agent: Added) {
 
   mkdirSync(home, { recursive: true })
   writeFileSync(join(home, 'auth.json'), JSON.stringify({ tokens: { access_token: 'e2e' } }))
-  writeFileSync(join(home, '.nuphos-auth-revision'), '1')
+  writeFileSync(join(home, '.mexerica-auth-revision'), '1')
   // As the app's sign-in ends: the host checks the login and keeps the agent.
   await asBackend(stack, computer, 'commit', agent.instanceId)
 }
@@ -138,7 +139,7 @@ const signedIn = (stack: Stack, computer: Computer, agent: Added, loggedIn: bool
 function credentialFiles(computer: Computer, provider: Provider, agent: Added): string[] {
   const home = homeOf(computer, provider, agent)
   const sessions = ['e2e-session-a', 'e2e-session-b'].map((name) =>
-    join(home, '.nuphos', 'session-homes', name),
+    join(home, '.mexerica', 'session-homes', name),
   )
 
   return [home, ...sessions].flatMap((at) => CREDENTIALS[provider].map((file) => join(at, file)))
@@ -209,7 +210,7 @@ async function resetFlow(
 
   must(left.length === 0, `every credential to be deleted, left: ${left.join(', ')}`)
   must(
-    existsSync(join(home, '.nuphos', 'session-homes', 'e2e-session-a', 'history.jsonl')),
+    existsSync(join(home, '.mexerica', 'session-homes', 'e2e-session-a', 'history.jsonl')),
     "a conversation's own files to be kept",
   )
   if (provider === CLAUDE) {
