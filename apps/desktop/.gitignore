@@ -33,3 +33,6 @@ release
 build/local-runtime
 
 build/native
+
+# Brand images copied from brand/ by scripts/copy-brand-assets.ts
+public/mexerica/

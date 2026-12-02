@@ -3,6 +3,7 @@ import { defineConfig } from 'vite'
 import electron from 'vite-plugin-electron/simple'
 
 import { buildSidebarGestures } from './scripts/build-sidebar-gestures.ts'
+import { mexericaBrandAssets } from './scripts/copy-brand-assets.ts'
 
 import type { Plugin } from 'vite'
 
@@ -41,6 +42,7 @@ export default defineConfig({
   plugins: [
     react(),
     { name: 'sidebar-native-gestures', buildStart: buildSidebarGestures },
+    mexericaBrandAssets(),
     keepModulesCached,
     electron({
       main: {
