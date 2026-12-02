@@ -1,9 +1,19 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { buildGcpCredentialSections } from '../components/agent/panel/credentialSections.ts'
 
-import { CATALOG } from './addIntegrationCatalog.ts'
+import { AVAILABLE_CATALOG, CATALOG } from './addIntegrationCatalog.ts'
+
+test('the visible catalog does not offer either paused connector', () => {
+  const keys = AVAILABLE_CATALOG.flatMap((category) => category.items.map((item) => item.key))
+
+  assert.ok(keys.includes('figma'))
+  assert.ok(!keys.includes('supabase'))
+  assert.ok(!keys.includes('vercel'))
+})
 
 test('Firebase discovery reuses the Google Cloud connection entry and selection', () => {
   const matches = CATALOG.flatMap((category) => category.items).filter((item) =>
@@ -38,4 +48,26 @@ test('Figma appears in the Design catalog only', () => {
     ['design'],
   )
   assert.equal(groups[0].title, 'Design')
+})
+
+test('Supabase appears in the Databases catalog only', () => {
+  const groups = CATALOG.filter((category) =>
+    category.items.some((item) => item.key === 'supabase'),
+  )
+
+  assert.deepEqual(
+    groups.map((category) => category.id),
+    ['databases'],
+  )
+  assert.equal(groups[0].title, 'Databases')
+})
+
+test('Vercel appears in the Cloud catalog only', () => {
+  const groups = CATALOG.filter((category) => category.items.some((item) => item.key === 'vercel'))
+
+  assert.deepEqual(
+    groups.map((category) => category.id),
+    ['infrastructure'],
+  )
+  assert.equal(groups[0].title, 'Cloud')
 })

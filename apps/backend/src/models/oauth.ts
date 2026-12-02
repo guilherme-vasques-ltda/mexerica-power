@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db } from '@/lib/db'
 
 import type { BindingAccess, BindingShareChoice, EncryptedEnvelope } from '@/models/common'
@@ -174,6 +175,15 @@ export const trelloPendingOAuth = (): Collection<TrelloPendingOAuth> =>
 // Figma's Composio Connect Link stages the same fields as Trello's.
 export const figmaPendingOAuth = (): Collection<TrelloPendingOAuth> =>
   db().collection<TrelloPendingOAuth>('figma_oauth_pending')
+
+type SupabasePendingOAuth = TrelloPendingOAuth & { requestedAccessAt?: Date }
+
+export const supabasePendingOAuth = (): Collection<SupabasePendingOAuth> =>
+  db().collection<SupabasePendingOAuth>('supabase_oauth_pending')
+
+// Vercel's Composio Connect Link stages the same fields as Trello's.
+export const vercelPendingOAuth = (): Collection<TrelloPendingOAuth> =>
+  db().collection<TrelloPendingOAuth>('vercel_oauth_pending')
 
 export type ConnectorOAuthReady = {
   _id: string
