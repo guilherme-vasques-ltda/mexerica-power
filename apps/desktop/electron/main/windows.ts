@@ -140,7 +140,7 @@ export function createWindow(restore: SavedWindow | null = lastClosedWindow()): 
       ? { vibrancy: 'sidebar' as const, visualEffectState: 'active' as const }
       : isWindows
         ? { backgroundColor: '#00000000', backgroundMaterial: 'mica' as const }
-        : { backgroundColor: '#120E0B' }),
+        : { backgroundColor: '#0F1113' }),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

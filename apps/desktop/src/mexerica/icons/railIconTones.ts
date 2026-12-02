@@ -16,3 +16,17 @@ export const RAIL_ICON_TONE = {
 
 /** The token an inactive rail icon is drawn in, in both themes (was `text.tertiary`). */
 export const RAIL_ICON_INACTIVE_TOKEN = 'text.secondary'
+
+/**
+ * The page shown, in the dark theme (Ardósia): its rail icon in the brand's Orange on a
+ * tile of the same Orange, drawn by `mexerica/shell/ardosia.css`. The light theme keeps
+ * `text.primary` on the shared state tints: its Orange (`action.primary`) does not reach
+ * 4.5:1 on Cream as an icon.
+ */
+export const RAIL_ICON_ACTIVE_DARK = {
+  /** The icon's colour. */
+  icon: 'action.primary',
+  /** The tile behind it: this colour at `tileAlpha` over the rail. */
+  tile: 'action.primary',
+  tileAlpha: 0.2,
+} as const

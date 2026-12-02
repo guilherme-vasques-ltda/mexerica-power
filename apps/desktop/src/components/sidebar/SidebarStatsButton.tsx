@@ -30,6 +30,7 @@ export function SidebarStatsButton({
         type="button"
         aria-label={t('Stats')}
         aria-pressed={selected}
+        data-rail-page={rail ? '' : undefined}
         onClick={() => {
           if (selected)
             onSelect(

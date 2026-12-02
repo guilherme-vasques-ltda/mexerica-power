@@ -1,0 +1,25 @@
+/*
+ * Orange highlights of the dark theme (Ardósia). Every rule is scoped to the dark theme:
+ * the light theme keeps its own marks, because its Orange (action.primary) does not reach
+ * 4.5:1 on Cream as an icon. The ratios are measured in railIconContrast.test.ts.
+ */
+
+/* The page shown in the rail (Bots, Tasks, Inbox, Stats): its icon in the brand's Orange
+   on a tile of the same Orange. A tab picked up to reorder keeps its solid chip. */
+html:not(.light)
+  [data-app-rail]
+  .sidebar-page-tab:not(.is-lifted)
+  .sidebar-page-indicator.is-active,
+html:not(.light) [data-app-rail] [data-rail-page][aria-pressed='true'] {
+  background: rgba(var(--color-action-primary), 0.2);
+  color: rgb(var(--color-action-primary));
+}
+
+/* The selected row of the list keeps its Orange tint and gains a 3px Orange bar on its
+   left edge, on whichever element carries the tint: the row itself when it shows a detail
+   line (a Task), else its button (a Bot). An inset shadow follows the rounded corners and
+   takes no layout, so pins, unread dots and dragging are untouched. */
+html:not(.light) [data-sidebar-row][data-selected-row],
+html:not(.light) [data-sidebar-row]:not([data-selected-row]) [aria-current='page'] {
+  box-shadow: inset 3px 0 0 rgb(var(--color-line-brand));
+}

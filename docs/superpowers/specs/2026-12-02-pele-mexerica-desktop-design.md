@@ -44,38 +44,40 @@ Três PRs, nesta ordem. Cada um deixa o app funcionando.
 
 A troca é feita só nos valores de `packages/design-tokens/src/tokens.mjs`. Nenhuma tela muda de
 classe. Cores da marca: Laranja `#F58A1F`, Folha `#5C9B3A`, Marrom `#2A1C14`, Creme `#FFF8EE`,
-Noite `#1B1511`.
+Noite `#1B1511`. O tema escuro usa um cinza ardósia em vez da Noite (ver as decisões tomadas
+na implementação).
 
 Valores testados contra `tokens.test.mjs` numa cópia. Passam em todos os testes de contraste; o
 único que falha é o que compara com valores fixos do upstream (ver as regras abaixo):
 
-| Token                                                 | Claro         | Escuro        |
-| ----------------------------------------------------- | ------------- | ------------- |
-| `surface.canvas`                                      | `#F3E9DA`     | `#120E0B`     |
-| `surface.panel` (novo)                                | `#FBF2E4`     | `#211A15`     |
-| `surface.sheet`                                       | `#FFF8EE`     | `#1B1511`     |
-| `surface.raised`                                      | `#FFFDF9`     | `#261E18`     |
-| `surface.sunken`                                      | `#F0E6D6`     | `#2B221B`     |
-| `state.hover`                                         | Marrom a 4%   | Creme a 5%    |
-| `state.selected`                                      | Laranja a 16% | Laranja a 18% |
-| `text.primary`                                        | `#2A1C14`     | `#FFF8EE`     |
-| `text.secondary`                                      | `#5E4E42`     | `#C2B4A4`     |
-| `text.tertiary`                                       | `#6B5A4D`     | `#A89A8B`     |
-| `text.inverse`                                        | `#FFF8EE`     | `#1B1511`     |
-| `text.link`                                           | `#9A4805`     | `#F58A1F`     |
-| `line.control`                                        | `#EADFCF`     | `#3A2E25`     |
-| `line.focus`                                          | `#6B5A4D`     | `#A89A8B`     |
-| `action.primary`                                      | `#B4530A`     | `#F58A1F`     |
-| `status.success`                                      | `#3A7023`     | `#7DBB5B`     |
-| `status.warning`, `status.danger`, `status.attention` | como hoje     | como hoje     |
+| Token                                | Claro         | Escuro         |
+| ------------------------------------ | ------------- | -------------- |
+| `surface.canvas`                     | `#F3E9DA`     | `#0F1113`      |
+| `surface.panel` (novo)               | `#FBF2E4`     | `#1D2024`      |
+| `surface.sheet`                      | `#FFF8EE`     | `#171A1D`      |
+| `surface.raised`                     | `#FFFDF9`     | `#23272B`      |
+| `surface.sunken`                     | `#F0E6D6`     | `#282C31`      |
+| `state.hover`                        | Marrom a 4%   | `#F3F4F6` a 5% |
+| `state.selected`                     | Laranja a 16% | Laranja a 18%  |
+| `text.primary`                       | `#2A1C14`     | `#F3F4F6`      |
+| `text.secondary`                     | `#5E4E42`     | `#AEB4BC`      |
+| `text.tertiary`                      | `#6B5A4D`     | `#9AA1AA`      |
+| `text.inverse`                       | `#FFF8EE`     | `#171A1D`      |
+| `text.link`                          | `#9A4805`     | `#F58A1F`      |
+| `line.control`                       | `#EADFCF`     | `#32373D`      |
+| `line.focus`                         | `#6B5A4D`     | `#9AA1AA`      |
+| `action.primary`                     | `#B4530A`     | `#F58A1F`      |
+| `status.success`                     | `#3A7023`     | `#7DBB5B`      |
+| `status.warning`, `status.attention` | como hoje     | como hoje      |
+| `status.danger`                      | como hoje     | `#F06757`      |
 
 Regras:
 
-- **Botão principal.** No escuro é o Laranja da marca com texto Noite. No claro é um laranja
-  queimado (`#B4530A`) com texto Creme. Motivo: `text.inverse` também é o texto sobre
-  `status.danger` e `status.attention`, então precisa continuar claro no tema claro, e Creme
-  sobre o Laranja da marca dá 2,3:1, abaixo dos 4,5:1 que o teste exige. Trocar a cor do texto
-  só no botão exigiria editar dezenas de telas do upstream.
+- **Botão principal.** No escuro é o Laranja da marca com texto ardósia escuro (`#171A1D`). No
+  claro é um laranja queimado (`#B4530A`) com texto Creme. Motivo: `text.inverse` também é o
+  texto sobre `status.danger` e `status.attention`, então precisa continuar claro no tema claro,
+  e Creme sobre o Laranja da marca dá 2,3:1, abaixo dos 4,5:1 que o teste exige. Trocar a cor do
+  texto só no botão exigiria editar dezenas de telas do upstream.
 - **`status.success` no claro.** É a Folha escurecida: a cor da marca (`#5C9B3A`) não chega a
   4,5:1 como texto sobre as superfícies claras.
 - **`surface.panel`.** Token novo para a caixa da lista (Parte 2). Entra nos dois temas.
@@ -330,6 +332,17 @@ revista.
   formas cheias e arredondadas (o conjunto "Gomo", escolhido pelo dono em 02/12/2026), no lugar
   do rosto do upstream e dos ícones de biblioteca. As partes mais claras de cada desenho têm um
   piso de contraste para o tema escuro, e o ícone não selecionado usa a cor de texto secundário.
+
+**Tema escuro**
+
+- **Ardósia com destaques laranja.** A pedido do dono, em 02/12/2026, o tema escuro trocou o
+  marrom (Noite) por um cinza ardósia levemente frio (opção "C · Ardósia"); o claro não mudou.
+  Destaques, só no escuro: a página aberta na barra de ícones fica com o ícone Laranja sobre um
+  fundo Laranja a 20%; a linha selecionada da lista ganha, além do tom laranja, uma barra Laranja
+  de 3 px na borda esquerda. Botão principal, links, "precisa de aprovação", ponto de não lido e a
+  linha sob o topo continuam Laranja pelos tokens. No claro esses destaques não valem: o laranja
+  do tema claro (`#B4530A`) dá 4,1:1 como ícone sobre o Creme, abaixo do piso de 4,5:1. O
+  vermelho de perigo subiu um tom (`#F06757`) para manter 4,5:1 sobre a superfície afundada.
 
 **Ícone do time**
 

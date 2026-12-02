@@ -4,7 +4,7 @@ import { test } from 'node:test'
 
 import { themes } from '../../../../../packages/design-tokens/src/tokens.mjs'
 
-import { RAIL_ICON_INACTIVE_TOKEN, RAIL_ICON_TONE } from './railIconTones.ts'
+import { RAIL_ICON_ACTIVE_DARK, RAIL_ICON_INACTIVE_TOKEN, RAIL_ICON_TONE } from './railIconTones.ts'
 
 type Rgb = readonly [number, number, number]
 type Theme = (typeof themes)['dark']
@@ -85,7 +85,8 @@ for (const name of ['dark', 'light'] as const) {
   })
 
   test(`${name}: the active icon, in text.primary, clears the floor on both active tiles`, () => {
-    // Tabs mark the page shown with state.hover; Stats, Connectors and Settings with state.selected.
+    // In the light theme tabs mark the page shown with state.hover and Stats with
+    // state.selected; in both themes Connectors and Settings use state.selected while open.
     for (const state of ['state.hover', 'state.selected']) {
       for (const [part, alpha] of Object.entries(PARTS)) {
         const measured = ratio(theme, 'text.primary', tile(theme, state), alpha)
@@ -96,6 +97,90 @@ for (const name of ['dark', 'light'] as const) {
     }
   })
 }
+
+/**
+ * The dark theme's page shown is Orange on an Orange tile. The solid parts read as text
+ * would (4.5:1); the lighter parts are graphics beside a tile that already marks the
+ * state, so they need WCAG's 3:1 for non-text contrast.
+ */
+const ACTIVE_FLOOR = { solid: 4.5, lighter: 3 } as const
+
+test('dark: every part of the Orange active icon clears the floor on its Orange tile', () => {
+  const theme = themes.dark
+  const tileColour = over(
+    opaque(theme, RAIL_ICON_ACTIVE_DARK.tile),
+    opaque(theme, 'surface.canvas'),
+    RAIL_ICON_ACTIVE_DARK.tileAlpha,
+  )
+
+  for (const [part, alpha] of Object.entries(PARTS)) {
+    const measured = ratio(theme, RAIL_ICON_ACTIVE_DARK.icon, tileColour, alpha)
+    const min = part === 'solid' ? ACTIVE_FLOOR.solid : ACTIVE_FLOOR.lighter
+
+    assert.ok(measured >= min, `dark active ${part}: ${measured.toFixed(2)} < ${min}`)
+  }
+})
+
+test('dark: the active tile and icon are the measured Orange, scoped to the dark theme', () => {
+  const css = readFileSync(new URL('../shell/ardosia.css', import.meta.url), 'utf8')
+  const variable = (token: string) => `--color-${token.replace('.', '-')}`
+
+  assert.ok(themes.dark[RAIL_ICON_ACTIVE_DARK.icon] === '#F58A1F', 'the icon is the brand Orange')
+  assert.match(
+    css,
+    new RegExp(
+      `background: rgba\\(var\\(${variable(RAIL_ICON_ACTIVE_DARK.tile)}\\), ${RAIL_ICON_ACTIVE_DARK.tileAlpha}\\)`,
+    ),
+  )
+  assert.match(css, new RegExp(`color: rgb\\(var\\(${variable(RAIL_ICON_ACTIVE_DARK.icon)}\\)\\)`))
+  for (const rule of css.split('}').filter((block) => block.includes('{'))) {
+    const selectors = rule.slice(0, rule.indexOf('{')).replace(/\/\*[\s\S]*?\*\//g, '')
+
+    for (const selector of selectors.split(',')) {
+      assert.match(
+        selector.trim(),
+        /^html:not\(\.light\)\s/,
+        `not scoped to dark: ${selector.trim()}`,
+      )
+    }
+  }
+})
+
+/*
+ * The dark theme's other Orange highlight lives in the same `ardosia.css`: the selected row
+ * of the list gets a 3px brand-Orange bar on its left edge.
+ */
+test('dark: the selected row carries a 3px brand-Orange bar at its left edge', () => {
+  const css = readFileSync(new URL('../shell/ardosia.css', import.meta.url), 'utf8')
+
+  assert.match(
+    css,
+    /html:not\(\.light\) \[data-sidebar-row\]\[data-selected-row\],\s*html:not\(\.light\) \[data-sidebar-row\]:not\(\[data-selected-row\]\) \[aria-current='page'\] \{[^}]*box-shadow: inset 3px 0 0 rgb\(var\(--color-line-brand\)\);/,
+  )
+  assert.equal(themes.dark['line.brand'], '#F58A1F')
+})
+
+test('dark: the bar stands out from the Orange tint of the row it marks (3:1)', () => {
+  const theme = themes.dark
+  const { color, alpha } = theme['state.selected'] as { color: string; alpha: number }
+
+  for (const surface of ['surface.panel', 'surface.sheet', 'surface.canvas']) {
+    const row = over(hex(color), opaque(theme, surface), alpha)
+    const measured = contrast(opaque(theme, 'line.brand'), row)
+
+    assert.ok(measured >= 3, `bar on the selected row over ${surface}: ${measured.toFixed(2)}`)
+  }
+})
+
+test('the row surface and its button mark the selected state the bar hangs on', () => {
+  const read = (file: string) => readFileSync(new URL(file, import.meta.url), 'utf8')
+
+  assert.match(read('../../components/sidebar/SessionRowSurface.tsx'), /data-selected-row=\{/)
+  assert.match(
+    read('../../components/SidebarNavItem.tsx'),
+    /aria-current=\{active \? 'page' : undefined\}/,
+  )
+})
 
 test('the tones stay three distinct steps', () => {
   assert.ok(RAIL_ICON_TONE.soft < RAIL_ICON_TONE.mid && RAIL_ICON_TONE.mid < 1)

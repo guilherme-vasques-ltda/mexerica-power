@@ -26,7 +26,7 @@ export function showFirstLaunchIntro() {
   intro.setAttribute('role', 'img')
   intro.setAttribute('aria-label', t('Welcome to Nuphos'))
   intro.className = 'first-launch-intro'
-  intro.style.background = light ? '#F3E9DA' : '#120E0B'
+  intro.style.background = light ? '#F3E9DA' : '#0F1113'
   let dismissing = false
   const dismiss = () => {
     clearTimeout(timeout)

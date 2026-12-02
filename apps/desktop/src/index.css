@@ -63,7 +63,7 @@
      * Team Activity heatmap: empty, then four steps of the data color mixed
      * into the sheet, so busier cells read as stronger without a second hue.
      */
-    --color-heatmap-0: 43, 34, 27;
+    --color-heatmap-0: 40, 44, 49;
     --color-heatmap-1: 48, 54, 63;
     --color-heatmap-2: 67, 80, 99;
     --color-heatmap-3: 91, 111, 142;

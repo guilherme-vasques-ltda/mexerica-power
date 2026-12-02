@@ -9,6 +9,7 @@ import { t } from '../../i18n'
 import { RailButton } from './RailButton'
 import { SettingsMenu } from './SettingsMenu'
 import '../../components/sidebar/sidebar-pages.css'
+import './ardosia.css'
 
 import type { SettingsMenuProps } from './SettingsMenu'
 import type { SidebarStatsButtonProps } from '../../components/sidebar/SidebarStatsButton'

@@ -66,32 +66,34 @@ export const themes = {
     'avatar.slate': '#E1E4EA',
   },
   dark: {
-    // Surfaces, from the desk up, in the brand's Night (Noite).
-    'surface.canvas': '#120E0B',
-    'surface.panel': '#211A15',
-    'surface.sheet': '#1B1511',
-    'surface.raised': '#261E18',
-    'surface.sunken': '#2B221B',
+    // Surfaces, from the desk up, in a slightly cool slate gray (Ardósia), so the brand's
+    // Orange is the only warm colour on screen.
+    'surface.canvas': '#0F1113',
+    'surface.panel': '#1D2024',
+    'surface.sheet': '#171A1D',
+    'surface.raised': '#23272B',
+    'surface.sunken': '#282C31',
 
-    'state.hover': { color: '#FFF8EE', alpha: 0.05 },
+    'state.hover': { color: '#F3F4F6', alpha: 0.05 },
     'state.selected': { color: '#F58A1F', alpha: 0.18 },
 
-    'text.primary': '#FFF8EE',
-    'text.secondary': '#C2B4A4',
-    'text.tertiary': '#A89A8B',
-    'text.inverse': '#1B1511',
+    'text.primary': '#F3F4F6',
+    'text.secondary': '#AEB4BC',
+    'text.tertiary': '#9AA1AA',
+    'text.inverse': '#171A1D',
     'text.link': '#F58A1F',
 
-    'line.control': '#3A2E25',
-    'line.focus': '#A89A8B',
+    'line.control': '#32373D',
+    'line.focus': '#9AA1AA',
     'line.brand': '#F58A1F',
 
-    // The primary action is the brand's Orange, labelled in Night.
+    // The primary action is the brand's Orange, labelled in the sheet's slate.
     'action.primary': '#F58A1F',
 
     'status.success': '#7DBB5B',
     'status.warning': '#F5A623',
-    'status.danger': '#EF6252',
+    // Lifted a shade (was #EF6252) so it keeps 4.5:1 on the slate sunken surface.
+    'status.danger': '#F06757',
     'status.attention': '#F47A3F',
 
     'data.1': '#7C9CCB',

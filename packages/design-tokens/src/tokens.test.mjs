@@ -128,6 +128,50 @@ test('the primary action keeps its label readable', () => {
   }
 })
 
+test('the dark theme is slate (Ardósia): its neutrals lean cool, never brown', () => {
+  const neutrals = [
+    'surface.canvas',
+    'surface.panel',
+    'surface.sheet',
+    'surface.raised',
+    'surface.sunken',
+    'state.hover',
+    'text.primary',
+    'text.secondary',
+    'text.tertiary',
+    'text.inverse',
+    'line.control',
+    'line.focus',
+  ]
+
+  for (const name of neutrals) {
+    const value = themes.dark[name]
+    const [r, g, b] = hexToChannels(typeof value === 'object' ? value.color : value)
+      .split(', ')
+      .map(Number)
+
+    // Brown runs red > green > blue; slate keeps blue at or above red.
+    assert.ok(b >= r && b >= g, `dark ${name} is warm: ${r}, ${g}, ${b}`)
+  }
+})
+
+test('the dark surfaces keep their order from the desk up, each a visible step', () => {
+  const order = [
+    'surface.canvas',
+    'surface.sheet',
+    'surface.panel',
+    'surface.raised',
+    'surface.sunken',
+  ]
+  const lightness = order.map((name) => hexToChannels(themes.dark[name]).split(', ').map(Number))
+
+  for (let i = 1; i < order.length; i++) {
+    const step = lightness[i].reduce((sum, c, k) => sum + c - lightness[i - 1][k], 0) / 3
+
+    assert.ok(step >= 4, `${order[i]} is not a visible step above ${order[i - 1]}`)
+  }
+})
+
 test('conversions produce what Tailwind and CSS expect', () => {
   assert.equal(cssVariable('surface.canvas'), '--color-surface-canvas')
   assert.equal(hexToChannels('#F5F4F2'), '245, 244, 242')
@@ -140,6 +184,6 @@ test('Tailwind gets a nested color and a variable for every token', () => {
 
   assert.equal(colors.state.hover, 'var(--color-state-hover)')
   assert.equal(colors.data['1']({ opacityValue: '0.4' }), 'rgba(var(--color-data-1), 0.4)')
-  assert.equal(variables.html['--color-surface-canvas'], '18, 14, 11')
+  assert.equal(variables.html['--color-surface-canvas'], '15, 17, 19')
   assert.equal(variables['html.light']['--color-state-hover'], 'rgba(42, 28, 20, 0.04)')
 })
