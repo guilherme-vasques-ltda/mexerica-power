@@ -1,4 +1,5 @@
 import { t } from '../i18n/index.ts'
+import { BRAND_APP_ICON } from '../mexerica/brandAssets.ts'
 
 import './firstLaunchIntro.css'
 
@@ -19,13 +20,13 @@ export function showFirstLaunchIntro() {
   const intro = document.createElement('div')
   const icon = document.createElement('img')
 
-  icon.src = '/nuphos-icon.png'
+  icon.src = BRAND_APP_ICON
   icon.alt = ''
   intro.append(icon)
   intro.setAttribute('role', 'img')
   intro.setAttribute('aria-label', t('Welcome to Nuphos'))
   intro.className = 'first-launch-intro'
-  intro.style.background = light ? '#fcfcfd' : '#18181b'
+  intro.style.background = light ? '#F3E9DA' : '#120E0B'
   let dismissing = false
   const dismiss = () => {
     clearTimeout(timeout)

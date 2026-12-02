@@ -8,6 +8,8 @@ import { Button } from '../../../components/ui/button'
 import { useLocalRuntimeState } from '../../../hooks/useLocalRuntimeState'
 import { t } from '../../../i18n'
 import { isMac, isWindows } from '../../../lib/platform'
+import { BRAND_NAME } from '../../../mexerica/brand'
+import { BRAND_APP_ICON, BRAND_SYMBOL } from '../../../mexerica/brandAssets'
 import { AGENT_PROVIDER } from '../../../types/runtime'
 
 import { useSequence } from './sequence'
@@ -130,7 +132,7 @@ export function NotificationsPage({ onNext }: { onNext: () => void }) {
                         className="size-8 rounded-full bg-white/60"
                       />
                       <img
-                        src="/nuphos-icon.png"
+                        src={BRAND_SYMBOL}
                         alt=""
                         className="absolute -bottom-[3px] -right-[3px] size-3.5 rounded-[4px]"
                       />
@@ -182,7 +184,7 @@ function Banner({
 }
 
 function AppIcon() {
-  return <img src="/nuphos-icon.png" alt="" className="size-8 rounded-lg" />
+  return <img src={BRAND_APP_ICON} alt="" className="size-8 rounded-lg" />
 }
 
 /**
@@ -211,8 +213,8 @@ function LiveActivity({ where }: { where: string }) {
       className="flex flex-col gap-2 rounded-[22px] bg-surface-raised p-3.5 text-primary shadow-[0_6px_20px_rgba(0,0,0,0.18)]"
     >
       <div className="flex items-center gap-1.5">
-        <img src="/nuphos-icon.png" alt="" className="size-5 rounded-full" />
-        <span className="flex-1 text-[12.5px] font-semibold">Nuphos</span>
+        <img src={BRAND_SYMBOL} alt="" className="size-5 rounded-full" />
+        <span className="flex-1 text-[12.5px] font-semibold">{BRAND_NAME}</span>
         <span className="rounded-full bg-success/12 px-2 py-1 text-[11px] font-semibold leading-none text-success">
           {t('Running')}
         </span>
