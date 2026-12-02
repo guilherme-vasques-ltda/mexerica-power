@@ -34,11 +34,14 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       desktop: ${{ steps.filter.outputs.desktop }}
     steps:
-      # The base branch is the trusted copy: scripts, tools and policy come from
-      # it. The pull request is checked out apart, in pr/, as data to judge.
+      # The base branch is the trusted copy, in base/: scripts, tools and policy
+      # come from it. The pull request is checked out beside it, in pr/, as data
+      # to judge. Neither tree is inside the other, so no config, ignore file or
+      # plugin lookup in one can reach the other.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
+          path: base
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -52,8 +55,8 @@ jobs:
       - name: Pick the base branch's scripts
         id: tools
         run: |
-          if [ -d scripts/mexerica ]; then
-            echo "dir=$GITHUB_WORKSPACE/scripts/mexerica" >>"$GITHUB_OUTPUT"
+          if [ -d base/scripts/mexerica ]; then
+            echo "dir=$GITHUB_WORKSPACE/base/scripts/mexerica" >>"$GITHUB_OUTPUT"
           else
             echo "::warning::Bootstrap: the base has no scripts/mexerica yet, so the pull request's copy runs"
             cp -R pr/scripts/mexerica "$RUNNER_TEMP/mexerica"
@@ -76,11 +79,14 @@ jobs:
     permissions:
       contents: read
     steps:
-      # The base branch is the trusted copy: scripts, tools and policy come from
-      # it. The pull request is checked out apart, in pr/, as data to judge.
+      # The base branch is the trusted copy, in base/: scripts, tools and policy
+      # come from it. The pull request is checked out beside it, in pr/, as data
+      # to judge. Neither tree is inside the other, so no config, ignore file or
+      # plugin lookup in one can reach the other.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
+          path: base
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,7 +100,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         working-directory: pr
-        run: bash "$GITHUB_WORKSPACE/scripts/check-dco.sh" "$BASE" "$HEAD"
+        run: bash "$GITHUB_WORKSPACE/base/scripts/check-dco.sh" "$BASE" "$HEAD"
 
   format:
     name: Format
@@ -103,11 +109,14 @@ jobs:
     permissions:
       contents: read
     steps:
-      # The base branch is the trusted copy: scripts, tools and policy come from
-      # it. The pull request is checked out apart, in pr/, as data to judge.
+      # The base branch is the trusted copy, in base/: scripts, tools and policy
+      # come from it. The pull request is checked out beside it, in pr/, as data
+      # to judge. Neither tree is inside the other, so no config, ignore file or
+      # plugin lookup in one can reach the other.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
+          path: base
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -121,10 +130,11 @@ jobs:
           package-manager-cache: false
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
-          bun-version-file: .bun-version
+          bun-version-file: base/.bun-version
           no-cache: true
       # The base's lockfile, so Prettier and its plugins are the reviewed ones.
       - name: Install the base branch's dependencies
+        working-directory: base
         run: bun install --frozen-lockfile
       # Bootstrap: until scripts/mexerica/ exists on the base (the pull request
       # that adds it), the pull request's copy runs, with a warning. Once it is
@@ -132,8 +142,8 @@ jobs:
       - name: Pick the base branch's scripts
         id: tools
         run: |
-          if [ -d scripts/mexerica ]; then
-            echo "dir=$GITHUB_WORKSPACE/scripts/mexerica" >>"$GITHUB_OUTPUT"
+          if [ -d base/scripts/mexerica ]; then
+            echo "dir=$GITHUB_WORKSPACE/base/scripts/mexerica" >>"$GITHUB_OUTPUT"
           else
             echo "::warning::Bootstrap: the base has no scripts/mexerica yet, so the pull request's copy runs"
             cp -R pr/scripts/mexerica "$RUNNER_TEMP/mexerica"
@@ -147,7 +157,8 @@ jobs:
           TOOLS: ${{ steps.tools.outputs.dir }}
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
-        run: node "$TOOLS/format-ratchet.mjs" "$GITHUB_WORKSPACE" pr "$BASE" "$HEAD"
+        working-directory: base
+        run: node "$TOOLS/format-ratchet.mjs" "$GITHUB_WORKSPACE/base" "$GITHUB_WORKSPACE/pr" "$BASE" "$HEAD"
 
   scripts:
     name: Scripts (tests + lint)
@@ -256,11 +267,14 @@ jobs:
     permissions:
       contents: read
     steps:
-      # The base branch is the trusted copy: scripts, tools and policy come from
-      # it. The pull request is checked out apart, in pr/, as data to judge.
+      # The base branch is the trusted copy, in base/: scripts, tools and policy
+      # come from it. The pull request is checked out beside it, in pr/, as data
+      # to judge. Neither tree is inside the other, so no config, ignore file or
+      # plugin lookup in one can reach the other.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
+          path: base
           persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -274,8 +288,8 @@ jobs:
       - name: Pick the base branch's scripts
         id: tools
         run: |
-          if [ -d scripts/mexerica ]; then
-            echo "dir=$GITHUB_WORKSPACE/scripts/mexerica" >>"$GITHUB_OUTPUT"
+          if [ -d base/scripts/mexerica ]; then
+            echo "dir=$GITHUB_WORKSPACE/base/scripts/mexerica" >>"$GITHUB_OUTPUT"
           else
             echo "::warning::Bootstrap: the base has no scripts/mexerica yet, so the pull request's copy runs"
             cp -R pr/scripts/mexerica "$RUNNER_TEMP/mexerica"

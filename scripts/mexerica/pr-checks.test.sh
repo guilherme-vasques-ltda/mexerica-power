@@ -81,8 +81,11 @@ ln -s "$root/node_modules" "$policy/node_modules"
 
 check() { node "$policy/scripts/mexerica/format-ratchet.mjs" "$policy" "$work/repo" "$base" HEAD; }
 own_policy() {
-  ln -sfn "$root/node_modules" node_modules
-  expect 0 "format: control, the same change passes under its own policy"     node "$policy/scripts/mexerica/format-ratchet.mjs" "$work/repo" "$work/repo" "$base" HEAD
+  git worktree add --quiet --detach "$work/own" HEAD
+  ln -s "$root/node_modules" "$work/own/node_modules"
+  expect 0 "format: control, the same change passes under its own policy" \
+    node "$policy/scripts/mexerica/format-ratchet.mjs" "$work/own" "$work/repo" "$base" HEAD
+  git worktree remove --force "$work/own"
 }
 reset() { git reset --quiet --hard "$base" && git clean --quiet -fdx; }
 
@@ -172,6 +175,37 @@ expect 2 "format: a revision Git cannot read is an error" \
 expect 2 "format: a policy root without Prettier is an error" \
   node "$policy/scripts/mexerica/format-ratchet.mjs" "$work" "$work/repo" "$base" HEAD
 git worktree remove --force "$policy"
+
+# ---- format ratchet in the workflow's folder layout -------------------------
+# The workflow checks out the base in base/ and the pull request beside it in
+# pr/. Here the pull request plants its own Prettier config at its root and a
+# config file that runs code in a subfolder. Only the base's config may apply.
+trusted="$work/ws/base"
+untrusted="$work/ws/pr"
+printf '{ "semi": true }\n' >.prettierrc.json
+mkdir -p sub pr/sub
+printf "import { writeFileSync } from 'node:fs'\n\nwriteFileSync(new URL('ran', import.meta.url), '')\n\nexport default { semi: true }\n" \
+  >sub/prettier.config.mjs
+printf 'export const c = 4;\n' >pr/hostile.ts
+printf 'export const c = 4;\n' >pr/sub/hostile.ts
+git add . && git commit --quiet -s -m "plant a hostile config in the pull request's tree"
+git worktree add --quiet --detach "$trusted" "$base"
+ln -s "$root/node_modules" "$trusted/node_modules"
+git clone --quiet "$work/repo" "$untrusted"
+expect 1 "format layout: the pull request's own config does not apply" \
+  node "$trusted/scripts/mexerica/format-ratchet.mjs" "$trusted" "$untrusted" "$base" HEAD
+expect_output "format layout: the root config is ignored" "::error file=pr/hostile.ts::"
+expect_output "format layout: the subfolder config is ignored" "::error file=pr/sub/hostile.ts::"
+if [[ -e "$untrusted/sub/ran" ]]; then
+  echo "FAIL - format layout: a config file from the pull request ran"
+  failures=$((failures + 1))
+else
+  echo "ok   - format layout: no config file from the pull request ran"
+fi
+expect 2 "format layout: a repo inside the policy root is refused" \
+  node "$trusted/scripts/mexerica/format-ratchet.mjs" "$work/ws" "$untrusted" "$base" HEAD
+git worktree remove --force "$trusted"
+rm -rf "$work/ws"
 
 # ---- changed areas -----------------------------------------------------------
 new_repo

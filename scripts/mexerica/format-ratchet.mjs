@@ -3,8 +3,9 @@
 // Usage: node format-ratchet.mjs <policy-root> <repo> <base-rev> <head-rev>
 
 import { execFileSync } from 'node:child_process'
+import { realpathSync } from 'node:fs'
 import { createRequire } from 'node:module'
-import { join, resolve } from 'node:path'
+import { isAbsolute, join, relative, sep } from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 process.on('uncaughtException', (error) => {
@@ -18,8 +19,21 @@ if (!headRevision || process.argv.length !== 6) {
   console.error('usage: format-ratchet.mjs <policy-root> <repo> <base-rev> <head-rev>')
   process.exit(2)
 }
-const policyRoot = resolve(policyArgument)
-const repo = resolve(repoArgument)
+const policyRoot = realpathSync(policyArgument)
+const repo = realpathSync(repoArgument)
+const contains = (parent, child) => {
+  const path = relative(parent, child)
+
+  return path === '' || (path !== '..' && !path.startsWith(`..${sep}`) && !isAbsolute(path))
+}
+
+// Prettier looks for config, editorconfig and plugins in every folder above a
+// file. If one tree sat inside the other, that search could reach the files
+// being judged, so the two trees must be apart.
+if (contains(policyRoot, repo) || contains(repo, policyRoot)) {
+  console.error('format-ratchet.mjs: the policy root and the repo must be separate trees')
+  process.exit(2)
+}
 
 // Prettier, its config, its ignore files and its plugins all come from the policy
 // root. Contents come from Git objects in the repo and are never written to disk.

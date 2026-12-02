@@ -141,12 +141,15 @@ integrity, import cycles and the end-to-end suite.
 check, kept in a separate file so upstream updates to `ci.yml` never touch it.
 It runs on pull requests to `main` only, on the exact head commit, with a
 read-only token and no secrets. No job restores or saves a cache: `setup-bun`
-runs with `no-cache`, `setup-node` with `package-manager-cache: false`, and
-`pnpm/action-setup` has no cache by default.
+runs with `no-cache`, all five `setup-node` steps with
+`package-manager-cache: false`, and `pnpm/action-setup` has no cache by default.
 
-`changes`, `dco`, `format` and `ok` check out the base commit and run its
-scripts and tools; the pull request is checked out apart, in `pr/`, and only
-read. So a pull request cannot loosen the checks that judge it. Until
+`changes`, `dco`, `format` and `ok` check out the base commit in `base/` and
+run its scripts and tools; the pull request is checked out beside it, in `pr/`,
+and only read. Neither tree is inside the other, so Prettier's search for
+config, editorconfig and plugins never reaches the pull request's files, and
+the format checker refuses to run if the two trees overlap. So a pull request
+cannot loosen the checks that judge it. Until
 `scripts/mexerica/` exists on the base, the pull request's copy of that folder
 runs with a warning; after that a missing script fails the job.
 
