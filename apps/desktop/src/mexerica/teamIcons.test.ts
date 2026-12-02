@@ -22,9 +22,9 @@ test("every team icon's text is translated in every locale", () => {
   }
 })
 
-test('each icon is drawn as a thin stroke in the neutral colour', () => {
+test('each icon is drawn as a thin stroke in the neutral colour', async () => {
   for (const icon of TEAM_ICONS) {
-    const svg = teamIconSvg(icon.id)
+    const svg = await teamIconSvg(icon.id)
 
     assert.match(svg, /^<svg[^>]*xmlns="http:\/\/www\.w3\.org\/2000\/svg"/)
     assert.ok(svg.includes(`stroke="${TEAM_ICON_STROKE}"`), icon.id)

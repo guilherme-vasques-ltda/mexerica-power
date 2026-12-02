@@ -1,5 +1,4 @@
 import { createElement } from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
 
 import { TEAM_ICON_STROKE, TEAM_ICONS } from './teamIcons.ts'
 
@@ -8,9 +7,14 @@ import type { TeamIconId } from './teamIcons.ts'
 /** The side of the PNG, in px. */
 export const TEAM_ICON_SIZE = 128
 
-/** The icon as an SVG document, a thin stroke in the neutral colour on nothing. */
-export function teamIconSvg(id: TeamIconId): string {
+/**
+ * The icon as an SVG document, a thin stroke in the neutral colour on nothing.
+ * The server renderer is loaded on demand, the first time a team picks an icon,
+ * so it stays out of the app's main chunk.
+ */
+export async function teamIconSvg(id: TeamIconId): Promise<string> {
   const option = TEAM_ICONS.find((icon) => icon.id === id) ?? TEAM_ICONS[0]
+  const { renderToStaticMarkup } = await import('react-dom/server')
 
   return renderToStaticMarkup(
     createElement(option.Icon, {
@@ -38,7 +42,7 @@ export function canRenderTeamIcon(): boolean {
 export async function renderTeamIcon(id: TeamIconId): Promise<Uint8Array> {
   const image = new Image(TEAM_ICON_SIZE, TEAM_ICON_SIZE)
 
-  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(teamIconSvg(id))}`
+  image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(await teamIconSvg(id))}`
   await image.decode()
   const canvas = document.createElement('canvas')
 
