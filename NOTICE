@@ -14,7 +14,9 @@ apps/ios/nuphos-ios.xcodeproj/project.pbxproj.
 
 Additional inherited files modified in the integration follow-up:
 apps/backend/src/lib/agent/decision-answer.ts,
-apps/backend/src/lib/agent/decision-answer.test.ts.
+apps/backend/src/lib/agent/decision-answer.test.ts,
+apps/backend/src/lib/agent/trigger-service/create.ts and
+apps/backend/src/lib/agent/trigger-service/composio.test.ts.
 
 The Mexerica name, logo and mascots are covered by TRADEMARK.md. The images in
 brand/ have their own usage rules in brand/LICENCA-DA-ARTE.md.
