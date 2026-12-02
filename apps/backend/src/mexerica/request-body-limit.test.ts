@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
+import { HTTPException } from 'hono/http-exception'
 
 import { limitRequestBody } from './request-body-limit'
 
@@ -38,6 +39,14 @@ function fixture() {
     if (c.req.header('X-Gitlab-Token') !== 'fixture') return c.text('unauthorized', 401)
 
     return c.text(await c.req.text())
+  })
+  app.post('/agent/chat', async (c) => {
+    if (c.req.header('Authorization') !== 'fixture') return c.text('unauthorized', 401)
+    const data = await c.req.json().catch(() => {
+      throw new HTTPException(400, { message: 'Invalid JSON' })
+    })
+
+    return c.json(data)
   })
 
   return { app, reads: () => reads }
@@ -165,5 +174,35 @@ describe('limitRequestBody', () => {
 
     expect(valid.status).toBe(200)
     expect(await valid.text()).toBe('{"text":"accepted"}')
+  })
+
+  test('defers the larger chat allowance until after authentication', async () => {
+    const { app } = fixture()
+    let pulls = 0
+    const body = () =>
+      new ReadableStream<Uint8Array>(
+        {
+          pull(controller) {
+            pulls++
+            controller.enqueue(new TextEncoder().encode('{"text":"accepted"}'))
+            controller.close()
+          },
+        },
+        { highWaterMark: 0 },
+      )
+    const send = (headers: Record<string, string>) =>
+      app.request('/agent/chat', { method: 'POST', headers, body: body() })
+    const declaredOverLimit = { 'content-length': String(40 * MiB + 1) }
+
+    expect((await send(declaredOverLimit)).status).toBe(401)
+    expect(pulls).toBe(0)
+
+    const oversized = await send({ ...declaredOverLimit, Authorization: 'fixture' })
+
+    expect(oversized.status).toBe(413)
+    expect(pulls).toBe(0)
+    expect(await oversized.json()).toMatchObject({ error: { code: 'payload_too_large' } })
+    expect((await send({ Authorization: 'fixture' })).status).toBe(200)
+    expect(pulls).toBe(1)
   })
 })

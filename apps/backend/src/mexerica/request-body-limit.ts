@@ -10,12 +10,29 @@ const onError = (c: Context) =>
   c.json({ error: { code: 'payload_too_large', message: 'Request body is too large' } }, 413)
 const defaultLimit = bodyLimit({ maxSize: MiB, onError })
 
-function deferBodyLimit(request: Request, body: ReadableStream<Uint8Array>): Request {
+async function deferBodyLimit(
+  c: Context,
+  next: () => Promise<void>,
+  body: ReadableStream<Uint8Array>,
+  maxSize: number,
+): Promise<void> {
   let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
   let size = 0
+  const state = { exceeded: false }
+  const request = c.req.raw
+  const declared = request.headers.has('transfer-encoding')
+    ? 0
+    : Number(request.headers.get('content-length'))
   const stream = new ReadableStream<Uint8Array>(
     {
       async pull(controller) {
+        if (declared > maxSize) {
+          state.exceeded = true
+          controller.error(new HTTPException(413, { message: 'Request body is too large' }))
+          await body.cancel()
+
+          return
+        }
         reader ??= body.getReader()
         const { done, value } = await reader.read()
 
@@ -26,7 +43,8 @@ function deferBodyLimit(request: Request, body: ReadableStream<Uint8Array>): Req
         }
 
         size += value.byteLength
-        if (size > MiB) {
+        if (size > maxSize) {
+          state.exceeded = true
           controller.error(new HTTPException(413, { message: 'Request body is too large' }))
           await reader.cancel()
 
@@ -39,7 +57,9 @@ function deferBodyLimit(request: Request, body: ReadableStream<Uint8Array>): Req
     { highWaterMark: 0 },
   )
 
-  return new Request(request, { body: stream })
+  c.req.raw = new Request(request, { body: stream })
+  await next()
+  if (state.exceeded) c.res = onError(c)
 }
 
 const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
@@ -67,6 +87,7 @@ const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
     maxMiB: 16,
   },
   { method: 'POST', path: /^\/github-app\/webhook$/, maxMiB: 25 },
+  { method: 'POST', path: /^\/gitlab-app\/webhook$/, maxMiB: 1 },
   { method: 'POST', path: /^\/teams\/[^/]+\/designs(?:\/[^/]+\/ops)?$/ },
   { method: 'PUT', path: /^\/teams\/[^/]+\/designs\/[^/]+$/ },
   { method: 'POST', path: /^\/teams\/[^/]+\/boards$/ },
@@ -81,27 +102,16 @@ const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
   { method: 'PUT', path: /^\/teams\/[^/]+\/avatar$/ },
 ]
 
-const rules = exceptions.map(({ method, path, maxMiB }) => ({
-  method,
-  path,
-  limit: maxMiB === undefined ? null : bodyLimit({ maxSize: maxMiB * MiB, onError }),
-}))
-
 export const limitRequestBody: MiddlewareHandler = (c, next) => {
-  const raw = c.req.raw
+  const { body } = c.req.raw
 
-  if (!raw.body || !matchedRoutes(c).some((route) => route.method === c.req.method)) return next()
+  if (!body || !matchedRoutes(c).some((route) => route.method === c.req.method)) return next()
 
-  const path = c.req.path
-
-  if (c.req.method === 'POST' && path === '/gitlab-app/webhook') {
-    c.req.raw = deferBodyLimit(raw, raw.body)
-
-    return next()
-  }
-  const rule = rules.find((entry) => entry.method === c.req.method && entry.path.test(path))
+  const rule = exceptions.find(
+    (entry) => entry.method === c.req.method && entry.path.test(c.req.path),
+  )
 
   if (!rule) return defaultLimit(c, next)
 
-  return rule.limit ? rule.limit(c, next) : next()
+  return rule.maxMiB === undefined ? next() : deferBodyLimit(c, next, body, rule.maxMiB * MiB)
 }
