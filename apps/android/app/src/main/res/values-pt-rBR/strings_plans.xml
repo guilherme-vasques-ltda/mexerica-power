@@ -27,16 +27,16 @@
     <string name="plans_approval_already_recorded">Sua aprovação já está registrada neste plano.</string>
     <string name="plans_approve_failed">Não foi possível aprovar o plano.</string>
     <plurals name="plans_step_count">
-        <item quantity="one">%1$d etapa</item>
-        <item quantity="other">%1$d etapas</item>
+        <item quantity="one">Etapas: %1$d</item>
+        <item quantity="other">Etapas: %1$d</item>
     </plurals>
     <plurals name="plans_job_count">
-        <item quantity="one">%1$d tarefa</item>
-        <item quantity="other">%1$d tarefas</item>
+        <item quantity="one">Tarefas: %1$d</item>
+        <item quantity="other">Tarefas: %1$d</item>
     </plurals>
     <plurals name="plans_command_count">
-        <item quantity="one">%1$d comando</item>
-        <item quantity="other">%1$d comandos</item>
+        <item quantity="one">Comandos: %1$d</item>
+        <item quantity="other">Comandos: %1$d</item>
     </plurals>
     <plurals name="plans_approvals_recorded">
         <item quantity="one">%1$d aprovação registrada.</item>

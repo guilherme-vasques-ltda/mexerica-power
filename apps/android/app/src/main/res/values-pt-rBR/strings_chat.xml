@@ -222,7 +222,7 @@
     <string name="chat_summary_no_triggers">Peça aqui para agendar um trabalho recorrente.</string>
     <string name="chat_summary_idle">Ocioso</string>
     <string name="chat_bot_details_title">Detalhes do Bot</string>
-    <string name="chat_bot_state_waiting">%1$d precisa de resposta</string>
+    <string name="chat_bot_state_waiting">Aguardando resposta: %1$d</string>
     <string name="chat_bot_state_running">%1$d em execução</string>
     <string name="chat_summary_idle_since">Ocioso · %1$s</string>
     <string name="chat_bot_details_no_triggers">Peça aqui para agendar um trabalho recorrente.</string>
