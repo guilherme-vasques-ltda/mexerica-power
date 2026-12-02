@@ -26,3 +26,16 @@ test('Windows uses APPDATA without HOME and falls back to the OS profile', () =>
     'C:\\Profile\\AppData\\Roaming\\Mexerica\\config',
   )
 })
+
+test('Windows falls back for paths without a drive or UNC share', () => {
+  for (const APPDATA of ['\\Roaming', 'D:Roaming']) {
+    assert.equal(
+      configRoot('win32', { APPDATA }, 'C:\\Profile'),
+      'C:\\Profile\\AppData\\Roaming\\Mexerica\\config',
+    )
+  }
+  assert.equal(
+    configRoot('win32', { APPDATA: '\\\\server\\share\\Roaming' }, 'C:\\Profile'),
+    '\\\\server\\share\\Roaming\\Mexerica\\config',
+  )
+})

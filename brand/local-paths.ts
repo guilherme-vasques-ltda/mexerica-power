@@ -11,7 +11,7 @@ export function configRoot(
   if (platform === 'win32') {
     const appData = env.APPDATA
     const roaming =
-      appData && path.win32.isAbsolute(appData)
+      appData && path.win32.isAbsolute(appData) && path.win32.parse(appData).root.length > 1
         ? appData
         : path.win32.join(home, 'AppData', 'Roaming')
 

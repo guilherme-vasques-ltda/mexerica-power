@@ -15,6 +15,7 @@ import {
 import { tmpdir, userInfo } from 'node:os'
 import { join, dirname, relative } from 'node:path'
 import { createServer } from 'node:net'
+import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 
 import {
@@ -53,7 +54,7 @@ test('creation and cleanup leave a matching Nuphos conversation untouched', (t) 
     '../../backend/src/lib/claude-code-preview/session-home-reclaim-job.mjs',
     import.meta.url,
   )
-  const result = spawnSync(process.execPath, [cleanup.pathname], {
+  const result = spawnSync(process.execPath, [fileURLToPath(cleanup)], {
     env: host,
     input: JSON.stringify({ sessionId }),
     encoding: 'utf8',
