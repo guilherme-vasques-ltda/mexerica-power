@@ -116,11 +116,21 @@ pull request number:
 pr=15
 git fetch origin main &&
   git fetch origin "refs/pull/$pr/head" &&
-  bash scripts/check-dco.sh origin/main FETCH_HEAD
+  checked_head=$(git rev-parse FETCH_HEAD) &&
+  bash scripts/check-dco.sh origin/main "$checked_head"
 ```
 
-The script checks every non-merge commit in the pull request. Do not merge if
-the check fails.
+The script checks every non-merge commit in the pull request. It skips merge
+commits, so list them separately and check each one's `Signed-off-by` line
+against its author:
+
+```sh
+git log --merges --format='%h %an <%ae>%n%B' "origin/main..$checked_head"
+```
+
+Do not merge if either check fails. Merge only the checked head SHA; with the
+GitHub CLI, use `gh pr merge "$pr" --match-head-commit "$checked_head"`. If the
+pull request head changes, repeat both checks.
 
 If you forgot, add the sign-off to the commits already on your branch and
 force-push it:
