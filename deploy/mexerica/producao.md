@@ -12,16 +12,35 @@ Passo a passo para levar um servidor que já roda esta receita no perfil de dese
 | Código de login pode sair no log                         | Código só por e-mail (Resend) ou pelo `nuphos-admin sign-in-code`                            |
 | Runtime pode ser registrado como `ws://runtime:8080/acp` | Runtime novo é registrado como `ws://runtime.mexerica.svc:8080/acp`                          |
 
-O Redis guarda filas e agendas num volume próprio, que sobrevive a um reinício. As agendas dos gatilhos (cron) o backend refaz a partir do banco ao subir. Os trabalhos que já estão na fila não: um acionamento de recurso aceito e ainda não processado (`resource-session-turn`) ou uma entrega de resposta adiada existe só no Redis. Se o volume do Redis for perdido, esses trabalhos se perdem e a restauração do banco não os traz de volta; as respostas em si ficam no banco e saem por outros gatilhos. O Redis não entra no backup: numa máquina nova ele começa vazio e só se perde o que estava na fila naquele momento. Numa restauração sobre um servidor que já roda, o volume do Redis fica como estava, e os trabalhos postos na fila depois do backup rodariam contra um banco que não os conhece. Por isso, nesse caso, apague o volume do Redis antes de subir o resto da pilha (antes do passo 7 da restauração). A restauração remove o contêiner do Redis, então o primeiro comando o cria de novo, sem subir, só para achar o volume. Os comandos usam os mesmos `-f` e `--env-file` do passo 7, para não seguir um `COMPOSE_FILE` do `.env`:
+O Redis guarda filas e agendas num volume próprio, que sobrevive a um reinício. As agendas dos gatilhos (cron) o backend refaz a partir do banco ao subir. Os trabalhos que já estão na fila não: um acionamento de recurso aceito e ainda não processado (`resource-session-turn`) ou uma entrega de resposta adiada existe só no Redis. Se o volume do Redis for perdido, esses trabalhos se perdem e a restauração do banco não os traz de volta; as respostas em si ficam no banco e saem por outros gatilhos. O Redis não entra no backup: numa máquina nova ele começa vazio e só se perde o que estava na fila naquele momento. Numa restauração sobre um servidor que já roda, o volume do Redis fica como estava, e os trabalhos postos na fila depois do backup rodariam contra um banco que não os conhece. Por isso, nesse caso, apague o volume do Redis antes de subir o resto da pilha (antes do passo 7 da restauração). A restauração remove o contêiner do Redis, então o bloco abaixo o cria de novo, sem subir, só para achar o volume. Ele usa o projeto do mongo que a restauração acabou de subir nesta pasta, com os mesmos `-f` e `--env-file` do passo 7, e para sem apagar nada quando: o Compose deste shell resolveria outro projeto (por exemplo, por um `COMPOSE_PROJECT_NAME` no ambiente); o volume achado não é o `redis-data` desse projeto; ou você não digita o nome exato do volume. Cole o bloco inteiro:
 
 ```sh
 cd ~/mexerica-power/deploy/compose
-dc() { docker compose --env-file .env -f docker-compose.yml -f docker-compose.override.yml "$@"; }
-dc create redis
-vol=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}' "$(dc ps -aq redis)")
-echo "$vol"   # termina em _redis-data; se vier vazio, pare aqui
-dc rm -sf redis
-docker volume rm "$vol"
+(
+  receita=(--env-file .env -f docker-compose.yml -f docker-compose.override.yml)
+  projeto=$(docker ps --filter "label=com.docker.compose.project.working_dir=$PWD" --filter label=com.docker.compose.service=mongo --format '{{.Label "com.docker.compose.project"}}')
+  daqui=$(docker compose "${receita[@]}" config 2>/dev/null | sed -n 's/^name: //p')
+  if [ -z "$projeto" ] || [ "$projeto" != "$daqui" ]; then
+    echo "PARE: o mongo da restauração está no projeto '${projeto:-nenhum}', e este shell usaria '${daqui:-nenhum}'. Nada foi apagado."
+    exit 1
+  fi
+  dc() { docker compose -p "$projeto" "${receita[@]}" "$@"; }
+  dc create redis >/dev/null || exit 1
+  vol=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}' "$(dc ps -aq redis)")
+  dono=$(docker volume inspect -f '{{index .Labels "com.docker.compose.project"}}/{{index .Labels "com.docker.compose.volume"}}' "$vol" 2>/dev/null)
+  if [ -z "$vol" ] || [ "$dono" != "$projeto/redis-data" ]; then
+    echo "PARE: não achei o volume redis-data do projeto '$projeto'. Nada foi apagado."
+    exit 1
+  fi
+  echo "Projeto da restauração: $projeto"
+  echo "Volume do Redis que será apagado: $vol"
+  read -r -p 'Digite o nome exato do volume para apagar (qualquer outra coisa cancela): ' resposta
+  if [ "$resposta" != "$vol" ]; then
+    echo 'Cancelado. Nada foi apagado.'
+    exit 1
+  fi
+  dc rm -sf redis && docker volume rm "$vol"
+)
 ```
 
 O `.env` e o override, que entram no backup, levam as variáveis novas.
@@ -53,17 +72,50 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
    cp -p docker-compose.override.yml ~/troca/override.antes.yml
    ```
 
-3. Acrescente ao `.env` as duas variáveis novas. A chave dos tokens de runtime tem que ter o mesmo valor que o backend deriva hoje do `NUPHOS_JWT_SECRET`; com outro valor, as senhas de runtime e os tokens já gravados ficam ilegíveis. Por isso o segredo é lido do backend que está rodando, e não do texto do `.env` (lá ele pode estar entre aspas, que o Compose tira). Com a pilha ainda no ar, os comandos abaixo gravam os valores direto no `.env`, sem mostrá-los na tela, e não gravam nada se o segredo vier vazio:
+3. Acrescente ao `.env` as duas variáveis novas. A chave dos tokens de runtime tem de ter o mesmo valor que o backend usa hoje; com outro valor, as senhas de runtime e os tokens já gravados ficam ilegíveis. No perfil de desenvolvimento, sem chave no `.env`, o backend deriva essa chave do `NUPHOS_JWT_SECRET`. Por isso a chave é calculada dentro do contêiner do backend que está rodando, com o ambiente dele e a mesma regra do código: o segredo não vira argumento de processo no host, não aparece na tela e não vai para arquivo. Rode os comandos num shell sem `set -x`.
+
+   Primeiro confira de onde vem a chave que o backend usa. O comando mostra só a origem, nunca o valor:
 
    ```sh
-   segredo=$(docker compose exec -T backend printenv NUPHOS_JWT_SECRET)
-   if [ -n "$segredo" ]; then
-     chave=$(printf %s nuphos-local-stack-token-encryption | openssl dgst -sha256 -hmac "$segredo" -binary | base64)
-     printf 'OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=%s\nREDIS_PASSWORD=%s\n' "$chave" "$(openssl rand -hex 32)" >> .env
-   else
-     echo 'ERRO: não li o NUPHOS_JWT_SECRET do backend; pare aqui'
-   fi
-   unset segredo chave
+   deriva='const e = process.env
+   const k = e.OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY || e.CLAUDE_CODE_PREVIEW_TOKEN_ENCRYPTION_KEY
+   if (k) {
+     console.error("origem: chave própria do .env")
+     process.stdout.write(k)
+   } else if (e.NODE_ENV !== "production" && /^(1|true|yes|on)$/i.test(e.NUPHOS_LOCAL_STACK || "") && e.NUPHOS_JWT_SECRET) {
+     console.error("origem: derivada do NUPHOS_JWT_SECRET")
+     const hmac = require("node:crypto").createHmac("sha256", e.NUPHOS_JWT_SECRET)
+     process.stdout.write(hmac.update("nuphos-local-stack-token-encryption").digest("base64"))
+   } else {
+     console.error("origem: nenhuma")
+     process.exit(1)
+   }'
+   docker compose exec -T backend node -e "$deriva" >/dev/null
+   ```
+
+   - `derivada do NUPHOS_JWT_SECRET`: é o caso de quem seguiu este guia. Siga para o bloco abaixo, que grava o valor derivado.
+   - `chave própria do .env`: o servidor já usa uma chave própria. O bloco abaixo grava esse mesmo valor; não calcule outra.
+   - `nenhuma`: o servidor antigo não usava chave de runtime, então não há token cifrado a preservar. Gere uma chave nova com `printf 'OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=%s\n' "$(openssl rand -base64 32)" >> .env` e depois rode o bloco abaixo, que só acrescenta a senha do Redis.
+
+   Com a pilha ainda no ar, o bloco grava os valores direto no `.env`, sem mostrá-los. Ele não grava nada se o `.env` já tiver `REDIS_PASSWORD` ou se não conseguir ler a chave, e não duplica uma `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` que já esteja lá:
+
+   ```sh
+   (
+     if grep -q '^REDIS_PASSWORD=' .env; then
+       echo 'PARE: o .env já tem REDIS_PASSWORD. Nada foi gravado.'
+       exit 1
+     fi
+     if ! grep -q '^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=' .env; then
+       chave=$(docker compose exec -T backend node -e "$deriva" 2>/dev/null)
+       if [ -z "$chave" ]; then
+         echo 'PARE: não li a chave em uso no backend. Nada foi gravado.'
+         exit 1
+       fi
+       printf 'OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=%s\n' "$chave" >> .env
+     fi
+     printf 'REDIS_PASSWORD=%s\n' "$(openssl rand -hex 32)" >> .env
+   )
+   unset deriva
    grep -c '^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=.\|^REDIS_PASSWORD=.' .env   # espera 2
    ```
 
@@ -105,14 +157,38 @@ Os runtimes já registrados seguem funcionando: o backend não confere de novo o
 
 ## Caminho de volta
 
-Se algo do passo 6 ou 8 falhar e não tiver correção dentro da janela:
+Se algo do passo 6 ou 8 falhar e não tiver correção dentro da janela, volte ao perfil de desenvolvimento. Esse perfil não pode ficar aberto a qualquer um, então a volta começa fechando o acesso de fora, e o endereço só reabre com a regra de acesso da Cloudflare na frente dele (veja o [README](README.md)).
 
-```sh
-cp -p ~/troca/env.antes .env
-cp -p ~/troca/override.antes.yml docker-compose.override.yml
-docker compose up -d --wait --wait-timeout 600 --remove-orphans
-curl -s http://127.0.0.1:3000/health/redis    # {"status":"disabled"}
-```
+1. Feche o acesso de fora, parando o túnel:
+
+   ```sh
+   docker compose stop cloudflared
+   ```
+
+2. Ponha de volta a configuração antiga e deixe o código de login fora do log, mesmo que o `.env` guardado o ligasse:
+
+   ```sh
+   cp -p ~/troca/env.antes .env
+   cp -p ~/troca/override.antes.yml docker-compose.override.yml
+   sed -i '/^NUPHOS_DEV_EMAIL_OTP_LOG=/d' .env
+   printf 'NUPHOS_DEV_EMAIL_OTP_LOG=false\n' >> .env
+   ```
+
+3. Suba o perfil antigo sem o túnel e confira:
+
+   ```sh
+   docker compose up -d --wait --wait-timeout 600 --remove-orphans --scale cloudflared=0
+   curl -s http://127.0.0.1:3000/health/redis    # {"status":"disabled"}
+   docker compose exec -T backend printenv NUPHOS_DEV_EMAIL_OTP_LOG   # false
+   ```
+
+4. Antes de religar o túnel, confira que a regra de acesso da Cloudflare está ativa: numa janela anônima, o endereço público tem de mostrar a tela de login do Access, e não o app. Só então:
+
+   ```sh
+   docker compose up -d cloudflared
+   ```
+
+   Sem a regra de acesso, deixe o túnel parado: o endereço público fica fora do ar até a próxima tentativa da troca.
 
 O `--remove-orphans` tira os contêineres do Redis. O volume `redis-data` fica; apague com `docker volume rm` quando não for mais voltar ao perfil de produção.
 
