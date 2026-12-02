@@ -22,7 +22,7 @@ export async function wakeOfflineBox(runtimeId: string | undefined): Promise<boo
 
   if (!box?.sandboxId) return false
   if (!boxesAvailable())
-    throw new AppError(503, 'box_unavailable', 'Cloud computers are unavailable on this server.')
+    throw new AppError(503, 'box_unavailable', 'This computer is unavailable on this server.')
   // Only the deployment's account has a vCPU limit; a team's own account bills it.
   if (!box.accountId) await assertCanResume(box.teamId, box.sandboxId)
   healBox(ref.userId, ref.deviceId)

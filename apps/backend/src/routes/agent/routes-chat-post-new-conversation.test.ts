@@ -249,7 +249,7 @@ for (const enabled of [false, true]) {
       expect(await response.json()).toMatchObject({
         error: {
           code: 'box_unavailable',
-          message: 'Cloud computers are unavailable on this server.',
+          message: 'This computer is unavailable on this server.',
         },
       })
       await Bun.sleep(0)

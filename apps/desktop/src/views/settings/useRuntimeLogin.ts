@@ -91,7 +91,7 @@ export function useRuntimeLogin(
         (cause: unknown) => {
           if (stopped) return
           if (parseAtlasError(cause).code === 'box_unavailable') {
-            setError(t('Cloud computers are unavailable on this server.'))
+            setError(t('This computer is unavailable on this server.'))
 
             return
           }

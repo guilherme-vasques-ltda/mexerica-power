@@ -56,6 +56,12 @@ export async function handleChatHttpFailure(
 ): Promise<'retry' | 'stop'> {
   const { streamId, sessionId, teamId, explicitResume, state, emit } = ctx
   const httpError = await readAgentHttpError(res)
+
+  if (httpError.code === 'box_unavailable') {
+    emit({ type: 'error', error: httpError.message })
+
+    return 'stop'
+  }
   const errorContext: AgentErrorContext = {
     phase: 'http_response',
     streamId,

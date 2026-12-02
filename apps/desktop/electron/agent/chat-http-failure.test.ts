@@ -49,6 +49,29 @@ test('a plan refusal reaches the person as its own sentence, not as diagnostics'
   assert.deepEqual(emitted, [{ type: 'error', error: refusal }])
 })
 
+test('an unavailable computer reports the refusal without retrying the chat request', async () => {
+  const message = 'This computer is unavailable on this server.'
+  const emitted: unknown[] = []
+  const state = createChatStreamState(0)
+  const result = await handleChatHttpFailure(
+    {
+      streamId: 'stream-1',
+      sessionId: 'session-1',
+      explicitResume: false,
+      signal: new AbortController().signal,
+      state,
+      emit: (event) => emitted.push(event),
+      noteFirstFrame: () => {},
+    },
+    new Response(JSON.stringify({ error: { code: 'box_unavailable', message } }), { status: 503 }),
+    false,
+  )
+
+  assert.equal(result, 'stop')
+  assert.equal(state.initialGatewayRetryAttempts, 0)
+  assert.deepEqual(emitted, [{ type: 'error', error: message }])
+})
+
 test('any other payment failure keeps its diagnostics', async () => {
   const emitted: { type: string; error: string }[] = []
 

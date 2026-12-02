@@ -99,7 +99,7 @@ for (const available of [false, true]) {
     startRuntimeLogin.mockClear()
     if (!available)
       runtimeStatus.mockRejectedValueOnce(
-        buildAtlasError('Cloud computers are unavailable on this server.', 'box_unavailable'),
+        buildAtlasError('This computer is unavailable on this server.', 'box_unavailable'),
       )
     const container = dom.document.createElement('div')
 
@@ -127,7 +127,7 @@ for (const available of [false, true]) {
       assert.equal(startRuntimeLogin.mock.calls.length, available ? 1 : 0)
       assert.ok(
         container.textContent?.includes(
-          available ? 'Test sign-in reached' : t('Cloud computers are unavailable on this server.'),
+          available ? 'Test sign-in reached' : t('This computer is unavailable on this server.'),
         ),
       )
     } finally {
