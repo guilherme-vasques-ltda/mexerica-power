@@ -117,7 +117,7 @@ Como o usuário `mexerica`, com o código novo em `~/mexerica-power`:
    ~/mexerica-power/deploy/mexerica/arquivos-r2.sh --concluir
    ```
 
-   As duas primeiras linhas mostram o endereço do R2; a terceira continua `http://rustfs:9000`. O `--concluir` confere que o backend que está rodando usa o endereço, os buckets e as chaves do `.env` e só então tira a marca. O backup também faz essa conferência a cada execução e para se o `.env` não for o que o backend usa.
+   As duas primeiras linhas mostram o endereço do R2; a terceira continua `http://rustfs:9000`. O `--concluir` confere que o backend que está rodando usa o endereço, os buckets e as chaves do `.env` e só então tira a marca. O backup também faz essa conferência a cada execução, com a cópia do `.env` que vai no pacote, e para se ela não for o que o backend usa ou se não houver backend (salvo `backup.sh --offline`).
 
 9. No Desktop, envie um arquivo numa conversa e baixe de novo. No painel do R2, o bucket `nuphos-file-transfers` mostra o objeto novo em `transfers/`.
 

@@ -90,6 +90,10 @@ A partir do próximo backup, o registro termina com `fim: ... mantidos os 14 mai
 
 **Toda troca de `CHAVE_PUBLICA`** (chave nova, uma segunda pessoa, chave removida) volta ao código 9 até um novo ensaio e um novo `--confirmar-chave`. Fora isso, **ensaie a restauração de tempos em tempos** (por exemplo, a cada três meses), mesmo sem troca de chave. Backup que nunca foi restaurado não é backup.
 
+**A configuração que vai no pacote é a que o backend usa.** No começo, o `backup.sh` copia o `.env`, o override e o túnel para o pacote e monta a receita a partir dessa cópia, sem as variáveis exportadas no shell, como a restauração fará. Antes de baixar qualquer arquivo e de novo antes de cifrar, ele confere que o contêiner do backend foi criado com os mesmos endereços, buckets e chaves de arquivos. Se não for, para com o código 5. Uma edição do `.env` durante o backup não entra no pacote.
+
+Sem contêiner do backend não há como fazer essa prova, e o backup para com o código 5. Com a pilha parada de propósito (por exemplo, numa manutenção com `docker compose down`), rode à mão `backup.sh --offline`: ele faz o backup mesmo assim, depois de conferir a origem dos arquivos contra a lista de origens aprovadas, e diz no registro que rodou sem a prova.
+
 Quando algo falha, o registro diz em qual etapa, e o `backup.sh` termina com um código próprio:
 
 | Código | Etapa                                                                                                                                |
@@ -97,7 +101,7 @@ Quando algo falha, o registro diz em qual etapa, e o `backup.sh` termina com um 
 | 2      | Configuração (arquivo, programa, chave), outra execução ou troca de armazenamento em andamento ([arquivos-r2.md](../arquivos-r2.md)) |
 | 3      | Banco                                                                                                                                |
 | 4      | Arquivos                                                                                                                             |
-| 5      | Configuração da pilha (`.env` ou túnel), ou `.env` com arquivos diferente do que o backend usa                                       |
+| 5      | Configuração da pilha (`.env` ou túnel), configuração diferente da que o backend usa, ou backend ausente sem `--offline`             |
 | 6      | Cifragem                                                                                                                             |
 | 7      | Envio ao bucket                                                                                                                      |
 | 8      | Retenção (apagar os antigos)                                                                                                         |

@@ -6,6 +6,7 @@
 #
 # Uso:
 #   backup.sh                    faz o backup
+#   backup.sh --offline          faz o backup sem conteiner do backend (veja o README)
 #   backup.sh --confirmar-chave  confirma a chave publica atual (depois de um ensaio de restauracao)
 #   backup.sh --limpar           so desfaz o que uma execucao morta deixou (o systemd chama ao fim)
 #
@@ -20,8 +21,10 @@ AQUI=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 . "$AQUI/lib.sh"
 
 MODO=backup
+OFFLINE=0
 case ${1:-} in
   '') ;;
+  --offline) OFFLINE=1 ;;
   --confirmar-chave) MODO=confirmar ;;
   --limpar) MODO=limpar ;;
   *)
@@ -116,18 +119,46 @@ travar || falha 2 "outra execucao (backup ou restauracao) ja esta rodando"
 reconciliar || falha 2 "nao consegui desfazer o que uma execucao anterior deixou (veja as linhas acima)"
 [ ! -e "$PILHA_DIR/$MARCA_TROCA" ] ||
   falha 2 "ha uma troca de armazenamento dos arquivos em andamento ($PILHA_DIR/$MARCA_TROCA); o backup volta a rodar depois de: arquivos-r2.sh --concluir"
-JSON_PILHA=$(dc config --format json) || falha 5 "docker compose config falhou"
-lojas "$JSON_PILHA" || falha 5 "nao achei na receita onde o backend guarda os arquivos"
-BACKEND=$(dc ps -aq backend) || falha 5 "docker compose ps falhou"
-[ -z "$BACKEND" ] || conferir_aplicada "$JSON_PILHA" "$BACKEND" ||
-  falha 5 "o .env que iria no backup nao e o que o backend usa; suba de novo com: docker compose up -d --wait --wait-timeout 600 (ou termine a troca em andamento)"
-
 NOME=backup-$(date -u +%Y%m%dT%H%M%SZ).tar.age
 OBJETO=$DESTINO_PREFIXO$NOME
 PASTA=$TRABALHO_DIR/montagem
 SAIDA=$TRABALHO_DIR/$NOME
 mkdir -p "$PASTA/banco" "$PASTA/arquivos" "$PASTA/configuracao"
 log "inicio do backup $OBJETO"
+
+# Uma configuracao so: o .env, o override e o tunel sao copiados agora para o
+# pacote, e a receita sai dessa copia num ambiente limpo, sem as variaveis do
+# shell, como a restauracao a renderiza. O backend em uso precisa ter sido
+# criado com ela, no comeco e de novo antes de cifrar. Sem conteiner do
+# backend nao ha prova, e o backup so roda com --offline.
+ETAPA=configuracao-da-pilha
+[ -f "$PILHA_DIR/.env" ] || falha 5 "nao achei $PILHA_DIR/.env"
+cp "$PILHA_DIR/.env" "$PASTA/configuracao/env"
+receita=(-f "$PILHA_DIR/docker-compose.yml")
+if [ -f "$PILHA_DIR/docker-compose.override.yml" ]; then
+  cp "$PILHA_DIR/docker-compose.override.yml" "$PASTA/configuracao/docker-compose.override.yml"
+  receita+=(-f "$PASTA/configuracao/docker-compose.override.yml")
+fi
+if [ -n "$TUNEL_DIR" ]; then
+  [ -d "$TUNEL_DIR" ] || falha 5 "nao achei a pasta do tunel TUNEL_DIR=$TUNEL_DIR (deixe TUNEL_DIR= vazio se nao usa tunel)"
+  [ -z "$(find "$TUNEL_DIR" ! -type f ! -type d)" ] || falha 5 "a pasta do tunel tem link ou arquivo especial; a restauracao recusaria o backup"
+  cp -R "$TUNEL_DIR" "$PASTA/configuracao/tunel"
+fi
+JSON_PILHA=$(env -i PATH="$PATH" HOME="$HOME" ${XDG_RUNTIME_DIR:+XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR"} \
+  ${DOCKER_HOST:+DOCKER_HOST="$DOCKER_HOST"} ${DOCKER_CONTEXT:+DOCKER_CONTEXT="$DOCKER_CONTEXT"} \
+  ${DOCKER_CONFIG:+DOCKER_CONFIG="$DOCKER_CONFIG"} docker compose --project-directory "$PILHA_DIR" \
+  "${receita[@]}" --env-file "$PASTA/configuracao/env" config --format json </dev/null) ||
+  falha 5 "docker compose config falhou com a configuracao copiada"
+lojas "$JSON_PILHA" || falha 5 "nao achei na receita onde o backend guarda os arquivos"
+BACKEND=$(dc ps -aq backend) || falha 5 "docker compose ps falhou"
+if [ -n "$BACKEND" ]; then
+  conferir_aplicada "$JSON_PILHA" "$BACKEND" ||
+    falha 5 "a configuracao que iria no backup nao e a que o backend usa (uma variavel exportada no shell nao conta); suba de novo com: docker compose up -d --wait --wait-timeout 600 (ou termine a troca em andamento)"
+elif [ "$OFFLINE" = 1 ]; then
+  log "modo offline: sem conteiner do backend para comparar; a origem dos arquivos foi conferida contra a lista de origens aprovadas"
+else
+  falha 5 "nao ha conteiner do backend para provar que a configuracao do backup e a que ele usa; suba a pilha, ou, com ela parada de proposito, rode: backup.sh --offline"
+fi
 
 # O banco vem antes dos arquivos: tudo o que o banco cita ja existe quando os
 # arquivos sao copiados (veja "Escolhas e limites" no README).
@@ -192,15 +223,11 @@ for loja in "${LOJAS_FORA[@]}"; do
 done
 
 ETAPA=configuracao-da-pilha
-[ -f "$PILHA_DIR/.env" ] || falha 5 "nao achei $PILHA_DIR/.env"
-cp "$PILHA_DIR/.env" "$PASTA/configuracao/env"
-[ ! -f "$PILHA_DIR/docker-compose.override.yml" ] ||
-  cp "$PILHA_DIR/docker-compose.override.yml" "$PASTA/configuracao/docker-compose.override.yml"
-if [ -n "$TUNEL_DIR" ]; then
-  [ -d "$TUNEL_DIR" ] || falha 5 "nao achei a pasta do tunel TUNEL_DIR=$TUNEL_DIR (deixe TUNEL_DIR= vazio se nao usa tunel)"
-  [ -z "$(find "$TUNEL_DIR" ! -type f ! -type d)" ] || falha 5 "a pasta do tunel tem link ou arquivo especial; a restauracao recusaria o backup"
-  cp -R "$TUNEL_DIR" "$PASTA/configuracao/tunel"
-fi
+agora=$(dc ps -aq backend) || falha 5 "docker compose ps falhou"
+[ "$agora" = "$BACKEND" ] ||
+  falha 5 "o conteiner do backend mudou durante o backup; a configuracao copiada pode nao ser a que ele usa. Rode o backup de novo"
+[ -z "$BACKEND" ] || conferir_aplicada "$JSON_PILHA" "$BACKEND" ||
+  falha 5 "o backend deixou de combinar com a configuracao copiada durante o backup; rode de novo"
 {
   echo "formato: 1"
   echo "criado_em: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
