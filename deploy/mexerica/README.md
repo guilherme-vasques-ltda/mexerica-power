@@ -21,6 +21,18 @@ Segredos (o `.env` e a credencial do túnel) nunca entram no repositório. Ficam
 
 Antes de pôr dados de gente de verdade, configure backup com restauração testada e o perfil de produção.
 
+Enquanto a pilha estiver no perfil de desenvolvimento, deixe o endereço público restrito a quem testa, por exemplo com uma regra de acesso da Cloudflare na frente dele. Configure o perfil de produção antes de divulgar o endereço.
+
+## Nota de atualização
+
+O `docker-compose.override.yml` não traz mais um endereço público fixo: ele lê `NUPHOS_PUBLIC_BACKEND_URL` do `.env`. Se você já usa uma versão anterior desta receita, acrescente ao `.env` a linha abaixo, com o seu endereço, antes de subir a pilha com o override novo:
+
+```sh
+NUPHOS_PUBLIC_BACKEND_URL=https://api.example.com   # troque pelo seu endereço público
+```
+
+Sem essa linha, todo comando do `docker compose` com o override novo termina com erro antes de mexer nos contêineres.
+
 ## 1. Máquina (como administrador, com sudo)
 
 Testado em Ubuntu 26.04, com os pacotes do próprio Ubuntu.
@@ -96,11 +108,11 @@ cd ~/mexerica-power/deploy/compose
 cp ../mexerica/docker-compose.override.yml .
 ```
 
-Acrescente ao `.env` as linhas de [`env.exemplo`](env.exemplo), com os valores do 1Password.
+Acrescente ao `.env` as linhas de [`env.exemplo`](env.exemplo), com os seus valores. Em `NUPHOS_PUBLIC_BACKEND_URL`, ponha o endereço público que o túnel vai servir, por exemplo `https://api.example.com`; sem ele, o `docker compose` para com erro. Em `NUPHOS_EMAIL_FROM`, use um remetente de um domínio seu verificado no Resend, por exemplo `Mexerica <no-reply@example.com>`.
 
 ## 4. Túnel da Cloudflare
 
-No computador onde o `cloudflared` está logado na conta da Cloudflare da Mexerica:
+No computador onde o `cloudflared` está logado na sua conta da Cloudflare, a que tem a zona do seu domínio (o nome do túnel é livre):
 
 ```sh
 cloudflared tunnel create mexerica-api
@@ -112,10 +124,10 @@ Ele mostra o id do túnel e grava a credencial em `~/.cloudflared/<id>.json`. En
 mkdir -m 700 ~/cloudflared
 (umask 077; cat > ~/cloudflared/credenciais.json)   # cole ou redirecione o JSON
 cp ~/mexerica-power/deploy/mexerica/cloudflared/config.example.yml ~/cloudflared/config.yml
-chmod 600 ~/cloudflared/config.yml                  # e troque <ID_DO_TUNEL> pelo id
+chmod 600 ~/cloudflared/config.yml                  # depois edite, como abaixo
 ```
 
-No painel da Cloudflare, zona `mexerica.app`, crie o registro `CNAME` de nome `api` apontando para `<id do túnel>.cfargotunnel.com`, com o proxy ligado.
+No `config.yml`, troque `<ID_DO_TUNEL>` pelo id e `api.example.com` pelo seu endereço público, o mesmo de `NUPHOS_PUBLIC_BACKEND_URL`. No painel da Cloudflare, na zona do seu domínio (por exemplo `example.com`), crie o registro `CNAME` com o nome do subdomínio (por exemplo `api`) apontando para `<id do túnel>.cfargotunnel.com`, com o proxy ligado.
 
 ## 5. Subir e verificar
 
@@ -126,7 +138,12 @@ cd ~/mexerica-power/deploy/compose
 docker compose up -d --build --wait --wait-timeout 600
 docker compose ps
 curl -s http://127.0.0.1:3000/health/ready      # {"status":"ok"}
-curl -s https://api.mexerica.app/health/ready   # de qualquer lugar
+```
+
+Depois, de fora do servidor, confira o endereço público que você configurou, e não outro: ele é o valor de `NUPHOS_PUBLIC_BACKEND_URL` no `.env` e o hostname do `config.yml` do túnel. Com `https://api.example.com` como exemplo:
+
+```sh
+curl -s https://api.example.com/health/ready    # troque pelo seu endereço; espera {"status":"ok"}
 ```
 
 **Atenção: só em servidor próprio de teste.** A verificação completa do upstream, `python3 smoke.py` na mesma pasta, cria usuários e times de teste no banco e reinicia todos os serviços no meio. Leva cerca de dois minutos. Nunca rode num servidor com gente usando.

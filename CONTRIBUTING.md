@@ -20,10 +20,11 @@ If you want the whole thing rather than a dev loop, `deploy/compose` brings it
 up with one `docker compose up` — see
 [`deploy/compose/README.md`](deploy/compose/README.md).
 
-## What CI checks
+## Checks to run before a pull request
 
-Every pull request runs typecheck, tests, lint, format and an import-cycle
-check, scoped to the apps your change touches. Run them locally first:
+Pull requests in this repository do not run CI today. Before you open one, run
+typecheck, tests, lint, format and the import-cycle check for the apps your
+change touches on your own machine:
 
 ```sh
 cd apps/backend && bun run typecheck && bun test        # backend
@@ -31,8 +32,10 @@ cd apps/desktop && pnpm typecheck && pnpm test          # desktop
 bun run check:cycles                                     # import cycles
 ```
 
-Formatting is Prettier, configured once at the repository root. Lint is per-app,
-because each app has a different package manager and framework preset.
+Formatting is Prettier, configured once at the repository root: run
+`bun run format:check` there and compare its list with the one from `main` (see
+the README). Lint is per-app, because each app has a different package manager
+and framework preset.
 
 Two lint rules surprise people, so they are worth stating up front:
 

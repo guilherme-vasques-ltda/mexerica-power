@@ -76,11 +76,16 @@ The clients do not come with a Mexerica server configured. Until you set one,
 they send sign-in requests to the upstream project's hosted service
 (`https://api.nuphos.ai`). Before you enter any sign-in information, set the
 address of your own server on the client's sign-in screen (see
-[Self-hosting](#self-hosting)). The CLI has no sign-in screen. It uses the
-address saved by the Desktop sign-in screen, unless it already has its own
-sign-in, which keeps that server until you run `nuphos logout`. To choose a
-server, set `NUPHOS_API_URL` to your server's address before you run
-`nuphos login`.
+[Self-hosting](#self-hosting)). The CLI has no sign-in screen. It picks its server in
+this order: `NUPHOS_API_URL` (or the older `ATLAS_API_URL`) when either is set,
+then the server of its own saved sign-in, then the address saved by the Desktop
+sign-in screen, then the upstream hosted service. Before you run `nuphos login`,
+check those variables (`env | grep -E 'NUPHOS_API_URL|ATLAS_API_URL|NUPHOS_LOGIN_URL'`)
+and set `NUPHOS_API_URL` to your server's address or unset them. The browser
+sign-in page uses `NUPHOS_LOGIN_URL` when it is set, so unset it unless it
+points at your own server. To leave an older sign-in, run `nuphos logout` before
+you change the address, so the CLI revokes its token on the server that issued
+it.
 
 ## Code documentation
 
