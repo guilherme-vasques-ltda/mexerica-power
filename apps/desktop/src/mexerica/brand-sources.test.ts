@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative } from 'node:path'
+import { join, relative, sep } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
@@ -98,6 +98,11 @@ const KEPT: { file: string; text: string; reason: string }[] = [
     text: '',
     reason: 'log line of the CLI (MEP-9)',
   },
+  {
+    file: 'src/views/bind-account/submit-cloud.ts',
+    text: 'roleName/Nuphos',
+    reason: 'example of the cloud role name the backend creates, which keeps the upstream name',
+  },
   { file: 'electron/main/local-runtime/cli-browser.ts', text: '', reason: 'CLI text (MEP-9)' },
   { file: 'electron/main/local-runtime/cli-host.ts', text: '', reason: 'CLI text (MEP-9)' },
   { file: 'electron/main/local-runtime/cli-sign-in.ts', text: '', reason: 'CLI text (MEP-9)' },
@@ -119,9 +124,7 @@ function sources(dir: string): string[] {
   })
 }
 
-function unmarked(path: string): string[] {
-  const text = readFileSync(path, 'utf8')
-
+function unmarkedIn(text: string, path = 'source.tsx'): string[] {
   if (!text.includes('Nuphos')) return []
   const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true)
   const found: string[] = []
@@ -137,11 +140,16 @@ function unmarked(path: string): string[] {
         : null
 
     if (shown !== null && PRODUCT_WORD.test(shown)) {
+      let child: ts.Node = node
       let up: ts.Node | undefined = node.parent
       let marked = false
 
       while (up && !marked) {
-        marked = ts.isCallExpression(up) && ['t', 'brandText'].includes(up.expression.getText(file))
+        marked =
+          ts.isCallExpression(up) &&
+          up.arguments[0] === child &&
+          ['t', 'brandText'].includes(up.expression.getText(file))
+        child = up
         up = up.parent
       }
       if (!marked) found.push(shown.trim())
@@ -154,12 +162,23 @@ function unmarked(path: string): string[] {
   return found
 }
 
+function unmarked(path: string): string[] {
+  return unmarkedIn(readFileSync(path, 'utf8'), path)
+}
+
+test('only the template passed to t() counts as branded', () => {
+  assert.deepEqual(unmarkedIn("t('Open Nuphos')"), [])
+  assert.deepEqual(unmarkedIn('brandText(`Open Nuphos`)'), [])
+  assert.deepEqual(unmarkedIn("t('Open {app}', { app: 'Nuphos' })"), ['Nuphos'])
+  assert.deepEqual(unmarkedIn("const a = 'Nuphos'"), ['Nuphos'])
+})
+
 test('every text with the upstream product word passes through the brand switch', () => {
   const loose: string[] = []
 
   for (const dir of ['src', 'electron']) {
     for (const path of sources(join(desktop, dir))) {
-      const name = relative(desktop, path)
+      const name = relative(desktop, path).split(sep).join('/')
 
       for (const shown of unmarked(path)) {
         if (!KEPT.some((kept) => kept.file === name && shown.includes(kept.text)))
