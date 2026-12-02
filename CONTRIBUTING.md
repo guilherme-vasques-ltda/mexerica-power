@@ -108,9 +108,10 @@ your Git `user.name` and `user.email`. The name and email must match the commit
 author exactly, except for Dependabot as noted below.
 
 Pull requests do not run CI here today. Before merging, a maintainer runs the
-check from a trusted checkout of `main`, without checking out the pull
-request. Run the following from the repository root, replacing `15` with the
-pull request number:
+check from a trusted checkout of `main` with full Git history, without
+checking out the pull request. If `git rev-parse --is-shallow-repository`
+prints `true`, run `git fetch --unshallow origin` first. Run the following
+from the repository root, replacing `15` with the pull request number:
 
 ```sh
 pr=15
@@ -130,9 +131,10 @@ against its author:
 git log --merges --format='%h %an <%ae>%n%B' "$checked_base..$checked_head"
 ```
 
-Do not merge if either check fails. If the pull request head or target branch
-changes, repeat both checks. Use a merge commit to preserve the checked commits
-and their attribution:
+Do not merge if either check fails. Before merging, confirm that the target
+branch still matches the one you checked. If the head or target changes,
+repeat both checks. Use a merge commit to preserve the checked commits and
+their attribution:
 
 ```sh
 gh pr merge "$pr" --merge --match-head-commit "$checked_head"
@@ -142,12 +144,9 @@ The new merge commit created by GitHub records the integration. It is not a
 commit contributed by the pull request and does not need a sign-off. Merge
 commits already on the pull request branch are contributions and do need one.
 
-If you forgot, add the sign-off to the commits already on your branch and
-force-push it:
-
-```sh
-git rebase --signoff origin/main
-```
+If you forgot a sign-off, ask a maintainer how to proceed before replacing
+published commits. Each author must sign off their own commits. Preserve any
+conflict resolutions when replacing a merge commit.
 
 A few rules that follow from what the sign-off certifies:
 
@@ -168,9 +167,8 @@ A few rules that follow from what the sign-off certifies:
 ## Commit messages
 
 Imperative subject, under about 72 characters, optionally prefixed with a scope
-(`fix(desktop):`). The body is for _why_. We squash on merge, so the pull
-request title and description end up as the permanent record — write them for
-whoever is bisecting this in a year.
+(`fix(desktop):`). Use the body to explain why the change is needed. Write
+commit messages and the pull request description for the next maintainer.
 
 ## Dependencies
 
