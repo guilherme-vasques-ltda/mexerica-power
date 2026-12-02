@@ -31,8 +31,8 @@
         <item quantity="other">%1$d etapas</item>
     </plurals>
     <plurals name="plans_job_count">
-        <item quantity="one">%1$d job</item>
-        <item quantity="other">%1$d jobs</item>
+        <item quantity="one">%1$d tarefa</item>
+        <item quantity="other">%1$d tarefas</item>
     </plurals>
     <plurals name="plans_command_count">
         <item quantity="one">%1$d comando</item>
