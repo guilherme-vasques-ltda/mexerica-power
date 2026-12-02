@@ -61,7 +61,10 @@ async function uploadEntriesAsArchive(
   archiveName: string,
   label?: string,
 ): Promise<TransferGroup> {
-  const tmpZip = join(tmpdir(), `mexerica-upload-${String(Date.now())}-${String(uploadTmpSeq++)}.zip`)
+  const tmpZip = join(
+    tmpdir(),
+    `mexerica-upload-${String(Date.now())}-${String(uploadTmpSeq++)}.zip`,
+  )
 
   try {
     await zipEntriesToFile(entries, tmpZip)

@@ -1,7 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Resetting an added agent signs it out but keeps it (#2648): its credentials go, here and in
-// each conversation's home, and it signs in again. Its own stack with Redis, so this script asks
-// for the reset as a backend replica does, since no route asks for one yet. All fictional.
+// Reset signs out an added agent without removing it, including each conversation's credentials.
+// An isolated Redis stack lets this fixture request reset as a backend replica.
 import { execFile } from 'node:child_process'
 import {
   chmodSync,

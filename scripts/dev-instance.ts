@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// One launcher per instance key, and a record of what it owns for `dev:instances`.
-// The lease is a loopback listener the OS releases on exit, including crashes,
-// so no stale lock can admit two launchers for one key.
+
+// Each instance key has one launcher and a record for `dev:instances`.
+// Its loopback lease is released by the OS even when the launcher crashes.
 import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {

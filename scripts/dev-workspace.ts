@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Where this dev instance keeps everything the launcher touches. `INSTANCE` is
-// the one key every per-instance value derives from, so parallel instances
-// never share a port, a Desktop profile, a sign-in file or a log.
+
+// Parallel launchers derive their ports, Desktop profiles, sign-ins and logs
+// from their own `INSTANCE` key.
 import { execSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join } from 'node:path'

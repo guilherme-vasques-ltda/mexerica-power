@@ -535,7 +535,7 @@ mod tests {
     }
 
     fn was_read(account: &str) -> bool {
-        secret::imp::READS.lock().unwrap().contains(&format!("{}/{account}", secret::SERVICE))
+        secret::imp::READS.lock().unwrap().contains(&format!("{}/{account}", secret::SERVICE.as_str()))
     }
 
     #[test]

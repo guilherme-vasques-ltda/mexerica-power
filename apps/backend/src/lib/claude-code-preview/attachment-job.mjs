@@ -41,7 +41,9 @@ for (const entry of await readdir(root, { withFileTypes: true })) {
   if (info?.isDirectory() && info.mtimeMs < cutoff)
     await rm(path, { recursive: true, force: true }).catch(() => {})
 }
-const dir = await mkdtemp(join(root, secret === true ? 'mexerica-secret-' : 'mexerica-attachments-'))
+const dir = await mkdtemp(
+  join(root, secret === true ? 'mexerica-secret-' : 'mexerica-attachments-'),
+)
 const paths = []
 try {
   for (const [index, file] of files.entries()) {

@@ -196,7 +196,7 @@ accounts:
         }
         assert!(find(desktop_accounts_in(file), "sam@example.com").unwrap().sign_in().is_err());
         let reads = crate::secret::imp::READS.lock().unwrap().clone();
-        let desktop = |item: &str| format!("{}/{item}", crate::secret::DESKTOP_SERVICE);
+        let desktop = |item: &str| format!("computer.mexerica.desktop.session/{item}");
         assert!(reads.contains(&desktop("own")), "{reads:?}");
         assert!(!reads.contains(&desktop("shared")) && !reads.contains(&desktop("shared-2")), "{reads:?}");
     }
@@ -239,3 +239,4 @@ accounts:
         assert!(!override_conflicts(None, "https://nuphos.example.com"));
     }
 }
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.

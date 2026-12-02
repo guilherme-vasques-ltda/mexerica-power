@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::LazyLock;
 
 #[derive(serde::Deserialize)]
@@ -6,11 +6,16 @@ use std::sync::LazyLock;
 pub struct Identity {
     pub profile_name: String,
     pub disk_slug: String,
+    pub credential_service_prefix: String,
 }
 
 pub static IDENTITY: LazyLock<Identity> = LazyLock::new(|| {
     serde_json::from_str(include_str!("../apps/backend/src/mexerica/identity.json")).expect("valid product identity")
 });
+
+pub fn credential_service(suffix: &str) -> String {
+    format!("{}.{suffix}", IDENTITY.credential_service_prefix)
+}
 
 fn absolute_env(key: &str) -> Option<PathBuf> {
     std::env::var_os(key).map(PathBuf::from).filter(|value| value.is_absolute())
@@ -66,8 +71,8 @@ mod tests {
             xdg.join("mexerica")
         );
         assert_eq!(
-            resolve_config_root(false, None, || Path::new("/profile").to_owned()),
-            Path::new("/profile/.config/mexerica")
+            resolve_config_root(false, None, || PathBuf::from("/profile")),
+            PathBuf::from("/profile/.config/mexerica")
         );
     }
 }

@@ -36,7 +36,9 @@ export function sshJoinNotice(problem: SshJoinProblem | 'timeout', host: string)
     case 'timeout':
       return {
         title: t('{host} has not come online yet', { host }),
-        description: t('Mexerica was started there. Its log is ~/.mexerica-agent.log on that machine.'),
+        description: t(
+          'Mexerica was started there. Its log is ~/.mexerica-agent.log on that machine.',
+        ),
       }
     case 'failed':
       return {

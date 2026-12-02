@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A model provider of the user's own (a gateway, a proxy, another vendor's compatible API) for
 // this computer's Claude Code, Codex and OpenCode, wired the way each CLI already supports one.
 // The base URL and model ids are kept in a file; the key only in the OS credential store, and it
@@ -5,6 +6,8 @@
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
+
+import { credentialServices } from '../../../../../brand/credential-services.ts'
 
 import { atlasErrorInfo, buildAtlasError } from '../../atlas/error.ts'
 
@@ -33,7 +36,7 @@ export type KeyStore = {
 }
 
 /** The credential store's service the keys are kept under, one item per account and agent. */
-export const PROVIDER_KEYCHAIN_SERVICE = 'ai.nuphos.desktop.provider'
+export const PROVIDER_KEYCHAIN_SERVICE = credentialServices.provider
 
 /** Claude Code's gateway token, and the variables Codex's and OpenCode's configs name. */
 export const PROVIDER_KEY_ENV: Record<CustomProviderAgent, string> = {
