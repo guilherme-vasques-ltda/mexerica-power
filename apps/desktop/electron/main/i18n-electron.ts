@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The main process's language (i18n.ts) as the app wires it: saved under
 // userData so the menu bar is right at launch, before any window reports in.
 
@@ -22,6 +23,7 @@ const loaders: Record<Exclude<Locale, 'en'>, Loader> = {
   th: () => import('../../src/i18n/locales/th.json'),
   id: () => import('../../src/i18n/locales/id.json'),
   es: () => import('../../src/i18n/locales/es.json'),
+  'pt-BR': () => import('../../src/i18n/locales/pt-BR.json'),
 }
 
 const localeFile = () => join(app.getPath('userData'), 'locale.json')
