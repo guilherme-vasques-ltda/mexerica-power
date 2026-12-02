@@ -1,3 +1,7 @@
+import { isNotFound, parseAtlasError } from '../api/errors.ts'
+
+import type { PersonalCredentialProvider } from '../types/personal-credentials.ts'
+
 export type GmailAccount = { id: string; login: string; displayName: string }
 
 export type GmailGrant = { ids: string[]; activeId: string | null; revision: number }
@@ -16,6 +20,15 @@ export function gmailAccountsUnavailable(error: unknown): boolean {
     code === 'route_not_found' ||
     (code === 'not_found' && !isNotFound(error))
   )
+}
+
+export function keepGmailProvider(
+  ids: PersonalCredentialProvider[] | undefined,
+  previouslyAllowed: boolean,
+): PersonalCredentialProvider[] {
+  const visible = (ids ?? []).filter((id) => id !== 'gmail')
+
+  return previouslyAllowed ? [...visible, 'gmail'] : visible
 }
 
 export function namedGmailAccounts(value: unknown): GmailAccounts | null {
@@ -57,4 +70,3 @@ export function namedGmailAccounts(value: unknown): GmailAccounts | null {
 
   return value as GmailAccounts
 }
-import { isNotFound, parseAtlasError } from '../api/errors.ts'

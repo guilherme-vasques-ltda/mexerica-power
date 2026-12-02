@@ -1,7 +1,17 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { gmailAccountsUnavailable, namedGmailAccounts } from './gmail-contract.ts'
+import {
+  gmailAccountsUnavailable,
+  keepGmailProvider,
+  namedGmailAccounts,
+} from './gmail-contract.ts'
+
+test('bulk edits to visible credentials can neither drop nor add the separate Gmail provider', () => {
+  assert.deepEqual(keepGmailProvider(['linear', 'github'], true), ['linear', 'github', 'gmail'])
+  assert.deepEqual(keepGmailProvider([], true), ['gmail'])
+  assert.deepEqual(keepGmailProvider(['linear', 'gmail'], false), ['linear'])
+})
 
 test('new Desktop treats only a missing route or a disabled capability as a legacy server', () => {
   const failure = (code: string, message: string) =>

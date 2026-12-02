@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react'
 import { t } from '../../i18n'
 import { takeBotAccessAsk, useBotAccessAsks } from '../../lib/botDetailsPanel'
 import { BotGmailAccess } from '../../mexerica/BotGmailAccess'
+import { keepGmailProvider } from '../../mexerica/gmail-contract'
 import { useGmailAccounts } from '../../mexerica/use-gmail-accounts'
 import { BypassControlMenu } from '../agent/panel/composerMenus'
 import { CredentialSelectorButton } from '../agent/panel/CredentialSelectorButton'
@@ -42,6 +43,11 @@ export function BotAccessSection({
   }, [asks, credentials])
 
   if (!credentials) return null
+  const gmailGrant = gmail?.grant
+  const gmailProviderAllowed =
+    gmailGrant?.revision === 0
+      ? gmailGrant.activeId !== null
+      : credentials.value.personalCredentialIds?.includes('gmail') === true
 
   return (
     <SummarySection ref={ref} title={t('Access')}>
@@ -50,7 +56,7 @@ export function BotAccessSection({
           <CredentialSelectorButton
             {...credentials}
             options={
-              gmail
+              gmailGrant
                 ? {
                     ...credentials.options,
                     personalCredentials: credentials.options.personalCredentials.filter(
@@ -58,6 +64,18 @@ export function BotAccessSection({
                     ),
                   }
                 : credentials.options
+            }
+            onChange={
+              gmailGrant
+                ? (value) =>
+                    credentials.onChange({
+                      ...value,
+                      personalCredentialIds: keepGmailProvider(
+                        value.personalCredentialIds,
+                        gmailProviderAllowed,
+                      ),
+                    })
+                : credentials.onChange
             }
             hero={false}
             personalIdentity
