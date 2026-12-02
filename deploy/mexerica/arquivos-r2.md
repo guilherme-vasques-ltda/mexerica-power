@@ -47,7 +47,7 @@ Como o usuário `mexerica`, com o código novo em `~/mexerica-power`:
    systemctl --user start mexerica-backup.service
    ```
 
-2. Marque a troca. Enquanto a marca existir, o backup diário para com erro em vez de arquivar um `.env` que o backend ainda não usa:
+2. Marque a troca. Enquanto a marca existir, o backup diário para com erro em vez de arquivar um `.env` que o backend ainda não usa. O `arquivos-r2.sh` pega a mesma trava do backup em todas as etapas: se um backup estiver rodando, ele para com erro sem marcar nem copiar nada; espere o backup terminar e rode de novo.
 
    ```sh
    ~/mexerica-power/deploy/mexerica/arquivos-r2.sh --comecar

@@ -100,7 +100,8 @@ remover_mongo_provisorio() {
   docker rm -f "$nome" >/dev/null
 }
 
-# Uma trava so para o backup e a restauracao: nunca rodam dois ao mesmo tempo.
+# Uma trava so para o backup, a restauracao e a troca dos arquivos (arquivos-r2.sh):
+# nunca rodam dois ao mesmo tempo.
 # Devolve 1 se outra execucao ja segura a trava. Comandos que deixam processo
 # rodando depois de sair (docker run -d, compose up -d) recebem 9>&-, para que
 # esse processo nao herde a trava.
@@ -289,7 +290,8 @@ conferir_aplicada() {
 
 # copiar_sem_trocar CONTEINER [opcoes do docker run...] -- ORIGEM DESTINO: copia
 # com o rclone sem trocar nenhum objeto que ja exista no destino com outro
-# conteudo, e confere a copia. Objeto igual nos dois lados nao e copiado de
+# conteudo, e confere a copia. As duas conferencias baixam e comparam o conteudo
+# (--download): objeto sem MD5, como o enviado em partes, nao passa so pelo tamanho. Objeto igual nos dois lados nao e copiado de
 # novo, entao uma copia parada no meio pode ser repetida. Devolve 3 e lista as
 # colisoes se houver alguma; 1 em outro erro.
 copiar_sem_trocar() {
@@ -300,14 +302,14 @@ copiar_sem_trocar() {
     shift
   done
   shift
-  colisoes=$(rclone_docker "$rede" "${opcoes[@]}" -- check "$1" "$2" --one-way --checksum --differ - --quiet 2>/dev/null) || true
+  colisoes=$(rclone_docker "$rede" "${opcoes[@]}" -- check "$1" "$2" --one-way --download --differ - --quiet 2>/dev/null) || true
   if [ -n "$colisoes" ]; then
     log "ERRO: estes objetos ja existem em $2 com conteudo diferente do de $1; nada foi trocado:"
     printf '  %s\n' "$colisoes" >&2
     return 3
   fi
   rclone_docker "$rede" "${opcoes[@]}" -- copy "$1" "$2" --immutable --checksum --quiet || return 1
-  rclone_docker "$rede" "${opcoes[@]}" -- check "$1" "$2" --one-way --checksum --quiet
+  rclone_docker "$rede" "${opcoes[@]}" -- check "$1" "$2" --one-way --download --quiet
 }
 
 # remoto_s3 NOME ENDPOINT REGIAO CHAVE_ID CHAVE_SECRETA: define o remoto NOME do

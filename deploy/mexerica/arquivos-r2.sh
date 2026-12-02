@@ -11,6 +11,9 @@
 #   arquivos-r2.sh --concluir    confere o backend que subiu e tira a marca
 #   ... --substituir-colisoes    mostra as colisoes e, so com SUBSTITUIR digitado, troca no destino
 #
+# Toda acao pega a mesma trava do backup e da restauracao (backup.conf): com um
+# backup rodando, para com erro antes de marcar ou copiar qualquer coisa.
+#
 # Codigos de saida: 0 ok, 1 erro inesperado, 2 configuracao ou uso, 7 copia,
 # 8 colisao (objeto com conteudo diferente ja no destino; nada foi trocado).
 set -euo pipefail
@@ -30,8 +33,10 @@ for argumento in "$@"; do
   esac
 done
 case $ACAO in ida | volta) ;; *) [ "$SUBSTITUIR" = 0 ] || falha 2 "--substituir-colisoes so vale na copia" ;; esac
-PILHA_DIR=${PILHA_DIR:-$HOME/mexerica-power/deploy/compose}
-precisa docker jq
+carregar_config
+precisa docker jq flock
+preparar_pastas
+travar || falha 2 "um backup ou uma restauracao esta rodando; espere terminar e rode de novo. Nada foi alterado"
 [ -f "$PILHA_DIR/docker-compose.yml" ] || falha 2 "nao achei a pilha em PILHA_DIR=$PILHA_DIR"
 MARCA=$PILHA_DIR/$MARCA_TROCA
 
@@ -76,7 +81,7 @@ if [ "$SUBSTITUIR" = 1 ]; then
   colisoes=0
   for loja in "${LOJAS_FORA[@]}"; do
     if [ "$ACAO" = ida ]; then de=rustfs:${LOJA_BUCKET[$loja]} para=$loja:${LOJA_BUCKET[$loja]}; else de=$loja:${LOJA_BUCKET[$loja]} para=rustfs:${LOJA_BUCKET[$loja]}; fi
-    lista=$(rclone_docker "$RUSTFS" -- check "$de" "$para" --one-way --checksum --differ - --quiet 2>/dev/null) || true
+    lista=$(rclone_docker "$RUSTFS" -- check "$de" "$para" --one-way --download --differ - --quiet 2>/dev/null) || true
     [ -z "$lista" ] || {
       printf '%s: estes objetos de %s vao substituir os de %s:\n%s\n' "$loja" "$de" "$para" "$lista" >&2
       colisoes=1
@@ -92,8 +97,8 @@ for loja in "${LOJAS_FORA[@]}"; do
   if [ "$ACAO" = ida ]; then de=rustfs:${LOJA_BUCKET[$loja]} para=$loja:${LOJA_BUCKET[$loja]}; else de=$loja:${LOJA_BUCKET[$loja]} para=rustfs:${LOJA_BUCKET[$loja]}; fi
   log "copiando $loja: $de -> $para"
   if [ "$SUBSTITUIR" = 1 ]; then
-    if ! rclone_docker "$RUSTFS" -- copy "$de" "$para" --checksum --quiet ||
-      ! rclone_docker "$RUSTFS" -- check "$de" "$para" --one-way --checksum --quiet; then
+    if ! rclone_docker "$RUSTFS" -- copy "$de" "$para" --ignore-times --quiet ||
+      ! rclone_docker "$RUSTFS" -- check "$de" "$para" --one-way --download --quiet; then
       falha 7 "a copia de $loja falhou ou nao confere; nada foi apagado, rode de novo"
     fi
     continue

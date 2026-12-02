@@ -46,6 +46,15 @@ while [ $# -gt 0 ]; do
   shift
 done
 
+# Ensaio: o docker compose da preferencia as variaveis exportadas no shell sobre
+# o .env, entao uma ARQUIVOS_S3_ herdada levaria a pilha de teste aos buckets da
+# producao mesmo sem as linhas no .env. Para em vez de limpar em silencio.
+if [ "$ENSAIO" = 1 ]; then
+  herdadas=$(compgen -e | grep '^ARQUIVOS_S3_' | tr '\n' ' ') || true
+  [ -z "$herdadas" ] ||
+    falha 2 "--ensaio: este shell exporta $herdadas; o docker compose usaria esses valores no lugar do .env e o ensaio poderia gravar nos buckets da producao. Rode num shell sem elas (unset $herdadas); nada foi alterado"
+fi
+
 carregar_config
 precisa curl tar gzip sha256sum docker flock jq
 
