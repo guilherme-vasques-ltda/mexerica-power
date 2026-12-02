@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import PostHog
 
@@ -18,8 +19,16 @@ final class Analytics {
 
     var sendUsageData: Bool { Self.defaults.object(forKey: Self.sendUsageDataKey) as? Bool ?? true }
 
+    /// The usage-analytics project token is a build option, the `PostHogProjectToken`
+    /// entry of Info.plist, filled from the `POSTHOG_PROJECT_TOKEN` build setting.
+    /// None ships in the code, and without one nothing is sent.
+    static var projectToken: String? = {
+        let token = Bundle.main.object(forInfoDictionaryKey: "PostHogProjectToken") as? String
+        return token.flatMap { $0.isEmpty ? nil : $0 }
+    }()
+
     private var enabled: Bool {
-        guard sendUsageData else { return false }
+        guard sendUsageData, Self.projectToken != nil else { return false }
         #if DEBUG
         return false
         #else
@@ -32,9 +41,8 @@ final class Analytics {
         guard enabled, !user.id.isEmpty else { reset(); return }
         guard userID != user.id else { return }
         if !started {
-            // Public, write-only project token, shared with Desktop.
             let config = PostHogConfig(
-                projectToken: "phc_tD7X8fho5ug5BcC6zTZRWDn7wKFqGk3t3Y5bVE9Z67a9",
+                projectToken: Self.projectToken ?? "",
                 host: "https://us.i.posthog.com"
             )
             config.captureApplicationLifecycleEvents = false
