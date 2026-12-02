@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The desktop supervisor: vite + electron under the root `bun run dev` launcher, with
 // its readiness read back out of their (colourised) output.
 import { spawn } from 'node:child_process'
@@ -19,8 +20,8 @@ export const desktopPorts = { vite: null as number | null, cdp: null as number |
 // Claimed like the backend's port, so a parallel instance can neither take
 // them nor be attached to by this one's e2e harness.
 export async function claimDesktopPorts(): Promise<void> {
-  const vite = desktopPorts.vite ?? (await findFreePort(5173))
-  const cdp = desktopPorts.cdp ?? (await findFreePort(9222))
+  const vite = desktopPorts.vite ?? (await findFreePort(5273))
+  const cdp = desktopPorts.cdp ?? (await findFreePort(9322))
 
   Object.assign(desktopPorts, { vite, cdp })
 }
