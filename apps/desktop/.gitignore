@@ -36,3 +36,6 @@ build/native
 
 # Brand images copied from brand/ by scripts/copy-brand-assets.ts
 public/mexerica/
+
+# Bundle the end-to-end suite builds for its second computer (scripts/e2e/second-computer.ts).
+build/e2e-host.mjs
