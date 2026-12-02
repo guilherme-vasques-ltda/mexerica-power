@@ -5,6 +5,8 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import type { WorkspaceController } from '../../app/workspace/useWorkspaceController'
+
 const dom = new Window()
 const browser: Record<string, unknown> = {
   window: dom,
@@ -85,4 +87,50 @@ test('unmounting before the list opens cancels the pending open', async () => {
     console.error = original
   }
   assert.deepEqual(errors, [])
+})
+
+test('the workspace keeps the archive open within a team and closes it for a different team', async () => {
+  mock.module('../../components/Sidebar', () => ({
+    Sidebar: ({ scope }: { scope: { teamId: string } }) => {
+      const archive = useSidebarArchive(scope.teamId)
+
+      return createElement('button', { onClick: archive.show }, String(archive.open))
+    },
+  }))
+  mock.module('../../views/settings/useComputerAccessNotices', () => ({
+    useComputerAccessNotices: mock(),
+  }))
+  const { WorkspaceSidebarPanel } = await import('../../app/workspace/WorkspaceSidebarPanel')
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+  const render = (teamId: string, sidebarActive: string) => {
+    const ws = {
+      scope: { kind: 'team', teamId },
+      sidebarActive,
+      workspaceActions: {},
+    } as WorkspaceController
+
+    return act(() =>
+      root.render(
+        createElement(WorkspaceSidebarPanel, {
+          ws,
+          user: { id: 'viewer', name: '', email: '', username: '' },
+        }),
+      ),
+    )
+  }
+
+  try {
+    await render('first', 'bots')
+    await act(async () => {
+      container.querySelector('button')?.click()
+      await tick()
+    })
+    await render('first', 'tasks')
+    assert.equal(container.textContent, 'true')
+    await render('next', 'bots')
+    assert.equal(container.textContent, 'false')
+  } finally {
+    await act(() => root.unmount())
+  }
 })

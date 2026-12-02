@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Profiler, useEffect, useMemo } from 'react'
 
 import { pageLocationForTab } from '../../app/workspaceTabFactory'
@@ -134,6 +135,7 @@ export function WorkspaceSidebarPanel({ ws, user }: { ws: WorkspaceController; u
   return (
     <Profiler id="sidebar" onRender={(id, _p, ms) => reportShellRender(id, ms)}>
       <Sidebar
+        key={scope.teamId}
         chatNavKeysLive={historyKeysLive}
         scope={scope}
         active={active}
