@@ -72,13 +72,15 @@ is retained for compatibility and keeps its existing linking behavior.
    deletion mail. Verify cancellation, existing accounts, relay addresses, MFA,
    browser cookie restrictions, app switching and replay on real devices.
 6. If social sign-in is not yet enabled, provision the chooser and its indexes
-   before enabling mobile or CLI sign-in. For the Mexerica scheme cutover, make the
-   updated iOS build available and verify Google and Apple sign-in against a
-   staging backend that accepts `mexerica://google-callback`. Do not switch the
-   production backend while older Mexerica iOS builds must still be supported:
-   they send `nuphos://google-callback` and the new backend rejects it before
-   starting provider sign-in. Require users to update before resuming social
-   sign-in at cutover. Do not register or accept both schemes.
+   before enabling mobile or CLI sign-in. Test Google and Apple in the updated
+   iOS build against a staging backend that accepts `mexerica://google-callback`.
+   Agree on a production cutover window with the release owner and make the
+   updated build available before switching the production backend. Tell users
+   who update early that Google and Apple sign-in will fail on production until
+   the server switches: the old server rejects the new callback before provider
+   sign-in starts. After the switch, older Mexerica iOS builds must update before
+   they can sign in with Google or Apple: the new server rejects
+   `nuphos://google-callback`. Do not register or accept both schemes.
 
 Account deletion already uses an operator-assisted purge runbook. Apple grant
 revocation must be included in that runbook before production enablement. This PR
