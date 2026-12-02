@@ -5,6 +5,7 @@ import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
 import { locale } from '../../i18n'
+import { MEXERIQUINHA_DEFAULTS } from '../../mexerica/mexeriquinhas'
 
 import type { RuntimeInstance } from '../../types/runtime'
 import type { ReactNode } from 'react'
@@ -66,14 +67,22 @@ mock.module('../Modal', () => ({
 mock.module('../../views/onboarding/setup/LocalAgentsStep', () => ({
   LocalAgentSetupCards: () => createElement('div', null, 'Connect an agent here'),
 }))
-mock.module('../agent/BotAvatarImage', () => ({ BotAvatarImage: () => createElement('img') }))
-mock.module('../agent/AgentAvatarGrid', () => ({
-  AgentAvatarGrid: ({ onChange }: { onChange: (file: string) => void }) =>
-    createElement(
+mock.module('../../mexerica/MexeriquinhaImage', () => ({
+  MexeriquinhaImage: () => createElement('img'),
+}))
+// The face offered before any pick, which the Bot must be created with.
+const offered: (string | undefined)[] = []
+
+mock.module('../../mexerica/MexeriquinhaPicker', () => ({
+  MexeriquinhaPicker: ({ value, onPick }: { value?: string; onPick: (id: string) => void }) => {
+    offered.push(value)
+
+    return createElement(
       'button',
-      { type: 'button', 'data-pick-avatar': true, onClick: () => onChange('03-mona-lisa.svg') },
+      { type: 'button', 'data-pick-avatar': true, onClick: () => onPick('codaba') },
       'Avatar',
-    ),
+    )
+  },
 }))
 
 const { NewChatButton } = await import('./NewChatButton')
@@ -129,6 +138,8 @@ test('connect before creating, preserving the name and avatar when returning to 
   try {
     await render()
     await pick('New Bot')
+    // A new Bot starts on a Mexeriquinha the server could have derived, never a legacy face.
+    assert.ok(MEXERIQUINHA_DEFAULTS.includes(offered[0] ?? ''), `offered ${String(offered[0])}`)
     const input = container.querySelector('input')!
     const form = container.querySelector('form')!
 
@@ -166,7 +177,7 @@ test('connect before creating, preserving the name and avatar when returning to 
         onboarding: true,
         locale,
         title: 'Helper',
-        avatar: '03-mona-lisa',
+        avatar: 'codaba',
         runtimeId: 'ready-runtime',
         agentRuntime: 'codex',
         runtimeLabel: 'Codex',
