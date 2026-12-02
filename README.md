@@ -74,9 +74,11 @@ Build and test instructions live in each app's README:
 
 The clients do not come with a Mexerica server configured. Before you sign in,
 set the address of your own server on the client's sign-in screen (see
-[Self-hosting](#self-hosting)). The CLI has no sign-in screen: it uses the
-address saved by the Desktop sign-in screen, or set `NUPHOS_API_URL` to your
-server's address before you run `nuphos login`.
+[Self-hosting](#self-hosting)). The CLI has no sign-in screen. It uses the
+address saved by the Desktop sign-in screen, unless it already has its own
+sign-in, which keeps that server until you run `nuphos logout`. To choose a
+server, set `NUPHOS_API_URL` to your server's address before you run
+`nuphos login`.
 
 ## Code documentation
 
