@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 import fs from 'node:fs/promises'
 import path from 'node:path'
@@ -15,7 +16,7 @@ export async function readYaml<T extends object>(at: string): Promise<T | null> 
 
 /** Writes the file readable only by this user. */
 export async function writeYaml(at: string, value: object): Promise<void> {
-  await fs.mkdir(path.dirname(at), { recursive: true })
+  await fs.mkdir(path.dirname(at), { recursive: true, mode: 0o700 })
   // Written beside it, then renamed over it: a reader, or a crash, never sees
   // the file half written.
   const temp = `${at}.${randomUUID()}.tmp`
@@ -26,8 +27,6 @@ export async function writeYaml(at: string, value: object): Promise<void> {
       encoding: 'utf-8',
       mode: 0o600,
     })
-    // `mode` applies only when the file is created.
-    await fs.chmod(temp, 0o600)
     await fs.rename(temp, at)
   } catch (e) {
     await fs.rm(temp, { force: true })

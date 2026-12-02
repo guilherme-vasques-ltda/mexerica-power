@@ -5,6 +5,7 @@
 // backend and token are always read together, and is mirrored in process.env
 // so spawned helpers inherit it.
 
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -89,8 +90,15 @@ function saveEndpoint(raw: string | null): void {
     const url = new URL(raw.trim())
 
     if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Not an http(s) URL')
-    fs.mkdirSync(path.dirname(SAVED_PATH), { recursive: true })
-    fs.writeFileSync(SAVED_PATH, `${url.origin}\n`, 'utf8')
+    fs.mkdirSync(path.dirname(SAVED_PATH), { recursive: true, mode: 0o700 })
+    const temporary = `${SAVED_PATH}.${randomUUID()}.tmp`
+
+    try {
+      fs.writeFileSync(temporary, `${url.origin}\n`, { mode: 0o600 })
+      fs.renameSync(temporary, SAVED_PATH)
+    } finally {
+      fs.rmSync(temporary, { force: true })
+    }
     process.env.NUPHOS_API_URL = url.origin
   }
 }

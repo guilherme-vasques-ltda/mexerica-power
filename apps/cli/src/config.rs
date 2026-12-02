@@ -482,7 +482,14 @@ pub fn write_prefs(prefs: &Prefs) {
 
 pub fn write_private(path: &PathBuf, data: &[u8]) -> anyhow::Result<()> {
     if let Some(dir) = path.parent() {
-        fs::create_dir_all(dir)?;
+        let mut builder = fs::DirBuilder::new();
+        builder.recursive(true);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::DirBuilderExt;
+            builder.mode(0o700);
+        }
+        builder.create(dir)?;
     }
     let mut options = fs::OpenOptions::new();
     options.write(true).create(true).truncate(true);
@@ -492,13 +499,13 @@ pub fn write_private(path: &PathBuf, data: &[u8]) -> anyhow::Result<()> {
         options.mode(0o600);
     }
     let mut file = options.open(path)?;
-    file.write_all(data)?;
     // `mode` applies only when the file is created.
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        fs::set_permissions(path, fs::Permissions::from_mode(0o600))?;
+        file.set_permissions(fs::Permissions::from_mode(0o600))?;
     }
+    file.write_all(data)?;
     Ok(())
 }
 

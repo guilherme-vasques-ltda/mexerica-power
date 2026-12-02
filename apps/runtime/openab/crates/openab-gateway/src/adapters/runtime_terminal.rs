@@ -120,7 +120,14 @@ mod unix {
         let account = std::ffi::OsStr::from_bytes(
             unsafe { std::ffi::CStr::from_ptr(entry.pw_dir) }.to_bytes(),
         );
-        std::fs::create_dir_all(home.join("Library"))?;
+        use std::os::unix::fs::DirBuilderExt;
+        match std::fs::DirBuilder::new()
+            .mode(0o700)
+            .create(home.join("Library"))
+        {
+            Err(error) if error.kind() != io::ErrorKind::AlreadyExists => return Err(error),
+            _ => {}
+        }
         match std::os::unix::fs::symlink(
             std::path::Path::new(account).join("Library/Keychains"),
             home.join("Library/Keychains"),
@@ -153,13 +160,14 @@ mod unix {
             "{:x}{generation}",
             Sha256::digest(session.as_bytes())
         ));
-        use std::os::unix::fs::PermissionsExt;
+        use std::os::unix::fs::DirBuilderExt;
+        let mut private = std::fs::DirBuilder::new();
+        private.recursive(true).mode(0o700);
         for dir in [home.parent().unwrap(), home.as_path()] {
-            std::fs::create_dir_all(dir)?;
+            private.create(dir)?;
             if std::fs::symlink_metadata(dir)?.file_type().is_symlink() {
                 return Err(io::Error::other("Invalid session home"));
             }
-            std::fs::set_permissions(dir, std::fs::Permissions::from_mode(0o700))?;
         }
         #[cfg(target_os = "macos")]
         link_keychains(&home)?;
@@ -461,6 +469,38 @@ mod tests {
             "other"
         );
         std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[cfg(unix)]
+    #[tokio::test]
+    async fn terminal_creates_empty_session_homes_privately() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let _guard = super::super::runtime_login::TEST_GUARD.lock().await;
+        let parent = std::env::temp_dir().join(format!("runtime-pty-{}", uuid::Uuid::new_v4()));
+        let root = parent.join(".mexerica/session-homes");
+        std::fs::create_dir(&parent).unwrap();
+        std::fs::set_permissions(&parent, std::fs::Permissions::from_mode(0o755)).unwrap();
+        std::env::set_var("MEXERICA_SESSION_HOMES_ROOT", &root);
+        let env = unix::session_environment("conversation", 0);
+        std::env::remove_var("MEXERICA_SESSION_HOMES_ROOT");
+
+        let env = env.unwrap();
+        for dir in [
+            parent.join(".mexerica").as_path(),
+            root.as_path(),
+            std::path::Path::new(&env["HOME"]),
+        ] {
+            assert_eq!(
+                std::fs::metadata(dir).unwrap().permissions().mode() & 0o777,
+                0o700
+            );
+        }
+        assert_eq!(
+            std::fs::metadata(&parent).unwrap().permissions().mode() & 0o777,
+            0o755
+        );
+        std::fs::remove_dir_all(parent).unwrap();
     }
 
     #[tokio::test]

@@ -80,7 +80,7 @@ function deviceIdentity(): DeviceIdentity {
     createdAt: new Date().toISOString(),
   }
 
-  mkdirSync(dataDir, { recursive: true })
+  mkdirSync(dataDir, { recursive: true, mode: 0o700 })
   writeFileSync(file, JSON.stringify(identity), { mode: 0o600 })
 
   return identity
