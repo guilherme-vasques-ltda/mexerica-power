@@ -11,6 +11,8 @@ Como tirar os arquivos do produto do RustFS da máquina e guardá-los no Cloudfl
 
 Nada muda no código. O [override](docker-compose.override.yml) lê do `.env` três variáveis, `ARQUIVOS_S3_ENDPOINT`, `ARQUIVOS_S3_CHAVE_ID` e `ARQUIVOS_S3_CHAVE_SECRETA`. Com `ARQUIVOS_S3_ENDPOINT` vazio, tudo fica no RustFS, como hoje. Preenchido, o backend passa a guardar transferências e skills no endereço indicado.
 
+A chave do R2 só vai ao endereço de fora e a do RustFS só ao RustFS. O serviço `guarda-arquivos` do override confere isso antes de o backend subir, e os scripts de cópia, backup e restauração fazem a mesma conferência ([conferir-arquivos.sh](conferir-arquivos.sh)) antes de mexer em qualquer coisa. Com `ARQUIVOS_S3_ENDPOINT` preenchido, ele exige `https://` só com o servidor (sem caminho), as duas chaves preenchidas e diferentes das do RustFS. Vazio, exige as duas chaves vazias também. Se algo não combina, o backend não sobe e os scripts param com `ERRO` sem mostrar a chave.
+
 ## Por que o diário de auditoria fica no RustFS
 
 O diário grava cada lote com bloqueio de objeto (_Object Lock_), para que nem o próprio servidor consiga apagá-lo ou trocá-lo durante o prazo. A API S3 do R2 não implementa _Object Lock_ (`PutObjectLockConfiguration`, `GetObjectLockConfiguration` e a retenção por objeto aparecem como não implementadas na [página de compatibilidade](https://developers.cloudflare.com/r2/api/s3/api/)). No R2, o fechamento do diário falharia. Por isso ele continua no volume do RustFS, que já entra no backup.
@@ -45,7 +47,13 @@ Como o usuário `mexerica`, com o código novo em `~/mexerica-power`:
    systemctl --user start mexerica-backup.service
    ```
 
-2. Guarde a configuração de hoje, para a volta:
+2. Marque a troca. Enquanto a marca existir, o backup diário para com erro em vez de arquivar um `.env` que o backend ainda não usa:
+
+   ```sh
+   ~/mexerica-power/deploy/mexerica/arquivos-r2.sh --comecar
+   ```
+
+3. Guarde a configuração de hoje, para a volta:
 
    ```sh
    cd ~/mexerica-power/deploy/compose
@@ -54,13 +62,13 @@ Como o usuário `mexerica`, com o código novo em `~/mexerica-power`:
    cp -p docker-compose.override.yml ~/troca-r2/override.antes.yml
    ```
 
-3. Ponha o override novo no lugar:
+4. Ponha o override novo e o conferidor no lugar (o override monta `../mexerica/conferir-arquivos.sh`, que já está no código):
 
    ```sh
    cp ~/mexerica-power/deploy/mexerica/docker-compose.override.yml .
    ```
 
-4. Acrescente ao `.env` o endereço e as chaves do R2. Os comandos pedem os valores e gravam direto no `.env`; a chave secreta não aparece na tela:
+5. Acrescente ao `.env` o endereço e as chaves do R2 e confira. Os comandos pedem os valores e gravam direto no `.env`; a chave secreta não aparece na tela. A conferência roda o mesmo `guarda-arquivos` que vai barrar o backend: sem mensagem, está certo; com `ERRO`, corrija as linhas `ARQUIVOS_S3_` do `.env` e rode de novo a conferência.
 
    ```sh
    read -rp 'Endereco da API S3 do R2: ' endereco
@@ -68,36 +76,48 @@ Como o usuário `mexerica`, com o código novo em `~/mexerica-power`:
    read -rsp 'Secret Access Key: ' chave_secreta; echo
    printf 'ARQUIVOS_S3_ENDPOINT=%s\nARQUIVOS_S3_CHAVE_ID=%s\nARQUIVOS_S3_CHAVE_SECRETA=%s\n' "$endereco" "$chave_id" "$chave_secreta" >> .env
    unset endereco chave_id chave_secreta
-   grep -c '^ARQUIVOS_S3_ENDPOINT=https://\|^ARQUIVOS_S3_CHAVE_ID=.\|^ARQUIVOS_S3_CHAVE_SECRETA=.' .env   # espera 3
+   docker compose run --rm --no-deps guarda-arquivos
    ```
 
-5. Pare o backend, para nenhum arquivo chegar durante a cópia, e copie os arquivos do RustFS para o R2:
+6. Pare o backend, para nenhum arquivo chegar durante a cópia:
 
    ```sh
    docker compose stop backend
-   ~/mexerica-power/deploy/mexerica/arquivos-r2.sh
    ```
 
-   O script copia os dois buckets e depois confere, arquivo por arquivo, que tudo o que está no RustFS está igual no R2. Termina com `copia conferida`. Ele não apaga nada em nenhum dos lados. Se parar com erro (código 7), rode de novo: a cópia continua de onde parou.
+   Parar o backend não cancela os endereços assinados que ele já entregou ao Desktop: eles valem 15 minutos, e um envio feito com eles chega ao RustFS depois da cópia. Por isso a cópia só roda 16 minutos depois de o backend parar. Antes disso o script recusa e diz a hora certa.
 
-6. Suba e confira:
+7. Copie os arquivos do RustFS para o R2 e, só se a cópia terminar conferida, suba:
 
    ```sh
-   docker compose up -d --wait --wait-timeout 600
+   ~/mexerica-power/deploy/mexerica/arquivos-r2.sh && docker compose up -d --wait --wait-timeout 600
+   ```
+
+   O script copia os dois buckets e depois confere, arquivo por arquivo, que tudo o que está no RustFS está igual no R2. Termina com `copia conferida`. Ele não apaga nada em nenhum dos lados e não troca objeto que já exista no destino com outro conteúdo:
+
+   - **Código 8, colisão**: o script lista os objetos que já existem no R2 com conteúdo diferente e para sem copiar nada desse bucket. Confira cada um. Só se a versão do RustFS for a certa, rode de novo com `--substituir-colisoes`: ele mostra a lista outra vez e só troca depois de você digitar `SUBSTITUIR`.
+   - **Código 7**: a cópia ou a conferência falhou. Rode de novo: o que já está igual não é copiado outra vez.
+
+   Com erro, o `&&` não sobe o backend.
+
+8. Confira e tire a marca da troca:
+
+   ```sh
    docker compose exec -T backend printenv NUPHOS_FILE_TRANSFER_S3_ENDPOINT ATLAS_SKILLS_S3_ENDPOINT JOURNAL_S3_ENDPOINT
    curl -s http://127.0.0.1:3000/health/ready      # {"status":"ok"}
+   ~/mexerica-power/deploy/mexerica/arquivos-r2.sh --concluir
    ```
 
-   As duas primeiras linhas mostram o endereço do R2; a terceira continua `http://rustfs:9000`.
+   As duas primeiras linhas mostram o endereço do R2; a terceira continua `http://rustfs:9000`. O `--concluir` confere que o backend que está rodando usa o endereço, os buckets e as chaves do `.env` e só então tira a marca. O backup também faz essa conferência a cada execução e para se o `.env` não for o que o backend usa.
 
-7. No Desktop, envie um arquivo numa conversa e baixe de novo. No painel do R2, o bucket `nuphos-file-transfers` mostra o objeto novo em `transfers/`.
+9. No Desktop, envie um arquivo numa conversa e baixe de novo. No painel do R2, o bucket `nuphos-file-transfers` mostra o objeto novo em `transfers/`.
 
-8. Rode o backup de novo e confira no registro a linha dos arquivos de fora:
+10. Rode o backup de novo e confira no registro a linha dos arquivos de fora:
 
-   ```sh
-   systemctl --user start mexerica-backup.service
-   journalctl --user -u mexerica-backup -n 30 --no-pager | grep 'arquivos fora da pilha'
-   ```
+    ```sh
+    systemctl --user start mexerica-backup.service
+    journalctl --user -u mexerica-backup -n 30 --no-pager | grep 'arquivos fora da pilha'
+    ```
 
 Os arquivos antigos continuam no RustFS, sem uso. Eles servem para a volta. Não apague nada do RustFS por enquanto.
 
@@ -107,14 +127,21 @@ Para voltar a guardar tudo no RustFS:
 
 ```sh
 cd ~/mexerica-power/deploy/compose
+~/mexerica-power/deploy/mexerica/arquivos-r2.sh --comecar
 docker compose stop backend
-~/mexerica-power/deploy/mexerica/arquivos-r2.sh --volta
-sed -i '/^ARQUIVOS_S3_/d' .env
-docker compose up -d --wait --wait-timeout 600
+```
+
+Espere 16 minutos pelos endereços assinados, como na ida (o script recusa antes e diz a hora). Depois, só com a cópia conferida, tire as linhas do R2 do `.env` e suba:
+
+```sh
+~/mexerica-power/deploy/mexerica/arquivos-r2.sh --volta &&
+  sed -i '/^ARQUIVOS_S3_/d' .env &&
+  docker compose up -d --wait --wait-timeout 600 &&
+  ~/mexerica-power/deploy/mexerica/arquivos-r2.sh --concluir
 docker compose exec -T backend printenv NUPHOS_FILE_TRANSFER_S3_ENDPOINT   # http://rustfs:9000
 ```
 
-O `--volta` copia o que está no R2, inclusive o que chegou depois da troca, para o RustFS e confere a cópia. O `.env` tem que estar ainda com as linhas do R2 quando ele roda: é delas que o script tira o endereço e as chaves. Os buckets do R2 ficam como estão; apague depois, quando tiver certeza.
+O `--volta` copia o que está no R2, inclusive o que chegou depois da troca, para o RustFS e confere a cópia. Colisões são tratadas como na ida (código 8, `--substituir-colisoes`): os objetos antigos que ficaram no RustFS e mudaram no R2 depois da troca aparecem na lista. O `.env` tem que estar ainda com as linhas do R2 quando ele roda: é delas que o script tira o endereço e as chaves. Os buckets do R2 ficam como estão; apague depois, quando tiver certeza.
 
 ## Backup e restauração
 
@@ -126,8 +153,8 @@ A escolha foi essa, e não uma cópia de bucket para bucket dentro da Cloudflare
 - **Independe do R2**: o backup protege contra perder a conta, apagar um bucket por engano ou uma chave vazada que apague arquivos. Uma cópia dentro da mesma conta não protege contra isso.
 - **Custo baixo**: as transferências valem por 24 horas e a regra de ciclo de vida apaga os arquivos depois de 2 dias, então o R2 guarda pouco. O backup cresce só com o que estiver lá no momento.
 
-Na restauração, o passo 7 envia os arquivos do backup de volta aos buckets do R2 e confere a cópia arquivo por arquivo. Os buckets precisam existir antes, com os mesmos nomes, e as chaves do `.env` do backup precisam valer. Se as chaves mudaram depois do backup, troque as linhas `ARQUIVOS_S3_` do `.env` da pilha e rode a restauração de novo com `--chaves-arquivos-da-pilha`: ela usa essas linhas no lugar das do backup, em todas as conferências e no `.env` que grava, então uma nova tentativa não volta às chaves antigas. Um arquivo que já está no R2 e é igual ao do backup não é enviado de novo; arquivos que chegaram ao R2 depois do backup ficam lá, sem uso.
+Na restauração, o passo 7 envia os arquivos do backup de volta aos buckets do R2 e confere a cópia arquivo por arquivo. Os buckets precisam existir antes, com os mesmos nomes, e as chaves do `.env` do backup precisam valer. Se as chaves mudaram depois do backup, troque as linhas `ARQUIVOS_S3_` do `.env` da pilha e rode a restauração de novo com `--chaves-arquivos-da-pilha`: ela usa essas linhas no lugar das do backup, em todas as conferências e no `.env` que grava, então uma nova tentativa não volta às chaves antigas. As três linhas precisam estar preenchidas: com alguma vazia, a restauração para antes do `APAGAR`. Um arquivo que já está no R2 e é igual ao do backup não é enviado de novo; arquivos que chegaram ao R2 depois do backup ficam lá, sem uso.
 
 ## O que não foi provado
 
-O ensaio foi feito numa máquina com Docker, com um segundo RustFS fazendo o papel do R2. Ficaram sem prova o R2 de verdade (chaves, endereço assinado e região `us-east-1` no R2), o Podman sem root e a máquina real do servidor.
+O ensaio foi feito numa máquina com Docker, com um segundo RustFS fazendo o papel do R2 (com TLS próprio). Ficaram sem prova o R2 de verdade (chaves, endereço assinado e região `us-east-1` no R2), o Podman sem root e a máquina real do servidor.

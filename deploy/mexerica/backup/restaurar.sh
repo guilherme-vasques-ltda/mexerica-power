@@ -10,7 +10,7 @@
 #   restaurar.sh --listar
 #   restaurar.sh --chave CHAVE_PRIVADA (--ultimo | --remoto NOME | --arquivo CAMINHO) --sha256 SOMA
 #   restaurar.sh ... --sem-sha256-por-minha-conta   (so sem registro do sha256; veja o README)
-#   restaurar.sh ... --ensaio                       (nao envia nada aos buckets de fora; passo 7 pulado)
+#   restaurar.sh ... --ensaio                       (pilha isolada: sem as linhas ARQUIVOS_S3_ e sem o tunel do backup)
 #   restaurar.sh ... --chaves-arquivos-da-pilha     (usa as linhas ARQUIVOS_S3_ do .env da pilha, nao as do backup)
 #
 # Codigos de saida: 0 ok, 1 erro inesperado, 2 configuracao ou uso,
@@ -176,7 +176,7 @@ diff <(cd "$C" && find . -type f ! -path ./SOMAS.sha256 | sort) <(sed 's/^[0-9a-
 { [ -s "$C/banco/mongo.archive.gz" ] && [ -f "$C/arquivos/arquivos.tar.gz" ] && [ -f "$C/configuracao/env" ]; } ||
   falha 4 "o backup esta incompleto"
 conferir_tar "a copia dos arquivos do rustfs" -zf "$C/arquivos/arquivos.tar.gz"
-[ ! -d "$C/configuracao/tunel" ] || [ -n "$TUNEL_DIR" ] ||
+[ ! -d "$C/configuracao/tunel" ] || [ -n "$TUNEL_DIR" ] || [ "$ENSAIO" = 1 ] ||
   falha 6 "o backup tem a credencial do tunel, mas TUNEL_DIR esta vazio; nada foi alterado"
 
 # Chaves do armazenamento de fora trocadas depois do backup: as linhas
@@ -186,9 +186,23 @@ conferir_tar "a copia dos arquivos do rustfs" -zf "$C/arquivos/arquivos.tar.gz"
 if [ "$CHAVES_DA_PILHA" = 1 ]; then
   novas=$(grep '^ARQUIVOS_S3_' "$PILHA_DIR/.env" 2>/dev/null) ||
     falha 2 "--chaves-arquivos-da-pilha: $PILHA_DIR/.env nao tem linhas ARQUIVOS_S3_; nada foi alterado"
+  for n in ENDPOINT CHAVE_ID CHAVE_SECRETA; do
+    grep -q "^ARQUIVOS_S3_$n=." <<<"$novas" ||
+      falha 2 "--chaves-arquivos-da-pilha: ARQUIVOS_S3_$n esta vazio ou falta em $PILHA_DIR/.env; nada foi alterado"
+  done
   { { grep -v '^ARQUIVOS_S3_' "$C/configuracao/env" || true; printf '%s\n' "$novas"; } >"$C/configuracao/env.novo" &&
     mv "$C/configuracao/env.novo" "$C/configuracao/env"; } || falha 6 "nao consegui trocar as linhas ARQUIVOS_S3_; nada foi alterado"
   log "linhas ARQUIVOS_S3_ do .env da pilha no lugar das do backup"
+fi
+
+# Ensaio: a pilha fica isolada da producao. Sem as linhas ARQUIVOS_S3_, os
+# arquivos de fora vao para o RustFS desta pilha, e sem a credencial do tunel
+# nada entra no endereco publico.
+if [ "$ENSAIO" = 1 ]; then
+  { { grep -v '^ARQUIVOS_S3_' "$C/configuracao/env" || true; } >"$C/configuracao/env.novo" &&
+    mv "$C/configuracao/env.novo" "$C/configuracao/env"; } || falha 6 "nao consegui tirar as linhas ARQUIVOS_S3_; nada foi alterado"
+  rm -rf "$C/configuracao/tunel"
+  log "ensaio: sem as linhas ARQUIVOS_S3_ e sem a credencial do tunel do backup; os arquivos de fora vao para o RustFS desta pilha"
 fi
 
 campo() { sed -n "/^$1: /{s///p;q}" "$C/MANIFESTO.txt"; }
@@ -256,11 +270,7 @@ for pasta in "$C"/arquivos-fora/*/; do
   [ -d "$pasta" ] || continue
   loja=$(basename "$pasta")
   [ -n "${LOJA_BUCKET[$loja]:-}" ] || falha 4 "o backup tem arquivos de uma loja desconhecida ($loja); nada foi alterado"
-  if [ "$ENSAIO" = 1 ]; then
-    fora+="  - ensaio: NAO enviar os $(find "$pasta" -type f | wc -l) arquivos de $loja ao bucket ${LOJA_BUCKET[$loja]}"$'\n'
-  else
-    fora+="  - enviar $(find "$pasta" -type f | wc -l) arquivos de $loja ao bucket ${LOJA_BUCKET[$loja]} em ${LOJA_ENDPOINT[$loja]} (sem apagar o que ja estiver la)"$'\n'
-  fi
+  fora+="  - enviar $(find "$pasta" -type f | wc -l) arquivos de $loja ao bucket ${LOJA_BUCKET[$loja]} em ${LOJA_ENDPOINT[$loja]} (sem apagar o que ja estiver la)"$'\n'
 done
 volumes=""
 for v in "rustfs:/data $VOLUME_ARQUIVOS" "mongo:/data/db $VOLUME_BANCO" "mongo:/data/configdb $VOLUME_BANCO_CONFIG"; do
@@ -377,8 +387,12 @@ fi
 rm -f "$ESTADO_DIR/mongo-provisorio"
 
 passo 5 "configuracao"
-[ ! -e "$PILHA_DIR/.env" ] || mv "$PILHA_DIR/.env" "$PILHA_DIR/.env.$SUFIXO"
-install -m 600 "$C/configuracao/env" "$PILHA_DIR/.env" || falha 6 "nao consegui gravar $PILHA_DIR/.env"
+# O .env novo entra por troca atomica: uma parada no meio deixa o antigo ou o
+# novo no lugar, nunca a pilha sem .env.
+install -m 600 "$C/configuracao/env" "$PILHA_DIR/.env.novo" || falha 6 "nao consegui gravar $PILHA_DIR/.env.novo"
+[ ! -e "$PILHA_DIR/.env" ] || cp -p "$PILHA_DIR/.env" "$PILHA_DIR/.env.$SUFIXO" ||
+  falha 6 "nao consegui guardar o .env atual como .env.$SUFIXO"
+mv -f "$PILHA_DIR/.env.novo" "$PILHA_DIR/.env" || falha 6 "nao consegui trocar $PILHA_DIR/.env"
 ENV_PILHA=$PILHA_DIR/.env
 if [ ! -e "$PILHA_DIR/docker-compose.override.yml" ] && [ -f "$C/configuracao/docker-compose.override.yml" ]; then
   install -m 600 "$C/configuracao/docker-compose.override.yml" "$PILHA_DIR/docker-compose.override.yml" ||
@@ -413,9 +427,9 @@ RUSTFS=$(dcf ps -q rustfs)
 for pasta in "$C"/arquivos-fora/*/; do
   [ -d "$pasta" ] || continue
   loja=$(basename "$pasta")
-  if [ "$ENSAIO" = 1 ]; then
-    log "ensaio: arquivos de $loja nao enviados ao bucket ${LOJA_BUCKET[$loja]}: $(find "$pasta" -type f | wc -l)"
-    continue
+  if [ "${LOJA_ENDPOINT[$loja]}" = http://rustfs:9000 ]; then
+    rclone_docker "$RUSTFS" -- mkdir "$loja:${LOJA_BUCKET[$loja]}" ||
+      falha 7 "nao consegui criar o bucket ${LOJA_BUCKET[$loja]} no RustFS da pilha"
   fi
   rclone_docker "$RUSTFS" -v "$pasta:/copia:ro" -- copy /copia "$loja:${LOJA_BUCKET[$loja]}" --quiet ||
     falha 7 "nao consegui enviar os arquivos de $loja ao bucket ${LOJA_BUCKET[$loja]}"
@@ -426,4 +440,8 @@ done
 
 rm -f "$MARCA"
 PASSO=""
+if [ "$ENSAIO" = 1 ]; then
+  log "ensaio concluido: o mongo e o RustFS desta pilha tem o backup. O .env gravado nao tem as linhas ARQUIVOS_S3_ nem o tunel. Confira o que precisar e apague tudo desta maquina (README, Ensaio de restauracao)"
+  exit 0
+fi
 log "restauracao concluida. Suba o resto com: cd $PILHA_DIR && docker compose --env-file .env $arquivos up -d --build --wait --wait-timeout 600"

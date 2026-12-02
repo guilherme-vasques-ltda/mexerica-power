@@ -232,6 +232,84 @@ contar_documentos() {
 
 IMAGEM_RCLONE=docker.io/rclone/rclone:1.76.0
 
+# Conferencia de destino e chave (../conferir-arquivos.sh), a mesma que o
+# servico guarda-arquivos do override faz antes de o backend subir.
+DIR_LIB=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+
+# Variaveis do backend que dizem onde e com que chave ficam os arquivos de
+# transferencia e as skills.
+VARIAVEIS_ARQUIVOS=(
+  NUPHOS_FILE_TRANSFER_S3_BUCKET NUPHOS_FILE_TRANSFER_S3_ENDPOINT NUPHOS_FILE_TRANSFER_S3_PUBLIC_ENDPOINT
+  NUPHOS_FILE_TRANSFER_S3_ACCESS_KEY_ID NUPHOS_FILE_TRANSFER_S3_SECRET_ACCESS_KEY
+  ATLAS_SKILLS_BUCKET ATLAS_SKILLS_S3_ENDPOINT ATLAS_SKILLS_S3_ACCESS_KEY_ID ATLAS_SKILLS_S3_SECRET_ACCESS_KEY
+)
+
+# Marca, na pasta da pilha, de uma troca de armazenamento em andamento
+# (arquivos-r2.sh --comecar ate --concluir). Com ela, o backup nao roda.
+# shellcheck disable=SC2034
+MARCA_TROCA=.troca-de-armazenamento
+
+# Segundos de espera depois de parar o backend antes de copiar: os enderecos
+# assinados que ele ja entregou valem 15 minutos e parar o backend nao os
+# cancela. Um minuto a mais de folga.
+# shellcheck disable=SC2034
+ESPERA_ASSINADOS=960
+
+# conferir_arquivos JSON: roda ../conferir-arquivos.sh com as variaveis que a
+# receita (docker compose config --format json) passa ao backend e ao RustFS.
+# As chaves vao pelo ambiente, nunca pela linha de comando.
+conferir_arquivos() {
+  (
+    local n
+    for n in "${VARIAVEIS_ARQUIVOS[@]}"; do
+      export "$n=$(jq -r --arg k "$n" '.services.backend.environment[$k] // ""' <<<"$1")"
+    done
+    for n in RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY; do
+      export "$n=$(jq -r --arg k "$n" '.services.rustfs.environment[$k] // ""' <<<"$1")"
+    done
+    sh "$DIR_LIB/../conferir-arquivos.sh"
+  )
+}
+
+# conferir_aplicada JSON CONTEINER: confere que o backend CONTEINER foi criado
+# com os mesmos enderecos, buckets e chaves de arquivos que a receita JSON tem
+# hoje. Mostra so o nome das variaveis diferentes, nunca o valor.
+conferir_aplicada() {
+  local aplicado n diferentes=()
+  aplicado=$(docker inspect -f '{{json .Config.Env}}' "$2") || return 1
+  for n in "${VARIAVEIS_ARQUIVOS[@]}"; do
+    [ "$(jq -r --arg k "$n" '.services.backend.environment[$k] // ""' <<<"$1")" = \
+      "$(jq -r --arg k "$n" '[.[] | select(startswith($k + "="))][0] // "" | sub("^[^=]*="; "")' <<<"$aplicado")" ] ||
+      diferentes+=("$n")
+  done
+  [ ${#diferentes[@]} -gt 0 ] || return 0
+  log "ERRO: o backend foi criado com valores diferentes dos do .env de hoje em: ${diferentes[*]}"
+  return 1
+}
+
+# copiar_sem_trocar CONTEINER [opcoes do docker run...] -- ORIGEM DESTINO: copia
+# com o rclone sem trocar nenhum objeto que ja exista no destino com outro
+# conteudo, e confere a copia. Objeto igual nos dois lados nao e copiado de
+# novo, entao uma copia parada no meio pode ser repetida. Devolve 3 e lista as
+# colisoes se houver alguma; 1 em outro erro.
+copiar_sem_trocar() {
+  local rede=$1 opcoes=() colisoes
+  shift
+  while [ "$1" != -- ]; do
+    opcoes+=("$1")
+    shift
+  done
+  shift
+  colisoes=$(rclone_docker "$rede" "${opcoes[@]}" -- check "$1" "$2" --one-way --checksum --differ - --quiet 2>/dev/null) || true
+  if [ -n "$colisoes" ]; then
+    log "ERRO: estes objetos ja existem em $2 com conteudo diferente do de $1; nada foi trocado:"
+    printf '  %s\n' "$colisoes" >&2
+    return 3
+  fi
+  rclone_docker "$rede" "${opcoes[@]}" -- copy "$1" "$2" --immutable --checksum --quiet || return 1
+  rclone_docker "$rede" "${opcoes[@]}" -- check "$1" "$2" --one-way --checksum --quiet
+}
+
 # remoto_s3 NOME ENDPOINT REGIAO CHAVE_ID CHAVE_SECRETA: define o remoto NOME do
 # rclone em variaveis de ambiente, que rclone_docker repassa ao conteiner sem
 # por a chave na linha de comando.
@@ -267,11 +345,14 @@ rclone_docker() {
 }
 
 # lojas JSON: le da receita (docker compose config --format json) onde o
-# backend guarda os arquivos de transferencia e as skills. Define um remoto do
+# backend guarda os arquivos de transferencia e as skills, e para com erro (2)
+# se o endereco e a chave de algum deles nao combinam. Define um remoto do
 # rclone com o nome de cada loja e preenche LOJA_BUCKET[nome], LOJA_ENDPOINT[nome]
 # e LOJAS_FORA, com as lojas que nao estao no RustFS da pilha.
 lojas() {
   local json=$1 nome prefixo bucket
+  conferir_arquivos "$json" ||
+    falha 2 "o endereco e a chave dos arquivos nao combinam na receita (veja acima); nada foi mexido"
   declare -gA LOJA_BUCKET=() LOJA_ENDPOINT=()
   LOJAS_FORA=()
   ambiente() { jq -r --arg k "$1" '.services.backend.environment[$k] // ""' <<<"$json"; }

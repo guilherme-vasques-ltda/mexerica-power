@@ -114,6 +114,13 @@ travar || falha 2 "outra execucao (backup ou restauracao) ja esta rodando"
 [ ! -e "$ESTADO_DIR/restauracao-incompleta" ] ||
   falha 2 "ha uma restauracao incompleta nesta maquina ($(tr '\n' ' ' <"$ESTADO_DIR/restauracao-incompleta")); termine a restauracao antes de voltar a fazer backup"
 reconciliar || falha 2 "nao consegui desfazer o que uma execucao anterior deixou (veja as linhas acima)"
+[ ! -e "$PILHA_DIR/$MARCA_TROCA" ] ||
+  falha 2 "ha uma troca de armazenamento dos arquivos em andamento ($PILHA_DIR/$MARCA_TROCA); o backup volta a rodar depois de: arquivos-r2.sh --concluir"
+JSON_PILHA=$(dc config --format json) || falha 5 "docker compose config falhou"
+lojas "$JSON_PILHA" || falha 5 "nao achei na receita onde o backend guarda os arquivos"
+BACKEND=$(dc ps -aq backend) || falha 5 "docker compose ps falhou"
+[ -z "$BACKEND" ] || conferir_aplicada "$JSON_PILHA" "$BACKEND" ||
+  falha 5 "o .env que iria no backup nao e o que o backend usa; suba de novo com: docker compose up -d --wait --wait-timeout 600 (ou termine a troca em andamento)"
 
 NOME=backup-$(date -u +%Y%m%dT%H%M%SZ).tar.age
 OBJETO=$DESTINO_PREFIXO$NOME
@@ -176,8 +183,6 @@ log "arquivos: $(wc -l <"$PASTA/arquivos/arquivos.sha256") arquivos, $(du -h "$P
 # uma copia de cada bucket. O R2 nao guarda versoes, entao esta copia e a unica
 # volta para um arquivo apagado ou trocado la.
 ETAPA=arquivos-fora
-JSON_PILHA=$(dc config --format json) || falha 4 "docker compose config falhou"
-lojas "$JSON_PILHA" || falha 4 "nao achei na receita onde o backend guarda os arquivos"
 for loja in "${LOJAS_FORA[@]}"; do
   mkdir -p "$PASTA/arquivos-fora/$loja"
   rclone_docker "$RUSTFS" -v "$PASTA/arquivos-fora/$loja:/copia" -- \
