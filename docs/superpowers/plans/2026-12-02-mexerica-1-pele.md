@@ -49,7 +49,7 @@ node --experimental-strip-types --experimental-test-module-mocks --test "src/lib
 ```
 
 ```bash
-cd ../.. && bun run test && bun run format:check
+(cd ../.. && bun run test && bun run format:check)
 ```
 
 ---
@@ -269,7 +269,7 @@ O que copiar (origem em `brand/assets/`, destino em `apps/desktop/public/mexeric
       mais a suíte inteira do Desktop comparada com a lista de 16 falhas conhecidas:
 
   ```bash
-  cd apps/desktop && pnpm test 2>&1 | grep "^not ok" | sed 's/^not ok [0-9]* - //' | sort
+  cd apps/desktop && pnpm test > /tmp/desktop-test.txt 2>&1; echo "pnpm test saiu com $?"; grep "^not ok" /tmp/desktop-test.txt | sed 's/^not ok [0-9]* - //' | sort
   ```
 
 - [ ] **Passo 4: commit.**

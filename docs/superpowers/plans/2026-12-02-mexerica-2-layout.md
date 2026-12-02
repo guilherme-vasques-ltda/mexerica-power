@@ -33,10 +33,10 @@ Depende da parte 1 (token `surface.panel`, `brandLogo`, `BRAND_SYMBOL`).
   (`sidebar-bots-tab` etc.) não mudam.
 - Siga `apps/desktop/CLAUDE.md`: componentes do Base UI e de `src/components/ui/`; nada de
   `<button>` cheio feito à mão (`primitiveGuard.test.ts` reprova); erros pelo toast.
-- Todo texto novo passa por `t('…')` com literal em inglês e entra nos 7 arquivos de
-  `src/i18n/locales/` (es, id, ja, ko, th, zh-CN, zh-TW), ordenados
+- Todo texto novo passa por `t('…')` com literal em inglês e entra nos 8 arquivos de
+  `src/i18n/locales/` (es, id, ja, ko, pt-BR, th, zh-CN, zh-TW), ordenados
   (`node scripts/sort-locales.mjs`). `i18n.test.ts` reprova chave faltando ou sobrando. Tirar um
-  texto do código obriga a tirar a chave dos 7 arquivos.
+  texto do código obriga a tirar a chave dos 8 arquivos.
 - Cores só por token (`bg-surface-panel`, `text-secondary`, `bg-action-primary`); nada de hex
   nem de escala do Tailwind (`retiredPalette.test.ts` reprova).
 - Commits em português, `tipo(escopo): texto`, terminando com:
@@ -60,7 +60,7 @@ pnpm lint
 ```
 
 ```bash
-pnpm test 2>&1 | grep "^not ok" | sed 's/^not ok [0-9]* - //' | sort
+pnpm test > /tmp/desktop-test.txt 2>&1; echo "pnpm test saiu com $?"; grep "^not ok" /tmp/desktop-test.txt | sed 's/^not ok [0-9]* - //' | sort
 ```
 
 ```bash
@@ -68,7 +68,7 @@ for f in $({ git diff --relative --name-only --diff-filter=d main... -- 'src/**/
 ```
 
 ```bash
-cd ../.. && bun run test && bun run format:check && bun run check:cycles
+(cd ../.. && bun run test && bun run format:check && bun run check:cycles)
 ```
 
 ---

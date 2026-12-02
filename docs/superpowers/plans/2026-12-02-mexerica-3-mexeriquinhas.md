@@ -52,7 +52,7 @@ cd apps/desktop && pnpm typecheck && pnpm lint
 ```
 
 ```bash
-cd apps/desktop && pnpm test 2>&1 | grep "^not ok" | sed 's/^not ok [0-9]* - //' | sort
+cd apps/desktop && pnpm test > /tmp/desktop-test.txt 2>&1; echo "pnpm test saiu com $?"; grep "^not ok" /tmp/desktop-test.txt | sed 's/^not ok [0-9]* - //' | sort
 ```
 
 ```bash
@@ -316,7 +316,7 @@ Comportamento:
 - Modificar: `apps/desktop/src/components/agent/ChangeBotAvatarDialog.tsx`,
   `AgentAvatarGrid.tsx`, `BotIdentityFields.tsx`, `AvatarBackgroundPicker.tsx` (só se preciso),
   `apps/desktop/src/views/onboarding/tour/faces.ts`, `BotParts.tsx`, `AppDemoPage.tsx`,
-  `NotificationsPage.tsx`, e os 7 arquivos de `apps/desktop/src/i18n/locales/`
+  `NotificationsPage.tsx`, e os 8 arquivos de `apps/desktop/src/i18n/locales/`
 
 Tela de escolha (`MexeriquinhaPicker`), usada em todo lugar que hoje mostra a grade de
 personagens:
