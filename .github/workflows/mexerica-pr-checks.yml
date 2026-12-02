@@ -1,0 +1,239 @@
+name: Mexerica PR checks
+
+# Pull-request checks of our own, kept apart from the workflows inherited from
+# upstream so upstream updates never touch them. Every job runs on a
+# GitHub-hosted Linux runner with a read-only token, no secrets and no cache,
+# on the exact head commit of the pull request.
+#
+# The heavier suites run in `heavy-tests`, which stays off until a maintainer
+# sets the repository variable MEXERICA_HEAVY_TESTS_RUNNER (see that job).
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: mexerica-pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  changes:
+    name: Detect changed areas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      desktop: ${{ steps.filter.outputs.desktop }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      # Same cross-app dependencies as the upstream CI filters, plus the brand
+      # assets the desktop app bundles. A change to this workflow or to the
+      # shared lint setup runs both areas.
+      - id: filter
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed="$(git diff --name-only "$(git merge-base "$BASE" "$HEAD")" "$HEAD")"
+          shared='^(\.github/workflows/mexerica-pr-checks\.yml|eslint\.config\.mjs|eslint-rules/|\.bun-version$)'
+          backend='^(apps/backend/|apps/desktop/electron/|apps/desktop/src/api/|apps/desktop/src/types/|apps/runtime/image/antigravity-status\.mjs$)'
+          desktop='^(apps/desktop/|apps/backend/src/lib/claude-code-preview/runtime-file-program\.ts$|apps/backend/src/lib/claude-code-preview/runtime-quota-grok-billing\.ts$|apps/runtime/image/|brand/assets/)'
+          match() { if grep -qE "$1|$shared" <<<"$changed"; then echo true; else echo false; fi; }
+          echo "backend=$(match "$backend")" >>"$GITHUB_OUTPUT"
+          echo "desktop=$(match "$desktop")" >>"$GITHUB_OUTPUT"
+
+  dco:
+    name: DCO
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      # Run the base branch's checker so a pull request cannot loosen its own
+      # check; the pull request's copy is used only until the base has one.
+      - name: Check DCO sign-offs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git show "$BASE:scripts/check-dco.sh" >"$RUNNER_TEMP/check-dco.sh" 2>/dev/null ||
+            cp scripts/check-dco.sh "$RUNNER_TEMP/check-dco.sh"
+          bash "$RUNNER_TEMP/check-dco.sh" "$BASE" "$HEAD"
+
+  format:
+    name: Format and scripts lint
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      # ESLint's plugin set needs Node 22 or later.
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      # main still has unformatted files, so the whole-tree `format:check`
+      # would fail every pull request. This fails on any file the pull request
+      # leaves unformatted that was formatted on the base (or is new), and only
+      # warns on files that were already unformatted. The base's copy runs, as
+      # with the DCO check.
+      - name: Check formatting of changed files
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          git show "$BASE:scripts/mexerica/check-format-ratchet.sh" >"$RUNNER_TEMP/check-format-ratchet.sh" 2>/dev/null ||
+            cp scripts/mexerica/check-format-ratchet.sh "$RUNNER_TEMP/check-format-ratchet.sh"
+          bash "$RUNNER_TEMP/check-format-ratchet.sh" "$BASE" "$HEAD"
+      - name: Test the DCO and format checks
+        run: bash scripts/mexerica/pr-checks.test.sh
+      - name: Lint scripts/
+        run: bun run lint
+
+  backend:
+    name: Backend (typecheck + lint)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - name: Install dependencies
+        working-directory: apps/backend
+        run: bun install --frozen-lockfile
+      # tsc and the type-aware lint rules need more than node's default heap.
+      - name: Typecheck
+        working-directory: apps/backend
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: bun run typecheck
+      - name: Lint
+        working-directory: apps/backend
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: bun run lint
+
+  desktop:
+    name: Desktop (typecheck + lint)
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - name: Install dependencies
+        working-directory: apps/desktop
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        working-directory: apps/desktop
+        run: pnpm typecheck
+      - name: Lint
+        working-directory: apps/desktop
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: pnpm lint
+
+  # The one check to require on main. A job skipped because its area did not
+  # change counts as passing; heavy-tests is not part of it (see below).
+  ok:
+    name: Mexerica PR checks ok
+    needs: [changes, dco, format, backend, desktop]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    permissions: {}
+    steps:
+      - name: Every check passed or had nothing to check
+        env:
+          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
+        run: test "$FAILED" = false
+
+  # The full test suites are too heavy for the GitHub-hosted runner. This job
+  # stays skipped until MEXERICA_HEAVY_TESTS_RUNNER names a runner label. Point
+  # it only at a runner that is created fresh for each job and has no access to
+  # private networks or credentials, and give the mexerica-heavy-tests
+  # environment required reviewers so each run waits for approval. It never
+  # runs for a pull request from a fork. Its result is kept out of `ok` until
+  # the suites pass on main.
+  heavy-tests:
+    name: Heavy tests (isolated runner)
+    needs: [dco, format]
+    if: >-
+      vars.MEXERICA_HEAVY_TESTS_RUNNER != '' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ vars.MEXERICA_HEAVY_TESTS_RUNNER }}
+    environment: mexerica-heavy-tests
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - name: Backend tests
+        working-directory: apps/backend
+        run: |
+          bun install --frozen-lockfile
+          bun test
+      - name: Desktop tests
+        working-directory: apps/desktop
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm test

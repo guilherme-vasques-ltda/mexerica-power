@@ -9,6 +9,10 @@ verified:
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
+  - id: openwiki-source-c27bd855f5aa40a6135cf492
+    resource: repo://.github/workflows/mexerica-pr-checks.yml
+  - id: openwiki-source-794290b6e55acefc6be7e68c
+    resource: repo://scripts/mexerica/check-format-ratchet.sh
   - id: openwiki-source-e9146e148376fdf6f6f74f04
     resource: repo://.prettierrc.json
   - id: openwiki-source-5b7b09afbbf76089e78c1fca
@@ -108,7 +112,8 @@ disappeared also fails until the baseline is refreshed with
 
 Commits must carry a Developer Certificate of Origin sign-off matching the
 author (`DCO`, `CONTRIBUTING.md`); `scripts/check-dco.sh <base> <head>` enforces
-this for every non-merge commit in a range and runs as the `dco` CI job.
+this for every non-merge commit in a range and runs as the `dco` job of both
+`ci.yml` and `mexerica-pr-checks.yml`.
 
 ## CI workflow set
 
@@ -127,6 +132,31 @@ In a merge group, the filter compares against the group's base ref so a group is
 judged by everything it adds to `main`. Other jobs cover iOS, the CLI (Linux and
 macOS), OpenAB, built-in skill install scripts, dev scripts, lint config
 integrity, import cycles and the end-to-end suite.
+
+`.github/workflows/mexerica-pr-checks.yml` is this fork's own pull-request
+check, kept in a separate file so upstream updates to `ci.yml` never touch it.
+It runs on pull requests to `main` only, on the exact head commit, with a
+read-only token, no secrets and no cache:
+
+- `dco` runs the base branch's copy of `scripts/check-dco.sh` over the pull
+  request's commits;
+- `format` runs `scripts/mexerica/check-format-ratchet.sh <base> <head>`, which
+  runs Prettier on the changed files only. A file the pull request leaves
+  unformatted fails when it is new or was formatted on the base, and only warns
+  when it was already unformatted there, so files that came unformatted from
+  upstream do not fail unrelated pull requests. The job also runs the scripts'
+  own tests (`scripts/mexerica/pr-checks.test.sh`) and `bun run lint`;
+- `backend` and `desktop` run typecheck and lint for the areas a change
+  touches, using the same cross-app path filters as `ci.yml` plus
+  `brand/assets/` for Desktop;
+- `ok` is the single result to require on `main`; a job skipped because its
+  area did not change counts as passing.
+
+The full test suites run in `heavy-tests`, which stays skipped until the
+repository variable `MEXERICA_HEAVY_TESTS_RUNNER` names a runner label for an
+isolated, single-use runner. It needs approval through the
+`mexerica-heavy-tests` environment, never runs for a fork's pull request, and is
+not part of `ok`.
 
 Other workflows under `.github/workflows/` handle releases
 (`release-*.yml`, `runtime-release.yml`, see [Releases](../operations/releases.md)),
