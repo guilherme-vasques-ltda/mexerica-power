@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isMexeriquinha } from '../mexerica/mexeriquinhas.ts'
+
 /** A Bot's face: its character (or photo URL) and the tint a character sits on. */
 type Face = { avatar: string | null | undefined; background: string }
 
@@ -15,9 +18,14 @@ export async function saveBotIdentity(
   const name = draft.trim()
 
   if (!name) return
-  if (name !== title) await actions.rename(name)
-  // A photo Bot has no character picked, so there is no face to save.
-  if (!next.avatar) return
-  if (next.avatar !== current.avatar || next.background !== current.background)
-    await actions.setAvatar(next.avatar, next.background)
+  const { avatar, background } = next
+  const rename = name !== title ? () => actions.rename(name) : undefined
+  const setFace =
+    avatar && (avatar !== current.avatar || background !== current.background)
+      ? () => actions.setAvatar(avatar, background)
+      : undefined
+
+  for (const save of isMexeriquinha(avatar) ? [setFace, rename] : [rename, setFace]) {
+    if (save) await save()
+  }
 }

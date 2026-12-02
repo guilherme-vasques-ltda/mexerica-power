@@ -153,3 +153,32 @@ test('an explicit role edit needs support, while a legacy face can still be save
   await setConversationAvatar('bot', '07-ada', 'team')
   assert.deepEqual(writes, [JSON.stringify({ avatar: '07-ada' })])
 })
+
+test('after a server rollback, an unsupported tint cannot partially commit a combined edit', async (t) => {
+  authSession.set('test-session', 'u')
+  const requests: string[] = []
+  const face = { avatar: 'codaba', background: 'none' }
+
+  t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
+    requests.push(`${init.method} ${new URL(url).pathname}`)
+
+    return new Response(null, { status: 404 })
+  })
+  const actions = {
+    rename: async (name: string) => {
+      requests.push(`rename ${name}`)
+    },
+    setAvatar: async (avatar: string, background: string) => {
+      await setConversationAvatar('bot', avatar, 'team', background)
+    },
+  }
+
+  await assert.rejects(
+    saveBotIdentity('Before', 'After', face, { ...face, background: 'mint' }, actions),
+    /bot_roles_unavailable/,
+  )
+  assert.deepEqual(requests, ['GET /agent/bots/capabilities'])
+  requests.length = 0
+  await saveBotIdentity('Before', 'After', face, face, actions)
+  assert.deepEqual(requests, ['rename After'])
+})

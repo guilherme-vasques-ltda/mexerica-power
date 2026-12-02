@@ -122,14 +122,16 @@ export function EditBotDialog({
     inFlight.current = true
     setSaving(true)
     try {
+      const currentFace = photo ? undefined : (currentAvatar ?? derivedMexeriquinha(sessionId))
+
       await saveBotIdentity(
         title,
         name,
-        { avatar: currentAvatar, background: savedBackground },
+        { avatar: currentFace, background: savedBackground },
         {
           // Without a pick a character keeps its stored name, so a new tint alone still saves;
           // a photo stays as it is.
-          avatar: avatar ?? (photo ? undefined : (currentAvatar ?? derivedMexeriquinha(sessionId))),
+          avatar: avatar ?? currentFace,
           background,
         },
         {
