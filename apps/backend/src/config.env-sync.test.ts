@@ -61,6 +61,7 @@ const BYPASS_ALLOWLIST = new Set([
   // runtime's environment, never the backend's config. The protocol tests
   // verify that transport/skills secrets are stripped from the adapter env.
   'src/lib/claude-code-preview/runtime-model-probe.ts',
+  'src/lib/claude-code-preview/runtime-file-program.ts',
   // Same shape: the usage probe runs inside the agent's container as a runtime
   // `panel` job, and its process.env is that job's cleared environment.
   'src/lib/claude-code-preview/runtime-quota-probe.ts',
@@ -346,5 +347,16 @@ test('the remote runtime probe exemption contains only a non-interpolated source
 
   expect(match).not.toBeNull()
   // Never evaluate backend environment reads while constructing the remote program.
+  expect(match?.[1]).not.toContain('${')
+})
+
+test('the remote file program reads only the selected runtime environment', () => {
+  const source = stripComments(
+    readFileSync(join(SRC_DIR, 'lib/claude-code-preview/runtime-file-program.ts'), 'utf8'),
+  ).trim()
+  const match =
+    /^export const RUNTIME_FILE_LIMIT = \d+ \* \d+\s+export const RUNTIME_FILE_PROGRAM = String\.raw`([^`]*)`$/su.exec(source)
+
+  expect(match).not.toBeNull()
   expect(match?.[1]).not.toContain('${')
 })

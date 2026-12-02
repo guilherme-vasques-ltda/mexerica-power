@@ -138,7 +138,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
           [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
         })
       },
-      ...localFileConnectors(() => controller.state(), bundleRoot()),
+      ...localFileConnectors(() => controller.state(), bundleRoot(), runtime),
       ...localToolStreams(bundleRoot(), askAccessibility),
       ...browserStreams,
       connectTerminal: createDockTerminalStream,

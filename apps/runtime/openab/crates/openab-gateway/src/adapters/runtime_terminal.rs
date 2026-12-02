@@ -131,7 +131,7 @@ mod unix {
     }
     // Match the runtime adapters' session-home contract. Never inherit runtime secrets.
     // A restored Task's home is a new generation, `<hash>.g-<epoch>`, as in session-home.mjs.
-    fn session_environment(
+    pub(super) fn session_environment(
         session: &str,
         epoch: u64,
     ) -> io::Result<std::collections::HashMap<String, String>> {
@@ -140,12 +140,16 @@ mod unix {
         } else {
             String::new()
         };
-        let root = std::path::PathBuf::from(
+        let root = if let Some(root) = std::env::var_os("MEXERICA_SESSION_HOMES_ROOT") {
+            std::path::PathBuf::from(root)
+        } else {
             std::env::var("OPENAB_RUNTIME_TERMINAL_HOME")
                 .or_else(|_| std::env::var("HOME"))
-                .map_err(io::Error::other)?,
-        );
-        let home = root.join(".mexerica/session-homes").join(format!(
+                .map(std::path::PathBuf::from)
+                .map_err(io::Error::other)?
+                .join(".mexerica/session-homes")
+        };
+        let home = root.join(format!(
             "{:x}{generation}",
             Sha256::digest(session.as_bytes())
         ));
@@ -424,6 +428,38 @@ mod tests {
         .is_err());
         std::env::remove_var("OPENAB_RUNTIME_TERMINAL_CWD");
         std::env::remove_var("OPENAB_RUNTIME_TERMINAL_HOME");
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[tokio::test]
+    async fn terminal_reads_only_the_launchers_session_root() {
+        use sha2::{Digest, Sha256};
+        let _guard = super::super::runtime_login::TEST_GUARD.lock().await;
+        let root = std::env::temp_dir().join(format!("runtime-pty-{}", uuid::Uuid::new_v4()));
+        let agent = root.join("agent home");
+        let other = root.join("other home");
+        let hash = format!("{:x}", Sha256::digest(b"conversation"));
+        let second = other.join(&hash);
+        std::fs::create_dir_all(&second).unwrap();
+        std::fs::write(second.join("report"), "other").unwrap();
+        std::env::set_var("OPENAB_RUNTIME_TERMINAL_HOME", &other);
+        std::env::set_var("MEXERICA_SESSION_HOMES_ROOT", &agent);
+        let home = agent.join(&hash);
+        std::fs::create_dir_all(&home).unwrap();
+        std::fs::write(home.join("report"), "ours").unwrap();
+        let env = unix::session_environment("conversation", 0).unwrap();
+        std::env::remove_var("OPENAB_RUNTIME_TERMINAL_HOME");
+        std::env::remove_var("MEXERICA_SESSION_HOMES_ROOT");
+        let active = std::path::Path::new(&env["HOME"]);
+        assert_eq!(active, home);
+        assert_eq!(
+            std::fs::read_to_string(active.join("report")).unwrap(),
+            "ours"
+        );
+        assert_eq!(
+            std::fs::read_to_string(second.join("report")).unwrap(),
+            "other"
+        );
         std::fs::remove_dir_all(root).unwrap();
     }
 

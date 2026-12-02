@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { InstanceStreams } from './instance-streams.ts'
 import { reportMetrics } from './metrics-report.ts'
 import { agentsInTurn } from './runtime-turn.ts'
@@ -256,7 +257,7 @@ export class RuntimeTunnelClient {
     const runtime =
       purpose === 'transport' || purpose === 'control'
         ? this.deps.connectRuntime(purpose, provider, instanceId)
-        : connectLocalStream(this.deps, purpose, instanceId)
+        : connectLocalStream(this.deps, purpose, instanceId, provider)
 
     if (!runtime) {
       this.send({ t: 'close', s, reason: 'The local runtime is not running' })

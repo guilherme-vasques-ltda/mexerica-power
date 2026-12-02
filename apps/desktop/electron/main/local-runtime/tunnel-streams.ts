@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { LocalAgentProvider } from './agent-cli.ts'
 import type { RuntimeTaskActivity } from './sleep-prevention.ts'
 import type { LocalRuntimeTunnelStatus, StreamPurpose, TunnelPurpose } from './tunnel-protocol.ts'
@@ -21,7 +22,7 @@ export type TunnelClientDeps = {
     instanceId?: string,
   ) => SocketLike | null
   instances?: (request: unknown) => Promise<unknown>
-  connectFile?: (instanceId?: string) => SocketLike | null
+  connectFile?: (instanceId?: string, provider?: LocalAgentProvider) => SocketLike | null
   connectAttachments?: (instanceId?: string) => SocketLike | null
   connectTerminal?: () => SocketLike
   connectExec?: () => SocketLike
@@ -50,10 +51,11 @@ export function connectLocalStream(
   deps: TunnelClientDeps,
   purpose: Exclude<StreamPurpose, 'transport' | 'control' | 'instances'>,
   instanceId?: string,
+  provider?: LocalAgentProvider,
 ) {
+  if (purpose === 'file') return deps.connectFile?.(instanceId, provider)
   const connectors = {
     terminal: deps.connectTerminal,
-    file: deps.connectFile,
     attachments: deps.connectAttachments,
     exec: deps.connectExec,
     upload: deps.connectUpload,

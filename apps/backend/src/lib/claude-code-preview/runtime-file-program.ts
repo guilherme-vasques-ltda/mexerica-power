@@ -43,10 +43,12 @@ try {
     if (input.sessionHomeEpoch !== undefined && (!Number.isSafeInteger(input.sessionHomeEpoch) || input.sessionHomeEpoch < 0)) throw Error('invalid_path');
     const hash = (await import('node:crypto')).createHash('sha256').update(input.sessionId).digest('hex');
     const id = input.sessionHomeEpoch ? hash + '.g-' + input.sessionHomeEpoch : hash;
-    const home = path.join((await import('node:os')).homedir(), '.mexerica', 'session-homes', id);
+    const homesRoot = process.env.MEXERICA_SESSION_HOMES_ROOT ?? path.join((await import('node:os')).homedir(), '.mexerica', 'session-homes');
     // Like the workspace, a home that is a link is refused rather than followed.
-    const stat = await fs.lstat(home).catch(() => null);
-    if (stat?.isDirectory()) homes.push(home, await fs.realpath(home));
+    if (homesRoot && (await fs.lstat(homesRoot).catch(() => null))?.isDirectory()) {
+      const home = path.join(homesRoot, id);
+      if ((await fs.lstat(home).catch(() => null))?.isDirectory()) homes.push(home, await fs.realpath(home));
+    }
   }
   const inHome = candidate => homes.some(dir => {
     const relative = within(dir, candidate);

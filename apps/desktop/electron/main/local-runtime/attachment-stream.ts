@@ -8,6 +8,8 @@ import { LocalFileStream } from './file-stream.ts'
 import { LocalUploadStream } from './upload-stream.ts'
 
 import type { LocalRuntimeState } from './controller-types.ts'
+import type { RunningRuntime } from './openab-process.ts'
+import type { LocalAgentProvider } from './providers.ts'
 import type { SocketEvent, SocketLike } from './tunnel-client.ts'
 import type { ChildProcess } from 'node:child_process'
 
@@ -129,12 +131,21 @@ export class LocalAttachmentStream implements SocketLike {
 }
 
 /** Desktop and CLI hosts share exactly the same fixed-program file operations. */
-export function localFileConnectors(state: () => LocalRuntimeState, bundle: string) {
+export function localFileConnectors(
+  state: () => LocalRuntimeState,
+  bundle: string,
+  runtime: (provider: LocalAgentProvider, instanceId?: string) => RunningRuntime | null,
+) {
   return {
     connectUpload: () => new LocalUploadStream(),
     connectDownload: () => new LocalDownloadStream(),
     connectAttachments: (instanceId?: string) =>
       LocalAttachmentStream.open(state(), bundle, instanceId),
-    connectFile: (instanceId?: string) => LocalFileStream.open(state(), instanceId),
+    connectFile: (instanceId?: string, provider?: LocalAgentProvider) =>
+      LocalFileStream.open(
+        state(),
+        instanceId,
+        provider && runtime(provider, instanceId)?.sessionHomesRoot,
+      ),
   }
 }

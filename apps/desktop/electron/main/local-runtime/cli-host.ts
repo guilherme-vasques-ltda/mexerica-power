@@ -184,7 +184,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
       onRevoked: () => {
         void controller.shutdown().then(() => exitRevoked())
       },
-      ...localFileConnectors(() => controller.state(), bundleRoot),
+      ...localFileConnectors(() => controller.state(), bundleRoot, runtime),
       ...localToolStreams(bundleRoot),
       ...cliBrowser(dataDir, findBrowser(), desktopPool),
       connectRuntime: (purpose, provider, instanceId) => {

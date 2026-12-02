@@ -10,7 +10,7 @@ import {
   openCodeLogout,
 } from './agent-cli-opencode.ts'
 import { codexOwnerHome } from './agent-home.ts'
-import { agentCliEnv } from './config.ts'
+import { agentCliEnv, sessionHomesRoot } from './config.ts'
 import { LOGIN_FILE } from './providers.ts'
 
 import type { LocalAgentProvider } from './agent-cli.ts'
@@ -78,8 +78,7 @@ export function deleteAgentCredentials(provider: LocalAgentProvider, home: strin
   if (provider === 'antigravity') throw new Error(ANTIGRAVITY_SIGN_OUT)
   const files = [...(CREDENTIAL_FILES[provider] ?? []), LOGIN_FILE[provider] ?? []].flat()
   // Each conversation's home mirrors this one, and Pi copies its login into it.
-  const sessions = path.join(home, '.mexerica', 'session-homes')
-  const homes = [home, ...homesIn(sessions)]
+  const homes = [home, ...homesIn(sessionHomesRoot(home))]
 
   for (const at of homes) for (const file of files) rmSync(path.join(at, file), { force: true })
   if (provider === 'claude-code')
