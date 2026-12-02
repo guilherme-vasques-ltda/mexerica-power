@@ -240,8 +240,9 @@ inglês, a arte e o que mudou em relação ao catálogo antigo, está no anexo
 - O **nome** do personagem é nome próprio e não é traduzido.
 - A **função** e o nome da **categoria** são traduzidos para todas as línguas do app: inglês
   (a chave), chinês tradicional e simplificado, japonês, coreano, tailandês, indonésio e
-  espanhol, do jeito que o app já faz (`src/i18n/locales/`). O português entra junto com a
-  MEP-17; o texto já está no anexo.
+  espanhol, do jeito que o app já faz (`src/i18n/locales/`). O português do Brasil (`pt-BR`)
+  chegou pela `main` durante este trabalho e já recebeu todos os textos novos, com os nomes do
+  anexo.
 - Nomes de produto (Amazon, Figma, WhatsApp...) ficam iguais em todas as línguas.
 - Um teste falha se alguma função ou categoria ficar sem tradução em alguma língua.
 - No catálogo antigo, cerca de 20 funções estavam em inglês dentro do português (Researcher,
