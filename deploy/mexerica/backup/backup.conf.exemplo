@@ -24,7 +24,9 @@ DESTINO_CHAVE_SECRETA=
 CHAVE_PUBLICA=
 
 # Quantos backups manter no bucket. Os mais antigos sao apagados depois de
-# cada envio bem-sucedido. Com um backup por dia, 14 = duas semanas.
+# cada envio bem-sucedido. Com um backup por dia, 14 = duas semanas. Os que
+# ainda estiverem no prazo do bloqueio do bucket ficam (veja o README).
+# 0 = o script nao apaga nada; a limpeza fica com o ciclo de vida do bucket.
 MANTER=14
 
 # Enderecos de aviso, opcionais. O backup.sh chama (POST) o primeiro quando
@@ -39,6 +41,9 @@ AVISO_URL_FALHA=
 # Pausa o rustfs durante a copia dos arquivos (alguns segundos a minutos),
 # para a copia ficar consistente. 0 = copia sem pausar.
 PAUSAR_ARQUIVOS=1
-# Pasta de trabalho. Precisa de espaco livre de cerca de duas vezes o tamanho
-# do banco mais os arquivos. E apagada ao fim de cada execucao.
+# Pasta de trabalho (copias em claro durante a execucao, permissao 700).
+# Precisa de espaco livre de cerca de duas vezes o tamanho do banco mais os
+# arquivos. E esvaziada ao fim de cada execucao.
 # TRABALHO_DIR=$HOME/.cache/mexerica-backup
+# Pasta de estado: trava, chave confirmada e marca de restauracao incompleta.
+# ESTADO_DIR=$HOME/.local/state/mexerica-backup

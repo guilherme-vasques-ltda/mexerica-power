@@ -11,6 +11,9 @@ Type=oneshot
 # socket do Podman do proprio usuario.
 Environment=DOCKER_HOST=unix://%t/podman/podman.sock
 ExecStart=%h/mexerica-power/deploy/mexerica/backup/backup.sh
+# Roda depois de toda execucao, mesmo se o backup morreu no meio (tempo
+# esgotado, kill): despausa o rustfs e apaga as copias em claro que ficaram.
+ExecStopPost=%h/mexerica-power/deploy/mexerica/backup/backup.sh --limpar
 TimeoutStartSec=3h
 Nice=10
 IOSchedulingClass=idle

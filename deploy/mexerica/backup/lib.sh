@@ -46,6 +46,60 @@ carregar_config() {
   MANTER=${MANTER:-14}
   PAUSAR_ARQUIVOS=${PAUSAR_ARQUIVOS:-1}
   TRABALHO_DIR=${TRABALHO_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mexerica-backup}
+  ESTADO_DIR=${ESTADO_DIR:-${XDG_STATE_HOME:-$HOME/.local/state}/mexerica-backup}
+}
+
+# Nome do conteiner provisorio do mongo que a restauracao usa para gravar o banco.
+MONGO_TEMPORARIO=mexerica-restauracao-mongo
+
+# Cria a pasta de trabalho (copias em claro durante a execucao) e a de estado
+# (trava, marcas e chave confirmada), so para o proprio usuario.
+preparar_pastas() {
+  local pasta
+  for pasta in "$TRABALHO_DIR" "$ESTADO_DIR"; do
+    [ ! -L "$pasta" ] || falha 2 "$pasta e um link simbolico; use uma pasta comum"
+    mkdir -p "$pasta"
+    [ -O "$pasta" ] || falha 2 "$pasta pertence a outro usuario"
+    chmod 700 "$pasta"
+  done
+}
+
+# Uma trava so para o backup e a restauracao: nunca rodam dois ao mesmo tempo.
+# Devolve 1 se outra execucao ja segura a trava. Comandos que deixam processo
+# rodando depois de sair (docker run -d, compose up -d) recebem 9>&-, para que
+# esse processo nao herde a trava.
+travar() {
+  exec 9>"$ESTADO_DIR/trava"
+  flock -n 9
+}
+
+# Desfaz o que uma execucao anterior, morta no meio, deixou para tras: o rustfs
+# pausado pelo backup, o mongo provisorio da restauracao e as copias em claro
+# na pasta de trabalho. So rode com a trava na mao.
+reconciliar() {
+  local id
+  if [ -f "$ESTADO_DIR/pausado" ]; then
+    id=$(cat "$ESTADO_DIR/pausado")
+    if [ "$(docker inspect -f '{{.State.Paused}}' "$id" 2>/dev/null)" = true ]; then
+      docker unpause "$id" >/dev/null || return 1
+      log "reconciliacao: despausei o rustfs que uma execucao anterior deixou pausado"
+    fi
+    rm -f "$ESTADO_DIR/pausado"
+  fi
+  if docker inspect "$MONGO_TEMPORARIO" >/dev/null 2>&1; then
+    docker rm -f "$MONGO_TEMPORARIO" >/dev/null || return 1
+    log "reconciliacao: removi o mongo provisorio de uma restauracao anterior"
+  fi
+  if [ -n "$(ls -A "$TRABALHO_DIR")" ]; then
+    find "$TRABALHO_DIR" -mindepth 1 -delete || return 1
+    log "reconciliacao: apaguei as copias de uma execucao anterior em $TRABALHO_DIR"
+  fi
+}
+
+# Identificacao curta do conjunto de chaves publicas em CHAVE_PUBLICA.
+chave_id() {
+  # shellcheck disable=SC2086
+  printf '%s\n' $CHAVE_PUBLICA | sort -u | sha256sum | cut -c1-16
 }
 
 # docker compose na pasta da pilha, sem consumir a entrada do script.
@@ -101,9 +155,10 @@ volume_em() {
   docker inspect -f "{{range .Mounts}}{{if eq .Destination \"$2\"}}{{.Name}}{{end}}{{end}}" "$1"
 }
 
-# Uma linha "banco.colecao quantidade" por colecao, fora admin, local e config.
+# contar_documentos COMANDO...: uma linha "banco.colecao quantidade" por
+# colecao, fora admin, local e config. COMANDO roda o mongosh dentro do mongo.
 contar_documentos() {
-  dc exec -T mongo mongosh --quiet --eval '
+  "$@" mongosh --quiet --eval '
     db.getMongo().getDBNames()
       .filter((n) => !["admin", "local", "config"].includes(n))
       .sort()
