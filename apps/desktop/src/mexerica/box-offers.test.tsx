@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, useEffect, useState } from 'react'
@@ -26,9 +27,12 @@ Object.defineProperty(dom, 'api', {
     onLocalRuntimeState: mock(),
     atlasListTeams: async () => [{ id: 'starter-team', isOwner: true }],
     instaboxAccounts: async () => [{ id: 'connected-account', label: 'Existing connection' }],
+    boxUsage: async () => ({ limitVcpus: 0, subscribed: false, billingUrl: null }),
+    boxUsageHistory: async () => ({ points: [] }),
   },
 })
 mock.module('posthog-js', () => ({ default: {} }))
+mock.module('../views/settings/BillingFreeCredit', () => ({ FreeCreditCards: () => null }))
 mock.module('../views/onboarding/tour/sequence', () => ({
   useSequence: (build: () => [number, () => void][]) => {
     const [steps] = useState(build)
@@ -66,6 +70,8 @@ const { t } = await import('../i18n')
 const { NoAgentNotice } = await import('../dashboards/NoAgentNotice')
 const { AddIntegrationModal } = await import('../views/AddIntegrationModal')
 const { AddAgentDialog } = await import('../views/settings/AddAgentDialog')
+const { BillingSection } = await import('../views/settings/BillingSection')
+const { LocalAgentSetupCards } = await import('../views/onboarding/setup/LocalAgentsStep')
 const { RuntimesPage } = await import('../views/onboarding/tour/RuntimesPage')
 const { NotificationsPage } = await import('../views/onboarding/tour/NotificationsPage')
 const { FirstBotPage } = await import('../views/onboarding/tour/FirstBotPage')
@@ -91,18 +97,27 @@ for (const [label, boxAvailable] of [
     dom.document.body.append(container)
     const root = createRoot(container as unknown as HTMLElement)
     const advance = mock()
+    const queryClient = new QueryClient({
+      defaultOptions: { queries: { gcTime: Number.POSITIVE_INFINITY } },
+    })
 
     function Offers() {
       const available = useBoxAvailable()
 
       return (
-        <>
+        <QueryClientProvider client={queryClient}>
           <RuntimesPage boxAvailable={available} onNext={advance} />
           <NotificationsPage boxAvailable={available} onNext={mock()} />
-          <NoAgentNotice teamId="team" message="No team runtime" />
+          <div data-testid="dashboard">
+            <NoAgentNotice teamId="team" message="No team runtime" />
+          </div>
           <AddIntegrationModal open onPick={mock()} onClose={mock()} />
           <AddAgentDialog teamId="team" onClose={mock()} />
-        </>
+          <BillingSection teamId="team" isAdmin />
+          <div data-testid="runtime-setup">
+            <LocalAgentSetupCards teamId="team" />
+          </div>
+        </QueryClientProvider>
       )
     }
 
@@ -111,7 +126,18 @@ for (const [label, boxAvailable] of [
       await act(() => new Promise((resolve) => dom.requestAnimationFrame(() => resolve(null))))
       assert.ok(reads > 0)
       assert.equal(container.textContent?.includes('OpenCode · InstaBox'), enabled)
-      assert.equal(container.textContent?.includes(t('Rent a computer from Nuphos')), enabled)
+      assert.equal(
+        container
+          .querySelector('[data-testid="dashboard"]')
+          ?.textContent?.includes(t('Rent a computer from Nuphos')),
+        enabled,
+      )
+      assert.equal(
+        container
+          .querySelector('[data-testid="runtime-setup"]')
+          ?.textContent?.includes(t('Rent a computer from Nuphos')),
+        enabled,
+      )
       assert.equal(dom.document.body.textContent?.includes(t('Your own computer')), true)
       assert.equal(
         [...dom.document.body.querySelectorAll('[role="dialog"] button')].some((button) =>
@@ -121,6 +147,10 @@ for (const [label, boxAvailable] of [
       )
       assert.equal(container.textContent?.includes('No team runtime'), !enabled)
       assert.equal(container.textContent?.includes('billed to your instabox account'), enabled)
+      assert.equal(
+        container.textContent?.includes(t('Keep your Bots and tasks running in the cloud')),
+        enabled,
+      )
       assert.equal(
         connectorSuggestions(boxConnectorCatalog(enabled), 'instabox', new Set()).some(
           (item) => item.key === 'instabox',
@@ -162,6 +192,7 @@ for (const [label, boxAvailable] of [
       }
     } finally {
       await act(() => root.unmount())
+      queryClient.clear()
       container.remove()
     }
   })
