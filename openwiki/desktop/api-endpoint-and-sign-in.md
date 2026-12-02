@@ -171,7 +171,10 @@ it is not used and not revoked, both records and the item stay, and the person
 signs in again.
 
 The CLI applies the same rule to `cli.yaml` and to the accounts it reads from
-`desktop.yaml` (`apps/cli/src/config.rs`, `apps/cli/src/accounts.rs`). When
+`desktop.yaml` (`apps/cli/src/config.rs`, `apps/cli/src/accounts.rs`), and so
+does the host `nuphos agent` starts, which takes a token written in `cli.yaml`
+only on the backend saved with it
+(`electron/main/local-runtime/cli-host-session.ts`). When
 `NUPHOS_API_URL` names another backend than the one saved with the sign-in, the
 CLI is signed out there and sends the saved token nowhere; `NUPHOS_CLI_TOKEN` is
 a credential of its own, sent to the backend the environment or the saved
