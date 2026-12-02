@@ -122,9 +122,9 @@ janela, a logo plana com nome.
   imagem própria continua possível.
 - **Faixa laranja.** Uma linha de 2 px no Laranja da marca separa a faixa do topo do resto da
   janela, de ponta a ponta. Cor cheia, sem brilho nem degradê.
-- Logo: 23 px de altura e no mínimo 89 px de largura, nas cores oficiais (regra da faixa do
-  topo em `brand/assets/logo/LEIA-ME.txt`). Se a janela ficar estreita a ponto de a logo
-  encostar nos botões, aparece só a fruta.
+- Logo: 28 px de altura, nas cores oficiais. Fica acima do mínimo que o guia da marca permite
+  para a faixa do topo (89 × 23 px, em `brand/assets/logo/LEIA-ME.txt`). Se a janela ficar
+  estreita a ponto de a logo encostar nos botões, aparece só a fruta.
 - A faixa continua sendo a área de arrastar a janela. No Windows e no Linux os controles da
   janela ficam onde estão hoje.
 
