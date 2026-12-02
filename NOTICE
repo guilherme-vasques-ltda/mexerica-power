@@ -119,6 +119,7 @@ apps/desktop/electron/main/local-runtime/agent-credentials.test.ts
 apps/desktop/electron/main/local-runtime/agent-credentials.ts
 apps/desktop/electron/main/local-runtime/attachment-stream.test.ts
 apps/desktop/electron/main/local-runtime/attachment-stream.ts
+apps/desktop/electron/main/local-runtime/cli-host-session.ts
 apps/desktop/electron/main/local-runtime/cli-host.ts
 apps/desktop/electron/main/local-runtime/config.test.ts
 apps/desktop/electron/main/local-runtime/config.ts

@@ -3,6 +3,8 @@ import { createHmac } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
+
 import { envValue } from './agent-cli-apps.ts'
 import { LOCAL_AGENT_PROVIDERS, shimEnv } from './providers.ts'
 import { shellGuardEnv } from './shell-guard.ts'
@@ -215,10 +217,7 @@ export function openabEnv(launch: LocalRuntimeLaunch): Record<string, string> {
   }
 }
 
-/**
- * The bundled jobs: attachments, session homes (v2 takes a generation), and panel on managed
- * machines only. Jobs are encoded as argv arrays so paths can contain spaces.
- */
+/** Bundled jobs use argv arrays; session-homes-v2 takes a generation. */
 function runtimeJobs(launch: LocalRuntimeLaunch): Record<string, string> {
   const program = (file: string) => path.join(launch.bundle.root, file)
   const homes = `MEXERICA_SESSION_HOMES_ROOT=${sessionHomesRoot(launch.agentHome)}`
@@ -266,15 +265,15 @@ export function bundleFromManifest(root: string, manifest: Manifest): LocalRunti
     const dir = path.join(root, 'adapters', provider)
 
     adapters[provider] = {
-      entry: path.join(dir, adapter.entry),
-      bridge: path.join(dir, 'mcp-http-bridge.mjs'),
+      entry: runtimeOverridePath(dir, adapter.entry),
+      bridge: runtimeOverridePath(dir, 'mcp-http-bridge.mjs'),
       version: adapter.version,
     }
   }
 
   return {
     root,
-    openab: path.join(root, manifest.openab),
+    openab: runtimeOverridePath(root, manifest.openab),
     adapters,
     ...(typeof manifest.openabCommit === 'string' ? { openabCommit: manifest.openabCommit } : {}),
   }
@@ -283,7 +282,8 @@ export function bundleFromManifest(root: string, manifest: Manifest): LocalRunti
 /** The bundle staged at `root`, less any adapter whose files are missing; null without openab. */
 export function readBundle(root: string): LocalRuntimeBundle | null {
   try {
-    const manifest = JSON.parse(readFileSync(path.join(root, 'manifest.json'), 'utf8')) as Manifest
+    const file = runtimeOverridePath(root, 'manifest.json')
+    const manifest = JSON.parse(readFileSync(file, 'utf8')) as Manifest
     const bundle = bundleFromManifest(root, manifest)
 
     if (!bundle || !existsSync(bundle.openab)) return null

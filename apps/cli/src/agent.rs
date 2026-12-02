@@ -13,6 +13,7 @@ use anyhow::{anyhow, bail, Context, Result};
 use sha2::{Digest, Sha256};
 
 use crate::config;
+use crate::protected_paths::mexerica_path;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const MIN_NODE: u64 = 22;
@@ -34,26 +35,49 @@ pub fn join_token(arg: Option<&str>) -> Result<Option<String>> {
 
 /// Where the host keeps this computer's identity and credential; the host gets it as `NUPHOS_AGENT_HOME`.
 pub(crate) fn agent_home() -> Result<PathBuf> {
-    if let Some(dir) = std::env::var_os("NUPHOS_AGENT_HOME") {
-        return Ok(PathBuf::from(dir));
+    let dir = std::env::var_os("NUPHOS_AGENT_HOME").filter(|path| !path.is_empty())
+        .map(PathBuf::from).unwrap_or_else(|| crate::local_paths::data_root().join("agent"));
+    mexerica_path(&dir, "NUPHOS_AGENT_HOME")
+}
+
+fn runtime_override() -> Result<Option<PathBuf>> {
+    std::env::var_os("NUPHOS_LOCAL_RUNTIME_DIR").filter(|path| !path.is_empty())
+        .map(|path| mexerica_path(Path::new(&path), "NUPHOS_LOCAL_RUNTIME_DIR")).transpose()
+}
+
+fn runtime_host(runtime: &Path) -> Result<PathBuf> {
+    mexerica_path(&runtime.join("host.mjs"), "NUPHOS_LOCAL_RUNTIME_DIR")
+}
+
+pub fn validate_paths() -> Result<()> {
+    let dir = agent_home()?;
+    for name in ["device-identity.json", "device-credential.json"] {
+        mexerica_path(&dir.join(name), "NUPHOS_AGENT_HOME")?;
     }
-    Ok(crate::local_paths::data_root().join("agent"))
+    if let Some(runtime) = runtime_override()? {
+        runtime_host(&runtime)?;
+    }
+    Ok(())
 }
 
 /// Whether an earlier `--join` left this computer a credential. The host checks
 /// it is still valid; this only decides whether to sign in first.
 pub fn joined() -> bool {
-    agent_home().is_ok_and(|dir| dir.join("device-credential.json").is_file())
+    agent_home().and_then(|dir| mexerica_path(&dir.join("device-credential.json"), "NUPHOS_AGENT_HOME"))
+        .is_ok_and(|file| file.is_file())
 }
 
 /// Replaces this process with the host, so Ctrl-C reaches it directly and
 /// it can stop the agents before exiting.
 pub async fn run(join: Option<String>) -> Result<i32> {
+    let data_dir = agent_home()?;
+    let override_dir = runtime_override()?;
     let (node, node_bin) = node().await?;
-    let runtime = match std::env::var_os("NUPHOS_LOCAL_RUNTIME_DIR") {
-        Some(dir) => PathBuf::from(dir),
+    let runtime = match override_dir {
+        Some(dir) => dir,
         None => fetch().await?,
     };
+    let host_file = runtime_host(&runtime)?;
     let mut host = Command::new(node);
     if let Some(bin) = node_bin {
         // Agent CLIs installed with npm start through `env node`, so they find it too.
@@ -75,9 +99,9 @@ pub async fn run(join: Option<String>) -> Result<i32> {
         host.env("NUPHOS_CLI_EXE", std::env::current_exe()?);
     }
     let error = host
-        .arg(runtime.join("host.mjs"))
+        .arg(host_file)
         .arg(std::env::current_exe()?)
-        .env("NUPHOS_AGENT_HOME", agent_home()?)
+        .env("NUPHOS_AGENT_HOME", data_dir)
         .env("NUPHOS_LOCAL_RUNTIME_DIR", &runtime)
         .env("NUPHOS_API_URL", api_url)
         .env("NUPHOS_CLI_VERSION", VERSION)
@@ -156,7 +180,7 @@ fn platform() -> Result<&'static str> {
 }
 
 fn data_dir() -> Result<PathBuf> {
-    Ok(crate::local_paths::data_root())
+    mexerica_path(&crate::local_paths::data_root(), "Mexerica data directory")
 }
 
 /// `runtime/<platform>` in the product data directory, downloaded once per CLI version.
@@ -164,9 +188,10 @@ fn data_dir() -> Result<PathBuf> {
 /// Accessibility grants of the bundled helpers by path, so a new path asks again.
 async fn fetch() -> Result<PathBuf> {
     let platform = platform()?;
-    let root = data_dir()?.join("runtime");
+    let root = mexerica_path(&data_dir()?.join("runtime"), "Mexerica runtime directory")?;
     let dir = root.join(platform);
-    if std::fs::read_to_string(dir.join(".version")).is_ok_and(|v| v == VERSION) {
+    let version = mexerica_path(&dir.join(".version"), "Mexerica runtime directory")?;
+    if std::fs::read_to_string(&version).is_ok_and(|v| v == VERSION) {
         return Ok(dir);
     }
 

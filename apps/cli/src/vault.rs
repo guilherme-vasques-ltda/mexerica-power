@@ -48,7 +48,7 @@ fn device_file(user: &str) -> Result<std::path::PathBuf> {
     if user.is_empty() || !user.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
         bail!("Nuphos returned an unexpected user id");
     }
-    Ok(config::session_path().with_file_name(format!("vault-{user}.json")))
+    config::checked_path(&config::session_path().with_file_name(format!("vault-{user}.json")))
 }
 
 fn load_device(user: &str) -> Result<Option<Device>> {

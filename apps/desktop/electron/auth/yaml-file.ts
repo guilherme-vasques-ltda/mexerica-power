@@ -5,10 +5,14 @@ import path from 'node:path'
 
 import yaml from 'js-yaml'
 
+import { mexericaPath } from '../../../../brand/protected-paths.ts'
+
 /** The file's content, `{}` when empty, `null` when missing or unreadable. */
 export async function readYaml<T extends object>(at: string): Promise<T | null> {
+  const source = mexericaPath(at, 'Sign-in storage')
+
   try {
-    return (yaml.load(await fs.readFile(at, 'utf-8')) as T | null) ?? ({} as T)
+    return (yaml.load(await fs.readFile(source, 'utf-8')) as T | null) ?? ({} as T)
   } catch {
     return null
   }
@@ -16,10 +20,14 @@ export async function readYaml<T extends object>(at: string): Promise<T | null> 
 
 /** Writes the file readable only by this user. */
 export async function writeYaml(at: string, value: object): Promise<void> {
-  await fs.mkdir(path.dirname(at), { recursive: true, mode: 0o700 })
+  mexericaPath(at, 'Sign-in storage')
+  const dir = mexericaPath(path.dirname(at), 'Sign-in storage')
+  const file = path.join(dir, path.basename(at))
+
+  await fs.mkdir(dir, { recursive: true, mode: 0o700 })
   // Written beside it, then renamed over it: a reader, or a crash, never sees
   // the file half written.
-  const temp = `${at}.${randomUUID()}.tmp`
+  const temp = `${file}.${randomUUID()}.tmp`
 
   try {
     // skipInvalid drops the fields left `undefined`.
@@ -27,7 +35,7 @@ export async function writeYaml(at: string, value: object): Promise<void> {
       encoding: 'utf-8',
       mode: 0o600,
     })
-    await fs.rename(temp, at)
+    await fs.rename(temp, file)
   } catch (e) {
     await fs.rm(temp, { force: true })
     throw e
