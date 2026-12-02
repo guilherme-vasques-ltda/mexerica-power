@@ -23,7 +23,7 @@ sources:
     resource: repo://scripts/e2e/acp-fixture.mjs
   - id: openwiki-source-a58b25bea03005471c0d3390
     resource: repo://scripts/e2e/run.ts
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Testing strategy

@@ -1,6 +1,8 @@
-# Nuphos iOS
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
-SwiftUI client for api.nuphos.ai. Open `nuphos-ios.xcodeproj` in Xcode 26.2 or later.
+# Mexerica iOS
+
+SwiftUI client for Mexerica. Open `nuphos-ios.xcodeproj` in Xcode 26.2 or later.
 
 ## Run on a simulator
 

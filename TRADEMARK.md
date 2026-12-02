@@ -1,53 +1,48 @@
-# Nuphos Trademarks
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
-The code in this repository is Apache-2.0. The name is not.
+# Trademarks
 
-That is not an extra restriction we are adding — it is what the licence already
-says. Apache-2.0 §6:
+The code in this repository is Apache-2.0. The names and logos are not.
+
+That is what the licence already says. Apache-2.0 §6:
 
 > This License does not grant permission to use the trade names, trademarks,
 > service marks, or product names of the Licensor, except as required for
 > describing the origin of the Work and reproducing the content of the NOTICE
 > file.
 
-This file exists to say plainly where the line is, because "except as required
-for describing the origin of the Work" is doing a lot of work in that sentence
-and we would rather you not have to guess.
+## Mexerica
 
-"Nuphos" and the Nuphos logo are trademarks of Zeabur Inc.
+"Mexerica", the Mexerica logo, the mascot, the symbol and the app icon are the
+marks of this project. Their files live in [`brand/`](brand/README.md), and
+[`brand/LICENCA-DA-ARTE.md`](brand/LICENCA-DA-ARTE.md) says what you may do
+with each group of images (in Portuguese). In short:
 
-## You do not need to ask us
+- The logo, mascot, symbol and app icon (`brand/assets/logo/`) are reserved.
+  You may view, build and run the app with them as distributed here. You may
+  not reuse or republish them in other products.
+- The 3D characters (`brand/assets/mexeriquinhas/`) are Apache-2.0, with the
+  licence's notices.
 
-Use the name to describe things accurately. All of this is fine, and none of it
-needs permission:
+You do not need to ask to use the name to describe things accurately: writing
+about, reviewing, comparing or criticising Mexerica, saying that you run it or
+that your work is based on it, and keeping the name where it already appears in
+source files, `LICENSE`, `NOTICE` and commit history.
 
-- "Based on Nuphos", "a fork of Nuphos", "compatible with the Nuphos API".
-- "We self-host Nuphos", "we deployed Nuphos on our own cloud".
-- Writing about, reviewing, comparing, teaching or criticising Nuphos. A
-  negative review is as protected as a positive one.
-- Keeping the name where it already appears in source files, `LICENSE`,
-  `NOTICE`, commit history and attribution.
-- Using the name in a package or repository name that makes the relationship
-  clear and subordinate — `nuphos-helm-chart`, `terraform-provider-nuphos`,
-  `awesome-nuphos`.
+You do need to ask before you name your own product, service, company, domain
+or app "Mexerica" or something close enough to be confused with it, use the
+logo, mascot or app icon as the mark of your own product, or imply endorsement,
+affiliation or official status. If you distribute a modified build as a product
+of your own, rename it and replace the logo, mascot, symbol and app icon. You
+keep every right Apache-2.0 gives you over the code.
 
-## You do need to ask us
+To ask, open an issue in this repository.
 
-Do not use the name or logo in a way that makes your thing look like our thing:
+## Third-party marks
 
-- Naming your product, service, company, domain or app "Nuphos", or a variation
-  close enough to be confused with it.
-- Offering a hosted service called Nuphos, or Nuphos-anything, that is not ours.
-- Using the Nuphos logo as the icon or mark for your own product.
-- Implying endorsement, affiliation, partnership or official status.
-- Modifying the logo, or using it in a colour or form we did not publish.
-
-If you distribute a modified build as a product of your own, rename it. You keep
-every right Apache-2.0 gives you over the code; the name is how users tell your
-build apart from ours, which is the whole point of a trademark.
-
-## Asking
-
-Open a discussion in this repository, or contact Zeabur Inc. We are not looking
-for reasons to say no — we read "can I call my thing X" questions as a sign
-someone is building something, which is why we published the code.
+"Nuphos" and the Nuphos logo are trademarks of Zeabur Inc. This project is not
+affiliated with or endorsed by Zeabur Inc. The name still appears in this
+repository in three ways: as attribution in the NOTICE file, in documentation
+inherited from the original project that has not been rewritten yet, and as
+inherited technical identifiers (environment variables, commands, paths,
+package and folder names) that the code needs to keep working.

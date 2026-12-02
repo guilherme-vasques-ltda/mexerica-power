@@ -23,7 +23,7 @@ sources:
     resource: repo://apps/backend/src/lib/agent/mentions.ts
   - id: openwiki-source-30235e7950c333bd644a7581
     resource: repo://docs/bot-starters.md
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Bots and channels

@@ -21,7 +21,7 @@ sources:
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-provider.ts
   - id: openwiki-source-db8a053ec6929ad1f2866877
     resource: repo://apps/backend/src/lib/claude-code-preview/runtime-registry.ts
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # ACP bridge to agent runtimes

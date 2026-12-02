@@ -25,7 +25,7 @@ sources:
     resource: repo://apps/backend/src/routes/webhooks.ts
   - id: openwiki-source-458457a97455a11661763fb9
     resource: repo://docs/reminders.md
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Triggers, reminders and webhooks
