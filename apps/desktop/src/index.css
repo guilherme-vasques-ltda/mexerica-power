@@ -199,7 +199,14 @@
   body {
     background-color: rgb(var(--color-background-base));
     color: rgb(var(--color-text-base));
-    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+    font-family:
+      'Nunito Variable',
+      -apple-system,
+      BlinkMacSystemFont,
+      'SF Pro Text',
+      'Inter',
+      system-ui,
+      sans-serif;
     font-size: 13px;
     line-height: 1.45;
     letter-spacing: -0.005em;

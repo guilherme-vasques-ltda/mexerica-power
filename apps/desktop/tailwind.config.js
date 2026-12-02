@@ -56,7 +56,14 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'system-ui', 'sans-serif'],
+        sans: [
+          'Nunito Variable',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'Inter',
+          'system-ui',
+          'sans-serif',
+        ],
         mono: ['SF Mono', 'Menlo', 'Monaco', 'monospace'],
       },
     },
