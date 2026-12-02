@@ -61,7 +61,7 @@ systemctl --user enable --now mexerica-backup.timer
 systemctl --user list-timers mexerica-backup.timer   # mostra a próxima execução
 ```
 
-O serviço precisa do `loginctl enable-linger` do guia do servidor para rodar sem ninguém logado.
+O serviço precisa do `loginctl enable-linger` do guia do servidor para rodar sem ninguém logado. Ele também depende do socket do Podman do usuário (`podman.socket`) e o liga sozinho antes de cada execução.
 
 ## Testar
 
@@ -110,6 +110,8 @@ Numa máquina nova:
 
    O script baixa, decifra e confere as somas de verificação. Depois mostra a data do backup e o que vai ser trocado, e só continua se você digitar `APAGAR`. Ele grava o `.env` e a pasta do túnel (os que existirem ficam guardados ao lado com o sufixo `.antes-da-restauracao-<data>`), apaga e regrava os volumes do banco e do RustFS e deixa os dois rodando.
 
+   Se o script falhar depois do `APAGAR` (códigos 7 ou 8), os dados antigos já foram apagados e a pilha fica restaurada só em parte. Não suba o resto da pilha: corrija a causa mostrada no erro e rode a restauração de novo com o mesmo backup, que recomeça do zero.
+
 6. Apague a chave privada da máquina:
 
    ```sh
@@ -133,7 +135,7 @@ O próprio `restaurar.sh` já confere e para com erro se algo não bate:
 
 - as somas de verificação de cada parte do backup, logo depois de decifrar;
 - a soma de verificação de cada arquivo do RustFS, depois de gravar;
-- a contagem de documentos de cada coleção, comparada com a tirada na hora do backup (a linha `banco restaurado: a contagem ... confere`).
+- a contagem de documentos de cada coleção, comparada com a tirada na hora do backup (a linha `banco restaurado: a contagem ... confere`). Se o backup não levou o oplog, qualquer diferença para com erro (código 8). Com oplog, a contagem é tirada antes da cópia e documentos gravados durante ela podem mudar o número; aí a diferença vira só um `AVISO` no log, para você conferir.
 
 Depois de subir a pilha, confira também por fora:
 

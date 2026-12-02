@@ -135,6 +135,8 @@ oplog=()
 contar_documentos >"$PASTA/contagem-restaurada.txt" || falha 8 "nao consegui contar os documentos restaurados"
 if diff -u "$C/banco/contagem.txt" "$PASTA/contagem-restaurada.txt" >&2; then
   log "banco restaurado: a contagem de documentos de cada colecao confere com a do backup"
+elif [ ${#oplog[@]} -eq 0 ]; then
+  falha 8 "a contagem de documentos restaurada (acima) nao confere com a do backup"
 else
   log "AVISO: a contagem acima difere da tirada no inicio do backup. Com oplog, documentos gravados durante o backup explicam uma pequena diferenca."
 fi

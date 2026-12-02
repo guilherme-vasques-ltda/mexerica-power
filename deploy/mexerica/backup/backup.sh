@@ -141,6 +141,8 @@ ETAPA=retencao
 lista=$(listar_backups) || falha 8 "nao consegui listar o bucket"
 printf '%s\n' "$lista" | grep -qxF "$OBJETO" || falha 8 "o backup novo nao aparece na lista do bucket; nada foi apagado"
 apagar=$(printf '%s\n' "$lista" | head -n "-$MANTER")
+! printf '%s\n' "$apagar" | grep -qxF "$OBJETO" ||
+  falha 8 "o bucket tem $MANTER backups com data posterior a do novo (relogio atrasado?); nada foi apagado"
 for antigo in $apagar; do
   s3 "$antigo" -X DELETE -o /dev/null || falha 8 "nao consegui apagar $antigo"
   log "retencao: apagado $antigo"

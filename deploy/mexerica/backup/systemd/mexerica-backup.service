@@ -2,6 +2,8 @@
 # roda a pilha (veja o README.md da pasta deploy/mexerica/backup).
 [Unit]
 Description=Backup cifrado do servidor (banco, arquivos e configuracao)
+Requires=podman.socket
+After=podman.socket
 
 [Service]
 Type=oneshot

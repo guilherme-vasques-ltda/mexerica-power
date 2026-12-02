@@ -41,6 +41,8 @@ carregar_config() {
   TUNEL_DIR=${TUNEL_DIR-$HOME/cloudflared}
   DESTINO_REGIAO=${DESTINO_REGIAO:-auto}
   DESTINO_PREFIXO=${DESTINO_PREFIXO:-}
+  [[ $DESTINO_PREFIXO =~ ^[A-Za-z0-9._/-]*$ ]] ||
+    falha 2 "DESTINO_PREFIXO so aceita letras sem acento, numeros e . _ - /"
   MANTER=${MANTER:-14}
   PAUSAR_ARQUIVOS=${PAUSAR_ARQUIVOS:-1}
   TRABALHO_DIR=${TRABALHO_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mexerica-backup}
@@ -65,17 +67,33 @@ s3() {
       "$@" "${DESTINO_ENDPOINT%/}/$DESTINO_BUCKET/$objeto"
 }
 
+# Codifica um valor para a query string: todo byte fora de A-Z a-z 0-9 - . _ ~
+# vira %XX.
+codificar_url() {
+  local hex byte saida="" i
+  hex=$(printf %s "$1" | od -An -v -tx1 | tr -d ' \n')
+  for ((i = 0; i < ${#hex}; i += 2)); do
+    byte=${hex:i:2}
+    case $byte in
+      2d | 2e | 5f | 7e | 3[0-9] | 4[1-9a-f] | 5[0-9a] | 6[1-9a-f] | 7[0-9a]) saida+=$(printf %b "\\x$byte") ;;
+      *) saida+="%${byte^^}" ;;
+    esac
+  done
+  printf %s "$saida"
+}
+
 # Lista, em ordem, os nomes dos backups no bucket (so os que o backup.sh cria).
 listar_backups() {
-  local depois="" resposta chaves prefixo_url
-  prefixo_url=$(printf %s "$DESTINO_PREFIXO" | sed 's|/|%2F|g')
+  local depois="" resposta chaves ultima
   while :; do
-    resposta=$(s3 "?list-type=2&max-keys=1000&prefix=$prefixo_url$depois") || return 1
+    resposta=$(s3 "?list-type=2&max-keys=1000&prefix=$(codificar_url "$DESTINO_PREFIXO")$depois") || return 1
     chaves=$(printf %s "$resposta" | grep -o '<Key>[^<]*</Key>' | sed -e 's|^<Key>||' -e 's|</Key>$||' || true)
     [ -z "$chaves" ] || printf '%s\n' "$chaves"
     printf %s "$resposta" | grep -q '<IsTruncated>true</IsTruncated>' || break
-    depois="&start-after=$(printf %s "$chaves" | tail -n 1 | sed 's|/|%2F|g')"
-  done | { grep -E "^${DESTINO_PREFIXO}backup-[0-9]{8}T[0-9]{6}Z\.tar\.age$" || true; } | sort
+    ultima=$(printf %s "$chaves" | tail -n 1 |
+      sed -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&quot;/"/g' -e "s/&apos;/'/g" -e 's/&amp;/\&/g')
+    depois="&start-after=$(codificar_url "$ultima")"
+  done | { grep -E "^${DESTINO_PREFIXO//./\\.}backup-[0-9]{8}T[0-9]{6}Z\.tar\.age$" || true; } | sort
 }
 
 # volume_em CONTEINER CAMINHO: nome do volume montado nesse caminho do conteiner.
