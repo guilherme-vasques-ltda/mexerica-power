@@ -65,8 +65,10 @@ impl Drop for Home {
     }
 }
 
-/// Runs `nuphos` with nothing of this machine's: no saved sign-in but `home`'s,
-/// no credential store, and `trap` in place of any HTTPS backend it would reach.
+/// Runs `nuphos` with no saved sign-in but `home`'s, and `trap` in place of any
+/// HTTPS backend it would reach. The credential store is the machine's own:
+/// where one answers, `login --token` keeps the made-up token there under the
+/// test backend's loopback address, and the `logout` that follows removes it.
 fn nuphos(home: &Path, trap: &Backend, api_url: Option<&str>, args: &[&str]) -> Output {
     let mut command = Command::new(env!("CARGO_BIN_EXE_nuphos"));
     command
