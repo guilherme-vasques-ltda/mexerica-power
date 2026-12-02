@@ -46,12 +46,14 @@ export function AddAgentDialog({
   onBack?: () => void
 }) {
   const [requestedStep, setStep] = useState<Step>(onBoxCreated ? 'box' : 'choose')
+  const [creating, setCreating] = useState(false)
+  const [createdDeviceId, setCreatedDeviceId] = useState<string | null>(null)
   const devices = useAgentDevices(() => 0, teamId, { teamId }).list
   const deploymentBoxes = devices?.boxAvailable === true
   const instaboxAccounts = useInstaboxAccounts(teamId)
   // Only administrators can rent a computer when this deployment offers Boxes.
   const boxAvailable = deploymentBoxes && devices.canCreateBox === true
-  const step = boxAvailable ? requestedStep : 'choose'
+  const step = boxAvailable || creating || createdDeviceId ? requestedStep : 'choose'
   const [signingIn, setSigningIn] = useState<RuntimeInstance | null>(null)
   const [join, setJoin] = useState<BoxJoin | null>(null)
   // Slide direction of the step that just entered: deeper from the right, back
@@ -136,6 +138,10 @@ export function AddAgentDialog({
                       teamId={teamId}
                       accounts={instaboxAccounts}
                       deployment={deploymentBoxes}
+                      available={boxAvailable}
+                      deviceId={createdDeviceId}
+                      onDeviceId={setCreatedDeviceId}
+                      onCreating={setCreating}
                       footer={footer}
                       onCloseGuard={(guard) => {
                         closeGuard.current = guard
@@ -144,7 +150,12 @@ export function AddAgentDialog({
                       cancel={Boolean(onBoxCreated) && !onBack}
                       onBack={
                         onBack ??
-                        (onBoxCreated ? () => presence.onOpenChange(false) : () => go('choose'))
+                        (onBoxCreated
+                          ? () => presence.onOpenChange(false)
+                          : () => {
+                              setCreatedDeviceId(null)
+                              go('choose')
+                            })
                       }
                       onChosen={setSigningIn}
                       onCreated={

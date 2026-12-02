@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { useBoxCapability } from '../../mexerica/box-capability-query'
 
 import { BOX_CREATING_POLL_MS } from './boxPresentation'
 
@@ -24,8 +26,10 @@ export function useAgentDevices(
     teamId,
   }: { metrics?: boolean; enabled?: boolean; teamId?: string } = {},
 ) {
+  const user = useCurrentUser()
+  const scope = JSON.stringify([user?.id, teamId, key, metrics])
   const [state, setState] = useState<{
-    key: string
+    scope: string
     list: AgentDeviceList | null
     error: boolean
   } | null>(null)
@@ -50,9 +54,11 @@ export function useAgentDevices(
     const onError = () => {
       if (cancelled) return
       setState((current) => ({
-        key,
+        scope,
         list:
-          current?.key === key && current.list ? { ...current.list, boxAvailable: false } : null,
+          current?.scope === scope && current.list
+            ? { ...current.list, boxAvailable: false }
+            : null,
         error: true,
       }))
       failures += 1
@@ -61,7 +67,7 @@ export function useAgentDevices(
     const onSuccess = (next: AgentDeviceList) => {
       if (cancelled) return
       failures = 0
-      setState({ key, list: next, error: false })
+      setState({ scope, list: next, error: false })
       const delay = pollRef.current(next)
 
       if (delay > 0) schedule(delay)
@@ -73,11 +79,6 @@ export function useAgentDevices(
     const load = () => {
       clearTimeout(timer)
       if (cancelled || document.hidden) return
-      setState((current) =>
-        current?.key === key && current.list?.boxAvailable
-          ? { ...current, list: { ...current.list, boxAvailable: false } }
-          : current,
-      )
       // Reload / key changes cancel the old subscriber, not the underlying request.
       // Wait for it, then fetch fresh data for the current effect instead of reusing its result.
       if (inFlight.current) {
@@ -110,16 +111,16 @@ export function useAgentDevices(
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [revision, key, metrics, enabled, teamId])
+  }, [revision, scope, metrics, enabled, teamId])
 
   return {
-    list: state?.key === key ? state.list : null,
-    error: state?.key === key && state.error,
+    list: enabled && state?.scope === scope ? state.list : null,
+    error: enabled && state?.scope === scope && state.error,
     reload: useCallback(() => setRevision((value) => value + 1), []),
   }
 }
 
 /** Whether this backend can make Boxes; false until it says so. Needs no team. */
 export function useBoxAvailable(): boolean {
-  return useAgentDevices(() => MAX_RETRY_MS).list?.boxAvailable === true
+  return useBoxCapability() === true
 }

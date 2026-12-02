@@ -1,5 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Loader2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect } from 'react'
 
 import { AgentProviderIcon } from '../../components/agent/panel/icons'
 import { Button } from '../../components/ui/button'
@@ -29,11 +30,19 @@ export function BoxAgentForm({
   onCreated,
   accounts,
   deployment,
+  available,
+  deviceId,
+  onDeviceId,
+  onCreating,
 }: {
   teamId: string
   /** The team's own instabox accounts, and whether Nuphos's own can make Boxes here. */
   accounts: InstaboxAccount[]
   deployment: boolean
+  available: boolean
+  deviceId: string | null
+  onDeviceId: (id: string | null) => void
+  onCreating: (value: boolean) => void
   footer: HTMLElement | null
   /** Hands the dialog whether it may close now: not while creating, nor on an Escape meant for the plans. */
   onCloseGuard: (canClose: (() => boolean) | null) => void
@@ -44,18 +53,19 @@ export function BoxAgentForm({
   /** Instead of waiting here for its runtimes, once the computer is made. */
   onCreated?: () => void
 }) {
-  const [deviceId, setDeviceId] = useState<string | null>(null)
-  const box = useBoxSetup(teamId, deviceId, setDeviceId)
+  const box = useBoxSetup(teamId, deviceId, onDeviceId)
   const { usage, reload: reloadUsage } = useBoxUsage(teamId)
   const newBox = useNewBox({
     teamId,
     usage,
     labels: box.labels,
-    onCreated: onCreated ?? setDeviceId,
+    onCreated: onCreated ?? onDeviceId,
     accounts,
     deployment,
   })
   const { creating, canClose } = newBox
+
+  useLayoutEffect(() => onCreating(creating), [creating, onCreating])
 
   useEffect(() => {
     onCloseGuard(canClose)
@@ -68,7 +78,7 @@ export function BoxAgentForm({
 
   return (
     <div className="space-y-4">
-      {box.phase === 'idle' && (
+      {box.phase === 'idle' && available && (
         <>
           {/* Its vCPU line is about the plan; a team's instabox account bills the computer itself. */}
           {!newBox.account.accountId && (
@@ -77,6 +87,7 @@ export function BoxAgentForm({
           <NewBoxFields box={newBox} className="space-y-5" onPlanChanged={reloadUsage} />
         </>
       )}
+      {box.phase === 'idle' && !available && creating && <p role="status">{t('Creating…')}</p>}
       {box.phase === 'ready' && (
         <div className="space-y-2">
           <p className="text-[12.5px] text-secondary">
@@ -107,7 +118,7 @@ export function BoxAgentForm({
         <button type="button" onClick={onBack} disabled={creating} className={button}>
           {cancel ? t('Cancel') : t('Back')}
         </button>
-        {box.phase === 'idle' && (
+        {box.phase === 'idle' && available && (
           <Button size="sm" type="submit" form={NEW_BOX_FORM} disabled={creating}>
             {creating ? t('Creating…') : t('Create computer')}
           </Button>

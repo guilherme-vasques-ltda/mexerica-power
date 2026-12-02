@@ -27,7 +27,7 @@ export function FirstBotPage({
   onStarted,
   onFinish,
 }: {
-  boxAvailable: boolean
+  boxAvailable: boolean | undefined
   picks: readonly TourTool[]
   onCreateWorkspace: (name: string) => Promise<AtlasTeam>
   /** Create was pressed; the team may exist from here on. */
@@ -84,7 +84,7 @@ export function FirstBotPage({
     }
   }
 
-  const continueLabel = boxAvailable ? t('Create') : t('Continue to your team')
+  const continueLabel = boxAvailable === false ? t('Continue to your team') : t('Create')
   const idleLabel = error ? t('Retry') : continueLabel
   const submitLabel = creating ? t('Setting up your Bot…') : idleLabel
 

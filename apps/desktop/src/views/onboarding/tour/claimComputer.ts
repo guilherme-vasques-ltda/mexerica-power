@@ -25,7 +25,7 @@ export class ClaimFailure extends Error {}
  */
 export async function starterRuntime(
   teamId: string,
-  boxAvailable: boolean,
+  boxAvailable: boolean | undefined,
   cancelled: () => boolean,
 ): Promise<StarterRuntime | undefined> {
   const state = await api.localRuntimeGetState().catch(() => null)
@@ -38,7 +38,9 @@ export async function starterRuntime(
     })
   }
 
-  if (boxAvailable)
+  const available = boxAvailable ?? (await api.boxListDevices()).boxAvailable === true
+
+  if (available)
     return { runtimeId: await waitForOpenCode(teamId, cancelled), agentRuntime: 'opencode' }
 
   return undefined

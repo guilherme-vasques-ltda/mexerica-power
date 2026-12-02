@@ -83,5 +83,9 @@ export function BoxPaywallHost() {
   const request = useSyncExternalStore(boxPaywall.subscribe, boxPaywall.current)
   const boxAvailable = useBoxAvailable()
 
+  useEffect(() => {
+    if (request && !boxAvailable) boxPaywall.close()
+  }, [request, boxAvailable])
+
   return request && boxAvailable ? <BoxPaywall key={request.id} request={request} /> : null
 }

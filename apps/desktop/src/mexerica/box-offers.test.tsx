@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { mock, test } from 'bun:test'
+import { mock, spyOn, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, useEffect, useState } from 'react'
 
@@ -14,7 +14,14 @@ let devices: AgentDeviceList
 let reads = 0
 let boxWaits = 0
 let deviceReadFails = false
-const boxUsage = mock(async () => ({ limitVcpus: 0, subscribed: false, billingUrl: null }))
+let deferredRead: Promise<AgentDeviceList> | undefined
+const boxUsage = mock(async () => ({
+  limitVcpus: 0,
+  subscribed: false,
+  billingUrl: null,
+  usedVcpus: 0,
+}))
+const boxCreate = mock(async () => ({ deviceId: 'created-box' }))
 const resume = mock(async () => {})
 const runtimeStatus = mock(async () => ({ online: true }))
 const startRuntimeLogin = mock(async () => ({ state: 'failed', error: 'Test sign-in reached' }))
@@ -29,8 +36,10 @@ Object.defineProperty(dom, 'api', {
       if (options?.teamId === 'starter-team') boxWaits += 1
       if (deviceReadFails) throw new Error('Device read failed')
 
-      return devices
+      return options?.teamId ? devices : (deferredRead ?? devices)
     },
+    boxCreate,
+    atlasListRuntimeInstances: async () => [],
     localRuntimeGetState: async () => null,
     onLocalRuntimeState: mock(),
     atlasListTeams: async () => [{ id: 'starter-team', isOwner: true }],
@@ -77,6 +86,7 @@ for (const [key, value] of Object.entries({
 }
 
 const { createRoot } = await import('react-dom/client')
+const { toast } = await import('../components/ui/toast')
 const { t } = await import('../i18n')
 const { NoAgentNotice } = await import('../dashboards/NoAgentNotice')
 const { AddIntegrationModal } = await import('../views/AddIntegrationModal')
@@ -90,6 +100,7 @@ const { RuntimesPage } = await import('../views/onboarding/tour/RuntimesPage')
 const { NotificationsPage } = await import('../views/onboarding/tour/NotificationsPage')
 const { FirstBotPage } = await import('../views/onboarding/tour/FirstBotPage')
 const { useBoxAvailable } = await import('../views/settings/useAgentDevices')
+const { boxCapabilityQuery } = await import('./box-capability-query')
 const { boxConnectorCatalog } = await import('./box-connector-catalog')
 const { connectorSuggestions } = await import('../views/cloud/connector-suggestions')
 
@@ -97,14 +108,17 @@ for (const available of [false, true]) {
   test(`runtime sign-in ${available ? 'starts when reachable' : 'shows cloud unavailability'}`, async () => {
     runtimeStatus.mockClear()
     startRuntimeLogin.mockClear()
-    if (!available)
-      runtimeStatus.mockRejectedValueOnce(
-        buildAtlasError('This computer is unavailable on this server.', 'box_unavailable'),
-      )
+    const refusal = buildAtlasError(
+      'This computer is unavailable on this server.',
+      'box_unavailable',
+    )
+
+    if (!available) runtimeStatus.mockRejectedValueOnce(refusal)
     const container = dom.document.createElement('div')
 
     dom.document.body.append(container)
     const root = createRoot(container as unknown as HTMLElement)
+    const notice = spyOn(toast, 'apiError')
 
     try {
       await act(async () =>
@@ -125,12 +139,17 @@ for (const available of [false, true]) {
       )
       assert.deepEqual(runtimeStatus.mock.calls, [['team', 'box-runtime', true]])
       assert.equal(startRuntimeLogin.mock.calls.length, available ? 1 : 0)
+      assert.deepEqual(
+        notice.mock.calls,
+        available ? [] : [[t('Could not start sign-in'), refusal]],
+      )
       assert.ok(
         container.textContent?.includes(
           available ? 'Test sign-in reached' : t('This computer is unavailable on this server.'),
         ),
       )
     } finally {
+      notice.mockRestore()
       await act(() => root.unmount())
       container.remove()
     }
@@ -163,7 +182,7 @@ for (const [label, boxAvailable] of [
       const available = useBoxAvailable()
 
       return (
-        <QueryClientProvider client={queryClient}>
+        <>
           <RuntimesPage boxAvailable={available} onNext={advance} />
           <NotificationsPage boxAvailable={available} onNext={mock()} />
           <div data-testid="dashboard">
@@ -175,13 +194,19 @@ for (const [label, boxAvailable] of [
           <div data-testid="runtime-setup">
             <LocalAgentSetupCards teamId="team" />
           </div>
-        </QueryClientProvider>
+        </>
       )
     }
 
     try {
-      await act(async () => root.render(<Offers />))
-      await act(() => new Promise((resolve) => dom.requestAnimationFrame(() => resolve(null))))
+      await act(async () =>
+        root.render(
+          <QueryClientProvider client={queryClient}>
+            <Offers />
+          </QueryClientProvider>,
+        ),
+      )
+      await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
       assert.ok(reads > 0)
       assert.equal(container.textContent?.includes('OpenCode · InstaBox'), enabled)
       assert.equal(
@@ -263,6 +288,7 @@ test('a failed recheck closes new offers without hiding existing management', as
     limitVcpus: 4,
     subscribed: true,
     billingUrl: null,
+    usedVcpus: 0,
   })
   const container = dom.document.createElement('div')
 
@@ -274,7 +300,7 @@ test('a failed recheck closes new offers without hiding existing management', as
     const available = useBoxAvailable()
 
     return (
-      <QueryClientProvider client={queryClient}>
+      <>
         <ConnectorInfoView
           teamId="team"
           currentUserId="user"
@@ -303,20 +329,31 @@ test('a failed recheck closes new offers without hiding existing management', as
           onChanged={mock()}
         />
         <BillingSection teamId="team" isAdmin />
-      </QueryClientProvider>
+      </>
     )
   }
   const button = (label: string) =>
     [...container.querySelectorAll('button')].find((item) => item.textContent?.trim() === label)
 
   try {
-    await act(async () => root.render(<ExistingResources />))
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <ExistingResources />
+        </QueryClientProvider>,
+      ),
+    )
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
     assert.ok(button(t('Resume')))
     assert.ok(button(t('Add connection')))
     deviceReadFails = true
-    await act(async () => dom.document.dispatchEvent(new dom.Event('visibilitychange')))
-    assert.equal(button(t('Add connection')), undefined)
-    assert.equal(button(t('Resume')), undefined)
+    await act(async () => {
+      dom.document.dispatchEvent(new dom.Event('visibilitychange'))
+      await queryClient.refetchQueries({ queryKey: boxCapabilityQuery(undefined).queryKey })
+    })
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+    assert.ok(!button(t('Add connection')))
+    assert.ok(!button(t('Resume')))
     assert.equal(resume.mock.calls.length, 0)
     assert.ok(container.textContent?.includes('Existing computer'))
     assert.ok(container.textContent?.includes('Existing connection'))
@@ -330,6 +367,144 @@ test('a failed recheck closes new offers without hiding existing management', as
     deviceReadFails = false
     await act(() => root.unmount())
     queryClient.clear()
+    container.remove()
+  }
+})
+
+test('capability readers share a request and keep the offer during a successful refresh', async () => {
+  devices = { devices: [], boxAvailable: true }
+  reads = 0
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+  const queryClient = new QueryClient()
+  const result = Promise.withResolvers<AgentDeviceList>()
+  const Probe = () => <span>{String(useBoxAvailable())}</span>
+  const queryKey = boxCapabilityQuery(undefined).queryKey
+
+  try {
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <Probe />
+          <Probe />
+        </QueryClientProvider>,
+      ),
+    )
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+    assert.equal(reads, 1)
+    assert.equal(container.textContent, 'truetrue')
+    deferredRead = result.promise
+    let refresh: Promise<void> | undefined
+
+    await act(() => {
+      refresh = queryClient.refetchQueries({ queryKey })
+    })
+    assert.equal(reads, 2)
+    assert.equal(container.textContent, 'truetrue')
+    await act(async () => {
+      result.resolve(devices)
+      await refresh
+    })
+    assert.equal(container.textContent, 'truetrue')
+  } finally {
+    deferredRead = undefined
+    await act(() => root.unmount())
+    queryClient.clear()
+  }
+})
+
+test('revoking rental permission keeps an accepted create alive without offering a second', async () => {
+  devices = { devices: [], boxAvailable: true, canCreateBox: true }
+  const result = Promise.withResolvers<{ deviceId: string }>()
+  const queryClient = new QueryClient()
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  boxCreate.mockClear()
+  boxCreate.mockImplementationOnce(() => result.promise)
+
+  try {
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <AddAgentDialog teamId="team" onClose={mock()} />
+        </QueryClientProvider>,
+      ),
+    )
+    const rent = [...dom.document.body.querySelectorAll('button')].find((button) =>
+      button.textContent?.startsWith(t('Rent a computer from Nuphos')),
+    )
+
+    assert.ok(rent)
+    await act(async () => rent.click())
+    const form = dom.document.querySelector('#new-box-form')
+
+    assert.ok(form)
+    await act(async () => form.dispatchEvent(new dom.Event('submit', { bubbles: true })))
+    assert.equal(boxCreate.mock.calls.length, 1)
+    devices = { ...devices, canCreateBox: false }
+    await act(async () => dom.document.dispatchEvent(new dom.Event('visibilitychange')))
+    assert.equal(dom.document.querySelector('#new-box-form'), null)
+    assert.ok(dom.document.body.textContent?.includes(t('Creating…')))
+    devices = {
+      ...devices,
+      devices: [
+        {
+          deviceId: 'created-box',
+          label: 'Created computer',
+          platform: 'linux',
+          box: { provider: 'instabox', state: 'creating' },
+        },
+      ],
+    }
+    await act(async () => result.resolve({ deviceId: 'created-box' }))
+    assert.ok(
+      dom.document.body.textContent?.includes(
+        t('Starting the computer and its runtimes, usually 10 to 30 seconds…'),
+      ),
+    )
+    assert.equal(boxCreate.mock.calls.length, 1)
+  } finally {
+    await act(() => root.unmount())
+    queryClient.clear()
+    container.remove()
+  }
+})
+
+test('starter Bot keeps Retry when capability cannot be confirmed', async () => {
+  devices = { devices: [], boxAvailable: false }
+  deviceReadFails = true
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+  const finish = mock()
+
+  dom.document.body.append(container)
+  try {
+    await act(async () =>
+      root.render(
+        <FirstBotPage
+          boxAvailable={undefined}
+          picks={[]}
+          onCreateWorkspace={() => Promise.reject(new Error('Expected the existing workspace'))}
+          onStarted={mock()}
+          onFinish={finish}
+        />,
+      ),
+    )
+    const submit = container.querySelector<HTMLButtonElement>('button[type=submit]')
+
+    assert.ok(submit)
+    await act(async () => submit.click())
+    assert.equal(submit.textContent, t('Retry'))
+    assert.equal(finish.mock.calls.length, 0)
+    deviceReadFails = false
+    await act(async () => submit.click())
+    assert.deepEqual(finish.mock.calls, [['starter-team']])
+  } finally {
+    deviceReadFails = false
+    await act(() => root.unmount())
     container.remove()
   }
 })

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
@@ -92,6 +93,7 @@ export function useRuntimeLogin(
           if (stopped) return
           if (parseAtlasError(cause).code === 'box_unavailable') {
             setError(t('This computer is unavailable on this server.'))
+            toast.apiError(t('Could not start sign-in'), cause)
 
             return
           }

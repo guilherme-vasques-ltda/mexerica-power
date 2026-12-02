@@ -4,7 +4,7 @@ import { ChevronLeft } from 'lucide-react'
 import { useState } from 'react'
 
 import { t } from '../../../i18n'
-import { useBoxAvailable } from '../../settings/useAgentDevices'
+import { useBoxCapability } from '../../../mexerica/box-capability-query'
 
 import { AppDemoPage } from './AppDemoPage'
 import { FirstBotPage } from './FirstBotPage'
@@ -35,7 +35,8 @@ export function CloudTour({
   onFinish: (teamId: string, channelId?: string) => void
 }) {
   const reduce = useReducedMotion() ?? false
-  const boxAvailable = useBoxAvailable()
+  const boxCapability = useBoxCapability()
+  const boxAvailable = boxCapability === true
   const [page, setPage] = useState(0)
   const [picks, setPicks] = useState<TourTool[]>([])
   const [started, setStarted] = useState(false)
@@ -68,7 +69,7 @@ export function CloudTour({
           {page === 3 && <NotificationsPage boxAvailable={boxAvailable} onNext={next} />}
           {page === 4 && (
             <FirstBotPage
-              boxAvailable={boxAvailable}
+              boxAvailable={boxCapability}
               picks={picks}
               onCreateWorkspace={onCreateWorkspace}
               onStarted={() => setStarted(true)}
