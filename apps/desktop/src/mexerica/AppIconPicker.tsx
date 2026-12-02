@@ -40,20 +40,22 @@ const NAMES: Record<AppIconId, string> = {
 
 export function AppIconPicker() {
   const [selected, setSelected] = useState<string>()
-  const chosen = useRef(false)
+  const choice = useRef(0)
 
   useEffect(() => {
     void api.appGetAppIcon().then((id) => {
-      if (!chosen.current) setSelected(id)
+      if (choice.current === 0) setSelected(id)
     })
   }, [])
 
   const choose = (id: AppIconId) => {
-    chosen.current = true
+    const current = ++choice.current
     setSelected(id)
     api.appSetAppIcon(id).catch((e: unknown) => {
       toast.apiError(t('Could not change the app icon'), e)
-      void api.appGetAppIcon().then(setSelected)
+      void api.appGetAppIcon().then((applied) => {
+        if (choice.current === current) setSelected(applied)
+      })
     })
   }
 
