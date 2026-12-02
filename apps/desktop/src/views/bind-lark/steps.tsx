@@ -9,7 +9,6 @@ import {
   WizardStepList,
 } from '../../components/ConnectorWizard'
 import { t } from '../../i18n'
-import { BRAND_APP_ICON } from '../../mexerica/brandAssets'
 
 import { CREATE_APP_URL, LARK_SUBSCRIBE_EVENTS, larkAppPageUrl } from './console'
 import { Field, Input, WebhookRow } from './controls'
@@ -36,7 +35,7 @@ export function CreateAppStep({ domain }: { domain: LarkDomain }) {
         <li>
           {t('Use the Nuphos logo as its icon:')}
           <div className="mt-2">
-            <WizardDownloadLink href={BRAND_APP_ICON} download="mexerica-logo.png">
+            <WizardDownloadLink href="/nuphos-icon.png" download="nuphos-logo.png">
               {t('Download Nuphos logo')}
             </WizardDownloadLink>
           </div>
