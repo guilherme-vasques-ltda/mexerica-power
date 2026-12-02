@@ -1,6 +1,6 @@
 ---
 name: nuphos-visualize
-description: "Show an interactive chart, diagram or picker inline in a Mexerica Desktop reply, channel or Bot chat."
+description: "Show interactive charts, diagrams or pickers in a Mexerica Desktop reply, channel or Bot chat."
 ---
 
 <!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
