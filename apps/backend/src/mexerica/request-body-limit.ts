@@ -1,4 +1,3 @@
-import { bodyLimit } from 'hono/body-limit'
 import { HTTPException } from 'hono/http-exception'
 import { matchedRoutes } from 'hono/route'
 
@@ -6,9 +5,9 @@ import type { Context, MiddlewareHandler } from 'hono'
 import type { ReadableStreamDefaultReader } from 'node:stream/web'
 
 const MiB = 1024 * 1024
+const grafanaProxyRoute = '/teams/:teamId/grafana-instances/:instanceId/proxy/*'
 const onError = (c: Context) =>
   c.json({ error: { code: 'payload_too_large', message: 'Request body is too large' } }, 413)
-const defaultLimit = bodyLimit({ maxSize: MiB, onError })
 
 async function deferBodyLimit(
   c: Context,
@@ -20,19 +19,9 @@ async function deferBodyLimit(
   let size = 0
   const state = { exceeded: false }
   const request = c.req.raw
-  const declared = request.headers.has('transfer-encoding')
-    ? 0
-    : Number(request.headers.get('content-length'))
   const stream = new ReadableStream<Uint8Array>(
     {
       async pull(controller) {
-        if (declared > maxSize) {
-          state.exceeded = true
-          controller.error(new HTTPException(413, { message: 'Request body is too large' }))
-          await body.cancel()
-
-          return
-        }
         reader ??= body.getReader()
         const { done, value } = await reader.read()
 
@@ -87,7 +76,6 @@ const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
     maxMiB: 16,
   },
   { method: 'POST', path: /^\/github-app\/webhook$/, maxMiB: 25 },
-  { method: 'POST', path: /^\/gitlab-app\/webhook$/, maxMiB: 1 },
   { method: 'POST', path: /^\/teams\/[^/]+\/designs(?:\/[^/]+\/ops)?$/ },
   { method: 'PUT', path: /^\/teams\/[^/]+\/designs\/[^/]+$/ },
   { method: 'POST', path: /^\/teams\/[^/]+\/boards$/ },
@@ -103,15 +91,29 @@ const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
 ]
 
 export const limitRequestBody: MiddlewareHandler = (c, next) => {
-  const { body } = c.req.raw
+  const { body, headers } = c.req.raw
 
-  if (!body || !matchedRoutes(c).some((route) => route.method === c.req.method)) return next()
+  if (!body) return next()
+
+  const routes = matchedRoutes(c)
+  const isGrafanaProxy = routes.some(
+    (route) => route.method === 'ALL' && route.path === grafanaProxyRoute,
+  )
+
+  if (!isGrafanaProxy && !routes.some((route) => route.method === c.req.method)) return next()
 
   const rule = exceptions.find(
     (entry) => entry.method === c.req.method && entry.path.test(c.req.path),
   )
 
-  if (!rule) return defaultLimit(c, next)
+  if (rule && rule.maxMiB === undefined) return next()
 
-  return rule.maxMiB === undefined ? next() : deferBodyLimit(c, next, body, rule.maxMiB * MiB)
+  const maxSize = (isGrafanaProxy ? 2 : (rule?.maxMiB ?? 1)) * MiB
+  const declared = headers.get('content-length')
+
+  if (declared !== null && /^\d+$/.test(declared) && !headers.has('transfer-encoding')) {
+    return Number(declared) > maxSize ? onError(c) : next()
+  }
+
+  return deferBodyLimit(c, next, body, maxSize)
 }

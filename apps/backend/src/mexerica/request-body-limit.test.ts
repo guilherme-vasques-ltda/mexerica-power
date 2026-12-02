@@ -14,6 +14,23 @@ function fixture() {
 
   app.use('*', limitRequestBody)
   app.get('/health', (c) => c.text('ok'))
+  app.post(
+    '/protected',
+    async (c, next) => {
+      if (c.req.header('Authorization') !== 'fixture') return c.text('unauthorized', 401)
+      await next()
+    },
+    async (c) => {
+      const data = await c.req.json().catch(() => null)
+
+      return c.json(data)
+    },
+  )
+  const grafana = new Hono().all('/proxy/*', async (c) =>
+    c.json({ size: (await c.req.arrayBuffer()).byteLength }),
+  )
+
+  app.route('/teams/:teamId/grafana-instances/:instanceId', grafana)
   app.post('/teams/:teamId/skills/object', bodyLimit({ maxSize: 2 * MiB }), async (c) => {
     const { file } = await c.req.parseBody()
 
@@ -91,7 +108,50 @@ describe('limitRequestBody', () => {
     })
 
     expect((await app.fetch(request)).status).toBe(413)
-    expect(reads()).toBe(0)
+    expect(reads()).toBe(1)
+  })
+
+  test('keeps default-limit reads behind auth and overrides a caught read error', async () => {
+    const { app } = fixture()
+    let pulls = 0
+    const send = (headers: Record<string, string>) =>
+      app.request('/protected', {
+        method: 'POST',
+        headers,
+        body: new ReadableStream<Uint8Array>(
+          {
+            pull(controller) {
+              pulls++
+              controller.enqueue(new Uint8Array(MiB + 1))
+              controller.close()
+            },
+          },
+          { highWaterMark: 0 },
+        ),
+      })
+
+    expect((await send({ 'content-length': String(MiB + 1) })).status).toBe(413)
+    expect((await send({})).status).toBe(401)
+    expect(pulls).toBe(0)
+
+    const response = await send({
+      Authorization: 'fixture',
+      'transfer-encoding': 'chunked',
+    })
+
+    expect(response.status).toBe(413)
+    expect(await response.json()).toMatchObject({ error: { code: 'payload_too_large' } })
+    expect(pulls).toBe(1)
+  })
+
+  test('applies the Grafana allowance to the proxy regardless of method', async () => {
+    const { app } = fixture()
+    const path = '/teams/team/grafana-instances/instance/proxy/api/dashboards/import'
+    const send = (method: string, bytes: number) => app.request(path, { method, body: json(bytes) })
+
+    expect(await (await send('POST', 2 * MiB)).json()).toEqual({ size: 2 * MiB })
+    expect((await send('DELETE', 2 * MiB + 1)).status).toBe(413)
+    expect((await app.request('/health')).status).toBe(200)
   })
 
   test('keeps the existing design limit and scopes other exceptions to their method and path', async () => {
@@ -194,7 +254,7 @@ describe('limitRequestBody', () => {
       app.request('/agent/chat', { method: 'POST', headers, body: body() })
     const declaredOverLimit = { 'content-length': String(40 * MiB + 1) }
 
-    expect((await send(declaredOverLimit)).status).toBe(401)
+    expect((await send({})).status).toBe(401)
     expect(pulls).toBe(0)
 
     const oversized = await send({ ...declaredOverLimit, Authorization: 'fixture' })
