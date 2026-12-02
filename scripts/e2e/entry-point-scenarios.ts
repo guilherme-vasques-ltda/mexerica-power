@@ -39,9 +39,9 @@ export const entryPointScenarios: Scenario[] = [
     name: "the sidebar's workspace menu reaches Computers & runtimes",
     run: async (page, stack) => {
       // The team's name is in the Bot's row and its menu too; the workspace's
-      // own button is the first of them in the sidebar.
+      // own button is the one in the window's top bar.
       const workspace = page
-        .locator('aside')
+        .locator('[data-mexerica-top-bar]')
         .getByRole('button', { name: await teamName(stack) })
         .first()
 

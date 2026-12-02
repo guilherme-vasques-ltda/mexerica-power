@@ -106,6 +106,10 @@ test('an attention badge keeps its count readable', () => {
   }
 })
 
+test("the brand line under the top bar is the brand's Orange in both themes", () => {
+  for (const theme of Object.values(themes)) assert.equal(theme['line.brand'], '#F58A1F')
+})
+
 test('the primary action keeps its label readable', () => {
   for (const theme of Object.values(themes)) {
     assert.ok(contrast(theme['action.primary'], theme['text.inverse']) >= 4.5)

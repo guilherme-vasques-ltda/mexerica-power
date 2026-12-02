@@ -2,6 +2,7 @@ import { clsx } from 'clsx'
 import { useCallback, useEffect, useState } from 'react'
 
 import { isMac } from '../../lib/platform'
+import { WindowWithTopBar } from '../../mexerica/shell/TopBar'
 import { readLocalStorage, writeLocalStorage } from '../localStorage'
 
 import { useOpenInApp } from './openInApp'
@@ -64,6 +65,7 @@ export function WorkspaceSplits({
     }))
   }, [])
   const [sidebar] = useState(createSidebarSlot)
+  const [topBar] = useState(createSidebarSlot)
   const [focusSurfaces] = useState(() => new Map<string, string>())
   const [stores] = useState(() => new Map<string, WorkspaceStore>())
   const [seeds] = useState(() => new Map<string, WorkspaceState>())
@@ -199,7 +201,7 @@ export function WorkspaceSplits({
   }, [onLogout, stores])
 
   return (
-    <div className="flex h-full min-h-0 overflow-hidden">
+    <WindowWithTopBar topBar={topBar} className="flex overflow-hidden">
       <div className="flex shrink-0">
         <SidebarSlotHost slot={sidebar} />
       </div>
@@ -214,7 +216,9 @@ export function WorkspaceSplits({
           }
 
           const at = placed.get(rect.id) ?? rect
-          const cornerPane = sidebarCollapsed && rect.left === 0 && rect.top === 0
+          // The top bar above every pane holds the sidebar toggle and clears the
+          // traffic lights, so no pane owns the window's corner any more.
+          const cornerPane = false
 
           return (
             <WorkspacePaneContext.Provider
@@ -235,6 +239,7 @@ export function WorkspaceSplits({
                 split: multiple,
                 active: activeId === rect.id,
                 sidebar,
+                topBar,
                 initialState: seeds.get(rect.id),
                 registerStore,
                 registerLinkOpener,
@@ -286,6 +291,6 @@ export function WorkspaceSplits({
           }}
         />
       </div>
-    </div>
+    </WindowWithTopBar>
   )
 }

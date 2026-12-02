@@ -1,3 +1,6 @@
+import { TopBar } from '../../mexerica/shell/TopBar'
+import { useTopBar } from '../../mexerica/shell/useTopBar'
+
 import { SidebarFooter } from './SidebarFooter'
 import { SidebarTeamSwitcher } from './header'
 import { storedSidebarWidth } from './state'
@@ -20,13 +23,18 @@ type Props = Pick<
  * nothing of a team, so no team-scoped request can start without one.
  */
 export function NoTeamSidebar({ loading, onCreateTeam, ...footer }: Props) {
+  // The window's top bar shows the loading switcher (or "Create or join team") and the logo.
+  const topBar = useTopBar(
+    <TopBar teamLoading={loading} showCreateTeam onCreateTeam={onCreateTeam} />,
+  )
+
   return (
     <aside
       style={{ width: storedSidebarWidth() }}
       className="sidebar-surface flex flex-shrink-0 flex-col"
     >
-      <div className="titlebar-drag desk-titlebar-row flex-shrink-0" />
-      <SidebarTeamSwitcher loading={loading} onCreateTeam={onCreateTeam} />
+      {!topBar && <div className="titlebar-drag desk-titlebar-row flex-shrink-0" />}
+      {!topBar && <SidebarTeamSwitcher loading={loading} onCreateTeam={onCreateTeam} />}
       <div className="flex-1" />
       <SidebarFooter connectorsOpen={false} onSelect={() => {}} {...footer} />
     </aside>

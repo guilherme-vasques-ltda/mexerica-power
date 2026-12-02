@@ -36,6 +36,8 @@ export const themes = {
     // Lines belong to controls only; areas are separated by surfaces, not dividers.
     'line.control': '#EADFCF',
     'line.focus': '#6B5A4D',
+    // The brand's Orange (Laranja) under the top bar, the same in both themes.
+    'line.brand': '#F58A1F',
 
     // The primary action is a burnt orange rather than the brand's Orange: `text.inverse`
     // is also the text on `status.danger` and `status.attention`, so it stays light here,
@@ -82,6 +84,7 @@ export const themes = {
 
     'line.control': '#3A2E25',
     'line.focus': '#A89A8B',
+    'line.brand': '#F58A1F',
 
     // The primary action is the brand's Orange, labelled in Night.
     'action.primary': '#F58A1F',

@@ -2,6 +2,8 @@ import clsx from 'clsx'
 import { memo, useState } from 'react'
 
 import { useSuspendTitlebarDrag } from '../../hooks/useSuspendTitlebarDrag'
+import { TopBar } from '../../mexerica/shell/TopBar'
+import { useTopBar } from '../../mexerica/shell/useTopBar'
 import { RenameConversationDialog } from '../agent/panel/ConversationTitleEditor'
 import { openBotChannel } from '../channels/botChannel'
 import { SIDEBAR_PANEL_PADDING_CLASS } from '../SidebarNavItem'
@@ -164,6 +166,21 @@ export const Sidebar = memo(function Sidebar({
     onOpenKey,
   }
   const showSidebar = !collapsed || peek
+  const headerProps = {
+    stats: { teamId: scope.teamId, active, agentSessionId, onSelect },
+    collapsed,
+    onToggleCollapse,
+    canGoBack,
+    canGoForward,
+    onBack,
+    onForward,
+    history,
+    chatOf: (id: string) => agentSessions.find((chat) => chat.sessionId === id),
+    onSearch,
+    ...{ teamSegment, onOpenComputers, onOpenSettings, onOpenMyPreferences, onCreateTeam },
+  }
+  // The window's top bar takes the header and the team switcher when there is one.
+  const topBar = useTopBar(<TopBar {...headerProps} />)
 
   useSuspendTitlebarDrag(collapsed && peek)
 
@@ -206,26 +223,8 @@ export const Sidebar = memo(function Sidebar({
             )}
           />
         )}
-        <SidebarHeaderBar
-          stats={{ teamId: scope.teamId, active, agentSessionId, onSelect }}
-          collapsed={collapsed}
-          onToggleCollapse={onToggleCollapse}
-          canGoBack={canGoBack}
-          canGoForward={canGoForward}
-          onBack={onBack}
-          onForward={onForward}
-          history={history}
-          chatOf={(id) => agentSessions.find((chat) => chat.sessionId === id)}
-          onSearch={onSearch}
-        />
-        <SidebarTeamSwitcher
-          teamSegment={teamSegment}
-          loading={false}
-          onOpenComputers={onOpenComputers}
-          onOpenSettings={onOpenSettings}
-          onOpenMyPreferences={onOpenMyPreferences}
-          onCreateTeam={onCreateTeam}
-        />
+        {!topBar && <SidebarHeaderBar {...headerProps} />}
+        {!topBar && <SidebarTeamSwitcher {...headerProps} loading={false} />}
         {teamView ? (
           <SidebarTeamPages
             page={sidebarPage}
