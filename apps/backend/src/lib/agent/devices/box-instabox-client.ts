@@ -180,6 +180,11 @@ export function boxesAvailable(): boolean {
   return config.box.instabox !== null && boxBackendUrl() !== undefined
 }
 
+export function requireBoxesAvailable(available = boxesAvailable()): void {
+  if (!available)
+    throw new AppError(503, 'box_unavailable', 'This computer is unavailable on this server.')
+}
+
 /**
  * A failed instabox call, in words for whoever asked: what failed, never instabox's own
  * text, which can name the account and its owner. That text goes to the server log.

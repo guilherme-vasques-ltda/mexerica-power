@@ -9,6 +9,7 @@ import {
   memberAccess,
   requireDeviceAccess,
 } from '@/lib/agent/devices/box-access'
+import { requireBoxesAvailable } from '@/lib/agent/devices/box-instabox-client'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
@@ -114,6 +115,8 @@ export function createAgentDeviceBoxRoutes(deps: AgentDeviceRouteDependencies) {
   // `instaboxAccountId` it is on that team account, which instabox bills, not the deployment's.
   routes.post('/devices/boxes', zv('json', boxCreateSchema), async (c) => {
     const box = requireBoxes()
+
+    requireBoxesAvailable(box.available())
     const { label, teamId: requestedTeamId, vcpus, access: requested } = c.req.valid('json')
     const teamId = readTeamIdCandidate(c, requestedTeamId)
 
@@ -197,7 +200,10 @@ export function createAgentDeviceBoxRoutes(deps: AgentDeviceRouteDependencies) {
       'manage',
       deps.access,
     )
-    const device = await requireBoxes().resume(target.userId, target.deviceId)
+    const box = requireBoxes()
+
+    requireBoxesAvailable(box.available())
+    const device = await box.resume(target.userId, target.deviceId)
 
     return c.json(await viewOrGone(device))
   })

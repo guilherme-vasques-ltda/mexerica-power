@@ -17,10 +17,12 @@ import { boxConnection } from './box-instabox-account'
 import {
   AGENT_COMMAND,
   QUICK_TIMEOUT_MS,
+  boxesAvailable,
   busy,
   downloadEnv,
   killBoxMachine,
   requireBackendUrl,
+  requireBoxesAvailable,
   unavailable,
 } from './box-instabox-client'
 import { startBox } from './box-instabox-start'
@@ -80,6 +82,7 @@ const lastHeal = new Map<string, number>()
 
 /** A running machine whose host is not connected gets its host started again, at most once a minute. */
 export function healBox(userId: string, deviceId: string): void {
+  if (!boxesAvailable()) return
   const now = Date.now()
 
   if (now - (lastHeal.get(deviceId) ?? 0) < 60_000) return
@@ -116,6 +119,7 @@ export async function pauseBox(userId: string, deviceId: string): Promise<AgentD
  * its processes. An update runs BOX_UPDATE_COMMAND, which restarts the host on the newest CLI.
  */
 export async function resumeBox(userId: string, deviceId: string, command = AGENT_COMMAND) {
+  requireBoxesAvailable()
   const device = requireBox(await getAgentDevice(userId, deviceId), deviceId)
   const sandboxId = requireMachine(device)
 
@@ -213,6 +217,7 @@ export async function wakeBox(userId: string, deviceId: string): Promise<boolean
   const device = await getAgentDevice(userId, deviceId)
 
   if (!device?.box?.sandboxId) return false
+  requireBoxesAvailable()
   if (!boxUpdatingSince(device)) await resumeBox(userId, deviceId)
 
   return waitForPresence(userId, deviceId, WAKE_TIMEOUT_MS)

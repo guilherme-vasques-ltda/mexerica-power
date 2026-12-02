@@ -31,15 +31,18 @@ useBoxInstaboxLimit({
 })
 
 const saved = config.agent.publicBackendUrl
+const savedInstabox = config.box.instabox
 
 beforeEach(() => {
   checked.length = 0
   config.agent.publicBackendUrl = 'https://api.example.test'
+  config.box.instabox = { apiKey: 'test' }
 })
 
 // Config is shared by every test file in this process: put it back after each case.
 afterEach(() => {
   config.agent.publicBackendUrl = saved
+  config.box.instabox = savedInstabox
 })
 
 test('resuming a paused Box goes through the team limit, and a refusal is a 402', async () => {

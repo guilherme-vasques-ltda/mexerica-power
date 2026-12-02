@@ -23,6 +23,7 @@ import {
   killBoxMachine,
   orderRefused,
   requireBackendUrl,
+  requireBoxesAvailable,
   transient,
 } from './box-instabox-client'
 import { boxSize } from './box-instabox-limit'
@@ -71,6 +72,7 @@ export async function createBox(
     openRouterGift?: boolean
   } = {},
 ): Promise<AgentDevice> {
+  requireBoxesAvailable()
   const url = requireBackendUrl()
 
   if (accountId && !(await findInstaboxAccount(teamId, accountId)))

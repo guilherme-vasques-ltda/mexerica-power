@@ -1,8 +1,13 @@
+import { Sandbox } from '@insforge/instabox-sdk'
+import { describe, expect, spyOn, test } from 'bun:test'
+
+import { config } from '@/config'
+import { useAgentDevicePresence } from '@/lib/test/doubles/agent-devices-presence'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
+import { useBoxInstaboxAccount } from '@/lib/test/doubles/box-instabox-account'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { useLocalRuntimePresence } from '@/lib/test/doubles/local-runtime-presence'
 import type { TeamMembership } from '@/lib/identity/types'
-import { describe, expect, test } from 'bun:test'
 
 import { createMemoryPresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { useAgentSessionsShared } from '@/lib/test/doubles/agent-sessions-shared'
@@ -85,7 +90,16 @@ const fixture = (deviceId: string) => ({
   allowLocalExec: deviceId !== 'locked',
   createdAt: new Date(),
   updatedAt: new Date(),
-  ...(deviceId === 'box' ? { box: { provider: 'instabox' as const, teamId: 't1' } } : {}),
+  ...(deviceId === 'box'
+    ? {
+        box: {
+          provider: 'instabox' as const,
+          teamId: 't1',
+          accountId: '65f0000000000000000000a1',
+          sandboxId: 'm_paused',
+        },
+      }
+    : {}),
 })
 
 useAgentDeviceStore({
@@ -94,6 +108,8 @@ useAgentDeviceStore({
   findGrantedDevices: () => Promise.resolve([]),
 })
 useIdentity({ getTeamMembership: () => Promise.resolve({ role: 'EDITOR' } as TeamMembership) })
+useAgentDevicePresence({ isDevicePresent: () => Promise.resolve(false) })
+useBoxInstaboxAccount({ boxConnection: () => Promise.resolve({ apiKey: 'test' }) })
 
 const credentialOptions = useCredentialOptions({
   getAgentCredentialOptions: () => Promise.resolve(options),
@@ -179,6 +195,27 @@ test('a shared turn resolves the owner selection instead of the teammate devices
 
   expect(devices.map((device) => device.deviceId)).toEqual(['mac', 'box'])
   expect(devices.find((device) => device.deviceId === 'box')?.wake).toBeFunction()
+})
+
+test('implicit wake of a paused team Box refuses without connecting when offers are off', async () => {
+  const savedUrl = config.agent.publicBackendUrl
+  const savedInstabox = config.box.instabox
+  const connect = spyOn(Sandbox, 'connect').mockRejectedValue(new Error('unexpected connection'))
+
+  config.agent.publicBackendUrl = 'https://api.example.test'
+  config.box.instabox = null
+  try {
+    const devices = await resolveAvailableLocalExecDevices(ctx)
+    const wake = devices.find((device) => device.deviceId === 'box')?.wake
+
+    expect(wake).toBeFunction()
+    await expect(wake!()).rejects.toMatchObject({ status: 503, code: 'box_unavailable' })
+    expect(connect).not.toHaveBeenCalled()
+  } finally {
+    config.agent.publicBackendUrl = savedUrl
+    config.box.instabox = savedInstabox
+    connect.mockRestore()
+  }
 })
 
 test('offers a terminal only on a computer whose runtime reports it can open one', async () => {
