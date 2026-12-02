@@ -19,11 +19,24 @@ function fixture() {
     return c.json({ size: file instanceof File ? file.size : null })
   })
   app.post('/teams/:teamId/designs', bodyLimit({ maxSize: 20 * MiB }))
-  app.all('*', async (c) => {
-    reads++
-    const body = await c.req.json<{ text: string }>()
+  app.on(
+    ['POST', 'PATCH'],
+    [
+      '/json',
+      '/teams/:teamId/designs',
+      '/teams/:teamId/cloudflare-accounts/:accountId/r2/buckets/:bucketName/objects',
+      '/teams/:teamId/cloudflare-accounts/:accountId/r2/buckets/:bucketName/objects/other',
+    ],
+    async (c) => {
+      reads++
+      const body = await c.req.json<{ text: string }>()
 
-    return c.json({ size: body.text.length })
+      return c.json({ size: body.text.length })
+    },
+  )
+  app.post('/gitlab-app/webhook', async (c) => {
+    if (c.req.header('X-Gitlab-Token') !== 'fixture') return c.text('unauthorized', 401)
+    return c.text(await c.req.text())
   })
 
   return { app, reads: () => reads }
@@ -109,5 +122,46 @@ describe('limitRequestBody', () => {
     expect(await response.json()).toEqual({ size: MiB })
     expect((await upload(path, 2 * MiB)).status).toBe(413)
     expect((await upload('/json', MiB)).status).toBe(413)
+  })
+
+  test('rejects unmatched requests and unauthorized GitLab webhooks without reading the body', async () => {
+    const { app } = fixture()
+    let pulls = 0
+    const body = () =>
+      new ReadableStream<Uint8Array>(
+        {
+          pull(controller) {
+            pulls++
+            controller.enqueue(new TextEncoder().encode(json(MiB + 1)))
+            controller.close()
+          },
+        },
+        { highWaterMark: 0 },
+      )
+
+    expect((await app.request('/unknown', { method: 'POST', body: body() })).status).toBe(404)
+    expect(
+      (await app.request('/gitlab-app/webhook', { method: 'POST', body: body() })).status,
+    ).toBe(401)
+    expect(pulls).toBe(0)
+    expect(
+      (
+        await app.request('/gitlab-app/webhook', {
+          method: 'POST',
+          headers: { 'X-Gitlab-Token': 'fixture' },
+          body: body(),
+        })
+      ).status,
+    ).toBe(413)
+    expect(pulls).toBe(1)
+
+    const valid = await app.request('/gitlab-app/webhook', {
+      method: 'POST',
+      headers: { 'X-Gitlab-Token': 'fixture' },
+      body: '{"text":"accepted"}',
+    })
+
+    expect(valid.status).toBe(200)
+    expect(await valid.text()).toBe('{"text":"accepted"}')
   })
 })

@@ -1,4 +1,6 @@
 import { bodyLimit } from 'hono/body-limit'
+import { HTTPException } from 'hono/http-exception'
+import { matchedRoutes } from 'hono/route'
 
 import type { Context, MiddlewareHandler } from 'hono'
 
@@ -6,6 +8,36 @@ const MiB = 1024 * 1024
 const onError = (c: Context) =>
   c.json({ error: { code: 'payload_too_large', message: 'Request body is too large' } }, 413)
 const defaultLimit = bodyLimit({ maxSize: MiB, onError })
+
+function deferBodyLimit(request: Request, body: ReadableStream<Uint8Array>): Request {
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined
+  let size = 0
+  const stream = new ReadableStream<Uint8Array>(
+    {
+      async pull(controller) {
+        reader ??= body.getReader()
+        const { done, value } = await reader.read()
+
+        if (done) {
+          controller.close()
+          return
+        }
+
+        size += value.byteLength
+        if (size > MiB) {
+          controller.error(new HTTPException(413, { message: 'Request body is too large' }))
+          await reader.cancel()
+          return
+        }
+        controller.enqueue(value)
+      },
+      cancel: (reason: unknown) => (reader ? reader.cancel(reason) : body.cancel(reason)),
+    },
+    { highWaterMark: 0 },
+  )
+
+  return new Request(request, { body: stream })
+}
 
 const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
   { method: 'POST', path: /^\/agent\/chat$/, maxMiB: 40 },
@@ -53,9 +85,15 @@ const rules = exceptions.map(({ method, path, maxMiB }) => ({
 }))
 
 export const limitRequestBody: MiddlewareHandler = (c, next) => {
-  if (!c.req.raw.body) return next()
+  const raw = c.req.raw
 
-  const path = c.req.path.replace(/\/$/, '')
+  if (!raw.body || !matchedRoutes(c).some((route) => route.method === c.req.method)) return next()
+
+  const path = c.req.path
+  if (c.req.method === 'POST' && path === '/gitlab-app/webhook') {
+    c.req.raw = deferBodyLimit(raw, raw.body)
+    return next()
+  }
   const rule = rules.find((entry) => entry.method === c.req.method && entry.path.test(path))
 
   if (!rule) return defaultLimit(c, next)
