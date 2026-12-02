@@ -9,6 +9,8 @@ export type SidebarStatsButtonProps = {
   active: string
   agentSessionId: string | null
   onSelect: (key: string) => void
+  /** Drawn in the icon rail: as large as its other buttons, named beside it. */
+  rail?: boolean
 }
 
 /** Management pages leave the conversation pane mounted underneath. */
@@ -17,12 +19,13 @@ export function SidebarStatsButton({
   active,
   agentSessionId,
   onSelect,
+  rail = false,
 }: SidebarStatsButtonProps) {
   const previous = useRef<{ teamId: string; key: string } | null>(null)
   const selected = active === 'team.home'
 
   return (
-    <Tooltip content={t('Stats')}>
+    <Tooltip content={t('Stats')} side={rail ? 'right' : undefined}>
       <button
         type="button"
         aria-label={t('Stats')}
@@ -44,9 +47,12 @@ export function SidebarStatsButton({
             onSelect('team.home')
           }
         }}
-        className={`titlebar-no-drag flex size-8 items-center justify-center rounded-md text-tertiary transition-colors hover:bg-[var(--sidebar-overlay-hover)] hover:text-secondary ${selected ? 'bg-[var(--sidebar-overlay-active)] text-secondary' : ''}`}
+        className={`titlebar-no-drag flex items-center justify-center text-tertiary transition-colors hover:bg-[var(--sidebar-overlay-hover)] hover:text-secondary ${rail ? 'size-9 rounded-[10px]' : 'size-8 rounded-md'} ${selected ? 'bg-[var(--sidebar-overlay-active)] text-secondary' : ''}`}
       >
-        <ChartNoAxesColumn className="size-[15px]" strokeWidth={1.5} />
+        <ChartNoAxesColumn
+          className={rail ? 'size-[18px]' : 'size-[15px]'}
+          strokeWidth={rail ? 1.8 : 1.5}
+        />
       </button>
     </Tooltip>
   )

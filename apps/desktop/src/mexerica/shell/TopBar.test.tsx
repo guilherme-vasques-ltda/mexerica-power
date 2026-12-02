@@ -93,17 +93,16 @@ test('a narrow window shows only the fruit', async () => {
   }
 })
 
-test('search and stats stay in the top bar until they move', async () => {
+test('search stays in the top bar until the list gets its field; Stats moved to the rail', async () => {
   const calls: string[] = []
   const view = await render({
     teamSegment: { label: 'Example team' },
     onSearch: () => calls.push('search'),
-    stats: { teamId: 'team', active: 'team.agent', agentSessionId: null, onSelect: () => {} },
   })
 
   try {
     await act(() => view.button('Search')?.click())
-    assert.ok(view.button('Stats'))
+    assert.equal(view.button('Stats'), undefined)
     assert.deepEqual(calls, ['search'])
   } finally {
     await view.unmount()

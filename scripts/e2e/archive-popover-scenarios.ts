@@ -40,11 +40,18 @@ export async function archivedTask(stack: Stack, title: string, parentSessionId?
   return sessionId
 }
 
+/** Opens the archived list from the rail's Settings menu, without waiting for a row. */
+export async function showArchived(page: Page) {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  await page.getByRole('menuitem', { name: 'Archive', exact: true }).click()
+
+  return page.locator('.sidebar-archive-overlay')
+}
+
 /** Opens the sidebar's Archived and waits for its list to show `title`. */
 export async function openArchived(page: Page, title: string) {
-  const popover = page.locator('.sidebar-archive-overlay')
+  const popover = await showArchived(page)
 
-  await page.getByRole('button', { name: 'Archived', exact: true }).click()
   await popover.getByText(title, { exact: true }).waitFor({ timeout: 15_000 })
 
   return popover

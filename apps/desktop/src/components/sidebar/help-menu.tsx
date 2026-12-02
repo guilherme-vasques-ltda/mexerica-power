@@ -1,12 +1,9 @@
 import clsx from 'clsx'
 import { ArrowDown, ArrowUpRight, CircleHelp, Keyboard, Palette } from 'lucide-react'
-import { useState } from 'react'
 
 import { api } from '../../api'
-import { DevPalette } from '../../devtools/palette'
 import { t } from '../../i18n'
 import { CHANGELOG_INDEX_URL } from '../../lib/whatsNew'
-import { ConfirmDialog } from '../ConfirmDialog'
 import { Kbd } from '../ui/kbd'
 import {
   Menu,
@@ -18,10 +15,10 @@ import {
   MenuTrigger,
 } from '../ui/menu'
 import { StatusDot } from '../ui/status-dot'
-import { useChangelog } from '../useChangelog'
-import { useReadyUpdate } from '../useReadyUpdate'
-import { WhatsNewReader } from '../WhatsNewReader'
 
+import { useHelpMenu } from './useHelpMenu'
+
+import type { HelpMenuState } from './useHelpMenu'
 import type { ChangelogEntry } from '../../types/team'
 import type { ReadyUpdate } from '../readyUpdate'
 
@@ -139,77 +136,58 @@ function HelpTrigger({ update, unread }: { update: ReadyUpdate | null; unread: b
   )
 }
 
-export function SidebarHelpMenu({ onOpenShortcutsHelp }: { onOpenShortcutsHelp?: () => void }) {
-  const changelog = useChangelog()
-  const update = useReadyUpdate()
-  const [paletteOpen, setPaletteOpen] = useState(false)
-  const [asking, setAsking] = useState(false)
-  const askToUpdate = () => setAsking(true)
+/** The help menu's items: the update, What's new, keyboard shortcuts and the dev palette. */
+export function HelpMenuItems({ help }: { help: HelpMenuState }) {
+  const { update, changelog, onOpenShortcutsHelp } = help
 
-  // A newer release that starts downloading takes the offer back until it is ready.
-  if (asking && update?.percent !== null) setAsking(false)
+  return (
+    <>
+      {update && (
+        <>
+          <UpdateItems update={update} onUpdate={help.askToUpdate} />
+          <MenuSeparator />
+        </>
+      )}
+      {changelog.entries.length > 0 && (
+        <>
+          <WhatsNewGroup entries={changelog.entries} onOpenEntry={changelog.openEntry} />
+          <MenuSeparator />
+        </>
+      )}
+      {onOpenShortcutsHelp && (
+        <MenuItem
+          icon={<Keyboard className="h-3.5 w-3.5" />}
+          hint={<Kbd combo="mod+/" />}
+          onClick={() => onOpenShortcutsHelp()}
+        >
+          {t('Keyboard shortcuts')}
+        </MenuItem>
+      )}
+      {import.meta.env.DEV && (
+        <MenuItem icon={<Palette className="h-3.5 w-3.5" />} onClick={help.togglePalette}>
+          Color palette (dev)
+        </MenuItem>
+      )}
+    </>
+  )
+}
+
+export function SidebarHelpMenu({ onOpenShortcutsHelp }: { onOpenShortcutsHelp?: () => void }) {
+  const help = useHelpMenu(onOpenShortcutsHelp)
 
   return (
     <>
       <Menu
         onOpenChange={(open) => {
-          if (open) changelog.markSeen()
+          if (open) help.changelog.markSeen()
         }}
       >
-        <HelpTrigger update={update} unread={changelog.unread} />
+        <HelpTrigger update={help.update} unread={help.changelog.unread} />
         <MenuContent side="top" align="end" sideOffset={8} className="w-[300px]">
-          {update && (
-            <>
-              <UpdateItems update={update} onUpdate={askToUpdate} />
-              <MenuSeparator />
-            </>
-          )}
-          {changelog.entries.length > 0 && (
-            <>
-              <WhatsNewGroup entries={changelog.entries} onOpenEntry={changelog.openEntry} />
-              <MenuSeparator />
-            </>
-          )}
-          {onOpenShortcutsHelp && (
-            <MenuItem
-              icon={<Keyboard className="h-3.5 w-3.5" />}
-              hint={<Kbd combo="mod+/" />}
-              onClick={() => onOpenShortcutsHelp()}
-            >
-              {t('Keyboard shortcuts')}
-            </MenuItem>
-          )}
-          {import.meta.env.DEV && (
-            <MenuItem
-              icon={<Palette className="h-3.5 w-3.5" />}
-              onClick={() => setPaletteOpen((open) => !open)}
-            >
-              Color palette (dev)
-            </MenuItem>
-          )}
+          <HelpMenuItems help={help} />
         </MenuContent>
       </Menu>
-      {update && (
-        <ConfirmDialog
-          open={asking}
-          title={t('Update ready')}
-          description={t(
-            'Restart to finish installing Nuphos {version}. Bots and tasks on this computer stop, so replies still running there are cut off.',
-            { version: update.version },
-          )}
-          confirmLabel={t('Update')}
-          cancelLabel={t('Not now')}
-          icon={<ArrowDown className="h-4 w-4" strokeWidth={2} />}
-          onConfirm={update.install}
-          onClose={() => setAsking(false)}
-        />
-      )}
-      {changelog.readerEntry && (
-        <WhatsNewReader entry={changelog.readerEntry} onClose={changelog.closeReader} />
-      )}
-      {import.meta.env.DEV && (
-        <DevPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
-      )}
+      {help.dialogs}
     </>
   )
 }

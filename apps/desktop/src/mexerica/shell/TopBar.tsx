@@ -6,7 +6,6 @@ import { SidebarSearchButton } from '../../components/session-search/SidebarSear
 import { SidebarTeamSwitcher } from '../../components/sidebar/header'
 import { SidebarHistoryButtons } from '../../components/sidebar/history-buttons'
 import { SidebarToggleButton } from '../../components/sidebar/nav-stack'
-import { SidebarStatsButton } from '../../components/sidebar/SidebarStatsButton'
 import { Button } from '../../components/ui/button'
 import { ThemeContext } from '../../hooks/useTheme'
 import { t } from '../../i18n'
@@ -14,7 +13,6 @@ import { BRAND_SYMBOL, brandLogo } from '../brandAssets'
 
 import type { SidebarSlot } from '../../app/workspace/sidebarSlot'
 import type { ChatLookup, HistoryTimeline } from '../../components/sidebar/historyRows'
-import type { SidebarStatsButtonProps } from '../../components/sidebar/SidebarStatsButton'
 import type { TeamSwitcherActions } from '../../components/sidebar/team-switcher-menu'
 import type { BreadcrumbSegment } from '../../components/Toolbar'
 import type { ReactNode, RefObject } from 'react'
@@ -35,8 +33,6 @@ export type TopBarProps = TeamSwitcherActions & {
   chatOf?: ChatLookup
   /** Opens ⌘K. Lives here until the list card gets its search field. */
   onSearch?: () => void
-  /** The stats button. Lives here until the icon rail takes it. */
-  stats?: SidebarStatsButtonProps
   /** Forces the fruit-only logo (true) or the full one (false); measured when left out. */
   compactLogo?: boolean
 }
@@ -102,7 +98,6 @@ export function TopBar({
   history,
   chatOf,
   onSearch,
-  stats,
   compactLogo,
   ...teamActions
 }: TopBarProps) {
@@ -159,7 +154,6 @@ export function TopBar({
             />
           )}
           {onSearch && <SidebarSearchButton onSearch={onSearch} />}
-          {stats && <SidebarStatsButton {...stats} />}
         </div>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 top-[var(--sheet-inset)] flex items-center justify-center">
           <img

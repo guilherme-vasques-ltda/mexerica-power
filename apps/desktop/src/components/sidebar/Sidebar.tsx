@@ -2,7 +2,9 @@ import clsx from 'clsx'
 import { memo, useState } from 'react'
 
 import { useSuspendTitlebarDrag } from '../../hooks/useSuspendTitlebarDrag'
+import { RAIL_WIDTH } from '../../mexerica/shell/AppRail'
 import { TopBar } from '../../mexerica/shell/TopBar'
+import { useAppRail } from '../../mexerica/shell/useAppRail'
 import { useTopBar } from '../../mexerica/shell/useTopBar'
 import { RenameConversationDialog } from '../agent/panel/ConversationTitleEditor'
 import { openBotChannel } from '../channels/botChannel'
@@ -17,7 +19,6 @@ import { useRowConfirms } from './row-confirms'
 import { chatSectionActions, useProjectRows } from './section-actions'
 import { SidebarSectionList } from './sections-list'
 import { teamSections } from './sections-services'
-import { SidebarFooter } from './SidebarFooter'
 import { SidebarTeamPages } from './SidebarTeamPages'
 import { settingsBackTarget } from './types'
 import { useChatNavKeys } from './use-chat-nav-keys'
@@ -29,55 +30,49 @@ import { sectionsFor, sidebarView } from './view'
 
 import type { ItemMenuRequest, SidebarProps } from './types'
 
-export const Sidebar = memo(function Sidebar({
-  scope,
-  active,
-  agentSessionId = null,
-  chatShown = true,
-  onChatArchived,
-  currentHref = null,
-  onSelect,
-  onOpenPath,
-  onOpenKey,
-  scopeChipForPath,
-  kubeconfigContext = null,
-  user,
-  onLogout,
-  grafanaInstance,
-  teamSegment,
-  identitySegment,
-  repositoryNav,
-  canGoBack = false,
-  canGoForward = false,
-  history,
-  onBack,
-  onForward,
-  onSidebarBack,
-  hierarchy,
-  onOpenComputers,
-  onOpenSettings,
-  onOpenMyPreferences,
-  onOpenUserSettings,
-  onOpenShortcutsHelp,
-  onSearch,
-  onCreateTeam,
-  pendingInvitations = [],
-  onAcceptInvitation,
-  onRejectInvitation,
-  rootIntegrations,
-  rootIntegrationsLoading = false,
-  connectorsOpen = false,
-  collapsed = false,
-  onToggleCollapse,
-  dynamicNavigation = false,
-  chatNavKeysLive = false,
-}: SidebarProps) {
+export const Sidebar = memo(function Sidebar(props: SidebarProps) {
+  const {
+    scope,
+    active,
+    agentSessionId = null,
+    chatShown = true,
+    onChatArchived,
+    currentHref = null,
+    onSelect,
+    onOpenPath,
+    onOpenKey,
+    scopeChipForPath,
+    kubeconfigContext = null,
+    user,
+    grafanaInstance,
+    teamSegment,
+    identitySegment,
+    repositoryNav,
+    canGoBack = false,
+    canGoForward = false,
+    history,
+    onBack,
+    onForward,
+    onSidebarBack,
+    hierarchy,
+    onOpenComputers,
+    onOpenSettings,
+    onOpenMyPreferences,
+    onSearch,
+    onCreateTeam,
+    rootIntegrations,
+    rootIntegrationsLoading = false,
+    collapsed = false,
+    onToggleCollapse,
+    dynamicNavigation = false,
+    chatNavKeysLive = false,
+  } = props
   const [renameTarget, setRenameTarget] = useState<{ sessionId: string; title: string } | null>(
     null,
   )
   const [sidebarPage, changeSidebarPage] = useSidebarMode(scope.teamId, agentSessionId)
   const teamId = scope.teamId
-  const chrome = useSidebarChrome({ teamId, collapsed })
+  const chrome = useSidebarChrome({ teamId, collapsed, leading: RAIL_WIDTH })
   const { width, dragging, setDragging, peek, setPeek } = chrome
   const { agentSessions, chatItems, newChatActive, archiveChat, unlinkChat, archivingIds } =
     useSidebarChats({
@@ -166,8 +161,17 @@ export const Sidebar = memo(function Sidebar({
     onOpenKey,
   }
   const showSidebar = !collapsed || peek
+  const { rail, changePage, archive } = useAppRail(props, {
+    teamView,
+    sections: sidebarSections,
+    chatItems,
+    openBot,
+    projectRows: projects.rows,
+    listProps,
+    page: sidebarPage,
+    onPage: changeSidebarPage,
+  })
   const headerProps = {
-    stats: { teamId: scope.teamId, active, agentSessionId, onSelect },
     collapsed,
     onToggleCollapse,
     canGoBack,
@@ -186,6 +190,7 @@ export const Sidebar = memo(function Sidebar({
 
   return (
     <>
+      {rail}
       <div
         aria-hidden
         className={clsx('flex-shrink-0', !dragging && 't-resize')}
@@ -193,21 +198,28 @@ export const Sidebar = memo(function Sidebar({
       />
       {collapsed && (
         <div
-          className="absolute left-0 top-0 bottom-0 z-30 w-2.5"
+          className="absolute top-0 bottom-0 z-30 w-2.5"
+          style={{ left: RAIL_WIDTH }}
           onMouseEnter={() => setPeek(true)}
         />
       )}
       <aside
         style={{
+          left: RAIL_WIDTH,
           width,
-          transform: showSidebar ? 'translateX(0)' : 'translateX(-100%)',
+          // Hidden, it slides out from under the rail, past the window's edge.
+          transform: showSidebar
+            ? 'translateX(0)'
+            : `translateX(calc(-100% - ${String(RAIL_WIDTH)}px))`,
         }}
         onMouseEnter={collapsed ? () => setPeek(true) : undefined}
         // Only leaving past the trailing edge dismisses the peek.
-        onMouseLeave={collapsed ? (event) => setPeek(event.clientX < width) : undefined}
+        onMouseLeave={
+          collapsed ? (event) => setPeek(event.clientX < RAIL_WIDTH + width) : undefined
+        }
         data-focus-region={showSidebar ? 'sidebar' : undefined}
         className={clsx(
-          'sidebar-surface absolute left-0 top-0 bottom-0 z-40 flex flex-col',
+          'sidebar-surface absolute top-0 bottom-0 z-40 flex flex-col',
           'transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
           showSidebar ? 'pointer-events-auto' : 'pointer-events-none',
           // Lift the panel off the content while it floats; docked it sits flush.
@@ -228,7 +240,8 @@ export const Sidebar = memo(function Sidebar({
         {teamView ? (
           <SidebarTeamPages
             page={sidebarPage}
-            onPage={changeSidebarPage}
+            onPage={changePage}
+            archive={archive}
             sections={sidebarSections}
             listProps={listProps}
             onScroll={chrome.handleNavScroll}
@@ -257,19 +270,6 @@ export const Sidebar = memo(function Sidebar({
               <SidebarIdentitySelector scope={scope} segment={identitySegment} />
             </div>
           )}
-        <SidebarFooter
-          connectorsOpen={connectorsOpen}
-          onSelect={onSelect}
-          {...{
-            user,
-            onOpenUserSettings,
-            onLogout,
-            pendingInvitations,
-            onAcceptInvitation,
-            onRejectInvitation,
-            onOpenShortcutsHelp,
-          }}
-        />
       </aside>
       {renameTarget && (
         <RenameConversationDialog

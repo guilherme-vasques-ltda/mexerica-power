@@ -1,50 +1,36 @@
 import { Popover } from '@base-ui/react/popover'
-import { Archive, ChevronDown } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { ChevronDown } from 'lucide-react'
+import { useCallback, useRef, useState } from 'react'
 
 import { t } from '../../i18n'
-import { onChatArchived, onChatUnarchived } from '../../lib/chatArchiveEvents'
-import { useArchivedChats } from '../../views/archived-chats/useArchivedChats'
 import { Button } from '../ui/button'
-import { IconButton } from '../ui/icon-button'
 
 import { SidebarSectionList } from './sections-list'
 
+import type { SidebarArchive } from './useSidebarArchive'
 import type { ComponentProps, RefObject } from 'react'
 
+type ListProps = Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
+
 type Props = {
-  listProps: Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
-  /** The footer row the open list spans, above the button. */
+  listProps: ListProps
+  /** The edge of the pages the open list rises from, spanning their width. */
   row: RefObject<HTMLElement | null>
+  archive: SidebarArchive
 }
 
-/** Share the first archive page between availability and the expanded list. */
-export function SidebarArchiveSection({ listProps, row }: Props) {
-  const teamId = listProps.scope.teamId
-  const archive = useArchivedChats({ teamId, filter: '' })
-  const { reload } = archive
+/** The archived list over the bottom of the pages, while the Settings menu has it open. */
+export function SidebarArchiveSection({ listProps, row, archive }: Props) {
+  if (!archive.available) return null
 
-  // This window's own archives decide whether the button shows at all.
-  useEffect(() => {
-    const offArchived = onChatArchived((change) => {
-      if (change.teamId === teamId) reload()
-    })
-    const offUnarchived = onChatUnarchived(reload)
-
-    return () => {
-      offArchived()
-      offUnarchived()
-    }
-  }, [teamId, reload])
-
-  if (archive.items.length === 0 && !archive.failed) return null
-
-  return <ArchivePopover listProps={listProps} row={row} archive={archive} />
+  return <ArchivePopover listProps={listProps} row={row} state={archive} />
 }
 
-type ArchiveProps = Props & { archive: ReturnType<typeof useArchivedChats> }
-
-function ArchivePopover({ listProps, row, archive }: ArchiveProps) {
+function ArchivePopover({
+  listProps,
+  row,
+  state,
+}: Omit<Props, 'archive'> & { state: SidebarArchive }) {
   const anchor = useRef<HTMLDivElement>(null)
   const observeHeight = useCallback((element: HTMLDivElement | null) => {
     const page = anchor.current?.closest<HTMLElement>('[data-mode-pages]')
@@ -62,37 +48,20 @@ function ArchivePopover({ listProps, row, archive }: ArchiveProps) {
 
     return () => observer.disconnect()
   }, [])
-  const [open, setOpen] = useState(false)
+  const { open, setOpen, archive } = state
   const [panelVisible, setPanelVisible] = useState(false)
 
+  if (open && !panelVisible) setPanelVisible(true)
+
   return (
-    <div
-      ref={anchor}
-      data-archive-expanded={open || panelVisible ? 'true' : undefined}
-      className="flex items-center"
-    >
+    <div ref={anchor} data-archive-expanded={open || panelVisible ? 'true' : undefined}>
       <Popover.Root
         open={open}
-        onOpenChange={(next) => {
-          setOpen(next)
-          if (!next) return
-          setPanelVisible(true)
-          // Agents, auto-archive and other devices archive too: read the list afresh.
-          archive.reload()
-        }}
+        onOpenChange={setOpen}
         onOpenChangeComplete={(next) => {
           if (!next) setPanelVisible(false)
         }}
       >
-        <Popover.Trigger
-          render={
-            <IconButton
-              label={t('Archived')}
-              icon={<Archive strokeWidth={1.8} />}
-              className="w-8 data-[popup-open]:bg-state-hover data-[popup-open]:text-primary"
-            />
-          }
-        />
         <Popover.Portal>
           <Popover.Positioner
             side="top"
@@ -128,13 +97,17 @@ function ArchivePopover({ listProps, row, archive }: ArchiveProps) {
           </Popover.Positioner>
         </Popover.Portal>
       </Popover.Root>
-      {/* Archived is not a page: it stays first, and the tabs drag only past this line. */}
-      <span aria-hidden className="mx-1.5 h-4 w-px bg-state-selected" />
     </div>
   )
 }
 
-function ArchiveItems({ listProps, archive }: Omit<ArchiveProps, 'row'>) {
+function ArchiveItems({
+  listProps,
+  archive,
+}: {
+  listProps: ListProps
+  archive: SidebarArchive['archive']
+}) {
   return (
     <>
       <SidebarSectionList

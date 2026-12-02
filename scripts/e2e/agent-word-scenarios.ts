@@ -20,7 +20,9 @@ export const agentWordScenarios: Scenario[] = [
     name: 'a Task and the shortcuts list never say Agent',
     run: async (page) => {
       await noAgentLabel(page, 'agent-words-task')
-      await page.getByRole('button', { name: 'Help', exact: true }).click()
+      // Help is a submenu of the rail's Settings menu.
+      await page.getByRole('button', { name: 'Settings', exact: true }).click()
+      await page.getByRole('menuitem', { name: 'Help', exact: true }).click()
       await page.getByRole('menuitem', { name: /Keyboard shortcuts/ }).click()
       await page.getByText('Send message', { exact: true }).waitFor()
       await noAgentLabel(page, 'agent-words-shortcuts')

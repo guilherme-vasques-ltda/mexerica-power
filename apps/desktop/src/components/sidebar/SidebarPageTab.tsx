@@ -40,6 +40,7 @@ export function SidebarPageTab({
   label,
   shortcut,
   shortcutHint,
+  tooltipSide,
   count,
   active,
   bounds,
@@ -53,6 +54,8 @@ export function SidebarPageTab({
   label: string
   shortcut: string
   shortcutHint?: string
+  /** Where the name shows; beside the tab in the vertical rail. */
+  tooltipSide?: 'top' | 'right'
   count: number
   active: boolean
   bounds: RefObject<HTMLDivElement | null>
@@ -92,6 +95,7 @@ export function SidebarPageTab({
       <Tooltip
         content={`${label}  ${comboText(shortcut)}`}
         disabled={lifted}
+        side={tooltipSide}
         trigger={
           <button
             id={`sidebar-${id}-tab`}

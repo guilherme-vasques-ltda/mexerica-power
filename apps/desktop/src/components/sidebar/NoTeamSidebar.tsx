@@ -1,7 +1,7 @@
+import { AppRail } from '../../mexerica/shell/AppRail'
 import { TopBar } from '../../mexerica/shell/TopBar'
 import { useTopBar } from '../../mexerica/shell/useTopBar'
 
-import { SidebarFooter } from './SidebarFooter'
 import { SidebarTeamSwitcher } from './header'
 import { storedSidebarWidth } from './state'
 
@@ -19,24 +19,27 @@ type Props = Pick<
 
 /**
  * The sidebar before any team is open: teams loading, the backend unreachable,
- * or only invitations. It has the account, the invitations and help, and
- * nothing of a team, so no team-scoped request can start without one.
+ * or only invitations. Its icon rail has Settings (Help alone: the rest is a
+ * team's), the invitations and the account, and nothing of a team, so no
+ * team-scoped request can start without one.
  */
-export function NoTeamSidebar({ loading, onCreateTeam, ...footer }: Props) {
+export function NoTeamSidebar({ loading, onCreateTeam, ...account }: Props) {
   // The window's top bar shows the loading switcher (or "Create or join team") and the logo.
   const topBar = useTopBar(
     <TopBar teamLoading={loading} showCreateTeam onCreateTeam={onCreateTeam} />,
   )
 
   return (
-    <aside
-      style={{ width: storedSidebarWidth() }}
-      className="sidebar-surface flex flex-shrink-0 flex-col"
-    >
-      {!topBar && <div className="titlebar-drag desk-titlebar-row flex-shrink-0" />}
-      {!topBar && <SidebarTeamSwitcher loading={loading} onCreateTeam={onCreateTeam} />}
-      <div className="flex-1" />
-      <SidebarFooter connectorsOpen={false} onSelect={() => {}} {...footer} />
-    </aside>
+    <>
+      <AppRail {...account} />
+      <aside
+        style={{ width: storedSidebarWidth() }}
+        className="sidebar-surface flex flex-shrink-0 flex-col"
+      >
+        {!topBar && <div className="titlebar-drag desk-titlebar-row flex-shrink-0" />}
+        {!topBar && <SidebarTeamSwitcher loading={loading} onCreateTeam={onCreateTeam} />}
+        <div className="flex-1" />
+      </aside>
+    </>
   )
 }

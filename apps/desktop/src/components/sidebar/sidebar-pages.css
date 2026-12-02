@@ -22,6 +22,23 @@
   display: flex;
   gap: 2px;
 }
+.sidebar-page-indicators[data-orientation='vertical'] {
+  padding: 0;
+}
+.sidebar-page-indicators[data-orientation='vertical'] .sidebar-page-tabs {
+  flex-direction: column;
+  gap: 4px;
+}
+/* In the icon rail a tab is as large as the rail's other buttons. */
+.sidebar-page-indicators[data-orientation='vertical'] .sidebar-page-indicator {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+.sidebar-page-indicators[data-orientation='vertical'] .sidebar-page-indicator svg {
+  width: 18px;
+  height: 18px;
+}
 .sidebar-page-tab {
   position: relative;
   border-radius: 8px;
