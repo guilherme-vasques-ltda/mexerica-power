@@ -1,6 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { randomBytes } from 'node:crypto'
 
 import { deleteComposioTrigger } from '@/lib/composio-triggers'
+import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
 import { getRedis, redisEnabled } from '@/lib/redis'
 
@@ -34,7 +37,7 @@ function instanceKey(
   return `composio:instance:${binding.connectedAccountId}:${binding.event}:${JSON.stringify(config)}`
 }
 
-/** The token the shared lock was taken with, or null when going ahead without it. */
+/** The token the shared lock was taken with, or null when Redis is disabled. */
 async function acquireShared(key: string): Promise<string | null> {
   if (!redisEnabled()) return null
   const token = randomBytes(12).toString('hex')
@@ -46,13 +49,12 @@ async function acquireShared(key: string): Promise<string | null> {
     } catch (error) {
       logError('agent.trigger.composio_lock_failed', error, {})
 
-      return null
+      throw new AppError(503, 'composio_lock_unavailable', 'Could not lock the connector trigger')
     }
     if (Date.now() >= deadline) {
-      // A holder that died frees the key when it expires; going ahead is no worse than before.
       logEvent('warn', 'agent.trigger.composio_lock_timeout', {})
 
-      return null
+      throw new AppError(503, 'composio_lock_unavailable', 'Could not lock the connector trigger')
     }
     await new Promise((resolve) => setTimeout(resolve, LOCK_POLL_MS))
   }
@@ -76,15 +78,18 @@ export async function withComposioInstanceLock<T>(
 
   local.set(key, tail)
   await before
-  const shared = await acquireShared(key)
-
   try {
-    return await body()
+    const shared = await acquireShared(key)
+
+    try {
+      return await body()
+    } finally {
+      if (shared)
+        await getRedis()
+          .eval(RELEASE_SCRIPT, 1, key, shared)
+          .catch(() => undefined)
+    }
   } finally {
-    if (shared)
-      await getRedis()
-        .eval(RELEASE_SCRIPT, 1, key, shared)
-        .catch(() => undefined)
     done()
     if (local.get(key) === tail) local.delete(key)
   }
