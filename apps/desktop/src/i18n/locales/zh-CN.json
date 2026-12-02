@@ -5081,6 +5081,7 @@
   "This computer is controlled from your phone": "这台电脑正由你的手机控制",
   "This computer is not in your vault.": "这台电脑尚未加入保险库。",
   "This computer is offline. It shows the last setting it reported.": "这台电脑目前离线，显示的是它最后报告的设置。",
+  "This computer is unavailable on this server.": "此服务器无法使用这台电脑。",
   "This computer waits for approval.": "这台电脑正在等待批准。",
   "This computer · {provider}": "此电脑 · {provider}",
   "This connection attempt expired or was cancelled. Click Connect again.": "此次连接尝试已过期或已取消。请再次点击“连接”。",

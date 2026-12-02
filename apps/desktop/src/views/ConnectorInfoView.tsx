@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef, useState } from 'react'
 
 import { toast } from '../components/ui/toast'
@@ -14,6 +15,7 @@ import { hasConnectorManagement } from './connector-info/managementProviders'
 import { useEscapeToExit } from './connector-info/useEscapeToExit'
 import { ManageOnpremCredentialDialog } from './ManageOnpremCredentialDialog'
 import { ReplaceInstaboxKeyDialog } from './ReplaceInstaboxKeyDialog'
+import { useBoxAvailable } from './settings/useAgentDevices'
 import { useResetOnKey } from './useResetOnKey'
 
 import type { ConnectorInfoProvider } from '../lib/appRoutes'
@@ -23,9 +25,6 @@ import type { ConnectorInfoAction } from './connector-info/ConnectorInfoPage'
 import type { DisconnectTarget } from './connector-info/DisconnectConnectorDialog'
 import type { LoadedConnectorInfo } from './connector-info/loadConnectorInfo'
 
-// Every installed connector row opens this shared info page. Providers with a
-// resource browser expose it as a primary action; providers with management UI
-// render that UI below the same identity, connection, and information shell.
 export {
   CONNECTOR_INFO_PROVIDERS,
   CONNECTOR_INFO_LABELS,
@@ -172,7 +171,9 @@ export function ConnectorInfoView({
   useEscapeToExit(onExit, rootRef)
 
   const providerLabel = CONNECTOR_INFO_LABELS[provider]
-  const addAction = installedConnectorAddAction(provider)
+  const boxAvailable = useBoxAvailable()
+  const addAction =
+    provider !== 'instabox' || boxAvailable ? installedConnectorAddAction(provider) : undefined
   const onBindingsChanged = () => {
     setReloadKey((key) => key + 1)
     onConnectionsChanged()

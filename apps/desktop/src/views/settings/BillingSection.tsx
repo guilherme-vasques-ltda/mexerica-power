@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AlertCircle, Box, CalendarDays, Info, Lock } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
@@ -22,7 +23,7 @@ import { BOX_PLANS } from './boxPresentation'
 import { BoxUsageChart } from './BoxUsageChart'
 import { LoadFailed, SectionHeader } from './shared'
 import { useAdminName } from './useAdminName'
-import { useAgentDevices } from './useAgentDevices'
+import { useAgentDevices, useBoxAvailable } from './useAgentDevices'
 import { useBoxUsage } from './useBoxUsage'
 
 import type { OpenBilling } from './billing'
@@ -184,7 +185,9 @@ function Subscribed({
  * Stripe portal; other members see the plan and its use.
  */
 export function BillingSection({ teamId, isAdmin }: { teamId: string; isAdmin: boolean }) {
+  const boxAvailable = useBoxAvailable()
   const { usage, failed, reload, watch } = useBoxUsage(teamId)
+  const showBoxPlan = boxAvailable || usage?.subscribed === true
   const admin = useAdminName(teamId, !isAdmin)
   const [summaryRevision, setSummaryRevision] = useState(0)
   const billing = useOpenBilling(teamId, watch)
@@ -217,16 +220,16 @@ export function BillingSection({ teamId, isAdmin }: { teamId: string; isAdmin: b
       <div className="mx-auto flex max-w-[640px] flex-col gap-7 px-8 py-10">
         <SectionHeader
           title={t('Billing')}
-          description={t("Your team's computer plan, billed monthly.")}
+          description={showBoxPlan ? t("Your team's computer plan, billed monthly.") : ''}
         />
         <FreeCreditCards teamId={teamId} isAdmin={isAdmin} />
-        {!usage &&
-          (failed ? (
-            <LoadFailed message={t('Couldn’t load your plan.')} onRetry={reload} />
-          ) : (
-            <p className="text-[13px] text-tertiary">{t('Loading…')}</p>
-          ))}
-        {usage?.limitVcpus === null && (
+        {!usage && failed && (
+          <LoadFailed message={t('Couldn’t load your plan.')} onRetry={reload} />
+        )}
+        {!usage && !failed && boxAvailable && (
+          <p className="text-[13px] text-tertiary">{t('Loading…')}</p>
+        )}
+        {boxAvailable && usage?.limitVcpus === null && (
           <p className="text-[13px] text-tertiary">
             {t('Computers have no vCPU limit on this deployment.')}
           </p>
@@ -243,7 +246,7 @@ export function BillingSection({ teamId, isAdmin }: { teamId: string; isAdmin: b
             admin={admin}
           />
         )}
-        {usage && usage.limitVcpus !== null && !usage.subscribed && (
+        {boxAvailable && usage && usage.limitVcpus !== null && !usage.subscribed && (
           <NoPlan
             teamId={teamId}
             billing={isAdmin && usage.billingUrl ? billing : null}

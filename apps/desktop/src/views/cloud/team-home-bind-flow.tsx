@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
 
 import { isMexericaConnectorAvailable } from '../../mexerica/connector-availability'
@@ -10,6 +9,7 @@ import { BindSupabaseDialog } from '../BindSupabaseDialog'
 import { BindVercelDialog } from '../BindVercelDialog'
 import { BindPlaudDialog } from '../BindPlaudDialog'
 import { BindTrelloDialog } from '../BindTrelloDialog'
+import { useBoxAvailable } from '../settings/useAgentDevices'
 import { useResetOnKey } from '../useResetOnKey'
 
 import { isBindDialogKey } from './team-home-bind'
@@ -54,6 +54,7 @@ export const TeamHomeBindFlow = forwardRef<
   ref,
 ) {
   const [bindProvider, setBindProvider] = useState<BindProvider | null>(null)
+  const boxAvailable = useBoxAvailable()
   const [bindGithubOpen, setBindGithubOpen] = useState(false)
   const [bindGitlabOpen, setBindGitlabOpen] = useState(false)
   const [bindLinearOpen, setBindLinearOpen] = useState(false)
@@ -98,6 +99,7 @@ export const TeamHomeBindFlow = forwardRef<
 
   function handlePickIntegration(key: AddIntegrationKey, mode: BindMode = 'install') {
     if (!isMexericaConnectorAvailable(key)) return
+    if (key === 'instabox' && !boxAvailable) return
     setAddOpen(false)
     setBindMode(mode)
     if (!isBindDialogKey(key)) {
@@ -181,7 +183,7 @@ export const TeamHomeBindFlow = forwardRef<
         onChanged={onChanged}
         onFocusConnector={onFocusConnector}
         onDialogsClosed={onDialogsClosed}
-        bindProvider={bindProvider}
+        bindProvider={bindProvider === 'instabox' && !boxAvailable ? null : bindProvider}
         setBindProvider={setBindProvider}
         bindGithubOpen={bindGithubOpen}
         setBindGithubOpen={setBindGithubOpen}

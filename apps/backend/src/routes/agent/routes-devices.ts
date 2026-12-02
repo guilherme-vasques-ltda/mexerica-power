@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -143,7 +144,7 @@ const defaultDependencies: AgentDeviceRouteDependencies = {
   forgetOwnSignIn,
   renameDevice: renameAgentDevice,
   publicUrl: boxBackendUrl,
-  // Always on: a team may bring its own instabox account when the deployment has none.
+  // Kept for managing existing Boxes even when this deployment disallows new starts.
   box: {
     create: createBox,
     pause: pauseBox,

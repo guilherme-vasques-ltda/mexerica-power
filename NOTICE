@@ -69,6 +69,65 @@ apps/desktop/src/views/settings/SettingsSectionBody.tsx.
 The Mexerica name, logo and mascots are covered by TRADEMARK.md. The images in
 brand/ have their own usage rules in brand/LICENCA-DA-ARTE.md.
 
+Modified device availability, management and translation paths:
+
+- apps/backend/src/lib/agent/devices/box-instabox-client.ts
+- apps/backend/src/lib/agent/devices/box-instabox-create.test.ts
+- apps/backend/src/lib/agent/devices/box-instabox-create.ts
+- apps/backend/src/lib/agent/devices/box-instabox-resume.test.ts
+- apps/backend/src/lib/agent/devices/box-instabox.ts
+- apps/backend/src/lib/agent/devices/box-wake.test.ts
+- apps/backend/src/lib/agent/devices/box-wake.ts
+- apps/backend/src/lib/agent/queued-turn.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/boxes.test.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/local-exec.test.ts
+- apps/backend/src/routes/agent/routes-chat-post-new-conversation.test.ts
+- apps/backend/src/routes/agent/routes-devices-box.ts
+- apps/backend/src/routes/agent/routes-devices.test.ts
+- apps/backend/src/routes/agent/routes-devices.ts
+- apps/backend/src/routes/instabox-accounts.test.ts
+- apps/backend/src/routes/instabox-accounts.ts
+- apps/backend/src/routes/teams/agent-runtimes-status-wake.test.ts
+- apps/desktop/electron/agent/chat-http-failure.test.ts
+- apps/desktop/electron/agent/chat-http-failure.ts
+- apps/desktop/electron/api-endpoint.ts
+- apps/desktop/electron/atlas/boxes.test.ts
+- apps/desktop/electron/atlas/boxes.ts
+- apps/desktop/electron/atlas/client-retry.test.ts
+- apps/desktop/electron/atlas/client.ts
+- apps/desktop/electron/main/channels-box.test.ts
+- apps/desktop/src/dashboards/NoAgentNotice.tsx
+- apps/desktop/src/i18n/locales/es.json
+- apps/desktop/src/i18n/locales/id.json
+- apps/desktop/src/i18n/locales/ja.json
+- apps/desktop/src/i18n/locales/ko.json
+- apps/desktop/src/i18n/locales/pt-BR.json
+- apps/desktop/src/i18n/locales/th.json
+- apps/desktop/src/i18n/locales/zh-CN.json
+- apps/desktop/src/i18n/locales/zh-TW.json
+- apps/desktop/src/lib/query/keys.ts
+- apps/desktop/src/views/AddIntegrationModal.tsx
+- apps/desktop/src/views/ConnectorInfoView.tsx
+- apps/desktop/src/views/cloud/connector-search.tsx
+- apps/desktop/src/views/cloud/connector-suggestions.ts
+- apps/desktop/src/views/cloud/team-home-bind-flow.tsx
+- apps/desktop/src/views/cloud/team-home-table.tsx
+- apps/desktop/src/views/onboarding/tour/CloudTour.tsx
+- apps/desktop/src/views/onboarding/tour/FirstBotPage.tsx
+- apps/desktop/src/views/onboarding/tour/NotificationsPage.tsx
+- apps/desktop/src/views/onboarding/tour/RuntimesPage.tsx
+- apps/desktop/src/views/onboarding/tour/claimComputer.ts
+- apps/desktop/src/views/settings/AddAgentDialog.tsx
+- apps/desktop/src/views/settings/BillingSection.tsx
+- apps/desktop/src/views/settings/BoxAgentStep.tsx
+- apps/desktop/src/views/settings/BoxPaywall.tsx
+- apps/desktop/src/views/settings/BoxRow.tsx
+- apps/desktop/src/views/settings/BoxSection.tsx
+- apps/desktop/src/views/settings/boxPaywallStore.ts
+- apps/desktop/src/views/settings/useAgentDevices.ts
+- apps/desktop/src/views/settings/useNewBox.ts
+- apps/desktop/src/views/settings/useRuntimeLogin.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

@@ -5081,6 +5081,7 @@
   "This computer is controlled from your phone": "Este computador é controlado pelo seu celular",
   "This computer is not in your vault.": "Este computador não está no seu cofre.",
   "This computer is offline. It shows the last setting it reported.": "Este computador está offline. Mostra a última configuração que ele informou.",
+  "This computer is unavailable on this server.": "Este computador está indisponível neste servidor.",
   "This computer waits for approval.": "Este computador aguarda aprovação.",
   "This computer · {provider}": "Este computador · {provider}",
   "This connection attempt expired or was cancelled. Click Connect again.": "Esta tentativa de conexão expirou ou foi cancelada. Clique em Conectar de novo.",

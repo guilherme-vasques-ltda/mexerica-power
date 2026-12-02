@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { config } from '@/config'
 import { accountSizes, findInstaboxAccount } from '@/lib/agent/devices/box-instabox-account'
+import { requireBoxesAvailable } from '@/lib/agent/devices/box-instabox-client'
 import { listTeamBoxes } from '@/lib/agent/devices/store'
 import { decryptInstaboxSecret, encryptInstaboxSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
@@ -63,6 +65,7 @@ instaboxAccountsRoutes.post(
   requireTeamRole('ADMINISTRATOR'),
   zv('json', bindSchema),
   async (c) => {
+    requireBoxesAvailable()
     const { label, apiKey } = c.req.valid('json')
 
     await readSizes(apiKey)

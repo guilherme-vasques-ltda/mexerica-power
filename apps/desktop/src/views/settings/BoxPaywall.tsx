@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Dialog } from '@base-ui/react/dialog'
 import { X } from 'lucide-react'
 import { useEffect, useSyncExternalStore } from 'react'
@@ -10,21 +11,24 @@ import { memberDisplayName, useTeamMembers } from '../../lib/bindingAccess'
 import { useOpenBilling } from './billing'
 import { PlanCards } from './BillingNoPlan'
 import { boxPaywall, boxPaywallLimitRead, paywallAudience } from './boxPaywallStore'
+import { useBoxAvailable } from './useAgentDevices'
 import { useBoxUsage } from './useBoxUsage'
 
 import type { BoxPaywallRequest } from './boxPaywallStore'
 
 const either = new Intl.ListFormat(locale, { type: 'disjunction' })
 
-function BoxPaywall({ request }: { request: BoxPaywallRequest }) {
+function BoxPaywall({ request, available }: { request: BoxPaywallRequest; available: boolean }) {
   const members = useTeamMembers(request.teamId)
   const { isAdmin, admins } = paywallAudience(members, useCurrentUser()?.id)
   const { usage, watch } = useBoxUsage(request.teamId)
   const billing = useOpenBilling(request.teamId, watch)
 
   useEffect(() => {
-    if (usage) boxPaywallLimitRead(usage.limitVcpus)
-  }, [usage])
+    if (usage && available) boxPaywallLimitRead(usage.limitVcpus)
+  }, [usage, available])
+
+  if (!available) return null
   const names = either.format(admins.map(memberDisplayName))
   // A team with a plan changes it in the billing portal; one without starts at Checkout.
   const opens = usage?.subscribed
@@ -79,6 +83,7 @@ function BoxPaywall({ request }: { request: BoxPaywallRequest }) {
 /** The one Box paywall, mounted once at the app root and opened by `openBoxPaywall`. */
 export function BoxPaywallHost() {
   const request = useSyncExternalStore(boxPaywall.subscribe, boxPaywall.current)
+  const boxAvailable = useBoxAvailable()
 
-  return request ? <BoxPaywall key={request.id} request={request} /> : null
+  return request ? <BoxPaywall key={request.id} request={request} available={boxAvailable} /> : null
 }

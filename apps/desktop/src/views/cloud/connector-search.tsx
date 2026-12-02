@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-
 import { Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
@@ -18,7 +17,7 @@ import { nameOf } from '../settings/personalCredentials'
 import { CatalogLogo } from './catalog-logo'
 import { connectorSuggestions, searchTerms } from './connector-suggestions'
 
-import type { CatalogItem } from '../addIntegrationCatalog'
+import type { CatalogCategory, CatalogItem } from '../addIntegrationCatalog'
 import type { PersonalConnector } from '../settings/personalCredentials'
 
 type Suggestion =
@@ -37,6 +36,7 @@ function statusOf(suggestion: Suggestion, installed: ReadonlySet<string>) {
  * offers matching connectors: arrows move, Enter opens the detail or setup view, Esc closes.
  */
 export function ConnectorSearch({
+  catalog,
   filter,
   onFilterChange,
   installed,
@@ -44,6 +44,7 @@ export function ConnectorSearch({
   onPick,
   onPickPersonal,
 }: {
+  catalog: CatalogCategory[]
   filter: string
   onFilterChange: (filter: string) => void
   installed: ReadonlySet<string>
@@ -55,7 +56,7 @@ export function ConnectorSearch({
   const [open, setOpen] = useState(false)
   const items = useMemo<Suggestion[]>(
     () => [
-      ...connectorSuggestions(filter, installed).map((item) => ({
+      ...connectorSuggestions(filter, installed, catalog).map((item) => ({
         kind: 'team' as const,
         key: item.key,
         name: item.name,
@@ -68,7 +69,7 @@ export function ConnectorSearch({
         item,
       })),
     ],
-    [filter, installed, personal],
+    [catalog, filter, installed, personal],
   )
 
   return (

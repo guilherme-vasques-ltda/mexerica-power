@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The Box paywall: where starting a Box is refused for the team's plan (402
 // box_vcpu_limit), the plans are offered instead, and the start runs again once one is bought.
 import { parseAtlasError } from '../../api/errors.ts'
@@ -9,6 +10,7 @@ export type BoxPaywallRequest = {
   teamId: string
   message: string
   retry: () => void
+  onDismiss?: () => void
   /** What happens once a plan is bought, when it is not the refused start running again. */
   afterPaid?: string
   /** The vCPU running the team needs, so plans too small are dimmed. */
@@ -36,15 +38,25 @@ export const boxPaywall = {
     }
   },
   current: () => request,
-  close: () => set(null),
+  close: () => {
+    const dismissed = request
+
+    set(null)
+    dismissed?.onDismiss?.()
+  },
 }
 
 /** Opens the paywall when `error` is the plan's refusal; false for any other error, which the caller reports. */
-export function openBoxPaywall(teamId: string, error: unknown, retry: () => void): boolean {
+export function openBoxPaywall(
+  teamId: string,
+  error: unknown,
+  retry: () => void,
+  onDismiss?: () => void,
+): boolean {
   const { code, message } = parseAtlasError(error)
 
   if (code !== 'box_vcpu_limit') return false
-  openBoxPlans(teamId, message, retry)
+  openBoxPlans(teamId, message, retry, { onDismiss })
 
   return true
 }
@@ -54,10 +66,13 @@ export function openBoxPlans(
   teamId: string,
   message: string,
   retry: () => void,
-  more: { afterPaid?: string; needs?: number } = {},
+  more: Pick<BoxPaywallRequest, 'afterPaid' | 'needs' | 'onDismiss'> = {},
 ): void {
   opened += 1
+  const dismissed = request
+
   set({ id: opened, teamId, message, retry, ...more })
+  dismissed?.onDismiss?.()
 }
 
 /** Each read of the team's limit while the paywall is open: once it grows, close and start again. */
