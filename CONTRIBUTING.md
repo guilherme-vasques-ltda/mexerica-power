@@ -104,10 +104,23 @@ git commit -s
 ```
 
 That appends a `Signed-off-by: Your Name <you@example.com>` trailer built from
-your Git `user.name` and `user.email`. CI's `DCO` check rejects a pull request
-when any non-merge commit lacks a `Signed-off-by` line that matches the
-commit's author exactly, so the name and email must be the ones the commit is
-authored with.
+your Git `user.name` and `user.email`. The name and email must match the commit
+author exactly, except for Dependabot as noted below.
+
+Pull requests do not run CI here today. Before merging, a maintainer runs the
+check from a trusted checkout of `main`, without checking out the pull
+request. Run the following from the repository root, replacing `15` with the
+pull request number:
+
+```sh
+pr=15
+git fetch origin main &&
+  git fetch origin "refs/pull/$pr/head" &&
+  bash scripts/check-dco.sh origin/main FETCH_HEAD
+```
+
+The script checks every non-merge commit in the pull request. Do not merge if
+the check fails.
 
 If you forgot, add the sign-off to the commits already on your branch and
 force-push it:
