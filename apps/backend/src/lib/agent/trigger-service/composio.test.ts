@@ -119,6 +119,29 @@ test('a trigger without a valid source does not start external collection', asyn
   expect(calls).toEqual([])
 })
 
+test('creating a Composio trigger without the webhook secret never starts a watcher', async () => {
+  const { webhookSecret } = config.byos.composio
+
+  try {
+    Object.assign(config.byos.composio, { webhookSecret: undefined })
+    await expect(
+      createTrigger(
+        {
+          name: 'Fixture',
+          triggerType: 'composio',
+          targetSessionId: 's',
+          messageTemplate: 'Fixture input',
+          composio: input,
+        },
+        { ...owner, source: 'user', credentialMode: 'all' },
+      ),
+    ).rejects.toMatchObject({ status: 503, code: 'composio_triggers_unavailable' })
+    expect(calls).toEqual([])
+  } finally {
+    Object.assign(config.byos.composio, { webhookSecret })
+  }
+})
+
 describe('resolveComposioBinding', () => {
   test('binds the owner credential connection to their own Bot', async () => {
     expect(
