@@ -235,7 +235,8 @@ pull request that repairs it adds the scenario that would have caught it.
 
 Every worktree or clone can run `bun run dev` at the same time. All of them
 share one Mongo / RustFS / runtime stack, whose secrets live in
-`~/.config/nuphos/dev-stack.env`. The first run copies the main checkout's
+`~/.config/mexerica/dev-stack.env` on macOS/Linux (or the Mexerica configuration
+directory when overridden or on Windows). The first run copies the main checkout's
 `deploy/compose/.env`, and takes the S3 keys from the running stack when there
 is one. If that file and the running stack ever disagree, `bun run dev` stops
 before recreating the stack under the other instances; copy the stack's keys
@@ -243,9 +244,9 @@ into the file, or wipe the stack with `bun run dev:reset`. Everything else deriv
 name, which is the checkout's directory name or `NUPHOS_DEV_INSTANCE`:
 
 - the backend, Vite and DevTools (CDP) ports, each claimed free at start;
-- the Desktop profile, `Nuphos Dev (<name> local)`;
-- the Desktop sign-in, `~/.config/nuphos/cli.dev.<name>.yaml`;
-- the logs, `$TMPDIR/nuphos-dev-logs/<name>/`.
+- the Desktop profile, `Mexerica Dev (<name> local)`;
+- the Desktop sign-in, `cli.dev.<name>.yaml` in the Mexerica configuration directory;
+- the logs, `$TMPDIR/mexerica-dev-logs/<name>/`.
 
 Two checkouts with the same directory name, or two instances from one
 checkout, need different `NUPHOS_DEV_INSTANCE` values. Sign-ins from the old
