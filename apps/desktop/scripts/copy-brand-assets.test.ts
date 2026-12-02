@@ -1,22 +1,62 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { execFile } from 'node:child_process'
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterEach, beforeEach, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { promisify } from 'node:util'
 
 import { copyBrandAssets } from './copy-brand-assets.ts'
 
 const BRAND = fileURLToPath(new URL('../../../brand', import.meta.url))
+let folder = ''
 let output = ''
 
-// A folder of its own for each test, so none depends on what another one copied.
+// A folder of its own for each test, so none depends on what another one copied. The copy goes
+// one level down, as `public/mexerica` does, so a test can see what is left beside it.
 beforeEach(() => {
-  output = mkdtempSync(path.join(tmpdir(), 'mexerica-brand-'))
+  folder = mkdtempSync(path.join(tmpdir(), 'mexerica-brand-'))
+  output = path.join(folder, 'mexerica')
 })
-afterEach(() => rmSync(output, { recursive: true, force: true }))
+afterEach(() => rmSync(folder, { recursive: true, force: true }))
 
-const listing = () => (readdirSync(output, { recursive: true }) as string[]).sort()
+const listing = (dir = output) => (readdirSync(dir, { recursive: true }) as string[]).sort()
+
+// Four processes copy into the same folder from the same instant, as test files that each start
+// a Vite server do.
+const COPY_AT = `
+  const { copyBrandAssets } = await import(process.argv[1])
+  const [brand, target, start] = process.argv.slice(2)
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, Math.max(0, start - Date.now()))
+  for (let round = 0; round < 3; round++) copyBrandAssets(brand, target)
+`
+const copyFromFourProcesses = () => {
+  const start = String(Date.now() + 1000)
+
+  return Promise.all(
+    Array.from({ length: 4 }, () =>
+      promisify(execFile)(process.execPath, [
+        '--experimental-strip-types',
+        '--input-type=module',
+        '--eval',
+        COPY_AT,
+        new URL('./copy-brand-assets.ts', import.meta.url).href,
+        BRAND,
+        output,
+        start,
+      ]),
+    ),
+  )
+}
 
 test('the logos and the app icon are copied under logo/', () => {
   copyBrandAssets(BRAND, output)
@@ -62,6 +102,58 @@ test('a file left over from an earlier copy is cleared', () => {
   copyBrandAssets(BRAND, output)
 
   assert.ok(!existsSync(path.join(output, 'logo', 'retired.svg')))
+})
+
+test('an image that differs from the one in brand/ is copied again', () => {
+  copyBrandAssets(BRAND, output)
+  const logo = path.join(output, 'logo', 'mexerica-simbolo.svg')
+  const fresh = readFileSync(logo)
+
+  // Same length, so only the contents tell the two apart.
+  writeFileSync(logo, Buffer.alloc(fresh.length, ' '))
+  copyBrandAssets(BRAND, output)
+
+  assert.deepEqual(readFileSync(logo), fresh)
+})
+
+test('a copy that already matches brand/ is left in place', () => {
+  copyBrandAssets(BRAND, output)
+  const before = statSync(output, { bigint: true })
+
+  copyBrandAssets(BRAND, output)
+  const after = statSync(output, { bigint: true })
+
+  assert.equal(after.ino, before.ino)
+  assert.equal(after.mtimeNs, before.mtimeNs)
+})
+
+test('a copy leaves nothing beside the folder it fills', () => {
+  copyBrandAssets(BRAND, output)
+  writeFileSync(path.join(output, 'logo', 'retired.svg'), '<svg/>')
+  copyBrandAssets(BRAND, output)
+
+  assert.deepEqual(readdirSync(folder), ['mexerica'])
+})
+
+test('copies that overlap all finish and leave one complete copy', async () => {
+  await copyFromFourProcesses()
+
+  const alone = path.join(folder, 'alone')
+
+  copyBrandAssets(BRAND, alone)
+  assert.deepEqual(listing(), listing(alone))
+  assert.deepEqual(readdirSync(folder).sort(), ['alone', 'mexerica'])
+})
+
+test('copies that overlap still clear a file left over from an earlier copy', async () => {
+  copyBrandAssets(BRAND, output)
+  const once = listing()
+
+  writeFileSync(path.join(output, 'logo', 'retired.svg'), '<svg/>')
+  await copyFromFourProcesses()
+
+  assert.deepEqual(listing(), once)
+  assert.deepEqual(readdirSync(folder), ['mexerica'])
 })
 
 test('a missing brand folder says where it looked', () => {
