@@ -3,7 +3,6 @@ import {
   WizardConsoleLink,
   WizardCopyableBlock,
   WizardCopyableValue,
-  WizardDownloadLink,
   WizardExampleImage,
   WizardStep,
   WizardStepList,
@@ -31,14 +30,6 @@ export function CreateAppStep({ domain }: { domain: LarkDomain }) {
             name: <WizardCopyableValue value={t('Nuphos')} />,
             description: <WizardCopyableValue value="The open source Grok Bot alternative." />,
           })}
-        </li>
-        <li>
-          {t('Use the Nuphos logo as its icon:')}
-          <div className="mt-2">
-            <WizardDownloadLink href="/nuphos-icon.png" download="nuphos-logo.png">
-              {t('Download Nuphos logo')}
-            </WizardDownloadLink>
-          </div>
         </li>
         <li>{t('Open the new app and keep it handy — the next steps need its credentials.')}</li>
       </WizardStepList>
