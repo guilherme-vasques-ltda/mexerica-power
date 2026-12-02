@@ -50,6 +50,7 @@ export function AppIconPicker() {
 
   const choose = (id: AppIconId) => {
     const current = ++choice.current
+
     setSelected(id)
     api.appSetAppIcon(id).catch((e: unknown) => {
       toast.apiError(t('Could not change the app icon'), e)
