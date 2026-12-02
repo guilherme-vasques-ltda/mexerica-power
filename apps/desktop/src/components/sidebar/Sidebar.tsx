@@ -194,7 +194,7 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
       {rail}
       <div
         aria-hidden
-        className={clsx('flex-shrink-0', !dragging && 't-resize')}
+        className={clsx('sidebar-surface flex-shrink-0', !dragging && 't-resize')}
         style={{ width: collapsed ? 0 : width }}
       />
       {collapsed && (
@@ -220,18 +220,18 @@ export const Sidebar = memo(function Sidebar(props: SidebarProps) {
         }
         data-focus-region={showSidebar ? 'sidebar' : undefined}
         className={clsx(
-          'sidebar-surface absolute top-0 bottom-0 z-40 flex flex-col',
+          'list-card absolute z-40 flex flex-col',
           'transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]',
           showSidebar ? 'pointer-events-auto' : 'pointer-events-none',
-          // Lift the panel off the content while it floats; docked it sits flush.
-          collapsed && peek && 'is-floating shadow-2xl rounded-r-xl',
+          // Lift the card off the content while it floats; docked it sits on the desk.
+          collapsed && peek && '!shadow-2xl',
         )}
       >
         {!collapsed && (
           <div
             onMouseDown={() => setDragging(true)}
             className={clsx(
-              'absolute right-0 top-[55px] bottom-3 w-0.5 cursor-col-resize z-10',
+              'list-card-resize absolute right-0 w-0.5 cursor-col-resize z-10',
               dragging ? 'bg-action-primary/30' : 'hover:bg-state-hover',
             )}
           />

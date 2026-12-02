@@ -1,11 +1,12 @@
+import clsx from 'clsx'
 import { useContext, useLayoutEffect, useRef } from 'react'
 
-import { SidebarHeaderBar, SidebarTeamSwitcher } from '../../components/sidebar/header'
-
+import { ListSearchField } from './ListSearchField'
+import { SidebarOwnHeader } from './SidebarOwnHeader'
 import { TopBar } from './TopBar'
 import { TopBarSlotContext } from './topBarSlot'
 
-import type { TopBarProps } from './TopBar'
+import type { SidebarHeaderProps } from './SidebarOwnHeader'
 import type { ReactNode } from 'react'
 
 /** Whether this component sits under the window's top bar. */
@@ -44,36 +45,20 @@ export function useTopBar(node: ReactNode, active = true): boolean {
 }
 
 /**
- * The sidebar's header: handed to the window's top bar when there is one,
- * otherwise drawn at the top of the list as before (the old 44px strip and the
- * team switcher under it). Returns what the list should draw, if anything.
+ * The sidebar's header: handed to the window's top bar when there is one, and
+ * the list card then starts with its search field; otherwise drawn at the top
+ * of the list as before (the old 44px strip, with its search button, and the
+ * team switcher under it). Returns what the list should draw.
  */
-export function useSidebarHeader(props: TopBarProps & { collapsed: boolean }): ReactNode {
-  const topBar = useTopBar(<TopBar {...props} />)
+export function useSidebarHeader(props: SidebarHeaderProps): ReactNode {
+  const { onSearch, ...bar } = props
+  const topBar = useTopBar(<TopBar {...bar} />)
 
-  if (topBar) return null
-  const {
-    teamSegment,
-    onOpenComputers,
-    onOpenSettings,
-    onOpenMyPreferences,
-    onCreateTeam,
-    canGoBack = false,
-    canGoForward = false,
-    ...header
-  } = props
-
-  return (
-    <>
-      <SidebarHeaderBar {...header} canGoBack={canGoBack} canGoForward={canGoForward} />
-      <SidebarTeamSwitcher
-        loading={false}
-        teamSegment={teamSegment}
-        onOpenComputers={onOpenComputers}
-        onOpenSettings={onOpenSettings}
-        onOpenMyPreferences={onOpenMyPreferences}
-        onCreateTeam={onCreateTeam}
-      />
-    </>
+  return topBar ? (
+    <div className={clsx('flex-shrink-0', onSearch && 'px-2.5 pt-2.5 pb-1.5')}>
+      {onSearch && <ListSearchField onSearch={onSearch} />}
+    </div>
+  ) : (
+    <SidebarOwnHeader {...props} />
   )
 }

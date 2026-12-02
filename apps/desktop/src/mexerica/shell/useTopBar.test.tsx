@@ -142,3 +142,29 @@ test("an inactive pane's no-team sidebar does not overwrite the active pane's to
     await view.unmount()
   }
 })
+
+test('under the top bar the list card starts with the search field', async () => {
+  const calls: string[] = []
+
+  function ListWithSearch() {
+    const header = useSidebarHeader({ collapsed: false, onSearch: () => calls.push('search') })
+
+    return createElement('aside', null, header)
+  }
+
+  const view = await render(
+    createElement(WindowWithTopBar, { topBar: createSidebarSlot() }, createElement(ListWithSearch)),
+  )
+
+  try {
+    const bar = view.container.querySelector('header[data-mexerica-top-bar]')
+    const field = named(view.container.querySelector('aside'), 'Search')
+
+    assert.equal(named(bar, 'Search'), undefined, 'the top bar has no search button any more')
+    assert.ok(field)
+    await act(() => field.click())
+    assert.deepEqual(calls, ['search'])
+  } finally {
+    await view.unmount()
+  }
+})

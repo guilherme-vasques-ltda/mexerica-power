@@ -2545,6 +2545,23 @@ html.light {
   background-color: transparent;
   box-shadow: none;
 }
+/*
+ * The list beside the icon rail is a card on the desk: the sheets' radius and
+ * edge, one sheet inset above and below it, and the sheet beside it keeps its own inset
+ * as the gap between them. Its resize handle runs along the straight part of
+ * the trailing edge, clear of the rounded corners.
+ */
+.list-card {
+  top: var(--sheet-inset);
+  bottom: var(--sheet-inset);
+  border-radius: var(--sheet-radius);
+  background-color: rgb(var(--color-surface-panel));
+  box-shadow: var(--sheet-shadow);
+}
+.list-card-resize {
+  top: var(--sheet-radius);
+  bottom: var(--sheet-radius);
+}
 /* The desk behind the sheets matches the sidebar it continues. */
 .workspace-desk {
   background-color: rgb(var(--color-surface-canvas));

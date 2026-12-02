@@ -2,7 +2,6 @@ import clsx from 'clsx'
 import { Users } from 'lucide-react'
 import { useContext, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 
-import { SidebarSearchButton } from '../../components/session-search/SidebarSearchButton'
 import { SidebarTeamSwitcher } from '../../components/sidebar/header'
 import { SidebarHistoryButtons } from '../../components/sidebar/history-buttons'
 import { SidebarToggleButton } from '../../components/sidebar/nav-stack'
@@ -33,8 +32,6 @@ export type TopBarProps = TeamSwitcherActions & {
   onForward?: () => void
   history?: HistoryTimeline
   chatOf?: ChatLookup
-  /** Opens ⌘K. Lives here until the list card gets its search field. */
-  onSearch?: () => void
   /** Forces the fruit-only logo (true) or the full one (false); measured when left out. */
   compactLogo?: boolean
 }
@@ -99,7 +96,6 @@ export function TopBar({
   onForward,
   history,
   chatOf,
-  onSearch,
   compactLogo,
   ...teamActions
 }: TopBarProps) {
@@ -163,7 +159,6 @@ export function TopBar({
               />
             </div>
           )}
-          {onSearch && <SidebarSearchButton onSearch={onSearch} />}
         </div>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 top-[var(--sheet-inset)] flex items-center justify-center">
           <img
