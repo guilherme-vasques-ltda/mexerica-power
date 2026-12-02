@@ -130,11 +130,15 @@ apps/desktop/electron/main/local-runtime/cua-browser-access.ts
 apps/desktop/electron/main/local-runtime/custom-provider-codex.ts
 apps/desktop/electron/main/local-runtime/custom-provider.test.ts
 apps/desktop/electron/main/local-runtime/custom-provider.ts
+apps/desktop/electron/main/local-runtime/desktop-pool.ts
 apps/desktop/electron/main/local-runtime/device-credential.ts
 apps/desktop/electron/main/local-runtime/download-stream.ts
 apps/desktop/electron/main/local-runtime/file-stream.ts
 apps/desktop/electron/main/local-runtime/index.ts
+apps/desktop/electron/main/local-runtime/login-target.ts
+apps/desktop/electron/main/local-runtime/mac-screen.ts
 apps/desktop/electron/main/local-runtime/openab-process.ts
+apps/desktop/electron/main/local-runtime/shell-guard.ts
 apps/desktop/electron/main/local-runtime/tunnel-client.ts
 apps/desktop/electron/main/local-runtime/tunnel-streams.ts
 apps/desktop/electron/main/local-runtime/vault-requests.ts

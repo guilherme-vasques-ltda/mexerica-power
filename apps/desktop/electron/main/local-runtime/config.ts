@@ -3,7 +3,7 @@ import { createHmac } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
+import { availableRuntimeProgram, runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
 
 import { envValue } from './agent-cli-apps.ts'
 import { LOCAL_AGENT_PROVIDERS, shimEnv } from './providers.ts'
@@ -130,7 +130,7 @@ export function agentEnv(launch: LocalRuntimeLaunch): Record<string, string> {
     MCP_TOOL_TIMEOUT: '1800000',
     MCP_TIMEOUT: '30000',
     NUPHOS_MCP_BRIDGE: launch.adapter.bridge,
-    NUPHOS_CUA_PERMISSION_CLIENT: path.join(launch.bundle.root, 'cua-permission'),
+    NUPHOS_CUA_PERMISSION_CLIENT: runtimeOverridePath(launch.bundle.root, 'cua-permission'),
     NUPHOS_RUNTIME_WORKSPACE: launch.workspace,
     ...shellGuardEnv(launch),
   }
@@ -163,9 +163,9 @@ export function openabConfigToml(launch: LocalRuntimeLaunch): string {
  */
 export function agentLoginEnv(launch: LocalRuntimeLaunch): Record<string, string> {
   const name = launch.provider === 'claude-code' ? 'claude' : launch.provider
-  const wrapper = path.join(launch.bundle.root, `${name}-login.mjs`)
+  const wrapper = availableRuntimeProgram(launch.bundle.root, `${name}-login.mjs`)
 
-  if (!existsSync(wrapper)) return {}
+  if (!wrapper) return {}
   // openab's own HOME is isolated; a macOS login still needs the user's Keychain.
   const home = launch.env.HOME ?? ''
 
@@ -219,32 +219,33 @@ export function openabEnv(launch: LocalRuntimeLaunch): Record<string, string> {
 
 /** Bundled jobs use argv arrays; session-homes-v2 takes a generation. */
 function runtimeJobs(launch: LocalRuntimeLaunch): Record<string, string> {
-  const program = (file: string) => path.join(launch.bundle.root, file)
+  if (process.platform === 'win32') return {}
+  const program = (file: string) => availableRuntimeProgram(launch.bundle.root, file)
   const homes = `MEXERICA_SESSION_HOMES_ROOT=${sessionHomesRoot(launch.agentHome)}`
-  const job = (name: string, env: string[], ...args: string[]) => ({
-    name,
-    argv: ['/usr/bin/env', 'ELECTRON_RUN_AS_NODE=1', ...env, launch.nodeExecPath, ...args],
-    program: args.at(-1) ?? '',
-  })
-  const jobs = [
-    job('attachments', [], program('attachment-job.mjs')),
-    job('session-homes', [homes], program('session-home-reclaim-job.mjs')),
-    job('session-homes-v2', [homes], program('session-home-reclaim-job.mjs')),
-    ...(launch.ownsMachine
-      ? [job('panel', [homes], '--max-old-space-size=512', program('panel-job.mjs'))]
-      : []),
-  ].filter((entry) => existsSync(entry.program))
+  const attachments = program('attachment-job.mjs')
+  const reclaim = program('session-home-reclaim-job.mjs')
+  const panel = launch.ownsMachine ? program('panel-job.mjs') : undefined
+  const job = (env: string[], ...args: string[]) => [
+    '/usr/bin/env',
+    'ELECTRON_RUN_AS_NODE=1',
+    ...env,
+    launch.nodeExecPath,
+    ...args,
+  ]
+  const jobs = {
+    ...(attachments ? { attachments: job([], attachments) } : {}),
+    ...(reclaim
+      ? { 'session-homes': job([homes], reclaim), 'session-homes-v2': job([homes], reclaim) }
+      : {}),
+    ...(panel ? { panel: job([homes], '--max-old-space-size=512', panel) } : {}),
+  }
 
-  if (process.platform === 'win32' || jobs.length === 0) return {}
+  if (Object.keys(jobs).length === 0) return {}
 
   return {
-    OPENAB_RUNTIME_JOBS: JSON.stringify(
-      Object.fromEntries(jobs.map(({ name, argv }) => [name, argv])),
-    ),
+    OPENAB_RUNTIME_JOBS: JSON.stringify(jobs),
     // The dashboard panel execution budget, as in the runtime image.
-    ...(jobs.some(({ name }) => name === 'panel')
-      ? { OPENAB_RUNTIME_JOB_MAX_TIMEOUT_MS: '300000' }
-      : {}),
+    ...(panel ? { OPENAB_RUNTIME_JOB_MAX_TIMEOUT_MS: '300000' } : {}),
   }
 }
 

@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 
 import { mexericaPath } from '../../../../brand/protected-paths.ts'
@@ -6,6 +7,16 @@ export function runtimeOverridePath(root: string, file = ''): string {
   const at = file ? path.join(root, file) : root
 
   return process.env.NUPHOS_LOCAL_RUNTIME_DIR ? mexericaPath(at, 'NUPHOS_LOCAL_RUNTIME_DIR') : at
+}
+
+export function availableRuntimeProgram(root: string, file = ''): string | undefined {
+  try {
+    const program = runtimeOverridePath(root, file)
+
+    return existsSync(program) ? program : undefined
+  } catch {
+    return undefined
+  }
 }
 
 export function cliHostPaths(entry: string | undefined) {
