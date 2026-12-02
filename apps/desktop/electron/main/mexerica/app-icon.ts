@@ -46,24 +46,30 @@ let followingWindows = false
  * taskbar) elsewhere. Finder, Spotlight and Start keep the packaged icon.
  */
 export function applyAppIcon(icon: AppIconId) {
-  if (icon === applied) return
-
   if (process.platform === 'darwin') {
+    if (icon === applied) return
     // An empty image hands the Dock back the bundle icon, the Icon Composer one on macOS 26.
     app.dock?.setIcon(icon === APP_ICON_DEFAULT ? nativeImage.createEmpty() : appIconPath(icon))
     applied = icon
 
     return
   }
+  if (!followingWindows) {
+    followingWindows = true
+    app.on('browser-window-created', (_event, win) => {
+      try {
+        win.setIcon(appIconPath(applied))
+      } catch {
+        // A window that cannot take the image keeps the packaged icon.
+      }
+    })
+  }
   for (const win of BrowserWindow.getAllWindows()) win.setIcon(appIconPath(icon))
   applied = icon
-  if (followingWindows) return
-  followingWindows = true
-  app.on('browser-window-created', (_event, win) => win.setIcon(appIconPath(applied)))
 }
 
 export function setAppIcon(icon: unknown) {
   if (!isAppIcon(icon)) throw new Error(`Invalid app icon: ${String(icon)}`)
-  fsSync.writeFileSync(file(), JSON.stringify({ icon }), 'utf8')
   applyAppIcon(icon)
+  fsSync.writeFileSync(file(), JSON.stringify({ icon }), 'utf8')
 }
