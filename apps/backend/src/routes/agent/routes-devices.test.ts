@@ -786,6 +786,48 @@ describe('agent device routes', () => {
     expect(devices[key('user-1', 'b1')]).toBeUndefined()
   })
 
+  test('a disabled provider lists and manages existing team Boxes but refuses orders and starts', async () => {
+    const calls: string[] = []
+    const app = buildApp({ ...fakeBox(calls), available: () => false })
+    const device = boxDevice('user-1', 'existing')
+    const accountId = 'team-account'
+
+    devices[key('user-1', 'existing')] = { ...device, box: { ...device.box, accountId } }
+    const list = await app.request('/agent/devices?teamId=team-1')
+
+    expect(await list.json()).toMatchObject({
+      boxAvailable: false,
+      canCreateBox: true,
+      devices: [{ deviceId: 'existing' }],
+    })
+    const create = await app.request('/agent/devices/boxes?teamId=team-1', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ instaboxAccountId: accountId }),
+    })
+    const resume = await app.request('/agent/devices/existing/box/resume?teamId=team-1', {
+      method: 'POST',
+    })
+
+    for (const response of [create, resume]) {
+      expect(response.status).toBe(503)
+      expect(await response.json()).toMatchObject({ error: { code: 'box_unavailable' } })
+    }
+    expect(devices[key('user-1', 'b1')]).toBeUndefined()
+    expect(calls).toEqual([])
+    const paused = await app.request('/agent/devices/existing/box/pause?teamId=team-1', {
+      method: 'POST',
+    })
+    const removed = await app.request('/agent/devices/existing/box?teamId=team-1', {
+      method: 'DELETE',
+    })
+
+    expect(paused.status).toBe(200)
+    expect(removed.status).toBe(200)
+    expect(calls).toEqual(['pause existing', 'delete existing'])
+    expect(devices[key('user-1', 'existing')]).toBeUndefined()
+  })
+
   test('DELETE deletes a Box whose machine instabox would not kill, and says it may still run', async () => {
     devices[key('user-1', 'b1')] = boxDevice('user-1', 'b1')
     const box: BoxDeps = { ...fakeBox([]), delete: async () => false }

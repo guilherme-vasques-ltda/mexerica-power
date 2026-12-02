@@ -5085,6 +5085,7 @@
   "This computer is controlled from your phone": "このコンピュータはスマートフォンから操作されています",
   "This computer is not in your vault.": "このコンピューターはボールトに登録されていません。",
   "This computer is offline. It shows the last setting it reported.": "このコンピューターはオフラインです。最後に報告された設定を表示しています。",
+  "This computer is unavailable on this server.": "このサーバーでは、このコンピュータを利用できません。",
   "This computer waits for approval.": "このコンピューターは承認待ちです。",
   "This computer · {provider}": "このコンピューター · {provider}",
   "This connection attempt expired or was cancelled. Click Connect again.": "この接続の試行は期限切れになったか、キャンセルされました。もう一度「接続」をクリックしてください。",

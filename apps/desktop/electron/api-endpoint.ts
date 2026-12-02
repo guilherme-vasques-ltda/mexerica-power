@@ -13,7 +13,7 @@ import { normalizedApi } from './auth/accounts.ts'
 import { authSession } from './auth-session.ts'
 import { checkedConfigPath, SAVED_API_PATH } from './cli-config-path.ts'
 
-const DEFAULT_API_URL = 'https://api.mexerica.app'
+export const DEFAULT_API_URL = 'https://api.mexerica.app'
 
 // What this process was launched with; resetting the switch returns here, so a
 // `bun run dev` build never falls through to Nuphos Cloud.
@@ -39,6 +39,10 @@ authSession.start(fromEnv())
 
 export function apiUrl(): string {
   return authSession.context().api
+}
+
+export function isApprovedBoxOrigin(api: string): boolean {
+  return URL.canParse(api) && new URL(api).origin === DEFAULT_API_URL
 }
 
 /** Whether the backend is Nuphos Cloud rather than a self-hosted one. */

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { useEffect, useRef } from 'react'
 
@@ -142,6 +143,7 @@ export function BoxSection({
             <DeskShelf>
               {owned.map((device) => (
                 <BoxRow
+                  boxAvailable={list?.boxAvailable === true}
                   thisComputer={isThisComputer(thisComputer, {
                     userId: device.ownerUserId,
                     deviceId: device.deviceId,
