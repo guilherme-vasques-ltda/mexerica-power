@@ -244,14 +244,14 @@ Se algo do passo 6 ou 8 falhar e não tiver correção dentro da janela, volte a
    docker compose exec -T backend printenv NUPHOS_DEV_EMAIL_OTP_LOG   # false
    ```
 
-   Confira também o login no perfil antigo, ainda sem o túnel, com a conta de teste (sem verificação em duas etapas). O primeiro comando mostra um código de uso único; digite-o quando o `read` pedir. O código vai para o `curl` pela entrada padrão, e a resposta, que traz a sessão, não aparece na tela:
+   Confira também o login no perfil antigo, ainda sem o túnel, com a conta de teste (sem verificação em duas etapas). O bloco pede o e-mail da conta e mostra um código de uso único; digite-o quando o `read` pedir. O código vai para o `curl` pela entrada padrão, e a resposta, que traz a sessão, não aparece na tela:
 
    ```bash
-   email=<email da conta de teste>
+   read -r -p 'E-mail da conta de teste: ' email
    docker compose exec -T backend nuphos-admin sign-in-code --email "$email"
    read -r -p 'Código: ' codigo
    printf '{"email":"%s","code":"%s"}' "$email" "$codigo" | curl -s -o /dev/null -w '%{http_code}\n' -H 'content-type: application/json' --data-binary @- http://127.0.0.1:3000/auth/email/verify-code   # 200
-   unset codigo
+   unset codigo email
    ```
 
    Se não der `200`, deixe o túnel parado e investigue antes de seguir.
