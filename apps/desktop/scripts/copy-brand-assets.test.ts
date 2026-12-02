@@ -1,16 +1,22 @@
 import assert from 'node:assert/strict'
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
-import { after, test } from 'node:test'
+import { afterEach, beforeEach, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 import { copyBrandAssets } from './copy-brand-assets.ts'
 
 const BRAND = fileURLToPath(new URL('../../../brand', import.meta.url))
-const output = mkdtempSync(path.join(tmpdir(), 'mexerica-brand-'))
+let output = ''
 
-after(() => rmSync(output, { recursive: true, force: true }))
+// A folder of its own for each test, so none depends on what another one copied.
+beforeEach(() => {
+  output = mkdtempSync(path.join(tmpdir(), 'mexerica-brand-'))
+})
+afterEach(() => rmSync(output, { recursive: true, force: true }))
+
+const listing = () => (readdirSync(output, { recursive: true }) as string[]).sort()
 
 test('the logos and the app icon are copied under logo/', () => {
   copyBrandAssets(BRAND, output)
@@ -40,11 +46,26 @@ test('every mexeriquinha set is copied with its three sizes of frames', () => {
   }
 })
 
-test('copying twice does not fail', () => {
-  assert.doesNotThrow(() => {
-    copyBrandAssets(BRAND, output)
-    copyBrandAssets(BRAND, output)
-  })
+test('copying twice leaves the same files as copying once', () => {
+  copyBrandAssets(BRAND, output)
+  const once = listing()
+
+  copyBrandAssets(BRAND, output)
+
+  assert.deepEqual(listing(), once)
+})
+
+test('a file left over from an earlier copy is cleared', () => {
+  copyBrandAssets(BRAND, output)
+  writeFileSync(path.join(output, 'logo', 'retired.svg'), '<svg/>')
+
+  copyBrandAssets(BRAND, output)
+
+  assert.ok(!existsSync(path.join(output, 'logo', 'retired.svg')))
+})
+
+test('a missing brand folder says where it looked', () => {
+  assert.throws(() => copyBrandAssets(path.join(output, 'nowhere'), output), /brand\/ not found at/)
 })
 
 test('files outside the list are not copied', () => {

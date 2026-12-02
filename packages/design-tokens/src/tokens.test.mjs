@@ -45,7 +45,13 @@ function contrast(a, b) {
 
 test('every text level stays readable on every opaque surface (WCAG AA, 4.5:1)', () => {
   for (const [themeName, theme] of Object.entries(themes)) {
-    for (const surface of ['surface.canvas', 'surface.sheet', 'surface.raised', 'surface.sunken']) {
+    for (const surface of [
+      'surface.canvas',
+      'surface.panel',
+      'surface.sheet',
+      'surface.raised',
+      'surface.sunken',
+    ]) {
       for (const text of ['text.primary', 'text.secondary', 'text.tertiary', 'text.link']) {
         const ratio = contrast(theme[text], theme[surface])
 
@@ -85,7 +91,13 @@ test('text stays readable on hovered and selected rows of the canvas and sheet',
 
 test('status colors read as text on every opaque surface (WCAG AA, 4.5:1)', () => {
   for (const [themeName, theme] of Object.entries(themes)) {
-    for (const surface of ['surface.canvas', 'surface.sheet', 'surface.raised', 'surface.sunken']) {
+    for (const surface of [
+      'surface.canvas',
+      'surface.panel',
+      'surface.sheet',
+      'surface.raised',
+      'surface.sunken',
+    ]) {
       for (const status of [
         'status.success',
         'status.warning',

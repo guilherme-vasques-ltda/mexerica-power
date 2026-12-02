@@ -1,4 +1,4 @@
-import { cpSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -18,10 +18,18 @@ const SIZES = ['64', '128', '256']
 /**
  * Copies the brand images the Desktop shows from `brand/` (the only source) into
  * `<publicDir>`: the logos into `logo/`, and every mexeriquinha set's `.webp` frames into
- * `mexeriquinhas/<set>/<size>/`. Anything else in `brand/` stays behind.
+ * `mexeriquinhas/<set>/<size>/`. Anything else in `brand/` stays behind. `<publicDir>` is
+ * emptied first, so art renamed or removed in `brand/` does not linger in the app.
  */
 export function copyBrandAssets(brandDir: string, publicDir: string): void {
   const assets = path.join(brandDir, 'assets')
+
+  if (!existsSync(assets)) {
+    throw new Error(
+      `brand/ not found at ${brandDir}: the Desktop build copies its logos and characters from it`,
+    )
+  }
+  rmSync(publicDir, { recursive: true, force: true })
   const logoDir = path.join(publicDir, 'logo')
 
   mkdirSync(logoDir, { recursive: true })
@@ -45,11 +53,15 @@ export function copyBrandAssets(brandDir: string, publicDir: string): void {
   }
 }
 
-/** Copies the brand images into `public/mexerica/` when Vite starts, in `dev` and in `build`. */
+/**
+ * Copies the brand images into `public/mexerica/` when Vite starts, in `dev` and in `build`.
+ * It runs once the config resolves, before Vite lists the public folder: copied any later, the
+ * dev server would not serve the files until its watcher noticed them.
+ */
 export function mexericaBrandAssets(): Plugin {
   return {
     name: 'mexerica-brand-assets',
-    buildStart() {
+    configResolved() {
       copyBrandAssets(
         fileURLToPath(new URL('../../../brand', import.meta.url)),
         fileURLToPath(new URL('../public/mexerica', import.meta.url)),

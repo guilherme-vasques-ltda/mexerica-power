@@ -133,6 +133,7 @@ jobs:
             # electron main imports these program texts from the backend.
             desktop:
               - 'apps/desktop/**'
+              - 'brand/assets/**'
               - 'apps/backend/src/lib/claude-code-preview/runtime-file-program.ts'
               - 'apps/backend/src/lib/claude-code-preview/runtime-quota-grok-billing.ts'
               # The local runtime bundles most of the runtime image (apps/runtime/README.md).
@@ -199,6 +200,7 @@ jobs:
             # What `bun run e2e` starts: the backend, the Desktop app and OpenAB.
             e2e:
               - 'apps/desktop/**'
+              - 'brand/assets/**'
               - 'apps/backend/**'
               - 'apps/runtime/openab/**'
               - 'scripts/e2e/**'
