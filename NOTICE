@@ -38,8 +38,9 @@ apps/desktop/src/views/cloud/team-home.tsx,
 apps/desktop/src/components/agent/panel/panelViews.tsx,
 apps/desktop/src/components/agent/panel/useComposerSeed.ts,
 apps/desktop/src/components/agent/panel/useComposerSeed.test.ts,
-apps/desktop/src/components/agent/visualize/visualizePromptContext.ts and
-apps/desktop/src/components/channels/ChannelPane.tsx.
+apps/desktop/src/components/agent/visualize/visualizePromptContext.ts,
+apps/desktop/src/components/channels/ChannelPane.tsx and
+apps/desktop/src/views/settings/SettingsSectionBody.tsx.
 
 The Mexerica name, logo and mascots are covered by TRADEMARK.md. The images in
 brand/ have their own usage rules in brand/LICENCA-DA-ARTE.md.
