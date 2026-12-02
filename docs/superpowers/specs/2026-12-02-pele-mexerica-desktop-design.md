@@ -269,13 +269,13 @@ inglês, a arte e o que mudou em relação ao catálogo antigo, está no anexo
 
 O estado vem do que o app já sabe do bot (`RuntimeExecution`):
 
-| Situação                                           | Quadros                                         |
-| -------------------------------------------------- | ----------------------------------------------- |
-| Falhou (`phase` = `failed`)                        | `erro`                                          |
-| Esperando resposta da pessoa (pedido pendente)     | `precisa-resposta`                              |
-| Trabalhando (`state` = `active`)                   | `trabalhando-1` e `trabalhando-2`, alternando   |
-| Parado ou desconectado (`dormant`, `disconnected`) | `dormindo-1` e `dormindo-2`, alternando devagar |
-| Demais casos                                       | `livre-1`, com `piscar` de vez em quando        |
+| Situação                                                                                    | Quadros                                         |
+| ------------------------------------------------------------------------------------------- | ----------------------------------------------- |
+| Erro: falhou, foi interrompido ou perdeu a conexão (quando a linha do chat mostra o alerta) | `erro`                                          |
+| Esperando resposta da pessoa (pedido pendente)                                              | `precisa-resposta`                              |
+| Trabalhando (`state` = `active`)                                                            | `trabalhando-1` e `trabalhando-2`, alternando   |
+| Parado (`dormant`)                                                                          | `dormindo-1` e `dormindo-2`, alternando devagar |
+| Demais casos                                                                                | `livre-1`, com `piscar` de vez em quando        |
 
 A ordem da tabela é a prioridade. Com "reduzir movimento" ligado no sistema, nada alterna.
 
@@ -346,12 +346,16 @@ revista.
   padrão, e é ela que fica gravada se a pessoa não trocar.
 - **Bot com nome antigo ou sem escolha.** Na tela de escolha nenhuma função aparece marcada, com
   o aviso de que aquele é o rosto padrão.
+- **Prévia ao apontar.** Na tela de escolha, passar o mouse ou o foco do teclado sobre uma função
+  mostra o personagem em tamanho grande antes de escolher.
 - **Cor de fundo "Nenhuma".** A opção que se chamava "Branco" passou a se chamar "Nenhuma", porque
   agora significa sem disco.
 - **Estado de erro.** O rosto mostra `erro` nos mesmos casos em que a linha do chat mostra o
-  alerta de erro, para os dois nunca discordarem.
-- **Modelos de bot.** Cada modelo ganhou a função mais próxima do catálogo, e o bot criado a
-  partir dele nasce com esse rosto.
+  alerta de erro, para os dois nunca discordarem. Isso inclui o computador do bot desconectado
+  e o turno interrompido pelo botão Parar; só o bot adormecido (`dormant`) mostra `dormindo`.
+- **Modelos de bot.** O modelo que existe hoje (o guia) usa a função "Assistente geral". Um
+  modelo novo usa a função que ele mesmo indicar, ou uma das aparências padrão. O bot criado a
+  partir do modelo nasce com esse rosto.
 - **Ferramentas do bot.** A lista completa de funções aparece só na ferramenta de criar bot; a de
   editar o próprio rosto aponta para ela, para não repetir o texto a cada conversa.
 - **Traduções.** As 131 funções e categorias foram traduzidas e revisadas por modelo, não por
