@@ -10,6 +10,18 @@ esquerda no lugar das abas e do rodapé, e as Mexeriquinhas 3D como rosto dos bo
 O app continua sendo atualizado a partir do upstream. Por isso o código novo fica em arquivos
 nossos (`apps/desktop/src/mexerica/`) e os arquivos do upstream recebem o mínimo de mudança.
 
+## Regra geral: nada é removido
+
+Decisão do dono em 02/12/2026: "sempre mantendo todos os recursos, funcionalidades, não remover
+nada. O que não está aqui, deixe no mesmo estilo, adapta, mas não remove nada. Tudo deve
+funcionar corretamente."
+
+- Todo recurso que o app tem hoje continua existindo e alcançável depois da mudança. O que muda
+  é o lugar e a aparência.
+- Tela, botão ou painel que este documento não cita é adaptado ao estilo novo (cores, fonte,
+  caixas, ícones), nunca apagado.
+- Cada PR lista, na descrição, os recursos que mudaram de lugar e onde foram parar.
+
 ## Fora de escopo
 
 - iOS e Android. Seguem como estão até a MEP-9.
@@ -137,14 +149,16 @@ Coluna fixa à esquerda, só ícones, com dica de texto ao passar o mouse.
 
 Comportamento:
 
-- Bots, Tarefas e Caixa de entrada trocam a página da lista, como as abas de hoje. O aviso de
-  não lidos fica no ícone. Os atalhos de teclado das abas continuam.
+- Bots, Tarefas e Caixa de entrada trocam a página da lista, como as abas de hoje. O contador
+  de não lidos fica no ícone. Atalhos de teclado, deslizar entre páginas e arrastar para
+  reordenar continuam.
 - Estatísticas faz o que o botão do topo faz hoje.
 - Conectores abre o diálogo de conectores que já existe.
 - Ajustes abre um menu com: Minhas preferências, Ajustes do time, Arquivo e os itens de Ajuda.
   Arquivo e Ajuda deixam de ter botão próprio.
-- Perfil abre o menu de hoje (contas, sair). Os convites pendentes, que hoje são um botão do
-  rodapé, viram um item desse menu com aviso no ícone.
+- Perfil abre o menu de hoje (contas, ajustes, sair).
+- Convites pendentes aparecem como hoje, num botão com contador, acima do Perfil, só quando há
+  convite.
 
 ### Caixa da lista
 
@@ -155,13 +169,23 @@ Comportamento:
   de Tarefas e Caixa de entrada.
 - Recolher esconde só a caixa da lista. A barra de ícones fica.
 
-### O que sai
+### O que muda de lugar
 
-- A linha de abas Bots / Tarefas / Caixa de entrada, e com ela o arrastar para reordenar as
-  abas. A ordem na barra é fixa.
-- O rodapé da lista (perfil, convites, Conectores, ajuda).
-- Os botões de busca e de estatísticas da faixa do topo.
-- O botão de Arquivo ao lado das abas.
+Nada sai do app. Cada item abaixo continua funcionando, em outro lugar:
+
+| Hoje                                                  | Depois                                           |
+| ----------------------------------------------------- | ------------------------------------------------ |
+| Abas Bots / Tarefas / Caixa de entrada no pé da lista | Barra de ícones, em cima                         |
+| Arrastar uma aba para reordenar (e Alt+seta)          | Igual, na barra de ícones, na vertical           |
+| Atalhos de teclado e deslizar entre as páginas        | Iguais                                           |
+| Botão de busca na faixa do topo                       | Campo "Buscar" na caixa da lista                 |
+| Botão de estatísticas na faixa do topo                | Barra de ícones, em cima                         |
+| Botão de Arquivo ao lado das abas                     | Item "Arquivo" no menu de Ajustes                |
+| Menu de ajuda no rodapé                               | Itens de ajuda no menu de Ajustes                |
+| Perfil e contas no rodapé                             | Barra de ícones, embaixo                         |
+| Convites pendentes no rodapé                          | Barra de ícones, embaixo, ao lado do Perfil      |
+| Botão Conectores no rodapé                            | Barra de ícones, embaixo                         |
+| Quadrado com as iniciais do time                      | Ícone do time; a imagem enviada continua valendo |
 
 ### Casos a tratar
 
@@ -199,7 +223,8 @@ inglês, a arte e o que mudou em relação ao catálogo antigo, está no anexo
   o que já está gravado.
 - **Bot sem escolha:** ganha uma das 21 aparências, calculada pelo id.
 - **Bot com nome antigo** (os 29 do upstream): é mostrado com a aparência calculada pelo id.
-  Nenhum dado é migrado.
+  Nenhum dado é migrado. Os desenhos e o código dos personagens antigos ficam no repositório;
+  só deixam de ser oferecidos na tela de escolha.
 - **O bot escolhendo o próprio rosto:** as ferramentas do servidor oferecem as 119 funções, com
   a função em inglês na descrição, para o bot acertar o papel.
 - Foto enviada pelo usuário como avatar continua funcionando como hoje.
@@ -227,7 +252,10 @@ inglês, a arte e o que mudou em relação ao catálogo antigo, está no anexo
 
 ### Desenho
 
-- Sem disco atrás do personagem. O seletor de cor de fundo do avatar some da tela de edição.
+- Sem disco atrás do personagem por padrão. O seletor de cor de fundo do avatar continua: com
+  uma cor escolhida, ela aparece como disco atrás do personagem.
+- Passar o mouse sobre um bot parado faz ele piscar uma vez, no lugar da animação que o
+  personagem antigo fazia.
 - O selo do runtime no canto do avatar continua.
 - Tamanho do arquivo pelo tamanho na tela, contando tela de alta densidade: até 32 px usa o de
   64, até 64 px usa o de 128, acima disso o de 256.
