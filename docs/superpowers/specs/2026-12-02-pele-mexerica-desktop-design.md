@@ -302,6 +302,61 @@ de `dev` e de `build`. A cópia não entra no git. O app cresce cerca de 5,6 MB.
 - Upstream, com mudança pequena: `components/agent/AgentAvatar.tsx`, `lib/botAvatars.ts`, a
   tela de escolha de avatar, e `bot-avatars.ts` e `tools-sessions.ts` no servidor.
 
+## Decisões tomadas na implementação
+
+O dono estava ausente durante a implementação (02/12/2026). Onde o desenho não decidia, valeu a
+opção mais conservadora. Estas são as escolhas que mudam o que a pessoa vê; qualquer uma pode ser
+revista.
+
+**Faixa do topo e janela**
+
+- A faixa ocupa o bloco de 52 px que a barra lateral antiga já ocupava (8 px de recuo e 44 px de
+  linha), para os botões da janela do macOS continuarem alinhados.
+- No Windows e no Linux, o realce dos botões nativos da janela desce cerca de 6 px abaixo da
+  linha laranja. A altura dessa área é do Electron e não foi alterada.
+- No tema claro, o fundo da janela (barra de ícones, faixa do topo e mesa) ficou opaco. Com a
+  transparência antiga, a caixa da lista não se distinguia do fundo.
+
+**Barra de ícones**
+
+- "Arquivo", no menu de Ajustes, abre a mesma lista que o botão antigo abria. Com a lista
+  recolhida ou dentro de um escopo (conta de nuvem, cluster...), abre a página de Arquivo.
+- A engrenagem chama-se sempre "Ajustes". O aviso de atualização pronta, que antes mudava o nome
+  do botão de ajuda, aparece como um ponto na engrenagem.
+- Sem time, a barra mostra Ajustes (só a Ajuda), os convites e o Perfil.
+- Com a lista recolhida, a busca pelo mouse pede abrir a lista; o atalho de teclado continua
+  funcionando de qualquer lugar.
+
+**Ícone do time**
+
+- Escolher um ícone quando o time já tem imagem pede confirmação, porque a imagem anterior é
+  substituída.
+- O app não sabe qual das oito opções está em uso (o servidor guarda só a imagem), então nenhuma
+  aparece marcada.
+
+**Mexeriquinhas**
+
+- **Celular.** iOS e Android só conhecem os 29 personagens antigos. Nas notificações, o servidor
+  envia para eles o personagem antigo que o próprio celular calcularia pelo id, para a
+  notificação não ficar sem rosto.
+- **Reuniões.** O rosto que o bot mostra numa reunião é uma imagem por arte, gerada a partir do
+  quadro `livre-1` (22 arquivos novos no servidor). Bot com nome antigo mostra a Mexeriquinha do
+  id, como no Desktop.
+- **Bot novo.** O formulário já abre com uma Mexeriquinha sorteada entre as 21 aparências
+  padrão, e é ela que fica gravada se a pessoa não trocar.
+- **Bot com nome antigo ou sem escolha.** Na tela de escolha nenhuma função aparece marcada, com
+  o aviso de que aquele é o rosto padrão.
+- **Cor de fundo "Nenhuma".** A opção que se chamava "Branco" passou a se chamar "Nenhuma", porque
+  agora significa sem disco.
+- **Estado de erro.** O rosto mostra `erro` nos mesmos casos em que a linha do chat mostra o
+  alerta de erro, para os dois nunca discordarem.
+- **Modelos de bot.** Cada modelo ganhou a função mais próxima do catálogo, e o bot criado a
+  partir dele nasce com esse rosto.
+- **Ferramentas do bot.** A lista completa de funções aparece só na ferramenta de criar bot; a de
+  editar o próprio rosto aponta para ela, para não repetir o texto a cada conversa.
+- **Traduções.** As 131 funções e categorias foram traduzidas e revisadas por modelo, não por
+  falante nativo. O espanhol segue o registro latino-americano do resto do app.
+
 ## Verificação
 
 - Testes de token e de contraste: `packages/design-tokens/src/tokens.test.mjs`,
@@ -311,8 +366,11 @@ de `dev` e de `build`. A cópia não entra no git. O app cresce cerca de 5,6 MB.
 - Testes novos: toda função aponta para uma arte que existe; toda função e categoria tem
   tradução em todas as línguas; a busca acha por nome, função, categoria e apelido; nome antigo
   cai na aparência do id; regra de estado para quadro, incluindo a prioridade.
-- `bun run e2e`: os cenários que hoje clicam nas abas ou no rodapé passam a usar a barra de
-  ícones. As capturas de tela do e2e, no claro e no escuro, são a conferência visual de cada PR.
+- `bun run e2e`: os cenários que clicavam nas abas, no rodapé, na ajuda ou no arquivo foram
+  atualizados para o lugar novo. A suíte não rodou no ambiente da implementação, que não tem o
+  runtime de agente; quem tiver o ambiente completo deve rodá-la antes de publicar.
+- Conferência visual: o app real foi aberto logado (banco, servidor e Electron), no claro e no
+  escuro, em cada parte.
 - Typecheck, lint e formatação do Desktop e do servidor.
 
 ## Riscos
