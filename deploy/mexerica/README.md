@@ -17,9 +17,11 @@ Segredos (o `.env` e a credencial do túnel) nunca entram no repositório. Ficam
 - A pilha usa o perfil de desenvolvimento do compose.
 - Sem Redis, os gatilhos agendados e as filas em segundo plano ficam desligados.
 - O banco e os arquivos ficam em volumes locais da máquina.
-- A receita não configura backup.
+- A receita sozinha não liga backup; ele fica numa pasta à parte (veja abaixo).
 
 Antes de pôr dados de gente de verdade, configure backup com restauração testada e o perfil de produção.
+
+O backup cifrado, com envio a um bucket S3 compatível e restauração numa máquina limpa, está em [backup/README.md](backup/README.md). Siga o guia de lá: ligue o aviso de falha e o bloqueio do bucket (o script não confere o bloqueio; confira você, fora do servidor) e faça um ensaio de restauração antes de contar com ele. A restauração exige o sha256 do backup que o aviso de sucesso recebeu.
 
 Enquanto a pilha estiver no perfil de desenvolvimento, deixe o endereço público restrito a quem testa, por exemplo com uma regra de acesso da Cloudflare na frente dele. Configure o perfil de produção antes de divulgar o endereço.
 

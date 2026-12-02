@@ -1,0 +1,19 @@
+# Backup diario do servidor. Instale em ~/.config/systemd/user/ do usuario que
+# roda a pilha (veja o README.md da pasta deploy/mexerica/backup).
+[Unit]
+Description=Backup cifrado do servidor (banco, arquivos e configuracao)
+Requires=podman.socket
+After=podman.socket
+
+[Service]
+Type=oneshot
+# Servicos do usuario nao leem o ~/.profile: o docker compose precisa do
+# socket do Podman do proprio usuario.
+Environment=DOCKER_HOST=unix://%t/podman/podman.sock
+ExecStart=%h/mexerica-power/deploy/mexerica/backup/backup.sh
+# Roda depois de toda execucao, mesmo se o backup morreu no meio (tempo
+# esgotado, kill): despausa o rustfs e apaga as copias em claro que ficaram.
+ExecStopPost=%h/mexerica-power/deploy/mexerica/backup/backup.sh --limpar
+TimeoutStartSec=3h
+Nice=10
+IOSchedulingClass=idle

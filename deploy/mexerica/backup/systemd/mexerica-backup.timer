@@ -1,0 +1,12 @@
+[Unit]
+Description=Backup diario do servidor
+
+[Timer]
+# Todo dia as 03:30 no fuso da maquina, com ate 20 minutos de atraso
+# aleatorio. Persistent roda o backup perdido se a maquina estava desligada.
+OnCalendar=*-*-* 03:30:00
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
