@@ -207,6 +207,5 @@ Contributions are under Apache-2.0, the same as the rest of the repository. The
 Mexerica name, logo, mascot, symbol and app icon are trademarks and are handled
 separately — see [TRADEMARK.md](TRADEMARK.md). The images in `brand/` have
 their own usage rules in [`brand/LICENCA-DA-ARTE.md`](brand/LICENCA-DA-ARTE.md).
-In short: fork
-freely; if you ship it as your own product, rename it and replace the logo,
-mascot, symbol and app icon.
+In short: fork freely; if you ship it as your own product, rename it and
+replace the logo, mascot, symbol and app icon.
