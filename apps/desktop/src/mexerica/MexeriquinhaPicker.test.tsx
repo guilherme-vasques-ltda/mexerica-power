@@ -1,0 +1,159 @@
+import assert from 'node:assert/strict'
+
+import { test } from 'bun:test'
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
+import type { ReactNode } from 'react'
+
+const dom = new Window()
+const browser: Record<string, unknown> = {
+  window: dom,
+  navigator: dom.navigator,
+  IS_REACT_ACT_ENVIRONMENT: true,
+}
+
+for (const key of Object.getOwnPropertyNames(dom))
+  if (!(key in globalThis)) browser[key] = Reflect.get(dom, key)
+for (const [key, value] of Object.entries(browser))
+  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
+
+const { MexeriquinhaPicker } = await import('./MexeriquinhaPicker')
+const { createRoot } = await import('react-dom/client')
+
+async function render(node: ReactNode) {
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(() => root.render(node))
+
+  return {
+    container,
+    rerender: (next: ReactNode) => act(() => root.render(next)),
+    unmount: async () => {
+      await act(() => root.unmount())
+      container.remove()
+    },
+  }
+}
+
+const choices = (container: Element) => [...container.querySelectorAll('button[aria-pressed]')]
+
+async function search(container: Element, text: string) {
+  const input = container.querySelector('input[aria-label="Search roles"]')
+
+  assert.ok(input, 'a search field named "Search roles"')
+  await act(() => {
+    Object.getOwnPropertyDescriptor(dom.HTMLInputElement.prototype, 'value')!.set!.call(input, text)
+    input.dispatchEvent(new dom.Event('input', { bubbles: true }))
+  })
+}
+
+test('without a search: No role first, then 12 titled categories, 120 choices in all', async () => {
+  const view = await render(createElement(MexeriquinhaPicker, { onPick: () => {} }))
+
+  try {
+    const { container } = view
+
+    assert.equal(container.querySelectorAll('h3').length, 12)
+    assert.equal(choices(container).length, 120)
+    assert.match(choices(container)[0]?.textContent ?? '', /No role/)
+    // Still faces, lazily loaded from the small file, in fixed boxes.
+    const img = choices(container)[1]?.querySelector('img')
+
+    assert.equal(img?.getAttribute('loading'), 'lazy')
+    assert.match(img?.getAttribute('src') ?? '', /\/64\/livre-1\.webp$/)
+    assert.ok(img?.getAttribute('width'))
+    // Nothing picked: nothing pressed.
+    assert.equal(container.querySelectorAll('[aria-pressed="true"]').length, 0)
+    assert.equal(dom.document.activeElement?.getAttribute('aria-label'), 'Search roles')
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('a search narrows to one list, and says so when nothing matches', async () => {
+  const view = await render(createElement(MexeriquinhaPicker, { onPick: () => {} }))
+
+  try {
+    const { container } = view
+
+    await search(container, 'dev')
+    assert.equal(container.querySelectorAll('h3').length, 0)
+    assert.ok(
+      choices(container).some((button) => button.textContent?.includes('Codaba')),
+      'Codaba is found by its alias',
+    )
+    assert.ok(!choices(container).some((button) => button.textContent?.includes('No role')))
+    await search(container, 'zzzz')
+    assert.equal(choices(container).length, 0)
+    assert.match(container.textContent ?? '', /No role matches “zzzz”/)
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('a click picks the role; the current one is pressed; care roles carry the notice', async () => {
+  const picked: string[] = []
+  const view = await render(
+    createElement(MexeriquinhaPicker, { value: 'codaba', onPick: (id) => picked.push(id) }),
+  )
+
+  try {
+    const { container } = view
+    const pressed = [...container.querySelectorAll('[aria-pressed="true"]')]
+
+    assert.equal(pressed.length, 1)
+    assert.match(pressed[0]?.textContent ?? '', /Codaba/)
+    await search(container, 'Calma')
+    const calmaca = choices(container).find((button) => button.textContent?.includes('Calmaçã'))
+
+    assert.match(calmaca?.textContent ?? '', /Does not replace a professional/)
+    await search(container, 'codaba')
+    await act(() => (choices(container)[0] as unknown as HTMLButtonElement).click())
+    assert.deepEqual(picked, ['codaba'])
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('No role is pressed only for base', async () => {
+  const view = await render(createElement(MexeriquinhaPicker, { value: 'base', onPick: () => {} }))
+
+  try {
+    const pressed = [...view.container.querySelectorAll('[aria-pressed="true"]')]
+
+    assert.equal(pressed.length, 1)
+    assert.match(pressed[0]?.textContent ?? '', /No role/)
+    await view.rerender(createElement(MexeriquinhaPicker, { value: '07-ada', onPick: () => {} }))
+    assert.equal(view.container.querySelectorAll('[aria-pressed="true"]').length, 0)
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('arrow keys move between choices, and down from the search reaches the first', async () => {
+  const view = await render(createElement(MexeriquinhaPicker, { onPick: () => {} }))
+
+  try {
+    const { container } = view
+    const input = container.querySelector('input')!
+    const key = (target: Element, name: string) =>
+      act(() => {
+        target.dispatchEvent(new dom.KeyboardEvent('keydown', { key: name, bubbles: true }))
+      })
+
+    await key(input, 'ArrowDown')
+    assert.equal(dom.document.activeElement, choices(container)[0])
+    await key(choices(container)[0]!, 'ArrowRight')
+    assert.equal(dom.document.activeElement, choices(container)[1])
+    await key(choices(container)[1]!, 'ArrowLeft')
+    assert.equal(dom.document.activeElement, choices(container)[0])
+    await key(choices(container)[0]!, 'End')
+    assert.equal(dom.document.activeElement, choices(container)[119])
+  } finally {
+    await view.unmount()
+  }
+})

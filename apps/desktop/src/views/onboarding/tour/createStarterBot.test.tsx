@@ -128,4 +128,7 @@ test('Retry while a timed-out import still runs waits on it instead of starting 
 test('a face name becomes the suggested Bot name', () => {
   assert.equal(defaultBotName('09-frida'), 'Frida')
   assert.equal(defaultBotName('22-lady-with-an-ermine'), 'Lady with an Ermine')
+  // A Mexeriquinha's role id suggests its proper name.
+  assert.equal(defaultBotName('codaba'), 'Codaba')
+  assert.equal(defaultBotName('cifrao-azedo'), 'Cifrão Azedo')
 })

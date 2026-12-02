@@ -12,6 +12,7 @@ import { BRAND_NAME } from '../../../mexerica/brand'
 import { BRAND_APP_ICON, BRAND_SYMBOL } from '../../../mexerica/brandAssets'
 import { AGENT_PROVIDER } from '../../../types/runtime'
 
+import { faceSrc, FRIDA_FACE } from './faces'
 import { useSequence } from './sequence'
 import { plannedLocalProvider } from './starterSelection'
 import { TourLayout } from './TourLayout'
@@ -127,7 +128,7 @@ export function NotificationsPage({ onNext }: { onNext: () => void }) {
                   lead={
                     <span className="relative size-8 shrink-0">
                       <img
-                        src="/bot-avatars/09-frida.svg"
+                        src={faceSrc(FRIDA_FACE, 32)}
                         alt=""
                         className="size-8 rounded-full bg-white/60"
                       />

@@ -23,7 +23,7 @@ export function FacePicker({ face, onPick }: { face: string; onPick: (face: stri
             )}
           >
             <img
-              src={faceSrc(name)}
+              src={faceSrc(name, 46)}
               alt=""
               className="size-[46px] rounded-full bg-surface-sunken object-contain"
             />

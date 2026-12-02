@@ -63,7 +63,7 @@ export const avatarBackgroundScenarios: Scenario[] = [
       await page.getByRole('menuitem', { name: 'Change avatar' }).click()
       const background = page.getByRole('radiogroup', { name: 'Background' })
 
-      await background.getByRole('radio', { name: 'White', checked: true }).waitFor()
+      await background.getByRole('radio', { name: 'None', checked: true }).waitFor()
       await shootBothThemes(page, 'none-dialog')
 
       await background.getByRole('radio', { name: 'Sky' }).click()

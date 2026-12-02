@@ -2,7 +2,8 @@ import { LayoutTemplate, Plus, Upload } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 import { t } from '../../i18n'
-import { BotAvatarImage } from '../agent/BotAvatarImage'
+import { MexeriquinhaImage } from '../../mexerica/MexeriquinhaImage'
+import { mexeriquinhaArt } from '../../mexerica/mexeriquinhas'
 import { Button } from '../ui/button'
 
 import type { CSSProperties, ReactNode } from 'react'
@@ -42,19 +43,26 @@ export function BotStartIntro({
     <section ref={intro} className="t-stagger t-bot-start w-full pb-1">
       <Line index={0}>
         <div aria-hidden className="mb-7 flex h-[88px] items-end gap-3">
-          <BotAvatarImage
-            looping={visible}
-            file="01-vermeer-girl.svg"
+          {/* Three Mexeriquinhas a new Bot may get; the middle one stands a little taller. */}
+          <MexeriquinhaImage
+            art={mexeriquinhaArt('', 'gentileza')}
+            state="livre"
+            animate={visible}
+            size={72}
             className="size-[72px] object-contain"
           />
-          <BotAvatarImage
-            looping={visible}
-            file="07-ada.svg"
+          <MexeriquinhaImage
+            art={mexeriquinhaArt('', 'codaba')}
+            state="livre"
+            animate={visible}
+            size={80}
             className="mb-3 size-[80px] object-contain"
           />
-          <BotAvatarImage
-            looping={visible}
-            file="03-mona-lisa.svg"
+          <MexeriquinhaImage
+            art={mexeriquinhaArt('', 'pincelima')}
+            state="livre"
+            animate={visible}
+            size={72}
             className="size-[72px] object-contain"
           />
         </div>

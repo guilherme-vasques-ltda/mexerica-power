@@ -1,6 +1,7 @@
 import { api } from '../../../api'
 import { rememberOnboardingConnectors } from '../../../components/channels/onboardingConnectors'
 import { locale } from '../../../i18n'
+import { mexeriquinhaRole } from '../../../mexerica/mexeriquinhas'
 
 import { withTimeout } from './starterSelection'
 import { connectableTools } from './tools'
@@ -30,7 +31,7 @@ export async function createStarterBot({
   teamId: string
   runtime: StarterRuntime
   name: string
-  /** A face's name, e.g. "14-napoleon". */
+  /** A face's name: a role id, e.g. "codaba" (a legacy name such as "14-napoleon" still works). */
   avatar: string
   picks: readonly TourTool[]
 }): Promise<string> {
@@ -79,8 +80,14 @@ async function importStarterBot(
   return { sessionId: bot.sessionId, privateChatId: bot.privateChatId }
 }
 
-/** "09-frida" is Frida; "22-lady-with-an-ermine" is Lady with an Ermine. */
+/**
+ * A role id is its Mexeriquinha's proper name ("codaba" is Codaba). A legacy face: "09-frida" is
+ * Frida; "22-lady-with-an-ermine" is Lady with an Ermine.
+ */
 export function defaultBotName(face: string): string {
+  const role = mexeriquinhaRole(face)
+
+  if (role) return role.name
   const small = new Set(['of', 'the', 'with', 'an', 'a'])
 
   return face

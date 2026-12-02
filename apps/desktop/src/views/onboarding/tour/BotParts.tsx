@@ -5,6 +5,8 @@ import { LoaderCircle } from 'lucide-react'
 import { AgentProviderIcon } from '../../../components/agent/panel/icons'
 import { t } from '../../../i18n'
 
+import { faceSrc, FRIDA_FACE } from './faces'
+
 import type { AgentProvider } from '../../../types/runtime'
 import type { KeyboardEvent } from 'react'
 
@@ -107,7 +109,7 @@ export function Face({
   return (
     <span className="relative size-8 shrink-0">
       <img
-        src="/bot-avatars/09-frida.svg"
+        src={faceSrc(FRIDA_FACE, 32)}
         alt=""
         className="size-8 rounded-full bg-surface-sunken object-contain"
       />
