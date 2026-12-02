@@ -18,15 +18,17 @@ import type { BoxPaywallRequest } from './boxPaywallStore'
 
 const either = new Intl.ListFormat(locale, { type: 'disjunction' })
 
-function BoxPaywall({ request }: { request: BoxPaywallRequest }) {
+function BoxPaywall({ request, available }: { request: BoxPaywallRequest; available: boolean }) {
   const members = useTeamMembers(request.teamId)
   const { isAdmin, admins } = paywallAudience(members, useCurrentUser()?.id)
   const { usage, watch } = useBoxUsage(request.teamId)
   const billing = useOpenBilling(request.teamId, watch)
 
   useEffect(() => {
-    if (usage) boxPaywallLimitRead(usage.limitVcpus)
-  }, [usage])
+    if (usage && available) boxPaywallLimitRead(usage.limitVcpus)
+  }, [usage, available])
+
+  if (!available) return null
   const names = either.format(admins.map(memberDisplayName))
   // A team with a plan changes it in the billing portal; one without starts at Checkout.
   const opens = usage?.subscribed
@@ -83,9 +85,5 @@ export function BoxPaywallHost() {
   const request = useSyncExternalStore(boxPaywall.subscribe, boxPaywall.current)
   const boxAvailable = useBoxAvailable()
 
-  useEffect(() => {
-    if (request && !boxAvailable) boxPaywall.close()
-  }, [request, boxAvailable])
-
-  return request && boxAvailable ? <BoxPaywall key={request.id} request={request} /> : null
+  return request ? <BoxPaywall key={request.id} request={request} available={boxAvailable} /> : null
 }

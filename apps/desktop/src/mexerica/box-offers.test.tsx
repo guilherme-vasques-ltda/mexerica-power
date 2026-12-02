@@ -22,6 +22,7 @@ const boxUsage = mock(async () => ({
   usedVcpus: 0,
 }))
 const boxCreate = mock(async () => ({ deviceId: 'created-box' }))
+const openExternal = mock(async () => {})
 const resume = mock(async () => {})
 const runtimeStatus = mock(async () => ({ online: true }))
 const startRuntimeLogin = mock(async () => ({ state: 'failed', error: 'Test sign-in reached' }))
@@ -39,10 +40,13 @@ Object.defineProperty(dom, 'api', {
       return options?.teamId ? devices : (deferredRead ?? devices)
     },
     boxCreate,
+    appOpenExternal: openExternal,
+    boxBillingPage: async () => ({ url: 'https://checkout.example.test' }),
     atlasListRuntimeInstances: async () => [],
     localRuntimeGetState: async () => null,
     onLocalRuntimeState: mock(),
     atlasListTeams: async () => [{ id: 'starter-team', isOwner: true }],
+    atlasListTeamMembers: async () => [{ id: 'viewer', role: 'ADMINISTRATOR', name: 'Test' }],
     instaboxAccounts: async () => [{ id: 'connected-account', label: 'Existing connection' }],
     boxUsage,
     boxUsageHistory: async () => ({ points: [] }),
@@ -88,10 +92,13 @@ for (const [key, value] of Object.entries({
 const { createRoot } = await import('react-dom/client')
 const { toast } = await import('../components/ui/toast')
 const { t } = await import('../i18n')
+const { CurrentUserContext } = await import('../hooks/useCurrentUser')
 const { NoAgentNotice } = await import('../dashboards/NoAgentNotice')
 const { AddIntegrationModal } = await import('../views/AddIntegrationModal')
 const { AddAgentDialog } = await import('../views/settings/AddAgentDialog')
 const { BillingSection } = await import('../views/settings/BillingSection')
+const { BoxPaywallHost } = await import('../views/settings/BoxPaywall')
+const { boxPaywall, openBoxPlans } = await import('../views/settings/boxPaywallStore')
 const { BoxRow } = await import('../views/settings/BoxRow')
 const { RuntimeLoginDialog } = await import('../views/settings/RuntimeLoginDialog')
 const { ConnectorInfoView } = await import('../views/ConnectorInfoView')
@@ -505,6 +512,72 @@ test('starter Bot keeps Retry when capability cannot be confirmed', async () => 
   } finally {
     deviceReadFails = false
     await act(() => root.unmount())
+    container.remove()
+  }
+})
+
+test('an open checkout keeps tracking the purchase while new plans and retry are unavailable', async () => {
+  devices = { devices: [], boxAvailable: true }
+  const queryClient = new QueryClient()
+  const container = dom.document.createElement('div')
+  const retry = mock()
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+  const viewer = { id: 'viewer', name: 'Test', username: 'test', email: '' }
+  const plan = () => dom.document.querySelector('[role="dialog"]')
+  const refreshCapability = async () => {
+    await act(async () => {
+      await queryClient.refetchQueries({ queryKey: boxCapabilityQuery(viewer.id).queryKey })
+    })
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+  }
+
+  try {
+    await act(async () =>
+      root.render(
+        <QueryClientProvider client={queryClient}>
+          <CurrentUserContext value={viewer}>
+            <BoxPaywallHost />
+          </CurrentUserContext>
+        </QueryClientProvider>,
+      ),
+    )
+    await act(() => openBoxPlans('team', 'Choose a plan', retry))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 10)))
+    const checkout = [...(plan()?.querySelectorAll('button') ?? [])].find((button) =>
+      button.textContent?.startsWith('Start with '),
+    )
+
+    assert.ok(checkout)
+    openExternal.mockClear()
+    await act(async () => checkout.click())
+    assert.deepEqual(openExternal.mock.calls, [['https://checkout.example.test']])
+
+    deviceReadFails = true
+    await refreshCapability()
+    assert.equal(plan(), null)
+    assert.ok(boxPaywall.current())
+
+    boxUsage.mockResolvedValueOnce({
+      limitVcpus: 4,
+      subscribed: true,
+      billingUrl: null,
+      usedVcpus: 0,
+    })
+    await act(async () => dom.dispatchEvent(new dom.Event('focus')))
+    assert.equal(retry.mock.calls.length, 0)
+
+    deviceReadFails = false
+    await refreshCapability()
+    assert.equal(retry.mock.calls.length, 1)
+    assert.equal(boxPaywall.current(), null)
+    assert.equal(openExternal.mock.calls.length, 1)
+  } finally {
+    deviceReadFails = false
+    await act(() => boxPaywall.close())
+    await act(() => root.unmount())
+    queryClient.clear()
     container.remove()
   }
 })
