@@ -208,7 +208,7 @@ montagens() {
     | [$s, .type, (if .type == "volume" then ($r.volumes[.source].name // .source) else (.source // "") end), .target]
     | @tsv' | sort
 }
-RECEITA_HOJE=$(dcr config --format json | montagens) ||
+{ JSON_HOJE=$(dcr config --format json) && RECEITA_HOJE=$(montagens <<<"$JSON_HOJE"); } ||
   falha 6 "nao consegui ler as montagens da receita de hoje; nada foi alterado"
 JSON_FINAL=$( (cd "$PILHA_DIR" && docker compose --env-file "$C/configuracao/env" "${receita[@]}" config --format json) </dev/null) ||
   falha 6 "nao consegui ler a receita com a configuracao do backup; nada foi alterado"
@@ -230,6 +230,10 @@ A restauracao so sabe gravar nesse formato. Nada foi alterado"
 IMAGEM_RUSTFS_FINAL=$(jq -r '.services.rustfs.image // ""' <<<"$JSON_FINAL")
 [ "$IMAGEM_RUSTFS_FINAL" = "$(campo imagem_rustfs)" ] ||
   falha 6 "o backup foi feito com o RustFS $(campo imagem_rustfs), e a pilha subiria com $IMAGEM_RUSTFS_FINAL. O volume do RustFS e copiado inteiro e so volta na mesma versao: ajuste a imagem na receita, ou restaure um backup feito com a versao atual. Nada foi alterado"
+IMAGEM_MONGO_HOJE=$(jq -r '.services.mongo.image // ""' <<<"$JSON_HOJE")
+IMAGEM_MONGO_FINAL=$(jq -r '.services.mongo.image // ""' <<<"$JSON_FINAL")
+{ [ "$IMAGEM_MONGO_FINAL" = "$(campo imagem_mongo)" ] && [ "$IMAGEM_MONGO_HOJE" = "$IMAGEM_MONGO_FINAL" ]; } ||
+  falha 6 "o backup foi feito com o Mongo $(campo imagem_mongo); a receita de hoje, que grava o banco, usa ${IMAGEM_MONGO_HOJE:-?}, e a pilha subiria com ${IMAGEM_MONGO_FINAL:-?}. Os arquivos do banco so voltam na mesma versao: ajuste a imagem na receita, ou restaure um backup feito com a versao atual. Nada foi alterado"
 volumes=""
 for v in "rustfs:/data $VOLUME_ARQUIVOS" "mongo:/data/db $VOLUME_BANCO" "mongo:/data/configdb $VOLUME_BANCO_CONFIG"; do
   nome=${v#* }
@@ -359,11 +363,20 @@ fi
 log "configuracao gravada"
 
 passo 6 "subir o mongo e o rustfs e conferir"
-dc up -d --wait --wait-timeout 300 mongo rustfs >/dev/null 9>&- || falha 6 "o mongo ou o rustfs nao ficou saudavel"
-contar_documentos dc exec -T mongo >"$PASTA/contagem-final.txt" || falha 8 "nao consegui contar os documentos depois de subir"
+# Sobe com os mesmos arquivos e .env que a conferencia validou (-f explicito
+# vale mais que um COMPOSE_FILE no .env) e confere os volumes que subiram.
+arquivos="-f docker-compose.yml"
+[ ! -f "$PILHA_DIR/docker-compose.override.yml" ] || arquivos+=" -f docker-compose.override.yml"
+read -ra receita <<<"$arquivos"
+dcf() { (cd "$PILHA_DIR" && docker compose --env-file "$PILHA_DIR/.env" "${receita[@]}" "$@") </dev/null; }
+dcf up -d --wait --wait-timeout 300 mongo rustfs >/dev/null 9>&- || falha 6 "o mongo ou o rustfs nao ficou saudavel"
+{ [ "$(volume_em "$(dcf ps -q rustfs)" /data)" = "$VOLUME_ARQUIVOS" ] &&
+  [ "$(volume_em "$(dcf ps -q mongo)" /data/db)" = "$VOLUME_BANCO" ]; } ||
+  falha 6 "o mongo ou o rustfs subiu com um volume diferente do que recebeu o backup"
+contar_documentos dcf exec -T mongo >"$PASTA/contagem-final.txt" || falha 8 "nao consegui contar os documentos depois de subir"
 diff -u "$PASTA/contagem-restaurada.txt" "$PASTA/contagem-final.txt" >&2 ||
   falha 8 "a contagem mudou entre a gravacao e a subida do mongo"
 
 rm -f "$MARCA"
 PASSO=""
-log "restauracao concluida. Suba o resto com: cd $PILHA_DIR && docker compose up -d --build --wait --wait-timeout 600"
+log "restauracao concluida. Suba o resto com: cd $PILHA_DIR && docker compose $arquivos up -d --build --wait --wait-timeout 600"

@@ -38,6 +38,8 @@ MANTER=14
 # FALHA=https://hc-ping.com/<UUID>/fail
 # O aviso de sucesso leva o sha256 do backup, que a restauracao exige. Os
 # enderecos vao ao curl pela entrada padrao, nunca na linha de comando.
+# Os dois precisam comecar com https://, porque levam a credencial do servico:
+# com http:// o backup.sh recusa ao ler a configuracao, antes de enviar nada.
 AVISO_URL_SUCESSO=
 AVISO_URL_FALHA=
 

@@ -63,7 +63,7 @@ PAUSADO=0
 # ao curl pela entrada padrao (nunca na linha de comando) e nao vai ao registro.
 avisar() {
   local url=$1 texto=$2 codigo=0
-  [ -n "$url" ] || return 0
+  [[ $url == https://* ]] || return 0
   url=${url//\\/\\\\}
   url=${url//\"/\\\"}
   printf 'url = "%s"\n' "$url" |
@@ -150,9 +150,10 @@ if [ "$PAUSAR_ARQUIVOS" = 1 ]; then
   # ninguem despausa a pausa dele.
   [ "$(docker inspect -f '{{.State.Paused}}' "$RUSTFS")" = false ] ||
     falha 4 "o rustfs ja estava pausado por outra pessoa ou processo; despause e rode de novo"
-  docker pause "$RUSTFS" >/dev/null || falha 4 "nao consegui pausar o rustfs (outro processo o pausou, ou o sistema nao permite pausa: use PAUSAR_ARQUIVOS=0)"
+  printf '%s intencao\n' "$RUSTFS" >"$ESTADO_DIR/pausado"
   PAUSADO=1
-  printf '%s\n' "$RUSTFS" >"$ESTADO_DIR/pausado"
+  docker pause "$RUSTFS" >/dev/null || falha 4 "nao consegui pausar o rustfs (outro processo o pausou, ou o sistema nao permite pausa: use PAUSAR_ARQUIVOS=0)"
+  printf '%s confirmada\n' "$RUSTFS" >"$ESTADO_DIR/pausado"
 fi
 docker run --rm --network none -v "$VOLUME_RUSTFS:/origem:ro" --entrypoint sh "$IMAGEM_MONGO" \
   -c 'cd /origem && find . -type f -print0 | sort -z | xargs -0r sha256sum' \

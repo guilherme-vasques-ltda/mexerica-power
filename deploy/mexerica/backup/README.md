@@ -38,7 +38,7 @@ Faça isto uma vez, no seu computador, não no servidor.
 
    Ele mostra a chave pública (começa com `age1`). Guarde o arquivo `chave-privada-backup.txt` inteiro no seu gerenciador de senhas e numa segunda cópia fora do computador (por exemplo, um pendrive guardado). **Sem a chave privada nenhum backup pode ser restaurado.** Depois apague o arquivo do computador. Para ter duas pessoas capazes de restaurar, cada uma gera o seu par e as duas chaves públicas entram na configuração.
 
-5. **Aviso de falha** (obrigatório). Crie uma verificação num serviço de "dead man's switch", como o [healthchecks.io](https://healthchecks.io), com período de 1 dia e tolerância de algumas horas. Ele avisa por e-mail quando o backup falha **e também quando o sucesso não chega**, o que cobre a máquina desligada ou o agendamento parado, coisa que um aviso só de falha não pega. O aviso de sucesso leva o nome e o sha256 do backup. **A restauração exige esse sha256** (veja [Em quem a restauração confia](#em-quem-a-restauração-confia)), e o serviço de aviso é o lugar fora do servidor onde ele fica guardado. Sem esse aviso, um backup parado pode passar semanas sem ninguém notar e uma restauração fica sem conferência; não pule este passo.
+5. **Aviso de falha** (obrigatório). Crie uma verificação num serviço de "dead man's switch", como o [healthchecks.io](https://healthchecks.io), com período de 1 dia e tolerância de algumas horas. Ele avisa por e-mail quando o backup falha **e também quando o sucesso não chega**, o que cobre a máquina desligada ou o agendamento parado, coisa que um aviso só de falha não pega. O aviso de sucesso leva o nome e o sha256 do backup. **A restauração exige esse sha256** (veja [Em quem a restauração confia](#em-quem-a-restauração-confia)), e o serviço de aviso é o lugar fora do servidor onde ele fica guardado. Sem esse aviso, um backup parado pode passar semanas sem ninguém notar e uma restauração fica sem conferência; não pule este passo. Os dois endereços precisam começar com `https://`, porque carregam a credencial do serviço: com `http://` o backup recusa ao ler a configuração (código 2), sem enviar nada.
 
    O endereço de aviso costuma levar uma credencial do serviço. O script o entrega ao `curl` pela entrada padrão, não pela linha de comando, e não o grava no registro: ele não aparece na lista de processos nem no `journalctl`. Mesmo assim, ele fica no `backup.conf` (permissão 600); trate-o como senha.
 
@@ -125,7 +125,9 @@ Numa máquina nova:
 
    O script mostra a origem do backup (bucket e objeto, ou arquivo local), o sha256, a data em que foi feito e a lista do que vai mudar nesta máquina: quais volumes serão apagados (com o caminho real de cada um no disco) ou criados, se o `.env`, o override e a pasta do túnel serão criados ou trocados. Só continua se você digitar `APAGAR`.
 
-   Antes disso, ele recusa (código 6, nada alterado) quando a pilha, com a configuração do backup, montaria no mongo ou no RustFS volumes diferentes dos que ela monta hoje, ou subiria com uma imagem do RustFS diferente da registrada no backup. A mensagem mostra as duas listas ou as duas imagens; ajuste o `.env`, o override ou a imagem e rode de novo.
+   Antes disso, ele recusa (código 6, nada alterado) quando a pilha, com a configuração do backup, montaria no mongo ou no RustFS volumes diferentes dos que ela monta hoje, ou quando a imagem do RustFS ou do Mongo difere da registrada no backup (no Mongo, vale também a imagem da receita de hoje, que grava o banco). A mensagem mostra as duas listas ou as imagens; ajuste o `.env`, o override ou a imagem e rode de novo.
+
+   No passo 6, ele sobe o mongo e o RustFS com os mesmos arquivos que conferiu (`-f docker-compose.yml`, mais `-f docker-compose.override.yml` se existir) e com o `.env` que gravou, e confere de novo os volumes montados. Um `COMPOSE_FILE` no `.env` não muda o que sobe.
 
 6. Apague a chave privada da máquina:
 
@@ -133,11 +135,11 @@ Numa máquina nova:
    shred -u ~/chave-privada-backup.txt
    ```
 
-7. Suba o resto da pilha (passo 5 do guia do servidor):
+7. Suba o resto da pilha (passo 5 do guia do servidor) com o comando que a restauração mostra no fim, que traz os mesmos `-f` da conferência. Com override, ele fica assim:
 
    ```sh
    cd ~/mexerica-power/deploy/compose
-   docker compose up -d --build --wait --wait-timeout 600
+   docker compose -f docker-compose.yml -f docker-compose.override.yml up -d --build --wait --wait-timeout 600
    ```
 
 8. Só nesta máquina, que passa a ser o servidor: ligue o backup diário de novo, como na seção Instalar, e confirme a chave (`backup.sh --confirmar-chave`), já que a restauração acabou de provar que ela funciona.
@@ -232,7 +234,7 @@ E entre no Desktop com uma conta conhecida: conversas, times e arquivos anexados
 
 - **Uma execução por vez.** O backup e a restauração usam a mesma trava (`~/.local/state/mexerica-backup/trava`). Não rodam dois backups juntos, nem backup e restauração, nem duas restaurações. Quem chega depois sai com código 2.
 - **Limpeza.** Se uma execução morrer no meio (kill, tempo esgotado, máquina reiniciada), a próxima começa desfazendo o que sobrou, **só quando há prova de que foi o próprio script**. Sem prova, ela não mexe e escreve um `AVISO` no registro. O serviço do systemd também roda `backup.sh --limpar` ao fim de toda execução (`ExecStopPost`), mesmo quando o backup morreu.
-  - **RustFS pausado**: só despausa se a pasta de estado tiver o registro `pausado`, gravado logo depois de o backup pausar. Se o RustFS já estava pausado antes, o backup falha sem tocar nele. Se a máquina cair entre a pausa e o registro (fração de segundo), o RustFS fica pausado sem registro: despause com `docker unpause`.
+  - **RustFS pausado**: só despausa se a pasta de estado tiver o registro `pausado`. O backup grava a intenção nesse registro antes de pausar e a confirma depois, então uma queda no meio sempre deixa o registro, e a próxima execução despausa o RustFS se ele estiver pausado. Se o RustFS já estava pausado antes, o backup falha sem tocar nele.
   - **Mongo provisório**: o nome leva um identificador sorteado a cada restauração, que também vai num rótulo do contêiner e no registro `mongo-provisorio`. Só é removido o contêiner cujo rótulo bate com o registro.
   - **Pasta de trabalho**: só é limpa se tiver o arquivo de marca `.pasta-de-trabalho-do-mexerica-backup`, que o script cria numa pasta vazia, e só nos nomes que ele mesmo cria. Uma pasta com outro conteúdo e sem a marca é recusada (código 2).
 - **Pasta de trabalho.** `~/.cache/mexerica-backup` guarda cópias **em claro** do banco, dos arquivos e da configuração durante a execução. Ela e a pasta de estado são criadas com permissão 700 (só o usuário), não podem ser link simbólico e são esvaziadas ao fim de cada execução. Use uma pasta só para isso.

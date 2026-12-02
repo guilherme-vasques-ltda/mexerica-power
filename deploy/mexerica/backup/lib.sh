@@ -43,6 +43,13 @@ carregar_config() {
   DESTINO_PREFIXO=${DESTINO_PREFIXO:-}
   [[ $DESTINO_PREFIXO =~ ^[A-Za-z0-9._/-]*$ ]] ||
     falha 2 "DESTINO_PREFIXO so aceita letras sem acento, numeros e . _ - /"
+  local url
+  for url in "${AVISO_URL_SUCESSO:-}" "${AVISO_URL_FALHA:-}"; do
+    [ -z "$url" ] || [[ $url == https://* ]] || {
+      AVISO_URL_SUCESSO="" AVISO_URL_FALHA=""
+      falha 2 "AVISO_URL_SUCESSO e AVISO_URL_FALHA levam a credencial do servico de aviso e precisam comecar com https://; nada foi enviado"
+    }
+  done
   MANTER=${MANTER:-14}
   PAUSAR_ARQUIVOS=${PAUSAR_ARQUIVOS:-1}
   TRABALHO_DIR=${TRABALHO_DIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mexerica-backup}
@@ -109,7 +116,7 @@ travar() {
 reconciliar() {
   local id pausado item
   if [ -f "$ESTADO_DIR/pausado" ]; then
-    id=$(cat "$ESTADO_DIR/pausado")
+    read -r id _ <"$ESTADO_DIR/pausado"
     if pausado=$(docker inspect -f '{{.State.Paused}}' "$id" 2>&1); then
       if [ "$pausado" = true ]; then
         docker unpause "$id" >/dev/null || return 1
