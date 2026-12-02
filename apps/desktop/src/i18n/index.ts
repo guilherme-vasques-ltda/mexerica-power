@@ -5,6 +5,7 @@ import es from './locales/es.json' with { type: 'json' }
 import id from './locales/id.json' with { type: 'json' }
 import ja from './locales/ja.json' with { type: 'json' }
 import ko from './locales/ko.json' with { type: 'json' }
+import ptBR from './locales/pt-BR.json' with { type: 'json' }
 import th from './locales/th.json' with { type: 'json' }
 import zhCN from './locales/zh-CN.json' with { type: 'json' }
 import zhTW from './locales/zh-TW.json' with { type: 'json' }
@@ -30,6 +31,7 @@ export const MESSAGES: Record<Exclude<Locale, 'en'>, Messages> = {
   th,
   id,
   es,
+  'pt-BR': ptBR,
 }
 
 const KEY = 'nuphos.locale'
