@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readdirSync } from 'node:fs'
 
 import { describe, expect, test } from 'bun:test'
@@ -81,6 +82,24 @@ function enforcedTeamLevel(method: string, path: string): Access {
 const split = (key: string) => key.split(' ') as [string, string]
 const teamRoutes = endpoints.filter((key) => split(key)[1].startsWith('/teams/:teamId'))
 const signedIn = endpoints.filter((key) => table[key] && table[key] !== 'public')
+
+test.each([
+  '/teams/:teamId/supabase-integrations/start-oauth',
+  '/teams/:teamId/vercel-integrations/start-oauth',
+  '/agent-sessions/:sessionId/teams/:teamId/supabase-integrations/:integrationId/execute',
+  '/agent-sessions/:sessionId/teams/:teamId/vercel-integrations/:integrationId/execute',
+  '/teams/:teamId/mcp-servers',
+  '/webhooks/composio',
+])('the app rejects oversized bodies on %s', async (path) => {
+  const body = JSON.stringify({ data: 'x'.repeat(1024 * 1024) })
+  const response = await app.request(concrete(path), {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'content-length': String(body.length) },
+    body,
+  })
+  expect(response.status).toBe(413)
+  await expect(response.json()).resolves.toMatchObject({ error: { code: 'payload_too_large' } })
+})
 
 describe('route access table', () => {
   test('declares every route the app serves, and nothing else', () => {

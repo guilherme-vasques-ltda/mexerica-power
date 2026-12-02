@@ -78,7 +78,14 @@ class ChatSession(
     private var modelScopeActive = false
     private var modelViewCurrent: () -> Boolean = { false }
     private var modelScopeRevision = 0L
-    private var pausedModelPending: Map<String, String> = emptyMap()
+    // What an earlier launch still held, as iOS `ChatSession.pendingModelSettings` (#5613).
+    private var pausedModelPending: Map<String, String> = kept?.read(token, "$sessionId.model")
+        ?.let { runCatching { ai.nuphos.android.data.Http.json.decodeFromString(HELD_PICK, it) }.getOrNull() }
+        .orEmpty()
+    private fun keepHeld(pick: Map<String, String>) {
+        if (pick.isEmpty()) kept?.remove(token, "$sessionId.model")
+        else kept?.write(token, "$sessionId.model", ai.nuphos.android.data.Http.json.encodeToString(HELD_PICK, pick))
+    }
     private var modelRuntimeKey: Pair<String?, String?>? = null
     var modelSettings by mutableStateOf<ModelSettingsStore?>(null)
         private set
@@ -91,7 +98,7 @@ class ChatSession(
     }
     private fun resetModelSettings(preservePending: Boolean = false) {
         if (preservePending) modelSettings?.let { pausedModelPending = it.pending.toMap() }
-        else pausedModelPending = emptyMap()
+        else { pausedModelPending = emptyMap(); keepHeld(emptyMap()) }
         modelScopeRevision++
         modelSettings?.invalidate()
         modelSettings = null
@@ -103,6 +110,7 @@ class ChatSession(
             streaming = { isStreaming || runtimeObservation?.let { it.fresh(RuntimeObservation.now()) && it.phase !in setOf("idle", "dormant", "cancelled") } == true || submissionPending },
             read = { ai.nuphos.android.data.ModelSettingsApi.read(token, teamId, sessionId) },
             write = { id, value -> ai.nuphos.android.data.ModelSettingsApi.write(token, teamId, sessionId, id, value) },
+            held = ::keepHeld,
         ).also { it.restorePending(pausedModelPending) }
         pausedModelPending = emptyMap()
     }
@@ -1037,8 +1045,10 @@ class ChatSession(
         agentRuntime = detail.agentRuntime
         val key = runtimeId to agentRuntime
         if (modelRuntimeKey != key || (modelSettings == null && modelScopeActive)) {
+            // The first read keeps what an earlier launch held; a moved runtime drops it.
+            val first = modelRuntimeKey == null
             modelRuntimeKey = key
-            resetModelSettings()
+            resetModelSettings(preservePending = first)
         }
         runtimeDeviceLabel = detail.runtimeLabel?.takeIf { it.isNotBlank() }
         detail.runtimeState?.let { receiveRuntime(it, observedAt) }
@@ -1795,7 +1805,9 @@ class ChatSession(
         private const val TAG = "nuphos.chat"
         private val GATEWAY = setOf(502, 503, 504, 520, 521, 522, 523, 524)
 
-        fun fresh(token: String, teamId: String, binding: ai.nuphos.android.data.RuntimeBinding? = null) = ChatSession(token, teamId, creationRuntimeBinding = binding).also { it.loaded = true }
+        /** A chat that does not exist yet. It keeps what it holds where every chat does (#5636). */
+        fun fresh(token: String, teamId: String, binding: ai.nuphos.android.data.RuntimeBinding? = null, kept: LaunchChats? = null) =
+            ChatSession(token, teamId, creationRuntimeBinding = binding, kept = kept).also { it.loaded = true }
 
         fun phaseLabel(phase: String?): String? = when (phase) {
             "request-accepted" -> Words(R.string.convtext_phase_starting)
@@ -1815,3 +1827,6 @@ class ChatSession(
     // Last, once every property above holds its first value.
     init { openOnKept() }
 }
+
+private val HELD_PICK = kotlinx.serialization.builtins.MapSerializer(
+    kotlinx.serialization.serializer<String>(), kotlinx.serialization.serializer<String>())
