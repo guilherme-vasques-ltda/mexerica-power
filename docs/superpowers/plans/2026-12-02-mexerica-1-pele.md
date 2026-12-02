@@ -27,7 +27,6 @@ Especificação: `docs/superpowers/specs/2026-12-02-pele-mexerica-desktop-design
 
   ```
   Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-  Claude-Session: https://claude.ai/code/session_011Vf2s2PJ6SzTCBViFVDmqb
   ```
 
 - Trabalhe só na branch `claude/stoic-carson-h7t2i9`. Não faça push; quem coordena faz.
