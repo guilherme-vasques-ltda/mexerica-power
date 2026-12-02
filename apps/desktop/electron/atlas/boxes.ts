@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { ADD_COMPUTER_ENABLED, ADD_COMPUTER_UNAVAILABLE } from '../../src/mexerica/availability.ts'
 import { signedIn, stillCurrent } from '../account-request.ts'
 import { desktopPath } from '../runtime-desktop-path.ts'
 
@@ -169,6 +171,9 @@ export function boxJoinToken(): Promise<{
   expiresAt: string
   apiUrl: string | null
 }> {
+  // Refused before the backend is asked for a pairing credential (mexerica/availability.ts).
+  if (!ADD_COMPUTER_ENABLED) return Promise.reject(new Error(ADD_COMPUTER_UNAVAILABLE))
+
   return call('POST', '/agent/devices/join-tokens', { expiresInSec: 3600 }, { retry: false })
 }
 /** Deletes a Box; `machineLeft` when instabox could not stop its machine, which may still run. */

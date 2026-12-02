@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import fs from 'node:fs/promises'
 import os from 'node:os'
@@ -193,14 +194,14 @@ test('an account that is not signed in here cannot be switched to', async () => 
   await assert.rejects(h.config.switchTo(`bob@${CLOUD}`), /not signed in on this computer/u)
 })
 
-test('a file from before the account list is one account on the current backend', async () => {
+test('a file from before the app saved the backend is no account here, and stays as it is', async () => {
   const h = await harness()
+  const old = { token: 'tok-alice', userInfo: ALICE }
 
-  await fs.writeFile(h.file, yaml.dump({ token: 'tok-alice', userInfo: ALICE }))
-  assert.deepEqual(await h.config.list(), [
-    { key: `alice@${CLOUD}`, api: CLOUD, userInfo: ALICE, active: true },
-  ])
+  await fs.writeFile(h.file, yaml.dump(old))
+  assert.deepEqual(await h.config.list(), [])
   await h.config.write({ token: 'tok-bob', userInfo: BOB })
-  await h.config.switchTo(`alice@${CLOUD}`)
-  assert.equal((await h.config.read()).token, 'tok-alice')
+  await assert.rejects(h.config.switchTo(`alice@${CLOUD}`), /not signed in on this computer/u)
+  assert.equal((await h.config.read()).token, 'tok-bob')
+  assert.deepEqual((await h.onDisk()).accounts, [old])
 })

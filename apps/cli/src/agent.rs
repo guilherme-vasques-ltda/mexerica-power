@@ -66,7 +66,8 @@ pub async fn run(join: Option<String>) -> Result<i32> {
     }
     // The session for a host on plain Node, which cannot read the keychain;
     // it drops the variable at once so the agents it starts never see it.
-    if let Some(token) = config::read_session().token {
+    let (api_url, session) = config::target();
+    if let Some(token) = session.token {
         host.env("NUPHOS_SESSION_TOKEN", token);
     }
     // Under the service only: the restart `nuphos update` ends with starts the new one, so the
@@ -78,7 +79,7 @@ pub async fn run(join: Option<String>) -> Result<i32> {
         .arg(runtime.join("host.mjs"))
         .env("NUPHOS_AGENT_HOME", agent_home()?)
         .env("NUPHOS_LOCAL_RUNTIME_DIR", &runtime)
-        .env("NUPHOS_API_URL", config::api_url())
+        .env("NUPHOS_API_URL", api_url)
         .env("NUPHOS_CLI_VERSION", VERSION)
         .exec();
     Err(error).context("could not start node")

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
@@ -10,7 +11,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'account-request-startup-'))
 
 process.env.NUPHOS_CLI_CONFIG = path.join(dir, 'cli.yaml')
 process.env.NUPHOS_API_URL = 'https://a.example.test'
-fs.writeFileSync(path.join(dir, 'desktop.yaml'), 'token: tok-disk\n')
+fs.writeFileSync(path.join(dir, 'desktop.yaml'), 'api: https://a.example.test\ntoken: tok-disk\n')
 mock.module('./analytics.ts', { namedExports: { captureMain: () => {} } })
 mock.module('./client-version.ts', {
   namedExports: { CLIENT_VERSION_HEADER: 'x-test', CLIENT_VERSION_VALUE: 'test' },

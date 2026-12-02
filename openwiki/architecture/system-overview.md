@@ -88,7 +88,9 @@ flowchart LR
   panes and a built-in browser. Its Electron main process holds the signed-in
   account and talks to the backend; see
   [Electron architecture](../desktop/electron-architecture.md) and
-  [endpoint selection](../desktop/api-endpoint-and-sign-in.md).
+  [endpoint selection](../desktop/api-endpoint-and-sign-in.md). In this build,
+  adding your own computer from Settings and passkeys in Desktop are
+  [switched off](../desktop/api-endpoint-and-sign-in.md#switched-off-in-this-build).
 - **iOS / Android** (`apps/ios`, `apps/android`): mobile clients that pick a
   conversation back up away from the desk. See [iOS](../clients/ios.md) and
   [Android](../clients/android.md).

@@ -1,9 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Before this app had its own sign-in file it shared cli.yaml with the CLI.
 
-import { isBuiltIn } from '../mexerica/unnamed-sign-in.ts'
+import { issuedBy } from '../mexerica/unnamed-sign-in.ts'
 
-import { normalizedApi } from './accounts.ts'
 import { readYaml, writeYaml } from './yaml-file.ts'
 
 import type { StoredAccount } from './accounts.ts'
@@ -24,10 +23,9 @@ export async function adoptLegacySignIn(deps: AdoptDeps): Promise<StoredAccount 
   const legacy = deps.legacyPath ? await readYaml<StoredAccount>(deps.legacyPath) : null
 
   if (!deps.legacyPath || !legacy?.token) return null
-  // A token stays with the backend that issued it: one cli.yaml names for
-  // another backend, or names for none on the built-in one, is left there.
-  if (legacy.api ? normalizedApi(legacy.api) !== normalizedApi(deps.api) : isBuiltIn(deps.api))
-    return null
+  // A token goes only to the backend saved with it: a sign-in cli.yaml names
+  // for another backend, or for none, is left there.
+  if (!issuedBy(legacy, deps.api)) return null
   const account = {
     token: legacy.token,
     api: deps.api,

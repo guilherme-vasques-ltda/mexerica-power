@@ -2,7 +2,8 @@
 //! The accounts signed in to Nuphos Desktop, for `nuphos auth list/switch` and
 //! `--account`. The desktop keeps the active one at the top of `desktop.yaml`
 //! and the others in its `accounts` list, each with the backend that issued
-//! its token (`apps/desktop/electron/auth/accounts.ts`).
+//! its token (`apps/desktop/electron/auth/accounts.ts`). One saved with no
+//! backend is not an account here: its token is sent nowhere.
 
 use std::fs;
 
@@ -42,30 +43,22 @@ impl DesktopAccount {
 
 /// Every account signed in to Nuphos Desktop, the active one first.
 pub fn desktop_accounts() -> Vec<DesktopAccount> {
-    fs::read_to_string(config::desktop_session_path())
-        .map(|text| desktop_accounts_in(&text, &config::shared_api_url()))
-        .unwrap_or_default()
+    fs::read_to_string(config::desktop_session_path()).map(|text| desktop_accounts_in(&text)).unwrap_or_default()
 }
 
-/// `fallback_api` is the backend of an entry from before the desktop recorded
-/// one; on the built-in backend such an entry is not listed (`config::is_built_in`).
-fn desktop_accounts_in(text: &str, fallback_api: &str) -> Vec<DesktopAccount> {
+fn desktop_accounts_in(text: &str) -> Vec<DesktopAccount> {
     let Ok(file) = serde_yaml::from_str::<Value>(text) else { return Vec::new() };
     let others = file.get("accounts").and_then(Value::as_sequence).cloned().unwrap_or_default();
     std::iter::once((file.clone(), true))
         .chain(others.into_iter().map(|entry| (entry, false)))
-        .filter_map(|(entry, active)| account(&entry, active, fallback_api))
+        .filter_map(|(entry, active)| account(&entry, active))
         .collect()
 }
 
-fn account(entry: &Value, active: bool, fallback_api: &str) -> Option<DesktopAccount> {
-    // An `api` that is not a string is not taken, as for the active sign-in.
-    let api = match entry.get("api") {
-        None | Some(Value::Null) if config::is_built_in(fallback_api) => return None,
-        None | Some(Value::Null) => fallback_api.to_string(),
-        Some(Value::String(api)) => api.trim_end_matches('/').to_string(),
-        Some(_) => return None,
-    };
+fn account(entry: &Value, active: bool) -> Option<DesktopAccount> {
+    // Only an entry saved with its backend: no other backend is guessed for it.
+    let Some(Value::String(api)) = entry.get("api") else { return None };
+    let api = api.trim_end_matches('/').to_string();
     let mut session = serde_yaml::from_value::<Session>(entry.clone()).ok()?;
     session.cli_token = None;
     if session.token.is_none() && session.keychain_account.is_none() {
@@ -102,13 +95,14 @@ pub fn override_conflicts(env_api: Option<&str>, account_api: &str) -> bool {
 
 /// The CLI's own sign-in as a desktop key, to mark it in `nuphos auth list`.
 /// Read from the file alone: a keychain item that cannot be opened right now
-/// (say, over SSH with no session bus) still names a signed-in account.
+/// (say, over SSH with no session bus) still names a signed-in account. One
+/// saved with no backend has no key.
 pub fn key_of(session: &Session) -> Option<String> {
     if session.token.is_none() && session.keychain_account.is_none() {
         return None;
     }
     let id = session.user_info.as_ref().and_then(|u| u["id"].as_str()).unwrap_or("default");
-    Some(format!("{id}@{}", config::normalized_backend(&session.api.clone().unwrap_or_else(config::api_url))))
+    Some(format!("{id}@{}", config::normalized_backend(session.api.as_deref()?)))
 }
 
 #[cfg(test)]
@@ -126,6 +120,9 @@ accounts:
     userInfo: { id: alex, email: alex@example.com }
   - token: tok-legacy
     userInfo: { id: sam, email: sam@example.com }
+  - api: http://localhost:3718
+    token: tok-dev
+    userInfo: { id: kim, email: kim@example.com }
   - api: 42
     token: tok-bad
     userInfo: { id: bad }
@@ -133,7 +130,7 @@ accounts:
 
     #[test]
     fn every_desktop_account_is_listed_with_the_backend_that_issued_it() {
-        let accounts = desktop_accounts_in(FILE, "http://localhost:3718");
+        let accounts = desktop_accounts_in(FILE);
         let rows: Vec<(String, String, bool)> =
             accounts.iter().map(|a| (a.key.clone(), a.api.clone(), a.active)).collect();
         assert_eq!(
@@ -141,23 +138,26 @@ accounts:
             vec![
                 ("alex@https://api.nuphos.ai".into(), "https://api.nuphos.ai".into(), true),
                 ("alex@https://nuphos.example.com".into(), "https://nuphos.example.com".into(), false),
-                // From before the desktop recorded a backend; loopback as one host.
-                ("sam@http://127.0.0.1:3718".into(), "http://localhost:3718".into(), false),
+                ("kim@http://127.0.0.1:3718".into(), "http://localhost:3718".into(), false),
             ]
         );
     }
 
     #[test]
-    fn an_account_that_names_no_backend_is_not_listed_on_the_built_in_one() {
-        let keys: Vec<String> =
-            desktop_accounts_in(FILE, "https://api.mexerica.app").into_iter().map(|a| a.key).collect();
-        assert_eq!(keys, vec!["alex@https://api.nuphos.ai", "alex@https://nuphos.example.com"]);
+    fn an_account_saved_with_no_backend_is_not_an_account_on_any_backend() {
+        // `sam` names no backend and `bad` names one that is not a URL: neither is
+        // listed, found by `--account` or `auth switch`, nor given a backend.
+        let accounts = desktop_accounts_in(FILE);
+        assert!(accounts.iter().all(|a| !a.key.starts_with("sam@") && !a.key.starts_with("bad@")));
+        assert!(find(desktop_accounts_in(FILE), "sam@example.com").is_err());
+        // The same for the desktop's active sign-in.
+        assert!(desktop_accounts_in("token: tok-legacy\nuserInfo: { id: sam }\n").is_empty());
     }
 
     #[test]
     fn an_account_is_named_by_its_key_or_an_email_only_one_has() {
-        let pick = |s: &str| find(desktop_accounts_in(FILE, "https://api.nuphos.ai"), s).map(|a| a.key);
-        assert_eq!(pick("SAM@example.com").unwrap(), "sam@https://api.nuphos.ai");
+        let pick = |s: &str| find(desktop_accounts_in(FILE), s).map(|a| a.key);
+        assert_eq!(pick("KIM@example.com").unwrap(), "kim@http://127.0.0.1:3718");
         assert_eq!(pick("alex@https://nuphos.example.com").unwrap(), "alex@https://nuphos.example.com");
         assert!(pick("alex@example.com").unwrap_err().to_string().contains("more than one backend"));
         assert!(pick("nobody@example.com").is_err());
@@ -165,7 +165,7 @@ accounts:
 
     #[test]
     fn a_signed_in_account_carries_its_own_backend() {
-        let accounts = desktop_accounts_in(FILE, "https://api.nuphos.ai");
+        let accounts = desktop_accounts_in(FILE);
         let session = accounts[1].sign_in().unwrap();
         assert_eq!(session.token.as_deref(), Some("tok-self"));
         assert_eq!(session.api.as_deref(), Some("https://nuphos.example.com"));
@@ -181,6 +181,8 @@ accounts:
         };
         assert_eq!(key_of(&session).as_deref(), Some("alex@https://api.nuphos.ai"));
         assert_eq!(key_of(&Session::default()), None);
+        // No backend saved with it: no key, whatever backend this run talks to.
+        assert_eq!(key_of(&Session { api: None, ..session }), None);
     }
 
     #[test]

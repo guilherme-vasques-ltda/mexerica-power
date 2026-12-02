@@ -122,7 +122,8 @@ global URL. The mobile apps apply the same per-token origin pinning
 - **Email code** and **password** sign-in call the backend directly and receive
   the token in the JSON response.
 - **MFA**: a sign-in that answers `mfa_required` continues with an authenticator
-  or recovery code, or a passkey through nuphos.ai in the browser.
+  or recovery code. A passkey needs a page in the browser, and this build opens
+  none: see [Switched off in this build](#switched-off-in-this-build).
 - **Multiple accounts**: `listAccounts`, `switchAccount` and per-account sign-out;
   switching activates an account on the backend that issued its token.
 
@@ -137,12 +138,44 @@ and the CLI each keep their own item, so neither triggers a keychain prompt when
 reading its own; a store that refuses the write leaves the token in the file
 (mode 0600). Dev builds and tests do not use the credential store.
 
-Every sign-in the app saves names the backend that issued its token. A saved
-sign-in that names none is not used on the built-in backend: Desktop removes an
-active one from `desktop.yaml` when it reads the file (the credential-store item
-is left alone), does not list or switch to a waiting one, and does not adopt one
-from `cli.yaml`; the CLI ignores it without changing its file. Signing in again
-fixes it.
+### Which backend a saved sign-in is sent to
+
+Every sign-in the app saves names the backend that issued its token (`api`), and
+a saved sign-in is sent only to that backend, compared by scheme, host and
+effective port. One saved with no backend is sent to none, the built-in one
+included: it is not listed, switched to, asked about a link's team, adopted from
+`cli.yaml`, signed out or revoked. The rule is the same for the account in use
+and for the ones waiting, and whatever goes out — a request, a link's team
+lookup, the call that ends a session — pairs the saved backend with its own
+token, never with the backend in use at that moment
+(`electron/mexerica/unnamed-sign-in.ts`, `electron/auth/config.ts`).
+
+Reading `desktop.yaml` never writes it, never moves a token into the credential
+store and never ends a session. When Desktop does write the file (a sign-in, a
+switch, a sign-out), a sign-in saved with no backend is kept as it was, set aside
+in the `accounts` list with the credential-store item it names; it is given no
+backend and joins no other account. Two consequences: someone with such a
+sign-in signs in again, and another installation sharing the file finds its
+account in that list after a write, no longer as the active one.
+
+The CLI applies the same rule to `cli.yaml` (`apps/cli/src/config.rs`). When
+`NUPHOS_API_URL` names another backend than the one saved with the sign-in, the
+CLI is signed out there and sends the saved token nowhere; `NUPHOS_CLI_TOKEN` is
+a credential of its own, sent to the backend the environment or the saved
+endpoint names.
+
+## Switched off in this build
+
+Two things Desktop inherited need services this build does not have yet. Each is
+refused in the main process, so the refusal does not depend on what a window
+shows; the switches are in `apps/desktop/src/mexerica/availability.ts`.
+
+- **Adding your own computer**, by SSH or with the one-time command: refused
+  before the backend is asked for a pairing credential
+  (`electron/atlas/boxes.ts`). Settings shows the option as "Coming soon".
+- **Passkeys**, to sign in, to confirm a sensitive action or to add one: no
+  browser page is opened and no loopback listener is started
+  (`electron/auth/passkey.ts`). Authenticator and recovery codes still work.
 
 ## Backend WebSockets and proxies
 

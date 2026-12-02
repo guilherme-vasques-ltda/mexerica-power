@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { apiUrl } from '../api-endpoint.ts'
 import { authSession } from '../auth-session.ts'
 import { classifyMeFailure, decideAuthStatus, isValidUserInfo } from '../auth-status.ts'
@@ -112,10 +113,9 @@ const defaultStatusDeps: StatusDeps = {
 export async function status(deps: StatusDeps = defaultStatusDeps): Promise<AuthStatus> {
   const start = deps.session.context()
   const isCurrent = () => deps.session.context().epoch === start.epoch
-  const read = await deps.readConfig()
-  // A file from before the app recorded its backend is the current one's.
-  const cfg = { ...read, api: read.api ?? start.api }
-  const probe = cfg.token ? await deps.probe(cfg.token, cfg.api) : null
+  const cfg = await deps.readConfig()
+  // The token is asked about only on the backend saved with it.
+  const probe = cfg.token && cfg.api ? await deps.probe(cfg.token, cfg.api) : null
   const result = await deps.commitIf(isCurrent, async (save) => {
     let outcome: AuthStatus
 

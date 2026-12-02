@@ -80,12 +80,13 @@ drift during positioning, streaming growth, card resizing and rotation.
 
 No analytics project token ships in the code, so a build sends nothing unless it
 was given one: the `POSTHOG_PROJECT_TOKEN` build setting fills the
-`PostHogProjectToken` entry of Info.plist. A release build that has a token and
-is on the built-in backend sends a curated set of PostHog events (`app_active`,
-`$screen`, `login`/`logout`, …) with the same user id as Desktop. Builds
-without a token, Debug builds, signed-out sessions and other endpoints capture
-nothing, and no prompts, message text, attachment data, tokens or backend URLs
-are recorded.
+`PostHogProjectToken` entry of Info.plist. A blank value, or one left as an
+unexpanded `$(…)` placeholder, counts as no token. A release build that has a
+token and is on the built-in backend sends a curated set of PostHog events
+(`app_active`, `$screen`, `login`/`logout`, …) with the same user id as
+Desktop. Builds without a token, Debug builds, signed-out sessions and other
+endpoints capture nothing, and no prompts, message text, attachment data, tokens
+or backend URLs are recorded.
 
 ## Tests
 

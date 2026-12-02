@@ -17,6 +17,16 @@ import PostHog
         precondition(Analytics.projectToken == nil, "No project token ships in the code")
         analytics.identify(alice)
         precondition(sdk.configs.isEmpty && sdk.events.isEmpty, "A build given no project token sends nothing")
+        // What Info.plist holds when the build setting is blank or was never set.
+        let unset: [String?] = [nil, "", "   ", "\n", "$(POSTHOG_PROJECT_TOKEN)", " $(POSTHOG_PROJECT_TOKEN)\n", "$("]
+        for value in unset {
+            precondition(Analytics.usableProjectToken(value) == nil, "A blank or unexpanded build setting is no token")
+            Analytics.projectToken = Analytics.usableProjectToken(value)
+            analytics.identify(alice)
+            analytics.track("login")
+            precondition(sdk.configs.isEmpty && sdk.events.isEmpty, "Without a usable token nothing starts or is sent")
+        }
+        precondition(Analytics.usableProjectToken(" test-project-token\n") == "test-project-token")
         // A build that was given one.
         Analytics.projectToken = "test-project-token"
         Analytics.defaults.removeObject(forKey: Analytics.sendUsageDataKey)

@@ -1,15 +1,12 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { apiUrl, saveBackend, useAccount } from '../api-endpoint.ts'
 import { CLI_CONFIG_PATH, DESKTOP_CONFIG_PATH } from '../cli-config-path.ts'
-import { readSignInFile, usableAccounts, usableOn } from '../mexerica/unnamed-sign-in.ts'
+import { savedAs, signInFile, signIns } from '../mexerica/unnamed-sign-in.ts'
 
 import {
   AccountUnavailableError,
   accountKey,
-  keyOf,
   normalizedApi,
-  OtherBackendError,
-  signedIn,
   stored,
   summaries,
   waiting,
@@ -17,11 +14,12 @@ import {
 import { keychainItems } from './keychain-items.ts'
 import { adoptLegacySignIn } from './legacy-adopt.ts'
 import { keychainStore, secureStorageEnabled } from './token-store.ts'
-import { writeYaml } from './yaml-file.ts'
+import { readYaml, writeYaml } from './yaml-file.ts'
 
 import type { UserInfo } from '../auth-status.ts'
 import type { AccountSummary, StoredAccount } from './accounts.ts'
 import type { TokenStore } from './token-store.ts'
+import type { Named } from '../mexerica/unnamed-sign-in.ts'
 
 export type Config = {
   /** Resolved by `readConfig` from the keychain; on disk only without one. */
@@ -52,14 +50,12 @@ type ConfigFileDeps = {
   legacyPath?: string
 }
 
-// No empty list in the file.
-const listed = (accounts: StoredAccount[]) => (accounts.length > 0 ? accounts : undefined)
+const keyOf = (account: Named) => accountKey(account.api, account.userInfo)
 
 /** This app's sign-in file, with its token in the keychain where there is one. */
 export function configFile(deps: ConfigFileDeps) {
-  const readFile = (at: string) => readSignInFile<Config>(at, deps.apiUrl())
-  const writeFile = writeYaml
   const currentApi = () => normalizedApi(deps.apiUrl())
+
   const { forget, tokenOf, intoKeychain } = keychainItems(deps.store, deps.secure, deps.path)
 
   // Every read and write of the file runs one at a time, each from the file as
@@ -75,56 +71,76 @@ export function configFile(deps: ConfigFileDeps) {
     return run
   }
 
-  /** Makes `cfg` the active account (none without a token); one signed in before it waits. */
-  async function save(cfg: Config): Promise<void> {
-    const previous = (await readFile(deps.path)) ?? {}
+  /**
+   * The file as this turn finds it, for the backend then in use. Reading
+   * changes nothing, and what a task decides it decides from this one reading:
+   * an account's backend is the one saved with it, never the one in use later.
+   */
+  async function signInsNow() {
+    const file = await readYaml<Config>(deps.path)
     const api = currentApi()
+
+    return { api, missing: file === null, ...signIns(file, api) }
+  }
+
+  type Now = Awaited<ReturnType<typeof signInsNow>>
+
+  // Every write of the file: a sign-in saved with no backend stays as it was.
+  const write = (now: Now, active: StoredAccount | null, others: StoredAccount[]) =>
+    writeYaml(deps.path, signInFile(active, others, now.unnamed))
+
+  // A keychain item named by a sign-in saved with no backend is never removed.
+  const drop = async (now: Now, item: string | undefined) => {
+    if (!now.holds(item)) await forget(item)
+  }
+
+  /** Makes `cfg` the active account (none without a token); one signed in before it waits. */
+  async function save(cfg: Config, from?: Now): Promise<void> {
+    const now = from ?? (await signInsNow())
+    const { api, active: previous } = now
 
     // A token stays with the backend that issued it; it is never relabelled,
     // so every sign-in names that backend.
-    if (cfg.token && !cfg.api) throw new Error('A sign-in must name the backend that issued it')
-    if (cfg.token && cfg.api && normalizedApi(cfg.api) !== api) throw new OtherBackendError()
+    if (cfg.token) savedAs(cfg, api)
     // One item per user and backend, so a dev backend's sign-in never replaces Nuphos Cloud's.
     const item = accountKey(api, cfg.userInfo)
     const active: Config = { ...stored(cfg, api), api, keychainAccount: undefined }
-    const others = cfg.token
-      ? waiting(previous.accounts ?? [], previous, item, api)
-      : (previous.accounts ?? [])
+    const others = cfg.token ? waiting(now.waiting, previous, item, api) : now.waiting
 
-    if (cfg.token && deps.secure())
-      await intoKeychain(active, item, cfg.token, previous.keychainAccount)
+    // Never into an item a sign-in saved with no backend names: the token then stays in the file.
+    if (cfg.token && deps.secure() && !now.holds(item))
+      await intoKeychain(active, item, cfg.token, previous?.keychainAccount)
     // A sign-in that now waits in the list keeps its item.
-    const kept = others.some((a) => a.keychainAccount === previous.keychainAccount)
+    const kept = others.some((a) => a.keychainAccount === previous?.keychainAccount)
 
-    if (previous.keychainAccount !== active.keychainAccount && !kept)
-      await forget(previous.keychainAccount)
-    await writeFile(deps.path, { ...(cfg.token ? active : {}), accounts: listed(others) })
+    if (previous?.keychainAccount !== active.keychainAccount && !kept)
+      await drop(now, previous?.keychainAccount)
+    await write(now, cfg.token ? active : null, others)
     deps.onAccount(api, cfg.token ?? null, cfg.userInfo?.id ?? null)
   }
 
   /** Makes a waiting account the active one, on its own backend. */
   async function switchTo(key: string): Promise<void> {
-    const previous = (await readFile(deps.path)) ?? {}
-    const api = currentApi()
-    const others = previous.accounts ?? []
-    const target = others.find((a) => keyOf(a, api) === key)
+    const now = await signInsNow()
+    const { api, active: previous } = now
+    const target = now.waiting.find((a) => keyOf(a) === key)
 
     // Already the one in use, as when two windows ask at once: nothing to do.
-    if (!target && keyOf(previous, api) === key && (await tokenOf(previous))) return
+    if (!target && previous && keyOf(previous) === key && (await tokenOf(previous))) return
     if (!target) throw new AccountUnavailableError('That account is not signed in on this computer')
-    const token = usableOn(target, api) ? await tokenOf(target) : null
+    const token = await tokenOf(target)
 
     if (!token) throw new AccountUnavailableError('Sign in to that account again')
-    const rest = waiting(others, previous, key, api)
-    const to = target.api ?? api
+    const rest = waiting(now.waiting, previous, key, api)
+    const to = target.api
     const moves = normalizedApi(to) !== api
 
     // Two files change: the backend first, so a failure there changes nothing,
-    // and back again if the account file then fails. A crash in between is
-    // caught at the next read (see `load`).
+    // and back again if the account file then fails. A crash in between leaves
+    // an account of another backend active in the file, which no read uses.
     if (moves) deps.saveBackend(to)
     try {
-      await writeFile(deps.path, { ...target, accounts: listed(rest) })
+      await write(now, target, rest)
     } catch (e) {
       if (moves) deps.saveBackend(api)
       throw e
@@ -134,28 +150,28 @@ export function configFile(deps: ConfigFileDeps) {
 
   /** A waiting account's backend and token, to ask its own backend on its behalf. */
   async function credentialsOf(key: string): Promise<{ api: string; token: string } | null> {
-    const file = (await readFile(deps.path)) ?? {}
-    const target = (file.accounts ?? []).find((a) => keyOf(a, currentApi()) === key)
-    const token = target && usableOn(target, currentApi()) ? await tokenOf(target) : null
+    const target = (await signInsNow()).waiting.find((a) => keyOf(a) === key)
+    const token = target ? await tokenOf(target) : null
 
-    return target && token ? { api: target.api ?? currentApi(), token } : null
+    return target && token ? { api: target.api, token } : null
   }
 
   /** Signs a waiting account out of this app; its token is returned to end it on its backend. */
   async function forgetAccount(key: string): Promise<{ api: string; token: string } | null> {
-    const previous = (await readFile(deps.path)) ?? {}
-    const api = currentApi()
-    const others = previous.accounts ?? []
-    const target = others.find((a) => keyOf(a, api) === key)
+    const now = await signInsNow()
+    const target = now.waiting.find((a) => keyOf(a) === key)
 
     if (!target) return null
-    const token = usableOn(target, api) ? await tokenOf(target) : null
-    const rest = others.filter((a) => a !== target)
+    const token = await tokenOf(target)
 
-    await writeFile(deps.path, { ...previous, accounts: listed(rest) })
-    await forget(target.keychainAccount)
+    await write(
+      now,
+      now.active,
+      now.waiting.filter((a) => a !== target),
+    )
+    await drop(now, target.keychainAccount)
 
-    return token ? { api: target.api ?? api, token } : null
+    return token ? { api: target.api, token } : null
   }
 
   /**
@@ -168,87 +184,66 @@ export function configFile(deps: ConfigFileDeps) {
     deps.onAccount(currentApi(), null, null)
     try {
       return await inTurn(async () => {
-        const active = (await readFile(deps.path)) ?? {}
-        const token = await tokenOf(active)
+        const now = await signInsNow()
+        const token = now.active ? await tokenOf(now.active) : null
 
-        await save({})
+        await save({}, now)
 
-        return token ? { api: active.api ?? currentApi(), token } : null
+        return now.active && token ? { api: now.active.api, token } : null
       })
     } catch (e) {
       const kept = await inTurn(load)
 
-      if (kept.token)
-        deps.onAccount(kept.api ?? currentApi(), kept.token, kept.userInfo?.id ?? null)
+      if (kept.token && kept.api) deps.onAccount(kept.api, kept.token, kept.userInfo?.id ?? null)
       throw e
     }
   }
 
   /** Signs every account out of this app in one turn; their tokens are returned to end them. */
   async function forgetAll(): Promise<{ api: string; token: string }[]> {
-    const previous = (await readFile(deps.path)) ?? {}
-    const api = currentApi()
-    const all = [...(signedIn(previous) ? [previous] : []), ...(previous.accounts ?? [])]
-    const ended = await Promise.all(
-      usableAccounts(all, api).map(async (a) => ({ api: a.api ?? api, token: await tokenOf(a) })),
-    )
+    const now = await signInsNow()
+    const all = [...(now.active ? [now.active] : []), ...now.waiting]
+    const ended = await Promise.all(all.map(async (a) => ({ api: a.api, token: await tokenOf(a) })))
 
-    await writeFile(deps.path, {})
-    for (const account of all) await forget(account.keychainAccount)
-    deps.onAccount(api, null, null)
+    await write(now, null, [])
+    for (const account of all) await drop(now, account.keychainAccount)
+    deps.onAccount(now.api, null, null)
 
     return ended.filter((e): e is { api: string; token: string } => e.token !== null)
   }
 
-  /** Moves the active account, issued by `api`, to the list: signed in, but not in use. */
+  /** Moves the file's active account, issued by `api` and no longer in use, to the list. */
   async function park(api: string): Promise<void> {
-    const previous = (await readFile(deps.path)) ?? {}
-    const others = waiting(previous.accounts ?? [], previous, '', normalizedApi(api))
+    const now = await signInsNow()
 
-    await writeFile(deps.path, { accounts: listed(others) })
+    if (now.parks && normalizedApi(api) !== now.api) await write(now, null, now.waiting)
   }
 
   async function list(): Promise<AccountSummary[]> {
-    const cfg = (await readFile(deps.path)) ?? {}
+    const now = await signInsNow()
 
-    return summaries(cfg, usableAccounts(cfg.accounts ?? [], currentApi()), currentApi())
+    return summaries(now.active, now.waiting, now.api)
   }
 
   async function load(): Promise<Config> {
-    const cfg = await readFile(deps.path)
+    const now = await signInsNow()
 
-    if (!cfg) {
-      const adopted = adoptLegacySignIn({ ...deps, api: currentApi(), save })
+    if (now.missing) {
+      const adopted = adoptLegacySignIn({ ...deps, api: now.api, save })
 
       return (await adopted.catch(() => null)) ?? {}
     }
-    // An account issued by another backend than the current one is never used
-    // here: it waits in the list, still signed in there.
-    if (cfg.api && normalizedApi(cfg.api) !== currentApi() && (cfg.token || cfg.keychainAccount)) {
-      await park(cfg.api)
+    // Only the account the backend in use issued is read. One another backend
+    // issued waits, still signed in there, and one saved with no backend is
+    // used nowhere: neither is written, nor its keychain item read, here.
+    const cfg = now.active
 
-      return (await readFile(deps.path)) ?? {}
-    }
-    if (cfg.token) {
-      // Signed in before the keychain, or by a client without it: move it there.
-      // A file from before the app recorded its backend is the current one's.
-      if (deps.secure())
-        await save({ ...cfg, api: cfg.api ?? currentApi() }).catch((e: unknown) => {
-          console.warn('auth: failed to move the session token to the keychain', e)
-        })
-
-      return cfg
-    }
-    // Only the packaged app may read the item it made: a dev build or plain
-    // Node (tests, `pnpm test` in a shell) is another binary, and macOS would
-    // ask for the login keychain password.
-    if (!cfg.keychainAccount || !deps.secure()) return cfg
-    const token = await deps.store.get(cfg.keychainAccount).catch((e: unknown) => {
-      // Locked or denied: signed out for now, without forgetting the sign-in.
-      console.warn('auth: failed to read the session token from the keychain', e)
-
-      return null
-    })
+    if (!cfg) return {}
+    // A token in the file is read as it is: it moves to the keychain when the
+    // sign-in is next saved (me.ts, once the backend confirms it), never on a
+    // read. One in the keychain is read by the packaged app only; locked or
+    // denied, the account is signed out for now, without forgetting the sign-in.
+    const token = await tokenOf(cfg)
 
     return token ? { ...cfg, token } : cfg
   }

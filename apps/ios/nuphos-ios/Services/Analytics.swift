@@ -22,10 +22,18 @@ final class Analytics {
     /// The usage-analytics project token is a build option, the `PostHogProjectToken`
     /// entry of Info.plist, filled from the `POSTHOG_PROJECT_TOKEN` build setting.
     /// None ships in the code, and without one nothing is sent.
-    static var projectToken: String? = {
-        let token = Bundle.main.object(forInfoDictionaryKey: "PostHogProjectToken") as? String
-        return token.flatMap { $0.isEmpty ? nil : $0 }
-    }()
+    static var projectToken: String? = usableProjectToken(
+        Bundle.main.object(forInfoDictionaryKey: "PostHogProjectToken") as? String
+    )
+
+    /// A blank value is no token, and neither is a build setting that reached the
+    /// app unexpanded, as `$(POSTHOG_PROJECT_TOKEN)` does when nothing sets it.
+    nonisolated static func usableProjectToken(_ value: String?) -> String? {
+        guard let token = value?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !token.isEmpty, !token.hasPrefix("$(")
+        else { return nil }
+        return token
+    }
 
     private var enabled: Bool {
         guard sendUsageData, Self.projectToken != nil else { return false }
