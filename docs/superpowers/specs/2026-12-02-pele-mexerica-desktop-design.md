@@ -95,7 +95,7 @@ Mexeriquinhas (Parte 3). `brand/` continua sendo a única origem.
 ```
 +--------------------------------------------------------------------------+
 | o o o  [Time v] [recolher] [<] [>]         mexerica                      |
-+----+-------------------+-------------------------------------------------+
++========================== faixa laranja ================================+
 | B  | [ Buscar     ⌘K ] |                                                 |
 | T  | Bots           +  |                                                 |
 | C  | [fixado] [fixado] |                    chat                         |
@@ -112,7 +112,16 @@ Mexeriquinhas (Parte 3). `brand/` continua sendo a única origem.
 Da esquerda para a direita: troca de time, recolher a lista, voltar e avançar. No centro da
 janela, a logo plana com nome.
 
-- A troca de time é o menu que já existe (`TeamSwitcherMenu`), com um gatilho compacto.
+- A troca de time é o menu que já existe (`TeamSwitcherMenu`), com um gatilho compacto: ícone
+  discreto, nome do time e setas, sem fundo.
+- **Ícone do time.** No lugar do quadrado colorido com as iniciais, um ícone de traço fino na
+  cor do texto secundário. O time escolhe entre poucas opções em Ajustes do time: pessoa,
+  equipe, escritório, trabalho, loja, casa, estudo e esporte. Sem escolha, é o de pessoa.
+  A escolha é gravada como a imagem do time que o servidor já aceita, num tom neutro que lê nos
+  dois temas; assim o servidor não muda e os outros aparelhos veem o mesmo ícone. Enviar uma
+  imagem própria continua possível.
+- **Faixa laranja.** Uma linha fina no Laranja da marca separa a faixa do topo do resto da
+  janela, de ponta a ponta, com um leve brilho logo abaixo.
 - Logo: 23 px de altura e no mínimo 89 px de largura, nas cores oficiais (regra da faixa do
   topo em `brand/assets/logo/LEIA-ME.txt`). Se a janela ficar estreita a ponto de a logo
   encostar nos botões, aparece só a fruta.
