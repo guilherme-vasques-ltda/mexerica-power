@@ -20,21 +20,24 @@ services:
     restart: always
   backend:
     restart: always
-    # E-mail do codigo de login pelo nosso Resend, conectores pelo nosso
-    # Composio e o endereco publico (retorno do login de apps e runtimes fora
-    # do servidor). Os valores vem do .env; vazio = desligado. Sem o Resend, o
-    # codigo de login so sai no log se NUPHOS_DEV_EMAIL_OTP_LOG=true.
+    # E-mail do codigo de login pelo Resend, conectores pelo Composio e o
+    # endereco publico (retorno do login de apps e runtimes fora do servidor).
+    # Os valores vem do .env. Resend e Composio vazios = desligados; sem o
+    # Resend, o codigo de login so sai no log se NUPHOS_DEV_EMAIL_OTP_LOG=true.
+    # O endereco publico e obrigatorio: sem ele o compose para com erro antes
+    # de mexer nos conteineres, em vez de subir com o endereco errado.
     environment:
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       NUPHOS_EMAIL_FROM: ${NUPHOS_EMAIL_FROM:-}
       NUPHOS_DEV_EMAIL_OTP_LOG: ${NUPHOS_DEV_EMAIL_OTP_LOG:-false}
       NUPHOS_COMPOSIO_API_KEY: ${NUPHOS_COMPOSIO_API_KEY:-}
-      NUPHOS_PUBLIC_BACKEND_URL: https://api.mexerica.app
+      NUPHOS_PUBLIC_BACKEND_URL: ${NUPHOS_PUBLIC_BACKEND_URL:?defina NUPHOS_PUBLIC_BACKEND_URL no .env com o endereco publico do backend (veja deploy/mexerica/env.exemplo)}
   runtime:
     restart: always
-  # Endereco publico: o tunel da Cloudflare so faz conexao de saida e entrega
-  # api.mexerica.app ao backend. Roda como root do conteiner, que no Podman sem
-  # root e o proprio usuario mexerica, para conseguir ler a credencial (600).
+  # Endereco publico: o tunel da Cloudflare so faz conexao de saida e entrega ao
+  # backend o hostname do config.yml (o mesmo de NUPHOS_PUBLIC_BACKEND_URL).
+  # Roda como root do conteiner, que no Podman sem root e o proprio usuario
+  # mexerica, para conseguir ler a credencial (600).
   cloudflared:
     image: docker.io/cloudflare/cloudflared:2026.11.2
     command: tunnel --no-autoupdate --config /etc/cloudflared/config.yml run

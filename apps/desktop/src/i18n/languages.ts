@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The supported languages, kept apart from the translations so the main process
 // can read them without loading every locale file.
 
@@ -10,6 +11,7 @@ export const LOCALES = [
   { code: 'th', name: 'ไทย' },
   { code: 'id', name: 'Bahasa Indonesia' },
   { code: 'es', name: 'Español' },
+  { code: 'pt-BR', name: 'Português (Brasil)' },
 ] as const
 
 export type Locale = (typeof LOCALES)[number]['code']
@@ -21,6 +23,8 @@ export function matchLocale(tag: string): Locale | undefined {
   if (lower.startsWith('zh')) {
     return /-(tw|hk|mo|hant)\b/.test(lower) ? 'zh-TW' : 'zh-CN'
   }
+
+  if (lower.startsWith('pt')) return 'pt-BR'
 
   return LOCALES.find((l) => l.code === lower.split('-')[0])?.code
 }

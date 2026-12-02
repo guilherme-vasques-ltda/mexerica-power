@@ -23,7 +23,7 @@ sources:
     resource: repo://apps/desktop/electron/cli-config-path.ts
   - id: openwiki-source-a35813ba7a5e695122ebf2c8
     resource: repo://apps/desktop/electron/main/channels-app.ts
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Desktop backend endpoint selection and sign-in

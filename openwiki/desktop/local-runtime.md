@@ -21,7 +21,7 @@ sources:
     resource: repo://apps/desktop/local-runtime/skills-sync.mjs
   - id: openwiki-source-50653d85dd136bcea03c759a
     resource: repo://apps/desktop/README.md
-generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
+generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 ---
 
 # Desktop local runtime

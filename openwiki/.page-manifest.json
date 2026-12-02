@@ -3,204 +3,146 @@
   "pages": {
     "/openwiki/architecture/repository-layout-and-tooling.md": {
       "pageVersion": "sha256:3ca567098f47e20e4aa2d5303463fa910e7269d703382330c6bb8f672edd78c7",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/architecture/system-overview.md": {
       "pageVersion": "sha256:7f56d3039a41aa378fdd8ae2ca6c67b7ffb44260816daed4638babbaccade3af",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/backend/acp-runtime-bridge.md": {
       "pageVersion": "sha256:64af01b2fd8b0a6091adaed0157deea46707f25939f88ff6cb9f88185771172f",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/backend/auth-and-identity.md": {
       "pageVersion": "sha256:88a6d0143b84b7d1dfe99342881d6705a8d5da0c5e6e8d4b85634fdfecc93140",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/backend/bots.md": {
       "pageVersion": "sha256:3e104f73bcfdcd797ed314dd70b3cd1d710fac371ec96aee87e84b0c5ddc8e24",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/backend/chat-platform-integrations.md": {
       "pageVersion": "sha256:de60d0f779ad736de90648a161bffb8064dfc72667de5d05d5f66d04deac7151",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/backend/conversations-and-turns.md": {
       "pageVersion": "sha256:9d6b2a7841a0cfe9701354397667c80aa3e34db1950d2b42f0df5370cbc9d73e",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/backend/data-model-and-persistence.md": {
       "pageVersion": "sha256:7905d1d37d4fa397d8de7603c578d6f5f0677dcc07124448f213f7b3172568eb",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/backend/devices-and-runtimes.md": {
       "pageVersion": "sha256:21265a5dbf5d9cac28c074ecb3203800c3ab112f448499138a1fd998cd9f1894",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/backend/integrations-and-credentials.md": {
       "pageVersion": "sha256:89dfae7778d82374011bd731bb64a089f541924cb21ebb1bbac792ffbe8f4fa8",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/backend/mcp-server.md": {
       "pageVersion": "sha256:1ce35809444fa4a874e1669df3e4b16f53646e385b926121d7f1da5c9c7d01c0",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/backend/memory-and-skills.md": {
       "pageVersion": "sha256:c964667f454a63628d8ced27fef7b948f5f84f35362ff181c540f0aebc515380",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/backend/server-bootstrap-and-config.md": {
       "pageVersion": "sha256:a70f0ba968c1aef61759b89171b45cc89f9ab44bc5683f31eaaa9711b3ef7f63",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/backend/triggers-and-reminders.md": {
       "pageVersion": "sha256:f2c357b7a2e95345f62d048b13f0a85929278acd082809738b0d93459723cc0a",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/clients/android.md": {
       "pageVersion": "sha256:5ee8fbee6395d0c1aa16584e089a2209350f2398f0c49cdeceae4701365bf578",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/clients/cli.md": {
       "pageVersion": "sha256:eb01c3d7e231266f34c4f86a596c51e4f0dc9c6e7c95fbac0a35cc1841dff447",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/clients/ios.md": {
       "pageVersion": "sha256:189f9f36a18dbd5d460cb68cebe7361c016c4d9968f6206bce7f420fac0bf47e",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/desktop/agent-chat-ui.md": {
       "pageVersion": "sha256:a25ebfd7eba29dbe7bb930eae8201795b70063ed31f6f60ece1d77aa2efcf4f0",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/desktop/api-endpoint-and-sign-in.md": {
       "pageVersion": "sha256:0f6d70e3ac809ee834bc414abd9a082b59484ab6dd811152a8b489b9cad0d56c",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/desktop/electron-architecture.md": {
       "pageVersion": "sha256:3a376cd575811423d497d2118753bd2b40785c0a2a863bd9106b5187355bc1a7",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/desktop/infrastructure-panes.md": {
       "pageVersion": "sha256:3bf28849d85f33c2d063fcea35349dffc840eaccea57afd8216e2bc8a7d487b7",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/desktop/local-runtime.md": {
       "pageVersion": "sha256:a74b2126ab3a25f0e4c0c08d1a2a94200ba2212bc5c348ac5d9946df8a5842d0",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/operations/local-development.md": {
       "pageVersion": "sha256:a2ae8f828e34a4ddbd11914cb6f3cfe4e77f2c3ac156116a0925ae47a059545f",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/operations/releases.md": {
       "pageVersion": "sha256:8fe359965ec149eeb8f0aa9895cfa6320b2839440f7f36da13fc1771193bc0cc",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/operations/self-hosting-deployment.md": {
       "pageVersion": "sha256:042a121ff458a70a12ad2dfa3961f5daaff3bede987556940fe307402360f890",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/quickstart.md": {
       "pageVersion": "sha256:221a95cd1869bab0d1e509973522a3e712473099c2bf33b0ea74ba42a90808cf",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/runtime/openab-gateway.md": {
       "pageVersion": "sha256:7515ac3690daaf65a1c704665ef197ba6a825f0ef379a44b519cff8dad837908",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/runtime/runtime-image.md": {
       "pageVersion": "sha256:0bd68b76411cc4b15b77ff6bf55cf2ef8024aa8c915ee9c7ee37f8e420058437",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     },
     "/openwiki/testing/testing-strategy.md": {
       "pageVersion": "sha256:809a41c0bba6ee00ff4e37ca062bbb4ac8d901aa2c1de0f7a4c87b5109b48b27",
-      "completedBy": "claude-code",
-      "completedRunId": "c5917725-5858-4a31-9238-f0a2858ed82d",
       "gitHead": "a40d4d0af54d1d6780a5afc48a887cf8597cd212",
       "sourceFingerprint": "sha256:3d4bb6355fa2c97d44edd8821f3918f3e8455be4802d6b5b6b95ffd8c5c229b8"
     }

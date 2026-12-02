@@ -1,10 +1,11 @@
 # Tunel da Cloudflare para o endereco publico do servidor. Copie para
 # `/home/mexerica/cloudflared/config.yml` e troque <ID_DO_TUNEL> pelo id que o
-# `cloudflared tunnel create` mostrou. A credencial do tunel (JSON) fica ao lado,
-# como `credenciais.json`, e nunca entra no repositorio.
+# `cloudflared tunnel create` mostrou e api.example.com pelo seu endereco
+# publico, o mesmo de NUPHOS_PUBLIC_BACKEND_URL no `.env`. A credencial do tunel
+# (JSON) fica ao lado, como `credenciais.json`, e nunca entra no repositorio.
 tunnel: <ID_DO_TUNEL>
 credentials-file: /etc/cloudflared/credenciais.json
 ingress:
-  - hostname: api.mexerica.app
+  - hostname: api.example.com
     service: http://backend:3000
   - service: http_status:404

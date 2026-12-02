@@ -1,58 +1,60 @@
-<img alt="Nuphos, the open source Grok Bot alternative" src="assets/nuphos-banner.jpg" width="1200">
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
-# Nuphos
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="brand/assets/logo/01-logo-mascote/png-pequeno-600px/mexerica-logo-mascote-escuro-pequeno.png">
+  <img alt="Mexerica" src="brand/assets/logo/01-logo-mascote/png-pequeno-600px/mexerica-logo-mascote-claro-pequeno.png" width="360">
+</picture>
 
-**The open source Grok Bot alternative for teams.**
+# Mexerica
 
-<a href="https://nuphos.ai/download"><img alt="Download for macOS" src="assets/download-macos.svg" height="44"></a> <a href="https://apps.apple.com/app/nuphos/id6812533633"><img alt="Download on the App Store" src="assets/download-app-store.svg" height="44"></a> <a href="https://play.google.com/store/apps/details?id=ai.nuphos.android"><img alt="Get it on Google Play" src="assets/get-it-on-google-play.png" height="44"></a> <a href="https://x.com/NuphosAI"><img alt="Follow on X" src="assets/follow-x.svg" height="44"></a> <a href="https://nuphos.ai/dc"><img alt="Join Discord" src="assets/join-discord.svg" height="44"></a>
+**Bots de IA que trabalham com o seu time, no mesmo chat.**
+**AI Bots that work with your team, in the same chat.**
 
-Nuphos is an open source (Apache-2.0) alternative to xAI's Grok Bot. It gives
-you always-on Bots that run on the Claude Code or Codex subscription you
-already pay for, on a computer Nuphos runs for you or a machine you own, in
-chats your whole team can join.
+A Mexerica é um workspace de código aberto (Apache-2.0) para times que trabalham
+com agentes de código. Cada Bot roda com a assinatura do Claude Code ou do Codex
+que você já tem, num computador seu, e o time inteiro entra na mesma conversa:
+todos veem as mesmas ferramentas em uso e conduzem o Bot juntos.
 
-What sets Nuphos apart is the team. Your teammates work with a Bot in the same
-live session, see the same tool calls, and steer it together. Nuphos is not
-affiliated with xAI.
+Mexerica is an open source (Apache-2.0) workspace for teams that work with
+coding agents. Each Bot runs on the Claude Code or Codex subscription you
+already have, on a machine you own, and the whole team joins the same
+conversation: everyone sees the same tool calls and steers the Bot together.
+
+> **Status:** early stage. There are no published installers or store apps yet;
+> run it from source or self-host the server (see below).
 
 ## Features
 
 - **Bots that keep working.** Give a Bot a name and a face and chat with it
-  one-on-one. On a computer from Nuphos or a server you keep running, its turn
-  continues after you close your laptop, and you can pick it up from the iOS
-  app.
+  one-on-one. On a server you keep running, its turn continues after you close
+  your laptop, and you can pick it up from the mobile apps.
 - **Use the subscription you already pay for.** Claude Code and Codex each run
   behind an [ACP](https://agentclientprotocol.com) adapter and sign in with
   your own Claude or ChatGPT account, so there is no extra model charge on
   top. OpenCode, Grok Build and Antigravity runtimes are available too.
-- **Run it where you want.** A runtime can be a computer Nuphos runs for you,
-  a remote machine you own, or your laptop. Move a conversation between them
-  and it keeps going.
+- **Run it where you want.** A runtime can be a remote machine you own or your
+  laptop. Move a conversation between them and it keeps going.
 - **A session is a room with your teammates.** Invite someone into a running
-  session the way you would a Notion page, or put people and Bots in the same
-  group chat. Several people talk to the same agent, see the same tool calls,
-  and steer together.
+  session, or put people and Bots in the same group chat. Several people talk
+  to the same agent, see the same tool calls, and steer together.
 - **Share and sync skills and tools across your team.** Grant a skill or an
   integration once and every agent on the team has it, synced, rather than each
   person pasting a token into their own machine.
 - **Designed for professional users.** The desktop puts a real GUI beside the
-  conversation: a Kubernetes GUI for the cluster, a Grafana GUI for dashboards,
-  alerts, logs and traces, plus GitHub and Linear for repositories, pull
-  requests and issues. GitLab, AWS including ECS, GCP, Cloudflare, Linode, and
-  your MongoDB and SQL connections sit alongside them.
+  conversation: Kubernetes, Grafana dashboards, alerts, logs and traces, plus
+  GitHub and Linear for repositories, pull requests and issues. GitLab, AWS
+  including ECS, GCP, Cloudflare, Linode, and your MongoDB and SQL connections
+  sit alongside them.
 - **A browser in the workspace.** Open web pages in a desktop tab beside the
-  conversation — docs, a dashboard, the app you are working on — with its own
-  history, instead of switching windows.
+  conversation, with its own history, instead of switching windows.
 - **Add the agent to Slack or Discord.** One step drops the same agent into a
   channel the team already uses.
-- **Triggers.** A schedule or a webhook starts a turn on its own — a cron, or
-  an incoming event — without anyone sitting in the chat.
+- **Triggers.** A schedule or a webhook starts a turn on its own, without
+  anyone sitting in the chat.
 - **Split the window.** ⌘D splits side by side and ⌘⇧D splits top and bottom,
-  so you can watch several agent sessions at once. Drag a chat from the sidebar
-  onto a pane's edge to open it there, or drag a pane by its grip to move it.
+  so you can watch several agent sessions at once.
 - **Memory, with nothing to install.** Memory across the team, across agents,
-  and across sessions is built in. There is no MCP server to add before one
-  agent can recall what another learned.
+  and across sessions is built in.
 
 ## Apps
 
@@ -62,50 +64,70 @@ affiliated with xAI.
 | `apps/desktop` | Electron/Vite/React client — the workspace itself                       |
 | `apps/runtime` | Claude Code / Codex container images, adapters and independent releases |
 | `apps/ios`     | SwiftUI client: pick a session back up away from your desk              |
-| `apps/android` | Jetpack Compose client for Nuphos Cloud or a self-hosted backend        |
+| `apps/android` | Jetpack Compose client                                                  |
+| `apps/cli`     | Terminal client                                                         |
 
-See [`apps/android/README.md`](apps/android/README.md) for Android build and test
-instructions. The Android client defaults to Nuphos Cloud, and **Server
-settings** on its welcome screen takes the HTTPS address of a self-hosted
-backend. A self-hosted session gets no push notifications, only local ones.
+Build and test instructions live in each app's README:
+[`apps/desktop`](apps/desktop/README.md), [`apps/ios`](apps/ios/README.md),
+[`apps/android`](apps/android/README.md), [`apps/cli`](apps/cli/README.md) and
+[`apps/runtime`](apps/runtime/README.md).
 
-The agent runtime lives in [`apps/runtime`](apps/runtime) (Apache-2.0).
-Its image executes a turn, and a self-hosted deployment registers its own.
-See [`apps/runtime/README.md`](apps/runtime/README.md) for building, running
-and independently releasing the runtime.
+The clients do not come with a Mexerica server configured. Until you set one,
+they send sign-in requests to the upstream project's hosted service
+(`https://api.nuphos.ai`). Before you enter any sign-in information, set the
+address of your own server on the client's sign-in screen (see
+[Self-hosting](#self-hosting)). The CLI has no sign-in screen. It picks its server in
+this order: `NUPHOS_API_URL` (or the older `ATLAS_API_URL`) when either is set,
+then the server of its own saved sign-in, then the address saved by the Desktop
+sign-in screen, then the upstream hosted service. Before you run `nuphos login`,
+check those variables (`env | grep -E 'NUPHOS_API_URL|ATLAS_API_URL|NUPHOS_LOGIN_URL'`)
+and set `NUPHOS_API_URL` to your server's address or unset them. The browser
+sign-in page uses `NUPHOS_LOGIN_URL` when it is set, so unset it unless it
+points at your own server. To leave an older sign-in, check those variables
+first, then run `nuphos logout` before you change the address. Logout clears the
+local sign-in and tries to revoke this device's token on the server the CLI
+points at in that moment, but it ignores errors and timeouts, so the token can
+stay valid. To be sure, run `nuphos token list` and `nuphos token revoke <id>`
+against that server before you sign out.
+
+## Code documentation
+
+[`openwiki/`](openwiki/index.md) is a wiki of the code, generated from this
+repository: architecture, backend, agent turns and runtimes, Desktop, mobile
+apps, CLI, local development, self-hosting, releases and tests. Start at
+[`openwiki/quickstart.md`](openwiki/quickstart.md).
 
 ## Releases
 
-Maintainers publish Desktop downloads and self-hosted Backend images through
-component-specific release tags. See [the release guide](docs/releases.md) for
-versioning, required approvals, and signing setup. Hosted-service deployment is
-managed separately. Read it before planning or cutting any release; the runtime
-has its own `runtime-vX.Y.Z` tags, covered in
-[`apps/runtime/README.md`](apps/runtime/README.md). Automated releases may only
-produce Patch or Minor versions — a Major needs an explicit manual `X.0.0`.
+The release process (component-specific tags, required approvals and signing)
+is described in [the release guide](docs/releases.md). Read it before planning
+or cutting any release; the runtime has its own `runtime-vX.Y.Z` tags, covered
+in [`apps/runtime/README.md`](apps/runtime/README.md). Automated releases may
+only produce Patch or Minor versions — a Major needs an explicit manual `X.0.0`.
+
+Mexerica does not publish builds or images yet. Downloads, images and update
+channels named in the release guide belong to the upstream project, not to
+Mexerica.
 
 ## Self-hosting
 
-[![Railway deployment guide](https://railway.com/button.svg)](deploy/railway/README.md)
 [![Docker Compose setup](https://img.shields.io/badge/Docker%20Compose-Setup-2496ED?logo=docker&logoColor=white)](deploy/compose/README.md)
 
-Railway currently uses the CLI deployment guide rather than a published
-one-click template.
-
-`deploy/compose` brings up a complete, minimal Nuphos with one
+`deploy/compose` brings up a complete, minimal stack with one
 `docker compose up` — MongoDB, S3-compatible storage, the backend, and one agent
 runtime. Start at [`deploy/compose/README.md`](deploy/compose/README.md).
 
-[Railway project templates](deploy/railway/README.md) are also available.
-For Kubernetes, install the [Helm chart](deploy/helm/README.md).
+[`deploy/mexerica`](deploy/mexerica/README.md) is a recipe for running Mexerica
+on an Ubuntu server: the same compose stack with rootless containers and a
+Cloudflare Tunnel in front (in Portuguese).
+
+For Kubernetes, install the [Helm chart](deploy/helm/README.md). Railway
+specifications are in [`deploy/railway`](deploy/railway/README.md).
 
 What to know before you plan around it:
 
-- **One team per deployment.** Teams are the scope for everything — sessions,
-  skills, memory, integrations — but the hosted product is where multiple teams
-  in one instance live.
 - **The runtime signs in to Claude itself**, once, from its own console. You
-  supply your own account; there is no key to configure in Nuphos.
+  supply your own account; there is no key to configure on the server.
 - **Point the clients at your backend from the sign-in screen.** Desktop and
   iOS both have a "Self-hosted? Set API endpoint" link there, Android has
   **Server settings** on its welcome screen, and email sign-in works against
@@ -114,11 +136,9 @@ What to know before you plan around it:
   team and prints sign-in codes and server join tokens (see the
   [Helm README](deploy/helm/README.md#first-user-and-team)). A launch-time `NUPHOS_API_URL` (as
   `bun run dev` sets) is Desktop's starting endpoint and can still be changed.
-  Google sign-in goes through the `nuphos.ai` web page, so it only works
-  against Nuphos Cloud.
-
-Not available self-hosted: managed runtime provisioning, managed backups, and
-the operational tooling that comes with running this as a service.
+- **Google sign-in does not work on a self-hosted server.** It goes through a
+  hosted web page that a self-hosted backend does not have.
+- **A self-hosted Android session gets no push notifications**, only local ones.
 
 ## Connected accounts
 
@@ -126,13 +146,16 @@ The GUI panes are not screenshots — the agent operates the accounts behind
 them. Cloud providers are the sharpest case: AWS access is a cross-account
 assume-role and GCP is service-account impersonation, so _your_ deployment's
 identity has to be the trusted principal on the other side. A self-hosted
-instance binds accounts to itself, not to nuphos.ai.
+instance binds accounts to itself, not to any hosted service.
 
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). CI runs on every pull request:
-typecheck, tests, lint, import-cycle and format checks across the apps your
-change touches.
+See [CONTRIBUTING.md](CONTRIBUTING.md). Before you open a pull request, run
+the checks for the apps your change touches on your own machine: typecheck,
+tests, lint, import-cycle and format checks (`bun run format:check` at the
+root). Each app's README lists its commands. Today `bun run format:check`
+also flags pages in `openwiki/` that came unformatted, so compare its list
+with the list from the `main` branch: your change must not add files to it.
 
 ## Prerequisites
 
@@ -141,7 +164,7 @@ change touches.
 - Docker (Docker Desktop, or Docker Engine with Compose v2.24+) and `openssl` for the local stack `bun run dev` runs on.
 - Rust, installed with [rustup](https://rustup.rs), for the Local runtime's `openab` binary, which
   `bun run dev` builds from `apps/runtime/openab`. The build installs the pinned toolchain itself.
-- Google OAuth credentials and `NUPHOS_JWT_SECRET` for Nuphos auth flows.
+- Google OAuth credentials and `NUPHOS_JWT_SECRET` for the auth flows.
 
 ## Formatting and Linting
 
@@ -295,4 +318,5 @@ documented. `src/config.env-sync.test.ts` enforces the rules below in CI.
 
 ## License
 
-[Apache-2.0](LICENSE).
+[Apache-2.0](LICENSE). Attribution and third-party notices are in [NOTICE](NOTICE);
+the name, logo and mascots are covered by [TRADEMARK.md](TRADEMARK.md).
