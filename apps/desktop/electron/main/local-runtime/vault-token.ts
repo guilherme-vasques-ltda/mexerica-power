@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { execFile } from 'node:child_process'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
@@ -15,10 +16,10 @@ import { promisify } from 'node:util'
 export function serveVaultToken(read: () => Promise<string | null>): Record<string, string> {
   const key = randomBytes(32).toString('hex')
   const dir =
-    process.platform === 'win32' ? null : mkdtempSync(path.join(os.tmpdir(), 'nuphos-vault-'))
+    process.platform === 'win32' ? null : mkdtempSync(path.join(os.tmpdir(), 'mexerica-vault-'))
   const pipe = dir
     ? path.join(dir, 'token.sock')
-    : `\\\\.\\pipe\\nuphos-vault-${randomBytes(16).toString('hex')}`
+    : `\\\\.\\pipe\\mexerica-vault-${randomBytes(16).toString('hex')}`
   const server = net.createServer((socket) => {
     socket.on('error', () => socket.destroy())
     socket.setTimeout(10_000, () => socket.destroy())
@@ -84,12 +85,13 @@ export async function claudeTokens(vault: ComputerVault) {
 }
 
 /** `nuphos agent`'s deps for its agents: its own environment, and what is shared with it. */
-export function agentHostDeps(computer: { apiUrl: string; credential: string } | null) {
-  const cli = process.env.NUPHOS_CLI_EXE ?? 'nuphos'
-
+export function agentHostDeps(
+  computer: { apiUrl: string; credential: string } | null,
+  cli: string | undefined,
+) {
   return {
     userEnv: () => Promise.resolve(process.env),
-    vault: computer ? cliVault(computer, cli) : undefined,
+    vault: computer && cli ? cliVault(computer, cli) : undefined,
   }
 }
 

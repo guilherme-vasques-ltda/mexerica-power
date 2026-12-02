@@ -8,7 +8,11 @@ mod app;
 mod bots;
 mod cli;
 mod config;
+#[path = "../../../brand/local-paths.rs"]
+mod local_paths;
 mod login;
+#[path = "../../../brand/protected-paths.rs"]
+mod protected_paths;
 mod render;
 mod secret;
 mod service;
@@ -271,6 +275,7 @@ fn check_runtime_pick(command: &Option<Command>) -> Result<()> {
 
 async fn run(args: Args) -> Result<i32> {
     check_runtime_pick(&args.command)?;
+    config::validate_paths()?;
     let interactive = matches!(args.command, None | Some(Command::Resume { .. }));
     if interactive && !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal()) {
         bail!("the TUI needs a terminal; use `nuphos exec` to send a message from a script");
@@ -297,6 +302,7 @@ async fn run(args: Args) -> Result<i32> {
         Some(Command::Update) => return update::update().await,
         Some(Command::Auth { command }) => return auth(command, args.json).await,
         Some(Command::Agent { join }) => {
+            agent::validate_paths()?;
             let join = agent::join_token(join.as_deref())?;
             // A joined computer has its own credential; only the session needs signing in.
             if join.is_none() && !agent::joined() {

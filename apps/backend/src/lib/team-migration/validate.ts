@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 import { closeSync, mkdtempSync, openSync, rmSync, writeSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -60,7 +61,7 @@ export async function validateTeamArchive(bytes: Buffer) {
 
   if (sums.bytes !== manifest.totals.bytes || sums.records !== manifest.totals.records)
     invalidArchive('manifest totals disagree')
-  const directory = mkdtempSync(join(tmpdir(), 'nuphos-import-'))
+  const directory = mkdtempSync(join(tmpdir(), 'mexerica-import-'))
   const paths = new Map<MigrationPart, string>()
   const keys = new Map<MigrationPart, Set<string>>()
 

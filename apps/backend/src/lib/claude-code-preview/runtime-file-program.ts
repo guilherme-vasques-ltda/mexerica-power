@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Fixed program shared by the cloud job and Desktop's local file stream.
 // Request data is JSON, never interpolated into executable code or a shell.
 export const RUNTIME_FILE_LIMIT = 512 * 1024
@@ -42,10 +43,12 @@ try {
     if (input.sessionHomeEpoch !== undefined && (!Number.isSafeInteger(input.sessionHomeEpoch) || input.sessionHomeEpoch < 0)) throw Error('invalid_path');
     const hash = (await import('node:crypto')).createHash('sha256').update(input.sessionId).digest('hex');
     const id = input.sessionHomeEpoch ? hash + '.g-' + input.sessionHomeEpoch : hash;
-    const home = path.join((await import('node:os')).homedir(), '.nuphos', 'session-homes', id);
+    const homesRoot = process.env.MEXERICA_SESSION_HOMES_ROOT ?? path.join((await import('node:os')).homedir(), '.mexerica', 'session-homes');
     // Like the workspace, a home that is a link is refused rather than followed.
-    const stat = await fs.lstat(home).catch(() => null);
-    if (stat?.isDirectory()) homes.push(home, await fs.realpath(home));
+    if (homesRoot && (await fs.lstat(homesRoot).catch(() => null))?.isDirectory()) {
+      const home = path.join(homesRoot, id);
+      if ((await fs.lstat(home).catch(() => null))?.isDirectory()) homes.push(home, await fs.realpath(home));
+    }
   }
   const inHome = candidate => homes.some(dir => {
     const relative = within(dir, candidate);
@@ -55,7 +58,7 @@ try {
   // (attachment-job.mjs), outside the workspace. Only a read that asks for one reaches
   // it. /tmp is a link on macOS, so the directory it resolves to counts as well.
   const tmp = ['/tmp', await fs.realpath('/tmp').catch(() => '/tmp')];
-  const savedSecret = candidate => input.secret === true && input.action === 'read' && tmp.some(dir => /^nuphos-secret-[^\/\\]+[\/\\]\d+[\/\\][^\/\\]+$/.test(within(dir, candidate) ?? ''));
+  const savedSecret = candidate => input.secret === true && input.action === 'read' && tmp.some(dir => /^mexerica-secret-[^\/\\]+[\/\\]\d+[\/\\][^\/\\]+$/.test(within(dir, candidate) ?? ''));
   const inside = candidate => within(root, candidate) !== null || inHome(candidate) || savedSecret(candidate);
   if (!inside(requested)) throw Error('forbidden_path');
   if (input.action === 'import') {
@@ -88,7 +91,7 @@ try {
       const stat = await fs.lstat(parent);
       if (!stat.isDirectory() || stat.isSymbolicLink() || await fs.realpath(parent) !== parent) throw Error('forbidden_path');
     }
-    const temporary = path.join(parent, '.nuphos-import-' + crypto.randomUUID());
+    const temporary = path.join(parent, '.mexerica-import-' + crypto.randomUUID());
     try {
       handle = await fs.open(temporary, constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW || 0), 384);
       await handle.writeFile(bytes); await handle.sync(); await handle.close(); handle = undefined;

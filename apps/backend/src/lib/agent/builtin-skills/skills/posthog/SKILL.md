@@ -2,6 +2,7 @@
 name: posthog
 description: "Query PostHog analytics: usage, funnels, retention, events, flags and experiments."
 ---
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # posthog
 
@@ -23,10 +24,10 @@ The credential selector lists the enabled integrations with their
 `setupCommand`. Run it exactly:
 
 ```bash
-bash skills/posthog/scripts/setup-credentials.sh "$TEAM" "<integrationId>" && source ~/.posthog/nuphos.env
+bash skills/posthog/scripts/setup-credentials.sh "$TEAM" "<integrationId>" && source ~/.mexerica/skills/posthog.env
 ```
 
-It writes `~/.posthog/nuphos.env` (mode 600) and prints the enabled projects:
+It writes `~/.mexerica/skills/posthog.env` (mode 600) and prints the enabled projects:
 
 | Variable | Meaning |
 | --- | --- |

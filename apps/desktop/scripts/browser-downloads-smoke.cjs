@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Run with Electron: electron scripts/browser-downloads-smoke.cjs
 const assert = require('node:assert/strict')
 const http = require('node:http')
@@ -8,7 +9,7 @@ const { app, BrowserWindow, session } = require('electron')
 const { guardBrowserDownloads } = require(
   process.argv[2] || '../electron/main/browser-downloads.ts',
 )
-const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'nuphos-download-smoke-'))
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'mexerica-download-smoke-'))
 app.setPath('userData', profile)
 const server = http.createServer((request, response) => {
   if (request.url === '/file') {

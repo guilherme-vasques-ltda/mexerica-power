@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 
 import yaml from 'js-yaml'
 
-import { CLI_CONFIG_PATH } from '../../cli-config-path.ts'
+import { checkedConfigPath, CLI_CONFIG_PATH } from '../../cli-config-path.ts'
 import { signIns } from '../../mexerica/unnamed-sign-in.ts'
 
 import type { SignInFile } from '../../mexerica/unnamed-sign-in.ts'
@@ -15,8 +15,10 @@ import type { SignInFile } from '../../mexerica/unnamed-sign-in.ts'
 export type CliConfig = SignInFile | null
 
 export function readCliConfig(): CliConfig {
+  const file = checkedConfigPath(CLI_CONFIG_PATH)
+
   try {
-    return yaml.load(readFileSync(CLI_CONFIG_PATH, 'utf8')) as CliConfig
+    return yaml.load(readFileSync(file, 'utf8')) as CliConfig
   } catch {
     return null
   }

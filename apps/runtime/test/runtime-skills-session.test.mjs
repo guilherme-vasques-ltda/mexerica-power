@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
@@ -487,8 +488,8 @@ test('a skill added after the sync is fetched over, and never offered', async ()
 test('a wrapper goes with its session’s process, or with the next session after a crash', async () => {
   // A process that has ended, and one that is still running (this one's parent).
   const ended = spawnSync(process.execPath, ['-e', '']).pid
-  const stale = await mkdtemp(join(tmpdir(), `nuphos-skill-plugins-${String(ended)}-`))
-  const live = await mkdtemp(join(tmpdir(), `nuphos-skill-plugins-${String(process.ppid)}-`))
+  const stale = await mkdtemp(join(tmpdir(), `mexerica-skill-plugins-${String(ended)}-`))
+  const live = await mkdtemp(join(tmpdir(), `mexerica-skill-plugins-${String(process.ppid)}-`))
   const gone = (target) =>
     readdir(target).then(
       () => false,
@@ -523,7 +524,7 @@ test('a wrapper goes with its session’s process, or with the next session afte
       )
       const wrapper = dirname(child.stdout.trim())
 
-      assert.match(wrapper, /nuphos-skill-plugins-/u)
+      assert.match(wrapper, /mexerica-skill-plugins-/u)
       assert.ok(await gone(wrapper))
     })
   })

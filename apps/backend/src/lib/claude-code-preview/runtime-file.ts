@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
@@ -198,7 +199,7 @@ export async function readRuntimeFile(
 }
 
 /** A file the secure input card saved on the conversation's runtime (`putConversationSecret`). */
-export const SAVED_SECRET_PATH = /[\\/]nuphos-secret-[^\\/]+[\\/]\d+[\\/][^\\/]+$/
+export const SAVED_SECRET_PATH = /[\\/]mexerica-secret-[^\\/]+[\\/]\d+[\\/][^\\/]+$/
 
 /**
  * The value in one of those files, for `local_browser` `fill`. It is returned

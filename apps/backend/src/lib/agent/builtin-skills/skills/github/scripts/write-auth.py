@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 """Store a GitHub installation response in gh's session config, without keyring calls."""
 import json
 import os
@@ -55,7 +56,7 @@ else:
     output += "github.com: " + json.dumps(entry) + "\n"
 
 # Replace atomically; concurrent readers see either the previous or fresh token.
-fd, temporary = tempfile.mkstemp(prefix=".nuphos-auth-", dir=target.parent)
+fd, temporary = tempfile.mkstemp(prefix=".mexerica-auth-", dir=target.parent)
 try:
     with os.fdopen(fd, "w") as stream:
         stream.write(output)

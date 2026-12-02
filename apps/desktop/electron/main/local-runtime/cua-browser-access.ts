@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { generateKeyPairSync, randomBytes, sign } from 'node:crypto'
 import { mkdtempSync, rmSync } from 'node:fs'
 import net from 'node:net'
@@ -53,10 +54,10 @@ export class BrowserAccessHost {
     this.turn = turn
     this.privateKey = privateKey
     if (process.platform === 'win32') {
-      pipe = `\\\\.\\pipe\\nuphos-browser-access-${randomBytes(16).toString('hex')}`
+      pipe = `\\\\.\\pipe\\mexerica-browser-access-${randomBytes(16).toString('hex')}`
     } else {
       // mkdtemp's 0700 directory keeps other users off the socket.
-      this.dir = mkdtempSync(path.join(os.tmpdir(), 'nuphos-cua-'))
+      this.dir = mkdtempSync(path.join(os.tmpdir(), 'mexerica-cua-'))
       pipe = path.join(this.dir, 'access.sock')
     }
     this.env = {

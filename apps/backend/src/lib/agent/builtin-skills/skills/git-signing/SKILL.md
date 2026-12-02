@@ -2,6 +2,7 @@
 name: git-signing
 description: "Sign a participant's git commits and tags with their own SSH key so they show Verified."
 ---
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # git-signing — commits signed with a participant's own key
 
@@ -42,7 +43,7 @@ bash skills/git-signing/scripts/setup-signing.sh <sender-id> --name "<name>" --e
 ```
 
 It creates a dedicated, passphrase-less ed25519 key under
-`~/.config/nuphos-git-identities/<sender-id>/`, writes that participant's git
+`~/.mexerica/git-identities/<sender-id>/`, writes that participant's git
 config there, removes author and signing settings from the shared config and
 sets `user.useConfigOnly=true`, installs `~/.local/bin/git-as`, and signs and
 verifies a probe commit. Running it again keeps the existing key.

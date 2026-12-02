@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import {
   chmodSync,
@@ -52,7 +53,7 @@ test('Claude Code loses its logins and API key, and keeps its settings and sessi
 test('Codex loses its login and revision, and keeps its config and sessions', (t) => {
   const { root, left } = home(t, {
     'auth.json': '{}',
-    '.nuphos-auth-revision': 'r1',
+    '.mexerica-auth-revision': 'r1',
     'config.toml': 'cli_auth_credentials_store = "file"\n',
     'sessions/2026/rollout.jsonl': '{}\n',
   })
@@ -69,7 +70,7 @@ test('Grok Build loses its login file only', (t) => {
 })
 
 test('the copies of a login in each conversation home go too, and their sessions stay', (t) => {
-  const session = '.nuphos/session-homes/abc'
+  const session = '.mexerica/session-homes/abc'
   const { root, left } = home(t, {
     '.pi/agent/auth.json': '{}',
     '.pi/agent/settings.json': '{}',
@@ -79,7 +80,7 @@ test('the copies of a login in each conversation home go too, and their sessions
     [`${session}/.pi/agent/sessions/1.jsonl`]: '{}',
     [`${session}.teammate/.pi/agent/auth.json`]: '{}',
     // The marker session-home.mjs keeps beside the homes, not a home itself.
-    '.nuphos/session-homes/.sweep': '1',
+    '.mexerica/session-homes/.sweep': '1',
   })
 
   deleteAgentCredentials('pi', root)
@@ -87,7 +88,7 @@ test('the copies of a login in each conversation home go too, and their sessions
     '.pi/agent/settings.json',
     `${session}/.pi/agent/settings.json`,
     `${session}/.pi/agent/sessions/1.jsonl`,
-    '.nuphos/session-homes/.sweep',
+    '.mexerica/session-homes/.sweep',
   ])
 })
 
@@ -95,7 +96,7 @@ test(
   'conversation homes that cannot be listed fail the deletion, rather than keep their logins',
   { skip: process.platform === 'win32' || process.getuid?.() === 0 },
   (t) => {
-    const sessions = '.nuphos/session-homes'
+    const sessions = '.mexerica/session-homes'
     const { root } = home(t, {
       '.pi/agent/auth.json': '{}',
       [`${sessions}/a/.pi/agent/auth.json`]: '{}',

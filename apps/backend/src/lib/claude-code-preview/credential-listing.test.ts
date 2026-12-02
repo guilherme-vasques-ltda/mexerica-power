@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCredentialOptions } from '@/lib/test/doubles/credential-options'
 import { useAgentSessionsShared, real as shared } from '@/lib/test/doubles/agent-sessions-shared'
 import { existsSync } from 'node:fs'
@@ -225,7 +226,7 @@ describe('usage notes', () => {
       id: ID,
       label: 'L (Web)',
       credentialPath: `posthog-integrations/${ID}/credentials`,
-      hint: `Use the posthog skill: bash skills/posthog/scripts/setup-credentials.sh $TEAM ${ID} && source ~/.posthog/nuphos.env; see skills/posthog/SKILL.md.`,
+      hint: `Use the posthog skill: bash skills/posthog/scripts/setup-credentials.sh $TEAM ${ID} && source ~/.mexerica/skills/posthog.env; see skills/posthog/SKILL.md.`,
     })
     expect(flattenSelectedCredentials({}, oneOfEach()).map((e) => e.provider)).not.toContain(
       'posthog',

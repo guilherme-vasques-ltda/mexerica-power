@@ -2,6 +2,7 @@
 name: nuphos-api
 description: "Reference for Nuphos-native REST routes, when a task needs a Nuphos API operation."
 ---
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # nuphos-api
 
@@ -49,7 +50,7 @@ bash skills/nuphos-api/scripts/openapi.sh --raw
 bash skills/nuphos-api/scripts/openapi.sh --no-refresh --path clusters
 ```
 
-The script fetches `${NUPHOS_BACKEND_URL:-https://api.nuphos.ai}/openapi.json`, caches it at `/tmp/nuphos-openapi.json`, and prints a compact summary by default so the agent can inspect the live contract without reading a huge JSON blob in every turn. If refresh fails but a cache exists, it falls back to the cached schema.
+The script fetches `${NUPHOS_BACKEND_URL:-https://api.nuphos.ai}/openapi.json`, caches it at `/tmp/mexerica-openapi.json`, and prints a compact summary by default so the agent can inspect the live contract without reading a huge JSON blob in every turn. If refresh fails but a cache exists, it falls back to the cached schema.
 
 Always call Nuphos backend APIs through the `ac` helper or `${NUPHOS_BACKEND_URL:-https://api.nuphos.ai}`. Do not hard-code `https://api.nuphos.ai`; local dev injects `NUPHOS_BACKEND_URL` so sandbox calls route back through the developer tunnel to the same backend this chat is using.
 

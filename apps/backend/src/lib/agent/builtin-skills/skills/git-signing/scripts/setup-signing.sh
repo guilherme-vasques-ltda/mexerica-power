@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 # Creates an SSH signing identity for one Nuphos participant:
 #
 #   setup-signing.sh <sender-id> --name "<name>" --email "<email>"
 #
-# The key and git config live under ~/.config/nuphos-git-identities/<sender-id>/
+# The key and git config live under ~/.mexerica/git-identities/<sender-id>/
 # and are used only through git-as. The session-global git config gets no author
 # or signing settings, so other participants cannot commit under this identity
 # by accident. Prints the public key to register as a Signing Key.
@@ -30,9 +31,9 @@ done
 # Sender ids become directory names; refuse anything that could escape them.
 [[ "$id" =~ ^[A-Za-z0-9_-]+$ ]] || { echo "setup-signing: invalid sender id" >&2; exit 2; }
 
-dir="$HOME/.config/nuphos-git-identities/$id"
+dir="$HOME/.mexerica/git-identities/$id"
 key="$dir/signing_ed25519"
-mkdir -p "$HOME/.config/nuphos-git-identities"
+mkdir -p "$HOME/.mexerica/git-identities"
 mkdir -p -m 700 "$dir"
 
 if [[ ! -f "$key" ]]; then

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import UIKit
 import SwiftUI
 import Observation
@@ -8,7 +9,7 @@ import UniformTypeIdentifiers
 /// ChatComposerBar and ComposerSubmission implementation as the containing app.
 final class ShareViewController: UIViewController {
     private let model = ShareComposerModel()
-    private let operationDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("NuphosShareOperation-" + UUID().uuidString, isDirectory: true)
+    private let operationDirectory = FileManager.default.temporaryDirectory.appendingPathComponent("MexericaShareOperation-" + UUID().uuidString, isDirectory: true)
     private var files: [(String, String, URL)] = []
     private var temporary: [URL] = []
     private var task: Task<Void, Never>?
@@ -23,7 +24,7 @@ final class ShareViewController: UIViewController {
             guard operationLock >= 0, flock(operationLock, LOCK_EX | LOCK_NB) == 0 else { throw SharePayloadLimits.Failure.invalidFile }
             model.temporaryDirectory = operationDirectory
             for item in (try? FileManager.default.contentsOfDirectory(at: FileManager.default.temporaryDirectory, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [] {
-                guard item != operationDirectory, item.lastPathComponent.hasPrefix("NuphosShareOperation-"),
+                guard item != operationDirectory, item.lastPathComponent.hasPrefix("MexericaShareOperation-"),
                       let modified = try? item.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate,
                       Date().timeIntervalSince(modified) > 600 else { continue }
                 let staleLock = open(item.appendingPathComponent("operation.lock").path, O_RDWR)

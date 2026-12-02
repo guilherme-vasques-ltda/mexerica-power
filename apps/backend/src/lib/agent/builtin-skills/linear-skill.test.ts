@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { chmod, copyFile, mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import os from 'node:os'
 import path from 'node:path'
@@ -151,7 +152,7 @@ beforeAll(async () => {
     path.join(testScriptsDir, 'graphql.sh'),
     `#!/usr/bin/env bash
 set -euo pipefail
-source "\${LINEAR_ENV_PATH:-$HOME/.linear/nuphos.env}"
+source "\${LINEAR_ENV_PATH:-$HOME/.mexerica/skills/linear.env}"
 /usr/bin/curl -fsS \
   -H "Authorization: Bearer \${LINEAR_ACCESS_TOKEN}" \
   -H 'Content-Type: application/json' \
@@ -169,14 +170,14 @@ afterAll(async () => {
 
 async function testHome(): Promise<string> {
   const home = await mkdtemp(path.join(os.tmpdir(), 'linear-skill-'))
-  const linear = path.join(home, '.linear')
+  const linear = path.join(home, '.mexerica', 'skills')
 
-  await mkdir(linear)
+  await mkdir(linear, { recursive: true })
   await writeFile(
-    path.join(linear, 'nuphos.env'),
+    path.join(linear, 'linear.env'),
     "export LINEAR_ACCESS_TOKEN='test-token'\nexport LINEAR_NUPHOS_TEAM_ID='nuphos-team'\n",
   )
-  await chmod(path.join(linear, 'nuphos.env'), 0o600)
+  await chmod(path.join(linear, 'linear.env'), 0o600)
 
   return home
 }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { spawn as nuphosSpawn } from 'node:child_process'
 import { createHash as nuphosHomeHash } from 'node:crypto'
 import {
@@ -26,7 +27,8 @@ export function nuphosSessionHomeEnv(sessionEnv = {}, runtimeEnv = process.env) 
     return {} // Ordinary ACP clients without a Nuphos conversation keep their defaults.
   }
   const runtimeHome = runtimeEnv.HOME || runtimeEnv.USERPROFILE || nuphosHostHome()
-  const root = nuphosJoin(runtimeHome, '.nuphos', 'session-homes')
+  const root =
+    runtimeEnv.MEXERICA_SESSION_HOMES_ROOT || nuphosJoin(runtimeHome, '.mexerica', 'session-homes')
   const hash = (value) => nuphosHomeHash('sha256').update(value).digest('hex')
   // <conversation> for the owner, <conversation>.<actor> for a teammate, so
   // reclaiming a conversation finds every home it left from its ID alone.
