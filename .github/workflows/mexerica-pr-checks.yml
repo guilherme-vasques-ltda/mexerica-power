@@ -6,7 +6,7 @@ name: Mexerica PR checks
 # restores or saves a cache: setup-bun runs with no-cache, setup-node with
 # package-manager-cache off, and pnpm/action-setup has no cache by default.
 #
-# changes, dco and format run the base branch's scripts and tools against
+# changes, dco, format and ok run the base branch's scripts and tools against
 # the pull request's commits, so a pull request cannot loosen the checks that
 # judge it. scripts, backend and desktop run the pull request's own code.
 #
@@ -244,20 +244,55 @@ jobs:
           NODE_OPTIONS: --max-old-space-size=8192
         run: pnpm lint
 
-  # The one check to require on main. A job skipped because its area did not
-  # change counts as passing; heavy-tests is not part of it (see below).
+  # The one check to require on main. It passes only when changes, dco, format
+  # and scripts succeeded, each changed area succeeded, and only unchanged areas
+  # were skipped. heavy-tests is not part of it (see below).
   ok:
     name: Mexerica PR checks ok
     needs: [changes, dco, format, scripts, backend, desktop]
     if: always()
     runs-on: ubuntu-24.04
-    timeout-minutes: 2
-    permissions: {}
+    timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
-      - name: Every check passed or had nothing to check
+      # The base branch is the trusted copy: scripts, tools and policy come from
+      # it. The pull request is checked out apart, in pr/, as data to judge.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          sparse-checkout: scripts/mexerica
+          persist-credentials: false
+      # Bootstrap: until scripts/mexerica/ exists on the base (the pull request
+      # that adds it), the pull request's copy runs, with a warning. Once it is
+      # on main this branch is never taken, and a missing script fails.
+      - name: Pick the base branch's scripts
+        id: tools
+        run: |
+          if [ -d scripts/mexerica ]; then
+            echo "dir=$GITHUB_WORKSPACE/scripts/mexerica" >>"$GITHUB_OUTPUT"
+          else
+            echo "::warning::Bootstrap: the base has no scripts/mexerica yet, so the pull request's copy runs"
+            cp -R pr/scripts/mexerica "$RUNNER_TEMP/mexerica"
+            echo "dir=$RUNNER_TEMP/mexerica" >>"$GITHUB_OUTPUT"
+          fi
+      - name: Decide
         env:
-          FAILED: ${{ contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled') }}
-        run: test "$FAILED" = false
+          TOOLS: ${{ steps.tools.outputs.dir }}
+          CHANGES: ${{ needs.changes.result }}
+          DCO: ${{ needs.dco.result }}
+          FORMAT: ${{ needs.format.result }}
+          SCRIPTS: ${{ needs.scripts.result }}
+          BACKEND: ${{ needs.backend.result }}
+          DESKTOP: ${{ needs.desktop.result }}
+          BACKEND_AFFECTED: ${{ needs.changes.outputs.backend }}
+          DESKTOP_AFFECTED: ${{ needs.changes.outputs.desktop }}
+        run: bash "$TOOLS/pr-checks-verdict.sh"
 
   # The full test suites are too heavy for the GitHub-hosted runner. This job
   # stays skipped until MEXERICA_HEAVY_TESTS_RUNNER names a runner label. Point

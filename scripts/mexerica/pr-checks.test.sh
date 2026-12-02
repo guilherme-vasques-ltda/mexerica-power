@@ -9,6 +9,7 @@ root="$PWD"
 dco="$root/scripts/check-dco.sh"
 ratchet="$root/scripts/mexerica/format-ratchet.mjs"
 areas="$root/scripts/mexerica/changed-areas.sh"
+verdict="$root/scripts/mexerica/pr-checks-verdict.sh"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 out="$work/out"
@@ -224,6 +225,25 @@ git commit --quiet -s -m "delete"
 areas_case "a deletion selects its area" "backend=false desktop=true "
 
 expect 128 "areas: a revision Git cannot read is an error" bash "$areas" "$work/repo" "$base" no-such-revision
+
+# ---- verdict -----------------------------------------------------------------
+verdict_case() {
+  local want="$1" name="$2"
+  shift 2
+  expect "$want" "verdict: $name" env -i PATH="$PATH" CHANGES=success DCO=success FORMAT=success \
+    SCRIPTS=success BACKEND=success DESKTOP=skipped BACKEND_AFFECTED=true DESKTOP_AFFECTED=false \
+    "$@" bash "$verdict"
+}
+verdict_case 0 "every check passed and the unaffected area was skipped"
+verdict_case 1 "a failed check fails" FORMAT=failure
+verdict_case 1 "a cancelled check fails" DCO=cancelled
+verdict_case 1 "a skipped required check fails" CHANGES=skipped
+verdict_case 1 "a missing required result fails" SCRIPTS=
+verdict_case 1 "an affected area that was skipped fails" BACKEND=skipped
+verdict_case 1 "an affected area that failed fails" BACKEND=failure
+verdict_case 1 "an unaffected area that ran anyway fails" DESKTOP=success
+verdict_case 1 "a missing area flag fails" DESKTOP_AFFECTED=
+verdict_case 1 "an invalid area flag fails" BACKEND_AFFECTED=yes
 
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."
