@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { describe, expect, test } from 'bun:test'
 
 import { config } from '@/config'
@@ -6,6 +8,16 @@ import { installSupabaseHarness, MEMBER, app, s, start } from './supabase-app-te
 
 installSupabaseHarness()
 describe('Supabase managed OAuth start and callback', () => {
+  test('an explicit sharing choice carries its start time to the staged grant', async () => {
+    const { state } = await start({ mode: 'private', memberIds: [] })
+
+    await app().request(`/supabase-app/setup?state=${state}&status=success`)
+    expect(s.staged[0]).toMatchObject({
+      binding: { requestedAccessAt: expect.any(Date) },
+      access: { memberAllowList: [MEMBER] },
+    })
+  })
+
   test('only administrators can start a team connection', async () => {
     s.role = 'VIEWER'
     expect(

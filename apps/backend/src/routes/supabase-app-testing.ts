@@ -15,7 +15,7 @@ import { supabaseAppRoutes } from './supabase-app'
 import { supabaseIntegrationsRoutes } from './supabase-integrations'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
-import type { SupabaseIntegrationBinding } from '@/models'
+import type { BindingAccess, BindingShareChoice, SupabaseIntegrationBinding } from '@/models'
 
 // Shared harness for the Supabase route tests: in-memory models and a fake
 // Composio API. Each test file calls installSupabaseHarness() to register them.
@@ -46,6 +46,7 @@ export const s = {
   role: 'ADMINISTRATOR' as 'ADMINISTRATOR' | 'VIEWER',
   // An owner changed who may use the binding after its disconnect was allowed.
   accessChanged: false,
+  accessAtWrite: null as BindingAccess | null,
 }
 
 /** Installs the doubles and hooks; call once at the top of each test file. */
@@ -103,7 +104,11 @@ export function installSupabaseHarness() {
         return { supabaseIntegrations: s.stored }
       },
       updateOne: async (
-        _filter: unknown,
+        filter: {
+          supabaseIntegrations?: {
+            $elemMatch: { id: ObjectId; composioAccountId: string; 'access.updatedAt': Date | null }
+          }
+        },
         update: {
           $push?: { supabaseIntegrations: SupabaseIntegrationBinding }
           $pull?: { supabaseIntegrations: { id: ObjectId } }
@@ -119,8 +124,25 @@ export function installSupabaseHarness() {
           return { matchedCount: 1 }
         }
         if (update.$push) s.stored.push(update.$push.supabaseIntegrations)
-        if (update.$set?.['supabaseIntegrations.$'])
-          s.stored = [update.$set['supabaseIntegrations.$'] as SupabaseIntegrationBinding]
+        if (update.$set?.['supabaseIntegrations.$']) {
+          const replacement = update.$set['supabaseIntegrations.$'] as SupabaseIntegrationBinding
+          const existing = s.stored.findIndex((binding) => binding.id.equals(replacement.id))
+          const current = s.stored[existing]
+
+          if (!current) return { matchedCount: 0 }
+          if (s.accessAtWrite) current.access = s.accessAtWrite
+          const expected = filter.supabaseIntegrations?.$elemMatch
+
+          if (
+            expected &&
+            (!current.id.equals(expected.id) ||
+              current.composioAccountId !== expected.composioAccountId ||
+              (current.access?.updatedAt.getTime() ?? null) !==
+                (expected['access.updatedAt']?.getTime() ?? null))
+          )
+            return { matchedCount: 0 }
+          s.stored[existing] = replacement
+        }
         s.writes += 1
 
         return { matchedCount: 1 }
@@ -143,6 +165,7 @@ export function installSupabaseHarness() {
       cleanupFails: false,
       role: 'ADMINISTRATOR',
       accessChanged: false,
+      accessAtWrite: null,
     })
     Object.assign(config.byos.composio, { apiKey: 'fixture-key' })
     config.agent.publicBackendUrl = 'https://app.example'
@@ -212,8 +235,11 @@ export function app() {
   return outer
 }
 
-export async function start() {
-  const response = await app().request('/supabase-integrations/start-oauth', { method: 'POST' })
+export async function start(share?: BindingShareChoice) {
+  const response = await app().request('/supabase-integrations/start-oauth', {
+    method: 'POST',
+    ...(share ? { body: JSON.stringify({ share }) } : {}),
+  })
 
   expect(response.status).toBe(200)
 

@@ -175,9 +175,10 @@ export const trelloPendingOAuth = (): Collection<TrelloPendingOAuth> =>
 export const figmaPendingOAuth = (): Collection<TrelloPendingOAuth> =>
   db().collection<TrelloPendingOAuth>('figma_oauth_pending')
 
-// Supabase's Composio Connect Link stages the same fields as Trello's.
-export const supabasePendingOAuth = (): Collection<TrelloPendingOAuth> =>
-  db().collection<TrelloPendingOAuth>('supabase_oauth_pending')
+type SupabasePendingOAuth = TrelloPendingOAuth & { requestedAccessAt?: Date }
+
+export const supabasePendingOAuth = (): Collection<SupabasePendingOAuth> =>
+  db().collection<SupabasePendingOAuth>('supabase_oauth_pending')
 
 // Vercel's Composio Connect Link stages the same fields as Trello's.
 export const vercelPendingOAuth = (): Collection<TrelloPendingOAuth> =>
@@ -198,3 +199,4 @@ export type ConnectorOAuthReady = {
 
 export const connectorOAuthReady = (): Collection<ConnectorOAuthReady> =>
   db().collection<ConnectorOAuthReady>('connector_oauth_ready')
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.

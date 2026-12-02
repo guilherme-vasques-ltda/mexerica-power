@@ -80,6 +80,7 @@ supabaseAppRoutes.get('/setup', async (c) => {
           authorizedBy: pending.requesterUserId,
           composioAccountId: pending.composioAccountId,
           composioUserId: userId,
+          requestedAccessAt: pending.requestedAccessAt,
         },
         persist: persistSupabaseBinding,
       }),
