@@ -225,13 +225,9 @@ function runtimeJobs(launch: LocalRuntimeLaunch): Record<string, string> {
   const attachments = program('attachment-job.mjs')
   const reclaim = program('session-home-reclaim-job.mjs')
   const panel = launch.ownsMachine ? program('panel-job.mjs') : undefined
-  const job = (env: string[], ...args: string[]) => [
-    '/usr/bin/env',
-    'ELECTRON_RUN_AS_NODE=1',
-    ...env,
-    launch.nodeExecPath,
-    ...args,
-  ]
+  const launcher = ['/usr/bin/env', 'ELECTRON_RUN_AS_NODE=1']
+  const node = launch.nodeExecPath
+  const job = (env: string[], ...args: string[]) => [...launcher, ...env, node, ...args]
   const jobs = {
     ...(attachments ? { attachments: job([], attachments) } : {}),
     ...(reclaim
