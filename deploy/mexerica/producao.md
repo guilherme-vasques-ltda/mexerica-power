@@ -12,9 +12,9 @@ Passo a passo para levar um servidor que já roda esta receita no perfil de dese
 | Código de login pode sair no log                         | Código só por e-mail (Resend) ou pelo `nuphos-admin sign-in-code`                            |
 | Runtime pode ser registrado como `ws://runtime:8080/acp` | Runtime novo é registrado como `ws://runtime.mexerica.svc:8080/acp`                          |
 
-O Redis guarda filas e agendas num volume próprio, que sobrevive a um reinício. As agendas dos gatilhos (cron) o backend refaz a partir do banco ao subir. Os trabalhos que já estão na fila não: um acionamento de recurso aceito e ainda não processado (`resource-session-turn`) ou uma entrega de resposta adiada existe só no Redis. Se o volume do Redis for perdido, esses trabalhos se perdem e a restauração do banco não os traz de volta; as respostas em si ficam no banco e saem por outros gatilhos. O Redis não entra no backup: numa máquina nova ele começa vazio e só se perde o que estava na fila naquele momento. Numa restauração sobre um servidor que já roda, o volume do Redis fica como estava, e os trabalhos postos na fila depois do backup rodariam contra um banco que não os conhece. Por isso, nesse caso, apague o volume do Redis antes de subir o resto da pilha (antes do passo 7 da restauração). A restauração remove o contêiner do Redis, então o bloco abaixo o cria de novo, sem subir, só para achar o volume. Ele usa o projeto do mongo que a restauração acabou de subir nesta pasta, com os mesmos `-f` e `--env-file` do passo 7, e para sem apagar nada quando: o Compose deste shell resolveria outro projeto (por exemplo, por um `COMPOSE_PROJECT_NAME` no ambiente); o volume achado não é o `redis-data` desse projeto; ou você não digita o nome exato do volume. Cole o bloco inteiro:
+O Redis guarda filas e agendas num volume próprio, que sobrevive a um reinício. As agendas dos gatilhos (cron) o backend refaz a partir do banco ao subir. Os trabalhos que já estão na fila não: um acionamento de recurso aceito e ainda não processado (`resource-session-turn`) ou uma entrega de resposta adiada existe só no Redis. Se o volume do Redis for perdido, esses trabalhos se perdem e a restauração do banco não os traz de volta; as respostas em si ficam no banco e saem por outros gatilhos. O Redis não entra no backup: numa máquina nova ele começa vazio e só se perde o que estava na fila naquele momento. Numa restauração sobre um servidor que já roda, o volume do Redis fica como estava, e os trabalhos postos na fila depois do backup rodariam contra um banco que não os conhece. Por isso, nesse caso, apague o volume do Redis antes de subir o resto da pilha (antes do passo 7 da restauração). A restauração remove o contêiner do Redis, então o bloco abaixo o cria de novo, sem subir, só para achar o volume. Ele usa o projeto do mongo que a restauração acabou de subir nesta pasta, com os mesmos `-f` e `--env-file` do passo 7, e para sem apagar nada quando: o Compose deste shell resolveria outro projeto (por exemplo, por um `COMPOSE_PROJECT_NAME` no ambiente); o volume achado não é o `redis-data` desse projeto; ou você não digita o nome exato do volume. O bloco usa recursos do Bash (lista de argumentos e `read -p`), então cole o bloco inteiro num shell Bash, que é o padrão do usuário `mexerica`:
 
-```sh
+```bash
 cd ~/mexerica-power/deploy/compose
 (
   receita=(--env-file .env -f docker-compose.yml -f docker-compose.override.yml)
@@ -95,25 +95,51 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
 
    - `derivada do NUPHOS_JWT_SECRET`: é o caso de quem seguiu este guia. Siga para o bloco abaixo, que grava o valor derivado.
    - `chave própria do .env`: o servidor já usa uma chave própria. O bloco abaixo grava esse mesmo valor; não calcule outra.
-   - `nenhuma`: o servidor antigo não usava chave de runtime, então não há token cifrado a preservar. Gere uma chave nova com `printf 'OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=%s\n' "$(openssl rand -base64 32)" >> .env` e depois rode o bloco abaixo, que só acrescenta a senha do Redis.
+   - `nenhuma`: o servidor antigo não usava chave de runtime, então não há token cifrado a preservar. Pule o bloco abaixo e rode o último bloco deste passo, que gera uma chave nova.
 
-   Com a pilha ainda no ar, o bloco grava os valores direto no `.env`, sem mostrá-los. Ele não grava nada se o `.env` já tiver `REDIS_PASSWORD` ou se não conseguir ler a chave, e não duplica uma `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` que já esteja lá:
+   Com a pilha ainda no ar, o bloco lê a chave em uso no backend e grava os valores direto no `.env`, sem mostrá-los. A chave só passa por variáveis do shell e por comandos internos dele (`[` e `printf`), então não vira argumento de nenhum processo. O bloco não grava nada se o `.env` já tiver `REDIS_PASSWORD`, se não conseguir ler a chave, se o `.env` tiver mais de uma linha `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` ou se a que está lá for diferente da chave em uso. Uma `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` vazia no `.env` é trocada pela chave em uso; uma igual fica como está:
 
-   ```sh
+   ```bash
    (
      if grep -q '^REDIS_PASSWORD=' .env; then
        echo 'PARE: o .env já tem REDIS_PASSWORD. Nada foi gravado.'
        exit 1
      fi
-     if ! grep -q '^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=' .env; then
-       chave=$(docker compose exec -T backend node -e "$deriva" 2>/dev/null)
-       if [ -z "$chave" ]; then
-         echo 'PARE: não li a chave em uso no backend. Nada foi gravado.'
-         exit 1
-       fi
+     chave=$(docker compose exec -T backend node -e "$deriva" 2>/dev/null)
+     if [ -z "$chave" ]; then
+       echo 'PARE: não li a chave em uso no backend. Nada foi gravado.'
+       exit 1
+     fi
+     linhas=$(grep -c '^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=' .env)
+     if [ "$linhas" -gt 1 ]; then
+       echo 'PARE: o .env tem mais de uma linha OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY. Deixe só uma e rode de novo. Nada foi gravado.'
+       exit 1
+     fi
+     atual=$(sed -n 's/^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=//p' .env)
+     if [ -n "$atual" ] && [ "$atual" != "$chave" ]; then
+       echo 'PARE: a OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY do .env é diferente da chave em uso no backend. Com ela, os tokens gravados ficariam ilegíveis. Nada foi gravado.'
+       exit 1
+     fi
+     if [ -z "$atual" ]; then
+       sed -i '/^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=$/d' .env
        printf 'OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=%s\n' "$chave" >> .env
      fi
      printf 'REDIS_PASSWORD=%s\n' "$(openssl rand -hex 32)" >> .env
+   )
+   unset deriva
+   grep -c '^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=.\|^REDIS_PASSWORD=.' .env   # espera 2
+   ```
+
+   Só no caso `nenhuma`, em vez do bloco acima, rode este, que gera uma chave nova e a senha do Redis. Ele não grava nada se o `.env` já tiver `REDIS_PASSWORD` ou uma `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` preenchida:
+
+   ```bash
+   (
+     if grep -q '^REDIS_PASSWORD=\|^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=.' .env; then
+       echo 'PARE: o .env já tem REDIS_PASSWORD ou OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY. Nada foi gravado.'
+       exit 1
+     fi
+     sed -i '/^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=$/d' .env
+     printf 'OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=%s\nREDIS_PASSWORD=%s\n' "$(openssl rand -base64 32)" "$(openssl rand -hex 32)" >> .env
    )
    unset deriva
    grep -c '^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=.\|^REDIS_PASSWORD=.' .env   # espera 2
@@ -181,6 +207,18 @@ Se algo do passo 6 ou 8 falhar e não tiver correção dentro da janela, volte a
    curl -s http://127.0.0.1:3000/health/redis    # {"status":"disabled"}
    docker compose exec -T backend printenv NUPHOS_DEV_EMAIL_OTP_LOG   # false
    ```
+
+   Confira também o login no perfil antigo, ainda sem o túnel, com a conta de teste (sem verificação em duas etapas). O primeiro comando mostra um código de uso único; digite-o quando o `read` pedir. O código vai para o `curl` pela entrada padrão, e a resposta, que traz a sessão, não aparece na tela:
+
+   ```bash
+   email=<email da conta de teste>
+   docker compose exec -T backend nuphos-admin sign-in-code --email "$email"
+   read -r -p 'Código: ' codigo
+   printf '{"email":"%s","code":"%s"}' "$email" "$codigo" | curl -s -o /dev/null -w '%{http_code}\n' -H 'content-type: application/json' --data-binary @- http://127.0.0.1:3000/auth/email/verify-code   # 200
+   unset codigo
+   ```
+
+   Se não der `200`, deixe o túnel parado e investigue antes de seguir.
 
 4. Antes de religar o túnel, confira que a regra de acesso da Cloudflare está ativa: numa janela anônima, o endereço público tem de mostrar a tela de login do Access, e não o app. Só então:
 
