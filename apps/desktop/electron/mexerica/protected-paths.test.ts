@@ -140,6 +140,64 @@ test(
 )
 
 test(
+  'Linux refuses the packaged Nuphos profile under default and XDG config without content access',
+  { skip: process.platform !== 'linux' },
+  () => {
+    const home = fs.mkdtempSync(path.join(tmpdir(), 'protected-profile-'))
+    const code = `await import(${JSON.stringify(endpoint)})`
+    const earlier = new Date('2000-01-01T00:00:00Z')
+
+    try {
+      for (const base of [path.join(home, '.config'), path.join(home, 'xdg')]) {
+        const root = path.join(base, 'Nuphos')
+        const settings: Record<string, string> =
+          path.basename(base) === 'xdg' ? { XDG_CONFIG_HOME: base } : {}
+        const alias = path.join(base, 'alias')
+        const file = path.join(root, 'cli.api-url')
+        const missing = path.join(root, 'not-installed')
+
+        fs.mkdirSync(root, { recursive: true })
+        fs.writeFileSync(file, 'https://sentinel.example.test\n')
+        fs.utimesSync(file, earlier, earlier)
+        fs.symlinkSync(root, alias)
+        for (const dir of [root, alias, missing, path.join(alias, 'not-installed')]) {
+          const result = launch(
+            home,
+            { ...settings, NUPHOS_CLI_CONFIG: path.join(dir, 'cli.yaml') },
+            code,
+          )
+
+          assert.equal(result.status, 1)
+          assert.match(result.stderr, /must not point into a Nuphos installation/u)
+        }
+        assert.equal(fs.statSync(file).atimeMs, earlier.getTime())
+        assert.equal(fs.readFileSync(file, 'utf8'), 'https://sentinel.example.test\n')
+        assert.equal(fs.existsSync(missing), false)
+
+        for (const dir of [base, path.join(base, 'Nuphos-neighbor')]) {
+          const result = launch(
+            home,
+            { ...settings, NUPHOS_CLI_CONFIG: path.join(dir, 'cli.yaml') },
+            `
+            const { setApiUrl } = await import(${JSON.stringify(endpoint)})
+            setApiUrl('https://custom.example.test')
+          `,
+          )
+
+          assert.equal(result.status, 0, result.stderr)
+          assert.equal(
+            fs.readFileSync(path.join(dir, 'cli.api-url'), 'utf8'),
+            'https://custom.example.test\n',
+          )
+        }
+      }
+    } finally {
+      fs.rmSync(home, { recursive: true, force: true })
+    }
+  },
+)
+
+test(
   'agent homes and runtime bundles refuse direct and aliased official paths',
   {
     skip: process.platform === 'win32',
