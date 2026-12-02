@@ -40,19 +40,25 @@ test('an older server creates a legacy Bot and the tour opens its chat without a
   authSession.set('test-session', 'u')
   let applied = 0
   const requests: string[] = []
+
   t.mock.method(globalThis, 'fetch', async (url: string, init: RequestInit) => {
     const path = new URL(url).pathname
+
     requests.push(`${init.method} ${path}`)
     if (path === '/agent/bots/capabilities') return new Response(null, { status: 404 })
     assert.equal(path, '/agent/bots')
     const body: unknown = JSON.parse(String(init.body))
+
     assert.deepEqual(body, { title: 'New Bot', onboarding: true })
+
     return Response.json({ sessionId: 'bot', title: 'New Bot', avatar: '07-ada' }, { status: 201 })
   })
   const bot = await createBot('team', { title: 'New Bot', onboarding: true, avatar: 'codaba' })
+
   assert.equal(bot.avatar, '07-ada')
   const original = Object.getOwnPropertyDescriptor(globalThis, 'window')
   const storage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+
   Object.defineProperty(globalThis, 'localStorage', {
     configurable: true,
     value: { removeItem() {} },
@@ -64,6 +70,7 @@ test('an older server creates a legacy Bot and the tour opens its chat without a
         agentPreviewStarterBot: async () => ({ id: 'preview', items: [{ ...item, state: 'new' }] }),
         agentApplyBotImport: async () => {
           applied += 1
+
           return { items: [{ ...item, state: 'applied' }] }
         },
         agentSetSuggestedBotFace: setSuggestedBotFace,
@@ -99,12 +106,15 @@ test('only an affirmative capability enables roles; a write refusal is not retri
   authSession.set('test-session', 'u')
   let feature: unknown = { roleAvatars: 'true' }
   const posts: unknown[] = []
+
   t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
     if (init.method === 'GET') {
       if (feature instanceof Error) throw feature
+
       return Response.json(feature)
     }
     posts.push(JSON.parse(String(init.body)))
+
     return Response.json(
       { error: { code: 'invalid_request', message: 'Invalid Bot request' } },
       { status: 400 },
@@ -118,9 +128,11 @@ test('only an affirmative capability enables roles; a write refusal is not retri
 test('changing accounts during discovery cancels the pending creation', async (t) => {
   authSession.set('test-session', 'u')
   const calls: string[] = []
+
   t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
     calls.push(String(init.method))
     authSession.set('another-test-session', 'v')
+
     return Response.json({ roleAvatars: true })
   })
   await assert.rejects(createBot('team', { avatar: 'codaba' }), /account changed/i)
@@ -130,9 +142,11 @@ test('changing accounts during discovery cancels the pending creation', async (t
 test('an explicit role edit needs support, while a legacy face can still be saved', async (t) => {
   authSession.set('test-session', 'u')
   const writes: string[] = []
+
   t.mock.method(globalThis, 'fetch', async (_url: string, init: RequestInit) => {
     if (init.method === 'GET') return new Response(null, { status: 404 })
     writes.push(String(init.body))
+
     return Response.json({ avatar: '07-ada' })
   })
   await assert.rejects(setConversationAvatar('bot', 'codaba', 'team'), /bot_roles_unavailable/)
