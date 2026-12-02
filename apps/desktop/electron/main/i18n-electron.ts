@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The main process's language (i18n.ts) as the app wires it: saved under
 // userData so the menu bar is right at launch, before any window reports in.
 
