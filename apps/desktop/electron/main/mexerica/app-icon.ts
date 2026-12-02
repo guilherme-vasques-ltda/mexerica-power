@@ -47,15 +47,16 @@ let followingWindows = false
  */
 export function applyAppIcon(icon: AppIconId) {
   if (icon === applied) return
-  applied = icon
 
   if (process.platform === 'darwin') {
     // An empty image hands the Dock back the bundle icon, the Icon Composer one on macOS 26.
     app.dock?.setIcon(icon === APP_ICON_DEFAULT ? nativeImage.createEmpty() : appIconPath(icon))
+    applied = icon
 
     return
   }
   for (const win of BrowserWindow.getAllWindows()) win.setIcon(appIconPath(icon))
+  applied = icon
   if (followingWindows) return
   followingWindows = true
   app.on('browser-window-created', (_event, win) => win.setIcon(appIconPath(applied)))

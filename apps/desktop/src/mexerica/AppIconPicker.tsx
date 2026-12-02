@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../api'
 import { toast } from '../components/ui/toast'
@@ -40,16 +40,21 @@ const NAMES: Record<AppIconId, string> = {
 
 export function AppIconPicker() {
   const [selected, setSelected] = useState<string>()
+  const chosen = useRef(false)
 
   useEffect(() => {
-    void api.appGetAppIcon().then(setSelected)
+    void api.appGetAppIcon().then((id) => {
+      if (!chosen.current) setSelected(id)
+    })
   }, [])
 
   const choose = (id: AppIconId) => {
+    chosen.current = true
     setSelected(id)
-    api
-      .appSetAppIcon(id)
-      .catch((e: unknown) => toast.apiError(t('Could not change the app icon'), e))
+    api.appSetAppIcon(id).catch((e: unknown) => {
+      toast.apiError(t('Could not change the app icon'), e)
+      void api.appGetAppIcon().then(setSelected)
+    })
   }
 
   return (

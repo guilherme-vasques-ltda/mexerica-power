@@ -40,7 +40,8 @@ test('every icon is registered in brand/ARTE-HASHES.tsv with its hash', () => {
     path.join(icons, 'macos', 'AppIcon.icon', 'Assets', 'image 9.png'),
   ]
 
-  for (const file of art) assert.equal(rows.get(path.relative(repo, file)), sha(file), file)
+  for (const file of art)
+    assert.equal(rows.get(path.relative(repo, file).split(path.sep).join('/')), sha(file), file)
 })
 
 test('the packaged app uses the Mexerica icon on every system', () => {
