@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! `nuphos agent`: runs this computer's Claude Code and Codex as local agents
 //! for Nuphos, as the desktop app does, without the app. The runtime (openab,
 //! the ACP adapters and the desktop's host code) is a per-platform asset of
@@ -169,8 +170,10 @@ async fn fetch() -> Result<PathBuf> {
         return Ok(dir);
     }
 
-    let base = std::env::var("NUPHOS_DOWNLOAD_URL")
-        .unwrap_or_else(|_| format!("https://github.com/nuphos/nuphos/releases/download/cli-v{VERSION}"));
+    // No release carries this runtime yet, so there is no default place to fetch it from.
+    let base = std::env::var("NUPHOS_DOWNLOAD_URL").map_err(|_| {
+        anyhow!("no local runtime is published for this build yet; set NUPHOS_DOWNLOAD_URL to a mirror of the release assets, or NUPHOS_LOCAL_RUNTIME_DIR to a runtime built from source")
+    })?;
     let asset = format!("nuphos-agent-{platform}.tar.gz");
     eprintln!("Downloading the local runtime for {platform}…");
     let checksum = get(format!("{base}/{asset}.sha256")).await?;

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { before, mock, test } from 'node:test'
 
@@ -25,6 +26,8 @@ let changelog: typeof ChangelogModule
 before(async () => {
   mock.module('electron', { namedExports: { BrowserWindow: { getAllWindows: () => [] } } })
   mock.module('../api-endpoint.ts', { namedExports: { isNuphosCloud: () => cloud } })
+  // A build that has a feed; the shipped switch is covered in mexerica/release-channel.test.ts.
+  mock.module('../mexerica/release-channel.ts', { namedExports: { CHANGELOG_ENABLED: true } })
   mock.method(globalThis, 'fetch', () => {
     requests++
 

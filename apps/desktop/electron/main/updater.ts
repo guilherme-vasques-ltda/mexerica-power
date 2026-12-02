@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { once } from 'node:events'
 import { readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -7,6 +8,7 @@ import electronUpdater from 'electron-updater'
 
 import { captureMain, captureMainException } from '../analytics.ts'
 import { isNuphosCloud } from '../api-endpoint.ts'
+import { UPDATES_ENABLED } from '../mexerica/release-channel.ts'
 
 import { startAutoInstall } from './auto-update-electron.ts'
 import { isDev } from './env.ts'
@@ -32,6 +34,9 @@ let failedVersion: string | null = null
 
 const watchers = new Set<() => void>()
 
+/** Updates need a release feed of this product's own, on the default backend. */
+const updatesOn = () => UPDATES_ENABLED && isNuphosCloud()
+
 function setUpdaterState(next: UpdaterState) {
   updaterState = next
   for (const win of BrowserWindow.getAllWindows()) {
@@ -47,7 +52,7 @@ export function watchUpdater(changed: () => void) {
 
 /** The staged update, and whether the last restart into it came back on the old version. */
 export function readyUpdate(): { failedBefore: boolean } | null {
-  return isNuphosCloud() && updaterState.kind === 'ready'
+  return updatesOn() && updaterState.kind === 'ready'
     ? { failedBefore: updaterState.installerUrl !== null }
     : null
 }
@@ -64,7 +69,7 @@ let update: Promise<void> | null = null
  * installs the newest release without downloading anything then. electron-updater
  * skips unpacked builds; a failure also emits 'error', which reports telemetry. */
 export function checkForUpdates() {
-  if (!isNuphosCloud()) return
+  if (!updatesOn()) return
   update ??= downloadNewest().finally(() => {
     update = null
   })
@@ -81,7 +86,7 @@ async function downloadNewest() {
   try {
     const check = await autoUpdater.checkForUpdates()
 
-    if (!isNuphosCloud()) return
+    if (!updatesOn()) return
     const version = check?.isUpdateAvailable ? check.updateInfo.version : null
 
     if (!version) {
@@ -116,7 +121,7 @@ const restartFile = () => join(app.getPath('userData'), 'update-restart.json')
 /** Restarts into the ready update. It is ready only once it is staged, so the
  * restart starts with no update work in flight. */
 export function installUpdate() {
-  if (!isNuphosCloud() || updaterState.kind !== 'ready') return
+  if (!updatesOn() || updaterState.kind !== 'ready') return
   // The installer runs after the app quits and can't report back. If the app
   // comes back on its old version, the next launch says so.
   try {
