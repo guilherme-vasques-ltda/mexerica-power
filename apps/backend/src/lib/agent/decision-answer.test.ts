@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { beforeEach, expect, test } from 'bun:test'
 
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -9,6 +11,8 @@ import type * as dbActual from '@/lib/db'
 
 // Whether the open question is still open when the answer resolves it.
 let matchedCount = 1
+let resolved = 0
+let ownerChatLookupFails = false
 const turns: {
   text: string
   sender: string
@@ -32,12 +36,19 @@ let ownerChats: Record<string, unknown>[] = [{ sessionId: 'chan-1', userId: 'own
 useDb({
   db: (() => ({
     collection: () => ({
-      updateOne: async (filter: Record<string, unknown>) => {
+      updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
         if (JSON.stringify(filter).includes('"answered"')) reopened++
+        if ('$pull' in update) resolved++
 
         return { matchedCount }
       },
-      find: () => ({ toArray: async () => ownerChats }),
+      find: () => ({
+        toArray: async () => {
+          if (ownerChatLookupFails) throw new Error('chat lookup unavailable')
+
+          return ownerChats
+        },
+      }),
     }),
   })) as unknown as typeof dbActual.db,
 })
@@ -92,12 +103,37 @@ const teammate = { id: 'u2', displayName: 'Sam' }
 
 beforeEach(() => {
   matchedCount = 1
+  resolved = 0
+  ownerChatLookupFails = false
   turns.length = 0
   channelRecords.length = 0
   unreachable.clear()
   reopened = 0
   ownerChats = [{ sessionId: 'chan-1', userId: 'owner' }]
 })
+
+test.each([answerDecision, dismissDecision])(
+  'an unavailable private chat lookup leaves the question unanswered',
+  async (decide) => {
+    ownerChatLookupFails = true
+    const args = {
+      conversation: ask({ channelId: 'chan-1' }),
+      requestId: 'q1',
+      answer: { choices: ['us-east'] },
+      actor,
+      teamId: 't1',
+    }
+
+    await expect(decide(args)).rejects.toThrow('chat lookup unavailable')
+    expect(resolved).toBe(0)
+    expect(turns).toEqual([])
+    ownerChatLookupFails = false
+
+    await decide(args)
+    expect(resolved).toBe(1)
+    expect(turns).toHaveLength(1)
+  },
+)
 
 test('an answer wakes the asking agent with the card and the answer, and sends no message', async () => {
   await answerDecision({

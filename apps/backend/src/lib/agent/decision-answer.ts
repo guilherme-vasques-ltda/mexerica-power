@@ -1,6 +1,8 @@
 // A person answers an agent's question. The answer is not a message: the
 // question is resolved, the person's reply is recorded where it was asked, and
 // the asking agent is woken with the card and the answer, as a Trigger fire is.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
@@ -131,11 +133,12 @@ export async function answerDecision(args: {
     (request.category === 'credential' && !credentialChoice(request, args.answer))
   )
     throw new AppError(400, 'decision_not_answerable', 'Answer this question in its own card')
+  const asked = await placed(conversation, request)
+
   if (!(await resolveInputRequest(conversation.sessionId, conversation.userId, requestId)))
     throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
   const who = { displayName: actor.displayName, owner: actor.id === conversation.userId }
   const answer = withHandBack(request, args.answer)
-  const asked = await placed(conversation, request)
 
   await wakeAsker(conversation, asked, teamId, answerNotice(asked, answer, who))
   if (asked.channelId) await recordInChannel(conversation, asked, answer, actor)
@@ -172,16 +175,17 @@ export async function dismissDecision(args: {
   const { conversation, requestId, actor, teamId, reason } = args
   const request = conversation.inputRequests?.find((entry) => entry.id === requestId)
 
-  if (
-    !request ||
-    !(await resolveInputRequest(conversation.sessionId, conversation.userId, requestId))
-  )
+  if (request?.status !== 'open')
+    throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
+  const asked = await placed(conversation, request)
+
+  if (!(await resolveInputRequest(conversation.sessionId, conversation.userId, requestId)))
     throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
   const by = `${JSON.stringify(actor.displayName)}, ${actor.id === conversation.userId ? "this conversation's owner" : 'a teammate'}`
 
   await wakeAsker(
     conversation,
-    await placed(conversation, request),
+    asked,
     teamId,
     [
       `Your question (requestId ${request.id}) was dismissed by ${by}: no answer is coming.`,
