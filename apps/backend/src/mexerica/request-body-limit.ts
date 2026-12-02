@@ -3,6 +3,7 @@ import { HTTPException } from 'hono/http-exception'
 import { matchedRoutes } from 'hono/route'
 
 import type { Context, MiddlewareHandler } from 'hono'
+import type { ReadableStreamDefaultReader } from 'node:stream/web'
 
 const MiB = 1024 * 1024
 const onError = (c: Context) =>
