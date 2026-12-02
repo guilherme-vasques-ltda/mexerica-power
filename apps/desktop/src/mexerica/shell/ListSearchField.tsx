@@ -4,8 +4,6 @@ import { noteSearchSource } from '../../components/session-search/searchSource'
 import { Kbd } from '../../components/ui/kbd'
 import { t } from '../../i18n'
 
-import type { KeyboardEvent } from 'react'
-
 /**
  * The search field at the top of the list card: a button dressed as a field
  * that opens the ⌘K search, as the top bar's search button did. Same name, same
@@ -20,13 +18,8 @@ export function ListSearchField({ onSearch }: { onSearch: () => void }) {
   return (
     <button
       type="button"
+      // A native button: Enter and Space click it, as they did the top bar's button.
       onClick={open}
-      // Enter opens it here, once: the button's own click is then suppressed.
-      onKeyDown={(event: KeyboardEvent<HTMLButtonElement>) => {
-        if (event.key !== 'Enter') return
-        event.preventDefault()
-        open()
-      }}
       aria-label={t('Search')}
       data-search-trigger
       className="titlebar-no-drag flex h-8 w-full items-center gap-2 rounded-lg border border-line-control bg-surface-sheet px-2.5 text-left text-[13px] text-tertiary transition-colors hover:bg-state-hover hover:text-secondary"

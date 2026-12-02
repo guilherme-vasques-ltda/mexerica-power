@@ -50,20 +50,27 @@ test('the list search field has the name of the search button it replaces', asyn
   }
 })
 
-test('a click or Enter opens the search, noted as opened from the button', async () => {
+test('a click opens the search, noted as opened from the button', async () => {
   const calls: string[] = []
   const field = await render(ListSearchField, () => calls.push('search'))
 
   try {
     await act(() => field.button?.click())
     assert.equal(takeSearchSource(), 'button')
-    await act(() => {
-      field.button?.dispatchEvent(
-        new dom.KeyboardEvent('keydown', { key: 'Enter', bubbles: true }) as unknown as Event,
-      )
-    })
-    assert.equal(takeSearchSource(), 'button')
-    assert.deepEqual(calls, ['search', 'search'])
+    assert.deepEqual(calls, ['search'])
+  } finally {
+    await field.unmount()
+  }
+})
+
+// Enter and Space reach it as a click from the browser itself (happy-dom does not
+// emulate that activation), so it has to stay a native button of type "button".
+test('the field is a native button, so the keyboard opens it as a click', async () => {
+  const field = await render(ListSearchField, () => undefined)
+
+  try {
+    assert.equal(field.button?.tagName, 'BUTTON')
+    assert.equal(field.button?.getAttribute('type'), 'button')
   } finally {
     await field.unmount()
   }
