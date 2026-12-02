@@ -196,6 +196,14 @@ test('a Mexeriquinha role, the base one and an upstream name are all faces', asy
   expect(saved).toEqual(['codaba', 'base', '07-ada'])
 })
 
+test('a face named like an upstream one is still taken, as upstream took it', async () => {
+  currentAvatar = '07-ada'
+  const response = await pick('99-custom')
+
+  expect(response.status).toBe(200)
+  expect(saved).toEqual(['99-custom'])
+})
+
 test('rejects anything that is not a catalog name', async () => {
   currentAvatar = '07-ada'
   for (const avatar of [

@@ -1,4 +1,5 @@
 import { createHmac } from 'node:crypto'
+import { existsSync, readFileSync } from 'node:fs'
 
 import { describe, expect, test } from 'bun:test'
 
@@ -108,6 +109,10 @@ describe('eventText', () => {
   })
 })
 
+/** An upstream face's JPEG, still kept in ./faces. */
+const upstreamJpeg = (name: string) =>
+  readFileSync(new URL(`./faces/${name}.jpg`, import.meta.url)).toString('base64')
+
 describe('faceJpeg', () => {
   test('every bot face has a JPEG for the call', async () => {
     for (const avatar of [...BOT_AVATARS, ...MEXERIQUINHA_IDS]) {
@@ -134,5 +139,20 @@ describe('faceJpeg', () => {
     expect(await faceJpeg({ sessionId: 'abc', avatar: 'https://example.test/avatar.png' })).toBe(
       await faceJpeg({ sessionId: 'abc' }),
     )
+  })
+
+  test('an upstream name shows the Mexeriquinha its id selects, as the Desktop does', async () => {
+    for (const sessionId of ['abc', 's1', 'agent-1'])
+      for (const avatar of ['07-ada', '01-vermeer-girl', '29-amelia-earhart']) {
+        const face = await faceJpeg({ sessionId, avatar })
+
+        expect(face).toBe(await faceJpeg({ sessionId }))
+        expect(face).not.toBe(upstreamJpeg(avatar))
+      }
+  })
+
+  test('the upstream JPEGs stay in the repository', () => {
+    for (const name of BOT_AVATARS)
+      expect(existsSync(new URL(`./faces/${name}.jpg`, import.meta.url))).toBe(true)
   })
 })

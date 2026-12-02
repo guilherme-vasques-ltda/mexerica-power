@@ -1,13 +1,12 @@
-import { randomUUID } from 'node:crypto'
-
 import { expect, test } from 'bun:test'
 
-import { BOT_AVATARS, derivedAvatar, isBotAvatar } from './bot-avatars'
+import { BOT_AVATARS, derivedAvatar, derivedUpstreamAvatar, isBotAvatar } from './bot-avatars'
 import {
   MEXERIQUINHA_CHOICES,
   MEXERIQUINHA_DEFAULTS,
   MEXERIQUINHA_IDS,
   MEXERIQUINHA_ROLE_IDS,
+  isMexeriquinha,
   mexeriquinhaRole,
 } from './mexeriquinhas'
 import catalog from './mexeriquinhas.json'
@@ -48,10 +47,37 @@ test('the hash is FNV-1a over the id, as the clients compute it', () => {
   expect(derivedAvatar('abc')).toBe(MEXERIQUINHA_DEFAULTS[5]!)
 })
 
-test('derived faces spread over every default', () => {
-  const seen = new Set(Array.from({ length: 2000 }, () => derivedAvatar(randomUUID())))
+test('derived faces spread over every default, none much more often than another', () => {
+  const counts = new Map<string, number>()
 
-  expect(seen.size).toBe(21)
+  for (let i = 0; i < 2000; i++) {
+    const face = derivedAvatar(`session-${String(i)}`)
+
+    counts.set(face, (counts.get(face) ?? 0) + 1)
+  }
+  expect(counts.size).toBe(21)
+  // About 95 each; a hash that clumps would leave some far below or above.
+  for (const count of counts.values()) {
+    expect(count).toBeGreaterThan(40)
+    expect(count).toBeLessThan(160)
+  }
+})
+
+test('the upstream face for an id is the one upstream derived: FNV-1a over the first 28', () => {
+  // 440920331 % 28 = 19.
+  expect(derivedUpstreamAvatar('abc')).toBe('20-son-of-man')
+  const seen = new Set(
+    Array.from({ length: 2000 }, (_, i) => derivedUpstreamAvatar(`session-${String(i)}`)),
+  )
+
+  expect(seen.size).toBe(28)
+  expect(seen.has('29-amelia-earhart')).toBe(false)
+})
+
+test('a Mexeriquinha is a role or base, and nothing else', () => {
+  for (const id of MEXERIQUINHA_IDS) expect(isMexeriquinha(id)).toBe(true)
+  for (const other of [...BOT_AVATARS, 'nao-existe', 'Codaba', 'developer', '', undefined, null])
+    expect(isMexeriquinha(other)).toBe(false)
 })
 
 test('a stored face is any upstream name, any role, or base', () => {

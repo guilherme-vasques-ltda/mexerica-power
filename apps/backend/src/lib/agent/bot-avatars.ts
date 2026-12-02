@@ -35,13 +35,25 @@ export const BOT_AVATARS = [
   '29-amelia-earhart',
 ] as const
 
+/**
+ * A face name a Bot may store: one of BOT_AVATARS or a Mexeriquinha (see isBotAvatar).
+ * Kept as a name for the places that held the upstream union; the catalog is too large
+ * for a useful literal union, so it is a string checked at the edges.
+ */
+// eslint-disable-next-line sonarjs/redundant-type-aliases -- names what the string holds, as upstream's type did
+export type BotAvatar = string
+
 /** Every face name a Bot may store: the upstream ones, then each Mexeriquinha role and `base`. */
-export const ALL_BOT_AVATARS = [...BOT_AVATARS, ...MEXERIQUINHA_IDS] as [string, ...string[]]
+export const ALL_BOT_AVATARS = [...BOT_AVATARS, ...MEXERIQUINHA_IDS] as [BotAvatar, ...BotAvatar[]]
 
 const KNOWN = new Set<string>(ALL_BOT_AVATARS)
 
-/** Whether `name` is a face from either catalog (an uploaded photo is not one). */
-export function isBotAvatar(name?: string | null): name is string {
+/**
+ * Whether `name` is a face from either catalog (an uploaded photo is not one). The one
+ * check both avatar routes use: POST takes exactly these (its enum is ALL_BOT_AVATARS),
+ * PATCH these or a legacy upstream-shaped name.
+ */
+export function isBotAvatar(name?: string | null): name is BotAvatar {
   return name != null && KNOWN.has(name)
 }
 
@@ -64,11 +76,28 @@ export type BotAvatarBackground = (typeof BOT_AVATAR_BACKGROUNDS)[number]
 /** Only the first 21 defaults are derived from an id, so appending one changes no one's. */
 const DERIVED_COUNT = 21
 
-/** The face clients show for a conversation with no `avatar` (FNV-1a of the id). */
-export function derivedAvatar(sessionId: string): string {
+/** FNV-1a of the id, over UTF-16 units as the clients hash it. */
+function idHash(sessionId: string): number {
   let hash = 2166136261
 
   for (const char of sessionId) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0
 
-  return MEXERIQUINHA_DEFAULTS[hash % DERIVED_COUNT] ?? MEXERIQUINHA_BASE
+  return hash
+}
+
+/** The face clients show for a conversation with no `avatar` (FNV-1a of the id). */
+export function derivedAvatar(sessionId: string): BotAvatar {
+  return MEXERIQUINHA_DEFAULTS[idHash(sessionId) % DERIVED_COUNT] ?? MEXERIQUINHA_BASE
+}
+
+/** As upstream: only the first 28 upstream faces are derived from an id. */
+const UPSTREAM_DERIVED_COUNT = 28
+
+/**
+ * The upstream face upstream's `derivedAvatar` picked for this id. It exists for clients
+ * that only draw the upstream characters (the iOS and Android apps, in a push): they get
+ * the face they would derive themselves for a Bot whose face is a Mexeriquinha.
+ */
+export function derivedUpstreamAvatar(sessionId: string): (typeof BOT_AVATARS)[number] {
+  return BOT_AVATARS[idHash(sessionId) % UPSTREAM_DERIVED_COUNT] ?? BOT_AVATARS[0]
 }

@@ -36,23 +36,24 @@ test('report_task has no working status: routine progress would wake the parent 
   expect(report('working').success).toBe(false)
 })
 
-test('create_bot and update_self offer the 119 Mexeriquinha roles, each named with its role', () => {
+test('create_bot and update_self offer the 119 Mexeriquinha roles; only create_bot lists them', () => {
   type AvatarField = { description?: string; unwrap: () => { options: string[] } }
   const tools = createSessionTools('u', 'c', 'team') as Record<
     string,
     { inputSchema: { shape: { avatar: AvatarField } } }
   >
+  const created = tools.create_bot!.inputSchema.shape.avatar
+  const own = tools.update_self!.inputSchema.shape.avatar
 
-  for (const name of ['create_bot', 'update_self']) {
-    const avatar = tools[name]!.inputSchema.shape.avatar
-
+  for (const avatar of [created, own])
     expect(avatar.unwrap().options).toEqual([...MEXERIQUINHA_ROLE_IDS])
-    expect(avatar.description).toContain('by role. One of: berga (Orchestrator), ')
-    expect(avatar.description).toContain('codaba (Developer)')
-    expect(avatar.description).toContain('contamora (Accounting)')
-  }
-  expect(tools.create_bot!.inputSchema.shape.avatar.description).toEndWith(
-    '; one is picked otherwise.',
+  expect(created.description).toContain('by role. One of: berga (Orchestrator), ')
+  expect(created.description).toContain('codaba (Developer)')
+  expect(created.description).toContain('contamora (Accounting)')
+  expect(created.description).toEndWith('; one is picked otherwise.')
+  // Both tools are always offered together, so the list is sent once per turn.
+  expect(own.description).toBe(
+    "Your new face, by role id: the same ids and roles listed for create_bot's avatar.",
   )
 })
 

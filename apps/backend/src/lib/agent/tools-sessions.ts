@@ -185,7 +185,10 @@ export function createSessionTools(
     avatar: z
       .enum(MEXERIQUINHA_ROLE_IDS)
       .optional()
-      .describe(`Your new face, by role. One of: ${MEXERIQUINHA_CHOICES}.`),
+      // create_bot is always offered beside this tool and lists every role; one list a turn.
+      .describe(
+        "Your new face, by role id: the same ids and roles listed for create_bot's avatar.",
+      ),
     instructions: botInstructions
       .optional()
       .describe('Your complete standing instructions, replacing the old ones. Empty clears them.'),

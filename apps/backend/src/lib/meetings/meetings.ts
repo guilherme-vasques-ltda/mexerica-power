@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises'
 
 import { config } from '@/config'
-import { BOT_AVATARS, derivedAvatar } from '@/lib/agent/bot-avatars'
+import { derivedAvatar } from '@/lib/agent/bot-avatars'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { speakingBot } from '@/lib/agent/db/bot-membership'
 import { agentConversations } from '@/lib/agent/db/shared'
@@ -80,20 +80,19 @@ export async function assertMeetingBudget(teamId: string, limit: number, now = D
 }
 
 /**
- * The JPEG in ./faces for a face name: an upstream face (rendered from its SVG), or a
- * Mexeriquinha's art (its `livre-1` frame from brand/assets/mexeriquinhas/).
+ * The JPEG in ./faces/mexeriquinhas for a Mexeriquinha (its `livre-1` frame from
+ * brand/assets/mexeriquinhas/), or undefined for anything else. ./faces also keeps the
+ * upstream faces rendered from their SVGs, but a Bot that stores an upstream name is shown,
+ * as in the Desktop, with the Mexeriquinha its id selects, so those JPEGs are not sent.
  */
 function faceFile(avatar?: string | null): string | undefined {
-  const upstream = BOT_AVATARS.find((name) => name === avatar)
-
-  if (upstream) return upstream
   if (avatar === MEXERIQUINHA_BASE) return `mexeriquinhas/${MEXERIQUINHA_BASE}`
   const role = mexeriquinhaRole(avatar)
 
   return role ? `mexeriquinhas/${role.art}` : undefined
 }
 
-/** The face the apps show for `agent`; a photo or no face is the one its id selects. */
+/** The face the apps show for `agent`; an upstream name, a photo or no face is the one its id selects. */
 export async function faceJpeg(agent: Pick<AgentConversation, 'sessionId' | 'avatar'>) {
   const face =
     faceFile(agent.avatar) ??
