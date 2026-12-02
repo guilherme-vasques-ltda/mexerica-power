@@ -27,8 +27,8 @@ typecheck, tests, lint, format and the import-cycle check for the apps your
 change touches on your own machine:
 
 ```sh
-cd apps/backend && bun run typecheck && bun test        # backend
-cd apps/desktop && pnpm typecheck && pnpm test          # desktop
+(cd apps/backend && bun run typecheck && bun test)      # backend
+(cd apps/desktop && pnpm typecheck && pnpm test)        # desktop
 bun run check:cycles                                     # import cycles
 ```
 

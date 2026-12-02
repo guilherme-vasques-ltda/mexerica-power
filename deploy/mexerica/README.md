@@ -31,7 +31,11 @@ O `docker-compose.override.yml` não traz mais um endereço público fixo: ele l
 NUPHOS_PUBLIC_BACKEND_URL=https://api.example.com   # troque pelo seu endereço público
 ```
 
-Sem essa linha, todo comando do `docker compose` com o override novo termina com erro antes de mexer nos contêineres.
+Sem essa linha, todo comando do `docker compose` com o override novo termina com erro antes de mexer nos contêineres. Uma variável com o mesmo nome exportada no shell tem prioridade sobre o `.env` e passa nessa checagem mesmo com um endereço antigo. Antes de subir, confira o valor que o compose vai usar e, se estiver errado, rode `unset NUPHOS_PUBLIC_BACKEND_URL` e confira de novo:
+
+```sh
+docker compose config | grep NUPHOS_PUBLIC_BACKEND_URL
+```
 
 ## 1. Máquina (como administrador, com sudo)
 
@@ -127,7 +131,7 @@ cp ~/mexerica-power/deploy/mexerica/cloudflared/config.example.yml ~/cloudflared
 chmod 600 ~/cloudflared/config.yml                  # depois edite, como abaixo
 ```
 
-No `config.yml`, troque `<ID_DO_TUNEL>` pelo id e `api.example.com` pelo seu endereço público, o mesmo de `NUPHOS_PUBLIC_BACKEND_URL`. No painel da Cloudflare, na zona do seu domínio (por exemplo `example.com`), crie o registro `CNAME` com o nome do subdomínio (por exemplo `api`) apontando para `<id do túnel>.cfargotunnel.com`, com o proxy ligado.
+No `config.yml`, troque `<ID_DO_TUNEL>` pelo id e `api.example.com` pelo seu hostname público, sem `https://`, o mesmo host de `NUPHOS_PUBLIC_BACKEND_URL`. No painel da Cloudflare, na zona do seu domínio (por exemplo `example.com`), crie o registro `CNAME` com o nome do subdomínio (por exemplo `api`) apontando para `<id do túnel>.cfargotunnel.com`, com o proxy ligado.
 
 ## 5. Subir e verificar
 
@@ -144,6 +148,13 @@ Depois, de fora do servidor, confira o endereço público que você configurou, 
 
 ```sh
 curl -s https://api.example.com/health/ready    # troque pelo seu endereço; espera {"status":"ok"}
+```
+
+Se o endereço estiver atrás de uma regra de acesso da Cloudflare, esse `curl` recebe a tela de login do Access, e não o estado do backend. Nesse caso, crie um token de serviço no Access, inclua-o na regra e mande as credenciais dele no pedido, sem liberar o endereço:
+
+```sh
+curl -s -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secret: $CF_ACCESS_CLIENT_SECRET" \
+  https://api.example.com/health/ready
 ```
 
 **Atenção: só em servidor próprio de teste.** A verificação completa do upstream, `python3 smoke.py` na mesma pasta, cria usuários e times de teste no banco e reinicia todos os serviços no meio. Leva cerca de dois minutos. Nunca rode num servidor com gente usando.
