@@ -13,6 +13,8 @@ import type * as dbActual from '@/lib/db'
 let matchedCount = 1
 let resolved = 0
 let ownerChatLookupFails = false
+let chatOpenedToTeamDuringWake = false
+let chatIsPrivate = true
 const turns: {
   text: string
   sender: string
@@ -56,7 +58,8 @@ useIdentity({ getTeamMembership: async () => ({ role: 'member' }) as never })
 useAgentDb({
   getConversationBySessionId: async (sessionId) =>
     ({ sessionId, userId: 'owner', teamId: 't1', ...others[sessionId] }) as never,
-  appendConversationMessages: async ({ sessionId, messages }) => {
+  appendConversationMessages: async ({ sessionId, messages, ...options }) => {
+    if (!chatIsPrivate && 'requireConversation' in options) return false
     channelRecords.push({ sessionId, messages: messages as Record<string, unknown>[] })
 
     return true
@@ -66,6 +69,7 @@ useAgentDb({
 useConversationTurn({
   startConversationTurn: async (data, _target, text, _source, metadata) => {
     if (unreachable.has(data.targetSessionId)) throw new Error('runtime offline')
+    if (chatOpenedToTeamDuringWake) chatIsPrivate = false
     turns.push({
       text,
       sender: metadata?.sender.id ?? '',
@@ -105,6 +109,8 @@ beforeEach(() => {
   matchedCount = 1
   resolved = 0
   ownerChatLookupFails = false
+  chatOpenedToTeamDuringWake = false
+  chatIsPrivate = true
   turns.length = 0
   channelRecords.length = 0
   unreachable.clear()
@@ -153,6 +159,19 @@ test('an answer wakes the asking agent with the card and the answer, and sends n
   expect(turns[0]!.text).toContain('- Which regions? → us-east, eu-west')
   expect(turns[0]!.text).toContain('Options: us-east | eu-west')
   expect(turns[0]!.text).toContain('About: res-1')
+  expect(channelRecords).toEqual([])
+})
+
+test('an answer is not appended when the owner chat stops being private before the write', async () => {
+  chatOpenedToTeamDuringWake = true
+  await answerDecision({
+    conversation: ask({ channelId: 'chan-1' }),
+    requestId: 'q1',
+    answer: { choices: ['us-east'] },
+    actor,
+    teamId: 't1',
+  })
+  expect(turns).toHaveLength(1)
   expect(channelRecords).toEqual([])
 })
 

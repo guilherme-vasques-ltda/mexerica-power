@@ -1,3 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
+import { withTransaction } from '@/lib/db'
+
 import { fallbackTitle } from '../title-fallback'
 
 import { upsertConversationShell } from './conversations'
@@ -8,6 +12,7 @@ import { withTranscriptWriteLock } from './transcript-write-lock'
 import type { AgentConversation, AgentMessage } from './shared'
 import type { ConversationTranscriptSync } from './transcript-types'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
+import type { ClientSession, Filter } from 'mongodb'
 
 /**
  * First `count` stored messages in transcript order. Reads by COUNT
@@ -54,6 +59,7 @@ async function recordTranscript(
   now: Date,
   // An append's messages may be a recent window, whose first is not the conversation's.
   setFirstMessage = true,
+  session?: ClientSession,
 ) {
   const set: Record<string, unknown> = {
     ...(setFirstMessage ? { firstMessage: data.firstMessage.slice(0, 500) } : {}),
@@ -69,6 +75,7 @@ async function recordTranscript(
   await agentConversations().updateOne(
     withTeamScope({ sessionId: data.sessionId, userId: data.userId }, data.teamId),
     { $set: set },
+    { session },
   )
 }
 
@@ -160,6 +167,7 @@ async function storedToolParts(
   scope: { userId: string; sessionId: string },
   messages: ConversationTranscriptSync['messages'],
   nextIndex: number,
+  session?: ClientSession,
 ): Promise<unknown[]> {
   const ids = messages.flatMap((message) =>
     message.parts.flatMap((part) => {
@@ -178,51 +186,87 @@ async function storedToolParts(
         index: { $gte: nextIndex - TOOL_RESULT_WINDOW },
         'parts.toolCallId': { $in: ids },
       },
-      { projection: { parts: 1 } },
+      { projection: { parts: 1 }, session },
     )
     .toArray()
 
   return stored.flatMap((message) => message.parts ?? [])
 }
 
+type TranscriptAppend = { isNew: boolean; count: number; lastIndex: number }
+
+export function appendTranscriptMessages(
+  data: ConversationTranscriptSync,
+): Promise<TranscriptAppend>
+export function appendTranscriptMessages(
+  data: ConversationTranscriptSync,
+  requireConversation: Filter<AgentConversation>,
+): Promise<TranscriptAppend | undefined>
 export async function appendTranscriptMessages(
   data: ConversationTranscriptSync,
-): Promise<{ isNew: boolean; count: number; lastIndex: number }> {
+  requireConversation?: Filter<AgentConversation>,
+): Promise<TranscriptAppend | undefined> {
   return await withTranscriptWriteLock(data.sessionId, data.userId, async () => {
-    const now = new Date()
-    const shell = await conversationShell(data)
-    const scope = { userId: data.userId, sessionId: data.sessionId }
-    // Each read is served by an index: a long session holds tens of thousands of messages.
-    const [stored, last, before] = await Promise.all([
-      agentMessages()
-        .find(
-          { ...scope, messageId: { $in: data.messages.map((message) => message.id) } },
-          { projection: { messageId: 1 } },
-        )
-        .toArray(),
-      agentMessages().findOne(scope, { sort: { index: -1 }, projection: { index: 1 } }),
-      agentMessages().countDocuments(scope),
-    ])
-    const storedIds = new Set(stored.map((message) => message.messageId))
-    const offset = (last?.index ?? -1) + 1
-    const added = { ...data, messages: data.messages.filter((m) => !storedIds.has(m.id)) }
-    const writes = await messageWrites(added, {
-      attribution: new Map(),
-      runtimeToolParts: await storedToolParts(scope, added.messages, offset),
-      storedAt: new Map(),
-      now,
-      offset,
+    if (!requireConversation) {
+      const shell = await conversationShell(data)
+
+      return { ...shell, ...(await appendMessages(data)) }
+    }
+
+    let appended: TranscriptAppend | undefined
+
+    await withTransaction(async (session) => {
+      appended = undefined
+      const guard = await agentConversations().updateOne(
+        { ...requireConversation, sessionId: data.sessionId, userId: data.userId },
+        { $inc: { messageCount: 1 } },
+        { session },
+      )
+
+      if (!guard.matchedCount) return
+      appended = { isNew: false, ...(await appendMessages(data, session)) }
     })
 
-    if (writes.length > 0) await agentMessages().bulkWrite(writes, { ordered: false })
-    // By count, like getConversationMessagesHead: racing persists can leave index holes.
-    const count = before + added.messages.length
-
-    await recordTranscript(data, count, now, before === 0)
-
-    // The newest index this append knows: a later message, even a racing one, lands above it.
-    return { ...shell, count, lastIndex: offset + added.messages.length - 1 }
+    return appended
   })
+}
+
+async function appendMessages(data: ConversationTranscriptSync, session?: ClientSession) {
+  const now = new Date()
+  const scope = { userId: data.userId, sessionId: data.sessionId }
+  // Each read is served by an index: a long session holds tens of thousands of messages.
+  const readStored = () =>
+    agentMessages()
+      .find(
+        { ...scope, messageId: { $in: data.messages.map((message) => message.id) } },
+        { projection: { messageId: 1 }, session },
+      )
+      .toArray()
+  const readLast = () =>
+    agentMessages().findOne(scope, { sort: { index: -1 }, projection: { index: 1 }, session })
+  const readCount = () => agentMessages().countDocuments(scope, { session })
+  const [stored, last, before] = session
+    ? [await readStored(), await readLast(), await readCount()]
+    : await Promise.all([readStored(), readLast(), readCount()])
+  const storedIds = new Set(stored.map((message) => message.messageId))
+  const offset = (last?.index ?? -1) + 1
+  const added = { ...data, messages: data.messages.filter((m) => !storedIds.has(m.id)) }
+  const writes = await messageWrites(added, {
+    attribution: new Map(),
+    runtimeToolParts: await storedToolParts(scope, added.messages, offset, session),
+    storedAt: new Map(),
+    now,
+    offset,
+  })
+
+  if (writes.length > 0) await agentMessages().bulkWrite(writes, { ordered: false, session })
+  // By count, like getConversationMessagesHead: racing persists can leave index holes.
+  const count = before + added.messages.length
+
+  await recordTranscript(data, count, now, before === 0, session)
+
+  // The newest index this append knows: a later message, even a racing one, lands above it.
+  return { count, lastIndex: offset + added.messages.length - 1 }
 }
 
 export async function syncConversationTranscript(

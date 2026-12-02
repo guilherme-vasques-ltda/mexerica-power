@@ -15,6 +15,9 @@ apps/ios/nuphos-ios.xcodeproj/project.pbxproj.
 Additional inherited files modified in the integration follow-up:
 apps/backend/src/lib/agent/decision-answer.ts,
 apps/backend/src/lib/agent/decision-answer.test.ts,
+apps/backend/src/lib/agent/decision-channel-reply.ts,
+apps/backend/src/lib/agent/db/transcript-autonomous.ts,
+apps/backend/src/lib/agent/db/transcript.ts,
 apps/backend/src/lib/agent/trigger-service/create.ts,
 apps/backend/src/lib/agent/trigger-service/composio.test.ts,
 apps/backend/src/lib/agent/trigger-service/composio-instance.ts,
