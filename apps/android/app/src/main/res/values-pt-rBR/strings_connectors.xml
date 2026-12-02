@@ -23,9 +23,9 @@
     <string name="connectors_connect">Conectar</string>
     <string name="connectors_field_label">Rótulo</string>
     <string name="connectors_field_role_arn">Role ARN</string>
-    <string name="connectors_field_tenant_id">Tenant ID</string>
-    <string name="connectors_field_client_id">Client ID</string>
-    <string name="connectors_field_subscription_id">Subscription ID</string>
+    <string name="connectors_field_tenant_id">ID do locatário</string>
+    <string name="connectors_field_client_id">ID do cliente</string>
+    <string name="connectors_field_subscription_id">ID da assinatura</string>
     <string name="connectors_field_api_token">Token de API</string>
     <string name="connectors_field_uptime_api_token">Token de API do Uptime</string>
     <string name="connectors_field_telemetry_api_token">Token de API do Telemetry</string>
@@ -36,7 +36,7 @@
     <string name="connectors_field_name">Nome</string>
     <string name="connectors_field_grafana_url">URL do Grafana</string>
     <string name="connectors_field_service_account_token">Token da conta de serviço</string>
-    <string name="connectors_field_client_secret">Client secret</string>
+    <string name="connectors_field_client_secret">Segredo do cliente</string>
     <string name="connectors_field_api_key">Chave de API</string>
     <string name="connectors_field_api_secret">Segredo da API</string>
     <string name="connectors_field_region">Região</string>
