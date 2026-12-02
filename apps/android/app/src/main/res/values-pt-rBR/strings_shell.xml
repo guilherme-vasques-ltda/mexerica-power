@@ -166,4 +166,8 @@
     <string name="shell_inbox_unsnooze">Reativar</string>
     <string name="desktop_fit_window">Ajustar à janela da frente</string>
     <string name="desktop_show_whole">Mostrar toda a área de trabalho</string>
+    <string name="shell_terms_agreement">Ao continuar, você concorda com nossos %1$s e %2$s.</string>
+    <string name="shell_terms_of_service">Termos de uso</string>
+    <string name="shell_privacy_policy">Política de Privacidade</string>
+    <string name="shell_voice_prompt_help">O prompt orienta a ortografia e o estilo de escrita. As gravações são transcritas pela OpenAI por meio do Mexerica.</string>
 </resources>
