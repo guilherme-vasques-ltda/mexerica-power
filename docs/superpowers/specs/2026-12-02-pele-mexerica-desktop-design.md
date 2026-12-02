@@ -120,8 +120,8 @@ janela, a logo plana com nome.
   A escolha é gravada como a imagem do time que o servidor já aceita, num tom neutro que lê nos
   dois temas; assim o servidor não muda e os outros aparelhos veem o mesmo ícone. Enviar uma
   imagem própria continua possível.
-- **Faixa laranja.** Uma linha fina no Laranja da marca separa a faixa do topo do resto da
-  janela, de ponta a ponta, com um leve brilho logo abaixo.
+- **Faixa laranja.** Uma linha de 2 px no Laranja da marca separa a faixa do topo do resto da
+  janela, de ponta a ponta. Cor cheia, sem brilho nem degradê.
 - Logo: 23 px de altura e no mínimo 89 px de largura, nas cores oficiais (regra da faixa do
   topo em `brand/assets/logo/LEIA-ME.txt`). Se a janela ficar estreita a ponto de a logo
   encostar nos botões, aparece só a fruta.
