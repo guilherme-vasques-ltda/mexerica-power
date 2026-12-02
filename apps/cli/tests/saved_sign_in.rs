@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! A saved sign-in is sent only to the backend saved with it, and reading it
 //! changes nothing. Each test runs the real binary against local listeners and
 //! looks at what reached them and at the file afterwards.
@@ -83,6 +84,44 @@ fn nuphos(home: &Path, trap: &Backend, api_url: Option<&str>, args: &[&str]) -> 
         command.env("NUPHOS_API_URL", api_url);
     }
     command.output().unwrap()
+}
+
+#[cfg(unix)]
+#[test]
+fn logout_does_not_revoke_when_local_sign_out_cannot_be_saved() {
+    use std::fs;
+    use std::os::unix::fs::PermissionsExt;
+
+    let backend = Backend::answering("200 OK", "{}");
+    let trap = Backend::answering("500 Unexpected", "{}");
+    let saved = format!(
+        "api: {}\ntoken: synthetic\nuser: fixture-user\ncliToken:\n  kind: personal\n  id: fixture-device\n",
+        backend.url
+    );
+    let home = Home::with("logout-read-only", &saved);
+    fs::set_permissions(&home.0, fs::Permissions::from_mode(0o550)).unwrap();
+    let probe = home.0.join("writable");
+    if fs::File::create_new(&probe).is_ok() {
+        fs::set_permissions(&home.0, fs::Permissions::from_mode(0o750)).unwrap();
+        return;
+    }
+
+    let output = nuphos(&home.0, &trap, None, &["logout"]);
+    let old = nuphos(&home.0, &trap, None, &["auth", "status"]);
+    let parent_mode = fs::metadata(&home.0).unwrap().permissions().mode() & 0o777;
+    fs::set_permissions(&home.0, fs::Permissions::from_mode(0o750)).unwrap();
+    assert!(!output.status.success());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("no server revocation was attempted"));
+    assert!(old.status.success());
+    assert!(String::from_utf8_lossy(&old.stdout).contains("fixture-user"));
+    assert_eq!(home.file(), saved);
+    assert_eq!(parent_mode, 0o550);
+    assert!(backend.requests().is_empty());
+
+    assert!(nuphos(&home.0, &trap, None, &["logout"]).status.success());
+    assert_eq!(backend.requests().len(), 1);
+    assert!(trap.requests().is_empty());
+    assert!(!home.file().contains("synthetic"));
 }
 
 fn text(output: &Output) -> String {

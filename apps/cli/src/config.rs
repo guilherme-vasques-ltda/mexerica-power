@@ -387,45 +387,55 @@ pub fn target() -> (String, Session) {
 pub fn write_session(session: &Session) -> anyhow::Result<()> {
     let path = checked_path(&session_path())?;
     let backend = session.api.clone().unwrap_or_else(api_url);
+    write_session_with(&path, session, &backend, write_private)
+}
+
+fn write_session_with(
+    path: &Path,
+    session: &Session,
+    backend: &str,
+    write: impl FnOnce(&Path, &[u8]) -> anyhow::Result<()>,
+) -> anyhow::Result<()> {
     // The sign-in this write may replace, and the ones it leaves as they are.
-    let (top, kept) = sign_ins(&fs::read_to_string(&path).unwrap_or_default());
+    let text = match fs::read_to_string(path) {
+        Ok(text) => text,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => String::new(),
+        Err(error) => return Err(error.into()),
+    };
+    let (top, kept) = sign_ins(&text);
     let Some(token) = &session.token else {
-        let mine = issued_by(top, &backend);
+        let mine = issued_by(top, backend);
         // Not signed in on this backend: nothing is touched.
         if mine.token.is_none() && mine.keychain_account.is_none() {
             return Ok(());
         }
-        // Signed out either way; an item left behind is only reported.
+        write(path, with_set_aside(&Session::default(), kept)?.as_bytes())?;
         if let Some(Err(e)) = mine.keychain_account.map(|item| secret::delete(&item)) {
             eprintln!("nuphos: could not remove the session token from the keychain: {e:#}");
         }
-        return write_private(&path, with_set_aside(&Session::default(), kept)?.as_bytes());
+        return Ok(());
     };
-    if !valid_backend(&backend) {
+    if !valid_backend(backend) {
         anyhow::bail!("a sign-in must name the backend that issued it, and `{backend}` is not one");
     }
     let previous = top.keychain_account;
     let mut stored = session.clone();
     stored.keychain_account = None;
     // Every saved token names the backend that issued it.
-    stored.api = Some(backend.clone());
+    stored.api = Some(backend.to_owned());
     // Never an item a set-aside sign-in names: the new one then takes the next
     // name free, which the file records, and the account is known as before.
-    let base = keychain_account(session, &backend);
+    let base = keychain_account(session, backend);
     let mut account = base.clone();
     for n in 2.. {
-        if !names(&kept, &account) {
+        if previous.as_deref() != Some(account.as_str()) && !names(&kept, &account) {
             break;
         }
         account = format!("{base}#{n}");
     }
     if secret::enabled() {
-        // Update in place only an item this client made: one that was already
-        // there could carry another app's access (a pre-created item, as in
-        // the XARA attacks), so it is replaced.
-        if previous.as_deref() != Some(account.as_str()) {
-            let _ = secret::delete(&account);
-        }
+        // The staged item may have been pre-created with different access.
+        let _ = secret::delete(&account);
         match secret::set(&account, token) {
             Ok(()) => {
                 stored.token = None;
@@ -435,10 +445,16 @@ pub fn write_session(session: &Session) -> anyhow::Result<()> {
             Err(e) => eprintln!("nuphos: keeping the session token in {} instead: {e:#}", path.display()),
         }
     }
-    if let Some(old) = previous.filter(|old| stored.keychain_account.as_ref() != Some(old)) {
+    if let Err(error) = with_set_aside(&stored, kept).and_then(|text| write(path, text.as_bytes())) {
+        if let Some(staged) = &stored.keychain_account {
+            let _ = secret::delete(staged);
+        }
+        return Err(error);
+    }
+    if let Some(old) = previous {
         let _ = secret::delete(&old);
     }
-    write_private(&path, with_set_aside(&stored, kept)?.as_bytes())
+    Ok(())
 }
 
 /// The file's text for `session` with the sign-ins set aside after it.
@@ -495,32 +511,31 @@ pub fn write_prefs(prefs: &Prefs) {
     }
 }
 
-pub fn write_private(path: &PathBuf, data: &[u8]) -> anyhow::Result<()> {
-    if let Some(dir) = path.parent() {
-        let mut builder = fs::DirBuilder::new();
-        builder.recursive(true);
-        #[cfg(unix)]
-        {
-            use std::os::unix::fs::DirBuilderExt;
-            builder.mode(0o700);
-        }
-        builder.create(dir)?;
-    }
-    let mut options = fs::OpenOptions::new();
-    options.write(true).create(true).truncate(true);
+pub fn write_private(path: &Path, data: &[u8]) -> anyhow::Result<()> {
+    let dir = path.parent().filter(|dir| !dir.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
+    let mut builder = fs::DirBuilder::new();
+    builder.recursive(true);
     #[cfg(unix)]
     {
-        use std::os::unix::fs::OpenOptionsExt;
-        options.mode(0o600);
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
     }
-    let mut file = options.open(path)?;
-    // `mode` applies only when the file is created.
+    builder.create(dir)?;
+    let mut options = tempfile::Builder::new();
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
-        file.set_permissions(fs::Permissions::from_mode(0o600))?;
+        options.permissions(fs::Permissions::from_mode(0o600));
+    }
+    let mut file = options.prefix(".nuphos-write-").tempfile_in(dir)?;
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        file.as_file().set_permissions(fs::Permissions::from_mode(0o600))?;
     }
     file.write_all(data)?;
+    file.as_file().sync_all()?;
+    file.persist(path).map_err(|error| error.error)?;
     Ok(())
 }
 
@@ -620,14 +635,68 @@ mod tests {
         assert_eq!(crate::accounts::key_of(&saved_session()), Some(theirs.clone()));
         assert!(was_read(&ours) && !was_read(&theirs));
 
-        // Signed in again: the same item, updated. Signed out: it goes, and the old one stays.
+        // Signing in again stages a new item. Signing out removes only the current item.
         write_session(&new("tok-newer")).unwrap();
-        assert_eq!((item(&theirs).as_deref(), item(&ours).as_deref()), (Some("tok-old"), Some("tok-newer")));
-        write_session(&Session { api: Some(api.into()), ..Session::default() }).unwrap();
+        let replacement = format!("{theirs}#3");
+        assert_eq!(on_disk()["keychainAccount"], replacement.as_str());
+        assert_eq!(item(&replacement).as_deref(), Some("tok-newer"));
         assert_eq!((item(&theirs).as_deref(), item(&ours)), (Some("tok-old"), None));
+        write_session(&Session { api: Some(api.into()), ..Session::default() }).unwrap();
+        assert_eq!((item(&theirs).as_deref(), item(&replacement)), (Some("tok-old"), None));
         assert_eq!(on_disk(), yaml(&format!("accounts:\n- keychainAccount: {theirs}\n  userInfo:\n    id: u9\n")));
         std::env::remove_var("NUPHOS_CLI_CONFIG");
         let _ = std::fs::remove_dir_all(path.parent().unwrap());
+    }
+
+    #[test]
+    #[cfg(unix)]
+    fn a_failed_atomic_session_write_keeps_the_previous_token_and_parent_mode() {
+        use std::fs;
+        use std::os::unix::fs::PermissionsExt;
+
+        let _own = OWN_FILE.lock().unwrap_or_else(|error| error.into_inner());
+        let api = "https://rotate.example.test";
+        let previous = format!("fixture@{api}");
+        let staged = format!("{previous}#2");
+        let text = format!("api: {api}\nkeychainAccount: {previous}\n");
+        let path = own_file("rotate", &text);
+        let dir = path.parent().unwrap();
+        let blocked_destination = dir.join("blocked");
+        fs::create_dir(&blocked_destination).unwrap();
+        fs::set_permissions(dir, fs::Permissions::from_mode(0o750)).unwrap();
+        secret::set(&previous, "earlier-fixture").unwrap();
+        let replacement = Session {
+            token: Some("replacement-fixture".into()),
+            api: Some(api.into()),
+            user_info: Some(serde_json::json!({ "id": "fixture" })),
+            ..Session::default()
+        };
+
+        for session in [&replacement, &Session::default()] {
+            let result = super::write_session_with(&path, session, api, |active, bytes| {
+                assert_eq!(active, path);
+                assert_eq!(item(&previous).as_deref(), Some("earlier-fixture"));
+                if session.token.is_some() {
+                    assert_eq!(item(&staged).as_deref(), Some("replacement-fixture"));
+                }
+                write_private(&blocked_destination, bytes)
+            });
+            assert!(result.is_err());
+            assert!(item(&staged).is_none());
+            assert_eq!(target().1.token.as_deref(), Some("earlier-fixture"));
+            assert_eq!(fs::read_to_string(&path).unwrap(), text);
+            assert_eq!(fs::metadata(dir).unwrap().permissions().mode() & 0o777, 0o750);
+            assert_eq!(fs::read_dir(dir).unwrap().count(), 2);
+        }
+
+        write_session(&replacement).unwrap();
+        assert_eq!(target().1.token.as_deref(), Some("replacement-fixture"));
+        assert!(item(&previous).is_none());
+        assert_eq!(fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
+        assert_eq!(fs::metadata(dir).unwrap().permissions().mode() & 0o777, 0o750);
+        secret::delete(&staged).unwrap();
+        std::env::remove_var("NUPHOS_CLI_CONFIG");
+        fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
