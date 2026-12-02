@@ -86,7 +86,7 @@ encerrar() {
   fi
   rm -rf "$PASTA"
   [ "$codigo" != 0 ] && [ -n "$PASSO" ] || exit "$codigo"
-  [ "$PASSO_NUMERO" -lt 6 ] || dc stop >/dev/null 2>&1 9>&- || true
+  [ "$PASSO_NUMERO" -lt 6 ] || dcf stop >/dev/null 2>&1 9>&- || true
   if [ "$PASSO_NUMERO" -lt 5 ]; then
     config="A configuracao antiga (.env e tunel) nao foi tocada."
   else
@@ -362,16 +362,18 @@ if [ -d "$C/configuracao/tunel" ]; then
 fi
 log "configuracao gravada"
 
-passo 6 "subir o mongo e o rustfs e conferir"
-# Sobe com os mesmos arquivos e .env que a conferencia validou (-f explicito
-# vale mais que um COMPOSE_FILE no .env) e confere os volumes que subiram.
+# Daqui em diante (subida, conferencia, limpeza de falha e o comando impresso
+# no fim) tudo usa os mesmos arquivos e o mesmo .env que a conferencia validou:
+# -f e --env-file explicitos valem mais que um COMPOSE_FILE no .env.
 arquivos="-f docker-compose.yml"
 [ ! -f "$PILHA_DIR/docker-compose.override.yml" ] || arquivos+=" -f docker-compose.override.yml"
 read -ra receita <<<"$arquivos"
 dcf() { (cd "$PILHA_DIR" && docker compose --env-file "$PILHA_DIR/.env" "${receita[@]}" "$@") </dev/null; }
+passo 6 "subir o mongo e o rustfs e conferir"
 dcf up -d --wait --wait-timeout 300 mongo rustfs >/dev/null 9>&- || falha 6 "o mongo ou o rustfs nao ficou saudavel"
 { [ "$(volume_em "$(dcf ps -q rustfs)" /data)" = "$VOLUME_ARQUIVOS" ] &&
-  [ "$(volume_em "$(dcf ps -q mongo)" /data/db)" = "$VOLUME_BANCO" ]; } ||
+  [ "$(volume_em "$(dcf ps -q mongo)" /data/db)" = "$VOLUME_BANCO" ] &&
+  [ "$(volume_em "$(dcf ps -q mongo)" /data/configdb)" = "$VOLUME_BANCO_CONFIG" ]; } ||
   falha 6 "o mongo ou o rustfs subiu com um volume diferente do que recebeu o backup"
 contar_documentos dcf exec -T mongo >"$PASTA/contagem-final.txt" || falha 8 "nao consegui contar os documentos depois de subir"
 diff -u "$PASTA/contagem-restaurada.txt" "$PASTA/contagem-final.txt" >&2 ||
@@ -379,4 +381,4 @@ diff -u "$PASTA/contagem-restaurada.txt" "$PASTA/contagem-final.txt" >&2 ||
 
 rm -f "$MARCA"
 PASSO=""
-log "restauracao concluida. Suba o resto com: cd $PILHA_DIR && docker compose $arquivos up -d --build --wait --wait-timeout 600"
+log "restauracao concluida. Suba o resto com: cd $PILHA_DIR && docker compose --env-file .env $arquivos up -d --build --wait --wait-timeout 600"

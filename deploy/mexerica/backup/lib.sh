@@ -114,10 +114,14 @@ travar() {
 # provisorio com o rotulo da restauracao registrada e as copias em claro com
 # nome conhecido na pasta de trabalho marcada. So rode com a trava na mao.
 reconciliar() {
-  local id pausado item
+  local id estado pausado item
   if [ -f "$ESTADO_DIR/pausado" ]; then
-    read -r id _ <"$ESTADO_DIR/pausado"
-    if pausado=$(docker inspect -f '{{.State.Paused}}' "$id" 2>&1); then
+    id="" estado=""
+    read -r id estado <"$ESTADO_DIR/pausado" || true
+    if pausado=$(docker inspect -f '{{.State.Paused}}' "${id:-?}" 2>&1); then
+      if [ "$pausado" = true ] && [ "$estado" != confirmada ]; then
+        falha 10 "o rustfs ($id) esta pausado, mas o registro $ESTADO_DIR/pausado so mostra que uma execucao anterior ia pausa-lo, sem confirmar que pausou. A pausa pode ser de outra pessoa ou processo, entao nao mexi. Confira quem pausou (docker inspect $id); se foi o backup, rode docker unpause $id. Depois apague o registro (rm $ESTADO_DIR/pausado) e rode de novo"
+      fi
       if [ "$pausado" = true ]; then
         docker unpause "$id" >/dev/null || return 1
         log "reconciliacao: despausei o rustfs que uma execucao anterior deixou pausado"

@@ -101,6 +101,7 @@ Quando algo falha, o registro diz em qual etapa, e o `backup.sh` termina com um 
 | 7      | Envio ao bucket                                             |
 | 8      | Retenção (apagar os antigos)                                |
 | 9      | Chave pública sem confirmação: backup enviado, nada apagado |
+| 10     | RustFS pausado sem prova de que foi o backup (veja Limpeza) |
 
 ## Restaurar do zero
 
@@ -127,7 +128,7 @@ Numa máquina nova:
 
    Antes disso, ele recusa (código 6, nada alterado) quando a pilha, com a configuração do backup, montaria no mongo ou no RustFS volumes diferentes dos que ela monta hoje, ou quando a imagem do RustFS ou do Mongo difere da registrada no backup (no Mongo, vale também a imagem da receita de hoje, que grava o banco). A mensagem mostra as duas listas ou as imagens; ajuste o `.env`, o override ou a imagem e rode de novo.
 
-   No passo 6, ele sobe o mongo e o RustFS com os mesmos arquivos que conferiu (`-f docker-compose.yml`, mais `-f docker-compose.override.yml` se existir) e com o `.env` que gravou, e confere de novo os volumes montados. Um `COMPOSE_FILE` no `.env` não muda o que sobe.
+   No passo 6, ele sobe o mongo e o RustFS com os mesmos arquivos que conferiu (`-f docker-compose.yml`, mais `-f docker-compose.override.yml` se existir) e com o `.env` que gravou (`--env-file .env`), e confere de novo os volumes montados (`/data` do RustFS, `/data/db` e `/data/configdb` do mongo). Um `COMPOSE_FILE` no `.env` não muda o que sobe. Se a restauração falhar daqui em diante, ela para a pilha com esses mesmos `-f` e `--env-file`.
 
 6. Apague a chave privada da máquina:
 
@@ -135,11 +136,11 @@ Numa máquina nova:
    shred -u ~/chave-privada-backup.txt
    ```
 
-7. Suba o resto da pilha (passo 5 do guia do servidor) com o comando que a restauração mostra no fim, que traz os mesmos `-f` da conferência. Com override, ele fica assim:
+7. Suba o resto da pilha (passo 5 do guia do servidor) com o comando que a restauração mostra no fim, que traz os mesmos `-f` e `--env-file` da conferência. Com override, ele fica assim:
 
    ```sh
    cd ~/mexerica-power/deploy/compose
-   docker compose -f docker-compose.yml -f docker-compose.override.yml up -d --build --wait --wait-timeout 600
+   docker compose --env-file .env -f docker-compose.yml -f docker-compose.override.yml up -d --build --wait --wait-timeout 600
    ```
 
 8. Só nesta máquina, que passa a ser o servidor: ligue o backup diário de novo, como na seção Instalar, e confirme a chave (`backup.sh --confirmar-chave`), já que a restauração acabou de provar que ela funciona.
@@ -200,15 +201,16 @@ Funciona, mas **apaga os volumes atuais do banco e do RustFS**. Antes, faça um 
 
 Códigos de saída do `restaurar.sh`:
 
-| Código | O que houve                                              |
-| ------ | -------------------------------------------------------- |
-| 2      | Configuração, uso, falta do `--sha256` ou outra execução |
-| 3      | Download ou listagem do bucket                           |
-| 4      | Decifragem, soma, sha256 diferente ou conteúdo recusado  |
-| 5      | Cancelado (resposta diferente da pedida)                 |
-| 6      | Pilha ou configuração da pilha                           |
-| 7      | Arquivos do RustFS                                       |
-| 8      | Banco                                                    |
+| Código | O que houve                                                 |
+| ------ | ----------------------------------------------------------- |
+| 2      | Configuração, uso, falta do `--sha256` ou outra execução    |
+| 3      | Download ou listagem do bucket                              |
+| 4      | Decifragem, soma, sha256 diferente ou conteúdo recusado     |
+| 5      | Cancelado (resposta diferente da pedida)                    |
+| 6      | Pilha ou configuração da pilha                              |
+| 7      | Arquivos do RustFS                                          |
+| 8      | Banco                                                       |
+| 10     | RustFS pausado sem prova de que foi o backup (veja Limpeza) |
 
 Os códigos 2 a 5 acontecem antes do `APAGAR` (ou na recusa dele) e não mudam nada. O código 6 também pode vir antes do `APAGAR`, quando a receita da pilha não confere com a do backup, e aí diz que nada foi alterado. Os códigos 6 a 8 depois do `APAGAR` vêm com a mensagem de passo descrita acima.
 
@@ -234,7 +236,7 @@ E entre no Desktop com uma conta conhecida: conversas, times e arquivos anexados
 
 - **Uma execução por vez.** O backup e a restauração usam a mesma trava (`~/.local/state/mexerica-backup/trava`). Não rodam dois backups juntos, nem backup e restauração, nem duas restaurações. Quem chega depois sai com código 2.
 - **Limpeza.** Se uma execução morrer no meio (kill, tempo esgotado, máquina reiniciada), a próxima começa desfazendo o que sobrou, **só quando há prova de que foi o próprio script**. Sem prova, ela não mexe e escreve um `AVISO` no registro. O serviço do systemd também roda `backup.sh --limpar` ao fim de toda execução (`ExecStopPost`), mesmo quando o backup morreu.
-  - **RustFS pausado**: só despausa se a pasta de estado tiver o registro `pausado`. O backup grava a intenção nesse registro antes de pausar e a confirma depois, então uma queda no meio sempre deixa o registro, e a próxima execução despausa o RustFS se ele estiver pausado. Se o RustFS já estava pausado antes, o backup falha sem tocar nele.
+  - **RustFS pausado**: só despausa se a pasta de estado tiver o registro `pausado`. O backup grava no registro a intenção antes de pausar e a confirmação só depois que o `docker pause` dele deu certo (cada gravação troca o arquivo inteiro de uma vez). Ao sair, ele só despausa a pausa que ele mesmo fez. Se o RustFS já estava pausado, ou se o `docker pause` falhar, o backup falha (código 4) sem despausar nada. Na execução seguinte, registro confirmado com o RustFS pausado é desfeito sozinho. Registro só com a intenção e o RustFS pausado **não** é desfeito: a pausa pode ser de outra pessoa ou processo, então o script para com o código 10 e uma mensagem que diz como conferir (`docker inspect`) e despausar à mão (`docker unpause`, depois apagar o registro). Enquanto isso não for resolvido, nenhum backup roda, e você fica sabendo porque o aviso de sucesso deixa de chegar e o serviço de aviso de falha dispara.
   - **Mongo provisório**: o nome leva um identificador sorteado a cada restauração, que também vai num rótulo do contêiner e no registro `mongo-provisorio`. Só é removido o contêiner cujo rótulo bate com o registro.
   - **Pasta de trabalho**: só é limpa se tiver o arquivo de marca `.pasta-de-trabalho-do-mexerica-backup`, que o script cria numa pasta vazia, e só nos nomes que ele mesmo cria. Uma pasta com outro conteúdo e sem a marca é recusada (código 2).
 - **Pasta de trabalho.** `~/.cache/mexerica-backup` guarda cópias **em claro** do banco, dos arquivos e da configuração durante a execução. Ela e a pasta de estado são criadas com permissão 700 (só o usuário), não podem ser link simbólico e são esvaziadas ao fim de cada execução. Use uma pasta só para isso.

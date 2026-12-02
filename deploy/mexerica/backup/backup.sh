@@ -145,15 +145,20 @@ IMAGEM_RUSTFS=$(docker inspect -f '{{.Config.Image}}' "$RUSTFS")
 VOLUME_RUSTFS=$(volume_em "$RUSTFS" /data)
 [ -n "$VOLUME_RUSTFS" ] || falha 4 "nao achei o volume de dados do rustfs"
 if [ "$PAUSAR_ARQUIVOS" = 1 ]; then
-  # A marca so e gravada depois que esta execucao pausou: a limpeza so desfaz
-  # pausa registrada. Se outro processo pausar antes, o docker pause falha e
-  # ninguem despausa a pausa dele.
+  # O registro diz "intencao" antes do docker pause e "confirmada" depois que
+  # ele voltou com sucesso. So a pausa desta execucao e desfeita: se o pause
+  # falhar (outro processo pausou antes), nada e despausado.
   [ "$(docker inspect -f '{{.State.Paused}}' "$RUSTFS")" = false ] ||
     falha 4 "o rustfs ja estava pausado por outra pessoa ou processo; despause e rode de novo"
-  printf '%s intencao\n' "$RUSTFS" >"$ESTADO_DIR/pausado"
+  { printf '%s intencao\n' "$RUSTFS" >"$ESTADO_DIR/pausado.tmp" &&
+    mv -f "$ESTADO_DIR/pausado.tmp" "$ESTADO_DIR/pausado"; } || falha 4 "nao consegui gravar o registro da pausa"
+  if ! docker pause "$RUSTFS" >/dev/null; then
+    rm -f "$ESTADO_DIR/pausado"
+    falha 4 "nao consegui pausar o rustfs (outro processo o pausou, ou o sistema nao permite pausa: use PAUSAR_ARQUIVOS=0); nada foi despausado"
+  fi
   PAUSADO=1
-  docker pause "$RUSTFS" >/dev/null || falha 4 "nao consegui pausar o rustfs (outro processo o pausou, ou o sistema nao permite pausa: use PAUSAR_ARQUIVOS=0)"
-  printf '%s confirmada\n' "$RUSTFS" >"$ESTADO_DIR/pausado"
+  { printf '%s confirmada\n' "$RUSTFS" >"$ESTADO_DIR/pausado.tmp" &&
+    mv -f "$ESTADO_DIR/pausado.tmp" "$ESTADO_DIR/pausado"; } || falha 4 "nao consegui confirmar o registro da pausa"
 fi
 docker run --rm --network none -v "$VOLUME_RUSTFS:/origem:ro" --entrypoint sh "$IMAGEM_MONGO" \
   -c 'cd /origem && find . -type f -print0 | sort -z | xargs -0r sha256sum' \
