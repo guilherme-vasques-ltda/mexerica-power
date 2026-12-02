@@ -4187,7 +4187,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os administradores alugam computadores da Nuphos."
+            "value" : "Os administradores alugam computadores do Nuphos."
           }
         },
         "es" : {
@@ -34403,7 +34403,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ambiente de execução"
+            "value" : "Runtime"
           }
         },
         "es" : {
@@ -34663,7 +34663,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ambientes de execução"
+            "value" : "Runtimes"
           }
         },
         "es" : {
@@ -46938,7 +46938,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Use uma assinatura de IA que você já tem."
+            "value" : "Usar uma senha"
           }
         },
         "es" : {
@@ -47042,7 +47042,7 @@
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar uma senha"
+            "value" : "Use uma assinatura de IA que você já tem."
           }
         },
         "es" : {
