@@ -43,7 +43,7 @@ while [ $# -gt 0 ]; do
 done
 
 carregar_config
-precisa curl tar gzip sha256sum docker flock
+precisa curl tar gzip sha256sum docker flock jq
 
 if [ "$LISTAR" = 1 ]; then
   exige DESTINO_ENDPOINT DESTINO_BUCKET DESTINO_CHAVE_ID DESTINO_CHAVE_SECRETA
@@ -118,7 +118,7 @@ trap 'exit 129' HUP
 
 passo() {
   PASSO_NUMERO=$1
-  PASSO="$1/6 ($2)"
+  PASSO="$1/7 ($2)"
   printf 'passo: %s\nbackup: %s\nsha256: %s\n' "$PASSO" "$VALOR" "$SOMA" >"$MARCA"
   log "passo $PASSO"
 }
@@ -234,6 +234,14 @@ IMAGEM_MONGO_HOJE=$(jq -r '.services.mongo.image // ""' <<<"$JSON_HOJE")
 IMAGEM_MONGO_FINAL=$(jq -r '.services.mongo.image // ""' <<<"$JSON_FINAL")
 { [ "$IMAGEM_MONGO_FINAL" = "$(campo imagem_mongo)" ] && [ "$IMAGEM_MONGO_HOJE" = "$IMAGEM_MONGO_FINAL" ]; } ||
   falha 6 "o backup foi feito com o Mongo $(campo imagem_mongo); a receita de hoje, que grava o banco, usa ${IMAGEM_MONGO_HOJE:-?}, e a pilha subiria com ${IMAGEM_MONGO_FINAL:-?}. Os arquivos do banco so voltam na mesma versao: ajuste a imagem na receita, ou restaure um backup feito com a versao atual. Nada foi alterado"
+lojas "$JSON_FINAL" || falha 6 "nao achei na receita final onde o backend guarda os arquivos; nada foi alterado"
+fora=""
+for pasta in "$C"/arquivos-fora/*/; do
+  [ -d "$pasta" ] || continue
+  loja=$(basename "$pasta")
+  [ -n "${LOJA_BUCKET[$loja]:-}" ] || falha 4 "o backup tem arquivos de uma loja desconhecida ($loja); nada foi alterado"
+  fora+="  - enviar $(find "$pasta" -type f | wc -l) arquivos de $loja ao bucket ${LOJA_BUCKET[$loja]} em ${LOJA_ENDPOINT[$loja]} (sem apagar o que ja estiver la)"$'\n'
+done
 volumes=""
 for v in "rustfs:/data $VOLUME_ARQUIVOS" "mongo:/data/db $VOLUME_BANCO" "mongo:/data/configdb $VOLUME_BANCO_CONFIG"; do
   nome=${v#* }
@@ -272,6 +280,7 @@ $volumes  - gravar neles o banco e os arquivos do backup
   - $OVERRIDE
 $([ ! -d "$C/configuracao/tunel" ] || { [ -e "$TUNEL_DIR" ] && echo "  - trocar a pasta do tunel $TUNEL_DIR (a atual fica com o sufixo .$SUFIXO)" || echo "  - criar a pasta do tunel $TUNEL_DIR"; })
   - subir o mongo e o rustfs e conferir
+$fora
 EOF
 if [ "$SEM_SHA256" = 1 ]; then
   cat >&2 <<EOF
@@ -378,6 +387,18 @@ dcf up -d --wait --wait-timeout 300 mongo rustfs >/dev/null 9>&- || falha 6 "o m
 contar_documentos dcf exec -T mongo >"$PASTA/contagem-final.txt" || falha 8 "nao consegui contar os documentos depois de subir"
 diff -u "$PASTA/contagem-restaurada.txt" "$PASTA/contagem-final.txt" >&2 ||
   falha 8 "a contagem mudou entre a gravacao e a subida do mongo"
+
+passo 7 "arquivos fora da pilha"
+RUSTFS=$(dcf ps -q rustfs)
+for pasta in "$C"/arquivos-fora/*/; do
+  [ -d "$pasta" ] || continue
+  loja=$(basename "$pasta")
+  rclone_docker "$RUSTFS" -v "$pasta:/copia:ro" -- copy /copia "$loja:${LOJA_BUCKET[$loja]}" --quiet ||
+    falha 7 "nao consegui enviar os arquivos de $loja ao bucket ${LOJA_BUCKET[$loja]}"
+  rclone_docker "$RUSTFS" -v "$pasta:/copia:ro" -- check /copia "$loja:${LOJA_BUCKET[$loja]}" --one-way --quiet ||
+    falha 7 "os arquivos de $loja no bucket ${LOJA_BUCKET[$loja]} nao conferem com o backup"
+  log "arquivos fora da pilha enviados e conferidos ($loja): $(find "$pasta" -type f | wc -l)"
+done
 
 rm -f "$MARCA"
 PASSO=""

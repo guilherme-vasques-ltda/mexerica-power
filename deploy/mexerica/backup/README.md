@@ -17,6 +17,7 @@ Cada execução gera um único arquivo `backup-AAAAMMDDTHHMMSSZ.tar.age` (data e
 
 - **Banco**: cópia do MongoDB feita com `mongodump` de dentro do contêiner. Como o banco roda em conjunto de réplicas, a cópia leva o oplog e fica consistente num único instante, sem parar o servidor. Vai junto a contagem de documentos de cada coleção, usada na conferência da restauração.
 - **Arquivos**: todo o volume do RustFS (os buckets de arquivos do produto), com a soma de verificação (sha256) de cada arquivo. O RustFS fica pausado durante a cópia, de alguns segundos a poucos minutos, para a cópia não pegar um arquivo pela metade.
+- **Arquivos fora da pilha**: quando os arquivos de transferência e as skills estão no Cloudflare R2 ([arquivos-r2.md](../arquivos-r2.md)), uma cópia de cada um desses buckets, na pasta `arquivos-fora/`. O manifesto lista esses buckets na linha `arquivos_fora:`; sem R2, ela fica vazia.
 - **Configuração**: o `.env` da pilha (com os segredos gerados pelo `init-env.sh`), o `docker-compose.override.yml` e a pasta do túnel (`config.yml` e a credencial). Sem eles não dá para remontar o servidor do zero.
 
 O arquivo é cifrado na própria máquina, antes de sair dela, com a **chave pública** do [age](https://age-encryption.org). Só quem tem a **chave privada** consegue abrir. A chave privada nunca fica no servidor: quem invadir o servidor ou o bucket não lê o backup.
@@ -47,7 +48,7 @@ Faça isto uma vez, no seu computador, não no servidor.
 Como o usuário que roda a pilha, com o código já em `~/mexerica-power` (passo 3 do [guia do servidor](../README.md)):
 
 ```sh
-sudo apt-get install -y age            # como administrador, uma vez
+sudo apt-get install -y age jq         # como administrador, uma vez
 mkdir -p ~/.config/mexerica-backup
 cp ~/mexerica-power/deploy/mexerica/backup/backup.conf.exemplo ~/.config/mexerica-backup/backup.conf
 chmod 600 ~/.config/mexerica-backup/backup.conf
@@ -174,7 +175,7 @@ Antes do `APAGAR`, nada fora de uma pasta só do usuário muda. O script decifra
 
 ### O que acontece depois do APAGAR
 
-Primeiro vêm todas as conferências. Depois do `APAGAR`, os passos seguem esta ordem, e cada um aparece no registro como `passo N/6`:
+Primeiro vêm todas as conferências. Depois do `APAGAR`, os passos seguem esta ordem, e cada um aparece no registro como `passo N/7`:
 
 1. Para a pilha inteira.
 2. Cria os contêineres do mongo e do RustFS, sem subir.
@@ -182,6 +183,7 @@ Primeiro vêm todas as conferências. Depois do `APAGAR`, os passos seguem esta 
 4. Apaga os volumes do banco e grava o banco com um mongo **provisório e sem rede**. Confere a contagem de documentos e para o provisório.
 5. Grava a configuração: `.env`, override (só se não existir) e túnel. Os que existiam ficam ao lado com o sufixo `.antes-da-restauracao-<data>`.
 6. Sobe o mongo e o RustFS da pilha e confere a contagem de novo.
+7. Se o backup tem arquivos fora da pilha, envia cada pasta ao bucket de fora que a receita restaurada indica e confere a cópia arquivo por arquivo. Não apaga o que já estiver no bucket. Sem arquivos fora, o passo não faz nada.
 
 **Se falhar no meio** (erro, Ctrl+C, máquina desligada), o script para, tenta parar a pilha e mostra:
 
@@ -208,7 +210,7 @@ Códigos de saída do `restaurar.sh`:
 | 4      | Decifragem, soma, sha256 diferente ou conteúdo recusado     |
 | 5      | Cancelado (resposta diferente da pedida)                    |
 | 6      | Pilha ou configuração da pilha                              |
-| 7      | Arquivos do RustFS                                          |
+| 7      | Arquivos do RustFS ou dos buckets fora da pilha             |
 | 8      | Banco                                                       |
 | 10     | RustFS pausado sem prova de que foi o backup (veja Limpeza) |
 
@@ -261,7 +263,7 @@ Sem bloqueio, o risco continua: quem tem a chave de acesso apaga tudo. Num prove
 
 - **Cifragem com age**: ferramenta pequena, auditada e empacotada no Ubuntu, feita para cifrar com chave pública. O arquivo cifrado também detecta qualquer alteração, mas não prova quem o fez (veja [Em quem a restauração confia](#em-quem-a-restauração-confia)).
 - **Envio com curl**: o curl do sistema assina as chamadas S3 (`--aws-sigv4`), sem instalar cliente de nuvem. A chave secreta vai ao curl pela entrada padrão e não aparece na lista de processos.
-- **Formato**: um `tar` com o `mongodump --archive --gzip`, um `tar.gz` do volume do RustFS, a configuração, um manifesto e as somas sha256, tudo cifrado num arquivo só. Restaurar exige só age, tar, gzip e o contêiner do Mongo.
+- **Formato**: um `tar` com o `mongodump --archive --gzip`, um `tar.gz` do volume do RustFS, a cópia dos buckets fora da pilha (se houver), a configuração, um manifesto e as somas sha256, tudo cifrado num arquivo só. Restaurar exige só age, tar, gzip, jq e o contêiner do Mongo, mais a imagem do rclone quando há arquivos fora da pilha.
 - **Retenção**: guarda os `MANTER` backups mais novos (14 no exemplo) e apaga os outros só depois de conferir que o novo chegou ao bucket e que a chave pública está confirmada. A conta é por quantidade, então dias sem backup não apagam os bons. Se o bucket tiver `MANTER` backups com data posterior à do novo (relógio atrasado), nada é apagado (código 8). Com `MANTER=0`, o script não apaga nada e deixa a limpeza para o ciclo de vida do bucket.
 - **Banco e arquivos em momentos diferentes** (limite conhecido): o banco é copiado primeiro, consistente no instante em que o `mongodump` termina, e os arquivos logo depois, com o RustFS pausado. Os dois não saem do mesmo instante. Um arquivo enviado nesse intervalo fica no backup sem registro no banco, o que não atrapalha. Um arquivo apagado nesse intervalo fica citado no banco e ausente nos arquivos. O intervalo dura segundos, de madrugada. Fechar essa janela exigiria parar o servidor durante todo o backup.
 - **Volume do RustFS copiado inteiro**: a restauração precisa da mesma versão do RustFS (o manifesto registra a imagem). Ao trocar de versão, faça um backup novo logo depois de atualizar.

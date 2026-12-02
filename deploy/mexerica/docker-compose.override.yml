@@ -32,6 +32,18 @@ services:
       NUPHOS_DEV_EMAIL_OTP_LOG: ${NUPHOS_DEV_EMAIL_OTP_LOG:-false}
       NUPHOS_COMPOSIO_API_KEY: ${NUPHOS_COMPOSIO_API_KEY:-}
       NUPHOS_PUBLIC_BACKEND_URL: ${NUPHOS_PUBLIC_BACKEND_URL:?defina NUPHOS_PUBLIC_BACKEND_URL no .env com o endereco publico do backend (veja deploy/mexerica/env.exemplo)}
+      # Arquivos de transferencia e skills: no RustFS da pilha enquanto
+      # ARQUIVOS_S3_ENDPOINT estiver vazio; num S3 de fora (o Cloudflare R2)
+      # quando preenchido, com os mesmos nomes de bucket (os registros de
+      # transferencia guardam o nome). O diario de auditoria fica sempre no
+      # RustFS. Troca e volta em deploy/mexerica/arquivos-r2.md.
+      NUPHOS_FILE_TRANSFER_S3_ENDPOINT: ${ARQUIVOS_S3_ENDPOINT:-http://rustfs:9000}
+      NUPHOS_FILE_TRANSFER_S3_PUBLIC_ENDPOINT: ${ARQUIVOS_S3_ENDPOINT_PUBLICO:-${ARQUIVOS_S3_ENDPOINT:-${RUSTFS_PUBLIC_URL:-}}}
+      NUPHOS_FILE_TRANSFER_S3_ACCESS_KEY_ID: ${ARQUIVOS_S3_CHAVE_ID:-${S3_ACCESS_KEY}}
+      NUPHOS_FILE_TRANSFER_S3_SECRET_ACCESS_KEY: ${ARQUIVOS_S3_CHAVE_SECRETA:-${S3_SECRET_KEY}}
+      ATLAS_SKILLS_S3_ENDPOINT: ${ARQUIVOS_S3_ENDPOINT:-http://rustfs:9000}
+      ATLAS_SKILLS_S3_ACCESS_KEY_ID: ${ARQUIVOS_S3_CHAVE_ID:-${S3_ACCESS_KEY}}
+      ATLAS_SKILLS_S3_SECRET_ACCESS_KEY: ${ARQUIVOS_S3_CHAVE_SECRETA:-${S3_SECRET_KEY}}
   runtime:
     restart: always
   # Endereco publico: o tunel da Cloudflare so faz conexao de saida e entrega ao

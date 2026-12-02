@@ -99,7 +99,7 @@ trap 'exit 129' HUP
 
 carregar_config
 exige DESTINO_ENDPOINT DESTINO_BUCKET DESTINO_CHAVE_ID DESTINO_CHAVE_SECRETA CHAVE_PUBLICA
-precisa age curl tar gzip sha256sum flock docker
+precisa age curl tar gzip sha256sum flock docker jq
 case $MANTER in '' | *[!0-9]*) falha 2 "MANTER precisa ser um numero (0 = quem apaga e o ciclo de vida do bucket)" ;; esac
 [ -f "$PILHA_DIR/docker-compose.yml" ] || falha 2 "nao achei a pilha em PILHA_DIR=$PILHA_DIR"
 
@@ -172,6 +172,20 @@ if [ "$PAUSADO" = 1 ]; then
 fi
 log "arquivos: $(wc -l <"$PASTA/arquivos/arquivos.sha256") arquivos, $(du -h "$PASTA/arquivos/arquivos.tar.gz" | cut -f1)"
 
+# Arquivos de transferencia e skills guardados fora da pilha (no R2): baixa
+# uma copia de cada bucket. O R2 nao guarda versoes, entao esta copia e a unica
+# volta para um arquivo apagado ou trocado la.
+ETAPA=arquivos-fora
+JSON_PILHA=$(dc config --format json) || falha 4 "docker compose config falhou"
+lojas "$JSON_PILHA" || falha 4 "nao achei na receita onde o backend guarda os arquivos"
+for loja in "${LOJAS_FORA[@]}"; do
+  mkdir -p "$PASTA/arquivos-fora/$loja"
+  rclone_docker "$RUSTFS" -v "$PASTA/arquivos-fora/$loja:/copia" -- \
+    copy "$loja:${LOJA_BUCKET[$loja]}" /copia --quiet ||
+    falha 4 "nao consegui baixar o bucket ${LOJA_BUCKET[$loja]} ($loja)"
+  log "arquivos fora da pilha ($loja): $(find "$PASTA/arquivos-fora/$loja" -type f | wc -l) arquivos, $(du -sh "$PASTA/arquivos-fora/$loja" | cut -f1)"
+done
+
 ETAPA=configuracao-da-pilha
 [ -f "$PILHA_DIR/.env" ] || falha 5 "nao achei $PILHA_DIR/.env"
 cp "$PILHA_DIR/.env" "$PASTA/configuracao/env"
@@ -189,6 +203,7 @@ fi
   echo "imagem_rustfs: $IMAGEM_RUSTFS"
   echo "oplog: ${oplog[*]:+sim}"
   echo "tunel: ${TUNEL_DIR:+sim}"
+  echo "arquivos_fora: ${LOJAS_FORA[*]}"
   echo "chave_publica_id: $CHAVE_ID"
 } >"$PASTA/MANIFESTO.txt"
 (cd "$PASTA" && find . -type f -print0 | sort -z | xargs -0 sha256sum) >"$TRABALHO_DIR/SOMAS.sha256"

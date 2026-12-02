@@ -227,3 +227,57 @@ contar_documentos() {
           .forEach((c) => print(n + "." + c + " " + banco.getCollection(c).countDocuments({})));
       });'
 }
+
+# --- Arquivos do produto fora do RustFS (Cloudflare R2, veja ../arquivos-r2.md) ---
+
+IMAGEM_RCLONE=docker.io/rclone/rclone:1.76.0
+
+# remoto_s3 NOME ENDPOINT REGIAO CHAVE_ID CHAVE_SECRETA: define o remoto NOME do
+# rclone em variaveis de ambiente, que rclone_docker repassa ao conteiner sem
+# por a chave na linha de comando.
+remoto_s3() {
+  local n=${1^^}
+  export "RCLONE_CONFIG_${n}_TYPE=s3" "RCLONE_CONFIG_${n}_PROVIDER=Other" \
+    "RCLONE_CONFIG_${n}_ENDPOINT=$2" "RCLONE_CONFIG_${n}_REGION=$3" \
+    "RCLONE_CONFIG_${n}_ACCESS_KEY_ID=$4" "RCLONE_CONFIG_${n}_SECRET_ACCESS_KEY=$5" \
+    "RCLONE_CONFIG_${n}_FORCE_PATH_STYLE=true" "RCLONE_CONFIG_${n}_NO_CHECK_BUCKET=true"
+}
+
+# rclone_docker CONTEINER [opcoes do docker run...] -- ARGUMENTOS DO RCLONE: roda o
+# rclone na rede do CONTEINER (o rustfs da pilha), que alcanca o RustFS e a
+# internet, com o usuario de quem chamou para os arquivos baixados serem dele.
+rclone_docker() {
+  local rede=$1 nome
+  local opcoes=(--rm --network "container:$rede" --user "$(id -u):$(id -g)" -e RCLONE_CONFIG=/dev/null)
+  shift
+  while [ $# -gt 0 ] && [ "$1" != -- ]; do
+    opcoes+=("$1")
+    shift
+  done
+  shift
+  for nome in $(compgen -e | grep '^RCLONE_CONFIG_'); do opcoes+=(-e "$nome"); done
+  docker run "${opcoes[@]}" "$IMAGEM_RCLONE" "$@" </dev/null
+}
+
+# lojas JSON: le da receita (docker compose config --format json) onde o
+# backend guarda os arquivos de transferencia e as skills. Define um remoto do
+# rclone com o nome de cada loja e preenche LOJA_BUCKET[nome], LOJA_ENDPOINT[nome]
+# e LOJAS_FORA, com as lojas que nao estao no RustFS da pilha.
+lojas() {
+  local json=$1 nome prefixo bucket
+  declare -gA LOJA_BUCKET=() LOJA_ENDPOINT=()
+  LOJAS_FORA=()
+  ambiente() { jq -r --arg k "$1" '.services.backend.environment[$k] // ""' <<<"$json"; }
+  for nome in transferencias skills; do
+    case $nome in
+      transferencias) prefixo=NUPHOS_FILE_TRANSFER_S3 bucket=NUPHOS_FILE_TRANSFER_S3_BUCKET ;;
+      skills) prefixo=ATLAS_SKILLS_S3 bucket=ATLAS_SKILLS_BUCKET ;;
+    esac
+    LOJA_BUCKET[$nome]=$(ambiente "$bucket")
+    LOJA_ENDPOINT[$nome]=$(ambiente "${prefixo}_ENDPOINT")
+    [ -n "${LOJA_BUCKET[$nome]}" ] && [ -n "${LOJA_ENDPOINT[$nome]}" ] || return 1
+    remoto_s3 "$nome" "${LOJA_ENDPOINT[$nome]}" "$(ambiente "${prefixo}_REGION" | sed 's/^$/us-east-1/')" \
+      "$(ambiente "${prefixo}_ACCESS_KEY_ID")" "$(ambiente "${prefixo}_SECRET_ACCESS_KEY")"
+    [ "${LOJA_ENDPOINT[$nome]}" = http://rustfs:9000 ] || LOJAS_FORA+=("$nome")
+  done
+}

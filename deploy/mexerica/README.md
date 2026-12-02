@@ -4,11 +4,12 @@ Como montar o servidor da Mexerica numa máquina Ubuntu, do zero, com contêiner
 
 A base é a receita do upstream em [`deploy/compose`](../compose/README.md), que fica intocada. Esta pasta guarda só o que a Mexerica acrescenta:
 
-| Arquivo                          | Para que serve                                                                       |
-| -------------------------------- | ------------------------------------------------------------------------------------ |
-| `docker-compose.override.yml`    | Ajustes para o Podman, religar depois do boot, e-mail, Composio e o serviço do túnel |
-| `cloudflared/config.example.yml` | Configuração do túnel, sem a credencial                                              |
-| `env.exemplo`                    | Linhas que entram no `.env` além das que o `init-env.sh` gera                        |
+| Arquivo                            | Para que serve                                                                               |
+| ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| `docker-compose.override.yml`      | Ajustes para o Podman, religar depois do boot, e-mail, Composio e o serviço do túnel         |
+| `cloudflared/config.example.yml`   | Configuração do túnel, sem a credencial                                                      |
+| `env.exemplo`                      | Linhas que entram no `.env` além das que o `init-env.sh` gera                                |
+| `arquivos-r2.sh`, `arquivos-r2.md` | Cópia dos arquivos entre o RustFS e o Cloudflare R2, com o passo a passo da troca e da volta |
 
 Segredos (o `.env` e a credencial do túnel) nunca entram no repositório. Ficam no 1Password e no servidor.
 
@@ -16,7 +17,7 @@ Segredos (o `.env` e a credencial do túnel) nunca entram no repositório. Ficam
 
 - A pilha usa o perfil de desenvolvimento do compose.
 - Sem Redis, os gatilhos agendados e as filas em segundo plano ficam desligados.
-- O banco e os arquivos ficam em volumes locais da máquina.
+- O banco e os arquivos ficam em volumes locais da máquina. Os arquivos de transferência e as skills podem ir para o Cloudflare R2: veja [arquivos-r2.md](arquivos-r2.md).
 - A receita sozinha não liga backup; ele fica numa pasta à parte (veja abaixo).
 
 Antes de pôr dados de gente de verdade, configure backup com restauração testada e o perfil de produção.
