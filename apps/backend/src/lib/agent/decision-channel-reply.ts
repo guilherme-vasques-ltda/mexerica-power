@@ -4,6 +4,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { agentConversations, appendConversationMessages } from './db'
+import { conversationParticipantIds } from './db/participants'
 
 import type { AgentConversation } from './db'
 import type { InputRequest } from './db/pending-decision'
@@ -24,9 +25,13 @@ export type DecisionAnswer = {
  * answered in: a private channel whose only members are the two.
  */
 export async function ownerBotChat(botId: string, owner: string): Promise<string | undefined> {
-  const chats = await agentConversations()
-    .find(privateBotChat(botId, owner), { projection: { sessionId: 1 } })
-    .toArray()
+  const chats = (
+    await agentConversations()
+      .find(privateBotChat(botId, owner), {
+        projection: { sessionId: 1, userId: 1, participantIds: 1 },
+      })
+      .toArray()
+  ).filter((chat) => conversationParticipantIds(chat).length === 1)
 
   return chats.length === 1 ? chats[0]!.sessionId : undefined
 }
@@ -39,7 +44,6 @@ function privateBotChat(botId: string, owner: string): Filter<AgentConversation>
     generalAccess: 'none',
     external: { $exists: false },
     archivedAt: { $exists: false },
-    participantIds: { $not: { $elemMatch: { $ne: owner } } },
   }
 }
 
@@ -87,7 +91,11 @@ export async function recordInChannel(
     sessionId: request.channelId,
     userId: asker.userId,
     teamId,
-    requireConversation: { ...privateBotChat(asker.sessionId, asker.userId), teamId },
+    requireConversation: {
+      ...privateBotChat(asker.sessionId, asker.userId),
+      teamId,
+      participantIds: { $not: { $elemMatch: { $ne: asker.userId } } },
+    },
     messages: answered(request, answer).map((entry) => ({
       id: randomUUID(),
       role: 'user',
