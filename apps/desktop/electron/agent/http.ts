@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { accountFailure, accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
 import { requestContext } from '../auth/request-context.ts'
@@ -56,8 +57,9 @@ export async function callJson<T>(
   route: string,
   body?: unknown,
   timeoutMs?: number,
+  context?: SignedIn,
 ): Promise<T> {
-  const account = await agentAccount()
+  const account = context ?? (await agentAccount())
   const headers: Record<string, string> = {
     authorization: `Bearer ${account.token}`,
     [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,

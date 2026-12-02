@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import * as agent from '../agent'
 import * as atlas from '../atlas'
 
@@ -63,6 +64,8 @@ export const agentReadChannels = {
     teamId?: string,
     background?: string,
   ) => agent.setConversationAvatar(sessionId, avatar, teamId, background),
+  'agent:setSuggestedBotFace': (_e: unknown, sessionId: string, avatar: string, teamId: string) =>
+    agent.setSuggestedBotFace(sessionId, avatar, teamId),
   'agent:setBotInstructions': (_e: unknown, ...args: Parameters<typeof agent.setBotInstructions>) =>
     agent.setBotInstructions(...args),
   'agent:uploadConversationAvatar': (

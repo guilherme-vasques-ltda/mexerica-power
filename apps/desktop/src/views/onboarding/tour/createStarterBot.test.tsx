@@ -32,7 +32,7 @@ mock.module('../../../api', () => ({
 
       return { id: 'import-1', items: [item()] }
     },
-    agentSetConversationAvatar: async () => {
+    agentSetSuggestedBotFace: async () => {
       avatars += 1
       if (avatarFails) throw new Error('avatar upload failed')
     },

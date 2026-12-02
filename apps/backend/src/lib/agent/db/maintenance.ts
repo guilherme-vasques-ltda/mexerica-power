@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { pruneAvatars } from '@/lib/identity/avatar-upload'
 
 import { isBotChat } from './archive'
@@ -68,10 +69,15 @@ export async function setConversationAvatar(
   avatar: string | null,
   actorId: string,
   background?: BotAvatarBackground,
+  expectedAvatar?: string,
 ): Promise<boolean> {
   const $push = botChanged({ actorId, via: 'avatar_route' }, avatar)
   const result = await agentConversations().updateOne(
-    avatar === null ? { sessionId } : { sessionId, avatar: { $exists: true } },
+    {
+      sessionId,
+      userId: actorId,
+      ...(avatar === null ? {} : { avatar: expectedAvatar ?? { $exists: true } }),
+    },
     avatar === null
       ? { $unset: { avatar: '', avatarBackground: '' }, $push }
       : background === 'none'

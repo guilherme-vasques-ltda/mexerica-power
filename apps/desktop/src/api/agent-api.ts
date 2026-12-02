@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { receiveAgentAvatars } from '../lib/agentAvatarChoices.ts'
 import { publishRuntimeStates } from '../lib/agentRuntimeStates.ts'
 import { receiveConversationReadStates } from '../lib/agentUnreadSessions.ts'
@@ -130,6 +131,8 @@ export const agentApi = {
     teamId?: string,
     background?: string,
   ) => window.api.agentSetConversationAvatar(sessionId, avatar, teamId, background),
+  agentSetSuggestedBotFace: (sessionId: string, avatar: string, teamId: string) =>
+    window.api.agentSetSuggestedBotFace(sessionId, avatar, teamId),
   agentUploadConversationAvatar: (sessionId: string, image: Uint8Array, teamId?: string) =>
     window.api.agentUploadConversationAvatar(sessionId, image, teamId),
   agentSetBotInstructions: (sessionId: string, instructions: string, teamId?: string) =>

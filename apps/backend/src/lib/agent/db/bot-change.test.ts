@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -12,6 +13,7 @@ type Update = { $set?: object; $unset?: object; $push?: object; $setOnInsert?: o
 
 // Each write as it reaches Mongo: the face and its record must be one update.
 let updates: Update[] = []
+let filters: object[] = []
 const botId = new ObjectId()
 // The Bots whose stored photos were pruned.
 let pruned: string[] = []
@@ -19,7 +21,8 @@ let pruned: string[] = []
 useDb({
   db: (() => ({
     collection: () => ({
-      updateOne: (_filter: object, update: Update) => {
+      updateOne: (filter: object, update: Update) => {
+        filters.push(filter)
         updates.push(update)
 
         return Promise.resolve({ matchedCount: 1, modifiedCount: 1, upsertedCount: 1 })
@@ -49,6 +52,7 @@ const recorded = (event: object) => ({
 
 beforeEach(() => {
   updates = []
+  filters = []
   pruned = []
 })
 
@@ -78,6 +82,11 @@ test('changing a face and taking it away are both recorded', async () => {
       $push: recorded({ actorId: 'alice', via: 'avatar_route' }),
     },
   ])
+})
+
+test('changing the tint from a legacy editor matches the owner and the face it read', async () => {
+  await setConversationAvatar('s1', 'codaba', 'alice', 'sky', 'codaba')
+  expect(filters).toEqual([{ sessionId: 's1', userId: 'alice', avatar: 'codaba' }])
 })
 
 test('a background is stored with the face; none and taking the face away clear it', async () => {

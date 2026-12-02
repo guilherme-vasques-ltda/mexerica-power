@@ -82,7 +82,7 @@ export function BotTemplateDialog({
       // A template names a built-in avatar instead of shipping an image, so the bundle
       // carries none; give the Bot the Mexeriquinha the template shows. A failure keeps the
       // Bot's default avatar rather than failing an import that already succeeded.
-      await api.agentSetConversationAvatar(bot.sessionId, card.role, teamId).catch(() => undefined)
+      await api.agentSetSuggestedBotFace(bot.sessionId, card.role, teamId).catch(() => undefined)
 
       // Opened only once the sidebar lists the Bot (with its runtime state, so its first
       // turn shows as under way) and its chat is in memory: no blank screen in between.

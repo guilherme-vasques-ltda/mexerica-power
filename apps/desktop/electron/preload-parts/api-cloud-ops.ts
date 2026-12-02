@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { ListConversationsOptions } from '../agent/conversations-list'
 import type { AgentProvider } from '../../src/types/runtime'
 import { ipcRenderer } from 'electron'
@@ -247,6 +248,8 @@ export const cloudOpsApi = {
     ipcRenderer.invoke('agent:renameConversation', sessionId, title, teamId),
   agentSetConversationAvatar: (sessionId: string, ...rest: [string | null, string?, string?]) =>
     ipcRenderer.invoke('agent:setConversationAvatar', sessionId, ...rest),
+  agentSetSuggestedBotFace: (sessionId: string, avatar: string, teamId: string) =>
+    ipcRenderer.invoke('agent:setSuggestedBotFace', sessionId, avatar, teamId),
   agentSetConversationArchived: (sessionId: string, archived: boolean, teamId?: string) =>
     ipcRenderer.invoke('agent:setConversationArchived', sessionId, archived, teamId),
   agentSetConversationWatched: (sessionId: string, watching: boolean, teamId?: string) =>

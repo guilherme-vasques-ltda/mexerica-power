@@ -7,10 +7,12 @@ import {
   ALL_BOT_AVATARS,
   BOT_AVATAR_BACKGROUNDS,
   derivedAvatar,
+  derivedUpstreamAvatar,
   isBotAvatar,
 } from '@/lib/agent/bot-avatars'
 import { botInstructions } from '@/lib/agent/bot-instructions'
 import { startBotOnboarding } from '@/lib/agent/bot-onboarding'
+import { isMexeriquinha } from '@/lib/agent/mexeriquinhas'
 import { createBot } from '@/lib/agent/bots'
 import { startConversationTurn } from '@/lib/agent/conversation-turn'
 import {
@@ -63,15 +65,34 @@ agent.patch('/conversations/:sessionId/avatar', async (c) => {
 
   if (!conversation || conversation.userId !== userId)
     throw new AppError(404, 'not_found', 'Conversation not found')
-  const { avatar, background } = body.data
+  const { avatar: requested, background } = body.data
+  const legacyEcho = background !== undefined && requested === derivedUpstreamAvatar(sessionId)
+  if (legacyEcho && !conversation.avatar)
+    throw new AppError(400, 'invalid_request', 'Only a Bot has a face to change')
+  const avatar =
+    legacyEcho && conversation.avatar && isMexeriquinha(conversation.avatar)
+      ? conversation.avatar
+      : requested
 
-  if (!(await setConversationAvatar(sessionId, avatar, userId, background))) {
+  if (avatar !== requested && background === (conversation.avatarBackground ?? 'none'))
+    return c.json({ avatar, background })
+
+  if (
+    !(await setConversationAvatar(
+      sessionId,
+      avatar,
+      userId,
+      background,
+      legacyEcho ? conversation.avatar : undefined,
+    ))
+  ) {
+    if (legacyEcho) throw new AppError(409, 'conflict', 'The face changed. Try again.')
     if (body.data.avatar !== null && !conversation.avatar)
       throw new AppError(400, 'invalid_request', 'Only a Bot has a face to change')
     throw new AppError(404, 'not_found', 'Conversation not found')
   }
   // A photo the Bot wore until now is no longer its face.
-  if (conversation._id) await pruneAvatars(conversation._id.toHexString())
+  if (avatar === requested && conversation._id) await pruneAvatars(conversation._id.toHexString())
   // A Task is never in a chat.
   if (body.data.avatar === null) await leaveChats(sessionId, userId)
 
@@ -139,6 +160,8 @@ const createBotBody = z
     runtimeLabel: z.string().max(200).optional(),
   })
   .strict()
+
+agent.get('/bots/capabilities', (c) => c.json({ roleAvatars: true }))
 
 agent.post('/bots', async (c) => {
   const body = createBotBody.safeParse(await c.req.json().catch(() => ({})))

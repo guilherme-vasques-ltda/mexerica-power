@@ -6,6 +6,7 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { MEXERIQUINHA_DEFAULTS } from '@/lib/agent/mexeriquinhas'
+import { derivedUpstreamAvatar } from '@/lib/agent/bot-avatars'
 import { hostedAvatarOwner } from '@/lib/identity/avatar-url'
 import { options } from '@/lib/test/credential-options-fixture'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -51,6 +52,7 @@ let actors: string[] = []
 let stillThere = true
 let shells: Record<string, unknown>[] = []
 let currentAvatar: string | undefined
+let concurrentAvatar: string | undefined
 let member = true
 let claimWins = true
 let parentSessionId: string | undefined
@@ -90,7 +92,9 @@ useAgentDb({
     return true
   },
   // As the write: a face changes only on a Bot; taking it away works on any.
-  setConversationAvatar: async (_session, avatar, actorId, background) => {
+  setConversationAvatar: async (_session, avatar, actorId, background, expectedAvatar) => {
+    if (concurrentAvatar) currentAvatar = concurrentAvatar
+    if (expectedAvatar !== undefined && currentAvatar !== expectedAvatar) return false
     if (!stillThere || (avatar !== null && !currentAvatar)) return false
     saved.push(avatar)
     backgrounds.push(background)
@@ -150,6 +154,7 @@ beforeEach(() => {
   stillThere = true
   shells = []
   currentAvatar = undefined
+  concurrentAvatar = undefined
   member = true
   claimWins = true
   parentSessionId = undefined
@@ -195,6 +200,47 @@ test('a Mexeriquinha role, the base one and an upstream name are all faces', asy
     expect(await response.json()).toEqual({ avatar })
   }
   expect(saved).toEqual(['codaba', 'base', '07-ada'])
+})
+
+test('advertises support for role avatars', async () => {
+  const response = await app.request('/agent/bots/capabilities', {
+    headers: { authorization: 'Bearer test-token' },
+  })
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({ roleAvatars: true })
+})
+
+test('a legacy editor echo preserves the stored role; a different face is a choice', async () => {
+  currentAvatar = 'codaba'
+  const fallback = derivedUpstreamAvatar('s1')
+  const response = await pick(fallback, teamId, 'none')
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({ avatar: 'codaba', background: 'none' })
+  expect(saved).toEqual([])
+  expect(pruned).toEqual([])
+  expect((await pick(fallback, teamId, 'sky')).status).toBe(200)
+  expect(saved).toEqual(['codaba'])
+  expect(backgrounds).toEqual(['sky'])
+  expect(pruned).toEqual([])
+  expect(fallback).not.toBe('07-ada')
+  expect((await pick('07-ada', teamId, 'none')).status).toBe(200)
+  expect(saved).toEqual(['codaba', '07-ada'])
+  expect((await pick(fallback)).status).toBe(200)
+  expect(saved.at(-1)).toBe(fallback)
+})
+
+test('the legacy echo cannot bypass ownership or replace a concurrent face pick', async () => {
+  const fallback = derivedUpstreamAvatar('s1')
+  currentAvatar = 'codaba'
+  owner = 'someone-else'
+  expect((await pick(fallback, teamId, 'none')).status).toBe(404)
+  owner = caller
+  concurrentAvatar = '07-ada'
+  expect((await pick(fallback, teamId, 'sky')).status).toBe(409)
+  expect(saved).toEqual([])
+  expect(pruned).toEqual([])
 })
 
 test('a face named like an upstream one is still taken, as upstream took it', async () => {

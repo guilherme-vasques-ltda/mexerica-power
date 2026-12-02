@@ -1,11 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { api } from '../../../api'
-import { rememberOnboardingConnectors } from '../../../components/channels/onboardingConnectors'
-import { locale } from '../../../i18n'
-import { mexeriquinhaRole } from '../../../mexerica/mexeriquinhas'
+import { api } from '../../../api.ts'
+import { rememberOnboardingConnectors } from '../../../components/channels/onboardingConnectors.ts'
+import { locale } from '../../../i18n/index.ts'
+import { mexeriquinhaRole } from '../../../mexerica/mexeriquinhas.ts'
 
-import { withTimeout } from './starterSelection'
-import { connectableTools } from './tools'
+import { withTimeout } from './starterSelection.ts'
+import { connectableTools } from './tools.ts'
 
 import type { StarterRuntime } from './starterSelection'
 import type { TourTool } from './tools'
@@ -54,7 +54,7 @@ export async function createStarterBot({
   )
   const bot = await withTimeout(running, IMPORT_MS)
 
-  await withTimeout(api.agentSetConversationAvatar(bot.sessionId, avatar, teamId), AVATAR_MS)
+  await withTimeout(api.agentSetSuggestedBotFace(bot.sessionId, avatar, teamId), AVATAR_MS)
   rememberOnboardingConnectors(bot.privateChatId, connectableTools(picks))
 
   return bot.privateChatId
