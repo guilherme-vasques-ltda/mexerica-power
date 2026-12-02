@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="chat_bot_settings_owner_only">Só o proprietário pode alterar as configurações do modelo.</string>
-    <string name="app_name" translatable="false">Nuphos</string>
     <string name="welcome_body">Entre ou crie uma conta.</string>
     <string name="sign_in">Entrar</string>
     <string name="signing_in">Entrando…</string>
@@ -39,7 +38,6 @@
     <string name="for_session">Para esta tarefa</string>
     <string name="always_allow">Sempre permitir…</string>
     <string name="deny">Negar</string>
-    <string name="iam" translatable="false">IAM</string>
     <string name="auto_mode">Modo automático</string>
     <string name="bypass_permissions">Ignorar permissões</string>
     <string name="shell_desktop_trackpad">Arraste para mover o ponteiro. Toque para clicar e use dois dedos para rolar.</string>

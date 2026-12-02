@@ -77,7 +77,6 @@
         <item quantity="other">%1$d runtimes</item>
     </plurals>
     <string name="agent_runtime_count_current">%1$s · Atual</string>
-    <string name="agent_meter_cpu" translatable="false">CPU</string>
     <string name="agent_meter_mem">MEM</string>
     <string name="agent_meter_disk">DISCO</string>
     <string name="agent_memory_disk">Memória %1$s · Disco %2$s</string>

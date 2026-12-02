@@ -135,6 +135,7 @@
     <string name="chat_upload_progress">Enviando %1$s de %2$s</string>
     <plurals name="chat_byte_count">
         <item quantity="one">%1$s byte</item>
+        <item quantity="many">%1$s bytes</item>
         <item quantity="other">%1$s bytes</item>
     </plurals>
     <string name="chat_byte_count_unit">%1$s %2$s</string>
