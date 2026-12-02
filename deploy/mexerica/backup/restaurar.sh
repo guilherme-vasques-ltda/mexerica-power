@@ -116,7 +116,7 @@ conferir_tar() {
     falha 4 "nao consegui ler $descricao; nada foi alterado"
   case $tipos in *[!d-]*) falha 4 "$descricao tem link ou arquivo especial; recusado, nada foi alterado" ;; esac
   nomes=$(tar -t --quoting-style=escape "$@") || falha 4 "nao consegui ler $descricao; nada foi alterado"
-  ! printf '%s\n' "$nomes" | grep -Eq '^/|(^|/)\.\.(/|$)' ||
+  ! grep -Eq '^/|(^|/)\.\.(/|$)' <<<"$nomes" ||
     falha 4 "$descricao tem caminho absoluto ou com '..'; recusado, nada foi alterado"
 }
 
@@ -158,7 +158,7 @@ conferir_tar "a copia dos arquivos do rustfs" -zf "$C/arquivos/arquivos.tar.gz"
 [ ! -d "$C/configuracao/tunel" ] || [ -n "$TUNEL_DIR" ] ||
   falha 6 "o backup tem a credencial do tunel, mas TUNEL_DIR esta vazio; nada foi alterado"
 
-campo() { sed -n "s/^$1: //p" "$C/MANIFESTO.txt" | head -n 1; }
+campo() { sed -n "/^$1: /{s///p;q}" "$C/MANIFESTO.txt"; }
 CRIADO_EM=$(campo criado_em)
 DATA_ALERTA=""
 criado_s=$(date -u -d "$CRIADO_EM" +%s 2>/dev/null || echo 0)
@@ -171,7 +171,7 @@ fi
 ENV_PILHA=$PILHA_DIR/.env
 [ -f "$ENV_PILHA" ] || ENV_PILHA=$C/configuracao/env
 dcr() { (cd "$PILHA_DIR" && docker compose --env-file "$ENV_PILHA" "$@") </dev/null; }
-PROJETO=$(dcr config 2>/dev/null | sed -n 's/^name: //p' | head -n 1)
+PROJETO=$(dcr config 2>/dev/null | sed -n 's/^name: //p')
 [ -n "$PROJETO" ] || falha 6 "nao consegui ler a receita da pilha em $PILHA_DIR; nada foi alterado"
 # O passo 6 sobe a pilha com o .env do backup e o override que ficar. O nome do
 # projeto tem de ser o mesmo, senao ela sobe com volumes vazios de outro nome.
@@ -180,7 +180,7 @@ OVERRIDE_FINAL=$PILHA_DIR/docker-compose.override.yml
 receita=(-f "$PILHA_DIR/docker-compose.yml")
 [ ! -f "$OVERRIDE_FINAL" ] || receita+=(-f "$OVERRIDE_FINAL")
 PROJETO_FINAL=$( (cd "$PILHA_DIR" && docker compose --env-file "$C/configuracao/env" "${receita[@]}" config) </dev/null 2>/dev/null |
-  sed -n 's/^name: //p' | head -n 1)
+  sed -n 's/^name: //p')
 [ "$PROJETO_FINAL" = "$PROJETO" ] ||
   falha 6 "a pilha de hoje se chama '$PROJETO', mas com a configuracao do backup ela subiria como '${PROJETO_FINAL:-?}' (COMPOSE_PROJECT_NAME ou name: do override); ajuste para o mesmo nome e rode de novo. Nada foi alterado"
 volumes=""
@@ -231,10 +231,10 @@ read -r resposta || resposta=""
 # --- Daqui em diante muda a maquina. Uma falha deixa a pilha parada. ---
 
 passo 1 "parar a pilha"
-dcr down >/dev/null 2>&1 || falha 6 "docker compose down falhou"
+dcr down >/dev/null || falha 6 "docker compose down falhou"
 
 passo 2 "criar os conteineres do mongo e do rustfs, sem subir"
-dcr create mongo rustfs >/dev/null 2>&1 || falha 6 "docker compose create falhou"
+dcr create mongo rustfs >/dev/null || falha 6 "docker compose create falhou"
 MONGO=$(dcr ps -aq mongo)
 RUSTFS=$(dcr ps -aq rustfs)
 { [ -n "$MONGO" ] && [ -n "$RUSTFS" ]; } || falha 6 "nao achei os conteineres criados"
@@ -295,7 +295,7 @@ fi
 log "configuracao gravada"
 
 passo 6 "subir o mongo e o rustfs e conferir"
-dc up -d --wait --wait-timeout 300 mongo rustfs >/dev/null 2>&1 9>&- || falha 6 "o mongo ou o rustfs nao ficou saudavel"
+dc up -d --wait --wait-timeout 300 mongo rustfs >/dev/null 9>&- || falha 6 "o mongo ou o rustfs nao ficou saudavel"
 contar_documentos dc exec -T mongo >"$PASTA/contagem-final.txt" || falha 8 "nao consegui contar os documentos depois de subir"
 diff -u "$PASTA/contagem-restaurada.txt" "$PASTA/contagem-final.txt" >&2 ||
   falha 8 "a contagem mudou entre a gravacao e a subida do mongo"

@@ -85,7 +85,7 @@ reconciliar() {
         docker unpause "$id" >/dev/null || return 1
         log "reconciliacao: despausei o rustfs que uma execucao anterior deixou pausado"
       fi
-    elif ! printf '%s\n' "$pausado" | grep -qiE 'no such (object|container)'; then
+    elif ! grep -qiE 'no such (object|container)' <<<"$pausado"; then
       log "ERRO: nao consegui ver se o rustfs ($id) esta pausado: $pausado"
       return 1
     fi
@@ -148,7 +148,7 @@ listar_backups() {
     resposta=$(s3 "?list-type=2&max-keys=1000&prefix=$(codificar_url "$DESTINO_PREFIXO")$depois") || return 1
     chaves=$(printf %s "$resposta" | grep -o '<Key>[^<]*</Key>' | sed -e 's|^<Key>||' -e 's|</Key>$||' || true)
     [ -z "$chaves" ] || printf '%s\n' "$chaves"
-    printf %s "$resposta" | grep -q '<IsTruncated>true</IsTruncated>' || break
+    case $resposta in *'<IsTruncated>true</IsTruncated>'*) ;; *) break ;; esac
     ultima=$(printf %s "$chaves" | tail -n 1 |
       sed -e 's/&lt;/</g' -e 's/&gt;/>/g' -e 's/&quot;/"/g' -e "s/&apos;/'/g" -e 's/&amp;/\&/g')
     depois="&start-after=$(codificar_url "$ultima")"

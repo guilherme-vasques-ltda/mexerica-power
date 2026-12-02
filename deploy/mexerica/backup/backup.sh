@@ -141,6 +141,8 @@ VOLUME_RUSTFS=$(volume_em "$RUSTFS" /data)
 if [ "$PAUSAR_ARQUIVOS" = 1 ]; then
   # A marca vem antes da pausa: se o job morrer no meio, a proxima execucao
   # (ou o ExecStopPost do systemd) sabe que precisa despausar.
+  [ "$(docker inspect -f '{{.State.Paused}}' "$RUSTFS")" = false ] ||
+    falha 4 "o rustfs ja estava pausado por outra pessoa ou processo; despause e rode de novo"
   printf '%s\n' "$RUSTFS" >"$ESTADO_DIR/pausado"
   PAUSADO=1
   docker pause "$RUSTFS" >/dev/null || falha 4 "nao consegui pausar o rustfs (use PAUSAR_ARQUIVOS=0 se o sistema nao permite pausa)"
@@ -205,9 +207,9 @@ if [ "$MANTER" = 0 ]; then
   exit 0
 fi
 lista=$(listar_backups) || falha 8 "nao consegui listar o bucket"
-printf '%s\n' "$lista" | grep -qxF "$OBJETO" || falha 8 "o backup novo nao aparece na lista do bucket; nada foi apagado"
+grep -qxF "$OBJETO" <<<"$lista" || falha 8 "o backup novo nao aparece na lista do bucket; nada foi apagado"
 apagar=$(printf '%s\n' "$lista" | head -n "-$MANTER")
-! printf '%s\n' "$apagar" | grep -qxF "$OBJETO" ||
+! grep -qxF "$OBJETO" <<<"$apagar" ||
   falha 8 "o bucket tem $MANTER backups com data posterior a do novo (relogio atrasado?); nada foi apagado"
 RESPOSTA=$TRABALHO_DIR/resposta-retencao
 for antigo in $apagar; do
