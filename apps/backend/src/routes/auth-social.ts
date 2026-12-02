@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { Hono } from 'hono'
 import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 
@@ -19,6 +21,7 @@ import {
   findPendingNativeSession,
 } from '@/lib/native-auth'
 import { generateOpaqueToken, hashToken, safeEqualStr } from '@/lib/oauth/tokens'
+import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
 import { deviceApproval, escapeHtml, providerName, safeNext } from '@/routes/device-approval'
 
 import type { SocialProvider } from '@/lib/identity/social'
@@ -43,7 +46,8 @@ socialAuth.get('/login', async (c) => {
   // Only configured providers are offered; with none, clients show no provider button.
   const providers = await configuredProviders()
   const links = providers.map(
-    (p) => `<a href="${p}/start${suffix}">Continue with ${escapeHtml(providerName(p))}</a>`,
+    (p) =>
+      `<a href="${p}/start${suffix}">${browserCopy.continueWith(escapeHtml(providerName(p)))}</a>`,
   )
 
   if (!links.length)
@@ -54,7 +58,7 @@ socialAuth.get('/login', async (c) => {
   if (providers.includes('oidc')) c.header('X-Nuphos-Social-Oidc-Name', config.auth.oidc.name)
 
   return c.html(
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Sign in to Nuphos</title><style>body{font:18px system-ui;max-width:360px;margin:15vh auto;padding:24px}a{display:block;padding:16px;margin:16px 0;border:1px solid;border-radius:8px;color:inherit;text-decoration:none}</style><h1>Sign in to Nuphos</h1>${links.join('')}<p>Use the same provider as your existing account.</p></html>`,
+    `<!doctype html><html lang="${browserLanguage}"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>${browserCopy.social.heading}</title><style>body{font:18px system-ui;max-width:360px;margin:15vh auto;padding:24px}a{display:block;padding:16px;margin:16px 0;border:1px solid;border-radius:8px;color:inherit;text-decoration:none}</style><h1>${browserCopy.social.heading}</h1>${links.join('')}<p>${browserCopy.social.instructions}</p></html>`,
   )
 })
 
@@ -168,7 +172,7 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
     if (attempt.next) return c.redirect(attempt.next)
 
     return c.html(
-      '<!doctype html><html lang="en"><meta charset="utf-8"><title>Signed in</title><h1>Signed in to Nuphos</h1><p>You can return to your workspace.</p></html>',
+      `<!doctype html><html lang="${browserLanguage}"><meta charset="utf-8"><title>${browserCopy.social.success}</title><h1>${browserCopy.social.success}</h1><p>${browserCopy.social.return}</p></html>`,
     )
   } catch {
     if (attempt.handle) await abandonNativeSession(attempt.handle)
