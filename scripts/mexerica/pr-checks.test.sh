@@ -1,44 +1,57 @@
 #!/usr/bin/env bash
-# Exercises scripts/check-dco.sh and scripts/mexerica/check-format-ratchet.sh
-# against a throwaway repository. Run from the repository root after
-# `bun install`:
+# Exercises scripts/check-dco.sh and the scripts in scripts/mexerica/ against
+# throwaway repositories. Run from the repository root after \`bun install\`:
 #
 #   bash scripts/mexerica/pr-checks.test.sh
 set -euo pipefail
 
 root="$PWD"
-export PRETTIER="$root/node_modules/.bin/prettier"
 dco="$root/scripts/check-dco.sh"
-ratchet="$root/scripts/mexerica/check-format-ratchet.sh"
-repo="$(mktemp -d)"
-trap 'rm -rf "$repo"' EXIT
+ratchet="$root/scripts/mexerica/format-ratchet.mjs"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+out="$work/out"
 failures=0
 
 expect() {
   local want="$1" name="$2"
   shift 2
   local got=0
-  "$@" >"$repo.out" 2>&1 || got=$?
+  "$@" >"$out" 2>&1 || got=$?
   if [[ "$got" -eq "$want" ]]; then
     echo "ok   - $name"
   else
     echo "FAIL - $name (exit $got, wanted $want)"
-    sed 's/^/       /' "$repo.out"
+    sed 's/^/       /' "$out"
     failures=$((failures + 1))
   fi
 }
 
-cd "$repo"
-git init --quiet --initial-branch=main
-git config user.name "Test Author"
-git config user.email "author@example.invalid"
-git config commit.gpgsign false
-cp "$root/.prettierrc.json" .prettierrc.json
-printf 'export const a = 1\n' >good.ts
-printf 'export const   b=2;\n' >bad.ts
-git add . && git commit --quiet -s -m "base"
-base="$(git rev-parse HEAD)"
+expect_output() {
+  local name="$1" pattern="$2"
+  if grep -qF -- "$pattern" "$out"; then
+    echo "ok   - $name"
+  else
+    echo "FAIL - $name (no '$pattern' in the output)"
+    sed 's/^/       /' "$out"
+    failures=$((failures + 1))
+  fi
+}
 
+new_repo() {
+  cd "$work"
+  rm -rf "$work/repo"
+  git init --quiet --initial-branch=main "$work/repo"
+  cd "$work/repo"
+  git config user.name "Test Author"
+  git config user.email "author@example.invalid"
+  git config commit.gpgsign false
+}
+
+# ---- DCO ---------------------------------------------------------------------
+new_repo
+git commit --quiet --allow-empty -s -m "base"
+base="$(git rev-parse HEAD)"
 git commit --quiet --allow-empty -s -m "signed"
 expect 0 "dco: a signed commit passes" bash "$dco" "$base" HEAD
 git commit --quiet --allow-empty -m "unsigned"
@@ -46,36 +59,118 @@ expect 1 "dco: a commit without sign-off fails" bash "$dco" "$base" HEAD
 git reset --quiet --hard "$base"
 git commit --quiet --allow-empty -m "other" -m "Signed-off-by: Someone Else <other@example.invalid>"
 expect 1 "dco: a sign-off that does not match the author fails" bash "$dco" "$base" HEAD
-git reset --quiet --hard "$base"
+
+# ---- format ratchet ----------------------------------------------------------
+# The policy root stands for the base checkout the workflow trusts. The
+# pull request's changes live only in the repository's Git objects.
+new_repo
+cp "$root/.prettierrc.json" .prettierrc.json
+printf 'dist\n' >.prettierignore
+printf '{ "name": "fixture", "devDependencies": { "prettier": "3.9.6" } }\n' >package.json
+printf 'export const a = 1\n' >good.ts
+printf 'export const   b=2;\n' >bad.ts
+mkdir -p scripts/mexerica
+cp "$ratchet" scripts/mexerica/format-ratchet.mjs
+git add . && git commit --quiet -s -m "base"
+base="$(git rev-parse HEAD)"
+policy="$work/policy"
+git worktree add --quiet --detach "$policy" "$base"
+ln -s "$root/node_modules" "$policy/node_modules"
+
+check() { node "$policy/scripts/mexerica/format-ratchet.mjs" "$policy" "$work/repo" "$base" HEAD; }
+own_policy() {
+  ln -sfn "$root/node_modules" node_modules
+  expect 0 "format: control, the same change passes under its own policy"     node "$policy/scripts/mexerica/format-ratchet.mjs" "$work/repo" "$work/repo" "$base" HEAD
+}
+reset() { git reset --quiet --hard "$base" && git clean --quiet -fdx; }
 
 printf 'export const   b=3;\n' >bad.ts
 git commit --quiet -s -am "touch a file the base already flagged"
-expect 0 "format: a file already unformatted on the base only warns" bash "$ratchet" "$base" HEAD
-grep -q '::warning file=bad.ts::' "$repo.out" || { echo "FAIL - format: the warning names bad.ts"; failures=$((failures + 1)); }
+expect 0 "format: a file already unformatted on the base only warns" check
+expect_output "format: the warning names bad.ts" "::warning file=bad.ts::"
+reset
 
 printf 'export const   c=4;\n' >new.ts
 git add new.ts && git commit --quiet -s -m "add an unformatted file"
-expect 1 "format: a new unformatted file fails" bash "$ratchet" "$base" HEAD
-git reset --quiet --hard "$base"
+expect 1 "format: a new unformatted file fails" check
+reset
 
 printf 'export const   a=1;\n' >good.ts
 git commit --quiet -s -am "unformat a formatted file"
-expect 1 "format: unformatting a formatted file fails" bash "$ratchet" "$base" HEAD
-git reset --quiet --hard "$base"
+expect 1 "format: unformatting a formatted file fails" check
+reset
 
 printf 'export const c = 4\n' >new.ts
-git add new.ts && git commit --quiet -s -m "add a formatted file"
-expect 0 "format: a formatted change passes" bash "$ratchet" "$base" HEAD
+git rm --quiet bad.ts
+git add new.ts && git commit --quiet -s -m "add a formatted file and delete one"
+expect 0 "format: a formatted change and a deletion pass" check
+reset
 
+printf 'export const c = (\n' >broken.ts
+git add broken.ts && git commit --quiet -s -m "add a file Prettier cannot parse"
+expect 1 "format: a file Prettier cannot parse fails" check
+expect_output "format: the parse error names the file" "::error file=broken.ts::"
+reset
+
+printf 'export const c = 4;\n' >new.ts
 printf '{ "semi": true }\n' >.prettierrc.json
-git add .prettierrc.json && git commit --quiet -s -m "change the prettier config"
-expect 1 "format: a config change rechecks files the range did not touch" bash "$ratchet" "$base" HEAD
-grep -q '::error file=good.ts::' "$repo.out" || { echo "FAIL - format: the config change flags good.ts"; failures=$((failures + 1)); }
+git add . && git commit --quiet -s -m "relax the root config"
+expect 1 "format: a config change in the pull request does not relax the check" check
+own_policy
+reset
 
-git checkout --quiet "$base"
-expect 2 "format: refuses to run when the head is not checked out" bash "$ratchet" "$base" main
+mkdir sub
+printf '{ "semi": true }\n' >sub/.prettierrc.json
+printf 'export const c = 4;\n' >sub/new.ts
+git add . && git commit --quiet -s -m "add a nested config"
+expect 1 "format: a nested config in the pull request does not relax the check" check
+own_policy
+reset
 
-rm -f "$repo.out"
+printf '[*]\nindent_size = 8\n' >.editorconfig
+printf 'export const   c=4;\n' >new.ts
+printf '*.ts\n' >>.prettierignore
+git add . && git commit --quiet -s -m "ignore TypeScript files"
+expect 1 "format: an ignore-list or editorconfig change does not relax the check" check
+own_policy
+reset
+
+printf 'process.exit(0)\n' >scripts/mexerica/format-ratchet.mjs
+printf '{ "name": "fixture", "devDependencies": { "prettier": "0.0.1" } }\n' >package.json
+printf 'lockfile\n' >bun.lock
+printf 'export const   c=4;\n' >new.ts
+git add . && git commit --quiet -s -m "replace the checker, manifest and lockfile"
+expect 1 "format: a changed script, manifest or lockfile does not relax the check" check
+reset
+
+mkdir -p odd
+printf 'export const   c=4;\n' >'odd/a space.ts'
+printf 'export const   c=4;\n' >'odd/-dash.ts'
+printf 'export const   c=4;\n' >'odd/ação.ts'
+printf 'export const   c=4;\n' >"$(printf 'odd/line\nbreak.ts')"
+printf 'export const   c=4;\n' >'odd/a,b:c%.ts'
+git add . && git commit --quiet -s -m "add unformatted files with unusual names"
+expect 1 "format: unusual names are checked" check
+expect_output "format: a name with a space is reported" "::error file=odd/a space.ts::"
+expect_output "format: a name with a leading dash is reported" "::error file=odd/-dash.ts::"
+expect_output "format: a non-ASCII name is reported as is" "::error file=odd/ação.ts::"
+expect_output "format: a newline in a name is escaped" "::error file=odd/line%0Abreak.ts::"
+expect_output "format: commas, colons and percent signs are escaped" "::error file=odd/a%2Cb%3Ac%25.ts::"
+reset
+
+mkdir -p odd
+printf 'export const c = 4\n' >'odd/a space.ts'
+printf 'export const c = 4\n' >"$(printf 'odd/line\nbreak.ts')"
+git add . && git commit --quiet -s -m "add formatted files with unusual names"
+expect 0 "format: formatted files with unusual names pass" check
+reset
+
+expect 2 "format: a revision Git cannot read is an error" \
+  node "$policy/scripts/mexerica/format-ratchet.mjs" "$policy" "$work/repo" "$base" no-such-revision
+expect 2 "format: a policy root without Prettier is an error" \
+  node "$policy/scripts/mexerica/format-ratchet.mjs" "$work" "$work/repo" "$base" HEAD
+git worktree remove --force "$policy"
+
 if [[ $failures -gt 0 ]]; then
   echo "$failures check(s) failed."
   exit 1
