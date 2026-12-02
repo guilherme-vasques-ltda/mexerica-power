@@ -135,7 +135,7 @@
         }
       ],
       "category": "public.app-category.developer-tools",
-      "icon": "build/icon.icns",
+      "icon": "build/AppIcon.icon",
       "minimumSystemVersion": "12.0",
       "protocols": [
         {
@@ -195,6 +195,13 @@
         "to": "native",
         "filter": [
           "*.node"
+        ]
+      },
+      {
+        "from": "../../brand/assets/logo/05-icone-app/opcoes",
+        "to": "app-icons",
+        "filter": [
+          "*.png"
         ]
       }
     ],

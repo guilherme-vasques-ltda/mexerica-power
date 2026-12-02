@@ -1,9 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { before, mock, test } from 'node:test'
 
 const icons: string[] = []
 const badges: string[] = []
-let applyAppIcon: (icon: string) => void
+let applyAppIcon: (icon: 'icone-01-laranja-close') => void
 // Optional so the test fails at the assertion, not the call, where it does not exist yet.
 let setDockBadge: ((count: unknown) => void) | undefined
 
@@ -13,22 +14,28 @@ before(async () => {
       app: {
         getAppPath: () => '/Applications/Nuphos.app/Contents/Resources/app.asar',
         isPackaged: true,
+        on: mock.fn(),
         dock: {
           setIcon: (icon: string) => icons.push(icon),
           setBadge: (badge: string) => badges.push(badge),
         },
       },
+      BrowserWindow: { getAllWindows: () => [] },
+      nativeImage: { createEmpty: () => 'empty' },
     },
+  })
+  Object.defineProperty(process, 'resourcesPath', {
+    value: '/Applications/Nuphos.app/Contents/Resources',
   })
   ;({ applyAppIcon, setDockBadge } = await import('./app-icon.ts'))
 })
 
 // main.js is an ES module: a bare __dirname here threw at startup and no window opened.
-test('sets the Dock icon from the packaged renderer files', () => {
+test('sets the Dock icon from the packaged app icons', () => {
   Object.defineProperty(process, 'platform', { value: 'darwin' })
-  applyAppIcon('A')
+  applyAppIcon('icone-01-laranja-close')
   assert.deepEqual(icons, [
-    '/Applications/Nuphos.app/Contents/Resources/app.asar/dist/app-icons/A.png',
+    '/Applications/Nuphos.app/Contents/Resources/app-icons/icone-01-laranja-close.png',
   ])
 })
 
