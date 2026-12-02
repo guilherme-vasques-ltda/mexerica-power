@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The instabox connection shared by the Box provider: the deployment's key,
 // bounded timeouts, and the commands a fresh machine runs.
 
@@ -178,6 +179,11 @@ export function requireBackendUrl(): string {
 
 export function boxesAvailable(): boolean {
   return config.box.instabox !== null && boxBackendUrl() !== undefined
+}
+
+export function requireBoxesAvailable(available = boxesAvailable()): void {
+  if (!available)
+    throw new AppError(503, 'box_unavailable', 'This computer is unavailable on this server.')
 }
 
 /**

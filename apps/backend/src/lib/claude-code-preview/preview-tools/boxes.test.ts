@@ -1,12 +1,17 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { Sandbox } from '@insforge/instabox-sdk'
+import { afterEach, beforeEach, expect, mock, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
-import { afterEach, beforeEach, expect, test } from 'bun:test'
 
+import { config } from '@/config'
 import { deviceAccessDeps } from '@/lib/agent/devices/box-access'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAgentDevicePresence } from '@/lib/test/doubles/agent-devices-presence'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
-import { useBoxInstabox } from '@/lib/test/doubles/box-instabox'
+import { real, useBoxInstabox } from '@/lib/test/doubles/box-instabox'
+import { useBoxInstaboxAccount } from '@/lib/test/doubles/box-instabox-account'
+import { useBoxInstaboxLimit } from '@/lib/test/doubles/box-instabox-limit'
 import { useModels } from '@/lib/test/doubles/models'
 
 import { boxToolModule } from './boxes'
@@ -57,7 +62,7 @@ useAgentDb({
     },
   })) as never,
 })
-useAgentDeviceStore({
+const installDevices = useAgentDeviceStore({
   getAgentDevice: (_u: string, id: string) =>
     Promise.resolve(devices.find((d) => d.deviceId === id) ?? null),
   listTeamBoxes: () => Promise.resolve(devices),
@@ -72,11 +77,12 @@ useAgentDeviceStore({
     return Promise.resolve(true)
   },
 })
+
 useAgentDevicePresence({
   isDevicePresent: () => Promise.resolve(true),
   waitForPresence: () => Promise.resolve(true),
 })
-useBoxInstabox({
+const installBoxes = useBoxInstabox({
   boxState: () => Promise.resolve('running'),
   createBox: (...args: unknown[]) => {
     calls.push(['create', ...args])
@@ -97,6 +103,12 @@ useBoxInstabox({
   },
 })
 
+useBoxInstaboxAccount({
+  findInstaboxAccount: () => Promise.resolve({}),
+  boxConnection: () => Promise.resolve({ apiKey: 'test' }),
+})
+useBoxInstaboxLimit({ boxSize: () => Promise.resolve({ vcpus: 2, memMiB: 4096 }) })
+
 const savedDeps = { ...deviceAccessDeps }
 
 beforeEach(() => {
@@ -116,6 +128,41 @@ afterEach(() => {
 })
 
 const handlers = () => boxToolModule(ctx, { publish: async () => {} }).handlers(ctx)
+
+test('a disabled deployment refuses team Box creation and start before storage or provider calls', async () => {
+  const savedUrl = config.agent.publicBackendUrl
+  const savedInstabox = config.box.instabox
+  const order = spyOn(Sandbox, 'create').mockRejectedValue(new Error('unexpected order'))
+  const connect = spyOn(Sandbox, 'connect').mockRejectedValue(new Error('unexpected connection'))
+  const insert = mock(() => Promise.reject(new Error('unexpected device insert')))
+
+  config.agent.publicBackendUrl = 'https://api.example.test'
+  config.box.instabox = null
+  installDevices({ insertBoxAgentDevice: insert })
+  installBoxes({ createBox: real.createBox })
+  try {
+    const result = await Promise.all([
+      handlers().create_box!({ label: 'Create', accountId }),
+      handlers().update_box!({ label: 'Start', deviceId: 'team-box', action: 'start' }),
+    ])
+
+    for (const refusal of result) {
+      expect(refusal.isError).toBe(true)
+      expect(refusal.content).toEqual([
+        { type: 'text', text: 'This computer is unavailable on this server.' },
+      ])
+    }
+    expect(order).not.toHaveBeenCalled()
+    expect(connect).not.toHaveBeenCalled()
+    expect(insert).not.toHaveBeenCalled()
+    expect(calls).toEqual([])
+  } finally {
+    config.agent.publicBackendUrl = savedUrl
+    config.box.instabox = savedInstabox
+    order.mockRestore()
+    connect.mockRestore()
+  }
+})
 
 test('lists only Boxes on the team’s instabox accounts', async () => {
   const result = await handlers().list_boxes!({ label: 'List' })

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Starts a session's next turn from its queue, in arrival order.
 
 import { wakeOfflineBox } from '@/lib/agent/devices/box-wake'
@@ -31,9 +32,8 @@ const runtimeAccepts = (state: SessionExecutionState) =>
 
 /**
  * Whether this conversation may run its queue now; schedules a retry when it should wait.
- * `detached` when its runtime did not answer the status read: the same `disconnected`
- * state the chat route queues a new message on (routes-chat-post.ts, admitQueueableChat).
- * Keep the two in step.
+ * A status read without an answer is `detached` here and `disconnected` for chat admission
+ * (routes-chat-post.ts, admitQueueableChat). Keep those paths in step.
  */
 async function ready(userId: string, sessionId: string, target: AgentConversation | null) {
   // The holder runs this again when it lets go.
@@ -103,7 +103,11 @@ async function waitForBox(
   try {
     if (!(await wakeOfflineBox(target?.runtimeId))) return false
   } catch (error) {
-    if (!(error instanceof AppError) || error.code !== 'box_vcpu_limit') throw error
+    if (
+      !(error instanceof AppError) ||
+      (error.code !== 'box_vcpu_limit' && error.code !== 'box_unavailable')
+    )
+      throw error
     const refused = await takePendingUserMessages(userId, sessionId, queueHead(queue, userId))
 
     await reportUndelivered(

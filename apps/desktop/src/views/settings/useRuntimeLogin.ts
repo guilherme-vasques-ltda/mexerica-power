@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
+import { parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { useStableCallback } from '../../hooks/useStableCallback'
@@ -87,8 +89,15 @@ export function useRuntimeLogin(
           if (status.online) start()
           else timer = setTimeout(whenReachable, 2_000)
         },
-        () => {
-          if (!stopped) timer = setTimeout(whenReachable, 3_000)
+        (cause: unknown) => {
+          if (stopped) return
+          if (parseAtlasError(cause).code === 'box_unavailable') {
+            setError(t('This computer is unavailable on this server.'))
+            toast.apiError(t('Could not start sign-in'), cause)
+
+            return
+          }
+          timer = setTimeout(whenReachable, 3_000)
         },
       )
     }

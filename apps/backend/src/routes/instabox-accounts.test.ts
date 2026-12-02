@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Replace key swaps the API key of the same binding, so the team's computers on it stay
 // attached, and only after instabox takes the new key as it takes a new account's.
-import { afterEach, beforeEach, expect, test } from 'bun:test'
+import { afterEach, beforeEach, expect, mock, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -117,4 +118,24 @@ test('the account list shows when its key was rejected', async () => {
   expect((await response.json()) as unknown).toMatchObject({
     accounts: [{ id: accountId.toHexString(), keyRejectedAt: expect.any(String) }],
   })
+})
+
+test('new binding is refused while disabled, but administrators can still replace an existing key', async () => {
+  config.box.instabox = null
+  const lookup = mock(() => Promise.reject(new Error('unexpected provider lookup')))
+
+  globalThis.fetch = lookup as unknown as typeof fetch
+  const response = await app().request('/', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ label: 'New account', apiKey: 'ibk_new' }),
+  })
+
+  expect(response.status).toBe(503)
+  expect(await response.json()).toMatchObject({ error: { code: 'box_unavailable' } })
+  expect(lookup).not.toHaveBeenCalled()
+  expect(updates).toEqual([])
+  instaboxAnswers(200)
+  expect((await replace('ibk_new')).status).toBe(204)
+  expect(updates).toHaveLength(1)
 })

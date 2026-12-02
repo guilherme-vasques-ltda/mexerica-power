@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { accountFailure, accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { apiUrl } from '../api-endpoint.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
@@ -55,16 +56,20 @@ export async function call<T>(
   method: string,
   route: string,
   body?: unknown,
-  opts?: { retry?: boolean; timeoutMs?: number },
+  opts?: { retry?: boolean; timeoutMs?: number; account?: SignedIn; noRedirect?: boolean },
 ): Promise<T> {
-  const account = await signedIn()
+  const account = opts?.account ?? (await signedIn())
+
+  stillCurrent(account)
   const headers: Record<string, string> = {
     authorization: `Bearer ${account.token}`,
     [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
   }
   const requestId = tagRequest(headers)
-  const get = beginGet(account, method, route, headers)
-  const init: RequestInit = { method, headers }
+  const get = opts?.noRedirect ? undefined : beginGet(account, method, route, headers)
+  const init: RequestInit = opts?.noRedirect
+    ? { method, headers, redirect: 'error', cache: 'no-store' }
+    : { method, headers }
 
   if (body instanceof Uint8Array) {
     init.body = body
