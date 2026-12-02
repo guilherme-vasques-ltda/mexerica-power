@@ -4,26 +4,26 @@ Como montar o servidor da Mexerica numa máquina Ubuntu, do zero, com contêiner
 
 A base é a receita do upstream em [`deploy/compose`](../compose/README.md), que fica intocada. Esta pasta guarda só o que a Mexerica acrescenta:
 
-| Arquivo                          | Para que serve                                                                       |
-| -------------------------------- | ------------------------------------------------------------------------------------ |
-| `docker-compose.override.yml`    | Ajustes para o Podman, religar depois do boot, e-mail, Composio e o serviço do túnel |
-| `cloudflared/config.example.yml` | Configuração do túnel, sem a credencial                                              |
-| `env.exemplo`                    | Linhas que entram no `.env` além das que o `init-env.sh` gera                        |
+| Arquivo                          | Para que serve                                                                                       |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `docker-compose.override.yml`    | Perfil de produção, Redis, ajustes para o Podman, religar depois do boot, e-mail, Composio e o túnel |
+| `cloudflared/config.example.yml` | Configuração do túnel, sem a credencial                                                              |
+| `env.exemplo`                    | Linhas que entram no `.env` além das que o `init-env.sh` gera                                        |
+| `producao.md`                    | Troca de um servidor que já roda no perfil de desenvolvimento, com o caminho de volta                |
 
 Segredos (o `.env` e a credencial do túnel) nunca entram no repositório. Ficam no 1Password e no servidor.
 
 ## Limites desta receita
 
-- A pilha usa o perfil de desenvolvimento do compose.
-- Sem Redis, os gatilhos agendados e as filas em segundo plano ficam desligados.
-- O banco e os arquivos ficam em volumes locais da máquina.
+- O banco, os arquivos e o Redis ficam em volumes locais da máquina.
+- Um só Redis, sem réplica: o Sentinel está lá porque o backend só conecta por ele.
 - A receita sozinha não liga backup; ele fica numa pasta à parte (veja abaixo).
 
-Antes de pôr dados de gente de verdade, configure backup com restauração testada e o perfil de produção.
+Antes de pôr dados de gente de verdade, configure backup com restauração testada.
 
 O backup cifrado, com envio a um bucket S3 compatível e restauração numa máquina limpa, está em [backup/README.md](backup/README.md). Siga o guia de lá: ligue o aviso de falha e o bloqueio do bucket (o script não confere o bloqueio; confira você, fora do servidor) e faça um ensaio de restauração antes de contar com ele. A restauração exige o sha256 do backup que o aviso de sucesso recebeu.
 
-Enquanto a pilha estiver no perfil de desenvolvimento, deixe o endereço público restrito a quem testa, por exemplo com uma regra de acesso da Cloudflare na frente dele. Configure o perfil de produção antes de divulgar o endereço.
+O override sobe o backend no perfil de produção, com Redis. Um servidor que já roda uma versão anterior desta receita, no perfil de desenvolvimento, troca de perfil pelo passo a passo de [producao.md](producao.md), que tem o caminho de volta. Não copie o override novo sem seguir esse passo a passo: sem a chave certa em `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY`, as senhas de runtime já gravadas ficam ilegíveis.
 
 ## Nota de atualização
 
@@ -114,7 +114,7 @@ cd ~/mexerica-power/deploy/compose
 cp ../mexerica/docker-compose.override.yml .
 ```
 
-Acrescente ao `.env` as linhas de [`env.exemplo`](env.exemplo), com os seus valores. Em `NUPHOS_PUBLIC_BACKEND_URL`, ponha o endereço público que o túnel vai servir, por exemplo `https://api.example.com`; sem ele, o `docker compose` para com erro. Em `NUPHOS_EMAIL_FROM`, use um remetente de um domínio seu verificado no Resend, por exemplo `Mexerica <no-reply@example.com>`.
+Acrescente ao `.env` as linhas de [`env.exemplo`](env.exemplo), com os seus valores. Num servidor novo, gere `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` com `openssl rand -base64 32` e `REDIS_PASSWORD` com `openssl rand -hex 32`. Em `NUPHOS_PUBLIC_BACKEND_URL`, ponha o endereço público que o túnel vai servir, por exemplo `https://api.example.com`; sem ele, o `docker compose` para com erro. Em `NUPHOS_EMAIL_FROM`, use um remetente de um domínio seu verificado no Resend, por exemplo `Mexerica <no-reply@example.com>`. Sem o Resend, o código de login sai só pelo `nuphos-admin sign-in-code` (veja [producao.md](producao.md#antes-do-dia)).
 
 ## 4. Túnel da Cloudflare
 
@@ -144,6 +144,7 @@ cd ~/mexerica-power/deploy/compose
 docker compose up -d --build --wait --wait-timeout 600
 docker compose ps
 curl -s http://127.0.0.1:3000/health/ready      # {"status":"ok"}
+curl -s http://127.0.0.1:3000/health/redis      # {"status":"ok"}
 ```
 
 Depois, de fora do servidor, confira o endereço público que você configurou, e não outro: ele é o valor de `NUPHOS_PUBLIC_BACKEND_URL` no `.env` e o hostname do `config.yml` do túnel. Com `https://api.example.com` como exemplo:
@@ -159,7 +160,7 @@ curl -s -H "CF-Access-Client-Id: $CF_ACCESS_CLIENT_ID" -H "CF-Access-Client-Secr
   https://api.example.com/health/ready
 ```
 
-**Atenção: só em servidor próprio de teste.** A verificação completa do upstream, `python3 smoke.py` na mesma pasta, cria usuários e times de teste no banco e reinicia todos os serviços no meio. Leva cerca de dois minutos. Nunca rode num servidor com gente usando.
+A verificação completa do upstream, `smoke.py`, espera a pilha sem Redis e falha com este override. Confira o servidor com os passos 6 a 8 de [producao.md](producao.md#no-dia).
 
 **Atenção: só em servidor próprio de teste.** O par de comandos abaixo para e religa todos os contêineres, e o servidor fica fora do ar nesse intervalo. Nunca rode num servidor com gente usando. Ele confere que tudo volta depois de um boot sem reiniciar a máquina:
 
@@ -173,3 +174,4 @@ systemctl --user start podman-restart.service   # religa os de política "always
 - Dentro de `ssh ... 'bash -s' <<EOF`, o `docker compose exec` consome a entrada do script. Use `< /dev/null` em cada comando do compose.
 - `sudo -u mexerica install /dev/stdin destino` falha por permissão. Use `sudo -u mexerica sh -c "umask 077; cat > destino"`.
 - A receita usa `restart: unless-stopped`, que o Podman não religa depois de um boot. O override troca por `always`.
+- No perfil de produção, um runtime do próprio servidor é registrado como `ws://runtime.mexerica.svc:8080/acp`. O backend recusa `ws://runtime:8080/acp` (erro 422 `invalid_runtime_url`).
