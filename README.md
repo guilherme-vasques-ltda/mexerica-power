@@ -83,9 +83,12 @@ sign-in screen, then the upstream hosted service. Before you run `nuphos login`,
 check those variables (`env | grep -E 'NUPHOS_API_URL|ATLAS_API_URL|NUPHOS_LOGIN_URL'`)
 and set `NUPHOS_API_URL` to your server's address or unset them. The browser
 sign-in page uses `NUPHOS_LOGIN_URL` when it is set, so unset it unless it
-points at your own server. To leave an older sign-in, run `nuphos logout` before
-you change the address, so the CLI revokes its token on the server that issued
-it.
+points at your own server. To leave an older sign-in, check those variables
+first, then run `nuphos logout` before you change the address. Logout clears the
+local sign-in and tries to revoke this device's token on the server the CLI
+points at in that moment, but it ignores errors and timeouts, so the token can
+stay valid. To be sure, run `nuphos token list` and `nuphos token revoke <id>`
+against that server before you sign out.
 
 ## Code documentation
 

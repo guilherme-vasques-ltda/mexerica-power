@@ -31,7 +31,7 @@ O `docker-compose.override.yml` não traz mais um endereço público fixo: ele l
 NUPHOS_PUBLIC_BACKEND_URL=https://api.example.com   # troque pelo seu endereço público
 ```
 
-Sem essa linha, todo comando do `docker compose` com o override novo termina com erro antes de mexer nos contêineres. Uma variável com o mesmo nome exportada no shell tem prioridade sobre o `.env` e passa nessa checagem mesmo com um endereço antigo. Antes de subir, confira o valor que o compose vai usar e, se estiver errado, rode `unset NUPHOS_PUBLIC_BACKEND_URL` e confira de novo:
+Sem essa linha, todo comando do `docker compose` com o override novo termina com erro antes de mexer nos contêineres, inclusive `stop`, `restart` e `down`. Numa emergência, passe a variável só para aquele comando, por exemplo `NUPHOS_PUBLIC_BACKEND_URL=https://api.example.com docker compose down`. Uma variável com o mesmo nome exportada no shell tem prioridade sobre o `.env` e passa nessa checagem mesmo com um endereço antigo. Antes de subir, confira o valor que o compose vai usar e, se estiver errado, rode `unset NUPHOS_PUBLIC_BACKEND_URL` e confira de novo:
 
 ```sh
 docker compose config | grep NUPHOS_PUBLIC_BACKEND_URL
