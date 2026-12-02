@@ -147,7 +147,7 @@ const defaultDependencies: AgentDeviceRouteDependencies = {
   renameDevice: renameAgentDevice,
   publicUrl: boxBackendUrl,
   cliInstallUrl: configuredCliInstallerUrl,
-  // Always on: a team may bring its own instabox account when the deployment has none.
+  // Kept for managing existing Boxes even when this deployment disallows new starts.
   box: {
     create: createBox,
     pause: pauseBox,

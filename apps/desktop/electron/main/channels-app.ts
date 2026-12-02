@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentProvider } from '../../src/types/runtime'
 import fsSync from 'node:fs'
 import fs from 'node:fs/promises'
@@ -24,6 +25,7 @@ import { importLocalSession } from '../agent/local-session-import'
 
 import { listLocalAgentSessions, validateLocalSessionSource } from './local-sessions'
 import { openExternal } from './open-external'
+import { readGmailAccounts, writeGmailAccount } from '../mexerica/gmail-accounts'
 import { readAppIcon, setAppIcon, setDockBadge } from './app-icon'
 import { readLoginItem, writeLoginItem } from './login-item'
 import { writePersistedThemeSource } from './theme'
@@ -35,9 +37,14 @@ import { mostRecentlyFocusedVisibleAppWindow } from './windows'
 import type { PastedAttachmentPayload } from './dialogs'
 import type { ThemeSource } from './theme'
 import type { PersonalCredentialProvider } from '../../src/types/team'
+import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { IpcMainInvokeEvent } from 'electron'
 
 export const appChannels = {
+  'atlas:gmailAccounts': (_e: unknown, teamId: string, botId?: string) =>
+    readGmailAccounts(teamId, botId),
+  'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>
+    writeGmailAccount(teamId, change),
   'auth:updateProfile': (
     _e: unknown,
     input: { name: string; username: string; avatarURL: string },

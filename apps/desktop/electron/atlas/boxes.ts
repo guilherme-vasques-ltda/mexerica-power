@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ADD_COMPUTER_ENABLED, ADD_COMPUTER_UNAVAILABLE } from '../../src/mexerica/availability.ts'
 import { signedIn, stillCurrent } from '../account-request.ts'
+import { requireBoxes } from '../mexerica/box-availability.ts'
 import { desktopPath } from '../runtime-desktop-path.ts'
 
 import { call } from './client.ts'
@@ -8,8 +9,6 @@ import { buildAtlasError } from './error.ts'
 
 import type {
   AgentDevice,
-  AgentDeviceList,
-  AgentDeviceListOptions,
   BillingSummary,
   BoxAccess,
   BoxSize,
@@ -19,6 +18,9 @@ import type {
   InstaboxAccount,
   LocalAgentProvider,
 } from '../../src/api/device-types.ts'
+import type { SignedIn } from '../account-request.ts'
+
+export { listAgentDevices } from '../mexerica/box-availability.ts'
 
 // Boxes belong to a team: every Box route is scoped to the page's team.
 const deviceRoute = (deviceId: string, teamId: string) =>
@@ -26,19 +28,7 @@ const deviceRoute = (deviceId: string, teamId: string) =>
 const box = (deviceId: string, action: string, teamId: string) =>
   `/agent/devices/${encodeURIComponent(deviceId)}/box${action}?teamId=${encodeURIComponent(teamId)}`
 
-function listQuery(metrics: boolean, teamId: string | undefined): string {
-  const query = new URLSearchParams()
-
-  if (metrics) query.set('metrics', 'true')
-  if (teamId) query.set('teamId', teamId)
-
-  return query.size ? `?${query.toString()}` : ''
-}
-
-export function listAgentDevices(options?: AgentDeviceListOptions): Promise<AgentDeviceList> {
-  return call('GET', `/agent/devices${listQuery(options?.metrics === true, options?.teamId)}`)
-}
-export function createBox(
+export async function createBox(
   label?: string,
   teamId?: string,
   vcpus?: number,
@@ -57,7 +47,7 @@ export function createBox(
     },
     // As long as the proxy in front of the backend waits: the create reads instabox, then waits
     // up to 10 s for it to accept or refuse the order. Giving up sooner could hide a Box it made.
-    { retry: false, timeoutMs: 60_000 },
+    { account: await requireBoxes(), retry: false, timeoutMs: 60_000, noRedirect: true },
   )
 }
 
@@ -71,12 +61,21 @@ const instabox = (teamId: string, accountId?: string) => {
 export async function listInstaboxAccounts(teamId: string): Promise<InstaboxAccount[]> {
   return (await call<{ accounts: InstaboxAccount[] }>('GET', instabox(teamId))).accounts
 }
-export function bindInstaboxAccount(
+export async function bindInstaboxAccount(
   teamId: string,
   label: string,
   apiKey: string,
 ): Promise<InstaboxAccount> {
-  return call('POST', instabox(teamId), { label, apiKey }, { retry: false })
+  return call(
+    'POST',
+    instabox(teamId),
+    { label, apiKey },
+    {
+      account: await requireBoxes(),
+      retry: false,
+      noRedirect: true,
+    },
+  )
 }
 export async function unbindInstaboxAccount(teamId: string, accountId: string): Promise<void> {
   await call<void>('DELETE', instabox(teamId, accountId), undefined, { retry: false })
@@ -126,8 +125,12 @@ export function removeDeviceAgent(
 export function pauseBox(deviceId: string, teamId: string): Promise<AgentDevice> {
   return call('POST', box(deviceId, '/pause', teamId), undefined, { retry: false })
 }
-export function resumeBox(deviceId: string, teamId: string): Promise<AgentDevice> {
-  return call('POST', box(deviceId, '/resume', teamId), undefined, { retry: false })
+export async function resumeBox(deviceId: string, teamId: string): Promise<AgentDevice> {
+  return call('POST', box(deviceId, '/resume', teamId), undefined, {
+    account: await requireBoxes(),
+    retry: false,
+    noRedirect: true,
+  })
 }
 /** `agent` is an added agent's instance id, or the provider for the computer's own. An
  *  empty label gives it back its default name. */
@@ -232,10 +235,19 @@ const BILLING_ERRORS: Record<string, string> = {
  * Calls the billing service, a separate origin whose CORS takes only Authorization
  * and Content-Type, hence a plain fetch. Answers the error code instead of throwing it.
  */
-async function billing(teamId: string, method: 'GET' | 'POST', page: string, body?: unknown) {
-  // One account throughout: the billing URL and the token it is sent with.
-  const account = await signedIn()
-  const { billingUrl } = await getBoxUsage(teamId)
+async function billing(
+  account: SignedIn,
+  teamId: string,
+  method: 'GET' | 'POST',
+  page: string,
+  body?: unknown,
+) {
+  const { billingUrl } = await call<BoxUsage>(
+    'GET',
+    `/teams/${encodeURIComponent(teamId)}/box-usage`,
+    undefined,
+    page === 'checkout' ? { account, noRedirect: true, retry: false } : { account },
+  )
 
   stillCurrent(account)
   if (!billingUrl) throw new Error('This deployment has no billing service')
@@ -261,22 +273,23 @@ function billingError(error: string): Error {
 
 /** Checkout for a `vcpus` plan, or the portal without one or for a team that already has one. */
 export async function boxBillingPage(teamId: string, vcpus?: number): Promise<{ url: string }> {
+  const account = vcpus === undefined ? await signedIn() : await requireBoxes()
   let page =
     vcpus === undefined
-      ? await billing(teamId, 'POST', 'portal')
-      : await billing(teamId, 'POST', 'checkout', {
+      ? await billing(account, teamId, 'POST', 'portal')
+      : await billing(account, teamId, 'POST', 'checkout', {
           plan: `nuphos_box_${String(vcpus)}vcpu_monthly`,
         })
 
   if (!page.ok && page.error === 'already_subscribed')
-    page = await billing(teamId, 'POST', 'portal')
+    page = await billing(account, teamId, 'POST', 'portal')
   if (!page.ok) throw billingError(page.error)
 
   return page.value as { url: string }
 }
 
 export async function boxBillingSummary(teamId: string): Promise<BillingSummary> {
-  const summary = await billing(teamId, 'GET', 'subscription')
+  const summary = await billing(await signedIn(), teamId, 'GET', 'subscription')
 
   if (!summary.ok) throw billingError(summary.error)
 

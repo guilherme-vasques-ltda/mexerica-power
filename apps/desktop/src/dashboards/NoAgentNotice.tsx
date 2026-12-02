@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
 import { Button } from '../components/ui/button'
@@ -13,7 +14,7 @@ export function NoAgentNotice({ teamId, message }: { teamId: string; message: st
   const [open, setOpen] = useState(false)
   const devices = useAgentDevices(() => 0, teamId, { teamId }).list
 
-  if (devices?.canCreateBox !== true) return <>{message}</>
+  if (devices?.boxAvailable !== true || devices.canCreateBox !== true) return <>{message}</>
 
   return (
     <>

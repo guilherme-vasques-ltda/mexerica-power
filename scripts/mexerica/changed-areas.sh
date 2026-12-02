@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+# Prints backend=true|false and desktop=true|false for the files a pull request
+# changes between the merge base and <head-rev>, both sides of renames included.
+#
+#   scripts/mexerica/changed-areas.sh <repo> <base-rev> <head-rev>
+set -euo pipefail
+
+if [[ $# -ne 3 ]]; then
+  echo "usage: $0 <repo> <base-rev> <head-rev>" >&2
+  exit 2
+fi
+
+repo="$1"
+head="$(git -C "$repo" rev-parse --verify "$3^{commit}")"
+base="$(git -C "$repo" merge-base "$2" "$head")"
+list="$(mktemp)"
+trap 'rm -f "$list"' EXIT
+git -C "$repo" diff -z --name-only --no-renames "$base" "$head" >"$list"
+
+shared='^(\.github/workflows/mexerica-pr-checks\.yml$|eslint\.config\.mjs$|eslint-rules/|\.bun-version$)'
+backend_re='^(apps/backend/|apps/desktop/electron/|apps/desktop/src/api/|apps/desktop/src/types/|apps/runtime/image/antigravity-status\.mjs$)'
+desktop_re='^(apps/desktop/|apps/backend/src/lib/claude-code-preview/runtime-file-program\.ts$|apps/backend/src/lib/claude-code-preview/runtime-quota-grok-billing\.ts$|apps/runtime/image/|brand/assets/)'
+
+backend=false
+desktop=false
+while IFS= read -r -d '' path; do
+  if [[ $path =~ $shared ]]; then
+    backend=true
+    desktop=true
+  fi
+  if [[ $path =~ $backend_re ]]; then backend=true; fi
+  if [[ $path =~ $desktop_re ]]; then desktop=true; fi
+done <"$list"
+
+echo "backend=$backend"
+echo "desktop=$desktop"

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Creating a Box: the row first, then the machine's order, then its boot, install and
 // join in the background. The machine lives on the deployment's instabox account, or on
 // one the team bound (`accountId`), which instabox bills instead.
@@ -23,6 +24,7 @@ import {
   killBoxMachine,
   orderRefused,
   requireBackendUrl,
+  requireBoxesAvailable,
   transient,
 } from './box-instabox-client'
 import { boxSize } from './box-instabox-limit'
@@ -71,6 +73,7 @@ export async function createBox(
     openRouterGift?: boolean
   } = {},
 ): Promise<AgentDevice> {
+  requireBoxesAvailable()
   const url = requireBackendUrl()
 
   if (accountId && !(await findInstaboxAccount(teamId, accountId)))

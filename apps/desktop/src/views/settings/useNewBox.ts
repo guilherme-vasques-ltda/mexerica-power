@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
@@ -5,12 +6,14 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { boxCreateSize, boxQuota, nextBoxName } from './boxCreatePresentation'
-import { boxPaywall, openBoxPaywall } from './boxPaywallStore'
+import { boxPaywall } from './boxPaywallStore'
 import { boxSizeChoices } from './boxPresentation'
+import { useBoxAvailable } from './useAgentDevices'
 import { useBoxAccessChoice } from './useBoxAccessChoice'
 import { useBoxAccount } from './useInstaboxAccounts'
 
 import type { BoxUsage, InstaboxAccount } from '../../api/device-types'
+import type { BoxRental } from '../../mexerica/box-rental'
 
 /**
  * True while the plans are open or just closed. They open over the dialog making the Box,
@@ -30,9 +33,6 @@ function useBoxPlansOpen() {
   return () => Boolean(boxPaywall.current()) || Date.now() - plansClosedAt.current < 300
 }
 
-/** Where a create ended: made, handed to the paywall (which makes it once a plan is bought), or failed. */
-export type NewBoxResult = 'created' | 'paywall' | 'failed'
-
 /** The New Box form's state: its name, size and access, and making the Box with them. */
 export function useNewBox({
   teamId,
@@ -41,6 +41,8 @@ export function useNewBox({
   onCreated,
   accounts = [],
   deployment = true,
+  rental,
+  rentalPhase,
 }: {
   teamId: string
   usage: BoxUsage | null
@@ -52,6 +54,8 @@ export function useNewBox({
   labels: string[]
   /** Also after the paywall, when the plan bought there lets the Box be made. */
   onCreated: (deviceId: string) => void
+  rental: BoxRental
+  rentalPhase: ReturnType<BoxRental['phase']>
 }) {
   const account = useBoxAccount(teamId, accounts, deployment)
   // A team's own account is billed by instabox: its own sizes, and no Nuphos plan or limit.
@@ -61,11 +65,12 @@ export function useNewBox({
   const [picked, setPicked] = useState<number>()
   const vcpus = boxCreateSize(choices, picked, quota?.left ?? null)
   const access = useBoxAccessChoice()
-  const [creating, setCreating] = useState(false)
+  const creating = rentalPhase === 'creating'
   const placeholder = nextBoxName(labels)
   const plansOpen = useBoxPlansOpen()
+  const boxAvailable = useBoxAvailable()
 
-  const create = async (): Promise<NewBoxResult> => {
+  const create = () => {
     // The name shown as the default is the one sent, so the hint is what the Box is called.
     const request = [
       name.trim() || placeholder,
@@ -74,35 +79,13 @@ export function useNewBox({
       access.payload(),
       account.accountId,
     ] as const
-    // After the paywall: make this same Box once the plan allows it, creating again meanwhile so
-    // a form still open cannot make a second one.
-    const retry = () => {
-      setCreating(true)
-      void api
-        .boxCreate(...request)
-        .then(
-          (made) => onCreated(made.deviceId),
-          (again: unknown) => {
-            toast.apiError(t('Could not create computer'), again)
-          },
-        )
-        .finally(() => setCreating(false))
-    }
 
-    setCreating(true)
-    try {
-      onCreated((await api.boxCreate(...request)).deviceId)
-
-      return 'created'
-    } catch (error) {
-      // No plan, or past it: the paywall offers one, then retries.
-      if (!account.accountId && openBoxPaywall(teamId, error, retry)) return 'paywall'
-      toast.apiError(t('Could not create computer'), error)
-
-      return 'failed'
-    } finally {
-      setCreating(false)
-    }
+    return rental.submit(
+      () => api.boxCreate(...request),
+      onCreated,
+      (error) => toast.apiError(t('Could not create computer'), error),
+      !account.accountId,
+    )
   }
 
   return {
@@ -120,7 +103,7 @@ export function useNewBox({
     creating,
     create,
     /** Whether a close now would be the user's: not while creating, nor an Escape meant for the plans. */
-    canClose: () => !creating && !plansOpen(),
+    canClose: () => !creating && (!boxAvailable || !plansOpen()),
   }
 }
 

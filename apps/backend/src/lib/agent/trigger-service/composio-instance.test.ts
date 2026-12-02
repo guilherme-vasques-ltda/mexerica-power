@@ -44,7 +44,11 @@ describe('withComposioInstanceLock across replicas', () => {
     async (mode) => {
       denied = mode
       let now = 0
-      const clock = spyOn(Date, 'now').mockImplementation(() => (now += 16_000))
+      const clock = spyOn(Date, 'now').mockImplementation(() => {
+        now += 16_000
+
+        return now
+      })
       const bodies: string[] = []
 
       try {

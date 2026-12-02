@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-
 import clsx from 'clsx'
 import { ExternalLink } from 'lucide-react'
 import { useMemo, useState } from 'react'
@@ -12,11 +11,12 @@ import { Modal } from '../components/Modal'
 import { SearchBox } from '../components/Toolbar'
 import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
+import { boxConnectorCatalog } from '../mexerica/box-connector-catalog'
 
-import { AVAILABLE_CATALOG } from './addIntegrationCatalog'
+import { useBoxAvailable } from './settings/useAgentDevices'
 import { useResetOnKey } from './useResetOnKey'
 
-import type { AddIntegrationKey, CatalogCategory } from './addIntegrationCatalog'
+import type { AddIntegrationKey, CatalogCategory, CatalogItem } from './addIntegrationCatalog'
 
 // Re-exported so the many existing consumers keep importing the key union from
 // here; the definition moved to addIntegrationCatalog with the catalog data.
@@ -84,6 +84,7 @@ export function AddIntegrationModal({
   onPick: (key: AddIntegrationKey) => void
 }) {
   const [query, setQuery] = useState('')
+  const catalog = boxConnectorCatalog(useBoxAvailable())
 
   // This component stays mounted across opens (only `Modal`'s internals come
   // and go), so a stale filter would survive and the catalog would reopen
@@ -95,13 +96,17 @@ export function AddIntegrationModal({
     // "cloud google" both land on GCP.
     const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
 
-    if (terms.length === 0) return AVAILABLE_CATALOG
+    if (terms.length === 0) return catalog
 
-    return AVAILABLE_CATALOG.map((cat) => ({
-      ...cat,
-      items: cat.items.filter((item) => terms.every((term) => item.haystack.includes(term))),
-    })).filter((cat) => cat.items.length > 0)
-  }, [query])
+    const matches = (item: CatalogItem) => terms.every((term) => item.haystack.includes(term))
+
+    return catalog
+      .map((cat) => ({
+        ...cat,
+        items: cat.items.filter(matches),
+      }))
+      .filter((cat) => cat.items.length > 0)
+  }, [catalog, query])
 
   return (
     <Modal

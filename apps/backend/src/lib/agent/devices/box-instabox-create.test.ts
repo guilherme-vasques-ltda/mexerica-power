@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   InstaboxAuthError,
   InstaboxError,
@@ -39,7 +40,11 @@ useBoxInstaboxAccount({
     return Promise.resolve({ apiKey: 'k', requestTimeoutMs: 1, operationTimeoutMs: 1 })
   },
 })
-useBoxInstaboxLimit({ boxSize: () => Promise.resolve({ vcpus: 2, memMiB: 4096 }) })
+useBoxInstaboxLimit({
+  boxSize: () => Promise.resolve({ vcpus: 2, memMiB: 4096 }),
+  teamBoxUsage: () => Promise.reject(new Error('usage history is not recorded in this test')),
+  teamVcpuLimit: () => Promise.resolve({ limit: null }),
+})
 useInstaboxMachines({
   listMachines: (_conn: unknown, metadata: Record<string, string>) =>
     Promise.resolve([{ sandboxId: `m_${metadata.deviceId ?? ''}` }] as never),
@@ -63,15 +68,18 @@ const installTokens = useJoinTokens({})
 const installPresence = useAgentDevicePresence({})
 
 const saved = config.agent.publicBackendUrl
+const savedInstabox = config.box.instabox
 
 beforeEach(() => {
   deleted.length = 0
   killed.length = 0
   config.agent.publicBackendUrl = 'https://api.example.test'
+  config.box.instabox = { apiKey: 'test' }
 })
 
 afterEach(() => {
   config.agent.publicBackendUrl = saved
+  config.box.instabox = savedInstabox
   for (const spy of spies.splice(0)) spy.mockRestore()
 })
 

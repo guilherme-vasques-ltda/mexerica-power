@@ -9,7 +9,7 @@ import { callJson, setTokenSource } from '../../agent/http.ts'
 import { apiUrl } from '../../api-endpoint.ts'
 import { dialBackend } from '../../backend-socket.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-version.ts'
-import { cliHostPaths } from '../../mexerica/cli-host-paths.ts'
+import { availableRuntimeProgram, cliHostPaths } from '../../mexerica/cli-host-paths.ts'
 import {
   defaultDeviceLabel,
   machineModel,
@@ -101,8 +101,11 @@ setTokenSource(() => Promise.resolve(currentToken())) // API calls go out with t
 // e2e stands a fake Mac screen host in here (scripts/e2e/fake-mac-screen-host.mjs), on any computer.
 const e2eMacScreenHost = process.env.NUPHOS_E2E_MAC_SCREEN_HOST
 // A Linux computer with Xvnc, XFCE and open-computer-use gives its sessions one desktop (see desktop-session.mjs).
-const desktopPool = e2eMacScreenHost ? null : enableDesktopPool(bundleRoot, dataDir)
-const desktopWrapper = path.join(bundleRoot, 'desktop-session.mjs')
+const desktopWrapper =
+  !e2eMacScreenHost && process.platform === 'linux'
+    ? availableRuntimeProgram(bundleRoot, 'desktop-session.mjs')
+    : undefined
+const desktopPool = desktopWrapper ? enableDesktopPool(desktopWrapper, dataDir) : null
 
 if (desktopPool) console.log('Sessions share this computer’s desktop.')
 const deviceCredential = await deviceCredentialFor({
@@ -223,7 +226,7 @@ const autoUpdate = cliAutoUpdate(apiUrl, () => tunnel?.sendStatus())
 /** The tunnel's desktops, whose holders ride along with the agents' status. */
 function desktops(status: () => LocalRuntimeTunnelStatus, instances?: Instances) {
   if (macScreen) return macScreenDeps(macScreen, status, macScreenHost, instances)
-  if (!desktopPool) return {}
+  if (!desktopPool || !desktopWrapper) return {}
 
   return {
     instances: withDesktopRequests(

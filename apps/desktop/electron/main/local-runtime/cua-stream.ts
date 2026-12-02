@@ -4,6 +4,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { brandText } from '../../../src/mexerica/brand.ts'
+import { availableRuntimeProgram } from '../../mexerica/cli-host-paths.ts'
 
 import { CUA_PLUGIN_CACHE } from './agent-home.ts'
 import { CuaHost, codexHome, failed } from './cua-host.ts'
@@ -64,9 +65,12 @@ export function cuaDriverConfig(
   embedded: boolean,
   platform = process.platform,
 ): ServerConfig | null {
-  const command = path.join(bundleRoot, platform === 'win32' ? 'cua-driver.exe' : 'cua-driver')
+  const command = availableRuntimeProgram(
+    bundleRoot,
+    platform === 'win32' ? 'cua-driver.exe' : 'cua-driver',
+  )
 
-  if (!existsSync(command)) return null
+  if (!command) return null
 
   return {
     command,

@@ -1,6 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { api } from '../../api'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { useBoxCapability } from '../../mexerica/box-capability-query'
 
 import { BOX_CREATING_POLL_MS } from './boxPresentation'
 
@@ -23,8 +26,10 @@ export function useAgentDevices(
     teamId,
   }: { metrics?: boolean; enabled?: boolean; teamId?: string } = {},
 ) {
+  const user = useCurrentUser()
+  const scope = JSON.stringify([user?.id, teamId, key, metrics])
   const [state, setState] = useState<{
-    key: string
+    scope: string
     list: AgentDeviceList | null
     error: boolean
   } | null>(null)
@@ -42,7 +47,6 @@ export function useAgentDevices(
     let cancelled = false
     let waiting = false
     let timer: ReturnType<typeof setTimeout> | undefined
-    let last: AgentDeviceList | null = null
     let failures = 0
     const schedule = (ms: number) => {
       if (!document.hidden) timer = setTimeout(load, ms)
@@ -50,19 +54,20 @@ export function useAgentDevices(
     const onError = () => {
       if (cancelled) return
       setState((current) => ({
-        key,
-        list: current?.key === key ? current.list : null,
+        scope,
+        list:
+          current?.scope === scope && current.list
+            ? { ...current.list, boxAvailable: false }
+            : null,
         error: true,
       }))
-      if (last && pollRef.current(last) === 0) return
       failures += 1
       schedule(Math.min(BOX_CREATING_POLL_MS * 2 ** failures, MAX_RETRY_MS))
     }
     const onSuccess = (next: AgentDeviceList) => {
       if (cancelled) return
-      last = next
       failures = 0
-      setState({ key, list: next, error: false })
+      setState({ scope, list: next, error: false })
       const delay = pollRef.current(next)
 
       if (delay > 0) schedule(delay)
@@ -106,16 +111,16 @@ export function useAgentDevices(
       clearTimeout(timer)
       document.removeEventListener('visibilitychange', onVisible)
     }
-  }, [revision, key, metrics, enabled, teamId])
+  }, [revision, scope, metrics, enabled, teamId])
 
   return {
-    list: state?.key === key ? state.list : null,
-    error: state?.key === key && state.error,
+    list: enabled && state?.scope === scope ? state.list : null,
+    error: enabled && state?.scope === scope && state.error,
     reload: useCallback(() => setRevision((value) => value + 1), []),
   }
 }
 
 /** Whether this backend can make Boxes; false until it says so. Needs no team. */
 export function useBoxAvailable(): boolean {
-  return useAgentDevices(() => 0).list?.boxAvailable === true
+  return useBoxCapability() === true
 }

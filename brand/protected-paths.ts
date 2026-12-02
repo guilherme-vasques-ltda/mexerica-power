@@ -57,8 +57,8 @@ function officialRoots(home: string, env: NodeJS.ProcessEnv): string[] {
 
   return [
     ...roots,
-    ...under(home, '.config/k8s-gui'),
-    ...envUnder('XDG_CONFIG_HOME', 'nuphos', 'k8s-gui'),
+    ...under(home, '.config/Nuphos', '.config/k8s-gui'),
+    ...envUnder('XDG_CONFIG_HOME', 'Nuphos', 'nuphos', 'k8s-gui'),
     ...envUnder('XDG_DATA_HOME', 'nuphos'),
     ...envUnder('XDG_CACHE_HOME', 'nuphos'),
     ...(process.platform === 'darwin'

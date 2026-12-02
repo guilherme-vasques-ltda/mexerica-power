@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useRef, useState } from 'react'
 
 import { Button } from '../../../components/ui/button'
@@ -20,16 +21,18 @@ import type { AtlasTeam } from '../../../types'
  * from Nuphos, waited for behind the same "setting up" state.
  */
 export function FirstBotPage({
+  boxAvailable,
   picks,
   onCreateWorkspace,
   onStarted,
   onFinish,
 }: {
+  boxAvailable: boolean | undefined
   picks: readonly TourTool[]
   onCreateWorkspace: (name: string) => Promise<AtlasTeam>
   /** Create was pressed; the team may exist from here on. */
   onStarted: () => void
-  onFinish: (teamId: string, channelId: string) => void
+  onFinish: (teamId: string, channelId?: string) => void
 }) {
   const { revealed } = useSequence(() => [[0.3, () => {}]])
   const [face, setFace] = useState(randomFace)
@@ -58,7 +61,13 @@ export function FirstBotPage({
     onStarted()
     try {
       team.current ??= await resolveOwnTeam(onCreateWorkspace)
-      runtime.current ??= await starterRuntime(team.current, () => cancelled.current)
+      runtime.current ??= await starterRuntime(team.current, boxAvailable, () => cancelled.current)
+
+      if (!runtime.current) {
+        if (!cancelled.current) onFinish(team.current)
+
+        return
+      }
       const channelId = await createStarterBot({
         teamId: team.current,
         runtime: runtime.current,
@@ -75,7 +84,8 @@ export function FirstBotPage({
     }
   }
 
-  const idleLabel = error ? t('Retry') : t('Create')
+  const continueLabel = boxAvailable === false ? t('Continue to your team') : t('Create')
+  const idleLabel = error ? t('Retry') : continueLabel
   const submitLabel = creating ? t('Setting up your Bot…') : idleLabel
 
   return (

@@ -9,6 +9,8 @@ verified:
 sources:
   - id: openwiki-source-164e2da859b5277df81c7d94
     resource: repo://.github/workflows/ci.yml
+  - id: openwiki-source-c27bd855f5aa40a6135cf492
+    resource: repo://.github/workflows/mexerica-pr-checks.yml
   - id: openwiki-source-75d2da90233d5027002ec89e
     resource: repo://apps/backend/bunfig.toml
   - id: openwiki-source-b20c951a81d630a7bb71e01e
@@ -30,6 +32,9 @@ generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 
 Every app has its own test runner, and CI runs only the suites a change can
 affect (see [Repository tooling](../architecture/repository-layout-and-tooling.md#ci-workflow-set)).
+This fork's own pull-request check, `mexerica-pr-checks.yml`, runs typecheck
+and lint on GitHub-hosted runners and keeps the backend and Desktop suites in a
+separate `heavy-tests` job meant for an isolated runner.
 Repository tooling has its own Node tests (`bun run test` at the root).
 
 | Area | Runner | Where |

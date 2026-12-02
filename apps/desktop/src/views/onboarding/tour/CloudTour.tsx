@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { ChevronLeft } from 'lucide-react'
 import { useState } from 'react'
 
 import { t } from '../../../i18n'
+import { useBoxCapability } from '../../../mexerica/box-capability-query'
 
 import { AppDemoPage } from './AppDemoPage'
 import { FirstBotPage } from './FirstBotPage'
@@ -30,9 +32,11 @@ export function CloudTour({
   onFinish,
 }: {
   onCreateWorkspace: (name: string) => Promise<AtlasTeam>
-  onFinish: (teamId: string, channelId: string) => void
+  onFinish: (teamId: string, channelId?: string) => void
 }) {
   const reduce = useReducedMotion() ?? false
+  const boxCapability = useBoxCapability()
+  const boxAvailable = boxCapability === true
   const [page, setPage] = useState(0)
   const [picks, setPicks] = useState<TourTool[]>([])
   const [started, setStarted] = useState(false)
@@ -60,11 +64,12 @@ export function CloudTour({
           exit={{ opacity: 0, transition: reduce ? STILL : FADE_OUT }}
         >
           {page === 0 && <AppDemoPage onNext={next} />}
-          {page === 1 && <RuntimesPage onNext={next} />}
+          {page === 1 && <RuntimesPage boxAvailable={boxAvailable} onNext={next} />}
           {page === 2 && <ToolsPage picks={picks} onPicks={setPicks} onNext={next} />}
-          {page === 3 && <NotificationsPage onNext={next} />}
+          {page === 3 && <NotificationsPage boxAvailable={boxAvailable} onNext={next} />}
           {page === 4 && (
             <FirstBotPage
+              boxAvailable={boxCapability}
               picks={picks}
               onCreateWorkspace={onCreateWorkspace}
               onStarted={() => setStarted(true)}

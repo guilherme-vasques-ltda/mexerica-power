@@ -93,6 +93,43 @@ fn cli_refuses_official_sign_in_and_sidecar_destinations_without_reading() {
 }
 
 #[test]
+#[cfg(target_os = "linux")]
+fn cli_refuses_packaged_linux_profile_under_default_and_xdg_config() {
+    let home = Home::new();
+    let xdg = home.0.join("xdg");
+    for base in [home.0.join(".config"), xdg.clone()] {
+        let official = base.join("Nuphos");
+        let config = official.join("cli.yaml");
+        let alias = base.join("alias");
+        let missing = official.join("not-installed");
+        sentinel(&config, "official sign-in fixture");
+        symlink(&official, &alias).unwrap();
+
+        let run = |dir: &Path| {
+            let mut cli = home.cli();
+            if base == xdg {
+                cli.env("XDG_CONFIG_HOME", &xdg);
+            }
+            cli.env("NUPHOS_CLI_CONFIG", dir.join("cli.yaml")).args(["auth", "status"]).output().unwrap()
+        };
+        for dir in [&official, &alias, &missing, &alias.join("not-installed")] {
+            let output = run(dir);
+            assert!(!output.status.success());
+            assert!(String::from_utf8_lossy(&output.stderr)
+                .contains("NUPHOS_CLI_CONFIG must not point into a Nuphos installation"));
+        }
+        untouched(&config, "official sign-in fixture");
+        assert!(!missing.exists());
+        for dir in [&base, &base.join("Nuphos-neighbor")] {
+            sentinel(&dir.join("cli.yaml"), "token: fixture\nuser: custom-fixture\napi: https://custom.example.test\n");
+            let output = run(dir);
+            assert!(output.status.success(), "{}", String::from_utf8_lossy(&output.stderr));
+            assert!(String::from_utf8_lossy(&output.stdout).contains("custom-fixture"));
+        }
+    }
+}
+
+#[test]
 fn agent_rejects_official_data_and_runtime_before_starting_a_host() {
     let home = Home::new();
     let official = home.0.join(".local/share/nuphos");

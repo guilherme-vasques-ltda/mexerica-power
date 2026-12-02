@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Ellipsis, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 
@@ -43,6 +44,7 @@ import type { RuntimeInstance } from '../../types/runtime'
 /** One machine in the Boxes list: its state, its agents and what can be done to it. */
 export function BoxRow({
   thisComputer,
+  boxAvailable,
   teamId,
   device,
   agents,
@@ -50,6 +52,7 @@ export function BoxRow({
   onChanged,
 }: {
   thisComputer: boolean
+  boxAvailable: boolean
   teamId: string
   device: AgentDevice
   agents: RuntimeInstance[]
@@ -57,7 +60,6 @@ export function BoxRow({
   onChanged: () => void
 }) {
   const [busy, setBusy] = useState(false)
-  // An older host's existing agent, signing in.
   const [signingIn, setSigningIn] = useState<string | null>(null)
   const [adding, setAdding] = useState<LocalAgentProvider | null>(null)
   const signingInAgent = agents.find((agent) => agent.id === signingIn)
@@ -76,7 +78,6 @@ export function BoxRow({
   const remove = removal(device)
   const badge = computerBadge(state, useThisComputerConnection(thisComputer))
   const actions = cloud && !restart ? boxActions(state) : { pause: false, resume: false }
-  // Every Box action names the Box and the page's team.
   const act = (
     title: string,
     call: (deviceId: string, teamId: string) => Promise<unknown>,
@@ -203,7 +204,7 @@ export function BoxRow({
               <MenuItem onClick={() => setRenaming(true)}>{t('Rename')}</MenuItem>
               <MenuItem onClick={() => void copyUid(device)}>{t('Copy UID')}</MenuItem>
               <MenuItem onClick={() => setSharing(true)}>{t('Manage access…')}</MenuItem>
-              {actions.resume && (
+              {boxAvailable && actions.resume && (
                 <MenuItem onClick={() => void resume()}>
                   {state === 'error' ? t('Retry') : t('Resume')}
                 </MenuItem>
@@ -249,7 +250,7 @@ export function BoxRow({
       </div>
       <OwnerLine device={device} owner={owner} />
       <ComputerNotices teamId={teamId} device={device} here={thisComputer} running={running} />
-      {manage && away && <ResumeButton busy={busy} onClick={() => void resume()} />}
+      {boxAvailable && manage && away && <ResumeButton busy={busy} onClick={() => void resume()} />}
       {adding && (
         <BoxAgentSetup
           teamId={teamId}

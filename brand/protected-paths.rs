@@ -79,8 +79,8 @@ fn official_roots() -> Vec<PathBuf> {
         add(env("ProgramFiles"), &["Nuphos"]);
         add(env("ProgramFiles(x86)"), &["Nuphos"]);
     } else {
-        add(home.clone(), &[".config/k8s-gui"]);
-        add(env("XDG_CONFIG_HOME"), &["nuphos", "k8s-gui"]);
+        add(home.clone(), &[".config/Nuphos", ".config/k8s-gui"]);
+        add(env("XDG_CONFIG_HOME"), &["Nuphos", "nuphos", "k8s-gui"]);
         add(env("XDG_DATA_HOME"), &["nuphos"]);
         add(env("XDG_CACHE_HOME"), &["nuphos"]);
         if cfg!(target_os = "macos") {

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { descendantSessionIds } from './archive'
 import { isBot, NOT_A_BOT } from './read-state'
 import { agentConversations, withTeamScope } from './shared'
@@ -6,7 +7,17 @@ import type { AgentConversation } from './shared'
 
 type Link = Pick<AgentConversation, 'sessionId' | 'userId' | 'teamId' | 'parentSessionId'>
 export type CredentialSource = Link &
-  Pick<AgentConversation, 'credentialAccess' | 'metadata' | 'agentRuntime' | 'kind' | 'avatar'>
+  Pick<
+    AgentConversation,
+    | 'credentialAccess'
+    | 'mexericaGmailGrant'
+    | 'kind'
+    | 'avatar'
+    | 'createdAt'
+    | 'archivedAt'
+    | 'metadata'
+    | 'agentRuntime'
+  >
 
 const projection = {
   sessionId: 1,
@@ -14,6 +25,9 @@ const projection = {
   teamId: 1,
   parentSessionId: 1,
   credentialAccess: 1,
+  mexericaGmailGrant: 1,
+  createdAt: 1,
+  archivedAt: 1,
   agentRuntime: 1,
   'metadata.source': 1,
   kind: 1,

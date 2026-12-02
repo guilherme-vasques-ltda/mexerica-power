@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // One desktop per Linux computer (#5547): the agents' env names the wrapper Claude
 // runs as each session's `nuphos-desktop` MCP server (desktop-session.mjs), all on
 // the same display, which stays up until the computer restarts and starts again
@@ -125,10 +126,7 @@ export function missingForDesktops(PATH = process.env.PATH ?? ''): string[] {
 /** Returns the pool directory, or null where this computer cannot host desktops. */
 // TODO(team Box): a Box shared by a team runs every session as the same OS user,
 // so this pool must stay off there until sessions get Unix users of their own.
-export function enableDesktopPool(bundleRoot: string, dataDir: string): string | null {
-  const wrapper = path.join(bundleRoot, 'desktop-session.mjs')
-
-  if (process.platform !== 'linux' || !existsSync(wrapper)) return null
+export function enableDesktopPool(wrapper: string, dataDir: string): string | null {
   const missing = missingForDesktops()
 
   if (missing.length > 0) {
