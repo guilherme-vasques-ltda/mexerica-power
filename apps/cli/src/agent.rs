@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! `nuphos agent`: runs this computer's Claude Code and Codex as local agents
 //! for Nuphos, as the desktop app does, without the app. The runtime (openab,
 //! the ACP adapters and the desktop's host code) is a per-platform asset of

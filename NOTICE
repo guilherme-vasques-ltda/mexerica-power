@@ -14,7 +14,12 @@ apps/ios/nuphos-ios.xcodeproj/project.pbxproj.
 
 Modified paths for the Mexerica local identity change:
 
+README.md
 apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ImageExports.kt
+apps/backend/.env.example
+apps/backend/scripts/nuphos-admin.ts
+apps/backend/src/config.env-sync.test.ts
+apps/backend/src/config/agent.ts
 apps/backend/src/config/storage.ts
 apps/backend/src/lib/agent/builtin-skills/credential-file-scripts.test.ts
 apps/backend/src/lib/agent/builtin-skills/git-signing-skill.test.ts
@@ -80,9 +85,14 @@ apps/backend/src/lib/claude-code-preview/runtime-session-home.test.ts
 apps/backend/src/lib/claude-code-preview/session-home-reclaim-job.mjs
 apps/backend/src/lib/team-migration/archive.ts
 apps/backend/src/lib/team-migration/validate.ts
+apps/backend/src/lib/vault-computer.test.ts
+apps/backend/src/lib/vault-computer.ts
 apps/backend/src/routes/agent/credential-prompt-sections-devtools.ts
+apps/backend/src/routes/agent/routes-devices.test.ts
+apps/backend/src/routes/agent/routes-devices.ts
 apps/backend/src/routes/agent/shared-turn-control.test.ts
 apps/cli/README.md
+apps/cli/install.sh
 apps/cli/src/accounts.rs
 apps/cli/src/agent.rs
 apps/cli/src/config.rs
@@ -90,8 +100,12 @@ apps/cli/src/main.rs
 apps/cli/src/secret.rs
 apps/cli/src/service.rs
 apps/cli/src/vault.rs
+apps/desktop/electron/api-endpoint.test.ts
+apps/desktop/electron/api-endpoint.ts
+apps/desktop/electron/atlas/boxes.ts
 apps/desktop/electron/atlas/team-migration.ts
 apps/desktop/electron/auth/token-store.ts
+apps/desktop/electron/auth/yaml-file.ts
 apps/desktop/electron/cli-config-path.ts
 apps/desktop/electron/fileTransfer/upload.ts
 apps/desktop/electron/k8s/mutations.ts
@@ -107,13 +121,18 @@ apps/desktop/electron/main/local-runtime/attachment-stream.test.ts
 apps/desktop/electron/main/local-runtime/attachment-stream.ts
 apps/desktop/electron/main/local-runtime/cli-host.ts
 apps/desktop/electron/main/local-runtime/config.test.ts
+apps/desktop/electron/main/local-runtime/config.ts
 apps/desktop/electron/main/local-runtime/cua-browser-access.ts
 apps/desktop/electron/main/local-runtime/custom-provider-codex.ts
 apps/desktop/electron/main/local-runtime/custom-provider.test.ts
 apps/desktop/electron/main/local-runtime/custom-provider.ts
 apps/desktop/electron/main/local-runtime/device-credential.ts
 apps/desktop/electron/main/local-runtime/download-stream.ts
+apps/desktop/electron/main/local-runtime/file-stream.ts
 apps/desktop/electron/main/local-runtime/index.ts
+apps/desktop/electron/main/local-runtime/openab-process.ts
+apps/desktop/electron/main/local-runtime/tunnel-client.ts
+apps/desktop/electron/main/local-runtime/tunnel-streams.ts
 apps/desktop/electron/main/local-runtime/vault-requests.ts
 apps/desktop/electron/main/local-runtime/vault-token.ts
 apps/desktop/electron/main/ssh-join-core.test.ts
@@ -124,11 +143,13 @@ apps/desktop/electron/pod-exec/node-shell.ts
 apps/desktop/electron/terminal.ts
 apps/desktop/electron/vault/vault.ts
 apps/desktop/local-runtime/skills-plugin.mjs
+apps/desktop/local-runtime/skills-sync.mjs
 apps/desktop/local-runtime/skills-sync.test.mjs
 apps/desktop/package.json
 apps/desktop/scripts/browser-downloads-smoke.cjs
 apps/desktop/scripts/test-xlsx-preview.mjs
 apps/desktop/scripts/windows-npm-opencode-turn.ts
+apps/desktop/src/api/window-device.ts
 apps/desktop/src/components/agent/panel/connectCardModel.test.ts
 apps/desktop/src/i18n/locales/es.json
 apps/desktop/src/i18n/locales/id.json
@@ -139,6 +160,9 @@ apps/desktop/src/i18n/locales/th.json
 apps/desktop/src/i18n/locales/zh-CN.json
 apps/desktop/src/i18n/locales/zh-TW.json
 apps/desktop/src/views/bind-lark/steps.tsx
+apps/desktop/src/views/settings/JoinDialog.tsx
+apps/desktop/src/views/settings/joinCommand.test.ts
+apps/desktop/src/views/settings/joinCommand.ts
 apps/desktop/src/views/settings/sshJoinPresentation.ts
 apps/ios/NuphosShare/ShareViewController.swift
 apps/runtime/image/codex-login.mjs
@@ -156,6 +180,7 @@ apps/runtime/test/session-home-sweep.test.mjs
 apps/runtime/test/session-home.test.mjs
 apps/runtime/test/session-restore-diagnostics.test.mjs
 package.json
+scripts/dev-desktop.ts
 scripts/dev-instance.ts
 scripts/dev-ports.ts
 scripts/dev-workspace.ts
