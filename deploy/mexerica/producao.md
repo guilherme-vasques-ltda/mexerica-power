@@ -97,7 +97,7 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
    - `chave própria do .env`: o servidor já usa uma chave própria. O bloco abaixo grava esse mesmo valor; não calcule outra.
    - `nenhuma`: o servidor antigo não usava chave de runtime, então não há token cifrado a preservar. Pule o bloco abaixo e rode o último bloco deste passo, que gera uma chave nova.
 
-   Com a pilha ainda no ar, o bloco lê a chave em uso no backend e grava os valores direto no `.env`, sem mostrá-los. A chave só passa por variáveis do shell e por comandos internos dele (`[` e `printf`), então não vira argumento de nenhum processo. O bloco não grava nada se o shell tiver `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` ou `REDIS_PASSWORD` definida (o Compose usaria o valor do shell no lugar do `.env`), se o `.env` já tiver `REDIS_PASSWORD`, se não conseguir ler a chave, se o `.env` tiver mais de uma linha `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` ou se a que está lá for diferente da chave em uso. O valor do `.env` é comparado sem as aspas simples ou duplas que o envolvam, como o Compose o lê. Uma `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` vazia no `.env` é trocada pela chave em uso; uma igual fica como está:
+   Com a pilha ainda no ar, o bloco lê a chave em uso no backend e grava os valores direto no `.env`, sem mostrá-los. A chave só passa por variáveis do shell e por comandos internos dele (`[` e `printf`), então não vira argumento de nenhum processo. O bloco não grava nada se o shell tiver `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` ou `REDIS_PASSWORD` definida (o Compose usaria o valor do shell no lugar do `.env`), se o `.env` já tiver `REDIS_PASSWORD`, se não conseguir ler a chave, se o `.env` tiver mais de uma linha `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` ou se a que está lá for diferente da chave em uso. O valor do `.env` é comparado sem as aspas simples ou duplas que o envolvam, como o Compose o lê; se ele usar uma variável (`$`) fora de aspas simples, o bloco para, porque o Compose trocaria a variável pelo valor dela. Uma `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` vazia no `.env`, com ou sem aspas, é trocada pela chave em uso; uma igual fica como está:
 
    ```bash
    (
@@ -120,7 +120,12 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
        exit 1
      fi
      atual=$(sed -n 's/^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=//p' .env)
-     if [[ $atual == \'*\' || $atual == \"*\" ]]; then
+     if [[ $atual == \'*\' ]]; then
+       atual=${atual:1:-1}
+     elif [[ $atual == *'$'* ]]; then
+       echo 'PARE: a OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY do .env usa uma variável ($), que o Compose troca pelo valor dela. Escreva a chave sem variável e rode de novo. Nada foi gravado.'
+       exit 1
+     elif [[ $atual == \"*\" ]]; then
        atual=${atual:1:-1}
      fi
      if [ -n "$atual" ] && [ "$atual" != "$chave" ]; then
@@ -128,7 +133,7 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
        exit 1
      fi
      if [ -z "$atual" ]; then
-       sed -i '/^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=$/d' .env
+       sed -Ei "/^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=(''|\"\")?$/d" .env
        printf 'OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=%s\n' "$chave" >> .env
      fi
      printf 'REDIS_PASSWORD=%s\n' "$(openssl rand -hex 32)" >> .env
@@ -137,7 +142,7 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
    grep -c '^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=.\|^REDIS_PASSWORD=.' .env   # espera 2
    ```
 
-   Só no caso `nenhuma`, em vez do bloco acima, rode este, que gera uma chave nova e a senha do Redis. Ele não grava nada se o shell tiver uma dessas duas variáveis definida ou se o `.env` já tiver `REDIS_PASSWORD` ou uma `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` preenchida:
+   Só no caso `nenhuma`, em vez do bloco acima, rode este, que gera uma chave nova e a senha do Redis. Ele não grava nada se o shell tiver uma dessas duas variáveis definida ou se o `.env` já tiver `REDIS_PASSWORD` ou uma `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` preenchida (vazia, com ou sem aspas, ele troca):
 
    ```bash
    (
@@ -145,11 +150,11 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
        echo 'PARE: este shell define OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY ou REDIS_PASSWORD, e o Compose usaria esse valor no lugar do .env. Rode unset OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY REDIS_PASSWORD e rode de novo. Nada foi gravado.'
        exit 1
      fi
-     if grep -q '^REDIS_PASSWORD=\|^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=.' .env; then
+     if grep -q '^REDIS_PASSWORD=' .env || grep '^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=' .env | grep -qvE "=(''|\"\")?$"; then
        echo 'PARE: o .env já tem REDIS_PASSWORD ou OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY. Nada foi gravado.'
        exit 1
      fi
-     sed -i '/^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=$/d' .env
+     sed -Ei "/^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=(''|\"\")?$/d" .env
      printf 'OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=%s\nREDIS_PASSWORD=%s\n' "$(openssl rand -base64 32)" "$(openssl rand -hex 32)" >> .env
    )
    unset deriva
