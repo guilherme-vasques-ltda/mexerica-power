@@ -129,7 +129,7 @@ export async function startSshSession(
         '-o',
         'StrictHostKeyChecking=accept-new',
         '-o',
-        `UserKnownHostsFile=${knownHostsPath}`,
+        'UserKnownHostsFile=${MEXERICA_SSH_KNOWN_HOSTS}',
         '-o',
         'IdentitiesOnly=yes',
         '-o',
@@ -140,7 +140,7 @@ export async function startSshSession(
       ],
       {
         stdio: 'pipe',
-        env: { ...process.env, TERM: 'xterm-256color' },
+        env: { ...process.env, TERM: 'xterm-256color', MEXERICA_SSH_KNOWN_HOSTS: knownHostsPath },
       },
     )
 
