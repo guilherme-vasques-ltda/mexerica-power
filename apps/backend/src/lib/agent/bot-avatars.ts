@@ -1,5 +1,8 @@
-// The bot-avatar catalog, by name (the file in each client without `.svg`).
-// Keep in step with apps/desktop/src/lib/botAvatars.ts: same order, append only.
+import { MEXERIQUINHA_BASE, MEXERIQUINHA_DEFAULTS, MEXERIQUINHA_IDS } from './mexeriquinhas'
+
+// The upstream faces, by name (the file in each client without `.svg`). Bots that
+// already have one keep it, so the list stays as it is: same order, append only.
+// The faces now offered are the Mexeriquinhas, from packages/mexeriquinhas/src/catalog.json.
 export const BOT_AVATARS = [
   '01-vermeer-girl',
   '02-leonardo',
@@ -32,7 +35,15 @@ export const BOT_AVATARS = [
   '29-amelia-earhart',
 ] as const
 
-export type BotAvatar = (typeof BOT_AVATARS)[number]
+/** Every face name a Bot may store: the upstream ones, then each Mexeriquinha role and `base`. */
+export const ALL_BOT_AVATARS = [...BOT_AVATARS, ...MEXERIQUINHA_IDS] as [string, ...string[]]
+
+const KNOWN = new Set<string>(ALL_BOT_AVATARS)
+
+/** Whether `name` is a face from either catalog (an uploaded photo is not one). */
+export function isBotAvatar(name?: string | null): name is string {
+  return name != null && KNOWN.has(name)
+}
 
 // The tints a Bot's character may sit on, by name; clients own the colors.
 // `none` (or no value) puts the character on a white disc; clients own the colors.
@@ -50,14 +61,14 @@ export const BOT_AVATAR_BACKGROUNDS = [
 
 export type BotAvatarBackground = (typeof BOT_AVATAR_BACKGROUNDS)[number]
 
-/** Only the first 28 are derived from an id, so appending a face changes no one's. */
-const DERIVED_COUNT = 28
+/** Only the first 21 defaults are derived from an id, so appending one changes no one's. */
+const DERIVED_COUNT = 21
 
 /** The face clients show for a conversation with no `avatar` (FNV-1a of the id). */
-export function derivedAvatar(sessionId: string): BotAvatar {
+export function derivedAvatar(sessionId: string): string {
   let hash = 2166136261
 
   for (const char of sessionId) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0
 
-  return BOT_AVATARS[hash % DERIVED_COUNT] ?? BOT_AVATARS[0]
+  return MEXERIQUINHA_DEFAULTS[hash % DERIVED_COUNT] ?? MEXERIQUINHA_BASE
 }

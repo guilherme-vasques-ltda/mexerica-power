@@ -2,7 +2,6 @@ import { tool } from 'ai'
 import { z } from 'zod'
 
 import { getSessionBypass } from './auto-mode/store'
-import { BOT_AVATARS } from './bot-avatars'
 import { botInstructions } from './bot-instructions'
 import { createBot } from './bots'
 import {
@@ -13,6 +12,7 @@ import {
   updateBotSelf,
 } from './db'
 import { getLiveTurn } from './live-turn'
+import { MEXERIQUINHA_CHOICES, MEXERIQUINHA_ROLE_IDS } from './mexeriquinhas'
 import { renameConversationTool } from './tools-rename'
 import { createCoordinationTools } from './tools-coordination'
 import { conversationSummary } from './tools-session-summary'
@@ -182,7 +182,10 @@ export function createSessionTools(
         'Finish initial setup only after the person confirms your ongoing responsibilities. Include complete standing instructions. Answer or withdraw remaining setup questions first.',
       ),
     name: z.string().trim().min(1).max(120).optional().describe('Your new name, 1–120 characters.'),
-    avatar: z.enum(BOT_AVATARS).optional().describe('Your new face, by name.'),
+    avatar: z
+      .enum(MEXERIQUINHA_ROLE_IDS)
+      .optional()
+      .describe(`Your new face, by role. One of: ${MEXERIQUINHA_CHOICES}.`),
     instructions: botInstructions
       .optional()
       .describe('Your complete standing instructions, replacing the old ones. Empty clears them.'),
@@ -219,7 +222,10 @@ export function createSessionTools(
 
   const createBotShape = {
     name: z.string().trim().min(1).max(120).describe('Its name, 1–120 characters.'),
-    avatar: z.enum(BOT_AVATARS).optional().describe('Its face, by name; one is picked otherwise.'),
+    avatar: z
+      .enum(MEXERIQUINHA_ROLE_IDS)
+      .optional()
+      .describe(`Its face, by role. One of: ${MEXERIQUINHA_CHOICES}; one is picked otherwise.`),
     instructions: botInstructions
       .optional()
       .describe('Its standing instructions, in the second person.'),

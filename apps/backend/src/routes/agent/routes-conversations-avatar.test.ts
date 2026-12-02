@@ -4,6 +4,7 @@ import { beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { MEXERIQUINHA_DEFAULTS } from '@/lib/agent/mexeriquinhas'
 import { hostedAvatarOwner } from '@/lib/identity/avatar-url'
 import { options } from '@/lib/test/credential-options-fixture'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -184,8 +185,28 @@ test('only the owner picks; a participant may not', async () => {
   expect(saved).toEqual([])
 })
 
+test('a Mexeriquinha role, the base one and an upstream name are all faces', async () => {
+  currentAvatar = '07-ada'
+  for (const avatar of ['codaba', 'base', '07-ada']) {
+    const response = await pick(avatar)
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ avatar })
+  }
+  expect(saved).toEqual(['codaba', 'base', '07-ada'])
+})
+
 test('rejects anything that is not a catalog name', async () => {
-  for (const avatar of ['../etc/passwd', 'rembrandt', '05-Rembrandt.svg', 5, ''])
+  currentAvatar = '07-ada'
+  for (const avatar of [
+    '../etc/passwd',
+    'rembrandt',
+    '05-Rembrandt.svg',
+    5,
+    '',
+    'nao-existe',
+    'Codaba',
+  ])
     expect((await pick(avatar)).status).toBe(400)
   expect(saved).toEqual([])
 })
@@ -275,7 +296,7 @@ test('"+" on Bots creates a Bot with a name and its derived face, before any mes
   // A Bot works on its own: it starts in full access.
   expect(bypass.get(`${caller}:${body.sessionId}`)).toBe(true)
   expect(body.title).toBe('New Bot')
-  expect(body.avatar).toMatch(/^\d{2}-[a-z-]+$/)
+  expect(MEXERIQUINHA_DEFAULTS).toContain(body.avatar)
   expect(shells).toEqual([
     {
       sessionId: body.sessionId,
@@ -327,6 +348,17 @@ test('"+" on Bots may start a Bot on a picked background', async () => {
   expect(shells).toHaveLength(2)
 })
 
+test('"+" on Bots may start a Bot with a Mexeriquinha role, or an upstream face', async () => {
+  for (const avatar of ['codaba', 'base', '07-ada']) {
+    const response = await createBot({ avatar })
+
+    expect(response.status).toBe(201)
+    expect(await response.json()).toMatchObject({ avatar })
+  }
+  expect((await createBot({ avatar: 'nao-existe' })).status).toBe(400)
+  expect(shells).toHaveLength(3)
+})
+
 const makeBot = () =>
   app.request(`/agent/conversations/s1/bot?teamId=${teamId}`, {
     method: 'POST',
@@ -338,6 +370,7 @@ test('"Make this a Bot" gives the Task its face and asks it to name itself', asy
   const { avatar } = (await response.json()) as { avatar: string }
 
   expect(response.status).toBe(200)
+  expect(MEXERIQUINHA_DEFAULTS).toContain(avatar)
   expect(saved).toEqual([avatar])
   expect(actors).toEqual([caller])
   expect(turns).toHaveLength(1)

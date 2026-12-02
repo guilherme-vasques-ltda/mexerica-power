@@ -3,6 +3,7 @@ import { createHmac } from 'node:crypto'
 import { describe, expect, test } from 'bun:test'
 
 import { BOT_AVATARS, derivedAvatar } from '@/lib/agent/bot-avatars'
+import { MEXERIQUINHA_IDS } from '@/lib/agent/mexeriquinhas'
 
 import { eventText, faceJpeg, joinWords } from './meetings'
 import { verifyRecallSignature } from './recall'
@@ -109,7 +110,7 @@ describe('eventText', () => {
 
 describe('faceJpeg', () => {
   test('every bot face has a JPEG for the call', async () => {
-    for (const avatar of BOT_AVATARS) {
+    for (const avatar of [...BOT_AVATARS, ...MEXERIQUINHA_IDS]) {
       const jpeg = Buffer.from(await faceJpeg({ sessionId: 's', avatar }), 'base64')
 
       expect(jpeg.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]))
@@ -119,6 +120,19 @@ describe('faceJpeg', () => {
   test('a conversation without a picked face uses the one its id selects', async () => {
     expect(await faceJpeg({ sessionId: 'abc' })).toBe(
       await faceJpeg({ sessionId: 'x', avatar: derivedAvatar('abc') }),
+    )
+  })
+
+  test('roles drawn alike share a face, and a photo falls back to the face its id selects', async () => {
+    // Codaba and Automango are both drawn with the developer art.
+    expect(await faceJpeg({ sessionId: 's', avatar: 'codaba' })).toBe(
+      await faceJpeg({ sessionId: 's', avatar: 'automango' }),
+    )
+    expect(await faceJpeg({ sessionId: 's', avatar: 'codaba' })).not.toBe(
+      await faceJpeg({ sessionId: 's', avatar: 'base' }),
+    )
+    expect(await faceJpeg({ sessionId: 'abc', avatar: 'https://example.test/avatar.png' })).toBe(
+      await faceJpeg({ sessionId: 'abc' }),
     )
   })
 })

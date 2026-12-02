@@ -42,6 +42,7 @@ export function notificationIdentity(session: {
 
   return {
     isBot: true,
+    // Only the upstream names: those are the faces iOS has to draw.
     ...(BOT_AVATARS.some((avatar) => avatar === session.avatar) ? { avatar: session.avatar } : {}),
     ...(background ? { background } : {}),
     ...provider,

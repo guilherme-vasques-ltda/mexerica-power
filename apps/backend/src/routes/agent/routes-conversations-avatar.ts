@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 
 import { z } from 'zod'
 
-import { BOT_AVATAR_BACKGROUNDS, BOT_AVATARS, derivedAvatar } from '@/lib/agent/bot-avatars'
+import { ALL_BOT_AVATARS, BOT_AVATAR_BACKGROUNDS, derivedAvatar } from '@/lib/agent/bot-avatars'
 import { botInstructions } from '@/lib/agent/bot-instructions'
 import { startBotOnboarding } from '@/lib/agent/bot-onboarding'
 import { createBot } from '@/lib/agent/bots'
@@ -15,6 +15,7 @@ import {
 } from '@/lib/agent/db'
 import { leaveChats } from '@/lib/agent/db/bot-membership'
 import { systemSender } from '@/lib/agent/message-metadata'
+import { isMexeriquinha } from '@/lib/agent/mexeriquinhas'
 import {
   validateRequestedAgentRuntime,
   validateRequestedRuntimeId,
@@ -27,12 +28,15 @@ import { avatarBodyLimit } from '@/routes/auth'
 import { agent } from './router'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
 
+// An upstream face file name without `.svg`; still accepted, as Bots already store them.
+const UPSTREAM_FACE = /^\d{2}-[a-z0-9-]{1,40}$/
+
 const avatarBody = z
   .object({
-    // A bot-avatar file name without `.svg`, e.g. `05-rembrandt`; null resets it.
+    // A Mexeriquinha (`codaba`, `base`) or an upstream face name (`05-rembrandt`); null resets it.
     avatar: z
       .string()
-      .regex(/^\d{2}-[a-z0-9-]{1,40}$/)
+      .refine((name) => UPSTREAM_FACE.test(name) || isMexeriquinha(name))
       .nullable(),
     // The tint the face sits on; left out, the Bot keeps the one it has.
     background: z.enum(BOT_AVATAR_BACKGROUNDS).optional(),
@@ -121,7 +125,7 @@ const createBotBody = z
     starter: z.literal('coordinate').optional(),
     locale: z.string().min(2).max(35).optional(),
     title: z.string().trim().min(1).max(120).optional(),
-    avatar: z.enum(BOT_AVATARS).optional(),
+    avatar: z.enum(ALL_BOT_AVATARS).optional(),
     background: z.enum(BOT_AVATAR_BACKGROUNDS).optional(),
     runtimeId: z.unknown().optional(),
     agentRuntime: z.unknown().optional(),

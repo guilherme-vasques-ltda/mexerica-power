@@ -9,7 +9,7 @@ import { botChange, upsertConversationShell } from './db'
 import { botStarterInstructions } from './bot-starters'
 import { logError } from '@/lib/observability'
 
-import type { BotAvatar, BotAvatarBackground } from './bot-avatars'
+import type { BotAvatarBackground } from './bot-avatars'
 import type { AgentConversation, AgentCredentialAccess } from './db'
 import type { BotChangeSource } from './db/timeline-events'
 
@@ -20,7 +20,8 @@ export type NewBot = {
   starter?: 'coordinate'
   locale?: string
   title?: string
-  avatar?: BotAvatar
+  /** A face from either catalog (see isBotAvatar); left out, the one its id selects. */
+  avatar?: string
   background?: BotAvatarBackground
   agentRuntime?: NonNullable<AgentConversation['agentRuntime']>
   runtimeId?: string

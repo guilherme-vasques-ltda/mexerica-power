@@ -75,6 +75,14 @@ void test('unknown catalog entries cannot inflate or expose arbitrary push metad
   }
 })
 
+void test('a Mexeriquinha face is a Bot; its name is left out, as iOS draws only the upstream faces', () => {
+  for (const avatar of ['codaba', 'base'])
+    assert.deepEqual(notificationIdentity({ avatar, agentRuntime: 'codex' }), {
+      isBot: true,
+      provider: 'codex',
+    })
+})
+
 void test('a Task with a persisted avatar is canonically a converted Bot; clearing it restores a Task', () => {
   const session: { avatar?: string | null; agentRuntime: string } = { agentRuntime: 'codex' }
 
