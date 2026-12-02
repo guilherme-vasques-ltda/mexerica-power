@@ -1,7 +1,9 @@
 #!/bin/sh
 # Confere se o destino e a chave de cada armazenamento de arquivos combinam,
 # com as variaveis que o backend recebe: a chave do RustFS da pilha so vai a
-# http://rustfs:9000, e um endereco de fora so com https e com outra chave.
+# http://rustfs:9000, e um endereco de fora so com https, com outra chave e se
+# estiver na lista de origens aprovadas (arquivo arquivos-origens-aprovadas na
+# pasta da pilha: uma origem https://<servidor> por linha, # comenta).
 # O override roda este arquivo antes de subir o backend (servico
 # guarda-arquivos) e os scripts o rodam antes de mexer nos arquivos (funcao
 # conferir_arquivos do backup/lib.sh). Nao mostra chave nenhuma. Sai com 0 se
@@ -9,6 +11,7 @@
 set -eu
 
 erro=0
+LISTA=${ORIGENS_APROVADAS:-/origens-aprovadas}
 recusar() {
   echo "ERRO: $1" >&2
   erro=1
@@ -38,6 +41,11 @@ conferir() {
     recusar "$1: falta a chave do endereco de fora (ARQUIVOS_S3_CHAVE_ID e ARQUIVOS_S3_CHAVE_SECRETA)"
   elif [ "$3" = "$RUSTFS_ACCESS_KEY" ] || [ "$4" = "$RUSTFS_SECRET_KEY" ]; then
     recusar "$1: a chave do endereco de fora e a do RustFS da pilha; use a chave do token do R2"
+  fi
+  if [ ! -f "$LISTA" ]; then
+    recusar "$1: falta a lista de origens aprovadas (arquivos-origens-aprovadas na pasta da pilha)"
+  elif ! sed -e 's/#.*//' -e 's/[[:space:]]//g' "$LISTA" | grep -qxF -- "$2"; then
+    recusar "$1: o endereco de fora nao esta na lista de origens aprovadas (arquivos-origens-aprovadas na pasta da pilha); confira a conta antes de acrescenta-lo"
   fi
 }
 

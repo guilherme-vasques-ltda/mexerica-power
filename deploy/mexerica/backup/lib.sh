@@ -257,7 +257,8 @@ MARCA_TROCA=.troca-de-armazenamento
 ESPERA_ASSINADOS=960
 
 # conferir_arquivos JSON: roda ../conferir-arquivos.sh com as variaveis que a
-# receita (docker compose config --format json) passa ao backend e ao RustFS.
+# receita (docker compose config --format json) passa ao backend e ao RustFS e
+# com a lista de origens aprovadas da pasta da pilha (nunca a de um backup).
 # As chaves vao pelo ambiente, nunca pela linha de comando.
 conferir_arquivos() {
   (
@@ -268,6 +269,7 @@ conferir_arquivos() {
     for n in RUSTFS_ACCESS_KEY RUSTFS_SECRET_KEY; do
       export "$n=$(jq -r --arg k "$n" '.services.rustfs.environment[$k] // ""' <<<"$1")"
     done
+    export ORIGENS_APROVADAS=$PILHA_DIR/arquivos-origens-aprovadas
     sh "$DIR_LIB/../conferir-arquivos.sh"
   )
 }

@@ -111,7 +111,7 @@ Quando algo falha, o registro diz em qual etapa, e o `backup.sh` termina com um 
 Numa máquina nova:
 
 1. Faça os passos 1 e 2 do [guia do servidor](../README.md) (pacotes, usuário, Podman).
-2. Faça o passo 3 **sem** rodar o `./init-env.sh` e sem copiar o override: o `.env` e o override vêm do backup.
+2. Faça o passo 3 **sem** rodar o `./init-env.sh` e sem copiar o override: o `.env` e o override vêm do backup. Se os arquivos estavam no R2, crie também a lista de origens aprovadas na pasta da pilha ([arquivos-r2.md](../arquivos-r2.md#antes-do-dia)): ela não vem no backup, e sem ela a restauração para antes do `APAGAR`.
 3. Instale o age e crie o `~/.config/mexerica-backup/backup.conf` como na seção Instalar (com o mesmo bucket e uma chave de acesso válida).
 4. Copie a chave privada para a máquina só durante a restauração, num arquivo só seu:
 

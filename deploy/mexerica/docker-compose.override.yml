@@ -7,8 +7,10 @@
 # ARQUIVOS_S3_ENDPOINT estiver vazio; num S3 de fora (o Cloudflare R2) quando
 # preenchido, com os mesmos nomes de bucket (os registros de transferencia
 # guardam o nome). O diario de auditoria fica sempre no RustFS. A chave do R2 so
-# vai ao endereco de fora e a do RustFS so ao RustFS: o servico guarda-arquivos
-# recusa qualquer mistura antes de o backend subir. Troca e volta em
+# vai ao endereco de fora e a do RustFS so ao RustFS, e o endereco de fora tem
+# de estar em deploy/compose/arquivos-origens-aprovadas: o servico
+# guarda-arquivos recusa qualquer mistura ou origem fora da lista antes de o
+# backend subir. Troca e volta em
 # deploy/mexerica/arquivos-r2.md.
 x-arquivos: &arquivos
   NUPHOS_FILE_TRANSFER_S3_ENDPOINT: ${ARQUIVOS_S3_ENDPOINT:-http://rustfs:9000}
@@ -61,6 +63,14 @@ services:
     restart: 'no'
     volumes:
       - ../mexerica/conferir-arquivos.sh:/conferir-arquivos.sh:ro
+      # Lista de origens aprovadas para o S3 de fora (arquivos-r2.md). Sem o
+      # arquivo, o compose para com erro em vez de criar uma pasta no lugar.
+      - type: bind
+        source: ./arquivos-origens-aprovadas
+        target: /origens-aprovadas
+        read_only: true
+        bind:
+          create_host_path: false
     environment:
       <<: *arquivos
       RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY}

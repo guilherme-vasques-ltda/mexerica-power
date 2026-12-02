@@ -35,6 +35,15 @@ No painel da Cloudflare, em R2:
 - O backup do servidor está ligado, com aviso testado e uma restauração ensaiada ([backup/README.md](backup/README.md)).
 - A versão nova do backup precisa do `jq`. Como administrador, uma vez: `sudo apt-get install -y jq`.
 - A janela está combinada com quem usa o servidor. O backend fica parado durante a cópia, de alguns segundos a poucos minutos.
+- A lista de origens aprovadas está na pasta da pilha, com o endereço da API S3 da conta conferido no painel da Cloudflare (passo 3 de "O que criar na Cloudflare antes"). O comando pede o endereço e grava uma linha:
+
+  ```sh
+  cd ~/mexerica-power/deploy/compose
+  read -rp 'Endereco da API S3 da conta: ' origem && printf '%s\n' "$origem" >arquivos-origens-aprovadas && unset origem
+  ```
+
+  É a única origem de fora que o `guarda-arquivos`, o backup, a cópia e a restauração aceitam: um `ARQUIVOS_S3_ENDPOINT` que não seja igual a uma linha dela é recusado antes de qualquer dado sair, e o override novo não sobe sem o arquivo. Uma linha por origem; o que vem depois de `#` é comentário. A lista fica no servidor e não vai no backup: numa máquina nova, crie-a de novo antes de restaurar.
+
 - A máquina baixa a imagem `docker.io/rclone/rclone:1.76.0` na primeira cópia. Para baixar antes: `docker pull docker.io/rclone/rclone:1.76.0`.
 
 ## No dia da troca
