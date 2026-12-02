@@ -179,19 +179,19 @@
         <item quantity="other">aguardando mais %1$d</item>
     </plurals>
     <plurals name="chat_tool_run_calls">
-        <item quantity="one">· %1$d chamadas</item>
+        <item quantity="one">· %1$d chamada</item>
         <item quantity="other">· %1$d chamadas</item>
     </plurals>
     <plurals name="chat_tool_run_calls_authorization">
-        <item quantity="one">· %1$d chamadas · Autorização necessária</item>
+        <item quantity="one">· %1$d chamada · Autorização necessária</item>
         <item quantity="other">· %1$d chamadas · Autorização necessária</item>
     </plurals>
     <plurals name="chat_tool_run_calls_failed">
-        <item quantity="one">· %1$d chamadas · Falhou</item>
+        <item quantity="one">· %1$d chamada · Falhou</item>
         <item quantity="other">· %1$d chamadas · Falhou</item>
     </plurals>
     <plurals name="chat_tool_run_calls_running">
-        <item quantity="one">· %1$d chamadas · Em execução</item>
+        <item quantity="one">· %1$d chamada · Em execução</item>
         <item quantity="other">· %1$d chamadas · Em execução</item>
     </plurals>
     <string name="chat_work_duration">Trabalhou por %1$s</string>

@@ -93,10 +93,10 @@
     <string name="profile_edit_photo_failed">Não foi possível atualizar sua foto. Tente de novo.</string>
     <string name="profile_edit_save_failed">Não foi possível salvar seu perfil. Tente de novo.</string>
     <string name="profile_app_icon_napoleon">Napoleon</string>
-    <string name="profile_app_icon_pearl_earring">Pearl Earring</string>
+    <string name="profile_app_icon_pearl_earring">Brinco de pérola</string>
     <string name="profile_app_icon_van_gogh">Van Gogh</string>
-    <string name="profile_app_icon_the_scream">The Scream</string>
-    <string name="profile_app_icon_son_of_man">Son of Man</string>
+    <string name="profile_app_icon_the_scream">O grito</string>
+    <string name="profile_app_icon_son_of_man">O filho do homem</string>
     <string name="profile_app_icon_layout_classic">Clássico</string>
     <string name="profile_app_icon_layout_bleed">Sangrado</string>
     <string name="profile_app_icon_layout_peek">Espiada</string>
