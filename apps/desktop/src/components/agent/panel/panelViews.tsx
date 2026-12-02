@@ -95,6 +95,7 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     pendingPromptReady,
     onPromptConsumed,
     Boolean(activeTab && !activeTab.readOnly),
+    JSON.stringify([teamId, activeTab?.sessionId]),
   )
   // Every message in the transcript receives these handlers. Stable identities
   // keep the messages memoized when this page renders again — opening the dock,
@@ -291,3 +292,4 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     </div>
   )
 }
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.

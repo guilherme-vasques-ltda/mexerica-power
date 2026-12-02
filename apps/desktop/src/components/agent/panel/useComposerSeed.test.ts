@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
@@ -8,7 +10,7 @@ import type { ComposerState } from './useComposerState'
 // re-render is what the real scheduler adds on top.
 mock.module('react', {
   namedExports: {
-    useEffect: (effect: () => void) => {
+    useLayoutEffect: (effect: () => void) => {
       effect()
     },
   },

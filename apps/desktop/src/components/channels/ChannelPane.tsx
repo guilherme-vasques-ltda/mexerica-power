@@ -90,6 +90,7 @@ export function ChannelPane({
     restore,
     () => setRestore(null),
     Boolean(detail && !detail.readOnly),
+    JSON.stringify([teamId, channelId]),
   )
   const { canRead, canOpenTask, earlier } = useBotTaskEntry(teamId, bot, botOwned, detail)
 
@@ -279,3 +280,4 @@ export function ChannelPane({
     </FileDropZone>
   )
 }
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
