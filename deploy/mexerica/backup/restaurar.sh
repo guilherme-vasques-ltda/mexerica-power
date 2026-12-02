@@ -70,6 +70,7 @@ travar || falha 2 "outra execucao (backup ou restauracao) ja esta rodando"
 reconciliar || falha 2 "nao consegui desfazer o que uma execucao anterior deixou (veja as linhas acima)"
 
 MARCA=$ESTADO_DIR/restauracao-incompleta
+rm -f "$ESTADO_DIR/ultima-restauracao"
 EXECUCAO=$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')
 MONGO_PROVISORIO=$MONGO_TEMPORARIO-$EXECUCAO
 PASTA=$TRABALHO_DIR/restauracao
@@ -378,6 +379,13 @@ dcf up -d --wait --wait-timeout 300 mongo rustfs >/dev/null 9>&- || falha 6 "o m
 contar_documentos dcf exec -T mongo >"$PASTA/contagem-final.txt" || falha 8 "nao consegui contar os documentos depois de subir"
 diff -u "$PASTA/contagem-restaurada.txt" "$PASTA/contagem-final.txt" >&2 ||
   falha 8 "a contagem mudou entre a gravacao e a subida do mongo"
+MOTOR=$(docker info -f '{{.ID}}' 2>/dev/null </dev/null) || MOTOR=""
+MONGO_FINAL=$(docker inspect -f '{{.Id}}' "$(dcf ps -q mongo)" 2>/dev/null) || MONGO_FINAL=""
+if [ -n "$MOTOR" ] && [ -n "$MONGO_FINAL" ]; then
+  printf 'motor=%s\nmongo=%s\n' "$MOTOR" "$MONGO_FINAL" >"$ESTADO_DIR/ultima-restauracao"
+else
+  log "AVISO: nao registrei o motor e o mongo desta restauracao; o bloco que apaga o volume do Redis (producao.md) vai recusar"
+fi
 
 rm -f "$MARCA"
 PASSO=""

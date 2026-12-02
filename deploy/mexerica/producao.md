@@ -12,19 +12,33 @@ Passo a passo para levar um servidor que já roda esta receita no perfil de dese
 | Código de login pode sair no log                         | Código só por e-mail (Resend) ou pelo `nuphos-admin sign-in-code`                            |
 | Runtime pode ser registrado como `ws://runtime:8080/acp` | Runtime novo é registrado como `ws://runtime.mexerica.svc:8080/acp`                          |
 
-O Redis guarda filas e agendas num volume próprio, que sobrevive a um reinício. As agendas dos gatilhos (cron) o backend refaz a partir do banco ao subir. Os trabalhos que já estão na fila não: um acionamento de recurso aceito e ainda não processado (`resource-session-turn`) ou uma entrega de resposta adiada existe só no Redis. Se o volume do Redis for perdido, esses trabalhos se perdem e a restauração do banco não os traz de volta; as respostas em si ficam no banco e saem por outros gatilhos. O Redis não entra no backup: numa máquina nova ele começa vazio e só se perde o que estava na fila naquele momento. Numa restauração sobre um servidor que já roda, o volume do Redis fica como estava, e os trabalhos postos na fila depois do backup rodariam contra um banco que não os conhece. Por isso, nesse caso, apague o volume do Redis antes de subir o resto da pilha (antes do passo 7 da restauração). A restauração remove o contêiner do Redis, então o bloco abaixo o cria de novo, sem subir, só para achar o volume. Ele usa o projeto do mongo que a restauração acabou de subir nesta pasta, com os mesmos `-f` e `--env-file` do passo 7, e para sem apagar nada quando: o Compose deste shell resolveria outro projeto (por exemplo, por um `COMPOSE_PROJECT_NAME` no ambiente); o volume achado não é o `redis-data` desse projeto; ou você não digita o nome exato do volume. O bloco usa recursos do Bash (lista de argumentos e `read -p`), então cole o bloco inteiro num shell Bash, que é o padrão do usuário `mexerica`:
+O Redis guarda filas e agendas num volume próprio, que sobrevive a um reinício. As agendas dos gatilhos (cron) o backend refaz a partir do banco ao subir. Os trabalhos que já estão na fila não: um acionamento de recurso aceito e ainda não processado (`resource-session-turn`) ou uma entrega de resposta adiada existe só no Redis. Se o volume do Redis for perdido, esses trabalhos se perdem e a restauração do banco não os traz de volta; as respostas em si ficam no banco e saem por outros gatilhos. O Redis não entra no backup: numa máquina nova ele começa vazio e só se perde o que estava na fila naquele momento. Numa restauração sobre um servidor que já roda, o volume do Redis fica como estava, e os trabalhos postos na fila depois do backup rodariam contra um banco que não os conhece. Por isso, nesse caso, apague o volume do Redis antes de subir o resto da pilha (antes do passo 7 da restauração), e só com o bloco abaixo.
+
+Ao terminar, a restauração grava em `~/.local/state/mexerica-backup/ultima-restauracao` o motor Docker em que rodou e o contêiner do mongo que subiu (se a configuração do backup muda `ESTADO_DIR`, troque o caminho na primeira linha do bloco). O bloco parte desse registro e para sem apagar nada quando: não há registro; este shell fala com outro motor Docker (outro contexto ou `DOCKER_HOST`); o mongo registrado não existe mais, é de outra pasta ou não é o mongo que o Compose deste shell usaria (por exemplo, por um `COMPOSE_PROJECT_NAME` no ambiente); o backend já está no ar; o volume achado não é o `redis-data` desse projeto; ou você não digita o nome exato do volume. A restauração remove o contêiner do Redis, então o bloco o cria de novo, sem subir, só para achar o volume, com os mesmos `-f` e `--env-file` do passo 7. O bloco usa recursos do Bash (lista de argumentos e `read -p`), então cole o bloco inteiro num shell Bash, que é o padrão do usuário `mexerica`:
 
 ```bash
 cd ~/mexerica-power/deploy/compose
 (
+  registro=${XDG_STATE_HOME:-$HOME/.local/state}/mexerica-backup/ultima-restauracao
   receita=(--env-file .env -f docker-compose.yml -f docker-compose.override.yml)
-  projeto=$(docker ps --filter "label=com.docker.compose.project.working_dir=$PWD" --filter label=com.docker.compose.service=mongo --format '{{.Label "com.docker.compose.project"}}')
+  motor=$(sed -n 's/^motor=//p' "$registro" 2>/dev/null)
+  mongo=$(sed -n 's/^mongo=//p' "$registro" 2>/dev/null)
+  if [ -z "$motor" ] || [ -z "$mongo" ] || [ "$(docker info -f '{{.ID}}' 2>/dev/null)" != "$motor" ]; then
+    echo "PARE: não há registro da restauração em $registro, ou este shell fala com outro motor Docker. Nada foi apagado."
+    exit 1
+  fi
+  projeto=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$mongo" 2>/dev/null)
+  pasta=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project.working_dir"}}' "$mongo" 2>/dev/null)
   daqui=$(docker compose "${receita[@]}" config 2>/dev/null | sed -n 's/^name: //p')
-  if [ -z "$projeto" ] || [ "$projeto" != "$daqui" ]; then
-    echo "PARE: o mongo da restauração está no projeto '${projeto:-nenhum}', e este shell usaria '${daqui:-nenhum}'. Nada foi apagado."
+  if [ -z "$projeto" ] || [ "$pasta" != "$PWD" ] || [ "$projeto" != "$daqui" ]; then
+    echo "PARE: o mongo da restauração não existe mais neste motor, é de outra pasta ou está no projeto '${projeto:-nenhum}', e este shell usaria '${daqui:-nenhum}'. Nada foi apagado."
     exit 1
   fi
   dc() { docker compose -p "$projeto" "${receita[@]}" "$@"; }
+  if [ "$(docker inspect -f '{{.Id}}' "$(dc ps -q mongo)" 2>/dev/null)" != "$mongo" ] || [ -n "$(dc ps -q backend)" ]; then
+    echo "PARE: o mongo do projeto '$projeto' não é o que a restauração subiu, ou o backend já está no ar. Nada foi apagado."
+    exit 1
+  fi
   dc create redis >/dev/null || exit 1
   vol=$(docker inspect -f '{{range .Mounts}}{{if eq .Destination "/data"}}{{.Name}}{{end}}{{end}}' "$(dc ps -aq redis)")
   dono=$(docker volume inspect -f '{{index .Labels "com.docker.compose.project"}}/{{index .Labels "com.docker.compose.volume"}}' "$vol" 2>/dev/null)
@@ -32,6 +46,7 @@ cd ~/mexerica-power/deploy/compose
     echo "PARE: não achei o volume redis-data do projeto '$projeto'. Nada foi apagado."
     exit 1
   fi
+  echo "Motor da restauração: $motor"
   echo "Projeto da restauração: $projeto"
   echo "Volume do Redis que será apagado: $vol"
   read -r -p 'Digite o nome exato do volume para apagar (qualquer outra coisa cancela): ' resposta
@@ -248,7 +263,7 @@ Se algo do passo 6 ou 8 falhar e não tiver correção dentro da janela, volte a
 
    Sem a regra de acesso, deixe o túnel parado: o endereço público fica fora do ar até a próxima tentativa da troca.
 
-O `--remove-orphans` tira os contêineres do Redis. O volume `redis-data` fica; apague com `docker volume rm` quando não for mais voltar ao perfil de produção.
+O `--remove-orphans` tira os contêineres do Redis. O volume `redis-data` fica. Não o apague com um `docker volume rm` solto: apague só pelo bloco de [O que muda](#o-que-muda), que confere o motor e o mongo registrados pela restauração e para se não baterem. Sem esse registro, deixe o volume onde está; o perfil antigo não o usa.
 
 Na volta, os dados criados no perfil de produção ficam:
 
