@@ -7,6 +7,7 @@ import { test } from 'node:test'
 test('creating, switching, signing out and revoking accounts never access Nuphos keychain entries', async (t) => {
   const api = 'https://api.example.test'
   const dir = await mkdtemp(join(tmpdir(), 'mexerica-credentials-'))
+
   t.after(() => rm(dir, { force: true, recursive: true }))
   Object.defineProperty(process.versions, 'electron', { value: '45.0', configurable: true })
   t.after(() => Reflect.deleteProperty(process.versions, 'electron'))
@@ -15,6 +16,7 @@ test('creating, switching, signing out and revoking accounts never access Nuphos
   const oldKey = `${oldService}/first@${api}`
   const items = new Map([[oldKey, 'sentinel']])
   const services = new Set<string>()
+
   t.mock.module('@napi-rs/keyring', {
     namedExports: {
       AsyncEntry: class {
