@@ -11,6 +11,7 @@ import {
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import type { Dirent } from 'node:fs'
 import type { Plugin } from 'vite'
 
 /** The logo files, from `brand/assets/logo/` to `logo/` under the public folder. */
@@ -48,44 +49,69 @@ function brandFiles(assets: string): Map<string, string> {
   return files
 }
 
-/** Whether `dir` holds exactly `files`, byte for byte, and no other file or folder. */
-function holds(dir: string, files: Map<string, string>): boolean {
-  const expected = new Set<string>()
+const hasCode = (err: unknown, ...codes: string[]) =>
+  codes.includes((err as NodeJS.ErrnoException).code ?? '')
 
-  for (const file of files.keys()) {
-    for (let entry = file; entry !== '.'; entry = path.dirname(entry)) expected.add(entry)
-  }
+/** What is in `dir` now. A folder another copy removes meanwhile reads as empty. */
+function entries(dir: string): Dirent[] {
   try {
-    const found = readdirSync(dir, { recursive: true }) as string[]
-
-    if (found.length !== expected.size || !found.every((entry) => expected.has(entry))) return false
-    for (const [file, source] of files) {
-      if (!readFileSync(path.join(dir, file)).equals(readFileSync(source))) return false
-    }
-
-    return true
-  } catch {
-    // Missing, or being replaced by another copy right now.
-    return false
+    return readdirSync(dir, { withFileTypes: true })
+  } catch (err) {
+    if (hasCode(err, 'ENOENT', 'ENOTDIR')) return []
+    throw err
   }
 }
 
-const hasCode = (err: unknown, ...codes: string[]) =>
-  codes.includes((err as NodeJS.ErrnoException).code ?? '')
+/** Removes everything under `dir` that is not one of `files` or a folder leading to one. */
+function clearLeftovers(dir: string, files: Map<string, string>): void {
+  const folders = new Set<string>()
+
+  for (const file of files.keys()) {
+    for (let folder = path.dirname(file); folder !== '.'; folder = path.dirname(folder))
+      folders.add(folder)
+  }
+  const visit = (folder: string) => {
+    for (const entry of entries(path.join(dir, folder))) {
+      const name = path.join(folder, entry.name)
+
+      if (entry.isDirectory() && folders.has(name)) visit(name)
+      else if (entry.isDirectory() || !files.has(name)) remove(path.join(dir, name))
+    }
+  }
+
+  visit('')
+}
+
+/** Removes a file or folder. Another copy may be removing it too, so only one still there fails. */
+function remove(entry: string): void {
+  try {
+    rmSync(entry, { recursive: true, force: true })
+  } catch (err) {
+    if (existsSync(entry)) throw err
+  }
+}
+
+const sameBytes = (file: string, source: string) => {
+  try {
+    return readFileSync(file).equals(readFileSync(source))
+  } catch (err) {
+    if (hasCode(err, 'ENOENT')) return false
+    throw err
+  }
+}
 
 /**
  * Copies the brand images the Desktop shows from `brand/` (the only source) into
  * `<publicDir>`: the logos into `logo/`, and every mexeriquinha set's `.webp` frames into
  * `mexeriquinhas/<set>/<size>/`. Anything else in `brand/` stays behind. `<publicDir>` ends up
- * with those files and nothing else, so art renamed or removed in `brand/` does not linger in
- * the app.
+ * with those files and nothing else, so art renamed or removed in `brand/` does not linger.
  *
  * Several processes may copy into the same `<publicDir>` at once (test files that each start a
- * Vite server do). So `<publicDir>` is never emptied or filled in place: a copy that already
- * matches is left alone, and otherwise a complete one is built in a folder of its own under
- * `<stagingDir>` and renamed into place. `<stagingDir>` must be on the same disk as
- * `<publicDir>` and outside any folder Vite serves, or another server would list the half-built
- * copy.
+ * Vite server do), and each reads the folder as soon as its own copy returns. So the folder is
+ * updated in place and nothing that belongs there is ever taken away: a file that matches is
+ * left alone, one that differs is written under `<stagingDir>` and renamed over the old one, and
+ * only what is no longer in `brand/` is removed. `<stagingDir>` must be on the same disk as
+ * `<publicDir>` and outside any folder Vite serves.
  */
 export function copyBrandAssets(
   brandDir: string,
@@ -100,50 +126,37 @@ export function copyBrandAssets(
     )
   }
   const files = brandFiles(assets)
-
-  if (holds(publicDir, files)) return
-
-  mkdirSync(stagingDir, { recursive: true })
-  mkdirSync(path.dirname(publicDir), { recursive: true })
-  const staging = mkdtempSync(path.join(stagingDir, '.mexerica-brand-'))
-  const retired = `${staging}-old`
+  let staging = ''
 
   try {
+    // First, so a folder left where a file belongs is out of the way before the file is written.
+    clearLeftovers(publicDir, files)
     for (const [file, source] of files) {
-      mkdirSync(path.dirname(path.join(staging, file)), { recursive: true })
-      cpSync(source, path.join(staging, file))
-    }
-    for (let attempt = 0; ; attempt++) {
-      try {
-        renameSync(staging, publicDir)
+      const target = path.join(publicDir, file)
 
-        return
-      } catch (err) {
-        // `<publicDir>` is there and not empty. Any other failure is a real one.
-        if (attempt === 5 || !hasCode(err, 'ENOTEMPTY', 'EEXIST', 'EPERM', 'EACCES')) throw err
+      if (sameBytes(target, source)) continue
+      if (!staging) {
+        mkdirSync(stagingDir, { recursive: true })
+        staging = mkdtempSync(path.join(stagingDir, '.mexerica-brand-'))
       }
-      // Another copy finished first, with the same files.
-      if (holds(publicDir, files)) return
-      try {
-        renameSync(publicDir, retired)
-      } catch (err) {
-        // Another copy moved the old folder away first.
-        if (!hasCode(err, 'ENOENT')) throw err
-      }
-      rmSync(retired, { recursive: true, force: true })
+      const written = path.join(staging, 'file')
+
+      cpSync(source, written)
+      mkdirSync(path.dirname(target), { recursive: true })
+      renameSync(written, target)
     }
   } finally {
-    rmSync(staging, { recursive: true, force: true })
-    rmSync(retired, { recursive: true, force: true })
+    if (staging) rmSync(staging, { recursive: true, force: true })
   }
 }
 
 /**
  * Copies the brand images into `public/mexerica/` when Vite starts, in `dev` and in `build`.
  * It runs once the config resolves, before Vite lists the public folder: copied any later, the
- * dev server would not serve the files until its watcher noticed them. The copy is built in the
- * app folder, beside `public/`, and never inside it: Vite lists `public/` when it starts and
- * fails on a folder that goes away meanwhile, and `vite build` ships everything in it.
+ * dev server would not serve the files until its watcher noticed them. Files are written in the
+ * app folder, beside `public/`, before they are moved in, and never inside it: Vite lists
+ * `public/` when it starts and fails on a folder that goes away meanwhile, and `vite build` ships
+ * everything in it.
  */
 export function mexericaBrandAssets(): Plugin {
   return {

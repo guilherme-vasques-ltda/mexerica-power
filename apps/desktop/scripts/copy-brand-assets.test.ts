@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import {
   existsSync,
+  mkdirSync,
   mkdtempSync,
   readdirSync,
   readFileSync,
@@ -127,6 +128,51 @@ test('a copy that already matches brand/ is left in place', () => {
   assert.equal(after.mtimeNs, before.mtimeNs)
 })
 
+test('replacing old files leaves the folder and the files that did not change where they are', () => {
+  copyBrandAssets(BRAND, output)
+  const logos = path.join(output, 'logo')
+  const kept = path.join(logos, 'mexerica-icone.png')
+  const before = [output, logos, kept].map((entry) => statSync(entry, { bigint: true }).ino)
+
+  writeFileSync(path.join(logos, 'retired.svg'), '<svg/>')
+  writeFileSync(path.join(logos, 'mexerica-simbolo.svg'), '<svg/>')
+  copyBrandAssets(BRAND, output)
+
+  // A folder moved away and put back, even for an instant, is one another process fails to read.
+  assert.deepEqual(
+    [output, logos, kept].map((entry) => statSync(entry, { bigint: true }).ino),
+    before,
+  )
+})
+
+test('a folder left over from an earlier copy is cleared, whatever is in it', () => {
+  copyBrandAssets(BRAND, output)
+  const once = listing()
+
+  mkdirSync(path.join(output, 'mexeriquinhas/retired/64'), { recursive: true })
+  writeFileSync(path.join(output, 'mexeriquinhas/retired/64/parado-1.webp'), 'old')
+  mkdirSync(path.join(output, 'logo/empty'))
+  copyBrandAssets(BRAND, output)
+
+  assert.deepEqual(listing(), once)
+})
+
+test('a folder where a file belongs, and a file where a folder belongs, are replaced', () => {
+  copyBrandAssets(BRAND, output)
+  const once = listing()
+  const logo = path.join(output, 'logo', 'mexerica-simbolo.svg')
+  const set = path.join(output, 'mexeriquinhas', 'developer')
+
+  rmSync(logo)
+  mkdirSync(logo)
+  rmSync(set, { recursive: true })
+  writeFileSync(set, 'old')
+  copyBrandAssets(BRAND, output)
+
+  assert.deepEqual(listing(), once)
+  assert.ok(statSync(logo).isFile())
+})
+
 test('a copy leaves nothing beside the folder it fills', () => {
   copyBrandAssets(BRAND, output)
   writeFileSync(path.join(output, 'logo', 'retired.svg'), '<svg/>')
@@ -150,6 +196,10 @@ test('copies that overlap still clear a file left over from an earlier copy', as
   const once = listing()
 
   writeFileSync(path.join(output, 'logo', 'retired.svg'), '<svg/>')
+  mkdirSync(path.join(output, 'mexeriquinhas/retired/64'), { recursive: true })
+  for (let frame = 0; frame < 50; frame++)
+    writeFileSync(path.join(output, `mexeriquinhas/retired/64/parado-${frame}.webp`), 'old')
+  writeFileSync(path.join(output, 'logo', 'mexerica-simbolo.svg'), '<svg/>')
   await copyFromFourProcesses()
 
   assert.deepEqual(listing(), once)

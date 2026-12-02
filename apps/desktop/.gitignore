@@ -36,7 +36,7 @@ build/native
 
 # Brand images copied from brand/ by scripts/copy-brand-assets.ts
 public/mexerica/
-# The copy being built, before it is renamed to public/mexerica/. Only left behind by a crash.
+# Files being written, before they are renamed into public/mexerica/. Only left behind by a crash.
 .mexerica-brand-*/
 
 # Bundle the end-to-end suite builds for its second computer (scripts/e2e/second-computer.ts).
