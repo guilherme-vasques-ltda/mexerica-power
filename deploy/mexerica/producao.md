@@ -41,12 +41,16 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
    cp -p docker-compose.override.yml ~/troca/override.antes.yml
    ```
 
-3. Acrescente ao `.env` as duas variáveis novas. A chave dos tokens de runtime tem que ter o mesmo valor que o backend deriva hoje do `NUPHOS_JWT_SECRET`; com outro valor, as senhas de runtime e os tokens já gravados ficam ilegíveis. Os comandos abaixo gravam os valores direto no `.env`, sem mostrá-los na tela:
+3. Acrescente ao `.env` as duas variáveis novas. A chave dos tokens de runtime tem que ter o mesmo valor que o backend deriva hoje do `NUPHOS_JWT_SECRET`; com outro valor, as senhas de runtime e os tokens já gravados ficam ilegíveis. Por isso o segredo é lido do backend que está rodando, e não do texto do `.env` (lá ele pode estar entre aspas, que o Compose tira). Com a pilha ainda no ar, os comandos abaixo gravam os valores direto no `.env`, sem mostrá-los na tela, e não gravam nada se o segredo vier vazio:
 
    ```sh
-   segredo=$(sed -n 's/^NUPHOS_JWT_SECRET=//p' .env)
-   chave=$(printf %s nuphos-local-stack-token-encryption | openssl dgst -sha256 -hmac "$segredo" -binary | base64)
-   printf 'OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=%s\nREDIS_PASSWORD=%s\n' "$chave" "$(openssl rand -hex 32)" >> .env
+   segredo=$(docker compose exec -T backend printenv NUPHOS_JWT_SECRET)
+   if [ -n "$segredo" ]; then
+     chave=$(printf %s nuphos-local-stack-token-encryption | openssl dgst -sha256 -hmac "$segredo" -binary | base64)
+     printf 'OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=%s\nREDIS_PASSWORD=%s\n' "$chave" "$(openssl rand -hex 32)" >> .env
+   else
+     echo 'ERRO: não li o NUPHOS_JWT_SECRET do backend; pare aqui'
+   fi
    unset segredo chave
    grep -c '^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=.\|^REDIS_PASSWORD=.' .env   # espera 2
    ```
