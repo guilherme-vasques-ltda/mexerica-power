@@ -63,10 +63,16 @@ export function useBotCredentials(
   const [saving, setSaving] = useState(false)
   // Only the latest change's answer is kept when toggles overlap.
   const latest = useRef(0)
+  // Only the newest options load is kept; an older answer can arrive last.
+  const latestLoad = useRef(0)
 
   const loadOptions = useCallback(async () => {
+    const request = ++latestLoad.current
+
     try {
-      keepOptions(await api.agentGetCredentialOptions(teamId))
+      const loaded = await api.agentGetCredentialOptions(teamId)
+
+      if (latestLoad.current === request) keepOptions(loaded)
     } catch (err) {
       console.warn('[bot-chat] failed to load credential options', err)
     }
@@ -75,6 +81,7 @@ export function useBotCredentials(
   useEffect(() => {
     if (!botId) return
     let alive = true
+    const request = ++latestLoad.current
 
     Promise.all([
       api.agentGetCredentialOptions(teamId),
@@ -82,7 +89,7 @@ export function useBotCredentials(
     ])
       .then(([loaded, detail]) => {
         if (!alive) return
-        keepOptions(loaded)
+        if (latestLoad.current === request) keepOptions(loaded)
         setStored({ botId, value: detail.credentialAccess ?? null })
       })
       .catch((err: unknown) => console.warn('[bot-chat] failed to load credentials', err))

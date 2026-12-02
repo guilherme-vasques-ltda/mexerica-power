@@ -9,6 +9,7 @@ const saved: { sessionId: string; teamId?: string; credentialAccess: AgentCreden
 let refreshes = 0
 const announced: { sessionId: string; credentialAccess: AgentCredentialSelection }[] = []
 let options: unknown = {}
+let optionsLoad: (() => Promise<unknown>) | undefined
 let conversation: unknown = { credentialAccess: {} }
 const slots: unknown[] = []
 let cursor = 0
@@ -16,7 +17,7 @@ let cursor = 0
 mock.module('../../api.ts', {
   namedExports: {
     api: {
-      agentGetCredentialOptions: async () => options,
+      agentGetCredentialOptions: async () => (optionsLoad ? optionsLoad() : options),
       agentGetConversation: async () => conversation,
       agentUpdateConversationCredentials: async (args: (typeof saved)[number]) => {
         saved.push(args)
@@ -171,6 +172,28 @@ test('a personal credential connected while the chat is open reaches its Connect
 
   assert.deepEqual(
     render('open-chat')?.options.personalCredentials.map(({ provider }) => provider),
+    ['gmail'],
+  )
+})
+
+test('an older options load that answers last does not undo a newer one', async () => {
+  let answerFirst: ((value: unknown) => void) | undefined
+
+  optionsLoad = () =>
+    new Promise((resolve) => {
+      answerFirst = resolve
+    })
+  render('slow-chat')
+  optionsLoad = undefined
+
+  options = { personalCredentials: [{ id: 'gmail-1', provider: 'gmail', login: 'member' }] }
+  window.dispatchEvent(new Event(PERSONAL_CREDENTIALS_CHANGED))
+  await settle()
+  answerFirst?.({ personalCredentials: [] })
+  await settle()
+
+  assert.deepEqual(
+    render('slow-chat')?.options.personalCredentials.map(({ provider }) => provider),
     ['gmail'],
   )
 })
