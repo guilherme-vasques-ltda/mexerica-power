@@ -81,6 +81,7 @@
     {
       "id": "financas",
       "en": "Finance",
+      "context": "category",
       "pt": "Finanças"
     },
     {
@@ -619,6 +620,7 @@
       "id": "fucaranja",
       "name": "Fuçaranja",
       "en": "Researcher",
+      "context": "role",
       "pt": "Pesquisador",
       "category": "conteudo",
       "art": "pesquisa",
@@ -716,6 +718,7 @@
       "id": "pincelima",
       "name": "Pincelima",
       "en": "Designer",
+      "context": "role",
       "pt": "Designer",
       "category": "design",
       "art": "designer",
