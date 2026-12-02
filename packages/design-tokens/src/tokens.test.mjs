@@ -124,6 +124,6 @@ test('Tailwind gets a nested color and a variable for every token', () => {
 
   assert.equal(colors.state.hover, 'var(--color-state-hover)')
   assert.equal(colors.data['1']({ opacityValue: '0.4' }), 'rgba(var(--color-data-1), 0.4)')
-  assert.equal(variables.html['--color-surface-canvas'], '20, 19, 18')
-  assert.equal(variables['html.light']['--color-state-hover'], 'rgba(28, 26, 23, 0.04)')
+  assert.equal(variables.html['--color-surface-canvas'], '18, 14, 11')
+  assert.equal(variables['html.light']['--color-state-hover'], 'rgba(42, 28, 20, 0.04)')
 })

@@ -187,7 +187,7 @@ function TakeoverBar({
   return (
     <div className="flex h-[52px] shrink-0 items-center gap-2 px-4 text-[13px]">
       {sessionId && <AgentAvatar agentId={sessionId} size={22} />}
-      <span className="truncate font-medium text-[#F5F4F2]">{bot}</span>
+      <span className="truncate font-medium text-[#FFF8EE]">{bot}</span>
       <span className="text-[#8C877F]">·</span>
       <Monitor aria-hidden className="size-3.5 shrink-0 text-[#A8A39B]" />
       <span className="truncate text-[#A8A39B]">{computer}</span>
@@ -215,7 +215,7 @@ function TakeoverToolbar({
         <button
           type="button"
           onClick={onDone}
-          className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[#FCFBF9] px-4 text-[14px] font-semibold text-[#1C1A17]"
+          className="inline-flex h-9 items-center gap-1.5 rounded-[10px] bg-[#FFF8EE] px-4 text-[14px] font-semibold text-[#2A1C14]"
         >
           <Check aria-hidden className="size-4" strokeWidth={2.4} />
           {t('I’m done')}
