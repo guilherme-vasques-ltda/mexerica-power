@@ -6,7 +6,10 @@ import {
   readdirSync,
   readFileSync,
   renameSync,
+  rmdirSync,
   rmSync,
+  statSync,
+  unlinkSync,
 } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -73,21 +76,27 @@ function clearLeftovers(dir: string, files: Map<string, string>): void {
   const visit = (folder: string) => {
     for (const entry of entries(path.join(dir, folder))) {
       const name = path.join(folder, entry.name)
+      const target = path.join(dir, name)
 
-      if (entry.isDirectory() && folders.has(name)) visit(name)
-      else if (entry.isDirectory() || !files.has(name)) remove(path.join(dir, name))
+      if (entry.isDirectory()) {
+        visit(name)
+        if (folders.has(name)) continue
+        removeListed(target, true, false)
+      } else if (!files.has(name)) removeListed(target, false, folders.has(name))
     }
   }
 
   visit('')
 }
 
-/** Removes a file or folder. Another copy may be removing it too, so only one still there fails. */
-function remove(entry: string): void {
+function removeListed(target: string, wasDirectory: boolean, expectsDirectory: boolean): void {
   try {
-    rmSync(entry, { recursive: true, force: true })
+    if (wasDirectory) rmdirSync(target)
+    else unlinkSync(target)
   } catch (err) {
-    if (existsSync(entry)) throw err
+    if (hasCode(err, 'ENOENT', 'ENOTDIR')) return
+    if (expectsDirectory && statSync(target, { throwIfNoEntry: false })?.isDirectory()) return
+    throw err
   }
 }
 

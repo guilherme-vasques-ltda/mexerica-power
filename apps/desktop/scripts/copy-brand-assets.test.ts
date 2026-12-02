@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import {
+  Dirent,
   existsSync,
+  linkSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -171,6 +173,37 @@ test('a folder where a file belongs, and a file where a folder belongs, are repl
 
   assert.deepEqual(listing(), once)
   assert.ok(statSync(logo).isFile())
+})
+
+test('a delayed directory listing does not retire a type correction another copy published', (t) => {
+  const logo = path.join(output, 'logo', 'mexerica-simbolo.svg')
+  const isDirectory = Dirent.prototype.isDirectory
+
+  copyBrandAssets(BRAND, output)
+  for (const stale of [path.dirname(logo), logo]) {
+    rmSync(stale, { recursive: true })
+    if (stale === logo) mkdirSync(stale)
+    else writeFileSync(stale, 'old')
+    const published = path.join(folder, 'published')
+    let pending = true
+    const hook = t.mock.method(Dirent.prototype, 'isDirectory', function (this: Dirent) {
+      if (pending && this.name === path.basename(stale)) {
+        pending = false
+        copyBrandAssets(BRAND, output)
+        linkSync(logo, published)
+      }
+
+      return isDirectory.call(this)
+    })
+
+    try {
+      copyBrandAssets(BRAND, output)
+      assert.equal(statSync(logo, { bigint: true }).ino, statSync(published, { bigint: true }).ino)
+    } finally {
+      hook.mock.restore()
+      rmSync(published, { force: true })
+    }
+  }
 })
 
 test('a copy leaves nothing beside the folder it fills', () => {
