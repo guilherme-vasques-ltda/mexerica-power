@@ -72,8 +72,10 @@ Build and test instructions live in each app's README:
 [`apps/android`](apps/android/README.md), [`apps/cli`](apps/cli/README.md) and
 [`apps/runtime`](apps/runtime/README.md).
 
-The clients do not come with a Mexerica server configured. Before you sign in,
-set the address of your own server on the client's sign-in screen (see
+The clients do not come with a Mexerica server configured. Until you set one,
+they send sign-in requests to the upstream project's hosted service
+(`https://api.nuphos.ai`). Before you enter any sign-in information, set the
+address of your own server on the client's sign-in screen (see
 [Self-hosting](#self-hosting)). The CLI has no sign-in screen. It uses the
 address saved by the Desktop sign-in screen, unless it already has its own
 sign-in, which keeps that server until you run `nuphos logout`. To choose a
