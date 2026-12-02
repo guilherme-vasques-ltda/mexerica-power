@@ -2821,7 +2821,7 @@
   "Metric": "メトリクス",
   "Metric to watch": "監視するメトリクス",
   "Metrics": "メトリクス",
-  "Mexerica was started there. Its log is ~/.mexerica-agent.log on that machine.": "Mexerica はそのマシンで起動しました。ログはそのマシンの ~/.mexerica-agent.log です。",
+  "Mexerica was started there. Its log is {logFile} on that machine.": "Mexerica はそのマシンで起動しました。ログはそのマシンの {logFile} です。",
   "Microsoft Entra ID → Overview → Tenant ID (one value for your whole directory).": "Microsoft Entra ID → Overview → Tenant ID（ディレクトリ全体で 1 つの値です）。",
   "Migrate the billing jobs": "請求ジョブを移行する",
   "Milestone": "マイルストーン",

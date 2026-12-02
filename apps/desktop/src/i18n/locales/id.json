@@ -2821,7 +2821,7 @@
   "Metric": "Metrik",
   "Metric to watch": "Metrik yang dipantau",
   "Metrics": "Metrik",
-  "Mexerica was started there. Its log is ~/.mexerica-agent.log on that machine.": "Mexerica sudah dimulai di sana. Lognya ada di ~/.mexerica-agent.log di mesin itu.",
+  "Mexerica was started there. Its log is {logFile} on that machine.": "Mexerica sudah dimulai di sana. Lognya ada di {logFile} di mesin itu.",
   "Microsoft Entra ID → Overview → Tenant ID (one value for your whole directory).": "Microsoft Entra ID → Overview → Tenant ID (satu nilai untuk seluruh direktori Anda).",
   "Migrate the billing jobs": "Migrasikan tugas penagihan",
   "Milestone": "Milestone",

@@ -2821,7 +2821,7 @@
   "Metric": "指標",
   "Metric to watch": "要監看的指標",
   "Metrics": "指標",
-  "Mexerica was started there. Its log is ~/.mexerica-agent.log on that machine.": "Mexerica 已在該機器上啟動，記錄檔位於該機器的 ~/.mexerica-agent.log。",
+  "Mexerica was started there. Its log is {logFile} on that machine.": "Mexerica 已在該機器上啟動，記錄檔位於該機器的 {logFile}。",
   "Microsoft Entra ID → Overview → Tenant ID (one value for your whole directory).": "Microsoft Entra ID → Overview → Tenant ID（整個目錄共用同一個值）。",
   "Migrate the billing jobs": "遷移計費工作",
   "Milestone": "里程碑",

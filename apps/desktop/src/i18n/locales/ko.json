@@ -2821,7 +2821,7 @@
   "Metric": "지표",
   "Metric to watch": "감시할 지표",
   "Metrics": "지표",
-  "Mexerica was started there. Its log is ~/.mexerica-agent.log on that machine.": "Mexerica가 해당 머신에서 시작되었습니다. 로그는 그 머신의 ~/.mexerica-agent.log에 있습니다.",
+  "Mexerica was started there. Its log is {logFile} on that machine.": "Mexerica가 해당 머신에서 시작되었습니다. 로그는 그 머신의 {logFile}에 있습니다.",
   "Microsoft Entra ID → Overview → Tenant ID (one value for your whole directory).": "Microsoft Entra ID → Overview → Tenant ID(디렉터리 전체에서 하나의 값).",
   "Migrate the billing jobs": "청구 작업 마이그레이션",
   "Milestone": "마일스톤",

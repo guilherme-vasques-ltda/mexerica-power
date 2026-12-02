@@ -2821,7 +2821,7 @@
   "Metric": "เมตริก",
   "Metric to watch": "เมตริกที่จะเฝ้าดู",
   "Metrics": "เมตริก",
-  "Mexerica was started there. Its log is ~/.mexerica-agent.log on that machine.": "Mexerica เริ่มทำงานบนเครื่องนั้นแล้ว บันทึกอยู่ที่ ~/.mexerica-agent.log บนเครื่องนั้น",
+  "Mexerica was started there. Its log is {logFile} on that machine.": "Mexerica เริ่มทำงานบนเครื่องนั้นแล้ว บันทึกอยู่ที่ {logFile} บนเครื่องนั้น",
   "Microsoft Entra ID → Overview → Tenant ID (one value for your whole directory).": "Microsoft Entra ID → Overview → Tenant ID (ค่าเดียวสำหรับทั้งไดเรกทอรี)",
   "Migrate the billing jobs": "ย้ายงานออกบิล",
   "Milestone": "ไมล์สโตน",

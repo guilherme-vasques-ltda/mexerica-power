@@ -19,6 +19,7 @@ apps/backend/src/config/storage.ts
 apps/backend/src/lib/agent/builtin-skills/credential-file-scripts.test.ts
 apps/backend/src/lib/agent/builtin-skills/git-signing-skill.test.ts
 apps/backend/src/lib/agent/builtin-skills/linear-skill.test.ts
+apps/backend/src/lib/agent/builtin-skills/posthog-skill.test.ts
 apps/backend/src/lib/agent/builtin-skills/skills/asana/SKILL.md
 apps/backend/src/lib/agent/builtin-skills/skills/asana/scripts/setup-credentials.sh
 apps/backend/src/lib/agent/builtin-skills/skills/betterstack/SKILL.md

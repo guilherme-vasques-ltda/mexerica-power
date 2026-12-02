@@ -2821,7 +2821,7 @@
   "Metric": "Métrica",
   "Metric to watch": "Métrica a vigilar",
   "Metrics": "Métricas",
-  "Mexerica was started there. Its log is ~/.mexerica-agent.log on that machine.": "Mexerica se inició allí. Su registro está en ~/.mexerica-agent.log en esa máquina.",
+  "Mexerica was started there. Its log is {logFile} on that machine.": "Mexerica se inició allí. Su registro está en {logFile} en esa máquina.",
   "Microsoft Entra ID → Overview → Tenant ID (one value for your whole directory).": "Microsoft Entra ID → Overview → Tenant ID (un único valor para todo tu directorio).",
   "Migrate the billing jobs": "Migrar los trabajos de facturación",
   "Milestone": "Hito",
