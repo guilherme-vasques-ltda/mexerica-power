@@ -1,4 +1,6 @@
-import { useEffect } from 'react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
+import { useLayoutEffect } from 'react'
 
 import type { AgentPromptSeed } from './model'
 import type { ComposerState } from './useComposerState'
@@ -30,12 +32,12 @@ export function useComposerSeed(
     insertMention: InsertInto
   },
 ) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!pendingSeed) return
     if (readOnly) return
     if (pendingSeed.autoSend && (streaming || sendBlocked)) return
-    if (state.seedAlreadySeen(pendingSeed.nonce)) return
-    requestAnimationFrame(() => {
+    const frame = requestAnimationFrame(() => {
+      if (state.seedAlreadySeen(pendingSeed.nonce)) return
       const seedFiles = pendingSeed.filePaths ?? []
       const addSeedFiles = () => {
         if (seedFiles.length > 0) {
@@ -68,6 +70,8 @@ export function useComposerSeed(
       }
       onSeedConsumed?.()
     })
+
+    return () => cancelAnimationFrame(frame)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pendingSeed, readOnly, streaming, sendBlocked])
 }

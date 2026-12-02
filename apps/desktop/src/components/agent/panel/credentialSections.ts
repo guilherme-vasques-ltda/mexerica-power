@@ -47,9 +47,12 @@ export type CredentialSection = {
     | 'sonarqube'
     | 'notion'
     | 'figma'
+    | 'supabase'
+    | 'vercel'
     | 'upstash'
     | 'cloudflare'
     | 'device'
+    | 'mcp'
   title: string
   subtitle?: string
   items: { id: string; label: string; sublabel: string }[]

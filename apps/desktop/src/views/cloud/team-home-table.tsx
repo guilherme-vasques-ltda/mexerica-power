@@ -84,10 +84,10 @@ export function IntegrationCatalog({
   onOpenSettingsSection: (section: string) => void
 }) {
   const [catalogTab, setCatalogTab] = useState<'mine' | 'shared' | 'browse'>('browse')
-  const terms = filter.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const installedKeys = useMemo(() => new Set<string>(rows.map((row) => row.provider)), [rows])
   const catalog = boxConnectorCatalog(useBoxAvailable())
-  const personal = useMemo(() => matchingPersonalConnectors(searchTerms(filter)), [filter])
+  const terms = useMemo(() => searchTerms(filter), [filter])
+  const personal = useMemo(() => matchingPersonalConnectors(terms), [terms])
   const visibleCategories = withVisibleConnectors(catalog, terms, personal)
   const [personalProvider, setPersonalProvider] = useState<PersonalCredentialProvider | null>(null)
   const credentialsQuery = useQuery({

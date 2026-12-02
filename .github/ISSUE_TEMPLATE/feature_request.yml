@@ -7,6 +7,8 @@ body:
     attributes:
       value: |
         Search [existing issues](https://github.com/guilherme-vasques-ltda/mexerica-power/issues?q=is%3Aissue) first, including closed ones. If one matches, add your use case there instead.
+
+        **Security vulnerabilities must not be reported here.** Use [private vulnerability reporting](https://github.com/guilherme-vasques-ltda/mexerica-power/security/advisories/new) as described in [SECURITY.md](https://github.com/guilherme-vasques-ltda/mexerica-power/blob/main/SECURITY.md).
   - type: textarea
     id: problem
     attributes:

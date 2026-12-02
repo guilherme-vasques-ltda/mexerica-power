@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { AVAILABLE_CATALOG } from '../addIntegrationCatalog.ts'
+
 import type { AddIntegrationKey, CatalogCategory, CatalogItem } from '../addIntegrationCatalog'
 import type { PersonalConnector } from '../settings/personalCredentials'
 
@@ -29,10 +31,9 @@ export function withVisibleConnectors(
   terms: readonly string[],
   personal: readonly PersonalConnector[],
 ) {
-  return catalog
+  return matchingConnectorCategories(terms, catalog)
     .map((category) => ({
       ...category,
-      items: category.items.filter((item) => terms.every((term) => item.haystack.includes(term))),
       personalItems: personal.filter(
         ({ provider }) =>
           (category.id === 'messaging' && provider === 'gmail') ||
@@ -43,24 +44,30 @@ export function withVisibleConnectors(
     .filter((category) => category.items.length > 0 || category.personalItems.length > 0)
 }
 
+export function matchingConnectorCategories(
+  terms: readonly string[],
+  catalog: readonly CatalogCategory[] = AVAILABLE_CATALOG,
+): CatalogCategory[] {
+  return catalog.map((category) => ({
+    ...category,
+    items: category.items.filter((item) => terms.every((term) => item.haystack.includes(term))),
+  }))
+}
+
 /**
  * What the search field's dropdown lists. With nothing typed: connectors the
  * team has not added yet, popular first. While typing: every match, installed
  * or not, in catalog order.
  */
 export function connectorSuggestions(
-  catalog: readonly CatalogCategory[],
   filter: string,
   installed: ReadonlySet<string>,
+  catalog: readonly CatalogCategory[] = AVAILABLE_CATALOG,
 ): CatalogItem[] {
-  const items = catalog.flatMap((category) => category.items)
   const terms = searchTerms(filter)
+  const items = matchingConnectorCategories(terms, catalog).flatMap((category) => category.items)
 
-  if (terms.length > 0) {
-    return items
-      .filter((item) => terms.every((term) => item.haystack.includes(term)))
-      .slice(0, SUGGESTION_LIMIT)
-  }
+  if (terms.length > 0) return items.slice(0, SUGGESTION_LIMIT)
   const rank = (item: CatalogItem) => {
     const index = POPULAR.indexOf(item.key)
 

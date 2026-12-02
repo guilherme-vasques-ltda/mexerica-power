@@ -67,10 +67,13 @@ export const EMPTY_CREDENTIAL_ACCESS: AgentCredentialSelection = {
   sonarqubeIntegrationIds: [],
   notionIntegrationIds: [],
   figmaIntegrationIds: [],
+  supabaseIntegrationIds: [],
+  vercelIntegrationIds: [],
   upstashAccountIds: [],
   cloudflareAccountIds: [],
   instaboxAccountIds: [],
   deviceIds: [],
+  mcpServerIds: [],
 }
 
 export const EMPTY_CREDENTIAL_OPTIONS: AgentCredentialOptions = {
@@ -104,11 +107,14 @@ export const EMPTY_CREDENTIAL_OPTIONS: AgentCredentialOptions = {
   sonarqubeIntegrations: [],
   notionIntegrations: [],
   figmaIntegrations: [],
+  supabaseIntegrations: [],
+  vercelIntegrations: [],
   upstashAccounts: [],
   cloudflareAccounts: [],
   instaboxAccounts: [],
   personalCredentials: [],
   devices: [],
+  mcpServers: [],
 }
 
 export const CONVERSATION_SWITCHER_LIMIT = 15

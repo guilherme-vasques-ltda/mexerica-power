@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 // The "Add connector" catalog's data: which connectors exist, their copy, and
 // the search haystacks. Split from AddIntegrationModal so the component file
 // stays inside the max-lines limit; category membership and order still come
@@ -5,6 +7,7 @@
 
 import { t } from '../i18n/index.ts'
 import { CONNECTOR_CATEGORIES } from '../lib/connectorCategories.ts'
+import { isMexericaConnectorAvailable } from '../mexerica/connector-availability.ts'
 
 import type { ConnectorCategoryId } from '../lib/connectorCategories.ts'
 
@@ -47,6 +50,8 @@ export type AddIntegrationKey =
   | 'plaud'
   | 'notion'
   | 'figma'
+  | 'supabase'
+  | 'vercel'
   | 'upstash'
   | 'resend'
   | 'instabox'
@@ -107,6 +112,8 @@ const ITEM_META: Record<AddIntegrationKey, { name: string; description: string }
   plaud: { name: 'Plaud', description: t('Recordings, transcripts & summaries.') },
   notion: { name: 'Notion', description: t('Pages, databases & docs.') },
   figma: { name: 'Figma', description: t('Design files, frames & comments.') },
+  supabase: { name: 'Supabase', description: t('Projects, tables, logs & read-only SQL.') },
+  vercel: { name: 'Vercel', description: t('Projects, deployments, logs & domains.') },
   resend: { name: 'Resend', description: t('Send transactional email.') },
   instabox: {
     name: 'instabox',
@@ -141,6 +148,8 @@ const ALIASES: Partial<Record<AddIntegrationKey, string>> = {
   posthog: 'hogql product analytics',
   plaud: 'meeting notes recordings transcripts notepin',
   figma: 'design ui mockup prototype frames',
+  supabase: 'postgres sql database',
+  vercel: 'deploy hosting nextjs',
   github: 'git',
   gitlab: 'git',
   jira: 'atlassian',
@@ -164,4 +173,9 @@ export const CATALOG: CatalogCategory[] = CONNECTOR_CATEGORIES.map((category) =>
     haystack:
       `${ITEM_META[key].name} ${ITEM_META[key].description} ${key} ${category.label} ${ALIASES[key] ?? ''}`.toLowerCase(),
   })),
+})).filter((category) => category.items.length > 0)
+
+export const AVAILABLE_CATALOG: CatalogCategory[] = CATALOG.map((category) => ({
+  ...category,
+  items: category.items.filter((item) => isMexericaConnectorAvailable(item.key)),
 })).filter((category) => category.items.length > 0)

@@ -1,6 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { useEffect, useRef } from 'react'
 
 import { CONNECTOR_INFO_LABELS } from '../../lib/appRoutes'
+import { isMexericaConnectorAvailable } from '../../mexerica/connector-availability'
 
 import { applyFilter } from './shared'
 import { TeamHomeBindFlow } from './team-home-bind-flow'
@@ -25,6 +28,8 @@ export function TeamHomeView({
   sonarqubeIntegrations,
   notionIntegrations,
   figmaIntegrations,
+  supabaseIntegrations,
+  vercelIntegrations,
   onpremClusters,
   upstashAccounts,
   resendIntegrations,
@@ -106,6 +111,8 @@ export function TeamHomeView({
       sonarqubeIntegrations,
       notionIntegrations,
       figmaIntegrations,
+      supabaseIntegrations,
+      vercelIntegrations,
       upstashAccounts,
       resendIntegrations,
       trelloIntegrations,
@@ -134,7 +141,7 @@ export function TeamHomeView({
       larkInstallation,
       onOpenConnectorInfo,
     }),
-  ]
+  ].filter((row) => isMexericaConnectorAvailable(row.provider))
   const filtered = applyFilter(
     rows,
     filter,

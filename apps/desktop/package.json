@@ -1,7 +1,7 @@
 {
   "name": "k8s-gui",
   "private": true,
-  "version": "0.148.0",
+  "version": "0.150.0",
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
@@ -58,7 +58,7 @@
     "canvas-confetti": "^1.9.4",
     "clsx": "^2.1.1",
     "cron-parser": "^4.9.0",
-    "electron": "^45.4.1",
+    "electron": "^45.5.0",
     "electron-builder": "^26.15.7",
     "eslint": "^10.8.0",
     "eslint-config-prettier": "^10.1.8",
@@ -134,7 +134,7 @@
         }
       ],
       "category": "public.app-category.developer-tools",
-      "icon": "build/icon.icns",
+      "icon": "build/AppIcon.icon",
       "minimumSystemVersion": "12.0",
       "protocols": [
         {
@@ -194,6 +194,13 @@
         "to": "native",
         "filter": [
           "*.node"
+        ]
+      },
+      {
+        "from": "../../brand/assets/logo/05-icone-app/opcoes",
+        "to": "app-icons",
+        "filter": [
+          "*.png"
         ]
       }
     ],

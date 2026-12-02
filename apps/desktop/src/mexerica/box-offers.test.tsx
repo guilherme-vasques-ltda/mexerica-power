@@ -242,12 +242,21 @@ for (const [label, boxAvailable] of [
         container.textContent?.includes(t('Keep your Bots and tasks running in the cloud')),
         enabled,
       )
+      const catalog = boxConnectorCatalog(enabled)
+
       assert.equal(
-        connectorSuggestions(boxConnectorCatalog(enabled), 'instabox', new Set()).some(
+        connectorSuggestions('instabox', new Set(), catalog).some(
           (item) => item.key === 'instabox',
         ),
         enabled,
       )
+      for (const provider of ['supabase', 'vercel']) {
+        assert.equal(
+          catalog.some(({ items }) => items.some(({ key }) => key === provider)),
+          false,
+        )
+        assert.deepEqual(connectorSuggestions(provider, new Set(), catalog), [])
+      }
       const next = [...container.querySelectorAll('button')].find(
         (button) => button.textContent === 'Next',
       )

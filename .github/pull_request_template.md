@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 ## Summary
 
 <!-- What the change does and why the problem exists. -->
@@ -15,5 +17,10 @@ merge" in CONTRIBUTING.md.
 - **Result:**
 - **Automated test added or updated:**
 - **Not verified:**
+
+## Checklist
+
+- [ ] All commits have a DCO sign-off (`git commit -s`).
+- [ ] This pull request does not report a security vulnerability. See [SECURITY.md](https://github.com/guilherme-vasques-ltda/mexerica-power/blob/main/SECURITY.md) for private reporting.
 
 <!-- Fixes #<issue> or Refs #<issue> -->

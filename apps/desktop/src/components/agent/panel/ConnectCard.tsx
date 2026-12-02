@@ -1,8 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { useContext, useRef, useState } from 'react'
 
 import { api } from '../../../api'
 import { COMPUTER_OPTIONS } from '../../../api/agent-input-request'
 import { useTeamRole } from '../../../hooks/useTeamRole'
+import { isMexericaConnectorAvailable } from '../../../mexerica/connector-availability'
 import { TeamHomeBindFlow } from '../../../views/cloud/team-home-bind-flow'
 
 import { ChoiceCard } from './ChoiceCard'
@@ -231,10 +234,13 @@ export function DecisionToolPart({
       canAct: state({ question: connect.reason }) === 'open',
     }
 
-    return connect.personal ? (
-      <PersonalConnectCard {...card} providers={connect.providers} />
+    if (connect.personal) return <PersonalConnectCard {...card} providers={connect.providers} />
+    const providers = connect.providers.filter(isMexericaConnectorAvailable)
+
+    return providers.length > 0 ? (
+      <ConnectCard {...card} providers={providers} />
     ) : (
-      <ConnectCard {...card} providers={connect.providers} />
+      <ToolPartView part={part} now={now} />
     )
   }
   if (secret) {

@@ -56,7 +56,7 @@ export function ConnectorSearch({
   const [open, setOpen] = useState(false)
   const items = useMemo<Suggestion[]>(
     () => [
-      ...connectorSuggestions(catalog, filter, installed).map((item) => ({
+      ...connectorSuggestions(filter, installed, catalog).map((item) => ({
         kind: 'team' as const,
         key: item.key,
         name: item.name,
