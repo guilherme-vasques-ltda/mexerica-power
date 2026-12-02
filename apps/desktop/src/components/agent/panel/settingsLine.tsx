@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Fragment } from 'react'
 
 import { locale, t } from '../../../i18n'
@@ -19,7 +20,7 @@ function Value({ children }: { children: ReactNode }) {
 function Actor({ by }: { by: NonNullable<AgentTimelineEvent['by']> }) {
   if (by.type === 'person') return <Person person={by} />
   if (by.type === 'runtime') return <Runtime runtime={by} />
-  if (by.type === 'nuphos') return <Value>Nuphos</Value>
+  if (by.type === 'nuphos') return <Value>{t('Nuphos')}</Value>
 
   return (
     <>
@@ -150,11 +151,11 @@ function settingsSentence(
 
 // The apps as they name themselves; a client not here shows as it sent itself.
 const CLIENT: Record<string, string> = {
-  desktop: 'Nuphos Desktop',
-  ios: 'Nuphos for iOS',
-  android: 'Nuphos for Android',
-  web: 'Nuphos on the web',
-  cli: 'Nuphos CLI',
+  desktop: t('Nuphos Desktop'),
+  ios: t('Nuphos for iOS'),
+  android: t('Nuphos for Android'),
+  web: t('Nuphos on the web'),
+  cli: t('Nuphos CLI'),
   api: 'API',
 }
 

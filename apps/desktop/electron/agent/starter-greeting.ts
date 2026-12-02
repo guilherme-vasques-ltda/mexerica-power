@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { brandText } from '../../src/mexerica/brand.ts'
+
 import { LOCAL_RUNTIME_NAMES, LOCAL_WORDS } from './starter-greeting-local.ts'
 
 type Words = {
@@ -16,8 +19,9 @@ type Words = {
 const WORDS: Record<string, Words> = {
   en: {
     join: ', ',
-    introduction:
+    introduction: brandText(
       'Welcome! This is your first Box, a cloud computer from Nuphos. It comes with free AI trial credit, so you can give me a small task and see what a Bot can do.',
+    ),
     trial:
       'This Box is yours to try for now. When you want to keep going, I can help you connect your own AI subscription, or use this computer you’re on right now.',
     none: 'What would you like to try first?',
@@ -28,8 +32,9 @@ const WORDS: Record<string, Words> = {
   },
   'zh-TW': {
     join: '、',
-    introduction:
+    introduction: brandText(
       '歡迎！這是 Nuphos 送你的第一台 Box，也就是一台雲端電腦。它附有免費 AI 試用額度，讓你先交給我一件小事，看看 Bot 能怎麼幫你。',
+    ),
     trial:
       '這台 Box 是暫時給你試用的。等你想繼續使用，我可以帶你連接自己的 AI 訂閱，或直接使用你現在這台電腦。',
     none: '想先試哪件小事？',
@@ -38,8 +43,9 @@ const WORDS: Record<string, Words> = {
   },
   'zh-CN': {
     join: '、',
-    introduction:
+    introduction: brandText(
       '欢迎！这是 Nuphos 送你的第一台 Box，也就是一台云端电脑。它附有免费 AI 试用额度，让你先交给我一件小事，看看 Bot 能怎么帮你。',
+    ),
     trial:
       '这台 Box 是暂时给你试用的。等你想继续使用，我可以帮你连接自己的 AI 订阅，或直接使用你现在这台电脑。',
     none: '想先试哪件小事？',
@@ -48,8 +54,9 @@ const WORDS: Record<string, Words> = {
   },
   ja: {
     join: '、',
-    introduction:
+    introduction: brandText(
       'ようこそ！これは Nuphos からあなたへの最初の Box、クラウド上のコンピュータです。無料の AI 試用クレジットが付いているので、まずは小さな作業を任せて、Bot に何ができるか試してみてください。',
+    ),
     trial:
       'この Box はお試し用です。続けて使いたくなったら、ご自身の AI サブスクリプションをつなぐか、いま使っているこのコンピュータを使えるようにお手伝いします。',
     none: 'まず何を試してみますか？',
@@ -60,8 +67,9 @@ const WORDS: Record<string, Words> = {
   },
   ko: {
     join: ', ',
-    introduction:
+    introduction: brandText(
       '환영합니다! Nuphos가 드리는 첫 Box, 클라우드에 있는 컴퓨터예요. 무료 AI 체험 크레딧이 있으니 작은 일을 하나 맡겨 보고 Bot이 무엇을 할 수 있는지 확인해 보세요.',
+    ),
     trial:
       '이 Box는 체험용이에요. 계속 사용하고 싶을 때 내 AI 구독을 연결하거나, 지금 쓰고 있는 이 컴퓨터를 사용하도록 도와드릴게요.',
     none: '먼저 어떤 일을 해 볼까요?',
@@ -72,8 +80,9 @@ const WORDS: Record<string, Words> = {
   },
   th: {
     join: ', ',
-    introduction:
+    introduction: brandText(
       'ยินดีต้อนรับ! นี่คือ Box เครื่องแรกที่ Nuphos มอบให้คุณ เป็นคอมพิวเตอร์บนคลาวด์ พร้อมเครดิตทดลองใช้ AI ฟรี ลองมอบงานเล็ก ๆ ให้ฉันสักงาน แล้วดูว่า Bot ช่วยอะไรคุณได้บ้าง',
+    ),
     trial:
       'Box เครื่องนี้ให้คุณทดลองใช้ชั่วคราว เมื่ออยากใช้งานต่อ ฉันช่วยเชื่อมต่อการสมัครสมาชิก AI ของคุณเอง หรือใช้คอมพิวเตอร์เครื่องที่คุณใช้อยู่ตอนนี้ได้',
     none: 'อยากลองงานไหนก่อนดี?',
@@ -84,8 +93,9 @@ const WORDS: Record<string, Words> = {
   },
   id: {
     join: ', ',
-    introduction:
+    introduction: brandText(
       'Selamat datang! Ini Box pertama Anda dari Nuphos, sebuah komputer di cloud. Box ini dilengkapi kredit uji coba AI gratis, jadi Anda bisa memberi saya satu tugas kecil dan melihat apa yang bisa dilakukan Bot.',
+    ),
     trial:
       'Box ini untuk dicoba dulu. Saat Anda ingin lanjut, saya bisa membantu menghubungkan langganan AI Anda sendiri, atau memakai komputer yang sedang Anda gunakan sekarang.',
     none: 'Apa yang ingin Anda coba dulu?',
@@ -96,8 +106,9 @@ const WORDS: Record<string, Words> = {
   },
   es: {
     join: ', ',
-    introduction:
+    introduction: brandText(
       '¡Te damos la bienvenida! Este es tu primer Box, una computadora en la nube de Nuphos. Incluye crédito de prueba de IA gratis, así que puedes darme una tarea pequeña y ver lo que puede hacer un Bot.',
+    ),
     trial:
       'Este Box es para que lo pruebes por ahora. Cuando quieras seguir, te ayudo a conectar tu propia suscripción de IA o a usar esta computadora que estás usando ahora.',
     none: '¿Qué te gustaría probar primero?',

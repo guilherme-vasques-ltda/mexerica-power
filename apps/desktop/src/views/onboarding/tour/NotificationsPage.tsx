@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AnimatePresence, motion } from 'framer-motion'
 import { CheckCircle2, CircleDashed } from 'lucide-react'
 import { useState } from 'react'
@@ -212,7 +213,7 @@ function LiveActivity({ where }: { where: string }) {
     >
       <div className="flex items-center gap-1.5">
         <img src="/nuphos-icon.png" alt="" className="size-5 rounded-full" />
-        <span className="flex-1 text-[12.5px] font-semibold">Nuphos</span>
+        <span className="flex-1 text-[12.5px] font-semibold">{t('Nuphos')}</span>
         <span className="rounded-full bg-success/12 px-2 py-1 text-[11px] font-semibold leading-none text-success">
           {t('Running')}
         </span>

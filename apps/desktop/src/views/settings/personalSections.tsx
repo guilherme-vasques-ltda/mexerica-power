@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Sun as SunIcon, Moon as MoonIcon, Monitor as MonitorIcon } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -82,7 +83,7 @@ const APP_ICON_CHARACTERS = [
 ]
 const APP_ICON_LAYOUTS = [t('Classic'), t('Bleed'), t('Peek')]
 const APP_ICONS = [
-  { id: 'A', name: 'Nuphos' },
+  { id: 'A', name: t('Nuphos') },
   ...APP_ICON_CHARACTERS.flatMap((character, c) =>
     APP_ICON_LAYOUTS.map((layout, l) => ({
       id: `${'BCDEF'[c]}${String(l + 1)}`,
