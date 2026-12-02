@@ -5,6 +5,7 @@ import { useSidebarCounts } from '../../components/sidebar/useSidebarCounts'
 import { useSidebarModeNavigation } from '../../components/sidebar/useSidebarModeNavigation'
 
 import { AppRail } from './AppRail'
+import { archiveOpener, railTabPicker } from './railActions'
 
 import type { SidebarSectionList } from '../../components/sidebar/sections-list'
 import type { SidebarPage } from '../../components/sidebar/swipe-gesture'
@@ -24,15 +25,37 @@ type RailContext = {
   page: SidebarPage
   /** Stores the page shown (`useSidebarMode`). */
   onPage: (page: SidebarPage) => void
+  /** The list is collapsed and not peeking: nothing of it is on screen. */
+  listHidden: boolean
 }
+
+/** What the rail reads from the sidebar's props. */
+export type RailSidebarProps = Pick<
+  SidebarProps,
+  | 'scope'
+  | 'active'
+  | 'onSelect'
+  | 'agentSessionId'
+  | 'connectorsOpen'
+  | 'onOpenMyPreferences'
+  | 'onOpenSettings'
+  | 'onOpenComputers'
+  | 'onOpenShortcutsHelp'
+  | 'user'
+  | 'onOpenUserSettings'
+  | 'onLogout'
+  | 'pendingInvitations'
+  | 'onAcceptInvitation'
+  | 'onRejectInvitation'
+>
 
 /**
  * Everything the icon rail shares with the list: the tabs' counts and the Dock
  * badge, the page navigation a tab press and a swipe both use, and the archived
  * list the Settings menu opens. Returns the rail to draw and what the pages need.
  */
-export function useAppRail(props: SidebarProps, context: RailContext) {
-  const { scope, active, onSelect, onSidebarBack } = props
+export function useAppRail(props: RailSidebarProps, context: RailContext) {
+  const { scope, active, onSelect } = props
   const { teamView, listProps } = context
   const teamId = scope.teamId
   // In an open scope the list shows that scope; the tabs still count the team's chats.
@@ -45,20 +68,19 @@ export function useAppRail(props: SidebarProps, context: RailContext) {
       )
   const counts = useSidebarCounts(pageSections, teamId)
   const changePage = useSidebarModeNavigation(context.onPage, pageSections, listProps)
-  const archive = useSidebarArchive(teamId)
-  // From an open scope a tab goes back to the team's list on that page, the
-  // way the list's Back control goes; with nowhere to go back to, it opens the page.
-  const pickTab = (next: SidebarPage) => {
-    if (!teamView) context.onPage(next)
-    if (!teamView && onSidebarBack) onSidebarBack()
-    else changePage(next)
-  }
-  // In an open scope the pages are not there to hold the list: the Archive page opens instead.
-  const showArchive = teamView ? archive.show : () => onSelect('team.archived-chats')
+  const archive = useSidebarArchive(teamId, teamView)
+  // From an open scope, at any depth, a tab goes back to the team's list on that page.
+  const pickTab = railTabPicker({ teamView, sections: pageSections, teamId, onSelect, changePage })
+  const showArchive = archiveOpener({
+    teamView,
+    listHidden: context.listHidden,
+    show: archive.show,
+    onSelect,
+  })
   const openArchive = archive.available ? showArchive : undefined
   const rail = (
     <AppRail
-      tabs={{ page: context.page, onPage: pickTab, counts }}
+      tabs={{ page: context.page, onPage: pickTab, counts, panels: teamView }}
       stats={{ teamId, active, agentSessionId: props.agentSessionId ?? null, onSelect }}
       connectors={{
         open: props.connectorsOpen ?? false,

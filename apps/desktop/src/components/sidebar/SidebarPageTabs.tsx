@@ -25,6 +25,7 @@ export function SidebarPageTabs({
   onPage,
   counts,
   orientation = 'horizontal',
+  panels = true,
 }: {
   page: SidebarPage
   onPage: (page: SidebarPage) => void
@@ -32,6 +33,8 @@ export function SidebarPageTabs({
   counts: readonly [number, number, number]
   /** Vertical in the icon rail: the drag runs top to bottom and Alt+Up/Down move a tab. */
   orientation?: 'horizontal' | 'vertical'
+  /** Whether the pages are on screen; with a scope shown instead, no tab is selected. */
+  panels?: boolean
 }) {
   const vertical = orientation === 'vertical'
   const labels = [t('Bots'), t('Tasks'), t('Inbox')]
@@ -143,6 +146,7 @@ export function SidebarPageTabs({
               shortcut={`${isMac ? 'ctrl' : 'alt'}+${String(index + 1)}`}
               count={counts[id]}
               active={page === id}
+              panel={panels}
               bounds={bounds}
               hintId={hintId}
               onSelect={() => onPage(id)}

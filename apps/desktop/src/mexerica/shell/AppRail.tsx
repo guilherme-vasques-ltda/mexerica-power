@@ -33,6 +33,8 @@ export type AppRailProps = SettingsMenuProps &
       page: SidebarPage
       onPage: (page: SidebarPage) => void
       counts: readonly [number, number, number]
+      /** Whether the pages the tabs control are shown; not while a scope is. */
+      panels?: boolean
     }
     stats?: SidebarStatsButtonProps
     /** The Connectors dialog: whether it is open, and opening it. Left out with no team. */
@@ -58,6 +60,9 @@ export function AppRail({
   ...settings
 }: AppRailProps) {
   return (
+    // `sidebar-surface` is surface.canvas (--color-appBg), like the desk beside
+    // the list card, and in light mode just as translucent over the window's
+    // vibrancy, so rail, desk and the gaps round the card read as one canvas.
     <div
       data-app-rail=""
       style={{ width: RAIL_WIDTH }}

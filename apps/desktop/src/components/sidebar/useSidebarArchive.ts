@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { onChatArchived, onChatUnarchived } from '../../lib/chatArchiveEvents'
 import { useArchivedChats } from '../../views/archived-chats/useArchivedChats'
@@ -9,9 +9,10 @@ export type SidebarArchive = ReturnType<typeof useSidebarArchive>
 /**
  * Share the first archive page between availability (the Settings menu's
  * "Archive" item shows only with something archived, or when the read failed)
- * and the list that item opens.
+ * and the list that item opens. `shown` is whether the team's pages, which hold
+ * that list, are on screen: leaving them (for a cloud account, say) closes it.
  */
-export function useSidebarArchive(teamId: string) {
+export function useSidebarArchive(teamId: string, shown = true) {
   const archive = useArchivedChats({ teamId, filter: '' })
   const { reload } = archive
   const [open, setOpenState] = useState(false)
@@ -38,13 +39,19 @@ export function useSidebarArchive(teamId: string) {
   )
   // Opened from a menu item: wait for that menu to close, so its outside
   // press and focus hand-back do not close the list as it opens.
+  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   const show = useCallback(() => {
-    setTimeout(() => setOpen(true), 0)
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setOpen(true), 0)
   }, [setOpen])
+
+  useEffect(() => () => clearTimeout(timer.current), [])
   const available = archive.items.length > 0 || archive.failed
 
   // Restoring the last archived chat closes the list; it does not reopen by itself later.
   if (open && !available && !archive.loading) setOpenState(false)
+  // Nor does it come back by itself on returning from a scope.
+  if (open && !shown) setOpenState(false)
 
   return {
     archive,

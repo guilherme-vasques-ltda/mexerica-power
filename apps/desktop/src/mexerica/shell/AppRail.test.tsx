@@ -185,3 +185,34 @@ test('invitations show only when there is one; without a team only Settings and 
     await view.unmount()
   }
 })
+
+test('with a scope shown instead of the pages, no tab is selected nor points at a page', async () => {
+  const calls: string[] = []
+  const props = team(calls)
+  const selected = (view: Awaited<ReturnType<typeof render>>) =>
+    [...view.container.querySelectorAll('[role="tab"]')].map((tab) => [
+      tab.getAttribute('aria-selected'),
+      tab.getAttribute('aria-controls'),
+      tab.getAttribute('tabindex'),
+    ])
+  const pages = await render(props)
+
+  try {
+    assert.deepEqual(selected(pages)[0], ['true', 'sidebar-bots-page', '0'])
+  } finally {
+    await pages.unmount()
+  }
+
+  const scope = await render({ ...props, tabs: props.tabs && { ...props.tabs, panels: false } })
+
+  try {
+    // The last page keeps the tab stop, so the rail stays reachable by keyboard.
+    assert.deepEqual(selected(scope), [
+      ['false', null, '0'],
+      ['false', null, '-1'],
+      ['false', null, '-1'],
+    ])
+  } finally {
+    await scope.unmount()
+  }
+})

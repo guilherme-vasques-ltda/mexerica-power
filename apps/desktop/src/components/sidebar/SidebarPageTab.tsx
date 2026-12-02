@@ -43,6 +43,7 @@ export function SidebarPageTab({
   tooltipSide,
   count,
   active,
+  panel = true,
   bounds,
   hintId,
   onSelect,
@@ -57,7 +58,10 @@ export function SidebarPageTab({
   /** Where the name shows; beside the tab in the vertical rail. */
   tooltipSide?: 'top' | 'right'
   count: number
+  /** The page shown, or last shown; it keeps the tab stop either way. */
   active: boolean
+  /** Whether its page is on screen; without it the tab is not selected nor points at a page. */
+  panel?: boolean
   bounds: RefObject<HTMLDivElement | null>
   hintId: string
   onSelect: () => void
@@ -72,6 +76,7 @@ export function SidebarPageTab({
     controls.start(press)
   })
   const lifted = pickup.lifted
+  const selected = panel && active
 
   return (
     <Reorder.Item
@@ -100,17 +105,17 @@ export function SidebarPageTab({
           <button
             id={`sidebar-${id}-tab`}
             aria-keyshortcuts={shortcut.replace('ctrl', 'Control').replace('alt', 'Alt')}
-            aria-controls={`sidebar-${id}-page`}
+            aria-controls={panel ? `sidebar-${id}-page` : undefined}
             role="tab"
             aria-label={label}
             aria-describedby={hintId}
-            aria-selected={active}
+            aria-selected={selected}
             tabIndex={active ? 0 : -1}
             onClick={() => {
               if (!pickup.consumeClick()) onSelect()
             }}
             onKeyDown={onKeyDown}
-            className={clsx('sidebar-page-indicator', active && 'is-active')}
+            className={clsx('sidebar-page-indicator', selected && 'is-active')}
           />
         }
       >
