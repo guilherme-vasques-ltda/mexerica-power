@@ -50,6 +50,7 @@
     {
       "id": "conteudo",
       "en": "Content",
+      "context": "category",
       "pt": "Conteúdo"
     },
     {
@@ -1047,6 +1048,7 @@
       "id": "quermesse",
       "name": "Quermesse",
       "en": "Events",
+      "context": "role",
       "pt": "Eventos",
       "category": "marketing-redes",
       "art": "marketing"

@@ -14,18 +14,14 @@ const JSON_COPIES = [
 ]
 const TEXT = 'apps/desktop/src/mexerica/catalogText.ts'
 
-// English texts that are already app strings with another sense get a `|context`
-// suffix, so each sense has its own translation (see t() in apps/desktop/src/i18n).
-const ROLE_CONTEXT = { quermesse: 'role' } // "Events": Kubernetes and webhook events elsewhere
-const CATEGORY_CONTEXT = { conteudo: 'category' } // "Content": a memory's or DNS record's text elsewhere
-
 const quote = (text) => `'${text.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`
 const key = (id) => (/^[a-z_$][\w$]*$/i.test(id) ? id : quote(id))
-const entry = (item, context) => {
-  const text = context[item.id] ? `${item.en}|${context[item.id]}` : item.en
 
-  return `  ${key(item.id)}: t(${quote(text)}),`
-}
+// A role's or category's t() key: its English text, plus `|context` when the catalog gives
+// one, so a text that is an app string with another sense gets its own translation.
+export const textKey = (item) => (item.context ? `${item.en}|${item.context}` : item.en)
+
+const entry = (item) => `  ${key(item.id)}: t(${quote(textKey(item))}),`
 
 /** The Desktop's `catalogText.ts` for `catalog`, before formatting. */
 export function catalogText(catalog) {
@@ -36,12 +32,12 @@ export function catalogText(catalog) {
     '',
     "/** What each role does, in the app's language. Keyed by role id. */",
     'export const ROLE_TEXT: Record<string, string> = {',
-    ...catalog.roles.map((role) => entry(role, ROLE_CONTEXT)),
+    ...catalog.roles.map(entry),
     '}',
     '',
     "/** Category names, in the app's language. Keyed by category id. */",
     'export const CATEGORY_TEXT: Record<string, string> = {',
-    ...catalog.categories.map((category) => entry(category, CATEGORY_CONTEXT)),
+    ...catalog.categories.map(entry),
     '}',
     '',
   ].join('\n')

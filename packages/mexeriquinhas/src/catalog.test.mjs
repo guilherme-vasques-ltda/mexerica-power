@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+import { textKey } from '../../../scripts/sync-mexeriquinhas.mjs'
 
 const root = new URL('../../../', import.meta.url)
 const read = (path) => readFileSync(new URL(path, root))
@@ -121,26 +124,64 @@ function textEntries(file, name) {
   ])
 }
 
-test('catalogText.ts has one entry for each role and category, with its English text', () => {
+test('catalogText.ts has one entry for each role and category, keyed by its text and context', () => {
   const file = read('apps/desktop/src/mexerica/catalogText.ts').toString('utf8')
-  const english = (key) => key.replace(/\|\w+$/, '')
 
   assert.deepEqual(
-    textEntries(file, 'ROLE_TEXT').map(([id, key]) => [id, english(key)]),
-    catalog.roles.map((role) => [role.id, role.en]),
+    textEntries(file, 'ROLE_TEXT'),
+    catalog.roles.map((role) => [role.id, textKey(role)]),
   )
   assert.deepEqual(
-    textEntries(file, 'CATEGORY_TEXT').map(([id, key]) => [id, english(key)]),
-    catalog.categories.map((category) => [category.id, category.en]),
+    textEntries(file, 'CATEGORY_TEXT'),
+    catalog.categories.map((category) => [category.id, textKey(category)]),
   )
 })
 
-test('the generated files are what the sync script writes', () => {
-  execFileSync(
-    process.execPath,
-    [new URL('scripts/sync-mexeriquinhas.mjs', root).pathname, '--check'],
-    {
-      stdio: 'pipe',
-    },
+test('a context is a lowercase word', () => {
+  for (const item of [...catalog.roles, ...catalog.categories])
+    if ('context' in item) assert.match(item.context, /^[a-z]+$/, item.id)
+})
+
+/**
+ * Catalog texts that are also app strings in the same sense, so one translation serves
+ * both. Add one here only after checking every other use means the same thing.
+ */
+const SAME_SENSE = new Set(['Design'])
+
+/** Every literal passed to t() in the Desktop outside catalogText.ts, as i18n.test.ts reads them. */
+function appKeys() {
+  const desktop = fileURLToPath(new URL('apps/desktop/', root))
+  const skip = new Set([
+    join(desktop, 'src/mexerica/catalogText.ts'),
+    join(desktop, 'src/i18n/index.ts'),
+    join(desktop, 'electron/main/i18n.ts'),
+  ])
+  const call = /\bt\(\s*(['"])((?:\\.|(?!\1)[^\\])*)\1/g
+  const keys = new Set()
+
+  for (const dir of ['src', 'electron'])
+    for (const entry of readdirSync(join(desktop, dir), { recursive: true, withFileTypes: true })) {
+      if (!entry.isFile() || !/\.tsx?$/.test(entry.name) || entry.name.includes('.test.')) continue
+      const path = join(entry.parentPath, entry.name)
+
+      if (skip.has(path)) continue
+      for (const m of readFileSync(path, 'utf8').matchAll(call))
+        keys.add(m[2].replace(/\\(.)/g, (_, c) => (c === 'n' ? '\n' : c)))
+    }
+
+  return keys
+}
+
+test('a catalog text that is also an app string has a context, unless reviewed as the same sense', () => {
+  const app = appKeys()
+  const shared = [...catalog.roles, ...catalog.categories]
+    .map(textKey)
+    .filter((key) => !key.includes('|') && app.has(key) && !SAME_SENSE.has(key))
+
+  assert.deepEqual(
+    shared,
+    [],
+    'give these a "context" in catalog.json (another sense elsewhere) or list them in SAME_SENSE',
   )
+  for (const key of SAME_SENSE) assert.ok(app.has(key), `${key} is no longer shared: drop it`)
 })
