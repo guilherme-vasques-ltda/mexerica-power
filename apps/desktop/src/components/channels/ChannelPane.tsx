@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useRef, useState, useSyncExternalStore } from 'react'
 
 import { api } from '../../api'
@@ -280,4 +281,3 @@ export function ChannelPane({
     </FileDropZone>
   )
 }
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.

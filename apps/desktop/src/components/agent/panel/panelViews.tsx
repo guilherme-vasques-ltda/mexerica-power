@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { useMemo, useState } from 'react'
 
@@ -292,4 +293,3 @@ export function PanelConversationPage({ c }: { c: PanelViewCtx }) {
     </div>
   )
 }
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.

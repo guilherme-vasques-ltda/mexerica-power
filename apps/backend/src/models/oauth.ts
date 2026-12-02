@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { db } from '@/lib/db'
 
 import type { BindingAccess, BindingShareChoice, EncryptedEnvelope } from '@/models/common'
@@ -199,4 +200,3 @@ export type ConnectorOAuthReady = {
 
 export const connectorOAuthReady = (): Collection<ConnectorOAuthReady> =>
   db().collection<ConnectorOAuthReady>('connector_oauth_ready')
-// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
