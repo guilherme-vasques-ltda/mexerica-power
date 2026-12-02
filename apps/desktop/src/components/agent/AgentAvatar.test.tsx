@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 
 import { afterEach, jest, mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
-import { act, createElement } from 'react'
+import { Profiler, act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 
 import { publishRuntimeStates } from '../../lib/agentRuntimeStates'
@@ -192,4 +192,32 @@ test('the runtime badge keeps to about a third of a large face, and its old size
   assert.equal(await badge(36), '12')
   assert.equal(await badge(56), '19')
   assert.equal(await badge(72), '24')
+})
+
+test('an update for another Bot does not re-render this face; its own update does', async () => {
+  publishRuntimeStates([['quiet-bot', { state: 'idle' }]])
+  const container = dom.document.createElement('div')
+  const root = createRoot(container as unknown as HTMLElement)
+  let commits = 0
+  const tree = createElement(
+    Profiler,
+    {
+      id: 'face',
+      onRender: () => {
+        commits++
+      },
+    },
+    createElement(AgentAvatar, { agentId: 'quiet-bot', avatar: 'codaba' }),
+  )
+
+  await act(() => root.render(tree))
+  const before = commits
+
+  await act(() => publishRuntimeStates([['other-bot', { state: 'active' }]]))
+  await act(() => publishRuntimeStates([['other-bot', { state: 'idle' }]]))
+  assert.equal(commits, before)
+  await act(() => publishRuntimeStates([['quiet-bot', { state: 'active' }]]))
+  assert.equal(commits, before + 1)
+  assert.equal(drawn(container.innerHTML), 'developer/64/trabalhando-1')
+  await act(() => root.unmount())
 })

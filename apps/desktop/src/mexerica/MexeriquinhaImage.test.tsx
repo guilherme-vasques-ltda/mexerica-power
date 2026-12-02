@@ -174,3 +174,44 @@ test('without blinkOnHover, pointing at it changes nothing', async () => {
   assert.deepEqual(await framesOver(view, 1000), ['livre-1'])
   await view.unmount()
 })
+
+test('pointing at a free face that cycles blinks it at once, and the cycle runs on', async () => {
+  const view = await mount({ state: 'livre', animate: true, blinkOnHover: true })
+  const img = view.container.querySelector('img')
+
+  assert.ok(img)
+  assert.match(view.img(), /\/livre-1\.webp$/)
+  await act(() => {
+    img.dispatchEvent(new dom.PointerEvent('pointerover', { bubbles: true }))
+  })
+  await settle()
+  assert.match(view.img(), /\/piscar\.webp$/)
+  await advance(400)
+  assert.match(view.img(), /\/livre-1\.webp$/)
+  // The cycle keeps its own pace: its blink still comes, then the face opens again.
+  assert.deepEqual((await framesOver(view, 12000)).sort(), ['livre-1', 'piscar'])
+  await view.unmount()
+})
+
+test('a working face that cycles does not blink when pointed at, nor does reduce motion', async () => {
+  const working = await mount({ state: 'trabalhando', animate: true, blinkOnHover: true })
+
+  await act(() => {
+    working.container
+      .querySelector('img')
+      ?.dispatchEvent(new dom.PointerEvent('pointerover', { bubbles: true }))
+  })
+  await settle()
+  assert.doesNotMatch(working.img(), /piscar/)
+  await working.unmount()
+  reduceMotion = true
+  const still = await mount({ state: 'livre', animate: true, blinkOnHover: true })
+
+  await act(() => {
+    still.container
+      .querySelector('img')
+      ?.dispatchEvent(new dom.PointerEvent('pointerover', { bubbles: true }))
+  })
+  assert.deepEqual(await framesOver(still, 1000), ['livre-1'])
+  await still.unmount()
+})

@@ -1,10 +1,9 @@
 import { useAgentAvatarBackground, useAgentAvatarPick } from '../../lib/agentAvatarChoices'
-import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates'
 import { trustedAvatarURL } from '../../lib/avatarUrl'
 import { botAvatarBackground, botAvatarBackgroundColor } from '../../lib/botAvatarBackgrounds'
 import { MexeriquinhaImage } from '../../mexerica/MexeriquinhaImage'
 import { mexeriquinhaArt } from '../../mexerica/mexeriquinhas'
-import { mexeriquinhaState } from '../../mexerica/mexeriquinhaState'
+import { useMexeriquinhaState } from '../../mexerica/useMexeriquinhaState'
 
 import { AgentProviderIcon } from './panel/icons'
 
@@ -53,7 +52,8 @@ export function AgentAvatar({
   const seenBackground = useAgentAvatarBackground(agentId)
   const background = seen === undefined ? avatarBackground : seenBackground
   const tint = botAvatarBackground(background)
-  const motion = faceMotion(mexeriquinhaState(useAgentRuntimeStates().get(agentId)), {
+  // Next to a sent message the face is free whatever the agent does: no need to follow it.
+  const motion = faceMotion(useMexeriquinhaState(agentId, !still), {
     still,
     looping,
     // The Bots list (a sidebar face) moves, as does a face asked to.

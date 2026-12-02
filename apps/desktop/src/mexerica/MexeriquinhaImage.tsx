@@ -15,8 +15,10 @@ let started = 0
 // Each file is fetched and decoded once for the whole app, so a swap never shows a blank.
 const loaded = new Map<string, Promise<void>>()
 
-function loadFailed(): void {
-  // A file that fails to load still lets the cycle run, as the plain <img> would show it.
+/** A file that fails to load still lets the cycle run, as the plain <img> would show it; it is
+ * not kept, so a later attempt fetches it again. */
+function loadFailed(url: string): void {
+  loaded.delete(url)
 }
 
 function preload(url: string): Promise<void> {
@@ -26,7 +28,7 @@ function preload(url: string): Promise<void> {
     const img = document.createElement('img')
 
     img.src = url
-    ready = img.decode().catch(loadFailed)
+    ready = img.decode().catch(() => loadFailed(url))
     loaded.set(url, ready)
   }
 
@@ -130,7 +132,9 @@ export function MexeriquinhaImage({
   const index = cycling && shown.cycle === cycle ? shown.index : 0
   // The index always belongs to this state's frames: a new cycle starts again at 0.
   const still = steps[index].frame
-  const canBlink = blinkOnHover && !reduceMotion && !cycling && still === 'livre-1'
+  // A free face blinks once when pointed at, at once, even while it cycles (the Bots list): the
+  // blink only covers the frame shown, so the cycle's own timer runs on untouched.
+  const canBlink = blinkOnHover && !reduceMotion && state === 'livre'
   const frame = canBlink && blinking ? 'piscar' : still
 
   const onPointerEnter = () => {
