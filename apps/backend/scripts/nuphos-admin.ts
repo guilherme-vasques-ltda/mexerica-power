@@ -1,10 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /**
  * Operator commands for a self-hosted backend, run inside its container with the
  * backend's own environment:
  *
  *   nuphos-admin bootstrap --email <email> --team <name>
  *   nuphos-admin sign-in-code --email <email>
- *   nuphos-admin join-token --team <teamId> [--label <label>]
+ *   nuphos-admin join-token --team <teamId> [--label <label>] [--cli-provisioned]
  *   nuphos-admin telemetry [on|off]
  */
 import { config } from '@/config'
@@ -19,6 +20,12 @@ import {
   signInWithVerifiedEmail,
 } from '@/lib/identity'
 import { setTelemetryEnabled, telemetryStatus } from '@/lib/telemetry/report'
+import {
+  cliNotDistributed,
+  installAndJoinCommand,
+  privateJoinCommand,
+  publishedCliInstaller,
+} from '@/mexerica/join-command'
 
 const USAGE = `usage:
   nuphos-admin bootstrap --email <email> --team <name>
@@ -26,8 +33,8 @@ const USAGE = `usage:
       ATLAS_ADMIN_TEAM_ID line and a sign-in code.
   nuphos-admin sign-in-code --email <email>
       Prints a 10-minute sign-in code for a server that does not send email.
-  nuphos-admin join-token --team <teamId> [--label <label>]
-      Prints a one-time token that joins a machine as the team owner's computer.
+  nuphos-admin join-token --team <teamId> [--label <label>] [--cli-provisioned]
+      Prints a pairing command using the configured Mexerica installer or an already provisioned CLI.
   nuphos-admin telemetry [on|off]
       Prints whether health reports are sent and the exact last one; on/off
       switches sending without a restart (NUPHOS_TELEMETRY_KEY must be set).`
@@ -70,6 +77,11 @@ ${await signInCode(user.email)}`
 }
 
 async function joinToken(): Promise<string> {
+  const provisioned = process.argv.includes('--cli-provisioned')
+  const installer = publishedCliInstaller(config.agent.cliInstallUrl)
+
+  if (!provisioned && !installer) return cliNotDistributed
+
   const [team] = await getTeamsByIds([need('team')])
 
   if (!team) throw new Error('Team not found')
@@ -83,7 +95,7 @@ async function joinToken(): Promise<string> {
 
 On the machine (keep NUPHOS_API_URL set for later runs, e.g. in its systemd unit):
 
-  curl -fsSL https://nuphos.ai/install | sh -s -- --join ${token} --api-url ${api}`
+  ${provisioned ? privateJoinCommand(token, api) : installAndJoinCommand(token, api, installer)}`
 }
 
 async function telemetry(): Promise<string> {

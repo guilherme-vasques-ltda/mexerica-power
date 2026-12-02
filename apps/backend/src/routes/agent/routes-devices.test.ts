@@ -76,7 +76,7 @@ useDb({
 
 type BoxDeps = NonNullable<AgentDeviceRouteDependencies['box']>
 
-function buildApp(box: BoxDeps | null = null) {
+function buildApp(box: BoxDeps | null = null, cliInstallUrl?: string) {
   const app = new Hono<{ Variables: AuthVariables }>()
 
   app.use('*', async (c, next) => {
@@ -141,6 +141,7 @@ function buildApp(box: BoxDeps | null = null) {
         return device !== undefined
       },
       publicUrl: () => 'https://nuphos.example',
+      cliInstallUrl: () => cliInstallUrl,
       box,
       listDeviceExecAudit: async (ownerUserId, deviceId, options) => {
         auditQueries.push({ ownerUserId, deviceId, ...options })
@@ -466,6 +467,28 @@ describe('agent device routes', () => {
       { userId: 'user-1', options: { label: 'build box', expiresInSec: 900 } },
     ])
   })
+
+  test.each([
+    ['https://mexerica.app/install', 'https://mexerica.app/install'],
+    ['https://nuphos.example/install', undefined],
+  ])(
+    'POST /devices/join-tokens preserves the old contract with installer %s',
+    async (url, expected) => {
+      const response = await buildApp(null, url).request('/agent/devices/join-tokens', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{}',
+      })
+
+      expect(response.status).toBe(201)
+      expect(await response.json()).toEqual({
+        token: 'nbj_test',
+        expiresAt: '2026-10-14T12:15:00.000Z',
+        apiUrl: 'https://nuphos.example',
+        ...(expected ? { cliInstallUrl: expected } : {}),
+      })
+    },
+  )
 
   test('POST /devices/join-tokens caps the lifetime at a day', async () => {
     const response = await buildApp().request('/agent/devices/join-tokens', {
