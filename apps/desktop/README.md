@@ -1,11 +1,11 @@
-# Nuphos
+# Mexerica Desktop
 
-Electron desktop app for Nuphos — multi-cloud BYOS infra control plane.
+Electron desktop app for Mexerica.
 
 ## Releases
 
-Release notes and version history are published on
-[GitHub Releases](https://github.com/zeabur/nuphos/releases).
+There are no published Desktop releases of Mexerica yet. The release process
+is described in [the release guide](../../docs/releases.md).
 
 ## Develop
 

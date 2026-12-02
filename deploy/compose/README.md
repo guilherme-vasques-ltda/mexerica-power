@@ -1,12 +1,12 @@
-# Nuphos local stack (docker compose)
+# Mexerica local stack (docker compose)
 
-One `docker compose up` brings up a complete, minimal Nuphos:
+One `docker compose up` brings up a complete, minimal Mexerica:
 
 | Service   | Image                                   | Purpose                                                   |
 | --------- | --------------------------------------- | --------------------------------------------------------- |
 | `mongo`   | `mongo:8.0.32`                          | Single-node replica set (`rs0`), required by transactions |
 | `rustfs`  | `rustfs/rustfs:1.0.0`                   | S3-compatible storage; initializes buckets on boot        |
-| `backend` | built from `apps/backend/Dockerfile`    | Nuphos backend, one replica                               |
+| `backend` | built from `apps/backend/Dockerfile`    | Mexerica backend, one replica                             |
 | `runtime` | `ghcr.io/nuphos/runtime:${RUNTIME_TAG}` | Claude Code agent runtime                                 |
 
 All data lives in local volumes and **never touches production Mongo, Redis or S3**. There is no Redis: the backend runs in single-replica in-memory mode.
@@ -40,7 +40,7 @@ To change the runtime version, edit `RUNTIME_TAG` in `.env` (for example `0.1.85
 
 There is no mail service locally. The backend runs with `NUPHOS_DEV_EMAIL_OTP_LOG=true`, so sign-in codes are written to its log instead of being emailed (the setting has no effect when `NODE_ENV=production`).
 
-1. On the Nuphos Desktop sign-in screen, enter any email (for example `me@example.com`) and request a code.
+1. On the Mexerica Desktop sign-in screen, enter any email (for example `me@example.com`) and request a code.
 2. Read the code from the log:
 
    ```sh
@@ -77,7 +77,7 @@ It joins as the team owner's computer. On the server, run the command it prints
 (`NUPHOS_API_URL=<backend-url> nuphos agent --join -`) and paste the token; see
 [the CLI README](../../apps/cli/README.md#on-a-server) for running it under systemd.
 
-## Point Nuphos Desktop at the stack
+## Point Mexerica Desktop at the stack
 
 Desktop accepts plain http on localhost, so no TLS or self-signed CA is needed.
 

@@ -1,7 +1,7 @@
 ---
 type: guide
 title: Quickstart
-description: Orientation to the Nuphos monorepo and a task-to-page routing map for the wiki — where to read about the backend, agent turns and runtimes, Desktop, mobile apps, CLI, local development, self-hosting, releases and tests.
+description: Orientation to the Mexerica monorepo and a task-to-page routing map for the wiki — where to read about the backend, agent turns and runtimes, Desktop, mobile apps, CLI, local development, self-hosting, releases and tests.
 tags: [quickstart, overview, navigation]
 verified:
   - by: openwiki/0.9.0
@@ -14,7 +14,7 @@ generated: { by: "claude-code", at: "2026-12-01T18:49:58.420Z" }
 
 # Quickstart
 
-Nuphos runs coding agents (Claude Code, Codex and other ACP agents) for teams.
+Mexerica runs coding agents (Claude Code, Codex and other ACP agents) for teams.
 People and Bots share conversations from Desktop, iOS, Android, the CLI or chat
 platforms; a **Bun/Hono backend** owns conversations and streams turns; a
 separate **runtime** (OpenAB gateway + agent CLI) runs each agent, in a managed

@@ -1,10 +1,10 @@
-# Nuphos Runtime
+# Mexerica Runtime
 
-The container image that runs a coding agent for [Nuphos](https://nuphos.ai).
+The container image that runs a coding agent for Mexerica.
 
-A Nuphos runtime is a long-lived container with one coding agent inside it —
+A Mexerica runtime is a long-lived container with one coding agent inside it —
 **Claude Code**, **Codex**, **Grok Build** or **Google Antigravity** — reachable over the
-[Agent Client Protocol](https://agentclientprotocol.com) (ACP). The Nuphos
+[Agent Client Protocol](https://agentclientprotocol.com) (ACP). The Mexerica
 backend does not run the agent itself; it opens an ACP session against a
 runtime and streams the conversation through it. This repository builds the
 image those runtimes run.

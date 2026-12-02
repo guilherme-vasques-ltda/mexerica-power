@@ -1,4 +1,4 @@
-# Nuphos Android
+# Mexerica Android
 
 Native Android client built with Kotlin and Jetpack Compose. This contribution
 contains the app, Gradle wrapper, JVM tests, and isolated device fixture tests.

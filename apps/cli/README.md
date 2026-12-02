@@ -1,6 +1,6 @@
-# Nuphos CLI
+# Mexerica CLI
 
-`nuphos` is a terminal client for Nuphos agents. It talks to the
+`nuphos` is the terminal client for Mexerica agents. It talks to the
 same API as the desktop and iOS apps (`POST /agent/chat` and its event stream),
 and its layout follows the Codex CLI: it takes over the whole terminal, the
 conversation scrolls above a composer pinned to the bottom, and a reply streams

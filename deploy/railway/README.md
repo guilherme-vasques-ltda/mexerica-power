@@ -60,7 +60,7 @@ RustFS uses `RAILWAY_RUN_UID=0` to write Railway's root-owned volume; the isolat
 agent still drops to UID 1000.
 
 Wait for `https://<API_DOMAIN>/health/ready` to return 200. Services restart automatically if backend startup races Mongo initialization. Confirm
-`/health/redis` reports disabled. In Nuphos Desktop select **Self-hosted? Set API
+`/health/redis` reports disabled. In Mexerica Desktop select **Self-hosted? Set API
 endpoint**, enter the backend HTTPS origin, sign in by email, and create a team.
 
 ## Deploy the runtime project

@@ -1,4 +1,4 @@
-# Contributing to Nuphos
+# Contributing to Mexerica
 
 ## Before you write code
 
@@ -46,7 +46,7 @@ Say what the change does and why the problem exists, not just what you edited.
 If there was a choice between adding something and removing something, say why
 the subtraction did not work — that question comes up in review every time.
 
-In UI copy, call the Nuphos team a team (in other languages, that language's
+In UI copy, call a Mexerica team a team (in other languages, that language's
 word for team), never a workspace. "Workspace" is only for a third-party
 service's own workspace, such as Slack, Notion or Linear, and for the local file
 workspace or working directory.
@@ -204,6 +204,7 @@ before the details are public.
 ## Licence and naming
 
 Contributions are under Apache-2.0, the same as the rest of the repository. The
-Nuphos name and logo are trademarks and are handled separately — see
-[TRADEMARK.md](TRADEMARK.md). In short: fork freely, rename if you ship it as
-your own product.
+Mexerica name, logo and mascot are trademarks and are handled separately — see
+[TRADEMARK.md](TRADEMARK.md). The images in `brand/` have their own usage
+rules in [`brand/LICENCA-DA-ARTE.md`](brand/LICENCA-DA-ARTE.md). In short: fork
+freely, rename and replace the logo if you ship it as your own product.
