@@ -128,8 +128,7 @@ fn save_device_session(body: &Value, api_url: &str) -> Result<Session> {
         api: Some(api_url.trim_end_matches('/').to_string()),
         ..Session::default()
     };
-    config::write_session(&session)?;
-    Ok(session)
+    config::write_session(&session)
 }
 
 /// `nuphos login --token`: a token minted on nuphos.ai, checked with
@@ -187,8 +186,7 @@ async fn save_checked_token(api_url: &str, token: &str, owned: bool) -> Result<S
         api: Some(api_url.trim_end_matches('/').to_string()),
         ..Session::default()
     };
-    config::write_session(&session)?;
-    Ok(session)
+    config::write_session(&session)
 }
 
 /// The desktop app's session, copied once into the CLI's own: macOS asks once
@@ -218,7 +216,7 @@ async fn from_desktop(api_url: &str) -> Option<Session> {
         ..Session::default()
     };
     match config::write_session(&session) {
-        Ok(()) => Some(session),
+        Ok(saved) => Some(saved),
         Err(e) => {
             eprintln!("Could not save the sign-in ({e:#}); continuing in the browser.");
             None
@@ -322,7 +320,7 @@ async fn browser(api_url: &str) -> Result<Session> {
             api: Some(api_url.trim_end_matches('/').to_string()),
             ..Session::default()
         };
-        config::write_session(&session)?;
+        let session = config::write_session(&session)?;
         respond(&mut browser, 200, "Signed in to Nuphos. You can close this tab and return to the terminal.").await;
         return Ok(session);
     }
