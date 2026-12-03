@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Toast } from '@base-ui/react/toast'
 
 import { decideErrorToast } from '../../api'
@@ -93,7 +94,11 @@ export const toast = {
   // never fail silently: on an unexpected/transport error the toast shows this
   // hand-authored description instead of being suppressed. The raw error still
   // goes to PostHog (phase: 'fallback').
-  apiError: (title: ReactNode, err: unknown, opts?: { fallback?: string }) => {
+  apiError: (
+    title: ReactNode,
+    err: unknown,
+    opts?: { fallback?: string; action?: ToastAction },
+  ) => {
     const decision = decideErrorToast(err)
 
     if (decision.action === 'show') {
@@ -107,7 +112,7 @@ export const toast = {
         err,
       )
 
-      return emit('error', title, decision.description, undefined, { skipReport: true })
+      return emit('error', title, decision.description, opts?.action, { skipReport: true })
     }
     const raw = err instanceof Error ? err.message : String(err)
 

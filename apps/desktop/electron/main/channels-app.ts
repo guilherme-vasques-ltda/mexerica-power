@@ -53,6 +53,12 @@ export const appChannels = {
   'auth:setAIConsent': (_e: unknown, accepted: unknown) => saveAIConsent(accepted === true),
   'app:requestNotifications': () => requestNotifications(),
   'app:openNotificationSettings': () => openNotificationSettings(),
+  'app:openScreenRecordingSettings': () =>
+    process.platform === 'darwin'
+      ? shell.openExternal(
+          'x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture',
+        )
+      : Promise.resolve(),
   'atlas:listPersonalCredentials': () => atlas.listPersonalCredentials(),
   'atlas:startPersonalCredential': (
     _e: unknown,

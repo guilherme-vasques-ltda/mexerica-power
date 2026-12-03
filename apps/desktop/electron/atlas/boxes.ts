@@ -2,6 +2,7 @@
 import { ADD_COMPUTER_ENABLED, ADD_COMPUTER_UNAVAILABLE } from '../../src/mexerica/availability.ts'
 import { signedIn, stillCurrent } from '../account-request.ts'
 import { requireBoxes } from '../mexerica/box-availability.ts'
+import { localizeDesktopOpenError } from '../mexerica/desktop-permission-error.ts'
 import { desktopPath } from '../runtime-desktop-path.ts'
 
 import { call } from './client.ts'
@@ -162,12 +163,14 @@ export function openSessionDesktop(
   teamId: string,
   sessionId: string,
 ): Promise<{ display: number }> {
-  return call(
+  return call<{ display: number }>(
     'POST',
     `/teams/${encodeURIComponent(teamId)}/runtime-desktop/${desktopPath(sessionId)}`,
     undefined,
     { retry: false },
-  )
+  ).catch((error: unknown) => {
+    throw localizeDesktopOpenError(error)
+  })
 }
 export function boxJoinToken(): Promise<{
   token: string

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ipcRenderer } from 'electron'
 
 import { ALLOWED_WEB_HOSTS, WEB_BASE_URL } from '../web-base-url'
@@ -11,6 +12,7 @@ export const appConfigApi = {
   claimFirstLaunchIntro: (): Promise<boolean> => ipcRenderer.invoke('app:claimFirstLaunchIntro'),
   appRequestNotifications: () => ipcRenderer.invoke('app:requestNotifications'),
   appOpenNotificationSettings: () => ipcRenderer.invoke('app:openNotificationSettings'),
+  appOpenScreenRecordingSettings: () => ipcRenderer.invoke('app:openScreenRecordingSettings'),
   authAIConsent: () => ipcRenderer.invoke('auth:aiConsent'),
   authSetAIConsent: (accepted: boolean) => ipcRenderer.invoke('auth:setAIConsent', accepted),
   // "Send crash reports and usage data" (main process owns the setting).

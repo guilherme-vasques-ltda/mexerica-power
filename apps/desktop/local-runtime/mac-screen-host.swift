@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Serves this Mac's main display as a conversation's desktop, with no Mac
 // account: the viewer reaches it only through the owner's authenticated relay.
 //
@@ -27,9 +28,9 @@ setvbuf(stdout, nil, _IOLBF, 0)
 // A viewer that leaves mid-write must not take the host down with it.
 signal(SIGPIPE, SIG_IGN)
 
-func fail(_ message: String) -> Never {
+func fail(_ message: String, code: Int32 = 1) -> Never {
     fputs("mac-screen-host: \(message)\n", stderr)
-    exit(1)
+    exit(code)
 }
 
 let arguments = CommandLine.arguments
@@ -70,7 +71,6 @@ func runDisclaimed() -> Never {
     exit(status & 0x7f == 0 ? (status >> 8) & 0xff : 1)
 }
 if arguments.count == 3 { runDisclaimed() }
-let ownPermissions = ProcessInfo.processInfo.environment[parentKey] != nil
 
 // Nuphos started this host; only Nuphos may connect, and the host goes when Nuphos does.
 let parent = ProcessInfo.processInfo.environment[parentKey].flatMap { pid_t($0) } ?? getppid()
@@ -97,14 +97,13 @@ func leave() -> Never {
 // Nuphos went before the watch above began.
 if kill(parent, 0) != 0 { exit(0) }
 
-let permissionHolder = ownPermissions ? "mac-screen-host" : "Nuphos"
 if !CGPreflightScreenCaptureAccess() {
     CGRequestScreenCaptureAccess()
-    fail("Screen Recording is not allowed for \(permissionHolder) yet")
+    fail("Allow Screen Recording under System Settings > Privacy & Security.", code: 20)
 }
 // Without it macOS drops every event the viewer sends, silently: a screen nobody can use.
 if !AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary) {
-    fail("Accessibility is not allowed for \(permissionHolder) yet. Allow it on this Mac in System Settings > Privacy & Security > Accessibility.")
+    fail("Allow Accessibility under System Settings > Privacy & Security.", code: 21)
 }
 
 // MARK: - Socket
