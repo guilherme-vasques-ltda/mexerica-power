@@ -6,6 +6,7 @@ import { t } from '../../../i18n'
 import { effortLabel } from '../../../lib/configLabels'
 import { effortStops } from '../../../lib/effortStops'
 import { ChatModelPicker } from '../../../mexerica/chat/ChatModelPicker'
+import { chatSpeedMode } from '../../../mexerica/chat/chatSpeedMode'
 import { ModelPickerChip } from '../../../mexerica/chat/ModelPickerChip'
 import { Menu, MenuPanel } from '../../ui/menu'
 import { SummaryMenuNote, SummaryMenuRow } from '../summary/ChatSummaryRows'
@@ -65,8 +66,17 @@ export function ModelSelector({
   })
   const model = options?.find((option) => option.kind === 'model')
   const effort = options?.find((option) => option.kind === 'effort')
-  const fast = options?.find((option) => option.kind === 'fast')
+  const offeredFast = options?.find((option) => option.kind === 'fast')
   const status = data?.status
+  const fast = inComposer
+    ? chatSpeedMode(
+        offeredFast,
+        model,
+        control.queued,
+        status,
+        disabled || saving || Boolean(error),
+      )
+    : offeredFast
   const busy = status === 'busy'
   let name = slow ? t('Connecting…') : t('Model settings')
 

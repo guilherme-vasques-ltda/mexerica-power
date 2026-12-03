@@ -21,6 +21,7 @@ import { modelChoiceLabel } from '../../lib/configLabels'
 import { concreteModelChoices } from '../../lib/modelChoices'
 import { claudeModelGroups, isClaudeCatalog } from '../../lib/modelGroups'
 
+import { chatModelOrigin } from './chatModelOrigin'
 import { ChatProviderRail } from './ChatProviderRail'
 
 import type { SessionConfigOption } from '../../api/session-config-types'
@@ -129,24 +130,33 @@ function ChatModelChoices({
     const provider = host ?? splitProvider(choice.name)[0]
 
     if (activeProvider !== null && provider !== activeProvider) continue
+    const origin = chatModelOrigin(provider, choice.value, host)
+    const originLabel = origin === null ? t('Other models') : origin
+
     if (
       query &&
-      ![provider, choice.name, modelChoiceLabel(choice), choice.value].some((text) =>
-        text.toLowerCase().includes(query),
+      ![provider, originLabel ?? '', choice.name, modelChoiceLabel(choice), choice.value].some(
+        (text) => text.toLowerCase().includes(query),
       )
     )
       continue
-    const isOlder = legacy.has(choice)
-    const id = isOlder ? 'older' : `provider:${provider}`
+    const isOlder = origin === undefined && legacy.has(choice)
+    const id = isOlder ? 'older' : JSON.stringify([provider, origin])
     const group = groups.get(id)
 
-    if (group) group.items.push(choice.value)
-    else
-      groups.set(id, {
-        id,
-        label: isOlder ? t('More models') : provider || t('Model'),
-        items: [choice.value],
-      })
+    if (group) {
+      group.items.push(choice.value)
+      continue
+    }
+    let label = provider || t('Model')
+
+    if (isOlder) label = t('More models')
+    if (originLabel)
+      label =
+        activeProvider === null && providers.length > 1
+          ? `${provider} · ${originLabel}`
+          : originLabel
+    groups.set(id, { id, label, items: [choice.value] })
   }
   const items = [...groups.values()]
   const byValue = new Map(choices.map((choice) => [choice.value, choice]))
