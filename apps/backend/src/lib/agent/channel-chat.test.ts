@@ -49,8 +49,30 @@ import type * as dbActual from '@/lib/db'
 const TEAM = 'team'
 let memory = portabilityDb()
 let wakes: Parameters<TurnRunner['claimAgentRunOrEnqueue']>[0][] = []
+let replyLookupUnavailable = false
 
-useDb({ db: (() => memory) as unknown as typeof dbActual.db })
+useDb({
+  db: (() => ({
+    ...memory,
+    collection: (name: string) => {
+      const collection = memory.collection(name)
+      if (name !== 'agent_messages') return collection
+
+      return {
+        ...collection,
+        findOne: async (
+          query: Parameters<typeof collection.findOne>[0],
+          options?: Parameters<typeof collection.findOne>[1],
+        ) => {
+          if (replyLookupUnavailable && 'metadata.sender.id' in query)
+            throw new Error('Reply lookup unavailable')
+
+          return collection.findOne(query, options)
+        },
+      }
+    },
+  })) as unknown as typeof dbActual.db,
+})
 // The in-memory store has no bulkWrite, so the append writes each row itself.
 const installAgentDb = useAgentDb({
   appendConversationMessages: async ({ sessionId, userId, messages }) => {
@@ -196,6 +218,7 @@ const wokenSessions = () => wakes.map((wake) => wake.sessionId).sort((a, b) => a
 
 beforeEach(async () => {
   memory = portabilityDb()
+  replyLookupUnavailable = false
   wakes = []
   posts = 0
   running = new Map()
@@ -1052,6 +1075,36 @@ describe('reading a channel', () => {
     expect((await channel()).agentReadIndex?.['agent-a']).toBe(2)
   })
 
+  test('requeues a temporarily refused wake when checking for an answer would fail', async () => {
+    await say('needs a reply')
+    const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
+
+    await wakeTurn(async () => {
+      replyLookupUnavailable = true
+      throw new AppError(409, 'runtime_not_accepting_message', 'Busy.')
+    })
+
+    expect(pending).toHaveLength(1)
+    expect((await listPendingUserMessages('agent-a-owner', 'agent-a')).map((m) => m.id)).toEqual(
+      pending.map((m) => m.id),
+    )
+  })
+
+  test('requeues a temporarily refused wake despite a post by the same Bot from another turn', async () => {
+    await say('needs a reply')
+    const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
+
+    await wakeTurn(async () => {
+      await postAsAgent('channel', { sessionId: 'agent-a', title: 'Bot' }, 'answer to another turn')
+      throw new AppError(409, 'runtime_not_accepting_message', 'Busy.')
+    })
+
+    expect(pending).toHaveLength(1)
+    expect((await listPendingUserMessages('agent-a-owner', 'agent-a')).map((m) => m.id)).toEqual(
+      pending.map((m) => m.id),
+    )
+  })
+
   test("an agent's own posts are not unread, so they never push others' off the page", async () => {
     await agentConversations().updateOne(
       { sessionId: 'channel' },
@@ -1486,10 +1539,32 @@ describe('a channel wake cut off by a runtime restart', () => {
       fire.id,
     ])
   })
+
+  const postFile = async () =>
+    postChannelMessage(await channel(), {
+      id: 'first-file',
+      text: 'see the attachment',
+      metadata: person,
+      files: [{ type: 'transfer-upload', groupId: 'g1', status: 'ready', files: [] }],
+    })
+
+  test('does not retry an answered file post or advance the unread file cursor after restart', async () => {
+    await postFile()
+    await cutOff(await listPendingUserMessages('agent-a-owner', 'agent-a'), 'here')
+
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
+    expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toEqual([])
+  })
+
+  test('retries an unanswered file post and leaves the file unread after restart', async () => {
+    await postFile()
+    await cutOff(await listPendingUserMessages('agent-a-owner', 'agent-a'))
+
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
+    expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toHaveLength(1)
+  })
 })
 
-// A wake whose turn failed with the usage limit after the Bot had answered went back to the
-// queue with its post unread, so the Bot was woken by the same post again (#5713).
 describe('a channel wake whose turn ran out of usage', () => {
   const failures = async () =>
     (await channel()).timelineEvents?.filter((event) => event.kind === 'agent_reply_failed') ?? []
@@ -1528,44 +1603,17 @@ describe('a channel wake whose turn ran out of usage', () => {
     )
   })
 
-  test('is not asked again when the Bot answered before the limit', async () => {
+  test('waits for the reset even when the same Bot posted before the limit', async () => {
     await say('anyone there?')
     await failAfter('here')
-
-    expect((await channel()).agentReadIndex?.['agent-a']).toBe(0)
-    expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toEqual([])
-    // Its answer cleared the chat's couldn't-reply record; the limit does not write one back.
-    expect(await failures()).toEqual([])
-  })
-
-  test('waits for the reset when the Bot had not answered yet', async () => {
-    await say('anyone there?')
-    await failAfter()
 
     expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
     expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toHaveLength(1)
     expect(await failures()).toHaveLength(1)
   })
 
-  const postFile = async () =>
-    postChannelMessage(await channel(), {
-      id: 'first-file',
-      text: 'see the attachment',
-      metadata: person,
-      files: [{ type: 'transfer-upload', groupId: 'g1', status: 'ready', files: [] }],
-    })
-
-  test('does not retry an answered file post or advance the unread file cursor', async () => {
-    await postFile()
-    await failAfter('here')
-
-    expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
-    expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toEqual([])
-    expect(await failures()).toEqual([])
-  })
-
-  test('retries an unanswered file post and leaves the file unread', async () => {
-    await postFile()
+  test('waits for the reset when the Bot had not answered yet', async () => {
+    await say('anyone there?')
     await failAfter()
 
     expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)

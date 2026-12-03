@@ -466,6 +466,7 @@ Additional paths retaining Mexerica changes in the v0.151.0 integration:
 - .github/workflows/ci.yml
 - apps/backend/src/lib/agent/channel-chat.test.ts
 - apps/backend/src/lib/agent/channel-wake.ts
+- apps/backend/src/lib/agent/conversation-turn.ts
 - apps/desktop/electron/main/local-runtime/providers.ts
 - apps/desktop/src/lib/triggerRunLabel.test.ts
 - apps/desktop/src/views/triggers/composioEvent.test.ts
