@@ -4,12 +4,13 @@ Como montar o servidor da Mexerica numa máquina Ubuntu, do zero, com contêiner
 
 A base é a receita do upstream em [`deploy/compose`](../compose/README.md), que fica intocada. Esta pasta guarda só o que a Mexerica acrescenta:
 
-| Arquivo                          | Para que serve                                                                                       |
-| -------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `docker-compose.override.yml`    | Perfil de produção, Redis, ajustes para o Podman, religar depois do boot, e-mail, Composio e o túnel |
-| `cloudflared/config.example.yml` | Configuração do túnel, sem a credencial                                                              |
-| `env.exemplo`                    | Linhas que entram no `.env` além das que o `init-env.sh` gera                                        |
-| `producao.md`                    | Troca de um servidor que já roda no perfil de desenvolvimento, com o caminho de volta                |
+| Arquivo                            | Para que serve                                                                                       |
+| ---------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `docker-compose.override.yml`      | Perfil de produção, Redis, ajustes para o Podman, religar depois do boot, e-mail, Composio e o túnel |
+| `cloudflared/config.example.yml`   | Configuração do túnel, sem a credencial                                                              |
+| `env.exemplo`                      | Linhas que entram no `.env` além das que o `init-env.sh` gera                                        |
+| `producao.md`                      | Troca de um servidor que já roda no perfil de desenvolvimento, com o caminho de volta                |
+| `arquivos-r2.sh`, `arquivos-r2.md` | Cópia dos arquivos entre o RustFS e o Cloudflare R2, com o passo a passo da troca e da volta         |
 
 Segredos (o `.env` e a credencial do túnel) nunca entram no repositório. Ficam no 1Password e no servidor.
 
@@ -17,6 +18,7 @@ Segredos (o `.env` e a credencial do túnel) nunca entram no repositório. Ficam
 
 - O banco, os arquivos e o Redis ficam em volumes locais da máquina.
 - Um só Redis, sem réplica: o Sentinel está lá porque o backend só conecta por ele.
+- Os arquivos de transferência e as skills podem ir para o Cloudflare R2: veja [arquivos-r2.md](arquivos-r2.md).
 - A receita sozinha não liga backup; ele fica numa pasta à parte (veja abaixo).
 
 Antes de pôr dados de gente de verdade, configure backup com restauração testada.

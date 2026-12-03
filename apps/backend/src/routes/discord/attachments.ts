@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import {
@@ -118,7 +119,7 @@ export async function postAgentProducedDiscordFiles(args: {
         const form = new FormData()
 
         form.append('payload_json', JSON.stringify({ allowed_mentions: { parse: [] } }))
-        form.append('files[0]', new Blob([bytes.slice().buffer as ArrayBuffer]), file.fileName)
+        form.append('files[0]', new Blob([Uint8Array.from(bytes)]), file.fileName)
         await discordApi(`/channels/${args.channelId}/messages`, { method: 'POST', body: form })
       } catch (err) {
         logError('discord.files.attach_error', err, {

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Files a user attached to a message on a chat bridge (Slack, Lark), made
 // available to the agent.
 //
@@ -133,7 +134,7 @@ export async function ingestInboundFiles(args: {
           // A stalled presigned upload would otherwise pin the worker handling
           // this webhook indefinitely.
           signal: AbortSignal.timeout(TRANSFER_PUT_TIMEOUT_MS),
-          body: new Blob([file.bytes.slice().buffer as ArrayBuffer]),
+          body: Uint8Array.from(file.bytes),
           ...(file.contentType ? { headers: { 'content-type': file.contentType } } : {}),
         })
 
