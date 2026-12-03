@@ -17,11 +17,16 @@ export type ConnectionNameSource = {
 type Entry = {
   id: string
   identity?: string
+  inactive?: true
   number: number | null
   name: string | null
   revision: number
 }
 type NameState = { _id: string; revision: number; nextNumber: number; entries: Entry[] }
+
+export type ConnectionNameLoad = () => Promise<
+  ConnectionNameSource[] | { rows: ConnectionNameSource[]; teamIds: Set<string> }
+>
 
 export const connectionRename = z
   .object({
@@ -108,14 +113,15 @@ function namedView(row: ConnectionNameSource, entry: Entry | undefined, serviceL
 export async function connectionNames(
   scope: string,
   serviceLabel: string,
-  load: () => Promise<ConnectionNameSource[]>,
+  load: ConnectionNameLoad,
   rename?: ConnectionRename,
 ) {
   const names = db().collection<NameState>('mexerica_connection_names')
 
   for (let attempt = 0; attempt < 8; attempt++) {
     const previous = await names.findOne({ _id: scope })
-    const rows = await load()
+    const loaded = await load()
+    const rows = Array.isArray(loaded) ? loaded : loaded.rows
     const stored = new Map(previous?.entries.map((entry) => [entry.id, entry]))
     const entries = new Map<string, Entry>()
     let nextNumber = previous?.nextNumber ?? 1
@@ -139,26 +145,47 @@ export async function connectionNames(
       }
       entries.set(storageId, entry)
     }
-    let claimedName: string | null = null
+    const usedNames = new Set(
+      [...entries.values()].flatMap(({ inactive, name }) =>
+        !inactive && name !== null ? [nameKey(name)] : [],
+      ),
+    )
+    for (const entry of entries.values()) {
+      if (!entry.inactive) continue
+      delete entry.inactive
+      if (entry.name === null) continue
+      const key = nameKey(entry.name)
+
+      if (usedNames.has(key)) {
+        entry.name = null
+        entry.revision++
+      } else {
+        usedNames.add(key)
+      }
+    }
 
     if (rename) {
       const target = ordered.find((row) => row.id === rename.id && row.editable)
 
       if (!target) throw new AppError(404, 'connection_not_found', 'Connection not found')
       renameEntry(entries, target, rename, serviceLabel)
-      claimedName = entries.get(target.storageId ?? target.id)?.name ?? null
     }
 
-    for (const { id, storageId = id, outsideSpace } of rows) {
-      const entry = stored.get(storageId)
+    const inactive = new Set(
+      rows.filter(({ outsideSpace }) => outsideSpace).map(({ id, storageId = id }) => storageId),
+    )
+    if (!Array.isArray(loaded)) {
+      for (const id of stored.keys()) {
+        const [source, teamId] = id.split(':', 2)
 
-      if (!outsideSpace || !entry) continue
-      entries.set(
-        storageId,
-        claimedName && entry.name && nameKey(entry.name) === nameKey(claimedName)
-          ? { ...entry, name: null, revision: entry.revision + 1 }
-          : entry,
-      )
+        if (source === 'team' && teamId && !loaded.teamIds.has(teamId)) inactive.add(id)
+      }
+    }
+    for (const id of inactive) {
+      const entry = stored.get(id)
+
+      if (!entry || entries.has(id)) continue
+      entries.set(id, { ...entry, inactive: true })
     }
     const saved = [...entries.values()].filter(
       ({ number, revision }) => number !== null || revision > 0,

@@ -97,16 +97,23 @@ export function personalNameSource(service: string, userId: string) {
   }
 }
 
-export function ownerNameSource(service: string, userId: string, viewTeamId?: string) {
+export function ownerNameSource(
+  service: string,
+  userId: string,
+  viewTeam?: { id: string; label: string },
+) {
   const personal = personalNameSource(service, userId)
 
-  if (!personal) return undefined
-  if (!Object.hasOwn(teamBindings, service)) return personal
+  if (!viewTeam && (!personal || !Object.hasOwn(teamBindings, service))) return personal
+  const label = viewTeam?.label ?? personal?.label
+
+  if (!label) return undefined
 
   return {
-    label: personal.label,
+    label,
     load: async () => {
-      const [rows, teams] = await Promise.all([personal.load(), getMyTeams(userId)])
+      const [rows, teams] = await Promise.all([personal?.load() ?? [], getMyTeams(userId)])
+      const teamIds = new Set(teams.filter(({ role }) => role !== undefined).map(({ id }) => id))
       const bindings = await Promise.all(
         teams.map(async ({ id, role }) => {
           if (!role) return []
@@ -116,21 +123,25 @@ export function ownerNameSource(service: string, userId: string, viewTeamId?: st
             (await source?.load())?.map((row) => ({
               ...row,
               storageId: `team:${id}:${row.id}`,
-              visible: row.visible && id === viewTeamId,
-              editable: row.editable && id === viewTeamId,
+              visible: row.visible && id === viewTeam?.id,
+              editable: row.editable && id === viewTeam?.id,
             })) ?? []
           )
         }),
       )
 
-      return [
-        ...rows.map((row) => ({
-          ...row,
-          visible: viewTeamId === undefined,
-          editable: viewTeamId === undefined,
-        })),
-        ...bindings.flat(),
-      ]
+      return {
+        teamIds,
+        rows: [
+          ...rows.map((row) => ({
+            ...row,
+            storageId: `personal:${row.id}`,
+            visible: viewTeam === undefined,
+            editable: viewTeam === undefined,
+          })),
+          ...bindings.flat(),
+        ],
+      }
     },
   }
 }

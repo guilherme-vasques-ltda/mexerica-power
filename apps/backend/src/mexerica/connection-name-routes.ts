@@ -69,13 +69,12 @@ function teamSource(
   const source = teamNameSource(service, team, userId, role, privateSpace)
 
   if (privateSpace && source) {
-    const ownerSource = ownerNameSource(service, userId, team)
+    const ownerSource = ownerNameSource(service, userId, { id: team, label: source.label })
 
     if (ownerSource) return { scope: `personal:${userId}:${service}`, ...ownerSource }
   }
-  const owner = privateSpace ? `private:${userId}` : 'shared'
 
-  return source && { scope: `team:${team}:${owner}:${service}`, ...source }
+  return source && { scope: `team:${team}:shared:${service}`, ...source }
 }
 
 function mcpSource(teamId: string): Source {

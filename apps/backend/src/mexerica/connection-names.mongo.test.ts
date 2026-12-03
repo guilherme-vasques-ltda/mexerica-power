@@ -32,6 +32,7 @@ const mcp = `${teamPath}/mcp-servers`
 const originalFlag = config.byos.mexericaConnectionNames
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 let app: typeof import('@/index-app').app
+let bobInSecondTeam = true
 
 if (mongoEnabled) {
   const { useIdentity } = await import('@/lib/test/doubles/identity')
@@ -46,7 +47,7 @@ if (mongoEnabled) {
     getTeamMembership: (userId, teamId) =>
       Promise.resolve(
         (teamId === team.toHexString() && userId !== stranger) ||
-          (teamId === secondTeam.toHexString() && userId === bob)
+          (teamId === secondTeam.toHexString() && userId === bob && bobInSecondTeam)
           ? { role: userId === bob ? 'ADMINISTRATOR' : 'EDITOR' }
           : null,
       ),
@@ -59,7 +60,7 @@ if (mongoEnabled) {
                 id: team.toHexString(),
                 role: userId === bob ? 'ADMINISTRATOR' : 'EDITOR',
               } as NuphosTeam,
-              ...(userId === bob
+              ...(userId === bob && bobInSecondTeam
                 ? [{ id: secondTeam.toHexString(), role: 'ADMINISTRATOR' } as NuphosTeam]
                 : []),
             ],
@@ -497,6 +498,60 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
       (await request(mine, bob, { ...rename, id: otherTeamBinding.toHexString() })).status,
     ).toBe(404)
     expect((await request(otherMine, alice)).status).toBe(403)
+  })
+
+  test('private bindings without personal adapters preserve numbers across membership changes', async () => {
+    const [first, second, third] = Array.from({ length: 3 }, () => new ObjectId()) as [
+      ObjectId,
+      ObjectId,
+      ObjectId,
+    ]
+    const firstSpace = `${teamPath}/connection-names/figma?space=mine`
+    const secondSpace = `/teams/${secondTeam.toHexString()}/connection-names/figma?space=mine`
+    const bind = (id: ObjectId, at: number) => ({
+      id,
+      label: 'Original label',
+      createdAt: new Date(at),
+      access: { ownerUserId: bob, memberAllowList: [bob] },
+    })
+    const update = (teamId: ObjectId, bindings: ReturnType<typeof bind>[]) =>
+      teamByosBindings().updateOne(
+        { _id: teamId },
+        { $set: { figmaIntegrations: bindings } } as never,
+        { upsert: true },
+      )
+    const rename = (id: ObjectId, name: string) => ({ id: id.toHexString(), name, revision: 0 })
+
+    await update(team, [bind(first, 0)])
+    await update(secondTeam, [bind(second, 1), bind(third, 2)])
+    expect(await list(firstSpace)).toMatchObject([{ id: first.toHexString(), number: 1 }])
+    expect(await list(secondSpace)).toMatchObject([
+      { id: second.toHexString(), number: 2 },
+      { id: third.toHexString(), number: 3 },
+    ])
+    expect((await request(secondSpace, bob, rename(second, 'Claimable'))).status).toBe(204)
+    expect((await request(secondSpace, bob, rename(third, 'Still free'))).status).toBe(204)
+
+    bobInSecondTeam = false
+    try {
+      expect((await request(secondSpace)).status).toBe(403)
+      expect(await list(firstSpace)).toMatchObject([{ id: first.toHexString(), number: 1 }])
+      expect((await request(firstSpace, bob, rename(second, 'Hidden'))).status).toBe(404)
+      expect((await request(firstSpace, bob, rename(first, 'Still free'))).status).toBe(204)
+      expect(
+        (await request(firstSpace, bob, { ...rename(first, 'Claimable'), revision: 1 })).status,
+      ).toBe(204)
+    } finally {
+      bobInSecondTeam = true
+    }
+
+    expect(await list(secondSpace)).toMatchObject([
+      { id: second.toHexString(), number: 2, name: null, displayName: 'Figma 2' },
+      { id: third.toHexString(), number: 3, name: 'Still free', displayName: 'Still free' },
+    ])
+    expect(await list(firstSpace)).toMatchObject([
+      { id: first.toHexString(), number: 1, name: 'Claimable' },
+    ])
   })
 
   test('Uptime Kuma uses the Desktop slug for listing and renaming', async () => {
