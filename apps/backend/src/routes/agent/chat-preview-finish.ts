@@ -253,6 +253,7 @@ export async function persistHandedOffPreviewTurn(args: {
       provider: args.provider,
       preserveTitle: true,
     })
+
     if (args.onLocalDisconnect) {
       args.onLocalDisconnect(
         await storedTranscriptTail(

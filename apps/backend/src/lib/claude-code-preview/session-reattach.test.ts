@@ -643,6 +643,7 @@ test('after two hours offline only the original computer can rebind an open turn
     lost.emit({ kind: 'status', status: 'active' })
     lost.emit({ kind: 'text', text: 'before' })
     const reattached = reattachAfterTransportLoss(session, lost, [0, 1])
+
     await Bun.sleep(30)
     setSystemTime(start + 2 * 60 * 60_000)
     await tunnelBus().publish(

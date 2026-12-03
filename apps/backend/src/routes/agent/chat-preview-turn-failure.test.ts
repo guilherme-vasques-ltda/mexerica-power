@@ -191,7 +191,7 @@ test('a lost runtime connection hands the turn to the reattached session instead
     expect.objectContaining({
       toolCallId: 'pending',
       state: 'output-error',
-      errorText: expect.stringContaining('its reply continues below'),
+      errorText: expect.stringContaining('could not be confirmed'),
     }),
   )
   expect(parts).not.toContainEqual(expect.objectContaining({ type: 'turn-interrupted' }))
@@ -202,6 +202,7 @@ test('a lost runtime connection hands the turn to the reattached session instead
 
 test('an admitted local turn stores and streams one uncertain result without resending', async () => {
   const before = prompts
+
   cause = new OpenAbConnectionLostError(offline, true)
   const run = createAgentRun('user-failure', 'session-failure', 'run-local-connection-lost')
   const args = turnArgs(run)
@@ -216,6 +217,7 @@ test('an admitted local turn stores and streams one uncertain result without res
 
   const messages = persisted.at(-1)!.messages
   const notice = messages.at(-1)
+
   expect(notice).toMatchObject({
     id: 'run-local-connection-lost:connection-lost',
     metadata: { sender: { type: 'system' } },
@@ -228,6 +230,7 @@ test('an admitted local turn stores and streams one uncertain result without res
     }),
   )
   const catchUp = run.frames.filter((frame) => frame.includes('atlas-transcript-tail'))
+
   expect(catchUp).toHaveLength(1)
   expect(catchUp[0]).toContain(notice!.id)
   expect(run.frames.join('')).not.toContain('turn-interrupted')
