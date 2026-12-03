@@ -1,6 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-// #3298: the Bot chat edits the Bot's own permission mode and model, in Bot details since #3790
-// and #4766.
+// #3298: the Bot chat edits the Bot's own permission mode and model, in Bot details since #3790 and #4766.
 // The E2E Bot's setup finished in a scenario before; this one opens the Bot's chat itself.
 import { artifacts } from '../processes.ts'
 import { openBotTask, setBotDetails } from '../ui.ts'
