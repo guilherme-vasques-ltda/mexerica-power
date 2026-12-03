@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { isEmptyTurnText } from '@/lib/claude-code-preview/empty-turn'
+import { BRAND_NAME } from '@/mexerica/brand'
 
 export function conversationTitle(
   conversation: { title?: string; firstMessage?: string } | null,
@@ -7,7 +10,7 @@ export function conversationTitle(
 
   if (title) return title
 
-  return truncate(conversation?.firstMessage?.trim() ?? '', 60) || 'Nuphos'
+  return truncate(conversation?.firstMessage?.trim() ?? '', 60) || BRAND_NAME
 }
 
 export type TurnOutcome =

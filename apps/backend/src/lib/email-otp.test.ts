@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { afterEach, describe, expect, test } from 'bun:test'
 
 import { MongoServerError } from 'mongodb'
@@ -12,7 +14,7 @@ import { useObservability } from '@/lib/test/doubles/observability'
 type Doc = Record<string, unknown>
 
 const otps = new Map<string, Doc>()
-const sentMail: { html: string; text: string }[] = []
+const sentMail: { subject: string; html: string; text: string }[] = []
 let emailConfigured = false
 
 useEmail({
@@ -230,10 +232,15 @@ test('the code email says where the request came from', async () => {
   }
   const mail = sentMail.at(-1)!
 
+  expect(mail.subject).toMatch(/^\d{6} is your Mexerica sign-in code$/)
   expect(mail.text).toContain(
-    'Requested from IP 203.0.113.9 (approximately Taipei, TW) on Nuphos for iOS.',
+    'Requested from IP 203.0.113.9 (approximately Taipei, TW) on Mexerica for iOS.',
   )
   expect(mail.html).toContain('Taipei, TW')
+  expect(mail.html).toContain('Sign in to Mexerica')
+  for (const part of [mail.subject, mail.text, mail.html]) {
+    expect(part).not.toMatch(/nuphos/i)
+  }
 })
 
 test('a code email never repeats the request headers', async () => {
@@ -275,5 +282,5 @@ test('a code email never repeats a version an app name carries', async () => {
 
   expect(mail.text).not.toContain('evil-phish')
   expect(mail.html).not.toContain('evil-phish')
-  expect(mail.text).toContain('on Nuphos Desktop.')
+  expect(mail.text).toContain('on Mexerica Desktop.')
 })

@@ -153,6 +153,36 @@ signing into Mexerica.
 other members' private entries. Team-level MCP servers are described in
 [Backend MCP endpoints](mcp-server.md).
 
+### Catálogo do Composio (somente leitura)
+
+O catálogo é separado dos conectores existentes. As rotas ficam em
+`apps/backend/src/mexerica/composio-catalog-routes.ts` e a consulta em
+`apps/backend/src/mexerica/composio-catalog.ts`. O servidor consulta a API
+v3.1 do Composio e guarda as páginas por 60 segundos; nenhum cliente recebe a
+chave. O catálogo não cria configurações de login, não guarda conexões e não
+executa ações.
+
+- `GET /composio-catalog/capabilities` responde com `{ "composioCatalog": true }`
+  somente com `MEXERICA_COMPOSIO_CATALOG` habilitada e
+  `NUPHOS_COMPOSIO_API_KEY` configurada. A flag vem desligada. Ausência do campo
+  ou `404 route_not_found` em servidor antigo significa que o cliente deve
+  manter só os conectores existentes.
+- `GET /composio-catalog/services` aceita `q` e `cursor`. Cada serviço tem
+  `authState`: `composio_managed` (login pronto), `personal_key` (chave ou
+  token da pessoa) ou `needs_setup` (precisa de preparo).
+- `GET /composio-catalog/services/:slug/actions` aceita `q` e `cursor`. Retorna
+  só ações com login do serviço indicado, incluindo o formato dos argumentos
+  em `inputSchema`. Nas duas buscas, use `nextCursor` para carregar a próxima
+  página, mesmo quando os filtros deixarem `items` vazio.
+
+As três rotas exigem sessão. Sem a flag ou a chave, as buscas recusam com 404.
+Gmail, Drive, Agenda, Trello, Figma, Supabase e Vercel ficam fora, assim como os
+serviços sem login e os MCPs personalizados do projeto no Composio.
+
+A sessão deve vir de um login da pessoa. As três rotas recusam com
+`403 session_required` as credenciais de CLI pessoal e de execução de agente,
+mesmo com o catálogo habilitado.
+
 ## OAuth apps
 
 Provider-specific install and OAuth callbacks are mounted per provider

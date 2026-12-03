@@ -1,0 +1,218 @@
+import { z } from 'zod'
+
+import { composioRequest } from '@/lib/composio'
+import { AppError } from '@/lib/errors'
+
+import { PAUSED_CONNECTOR_PROVIDERS } from './connector-availability'
+
+const excluded = new Set([
+  'gmail',
+  'googledrive',
+  'googlecalendar',
+  'trello',
+  'figma',
+  ...PAUSED_CONNECTOR_PROVIDERS,
+])
+const personalKeySchemes = new Set(['API_KEY', 'BEARER_TOKEN'])
+const ttlMs = 60_000
+const maxCachedPages = 100
+const maxInFlight = 8
+const pageSize = 25
+const lookupSize = 1000
+
+export const toolkitSlug = z
+  .string()
+  .min(1)
+  .max(100)
+  .regex(/^[a-z0-9_-]+$/u)
+const cursorSchema = z
+  .string()
+  .min(1)
+  .max(512)
+  .regex(/^[A-Za-z0-9_+/=-]+$/u)
+
+export const catalogQuery = z.object({
+  q: z.string().trim().max(120).optional(),
+  cursor: cursorSchema.optional(),
+})
+type Query = z.infer<typeof catalogQuery>
+
+const toolkitSchema = z.object({
+  slug: toolkitSlug,
+  name: z.string(),
+  type: z.enum(['native', 'custom']),
+  no_auth: z.boolean().optional(),
+  auth_schemes: z.array(z.string()).optional(),
+  composio_managed_auth_schemes: z.array(z.string()).optional(),
+  meta: z.object({ description: z.string(), logo: z.string() }),
+})
+
+const toolSchema = z.object({
+  slug: z.string(),
+  name: z.string(),
+  description: z.string(),
+  toolkit: z.object({ slug: toolkitSlug }),
+  no_auth: z.boolean(),
+  input_parameters: z.record(z.string(), z.unknown()),
+})
+
+const pageSchema = <T>(item: z.ZodType<T>, limit: number) =>
+  z.object({
+    items: z.array(item).max(limit),
+    next_cursor: cursorSchema.nullish().transform((value) => value ?? null),
+  })
+
+type AuthState = 'composio_managed' | 'personal_key' | 'needs_setup'
+
+const unavailable = () =>
+  new AppError(503, 'composio_catalog_unavailable', 'Could not read the Composio catalog')
+const serviceNotFound = () =>
+  new AppError(404, 'composio_catalog_service_not_found', 'Catalog service not found')
+
+function service(row: z.infer<typeof toolkitSchema>) {
+  const schemes = (row.auth_schemes ?? []).map((scheme) => scheme.toUpperCase())
+  const managed = (row.composio_managed_auth_schemes ?? []).map((scheme) => scheme.toUpperCase())
+
+  if (
+    excluded.has(row.slug) ||
+    row.type !== 'native' ||
+    row.no_auth === true ||
+    schemes.includes('NO_AUTH') ||
+    managed.includes('NO_AUTH') ||
+    schemes.length + managed.length === 0
+  ) {
+    return []
+  }
+
+  let authState: AuthState = 'needs_setup'
+
+  if (managed.length > 0) authState = 'composio_managed'
+  else if (schemes.some((scheme) => personalKeySchemes.has(scheme))) authState = 'personal_key'
+
+  const logo = URL.parse(row.meta.logo)
+
+  return [
+    {
+      slug: row.slug,
+      name: row.name,
+      description: row.meta.description,
+      logoUrl: logo?.protocol === 'https:' && !logo.username && !logo.password ? logo.href : null,
+      authState,
+    },
+  ]
+}
+
+export function createComposioCatalog(request = composioRequest<unknown>) {
+  type Services = { items: ReturnType<typeof service>; nextCursor: string | null }
+  type Actions = {
+    items: {
+      slug: string
+      name: string
+      description: string
+      inputSchema: Record<string, unknown>
+    }[]
+    nextCursor: string | null
+  }
+  const services = new Map<string, { page: Services; expires: number }>()
+  const actions = new Map<string, { page: Actions; expires: number }>()
+  const pendingServices = new Map<string, Promise<Services>>()
+  const pendingActions = new Map<string, Promise<Actions>>()
+
+  async function list<T, R>(
+    cache: Map<string, { page: R; expires: number }>,
+    pending: Map<string, Promise<R>>,
+    path: string,
+    schema: ReturnType<typeof pageSchema<T>>,
+    project: (items: T[], cursor: string | null) => R,
+  ): Promise<R> {
+    const entry = cache.get(path)
+
+    if (entry && entry.expires > Date.now()) return entry.page
+    const existing = pending.get(path)
+
+    if (existing) return existing
+    if (pendingServices.size + pendingActions.size >= maxInFlight) {
+      throw new AppError(503, 'composio_catalog_busy', 'The Composio catalog is busy')
+    }
+    const read = (async () => {
+      try {
+        const raw = await request('GET', path)
+        const page = schema.parse(raw)
+        const result = project(page.items, page.next_cursor)
+
+        cache.delete(path)
+        const oldest = cache.keys().next().value
+
+        if (cache.size >= maxCachedPages && oldest !== undefined) cache.delete(oldest)
+        cache.set(path, { page: result, expires: Date.now() + ttlMs })
+
+        return result
+      } catch (error) {
+        if (error instanceof AppError && error.code === 'composio_rate_limited') {
+          throw new AppError(429, 'composio_catalog_rate_limited', 'The Composio catalog is busy')
+        }
+        throw unavailable()
+      }
+    })()
+
+    pending.set(path, read)
+    try {
+      return await read
+    } finally {
+      pending.delete(path)
+    }
+  }
+
+  function listServices({ q, cursor }: Query, limit = pageSize) {
+    const params = new URLSearchParams({ type: 'native', limit: String(limit) })
+
+    if (q) params.set('search', q)
+    if (cursor) params.set('cursor', cursor)
+
+    return list(
+      services,
+      pendingServices,
+      `/toolkits?${params.toString()}`,
+      pageSchema(toolkitSchema, limit),
+      (rows, nextCursor) => ({
+        items: rows.flatMap((row) => (limit === lookupSize && row.slug !== q ? [] : service(row))),
+        nextCursor,
+      }),
+    )
+  }
+
+  return {
+    listServices: (query: Query) => listServices(query),
+    async listActions(slug: string, { q, cursor }: Query) {
+      if (excluded.has(slug)) throw serviceNotFound()
+      const page = await listServices({ q: slug }, lookupSize)
+
+      if (!page.items.some((row) => row.slug === slug)) {
+        if (page.nextCursor) throw unavailable()
+        throw serviceNotFound()
+      }
+      const params = new URLSearchParams({ toolkit_slug: slug, limit: String(pageSize) })
+
+      if (q) params.set('query', q)
+      if (cursor) params.set('cursor', cursor)
+
+      return list(
+        actions,
+        pendingActions,
+        `/tools?${params.toString()}`,
+        pageSchema(toolSchema, pageSize),
+        (rows, nextCursor) => ({
+          items: rows
+            .filter((row) => row.toolkit.slug === slug && !row.no_auth)
+            .map((row) => ({
+              slug: row.slug,
+              name: row.name,
+              description: row.description,
+              inputSchema: row.input_parameters,
+            })),
+          nextCursor,
+        }),
+      )
+    },
+  }
+}
