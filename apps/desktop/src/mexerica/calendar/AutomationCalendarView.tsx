@@ -9,13 +9,15 @@ import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { showBotTrigger } from '../../lib/botDetailsPanel'
-import { addDays, dayKey, startOfWeek } from '../../views/triggers/calendar/model'
+import { addDays, dayKey } from '../../views/triggers/calendar/model'
 import { viewerTimeZone, zoneLabel } from '../../views/triggers/cronTime'
 
 import { calendarOccurrences, calendarQuery, dayFormat } from './calendarData'
-import { CalendarWeek } from './CalendarWeek'
+import { CalendarPeriod } from './CalendarPeriod'
+import { calendarDays, shiftCalendarPeriod } from './calendarPeriod'
 
 import type { CalendarOccurrence } from './calendarData'
+import type { ScheduleViewMode } from '../../views/triggers/calendar/model'
 
 const timeFormat = new Intl.DateTimeFormat(locale, {
   hour: '2-digit',
@@ -42,6 +44,7 @@ export function AutomationCalendarView({
 }) {
   const [clock, setClock] = useState(() => new Date())
   const [day, setDay] = useState(clock)
+  const [mode, setMode] = useState<ScheduleViewMode>('week')
   const [detailKey, setDetailKey] = useState<string | null>(null)
   const query = useQuery(calendarQuery(teamId, userId))
   const now = useMemo(
@@ -50,22 +53,23 @@ export function AutomationCalendarView({
   )
   const { data: conversations } = useAgentSessions(teamId)
   const timeZone = viewerTimeZone()
-  const week = useMemo(() => startOfWeek(day), [day])
+  const days = useMemo(() => calendarDays(mode, day), [mode, day])
   const events = useMemo(() => {
     const byDay = new Map<string, CalendarOccurrence[]>()
 
-    for (const row of calendarOccurrences(query.data ?? [], week, addDays(week, 7), now)) {
-      const key = dayKey(row.start)
-      const rows = byDay.get(key)
+    for (const date of days) {
+      if (mode === 'month' && date.getMonth() !== day.getMonth()) continue
+      const rows = calendarOccurrences(query.data ?? [], date, addDays(date, 1), now)
 
-      if (rows) rows.push(row)
-      else byDay.set(key, [row])
+      if (rows.length) byDay.set(dayKey(date), rows)
     }
 
     return byDay
-  }, [query.data, week, now])
-  const rows = events.get(dayKey(day)) ?? []
-  const detail = query.isError ? undefined : rows.find((row) => row.key === detailKey)
+  }, [days, day, mode, query.data, now])
+  const detail =
+    query.isError || !detailKey
+      ? undefined
+      : [...events.values()].flat().find((row) => row.key === detailKey)
   const sessions = useMemo(
     () =>
       new Map(
@@ -106,12 +110,22 @@ export function AutomationCalendarView({
           </div>
         </header>
 
-        <CalendarWeek
+        <CalendarPeriod
+          mode={mode}
+          onMode={(next) => {
+            setMode(next)
+            setDetailKey(null)
+          }}
           day={day}
-          week={week}
+          days={days}
           now={now}
           events={query.isError ? undefined : events}
-          selectDay={selectDay}
+          openDay={(next) => {
+            selectDay(next)
+            setMode('day')
+          }}
+          openOccurrence={setDetailKey}
+          step={(direction) => selectDay(shiftCalendarPeriod(mode, day, direction))}
           goToday={() => {
             const today = new Date()
 
@@ -125,9 +139,6 @@ export function AutomationCalendarView({
           aria-busy={query.isPending}
           className="@container min-w-0"
         >
-          <h2 className="mb-2 text-sm font-semibold text-primary first-letter:uppercase">
-            {dayFormat.format(day)}
-          </h2>
           {query.isPending ? (
             <p
               role="status"
@@ -146,56 +157,38 @@ export function AutomationCalendarView({
                 {t('Retry')}
               </Button>
             </div>
-          ) : rows.length === 0 ? (
+          ) : events.size === 0 ? (
             <p
               role="status"
               className="rounded-xl border border-dashed border-line-control p-5 text-sm text-secondary"
             >
-              {t('No automations on this day')}
+              {mode === 'day' ? t('No automations on this day') : t('No events')}
             </p>
           ) : (
-            <ul className="divide-y divide-line-control rounded-xl border border-line-control bg-surface-raised">
-              {rows.map((row) => {
-                const status = statuses[row.status]
+            mode !== 'month' && (
+              <div className="space-y-4">
+                {days.map((date) => {
+                  const rows = events.get(dayKey(date))
 
-                return (
-                  <li
-                    key={row.key}
-                    className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 p-3 @sm:grid-cols-[7rem_minmax(0,1fr)_auto_auto]"
-                  >
-                    <time
-                      dateTime={row.start.toISOString()}
-                      className="text-xs tabular-nums text-secondary"
-                    >
-                      {timeFormat.format(row.start)}
-                    </time>
-                    <div className="col-start-1 row-start-2 min-w-0 break-words @sm:col-start-2 @sm:row-start-1">
-                      <p className="text-sm font-semibold text-primary">{row.trigger.name}</p>
-                      <p className="text-xs text-secondary">
-                        {target(row)?.title ?? t('Unknown destination')}
-                      </p>
-                    </div>
-                    <span
-                      className={clsx(
-                        'col-start-2 row-start-1 justify-self-end rounded-md px-2 py-1 text-xs @sm:col-start-3',
-                        status.style,
-                      )}
-                    >
-                      {status.label}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="col-start-2 row-start-2 @sm:col-start-4 @sm:row-start-1"
-                      aria-label={`${t('Details')}: ${row.trigger.name}, ${timeFormat.format(row.start)}`}
-                      onClick={() => setDetailKey(row.key)}
-                    >
-                      {t('Details')}
-                    </Button>
-                  </li>
-                )
-              })}
-            </ul>
+                  return (
+                    rows && (
+                      <div key={dayKey(date)}>
+                        {mode === 'week' && (
+                          <h3 className="mb-2 text-sm font-semibold text-primary first-letter:uppercase">
+                            {dayFormat.format(date)}
+                          </h3>
+                        )}
+                        <OccurrenceList
+                          rows={rows}
+                          targetTitle={(row) => target(row)?.title}
+                          openOccurrence={setDetailKey}
+                        />
+                      </div>
+                    )
+                  )
+                })}
+              </div>
+            )
           )}
         </section>
       </div>
@@ -241,5 +234,60 @@ export function AutomationCalendarView({
         )}
       </Modal>
     </div>
+  )
+}
+
+function OccurrenceList({
+  rows,
+  targetTitle,
+  openOccurrence,
+}: {
+  rows: CalendarOccurrence[]
+  targetTitle: (row: CalendarOccurrence) => string | undefined
+  openOccurrence: (key: string) => void
+}) {
+  return (
+    <ul className="divide-y divide-line-control rounded-xl border border-line-control bg-surface-raised">
+      {rows.map((row) => {
+        const status = statuses[row.status]
+
+        return (
+          <li
+            key={row.key}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1.5 p-3 @sm:grid-cols-[7rem_minmax(0,1fr)_auto_auto]"
+          >
+            <time
+              dateTime={row.start.toISOString()}
+              className="text-xs tabular-nums text-secondary"
+            >
+              {timeFormat.format(row.start)}
+            </time>
+            <div className="col-start-1 row-start-2 min-w-0 break-words @sm:col-start-2 @sm:row-start-1">
+              <p className="text-sm font-semibold text-primary">{row.trigger.name}</p>
+              <p className="text-xs text-secondary">
+                {targetTitle(row) ?? t('Unknown destination')}
+              </p>
+            </div>
+            <span
+              className={clsx(
+                'col-start-2 row-start-1 justify-self-end rounded-md px-2 py-1 text-xs @sm:col-start-3',
+                status.style,
+              )}
+            >
+              {status.label}
+            </span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="col-start-2 row-start-2 @sm:col-start-4 @sm:row-start-1"
+              aria-label={`${t('Details')}: ${row.trigger.name}, ${timeFormat.format(row.start)}`}
+              onClick={() => openOccurrence(row.key)}
+            >
+              {t('Details')}
+            </Button>
+          </li>
+        )
+      })}
+    </ul>
   )
 }

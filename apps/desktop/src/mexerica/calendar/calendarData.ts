@@ -70,7 +70,7 @@ export function calendarOccurrences(
 
       if (instant >= start && instant < end && instant <= now) {
         rows.push({
-          key: `${trigger.id}:${status}@${instant.getTime()}`,
+          key: `${trigger.id}:${status}@${String(instant.getTime())}`,
           trigger,
           start: instant,
           status,
