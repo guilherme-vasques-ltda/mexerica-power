@@ -11,6 +11,7 @@ import { MARITACA_BASE_URL, MARITACA_MODELS } from '../../mexerica/maritaca'
 
 import {
   draftIncomplete,
+  draftNeedsKey,
   draftValue,
   resourceProblem,
   updateProviderDraft,
@@ -64,7 +65,7 @@ export function CustomProviderFields({
   const opencode = provider === 'opencode'
   const azure = draft.kind === 'azure'
   const maritaca = opencode && draft.kind === 'openai' && draft.baseUrl === MARITACA_BASE_URL
-  const keyRequired = !opencode || azure || maritaca
+  const keyRequired = draftNeedsKey(provider, draft)
   const problem = azure ? resourceProblem(draft.resource) : urlProblem(draft.baseUrl)
   const update = (patch: Partial<ProviderDraft>) => {
     onChange(updateProviderDraft(draft, patch))

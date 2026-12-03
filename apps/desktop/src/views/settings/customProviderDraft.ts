@@ -3,7 +3,7 @@
 
 import { t } from '../../i18n'
 
-import type { CustomProviderInput, CustomProviderSaved } from '../../api'
+import type { CustomProviderAgent, CustomProviderInput, CustomProviderSaved } from '../../api'
 
 /** `none`: sign in on the next step instead, offered only while an OpenCode is being added. */
 export type ProviderKind = 'none' | 'openai' | 'azure'
@@ -73,13 +73,18 @@ export function updateProviderDraft(
   patch: Partial<ProviderDraft>,
 ): ProviderDraft {
   const next = { ...draft, ...patch }
-  if (
-    draft.apiKey !== null &&
-    (draft.kind !== next.kind || draftBaseUrl(draft) !== draftBaseUrl(next))
-  )
-    next.apiKey = ''
+  if (draft.kind !== next.kind || draftBaseUrl(draft) !== draftBaseUrl(next)) next.apiKey = ''
 
   return next
+}
+
+export function draftNeedsKey(provider: CustomProviderAgent, draft: ProviderDraft): boolean {
+  if (provider !== 'opencode' || draft.kind === 'azure') return true
+  try {
+    return !LOOPBACK.has(new URL(draftBaseUrl(draft)).hostname)
+  } catch {
+    return false
+  }
 }
 
 /** What Save and Test connection send. */

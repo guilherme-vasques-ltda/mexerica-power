@@ -249,6 +249,9 @@ test('changing an OpenCode endpoint clears the typed key before testing or savin
     assert.equal(key.value, 'maritaca-fixture')
     await act(() => type(dom, url, `${url.value}/different-path`))
     assert.equal(key.value, '')
+    assert.equal(button(container, 'Test connection')?.disabled, true)
+    await act(() => container.querySelector('form')?.requestSubmit())
+    assert.deepEqual(calls, [])
     await act(() => type(dom, key, 'second-fixture'))
 
     const destination = { baseUrl: 'http://localhost:4000/v1', models: ['S5'] }
@@ -282,17 +285,31 @@ test('the form checks the URL as it is typed, tests it, and keeps a refusal in p
     assert.equal(container.querySelector('input[type="password"]'), null)
     assert.ok(container.textContent?.includes('•••• saved'))
     const baseUrl = container.querySelector('input[type="url"]') as unknown as HTMLInputElement
-
-    await act(async () => type(dom, baseUrl, 'http://gw.example/v1'))
-    assert.ok(container.textContent?.includes('The base URL must use https://'))
-    assert.equal(button(container, 'Test connection')?.disabled, true)
-    await act(async () => type(dom, baseUrl, 'https://gw.example/v1'))
     check = { host: 'gw.example', reached: false }
     await act(async () => button(container, 'Test connection')?.click())
     assert.deepEqual(calls.at(-1), [
       'check',
       'codex',
       { baseUrl: 'https://gw.example/v1', models: [] },
+    ])
+
+    await act(async () => type(dom, baseUrl, 'http://gw.example/v1'))
+    assert.ok(container.textContent?.includes('The base URL must use https://'))
+    assert.equal(button(container, 'Test connection')?.disabled, true)
+    await act(async () => type(dom, baseUrl, 'https://gw.example/v1'))
+    const key = container.querySelector('input[type="password"]') as unknown as HTMLInputElement
+
+    assert.equal(key.value, '')
+    assert.equal(key.required, true)
+    assert.doesNotMatch(container.textContent ?? '', /saved/)
+    assert.equal(button(container, 'Test connection')?.disabled, true)
+    assert.equal(container.querySelector('form')?.checkValidity(), false)
+    await act(async () => type(dom, key, 'replacement-fixture'))
+    await act(async () => button(container, 'Test connection')?.click())
+    assert.deepEqual(calls.at(-1), [
+      'check',
+      'codex',
+      { baseUrl: 'https://gw.example/v1', models: [], apiKey: 'replacement-fixture' },
     ])
     assert.ok(container.textContent?.includes('Couldn’t reach gw.example within 10 s'))
     assert.ok(button(container, 'Save anyway'))
