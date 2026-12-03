@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import * as composioService from '@/lib/agent/trigger-service/composio'
 import { AppError } from '@/lib/errors'
 import * as composioAccounts from '@/lib/personal-credentials/composio'
@@ -156,8 +158,14 @@ function grant(
 }
 
 const remaining = () => grants.map((g) => `${g.userId}:${g.provider}`)
+const previousDirectOAuth = config.byos.mexericaGoogleDirectOAuth
+
+afterAll(() => {
+  config.byos.mexericaGoogleDirectOAuth = previousDirectOAuth
+})
 
 beforeEach(() => {
+  config.byos.mexericaGoogleDirectOAuth = true
   doc = null
   failDelete = false
   failRevoke = false
@@ -187,7 +195,11 @@ describe('team Google OAuth client', () => {
     const read = await app.request('/', { headers: { 'x-test-role': 'MEMBER' } })
     const text = await read.text()
 
-    expect(JSON.parse(text)).toEqual({ clientId: CLIENT.clientId, composio: false })
+    expect(JSON.parse(text)).toEqual({
+      clientId: CLIENT.clientId,
+      composio: false,
+      directOAuth: true,
+    })
     expect(text).not.toContain(CLIENT.clientSecret)
   })
 
@@ -207,7 +219,41 @@ describe('team Google OAuth client', () => {
     const res = await remove()
 
     expect(res.status).toBe(204)
-    expect(await (await app.request('/')).json()).toEqual({ clientId: null, composio: false })
+    expect(await (await app.request('/')).json()).toEqual({
+      clientId: null,
+      composio: false,
+      directOAuth: true,
+    })
+  })
+
+  test('when disabled, old clients cannot change or remove the saved client or its grants', async () => {
+    expect((await put('ADMINISTRATOR', CLIENT)).status).toBe(200)
+    grants.push({
+      teamId: TEAM,
+      provider: 'gmail',
+      userId: 'dana',
+      composioAccountId: 'ca_managed',
+    })
+    const before = doc
+    const original = remaining()
+
+    config.byos.mexericaGoogleDirectOAuth = false
+
+    expect(await (await app.request('/')).json()).toEqual({
+      clientId: null,
+      composio: false,
+      directOAuth: false,
+    })
+    expect(
+      (await put('ADMINISTRATOR', { ...CLIENT, clientId: 'other.apps.googleusercontent.com' }))
+        .status,
+    ).toBe(409)
+    expect((await remove()).status).toBe(409)
+    expect(doc).toEqual(before)
+    expect(remaining()).toEqual(original)
+    expect(revoked).toHaveLength(0)
+    expect(composioDeleted).toHaveLength(0)
+    expect(composioPaused).toHaveLength(0)
   })
 
   test('a different client revokes the team’s grants once per member, and drops them', async () => {

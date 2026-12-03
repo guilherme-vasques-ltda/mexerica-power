@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'framer-motion'
 import { Bot, Inbox, ListChecks, LoaderCircle } from 'lucide-react'
@@ -7,6 +8,7 @@ import { AgentProviderIcon } from '../../../components/agent/panel/icons'
 import { Button } from '../../../components/ui/button'
 import { t } from '../../../i18n'
 
+import { faceSrc, FRIDA_FACE, LEONARDO_FACE } from './faces'
 import { useSequence } from './sequence'
 import { TourLayout } from './TourLayout'
 
@@ -105,9 +107,9 @@ type Row = {
   badge?: string
 }
 
-const face = (file: string) => (
+const face = (role: string) => (
   <img
-    src={`/bot-avatars/${file}.svg`}
+    src={faceSrc(role, 36)}
     alt=""
     className="size-9 rounded-full bg-surface-sunken object-contain"
   />
@@ -148,13 +150,13 @@ function demoRows(tab: Tab): Row[] {
   if (tab === 'inbox')
     return [
       {
-        lead: face('09-frida'),
+        lead: face(FRIDA_FACE),
         title: t('Send 3 replies?'),
         detail: t('Frida needs your answer'),
         badge: t('Reply'),
       },
       {
-        lead: face('02-leonardo'),
+        lead: face(LEONARDO_FACE),
         title: t('Move Acme call to 3 PM?'),
         detail: t('Leonardo needs your answer'),
         badge: t('Reply'),
@@ -163,7 +165,7 @@ function demoRows(tab: Tab): Row[] {
 
   return [
     {
-      lead: face('09-frida'),
+      lead: face(FRIDA_FACE),
       title: 'Frida',
       detail: t('Drafted replies to 3 emails'),
       trail: '9:41',
@@ -176,7 +178,7 @@ function demoRows(tab: Tab): Row[] {
       badge: t('Team'),
     },
     {
-      lead: face('02-leonardo'),
+      lead: face(LEONARDO_FACE),
       title: 'Leonardo',
       detail: t('Your 2 PM with Acme moved to 3 PM'),
       trail: '9:12',
@@ -194,7 +196,7 @@ function TeamFaces() {
       <span className={`${person} left-0 bg-avatar-sky text-[#2F4F7F]`}>A</span>
       <span className={`${person} right-0 bg-avatar-peach text-[#8A3B12]`}>M</span>
       <img
-        src="/bot-avatars/02-leonardo.svg"
+        src={faceSrc(LEONARDO_FACE, 20)}
         alt=""
         className="absolute bottom-0 left-2 size-5 rounded-full bg-surface-sunken ring-2 ring-surface-raised"
       />

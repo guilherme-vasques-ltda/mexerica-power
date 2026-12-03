@@ -7,6 +7,7 @@ import { bool, optional, optionalList } from './env'
 export function byosIntegrationsConfig() {
   return {
     mexericaGmailAccounts: bool('MEXERICA_GMAIL_ACCOUNTS', false),
+    mexericaGoogleDirectOAuth: bool('MEXERICA_GOOGLE_DIRECT_OAUTH', false),
     github: {
       appId: optional('GITHUB_APP_ID'),
       appSlug: optional('GITHUB_APP_SLUG'),

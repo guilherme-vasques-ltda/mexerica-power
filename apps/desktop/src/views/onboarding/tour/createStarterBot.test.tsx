@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { afterEach, beforeEach, mock, test } from 'bun:test'
@@ -31,7 +32,7 @@ mock.module('../../../api', () => ({
 
       return { id: 'import-1', items: [item()] }
     },
-    agentSetConversationAvatar: async () => {
+    agentSetSuggestedBotFace: async () => {
       avatars += 1
       if (avatarFails) throw new Error('avatar upload failed')
     },
@@ -128,4 +129,7 @@ test('Retry while a timed-out import still runs waits on it instead of starting 
 test('a face name becomes the suggested Bot name', () => {
   assert.equal(defaultBotName('09-frida'), 'Frida')
   assert.equal(defaultBotName('22-lady-with-an-ermine'), 'Lady with an Ermine')
+  // A Mexeriquinha's role id suggests its proper name.
+  assert.equal(defaultBotName('codaba'), 'Codaba')
+  assert.equal(defaultBotName('cifrao-azedo'), 'Cifrão Azedo')
 })

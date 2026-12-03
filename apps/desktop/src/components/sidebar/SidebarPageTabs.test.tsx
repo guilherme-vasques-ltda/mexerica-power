@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -119,6 +120,80 @@ test('native IPC shortcuts use the current order and unsubscribe on unmount', as
   } finally {
     await act(() => root.unmount())
     assert.equal(listeners.size, 0)
+    setSidebarTabOrder(previous)
+    for (const [key, descriptor] of originals) {
+      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+      else Reflect.deleteProperty(globalThis, key)
+    }
+  }
+})
+
+test('Alt+arrow saves the same order in the vertical rail as in the horizontal row', async () => {
+  const { Window } = await import('happy-dom')
+  const { act } = await import('react')
+  const { createRoot } = await import('react-dom/client')
+  const { sidebarTabOrder, setSidebarTabOrder } = await import('./sidebar-tab-order')
+  const dom = new Window()
+  const values = {
+    window: dom,
+    document: dom.document,
+    HTMLElement: dom.HTMLElement,
+    Element: dom.Element,
+    Node: dom.Node,
+    requestAnimationFrame: (cb: () => void) => setTimeout(cb, 0),
+    IS_REACT_ACT_ENVIRONMENT: true,
+  }
+  const originals = Object.keys(values).map(
+    (key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)] as const,
+  )
+
+  for (const [key, value] of Object.entries(values))
+    Object.defineProperty(globalThis, key, { configurable: true, value })
+  const previous = sidebarTabOrder()
+  // Moves Bots one slot on and returns the order that was saved.
+  const moveBots = async (orientation: 'horizontal' | 'vertical', key: string) => {
+    setSidebarTabOrder([0, 1, 2])
+    const container = dom.document.createElement('div')
+
+    dom.document.body.append(container)
+    const root = createRoot(container as unknown as HTMLElement)
+
+    try {
+      await act(() =>
+        root.render(
+          createElement(SidebarPageTabs, {
+            page: 0,
+            onPage: () => {},
+            counts: [0, 0, 0],
+            orientation,
+          }),
+        ),
+      )
+      const bots = container.querySelector('#sidebar-bots-tab')!
+
+      await act(() => {
+        bots.dispatchEvent(new dom.KeyboardEvent('keydown', { key, altKey: true, bubbles: true }))
+      })
+
+      return [...sidebarTabOrder()]
+    } finally {
+      await act(() => root.unmount())
+      container.remove()
+    }
+  }
+
+  try {
+    const horizontal = await moveBots('horizontal', 'ArrowRight')
+    const vertical = await moveBots('vertical', 'ArrowDown')
+
+    assert.deepEqual(horizontal, [1, 0, 2])
+    assert.deepEqual(vertical, horizontal)
+    assert.deepEqual(
+      await moveBots('vertical', 'ArrowRight'),
+      [0, 1, 2],
+      'sideways keys do not move it',
+    )
+  } finally {
     setSidebarTabOrder(previous)
     for (const [key, descriptor] of originals) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor)

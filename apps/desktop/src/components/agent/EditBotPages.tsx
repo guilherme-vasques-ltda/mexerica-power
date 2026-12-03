@@ -1,19 +1,20 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AlarmClock } from 'lucide-react'
 import { useState } from 'react'
 
 import { t } from '../../i18n'
 import { botAvatarBackgroundColor } from '../../lib/botAvatarBackgrounds'
+import { MexeriquinhaImage } from '../../mexerica/MexeriquinhaImage'
+import { MexeriquinhaPicker } from '../../mexerica/MexeriquinhaPicker'
+import { mexeriquinhaArt } from '../../mexerica/mexeriquinhas'
 import { Field } from '../../views/settings/shared'
 import { inputClasses } from '../../views/settings/styles'
 
-import { AgentAvatarGrid } from './AgentAvatarGrid'
 import { AvatarBackgroundPicker } from './AvatarBackgroundPicker'
-import { BotAvatarImage } from './BotAvatarImage'
 import { TriggerRow } from './summary/TriggerRow'
 import { useTriggers } from './summary/useTriggers'
 
 import type { BotAvatarBackground } from '../../lib/botAvatarBackgrounds'
-import type { BotAvatarFile } from '../../lib/botAvatars'
 import type { ReactNode } from 'react'
 
 /** A Field for a group of controls: a label element would hand its clicks to the first one. */
@@ -27,11 +28,15 @@ function Group({ label, hint, children }: { label: string; hint?: string; childr
   )
 }
 
-/** The Bot's name and face. A Bot wearing a photo has no character picked, so no tint either. */
+/**
+ * The Bot's name and face. A Bot wearing a photo has no character picked, so no tint either; one
+ * with a legacy or unknown name has no role picked and wears `defaultArt`, and may take a tint.
+ */
 export function GeneralPage({
   name,
   onNameChange,
   avatar,
+  defaultArt,
   onAvatarChange,
   background,
   onBackgroundChange,
@@ -39,15 +44,19 @@ export function GeneralPage({
 }: {
   name: string
   onNameChange: (name: string) => void
-  avatar?: BotAvatarFile
-  onAvatarChange: (avatar: BotAvatarFile) => void
+  /** The picked role id, or `base`. */
+  avatar?: string
+  /** The art a Bot with no role picked wears; absent for a photo. */
+  defaultArt?: string
+  onAvatarChange: (avatar: string) => void
   background: BotAvatarBackground
   onBackgroundChange: (background: BotAvatarBackground) => void
   photo?: string
 }) {
-  const [preview, setPreview] = useState<BotAvatarFile | null>(null)
-  const shown = preview ?? avatar
-  const tint = botAvatarBackgroundColor(background)
+  const [preview, setPreview] = useState<string | null>(null)
+  const shown = preview ?? (avatar ? mexeriquinhaArt('', avatar) : defaultArt)
+  // Only a picked tint draws a disc behind the character.
+  const tint = background === 'none' ? undefined : botAvatarBackgroundColor(background)
 
   return (
     <>
@@ -57,7 +66,13 @@ export function GeneralPage({
             {tint && (
               <span className="absolute inset-0 rounded-full" style={{ background: tint }} />
             )}
-            <BotAvatarImage file={shown} className="relative size-14 object-contain" />
+            <MexeriquinhaImage
+              art={shown}
+              state="livre"
+              blinkOnHover
+              size={56}
+              className="relative size-14 object-contain"
+            />
           </span>
         ) : (
           <img src={photo} alt="" className="size-14 shrink-0 rounded-full object-cover" />
@@ -78,15 +93,22 @@ export function GeneralPage({
         </div>
       </div>
       <Group label={t('Character')}>
-        <AgentAvatarGrid
+        {!avatar && defaultArt && (
+          <span className="mb-1.5 block text-[12px] text-tertiary">
+            {t('No role picked yet. This is its default face.')}
+          </span>
+        )}
+        <MexeriquinhaPicker
           value={avatar}
-          onChange={onAvatarChange}
+          onPick={onAvatarChange}
           onPreview={setPreview}
-          columns={10}
-          start
+          // The name field takes focus first.
+          autoFocus={false}
+          // Short enough that Background shows without scrolling in a 900px-tall window.
+          listClassName="max-h-[min(232px,30vh)]"
         />
       </Group>
-      {avatar && (
+      {(Boolean(avatar) || Boolean(defaultArt)) && (
         <Group label={t('Background')}>
           <AvatarBackgroundPicker value={background} onChange={onBackgroundChange} start />
         </Group>

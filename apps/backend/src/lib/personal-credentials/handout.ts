@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The agent's GitHub and Linear handouts call personalGithubToken /
 // personalLinearToken with the turn's sender and fall back to the team token
 // when they return null. Gmail and Google Drive have no team token: their
@@ -11,6 +12,7 @@ import {
   verifyPreviewMcpToken,
 } from '@/lib/claude-code-preview/mcp-token'
 import { logError } from '@/lib/observability'
+import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 import { personalCredentials } from '@/models'
 
 import { accountRequired, chooseCredential } from './choose'
@@ -103,6 +105,7 @@ async function refresh(doc: PersonalCredential): Promise<PersonalToken | null> {
 async function currentToken(doc: PersonalCredential): Promise<PersonalToken | null> {
   // A Composio connection keeps its Google grant at Composio: there is no token to hand out.
   if (!doc.encryptedAccessToken) return null
+  if (isGoogleProvider(doc.provider)) requireDirectGoogleOAuth()
   if (stillFresh(doc.accessTokenExpiresAt)) {
     return {
       token: open(doc.provider, doc.encryptedAccessToken),
@@ -214,17 +217,19 @@ export async function googleCredentialFor(
   connectionId?: string,
   viaComposio = false,
 ): Promise<PersonalCredential | null> {
-  // Composio runs only the accounts connected through it, so a direct account never counts there.
+  const onlyManaged = viaComposio && (Boolean(connectionId) || directGoogleOAuthEnabled())
   const docs = await personalCredentials()
     .find({
       userId,
       provider,
       teamId,
-      ...(viaComposio && { composioAccountId: { $exists: true } }),
+      ...(onlyManaged && { composioAccountId: { $exists: true } }),
     })
     .toArray()
 
-  return chooseCredential(docs, connectionId)
+  const credential = chooseCredential(docs, connectionId)
+
+  return viaComposio && !credential?.composioAccountId ? null : credential
 }
 
 /** The token of an already resolved Google account. */

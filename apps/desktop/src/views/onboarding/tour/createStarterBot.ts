@@ -1,9 +1,11 @@
-import { api } from '../../../api'
-import { rememberOnboardingConnectors } from '../../../components/channels/onboardingConnectors'
-import { locale } from '../../../i18n'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { api } from '../../../api.ts'
+import { rememberOnboardingConnectors } from '../../../components/channels/onboardingConnectors.ts'
+import { locale } from '../../../i18n/index.ts'
+import { mexeriquinhaRole } from '../../../mexerica/mexeriquinhas.ts'
 
-import { withTimeout } from './starterSelection'
-import { connectableTools } from './tools'
+import { withTimeout } from './starterSelection.ts'
+import { connectableTools } from './tools.ts'
 
 import type { StarterRuntime } from './starterSelection'
 import type { TourTool } from './tools'
@@ -30,7 +32,7 @@ export async function createStarterBot({
   teamId: string
   runtime: StarterRuntime
   name: string
-  /** A face's name, e.g. "14-napoleon". */
+  /** A face's name: a role id, e.g. "codaba" (a legacy name such as "14-napoleon" still works). */
   avatar: string
   picks: readonly TourTool[]
 }): Promise<string> {
@@ -52,7 +54,7 @@ export async function createStarterBot({
   )
   const bot = await withTimeout(running, IMPORT_MS)
 
-  await withTimeout(api.agentSetConversationAvatar(bot.sessionId, avatar, teamId), AVATAR_MS)
+  await withTimeout(api.agentSetSuggestedBotFace(bot.sessionId, avatar, teamId), AVATAR_MS)
   rememberOnboardingConnectors(bot.privateChatId, connectableTools(picks))
 
   return bot.privateChatId
@@ -79,8 +81,14 @@ async function importStarterBot(
   return { sessionId: bot.sessionId, privateChatId: bot.privateChatId }
 }
 
-/** "09-frida" is Frida; "22-lady-with-an-ermine" is Lady with an Ermine. */
+/**
+ * A role id is its Mexeriquinha's proper name ("codaba" is Codaba). A legacy face: "09-frida" is
+ * Frida; "22-lady-with-an-ermine" is Lady with an Ermine.
+ */
 export function defaultBotName(face: string): string {
+  const role = mexeriquinhaRole(face)
+
+  if (role) return role.name
   const small = new Set(['of', 'the', 'with', 'an', 'a'])
 
   return face

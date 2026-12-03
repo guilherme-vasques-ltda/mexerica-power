@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { AlarmClock, Inbox } from 'lucide-react'
 import { Fragment } from 'react'
@@ -176,10 +177,10 @@ export function ChannelMessage({
               // Your own agent's face and name open its session.
               open ? (
                 <button type="button" tabIndex={-1} onClick={open} className="rounded-full">
-                  <AgentAvatar agentId={agentId} provider={sender.agentRuntime} size={33} />
+                  <AgentAvatar agentId={agentId} provider={sender.agentRuntime} size={33} still />
                 </button>
               ) : (
-                <AgentAvatar agentId={agentId} provider={sender.agentRuntime} size={33} />
+                <AgentAvatar agentId={agentId} provider={sender.agentRuntime} size={33} still />
               )
             ) : (
               <Avatar

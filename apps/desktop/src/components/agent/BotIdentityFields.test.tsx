@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -6,8 +7,8 @@ import { act, createElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 
-mock.module('./AgentAvatarGrid', () => ({ AgentAvatarGrid: () => null }))
-mock.module('./BotAvatarImage', () => ({ BotAvatarImage: () => null }))
+mock.module('../../mexerica/MexeriquinhaPicker', () => ({ MexeriquinhaPicker: () => null }))
+mock.module('../../mexerica/MexeriquinhaImage', () => ({ MexeriquinhaImage: () => null }))
 const { BotIdentityFields } = await import('./BotIdentityFields')
 
 const ignore = () => {
@@ -42,7 +43,7 @@ test('Escape from the focused name reaches the modal while other shortcuts stay 
         createElement(BotIdentityFields, {
           name: 'Sample Bot',
           onNameChange: ignore,
-          avatar: '07-ada.svg',
+          avatar: 'codaba',
           onAvatarChange: ignore,
           background: 'none',
           onBackgroundChange: ignore,
@@ -80,7 +81,7 @@ test('setup retry locks the existing identity while leaving the retry action ava
       createElement(BotIdentityFields, {
         name: 'Existing Bot',
         onNameChange: ignore,
-        avatar: '07-ada.svg',
+        avatar: 'codaba',
         onAvatarChange: ignore,
         background: 'none',
         onBackgroundChange: ignore,

@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import clsx from 'clsx'
 import {
   ArrowLeftRight,
   ChevronRight,
@@ -33,19 +35,29 @@ export type TeamSwitcherActions = {
 
 export function TeamSwitcherMenu({
   teamSegment,
+  compact = false,
   onOpenComputers,
   onOpenSettings,
   onOpenMyPreferences,
   onCreateTeam,
-}: TeamSwitcherActions & { teamSegment: BreadcrumbSegment }) {
+}: TeamSwitcherActions & {
+  teamSegment: BreadcrumbSegment
+  /** The top bar's trigger: no fill at rest, as wide as its name up to a limit. */
+  compact?: boolean
+}) {
   return (
-    <div className="px-2.5 pb-1.5 titlebar-no-drag">
+    <div className={clsx('titlebar-no-drag', compact ? 'min-w-0' : 'px-2.5 pb-1.5')}>
       <Menu
         onOpenChange={(open) => {
           if (open) teamSegment.onExpand?.()
         }}
       >
-        <MenuTrigger className="w-full h-9 flex items-center gap-2.5 px-2 rounded-md text-[13.5px] transition-colors outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:bg-[var(--sidebar-overlay-focus)] hover:bg-[var(--sidebar-overlay-hover)] text-main data-[popup-open]:bg-[var(--sidebar-overlay-active)]">
+        <MenuTrigger
+          className={clsx(
+            'flex items-center rounded-md text-[13.5px] transition-colors outline-none ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 focus-visible:bg-[var(--sidebar-overlay-focus)] hover:bg-[var(--sidebar-overlay-hover)] text-main data-[popup-open]:bg-[var(--sidebar-overlay-active)]',
+            compact ? 'h-8 max-w-[240px] gap-2 px-2' : 'w-full h-9 gap-2.5 px-2',
+          )}
+        >
           {teamSegment.loading ? (
             <Loader2 className="w-3.5 h-3.5 flex-shrink-0 animate-spin text-primary" />
           ) : (
@@ -53,7 +65,9 @@ export function TeamSwitcherMenu({
               {teamSegment.icon}
             </span>
           )}
-          <span className="truncate flex-1 text-left font-medium">{teamSegment.label}</span>
+          <span className={clsx('truncate text-left font-medium', !compact && 'flex-1')}>
+            {teamSegment.label}
+          </span>
           {!teamSegment.loading && (
             <ChevronsUpDown className="w-3.5 h-3.5 flex-shrink-0 text-tertiary" />
           )}

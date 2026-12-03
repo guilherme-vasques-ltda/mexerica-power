@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 {
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
@@ -25,6 +26,8 @@
     "vite.config.ts",
     "electron/**/*.ts",
     "scripts/build-sidebar-gestures.ts",
+    "scripts/copy-brand-assets.ts",
+    "scripts/copy-brand-assets.test.ts",
     "scripts/windows-npm-claude-spawn.ts",
     "scripts/windows-npm-opencode-turn.ts",
     "scripts/windows-codex-login-link.ts",

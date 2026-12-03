@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { isGoogle } from '../../types/personal-credentials.ts'
 
 import type { PersonalCredentialProvider, TeamGoogleClient } from '../../types'
@@ -7,5 +8,10 @@ export function needsTeamGoogleClient(
   provider: PersonalCredentialProvider,
   client: TeamGoogleClient | null,
 ): boolean {
-  return isGoogle(provider) && client?.clientId === null && !client.composio
+  return (
+    isGoogle(provider) &&
+    client?.directOAuth === true &&
+    client.clientId === null &&
+    !client.composio
+  )
 }

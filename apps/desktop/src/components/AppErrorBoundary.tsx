@@ -4,6 +4,8 @@ import { Component } from 'react'
 
 import { t } from '../i18n'
 import { captureRendererException } from '../lib/analytics'
+import { BRAND_NAME } from '../mexerica/brand'
+import { BRAND_APP_ICON } from '../mexerica/brandAssets'
 
 import { Button } from './ui/button'
 
@@ -82,9 +84,9 @@ function CrashPage({
     <main className="flex h-full w-full items-center justify-center overflow-auto bg-main px-6 py-8 text-main">
       <section className="flex w-full max-w-4xl flex-col gap-6">
         <header className="flex items-center gap-3">
-          <img className="h-7 w-7 flex-shrink-0" src="/nuphos-icon.png" alt="" aria-hidden="true" />
+          <img className="h-7 w-7 flex-shrink-0" src={BRAND_APP_ICON} alt="" aria-hidden="true" />
           <div className="min-w-0">
-            <div className="text-[13px] font-medium text-main">{t('Nuphos')}</div>
+            <div className="text-[13px] font-medium text-main">{BRAND_NAME}</div>
             <div className="text-[12px] text-tertiary">{t('Renderer crash recovery')}</div>
           </div>
         </header>

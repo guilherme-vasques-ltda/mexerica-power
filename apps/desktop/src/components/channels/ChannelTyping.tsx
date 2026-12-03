@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n'
 import { useAgentRuntimeStates } from '../../lib/agentRuntimeStates'
 import { chatTyping } from '../../lib/runtimeExecution'
@@ -45,12 +46,14 @@ export function Typing({
                 role="status"
                 aria-label={t('{name} is thinking', { name: agent.title })}
               >
+                {/* Its working frames alternate beside the dots; a closed row runs no timer. */}
                 <AgentAvatar
                   agentId={agent.sessionId}
                   avatar={agent.avatar}
                   avatarBackground={agent.avatarBackground}
                   provider={agent.provider}
                   size={33}
+                  looping={open === 'true'}
                 />
                 <div className="flex items-center gap-1 rounded-2xl rounded-bl-md bg-state-selected px-3.5 py-3 text-tertiary">
                   {[0, 160, 320].map((delay) => (

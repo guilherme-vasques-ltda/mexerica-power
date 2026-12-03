@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MotionConfig, Reorder } from 'framer-motion'
 import { useEffect, useId, useRef, useState } from 'react'
 
@@ -24,12 +25,19 @@ export function SidebarPageTabs({
   page,
   onPage,
   counts,
+  orientation = 'horizontal',
+  panels = true,
 }: {
   page: SidebarPage
   onPage: (page: SidebarPage) => void
   /** Bots, Tasks and Inbox, in page order. */
   counts: readonly [number, number, number]
+  /** Vertical in the icon rail: the drag runs top to bottom and Alt+Up/Down move a tab. */
+  orientation?: 'horizontal' | 'vertical'
+  /** Whether the pages are on screen; with a scope shown instead, no tab is selected. */
+  panels?: boolean
 }) {
+  const vertical = orientation === 'vertical'
   const labels = [t('Bots'), t('Tasks'), t('Inbox')]
   const order = useSidebarTabOrder()
   const showHints = useSidebarShortcutHints()
@@ -80,8 +88,8 @@ export function SidebarPageTabs({
 
   const keyDown = (id: SidebarPage) => (event: KeyboardEvent<HTMLButtonElement>) => {
     const keys: Record<string, number> = {
-      ArrowLeft: -1,
-      ArrowRight: 1,
+      [vertical ? 'ArrowUp' : 'ArrowLeft']: -1,
+      [vertical ? 'ArrowDown' : 'ArrowRight']: 1,
       Home: -9,
       End: 9,
     }
@@ -113,11 +121,13 @@ export function SidebarPageTabs({
         className="sidebar-page-indicators flex shrink-0 justify-center titlebar-no-drag"
         role="tablist"
         aria-label={labels.join(' / ')}
+        aria-orientation={orientation}
+        data-orientation={orientation}
       >
         <Reorder.Group
           ref={bounds}
           as="div"
-          axis="x"
+          axis={vertical ? 'y' : 'x'}
           role="presentation"
           values={shown as SidebarPage[]}
           onReorder={(next: SidebarPage[]) => {
@@ -133,9 +143,11 @@ export function SidebarPageTabs({
               page={id}
               label={label(id)}
               shortcutHint={showHints ? String(index + 1) : undefined}
+              tooltipSide={vertical ? 'right' : undefined}
               shortcut={`${isMac ? 'ctrl' : 'alt'}+${String(index + 1)}`}
               count={counts[id]}
               active={page === id}
+              panel={panels}
               bounds={bounds}
               hintId={hintId}
               onSelect={() => onPage(id)}

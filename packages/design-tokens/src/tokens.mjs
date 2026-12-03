@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /**
  * Semantic design tokens: named for what they do, never for how they look.
  *
@@ -14,30 +15,38 @@
 /** @type {{ light: Theme, dark: Theme }} */
 export const themes = {
   light: {
-    // Surfaces, from the desk up. Matches nuphos.ai's light palette.
-    'surface.canvas': '#F5F4F2',
-    'surface.sheet': '#FCFBF9',
-    'surface.raised': '#FFFFFE',
-    'surface.sunken': '#EEECE8',
+    // Surfaces, from the desk up, in the brand's Cream (Creme).
+    'surface.canvas': '#F3E9DA',
+    // The box that holds a list beside the canvas.
+    'surface.panel': '#FBF2E4',
+    'surface.sheet': '#FFF8EE',
+    'surface.raised': '#FFFDF9',
+    'surface.sunken': '#F0E6D6',
 
-    'state.hover': { color: '#1C1A17', alpha: 0.04 },
-    'state.selected': { color: '#1C1A17', alpha: 0.07 },
+    'state.hover': { color: '#2A1C14', alpha: 0.04 },
+    // Selection is a wash of the brand's Orange (Laranja).
+    'state.selected': { color: '#F58A1F', alpha: 0.16 },
 
-    'text.primary': '#1C1A17',
-    'text.secondary': '#5C5852',
-    'text.tertiary': '#69645D',
-    'text.inverse': '#FCFBF9',
-    // A link in running text: the system's one blue, so it reads as a link without a brand colour.
-    'text.link': '#2F4F7F',
+    'text.primary': '#2A1C14',
+    'text.secondary': '#5E4E42',
+    'text.tertiary': '#6B5A4D',
+    'text.inverse': '#FFF8EE',
+    // A link in running text: a burnt orange dark enough to read on Cream.
+    'text.link': '#9A4805',
 
     // Lines belong to controls only; areas are separated by surfaces, not dividers.
-    'line.control': '#E2DFDA',
-    'line.focus': '#69645D',
+    'line.control': '#EADFCF',
+    'line.focus': '#6B5A4D',
+    // The brand's Orange (Laranja) under the top bar, the same in both themes.
+    'line.brand': '#F58A1F',
 
-    // The primary action is ink: no separate brand color competes with content.
-    'action.primary': '#1C1A17',
+    // The primary action is a burnt orange rather than the brand's Orange: `text.inverse`
+    // is also the text on `status.danger` and `status.attention`, so it stays light here,
+    // and Cream on the brand's Orange would not reach 4.5:1.
+    'action.primary': '#B4530A',
 
-    'status.success': '#2B7346',
+    // The brand's Leaf (Folha), darkened so it reads as text on the light surfaces.
+    'status.success': '#3A7023',
     'status.warning': '#A04606',
     'status.danger': '#B91C1C',
     // Something needs the person's attention: unread counts, waiting questions.
@@ -58,29 +67,34 @@ export const themes = {
     'avatar.slate': '#E1E4EA',
   },
   dark: {
-    // As warm as the light theme, no warmer: it reads as black.
-    'surface.canvas': '#141312',
-    'surface.sheet': '#1A1917',
-    'surface.raised': '#242321',
-    'surface.sunken': '#272624',
+    // Surfaces, from the desk up, in a slightly cool slate gray (Ardósia), so the brand's
+    // Orange is the only warm colour on screen.
+    'surface.canvas': '#0F1113',
+    'surface.panel': '#1D2024',
+    'surface.sheet': '#171A1D',
+    'surface.raised': '#23272B',
+    'surface.sunken': '#282C31',
 
-    'state.hover': { color: '#FFFFFF', alpha: 0.05 },
-    'state.selected': { color: '#FFFFFF', alpha: 0.08 },
+    'state.hover': { color: '#F3F4F6', alpha: 0.05 },
+    'state.selected': { color: '#F58A1F', alpha: 0.18 },
 
-    'text.primary': '#F2F0EC',
-    'text.secondary': '#B8B4AD',
-    'text.tertiary': '#A09C95',
-    'text.inverse': '#1A1917',
-    'text.link': '#7C9CCB',
+    'text.primary': '#F3F4F6',
+    'text.secondary': '#AEB4BC',
+    'text.tertiary': '#9AA1AA',
+    'text.inverse': '#171A1D',
+    'text.link': '#F58A1F',
 
-    'line.control': '#33312E',
-    'line.focus': '#A09C95',
+    'line.control': '#32373D',
+    'line.focus': '#9AA1AA',
+    'line.brand': '#F58A1F',
 
-    'action.primary': '#F2F0EC',
+    // The primary action is the brand's Orange, labelled in the sheet's slate.
+    'action.primary': '#F58A1F',
 
-    'status.success': '#5FB57E',
+    'status.success': '#7DBB5B',
     'status.warning': '#F5A623',
-    'status.danger': '#EF6252',
+    // Lifted a shade (was #EF6252) so it keeps 4.5:1 on the slate sunken surface.
+    'status.danger': '#F06757',
     'status.attention': '#F47A3F',
 
     'data.1': '#7C9CCB',

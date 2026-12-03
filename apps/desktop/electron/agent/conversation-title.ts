@@ -1,6 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { isMexeriquinha } from '../../src/mexerica/mexeriquinhas.ts'
 import { call } from '../atlas/client.ts'
-
-import { callJson, teamQuery } from './http'
+import { buildAtlasError } from '../atlas/error.ts'
+import { supportsBotRoles } from '../mexerica/bot-faces.ts'
+import { agentAccount, callJson, teamQuery } from './http.ts'
 
 export async function renameConversation(
   sessionId: string,
@@ -24,11 +27,31 @@ export async function setConversationAvatar(
   teamId?: string,
   background?: string,
 ): Promise<{ avatar: string | null; background?: string }> {
+  const account = await agentAccount()
+
+  if (isMexeriquinha(avatar) && !(await supportsBotRoles(account)))
+    throw buildAtlasError('This server has not enabled Bot roles.', 'bot_roles_unavailable')
+
   return callJson(
     'PATCH',
     `/agent/conversations/${encodeURIComponent(sessionId)}/avatar${teamQuery(teamId)}`,
     background ? { avatar, background } : { avatar },
+    undefined,
+    account,
   )
+}
+
+export async function setSuggestedBotFace(sessionId: string, avatar: string, teamId: string) {
+  const account = await agentAccount()
+
+  if (await supportsBotRoles(account))
+    await callJson(
+      'PATCH',
+      `/agent/conversations/${encodeURIComponent(sessionId)}/avatar${teamQuery(teamId)}`,
+      { avatar },
+      undefined,
+      account,
+    )
 }
 
 /** The owner rewrites a Bot's standing instructions; empty clears them. */

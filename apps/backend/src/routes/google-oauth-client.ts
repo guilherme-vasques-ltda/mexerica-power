@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -8,6 +9,7 @@ import { GOOGLE_PROVIDERS } from '@/lib/personal-credentials/google'
 import { revokeQuietly } from '@/lib/personal-credentials/revoke'
 import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth'
+import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 import { personalCredentials, teamByosBindings } from '@/models'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -54,6 +56,10 @@ const clientSchema = z
   .strict()
 
 googleOAuthClientRoutes.get('/', async (c) => {
+  const directOAuth = directGoogleOAuthEnabled()
+  const composio = Boolean(config.byos.composio.apiKey)
+
+  if (!directOAuth) return c.json({ clientId: null, composio, directOAuth })
   const doc = await teamByosBindings().findOne(
     { _id: parseObjectId(c.get('teamId'), 'teamId') },
     { projection: { 'googleOAuthClient.clientId': 1 } },
@@ -62,7 +68,8 @@ googleOAuthClientRoutes.get('/', async (c) => {
   // Without a client of its own, members can still connect through Composio when it is configured.
   return c.json({
     clientId: doc?.googleOAuthClient?.clientId ?? null,
-    composio: Boolean(config.byos.composio.apiKey),
+    composio,
+    directOAuth,
   })
 })
 
@@ -71,6 +78,7 @@ googleOAuthClientRoutes.put(
   requireTeamRole('ADMINISTRATOR'),
   zv('json', clientSchema),
   async (c) => {
+    requireDirectGoogleOAuth()
     const { clientId, clientSecret } = c.req.valid('json')
     const teamId = c.get('teamId')
     const _id = parseObjectId(teamId, 'teamId')
@@ -117,6 +125,7 @@ googleOAuthClientRoutes.put(
 )
 
 googleOAuthClientRoutes.delete('/', requireTeamRole('ADMINISTRATOR'), async (c) => {
+  requireDirectGoogleOAuth()
   const teamId = c.get('teamId')
 
   // Before the removal, for the same reason as a replacement.

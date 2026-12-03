@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ArrowUpRight, ChevronRight } from 'lucide-react'
 import { useId, useState } from 'react'
 
@@ -65,7 +66,12 @@ export function AgentEventMessage({
               ·
             </span>
             {post.sender.type === 'agent' ? (
-              <AgentAvatar agentId={post.sender.id} provider={post.sender.agentRuntime} size={16} />
+              <AgentAvatar
+                agentId={post.sender.id}
+                provider={post.sender.agentRuntime}
+                size={16}
+                still
+              />
             ) : (
               <Avatar
                 src={post.sender.avatarURL}
@@ -121,6 +127,7 @@ export function AgentEventMessage({
       <AgentAvatar
         agentId={metadata.sourceSessionId ?? metadata.sender.id}
         provider={metadata.sender.agentRuntime}
+        still
       />
     )
   else if (metadata.source === 'agent.resource' && resourceProvider)

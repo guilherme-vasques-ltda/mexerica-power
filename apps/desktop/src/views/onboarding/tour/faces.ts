@@ -1,9 +1,20 @@
-import { BOT_AVATARS, botAvatarName } from '../../../lib/botAvatars'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import {
+  MEXERIQUINHA_DEFAULTS,
+  mexeriquinhaArt,
+  mexeriquinhaUrl,
+} from '../../../mexerica/mexeriquinhas'
 
-/** Every face, by name ("09-frida"), in the order the picker shows them. */
-export const FACES = BOT_AVATARS.map(botAvatarName)
+/** Every face the tour offers, by role id ("codaba"): the Mexeriquinhas a new Bot may get. */
+export const FACES: readonly string[] = MEXERIQUINHA_DEFAULTS
 
-export const faceSrc = (face: string) => `/bot-avatars/${face}.svg`
+/** The demo Bots keep their names; their faces are Mexeriquinhas from the defaults. */
+export const FRIDA_FACE = 'pincelima'
+export const LEONARDO_FACE = 'futurango'
+
+/** A face's still picture, at the file that stays sharp in a `box`-px square. */
+export const faceSrc = (face: string, box: number) =>
+  mexeriquinhaUrl(mexeriquinhaArt(face, face), 'livre-1', box)
 
 /** A face for anyone who did not pick one; only for looks, so any spread will do. */
 export function randomFace(): string {

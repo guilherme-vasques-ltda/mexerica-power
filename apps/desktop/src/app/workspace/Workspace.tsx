@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 import { useEffect } from 'react'
 
@@ -10,6 +11,7 @@ import { setSidebarMode } from '../../components/sidebar/sidebarModeStore'
 import { TeamInvitationsTakeover } from '../../components/TeamInvitationsPanel'
 import { t } from '../../i18n'
 import { recordSessionVisit } from '../../lib/sessionHistory'
+import { useHasTopBar } from '../../mexerica/shell/useTopBar'
 import { CreateOrJoinTeamView } from '../../views/CreateOrJoinTeamView'
 import { OnboardingFlow } from '../../views/onboarding/OnboardingFlow'
 import { SettingsPage } from '../../views/SettingsPage'
@@ -34,6 +36,8 @@ export function Workspace(props: WorkspaceProps) {
 
 function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
   const pane = useWorkspacePane()
+  // Under the window's top bar nothing here doubles as the title bar.
+  const topBar = useHasTopBar()
   const ws = useWorkspaceController({ user, onLogout, onUserUpdated })
 
   useWorkspaceTabMigrations(ws)
@@ -165,8 +169,10 @@ function WorkspacePane({ user, onLogout, onUserUpdated }: WorkspaceProps) {
           onAcceptInvitation={acceptInvitation}
           onRejectInvitation={rejectInvitation}
         />
-        <main className="flex-1 flex flex-col min-w-0 bg-main">
-          <div className="titlebar-drag h-[44px] flex-shrink-0" />
+        <main
+          className={`flex min-w-0 flex-1 flex-col ${topBar ? 'workspace-content-surface' : 'bg-main'}`}
+        >
+          {!topBar && <div className="titlebar-drag h-[44px] flex-shrink-0" />}
           <div className="flex-1 flex flex-col items-center justify-center gap-3 text-tertiary text-[13px]">
             {backendUnreachable ? (
               <>

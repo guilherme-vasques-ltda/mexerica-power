@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Camera } from 'lucide-react'
 import { useRef, useState } from 'react'
@@ -31,6 +32,7 @@ export function AvatarPicker({
   kind = 'photo',
   onUpload,
   onRemove,
+  disabled = false,
 }: {
   /** The current image, already checked by the caller; empty shows initials. */
   src: string | undefined
@@ -40,6 +42,8 @@ export function AvatarPicker({
   onUpload: (image: Uint8Array) => Promise<void>
   /** Absent when there is nothing to go back to by removing, as for a Bot's face. */
   onRemove?: () => Promise<void>
+  /** Something else is saving this image (a team's icon picker beside it). */
+  disabled?: boolean
 }) {
   const [photo, setPhoto] = useState<File | null>(null)
   const [photoBusy, setPhotoBusy] = useState(false)
@@ -49,9 +53,11 @@ export function AvatarPicker({
   const icon = kind === 'icon'
   const shape = icon ? 'rounded-lg' : 'rounded-full'
   const change = icon ? t('Change icon') : t('Change photo')
+  const busy = photoBusy || disabled
 
   function pickPhoto(file: File | undefined) {
-    if (!file) return
+    // A drop still reaches the disabled button: nothing starts while saving.
+    if (!file || busy) return
     const problem = validatePhoto(file)
 
     setPhotoError(problem)
@@ -88,7 +94,7 @@ export function AvatarPicker({
         <button
           type="button"
           aria-label={change}
-          disabled={photoBusy}
+          disabled={busy}
           onClick={() => fileInput.current?.click()}
           onDragOver={(event) => {
             event.preventDefault()
@@ -122,7 +128,7 @@ export function AvatarPicker({
               type="button"
               size="sm"
               variant="secondary"
-              disabled={photoBusy}
+              disabled={busy}
               onClick={() => fileInput.current?.click()}
             >
               {icon ? t('Upload icon') : t('Upload photo')}
@@ -132,7 +138,7 @@ export function AvatarPicker({
                 type="button"
                 size="sm"
                 variant="ghost"
-                disabled={photoBusy}
+                disabled={busy}
                 onClick={() => void removePhoto()}
               >
                 {photoBusy ? t('Removing…') : icon ? t('Remove icon') : t('Remove photo')}

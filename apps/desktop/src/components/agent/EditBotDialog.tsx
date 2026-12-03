@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 import { Loader2 } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
@@ -11,10 +12,10 @@ import {
 } from '../../lib/agentAvatarChoices'
 import { trustedAvatarURL } from '../../lib/avatarUrl'
 import { botAvatarBackground } from '../../lib/botAvatarBackgrounds'
-import { botAvatarFile, botAvatarName } from '../../lib/botAvatars'
 import { announceChatTitle } from '../../lib/chatTitleEvents'
 import { queryClient } from '../../lib/query/client'
 import { saveBotIdentity } from '../../lib/saveBotIdentity'
+import { derivedMexeriquinha, isMexeriquinha, mexeriquinhaArt } from '../../mexerica/mexeriquinhas'
 import { SubHeader } from '../../views/settings/shared'
 import { listedConversation } from '../channels/channelShared'
 import { Modal } from '../Modal'
@@ -99,8 +100,10 @@ export function EditBotDialog({
   const currentAvatar = useAgentAvatarPick(sessionId)
   const photo = trustedAvatarURL(currentAvatar)
   const [page, setPage] = useState<Page>('general')
+  // Only a Mexeriquinha is pressed in the picker; a legacy or unknown name shows the face the
+  // id selects, with no role picked, until one is.
   const [avatar, setAvatar] = useState(() =>
-    photo ? undefined : botAvatarFile(sessionId, currentAvatar),
+    !photo && isMexeriquinha(currentAvatar) ? (currentAvatar ?? undefined) : undefined,
   )
   const [savedBackground] = useState(() => botAvatarBackground(agentAvatarBackground(sessionId)))
   const [background, setBackground] = useState(savedBackground)
@@ -119,11 +122,18 @@ export function EditBotDialog({
     inFlight.current = true
     setSaving(true)
     try {
+      const currentFace = photo ? undefined : (currentAvatar ?? derivedMexeriquinha(sessionId))
+
       await saveBotIdentity(
         title,
         name,
-        { avatar: currentAvatar, background: savedBackground },
-        { avatar: avatar ? botAvatarName(avatar) : undefined, background },
+        { avatar: currentFace, background: savedBackground },
+        {
+          // Without a pick a character keeps its stored name, so a new tint alone still saves;
+          // a photo stays as it is.
+          avatar: avatar ?? currentFace,
+          background,
+        },
         {
           rename: async (nextName) => {
             const result = await api.agentRenameConversation(sessionId, nextName, teamId)
@@ -174,7 +184,7 @@ export function EditBotDialog({
         </div>
       }
     >
-      <div className="flex h-[560px]">
+      <div className="flex h-[min(560px,calc(80vh-136px))]">
         <PageNav formId={formId} page={page} onPage={setPage} />
         <form
           id={formId}
@@ -194,6 +204,7 @@ export function EditBotDialog({
                 name={draft}
                 onNameChange={setDraft}
                 avatar={avatar}
+                defaultArt={photo ? undefined : mexeriquinhaArt(sessionId, currentAvatar)}
                 onAvatarChange={setAvatar}
                 background={background}
                 onBackgroundChange={setBackground}

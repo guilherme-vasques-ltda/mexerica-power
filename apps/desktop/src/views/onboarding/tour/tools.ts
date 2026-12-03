@@ -1,4 +1,5 @@
-import { onboardingConnectorNames } from '../../../components/channels/onboardingConnectors'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { onboardingConnectorNames } from '../../../components/channels/onboardingConnectors.ts'
 
 import type { OnboardingConnectorName } from '../../../components/channels/onboardingConnectors'
 import type { CloudLogo } from '../../../components/CloudLogo'

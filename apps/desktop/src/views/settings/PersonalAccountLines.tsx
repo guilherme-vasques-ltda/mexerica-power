@@ -39,9 +39,9 @@ export function PersonalAccountLines({
                 title={account.login}
               >
                 {displayName && <span className="font-medium text-main">{displayName} · </span>}
-                {CONNECTED_AS[0]}
+                {account.available === false ? `${t('Unavailable')} · ` : CONNECTED_AS[0]}
                 <span className="font-medium text-main">{account.login}</span>
-                {CONNECTED_AS[1]}
+                {account.available !== false && CONNECTED_AS[1]}
                 {account.workspaceName && ` · ${account.workspaceName}`}
               </p>
               {extraAction?.(account.id)}

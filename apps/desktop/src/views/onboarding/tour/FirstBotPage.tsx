@@ -110,7 +110,7 @@ export function FirstBotPage({
           <div className="flex w-full flex-col items-center gap-6">
             <div className="flex flex-col items-center gap-5">
               <img
-                src={faceSrc(face)}
+                src={faceSrc(face, 104)}
                 alt={t('Your first Bot’s face')}
                 className="size-[104px] rounded-full bg-surface-sunken object-contain"
               />

@@ -1,17 +1,17 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { t } from '../../i18n'
+import { botAvatarBackgroundColor } from '../../lib/botAvatarBackgrounds'
+import { MexeriquinhaImage } from '../../mexerica/MexeriquinhaImage'
+import { MexeriquinhaPicker } from '../../mexerica/MexeriquinhaPicker'
+import { mexeriquinhaArt } from '../../mexerica/mexeriquinhas'
 import { Button } from '../ui/button'
 
-import { botAvatarBackgroundColor } from '../../lib/botAvatarBackgrounds'
-
-import { AgentAvatarGrid } from './AgentAvatarGrid'
 import { AvatarBackgroundPicker } from './AvatarBackgroundPicker'
-import { BotAvatarImage } from './BotAvatarImage'
 
 import type { BotAvatarBackground } from '../../lib/botAvatarBackgrounds'
-import type { BotAvatarFile } from '../../lib/botAvatars'
 import type { ReactNode } from 'react'
 
 /** Shared name and face controls for creating and editing a Bot. */
@@ -31,8 +31,9 @@ export function BotIdentityFields({
 }: {
   name: string
   onNameChange: (name: string) => void
-  avatar?: BotAvatarFile
-  onAvatarChange: (avatar: BotAvatarFile) => void
+  /** The picked role id (or `base`); absent for a photo. */
+  avatar?: string
+  onAvatarChange: (avatar: string) => void
   /** The tint a character sits on; a photo has none. */
   background: BotAvatarBackground
   onBackgroundChange: (background: BotAvatarBackground) => void
@@ -44,19 +45,28 @@ export function BotIdentityFields({
   identityLocked?: boolean
   children?: ReactNode
 }) {
-  const [preview, setPreview] = useState<BotAvatarFile | null>(null)
-  const shown = preview ?? avatar
+  const [preview, setPreview] = useState<string | null>(null)
+  const shown = preview ?? (avatar && mexeriquinhaArt('', avatar))
 
   return (
     <>
       <div className="flex items-center gap-3">
         {shown ? (
           <span className="relative size-10 shrink-0">
-            <span
-              className="absolute inset-0 rounded-full"
-              style={{ background: botAvatarBackgroundColor(background) }}
+            {/* Only a picked tint draws a disc behind the character. */}
+            {background !== 'none' && (
+              <span
+                className="absolute inset-0 rounded-full"
+                style={{ background: botAvatarBackgroundColor(background) }}
+              />
+            )}
+            <MexeriquinhaImage
+              art={shown}
+              state="livre"
+              blinkOnHover
+              size={40}
+              className="relative size-10 object-contain"
             />
-            <BotAvatarImage file={shown} className="relative size-10 object-contain" />
           </span>
         ) : (
           <img src={photo} alt="" className="size-10 shrink-0 rounded-full object-cover" />
@@ -87,7 +97,13 @@ export function BotIdentityFields({
       </div>
       {children}
       <fieldset disabled={busy || identityLocked} className="m-0 min-w-0 border-0 p-0">
-        <AgentAvatarGrid value={avatar} onChange={onAvatarChange} onPreview={setPreview} />
+        <MexeriquinhaPicker
+          value={avatar}
+          onPick={onAvatarChange}
+          onPreview={setPreview}
+          // The name field takes focus first.
+          autoFocus={false}
+        />
         {avatar && (
           <div className="mt-3">
             <AvatarBackgroundPicker value={background} onChange={onBackgroundChange} />

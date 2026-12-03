@@ -9,10 +9,10 @@ import { toast } from '../../components/ui/toast'
 import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
 import { GmailAccountRename } from '../../mexerica/GmailAccountRename'
+import { canConnectGoogle } from '../../mexerica/google-direct-oauth'
 import { refreshGmailAccounts, useGmailAccounts } from '../../mexerica/use-gmail-accounts'
 import { isGoogle } from '../../types'
 import { needsTeamGoogleClient } from '../settings/googleClient'
-import { GOOGLE_CLIENT_GUIDE_URL } from '../settings/GoogleOAuthClientCard'
 import { PersonalAccountLines } from '../settings/PersonalAccountLines'
 import { MULTI_ACCOUNT_PROVIDERS, credentialsFor } from '../settings/personalAccounts'
 import { connectPersonalCredential, nameOf } from '../settings/personalCredentials'
@@ -38,14 +38,7 @@ function GoogleClientHint({
     <p className="mt-1 text-[12px] text-secondary">
       {admin
         ? t('Needs a Google OAuth client. Ask {name} to add one in Team settings.', { name: admin })
-        : t('Needs a Google OAuth client in Team settings.')}{' '}
-      <button
-        type="button"
-        className={INLINE_LINK}
-        onClick={() => void api.appOpenExternal(GOOGLE_CLIENT_GUIDE_URL)}
-      >
-        {t('Setup guide')}
-      </button>
+        : t('Needs a Google OAuth client in Team settings.')}
       {isAdmin && (
         <>
           {' · '}
@@ -77,7 +70,9 @@ export function PersonalAccountManager({
   const [disconnecting, setDisconnecting] = useState<PersonalCredential | null>(null)
   const name = nameOf(provider)
   const accounts = credentialsFor(credentials, provider, teamId)
-  const needsTeamClient = accounts.length === 0 && needsTeamGoogleClient(provider, googleClient)
+  const hasUsableAccount = accounts.some((account) => account.available !== false)
+  const canConnect = !isGoogle(provider) || canConnectGoogle(googleClient)
+  const needsTeamClient = !hasUsableAccount && needsTeamGoogleClient(provider, googleClient)
 
   async function connect() {
     setBusy(true)
@@ -108,7 +103,7 @@ export function PersonalAccountManager({
         <Button
           type="button"
           size="sm"
-          disabled={busy || needsTeamClient}
+          disabled={busy || !canConnect}
           onClick={() => void connect()}
         >
           {t('Connect')}
@@ -117,7 +112,10 @@ export function PersonalAccountManager({
         <PersonalAccountLines
           accounts={accounts}
           busy={busy}
-          canAddMore={Boolean(namedGmail) || MULTI_ACCOUNT_PROVIDERS.includes(provider)}
+          canAddMore={
+            canConnect &&
+            (!hasUsableAccount || Boolean(namedGmail) || MULTI_ACCOUNT_PROVIDERS.includes(provider))
+          }
           displayNames={namedGmail?.accounts}
           extraAction={
             namedGmail
@@ -134,6 +132,9 @@ export function PersonalAccountManager({
       )}
       {needsTeamClient && (
         <GoogleClientHint teamId={teamId} onOpenTeamSettings={onOpenTeamSettings} />
+      )}
+      {!canConnect && !needsTeamClient && (
+        <p className="mt-1 text-[12px] text-secondary">{t('Not configured on this server yet')}</p>
       )}
       <ConfirmDialog
         open={disconnecting !== null}

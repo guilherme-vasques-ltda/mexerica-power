@@ -1,0 +1,13 @@
+{
+  "name": "@mexerica/mexeriquinhas",
+  "private": true,
+  "version": "0.0.0",
+  "description": "The catalog of Mexeriquinha roles shared by the Desktop and the server.",
+  "type": "module",
+  "exports": {
+    ".": "./src/catalog.json"
+  },
+  "scripts": {
+    "test": "node --test src/*.test.mjs"
+  }
+}

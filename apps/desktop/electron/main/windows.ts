@@ -151,7 +151,7 @@ export function createWindow(
       ? { vibrancy: 'sidebar' as const, visualEffectState: 'active' as const }
       : isWindows
         ? { backgroundColor: '#00000000', backgroundMaterial: 'mica' as const }
-        : { backgroundColor: '#0f0e11' }),
+        : { backgroundColor: '#0F1113' }),
     show: false,
     webPreferences: {
       preload: path.join(__dirname, 'preload.cjs'),

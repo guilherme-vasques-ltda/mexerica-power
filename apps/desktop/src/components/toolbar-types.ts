@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { ReactNode } from 'react'
 
 export type BreadcrumbOption = {
@@ -25,4 +26,6 @@ export type BreadcrumbSegment = {
    * the page path, not resource attributes.
    */
   isResource?: boolean
+  /** The icon the window's top bar shows for this segment, when it differs from `icon`. */
+  barIcon?: ReactNode
 }

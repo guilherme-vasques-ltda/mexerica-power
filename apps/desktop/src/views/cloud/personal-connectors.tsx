@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 
 import { CloudLogo } from '../../components/CloudLogo'
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
-import { needsTeamGoogleClient } from '../settings/googleClient'
+import { canConnectGoogle } from '../../mexerica/google-direct-oauth'
+import { isGoogle } from '../../types/personal-credentials'
 import { credentialsFor } from '../settings/personalAccounts'
 import { connectPersonalCredential, nameOf } from '../settings/personalCredentials'
 
@@ -52,8 +54,9 @@ export function PersonalConnectors({
           .map(({ provider, summary }) => {
             const name = nameOf(provider)
             const accounts = credentialsFor(credentials, provider, teamId)
-            const connected = accounts.length > 0
-            const opensDetail = connected || needsTeamGoogleClient(provider, googleClient)
+            const active = accounts.filter(({ available }) => available !== false)
+            const opensDetail =
+              accounts.length > 0 || (isGoogle(provider) && !canConnectGoogle(googleClient))
 
             return (
               <div
@@ -70,7 +73,7 @@ export function PersonalConnectors({
               >
                 <button
                   type="button"
-                  aria-label={connected ? t('Open {name}', { name }) : t('Add {name}', { name })}
+                  aria-label={opensDetail ? t('Open {name}', { name }) : t('Add {name}', { name })}
                   className="flex min-w-0 flex-1 items-center gap-3 text-left outline-none focus-visible:shadow-none focus-visible:!outline-none"
                 >
                   <span className="flex h-9 w-9 flex-none items-center justify-center rounded-lg border border-line-control/55 bg-surface shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
@@ -80,7 +83,7 @@ export function PersonalConnectors({
                     <span className="block truncate text-[13.5px] font-medium text-main">
                       {name}
                     </span>
-                    {connected ? (
+                    {active.length > 0 ? (
                       <span className="mt-0.5 flex items-center gap-1.5 text-[12px] text-secondary">
                         <Tooltip content={t('Connected')}>
                           <span className="h-1.5 w-1.5 flex-none rounded-full bg-success" />
@@ -88,21 +91,21 @@ export function PersonalConnectors({
                         <span className="sr-only">{t('Connected:')} </span>
                         <OverflowMarquee
                           text={`${t('Only me')} · ${t('Connected as {login}', {
-                            login: accounts.map(({ login }) => login).join(', '),
+                            login: active.map(({ login }) => login).join(', '),
                           })}`}
                           className="min-w-0"
                         />
                       </span>
                     ) : (
                       <OverflowMarquee
-                        text={summary}
+                        text={accounts.length ? t('Unavailable') : summary}
                         className="mt-0.5 text-[12px] text-secondary"
                       />
                     )}
                   </span>
                 </button>
                 <span className="flex h-7 w-[76px] flex-none items-center justify-center rounded-lg border border-line-control bg-surface-sheet text-[12px] font-medium text-secondary transition-colors group-hover:border-line-control group-hover:text-main">
-                  {connected ? t('Manage') : t('Connect')}
+                  {opensDetail ? t('Manage') : t('Connect')}
                 </span>
               </div>
             )

@@ -1,3 +1,4 @@
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 # Logs
 logs
 *.log
@@ -33,3 +34,11 @@ release
 build/local-runtime
 
 build/native
+
+# Brand images copied from brand/ by scripts/copy-brand-assets.ts
+public/mexerica/
+# Files being written, before they are renamed into public/mexerica/. Only left behind by a crash.
+.mexerica-brand-*/
+
+# Bundle the end-to-end suite builds for its second computer (scripts/e2e/second-computer.ts).
+build/e2e-host.mjs

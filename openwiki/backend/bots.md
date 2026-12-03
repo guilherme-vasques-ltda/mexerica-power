@@ -53,6 +53,14 @@ the `create_bot` tool. It stores the conversation shell before anyone types:
 - **Starter instructions**: onboarding or the `coordinate` starter store
   standing instructions (`bot-starters.ts`).
 
+On a server that supports Bot roles, an older Desktop can change the tint
+without replacing a stored role. Its editor sends a legacy face and tint
+together, whether or not the owner meant to pick that face. The server keeps
+the role even when the legacy face differs from the default, and rejects the
+write if the face changes between its read and write. The old editor cannot
+replace a stored role with a legacy face. See the
+[self-hosted upgrade and rollback guide](../../docs/releases.md#updating-and-rolling-back-bot-avatars).
+
 ### Starters and onboarding
 
 `docs/bot-starters.md` describes the design. Every Bot is an ordinary agent:

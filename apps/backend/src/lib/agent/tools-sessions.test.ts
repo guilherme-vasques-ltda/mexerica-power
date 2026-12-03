@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, test } from 'bun:test'
 
+import { MEXERIQUINHA_DEFAULTS, MEXERIQUINHA_ROLE_IDS } from '@/lib/agent/mexeriquinhas'
 import { agentRuns } from '@/lib/agent/run-admission'
 import { byCodeUnit } from '@/lib/agent/sort-order'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -33,6 +35,27 @@ test('report_task has no working status: routine progress would wake the parent 
 
   expect(report('ready').success).toBe(true)
   expect(report('working').success).toBe(false)
+})
+
+test('create_bot and update_self offer the 119 Mexeriquinha roles; only create_bot lists them', () => {
+  type AvatarField = { description?: string; unwrap: () => { options: string[] } }
+  const tools = createSessionTools('u', 'c', 'team') as Record<
+    string,
+    { inputSchema: { shape: { avatar: AvatarField } } }
+  >
+  const created = tools.create_bot!.inputSchema.shape.avatar
+  const own = tools.update_self!.inputSchema.shape.avatar
+
+  for (const avatar of [created, own])
+    expect(avatar.unwrap().options).toEqual([...MEXERIQUINHA_ROLE_IDS])
+  expect(created.description).toContain('by role. One of: berga (Orchestrator), ')
+  expect(created.description).toContain('codaba (Developer)')
+  expect(created.description).toContain('contamora (Accounting)')
+  expect(created.description).toEndWith('; one is picked otherwise.')
+  // Both tools are always offered together, so the list is sent once per turn.
+  expect(own.description).toBe(
+    "Your new face, by role id: the same ids and roles listed for create_bot's avatar.",
+  )
 })
 
 test('report_task takes an optional JSON object as data, up to 8 KB', () => {
@@ -347,12 +370,12 @@ test('rename_conversation reports a conversation it cannot rename', async () => 
 test('update_self changes only the fields it is given, on the current conversation', async () => {
   const tool = createSessionTools('u', 'c', 'team').update_self!
   const result = await tool.execute!(
-    { label: 'Name myself', name: 'Release Helper', avatar: '07-ada' },
+    { label: 'Name myself', name: 'Release Helper', avatar: 'codaba' },
     { toolCallId: 'self', messages: [] },
   )
 
   expect(result).toEqual({ updated: ['title', 'avatar'] })
-  expect(selfUpdates.at(-1)).toEqual({ title: 'Release Helper', avatar: '07-ada' })
+  expect(selfUpdates.at(-1)).toEqual({ title: 'Release Helper', avatar: 'codaba' })
 })
 
 test('update_self refuses an empty change and a conversation that is not a Bot', async () => {
@@ -371,7 +394,7 @@ test('update_self refuses an empty change and a conversation that is not a Bot',
 
 test('create_bot makes a Bot owned by the person the agent works for, as "+ New Bot" does', async () => {
   const result = (await createSessionTools('u', 'c', 'team').create_bot!.execute!(
-    { label: 'New Bot', name: 'Release Helper', avatar: '07-ada', instructions: 'Watch releases.' },
+    { label: 'New Bot', name: 'Release Helper', avatar: 'codaba', instructions: 'Watch releases.' },
     { toolCallId: 'bot', messages: [] },
   )) as { session_id: string; [field: string]: unknown }
   const shell = shells.at(-1)
@@ -386,7 +409,7 @@ test('create_bot makes a Bot owned by the person the agent works for, as "+ New 
     // What its maker may use, never more: not everything its owner may, as "+" gives.
     credentialAccess: callerAccess,
     bot: {
-      avatar: '07-ada',
+      avatar: 'codaba',
       // The record says which conversation's agent made it.
       change: {
         kind: 'bot_changed',
@@ -394,7 +417,7 @@ test('create_bot makes a Bot owned by the person the agent works for, as "+ New 
         actorId: 'u',
         via: 'create_bot',
         sessionId: 'c',
-        avatar: '07-ada',
+        avatar: 'codaba',
       },
     },
     agentRuntime: 'codex',
@@ -404,7 +427,7 @@ test('create_bot makes a Bot owned by the person the agent works for, as "+ New 
   expect(result).toEqual({
     session_id: result.session_id,
     name: 'Release Helper',
-    avatar: '07-ada',
+    avatar: 'codaba',
     full_access: true,
     _links: { web: `/teams/team/agent/${result.session_id}` },
   })
@@ -420,7 +443,7 @@ test('create_bot picks a face when none is given and writes no empty instruction
     { toolCallId: 'bot', messages: [] },
   )) as { avatar: string }
 
-  expect(result.avatar).toMatch(/^\d{2}-[a-z-]+$/)
+  expect(MEXERIQUINHA_DEFAULTS).toContain(result.avatar)
   expect(selfUpdates).toHaveLength(updates)
 })
 

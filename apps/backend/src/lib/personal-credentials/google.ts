@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Google OAuth for the Gmail, Google Drive and Google Calendar Personal Credentials. Each team
 // brings its own OAuth client (Team settings); each provider is its own grant
 // with its own scopes, issued by the team's client.
@@ -7,6 +8,7 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { getGoogleProfile } from '@/lib/identity/google'
 import { parseObjectId } from '@/lib/objectid'
+import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 import { teamByosBindings } from '@/models'
 
 import type { ProviderTokens } from './github'
@@ -44,6 +46,7 @@ export type GoogleClient = { clientId: string; clientSecret: string }
 
 /** The team's own OAuth client, or null when its admins have not added one. */
 export async function teamGoogleClient(teamId: string): Promise<GoogleClient | null> {
+  if (!directGoogleOAuthEnabled()) return null
   const doc = await teamByosBindings().findOne(
     { _id: parseObjectId(teamId, 'teamId') },
     { projection: { googleOAuthClient: 1 } },
@@ -64,6 +67,7 @@ export async function googleTeamFor(userId: string, teamId: string | undefined):
     throw new AppError(403, 'forbidden', 'Connect a Google account from a team you belong to')
   }
   if (!config.byos.composio.apiKey && !(await teamGoogleClient(teamId))) {
+    requireDirectGoogleOAuth()
     throw new AppError(
       409,
       'google_oauth_client_not_configured',

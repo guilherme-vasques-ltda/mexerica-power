@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../api'
 import { parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { canOpenGoogleAuthorization } from '../../mexerica/google-direct-oauth'
 import { isGoogle } from '../../types'
 
 import type { PersonalCredentialDeepLinkPayload, PersonalCredentialProvider } from '../../types'
@@ -32,6 +34,18 @@ export async function connectPersonalCredential(
       isGoogle(provider) ? teamId : undefined,
     )
 
+    if (isGoogle(provider) && !canOpenGoogleAuthorization(authorizeUrl, null)) {
+      const status = teamId ? await api.atlasGetTeamGoogleClient(teamId) : null
+
+      if (!canOpenGoogleAuthorization(authorizeUrl, status)) {
+        toast.error(
+          t('Could not connect {name}', { name: nameOf(provider) }),
+          t('Not configured on this server yet'),
+        )
+
+        return
+      }
+    }
     await api.appOpenExternal(authorizeUrl)
   } catch (err) {
     if (parseAtlasError(err).code === 'personal_credential_not_configured') {

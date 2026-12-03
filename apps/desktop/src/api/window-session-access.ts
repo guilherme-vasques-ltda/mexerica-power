@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentConversationParticipant, GeneralAccess } from './agent-types.ts'
 import type { SessionResourcesResponse } from './session-resource-types'
 
@@ -50,6 +51,7 @@ export type WindowSessionAccessApi = {
     teamId?: string,
     background?: string,
   ): Promise<{ avatar: string | null; background?: string }>
+  agentSetSuggestedBotFace(sessionId: string, avatar: string, teamId: string): Promise<void>
   agentUploadConversationAvatar(
     sessionId: string,
     image: Uint8Array,
