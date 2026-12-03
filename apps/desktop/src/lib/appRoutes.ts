@@ -1,11 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The single source of truth for the app's URL vocabulary — the producer
 // (`pageLocationForNavigation`) and parser (`navigationFromAppPath`) live here
 // and nowhere else. A provider section page is one PROVIDER_SECTIONS row that
 // serves both directions; appRoutes.test.ts locks produce∘parse∘produce as a
 // fixed point over the route table.
 //
-// Runtime imports must stay free of React so this module remains loadable under
-// plain `node --test` (no JSX).
+// Runtime imports must stay free of React for plain `node --test`.
 import { parseDashboardViewRange } from '../dashboards/view/range.ts'
 
 import { kubernetesNavigation } from './app-routes/clusterParse.ts'
@@ -144,9 +144,9 @@ export function navigationFromAppPath(path: string): NavigationSnapshot | null {
       })
     case 'monitoring':
       return emptyNavigation(teamScope, 'team.monitoring')
-    // Legacy scheduling pages now live inside their conversations.
+    case 'calendar':
     case 'schedule':
-      return emptyNavigation(teamScope, 'team.inbox')
+      return emptyNavigation(teamScope, 'team.schedule')
     case 'architecture':
       return emptyNavigation(teamScope, 'team.architecture', architectureDetailOf(rest[1]))
     case 'designs':

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { Plug } from 'lucide-react'
+import { CalendarDays, Plug } from 'lucide-react'
 
 import { SidebarUserEntry } from '../../components/sidebar/header'
 import { SidebarInvitations } from '../../components/sidebar/parts'
@@ -40,6 +40,7 @@ export type AppRailProps = SettingsMenuProps &
       panels?: boolean
     }
     stats?: SidebarStatsButtonProps
+    calendar?: { active: boolean; onOpen: () => void }
     /** The Connectors dialog: whether it is open, and opening it. Left out with no team. */
     connectors?: { open: boolean; onOpen: () => void }
   }
@@ -53,6 +54,7 @@ export type AppRailProps = SettingsMenuProps &
 export function AppRail({
   tabs,
   stats,
+  calendar,
   connectors,
   user,
   onOpenUserSettings,
@@ -75,10 +77,18 @@ export function AppRail({
         <SidebarPageTabs
           orientation="vertical"
           {...tabs}
-          panels={stats?.active === 'team.home' ? false : tabs.panels}
+          panels={stats?.active === 'team.home' || calendar?.active ? false : tabs.panels}
         />
       )}
       {stats && <SidebarStatsButton rail {...stats} />}
+      {calendar && (
+        <RailButton
+          label={t('Automation calendar')}
+          icon={<CalendarDays strokeWidth={1.8} aria-hidden />}
+          aria-pressed={calendar.active}
+          onClick={calendar.onOpen}
+        />
+      )}
       <div className="flex-1" />
       {connectors && (
         <RailButton

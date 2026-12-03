@@ -69,7 +69,10 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
       )
   const counts = useSidebarCounts(pageSections, teamId)
   const changePage = useSidebarModeNavigation(context.onPage, pageSections, listProps)
-  const archive = useSidebarArchive(teamId, teamView && active !== 'team.home')
+  const archive = useSidebarArchive(
+    teamId,
+    teamView && active !== 'team.home' && active !== 'team.schedule',
+  )
   // From an open scope, at any depth, a tab goes back to the team's list on that page.
   const pickTab = railTabPicker({ teamView, sections: pageSections, teamId, onSelect, changePage })
   const showArchive = archiveOpener({
@@ -83,6 +86,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
     <AppRail
       tabs={{ page: context.page, onPage: pickTab, counts, panels: teamView }}
       stats={{ teamId, active, agentSessionId: props.agentSessionId ?? null, onSelect }}
+      calendar={{ active: active === 'team.schedule', onOpen: () => onSelect('team.schedule') }}
       connectors={{
         open: props.connectorsOpen ?? false,
         onOpen: () => onSelect('team.integrations'),

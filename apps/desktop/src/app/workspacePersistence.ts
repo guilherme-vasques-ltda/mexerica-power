@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { CONNECTOR_INFO_PROVIDERS } from '../lib/appRoutes.ts'
 import { isTeamIntegrationsActive } from '../lib/connectorScopeCrumb.ts'
 import { parseDesktopFilter } from '../lib/desktopScreens.ts'
@@ -178,9 +179,7 @@ export function withRenamedPage(snapshot: LegacyNavigationSnapshot): NavigationS
   const renamed = renamedTeamNavKey(snapshot.active)
   // A tab saved on a page that now lives in Settings has nothing to show; it reopens as Inbox.
   const active =
-    settingsSectionForPage(renamed) || renamed === 'team.triggers' || renamed === 'team.schedule'
-      ? 'team.inbox'
-      : renamed
+    settingsSectionForPage(renamed) || renamed === 'team.triggers' ? 'team.inbox' : renamed
 
   if (active === snapshot.active && costDashboard === undefined && linearIssue === undefined) {
     return snapshot

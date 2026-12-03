@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import {
+  BLOCK_HEIGHT,
+  calendarDays,
+  HOUR_HEIGHT,
+  shiftCalendarPeriod,
+  timeGrid,
+} from './calendarPeriod.ts'
+
+test('day, week and month show the appropriate dates around the same anchor', () => {
+  const anchor = new Date(2026, 11, 3, 14)
+  const day = calendarDays('day', anchor)
+  const week = calendarDays('week', anchor)
+  const month = calendarDays('month', anchor)
+
+  assert.deepEqual(day, [new Date(2026, 11, 3)])
+  assert.equal(week.length, 7)
+  assert.deepEqual([week[0], week.at(-1)], [new Date(2026, 10, 29), new Date(2026, 11, 5)])
+  assert.equal(month.length, 35)
+  assert.deepEqual([month[0], month.at(-1)], [new Date(2026, 10, 29), new Date(2027, 0, 2)])
+})
+
+test('moves by the active period, clamping a long month at the end of February', () => {
+  const anchor = new Date(2028, 0, 31)
+
+  assert.deepEqual(shiftCalendarPeriod('day', anchor, -1), new Date(2028, 0, 30))
+  assert.deepEqual(shiftCalendarPeriod('week', anchor, 1), new Date(2028, 1, 7))
+  assert.deepEqual(shiftCalendarPeriod('month', anchor, 1), new Date(2028, 1, 29))
+  assert.deepEqual(shiftCalendarPeriod('month', anchor, -1), new Date(2027, 11, 31))
+})
+
+test('the hour grid spans a working day around the occurrences and the current time', () => {
+  const empty = timeGrid([[], []])
+
+  assert.deepEqual([empty.hours[0].hour, empty.hours.at(-1)?.hour], [8, 16])
+  assert.equal(empty.height, 9 * HOUR_HEIGHT)
+
+  const late = timeGrid(
+    [[{ key: 'late', start: new Date(2026, 11, 3, 23, 30) }]],
+    new Date(2026, 11, 3, 6),
+  )
+
+  assert.deepEqual([late.hours[0].hour, late.hours.at(-1)?.hour], [5, 23])
+  assert.equal(late.now, HOUR_HEIGHT)
+  assert.equal(late.tops.get('late'), 18 * HOUR_HEIGHT + HOUR_HEIGHT / 2)
+})
+
+const at = (day: number, hour: number, minute = 0) => new Date(2026, 11, day, hour, minute)
+
+test('a crowded hour grows for every day instead of overlapping the next hour', () => {
+  const grid = timeGrid([
+    [
+      { key: 'b', start: at(3, 16, 5) },
+      { key: 'a', start: at(3, 16) },
+      { key: 'c', start: at(3, 17) },
+    ],
+    [{ key: 'd', start: at(4, 16) }],
+  ])
+  const sixteen = grid.hours.find((row) => row.hour === 16)?.top ?? NaN
+  const seventeen = grid.hours.find((row) => row.hour === 17)?.top ?? NaN
+
+  assert.equal(grid.tops.get('a'), sixteen)
+  assert.equal(grid.tops.get('b'), sixteen + BLOCK_HEIGHT + 2)
+  assert.equal(grid.tops.get('d'), sixteen)
+  assert.equal(seventeen - sixteen, 2 * BLOCK_HEIGHT + 4)
+  assert.equal(grid.tops.get('c'), seventeen)
+  assert.ok((grid.tops.get('b') ?? 0) + BLOCK_HEIGHT <= seventeen)
+})
