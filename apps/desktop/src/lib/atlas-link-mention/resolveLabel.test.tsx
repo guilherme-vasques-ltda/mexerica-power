@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { expect, mock, test } from 'bun:test'
 
 // What each conversation read asked for.
@@ -26,7 +27,7 @@ const { resolveMentionLabel } = await import('./resolveLabel')
 test("an agent session's chip reads its name without any of its messages", async () => {
   const label = await resolveMentionLabel(
     { type: 'agent-session', teamId: 'team-1', sessionId: 'long-session' } as never,
-    'https://nuphos.ai/teams/team-1/agent/long-session',
+    'https://web.mexerica.app/teams/team-1/agent/long-session',
   )
 
   expect(label).toBe('Nuphos SRE')

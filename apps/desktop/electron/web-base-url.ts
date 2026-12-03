@@ -1,4 +1,5 @@
-// The Nuphos web origin the desktop app treats as "ours".
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// The app web origin the desktop app treats as "ours".
 //
 // It decides three things that must agree: which links render as in-app
 // mentions, which open in the app instead of a browser, and which a
@@ -10,7 +11,7 @@
 // reads the resolved value over the preload bridge rather than compiling its
 // own copy in.
 
-const DEFAULT_WEB_BASE_URL = 'https://nuphos.ai'
+import { DEFAULT_WEB_BASE_URL } from '../src/mexerica/product-urls.ts'
 
 function normalize(raw: string | undefined): string {
   const trimmed = raw?.trim()
@@ -38,8 +39,9 @@ const BARE_HOST = WEB_BASE_HOST.replace(/^www\./, '')
 
 export const ALLOWED_WEB_HOSTS: ReadonlySet<string> = new Set([
   WEB_BASE_HOST,
-  `www.${BARE_HOST}`,
-  `app.${BARE_HOST}`,
+  ...(WEB_BASE_HOST === new URL(DEFAULT_WEB_BASE_URL).hostname
+    ? []
+    : [`www.${BARE_HOST}`, `app.${BARE_HOST}`]),
 ])
 
 /**

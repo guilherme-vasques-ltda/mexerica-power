@@ -567,6 +567,29 @@ Additional paths retaining Mexerica changes in the v0.151.0 integration:
 - apps/desktop/src/views/triggers/composioEvent.test.ts
 - apps/desktop/src/views/triggers/composioEvent.ts
 
+Modified inherited paths for the product web addresses:
+
+- apps/desktop/electron/main/changelog-feed.test.ts
+- apps/desktop/electron/main/changelog-feed.ts
+- apps/desktop/electron/main/changelog.test.ts
+- apps/desktop/electron/main/webview-guard.test.ts
+- apps/desktop/electron/web-base-url.test.ts
+- apps/desktop/electron/web-base-url.ts
+- apps/desktop/src/app/workspace/chatExternalLink.test.ts
+- apps/desktop/src/app/workspace/chatLinkMenuActions.test.ts
+- apps/desktop/src/app/workspace/linkNavigation.test.ts
+- apps/desktop/src/components/agent/panel/AgentEventMessage.test.tsx
+- apps/desktop/src/components/agent/panel/composerMention.test.ts
+- apps/desktop/src/components/useChangelog.ts
+- apps/desktop/src/lib/appRoutes.test.ts
+- apps/desktop/src/lib/atlas-link-mention/resolveLabel.test.tsx
+- apps/desktop/src/lib/atlasLinkMention.test.ts
+- apps/desktop/src/lib/webBaseUrl.test.ts
+- apps/desktop/src/lib/webBaseUrl.ts
+- apps/desktop/src/lib/whatsNew.test.ts
+- apps/desktop/src/lib/whatsNew.ts
+- apps/desktop/src/views/settings/VaultSection.tsx
+
 Bot templates bundled with the Desktop app:
 
 The template catalog no longer reads the nuphos/bot-templates repository. The

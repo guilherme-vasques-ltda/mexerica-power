@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -79,7 +80,7 @@ test('a channel wake names the newest post in one line that opens the channel at
   assert.equal(buttons.length, 1)
   assert.match(buttons[0]!.textContent!, /#ops·.*Mei Chendeploy failed on prod\+2 more/)
   await act(() => (buttons[0] as unknown as HTMLElement).click())
-  assert.deepEqual(opened, ['https://nuphos.ai/teams/team/agent/ops'])
+  assert.deepEqual(opened, ['https://web.mexerica.app/teams/team/agent/ops'])
   assert.equal(jump, 'post-7')
 
   // A file alone, and a wake from before posts were carried: today's line.

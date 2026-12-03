@@ -34,7 +34,7 @@ const { renderMentionChip } = await load('/src/lib/atlasLinkMention.ts')
 const { receiveAgentAvatars } = await load('/src/lib/agentAvatarChoices.ts')
 const { mexeriquinhaArt } = await load('/src/mexerica/mexeriquinhas.ts')
 
-const link = (id: string) => `https://nuphos.ai/teams/team-1/agent/${id}`
+const link = (id: string) => `https://web.mexerica.app/teams/team-1/agent/${id}`
 const face = (id: string) => (renderMentionChip(link(id)) as HTMLElement).querySelector('img')
 
 test('a Bot chip shows its Mexeriquinha, on its tint when it has one', () => {
