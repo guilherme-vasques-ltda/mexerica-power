@@ -57,7 +57,7 @@ export function CustomProviderFields({
   const [checkError, setCheckError] = useState<string | null>(null)
   const opencode = provider === 'opencode'
   const azure = draft.kind === 'azure'
-  const maritaca = opencode && !azure && draft.baseUrl === MARITACA_BASE_URL
+  const maritaca = opencode && draft.kind === 'openai' && draft.baseUrl === MARITACA_BASE_URL
   const problem = azure ? resourceProblem(draft.resource) : urlProblem(draft.baseUrl)
   const update = (patch: Partial<ProviderDraft>) => {
     onChange({ ...draft, ...patch })

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -21,14 +21,14 @@ test('Maritaca uses the OpenCode adapter, with its credential kept out of saved 
   const home = path.join(dir, 'opencode-home')
   const preset = { baseUrl: MARITACA_BASE_URL, models: [...MARITACA_MODELS] }
   const fixture = 'maritaca-fixture'
-  let stored: string | null = null
+  const items = new Map<string, string>()
   const store: KeyStore = {
-    get: async () => stored,
-    set: async (_, value) => {
-      stored = value
+    get: async (account) => items.get(account) ?? null,
+    set: async (account, value) => {
+      items.set(account, value)
     },
-    delete: async () => {
-      stored = null
+    delete: async (account) => {
+      items.delete(account)
     },
   }
   let reply: Response | Error = Response.json({ data: [{ id: 'S5' }, { id: 'S5-br-sp' }] })
@@ -46,12 +46,22 @@ test('Maritaca uses the OpenCode adapter, with its credential kept out of saved 
   await assert.rejects(saveCustomProvider(store, dir, 'opencode', preset), /Enter the API key/u)
   assert.equal(fetchModels.mock.callCount(), 0)
 
+  const savedFile = path.join(dir, 'custom-providers.json')
+  writeFileSync(savedFile, JSON.stringify({ opencode: preset }))
+  items.set(`${path.basename(dir)}:opencode`, fixture)
+  await assert.rejects(checkCustomProvider(store, dir, 'opencode', preset), /Enter the API key/u)
+  await assert.rejects(customProviderLaunch(store, 'opencode', home), /key is missing/u)
+  assert.equal(fetchModels.mock.callCount(), 0)
+
   await saveCustomProvider(store, dir, 'opencode', { ...preset, apiKey: fixture })
   assert.equal(fetchModels.mock.callCount(), 0)
+  assert.equal(items.has(`${path.basename(dir)}:opencode`), false)
   assert.deepEqual(readCustomProviders(dir), { opencode: preset })
-  assert.doesNotMatch(readFileSync(path.join(dir, 'custom-providers.json'), 'utf8'), /fixture/u)
+  assert.doesNotMatch(readFileSync(savedFile, 'utf8'), /fixture/u)
   applyOpenCodeProvider(dir, home)
-  const config = readFileSync(path.join(home, '.config', 'opencode', 'opencode.json'), 'utf8')
+  const configFile = path.join(home, '.config', 'opencode', 'opencode.json')
+  const config = readFileSync(configFile, 'utf8')
+  const run = { cliPath: 'opencode', env: {} }
 
   assert.doesNotMatch(config, /fixture/u)
   assert.equal(JSON.parse(config).model, 'nuphos-custom/S5')
@@ -59,10 +69,24 @@ test('Maritaca uses the OpenCode adapter, with its credential kept out of saved 
     baseURL: MARITACA_BASE_URL,
     apiKey: '{env:NUPHOS_OPENCODE_PROVIDER_KEY}',
   })
-  assert.deepEqual(await customProviderLaunch(store, 'opencode', home), {
+  assert.deepEqual(await customProviderLaunch(store, 'opencode', home, run), {
     models: ['nuphos-custom/S5', 'nuphos-custom/S5-br-sp'],
     env: { NUPHOS_OPENCODE_PROVIDER_KEY: fixture },
   })
+
+  for (const baseUrl of ['https://other.example.com/api', `${MARITACA_BASE_URL}/other`]) {
+    const changed = { ...preset, baseUrl }
+    await assert.rejects(checkCustomProvider(store, dir, 'opencode', changed), /Enter the API key/u)
+    await assert.rejects(saveCustomProvider(store, dir, 'opencode', changed), /Enter the API key/u)
+    assert.deepEqual(readCustomProviders(dir).opencode, preset)
+    writeFileSync(savedFile, JSON.stringify({ opencode: changed }))
+    await assert.rejects(customProviderLaunch(store, 'opencode', home, run), /key is missing/u)
+    writeFileSync(savedFile, JSON.stringify({ opencode: preset }))
+  }
+  assert.equal(fetchModels.mock.callCount(), 0)
+  writeFileSync(configFile, config.replace(MARITACA_BASE_URL, 'https://other.example.com/api'))
+  await assert.rejects(customProviderLaunch(store, 'opencode', home, run), /provider changed/u)
+  writeFileSync(configFile, config)
 
   const success = await checkCustomProvider(store, dir, 'opencode', preset)
   assert.ok('models' in success)
@@ -72,13 +96,19 @@ test('Maritaca uses the OpenCode adapter, with its credential kept out of saved 
   assert.equal(url, 'https://chat.maritaca.ai/api/models')
   assert.ok(request)
   assert.equal(request.method, 'GET')
+  assert.equal(request.redirect, 'manual')
   assert.deepEqual(request.headers, { authorization: `Bearer ${fixture}` })
 
   for (const [status, reason, label] of [
+    [302, 'api', 'Found'],
     [401, 'key', 'Unauthorized'],
     [404, 'api', 'Not Found'],
   ] as const) {
-    reply = new Response(fixture, { status, statusText: fixture })
+    reply = new Response(fixture, {
+      status,
+      statusText: fixture,
+      headers: { location: 'https://other.example.com/api/models' },
+    })
     const result = await checkCustomProvider(store, dir, 'opencode', preset)
 
     assert.ok('failure' in result)
@@ -91,6 +121,16 @@ test('Maritaca uses the OpenCode adapter, with its credential kept out of saved 
     host: 'chat.maritaca.ai',
     reached: false,
   })
-  stored = null
+  await saveCustomProvider(store, dir, 'opencode', {
+    ...preset,
+    baseUrl: 'https://other.example.com/api',
+    apiKey: 'new-provider-fixture',
+  })
+  await assert.rejects(customProviderLaunch(store, 'opencode', home, run), /provider changed/u)
+  applyOpenCodeProvider(dir, home)
+  assert.deepEqual((await customProviderLaunch(store, 'opencode', home, run))?.env, {
+    NUPHOS_OPENCODE_PROVIDER_KEY: 'new-provider-fixture',
+  })
+  items.clear()
   await assert.rejects(customProviderLaunch(store, 'opencode', home), /key is missing/u)
 })

@@ -105,21 +105,22 @@ test('Codex refuses a provider that does not serve the Responses API, asked with
   assert.equal(store.items.size, 0)
   assert.equal(readCustomProviders(dir).codex, undefined)
 
-  // An edit without a key is asked with the stored one; Claude Code is not asked at all.
+  // An edit to another endpoint cannot probe with the saved key; Claude Code is not asked at all.
   await saveCustomProvider(store, dir, 'codex', { ...gateway, apiKey: 'sk-gw' })
   await assert.rejects(
     saveCustomProvider(store, dir, 'codex', { baseUrl: `http://127.0.0.1:${port}/v1` }),
-    /Responses API/u,
+    /Enter the API key/u,
   )
-  assert.equal(seen.at(-1)?.auth, 'Bearer sk-gw')
+  assert.equal(seen.length, 2)
   await saveCustomProvider(store, dir, 'claude-code', {
     baseUrl: `http://127.0.0.1:${port}/v1`,
     apiKey: 'sk-claude',
   })
-  assert.equal(seen.length, 3)
+  assert.equal(seen.length, 2)
 })
 
 test('Test connection sends each CLI’s one request and says what it found', async (t) => {
+  const dir = tempDir(t)
   const store = memoryStore()
   const seen: { method?: string; url?: string; key?: string }[] = []
   const server = createServer((req, res) => {
@@ -173,19 +174,28 @@ test('Test connection sends each CLI’s one request and says what it found', as
     },
   )
   // The stored key stands in for an empty field.
-  await store.set('u1:codex', 'sk-good')
-  assert.deepEqual(drop(await checkCustomProvider(store, 'u1', 'codex', { baseUrl: base })), {
-    host,
-    reached: true,
-    failure: { reason: 'api', request: 'POST /responses → 404 Not Found' },
-  })
+  await saveCustomProvider(store, dir, 'codex', { baseUrl: `${base}/gw`, apiKey: 'sk-good' })
+  assert.deepEqual(
+    drop(await checkCustomProvider(store, dir, 'codex', { baseUrl: `${base}/gw` })),
+    {
+      host,
+      reached: true,
+    },
+  )
+  assert.deepEqual(
+    drop(await checkCustomProvider(store, dir, 'codex', { baseUrl: base, apiKey: 'sk-good' })),
+    { host, reached: true, failure: { reason: 'api', request: 'POST /responses → 404 Not Found' } },
+  )
   await assert.rejects(
     checkCustomProvider(store, 'u1', 'claude-code', { baseUrl: base }),
     /Enter the API key/u,
   )
   server.close()
   assert.deepEqual(
-    await checkCustomProvider(store, 'u1', 'codex', { baseUrl: `http://127.0.0.1:1/v1` }),
+    await checkCustomProvider(store, dir, 'codex', {
+      baseUrl: `http://127.0.0.1:1/v1`,
+      apiKey: 'sk-good',
+    }),
     { host: '127.0.0.1:1', reached: false },
   )
 })
@@ -223,6 +233,54 @@ test('Codex on Azure tests the resource with its own header, against the stand-i
   ])
 })
 
+test('authenticated probes refuse both same-origin and cross-origin redirects', async (t) => {
+  const seen: string[] = []
+  const target = createServer((_req, res) => {
+    seen.push('cross-origin')
+    res.writeHead(200).end()
+  })
+  const entry = createServer((req, res) => {
+    const route = req.url ?? ''
+    seen.push(route)
+    if (route.startsWith('/same/')) return res.writeHead(307, { location: '/destination' }).end()
+    if (route.startsWith('/cross/')) {
+      const { port } = target.address() as AddressInfo
+
+      return res.writeHead(307, { location: `http://127.0.0.1:${port}/destination` }).end()
+    }
+    res.writeHead(200).end()
+  })
+
+  for (const server of [entry, target]) {
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    t.after(() => server.close())
+  }
+  const { port } = entry.address() as AddressInfo
+  const dir = tempDir(t)
+  const store = memoryStore()
+
+  for (const [provider, route] of [
+    ['claude-code', 'same'],
+    ['codex', 'cross'],
+  ] as const) {
+    const input = { baseUrl: `http://127.0.0.1:${port}/${route}`, apiKey: 'redirect-fixture' }
+    const check = await checkCustomProvider(store, dir, provider, input)
+
+    assert.ok('failure' in check)
+    assert.equal(check.failure?.reason, 'api')
+    assert.match(check.failure?.request ?? '', /307 Temporary Redirect/u)
+  }
+  await assert.rejects(
+    saveCustomProvider(store, dir, 'codex', {
+      baseUrl: `http://127.0.0.1:${port}/cross`,
+      apiKey: 'redirect-fixture',
+    }),
+    /Responses API/u,
+  )
+  assert.deepEqual(readCustomProviders(dir), {})
+  assert.deepEqual(seen, ['/same/v1/models', '/cross/responses', '/cross/responses'])
+})
+
 test('the key goes only to the credential store, and an edit without one keeps it', async (t) => {
   const dir = tempDir(t)
   const store = memoryStore()
@@ -231,7 +289,11 @@ test('the key goes only to the credential store, and an edit without one keeps i
   await saveCustomProvider(store, dir, 'codex', { ...gateway, apiKey: 'sk-gw-secret' })
   await saveCustomProvider(store, dir, 'codex', { ...gateway, models: ['kimi-k2'] })
 
-  assert.equal(store.items.get('u1:codex'), 'sk-gw-secret')
+  assert.equal(store.items.get('u1:codex'), undefined)
+  assert.equal(
+    store.items.get('u1:codex:bound-v1'),
+    JSON.stringify(['custom', gateway.baseUrl, 'sk-gw-secret']),
+  )
   assert.doesNotMatch(readFileSync(path.join(dir, 'custom-providers.json'), 'utf8'), /sk-gw/u)
   assert.deepEqual(readCustomProviders(dir).codex?.models, ['kimi-k2'])
   assert.deepEqual(await customProviderLaunch(store, 'codex', path.join(dir, 'codex-home')), {
@@ -433,7 +495,10 @@ test('a key the store will not delete keeps the provider listed; a key already g
   store.delete = () => Promise.reject(new Error('User canceled the operation.'))
   await assert.rejects(saveCustomProvider(store, dir, 'codex', null), /canceled/u)
   assert.ok(readCustomProviders(dir).codex)
-  assert.equal(store.items.get('u1:codex'), 'sk-gw')
+  assert.equal(
+    store.items.get('u1:codex:bound-v1'),
+    JSON.stringify(['custom', gateway.baseUrl, 'sk-gw']),
+  )
 
   // The store resolves a delete of a missing item, as `deletePassword` resolves false.
   store.delete = remove

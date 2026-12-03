@@ -56,6 +56,7 @@ async function probe(provider: Agent, azure: boolean, baseUrl: string, key: stri
   const response = await fetch(trimmed(azure ? azureOrigin(baseUrl) : baseUrl) + route, {
     method,
     headers,
+    redirect: 'manual',
     ...(method === 'POST' ? { body: '{}' } : {}),
     signal: AbortSignal.timeout(10_000),
   }).catch(() => null)
@@ -71,7 +72,8 @@ async function probe(provider: Agent, azure: boolean, baseUrl: string, key: stri
 }
 
 /** One that does not serve Codex's API answers 404 or 405. */
-const servesResponses = (status: number) => status !== 404 && status !== 405
+const servesResponses = (status: number) =>
+  (status < 300 || status >= 400) && status !== 404 && status !== 405
 
 /** What one request with this key told: reached in `ms`, and what failed, with the request. */
 export type CustomProviderCheck =

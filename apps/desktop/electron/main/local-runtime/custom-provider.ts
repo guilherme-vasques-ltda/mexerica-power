@@ -11,6 +11,12 @@ import { credentialServices } from '../../../../../brand/credential-services.ts'
 
 import { BRAND_NAME } from '../../../src/mexerica/brand.ts'
 import { atlasErrorInfo, buildAtlasError } from '../../atlas/error.ts'
+import {
+  bindProviderKey,
+  boundProviderAccount,
+  boundProviderKey,
+  openCodeDestinationMatches,
+} from '../mexerica/provider-credential.ts'
 
 import { CODEX_KEY_ENV, prepareCodexCatalog } from './custom-provider-codex.ts'
 import { checkWithKey } from './custom-provider-probe.ts'
@@ -71,6 +77,11 @@ export function providerAccount(userDir: string, provider: CustomProviderAgent):
   const added = path.basename(path.dirname(runtime)) === 'instances'
 
   return added ? `${userId}:${provider}:${path.basename(runtime)}` : `${userId}:${provider}`
+}
+
+export async function deleteCustomProviderKey(store: KeyStore, account: string): Promise<void> {
+  await store.delete(account)
+  await store.delete(boundProviderAccount(account))
 }
 
 /** HTTPS, or plain HTTP to a gateway on this computer; never credentials in the URL. */
@@ -153,13 +164,20 @@ const typedKey = (value: unknown) => {
   return typeof raw === 'string' ? raw.trim() : ''
 }
 
-/** The typed key, or else the stored one. */
-const keyFor = async (
+async function savedKey(
   store: KeyStore,
   userDir: string,
   provider: CustomProviderAgent,
-  value: unknown,
-) => typedKey(value) || (await store.get(providerAccount(userDir, provider)).catch(() => null))
+  destination: CustomProvider,
+): Promise<string | null> {
+  const account = boundProviderAccount(providerAccount(userDir, provider))
+  const stored = await store.get(account).catch(() => null)
+  const current = readCustomProviders(userDir)[provider]
+
+  return current?.baseUrl === destination.baseUrl && current.type === destination.type
+    ? boundProviderKey(destination, stored)
+    : null
+}
 
 /** A gateway of OpenAI's shape on this computer may need no key at all. */
 const keyOptional = (provider: CustomProviderAgent, parsed: CustomProvider) =>
@@ -174,11 +192,13 @@ export async function checkCustomProvider(
 ): Promise<CustomProviderCheck> {
   if (!isAgent(provider)) throw new Error('Unknown runtime.')
   const parsed = parseCustomProvider(value, provider)
-  const key = await keyFor(store, userDir, provider, value)
+  const key = typedKey(value)
+  if (key && !KEY.test(key)) throw new Error('Paste the whole API key.')
+  const resolved = key || (await savedKey(store, userDir, provider, parsed))
 
-  if (!key && !keyOptional(provider, parsed)) throw new Error('Enter the API key.')
+  if (!resolved && !keyOptional(provider, parsed)) throw new Error('Enter the API key.')
 
-  return checkWithKey(provider, parsed, key ?? '')
+  return checkWithKey(provider, parsed, resolved ?? '')
 }
 
 /** A refusal as the app shows it: coded, since the app shows no uncoded error. */
@@ -188,7 +208,7 @@ export const notSaved = (cause: unknown): never => {
 
 /**
  * Saves a provider, its key first: without a credential store to hold the key nothing is
- * saved, since a key is never kept in a file. An edit without a key keeps the stored one.
+ * saved, since a key is never kept in a file. A model-only edit keeps the bound key.
  * Null removes both, the key first: a key the store will not delete keeps the provider listed,
  * so it is never shown as removed while its key stays behind. A key already gone is no error.
  */
@@ -199,8 +219,9 @@ export async function saveCustomProvider(
   value: unknown,
 ): Promise<void> {
   if (!isAgent(provider)) throw new Error('Unknown runtime.')
+  const account = providerAccount(userDir, provider)
   if (value === null) {
-    await store.delete(providerAccount(userDir, provider))
+    await deleteCustomProviderKey(store, account)
     writeCustomProvider(userDir, provider, null)
 
     return
@@ -209,12 +230,17 @@ export async function saveCustomProvider(
   const key = typedKey(value)
 
   if (key && !KEY.test(key)) throw new Error('Paste the whole API key.')
-  // Only Codex needs a particular API of a gateway: Azure's serves it.
-  const probeKey =
-    provider === 'codex' && !parsed.type && (await keyFor(store, userDir, provider, value))
+  const previous = readCustomProviders(userDir)[provider]
+  const resolved = key || (await savedKey(store, userDir, provider, parsed))
+  if (!resolved && !keyOptional(provider, parsed)) throw new Error('Enter the API key.')
 
+  // Only Codex needs a particular API of a gateway: Azure's serves it.
   // An unreachable one may be saved: the gateway may simply not be running yet.
-  const check = probeKey && (await checkWithKey(provider, parsed, probeKey))
+  const check =
+    provider === 'codex' &&
+    !parsed.type &&
+    resolved &&
+    (await checkWithKey(provider, parsed, resolved))
 
   if (check && 'failure' in check && check.failure?.reason === 'api')
     throw new Error(
@@ -223,7 +249,8 @@ export async function saveCustomProvider(
 
   if (key) {
     try {
-      await store.set(providerAccount(userDir, provider), key)
+      await store.delete(account)
+      await store.set(boundProviderAccount(account), bindProviderKey(parsed, key))
     } catch {
       throw new Error(
         `This computer has no secure credential store ${BRAND_NAME} can use, so the key was not saved.${
@@ -233,8 +260,7 @@ export async function saveCustomProvider(
         }`,
       )
     }
-  } else if (!readCustomProviders(userDir)[provider] && !keyOptional(provider, parsed))
-    throw new Error('Enter the API key.')
+  } else if (!resolved && previous) await deleteCustomProviderKey(store, account)
   writeCustomProvider(userDir, provider, parsed)
 }
 
@@ -254,17 +280,28 @@ export async function customProviderLaunch(
   const saved = isAgent(provider) ? readCustomProviders(dir)[provider] : undefined
 
   if (!saved || !isAgent(provider)) return
-  const key = await store.get(providerAccount(dir, provider))
+  const key = await savedKey(store, dir, provider, saved)
 
   if (!key && !keyOptional(provider, saved))
     throw new Error('The custom provider’s API key is missing. Enter it again.')
   if (run && provider === 'codex') await prepareCodexCatalog(agentHome, run.cliPath, run.env, saved)
+  if (run && provider === 'opencode' && key) {
+    const id = saved.type === 'azure' ? 'azure' : OPENCODE_PROVIDER_ID
+
+    if (!openCodeDestinationMatches(agentHome, saved, id, `{env:${PROVIDER_KEY_ENV.opencode}}`))
+      throw new Error('The saved OpenCode provider changed. Restart the runtime and try again.')
+  }
 
   return {
     // OpenCode names a model by its provider too, as its config does (custom-provider-opencode.ts).
     models:
       provider === 'opencode' ? saved.models.map((id) => opencodeModel(saved, id)) : saved.models,
-    env: key ? { [PROVIDER_KEY_ENV[provider]]: key } : {},
+    env: key
+      ? {
+          [PROVIDER_KEY_ENV[provider]]: key,
+          ...(provider === 'claude-code' ? { ANTHROPIC_BASE_URL: saved.baseUrl } : {}),
+        }
+      : {},
   }
 }
 

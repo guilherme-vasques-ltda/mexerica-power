@@ -226,6 +226,10 @@ test('the Maritaca shortcut configures a new OpenCode without starting native si
     assert.ok(preset)
     await act(() => preset.click())
     const form = container.querySelector('form')!
+    const kind = form.querySelector('select[aria-label="Provider"]')!
+    await act(() => type(kind, 'none'))
+    assert.equal(preset.disabled, false)
+    await act(() => preset.click())
     const key = form.querySelector<HTMLInputElement>('input[type="password"]')!
 
     assert.equal(key.required, true)

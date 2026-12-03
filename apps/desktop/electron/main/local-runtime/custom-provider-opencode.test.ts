@@ -84,8 +84,8 @@ test('two OpenCode runtimes keep separate providers and keys, launched with thei
   await saveCustomProvider(store, added, 'opencode', { ...azure, apiKey: 'az-added' })
 
   assert.deepEqual(Object.fromEntries(store.items), {
-    'u1:opencode': 'sk-own',
-    'u1:opencode:i1': 'az-added',
+    'u1:opencode:bound-v1': JSON.stringify(['custom', gateway.baseUrl, 'sk-own']),
+    'u1:opencode:i1:bound-v1': JSON.stringify(['azure', azure.baseUrl, 'az-added']),
   })
   assert.deepEqual(await customProviderLaunch(store, 'opencode', path.join(own, 'opencode-home')), {
     models: ['nuphos-custom/glm-4.6', 'nuphos-custom/kimi-k2'],
@@ -97,7 +97,7 @@ test('two OpenCode runtimes keep separate providers and keys, launched with thei
   )
 
   await saveCustomProvider(store, added, 'opencode', null)
-  assert.deepEqual([...store.items.keys()], ['u1:opencode'])
+  assert.deepEqual([...store.items.keys()], ['u1:opencode:bound-v1'])
   assert.equal(readCustomProviders(added).opencode, undefined)
 })
 
