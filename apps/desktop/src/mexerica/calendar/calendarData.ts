@@ -1,8 +1,9 @@
 import { queryOptions } from '@tanstack/react-query'
 
 import { api } from '../../api.ts'
-import { locale } from '../../i18n/index.ts'
+import { locale, t } from '../../i18n/index.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
+import { formatEventTime } from '../../views/triggers/calendar/model.ts'
 import { buildScheduleEvents } from '../../views/triggers/calendar/occurrences.ts'
 
 import type { AgentTrigger } from '../../api/agent-trigger-types.ts'
@@ -82,4 +83,33 @@ export function calendarOccurrences(
   return rows.sort(
     (a, b) => a.start.getTime() - b.start.getTime() || a.trigger.name.localeCompare(b.trigger.name),
   )
+}
+
+export const statusLabels: Record<Status, string> = {
+  scheduled: t('Scheduled'),
+  paused: t('Paused'),
+  started: t('Started'),
+  missed: t('Missed run'),
+  webhook: t('Webhook'),
+}
+
+export const isRecord = (row: CalendarOccurrence) =>
+  row.status !== 'scheduled' && row.status !== 'paused'
+
+export function occurrenceLabel(row: CalendarOccurrence, bot?: string) {
+  return [
+    dayFormat.format(row.start),
+    formatEventTime(row.start),
+    row.trigger.name,
+    bot,
+    statusLabels[row.status],
+  ]
+    .filter(Boolean)
+    .join(' · ')
+}
+
+export function dayLabel(date: Date, count: number) {
+  const day = dayFormat.format(date)
+
+  return count ? `${day} · ${t('Occurrences: {count}', { count })}` : day
 }
