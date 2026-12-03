@@ -135,10 +135,14 @@ tokens, and saved direct connections stay listed as unavailable. Connecting
 through Composio saves the managed connection separately; it does not replace
 the old direct connection or change which account a Bot uses. If both records
 exist and the Bot does not identify an account, both the token request and the
-Composio execution request ask which account to use. To resume, choose the
-managed connection for the Bot, or disconnect the old direct connection in
-Connectors if the Bot has no account pinned. A Bot pinned to a direct connection
-must be pointed to the managed one explicitly. This setting does not affect
+Composio execution request ask which account to use. If the error lists multiple
+accounts, specify the managed connection in the operation. For a legacy Bot
+that allows the provider without an account policy, disconnecting the direct
+connection is optional and removes the need to choose only if exactly one
+managed connection remains. If the error asks you to choose in Bot details,
+select the managed connection there and make it active; do not disconnect the
+old connection to fix this error. If the account selector is missing, ask your
+administrator to make named accounts available. This setting does not affect
 signing into Mexerica.
 
 ## Connectors and sharing
