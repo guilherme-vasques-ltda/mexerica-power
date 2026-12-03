@@ -3,11 +3,12 @@ import clsx from 'clsx'
 import { useState } from 'react'
 
 import { runtimeAllows } from '../../../lib/runtimeExecution'
+import { ChatContextStatus } from '../../../mexerica/chat/ChatContextStatus'
 
 import { AttachmentChips } from './composerAttachments'
 import { ComposerEditor, ComposerSendControls, ComposerTools } from './composerControls'
-import { ComposerOverlays } from './ComposerOverlays'
 import { BypassControlMenu, ComposerAttachmentMenu } from './composerMenus'
+import { ComposerOverlays } from './ComposerOverlays'
 import { CredentialSelectorButton } from './CredentialSelectorButton'
 import { ModelSelector } from './ModelSelector'
 import { runtimeSendRefusal } from './queuedAutoSend'
@@ -107,9 +108,7 @@ export function Composer({
   agentMenu?: [boolean, (open: boolean) => void] // the panel's, for a failed turn's Switch runtime
   queued?: ReactNode // what waits to send: under the banners above the composer, not behind them
 } & Pick<Parameters<typeof ComposerOverlays>[0], 'aboveStatus'>) {
-  // A transport never authorizes execution or a client-owned follow-up queue.
   const streaming = false
-  // Queued and sent later, not refused, unless it never will be (an outdated runtime): say why.
   const runtimeSendBlock = runtimeSendRefusal(runtimeState)
   const runtimeCanCancel = canStop ?? runtimeAllows(runtimeState, 'cancel')
   const modelControl = useSessionConfig(
@@ -269,7 +268,7 @@ export function Composer({
               )}
             </ComposerTools>
             {modelSession ? (
-              <ModelSelector control={modelControl} disabled={readOnly} hero={hero} />
+              <ModelSelector control={modelControl} disabled={readOnly} hero={hero} inComposer />
             ) : (
               newConversationModelControl
             )}
@@ -293,6 +292,7 @@ export function Composer({
             />
           </div>
         </div>
+        {modelSession && !readOnly && <ChatContextStatus />}
       </div>
     </div>
   )

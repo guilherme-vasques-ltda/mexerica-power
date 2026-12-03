@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #3709: a Task that moves to another provider and back keeps a named model and effort.
 import { agentLog } from './agent-log.ts'
 import { artifacts } from './processes.ts'
@@ -78,7 +79,7 @@ export const providerMoveScenarios: Scenario[] = [
         await namedSettings(page, 'provider-move-codex', /Low/)
         // A model picked there is saved with that effort, not alone.
         await chip(page).click()
-        await page.getByRole('menuitemcheckbox', { name: /^fixture-small/ }).click()
+        await page.getByRole('option', { name: /^fixture-small/ }).click()
         await namedSettings(page, 'provider-move-codex-picked', /Low/)
         await send(page, 'On Codex E2E_DELIVERY:provider-codex')
         await page.getByText('ACK E2E_DELIVERY:provider-codex').waitFor()

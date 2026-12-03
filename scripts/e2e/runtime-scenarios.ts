@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Scenarios about the agent hosts a Task runs on: a restart, delegation, a move.
 import { agentEvents, agentLog, delegatedTurn, firstAgentHolds } from './agent-log.ts'
 import { backendLines, backendLog } from './backend-log.ts'
@@ -131,7 +132,7 @@ export const runtimeScenarios: Scenario[] = [
       await send(page, 'Before the move E2E_DELIVERY:before-move')
       await page.getByText('ACK E2E_DELIVERY:before-move').waitFor()
       await page.getByRole('button', { name: /^Model settings/ }).click()
-      await page.getByRole('menuitemcheckbox', { name: /fixture-large/ }).click()
+      await page.getByRole('option', { name: /fixture-large/ }).click()
       await page.keyboard.press('Escape')
       await page.getByRole('button', { name: /^Model settings: fixture-large/ }).waitFor()
       // A pick made as the reply finishes is sent later, so move only once the agent holds it.
@@ -144,13 +145,13 @@ export const runtimeScenarios: Scenario[] = [
       // once read from that agent, checks the model that session runs: its default.
       await page.getByRole('button', { name: /^Model settings/ }).click()
       await until('the second agent’s models, its default current', async () => {
-        const models = page.getByRole('menuitemcheckbox')
+        const models = page.getByRole('option')
         const names = await models.allTextContents()
 
         return (
           names.some((name) => name.includes('fixture-small')) &&
           !names.some((name) => name.includes('fixture-large')) &&
-          (await page.getByRole('menuitemcheckbox', { checked: true }).allTextContents()).join() ===
+          (await page.getByRole('option', { selected: true }).allTextContents()).join() ===
             'fixture'
         )
       })
@@ -174,7 +175,7 @@ export const runtimeScenarios: Scenario[] = [
       await send(page, 'Before the move E2E_DELIVERY:before-kept')
       await page.getByText('ACK E2E_DELIVERY:before-kept').waitFor()
       await page.getByRole('button', { name: /^Model settings/ }).click()
-      await page.getByRole('menuitemcheckbox', { name: /fixture-small/ }).click()
+      await page.getByRole('option', { name: /fixture-small/ }).click()
       await page.keyboard.press('Escape')
       await page.getByRole('button', { name: /^Model settings: fixture-small/ }).waitFor()
       await until('the first agent to hold the picked model', async () =>
