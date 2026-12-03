@@ -8,6 +8,8 @@ import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { personalCredentials, teamByosBindings } from '@/models'
 
+import { connectionNames, connectionRename } from './connection-names'
+
 import type { PersonalCredentialSummary } from '@/lib/personal-credentials'
 import type { PersonalCredential } from '@/models'
 
@@ -158,6 +160,40 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
       config.byos.mexericaConnectionNames = true
     }
     expect((await list(names, alice))[0]?.displayName).toBe('Custom')
+  })
+
+  test('a new type and opaque ID share the same naming contract without granting access', async () => {
+    const type = 'catalog_example'
+    const id = 'local:example/01'
+    const input = { id, name: 'Custom catalog label', revision: 0 }
+    const scope = `personal:${alice}:${type}`
+    const load = () =>
+      Promise.resolve(
+        [id, 'local:example/02'].map((id, index) => ({
+          id,
+          createdAt: new Date(index),
+          fallback: 'Example',
+          visible: true,
+          editable: true,
+        })),
+      )
+
+    const entries = await connectionNames(scope, 'Example', load, connectionRename.parse(input))
+
+    expect(entries.map(({ id, displayName, number }) => ({ id, displayName, number }))).toEqual([
+      { id, displayName: input.name, number: 1 },
+      { id: 'local:example/02', displayName: 'Example 2', number: 2 },
+    ])
+    const personalNames = `${personal}/connection-names/${type}`
+    const teamNames = `${teamPath}/connection-names/${type}`
+
+    expect(await list(personalNames, alice)).toEqual([])
+    expect(await list(teamNames)).toEqual([])
+    expect((await request(personalNames, alice, input)).status).toBe(404)
+    expect((await request(teamNames, bob, input)).status).toBe(404)
+    expect((await request(teamNames, stranger)).status).toBe(403)
+    expect((await request(`${personal}/connection-names/invalid.type`, alice)).status).toBe(400)
+    expect((await connectionNames(scope, 'Example', load))[0]?.name).toBe(input.name)
   })
 
   test('a replacement of an unverified managed identity cannot inherit its custom name or number', async () => {

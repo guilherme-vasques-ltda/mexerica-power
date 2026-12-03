@@ -24,7 +24,7 @@ type NameState = { _id: string; revision: number; nextNumber: number; entries: E
 
 export const connectionRename = z
   .object({
-    id: z.string().regex(/^[0-9a-f]{24}$/u),
+    id: z.string().min(1).max(256),
     name: z.string().max(512).nullable(),
     revision: z.number().int().nonnegative(),
   })

@@ -3,7 +3,6 @@ import { createHash } from 'node:crypto'
 import { bindingOwner, canEditAccess, canUseBinding, isPrivateAccess } from '@/lib/byos/access'
 import { canAccessDatabaseConnection } from '@/lib/database-connections'
 import { discordInstallations } from '@/lib/discord/store'
-import { AppError } from '@/lib/errors'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { parseObjectId } from '@/lib/objectid'
 import { databaseConnections, personalCredentials, teamByosBindings } from '@/models'
@@ -72,7 +71,7 @@ export function personalNameSource(service: string, userId: string) {
     ? personalServiceLabels[service as keyof typeof personalServiceLabels]
     : undefined
 
-  if (!label) throw new AppError(404, 'connection_service_not_found', 'Service not found')
+  if (!label) return undefined
 
   return {
     label,
@@ -159,9 +158,7 @@ export function teamNameSource(
     }
   }
 
-  if (!Object.hasOwn(teamBindings, service)) {
-    throw new AppError(404, 'connection_service_not_found', 'Service not found')
-  }
+  if (!Object.hasOwn(teamBindings, service)) return undefined
 
   const [field, label, labelField = 'label'] = teamBindings[service as keyof typeof teamBindings]
 

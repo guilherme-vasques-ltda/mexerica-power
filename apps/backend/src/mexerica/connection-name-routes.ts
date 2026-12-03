@@ -30,17 +30,27 @@ type Source = {
   load: Parameters<typeof connectionNames>[2]
 }
 
-const list = async ({ scope, label, load }: Source) => ({
+const list = async (source: Source | undefined) => ({
   version: 1 as const,
-  connections: await connectionNames(scope, label, load),
+  connections: source ? await connectionNames(source.scope, source.label, source.load) : [],
 })
 
-async function rename({ scope, label, load }: Source, input: ConnectionRename) {
-  await connectionNames(scope, label, load, input)
+async function rename(source: Source | undefined, input: ConnectionRename) {
+  if (!source) throw new AppError(404, 'connection_not_found', 'Connection not found')
+  await connectionNames(source.scope, source.label, source.load, input)
 }
 
-function personalSource(service: string, userId: string): Source {
-  return { scope: `personal:${userId}:${service}`, ...personalNameSource(service, userId) }
+function validateConnectionType(service: string) {
+  if (!/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/u.test(service)) {
+    throw new AppError(400, 'invalid_connection_type', 'Invalid connection type')
+  }
+}
+
+function personalSource(service: string, userId: string): Source | undefined {
+  validateConnectionType(service)
+  const source = personalNameSource(service, userId)
+
+  return source && { scope: `personal:${userId}:${service}`, ...source }
 }
 
 function teamSource(
@@ -49,7 +59,8 @@ function teamSource(
   userId: string,
   role: string,
   space: string | undefined,
-): Source {
+): Source | undefined {
+  validateConnectionType(service)
   if (space !== undefined && space !== 'mine' && space !== 'team') {
     throw new AppError(400, 'invalid_connection_space', 'Unknown connection space')
   }
@@ -57,10 +68,9 @@ function teamSource(
   const privateSpace = space === 'mine'
   const owner = privateSpace ? `private:${userId}` : 'shared'
 
-  return {
-    scope: `team:${team}:${owner}:${service}`,
-    ...teamNameSource(service, team, userId, role, privateSpace),
-  }
+  const source = teamNameSource(service, team, userId, role, privateSpace)
+
+  return source && { scope: `team:${team}:${owner}:${service}`, ...source }
 }
 
 function mcpSource(teamId: string): Source {

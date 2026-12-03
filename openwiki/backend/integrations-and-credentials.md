@@ -158,12 +158,21 @@ other members' private entries. Team-level MCP servers are described in
 `MEXERICA_CONNECTION_NAMES` defaults to off. When enabled, signed-in clients can
 read version 1 of the names API at `/personal-credentials/connection-names/:service`,
 `/teams/:teamId/connection-names/:service`, or
-`/teams/:teamId/mcp-connection-names`. A 404 means the client must keep
-showing the old label. Team integrations default to the shared space; use
+`/teams/:teamId/mcp-connection-names`. If the GET route returns 404, the client
+must keep showing the old label. Team integrations default to the shared space; use
 `?space=mine` for the caller's private space. MCP names use the existing
 administrator gate. Rename with `PATCH` on the same path, sending the local
 connection `id`, its current `revision` and a `name` (or null to restore the
 automatic label).
+
+The connection type (`:service`, or the fixed MCP type on its own route) and
+the opaque local `id` identify a connection in its space. A type is a
+case-sensitive slug of up to 64 ASCII letters, digits, underscores, or hyphens,
+starting with a letter or digit. The ID is a nonempty string of up to 256 UTF-16
+code units, not a database or provider ID format. If a valid type has no source
+in this server, GET returns version 1 with an empty list and PATCH returns 404.
+The API cannot create a connection or grant access to one. A new source can use
+the same contract and numbering without adding to a public enum.
 
 Each owner has a private name and number space. The team has a separate shared
 space. Numbers are assigned in creation order when the names API first sees
