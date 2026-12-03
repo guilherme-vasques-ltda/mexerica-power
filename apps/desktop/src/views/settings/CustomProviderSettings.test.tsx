@@ -229,6 +229,42 @@ test('only a runtime this computer lists has one', async () => {
   }
 })
 
+test('changing an OpenCode endpoint clears the typed key before testing or saving', async () => {
+  broadcast({ ...HERE, agents: { ...HERE.agents, opencode: AGENT } })
+  const { dom, container, calls, unmount } = await render({
+    ...codex({}),
+    id: 'local_u1_d1_opencode',
+    provider: 'opencode',
+  })
+
+  try {
+    await act(() => button(container, 'Set up')?.click())
+    await act(() => button(container, 'Maritaca AI')?.click())
+    const url = container.querySelector('input[type="url"]') as unknown as HTMLInputElement
+    const key = container.querySelector('input[type="password"]') as unknown as HTMLInputElement
+    const models = container.querySelector('textarea') as unknown as HTMLTextAreaElement
+
+    await act(() => type(dom, key, 'maritaca-fixture'))
+    await act(() => type(dom, models, 'S5'))
+    assert.equal(key.value, 'maritaca-fixture')
+    await act(() => type(dom, url, `${url.value}/different-path`))
+    assert.equal(key.value, '')
+    await act(() => type(dom, key, 'second-fixture'))
+
+    const destination = { baseUrl: 'http://localhost:4000/v1', models: ['S5'] }
+    await act(() => type(dom, url, destination.baseUrl))
+    assert.equal(key.value, '')
+    await act(() => button(container, 'Test connection')?.click())
+    await act(() => container.querySelector('form')?.requestSubmit())
+    assert.deepEqual(calls, [
+      ['check', 'opencode', destination],
+      ['opencode', destination],
+    ])
+  } finally {
+    await unmount()
+  }
+})
+
 test('the form checks the URL as it is typed, tests it, and keeps a refusal in place', async () => {
   broadcast({
     ...HERE,

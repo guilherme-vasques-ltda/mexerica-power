@@ -63,17 +63,34 @@ export function providerDraft(saved: CustomProviderSaved | undefined, kind?: Pro
   } satisfies ProviderDraft
 }
 
+const draftBaseUrl = (draft: ProviderDraft) =>
+  draft.kind === 'azure'
+    ? `https://${draft.resource.trim().toLowerCase()}.openai.azure.com`
+    : draft.baseUrl.trim()
+
+export function updateProviderDraft(
+  draft: ProviderDraft,
+  patch: Partial<ProviderDraft>,
+): ProviderDraft {
+  const next = { ...draft, ...patch }
+  if (
+    draft.apiKey !== null &&
+    (draft.kind !== next.kind || draftBaseUrl(draft) !== draftBaseUrl(next))
+  )
+    next.apiKey = ''
+
+  return next
+}
+
 /** What Save and Test connection send. */
 export function draftValue(draft: ProviderDraft): CustomProviderInput {
-  const azure = draft.kind === 'azure'
-
   return {
-    baseUrl: azure ? `https://${draft.resource.trim()}.openai.azure.com` : draft.baseUrl.trim(),
+    baseUrl: draftBaseUrl(draft),
     models: draft.models
       .split('\n')
       .map((id) => id.trim())
       .filter(Boolean),
-    ...(azure ? { type: 'azure' as const } : {}),
+    ...(draft.kind === 'azure' ? { type: 'azure' as const } : {}),
     ...(draft.apiKey?.trim() ? { apiKey: draft.apiKey.trim() } : {}),
   }
 }

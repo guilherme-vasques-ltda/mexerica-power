@@ -55,8 +55,9 @@ for (const key of Object.getOwnPropertyNames(dom))
 browser.Event = dom.Event
 for (const [key, value] of Object.entries(browser))
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value })
-const calls: { saved: unknown[][]; removed: string[]; logins: number } = {
+const calls: { saved: unknown[][]; checked: unknown[][]; removed: string[]; logins: number } = {
   saved: [],
+  checked: [],
   removed: [],
   logins: 0,
 }
@@ -64,6 +65,11 @@ let saveError: Error | null = null
 
 Object.assign(dom, {
   api: {
+    localRuntimeCheckCustomProvider: async (...args: unknown[]) => {
+      calls.checked.push(args)
+
+      return { host: 'acme.openai.azure.com', reached: true, ms: 1 }
+    },
     localRuntimeSetCustomProvider: async (...args: unknown[]) => {
       calls.saved.push(args)
       if (saveError) throw saveError
@@ -249,6 +255,66 @@ test('the Maritaca shortcut configures a new OpenCode without starting native si
       ],
     ])
     assert.equal(calls.logins, 0)
+  } finally {
+    await act(() => root.unmount())
+    container.remove()
+  }
+})
+
+test('changing provider type or Azure resource discards the typed key before Test and Continue', async () => {
+  const container = dom.document.createElement('div') as unknown as HTMLElement
+  dom.document.body.append(container as never)
+  const root = createRoot(container)
+  calls.checked = []
+  calls.saved = []
+  saveError = null
+
+  try {
+    await act(() =>
+      root.render(
+        createElement(BoxAgentSetup, {
+          teamId: 't1',
+          device: { deviceId: 'd1', ownerUserId: 'u1', label: 'Atlas Studio' },
+          provider: 'opencode',
+          agents: [],
+          onDone: () => {},
+        } as unknown as Parameters<typeof BoxAgentSetup>[0]),
+      ),
+    )
+    const button = (name: string) =>
+      [...container.querySelectorAll('button')].find((candidate) => candidate.textContent === name)!
+    await act(() => button('Maritaca AI').click())
+    const form = container.querySelector('form')!
+    const kind = form.querySelector('select')!
+    const key = () => form.querySelector<HTMLInputElement>('input[type="password"]')!
+
+    await act(() => type(key(), 'maritaca-fixture'))
+    await act(() => type(kind, 'azure'))
+    assert.equal(key().value, '')
+    const resource = form.querySelector('input[placeholder="acme-openai"]')!
+    await act(() => type(resource, 'initial-resource'))
+    await act(() => type(key(), 'first-azure-fixture'))
+    await act(() => type(resource, 'INITIAL-RESOURCE'))
+    assert.equal(key().value, 'first-azure-fixture')
+    await act(() => type(resource, 'other-resource'))
+    assert.equal(key().value, '')
+    assert.equal(form.checkValidity(), false)
+    await act(() => button('Test connection').click())
+    await act(() => form.requestSubmit())
+    assert.deepEqual(calls.checked, [])
+    assert.deepEqual(calls.saved, [])
+
+    await act(() => type(key(), 'new-azure-fixture'))
+    await act(() => button('Test connection').click())
+    await act(() => form.requestSubmit())
+    const destination = {
+      type: 'azure',
+      baseUrl: 'https://other-resource.openai.azure.com',
+      models: ['S5', 'S5-br-sp'],
+      apiKey: 'new-azure-fixture',
+    }
+    assert.deepEqual(calls.checked, [['opencode', destination, undefined]])
+    assert.deepEqual(calls.saved, [['opencode', destination, 'i1']])
   } finally {
     await act(() => root.unmount())
     container.remove()

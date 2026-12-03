@@ -9,7 +9,13 @@ import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 import { MARITACA_BASE_URL, MARITACA_MODELS } from '../../mexerica/maritaca'
 
-import { draftIncomplete, draftValue, resourceProblem, urlProblem } from './customProviderDraft'
+import {
+  draftIncomplete,
+  draftValue,
+  resourceProblem,
+  updateProviderDraft,
+  urlProblem,
+} from './customProviderDraft'
 import { Alert, CheckResult, Row } from './CustomProviderParts'
 import { inputClasses } from './styles'
 
@@ -58,9 +64,10 @@ export function CustomProviderFields({
   const opencode = provider === 'opencode'
   const azure = draft.kind === 'azure'
   const maritaca = opencode && draft.kind === 'openai' && draft.baseUrl === MARITACA_BASE_URL
+  const keyRequired = !opencode || azure || maritaca
   const problem = azure ? resourceProblem(draft.resource) : urlProblem(draft.baseUrl)
   const update = (patch: Partial<ProviderDraft>) => {
-    onChange({ ...draft, ...patch })
+    onChange(updateProviderDraft(draft, patch))
     setCheck(null)
   }
 
@@ -205,7 +212,7 @@ export function CustomProviderFields({
             aria-label={t('API key')}
             autoComplete="off"
             spellCheck={false}
-            required={!opencode || azure || maritaca}
+            required={keyRequired}
             value={draft.apiKey}
             onChange={(event) => update({ apiKey: event.target.value })}
             className={inputClass()}
@@ -236,7 +243,9 @@ export function CustomProviderFields({
           size="sm"
           variant="secondary"
           type="button"
-          disabled={checking || draftIncomplete(draft) || (maritaca && draft.apiKey?.trim() === '')}
+          disabled={
+            checking || draftIncomplete(draft) || (keyRequired && draft.apiKey?.trim() === '')
+          }
           onClick={() => void test()}
         >
           {checking ? (
