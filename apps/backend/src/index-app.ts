@@ -6,6 +6,7 @@ import { trimTrailingSlash } from 'hono/trailing-slash'
 
 import openApiDocument from '@/generated/api/openapi.json'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
+import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { analyticsMiddleware } from '@/middleware/analytics'
 import { responseCompression } from '@/middleware/compression'
@@ -112,6 +113,7 @@ app.route('/internal/download-handoff-rate-limit', downloadHandoffRateLimitRoute
 app.route('/internal/claude-code-runtime-skills', claudeCodeRuntimeSkills)
 app.route('/cli', cliRoutes)
 app.route('/desktop', desktopRoutes)
+app.route('/composio-catalog', createComposioCatalogRoutes())
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)
 app.route('/teams', teamsRoutes)

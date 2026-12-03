@@ -1,0 +1,278 @@
+import { expect, mock, spyOn, test } from 'bun:test'
+import { Hono } from 'hono'
+
+import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
+import { useIdentity } from '@/lib/test/doubles/identity'
+import { health } from '@/routes/health'
+
+import { createComposioCatalog } from './composio-catalog'
+import { createComposioCatalogRoutes } from './composio-catalog-routes'
+
+const base = '/composio-catalog'
+const auth = { headers: { Authorization: 'Bearer catalog-test-session' } }
+const headers = { next_cursor: null, total_pages: 1, current_page: 1, total_items: 1 }
+
+useIdentity({
+  authenticateToken: (token) =>
+    Promise.resolve(
+      token === 'catalog-test-session' ? { user: { id: '64b5f1c2e4b0a1d2c3e4f5aa' } } : null,
+    ),
+})
+
+function toolkit(slug: string, fields: Record<string, unknown> = {}) {
+  return {
+    slug,
+    name: slug,
+    app: slug,
+    type: 'native',
+    toolkit_type: 'api',
+    auth_schemes: ['OAUTH2'],
+    composio_managed_auth_schemes: ['OAUTH2'],
+    no_auth: false,
+    meta: { description: 'Example integration', logo: 'https://example.com/logo.png' },
+    ...fields,
+  }
+}
+
+function tool(slug: string, parent: string, noAuth = false) {
+  return {
+    slug,
+    name: 'Find records',
+    description: 'Find records by title',
+    toolkit: { slug: parent, name: parent, logo: 'https://example.com/logo.png' },
+    input_parameters: { type: 'object', properties: { title: { type: 'string' } } },
+    no_auth: noAuth,
+  }
+}
+
+function setup(
+  request = mock((_method: string, _path: string): Promise<unknown> =>
+    Promise.resolve({ ...headers, items: [] }),
+  ),
+  flags: Parameters<typeof createComposioCatalogRoutes>[0] = {
+    mexericaComposioCatalog: true,
+    composio: { apiKey: 'fixture-configured' },
+  },
+) {
+  const app = new Hono()
+  const routes = createComposioCatalogRoutes(flags, createComposioCatalog(request))
+
+  routes.onError(errorHandler)
+  app.route(base, routes)
+  app.notFound(notFoundHandler)
+
+  return { app, request }
+}
+
+test.each([
+  { mexericaComposioCatalog: false, composio: { apiKey: 'fixture-configured' } },
+  { mexericaComposioCatalog: true, composio: {} },
+  { mexericaComposioCatalog: true, composio: { apiKey: '   ' } },
+])('a disabled or unconfigured catalog stays unadvertised and cannot be queried', async (flags) => {
+  const { app, request } = setup(undefined, flags)
+
+  const capabilities = await app.request(`${base}/capabilities`, auth)
+
+  expect(capabilities.headers.get('cache-control')).toBe('no-store')
+  expect(await capabilities.json()).toEqual({})
+  for (const path of ['/services', '/services/notion/actions']) {
+    const response = await app.request(base + path, auth)
+
+    expect(response.status).toBe(404)
+    expect(await response.json()).toMatchObject({ error: { code: 'composio_catalog_disabled' } })
+  }
+  expect(request).not.toHaveBeenCalled()
+})
+
+test('version skew preserves the old route and uses the standard missing capability response', async () => {
+  const oldServer = new Hono()
+
+  oldServer.route('/health', health)
+  oldServer.notFound(notFoundHandler)
+  const path = `${base}/capabilities`
+  const legacyResponse = await oldServer.request(path, auth)
+  const { app, request } = setup()
+
+  app.route('/health', health)
+
+  const response = await app.request(path, auth)
+
+  expect(legacyResponse.status).toBe(404)
+  expect(await legacyResponse.json()).toMatchObject({ error: { code: 'route_not_found' } })
+  expect(await response.json()).toEqual({ composioCatalog: true })
+  for (const server of [oldServer, app]) {
+    const probe = await server.request('/health')
+
+    expect(probe.status).toBe(200)
+    expect(await probe.json()).toMatchObject({ status: 'ok' })
+  }
+  expect(request).not.toHaveBeenCalled()
+})
+
+test('all catalog routes require a session and only expose GET', async () => {
+  const { app, request } = setup()
+
+  for (const path of ['/capabilities', '/services', '/services/notion/actions']) {
+    expect((await app.request(base + path)).status).toBe(401)
+    expect((await app.request(base + path, { ...auth, method: 'POST' })).status).toBe(404)
+  }
+  expect(request).not.toHaveBeenCalled()
+})
+
+const legacy = ['gmail', 'googledrive', 'googlecalendar', 'trello', 'figma', 'supabase', 'vercel']
+
+test('search projects the three auth states and filters existing, paused and no-auth services', async () => {
+  const { app, request } = setup(
+    mock(() =>
+      Promise.resolve({
+        ...headers,
+        items: [
+          toolkit('notion', { auth_schemes: ['API_KEY', 'OAUTH2'] }),
+          toolkit('resend', { auth_schemes: ['API_KEY'], composio_managed_auth_schemes: [] }),
+          toolkit('example-token', {
+            auth_schemes: ['BEARER_TOKEN'],
+            composio_managed_auth_schemes: [],
+          }),
+          toolkit('custom-oauth', {
+            composio_managed_auth_schemes: [],
+            auth_guide_url: 'not exposed',
+          }),
+          ...legacy.map((slug) => toolkit(slug)),
+          toolkit('no-auth', { no_auth: true }),
+          toolkit('explicit-no-auth', { auth_schemes: ['NO_AUTH'] }),
+          toolkit('unknown-auth', { auth_schemes: [], composio_managed_auth_schemes: [] }),
+          toolkit('project-mcp', { type: 'custom' }),
+        ],
+        next_cursor: 'cGFnZToy',
+      }),
+    ),
+  )
+  const response = await app.request(
+    `${base}/services?q=project%26sort_by%3Dusage&cursor=cDE%3D`,
+    auth,
+  )
+  const data = (await response.json()) as { items: Record<string, unknown>[]; nextCursor: string }
+
+  expect(response.status).toBe(200)
+  expect(data.nextCursor).toBe('cGFnZToy')
+  expect(data.items.map(({ slug, authState }) => [slug, authState])).toEqual([
+    ['notion', 'composio_managed'],
+    ['resend', 'personal_key'],
+    ['example-token', 'personal_key'],
+    ['custom-oauth', 'needs_setup'],
+  ])
+  expect(data.items[0]).toEqual({
+    slug: 'notion',
+    name: 'notion',
+    description: 'Example integration',
+    logoUrl: 'https://example.com/logo.png',
+    authState: 'composio_managed',
+  })
+  expect(request).toHaveBeenCalledWith(
+    'GET',
+    '/toolkits?type=native&limit=25&search=project%26sort_by%3Dusage&cursor=cDE%3D',
+  )
+})
+
+test('actions require a catalog service and stay scoped to its exact toolkit', async () => {
+  const request = mock((_method: string, path: string) =>
+    Promise.resolve(
+      path.startsWith('/tools?')
+        ? {
+            ...headers,
+            items: [
+              tool('NOTION_FIND', 'notion'),
+              tool('OTHER_FIND', 'other'),
+              tool('NOTION_WITHOUT_LOGIN', 'notion', true),
+            ],
+            next_cursor: 'cGFnZToy',
+          }
+        : {
+            ...headers,
+            items: [toolkit('notion'), toolkit('search-web', { no_auth: true })],
+          },
+    ),
+  )
+  const { app } = setup(request)
+
+  for (const slug of legacy) {
+    expect((await app.request(`${base}/services/${slug}/actions`, auth)).status).toBe(404)
+  }
+  expect(request).not.toHaveBeenCalled()
+  expect((await app.request(`${base}/services/search-web/actions`, auth)).status).toBe(404)
+  expect((await app.request(`${base}/services/no-match/actions`, auth)).status).toBe(404)
+  expect(request.mock.calls.map(([, path]) => path.startsWith('/toolkits?'))).toEqual([true, true])
+
+  const response = await app.request(`${base}/services/notion/actions?q=title&cursor=cDE%3D`, auth)
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({
+    items: [
+      {
+        slug: 'NOTION_FIND',
+        name: 'Find records',
+        description: 'Find records by title',
+        inputSchema: { type: 'object', properties: { title: { type: 'string' } } },
+      },
+    ],
+    nextCursor: 'cGFnZToy',
+  })
+  expect(request).toHaveBeenCalledWith(
+    'GET',
+    '/tools?toolkit_slug=notion&limit=25&query=title&cursor=cDE%3D',
+  )
+})
+
+test('invalid queries and multi-toolkit slugs never reach Composio', async () => {
+  const { app, request } = setup()
+
+  expect((await app.request(`${base}/services/notion%2Cgmail/actions`, auth)).status).toBe(400)
+  expect((await app.request(`${base}/services?cursor=bad%26limit%3D1000`, auth)).status).toBe(400)
+  expect((await app.request(`${base}/services?q=${'q'.repeat(121)}`, auth)).status).toBe(400)
+  expect(request).not.toHaveBeenCalled()
+})
+
+test('cache shares pending and fresh pages, but not a different search or an expired page', async () => {
+  const { request } = setup()
+  const catalog = createComposioCatalog(request)
+  const clock = spyOn(Date, 'now').mockReturnValue(10)
+
+  try {
+    await Promise.all([
+      catalog.listServices({ q: 'notion' }),
+      catalog.listServices({ q: 'notion' }),
+    ])
+    await catalog.listServices({ q: 'notion' })
+    expect(request).toHaveBeenCalledTimes(1)
+    await catalog.listServices({ q: 'resend' })
+    expect(request).toHaveBeenCalledTimes(2)
+    clock.mockReturnValue(60_010)
+    await catalog.listServices({ q: 'notion' })
+    expect(request).toHaveBeenCalledTimes(3)
+  } finally {
+    clock.mockRestore()
+  }
+})
+
+test('upstream errors and invalid data are sanitized and not cached', async () => {
+  const request = mock((): Promise<unknown> => Promise.resolve({ ...headers, items: [] }))
+
+  request
+    .mockRejectedValueOnce(new AppError(400, 'composio_request_failed', 'private provider detail'))
+    .mockResolvedValueOnce({ ...headers, items: [{ slug: 'broken' }] })
+  const { app } = setup(request)
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const response = await app.request(`${base}/services`, auth)
+
+    expect(response.status).toBe(503)
+    expect(await response.json()).toEqual({
+      error: {
+        code: 'composio_catalog_unavailable',
+        message: 'Could not read the Composio catalog',
+      },
+    })
+  }
+  expect((await app.request(`${base}/services`, auth)).status).toBe(200)
+  expect(request).toHaveBeenCalledTimes(3)
+})
