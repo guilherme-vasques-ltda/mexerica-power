@@ -89,7 +89,8 @@ export async function mintPreviewMcpToken(args: {
   credentialLimit?: CredentialLimit
   resources?: string[]
 }): Promise<string> {
-  const origin = args.apiOrigin?.trim().replace(/\/$/u, '')
+  const origin = args.apiOrigin && args.apiOrigin.trim().replace(/\/$/u, '')
+
   if (!origin) throw new Error('An API origin is required to mint a preview MCP token')
   const now = Math.floor(Date.now() / 1000)
   const ttlExpiry = now + (args.ttlSec ?? DEFAULT_TTL_SEC)

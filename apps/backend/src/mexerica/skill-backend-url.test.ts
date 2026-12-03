@@ -1,9 +1,10 @@
-import { describe, expect, test } from 'bun:test'
 import { spawnSync } from 'node:child_process'
 import { join } from 'node:path'
 
+import { describe, expect, test } from 'bun:test'
+
 const skills = join(import.meta.dir, '../lib/agent/builtin-skills/skills')
-const env = { PATH: process.env.PATH, NUPHOS_TOKEN: 'fixture' }
+const env = { PATH: '/usr/bin:/bin', NUPHOS_TOKEN: 'fixture' }
 
 describe.each(['unset', 'empty'] as const)('skill backend URL %s', (state) => {
   const runtimeEnv = state === 'empty' ? { ...env, NUPHOS_BACKEND_URL: '' } : env
@@ -11,7 +12,7 @@ describe.each(['unset', 'empty'] as const)('skill backend URL %s', (state) => {
   test('Linear rejects missing configuration before curl', () => {
     const script = join(skills, 'linear/scripts/setup-credentials.sh')
     const result = spawnSync(
-      'bash',
+      '/bin/bash',
       [
         '-c',
         'curl() { echo TRANSPORT_CALLED >&2; return 99; }; export -f curl; exec bash "$@"',
@@ -32,7 +33,7 @@ describe.each(['unset', 'empty'] as const)('skill backend URL %s', (state) => {
   test('Firebase rejects missing configuration before opening a connection', () => {
     const script = join(skills, 'firebase/scripts/inspect.py')
     const result = spawnSync(
-      'python3',
+      '/usr/bin/python3',
       [
         '-c',
         [
