@@ -97,7 +97,7 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
     onConnectAgent,
   }
   const newConversationModelControl = modelRuntimeId && (
-    <ModelSelector control={modelControl} disabled={false} hero={variant === 'page'} />
+    <ModelSelector control={modelControl} disabled={false} hero={variant === 'page'} inComposer />
   )
 
   const bypassControl = {

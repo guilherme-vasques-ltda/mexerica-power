@@ -1,27 +1,19 @@
 import clsx from 'clsx'
-import { ChevronDown, Cpu, Loader2 } from 'lucide-react'
+import { Cpu, Loader2 } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 import { t } from '../../../i18n'
 import { effortLabel } from '../../../lib/configLabels'
 import { effortStops } from '../../../lib/effortStops'
-import { Kbd } from '../../ui/kbd'
-import { Menu, MenuPanel, MenuTrigger } from '../../ui/menu'
-import { Tooltip } from '../../ui/tooltip'
+import { ChatModelPicker } from '../../../mexerica/chat/ChatModelPicker'
+import { ModelPickerChip } from '../../../mexerica/chat/ModelPickerChip'
+import { Menu, MenuPanel } from '../../ui/menu'
 import { SummaryMenuNote, SummaryMenuRow } from '../summary/ChatSummaryRows'
 
-import { ModelChipLabel } from './ModelChipLabel'
 import { ModelEffortPanel } from './ModelEffortPanel'
 import { ModelMenuFooter } from './ModelFooter'
 import { ModelMenu } from './ModelMenu'
-import {
-  composerOf,
-  EFFORT_SHORTCUT,
-  effortName,
-  modelHint,
-  modelName,
-  ownsShortcut,
-} from './modelSelectorParts'
+import { composerOf, effortName, modelHint, modelName, ownsShortcut } from './modelSelectorParts'
 
 import type { useSessionConfig } from './useSessionConfig'
 
@@ -48,6 +40,7 @@ export function ModelSelector({
   hero = false,
   disabledHint,
   asRow,
+  inComposer,
 }: {
   control: ModelControl
   disabled: boolean
@@ -57,6 +50,7 @@ export function ModelSelector({
   disabledHint?: string
   /** A row of a details panel, opening the menu under it, instead of a composer chip. */
   asRow?: boolean
+  inComposer?: boolean
 }) {
   const { data, loading, slow, saving, error, writeError } = control
   // A refused change reports its own reason; a stalled connection keeps its note.
@@ -166,6 +160,58 @@ export function ModelSelector({
   // Shown once the task's own settings are known, never a placeholder before them.
   if (loading && !slow && !error && !data) return null
 
+  const searchable = inComposer && model
+  const chip = (
+    <ModelPickerChip
+      {...{ chipRef, open, hero, saving, name, level }}
+      label={chipLabel([name, level].filter(Boolean).join(' '), fast?.currentValue)}
+      hasModel={Boolean(model)}
+      searchable={Boolean(searchable)}
+      levels={effortLevels}
+      fast={fast?.currentValue}
+    />
+  )
+  const panelFooter = (
+    <>
+      {(effort || fast) && (
+        <div className={clsx((model || effort) && 'border-t border-line-control/60')}>
+          <ModelEffortPanel
+            effort={effort}
+            fast={fast}
+            blocked={blocked && !saving}
+            saving={saving}
+            sliderRef={sliderRef}
+            onSelect={select}
+          />
+        </div>
+      )}
+      {footer.lines.length > 0 && (
+        <div
+          className={clsx(
+            'px-1 pb-1',
+            (model || effort || fast) && 'border-t border-line-control/60 pt-1',
+          )}
+        >
+          <ModelMenuFooter {...footer} inPopover={Boolean(searchable)} />
+        </div>
+      )}
+    </>
+  )
+
+  if (searchable) {
+    return (
+      <ChatModelPicker
+        {...{ open, setOpen, blocked, chipRef, menuRef, finalFocus }}
+        model={searchable}
+        trigger={chip}
+        footer={panelFooter}
+        onSelect={pickModel}
+        teamId={control.teamId}
+        runtimeId={control.runtimeId}
+      />
+    )
+  }
+
   // One menu: the models, with effort and fast pinned under them. A runtime
   // without effort opens straight on its models; one without a model list
   // (Grok Build) on its effort.
@@ -204,39 +250,7 @@ export function ModelSelector({
           note={<SummaryMenuNote>{[name, level].filter(Boolean).join(' · ')}</SummaryMenuNote>}
         />
       ) : (
-        <Tooltip
-          content={
-            <span className="flex items-center gap-2">
-              {model ? t('Select model') : t('Select effort')} <Kbd combo={EFFORT_SHORTCUT} />
-            </span>
-          }
-          disabled={control.open}
-          triggerClassName="min-w-0"
-        >
-          <MenuTrigger
-            ref={chipRef}
-            data-model-chip=""
-            aria-label={chipLabel([name, level].filter(Boolean).join(' '), fast?.currentValue)}
-            // A filled pill at rest, so opening it changes nothing but the text.
-            className={clsx(
-              hero ? 'h-8' : 'h-7',
-              'flex min-w-0 max-w-64 items-center gap-1 rounded-full px-2 text-[13px] text-main outline-none transition-colors hover:bg-state-hover focus-visible:bg-state-hover',
-            )}
-          >
-            {saving && <Loader2 className="h-3 w-3 shrink-0 animate-spin" />}
-            <ModelChipLabel
-              name={name}
-              level={level}
-              levels={effortLevels}
-              fast={fast?.currentValue}
-            />
-            <ChevronDown
-              size={14}
-              strokeWidth={1.8}
-              className="hidden shrink-0 text-tertiary @[320px]:block"
-            />
-          </MenuTrigger>
-        </Tooltip>
+        chip
       )}
       <MenuPanel
         ref={menuRef}
@@ -244,32 +258,7 @@ export function ModelSelector({
         align={asRow ? 'end' : undefined}
         finalFocus={finalFocus}
         className="w-72"
-        footer={
-          <>
-            {(effort || fast) && (
-              <div className={clsx((model || effort) && 'border-t border-line-control/60')}>
-                <ModelEffortPanel
-                  effort={effort}
-                  fast={fast}
-                  blocked={blocked && !saving}
-                  saving={saving}
-                  sliderRef={sliderRef}
-                  onSelect={select}
-                />
-              </div>
-            )}
-            {footer.lines.length > 0 && (
-              <div
-                className={clsx(
-                  'px-1 pb-1',
-                  (model || effort || fast) && 'border-t border-line-control/60 pt-1',
-                )}
-              >
-                <ModelMenuFooter {...footer} />
-              </div>
-            )}
-          </>
-        }
+        footer={panelFooter}
       >
         {model ? (
           <ModelMenu

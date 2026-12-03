@@ -97,9 +97,16 @@ export const settingsHistoryScenarios: Scenario[] = [
 
         // The person picks a model only this agent offers and the highest effort, in one go.
         // The chip opens on the model list, with effort pinned below it.
+        await page.getByText('Context usage unavailable', { exact: true }).waitFor()
         await openChip(page)
-        await page.getByRole('menuitemcheckbox', { name: 'fixture-large', exact: true }).click()
-        await page.keyboard.press('Escape')
+        const search = page.getByRole('combobox', { name: 'Search models' })
+
+        await search.fill('not a fixture model')
+        await page.getByText('No matching models', { exact: true }).waitFor()
+        await search.fill('fixture-large')
+        await page.getByRole('option', { name: 'fixture-large', exact: true }).waitFor()
+        await search.press('ArrowDown')
+        await search.press('Enter')
         await page.getByRole('button', { name: /^Model settings: fixture-large/ }).waitFor()
         await openChip(page)
         await page.getByRole('slider').press('End')

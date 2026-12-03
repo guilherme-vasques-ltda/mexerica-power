@@ -132,9 +132,7 @@ export const modelRecoveryScenarios: Scenario[] = [
           240_000,
         )
         await chip(page).click()
-        await page
-          .getByRole('menuitemcheckbox', { name: /^fixture-small/ })
-          .waitFor({ timeout: 60_000 })
+        await page.getByRole('option', { name: /^fixture-small/ }).waitFor({ timeout: 60_000 })
         await page.screenshot({ path: `${artifacts}/model-recovery-2-listed.png` })
         await page.keyboard.press('Escape')
       } finally {

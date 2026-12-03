@@ -34,7 +34,7 @@ async function setSettings(page: Page, chat: boolean, full: boolean, model: stri
   await control(page, chat, /Authorization mode/).click()
   await page.getByRole('menuitem', { name: full ? /^Full Access/ : /^Auto Mode/ }).click()
   await control(page, chat, /^Model settings/).click()
-  await page.getByRole('menuitemcheckbox', { name: new RegExp(model) }).click()
+  await page.getByRole(chat ? 'menuitemcheckbox' : 'option', { name: new RegExp(model) }).click()
   await control(page, chat, new RegExp(`^Model settings: ${model}`)).waitFor()
 }
 
