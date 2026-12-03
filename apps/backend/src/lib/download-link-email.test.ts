@@ -1,30 +1,32 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { describe, expect, test } from 'bun:test'
 
 import { buildDownloadLinkEmail } from './download-link-email'
 
 describe('buildDownloadLinkEmail', () => {
-  const expectedLinks = [
-    'https://nuphos.ai/download',
-    'https://nuphos.ai/api/desktop/download?arch=arm64',
-    'https://nuphos.ai/api/desktop/download?arch=x64',
-    'https://nuphos.ai/api/desktop/download?platform=windows',
-  ]
-
-  test('every link appears in both the text and the HTML body', () => {
+  test('with no published download page, directs the reader to their team administrator', () => {
     const email = buildDownloadLinkEmail()
 
-    for (const url of expectedLinks) {
-      expect(email.text).toContain(url)
-      expect(email.html).toContain(url)
+    expect(email.subject).toBe('Get Mexerica for desktop')
+    for (const part of [email.text, email.html]) {
+      expect(part).toContain('Ask your team administrator for the desktop app installer.')
+      expect(part).not.toMatch(/https?:\/\/|href=/i)
+    }
+    for (const part of Object.values(email)) {
+      expect(part).not.toMatch(/nuphos/i)
     }
   })
 
-  // Mail clients with images or CSS disabled still need a working message, so
-  // the plain-text part must lead with the primary link, not just say "see
-  // HTML".
-  test('the download page link is the first URL in the text body', () => {
-    const email = buildDownloadLinkEmail()
+  test('the configured page is the first link in plain text and has an HTML action', () => {
+    const url = 'https://example.com/download'
+    const email = buildDownloadLinkEmail(url)
 
-    expect(email.text.match(/https:\/\/\S+/)?.[0]).toBe('https://nuphos.ai/download')
+    expect(email.text.match(/https:\/\/\S+/)?.[0]).toBe(url)
+    expect(email.html).toContain(`href="${url}"`)
+    expect(email.html).toContain('Download Mexerica')
+    for (const part of Object.values(email)) {
+      expect(part).not.toMatch(/nuphos/i)
+    }
   })
 })

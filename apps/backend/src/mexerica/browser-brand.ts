@@ -1,10 +1,12 @@
+import { BRAND_NAME } from './brand'
+
 export const browserLanguage = 'pt-BR'
 
 export const browserFavicon =
   '<link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABiklEQVR4nKRSO0gDQRSct/GixliJ4gdUBMFPJRYGWxEUC23UgGIVFcEm4A8RTGMRRcXGwg/YqGBjqY1gE4Kg1oJNCokIEQwhJ5rcrhvDhct5JoG85u3Om5mdXZahyCoplDhx6BqHYAMEVAsmdk89wZuCDSYPes9lc4PSeyH4uj5jecVHLo8UuvW9EOLybPruAbmuIHzNZd9O3qJp3LmY1FaiNiaFSIL4nqKUrRm5ZBar/qZ5AWzLiV3H4mCBRyU2OuCNvJr5WQbxzaYN2VZhlQriuUKo3bQciRnxzBt8+hv7/hOnT6LWODn2zXjGgBPGkKekybjwZT88M2Ts+E2S4Bg8jiMQSoJzgeETFVdPCZ2lfJXXtxoNSgz276lWrjDMuhS01TAwRpjpUdDVYMvQSu32N+sEoHt9NdJpR5UjPRpqV1BbyfSUIfKGPiwNHGpiJ0VAjhKkzZmxjAH5wqqNa/1yGfwjFIjKHzjlXHq5Ns/IgkzqVuOQ7P1EqJPArcOmXdBCOAKLIhRZPwAAAP//YU9bqwAAAAZJREFUAwB8uX36mv2tbAAAAABJRU5ErkJggg==">'
 
 export const browserCopy = {
-  product: 'Mexerica',
+  product: BRAND_NAME,
   open: 'Abrir Mexerica',
   connect: 'Conectar',
   continue: 'Continuar',

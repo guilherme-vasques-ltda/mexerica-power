@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { randomBytes } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
@@ -128,11 +130,7 @@ export async function confirmTotpSetup(userId: string, code: unknown) {
   if (!modifiedCount) {
     throw new AppError(409, 'mfa_already_enabled', 'Two-factor authentication is already on')
   }
-  void notify(
-    account.email,
-    'Two-factor authentication turned on',
-    'Two-factor authentication was turned on for your Nuphos account.',
-  )
+  void notify(account.email, { kind: 'enabled' })
 
   return { recoveryCodes: codes }
 }
@@ -141,11 +139,7 @@ export async function disableMfa(userId: string, code: unknown): Promise<void> {
   const email = await verifySecondFactor(userId, code)
 
   await users().updateOne({ _id: new ObjectId(userId) }, { $unset: { mfa: '', mfaPending: '' } })
-  void notify(
-    email,
-    'Two-factor authentication turned off',
-    'Two-factor authentication was turned off for your Nuphos account.',
-  )
+  void notify(email, { kind: 'disabled' })
 }
 
 /**
@@ -169,11 +163,7 @@ export async function resetMfaForSupport(userId: string): Promise<boolean> {
   // `sessionsInvalidBefore` already refuses them; deleting also drops them
   // from the user's lists of signed-in devices and CLI tokens.
   await Promise.all([revokeAllUserSessions(userId), revokeAllCliTokens(userId)])
-  void notify(
-    account.email,
-    'Two-factor authentication was reset',
-    'Nuphos support turned off two-factor authentication on your account at your request, and signed it out everywhere, CLI tokens included.',
-  )
+  void notify(account.email, { kind: 'reset' })
 
   return true
 }
@@ -244,11 +234,10 @@ export async function verifySecondFactor(
     )
 
     if (modifiedCount === 1) {
-      void notify(
-        account.email,
-        'A recovery code was used',
-        `A recovery code was used to verify your Nuphos account. ${String(mfa.recoveryCodes.length - 1)} remain.`,
-      )
+      void notify(account.email, {
+        kind: 'recovery-code-used',
+        remaining: mfa.recoveryCodes.length - 1,
+      })
 
       return account.email
     }

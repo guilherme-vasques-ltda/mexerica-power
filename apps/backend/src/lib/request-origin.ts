@@ -1,4 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { isIP } from 'node:net'
+
+import { BRAND_NAME } from '@/mexerica/brand'
 
 /**
  * Cloudflare sets CF-Connecting-IP to the real client. Hosted Nuphos (api.nuphos.ai) enforces
@@ -67,10 +71,10 @@ export function signInSource(header: (name: string) => string | undefined): Sign
 
 // A Map, so a client like `constructor/1` cannot reach Object.prototype.
 const APPS = new Map([
-  ['nuphos-desktop', 'Nuphos Desktop'],
-  ['nuphos-ios', 'Nuphos for iOS'],
-  ['nuphos-android', 'Nuphos for Android'],
-  ['nuphos-cli', 'Nuphos CLI'],
+  ['nuphos-desktop', `${BRAND_NAME} Desktop`],
+  ['nuphos-ios', `${BRAND_NAME} for iOS`],
+  ['nuphos-android', `${BRAND_NAME} for Android`],
+  ['nuphos-cli', `${BRAND_NAME} CLI`],
 ])
 const BROWSERS: [RegExp, string][] = [
   [/Edg\//, 'Edge'],

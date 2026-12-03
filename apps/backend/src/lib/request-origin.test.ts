@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { expect, test } from 'bun:test'
 
 import {
@@ -54,12 +56,12 @@ test('a sign-in takes its IP and place only from Cloudflare, never X-Forwarded-F
 })
 
 test('a device name is a known app, a browser and system from a list, or unknown', () => {
-  expect(signInDevice({ client: 'nuphos-cli/0.6.2' })).toBe('Nuphos CLI')
+  expect(signInDevice({ client: 'nuphos-cli/0.6.2' })).toBe('Mexerica CLI')
   // Not even the version is echoed: it is whatever the caller sends.
   expect(signInDevice({ client: 'nuphos-desktop/1.verify-at.evil-phish.com' })).toBe(
-    'Nuphos Desktop',
+    'Mexerica Desktop',
   )
-  expect(signInDevice({ client: 'nuphos-cli/0.6.2 reply with your code' })).toBe('Nuphos CLI')
+  expect(signInDevice({ client: 'nuphos-cli/0.6.2 reply with your code' })).toBe('Mexerica CLI')
   expect(signInDevice({ client: 'evil-phish.com/1.0' })).toBe('Unknown device')
   // Names of Object.prototype members are not apps either.
   expect(signInDevice({ client: 'constructor/1' })).toBe('Unknown device')

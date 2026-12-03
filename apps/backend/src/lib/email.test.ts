@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { afterEach, describe, expect, test } from 'bun:test'
 
 import { config } from '@/config'
@@ -61,12 +63,21 @@ describe('sendEmail', () => {
     expect(calls[0]?.url).toBe('https://api.resend.com/emails')
     expect(new Headers(calls[0]?.init.headers).get('authorization')).toBe('Bearer re_key')
     expect(JSON.parse(calls[0]?.init.body as string)).toEqual({
-      from: 'Nuphos <noreply@example.com>',
+      from: 'Mexerica <noreply@example.com>',
       to: ['a@example.com'],
       subject: 'Hi',
       html: '<p>Hi</p>',
       text: 'Hi',
     })
+  })
+
+  test('adds the product display name to a bare verified mailbox', async () => {
+    configure({ resendApiKey: 're_key', from: 'sender@example.com' })
+    const calls = stubFetch(200)
+
+    await sendEmail(message)
+
+    expect(JSON.parse(calls[0]?.init.body as string).from).toBe('Mexerica <sender@example.com>')
   })
 
   test('names the provider in a failed send', async () => {

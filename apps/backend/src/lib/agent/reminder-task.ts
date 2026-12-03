@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { AppError } from '@/lib/errors'
 import { logError, logEvent } from '@/lib/observability'
+import { BRAND_NAME } from '@/mexerica/brand'
 
 import { systemSender } from './message-metadata'
 import { describeDueAt } from './reminder-time'
@@ -115,7 +118,11 @@ export async function confirmTask(
       'Only the conversation it was given to can confirm it',
     )
   if (existing.kind !== 'task')
-    throw new AppError(409, 'reminder_not_a_task', 'A plain reminder is confirmed by Nuphos itself')
+    throw new AppError(
+      409,
+      'reminder_not_a_task',
+      `A plain reminder is confirmed by ${BRAND_NAME} itself`,
+    )
   const settled = await reminders().findOneAndUpdate(
     { _id: existing._id, status: { $in: ['dispatched', 'unconfirmed'] } },
     outcome === 'done'

@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { Hono } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 
 import { config } from '@/config'
 import { teamVcpuLimit } from '@/lib/agent/devices/box-instabox-limit'
 import { AppError } from '@/lib/errors'
+import { BRAND_NAME } from '@/mexerica/brand'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 
@@ -36,7 +39,7 @@ voiceTranscriptionsRoutes.post(
       throw new AppError(
         402,
         'subscription_required',
-        'Voice input is included with a Nuphos subscription.',
+        `Voice input is included with a ${BRAND_NAME} subscription.`,
       )
     }
 

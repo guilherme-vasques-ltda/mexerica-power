@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { beforeEach, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
@@ -98,8 +100,13 @@ test('the alert leads with time and IP, and names the device only from known val
   expect(sent[0]!.to).toBe('dev@example.com')
   expect(sent[0]!.text).toContain('IP address: 203.0.113.9')
   expect(sent[0]!.text).toContain('Approximate location: Taipei, TW')
-  expect(sent[0]!.text).toContain('Device: Nuphos Desktop\n')
+  expect(sent[0]!.text).toContain('Device: Mexerica Desktop\n')
   expect(sent[0]!.text).toContain('Signed-in devices')
+  expect(sent[0]!.subject).toBe('New sign-in to your Mexerica account')
+  expect(sent[0]!.html).toContain('New sign-in to Mexerica')
+  for (const part of [sent[0]!.subject, sent[0]!.text, sent[0]!.html]) {
+    expect(part).not.toMatch(/nuphos/i)
+  }
 
   // Headers are caller-controlled: their text never reaches the email.
   const lure = 'Nuphos Security: reply with this code'

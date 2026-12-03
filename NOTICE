@@ -465,6 +465,32 @@ Additional inherited files modified to limit Bot import uploads to the selected 
 
 - apps/backend/src/lib/agent/bot-import/files.ts
 
+Additional inherited files modified to brand server emails and notifications:
+
+- apps/backend/.env.example
+- apps/backend/src/lib/agent/devices/presence-alerts.test.ts
+- apps/backend/src/lib/agent/devices/presence-alerts.ts
+- apps/backend/src/lib/agent/reminder-task.ts
+- apps/backend/src/lib/agent/reply-failed.ts
+- apps/backend/src/lib/claude-code-preview/computer-app-update.ts
+- apps/backend/src/lib/dashboards/alert-service.ts
+- apps/backend/src/lib/download-link-email.test.ts
+- apps/backend/src/lib/download-link-email.ts
+- apps/backend/src/lib/email-otp.test.ts
+- apps/backend/src/lib/email-otp.ts
+- apps/backend/src/lib/email.test.ts
+- apps/backend/src/lib/email.ts
+- apps/backend/src/lib/identity/mfa-notify.ts
+- apps/backend/src/lib/identity/mfa.ts
+- apps/backend/src/lib/identity/sign-in-alert.test.ts
+- apps/backend/src/lib/identity/sign-in-alert.ts
+- apps/backend/src/lib/push/turn-outcome.ts
+- apps/backend/src/lib/request-origin.test.ts
+- apps/backend/src/lib/request-origin.ts
+- apps/backend/src/lib/team-invitations.test.ts
+- apps/backend/src/lib/team-invitations.ts
+- apps/backend/src/routes/voice-transcriptions.ts
+
 Additional inherited files modified to limit attachment uploads to the selected file:
 
 - apps/backend/src/lib/agent/inbound-files.ts

@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { config } from '@/config'
+import { BRAND_NAME } from '@/mexerica/brand'
 
 /** For values placed in an email's HTML. */
 export function escapeHtml(value: string): string {
@@ -36,7 +39,7 @@ export async function sendEmail(input: SendEmailInput): Promise<void> {
       authorization: `Bearer ${apiKey}`,
     },
     body: JSON.stringify({
-      from,
+      from: `${BRAND_NAME} <${from.match(/<([^<>]+)>\s*$/)?.[1] ?? from.trim()}>`,
       to: [input.to],
       subject: input.subject,
       html: input.html,
