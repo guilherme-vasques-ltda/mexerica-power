@@ -1060,6 +1060,71 @@ mod tests {
     }
 
     #[test]
+    fn validation_after_interactive_login_clears_only_a_rejected_current_sign_in() {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+
+        let _own = OWN_FILE.lock().unwrap_or_else(|e| e.into_inner());
+        tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap().block_on(async {
+            for (name, replace, reject) in [
+                ("rejected-current", false, true),
+                ("rejected-replaced", true, true),
+                ("network-failure", false, false),
+            ] {
+                let listener = tokio::net::TcpListener::bind((std::net::Ipv4Addr::LOCALHOST, 0)).await.unwrap();
+                let api = format!("http://{}", listener.local_addr().unwrap());
+                let path = own_file(name, &format!("api: {api}\n"));
+                let replacement =
+                    Session { token: Some("replacement-fixture".into()), api: Some(api.clone()), ..Session::default() };
+                let (done, finished) = tokio::sync::oneshot::channel();
+                let server = tokio::spawn(async move {
+                    let (mut socket, _) = listener.accept().await.unwrap();
+                    let mut request = Vec::new();
+                    while !request.ends_with(b"\r\n\r\n") {
+                        request.push(socket.read_u8().await.unwrap());
+                    }
+                    assert!(String::from_utf8_lossy(&request)
+                        .to_ascii_lowercase()
+                        .contains("authorization: bearer login-fixture"));
+                    if replace {
+                        write_session(&replacement).unwrap();
+                    }
+                    if reject {
+                        socket
+                            .write_all(b"HTTP/1.1 401 Unauthorized\r\nContent-Length: 2\r\nConnection: close\r\n\r\n{}")
+                            .await
+                            .unwrap();
+                        let _ = finished.await;
+                    }
+                });
+                let result = crate::sign_in_with(true, async |backend| {
+                    write_session(&Session {
+                        token: Some("login-fixture".into()),
+                        api: Some(backend.into()),
+                        ..Session::default()
+                    })
+                })
+                .await;
+                let _ = done.send(());
+                server.await.unwrap();
+                let saved = target().1;
+                super::sign_out().unwrap();
+                std::env::remove_var("NUPHOS_CLI_CONFIG");
+                std::fs::remove_dir_all(path.parent().unwrap()).unwrap();
+                let error = result.err().unwrap();
+                assert_eq!(error.downcast_ref::<crate::api::ApiError>().unwrap().status, if reject { 401 } else { 0 });
+                let expected = if replace {
+                    Some("replacement-fixture")
+                } else if reject {
+                    None
+                } else {
+                    Some("login-fixture")
+                };
+                assert_eq!(saved.token.as_deref(), expected, "{name}");
+            }
+        });
+    }
+
+    #[test]
     fn full_access_defaults_on_but_keeps_an_explicit_auto_mode_choice() {
         assert!(Prefs::default().full_access);
         assert!(serde_json::from_str::<Prefs>("{}").unwrap().full_access);

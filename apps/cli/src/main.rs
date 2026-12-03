@@ -628,6 +628,13 @@ async fn tui(start: app::Start, team: Option<String>) -> Result<i32> {
 /// the browser when there is none; commands fail instead, since nobody may be
 /// there to finish a browser sign-in.
 async fn sign_in(interactive: bool) -> Result<(Api, Value, Vec<Value>)> {
+    sign_in_with(interactive, async |api_url| login::login(api_url, false).await).await
+}
+
+async fn sign_in_with(
+    interactive: bool,
+    login: impl AsyncFnOnce(&str) -> Result<config::Session>,
+) -> Result<(Api, Value, Vec<Value>)> {
     let (api_url, session) = config::target();
     if let Some(token) = session.token.clone() {
         let api = Api::new(api_url.clone(), token);
@@ -645,10 +652,17 @@ async fn sign_in(interactive: bool) -> Result<(Api, Value, Vec<Value>)> {
     if !interactive {
         bail!("not signed in; run `nuphos login` (it can use Nuphos Desktop's sign-in)");
     }
-    let session = login::login(&api_url, false).await?;
-    let api = Api::new(api_url, session.token.unwrap_or_default());
-    let (me, teams) = tokio::try_join!(api.me(), api.teams())?;
-    Ok((api, me, teams))
+    let session = login(&api_url).await?;
+    let api = Api::new(api_url, session.token.clone().unwrap_or_default());
+    match tokio::try_join!(api.me(), api.teams()) {
+        Ok((me, teams)) => Ok((api, me, teams)),
+        Err(e) => {
+            if e.is_rejected_token() {
+                config::forget_rejected(&session)?;
+            }
+            Err(e.into())
+        }
+    }
 }
 
 #[cfg(test)]
