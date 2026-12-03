@@ -15,7 +15,10 @@ import {
   previewAssistantMessageParts,
   turnInterruptedPart,
 } from '@/lib/claude-code-preview/preview-transcript'
-import { localTurnDisconnectNotice } from '@/mexerica/local-turn-disconnect'
+import {
+  LOCAL_TURN_DISCONNECT_NOTICE,
+  localTurnDisconnectNotice,
+} from '@/mexerica/local-turn-disconnect'
 import { takeTurnSticker } from '@/mexerica/reactions/sticker'
 
 import { finishPreviewTurnMemory } from './chat-preview-memory'
@@ -266,6 +269,7 @@ export async function persistHandedOffPreviewTurn(args: {
       )
     }
   } catch (err) {
+    args.onLocalDisconnect?.({ type: 'error', errorText: LOCAL_TURN_DISCONNECT_NOTICE })
     traceAgentChatError('agent.chat.preview_handoff_persist.error', err, args.run.trace, {
       message_count: transcriptMessages.length,
     })

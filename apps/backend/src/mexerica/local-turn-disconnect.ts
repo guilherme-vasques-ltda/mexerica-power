@@ -6,6 +6,9 @@ import type { UIMessage } from 'ai'
 
 const noticesByRun = new WeakMap<object, UIMessage>()
 
+export const LOCAL_TURN_DISCONNECT_NOTICE =
+  'The connection to the computer dropped during this turn. Some output or actions may not be confirmed. The turn was not sent again. Check what happened before repeating the request.'
+
 export function localTurnDisconnectNotice(run: object): UIMessage {
   const existing = noticesByRun.get(run)
 
@@ -13,12 +16,7 @@ export function localTurnDisconnectNotice(run: object): UIMessage {
   const notice: UIMessage = {
     id: `local-turn-disconnect:${randomUUID()}`,
     role: 'user',
-    parts: [
-      {
-        type: 'text',
-        text: 'The connection to the computer dropped during this turn. Some output or actions may not be confirmed. The turn was not sent again. Check what happened before repeating the request.',
-      },
-    ],
+    parts: [{ type: 'text', text: LOCAL_TURN_DISCONNECT_NOTICE }],
     metadata: systemSender('nuphos', 'Nuphos'),
   }
 

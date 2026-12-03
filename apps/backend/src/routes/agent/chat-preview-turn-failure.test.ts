@@ -2,6 +2,7 @@ import '@/routes/agent'
 
 import { expect, test } from 'bun:test'
 
+import { persistHandedOffPreviewTurn } from './chat-preview-finish'
 import { runClaudeCodePreviewChatTurn } from './chat-preview-turn'
 import { createAgentRun } from './run-registry'
 import { streamAgentRunResponse } from './run-stream'
@@ -22,6 +23,7 @@ type TranscriptMessages = Parameters<typeof appendTranscriptMessages>[0]['messag
 
 const persisted: { messages: TranscriptMessages }[] = []
 let seeded: TranscriptMessages = []
+let disconnectStorageFailure: 'write' | 'read' | undefined
 let cause: string | Error = ''
 let prompts = 0
 let cleared = 0
@@ -35,6 +37,7 @@ const unstored: string[][] = []
 
 useAgentDb({
   appendTranscriptMessages: (args) => {
+    if (disconnectStorageFailure === 'write') return Promise.reject(new Error('write unavailable'))
     const occupied = new Set(seeded.map((message) => message.id))
     const messages = [...seeded, ...args.messages.filter((message) => !occupied.has(message.id))]
 
@@ -46,12 +49,15 @@ useAgentDb({
       lastIndex: messages.length - 1,
     })
   },
-  getConversationMessages: async () =>
-    persisted.at(-1)!.messages.map((message) => ({
+  getConversationMessages: async () => {
+    if (disconnectStorageFailure === 'read') throw new Error('read unavailable')
+
+    return persisted.at(-1)!.messages.map((message) => ({
       ...message,
       messageId: message.id,
       createdAt: new Date(),
-    })),
+    }))
+  },
   unstoreRequeuedMessages: (args) => {
     unstored.push(args.messageIds)
 
@@ -275,6 +281,31 @@ test('a persisted client ID cannot hide the local disconnect notice on SSE recon
     expect(alreadyRead).not.toContain(noticeId)
   } finally {
     seeded = []
+  }
+})
+
+test('local disconnect still warns on the stream if storing or reading back the notice fails', async () => {
+  for (const failure of ['write', 'read'] as const) {
+    const run = createAgentRun('user-failure', 'session-failure', `run-local-lost-${failure}`)
+    const frames: Record<string, unknown>[] = []
+
+    disconnectStorageFailure = failure
+    try {
+      await persistHandedOffPreviewTurn({
+        ...turnArgs(run),
+        provider: 'claude-code',
+        orderedParts: [],
+        steered: [],
+        onLocalDisconnect: (frame) => {
+          frames.push(frame)
+        },
+      })
+    } finally {
+      disconnectStorageFailure = undefined
+    }
+    expect(frames).toEqual([
+      { type: 'error', errorText: expect.stringContaining('The turn was not sent again.') },
+    ])
   }
 })
 
