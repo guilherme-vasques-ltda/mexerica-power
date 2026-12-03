@@ -26,7 +26,10 @@ export function startPersonalCredential(
 
 /** The team's own client, and whether members can connect through Composio without one. */
 export async function getTeamGoogleClient(teamId: string): Promise<TeamGoogleClient> {
-  const res = await call<TeamGoogleClient>('GET', `/teams/${teamId}/google-oauth-client`)
+  const res = await call<Omit<TeamGoogleClient, 'composio'> & { composio?: boolean }>(
+    'GET',
+    `/teams/${teamId}/google-oauth-client`,
+  )
 
   return {
     clientId: res.clientId,

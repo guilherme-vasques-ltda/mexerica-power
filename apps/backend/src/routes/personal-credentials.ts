@@ -30,11 +30,11 @@ import {
 import { NAMES } from '@/lib/personal-credentials/exchange'
 import { isGoogleProvider, teamGoogleClient } from '@/lib/personal-credentials/google'
 import { zv } from '@/lib/validate'
-import { requireAuth } from '@/middleware/auth'
 import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
 import { legacyGmailId, requireGmailAccount } from '@/mexerica/gmail-policy'
 import { gmailAccountRoutes } from '@/mexerica/gmail-routes'
 import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
+import { requireAuth } from '@/middleware/auth'
 
 import type { AuthVariables } from '@/middleware/auth'
 import type { PersonalCredentialProvider } from '@/models'
@@ -249,6 +249,7 @@ personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
   const teamId = claims.tid
 
   const directOAuth = directGoogleOAuthEnabled()
+
   if (directOAuth && !config.byos.composio.apiKey && !(await teamGoogleClient(teamId))) {
     throw new AppError(
       409,
@@ -263,6 +264,7 @@ personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
     claims.connectionId,
     !directOAuth && claims.connectionId === undefined,
   )
+
   if (!credential) requireDirectGoogleOAuth()
 
   if (credential?.composioAccountId) {

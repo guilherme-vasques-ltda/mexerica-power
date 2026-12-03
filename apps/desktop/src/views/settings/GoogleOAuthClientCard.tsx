@@ -78,6 +78,15 @@ function GoogleOAuthClientForm({ team, status }: { team: AtlasTeam; status: Team
   }
 
   const optional = composio && savedClientId === null
+  let memberStatus = t('Not configured. Ask a team administrator to add one.')
+
+  if (savedClientId) {
+    memberStatus = t('Configured. Connect Gmail, Google Drive or Google Calendar in Connectors.')
+  } else if (composio) {
+    memberStatus = t('Not required. Connect Gmail, Google Drive or Google Calendar in Connectors.')
+  } else if (admin) {
+    memberStatus = t('Not configured. Ask {name} to add one.', { name: admin })
+  }
 
   return (
     <div className="mt-10">
@@ -149,15 +158,7 @@ function GoogleOAuthClientForm({ team, status }: { team: AtlasTeam; status: Team
         </form>
       ) : (
         <div className="rounded-lg border border-line-control/70 bg-surface px-4 py-3.5 text-[12.5px] text-secondary">
-          {savedClientId === undefined
-            ? '—'
-            : savedClientId
-              ? t('Configured. Connect Gmail, Google Drive or Google Calendar in Connectors.')
-              : composio
-                ? t('Not required. Connect Gmail, Google Drive or Google Calendar in Connectors.')
-                : admin
-                  ? t('Not configured. Ask {name} to add one.', { name: admin })
-                  : t('Not configured. Ask a team administrator to add one.')}
+          {memberStatus}
         </div>
       )}
     </div>

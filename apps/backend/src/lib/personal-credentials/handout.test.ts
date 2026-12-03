@@ -239,6 +239,7 @@ describe('personalGoogleToken', () => {
 
   test('the disabled path does not refresh or remove an expired grant', async () => {
     const row = expired('user-1')
+
     rows = [row]
     config.byos.mexericaGoogleDirectOAuth = false
 

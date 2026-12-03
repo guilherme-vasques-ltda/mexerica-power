@@ -236,6 +236,7 @@ describe('team Google OAuth client', () => {
     })
     const before = doc
     const original = remaining()
+
     config.byos.mexericaGoogleDirectOAuth = false
 
     expect(await (await app.request('/')).json()).toEqual({

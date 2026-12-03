@@ -383,6 +383,7 @@ describe('connecting through Composio', () => {
       encryptedClientSecret: fakeSeal('s'),
     }
     const direct = connection('alice', 'gmail', 'direct')
+
     delete direct.composioAccountId
     direct.encryptedAccessToken = fakeSeal('direct')
     saved.push(direct)
@@ -414,9 +415,12 @@ describe('connecting through Composio', () => {
     ])
     expect(requests.some(({ method }) => method === 'DELETE')).toBe(false)
     const list = await app.request('/personal-credentials', { headers: as('alice') })
-    expect(await list.json()).toMatchObject({
+    const result = await list.json()
+
+    expect(result).toMatchObject({
       credentials: [{ id: String(direct._id), available: false }, { id: String(saved[1]?._id) }],
     })
+    expect(result.credentials[1]).not.toHaveProperty('available')
   })
 
   test('without the server key (self-hosted) a team without a client is told to add one', async () => {
