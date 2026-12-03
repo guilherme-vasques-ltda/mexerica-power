@@ -3,7 +3,9 @@
 # com as variaveis que o backend recebe: a chave do RustFS da pilha so vai a
 # http://rustfs:9000, e um endereco de fora so com https, com outra chave e se
 # estiver na lista de origens aprovadas (arquivo arquivos-origens-aprovadas na
-# pasta da pilha: uma origem https://<servidor> por linha, # comenta).
+# pasta da pilha: uma origem https://<servidor> por linha, # comenta). O
+# endereco inteiro tem de ser igual a uma linha: espaco, quebra de linha ou
+# outro caractere de controle e recusado antes da comparacao.
 # O override roda este arquivo antes de subir o backend (servico
 # guarda-arquivos) e os scripts o rodam antes de mexer nos arquivos (funcao
 # conferir_arquivos do backup/lib.sh). Nao mostra chave nenhuma. Sai com 0 se
@@ -26,6 +28,10 @@ conferir() {
     return 0
   fi
   case $2 in
+    *[[:space:][:cntrl:]]*)
+      recusar "$1: o endereco de fora tem espaco, quebra de linha ou outro caractere de controle (ARQUIVOS_S3_ENDPOINT no .env)"
+      return 0
+      ;;
     https://*) ;;
     *)
       recusar "$1: o endereco de fora precisa comecar com https:// (ARQUIVOS_S3_ENDPOINT no .env)"
