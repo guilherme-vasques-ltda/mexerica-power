@@ -172,7 +172,6 @@ export async function runTurn(
         ...(data.trigger ? { trigger: data.trigger } : {}),
       })
       .catch(async (error: unknown) => {
-        // Requeue transient refusals after a delay. Another replica handles draining.
         const offline = reconnecting(error, head)
         const draining = error instanceof AppError && error.code === 'server_draining'
         const limited = outOfUsageUntilReset(error) && !fresh.some((message) => message.answers)

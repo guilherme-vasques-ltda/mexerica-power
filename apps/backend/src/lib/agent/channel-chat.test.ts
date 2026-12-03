@@ -56,6 +56,7 @@ useDb({
     ...memory,
     collection: (name: string) => {
       const collection = memory.collection(name)
+
       if (name !== 'agent_messages') return collection
 
       return {
@@ -1567,6 +1568,7 @@ describe('a channel wake cut off by a runtime restart', () => {
   test('retries the original file wake after restart when the answer lookup fails', async () => {
     await postFile()
     const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
+
     replyLookupUnavailable = true
     await cutOff(pending)
 
