@@ -35,7 +35,7 @@ export async function connectPersonalCredential(
     )
 
     if (isGoogle(provider) && !canOpenGoogleAuthorization(authorizeUrl, null)) {
-      const status = teamId ? await api.atlasGetTeamGoogleClient(teamId).catch(() => null) : null
+      const status = teamId ? await api.atlasGetTeamGoogleClient(teamId) : null
 
       if (!canOpenGoogleAuthorization(authorizeUrl, status)) {
         toast.error(

@@ -11,7 +11,7 @@ export function googleConnectionStatus(teamId: string) {
 }
 
 export function useGoogleConnectionStatus(teamId: string) {
-  const { data, isError } = useQuery(googleConnectionStatus(teamId))
+  const { data } = useQuery(googleConnectionStatus(teamId))
 
-  return isError ? undefined : data
+  return data
 }

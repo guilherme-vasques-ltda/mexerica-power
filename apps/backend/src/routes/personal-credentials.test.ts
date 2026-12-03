@@ -813,6 +813,26 @@ test('older clients keep using their original Gmail account and cannot overwrite
   expect(await (await read(botPath)).json()).toMatchObject({
     grant: { activeId: a, ids: [a], revision: 0 },
   })
+
+  const managed = {
+    _id: new ObjectId(),
+    userId: 'owner',
+    teamId: TEAM,
+    provider: 'gmail',
+    login: 'first@example.test',
+    composioAccountId: 'ca_reconnected',
+  }
+
+  saved.push(managed)
+  config.byos.mexericaGoogleDirectOAuth = false
+  const frozen = await token()
+
+  expect(frozen.status).toBe(409)
+  expect(await frozen.json()).toEqual({ code: 'google_direct_oauth_disabled' })
+  expect((await token(String(managed._id))).status).toBe(403)
+  config.byos.mexericaGoogleDirectOAuth = true
+  saved.pop()
+
   expect((await put(botPath, { ids: [a, b], activeId: b, revision: 0 })).status).toBe(204)
   expect((await put(botPath, { ids: [a], activeId: a, revision: 0 })).status).toBe(409)
   const oldSelection = { personalCredentialIds: ['gmail'] } as AgentCredentialAccess
