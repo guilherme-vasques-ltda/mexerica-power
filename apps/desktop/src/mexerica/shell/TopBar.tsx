@@ -9,6 +9,7 @@ import { SidebarToggleButton } from '../../components/sidebar/nav-stack'
 import { Button } from '../../components/ui/button'
 import { ThemeContext } from '../../hooks/useTheme'
 import { t } from '../../i18n'
+import { BRAND_NAME } from '../brand'
 import { BRAND_SYMBOL, brandLogo } from '../brandAssets'
 
 import { TopBarSlotContext } from './topBarSlot'
@@ -168,7 +169,7 @@ export function TopBar({
         <div className="pointer-events-none absolute inset-x-0 bottom-0 top-[var(--sheet-inset)] flex items-center justify-center">
           <img
             src={compact ? BRAND_SYMBOL : brandLogo(theme)}
-            alt="Mexerica"
+            alt={BRAND_NAME}
             draggable={false}
             className="block h-7 select-none"
           />

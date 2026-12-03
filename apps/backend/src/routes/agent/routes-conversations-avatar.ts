@@ -7,7 +7,6 @@ import {
   ALL_BOT_AVATARS,
   BOT_AVATAR_BACKGROUNDS,
   derivedAvatar,
-  derivedUpstreamAvatar,
   isBotAvatar,
 } from '@/lib/agent/bot-avatars'
 import { botInstructions } from '@/lib/agent/bot-instructions'
@@ -66,12 +65,12 @@ agent.patch('/conversations/:sessionId/avatar', async (c) => {
   if (!conversation || conversation.userId !== userId)
     throw new AppError(404, 'not_found', 'Conversation not found')
   const { avatar: requested, background } = body.data
-  const legacyEcho = background !== undefined && requested === derivedUpstreamAvatar(sessionId)
+  const legacyEdit = background !== undefined && requested !== null && UPSTREAM_FACE.test(requested)
 
-  if (legacyEcho && !conversation.avatar)
+  if (legacyEdit && !conversation.avatar)
     throw new AppError(400, 'invalid_request', 'Only a Bot has a face to change')
   const avatar =
-    legacyEcho && conversation.avatar && isMexeriquinha(conversation.avatar)
+    legacyEdit && conversation.avatar && isMexeriquinha(conversation.avatar)
       ? conversation.avatar
       : requested
 
@@ -84,10 +83,10 @@ agent.patch('/conversations/:sessionId/avatar', async (c) => {
       avatar,
       userId,
       background,
-      legacyEcho ? conversation.avatar : undefined,
+      legacyEdit ? conversation.avatar : undefined,
     ))
   ) {
-    if (legacyEcho) throw new AppError(409, 'conflict', 'The face changed. Try again.')
+    if (legacyEdit) throw new AppError(409, 'conflict', 'The face changed. Try again.')
     if (body.data.avatar !== null && !conversation.avatar)
       throw new AppError(400, 'invalid_request', 'Only a Bot has a face to change')
     throw new AppError(404, 'not_found', 'Conversation not found')

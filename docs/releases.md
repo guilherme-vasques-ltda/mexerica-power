@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Releases
 
 Desktop, Backend and iOS have independent versions in their `apps/*/package.json`
@@ -91,6 +93,25 @@ version (or the published digest) in your deployment.
 Building this image does not modify the Compose development stack or any hosted
 production deployment. Production deployment configuration and credentials are
 managed independently.
+
+### Updating and rolling back Bot avatars
+
+For a self-hosted deployment, update the backend first, then Desktop. A newer
+Desktop can still create a Bot and finish onboarding on an older server, but
+role selection requires a server that advertises support.
+
+On the new server, people using an older Desktop can still save names,
+instructions and background colors. Their editor sends its displayed face
+along with the color, even if they did not choose a face. If the Bot has a
+role, the server preserves it: the old editor cannot replace it with a legacy
+face. If the face changes while the server is saving, reopen the editor and
+apply the color again.
+
+If you roll back only the backend, keep the newer Desktop. For Bots with a
+stored role, edit text without changing the face or its color until the
+compatible backend is back. If you must roll back both components, suspend
+Bot edits first, take a backup, verify that it can be restored, and plan the
+restore before allowing writes. Neither old component protects stored roles.
 
 ## iOS
 

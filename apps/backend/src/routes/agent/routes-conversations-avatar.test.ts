@@ -211,7 +211,7 @@ test('advertises support for role avatars', async () => {
   expect(await response.json()).toEqual({ roleAvatars: true })
 })
 
-test('a legacy editor echo preserves the stored role; a different face is a choice', async () => {
+test('a legacy editor echo preserves the stored role; a face without a tint is a choice', async () => {
   currentAvatar = 'codaba'
   const fallback = derivedUpstreamAvatar('s1')
   const response = await pick(fallback, teamId, 'none')
@@ -225,10 +225,36 @@ test('a legacy editor echo preserves the stored role; a different face is a choi
   expect(backgrounds).toEqual(['sky'])
   expect(pruned).toEqual([])
   expect(fallback).not.toBe('07-ada')
-  expect((await pick('07-ada', teamId, 'none')).status).toBe(200)
+  expect((await pick('07-ada')).status).toBe(200)
   expect(saved).toEqual(['codaba', '07-ada'])
   expect((await pick(fallback)).status).toBe(200)
   expect(saved.at(-1)).toBe(fallback)
+})
+
+test('a legacy tint edit keeps a role chosen after the old editor opened', async () => {
+  const oldFace = '07-ada'
+
+  expect(oldFace).not.toBe(derivedUpstreamAvatar('s1'))
+  currentAvatar = 'codaba'
+  const response = await pick(oldFace, teamId, 'sky')
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({ avatar: 'codaba', background: 'sky' })
+  expect(saved).toEqual(['codaba'])
+  expect(backgrounds).toEqual(['sky'])
+  expect(pruned).toEqual([])
+})
+
+test('a legacy tint edit cannot replace a role chosen between the server read and write', async () => {
+  currentAvatar = '07-ada'
+  concurrentAvatar = 'codaba'
+  const response = await pick(currentAvatar, teamId, 'sky')
+
+  expect(response.status).toBe(409)
+  expect(currentAvatar).toBe('codaba')
+  expect(saved).toEqual([])
+  expect(backgrounds).toEqual([])
+  expect(pruned).toEqual([])
 })
 
 test('the legacy echo cannot bypass ownership or replace a concurrent face pick', async () => {

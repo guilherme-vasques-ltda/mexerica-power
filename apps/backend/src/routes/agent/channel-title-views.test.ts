@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { beforeEach, expect, test } from 'bun:test'
@@ -102,14 +103,14 @@ test('alone in an unnamed chat, the viewer sees their own name', async () => {
 })
 
 // A Bot's 1:1 chat has no name of its own: it is called by the Bot wherever it shows.
-async function botChat(title: string) {
+async function botChat(title: string, avatar = '07-ada') {
   await agentConversations().insertOne({
     sessionId: 'bot',
     userId: ann,
     teamId,
     title: 'Writer',
     firstMessage: '',
-    avatar: '07-ada',
+    avatar,
   } as never)
   await agentConversations().insertOne({
     sessionId: 'bot-chat',
@@ -146,4 +147,27 @@ test("renaming a Bot's chat renames the Bot, and the chat stores no name", async
   expect(response.status).toBe(200)
   expect((await agentConversations().findOne({ sessionId: 'bot' }))?.title).toBe('Scout')
   expect((await agentConversations().findOne({ sessionId: 'bot-chat' }))?.title).toBe('')
+})
+
+test('an old editor saves a name, a tint and instructions on the same Bot without losing its role', async () => {
+  await botChat('', 'codaba')
+  for (const [field, body] of Object.entries({
+    title: { title: 'Scout' },
+    avatar: { avatar: '07-ada', background: 'sky' },
+    instructions: { instructions: 'Review releases weekly.' },
+  })) {
+    const response = await app.request(`/agent/conversations/bot/${field}?teamId=${teamId}`, {
+      method: 'PATCH',
+      headers: { authorization: 'Bearer test-token', 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+
+    expect(response.status).toBe(200)
+  }
+  expect(await agentConversations().findOne({ sessionId: 'bot' })).toMatchObject({
+    title: 'Scout',
+    avatar: 'codaba',
+    avatarBackground: 'sky',
+    instructions: 'Review releases weekly.',
+  })
 })
