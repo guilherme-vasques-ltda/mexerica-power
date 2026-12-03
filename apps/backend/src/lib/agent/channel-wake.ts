@@ -154,7 +154,7 @@ export async function withChannelPosts<
 >(agentSessionId: string, ownerId: string, messages: M[]) {
   const kept: M[] = []
   // Each channel's place before the notice, the place it was shown up to, and its post count then.
-  const read: [AgentConversation, number | undefined, number | undefined, number][] = []
+  const read: [AgentConversation, number | undefined, number, number][] = []
 
   for (const message of messages) {
     const channelId = channelIdOf(message)
@@ -172,7 +172,13 @@ export async function withChannelPosts<
     const page = await readChannelMessages(channel, agentSessionId, ownerId, true)
 
     if (page.messages.length === 0) continue
-    read.push([channel, channel.agentReadIndex?.[agentSessionId], page.upTo, channel.messageCount])
+    if (page.upTo !== undefined)
+      read.push([
+        channel,
+        channel.agentReadIndex?.[agentSessionId],
+        page.upTo,
+        channel.messageCount,
+      ])
     const channelPost = message.metadata && (await newestPost(channel, page))
 
     kept.push({
@@ -190,11 +196,12 @@ export async function withChannelPosts<
      * Marks the posts read; what it returns takes that back. Given the messages
      * of a turn a restart cut off, it leaves read each channel the agent posted
      * in since, as the restart came after its answer (#5554), and returns those
-     * messages without that channel's wake.
+     * messages without that channel's wake. An attachment page without a read
+     * target stays unread and retries: a later post alone does not prove it was answered.
      */
     markRead: async () => {
       for (const [channel, , upTo] of read)
-        if (upTo !== undefined) await markChannelRead(channel.sessionId, agentSessionId, upTo)
+        await markChannelRead(channel.sessionId, agentSessionId, upTo)
 
       return async (cutOff: M[] = []) => {
         const answered = new Set<string>()
@@ -212,8 +219,7 @@ export async function withChannelPosts<
             }))
 
           if (replied) answered.add(channel.sessionId)
-          else if (upTo !== undefined)
-            await unmarkChannelRead(channel.sessionId, agentSessionId, from, upTo)
+          else await unmarkChannelRead(channel.sessionId, agentSessionId, from, upTo)
         }
 
         return cutOff.filter((message) => !answered.has(channelIdOf(message) ?? ''))

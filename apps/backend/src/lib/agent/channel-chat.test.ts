@@ -1426,7 +1426,7 @@ describe('an agent whose computer is offline', () => {
 })
 
 // The turn the wake started, its runtime restarting under it with `answer` said there first.
-async function cutOff(pending: PendingUserMessage[], answer?: string) {
+async function cutOff(pending: PendingUserMessage[], answer?: string, replyTo?: number) {
   const agent = (await agentConversations().findOne({ sessionId: 'agent-a' }))!
 
   installTurnRunner({
@@ -1436,7 +1436,7 @@ async function cutOff(pending: PendingUserMessage[], answer?: string) {
       return { mode: 'queued' }
     },
     runAgentForTrigger: async () => {
-      if (answer) await postAsAgent('channel', agent, answer)
+      if (answer) await postAsAgent('channel', agent, answer, [], replyTo)
 
       return { status: 'completed', finishReason: 'connection-lost' }
     },
@@ -1549,12 +1549,36 @@ describe('a channel wake cut off by a runtime restart', () => {
       files: [{ type: 'transfer-upload', groupId: 'g1', status: 'ready', files: [] }],
     })
 
-  test('does not retry an answered file post or advance the unread file cursor after restart', async () => {
+  test('retries a file wake after restart despite a Bot post with no proven link to the wake', async () => {
     await postFile()
-    await cutOff(await listPendingUserMessages('agent-a-owner', 'agent-a'), 'here')
+    const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
+
+    await cutOff(pending, 'here')
 
     expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
-    expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toEqual([])
+    expect(pending).toHaveLength(1)
+    expect((await listPendingUserMessages('agent-a-owner', 'agent-a')).map((m) => m.id)).toEqual(
+      pending.map((m) => m.id),
+    )
+  })
+
+  test('retries a file wake after restart when the Bot explicitly answered an earlier post', async () => {
+    await say('earlier question')
+    await catchUp()
+    await agentConversations().updateOne(
+      { sessionId: 'channel' },
+      { $set: { 'agentReadIndex.agent-a': 0 } },
+    )
+    await postFile()
+    const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
+
+    await cutOff(pending, 'answer to the earlier question', 0)
+
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(0)
+    expect(pending).toHaveLength(1)
+    expect((await listPendingUserMessages('agent-a-owner', 'agent-a')).map((m) => m.id)).toEqual(
+      pending.map((m) => m.id),
+    )
   })
 
   test('retries an unanswered file post and leaves the file unread after restart', async () => {
@@ -1565,8 +1589,8 @@ describe('a channel wake cut off by a runtime restart', () => {
     expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toHaveLength(1)
   })
 
-  test('retries the original file wake after restart when the answer lookup fails', async () => {
-    await postFile()
+  test('retries the original text wake after restart when the answer lookup fails', async () => {
+    await say('needs a reply')
     const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
 
     replyLookupUnavailable = true
