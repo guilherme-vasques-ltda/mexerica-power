@@ -203,6 +203,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('team Boards on MongoDB', () => {
   test('a conversation bearer can create and read Boards in its own team', async () => {
     const mint = (credentialLimit?: Record<string, string[]>) =>
       mintPreviewMcpToken({
+        apiOrigin: 'https://unit-test.invalid',
         userId: EDITOR.toHexString(),
         sessionId: BOT,
         teamId: TEAM.toHexString(),
@@ -278,6 +279,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('team Boards on MongoDB', () => {
     ).json()) as { id: string }
     const streamPath = `/teams/${TEAM.toHexString()}/agent-changes`
     const token = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
       userId: EDITOR.toHexString(),
       sessionId: BOT,
       teamId: TEAM.toHexString(),

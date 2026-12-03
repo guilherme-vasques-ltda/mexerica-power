@@ -78,7 +78,7 @@ export async function mintPreviewMcpToken(args: {
   conversationOwnerUserId?: string
   sessionId: string
   teamId: string
-  apiOrigin?: string
+  apiOrigin: string
   ttlSec?: number
   humanTurn?: boolean
   /** The delegating party, recorded as the RFC 8693 `act` claim. */
@@ -89,6 +89,8 @@ export async function mintPreviewMcpToken(args: {
   credentialLimit?: CredentialLimit
   resources?: string[]
 }): Promise<string> {
+  const origin = args.apiOrigin?.trim().replace(/\/$/u, '')
+  if (!origin) throw new Error('An API origin is required to mint a preview MCP token')
   const now = Math.floor(Date.now() / 1000)
   const ttlExpiry = now + (args.ttlSec ?? DEFAULT_TTL_SEC)
   const actor = typeof args.actor === 'string' ? { sub: args.actor } : args.actor
@@ -99,7 +101,7 @@ export async function mintPreviewMcpToken(args: {
     own: args.conversationOwnerUserId ?? args.userId,
     sid: args.sessionId,
     tid: args.teamId,
-    ori: (args.apiOrigin ?? 'https://api.nuphos.ai').replace(/\/$/u, ''),
+    ori: origin,
     ...(args.humanTurn ? { hum: true as const } : {}),
     jti: randomUUID(),
     ...(actor ? { act: actor } : {}),

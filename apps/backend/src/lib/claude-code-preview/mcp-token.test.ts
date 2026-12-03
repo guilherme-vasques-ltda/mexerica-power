@@ -12,6 +12,7 @@ import {
 describe('preview MCP token', () => {
   test('round-trips its (user, session, team) scope', async () => {
     const token = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
       userId: 'user-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
@@ -23,7 +24,7 @@ describe('preview MCP token', () => {
       own: 'user-1',
       sid: 'conv-1',
       tid: 'team-1',
-      ori: 'https://api.nuphos.ai',
+      ori: 'https://unit-test.invalid',
     })
     // Never the general session-token shape — only conversation-aware
     // middleware may accept it.
@@ -32,6 +33,7 @@ describe('preview MCP token', () => {
 
   test('binds a shared-channel actor separately from the conversation owner', async () => {
     const token = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
       userId: 'actor-2',
       conversationOwnerUserId: 'owner-1',
       sessionId: 'conv-1',
@@ -48,6 +50,7 @@ describe('preview MCP token', () => {
 
   test('rejects tampered payloads and garbage', async () => {
     const token = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
       userId: 'user-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
@@ -67,6 +70,7 @@ describe('preview MCP token', () => {
 
   test('rejects expired tokens', async () => {
     const token = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
       userId: 'user-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
@@ -74,6 +78,17 @@ describe('preview MCP token', () => {
     })
 
     expect(verifyPreviewMcpToken(token)).toBeNull()
+  })
+
+  test('does not mint without an API origin', async () => {
+    await expect(
+      mintPreviewMcpToken({
+        userId: 'user-1',
+        sessionId: 'conv-1',
+        teamId: 'team-1',
+        apiOrigin: '',
+      }),
+    ).rejects.toThrow('An API origin is required')
   })
 
   test('binds the token to its API origin', async () => {
@@ -116,6 +131,7 @@ describe('scopedPathAllowed', () => {
 describe('personalCredentialSubject', () => {
   const mint = (humanTurn?: boolean) =>
     mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
       userId: 'actor-2',
       conversationOwnerUserId: 'owner-1',
       sessionId: 'conv-1',
@@ -149,6 +165,7 @@ describe('personalCredentialSubject', () => {
 describe('redactSignedTokens', () => {
   test('replaces tokens this backend signed, including inside raw JSON', async () => {
     const token = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
       userId: 'user-1',
       sessionId: 'conv-1',
       teamId: 'team-1',
