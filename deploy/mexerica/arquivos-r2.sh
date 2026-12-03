@@ -8,7 +8,7 @@
 #   arquivos-r2.sh --comecar     marca a troca em andamento (o backup para de rodar)
 #   arquivos-r2.sh               copia RustFS -> R2 (dia da troca)
 #   arquivos-r2.sh --volta       copia R2 -> RustFS (caminho de volta)
-#   arquivos-r2.sh --concluir    confere o backend que subiu e tira a marca
+#   arquivos-r2.sh --concluir    confere o backend que subiu, na direcao da ultima copia, e tira a marca
 #   ... --substituir-colisoes    mostra as colisoes e, so com SUBSTITUIR digitado, troca no destino
 #
 # Toda acao pega a mesma trava do backup e da restauracao (backup.conf): com um
@@ -33,6 +33,12 @@ for argumento in "$@"; do
   esac
 done
 case $ACAO in ida | volta) ;; *) [ "$SUBSTITUIR" = 0 ] || falha 2 "--substituir-colisoes so vale na copia" ;; esac
+# O docker compose da preferencia as variaveis exportadas no shell sobre o
+# .env: com elas, o --concluir da volta compararia um backend ainda no R2 com
+# uma receita tambem no R2. Para em vez de limpar em silencio.
+herdadas=$(compgen -e | grep '^ARQUIVOS_S3_' | tr '\n' ' ') || true
+[ -z "$herdadas" ] ||
+  falha 2 "este shell exporta $herdadas; o docker compose usaria esses valores no lugar do .env. Rode num shell sem elas (unset $herdadas); nada foi alterado"
 carregar_config
 precisa docker jq flock
 preparar_pastas
@@ -50,6 +56,17 @@ JSON=$(dc config --format json) || falha 2 "docker compose config falhou"
 lojas "$JSON" || falha 2 "nao achei na receita onde o backend guarda os arquivos"
 
 if [ "$ACAO" = concluir ]; then
+  # A direcao vem da ultima copia conferida depois do ultimo --comecar: a ida
+  # so conclui com os dois armazenamentos fora (na origem aprovada, conferida
+  # acima), e a volta so com os dois no RustFS da pilha.
+  sentido=$(awk '/^troca de armazenamento comecada/ { s = "" } /^copia (ida|volta) conferida/ { s = $2 } END { print s }' "$MARCA")
+  case $sentido in
+    ida) [ ${#LOJAS_FORA[@]} = 2 ] ||
+      falha 2 "a ultima copia foi para fora, mas a receita guarda fora so: ${LOJAS_FORA[*]:-nada}. Confira as linhas ARQUIVOS_S3_ do .env e suba de novo; a marca continua" ;;
+    volta) [ ${#LOJAS_FORA[@]} = 0 ] ||
+      falha 2 "a ultima copia foi a volta ao RustFS, mas a receita ainda guarda fora: ${LOJAS_FORA[*]}. Tire as linhas ARQUIVOS_S3_ do .env e suba de novo; a marca continua" ;;
+    *) falha 2 "nenhuma copia conferida desde o --comecar; rode a copia antes do --concluir (veja arquivos-r2.md)" ;;
+  esac
   BACKEND=$(dc ps -q backend)
   [ -n "$BACKEND" ] || falha 2 "o backend nao esta rodando; suba antes com: docker compose up -d --wait --wait-timeout 600"
   conferir_aplicada "$JSON" "$BACKEND" ||
@@ -118,4 +135,5 @@ for loja in "${LOJAS_FORA[@]}"; do
     *) falha 7 "a copia de $loja falhou ou nao confere; nada foi apagado nem trocado, rode de novo" ;;
   esac
 done
+printf 'copia %s conferida em %s\n' "$ACAO" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >>"$MARCA"
 log "copia conferida. Siga o passo a passo em arquivos-r2.md"
