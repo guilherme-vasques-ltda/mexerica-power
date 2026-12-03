@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { mock, test } from 'node:test'
 
+import { Window } from 'happy-dom'
+import { act, createElement } from 'react'
+
 import { appLink } from '../../../backend/src/mexerica/app-link.ts'
 
 import type { AgentChatDeepLinkPayload } from '../../electron/agent-chat-deeplink.ts'
@@ -18,7 +21,7 @@ const chat = appLink('fixture-chat')
 const oauth = `${appLink('fixture-oauth')}?state=fixture`
 const payload: AgentChatDeepLinkPayload = {
   prompt: 'Fixture draft',
-  files: ['fixture.txt'],
+  files: ['fixture.png'],
   cwd: 'fixture',
   source: 'fixture',
   teamId: 'fixture-team',
@@ -82,24 +85,44 @@ for (const connector of [
   })
 }
 mock.method(globalThis, 'fetch', () => assert.fail('No network access in this test'))
-mock.module('react', {
+const readImageAttachment = mock.fn(async (_path: string) => ({ url: 'data:image/png;base64,' }))
+
+mock.module('../api.ts', {
+  namedExports: { api: { readImageAttachment }, isNetworkError: assert.fail },
+})
+mock.module('../i18n/index.ts', { namedExports: { t: (message: string) => message } })
+mock.module('../components/agent/panel/composerSerialize.ts', {
   namedExports: {
-    useLayoutEffect: (effect: () => void) => {
-      effect()
-    },
+    focusAtEndSoon: assert.fail,
+    readEditorText: () => '',
+    renumberImageRefs: assert.fail,
+    restoreEditorText: mock.fn(),
   },
 })
-Object.defineProperty(globalThis, 'requestAnimationFrame', {
-  value: (callback: (time: number) => void) => {
+const dom = new Window()
+
+Object.assign(globalThis, {
+  window: dom,
+  document: dom.document,
+  localStorage: dom.localStorage,
+  IS_REACT_ACT_ENVIRONMENT: true,
+  requestAnimationFrame: (callback: (time: number) => void) => {
     callback(0)
 
     return 0
   },
+  cancelAnimationFrame: mock.fn(),
 })
 
+const { createRoot } = await import('react-dom/client')
 const { findDeepLinkInArgv, flushPendingDeepLinks, handleDeepLink, initDeepLinkWindowHooks } =
   await import('../../electron/main/deep-links.ts')
 const { useComposerSeed } = await import('../components/agent/panel/useComposerSeed.ts')
+const { useComposerState } = await import('../components/agent/panel/useComposerState.ts')
+const { useComposerDraft } = await import('../components/agent/panel/useComposerDraft.ts')
+const { claimComposerDrafts, saveComposerDraft } =
+  await import('../components/agent/panel/composerDrafts.ts')
+const { publicChatDraft } = await import('./public-chat-draft.ts')
 
 function windowFixture() {
   const deliveries: { channel: string; payload: unknown }[] = []
@@ -132,7 +155,7 @@ function fromArgv(url: string) {
 
 for (const cold of [true, false]) {
   for (const switchAccount of [false, true]) {
-    test(`public chat opens as a draft (${cold ? 'cold' : 'warm'}, ${switchAccount ? 'switched' : 'active'} account)`, () => {
+    test(`public chat opens an unread draft (${cold ? 'cold' : 'warm'}, ${switchAccount ? 'switched' : 'active'} account)`, async () => {
       ready = !cold
       switched = switchAccount
       const { deliveries, show } = windowFixture()
@@ -151,6 +174,7 @@ for (const cold of [true, false]) {
       assert.equal(deliveries.length, 1)
       assert.equal(deliveries[0]?.channel, 'deep-link:agent-chat')
       const draft = deliveries[0]?.payload as AgentChatDeepLinkPayload
+      const seed = publicChatDraft(draft, 1)
       const upload = mock.fn()
       const send = mock.fn((_text: string, files: string[]) => {
         for (const file of files) upload(file)
@@ -158,36 +182,68 @@ for (const cold of [true, false]) {
         return true
       })
       const insertText = mock.fn()
-      let filePaths: string[] = []
-      const state = {
-        seedAlreadySeen: () => false,
-        setFilePaths: (update: (previous: string[]) => string[]) => {
-          filePaths = update(filePaths)
-        },
-      } as unknown as Parameters<typeof useComposerSeed>[0]
+      const root = createRoot(dom.document.createElement('div') as unknown as HTMLElement)
+      let composer: ReturnType<typeof useComposerState> | undefined
 
-      useComposerSeed(state, {
-        readOnly: false,
-        sendBlocked: false,
-        streaming: false,
-        pendingSeed: {
-          text: draft.prompt,
-          filePaths: draft.files,
-          autoSend: draft.autoSend,
-          nonce: 1,
-        },
-        onSend: send,
-        clearDraft: mock.fn(),
-        insertText,
-        insertMention: assert.fail,
-      })
+      readImageAttachment.mock.resetCalls()
 
-      assert.equal(send.mock.callCount(), 0, 'the composer must wait for a user action')
-      assert.equal(upload.mock.callCount(), 0)
-      assert.deepEqual(draft, { ...payload, autoSend: false })
-      assert.deepEqual(insertText.mock.calls[0]?.arguments, [payload.prompt, { appendToEnd: true }])
-      assert.deepEqual(filePaths, payload.files)
-      assert.equal(captureMain.mock.calls.at(-1)?.arguments[1]?.auto_send, false)
+      function Fixture() {
+        composer = useComposerState({
+          hero: false,
+          readOnly: false,
+          streaming: false,
+          autoFocus: false,
+        })
+        useComposerSeed(composer, {
+          readOnly: false,
+          sendBlocked: false,
+          streaming: false,
+          pendingSeed: seed,
+          onSend: send,
+          clearDraft: mock.fn(),
+          insertText,
+          insertMention: assert.fail,
+        })
+
+        return null
+      }
+
+      try {
+        await act(() => root.render(createElement(Fixture)))
+        assert.equal(send.mock.callCount(), 0, 'the composer must wait for a user action')
+        assert.equal(upload.mock.callCount(), 0)
+        assert.deepEqual(draft, { ...payload, autoSend: false })
+        assert.deepEqual(insertText.mock.calls[0]?.arguments, [
+          'Fixture draft\n\nWorking directory: fixture\n\nSource: fixture',
+          { appendToEnd: true },
+        ])
+        assert.deepEqual(composer?.filePaths, payload.files)
+        assert.equal(captureMain.mock.calls.at(-1)?.arguments[1]?.auto_send, false)
+        assert.equal(
+          readImageAttachment.mock.callCount(),
+          0,
+          'no preview read before a user action',
+        )
+        const localImage = 'picked.png'
+
+        await act(async () => {
+          composer?.setFilePaths((paths) => [...paths, localImage])
+        })
+        assert.deepEqual(
+          readImageAttachment.mock.calls.map((call) => call.arguments[0]),
+          [localImage],
+        )
+        readImageAttachment.mock.resetCalls()
+        await act(async () => {
+          composer?.allowAttachmentPreviews(payload.files)
+        })
+        assert.deepEqual(
+          readImageAttachment.mock.calls.map((call) => call.arguments[0]),
+          payload.files,
+        )
+      } finally {
+        await act(() => root.unmount())
+      }
     })
   }
 }
@@ -223,4 +279,48 @@ test('cold launch reports an OAuth callback with no pending attempt', () => {
   assert.deepEqual(deliveries, [
     { channel: 'deep-link:connector-stale', payload: { name: 'GitHub' } },
   ])
+})
+
+test('restoring a draft keeps each link attachment unread until it is selected for preview', async () => {
+  const files = ['first.png', 'second.png'] as const
+  const key = 'fixture-draft'
+
+  claimComposerDrafts('fixture-user')
+  saveComposerDraft(key, {
+    text: '',
+    filePaths: [...files],
+    folderPaths: [],
+    deferredPreviewPaths: [...files],
+  })
+  readImageAttachment.mock.resetCalls()
+  const root = createRoot(dom.document.createElement('div') as unknown as HTMLElement)
+  let composer: ReturnType<typeof useComposerState> | undefined
+
+  function Fixture() {
+    composer = useComposerState({
+      hero: false,
+      readOnly: false,
+      streaming: false,
+      autoFocus: false,
+    })
+    useComposerDraft(composer, key)
+
+    return createElement('div', { ref: composer.ref })
+  }
+
+  try {
+    await act(() => root.render(createElement(Fixture)))
+    assert.deepEqual(composer?.filePaths, files)
+    assert.equal(readImageAttachment.mock.callCount(), 0)
+    await act(async () => {
+      composer?.allowAttachmentPreviews([files[0]])
+    })
+    assert.deepEqual(
+      readImageAttachment.mock.calls.map((call) => call.arguments[0]),
+      [files[0]],
+    )
+    assert.deepEqual(composer?.deferredPreviewPaths, [files[1]])
+  } finally {
+    await act(() => root.unmount())
+  }
 })

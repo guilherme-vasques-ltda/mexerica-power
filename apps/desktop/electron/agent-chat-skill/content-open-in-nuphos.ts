@@ -28,6 +28,7 @@ scripts/open-in-nuphos --source ${source} --team-id team_xxx --prompt "Investiga
 
 The helper opens \`${appLink('agent-chat')}\` and fills a draft with the prompt and local file attachments.
 Review the draft in Mexerica and send it yourself. Opening the link does not upload files or send the message.
+Mexerica lists attachments by name and type. It reads them only when you request a preview or send the draft.
 
 Prefer passing files for logs or large command output instead of pasting everything into the prompt.
 `

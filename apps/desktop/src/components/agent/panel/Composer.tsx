@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { useState } from 'react'
 
@@ -201,6 +202,8 @@ export function Composer({
               filePaths={filePaths}
               folderPaths={state.folderPaths}
               imageThumbs={state.imageThumbs}
+              deferredPreviewPaths={state.deferredPreviewPaths}
+              onPreview={(path) => state.allowAttachmentPreviews([path])}
               onRemove={state.removeAttachment}
             />
           )}

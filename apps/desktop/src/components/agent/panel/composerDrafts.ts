@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 export type ComposerDraft = {
   text: string
   filePaths: string[]
   folderPaths: string[]
+  deferredPreviewPaths?: string[]
 }
 
 type StoredDraft = ComposerDraft & { updatedAt: number }
@@ -37,10 +39,13 @@ function read(storage: Storage | undefined): DraftStore {
 
     for (const [key, value] of Object.entries(parsed?.drafts ?? {})) {
       if (typeof value?.text !== 'string') continue
+      const deferred = strings(value.deferredPreviewPaths)
+
       drafts[key] = {
         text: value.text,
         filePaths: strings(value.filePaths),
         folderPaths: strings(value.folderPaths),
+        ...(deferred.length > 0 && { deferredPreviewPaths: deferred }),
         updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : 0,
       }
     }
@@ -99,7 +104,14 @@ export function loadComposerDraft(key: string, storage = defaultStorage()): Comp
   const draft = unsaved.get(key) ?? store.drafts[key]
 
   return draft
-    ? { text: draft.text, filePaths: draft.filePaths, folderPaths: draft.folderPaths }
+    ? {
+        text: draft.text,
+        filePaths: draft.filePaths,
+        folderPaths: draft.folderPaths,
+        ...(draft.deferredPreviewPaths?.length && {
+          deferredPreviewPaths: draft.deferredPreviewPaths,
+        }),
+      }
     : null
 }
 
