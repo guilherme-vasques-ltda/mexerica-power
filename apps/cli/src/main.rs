@@ -611,12 +611,10 @@ async fn read_avatar(source: &str) -> Result<Vec<u8>> {
 /// state. Only a missing session waits, for the browser sign-in.
 async fn tui(start: app::Start, team: Option<String>) -> Result<i32> {
     let (api_url, session) = config::target();
-    let token = match session.token {
-        Some(token) => token,
-        None => login::login(&api_url, false).await?.token.unwrap_or_default(),
-    };
+    let session = if session.token.is_some() { session } else { login::login(&api_url, false).await? };
+    let token = session.token.clone().unwrap_or_default();
     let app = app::App::new(Api::new(api_url, token), config::read_prefs());
-    if let Some((team_id, session_id)) = app.run(start, team).await? {
+    if let Some((team_id, session_id)) = app.run(start, team, session).await? {
         let web = std::env::var("NUPHOS_WEB_URL").unwrap_or_else(|_| "https://nuphos.ai".into());
         let path = render::clean(&format!("/teams/{team_id}/agent/{session_id}"));
         println!("Task: {}{path}", web.trim_end_matches('/'));
@@ -630,23 +628,41 @@ async fn tui(start: app::Start, team: Option<String>) -> Result<i32> {
 /// the browser when there is none; commands fail instead, since nobody may be
 /// there to finish a browser sign-in.
 async fn sign_in(interactive: bool) -> Result<(Api, Value, Vec<Value>)> {
+    sign_in_with(interactive, async |api_url| login::login(api_url, false).await).await
+}
+
+async fn sign_in_with(
+    interactive: bool,
+    login: impl AsyncFnOnce(&str) -> Result<config::Session>,
+) -> Result<(Api, Value, Vec<Value>)> {
     let (api_url, session) = config::target();
     if let Some(token) = session.token.clone() {
         let api = Api::new(api_url.clone(), token);
         match tokio::try_join!(api.me(), api.teams()) {
             Ok((me, teams)) => return Ok((api, me, teams)),
             // Expired or signed out elsewhere.
-            Err(e) if e.is_rejected_token() => config::forget_rejected(&session)?,
+            Err(e) if e.is_rejected_token() => {
+                if !config::forget_rejected(&session)? {
+                    bail!("your sign-in was rejected; run the command again");
+                }
+            }
             Err(e) => return Err(e.into()),
         }
     }
     if !interactive {
         bail!("not signed in; run `nuphos login` (it can use Nuphos Desktop's sign-in)");
     }
-    let session = login::login(&api_url, false).await?;
-    let api = Api::new(api_url, session.token.unwrap_or_default());
-    let (me, teams) = tokio::try_join!(api.me(), api.teams())?;
-    Ok((api, me, teams))
+    let session = login(&api_url).await?;
+    let api = Api::new(api_url, session.token.clone().unwrap_or_default());
+    match tokio::try_join!(api.me(), api.teams()) {
+        Ok((me, teams)) => Ok((api, me, teams)),
+        Err(e) => {
+            if e.is_rejected_token() {
+                config::forget_rejected(&session)?;
+            }
+            Err(e.into())
+        }
+    }
 }
 
 #[cfg(test)]

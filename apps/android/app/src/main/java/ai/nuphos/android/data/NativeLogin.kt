@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 import kotlinx.serialization.json.*
@@ -79,7 +80,7 @@ class NativeLogin internal constructor(
                 checkOpen()
                 if (!claimed.compareAndSet(false, true)) throw IOException("Sign-in already completed.")
                 // Mark delivery before responding: resuming the app must not cancel redemption.
-                respond(socket, 200, "<p>Return to Nuphos to finish sign-in.</p><a href=\"nuphos://google-callback\">Return to Nuphos</a>")
+                respond(socket, 200, "<p>Return to Mexerica to finish sign-in.</p><a href=\"${NuphosWeb.CALLBACK_SCHEME}://google-callback\">Return to Mexerica</a>")
                 server.close()
                 if (result is NuphosWeb.CallbackResult.Failure) throw IOException(result.message)
                 return (result as NuphosWeb.CallbackResult.Code).code

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Scenarios about connecting a provider from the Connectors dialog.
 import assert from 'node:assert/strict'
 import { writeFileSync } from 'node:fs'
@@ -83,7 +84,7 @@ export const connectorScenarios: Scenario[] = [
     },
   },
   {
-    // #2918: Cloudflare's rejection reached only the nuphos:// deep link; when the app did
+    // #2918: Cloudflare's rejection reached only the mexerica:// deep link; when the app did
     // not receive it, the dialog waited ten minutes and people retried.
     name: 'Cloudflare rejecting the authorization shows its reason in the app',
     run: async (page, stack) => {

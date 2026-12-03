@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { test } from 'bun:test'
@@ -166,7 +167,7 @@ test("a page of another team opens on a new chat in that team, not in the chat's
   })
 })
 
-// #4558: a nuphos://open link to a team, as a web page opens the app with.
+// #4558: a mexerica://open link to a team, as a web page opens the app with.
 test("a link to another team goes to that team on a new chat, not in the chat's dock", async () => {
   const { selectBucket, selectScope, sessionKeyOf } = await import('./store/workspaceState')
   const other = '0123456789abcdef01234568'

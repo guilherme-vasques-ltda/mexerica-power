@@ -17,6 +17,10 @@ struct Backend {
 
 impl Backend {
     fn answering(status: &'static str, body: &'static str) -> Self {
+        Self::answering_after(status, body, || {})
+    }
+
+    fn answering_after(status: &'static str, body: &'static str, before_reply: impl Fn() + Send + 'static) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
         let seen = Arc::new(Mutex::new(Vec::new()));
@@ -30,6 +34,7 @@ impl Backend {
                     head.push(byte[0]);
                 }
                 log.lock().unwrap().push(String::from_utf8_lossy(&head).to_lowercase());
+                before_reply();
                 let _ = write!(
                     stream,
                     "HTTP/1.1 {status}\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{body}",
@@ -171,6 +176,32 @@ fn logout_rejects_a_lock_link_into_the_official_profile() {
 
 fn text(output: &Output) -> String {
     format!("{}{}", String::from_utf8_lossy(&output.stdout), String::from_utf8_lossy(&output.stderr))
+}
+
+#[test]
+fn a_delayed_rejection_does_not_clear_a_replacement_sign_in() {
+    use std::sync::mpsc;
+    use std::time::Duration;
+
+    let (requested, request) = mpsc::channel();
+    let (reply, wait) = mpsc::sync_channel(0);
+    let backend = Backend::answering_after("401 Unauthorized", "{}", move || {
+        let _ = requested.send(());
+        let _ = wait.recv_timeout(Duration::from_secs(5));
+    });
+    let trap = Backend::answering("502 Trap", "{}");
+    let home = Home::with("delayed-rejection", &format!("api: {}\ntoken: old-fixture\n", backend.url));
+    let replacement = format!("api: {}\ntoken: new-fixture\n", backend.url);
+    std::thread::scope(|scope| {
+        let command = scope.spawn(|| nuphos(&home.0, &trap, None, &["token", "list"]));
+        request.recv_timeout(Duration::from_secs(5)).unwrap();
+        assert!(backend.requests()[0].contains("authorization: bearer old-fixture"));
+        std::fs::write(home.0.join("cli.yaml"), &replacement).unwrap();
+        reply.send(()).unwrap();
+        assert!(!command.join().unwrap().status.success());
+    });
+    assert_eq!(home.file(), replacement);
+    assert!(trap.requests().is_empty());
 }
 
 #[test]

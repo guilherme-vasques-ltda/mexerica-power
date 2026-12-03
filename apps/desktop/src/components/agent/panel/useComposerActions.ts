@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect } from 'react'
 
 import { api } from '../../../api'
@@ -107,6 +108,7 @@ export function useComposerActions(
     try {
       const nextPaths = await api.selectLocalFile()
 
+      state.allowAttachmentPreviews(nextPaths)
       addFiles(nextPaths)
     } catch {
       toast.error(t('Could not open file picker'))

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ExternalLink, Loader2 } from 'lucide-react'
 import { Fragment } from 'react'
 
@@ -68,7 +69,7 @@ export function WaitingForBrowser({ keepsGrant }: { keepsGrant: boolean }) {
           .map((part, i, parts) => (
             <Fragment key={i}>
               {part}
-              {i < parts.length - 1 && <span className="font-mono">nuphos://</span>}
+              {i < parts.length - 1 && <span className="font-mono">mexerica://</span>}
             </Fragment>
           ))}
       </div>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useRef, useState } from 'react'
 
 import { api } from '../api'
@@ -74,7 +75,7 @@ export function BindAccountDialog({
     st.setCloudflareConnecting(true)
     try {
       // Resolves when Cloudflare redirects back through the backend and the
-      // desktop receives the nuphos://cloudflare-callback deep link.
+      // desktop receives the mexerica://cloudflare-callback deep link.
       await api.atlasStartCloudflareConnect(
         teamId,
         scopes,

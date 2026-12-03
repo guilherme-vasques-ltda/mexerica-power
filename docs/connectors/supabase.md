@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Supabase
 
 Supabase connections use Composio-managed OAuth2, like Trello. Nuphos stores the
@@ -17,7 +19,7 @@ config, and creates one when the project has none. Without the key, connecting r
 The backend needs a public HTTPS origin, resolved like the other OAuth
 connectors: `NUPHOS_PUBLIC_BACKEND_URL`, or `NUPHOS_BACKEND_URL` when that is
 public. The Connect Link returns to `<origin>/supabase-app/setup?state=…`, which
-reads the organization the grant covers and then opens the `nuphos://supabase-callback`
+reads the organization the grant covers and then opens the `mexerica://supabase-callback`
 application link. Completion requires the initiating administrator's
 authenticated session and a one-time code, the same deferred completion Trello
 uses. A pending authorization expires after 10 minutes.

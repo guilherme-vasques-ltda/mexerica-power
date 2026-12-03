@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Vercel
 
 Vercel connections use Vercel OAuth, with the grant held by Composio. Nuphos stores the
@@ -26,7 +28,7 @@ the auth config, `composio_auth_config_missing`.
 The backend needs a public HTTPS origin, resolved like the other OAuth
 connectors: `NUPHOS_PUBLIC_BACKEND_URL`, or `NUPHOS_BACKEND_URL` when that is
 public. The Connect Link returns to `<origin>/vercel-app/setup?state=…`, which
-reads the connected Vercel account and then opens the `nuphos://vercel-callback`
+reads the connected Vercel account and then opens the `mexerica://vercel-callback`
 application link. Completion requires the initiating administrator's
 authenticated session and a one-time code, the same deferred completion Trello
 uses. A pending authorization expires after 10 minutes.

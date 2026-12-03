@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -11,13 +12,19 @@ import {
 const CODE = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
 function link(params: Record<string, string>): string {
-  return `nuphos://connect-runtime?${new URLSearchParams(params).toString()}`
+  return `mexerica://connect-runtime?${new URLSearchParams(params).toString()}`
 }
 
 test('recognizes only the connect-runtime host', () => {
   assert.equal(isConnectAgentLink(link({ url: 'https://a.example', code: CODE })), true)
-  assert.equal(isConnectAgentLink('nuphos://open?path=/'), false)
+  assert.equal(isConnectAgentLink('mexerica://open?path=/'), false)
   assert.equal(isConnectAgentLink('https://connect-runtime/?code=x'), false)
+  assert.equal(
+    parseConnectAgentLink(
+      link({ url: 'https://a.example', code: CODE }).replace('mexerica:', 'nuphos:'),
+    ),
+    null,
+  )
 })
 
 test('normalizes the agent address onto its ACP endpoint', () => {

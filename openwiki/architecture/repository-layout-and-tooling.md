@@ -145,13 +145,14 @@ runs with `no-cache`, all five `setup-node` steps with
 `package-manager-cache: false`, and `pnpm/action-setup` has no cache by default.
 
 `changes`, `dco`, `format` and `ok` check out the base commit in `base/` and
-run its scripts and tools; the pull request is checked out beside it, in `pr/`,
-and only read. Neither tree is inside the other, so Prettier's search for
+run its scripts and tools. `changes`, `dco` and `format` also check out the
+pull request beside it, in `pr/`, and only read it; `ok` reads nothing from
+the pull request. Neither tree is inside the other, so Prettier's search for
 config, editorconfig and plugins never reaches the pull request's files, and
 the format checker refuses to run if the two trees overlap. So a pull request
-cannot loosen the checks that judge it. Until
-`scripts/mexerica/` exists on the base, the pull request's copy of that folder
-runs with a warning; after that a missing script fails the job.
+cannot loosen the checks that judge it. The check scripts in
+`scripts/mexerica/` come from the base only: if the base has no such folder,
+the job fails, and the pull request's copy never runs.
 
 - `changes` runs `scripts/mexerica/changed-areas.sh`, which reads the changed
   paths NUL-separated, including deletions and both sides of a rename, and

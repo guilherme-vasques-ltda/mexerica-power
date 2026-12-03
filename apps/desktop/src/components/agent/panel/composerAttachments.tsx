@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { File as FileIcon, Folder as FolderIcon, X } from 'lucide-react'
 import { useState } from 'react'
@@ -14,15 +15,22 @@ export function AttachmentChips({
   filePaths,
   folderPaths,
   imageThumbs,
+  deferredPreviewPaths,
+  onPreview,
   onRemove,
 }: {
   filePaths: string[]
   folderPaths: Set<string>
   imageThumbs: Record<string, string>
+  deferredPreviewPaths: string[]
+  onPreview: (filePath: string) => void
   onRemove: (filePath: string) => void
 }) {
-  const [preview, setPreview] = useState<number | null>(null)
-  const previewable = filePaths.filter((p) => isImageAttachmentPath(p) && imageThumbs[p])
+  const [preview, setPreview] = useState<string | null>(null)
+  const previewable = filePaths.filter(
+    (p) => isImageAttachmentPath(p) && !deferredPreviewPaths.includes(p) && imageThumbs[p],
+  )
+  const previewIndex = preview === null ? -1 : previewable.indexOf(preview)
   const images = filePaths.filter(isImageAttachmentPath)
 
   return (
@@ -42,9 +50,10 @@ export function AttachmentChips({
       {filePaths.map((filePath) => {
         const isFolder = folderPaths.has(filePath)
         const isImage = isImageAttachmentPath(filePath)
+        const deferred = deferredPreviewPaths.includes(filePath)
         const removeAttachment = () => onRemove(filePath)
 
-        if (isImage) {
+        if (isImage && !deferred) {
           return (
             <div key={filePath} data-attachment-path={filePath} className="contents">
               <ImageAttachmentThumb
@@ -52,7 +61,7 @@ export function AttachmentChips({
                 fileName={fileNameFromPath(filePath)}
                 badge={`#${String(images.indexOf(filePath) + 1)}`}
                 onRemove={removeAttachment}
-                onOpen={() => setPreview(previewable.indexOf(filePath))}
+                onOpen={() => setPreview(filePath)}
               />
             </div>
           )
@@ -61,12 +70,25 @@ export function AttachmentChips({
         const typeLabel = (
           isFolder ? t('Folder') : name.includes('.') ? name.split('.').pop()! : t('File')
         ).toUpperCase()
+        const label = (
+          <>
+            <span
+              className="truncate text-[12.5px] leading-tight text-main"
+              title={isFolder ? t('{path} (folder)', { path: filePath }) : filePath}
+            >
+              {name}
+            </span>
+            <span className="text-[10px] font-medium uppercase leading-tight text-tertiary">
+              {typeLabel}
+            </span>
+          </>
+        )
 
         return (
           <div
             key={filePath}
-            data-attachment-path={filePath}
-            draggable
+            data-attachment-path={deferred ? undefined : filePath}
+            draggable={!deferred}
             // Canvas-coloured, so the chip still reads against the
             // composer now that the composer itself is the light surface.
             className="surface-raised group relative flex h-12 max-w-[220px] items-center gap-2.5 rounded-lg bg-agentCanvas pl-2 pr-3"
@@ -78,17 +100,21 @@ export function AttachmentChips({
                 className={clsx('h-3.5 w-3.5', isFolder ? 'text-secondary' : 'text-tertiary')}
               />
             </div>
-            <div className="flex min-w-0 flex-col">
-              <span
-                className="truncate text-[12.5px] leading-tight text-main"
-                title={isFolder ? t('{path} (folder)', { path: filePath }) : filePath}
+            {isImage ? (
+              <button
+                type="button"
+                className="flex min-w-0 cursor-zoom-in flex-col text-left hover:underline"
+                aria-label={t('Preview {name}', { name })}
+                onClick={() => {
+                  setPreview(filePath)
+                  onPreview(filePath)
+                }}
               >
-                {name}
-              </span>
-              <span className="text-[10px] font-medium uppercase leading-tight text-tertiary">
-                {typeLabel}
-              </span>
-            </div>
+                {label}
+              </button>
+            ) : (
+              <div className="flex min-w-0 flex-col">{label}</div>
+            )}
             <button
               type="button"
               onClick={removeAttachment}
@@ -105,8 +131,8 @@ export function AttachmentChips({
       })}
       <ImageLightbox
         images={previewable.map((p) => ({ url: imageThumbs[p], fileName: fileNameFromPath(p) }))}
-        index={preview}
-        onIndexChange={setPreview}
+        index={previewIndex < 0 ? null : previewIndex}
+        onIndexChange={(index) => setPreview(index === null ? null : (previewable[index] ?? null))}
       />
     </div>
   )

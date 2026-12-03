@@ -44,7 +44,7 @@ calls = []
 def denied(url, token):
     calls.append(url)
     raise HTTPError(url,403,'denied',{},None)
-with patch.dict(os.environ, {'NUPHOS_TOKEN':'fixture', 'OPENAB_CREDENTIALS_DIR':''}), patch.object(m,'get_json',denied), patch.object(sys,'argv',['inspect.py','team','bound-project','binding','project']):
+with patch.dict(os.environ, {'NUPHOS_TOKEN':'fixture', 'NUPHOS_BACKEND_URL':'https://backend.invalid', 'OPENAB_CREDENTIALS_DIR':''}), patch.object(m,'get_json',denied), patch.object(sys,'argv',['inspect.py','team','bound-project','binding','project']):
     try: m.main()
     except HTTPError as e: assert e.code == 403
     else: raise AssertionError('expected denial')

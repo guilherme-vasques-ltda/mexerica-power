@@ -194,7 +194,7 @@ Object.assign(config.agent, { publicBackendUrl: 'https://api.nuphos.test/' })
 Object.assign(config.byos.github, {
   clientId: 'Iv1.client',
   clientSecret: 'gh-secret',
-  setupRedirect: 'nuphos://github-callback',
+  setupRedirect: 'mexerica://github-callback',
   encryptionKey: 'k',
 })
 Object.assign(config.byos.linear, {
@@ -330,7 +330,7 @@ describe.each(['github', 'linear', 'gmail', 'google-drive', 'google-calendar'])(
       const state = await start(provider, 'alice')
       const link = await callback(provider, state)
 
-      expect(link.protocol).toBe('nuphos:')
+      expect(link.protocol).toBe('mexerica:')
       expect(saved).toHaveLength(0)
       const res = await complete(provider, 'alice', state, link.searchParams.get('code') ?? '')
 
@@ -548,6 +548,7 @@ function googleGrant(userId: string, provider: string, token: string): Doc {
 /** A turn in conv-1, owned by `owner`. */
 const turn = (actor: string, humanTurn: boolean, teamId = TEAM) =>
   mintPreviewMcpToken({
+    apiOrigin: 'https://unit-test.invalid',
     userId: actor,
     conversationOwnerUserId: 'owner',
     sessionId: 'conv-1',
@@ -762,6 +763,7 @@ test('older clients keep using their original Gmail account and cannot overwrite
   handout.route('/personal-credentials', personalCredentialTokenRoutes)
   const token = async (id?: string, actor = 'owner', team = TEAM, sid = bot.sessionId) => {
     const bearer = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
       userId: actor,
       conversationOwnerUserId: 'owner',
       sessionId: sid,
@@ -936,6 +938,7 @@ describe('GitHub and Linear handout without a team binding', () => {
 
   test('an exchanged token gets none', async () => {
     const limited = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
       userId: 'owner',
       conversationOwnerUserId: 'owner',
       sessionId: 'conv-1',

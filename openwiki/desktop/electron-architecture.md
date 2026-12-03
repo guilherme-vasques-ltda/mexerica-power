@@ -98,18 +98,33 @@ subscribed through the preload.
    the installed app. `app-paths.test.ts` fails if the import moves.
 2. Command-line switches that must precede readiness (macOS scroll bounce; a
    DevTools/CDP port only when `ATLAS_DEV_CDP_PORT` is set by the dev launcher).
-3. Registers the `nuphos://` protocol client in packaged builds (dev builds do
+3. Registers the `mexerica://` protocol client in packaged builds (dev builds do
    not steal it unless explicitly opted in) and the app scheme.
 4. Takes the **single-instance lock**: a second launch (for example a deep link
    on Windows/Linux) is delivered to the running window via `second-instance`;
-   macOS delivers links via `open-url`. Deep links are queued until a window can
-   take them (`main/deep-links.ts`).
+   macOS delivers links via `open-url`. On a cold start on Windows or Linux, the
+   app reads the link from its command line. Deep links are queued until a
+   window can take them (`main/deep-links.ts`).
 5. On `whenReady`: routes Node fetch through Chromium's network stack, sets up
    browser sessions and webview guards, warms the shell environment, starts
    analytics, resolves the system proxy for backend sockets and then starts the
    local runtime, applies theme and icon, installs the menu and locale, restores
    saved windows, and starts update and changelog polling.
 6. Registers all IPC channel maps.
+
+### Public chat drafts and rollback
+
+A public chat link opens a draft. The composer shows attachment names and
+types without reading the files. To read an image for its preview, the user
+must request that preview. Sending the draft also lets the app read its
+attachments. Files selected inside the app keep their usual previews.
+
+The composer saves unconfirmed attachment references separately from the file
+list that earlier Desktop versions read (`composerDrafts.ts`). If you roll
+back on the same profile, the older app can restore the text and confirmed
+attachments, but it cannot see or read the unconfirmed attachments. If it
+rewrites the draft store, those references can be lost. This does not delete
+the original files.
 
 ## Updates and quitting
 

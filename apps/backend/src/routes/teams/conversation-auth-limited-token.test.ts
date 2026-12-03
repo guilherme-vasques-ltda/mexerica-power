@@ -32,6 +32,7 @@ app.all('*', (c) => c.text('reached'))
 
 const token = (limited: boolean) =>
   mintPreviewMcpToken({
+    apiOrigin: 'https://unit-test.invalid',
     userId: '64b000000000000000000001',
     sessionId: 'conv-1',
     teamId: 'team-1',

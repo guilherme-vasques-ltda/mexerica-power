@@ -40,9 +40,9 @@ export function useComposerSeed(
       if (state.seedAlreadySeen(pendingSeed.nonce)) return
       const seedFiles = pendingSeed.filePaths ?? []
       const addSeedFiles = () => {
-        if (seedFiles.length > 0) {
-          state.setFilePaths((prev) => Array.from(new Set([...prev, ...seedFiles])))
-        }
+        if (seedFiles.length === 0) return
+        if (pendingSeed.deferAttachmentPreview) state.addDeferredFiles(seedFiles)
+        else state.setFilePaths((prev) => Array.from(new Set([...prev, ...seedFiles])))
       }
 
       if (pendingSeed.autoSend) {

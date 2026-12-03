@@ -2,6 +2,7 @@
 
 import { Hono } from 'hono'
 
+import { appLink } from '@/mexerica/app-link'
 import { browserCopy, browserFavicon, browserLanguage } from '@/mexerica/browser-brand'
 
 /*
@@ -10,7 +11,7 @@ import { browserCopy, browserFavicon, browserLanguage } from '@/mexerica/browser
  * which stranded users who already had the desktop app installed. This page
  * closes both halves of the flow:
  *
- *  - App installed: the page immediately fires the `nuphos://open` deep link,
+ *  - App installed: the page immediately fires the `mexerica://open` deep link,
  *    so the desktop app comes to the front. The app refreshes pending
  *    invitations on window focus and pops its invitation flow (onboarding
  *    pick screen for new accounts, the takeover modal for signed-in users) —
@@ -32,7 +33,7 @@ function escapeHtml(value: string): string {
     .replaceAll("'", '&#39;')
 }
 
-const OPEN_APP_URL = 'nuphos://open'
+const OPEN_APP_URL = appLink('open')
 
 // Pure builder — no config, no network — so copy and escaping are
 // unit-testable (same split as desktop-callback-page / buildInvitationEmail).

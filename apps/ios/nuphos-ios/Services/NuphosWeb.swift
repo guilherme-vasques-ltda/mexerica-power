@@ -1,10 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import CryptoKit
 import Security
 
 enum NuphosWeb {
     static let siteURL = URL(string: "https://nuphos.ai")!
-    static let callbackScheme = "nuphos"
+    static let callbackScheme = "mexerica"
     static let callbackHost = "google-callback"
 
     enum CallbackResult: Equatable {

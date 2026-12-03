@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { publicProtocol } from '@/mexerica/app-link'
+
 import { createHash } from 'node:crypto'
 
 import { Hono } from 'hono'
@@ -55,7 +58,7 @@ function normalizeSetupRedirect(target: string): URL {
       'GITHUB_APP_SETUP_REDIRECT must be a valid absolute URL',
     )
   }
-  if (url.protocol === 'zeabur-atlas:') url.protocol = 'nuphos:'
+  if (url.protocol === 'zeabur-atlas:' || url.protocol === 'nuphos:') url.protocol = publicProtocol
 
   return url
 }

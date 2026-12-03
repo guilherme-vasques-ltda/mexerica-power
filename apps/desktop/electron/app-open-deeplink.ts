@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { publicProtocol } from '../../backend/src/mexerica/app-link.ts'
+
 import { ALLOWED_WEB_HOSTS, WEB_BASE_URL } from './web-base-url'
 
 export type AppOpenDeepLinkPayload = {
@@ -5,7 +8,6 @@ export type AppOpenDeepLinkPayload = {
   path: string
 }
 
-const PROTOCOL = 'nuphos:'
 const HOST = 'open'
 
 function normalizePath(value: string | null): string | null {
@@ -32,7 +34,7 @@ export function isAppOpenUrl(rawUrl: string): boolean {
   try {
     const url = new URL(rawUrl)
 
-    return url.protocol === PROTOCOL && url.hostname === HOST
+    return url.protocol === publicProtocol && url.hostname === HOST
   } catch {
     return false
   }
@@ -46,7 +48,7 @@ export function parseAppOpenUrl(rawUrl: string): AppOpenDeepLinkPayload | null {
   } catch {
     return null
   }
-  if (url.protocol !== PROTOCOL || url.hostname !== HOST) return null
+  if (url.protocol !== publicProtocol || url.hostname !== HOST) return null
 
   const webUrl = parseAllowedWebUrl(url.searchParams.get('url'))
   const rawPath = normalizePath(url.searchParams.get('path'))

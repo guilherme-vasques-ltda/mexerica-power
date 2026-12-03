@@ -8,6 +8,7 @@ import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { composioUserId, deleteComposioAccount } from '@/lib/personal-credentials/composio'
+import { appLink } from '@/mexerica/app-link'
 import { isMexericaConnectorAvailable } from '@/mexerica/connector-availability'
 import { vercelPendingOAuth } from '@/models'
 import { persistVercelBinding } from '@/routes/vercel-integrations'
@@ -31,7 +32,7 @@ export function vercelUser(data: unknown): { handle: string; email: string | nul
 vercelAppRoutes.get('/setup', async (c) => {
   const state = c.req.query('state') ?? ''
   const back = (params: Record<string, string>) =>
-    desktopCallbackResponse(c, 'nuphos://vercel-callback', { state, ...params })
+    desktopCallbackResponse(c, appLink('vercel-callback'), { state, ...params })
 
   if (!isMexericaConnectorAvailable('vercel'))
     return back({
