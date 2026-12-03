@@ -1,10 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Monitor } from 'lucide-react'
 import { useSyncExternalStore } from 'react'
 
 import { api } from '../../api'
-import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n/index.ts'
 import { canOpenSessionDesktop, subscribeSessionDesktops } from '../../lib/sessionDesktops'
+import { showDesktopOpenError } from '../../mexerica/desktop-permission-toast'
 
 import { openSessionDesktop } from './openSessionDesktop'
 
@@ -25,9 +26,9 @@ export function useSessionDesktopItems(teamId: string, sessionId?: string | null
       icon: Monitor,
       enabled: true,
       onActivate: () => {
-        openSessionDesktop(teamId, sessionId, api.openSessionDesktop).catch((error: unknown) => {
-          toast.apiError(t('Could not open the desktop'), error)
-        })
+        void openSessionDesktop(teamId, sessionId, api.openSessionDesktop).catch(
+          showDesktopOpenError,
+        )
       },
     },
   ]

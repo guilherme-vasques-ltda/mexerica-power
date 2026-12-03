@@ -60,6 +60,7 @@ export type WindowAppApi = {
   /** Shows a first notification, which is what makes macOS ask for permission. */
   appRequestNotifications(): Promise<'shown' | 'failed' | 'pending' | 'unsupported'>
   appOpenNotificationSettings(): Promise<void>
+  appOpenScreenRecordingSettings(): Promise<void>
   atlasListPersonalCredentials(): Promise<PersonalCredential[]>
   atlasGmailAccounts(teamId: string, botId?: string): Promise<GmailAccounts | null>
   atlasWriteGmailAccount(teamId: string, change: GmailChange): Promise<void>

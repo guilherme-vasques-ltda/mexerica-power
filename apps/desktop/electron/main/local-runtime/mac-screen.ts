@@ -27,6 +27,7 @@ import { connect } from 'node:net'
 import path from 'node:path'
 
 import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
+import { screenHostPermissionError } from '../../mexerica/desktop-permission-error.ts'
 
 import { onPath, sessionFile, watchDesktops, withDesktopRequests } from './desktop-pool.ts'
 import { VncStream } from './vnc-stream.ts'
@@ -176,12 +177,15 @@ export async function startHost(
       () => finish(new Error('This computer’s screen did not start in time.')),
       START_MS,
     )
-    const exited = () =>
+    const exited = (code: number | null) =>
       finish(
-        new Error(
-          output.replace(/^mac-screen-host: /mu, '').trim() ||
-            'This computer’s screen could not start.',
-        ),
+        (!ownPermissions && path.basename(binary) === 'mac-screen-host'
+          ? screenHostPermissionError(code)
+          : undefined) ??
+          new Error(
+            output.replace(/^mac-screen-host: /mu, '').trim() ||
+              'This computer’s screen could not start.',
+          ),
       )
     let settled = false
     const finish = (error?: Error) => {

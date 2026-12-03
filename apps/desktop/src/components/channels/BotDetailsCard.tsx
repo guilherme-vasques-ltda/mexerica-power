@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { clsx } from 'clsx'
 import { Monitor, Pencil, X } from 'lucide-react'
 import { useState } from 'react'
@@ -5,13 +6,13 @@ import { useState } from 'react'
 import { api } from '../../api'
 import { openSessionDesktop } from '../../app/workspace/openSessionDesktop'
 import { t } from '../../i18n'
+import { showDesktopOpenError } from '../../mexerica/desktop-permission-toast'
 import { AgentAvatar } from '../agent/AgentAvatar'
 import { EditBotDialog } from '../agent/EditBotDialog'
 import { AgentProviderIcon } from '../agent/panel/icons'
 import { sectionClass } from '../agent/summary/ChatSummaryRows'
 import { Button } from '../ui/button'
 import { IconButton } from '../ui/icon-button'
-import { toast } from '../ui/toast'
 
 import type { AgentFace } from '../../api/agent-types'
 
@@ -88,8 +89,8 @@ export function BotDetailsCard({
               variant="secondary"
               size="sm"
               onClick={() => {
-                openSessionDesktop(teamId, bot, api.openSessionDesktop).catch((error: unknown) =>
-                  toast.apiError(t('Could not open the desktop'), error),
+                void openSessionDesktop(teamId, bot, api.openSessionDesktop).catch(
+                  showDesktopOpenError,
                 )
               }}
             >

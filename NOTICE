@@ -500,6 +500,26 @@ Additional inherited files modified to limit attachment uploads to the selected 
 - apps/backend/src/routes/discord/attachments.ts
 - apps/backend/src/routes/discord/attachments.test.ts
 
+Modified paths for desktop permission recovery:
+
+- apps/desktop/electron/atlas/boxes.ts
+- apps/desktop/electron/main/channels-app.ts
+- apps/desktop/electron/main/local-runtime/mac-screen.ts
+- apps/desktop/electron/preload-parts/api-app-config.ts
+- apps/desktop/local-runtime/mac-screen-host.swift
+- apps/desktop/src/api/window-app.ts
+- apps/desktop/src/app/workspace/useSessionDesktopItems.ts
+- apps/desktop/src/components/channels/BotDetailsCard.tsx
+- apps/desktop/src/components/ui/toast.ts
+- apps/desktop/src/i18n/locales/es.json
+- apps/desktop/src/i18n/locales/id.json
+- apps/desktop/src/i18n/locales/ja.json
+- apps/desktop/src/i18n/locales/ko.json
+- apps/desktop/src/i18n/locales/pt-BR.json
+- apps/desktop/src/i18n/locales/th.json
+- apps/desktop/src/i18n/locales/zh-CN.json
+- apps/desktop/src/i18n/locales/zh-TW.json
+
 Mexerica Desktop bundles the Nunito variable font, Copyright 2014 The Nunito
 Project Authors, under the SIL Open Font License, Version 1.1. The full license
 ships with the Desktop assets as licenses/Nunito-OFL.txt.
