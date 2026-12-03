@@ -120,7 +120,7 @@ const { findDeepLinkInArgv, flushPendingDeepLinks, handleDeepLink, initDeepLinkW
 const { useComposerSeed } = await import('../components/agent/panel/useComposerSeed.ts')
 const { useComposerState } = await import('../components/agent/panel/useComposerState.ts')
 const { useComposerDraft } = await import('../components/agent/panel/useComposerDraft.ts')
-const { claimComposerDrafts, saveComposerDraft } =
+const { claimComposerDrafts, loadComposerDraft, saveComposerDraft } =
   await import('../components/agent/panel/composerDrafts.ts')
 const { publicChatDraft } = await import('./public-chat-draft.ts')
 
@@ -309,7 +309,9 @@ test('restoring a draft keeps each link attachment unread until it is selected f
   }
 
   try {
-    await act(() => root.render(createElement(Fixture)))
+    await act(async () => {
+      root.render(createElement(Fixture))
+    })
     assert.deepEqual(composer?.filePaths, files)
     assert.equal(readImageAttachment.mock.callCount(), 0)
     await act(async () => {
@@ -320,6 +322,57 @@ test('restoring a draft keeps each link attachment unread until it is selected f
       [files[0]],
     )
     assert.deepEqual(composer?.deferredPreviewPaths, [files[1]])
+  } finally {
+    await act(() => root.unmount())
+  }
+})
+
+test('a previous Desktop can load the text without seeing unconfirmed link attachments', async () => {
+  const key = 'rollback-fixture'
+  const [firstImage, secondImage] = ['linked-first.png', 'linked-second.png'] as const
+  const pickedFile = 'picked.txt'
+  const draft = {
+    text: 'A draft that survives rollback',
+    filePaths: [firstImage, pickedFile, secondImage],
+    deferredPreviewPaths: [firstImage, secondImage],
+    folderPaths: [],
+  }
+
+  claimComposerDrafts('fixture-user')
+  saveComposerDraft(key, draft)
+  const stored = JSON.parse(localStorage.getItem('nuphos.agent.composerDrafts.v1') ?? '{}')
+  const legacyDraft = { text: stored.drafts[key].text, filePaths: stored.drafts[key].filePaths }
+
+  readImageAttachment.mock.resetCalls()
+  const root = createRoot(dom.document.createElement('div') as unknown as HTMLElement)
+  let composer: ReturnType<typeof useComposerState> | undefined
+
+  function Fixture() {
+    composer = useComposerState({
+      hero: false,
+      readOnly: false,
+      streaming: false,
+      autoFocus: false,
+    })
+
+    return null
+  }
+
+  try {
+    await act(async () => {
+      root.render(createElement(Fixture))
+    })
+    await act(async () => {
+      composer?.setFilePaths(legacyDraft.filePaths)
+    })
+    assert.equal(legacyDraft.text, draft.text)
+    assert.equal(
+      readImageAttachment.mock.callCount(),
+      0,
+      'old-format paths must not trigger a read',
+    )
+    assert.deepEqual(legacyDraft.filePaths, [pickedFile])
+    assert.deepEqual(loadComposerDraft(key), draft)
   } finally {
     await act(() => root.unmount())
   }

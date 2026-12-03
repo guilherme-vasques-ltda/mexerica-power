@@ -8,6 +8,7 @@ export type ComposerDraft = {
 
 type StoredDraft = ComposerDraft & { updatedAt: number }
 type DraftStore = { owner: string | null; drafts: Record<string, StoredDraft> }
+type SerializedDraft = StoredDraft & { deferredFileSlots?: unknown }
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>
 
 const STORAGE_KEY = 'nuphos.agent.composerDrafts.v1'
@@ -32,22 +33,44 @@ function strings(value: unknown): string[] {
     : []
 }
 
+function decodeDraft(value: SerializedDraft | null): StoredDraft | null {
+  if (typeof value?.text !== 'string') return null
+  const paths = strings(value.filePaths)
+  const deferred = strings(value.deferredPreviewPaths)
+
+  const slots: unknown[] = Array.isArray(value.deferredFileSlots) ? value.deferredFileSlots : []
+
+  for (const slot of slots) {
+    if (!Array.isArray(slot)) continue
+    const [index, path] = slot as unknown[]
+
+    if (typeof index !== 'number' || !Number.isSafeInteger(index) || typeof path !== 'string')
+      continue
+    paths.splice(index, 0, path)
+    deferred.push(path)
+  }
+
+  return {
+    text: value.text,
+    filePaths: paths,
+    folderPaths: strings(value.folderPaths),
+    ...(deferred.length > 0 && { deferredPreviewPaths: deferred }),
+    updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : 0,
+  }
+}
+
 function read(storage: Storage | undefined): DraftStore {
   try {
-    const parsed = JSON.parse(storage?.getItem(STORAGE_KEY) ?? 'null') as Partial<DraftStore> | null
+    const parsed = JSON.parse(storage?.getItem(STORAGE_KEY) ?? 'null') as {
+      owner?: unknown
+      drafts?: Record<string, SerializedDraft | null>
+    } | null
     const drafts: Record<string, StoredDraft> = {}
 
     for (const [key, value] of Object.entries(parsed?.drafts ?? {})) {
-      if (typeof value?.text !== 'string') continue
-      const deferred = strings(value.deferredPreviewPaths)
+      const draft = decodeDraft(value)
 
-      drafts[key] = {
-        text: value.text,
-        filePaths: strings(value.filePaths),
-        folderPaths: strings(value.folderPaths),
-        ...(deferred.length > 0 && { deferredPreviewPaths: deferred }),
-        updatedAt: typeof value.updatedAt === 'number' ? value.updatedAt : 0,
-      }
+      if (draft) drafts[key] = draft
     }
 
     return { owner: typeof parsed?.owner === 'string' ? parsed.owner : null, drafts }
@@ -56,9 +79,32 @@ function read(storage: Storage | undefined): DraftStore {
   }
 }
 
+function encodeDraft({ filePaths, deferredPreviewPaths, ...draft }: StoredDraft): SerializedDraft {
+  if (!deferredPreviewPaths?.length) return { ...draft, filePaths }
+  const deferred = new Set(deferredPreviewPaths)
+  const approvedPaths: string[] = []
+  const deferredFileSlots: [number, string][] = []
+
+  filePaths.forEach((path, index) => {
+    if (deferred.has(path)) deferredFileSlots.push([index, path])
+    else approvedPaths.push(path)
+  })
+
+  return {
+    ...draft,
+    filePaths: approvedPaths,
+    folderPaths: draft.folderPaths.filter((path) => !deferred.has(path)),
+    deferredFileSlots,
+  }
+}
+
 function write(storage: Storage | undefined, store: DraftStore): void {
   try {
-    storage?.setItem(STORAGE_KEY, JSON.stringify(store))
+    const drafts = Object.fromEntries(
+      Object.entries(store.drafts).map(([key, draft]) => [key, encodeDraft(draft)]),
+    )
+
+    storage?.setItem(STORAGE_KEY, JSON.stringify({ owner: store.owner, drafts }))
   } catch {
     // Quota or blocked storage: a draft is a convenience, never an error.
   }
