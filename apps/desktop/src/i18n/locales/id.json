@@ -1491,6 +1491,7 @@
   "Create a token under My Account → Security. Use a dedicated read-only service user when possible.": "Buat token di My Account → Security. Jika memungkinkan, gunakan pengguna layanan khusus yang hanya-baca.",
   "Create a trust agency": "Buat trust agency",
   "Create a version to publish it.": "Buat versi untuk memublikasikannya.",
+  "Create an API key in your Maritaca AI account.": "Buat kunci API di akun Maritaca AI Anda.",
   "Create an app of type {type} (OAuth client credentials).": "Buat aplikasi bertipe {type} (kredensial klien OAuth).",
   "Create an {type} identity provider": "Buat penyedia identitas {type}",
   "Create another copy…": "Buat salinan lain…",

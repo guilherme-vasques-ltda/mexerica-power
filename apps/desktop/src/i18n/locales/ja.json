@@ -1491,6 +1491,7 @@
   "Create a token under My Account → Security. Use a dedicated read-only service user when possible.": "My Account → Security でトークンを作成します。可能であれば、読み取り専用の専用サービスユーザーを使用してください。",
   "Create a trust agency": "信頼委託を作成",
   "Create a version to publish it.": "公開するには、バージョンを作成してください。",
+  "Create an API key in your Maritaca AI account.": "Maritaca AI のアカウントで API キーを作成してください。",
   "Create an app of type {type} (OAuth client credentials).": "タイプ {type} のアプリを作成します（OAuth クライアント認証情報）。",
   "Create an {type} identity provider": "{type} ID プロバイダーを作成",
   "Create another copy…": "別のコピーを作成…",

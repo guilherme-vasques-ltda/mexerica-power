@@ -1491,6 +1491,7 @@
   "Create a token under My Account → Security. Use a dedicated read-only service user when possible.": "สร้างโทเค็นที่ My Account → Security หากเป็นไปได้ ให้ใช้ผู้ใช้บริการแบบอ่านอย่างเดียวที่แยกไว้โดยเฉพาะ",
   "Create a trust agency": "สร้าง Trust Agency",
   "Create a version to publish it.": "สร้างเวอร์ชันเพื่อเผยแพร่",
+  "Create an API key in your Maritaca AI account.": "สร้างคีย์ API ในบัญชี Maritaca AI ของคุณ",
   "Create an app of type {type} (OAuth client credentials).": "สร้างแอปประเภท {type} (ข้อมูลรับรองไคลเอนต์ OAuth)",
   "Create an {type} identity provider": "สร้างผู้ให้บริการข้อมูลประจำตัว {type}",
   "Create another copy…": "สร้างสำเนาอีกชุด…",

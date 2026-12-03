@@ -1491,6 +1491,7 @@
   "Create a token under My Account → Security. Use a dedicated read-only service user when possible.": "My Account → Security에서 토큰을 만드세요. 가능하면 전용 읽기 전용 서비스 사용자를 사용하세요.",
   "Create a trust agency": "신뢰 위임 만들기",
   "Create a version to publish it.": "게시하려면 버전을 만드세요.",
+  "Create an API key in your Maritaca AI account.": "Maritaca AI 계정에서 API 키를 만드세요.",
   "Create an app of type {type} (OAuth client credentials).": "{type} 유형의 앱을 만듭니다(OAuth 클라이언트 자격 증명).",
   "Create an {type} identity provider": "{type} ID 공급자 만들기",
   "Create another copy…": "다른 복사본 만들기…",

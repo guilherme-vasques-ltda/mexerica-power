@@ -1491,6 +1491,7 @@
   "Create a token under My Account → Security. Use a dedicated read-only service user when possible.": "在 My Account → Security 下建立權杖。可以的話，請使用專用的唯讀服務使用者。",
   "Create a trust agency": "建立信任委託",
   "Create a version to publish it.": "建立版本以發布。",
+  "Create an API key in your Maritaca AI account.": "請在您的 Maritaca AI 帳戶中建立 API 金鑰。",
   "Create an app of type {type} (OAuth client credentials).": "建立類型為 {type} 的應用程式（OAuth 用戶端憑證）。",
   "Create an {type} identity provider": "建立 {type} 識別提供者",
   "Create another copy…": "建立另一份副本…",

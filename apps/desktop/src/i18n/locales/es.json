@@ -1491,6 +1491,7 @@
   "Create a token under My Account → Security. Use a dedicated read-only service user when possible.": "Crea un token en My Account → Security. Si es posible, usa un usuario de servicio dedicado de solo lectura.",
   "Create a trust agency": "Crear una agencia de confianza",
   "Create a version to publish it.": "Crea una versión para publicarla.",
+  "Create an API key in your Maritaca AI account.": "Crea una clave de API en tu cuenta de Maritaca AI.",
   "Create an app of type {type} (OAuth client credentials).": "Crea una app de tipo {type} (credenciales de cliente OAuth).",
   "Create an {type} identity provider": "Crear un proveedor de identidad {type}",
   "Create another copy…": "Crear otra copia…",
