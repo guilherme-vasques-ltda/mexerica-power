@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readBoundedBody } from '@/lib/agent/inbound-files'
 import { logEvent } from '@/lib/observability'
 
@@ -101,7 +102,7 @@ export async function uploadLarkImage(args: {
   form.set('image_type', 'message')
   form.set(
     'image',
-    new Blob([args.bytes.slice().buffer as ArrayBuffer], {
+    new Blob([Uint8Array.from(args.bytes)], {
       ...(args.contentType ? { type: args.contentType } : {}),
     }),
     'image',
@@ -130,7 +131,7 @@ export async function uploadLarkFile(args: {
   form.set('file_name', args.fileName)
   form.set(
     'file',
-    new Blob([args.bytes.slice().buffer as ArrayBuffer], {
+    new Blob([Uint8Array.from(args.bytes)], {
       ...(args.contentType ? { type: args.contentType } : {}),
     }),
     args.fileName,
