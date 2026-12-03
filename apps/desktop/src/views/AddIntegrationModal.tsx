@@ -12,6 +12,7 @@ import { SearchBox } from '../components/Toolbar'
 import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
 import { boxConnectorCatalog } from '../mexerica/box-connector-catalog'
+import { PRODUCT_SITE_URL } from '../mexerica/product-urls.ts'
 
 import { useBoxAvailable } from './settings/useAgentDevices'
 import { useResetOnKey } from './useResetOnKey'
@@ -21,8 +22,6 @@ import type { AddIntegrationKey, CatalogCategory, CatalogItem } from './addInteg
 // Re-exported so the many existing consumers keep importing the key union from
 // here; the definition moved to addIntegrationCatalog with the catalog data.
 export type { AddIntegrationKey } from './addIntegrationCatalog'
-
-const CONNECTOR_CAPABILITIES_URL = 'https://docs.nuphos.ai/connectors/capabilities'
 
 // CloudLogo covers every provider except Linear, which ships its own
 // (deliberately monochrome) brand mark.
@@ -122,7 +121,7 @@ export function AddIntegrationModal({
             type="button"
             className="inline-flex items-center gap-1 rounded-sm text-secondary underline decoration-tertiary underline-offset-2 transition-colors hover:text-main focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-line-focus"
             onClick={() => {
-              void api.appOpenExternal(CONNECTOR_CAPABILITIES_URL).catch((err: unknown) => {
+              void api.appOpenExternal(PRODUCT_SITE_URL).catch((err: unknown) => {
                 toast.apiError(t('Could not open connector capabilities'), err)
               })
             }}

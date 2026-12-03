@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -21,11 +22,12 @@ async function load(webUrl?: string) {
   }
 }
 
-test('defaults to nuphos.ai when nothing is configured', async () => {
+test('defaults to the Mexerica web app when nothing is configured', async () => {
   const m = await load(undefined)
 
-  assert.equal(m.WEB_BASE_URL, 'https://nuphos.ai')
-  assert.deepEqual([...m.ALLOWED_WEB_HOSTS].sort(), ['app.nuphos.ai', 'nuphos.ai', 'www.nuphos.ai'])
+  assert.equal(m.WEB_BASE_URL, 'https://web.mexerica.app')
+  assert.deepEqual([...m.ALLOWED_WEB_HOSTS].sort(), ['web.mexerica.app'])
+  assert.equal(m.isAppWebUrl('https://nuphos.ai/teams/abc'), null)
 })
 
 test('a self-hosted origin replaces the default everywhere, aliases included', async () => {
@@ -33,7 +35,7 @@ test('a self-hosted origin replaces the default everywhere, aliases included', a
 
   assert.equal(m.WEB_BASE_URL, 'https://nuphos.acme.internal')
   assert.ok(m.isAppWebUrl('https://nuphos.acme.internal/teams/abc'))
-  // The old default is just another host once the app is pointed elsewhere.
+  assert.equal(m.isAppWebUrl('https://web.mexerica.app/teams/abc'), null)
   assert.equal(m.isAppWebUrl('https://nuphos.ai/teams/abc'), null)
   assert.ok(m.ALLOWED_WEB_HOSTS.has('www.nuphos.acme.internal'))
 })
@@ -49,21 +51,21 @@ test('a configured value keeps only its origin', async () => {
 test('an unparseable value falls back rather than breaking every link', async () => {
   const m = await load('not a url')
 
-  assert.equal(m.WEB_BASE_URL, 'https://nuphos.ai')
+  assert.equal(m.WEB_BASE_URL, 'https://web.mexerica.app')
 })
 
 test('isAppWebUrl matches the exact host only', async () => {
   const m = await load(undefined)
 
-  assert.ok(m.isAppWebUrl('https://nuphos.ai/teams/x'))
+  assert.ok(m.isAppWebUrl('https://web.mexerica.app/teams/x'))
   // A bare path is ours by definition — it has no other host to belong to.
   assert.ok(m.isAppWebUrl('/teams/x'))
   // Subdomains are separate services, not app pages. docs.nuphos.ai is the
   // case that used to slip through the chat-link handler and get routed into
   // in-app navigation on whatever app page shared its pathname.
-  assert.equal(m.isAppWebUrl('https://docs.nuphos.ai/teams/x'), null)
-  assert.equal(m.isAppWebUrl('https://api.nuphos.ai/teams/x'), null)
-  assert.equal(m.isAppWebUrl('https://nuphos.ai.evil.example/teams/x'), null)
+  assert.equal(m.isAppWebUrl('https://www.mexerica.app/teams/x'), null)
+  assert.equal(m.isAppWebUrl('https://api.mexerica.app/teams/x'), null)
+  assert.equal(m.isAppWebUrl('https://web.mexerica.app.evil.example/teams/x'), null)
   assert.equal(m.isAppWebUrl('http://['), null)
 })
 
@@ -73,8 +75,8 @@ test('a same-host URL on another scheme or port is not ours', async () => {
   // messageInlineLinks used to require a literal `https://nuphos.ai/` prefix
   // and openNodeLink an origin match. Comparing hostname alone would have let a
   // downgraded link render as a trusted app mention.
-  assert.equal(m.isAppWebUrl('http://nuphos.ai/teams/x'), null)
-  assert.equal(m.isAppWebUrl('https://nuphos.ai:8443/teams/x'), null)
+  assert.equal(m.isAppWebUrl('http://web.mexerica.app/teams/x'), null)
+  assert.equal(m.isAppWebUrl('https://web.mexerica.app:8443/teams/x'), null)
 })
 
 test('a www-prefixed self-hosted origin does not produce www.www', async () => {
