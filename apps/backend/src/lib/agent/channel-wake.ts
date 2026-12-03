@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
@@ -153,7 +154,7 @@ export async function withChannelPosts<
 >(agentSessionId: string, ownerId: string, messages: M[]) {
   const kept: M[] = []
   // Each channel's place before the notice, the place it was shown up to, and its post count then.
-  const read: [AgentConversation, number | undefined, number, number][] = []
+  const read: [AgentConversation, number | undefined, number | undefined, number][] = []
 
   for (const message of messages) {
     const channelId = channelIdOf(message)
@@ -171,13 +172,7 @@ export async function withChannelPosts<
     const page = await readChannelMessages(channel, agentSessionId, ownerId, true)
 
     if (page.messages.length === 0) continue
-    if (page.upTo !== undefined)
-      read.push([
-        channel,
-        channel.agentReadIndex?.[agentSessionId],
-        page.upTo,
-        channel.messageCount,
-      ])
+    read.push([channel, channel.agentReadIndex?.[agentSessionId], page.upTo, channel.messageCount])
     const channelPost = message.metadata && (await newestPost(channel, page))
 
     kept.push({
@@ -199,7 +194,7 @@ export async function withChannelPosts<
      */
     markRead: async () => {
       for (const [channel, , upTo] of read)
-        await markChannelRead(channel.sessionId, agentSessionId, upTo)
+        if (upTo !== undefined) await markChannelRead(channel.sessionId, agentSessionId, upTo)
 
       return async (cutOff: M[] = []) => {
         const answered = new Set<string>()
@@ -207,7 +202,8 @@ export async function withChannelPosts<
         for (const [channel, from, upTo, count] of read)
           if (cutOff.length > 0 && (await postedSince(channel, agentSessionId, count)))
             answered.add(channel.sessionId)
-          else await unmarkChannelRead(channel.sessionId, agentSessionId, from, upTo)
+          else if (upTo !== undefined)
+            await unmarkChannelRead(channel.sessionId, agentSessionId, from, upTo)
 
         return cutOff.filter((message) => !answered.has(channelIdOf(message) ?? ''))
       }

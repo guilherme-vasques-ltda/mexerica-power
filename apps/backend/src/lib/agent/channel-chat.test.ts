@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -1539,6 +1540,32 @@ describe('a channel wake whose turn ran out of usage', () => {
 
   test('waits for the reset when the Bot had not answered yet', async () => {
     await say('anyone there?')
+    await failAfter()
+
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
+    expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toHaveLength(1)
+    expect(await failures()).toHaveLength(1)
+  })
+
+  const postFile = async () =>
+    postChannelMessage(await channel(), {
+      id: 'first-file',
+      text: 'see the attachment',
+      metadata: person,
+      files: [{ type: 'transfer-upload', groupId: 'g1', status: 'ready', files: [] }],
+    })
+
+  test('does not retry an answered file post or advance the unread file cursor', async () => {
+    await postFile()
+    await failAfter('here')
+
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
+    expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toEqual([])
+    expect(await failures()).toEqual([])
+  })
+
+  test('retries an unanswered file post and leaves the file unread', async () => {
+    await postFile()
     await failAfter()
 
     expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
