@@ -73,7 +73,9 @@ export const Sidebar = memo(function Sidebar({
   )
   const [sidebarPage, changeSidebarPage] = useSidebarMode(scope.teamId, agentSessionId)
   const teamId = scope.teamId
-  const chrome = useSidebarChrome({ teamId, collapsed, leading: RAIL_WIDTH })
+  const statsOpen = active === 'team.home'
+  const canPeek = collapsed && !statsOpen
+  const chrome = useSidebarChrome({ teamId, collapsed: canPeek, leading: RAIL_WIDTH })
   const { width, dragging, setDragging, peek, setPeek } = chrome
   const { agentSessions, chatItems, newChatActive, archiveChat, unlinkChat, archivingIds } =
     useSidebarChats({
@@ -161,7 +163,7 @@ export const Sidebar = memo(function Sidebar({
     onSelect: projects.select,
     onOpenKey,
   }
-  const showSidebar = !collapsed || peek
+  const showSidebar = !statsOpen && (!collapsed || peek)
   const teamMenu = { onOpenComputers, onOpenSettings, onOpenMyPreferences }
   const appRail = useAppRail(
     { ...rail, scope, active, onSelect, agentSessionId, user, ...teamMenu },
@@ -174,13 +176,13 @@ export const Sidebar = memo(function Sidebar({
       listProps,
       page: sidebarPage,
       onPage: changeSidebarPage,
-      listHidden: collapsed && !peek,
+      listHidden: !showSidebar,
     },
   )
   // The window's top bar takes the header and the team switcher when there is one.
   const header = useSidebarHeader({
     collapsed,
-    onToggleCollapse,
+    onToggleCollapse: statsOpen ? undefined : onToggleCollapse,
     canGoBack,
     canGoForward,
     onBack,
@@ -193,7 +195,7 @@ export const Sidebar = memo(function Sidebar({
     onCreateTeam,
   })
 
-  useSuspendTitlebarDrag(collapsed && peek)
+  useSuspendTitlebarDrag(collapsed && showSidebar)
 
   return (
     <>
@@ -201,9 +203,9 @@ export const Sidebar = memo(function Sidebar({
       <div
         aria-hidden
         className={clsx('sidebar-surface flex-shrink-0', !dragging && 't-resize')}
-        style={{ width: collapsed ? 0 : width }}
+        style={{ width: collapsed || statsOpen ? 0 : width }}
       />
-      {collapsed && (
+      {canPeek && (
         <div
           className="absolute top-0 bottom-0 z-30 w-2.5"
           style={{ left: RAIL_WIDTH }}
@@ -211,6 +213,7 @@ export const Sidebar = memo(function Sidebar({
         />
       )}
       <aside
+        inert={statsOpen}
         style={{
           left: RAIL_WIDTH,
           width,

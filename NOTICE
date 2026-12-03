@@ -398,6 +398,10 @@ Additional inherited files modified to disable direct Google OAuth by default:
 The Mexerica name, logo and mascots are covered by TRADEMARK.md. The images in
 brand/ have their own usage rules in brand/LICENCA-DA-ARTE.md.
 
+Additional inherited file modified to mount the read-only Composio catalog:
+
+- apps/backend/src/index-app.ts
+
 Modified device availability, management and translation paths:
 
 - apps/backend/src/lib/agent/devices/box-instabox-client.ts
@@ -456,6 +460,10 @@ Modified device availability, management and translation paths:
 - apps/desktop/src/views/settings/useAgentDevices.ts
 - apps/desktop/src/views/settings/useNewBox.ts
 - apps/desktop/src/views/settings/useRuntimeLogin.ts
+
+Additional inherited files modified to close the Desktop list while Stats is open:
+
+- apps/desktop/src/components/sidebar/Sidebar.tsx
 
 Additional inherited files modified to limit Bot import uploads to the selected file:
 

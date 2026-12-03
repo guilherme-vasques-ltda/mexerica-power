@@ -9,6 +9,7 @@ export function byosIntegrationsConfig() {
     mexericaConnectionNames: bool('MEXERICA_CONNECTION_NAMES', false),
     mexericaGmailAccounts: bool('MEXERICA_GMAIL_ACCOUNTS', false),
     mexericaGoogleDirectOAuth: bool('MEXERICA_GOOGLE_DIRECT_OAUTH', false),
+    mexericaComposioCatalog: bool('MEXERICA_COMPOSIO_CATALOG', false),
     github: {
       appId: optional('GITHUB_APP_ID'),
       appSlug: optional('GITHUB_APP_SLUG'),
