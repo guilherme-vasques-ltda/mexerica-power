@@ -173,6 +173,46 @@ test('a saved provider whose key cannot be read says so', async () => {
   }
 })
 
+test('Maritaca prefills only a new OpenCode provider and never reuses a typed key', async () => {
+  broadcast({ ...HERE, agents: { ...HERE.agents, opencode: AGENT } })
+  const { dom, container, calls, unmount } = await render({
+    ...codex({}),
+    id: 'local_u1_d1_opencode',
+    provider: 'opencode',
+  })
+
+  try {
+    await act(() => button(container, 'Set up')?.click())
+    const key = container.querySelector('input[type="password"]') as unknown as HTMLInputElement
+
+    await act(() => type(dom, key, 'other-provider-fixture'))
+    await act(() => button(container, 'Maritaca AI')?.click())
+    assert.equal(key.value, '')
+    assert.equal(key.required, true)
+    assert.equal(button(container, 'Test connection')?.disabled, true)
+    assert.deepEqual(calls, [])
+
+    await act(() => type(dom, key, 'maritaca-fixture'))
+    await act(() => container.querySelector('form')?.requestSubmit())
+    assert.deepEqual(calls, [
+      [
+        'opencode',
+        {
+          baseUrl: 'https://chat.maritaca.ai/api',
+          models: ['S5', 'S5-br-sp'],
+          apiKey: 'maritaca-fixture',
+        },
+      ],
+    ])
+    assert.match(container.textContent ?? '', /S5, S5-br-sp/)
+    await act(() => button(container, 'Edit')?.click())
+    assert.equal(button(container, 'Maritaca AI'), undefined)
+    assert.equal(container.querySelector('input[type="password"]'), null)
+  } finally {
+    await unmount()
+  }
+})
+
 test('only a runtime this computer lists has one', async () => {
   broadcast(HERE)
   for (const instance of [

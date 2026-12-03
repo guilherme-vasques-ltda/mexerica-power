@@ -435,6 +435,35 @@ test('a custom provider names its host over the models and links to its settings
   await act(() => other.root.unmount())
 })
 
+test('OpenCode uses the Maritaca model IDs announced by the runtime', async () => {
+  dom.document.body.innerHTML = ''
+  const picker = mount()
+
+  try {
+    await picker.render({
+      status: 'ready',
+      options: [
+        {
+          id: 'model',
+          kind: 'model',
+          name: 'Model',
+          currentValue: 'nuphos-custom/S5',
+          options: [
+            { value: 'nuphos-custom/S5', name: 'S5' },
+            { value: 'nuphos-custom/S5-br-sp', name: 'S5-br-sp' },
+          ],
+        },
+      ],
+    })
+    await act(() => picker.chip().click())
+    assert.equal(picker.row('S5')?.getAttribute('aria-checked'), 'true')
+    await act(() => picker.row('S5-br-sp')?.click())
+    assert.deepEqual(picker.selected, [{ configId: 'model', value: 'nuphos-custom/S5-br-sp' }])
+  } finally {
+    await act(() => picker.root.unmount())
+  }
+})
+
 test('a runtime with effort and no model list says it picks its model itself', async () => {
   dom.document.body.innerHTML = ''
   const picker = mount()

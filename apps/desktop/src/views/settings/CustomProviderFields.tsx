@@ -7,6 +7,7 @@ import { parseAtlasError } from '../../api/errors'
 import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
+import { MARITACA_BASE_URL, MARITACA_MODELS } from '../../mexerica/maritaca'
 
 import { draftIncomplete, draftValue, resourceProblem, urlProblem } from './customProviderDraft'
 import { Alert, CheckResult, Row } from './CustomProviderParts'
@@ -33,6 +34,7 @@ export function CustomProviderFields({
   error,
   onCheck,
   modal = false,
+  offerPresets = false,
 }: {
   provider: CustomProviderAgent
   draft: ProviderDraft
@@ -44,6 +46,7 @@ export function CustomProviderFields({
   /** The last test's result, which a change of any field clears. */
   onCheck?: (check: CustomProviderCheck | null) => void
   modal?: boolean
+  offerPresets?: boolean
 }) {
   const [checking, setChecking] = useState(false)
   const [check, setResult] = useState<CustomProviderCheck | null>(null)
@@ -54,6 +57,7 @@ export function CustomProviderFields({
   const [checkError, setCheckError] = useState<string | null>(null)
   const opencode = provider === 'opencode'
   const azure = draft.kind === 'azure'
+  const maritaca = opencode && !azure && draft.baseUrl === MARITACA_BASE_URL
   const problem = azure ? resourceProblem(draft.resource) : urlProblem(draft.baseUrl)
   const update = (patch: Partial<ProviderDraft>) => {
     onChange({ ...draft, ...patch })
@@ -102,13 +106,39 @@ export function CustomProviderFields({
     </Row>
   )
 
-  if (draft.kind === 'none') return <>{select}</>
+  const preset = opencode && (modal || offerPresets) && (
+    <Button
+      size="sm"
+      variant="secondary"
+      type="button"
+      disabled={checking || maritaca}
+      onClick={() => {
+        setCheckError(null)
+        update({
+          kind: 'openai',
+          baseUrl: MARITACA_BASE_URL,
+          models: MARITACA_MODELS.join('\n'),
+          apiKey: '',
+        })
+      }}
+    >
+      Maritaca AI
+    </Button>
+  )
+  if (draft.kind === 'none')
+    return (
+      <>
+        {select}
+        {preset}
+      </>
+    )
   const inputClass = (invalid?: string) =>
     clsx(inputClasses, 'font-mono', invalid && '!border-error')
 
   return (
     <>
       {select}
+      {preset}
       {azure ? (
         <Row
           modal={modal}
@@ -150,7 +180,13 @@ export function CustomProviderFields({
         modal={modal}
         div
         label={t('API key')}
-        hint={opencode && !azure ? t('Optional for a gateway on this computer.') : undefined}
+        hint={
+          maritaca
+            ? t('Create an API key in your Maritaca AI account.')
+            : opencode && !azure
+              ? t('Optional for a gateway on this computer.')
+              : undefined
+        }
       >
         {draft.apiKey === null ? (
           <div className="flex h-9 items-center justify-between rounded-lg border border-line-control px-3 text-[13px] text-secondary">
@@ -169,7 +205,7 @@ export function CustomProviderFields({
             aria-label={t('API key')}
             autoComplete="off"
             spellCheck={false}
-            required={provider !== 'opencode' || azure}
+            required={!opencode || azure || maritaca}
             value={draft.apiKey}
             onChange={(event) => update({ apiKey: event.target.value })}
             className={inputClass()}
@@ -200,7 +236,7 @@ export function CustomProviderFields({
           size="sm"
           variant="secondary"
           type="button"
-          disabled={checking || draftIncomplete(draft)}
+          disabled={checking || draftIncomplete(draft) || (maritaca && draft.apiKey?.trim() === '')}
           onClick={() => void test()}
         >
           {checking ? (

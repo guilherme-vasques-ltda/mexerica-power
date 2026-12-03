@@ -56,6 +56,7 @@ export function CustomProviderForm({
         provider={provider}
         draft={draft}
         instanceId={instanceId}
+        offerPresets={!saved}
         error={error}
         onChange={setDraft}
         onCheck={(check) => setUnreachable(check?.reached === false)}

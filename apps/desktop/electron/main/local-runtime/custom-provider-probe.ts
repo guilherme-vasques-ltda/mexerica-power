@@ -1,6 +1,8 @@
 // One request to a custom provider, the one each CLI's API answers without running a model:
 // what Save checks for Codex, and what Test connection reports.
 
+import { STATUS_CODES } from 'node:http'
+
 type Agent = 'claude-code' | 'codex' | 'opencode'
 
 const trimmed = (baseUrl: string) => (baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl)
@@ -62,7 +64,8 @@ async function probe(provider: Agent, azure: boolean, baseUrl: string, key: stri
     response && {
       response,
       ms: Date.now() - started,
-      request: `${method} ${route} → ${response.status} ${response.statusText}`.trim(),
+      request:
+        `${method} ${route} → ${response.status} ${STATUS_CODES[response.status] ?? ''}`.trim(),
     }
   )
 }

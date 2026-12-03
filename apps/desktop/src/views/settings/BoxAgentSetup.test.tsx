@@ -199,6 +199,58 @@ test('an OpenCode here with its own provider saves it and skips the sign-in', as
   }
 })
 
+test('the Maritaca shortcut configures a new OpenCode without starting native sign-in', async () => {
+  const container = dom.document.createElement('div') as unknown as HTMLElement
+  dom.document.body.append(container as never)
+  const root = createRoot(container)
+  calls.saved = []
+  calls.logins = 0
+  saveError = null
+
+  try {
+    await act(() =>
+      root.render(
+        createElement(BoxAgentSetup, {
+          teamId: 't1',
+          device: { deviceId: 'd1', ownerUserId: 'u1', label: 'Atlas Studio' },
+          provider: 'opencode',
+          agents: [],
+          onDone: () => {},
+        } as unknown as Parameters<typeof BoxAgentSetup>[0]),
+      ),
+    )
+    const preset = [...container.querySelectorAll('button')].find(
+      (button) => button.textContent === 'Maritaca AI',
+    )
+
+    assert.ok(preset)
+    await act(() => preset.click())
+    const form = container.querySelector('form')!
+    const key = form.querySelector<HTMLInputElement>('input[type="password"]')!
+
+    assert.equal(key.required, true)
+    assert.equal(form.checkValidity(), false)
+    assert.deepEqual(calls.saved, [])
+    await act(() => type(key, 'maritaca-fixture'))
+    await act(() => form.requestSubmit())
+    assert.deepEqual(calls.saved, [
+      [
+        'opencode',
+        {
+          baseUrl: 'https://chat.maritaca.ai/api',
+          models: ['S5', 'S5-br-sp'],
+          apiKey: 'maritaca-fixture',
+        },
+        'i1',
+      ],
+    ])
+    assert.equal(calls.logins, 0)
+  } finally {
+    await act(() => root.unmount())
+    container.remove()
+  }
+})
+
 test('a provider that is not saved removes the runtime and says why', async () => {
   const container = dom.document.createElement('div') as unknown as HTMLElement
 
