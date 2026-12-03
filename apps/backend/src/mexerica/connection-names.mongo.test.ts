@@ -7,7 +7,12 @@ import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
-import { personalCredentialPendingOAuth, personalCredentials, teamByosBindings } from '@/models'
+import {
+  databaseConnections,
+  personalCredentialPendingOAuth,
+  personalCredentials,
+  teamByosBindings,
+} from '@/models'
 
 import { connectionNames, connectionRename } from './connection-names'
 
@@ -98,6 +103,7 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
     config.byos.mexericaConnectionNames = originalFlag
     await personalCredentialPendingOAuth().deleteMany({ userId: alice })
     await personalCredentials().deleteMany({ userId: { $in: [alice, bob] } })
+    await databaseConnections().deleteMany({ teamId: team })
     await teamByosBindings().deleteOne({ _id: team })
     await teamMcpServers().deleteMany({ teamId: team.toHexString() })
     await db()
@@ -329,6 +335,80 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
     expect((await list(trello))[1]).toMatchObject({ name: 'Quarterly Work', revision: 2 })
     expect((await request(trello, bob, { ...name(b), revision: 2 })).status).toBe(409)
   })
+
+  test.each(['figma', 'database-postgresql'] as const)(
+    '%s restricted connections cannot affect either naming space',
+    async (type) => {
+      const [first, restricted, second] = Array.from({ length: 3 }, () => new ObjectId()) as [
+        ObjectId,
+        ObjectId,
+        ObjectId,
+      ]
+      const names = `${teamPath}/connection-names/${type}`
+      const mine = `${names}?space=mine`
+      const restrictedUsers = [bob, new ObjectId().toHexString()]
+      const bind = (id: ObjectId, at: number, memberAllowList = ['*']) => ({
+        id,
+        label: 'Original label',
+        createdAt: new Date(at),
+        access: { memberAllowList, ownerUserId: bob, agentPolicy: 'disabled' as const },
+      })
+      const write = async (...bindings: ReturnType<typeof bind>[]) => {
+        if (type === 'figma') {
+          await teamByosBindings().updateOne(
+            { _id: team },
+            { $set: { figmaIntegrations: bindings } } as never,
+            { upsert: true },
+          )
+          return
+        }
+        await databaseConnections().deleteMany({ teamId: team })
+        await databaseConnections().insertMany(
+          bindings.map(({ id, label, ...binding }) => ({
+            ...binding,
+            _id: id,
+            teamId: team,
+            name: label,
+            engine: 'postgresql',
+          })) as never,
+        )
+      }
+
+      await write(bind(first, 1))
+      const before = await list(names, alice)
+
+      expect(before).toMatchObject([{ id: first.toHexString(), number: null }])
+      await write(bind(restricted, 0, restrictedUsers), bind(first, 1))
+      expect(await list(names, alice)).toEqual(before)
+      expect(await list(names, bob)).toMatchObject([{ id: first.toHexString(), number: null }])
+      expect(await list(mine, bob)).toEqual([])
+      expect(
+        (await request(names, bob, { id: restricted.toHexString(), name: 'Chosen', revision: 0 }))
+          .status,
+      ).toBe(404)
+      expect(
+        (await request(names, bob, { id: first.toHexString(), name: 'Chosen', revision: 0 }))
+          .status,
+      ).toBe(204)
+
+      await write(bind(restricted, 0, restrictedUsers), bind(first, 1), bind(second, 2))
+      const numbered = await list(names, alice)
+
+      expect(numbered).toMatchObject([
+        { id: first.toHexString(), number: 1, name: 'Chosen' },
+        { id: second.toHexString(), number: 2 },
+      ])
+      await write(
+        bind(restricted, 0, restrictedUsers),
+        bind(first, 1, restrictedUsers),
+        bind(second, 2),
+      )
+      expect(await list(names, alice)).toEqual([numbered[1]])
+      expect(await list(names, bob)).toMatchObject([{ id: second.toHexString(), number: 2 }])
+      await write(bind(first, 1), bind(second, 2))
+      expect(await list(names, alice)).toEqual(numbered)
+    },
+  )
 
   test('MCP numbers are stable through deletion; concurrent renames cannot claim the same name', async () => {
     const teamId = team.toHexString()

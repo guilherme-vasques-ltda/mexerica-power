@@ -105,10 +105,10 @@ export function teamNameSource(
 ) {
   const team = parseObjectId(teamId, 'teamId')
   const admin = role === 'ADMINISTRATOR'
-  const outside = (access?: BindingAccess) =>
+  const outside = (access: BindingAccess | undefined, visible: boolean) =>
     privateSpace
-      ? !isPrivateAccess(access) || bindingOwner(access) !== userId
-      : isPrivateAccess(access)
+      ? !visible || !isPrivateAccess(access) || bindingOwner(access) !== userId
+      : !(access?.memberAllowList ?? ['*']).includes('*')
 
   if (service === 'discord') {
     return {
@@ -147,14 +147,18 @@ export function teamNameSource(
           await databaseConnections()
             .find({ teamId: team, engine }, { projection: { createdAt: 1, name: 1, access: 1 } })
             .toArray()
-        ).map(({ _id, createdAt, name, access }) => ({
-          id: _id.toHexString(),
-          createdAt,
-          fallback: name || label,
-          outsideSpace: outside(access),
-          visible: canAccessDatabaseConnection(access, userId, role),
-          editable: admin,
-        })),
+        ).map(({ _id, createdAt, name, access }) => {
+          const visible = canAccessDatabaseConnection(access, userId, role)
+
+          return {
+            id: _id.toHexString(),
+            createdAt,
+            fallback: name || label,
+            outsideSpace: outside(access, visible),
+            visible,
+            editable: admin,
+          }
+        }),
     }
   }
 
@@ -181,14 +185,15 @@ export function teamNameSource(
         if (!binding?.id || !(binding.createdAt instanceof Date)) return []
         const access = 'access' in binding ? binding.access : undefined
         const fallback: unknown = Reflect.get(binding, labelField)
+        const visible = canUseBinding(access, userId, role)
 
         return [
           {
             id: binding.id.toHexString(),
             createdAt: binding.createdAt,
             fallback: typeof fallback === 'string' && fallback ? fallback : label,
-            outsideSpace: outside(access),
-            visible: canUseBinding(access, userId, role),
+            outsideSpace: outside(access, visible),
+            visible,
             editable: canEditAccess(access, userId, role),
           },
         ]

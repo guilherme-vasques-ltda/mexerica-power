@@ -174,8 +174,12 @@ in this server, GET returns version 1 with an empty list and PATCH returns 404.
 The API cannot create a connection or grant access to one. A new source can use
 the same contract and numbering without adding to a public enum.
 
-Each owner has a private name and number space. The team has a separate shared
-space. Numbers are assigned in creation order when the names API first sees
+Each owner has a private name and number space. The team has a separate space
+for connections shared with the whole team. Connections shared only with
+selected members are absent from the names API: a client keeps the legacy
+label when the list has no metadata for an ID. They cannot reserve a name or
+advance a number in either space. Existing access and legacy routes still apply.
+Numbers are assigned in creation order when the names API first sees
 multiple connections of one service in that space. Assigned numbers never
 change within that space, and deleting a connection does not free its number.
 Names and numbers do not transfer between spaces in this API.
