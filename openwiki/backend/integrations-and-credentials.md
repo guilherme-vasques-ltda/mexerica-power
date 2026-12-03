@@ -153,6 +153,57 @@ signing into Mexerica.
 other members' private entries. Team-level MCP servers are described in
 [Backend MCP endpoints](mcp-server.md).
 
+### Connection display names
+
+`MEXERICA_CONNECTION_NAMES` defaults to off. When enabled, signed-in clients can
+read version 1 of the names API at `/personal-credentials/connection-names/:service`,
+`/teams/:teamId/connection-names/:service`, or
+`/teams/:teamId/mcp-connection-names`. If the GET route returns 404, the client
+must keep showing the old label. Team integrations default to the shared space; use
+`?space=mine` for the caller's private space. MCP names use the existing
+administrator gate. Rename with `PATCH` on the same path, sending the local
+connection `id`, its current `revision` and a `name` (or null to restore the
+automatic label).
+
+The connection type (`:service`, or the fixed MCP type on its own route) and
+the opaque local `id` identify a connection in its space. A type is a
+case-sensitive slug of up to 64 ASCII letters, digits, underscores, or hyphens,
+starting with a letter or digit. The ID is a nonempty string of up to 256 UTF-16
+code units, not a database or provider ID format. If a valid type has no source
+in this server, GET returns version 1 with an empty list and PATCH returns 404.
+The API cannot create a connection or grant access to one. A new source can use
+the same contract and numbering without adding to a public enum.
+
+Each owner has a private name and number space. The team has a separate space
+for connections shared with the whole team. Connections shared only with
+selected members are absent from the names API: a client keeps the legacy
+label when the list has no metadata for an ID. They cannot reserve a name or
+advance a number in either space. Existing access and legacy routes still apply.
+All private bindings for one owner and service use the same sequence, including
+services without personal credentials. Personal credentials use that sequence
+when they exist. Each route still lists and edits only its own records. A team
+route never returns a personal credential or a binding from another team. If
+the owner loses team membership, those bindings keep their numbers but are
+hidden and do not reserve names. After the owner rejoins, a binding gets its
+name back if nobody claimed it; otherwise it uses the automatic label.
+The Uptime Kuma service slug is `uptime-kuma`.
+Numbers are assigned in creation order when the names API first sees
+multiple connections of one service in that space. Assigned numbers never
+change within that space, and deleting a connection does not free its number.
+Names and numbers do not transfer between spaces in this API.
+If a connection leaves a space on the existing access API, it does not reserve
+its former name there. If another connection claims that name, the original
+connection uses its automatic label on return and keeps its number in that space.
+
+The names API only changes display metadata stored apart from the credentials.
+Clients that use the original API still read and write the original fields;
+reconnecting with the same local ID normally keeps the name and number. If a
+managed connection without a verified login changes remote identity, its old
+name and number stay reserved but hidden. They reappear if the original
+identity is restored. MCP tool prefixes and connection access are unchanged.
+Bots still use connection IDs, and an ambiguous Google action still requires
+an explicit account.
+
 ### Catálogo do Composio (somente leitura)
 
 O catálogo é separado dos conectores existentes. As rotas ficam em

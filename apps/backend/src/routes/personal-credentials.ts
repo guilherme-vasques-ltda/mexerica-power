@@ -31,6 +31,7 @@ import { NAMES } from '@/lib/personal-credentials/exchange'
 import { isGoogleProvider, teamGoogleClient } from '@/lib/personal-credentials/google'
 import { zv } from '@/lib/validate'
 import { appLink } from '@/mexerica/app-link'
+import { personalConnectionNameRoutes } from '@/mexerica/connection-name-routes'
 import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
 import { legacyGmailId, requireGmailAccount } from '@/mexerica/gmail-policy'
 import { gmailAccountRoutes } from '@/mexerica/gmail-routes'
@@ -44,6 +45,7 @@ import type { PersonalCredentialProvider } from '@/models'
 // these: conversation tokens are not accepted by requireAuth, so an agent can
 // never start, list or remove a Personal Credential.
 export const personalCredentialRoutes = new Hono<{ Variables: AuthVariables }>()
+personalCredentialRoutes.route('/connection-names', personalConnectionNameRoutes)
 personalCredentialRoutes.route('/gmail-accounts', gmailAccountRoutes)
 
 // The approver's app claims the staged grant with its signed-in session.

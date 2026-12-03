@@ -374,6 +374,10 @@ and apps/desktop/src/i18n/locales/{es,id,ja,ko,pt-BR,th,zh-CN,zh-TW}.json.
 JSON cannot carry comments; the shell script and skill preserve their required
 first-line shebang and front-matter delimiter, respectively.
 
+Additional inherited file modified to mount the connection names API:
+
+- apps/backend/src/routes/teams.ts
+
 Additional inherited files modified to disable direct Google OAuth by default:
 
 - apps/backend/src/lib/personal-credentials/google.ts

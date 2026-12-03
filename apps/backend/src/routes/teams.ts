@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -10,6 +11,10 @@ import { USAGE_BUCKETS, USAGE_DIMENSIONS, queryTeamUsage } from '@/lib/agent/usa
 import { getTeamUsageSeries } from '@/lib/agent/usage-summary'
 import { QUOTA_HISTORY_RANGES } from '@/lib/claude-code-preview/runtime-quota-history'
 import { zv } from '@/lib/validate'
+import {
+  mcpConnectionNameRoutes,
+  teamConnectionNameRoutes,
+} from '@/mexerica/connection-name-routes'
 import { requireTeamMember } from '@/middleware/auth'
 import { agentRemindersRoutes } from '@/routes/agent-reminders'
 import { agentTriggersRoutes } from '@/routes/agent-triggers'
@@ -267,6 +272,8 @@ teamScoped.route('/personal-credentials', personalCredentialTokenRoutes)
 teamScoped.route('/composio', composioRoutes)
 teamScoped.route('/google-oauth-client', googleOAuthClientRoutes)
 teamScoped.route('/connectors', teamConnectorsRoutes)
+teamScoped.route('/connection-names', teamConnectionNameRoutes)
+teamScoped.route('/mcp-connection-names', mcpConnectionNameRoutes)
 teamScoped.route('/connector-oauth', connectorOAuthRoutes)
 teamScoped.route('/monitoring', monitoringRoutes)
 teamScoped.route('/file-transfers', fileTransfersRoutes)

@@ -6,6 +6,7 @@ import { bool, optional, optionalList } from './env'
 // ones additionally need the app's client id/secret and callback URL.
 export function byosIntegrationsConfig() {
   return {
+    mexericaConnectionNames: bool('MEXERICA_CONNECTION_NAMES', false),
     mexericaGmailAccounts: bool('MEXERICA_GMAIL_ACCOUNTS', false),
     mexericaGoogleDirectOAuth: bool('MEXERICA_GOOGLE_DIRECT_OAUTH', false),
     mexericaComposioCatalog: bool('MEXERICA_COMPOSIO_CATALOG', false),
