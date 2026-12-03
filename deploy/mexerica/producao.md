@@ -79,13 +79,33 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
    systemctl --user start mexerica-backup.service
    ```
 
-2. Guarde a configuração de hoje, para a volta:
+2. Guarde a configuração de hoje, para a volta, e fixe a pilha que todos os comandos da troca e da volta usam. O Compose daria preferência a variáveis do shell (como `COMPOSE_FILE`, `COMPOSE_PROJECT_NAME` ou a própria chave) sobre o `.env` e os arquivos desta pasta. Por isso, daqui em diante, nenhum passo chama `docker compose` direto: todos usam `receita`, que roda o Compose sem o ambiente do shell, sempre com esta pasta, o `.env` dela e os dois arquivos `docker-compose.yml` e `docker-compose.override.yml` dela. O nome do projeto é lido uma vez aqui e fica gravado com a pasta. O último comando tem de mostrar o backend que está no ar; se não mostrar, pare e confira a pasta:
 
-   ```sh
+   ```bash
    mkdir -m 700 -p ~/troca
    cp -p .env ~/troca/env.antes
    cp -p docker-compose.override.yml ~/troca/override.antes.yml
+   {
+     printf 'pilha=%q\nprojeto=\n' "$PWD"
+     cat <<'EOF'
+   receita_com() {
+     local arquivo_env=$1 override=$2
+     shift 2
+     env -i PATH="$PATH" HOME="$HOME" ${XDG_RUNTIME_DIR:+XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR"} \
+       ${DOCKER_HOST:+DOCKER_HOST="$DOCKER_HOST"} ${DOCKER_CONTEXT:+DOCKER_CONTEXT="$DOCKER_CONTEXT"} \
+       docker compose ${projeto:+-p "$projeto"} --project-directory "$pilha" --env-file "$arquivo_env" \
+       -f "$pilha/docker-compose.yml" -f "$override" "$@"
+   }
+   receita() { receita_com "$pilha/.env" "$pilha/docker-compose.override.yml" "$@"; }
+   EOF
+   } >~/troca/receita
+   . ~/troca/receita
+   projeto=$(receita config | sed -n 's/^name: //p')
+   printf 'projeto=%q\n' "$projeto" >>~/troca/receita
+   receita ps --status running backend
    ```
+
+   Os passos seguintes rodam neste mesmo shell. Num shell novo, carregue de novo com `cd ~/mexerica-power/deploy/compose && . ~/troca/receita`.
 
 3. Acrescente ao `.env` as duas variáveis novas. A chave dos tokens de runtime tem de ter o mesmo valor que o backend usa hoje; com outro valor, as senhas de runtime e os tokens já gravados ficam ilegíveis. No perfil de desenvolvimento, sem chave no `.env`, o backend deriva essa chave do `NUPHOS_JWT_SECRET`. Por isso a chave é calculada dentro do contêiner do backend que está rodando, com o ambiente dele e a mesma regra do código: o segredo não vira argumento de processo no host, não aparece na tela e não vai para arquivo. Rode os comandos num shell sem `set -x`.
 
@@ -105,14 +125,14 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
      console.error("origem: nenhuma")
      process.exit(1)
    }'
-   docker compose exec -T backend node -e "$deriva" >/dev/null
+   receita exec -T backend node -e "$deriva" >/dev/null
    ```
 
    - `derivada do NUPHOS_JWT_SECRET`: é o caso de quem seguiu este guia. O bloco abaixo grava o valor derivado.
    - `chave própria do .env`: o servidor já usa uma chave própria. O bloco abaixo grava esse mesmo valor; não calcule outra.
    - `nenhuma`: o servidor antigo não usava chave de runtime, então não há token cifrado a preservar. O bloco abaixo gera uma chave nova.
 
-   Com a pilha ainda no ar, rode o bloco abaixo num shell Bash. Ele monta o `.env` novo num arquivo temporário ao lado do `.env`, que só o seu usuário lê, e só põe esse arquivo no lugar do `.env` depois de conferir, em silêncio, que a receita final (o `docker-compose.yml` com o override novo da `main` e o `.env` novo) entrega ao backend a mesma chave que ele usa hoje e a senha do Redis que o bloco acabou de gerar. A chave só passa por variáveis do shell, por comandos internos dele (`[`, `[[` e `printf`) e por pipes, então não vira argumento de nenhum processo nem aparece na tela. Se alguma conferência falhar, o temporário é apagado e o `.env` fica como estava. O bloco para sem gravar nada quando:
+   Com a pilha ainda no ar, rode o bloco abaixo no shell do passo 2. Ele monta o `.env` novo num arquivo temporário ao lado do `.env`, que só o seu usuário lê, e só põe esse arquivo no lugar do `.env` depois de conferir, em silêncio, que a receita final (o `docker-compose.yml` com o override novo da `main` e o `.env` novo) entrega ao backend a mesma chave que ele usa hoje e a senha do Redis que o bloco acabou de gerar. A chave só passa por variáveis do shell, por comandos internos dele (`[`, `[[` e `printf`) e por pipes, então não vira argumento de nenhum processo nem aparece na tela. Se alguma conferência falhar, o temporário é apagado e o `.env` fica como estava. O bloco para sem gravar nada quando:
 
    - o shell define `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` ou `REDIS_PASSWORD` (o Compose usaria o valor do shell no lugar do `.env`);
    - o `.env` já tem `REDIS_PASSWORD`;
@@ -129,6 +149,7 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
        echo "PARE: $1 Nada foi gravado."
        exit 1
      }
+     declare -F receita_com >/dev/null || pare 'este shell não carregou a seleção da pilha. Rode . ~/troca/receita (passo 2) e rode de novo.'
      [ -z "${OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY+x}${REDIS_PASSWORD+x}" ] ||
        pare 'este shell define OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY ou REDIS_PASSWORD, e o Compose usaria esse valor no lugar do .env. Rode unset OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY REDIS_PASSWORD e rode de novo.'
      ! grep -Eq '^[[:space:]]*(export[[:space:]]+)?REDIS_PASSWORD[[:space:]]*[=:]' .env ||
@@ -146,13 +167,13 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
      elif ! [[ $atual =~ $solto ]]; then
        pare 'a OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY do .env tem $, \, crase, espaço, # ou aspas num formato que este bloco não confere. Escreva a chave sem variável, entre aspas simples, e rode de novo.'
      fi
-     origem=$(docker compose exec -T backend node -e "$deriva" 2>&1 >/dev/null)
+     origem=$(receita exec -T backend node -e "$deriva" 2>&1 >/dev/null)
      case $origem in
        *'origem: nenhuma'*)
          [ -z "$atual" ] || pare 'o backend não usa chave de runtime, mas o .env já tem uma OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY preenchida.'
          chave=$(openssl rand -base64 32)
          ;;
-       *'origem: chave'* | *'origem: derivada'*) chave=$(docker compose exec -T backend node -e "$deriva" 2>/dev/null) ;;
+       *'origem: chave'* | *'origem: derivada'*) chave=$(receita exec -T backend node -e "$deriva" 2>/dev/null) ;;
        *) chave="" ;;
      esac
      [ -n "$chave" ] || pare 'não li a chave em uso no backend.'
@@ -168,9 +189,8 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
        sed -e '/^OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY=/d' -e '$a\' .env >"$novo" &&
          printf "OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY='%s'\n" "$chave" >>"$novo"
      fi && printf 'REDIS_PASSWORD=%s\n' "$senha" >>"$novo" || pare 'não consegui montar o .env novo.'
-     receita=(--env-file "$novo" -f docker-compose.yml -f ~/mexerica-power/deploy/mexerica/docker-compose.override.yml)
      { IFS= read -r renderizada && IFS= read -r senha_renderizada; } < <(
-       docker compose "${receita[@]}" config --format json 2>/dev/null |
+       receita_com "$novo" ~/mexerica-power/deploy/mexerica/docker-compose.override.yml config --format json 2>/dev/null |
          jq -r '.services.backend.environment | .OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY // "", .REDIS_PASSWORD // ""'
      )
      { [ "${renderizada//\$\$/\$}" = "$chave" ] && [ "$senha_renderizada" = "$senha" ]; } ||
@@ -183,18 +203,19 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
 
    Guarde os dois valores no cofre de senhas, junto com os outros do `.env`.
 
-4. Ponha o override novo no lugar e confira a configuração. O segundo comando só lista os serviços; precisa aparecer `redis` e `redis-sentinel`:
+4. Ponha o override novo no lugar e confira a configuração. O `cmp` confirma que o override no lugar é o mesmo que o passo 3 conferiu; a lista de serviços precisa mostrar `redis` e `redis-sentinel`:
 
    ```sh
-   cp ~/mexerica-power/deploy/mexerica/docker-compose.override.yml .
-   docker compose config --services
+   cp ~/mexerica-power/deploy/mexerica/docker-compose.override.yml . &&
+     cmp ~/mexerica-power/deploy/mexerica/docker-compose.override.yml docker-compose.override.yml &&
+     receita config --services
    ```
 
 5. Suba a pilha:
 
    ```sh
-   docker compose up -d --build --wait --wait-timeout 600
-   docker compose ps
+   receita up -d --build --wait --wait-timeout 600
+   receita ps
    ```
 
 6. Confira:
@@ -202,13 +223,13 @@ Todos os comandos rodam como `mexerica`, em `~/mexerica-power/deploy/compose`.
    ```sh
    curl -s http://127.0.0.1:3000/health/ready    # {"status":"ok"}
    curl -s http://127.0.0.1:3000/health/redis    # {"status":"ok"}, e não "disabled"
-   docker compose logs --since 10m backend | grep -o 'agent.trigger_scheduler.initialized\|journal.sealer.initialized' | sort -u   # as duas linhas
+   receita logs --since 10m backend | grep -o 'agent.trigger_scheduler.initialized\|journal.sealer.initialized' | sort -u   # as duas linhas
    ```
 
 7. Reinicie uma vez dentro da janela e repita o passo 6:
 
    ```sh
-   docker compose restart && docker compose up -d --wait --wait-timeout 600
+   receita restart && receita up -d --wait --wait-timeout 600
    ```
 
 8. Pelo app, confira com uma conta de teste: login, criar um bot, uma conversa completa, e um gatilho agendado para cada minuto numa conversa de teste. Veja o gatilho disparar e apague-o.
@@ -221,10 +242,12 @@ Os runtimes já registrados seguem funcionando: o backend não confere de novo o
 
 Se algo do passo 6 ou 8 falhar e não tiver correção dentro da janela, volte ao perfil de desenvolvimento. Esse perfil não pode ficar aberto a qualquer um, então a volta começa fechando o acesso de fora, e o endereço só reabre com a regra de acesso da Cloudflare na frente dele (veja o [README](README.md)).
 
+Rode a volta no shell da troca, ou num shell novo depois de `cd ~/mexerica-power/deploy/compose && . ~/troca/receita` (passo 2 de [No dia](#no-dia)).
+
 1. Feche o acesso de fora, parando o túnel:
 
    ```sh
-   docker compose stop cloudflared
+   receita stop cloudflared
    ```
 
 2. Ponha de volta a configuração antiga e deixe o código de login fora do log, mesmo que o `.env` guardado o ligasse:
@@ -239,16 +262,16 @@ Se algo do passo 6 ou 8 falhar e não tiver correção dentro da janela, volte a
 3. Suba o perfil antigo sem o túnel e confira:
 
    ```sh
-   docker compose up -d --wait --wait-timeout 600 --remove-orphans --scale cloudflared=0
+   receita up -d --wait --wait-timeout 600 --remove-orphans --scale cloudflared=0
    curl -s http://127.0.0.1:3000/health/redis    # {"status":"disabled"}
-   docker compose exec -T backend printenv NUPHOS_DEV_EMAIL_OTP_LOG   # false
+   receita exec -T backend printenv NUPHOS_DEV_EMAIL_OTP_LOG   # false
    ```
 
    Confira também o login no perfil antigo, ainda sem o túnel, com a conta de teste (sem verificação em duas etapas). O bloco pede o e-mail da conta e mostra um código de uso único; digite-o quando o `read` pedir. O código vai para o `curl` pela entrada padrão, e a resposta, que traz a sessão, não aparece na tela:
 
    ```bash
    read -r -p 'E-mail da conta de teste: ' email
-   docker compose exec -T backend nuphos-admin sign-in-code --email "$email"
+   receita exec -T backend nuphos-admin sign-in-code --email "$email"
    read -r -p 'Código: ' codigo
    printf '{"email":"%s","code":"%s"}' "$email" "$codigo" | curl -s -o /dev/null -w '%{http_code}\n' -H 'content-type: application/json' --data-binary @- http://127.0.0.1:3000/auth/email/verify-code   # 200
    unset codigo email
@@ -259,7 +282,7 @@ Se algo do passo 6 ou 8 falhar e não tiver correção dentro da janela, volte a
 4. Antes de religar o túnel, confira que a regra de acesso da Cloudflare está ativa: numa janela anônima, o endereço público tem de mostrar a tela de login do Access, e não o app. Só então:
 
    ```sh
-   docker compose up -d cloudflared
+   receita up -d cloudflared
    ```
 
    Sem a regra de acesso, deixe o túnel parado: o endereço público fica fora do ar até a próxima tentativa da troca.
