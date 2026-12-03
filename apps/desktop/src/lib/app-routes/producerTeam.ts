@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { LINEAR_PAGE_KEY } from '../linearNav.ts'
 
 import { linearPagePath } from './linearParse.ts'
@@ -203,7 +204,7 @@ export function teamPageLocation(
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/monitoring`)
   }
   if (active === 'team.schedule') {
-    return pageLocation(`/teams/${pathSegment(scope.teamId)}/inbox`)
+    return pageLocation(`/teams/${pathSegment(scope.teamId)}/schedule`)
   }
   if (active === 'team.members') {
     return pageLocation(`/teams/${pathSegment(scope.teamId)}/settings/members`)

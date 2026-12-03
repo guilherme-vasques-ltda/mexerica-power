@@ -73,8 +73,8 @@ export const Sidebar = memo(function Sidebar({
   )
   const [sidebarPage, changeSidebarPage] = useSidebarMode(scope.teamId, agentSessionId)
   const teamId = scope.teamId
-  const statsOpen = active === 'team.home'
-  const canPeek = collapsed && !statsOpen
+  const fullWidthMainPage = active === 'team.home' || active === 'team.schedule'
+  const canPeek = collapsed && !fullWidthMainPage
   const chrome = useSidebarChrome({ teamId, collapsed: canPeek, leading: RAIL_WIDTH })
   const { width, dragging, setDragging, peek, setPeek } = chrome
   const { agentSessions, chatItems, newChatActive, archiveChat, unlinkChat, archivingIds } =
@@ -163,7 +163,7 @@ export const Sidebar = memo(function Sidebar({
     onSelect: projects.select,
     onOpenKey,
   }
-  const showSidebar = !statsOpen && (!collapsed || peek)
+  const showSidebar = !fullWidthMainPage && (!collapsed || peek)
   const teamMenu = { onOpenComputers, onOpenSettings, onOpenMyPreferences }
   const appRail = useAppRail(
     { ...rail, scope, active, onSelect, agentSessionId, user, ...teamMenu },
@@ -182,7 +182,7 @@ export const Sidebar = memo(function Sidebar({
   // The window's top bar takes the header and the team switcher when there is one.
   const header = useSidebarHeader({
     collapsed,
-    onToggleCollapse: statsOpen ? undefined : onToggleCollapse,
+    onToggleCollapse: fullWidthMainPage ? undefined : onToggleCollapse,
     canGoBack,
     canGoForward,
     onBack,
@@ -203,7 +203,7 @@ export const Sidebar = memo(function Sidebar({
       <div
         aria-hidden
         className={clsx('sidebar-surface flex-shrink-0', !dragging && 't-resize')}
-        style={{ width: collapsed || statsOpen ? 0 : width }}
+        style={{ width: collapsed || fullWidthMainPage ? 0 : width }}
       />
       {canPeek && (
         <div
@@ -213,7 +213,7 @@ export const Sidebar = memo(function Sidebar({
         />
       )}
       <aside
-        inert={statsOpen}
+        inert={fullWidthMainPage}
         style={{
           left: RAIL_WIDTH,
           width,

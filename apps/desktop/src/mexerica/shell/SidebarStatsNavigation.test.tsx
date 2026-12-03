@@ -35,7 +35,7 @@ const { Sidebar } = await import('../../components/sidebar/Sidebar')
 const { setSidebarMode } = await import('../../components/sidebar/sidebarModeStore')
 const { createRoot } = await import('react-dom/client')
 
-test('Stats frees the Inbox panel space and Inbox takes it back on return', async () => {
+async function checkPage(label: string, path: string) {
   const mount = dom.document.createElement('div')
   const root = createRoot(mount as unknown as HTMLElement)
   const queries = new QueryClient({ defaultOptions: { queries: { retry: false } } })
@@ -76,22 +76,22 @@ test('Stats frees the Inbox panel space and Inbox takes it back on return', asyn
       ),
     )
     const rail = mount.querySelector('[data-app-rail]')
-    const stats = rail?.querySelector<HTMLButtonElement>('[aria-label="Stats"]')
+    const pageButton = rail?.querySelector<HTMLButtonElement>(`[aria-label="${label}"]`)
     const inbox = rail?.querySelector<HTMLButtonElement>('#sidebar-inbox-tab')
     const spacer = rail?.nextElementSibling as HTMLElement | undefined
     const panel = mount.querySelector('aside')
     const main = mount.querySelector('main')
 
-    assert.ok(stats && inbox && spacer && panel && main)
+    assert.ok(pageButton && inbox && spacer && panel && main)
     const width = spacer.style.width
 
     assert.ok(Number.parseFloat(width) > 0)
     assert.equal(panel.hasAttribute('inert'), false)
     assert.equal(inbox.getAttribute('aria-selected'), 'true')
 
-    await act(() => stats.click())
-    assert.equal(main.getAttribute('data-route'), '/teams/t/home')
-    assert.equal(stats.getAttribute('aria-pressed'), 'true')
+    await act(() => pageButton.click())
+    assert.equal(main.getAttribute('data-route'), `/teams/t/${path}`)
+    assert.equal(pageButton.getAttribute('aria-pressed'), 'true')
     assert.equal(inbox.getAttribute('aria-selected'), 'false')
     assert.equal(spacer.style.width, '0px')
     assert.equal(panel.hasAttribute('inert'), true)
@@ -99,7 +99,7 @@ test('Stats frees the Inbox panel space and Inbox takes it back on return', asyn
 
     await act(() => inbox.click())
     assert.equal(main.getAttribute('data-route'), '/teams/t/inbox')
-    assert.equal(stats.getAttribute('aria-pressed'), 'false')
+    assert.equal(pageButton.getAttribute('aria-pressed'), 'false')
     assert.equal(inbox.getAttribute('aria-selected'), 'true')
     assert.equal(spacer.style.width, width)
     assert.equal(panel.hasAttribute('inert'), false)
@@ -109,4 +109,10 @@ test('Stats frees the Inbox panel space and Inbox takes it back on return', asyn
     queries.clear()
     mount.remove()
   }
-})
+}
+
+test('Stats frees the Inbox panel space and Inbox takes it back on return', () =>
+  checkPage('Stats', 'home'))
+
+test('Calendar frees the Inbox panel space and Inbox takes it back on return', () =>
+  checkPage('Automation calendar', 'schedule'))
