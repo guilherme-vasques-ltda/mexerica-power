@@ -238,7 +238,7 @@ export async function persistHandedOffPreviewTurn(args: {
     ...(args.orderedParts.length > 0
       ? [{ id: replyMessageId(args.run), role: 'assistant' as const, parts: args.orderedParts }]
       : []),
-    ...(args.onLocalDisconnect ? [localTurnDisconnectNotice(args.run.streamId)] : []),
+    ...(args.onLocalDisconnect ? [localTurnDisconnectNotice(args.run)] : []),
   ])
 
   try {

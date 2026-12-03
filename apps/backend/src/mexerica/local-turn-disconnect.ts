@@ -1,10 +1,17 @@
+import { randomUUID } from 'node:crypto'
+
 import { systemSender } from '@/lib/agent/message-metadata'
 
 import type { UIMessage } from 'ai'
 
-export function localTurnDisconnectNotice(streamId: string): UIMessage {
-  return {
-    id: `${streamId}:connection-lost`,
+const noticesByRun = new WeakMap<object, UIMessage>()
+
+export function localTurnDisconnectNotice(run: object): UIMessage {
+  const existing = noticesByRun.get(run)
+
+  if (existing) return existing
+  const notice: UIMessage = {
+    id: `local-turn-disconnect:${randomUUID()}`,
     role: 'user',
     parts: [
       {
@@ -14,4 +21,8 @@ export function localTurnDisconnectNotice(streamId: string): UIMessage {
     ],
     metadata: systemSender('nuphos', 'Nuphos'),
   }
+
+  noticesByRun.set(run, notice)
+
+  return notice
 }

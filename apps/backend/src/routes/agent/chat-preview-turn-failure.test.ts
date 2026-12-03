@@ -4,6 +4,7 @@ import { expect, test } from 'bun:test'
 
 import { runClaudeCodePreviewChatTurn } from './chat-preview-turn'
 import { createAgentRun } from './run-registry'
+import { streamAgentRunResponse } from './run-stream'
 
 import {
   OpenAbConnectionLostError,
@@ -17,7 +18,10 @@ import { useRedis } from '@/lib/test/doubles/redis'
 import type { appendTranscriptMessages } from '@/lib/agent/db'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 
-const persisted: { messages: Parameters<typeof appendTranscriptMessages>[0]['messages'] }[] = []
+type TranscriptMessages = Parameters<typeof appendTranscriptMessages>[0]['messages']
+
+const persisted: { messages: TranscriptMessages }[] = []
+let seeded: TranscriptMessages = []
 let cause: string | Error = ''
 let prompts = 0
 let cleared = 0
@@ -31,12 +35,15 @@ const unstored: string[][] = []
 
 useAgentDb({
   appendTranscriptMessages: (args) => {
-    persisted.push({ messages: args.messages })
+    const occupied = new Set(seeded.map((message) => message.id))
+    const messages = [...seeded, ...args.messages.filter((message) => !occupied.has(message.id))]
+
+    persisted.push({ messages })
 
     return Promise.resolve({
       isNew: false,
-      count: args.messages.length,
-      lastIndex: args.messages.length - 1,
+      count: messages.length,
+      lastIndex: messages.length - 1,
     })
   },
   getConversationMessages: async () =>
@@ -218,8 +225,8 @@ test('an admitted local turn stores and streams one uncertain result without res
   const messages = persisted.at(-1)!.messages
   const notice = messages.at(-1)
 
+  expect(notice?.id).toMatch(/^local-turn-disconnect:[0-9a-f-]+$/u)
   expect(notice).toMatchObject({
-    id: 'run-local-connection-lost:connection-lost',
     metadata: { sender: { type: 'system' } },
     parts: [{ type: 'text', text: expect.stringContaining('The turn was not sent again.') }],
   })
@@ -234,6 +241,41 @@ test('an admitted local turn stores and streams one uncertain result without res
   expect(catchUp).toHaveLength(1)
   expect(catchUp[0]).toContain(notice!.id)
   expect(run.frames.join('')).not.toContain('turn-interrupted')
+})
+
+test('a persisted client ID cannot hide the local disconnect notice on SSE reconnect', async () => {
+  cause = new OpenAbConnectionLostError(offline, true)
+  const run = createAgentRun('user-failure', 'session-failure', 'client-stream')
+  const args = turnArgs(run)
+  const message = { ...args.messages[0]!, id: 'client-stream:connection-lost' }
+
+  seeded = [message]
+  try {
+    await runClaudeCodePreviewChatTurn({
+      ...args,
+      messages: [message],
+      endpoint: { ...args.endpoint, local: { userId: 'device-owner', deviceId: 'mac' } },
+    })
+    const messages = persisted.at(-1)!.messages
+    const notices = messages.filter((entry) => entry.metadata?.sender.type === 'system')
+
+    expect(messages[0]).toEqual(message)
+    expect(notices).toHaveLength(1)
+
+    const noticeId = notices[0]!.id
+
+    expect(noticeId).not.toBe(message.id)
+    const frame = run.frames.findIndex((entry) => entry.includes('atlas-transcript-tail'))
+
+    expect(frame).toBeGreaterThanOrEqual(0)
+    const resumed = await streamAgentRunResponse(run, frame).text()
+    const alreadyRead = await streamAgentRunResponse(run, frame + 1).text()
+
+    expect(resumed.split(noticeId)).toHaveLength(2)
+    expect(alreadyRead).not.toContain(noticeId)
+  } finally {
+    seeded = []
+  }
 })
 
 test('a typed backend deadline reaches persisted interruption diagnostics', async () => {
