@@ -38,7 +38,7 @@ docker compose ps             # wait until rustfs, backend and runtime are healt
 
 Without `init-env.sh`, copy `.env.example` to `.env` and fill each value with the `openssl` command noted on its line.
 
-To change the runtime version, edit `RUNTIME_TAG` in `.env` (for example `0.1.85-claude-code`), then run `docker compose up -d runtime`.
+To change the runtime version, edit `RUNTIME_TAG` in `.env` (for example `0.1.88-claude-code`), then run `docker compose up -d runtime`.
 
 ## First sign-in
 
@@ -113,7 +113,7 @@ The desktop app's sign-in is stored in `~/.config/nuphos/desktop.yaml` (on macOS
 
 3. In the console, set the public URL to `ws://runtime:8080/acp`. That is the address the backend dials from inside the compose network, not the one your browser uses. Then choose **Connect to Nuphos**.
 
-   Nuphos Desktop opens **Connect this runtime to a team**: choose a team you administer, then press **Connect runtime**. A Desktop run from source handles `nuphos://` links only with `ATLAS_REGISTER_NUPHOS_PROTOCOL=1`; start it with that flag before choosing **Connect to Nuphos** in the runtime console. The connected runtime appears under Settings → Computers.
+   Nuphos Desktop opens **Connect this runtime to a team**: choose a team you administer, then press **Connect runtime**. A Desktop run from source handles `mexerica://` links only with `ATLAS_REGISTER_NUPHOS_PROTOCOL=1`; start it with that flag before choosing **Connect to Nuphos** in the runtime console. The connected runtime appears under Settings → Computers.
 
    Settings → Computers → **Add computer** → **Your own computer** provides a one-time join command for a laptop or server. It does not accept the compose runtime's address or pairing code. Use the runtime console's **Connect to Nuphos** flow for this stack; if an older runtime image has no console, upgrade to an image that includes it.
 

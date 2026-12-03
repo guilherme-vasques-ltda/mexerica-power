@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A Mac's own screen as a conversation's desktop. The bundle's mac-screen-host
 // serves it as display 0 on a unix socket in the pool: ScreenCaptureKit and
 // VideoToolbox H.264 over RFB with security None, so no Mac account is asked
@@ -24,6 +25,8 @@ import { spawn } from 'node:child_process'
 import { readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { connect } from 'node:net'
 import path from 'node:path'
+
+import { runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
 
 import { onPath, sessionFile, watchDesktops, withDesktopRequests } from './desktop-pool.ts'
 import { VncStream } from './vnc-stream.ts'
@@ -232,7 +235,7 @@ export const screenHost = (
 ) =>
   platform === 'linux'
     ? (x11Host(PATH) ?? 'x0vncserver')
-    : path.join(bundleRoot, platform === 'win32' ? 'cua-driver.exe' : 'mac-screen-host')
+    : runtimeOverridePath(bundleRoot, platform === 'win32' ? 'cua-driver.exe' : 'mac-screen-host')
 
 /** The CLI's screen host: screenHost, a Mac's holding its own permissions, or e2e's stand-in. */
 export function cliMacScreenHost(

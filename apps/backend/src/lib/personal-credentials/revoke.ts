@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
+import { pauseComposioTriggersForAccount } from '@/lib/agent/trigger-service/composio'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { legacyGmailAccount, removeGmailAccountMetadata } from '@/mexerica/gmail-accounts'
 import { personalCredentials } from '@/models'
 
 import { deleteComposioAccount } from './composio'
@@ -14,7 +17,18 @@ import type { PersonalCredential, PersonalCredentialProvider } from '@/models'
 const LINEAR_REVOKE_URL = 'https://api.linear.app/oauth/revoke'
 
 async function revokeAtProvider(doc: PersonalCredential): Promise<void> {
-  if (doc.composioAccountId) return deleteComposioAccount(doc.composioAccountId)
+  if (doc.composioAccountId) {
+    // Pausing is best effort: the connection is deleted either way, and an
+    // event for a deleted account no longer matches its credential.
+    await pauseComposioTriggersForAccount(
+      doc.composioAccountId,
+      'The account this Trigger watched was disconnected. The Trigger was paused.',
+    ).catch((error: unknown) => {
+      logError('composio_trigger.pause_on_disconnect_failed', error, { provider: doc.provider })
+    })
+
+    return deleteComposioAccount(doc.composioAccountId)
+  }
   if (!doc.encryptedAccessToken) return
   const token = open(doc.provider, doc.encryptedAccessToken)
 
@@ -54,6 +68,25 @@ export async function deletePersonalCredential(
     ...(connectionId ? { _id: ObjectId.createFromHexString(connectionId) } : {}),
   }
 
+  if (provider === 'gmail' && teamId) {
+    const legacy = await legacyGmailAccount(userId, teamId)
+
+    if (legacy && !connectionId) {
+      const matches = await personalCredentials()
+        .find(filter, { projection: { _id: 1 } })
+        .toArray()
+
+      if (!matches.length) return
+      if (matches.length === 1 && matches[0]!._id.toHexString() === legacy.accountId) {
+        return deletePersonalCredential(userId, provider, teamId, matches[0]!._id.toHexString())
+      }
+      throw new AppError(
+        409,
+        'personal_credential_account_required',
+        'Specify the Gmail connection to disconnect',
+      )
+    }
+  }
   if (!connectionId && (await personalCredentials().countDocuments(filter)) > 1) {
     throw new AppError(
       409,
@@ -91,4 +124,5 @@ export async function deleteAllPersonalCredentials(userId: string): Promise<void
   for (const doc of docs) {
     await deletePersonalCredential(userId, doc.provider, doc.teamId, doc._id.toHexString())
   }
+  await removeGmailAccountMetadata(userId)
 }

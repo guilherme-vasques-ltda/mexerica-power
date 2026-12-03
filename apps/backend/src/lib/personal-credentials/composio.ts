@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Gmail, Google Drive and Google Calendar through Composio-managed auth, for
 // teams that have not added their own Google OAuth client. Composio holds the Google grant;
 // Nuphos keeps only the connected account id and runs tools through it with
 // its own server-side API key. https://docs.composio.dev/docs/authenticating-users
 import { composioAuthConfigId, composioRequest as call } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
+import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
 import { personalCredentialPendingOAuth } from '@/models'
 
 import type { GoogleProvider } from './google'
@@ -16,7 +18,7 @@ const PROFILE: Record<
   gmail: {
     toolkit: 'gmail',
     tool: 'GMAIL_GET_PROFILE',
-    email: (d) => (d as { emailAddress?: unknown }).emailAddress,
+    email: (d) => (d as { emailAddress?: unknown } | null)?.emailAddress,
   },
   'google-drive': {
     toolkit: 'googledrive',
@@ -198,6 +200,18 @@ export async function stagedComposioConnection(
 
   if (!connection) {
     throw new AppError(400, 'composio_not_connected', 'The Google account was not connected')
+  }
+  if (
+    provider === 'gmail' &&
+    connection.login === 'Google account' &&
+    (await legacyGmailAccount(pending.userId, teamId))
+  ) {
+    await deleteComposioAccount(accountId).catch(() => undefined)
+    throw new AppError(
+      400,
+      'composio_not_connected',
+      'The Gmail account identity could not be verified',
+    )
   }
 
   return {

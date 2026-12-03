@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentProvider } from '../../../types/runtime'
 
 import { AGENT_PHASE_LABELS } from './agentPhase'
@@ -30,6 +31,7 @@ export type AgentPromptSeed = {
   text: string
   nonce: number
   filePaths?: string[]
+  deferAttachmentPreview?: boolean
   autoSend?: boolean
   newChat?: boolean
   mode?: 'mention' | 'text'

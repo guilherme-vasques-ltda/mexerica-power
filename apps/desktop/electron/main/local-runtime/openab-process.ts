@@ -1,10 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { execFile, spawn } from 'node:child_process'
 import { createHash, randomBytes } from 'node:crypto'
 import { createWriteStream, mkdirSync, writeFileSync } from 'node:fs'
 import net from 'node:net'
 import path from 'node:path'
 
-import { deriveControlKey, openabConfigToml, openabEnv } from './config.ts'
+import { deriveControlKey, openabConfigToml, openabEnv, sessionHomesRoot } from './config.ts'
 import { writeZshenv } from './shell-guard.ts'
 
 import type { LocalRuntimeLaunch } from './config.ts'
@@ -14,6 +15,7 @@ export type RunningRuntime = {
   port: number
   authKey: string
   controlKey: string
+  sessionHomesRoot?: string
 }
 
 export type OpenabProcessOptions = Omit<LocalRuntimeLaunch, 'port' | 'authKey'> & {
@@ -194,7 +196,6 @@ export function openabCommand(
 export class OpenabProcess {
   private readonly machine: Pick<LocalRuntimeLaunch, 'ownsMachine'>
 
-  /** Whether it runs on a machine Nuphos made; see `runtimeJobs`. */
   constructor(machine: Pick<LocalRuntimeLaunch, 'ownsMachine'> = {}) {
     this.machine = machine
   }
@@ -217,6 +218,7 @@ export class OpenabProcess {
     const authKey = randomBytes(32).toString('hex')
     const launch: LocalRuntimeLaunch = { ...options, ...this.machine, port, authKey }
     const configPath = path.join(options.logDir, 'openab.toml')
+    const homes = sessionHomesRoot(launch.agentHome)
 
     await stopStaleOpenab(configPath)
     for (const dir of [options.logDir, options.workspace, options.openabHome])
@@ -264,7 +266,7 @@ export class OpenabProcess {
       throw error
     }
 
-    return { port, authKey, controlKey: deriveControlKey(authKey) }
+    return { port, authKey, controlKey: deriveControlKey(authKey), sessionHomesRoot: homes }
   }
 
   running(): boolean {

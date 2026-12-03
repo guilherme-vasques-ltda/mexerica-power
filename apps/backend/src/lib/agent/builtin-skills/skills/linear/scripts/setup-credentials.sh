@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 
 # --team uses the workspace's team (app) identity even when the turn's member
@@ -10,7 +11,7 @@ fi
 
 team_id="$1"
 binding_id="$2"
-base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:-https://api.nuphos.ai}}"
+base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:?Set NUPHOS_BACKEND_URL or NUPHOS_API_URL}}"
 base="${base%/}"
 
 urlencode() {
@@ -56,10 +57,10 @@ if [ "$status" != "200" ]; then
   exit 1
 fi
 
-mkdir -p "$HOME/.linear"
-chmod 700 "$HOME/.linear"
+mkdir -p "$HOME/.mexerica/skills"
+chmod 700 "$HOME/.mexerica/skills"
 
-python3 - "$tmp" "$HOME/.linear/nuphos.env" "$team_id" <<'PY'
+python3 - "$tmp" "$HOME/.mexerica/skills/linear.env" "$team_id" <<'PY'
 import json, shlex, sys
 src, dst = sys.argv[1], sys.argv[2]
 data = json.load(open(src))
@@ -78,5 +79,5 @@ actor = data.get("actor") or {}
 print(f"Acting as {actor['login']} (Personal Credential)" if actor.get("kind") == "personal" else "Acting as the team's Linear app")
 PY
 
-chmod 600 "$HOME/.linear/nuphos.env"
-echo "Wrote Linear credentials to ~/.linear/nuphos.env"
+chmod 600 "$HOME/.mexerica/skills/linear.env"
+echo "Wrote Linear credentials to ~/.mexerica/skills/linear.env"

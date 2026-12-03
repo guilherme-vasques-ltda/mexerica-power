@@ -1,5 +1,4 @@
-import { authSession } from '../auth-session.ts'
-
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readConfig } from './config.ts'
 import { apiErrorMessage } from './web.ts'
 
@@ -21,11 +20,11 @@ export function saveAIConsent(accepted: boolean): Promise<AIConsent> {
 }
 
 async function consentRequest(init: { method: string; body?: string }): Promise<AIConsent> {
-  const start = authSession.context()
   const read = await readConfig()
-  const api = read.api ?? start.api
+  // The token goes only to the backend saved with it.
+  const { api } = read
 
-  if (!read.token) throw new Error('Please sign in again')
+  if (!read.token || !api) throw new Error('Please sign in again')
   const res = await fetch(`${api}/auth/ai-consent`, {
     ...init,
     headers: {

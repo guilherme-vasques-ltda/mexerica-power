@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -234,7 +235,7 @@ test('Codex login seeding preserves refreshes on restart and replaces credential
     writeFileSync(seed, '{"tokens":"new-binding"}')
     assert.throws(() => run('mismatched-revision'), /revision changed/)
     assert.equal(readFileSync(auth, 'utf8'), '{"tokens":"refreshed"}')
-    assert.equal(readFileSync(join(dir, '.nuphos-auth-revision'), 'utf8'), first)
+    assert.equal(readFileSync(join(dir, '.mexerica-auth-revision'), 'utf8'), first)
     run(revision(readFileSync(seed)))
     assert.equal(readFileSync(auth, 'utf8'), '{"tokens":"new-binding"}')
   } finally {

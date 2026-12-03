@@ -1,19 +1,21 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery } from '@tanstack/react-query'
 import { useContext, useEffect, useMemo, useState } from 'react'
 
 import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
-import { CATALOG } from '../addIntegrationCatalog'
+import { boxConnectorCatalog } from '../../mexerica/box-connector-catalog'
 import { credentialsFor } from '../settings/personalAccounts'
 import { matchingPersonalConnectors, nameOf } from '../settings/personalCredentials'
+import { useBoxAvailable } from '../settings/useAgentDevices'
 
 import { CatalogConnector } from './CatalogConnector'
 import { ConnectorGroups } from './connector-groups'
 import { ConnectorHeaderContext } from './connector-header'
 import { connectionOwnership } from './connector-ownership'
 import { ConnectorSearch } from './connector-search'
-import { searchTerms } from './connector-suggestions'
+import { searchTerms, withVisibleConnectors } from './connector-suggestions'
 import { ConnectorServiceDetail } from './ConnectorServiceDetail'
 import { githubConnectedSummary, visibleGithubInstallations } from './github-installation-display'
 import { PersonalConnectors } from './personal-connectors'
@@ -82,19 +84,11 @@ export function IntegrationCatalog({
   onOpenSettingsSection: (section: string) => void
 }) {
   const [catalogTab, setCatalogTab] = useState<'mine' | 'shared' | 'browse'>('browse')
-  const terms = filter.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const installedKeys = useMemo(() => new Set<string>(rows.map((row) => row.provider)), [rows])
-  const visibleCategories = CATALOG.map((category) => ({
-    ...category,
-    items: category.items.filter((item) => terms.every((term) => item.haystack.includes(term))),
-    personalItems: matchingPersonalConnectors(terms).filter(
-      ({ provider }) =>
-        (category.id === 'messaging' && provider === 'gmail') ||
-        (category.id === 'document' && provider === 'google-drive') ||
-        (category.id === 'project-management' && provider === 'google-calendar'),
-    ),
-  })).filter((category) => category.items.length > 0 || category.personalItems.length > 0)
-  const personal = useMemo(() => matchingPersonalConnectors(searchTerms(filter)), [filter])
+  const catalog = boxConnectorCatalog(useBoxAvailable())
+  const terms = useMemo(() => searchTerms(filter), [filter])
+  const personal = useMemo(() => matchingPersonalConnectors(terms), [terms])
+  const visibleCategories = withVisibleConnectors(catalog, terms, personal)
   const [personalProvider, setPersonalProvider] = useState<PersonalCredentialProvider | null>(null)
   const credentialsQuery = useQuery({
     queryKey: ['catalog-personal-credentials', personalProvider],
@@ -173,6 +167,7 @@ export function IntegrationCatalog({
             {t('Connect Nuphos to your code, data, cloud, and everyday tools.')}
           </p>
           <ConnectorSearch
+            catalog={catalog}
             filter={filter}
             onFilterChange={onFilterChange}
             installed={installedKeys}

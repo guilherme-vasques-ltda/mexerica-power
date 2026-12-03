@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -66,7 +67,7 @@ async function vaultGet(instances: InstanceControllers, body: Body) {
 
   if (value === null) throw new Error('This item is not shared with this computer')
   if (!vaultDir) {
-    const dir = mkdtempSync(path.join(os.tmpdir(), 'nuphos-vault-'))
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'mexerica-vault-'))
 
     process.once('exit', () => rmSync(dir, { recursive: true, force: true }))
     vaultDir = dir

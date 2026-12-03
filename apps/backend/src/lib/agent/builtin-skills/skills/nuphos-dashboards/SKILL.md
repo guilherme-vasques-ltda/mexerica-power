@@ -2,6 +2,7 @@
 name: nuphos-dashboards
 description: "Build and update Nuphos Dashboards (not Grafana) of script-driven panels."
 ---
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # Nuphos Dashboards
 
@@ -104,7 +105,7 @@ substitute sample data for unavailable billing data.
 
 All routes are team-scoped under `/teams/{teamId}/dashboards`. Bodies are validated; use the exact field names below — do not probe routes or guess. Panel writes on a team dashboard require EDITOR/ADMIN; on a personal one, its creator.
 
-**This table is authoritative — do NOT discover the API.** Do not run `nuphos-api`'s `scripts/openapi.sh`, fetch `/openapi.json`, or read `/tmp/nuphos-openapi.json` for dashboards: that document is large and slow to pull, and these v2 routes may not be listed in it yet. Discovery here only wastes a turn. Call the endpoints directly with the user's token already exported in your environment:
+**This table is authoritative — do NOT discover the API.** Do not run `nuphos-api`'s `scripts/openapi.sh`, fetch `/openapi.json`, or read `/tmp/mexerica-openapi.json` for dashboards: that document is large and slow to pull, and these v2 routes may not be listed in it yet. Discovery here only wastes a turn. Call the endpoints directly with the user's token already exported in your environment:
 
 ```bash
 SCRIPT=skills/nuphos-dashboards/scripts/dashboards-api.sh

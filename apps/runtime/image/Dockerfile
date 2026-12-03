@@ -1,4 +1,5 @@
 # syntax=docker/dockerfile:1.19
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
 # The Nuphos runtime image. BASE_IMAGE is any image built from
 # openab/Dockerfile; only its `openab` binary is used.
@@ -66,7 +67,7 @@ FROM common AS claude-code
 # Pin the SDK used by the adapter so the model picker lists current models and
 # retains the idle wakeup fixes introduced in SDK 0.3.238.
 # The committed lockfile is the integrity boundary for this build step.
-ARG CLAUDE_AGENT_SDK_VERSION=0.3.333
+ARG CLAUDE_AGENT_SDK_VERSION=0.3.334
 COPY claude-agent-acp/package.json claude-agent-acp/package-lock.json \
      claude-agent-acp/patch-adapter.mjs claude-agent-acp/session-state.mjs \
      claude-agent-acp/turn-completion.mjs claude-agent-acp/default-effort.mjs \
@@ -242,7 +243,7 @@ ENV OPENAB_ACP_ENABLED=true \
     GATEWAY_ALLOWED_USERS=acp_client \
     OPENAB_RUNTIME_CONSOLE=true \
     OPENAB_RUNTIME_STATE_DIR=/home/node/.nuphos-runtime \
-    OPENAB_RUNTIME_CONNECT_URL_TEMPLATE="nuphos://connect-runtime?url={url}&code={code}&exp={exp}"
+    OPENAB_RUNTIME_CONNECT_URL_TEMPLATE="mexerica://connect-runtime?url={url}&code={code}&exp={exp}"
 
 # What `_openab/runtime/login` runs, and where the credential it produces lands. Empty
 # unless the build supplies them, which makes the runtime report "cannot tell" rather

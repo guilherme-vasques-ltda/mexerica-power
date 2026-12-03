@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   WizardConsoleLink,
   WizardCopyableBlock,
@@ -27,14 +28,14 @@ export function CreateAppStep({ domain }: { domain: LarkDomain }) {
         <li>{rich(t('Click {action}.'), { action: hl(t('Create custom app')) })}</li>
         <li>
           {rich(t('Set the app name to {name} and the description to {description}.'), {
-            name: <WizardCopyableValue value="Nuphos" />,
+            name: <WizardCopyableValue value={t('Nuphos')} />,
             description: <WizardCopyableValue value="The open source Grok Bot alternative." />,
           })}
         </li>
         <li>
           {t('Use the Nuphos logo as its icon:')}
           <div className="mt-2">
-            <WizardDownloadLink href="/nuphos-icon.png" download="nuphos-logo.png">
+            <WizardDownloadLink href="/nuphos-icon.png" download="mexerica-logo.png">
               {t('Download Nuphos logo')}
             </WizardDownloadLink>
           </div>

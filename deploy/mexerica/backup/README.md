@@ -143,7 +143,7 @@ Numa máquina nova:
    shred -u ~/chave-privada-backup.txt
    ```
 
-7. Suba o resto da pilha (passo 5 do guia do servidor) com o comando que a restauração mostra no fim, que traz os mesmos `-f` e `--env-file` da conferência. Com override, ele fica assim:
+7. Se a restauração foi sobre um servidor que já rodava com Redis, apague primeiro o volume do Redis com o bloco da [troca para produção](../producao.md#o-que-muda), para a fila de depois do backup não rodar contra o banco restaurado. O bloco só segue no mesmo motor Docker e com o mesmo mongo que a restauração registrou ao terminar, e com o backend ainda parado; mostra o volume e só apaga depois que você digita o nome dele. Se algo não bater, ele para sem apagar. Depois suba o resto da pilha (passo 5 do guia do servidor) com o comando que a restauração mostra no fim, que traz os mesmos `-f` e `--env-file` da conferência. Com override, ele fica assim:
 
    ```sh
    cd ~/mexerica-power/deploy/compose

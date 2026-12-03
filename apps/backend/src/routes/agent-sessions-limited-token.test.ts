@@ -15,6 +15,7 @@ const revocation = useTokenRevocation({
 // they must refuse it before any handler runs.
 const limited = () =>
   mintPreviewMcpToken({
+    apiOrigin: 'https://unit-test.invalid',
     userId: '64b000000000000000000001',
     sessionId: 'conv-1',
     teamId: 'team-1',
@@ -47,6 +48,7 @@ describe('a limited token on the agent-session mount', () => {
 
   test('an unlimited token passes the path check on the same routes', async () => {
     const token = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
       userId: '64b000000000000000000001',
       sessionId: 'conv-1',
       teamId: 'team-1',
@@ -59,6 +61,7 @@ describe('a limited token on the agent-session mount', () => {
 test('a revoked conversation token is rejected before any handler runs', async () => {
   revocation({ isTokenRevoked: async () => true })
   const token = await mintPreviewMcpToken({
+    apiOrigin: 'https://unit-test.invalid',
     userId: '64b000000000000000000001',
     sessionId: 'conv-1',
     teamId: 'team-1',

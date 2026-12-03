@@ -1,0 +1,337 @@
+name: Mexerica PR checks
+
+# Pull-request checks of our own, kept apart from the workflows inherited from
+# upstream so upstream updates never touch them. Every job runs on a
+# GitHub-hosted Linux runner with a read-only token and no secrets. No job
+# restores or saves a cache: setup-bun runs with no-cache, setup-node with
+# package-manager-cache off, and pnpm/action-setup has no cache by default.
+#
+# changes, dco, format and ok run the base branch's scripts and tools against
+# the pull request's commits, so a pull request cannot loosen the checks that
+# judge it. scripts, backend and desktop run the pull request's own code.
+#
+# The heavier suites run in `heavy-tests`, which stays off until a maintainer
+# sets the repository variable MEXERICA_HEAVY_TESTS_RUNNER (see that job).
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: mexerica-pr-checks-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions: {}
+
+jobs:
+  changes:
+    name: Detect changed areas
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      desktop: ${{ steps.filter.outputs.desktop }}
+    steps:
+      # The base branch is the trusted copy, in base/: scripts, tools and policy
+      # come from it. The pull request is checked out beside it, in pr/, as data
+      # to judge. Neither tree is inside the other, so no config, ignore file or
+      # plugin lookup in one can reach the other.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      # The check scripts come from the base only. A base without them fails
+      # the job; the pull request's copy never runs.
+      - name: Pick the base branch's scripts
+        id: tools
+        run: |
+          if [ ! -d base/scripts/mexerica ]; then
+            echo "::error::The base has no scripts/mexerica, so there are no trusted check scripts to run"
+            exit 1
+          fi
+          echo "dir=$GITHUB_WORKSPACE/base/scripts/mexerica" >>"$GITHUB_OUTPUT"
+      - id: filter
+        env:
+          TOOLS: ${{ steps.tools.outputs.dir }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          areas="$(bash "$TOOLS/changed-areas.sh" pr "$BASE" "$HEAD")"
+          echo "$areas"
+          echo "$areas" >>"$GITHUB_OUTPUT"
+
+  dco:
+    name: DCO
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      # The base branch is the trusted copy, in base/: scripts, tools and policy
+      # come from it. The pull request is checked out beside it, in pr/, as data
+      # to judge. Neither tree is inside the other, so no config, ignore file or
+      # plugin lookup in one can reach the other.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      # scripts/check-dco.sh is already on the base, so there is no fallback.
+      - name: Check DCO sign-offs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        working-directory: pr
+        run: bash "$GITHUB_WORKSPACE/base/scripts/check-dco.sh" "$BASE" "$HEAD"
+
+  format:
+    name: Format
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      # The base branch is the trusted copy, in base/: scripts, tools and policy
+      # come from it. The pull request is checked out beside it, in pr/, as data
+      # to judge. Neither tree is inside the other, so no config, ignore file or
+      # plugin lookup in one can reach the other.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: base/.bun-version
+          no-cache: true
+      # The base's lockfile, so Prettier and its plugins are the reviewed ones.
+      - name: Install the base branch's dependencies
+        working-directory: base
+        run: bun install --frozen-lockfile
+      # The check scripts come from the base only. A base without them fails
+      # the job; the pull request's copy never runs.
+      - name: Pick the base branch's scripts
+        id: tools
+        run: |
+          if [ ! -d base/scripts/mexerica ]; then
+            echo "::error::The base has no scripts/mexerica, so there are no trusted check scripts to run"
+            exit 1
+          fi
+          echo "dir=$GITHUB_WORKSPACE/base/scripts/mexerica" >>"$GITHUB_OUTPUT"
+      # Prettier, its config and ignore lists come from the base; the files come
+      # from the pull request's Git objects. Files that were already unformatted
+      # on the base only warn.
+      - name: Check formatting of changed files
+        env:
+          TOOLS: ${{ steps.tools.outputs.dir }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        working-directory: base
+        run: node "$TOOLS/format-ratchet.mjs" "$GITHUB_WORKSPACE/base" "$GITHUB_WORKSPACE/pr" "$BASE" "$HEAD"
+
+  scripts:
+    name: Scripts (tests + lint)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      # ESLint's plugin set needs Node 22 or later.
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+      - name: Test the pull-request check scripts
+        run: bash scripts/mexerica/pr-checks.test.sh
+      - name: Lint scripts/
+        run: bun run lint
+
+  backend:
+    name: Backend (typecheck + lint)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - name: Install dependencies
+        working-directory: apps/backend
+        run: bun install --frozen-lockfile
+      # tsc and the type-aware lint rules need more than node's default heap.
+      - name: Typecheck
+        working-directory: apps/backend
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: bun run typecheck
+      - name: Lint
+        working-directory: apps/backend
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
+        run: bun run lint
+
+  desktop:
+    name: Desktop (typecheck + lint)
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install dependencies
+        working-directory: apps/desktop
+        run: pnpm install --frozen-lockfile
+      - name: Typecheck
+        working-directory: apps/desktop
+        run: pnpm typecheck
+      - name: Lint
+        working-directory: apps/desktop
+        env:
+          NODE_OPTIONS: --max-old-space-size=8192
+        run: pnpm lint
+
+  # The one check to require on main. It passes only when changes, dco, format
+  # and scripts succeeded, each changed area succeeded, and only unchanged areas
+  # were skipped. heavy-tests is not part of it (see below).
+  ok:
+    name: Mexerica PR checks ok
+    needs: [changes, dco, format, scripts, backend, desktop]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      # The verdict script comes from the base branch, in base/. This job reads
+      # nothing from the pull request.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      # The check scripts come from the base only. A base without them fails
+      # the job; the pull request's copy never runs.
+      - name: Pick the base branch's scripts
+        id: tools
+        run: |
+          if [ ! -d base/scripts/mexerica ]; then
+            echo "::error::The base has no scripts/mexerica, so there are no trusted check scripts to run"
+            exit 1
+          fi
+          echo "dir=$GITHUB_WORKSPACE/base/scripts/mexerica" >>"$GITHUB_OUTPUT"
+      - name: Decide
+        env:
+          TOOLS: ${{ steps.tools.outputs.dir }}
+          CHANGES: ${{ needs.changes.result }}
+          DCO: ${{ needs.dco.result }}
+          FORMAT: ${{ needs.format.result }}
+          SCRIPTS: ${{ needs.scripts.result }}
+          BACKEND: ${{ needs.backend.result }}
+          DESKTOP: ${{ needs.desktop.result }}
+          BACKEND_AFFECTED: ${{ needs.changes.outputs.backend }}
+          DESKTOP_AFFECTED: ${{ needs.changes.outputs.desktop }}
+        run: bash "$TOOLS/pr-checks-verdict.sh"
+
+  # The full test suites are too heavy for the GitHub-hosted runner. This job
+  # stays skipped until MEXERICA_HEAVY_TESTS_RUNNER names a runner label. Point
+  # it only at a runner that is created fresh for each job and has no access to
+  # private networks or credentials, and give the mexerica-heavy-tests
+  # environment required reviewers so each run waits for approval. It never
+  # runs for a pull request from a fork. Its result is kept out of `ok` until
+  # the suites pass on main.
+  heavy-tests:
+    name: Heavy tests (isolated runner)
+    needs: [dco, format]
+    if: >-
+      vars.MEXERICA_HEAVY_TESTS_RUNNER != '' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ${{ vars.MEXERICA_HEAVY_TESTS_RUNNER }}
+    environment: mexerica-heavy-tests
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+      - uses: pnpm/action-setup@0ebf47130e4866e96fce0953f49152a61190b271 # v6.0.9
+        with:
+          version: 10
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: .bun-version
+          no-cache: true
+      - name: Backend tests
+        working-directory: apps/backend
+        run: |
+          bun install --frozen-lockfile
+          bun test
+      - name: Desktop tests
+        working-directory: apps/desktop
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm test

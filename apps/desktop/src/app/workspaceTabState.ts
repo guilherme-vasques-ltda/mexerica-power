@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { DatasourceSummary } from '../grafana/client'
 import type {
   AwsResourceDetailRef,
@@ -37,6 +38,8 @@ import type {
   SentryAccount,
   PlaudAccount,
   FigmaIntegration,
+  SupabaseIntegration,
+  VercelIntegration,
   PosthogIntegration,
   SlackInstallation,
   SlackLinkedChannelsSummary,
@@ -95,23 +98,15 @@ export type AccountSet = {
   posthog: PosthogIntegration[]
   plaud: PlaudAccount[]
   figma: FigmaIntegration[]
+  supabase: SupabaseIntegration[]
+  vercel: VercelIntegration[]
   discordConnection?: DiscordConnection | null
   slackInstallation: SlackInstallation | null
   slackLinkedChannels: SlackLinkedChannelsSummary | null
   larkInstallation: LarkInstallation | null
 }
 
-export type AgentPromptSeed = {
-  text: string
-  nonce: number
-  filePaths?: string[]
-  autoSend?: boolean
-  newChat?: boolean
-  mode?: 'mention' | 'text'
-  // Clear the composer before inserting — prefill shortcuts (send: false)
-  // replace any draft instead of stacking onto it on repeated clicks.
-  replace?: boolean
-}
+export type { AgentPromptSeed } from '../components/agent/panel/model'
 
 export type SshTerminalTabState = {
   instanceName: string

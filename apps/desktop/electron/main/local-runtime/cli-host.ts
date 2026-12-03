@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // `nuphos agent`: local agents on Node beside the staged openab, without Electron.
 
 import { randomUUID } from 'node:crypto'
@@ -8,6 +9,7 @@ import { callJson, setTokenSource } from '../../agent/http.ts'
 import { apiUrl } from '../../api-endpoint.ts'
 import { dialBackend } from '../../backend-socket.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../../client-version.ts'
+import { availableRuntimeProgram, cliHostPaths } from '../../mexerica/cli-host-paths.ts'
 import {
   defaultDeviceLabel,
   machineModel,
@@ -26,7 +28,7 @@ import { cliAutoUpdate } from './cli-auto-update.ts'
 import { cliBrowser } from './cli-browser.ts'
 import { readCliCache, writeCliCache } from './cli-cache.ts'
 import { findBrowser } from './cli-chromium.ts'
-import { cliSessionToken, hostOwner, readCliConfig } from './cli-host-session.ts'
+import { cliSession, hostOwner } from './cli-host-session.ts'
 import { signInClaude } from './cli-sign-in.ts'
 import { readBundle } from './config.ts'
 import { LocalRuntimeController } from './controller.ts'
@@ -52,13 +54,9 @@ import type { DeviceIdentity } from '../device-identity-core.ts'
 import type { Instances } from './app-update-request.ts'
 import type { LocalRuntimeTunnelStatus } from './tunnel-protocol.ts'
 
-const bundleRoot = process.env.NUPHOS_LOCAL_RUNTIME_DIR ?? path.dirname(process.argv[1] ?? '.')
-const dataDir = process.env.NUPHOS_AGENT_HOME ?? ''
-
-if (!dataDir) {
-  console.error('NUPHOS_AGENT_HOME is not set; run this through `nuphos agent`.')
-  process.exit(1)
-}
+const { bundleRoot, dataDir } = cliHostPaths(process.argv[1])
+const cli = process.argv[2]
+const vaultCli = cli && path.isAbsolute(cli) ? cli : undefined
 
 function deviceIdentity(): DeviceIdentity {
   const file = path.join(dataDir, 'device-identity.json')
@@ -77,7 +75,7 @@ function deviceIdentity(): DeviceIdentity {
     createdAt: new Date().toISOString(),
   }
 
-  mkdirSync(dataDir, { recursive: true })
+  mkdirSync(dataDir, { recursive: true, mode: 0o700 })
   writeFileSync(file, JSON.stringify(identity), { mode: 0o600 })
 
   return identity
@@ -96,17 +94,18 @@ let tunnel: RuntimeTunnelClient | undefined
 const launchToken = process.env.NUPHOS_SESSION_TOKEN || null
 
 delete process.env.NUPHOS_SESSION_TOKEN
-
-const launch = { token: launchToken, keychainAccount: readCliConfig()?.keychainAccount }
-const currentToken = () => cliSessionToken(readCliConfig(), launch)
+const currentToken = cliSession(launchToken, apiUrl)
 
 setTokenSource(() => Promise.resolve(currentToken())) // API calls go out with the session.
 
 // e2e stands a fake Mac screen host in here (scripts/e2e/fake-mac-screen-host.mjs), on any computer.
 const e2eMacScreenHost = process.env.NUPHOS_E2E_MAC_SCREEN_HOST
 // A Linux computer with Xvnc, XFCE and open-computer-use gives its sessions one desktop (see desktop-session.mjs).
-const desktopPool = e2eMacScreenHost ? null : enableDesktopPool(bundleRoot, dataDir)
-const desktopWrapper = path.join(bundleRoot, 'desktop-session.mjs')
+const desktopWrapper =
+  !e2eMacScreenHost && process.platform === 'linux'
+    ? availableRuntimeProgram(bundleRoot, 'desktop-session.mjs')
+    : undefined
+const desktopPool = desktopWrapper ? enableDesktopPool(desktopWrapper, dataDir) : null
 
 if (desktopPool) console.log('Sessions share this computer’s desktop.')
 const deviceCredential = await deviceCredentialFor({
@@ -115,7 +114,7 @@ const deviceCredential = await deviceCredentialFor({
   label: device.label,
   joinToken: process.env.NUPHOS_JOIN_TOKEN?.trim() || undefined,
   headers: { [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE },
-  vaultCli: process.env.NUPHOS_CLI_EXE || 'nuphos',
+  vaultCli,
 })
 const deviceId = deviceCredential?.deviceId ?? device.deviceId
 // Signed out or signed in again since (the token changed): the agents stop.
@@ -136,14 +135,13 @@ if (!bundle()) {
   console.error(`No local runtime bundle at ${bundleRoot}.`)
   process.exit(1)
 }
-
 const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
   bundle,
   ownsMachine: ownsMachine(deviceCredential),
   dataDir: () => dataDir,
   nodeExecPath: process.execPath,
   backendUrl: apiUrl(),
-  ...agentHostDeps(deviceCredential),
+  ...agentHostDeps(deviceCredential, vaultCli),
   probeCli: probeAgentCli,
   readUsage: readAgentUsage,
   readCliCache: (userId) => readCliCache(dataDir, userId),
@@ -184,7 +182,7 @@ const deps: ConstructorParameters<typeof LocalRuntimeController>[0] = {
       onRevoked: () => {
         void controller.shutdown().then(() => exitRevoked())
       },
-      ...localFileConnectors(() => controller.state(), bundleRoot),
+      ...localFileConnectors(() => controller.state(), bundleRoot, runtime),
       ...localToolStreams(bundleRoot),
       ...cliBrowser(dataDir, findBrowser(), desktopPool),
       connectRuntime: (purpose, provider, instanceId) => {
@@ -228,7 +226,7 @@ const autoUpdate = cliAutoUpdate(apiUrl, () => tunnel?.sendStatus())
 /** The tunnel's desktops, whose holders ride along with the agents' status. */
 function desktops(status: () => LocalRuntimeTunnelStatus, instances?: Instances) {
   if (macScreen) return macScreenDeps(macScreen, status, macScreenHost, instances)
-  if (!desktopPool) return {}
+  if (!desktopPool || !desktopWrapper) return {}
 
   return {
     instances: withDesktopRequests(

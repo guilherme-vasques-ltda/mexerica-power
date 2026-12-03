@@ -1,19 +1,23 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { updateConversationCredentialAccess } from '@/lib/agent/db/conversations'
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAuthMiddleware } from '@/lib/test/doubles/auth-middleware'
 import { useByosSecrets } from '@/lib/test/doubles/byos-secrets'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { useDb } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 
 import { personalCredentialRoutes, personalCredentialTokenRoutes } from './personal-credentials'
 
+import type { AgentCredentialAccess } from '@/lib/agent/db'
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context, Next } from 'hono'
@@ -25,22 +29,41 @@ type Doc = Record<string, unknown>
 
 const pending: Doc[] = []
 const saved: Doc[] = []
+const owners: Doc[] = []
+const bots: Doc[] = []
 
 function matches(doc: Doc, filter: Doc): boolean {
   return Object.entries(filter).every(([key, value]) => {
+    if (key === '$or') return (value as Doc[]).some((part) => matches(doc, part))
+    if (key === '$nor') return !(value as Doc[]).some((part) => matches(doc, part))
+
+    const current = key
+      .split('.')
+      .reduce<unknown>((entry, part) => (entry as Doc | undefined)?.[part], doc)
+
     if (value && typeof value === 'object' && !(value instanceof Date)) {
-      if ('$exists' in value) return (doc[key] !== undefined) === value.$exists
-      if ('$gt' in value) return (doc[key] as Date) > (value.$gt as Date)
-      if ('$in' in value) return (value.$in as unknown[]).includes(doc[key])
+      if ('$exists' in value) return (current !== undefined) === value.$exists
+      if ('$gt' in value) return (current as Date) > (value.$gt as Date)
+      if ('$in' in value) return (value.$in as unknown[]).includes(current)
+      if ('$ne' in value) return current !== value.$ne
+      if ('$type' in value) return typeof current === value.$type
     }
 
-    if (value instanceof ObjectId) return String(doc[key]) === value.toHexString()
+    if (value instanceof ObjectId) return String(current) === value.toHexString()
 
-    return doc[key] === value
+    return current === value
   })
 }
 
 function collection(rows: Doc[]) {
+  const apply = (doc: Doc, { $set, $inc, $push }: { $set?: Doc; $inc?: Doc; $push?: Doc }) => {
+    Object.assign(doc, $set)
+    for (const [key, amount] of Object.entries($inc ?? {}))
+      doc[key] = Number(doc[key] ?? 0) + Number(amount)
+    for (const [key, value] of Object.entries($push ?? {}))
+      doc[key] = [...((doc[key] as unknown[]) ?? []), value]
+  }
+
   return {
     insertOne: (doc: Doc) => {
       rows.push(doc)
@@ -48,9 +71,14 @@ function collection(rows: Doc[]) {
       return Promise.resolve({ acknowledged: true })
     },
     findOne: (filter: Doc) => Promise.resolve(rows.find((doc) => matches(doc, filter)) ?? null),
-    find: (filter: Doc) => ({
-      toArray: () => Promise.resolve(rows.filter((doc) => matches(doc, filter))),
-    }),
+    find: (filter: Doc) => {
+      const query = {
+        toArray: async () => rows.filter((doc) => matches(doc, filter)),
+        sort: () => query,
+      }
+
+      return query
+    },
     countDocuments: (filter: Doc) =>
       Promise.resolve(rows.filter((doc) => matches(doc, filter)).length),
     findOneAndDelete: (filter: Doc) => {
@@ -58,13 +86,36 @@ function collection(rows: Doc[]) {
 
       return Promise.resolve(index < 0 ? null : rows.splice(index, 1)[0])
     },
-    findOneAndUpdate: (filter: Doc, update: { $set: Doc; $setOnInsert: Doc }) => {
-      const doc = rows.find((row) => matches(row, filter))
+    findOneAndUpdate: (
+      filter: Doc,
+      update: { $set?: Doc; $setOnInsert?: Doc; $inc?: Doc },
+      options?: { returnDocument?: string; upsert?: boolean },
+    ) => {
+      let doc = rows.find((row) => matches(row, filter))
+      const before = doc && { ...doc }
 
-      if (doc) Object.assign(doc, update.$set)
-      else rows.push({ ...filter, ...update.$setOnInsert, ...update.$set })
+      if (!doc && options?.upsert) {
+        doc = { ...filter, ...update.$setOnInsert }
+        rows.push(doc)
+      }
+      if (doc) apply(doc, update)
 
-      return Promise.resolve(doc ?? null)
+      return Promise.resolve((options?.returnDocument === 'after' ? doc : before) ?? null)
+    },
+    updateOne: async (
+      filter: Doc,
+      update: { $set?: Doc; $push?: Doc },
+      options?: { upsert?: boolean },
+    ) => {
+      let doc = rows.find((row) => matches(row, filter))
+
+      if (!doc && options?.upsert) {
+        doc = { ...filter }
+        rows.push(doc)
+      }
+      if (doc) apply(doc, update)
+
+      return { matchedCount: doc ? 1 : 0 }
     },
   }
 }
@@ -80,6 +131,14 @@ const TEAM_B_CLIENT = {
   encryptedClientSecret: fakeSeal('b-secret'),
 }
 let teamClient: { clientId: string; encryptedClientSecret: EncryptedSecret } | null = null
+
+useDb({
+  db: () => ({
+    collection: (name: string) =>
+      collection(name === 'mexerica_gmail_account_owners' ? owners : bots),
+  }),
+  withTransaction: (body) => body({} as never),
+})
 
 useModels({
   personalCredentialPendingOAuth: () => collection(pending),
@@ -124,6 +183,7 @@ const saveConfig = {
   github: { ...config.byos.github },
   linear: { ...config.byos.linear },
   publicBackendUrl: config.agent.publicBackendUrl,
+  mexericaGmailAccounts: config.byos.mexericaGmailAccounts,
 }
 
 // As in production: GitHub's install redirect is a desktop deep link, so the
@@ -133,7 +193,7 @@ Object.assign(config.agent, { publicBackendUrl: 'https://api.nuphos.test/' })
 Object.assign(config.byos.github, {
   clientId: 'Iv1.client',
   clientSecret: 'gh-secret',
-  setupRedirect: 'nuphos://github-callback',
+  setupRedirect: 'mexerica://github-callback',
   encryptionKey: 'k',
 })
 Object.assign(config.byos.linear, {
@@ -146,6 +206,7 @@ afterAll(() => {
   Object.assign(config.byos.github, saveConfig.github)
   Object.assign(config.byos.linear, saveConfig.linear)
   Object.assign(config.agent, { publicBackendUrl: saveConfig.publicBackendUrl })
+  config.byos.mexericaGmailAccounts = saveConfig.mexericaGmailAccounts
 })
 
 // Each provider's token exchange and identity lookup, answered for the approver.
@@ -244,6 +305,9 @@ function complete(provider: string, userId: string, state: string, code: string)
 let googleUser = { id: 'g9', email: 'victim' }
 
 beforeEach(() => {
+  config.byos.mexericaGmailAccounts = saveConfig.mexericaGmailAccounts
+  owners.length = 0
+  bots.length = 0
   googleUser = { id: 'g9', email: 'victim' }
   pending.length = 0
   saved.length = 0
@@ -263,7 +327,7 @@ describe.each(['github', 'linear', 'gmail', 'google-drive', 'google-calendar'])(
       const state = await start(provider, 'alice')
       const link = await callback(provider, state)
 
-      expect(link.protocol).toBe('nuphos:')
+      expect(link.protocol).toBe('mexerica:')
       expect(saved).toHaveLength(0)
       const res = await complete(provider, 'alice', state, link.searchParams.get('code') ?? '')
 
@@ -481,6 +545,7 @@ function googleGrant(userId: string, provider: string, token: string): Doc {
 /** A turn in conv-1, owned by `owner`. */
 const turn = (actor: string, humanTurn: boolean, teamId = TEAM) =>
   mintPreviewMcpToken({
+    apiOrigin: 'https://unit-test.invalid',
     userId: actor,
     conversationOwnerUserId: 'owner',
     sessionId: 'conv-1',
@@ -491,7 +556,10 @@ const turn = (actor: string, humanTurn: boolean, teamId = TEAM) =>
 // conv-1's selection, as the conversation document stores it.
 let conversation: { userId: string; credentialAccess?: Doc } | null = null
 
-useAgentDb({ getConversationBySessionId: async () => conversation })
+useAgentDb({
+  getConversationBySessionId: async (id) =>
+    bots.find((bot) => bot.sessionId === id) ?? conversation,
+})
 
 describe('Google token handout', () => {
   const handout = new Hono()
@@ -624,6 +692,112 @@ describe('Google token handout', () => {
   })
 })
 
+test('older clients keep using their original Gmail account and cannot overwrite a newer Bot pin', async () => {
+  const named = `/personal-credentials/gmail-accounts/${TEAM}`
+  const auth = { 'x-test-user': 'owner', 'content-type': 'application/json' }
+  const completeGmail = async (id: string) => {
+    googleUser = { id, email: `${id}@example.test` }
+    const state = await start('gmail', 'owner')
+    const link = await callback('gmail', state)
+
+    expect(
+      (await complete('gmail', 'owner', state, link.searchParams.get('code') ?? '')).status,
+    ).toBe(200)
+  }
+  const bot = {
+    sessionId: 'conv-1',
+    avatar: 'owl',
+    userId: 'owner',
+    teamId: TEAM,
+    createdAt: new Date(1),
+  }
+  const botPath = `${named}/bots/${bot.sessionId}`
+  const read = (path: string, user = 'owner') =>
+    app.request(path, { headers: { 'x-test-user': user } })
+  const put = (path: string, payload: Doc) =>
+    app.request(path, { method: 'PUT', headers: auth, body: JSON.stringify(payload) })
+  const handout = new Hono()
+
+  handout.onError((error, c) =>
+    error instanceof AppError
+      ? c.json({ code: error.code }, error.status as 400)
+      : c.json({ code: 'internal' }, 500),
+  )
+  handout.route('/personal-credentials', personalCredentialTokenRoutes)
+  const token = async (id?: string, actor = 'owner', team = TEAM, sid = bot.sessionId) => {
+    const bearer = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
+      userId: actor,
+      conversationOwnerUserId: 'owner',
+      sessionId: sid,
+      teamId: team,
+      humanTurn: true,
+    })
+
+    return handout.request(`/personal-credentials/gmail/token${id ? `?connectionId=${id}` : ''}`, {
+      headers: { Authorization: `Bearer ${bearer}` },
+    })
+  }
+  const disconnect = (id?: string) =>
+    app.request(`/personal-credentials/gmail?teamId=${TEAM}${id ? `&connectionId=${id}` : ''}`, {
+      method: 'DELETE',
+      headers: auth,
+    })
+  const rename = (id: string, name: string, team = TEAM) =>
+    app.request(`/personal-credentials/gmail-accounts/${team}/accounts/${id}`, {
+      method: 'PATCH',
+      headers: auth,
+      body: JSON.stringify({ name }),
+    })
+
+  bots.push(bot, {
+    sessionId: 'task-child',
+    userId: 'owner',
+    teamId: TEAM,
+    parentSessionId: bot.sessionId,
+  })
+  await completeGmail('first')
+  expect((await read(named)).status).toBe(404)
+  config.byos.mexericaGmailAccounts = true
+  await completeGmail('second')
+  expect((await read(named, 'outsider')).status).toBe(404)
+  const { accounts } = (await (await read(named)).json()) as {
+    accounts: { id: string; displayName: string }[]
+  }
+  const a = accounts[0]!.id
+  const b = accounts[1]!.id
+
+  expect(accounts.map(({ displayName }) => displayName)).toEqual(['Gmail 1', 'Gmail 2'])
+  expect((await rename(a, ' Inbox ')).status).toBe(204)
+  expect((await rename(b, 'inbox')).status).toBe(409)
+  expect((await rename(b, 'Another', TEAM_B)).status).toBe(404)
+  expect(await (await token()).json()).toMatchObject({ login: 'first@example.test' })
+  expect((await token(b)).status).toBe(403)
+  expect((await disconnect()).status).toBe(409)
+  expect((await read(botPath, 'teammate')).status).toBe(404)
+  expect(await (await read(botPath)).json()).toMatchObject({
+    grant: { activeId: a, ids: [a], revision: 0 },
+  })
+  expect((await put(botPath, { ids: [a, b], activeId: b, revision: 0 })).status).toBe(204)
+  expect((await put(botPath, { ids: [a], activeId: a, revision: 0 })).status).toBe(409)
+  const oldSelection = { personalCredentialIds: ['gmail'] } as AgentCredentialAccess
+
+  await updateConversationCredentialAccess(bot.sessionId, 'owner', TEAM, oldSelection)
+  expect(await (await token()).json()).toMatchObject({ login: 'second@example.test' })
+  expect(await (await token(b, 'owner', TEAM, 'task-child')).json()).toMatchObject({
+    login: 'second@example.test',
+  })
+  expect((await token(a)).status).toBe(403)
+  expect((await token(b, 'teammate')).status).toBe(403)
+  expect((await token(b, 'owner', TEAM_B)).status).toBe(403)
+  config.byos.mexericaGmailAccounts = false
+  expect((await read(named)).status).toBe(404)
+  expect(await (await token()).json()).toMatchObject({ login: 'second@example.test' })
+  expect((await disconnect(b)).status).toBe(204)
+  expect((await token()).status).toBe(404)
+  expect((await token(a)).status).toBe(403)
+})
+
 describe('GitHub and Linear handout without a team binding', () => {
   const handout = new Hono()
 
@@ -707,6 +881,7 @@ describe('GitHub and Linear handout without a team binding', () => {
 
   test('an exchanged token gets none', async () => {
     const limited = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
       userId: 'owner',
       conversationOwnerUserId: 'owner',
       sessionId: 'conv-1',

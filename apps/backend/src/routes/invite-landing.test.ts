@@ -1,21 +1,24 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { describe, expect, test } from 'bun:test'
 
 import { inviteLandingPage } from './invite-landing'
 
 describe('inviteLandingPage', () => {
-  test('names the team and offers open + download actions', () => {
+  test('names the team, keeps the open action and explains how to get the installer', () => {
     const html = inviteLandingPage('Acme')
 
-    expect(html).toContain('Join <b>Acme</b> on Nuphos')
-    expect(html).toContain('href="nuphos://open"')
-    expect(html).toContain('href="https://nuphos.ai/download"')
+    expect(html).toContain('Entre na equipe <b>Acme</b> no Mexerica')
+    expect(html).toContain('href="mexerica://open"')
+    expect(html).toContain('peça o instalador a quem enviou o convite')
+    expect(html).not.toContain('https://nuphos.ai/download')
     // The auto-launch script fires the same deep link the button offers.
-    expect(html).toContain('location.href = "nuphos://open"')
+    expect(html).toContain('location.href = "mexerica://open"')
   })
 
   test('falls back to a generic heading without a team name', () => {
     for (const value of [null, '', '   ']) {
-      expect(inviteLandingPage(value)).toContain('Join your team on Nuphos')
+      expect(inviteLandingPage(value)).toContain('Entre na sua equipe no Mexerica')
     }
   })
 

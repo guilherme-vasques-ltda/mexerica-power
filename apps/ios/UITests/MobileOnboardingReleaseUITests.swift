@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// The mobile onboarding a new account is routed to after sign-in (#5585), driven through the real
@@ -21,7 +22,8 @@ final class MobileOnboardingReleaseUITests: XCTestCase {
         guard let api = env["NUPHOS_E2E_API"].flatMap(URL.init(string:)), let log = env["NUPHOS_E2E_OTP_LOG"] else {
             throw XCTSkip("Set NUPHOS_E2E_API and NUPHOS_E2E_OTP_LOG to run against a local backend")
         }
-        try XCTSkipIf(api.host == "api.nuphos.ai", "This test creates accounts and must not run against production")
+        try XCTSkipIf(["api.mexerica.app", "api.nuphos.ai"].contains(api.host ?? ""),
+                      "This test creates accounts and must not run against production")
         self.api = api
         otpLog = log
     }

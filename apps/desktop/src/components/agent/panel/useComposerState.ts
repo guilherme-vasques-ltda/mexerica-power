@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { api } from '../../../api'
 import { t } from '../../../i18n/index.ts'
 import { composerTextState } from '../../../lib/composerTextState'
 import { cssDurationMs } from '../../../lib/motion'
+import { useComposerAttachmentPaths } from '../../../mexerica/useComposerAttachmentPaths'
 
 import { isImageAttachmentPath } from './attachments'
 import { focusAtEndSoon, readEditorText, renumberImageRefs } from './composerSerialize'
@@ -48,7 +50,8 @@ export function useComposerState({
   const idlePlaceholder = offersSuggestion
     ? suggestedPrompt
     : (placeholder ?? AGENT_COMPACT_PLACEHOLDER)
-  const [filePaths, setFilePaths] = useState<string[]>([])
+  const attachments = useComposerAttachmentPaths()
+  const { filePaths, deferredPreviewPaths, setFilePaths } = attachments
   // Paths picked as directories (vs single files). Tracked alongside `filePaths`
   // purely so the attachment chip can show a folder icon — the underlying send
   // payload stays a flat `string[]`.
@@ -58,7 +61,9 @@ export function useComposerState({
   const [imageThumbs, setImageThumbs] = useState<Record<string, string>>({})
 
   useEffect(() => {
-    const missing = filePaths.filter((p) => isImageAttachmentPath(p) && !(p in imageThumbs))
+    const missing = filePaths.filter(
+      (p) => isImageAttachmentPath(p) && !deferredPreviewPaths.includes(p) && !(p in imageThumbs),
+    )
 
     if (missing.length === 0) return
     let cancelled = false
@@ -79,7 +84,7 @@ export function useComposerState({
     return () => {
       cancelled = true
     }
-  }, [filePaths, imageThumbs])
+  }, [filePaths, deferredPreviewPaths, imageThumbs])
   // A contenteditable editor has two kinds of "empty":
   //
   // - `hasEditorContent` is visual. Any character, including a space, means the
@@ -263,8 +268,7 @@ export function useComposerState({
 
   return {
     suggestedPrompt,
-    filePaths,
-    setFilePaths,
+    ...attachments,
     folderPaths,
     setFolderPaths,
     imageThumbs,

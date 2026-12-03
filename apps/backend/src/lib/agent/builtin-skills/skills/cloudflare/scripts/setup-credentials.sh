@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 if [[ -n "${OPENAB_CREDENTIALS_DIR:-}" ]]; then
   NUPHOS_TOKEN=$(cat "$OPENAB_CREDENTIALS_DIR/NUPHOS_TOKEN" 2>/dev/null || true)
@@ -11,13 +12,13 @@ Usage: setup-credentials.sh <teamId> <accountId>
 
 Fetches Cloudflare API credentials from Nuphos backend (using the user's
 NUPHOS_TOKEN) for an Nuphos-bound account, then writes a private env file at
-~/.cloudflare/nuphos.env for later curl/API calls.
+~/.mexerica/skills/cloudflare.env for later curl/API calls.
 
 Arguments:
   teamId     Nuphos team id (24-char hex)
   accountId  Cloudflare account id (32-char hex) bound to the team
 
-Required env: NUPHOS_TOKEN. Optional env: NUPHOS_BACKEND_URL (defaults to https://api.nuphos.ai).
+Required env: NUPHOS_TOKEN, NUPHOS_BACKEND_URL.
 EOF
   exit 1
 }
@@ -36,7 +37,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 1
 fi
 
-base="${NUPHOS_BACKEND_URL:-https://api.nuphos.ai}"
+base="${NUPHOS_BACKEND_URL:?NUPHOS_BACKEND_URL is not set}"
 base="${base%/}"
 url="${base}/teams/${team_id}/cloudflare-accounts/${account_id}/credentials"
 
@@ -55,10 +56,10 @@ if [ "$http_code" != "200" ]; then
   exit 1
 fi
 
-mkdir -p "$HOME/.cloudflare"
-chmod 700 "$HOME/.cloudflare"
+mkdir -p "$HOME/.mexerica/skills"
+chmod 700 "$HOME/.mexerica/skills"
 
-python3 - "$tmp" "$HOME/.cloudflare/nuphos.env" <<'PY'
+python3 - "$tmp" "$HOME/.mexerica/skills/cloudflare.env" <<'PY'
 import json, shlex, sys
 
 src, dest = sys.argv[1], sys.argv[2]
@@ -72,8 +73,8 @@ with open(dest, "w") as f:
         f.write(f"export CLOUDFLARE_ACCOUNT_NAME={shlex.quote(d['accountName'])}\n")
 PY
 
-chmod 600 "$HOME/.cloudflare/nuphos.env"
+chmod 600 "$HOME/.mexerica/skills/cloudflare.env"
 
-echo "Wrote Cloudflare credentials to ~/.cloudflare/nuphos.env"
+echo "Wrote Cloudflare credentials to ~/.mexerica/skills/cloudflare.env"
 echo "  account:   ${account_id}"
 echo "  auth type: api_token"

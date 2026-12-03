@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import path from 'node:path'
 
+import { BRAND_NAME } from '../../src/mexerica/brand.ts'
 import { DESKTOP_CONFIG_PATH } from '../cli-config-path.ts'
 
 /**
@@ -12,5 +14,5 @@ export function unsavedReason(e: unknown): string | null {
 
   if (code !== 'EACCES' && code !== 'EPERM') return null
 
-  return `Nuphos couldn't save your sign-in to ${path.dirname(DESKTOP_CONFIG_PATH)}: permission denied.`
+  return `${BRAND_NAME} couldn't save your sign-in to ${path.dirname(DESKTOP_CONFIG_PATH)}: permission denied.`
 }

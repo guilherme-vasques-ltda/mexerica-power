@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.connectors
 
 import ai.nuphos.android.data.JsonValue
@@ -12,7 +13,7 @@ class ConnectorContractTest {
             JsonValue.arr(JsonValue.obj("id" to JsonValue.Str("saved")), JsonValue.Null, JsonValue.obj("label" to JsonValue.Str("bad")))
         })
         val rows = ConnectorInventory.decode(json).rows
-        assertEquals(32, rows.size)
+        assertEquals(34, rows.size)
         assertEquals(ConnectorCatalog.arrayKeys.toSet(), rows.map { it.provider }.toSet())
     }
     @Test fun idsPreferBindingAndZeaburIdentitiesStayDistinct() {
@@ -38,7 +39,7 @@ class ConnectorContractTest {
     @Test fun catalogExposesExpectedFormsAndOAuthProviders() {
         assertEquals(15, ConnectorCatalog.all.count { it.fields.isNotEmpty() })
         assertEquals(
-            setOf("asana", "figma", "jira", "linear", "plaud", "sentry", "trello"),
+            setOf("asana", "figma", "jira", "linear", "plaud", "sentry", "supabase", "trello", "vercel"),
             ConnectorCatalog.all.filter { it.oauth }.map { it.key }.toSet(),
         )
         assertEquals(7, ConnectorCatalog.all.count { it.key in setOf("gcp","cloudflare","tencent","aliyun","volcengine","onprem","gitlab") && !it.canAdd })
@@ -52,6 +53,10 @@ class ConnectorContractTest {
             JsonValue.parse("""{"figma":[{"id":"figma-fixture","label":"Figma fixture"}]}""")!!,
         )
         assertEquals("Design", ConnectorCatalog.named(inventory.rows.single().provider)?.category)
+    }
+    @Test fun supabaseAndVercelSitWithDatabasesAndInfrastructure() {
+        assertEquals("Databases", ConnectorCatalog.named("supabase")?.category)
+        assertEquals("Infrastructure", ConnectorCatalog.named("vercel")?.category)
     }
     @Test fun optionalTokensAndRawPasswordFollowServerContract() {
         val better = ConnectorCatalog.named("betterstack")!!
@@ -74,18 +79,18 @@ class ConnectorContractTest {
     }
     @Test fun callbackRequiresExactStateTeamHostExpiryAndSingleQueries() {
         val pending = ConnectorPending("team", "linear", "abc", 1000)
-        assertTrue(ConnectorCallback.validate("nuphos://linear-callback?state=abc&team_id=team&binding_id=b", pending, 999) is ConnectorReturn.OAuth)
-        listOf("https://linear-callback?state=abc", "nuphos://jira-callback?state=abc", "nuphos://linear-callback?state=abc&state=abc&team_id=team&binding_id=b", "nuphos://linear-callback?state=abc&team_id=other&binding_id=b", "nuphos://linear-callback?state=abc&team_id=team", "nuphos://linear-callback?state=abc&error=denied").forEach {
+        assertTrue(ConnectorCallback.validate("mexerica://linear-callback?state=abc&team_id=team&binding_id=b", pending, 999) is ConnectorReturn.OAuth)
+        listOf("https://linear-callback?state=abc", "mexerica://jira-callback?state=abc", "mexerica://linear-callback?state=abc&state=abc&team_id=team&binding_id=b", "mexerica://linear-callback?state=abc&team_id=other&binding_id=b", "mexerica://linear-callback?state=abc&team_id=team", "mexerica://linear-callback?state=abc&error=denied").forEach {
             assertTrue(it, ConnectorCallback.validate(it, pending, 999) is ConnectorReturn.Invalid)
         }
-        assertTrue(ConnectorCallback.validate("nuphos://linear-callback?state=abc&team_id=team&binding_id=b", pending, 1000) is ConnectorReturn.Invalid)
+        assertTrue(ConnectorCallback.validate("mexerica://linear-callback?state=abc&team_id=team&binding_id=b", pending, 1000) is ConnectorReturn.Invalid)
     }
     @Test fun githubRejectsUnicodeNonpositiveAndUnexpectedActions() {
         val pending = ConnectorPending("team", "github", "abc", 1000)
-        assertEquals(42L, (ConnectorCallback.validate("nuphos://github-callback?state=abc&installation_id=42&setup_action=update", pending, 0) as ConnectorReturn.Github).installationId)
+        assertEquals(42L, (ConnectorCallback.validate("mexerica://github-callback?state=abc&installation_id=42&setup_action=update", pending, 0) as ConnectorReturn.Github).installationId)
         listOf("0", "-1", "４２", "9007199254740992").forEach { id ->
-            assertTrue(ConnectorCallback.validate("nuphos://github-callback?state=abc&installation_id=$id", pending, 0) is ConnectorReturn.Invalid)
+            assertTrue(ConnectorCallback.validate("mexerica://github-callback?state=abc&installation_id=$id", pending, 0) is ConnectorReturn.Invalid)
         }
-        assertTrue(ConnectorCallback.validate("nuphos://github-callback?state=abc&installation_id=42&setup_action=delete", pending, 0) is ConnectorReturn.Invalid)
+        assertTrue(ConnectorCallback.validate("mexerica://github-callback?state=abc&installation_id=42&setup_action=delete", pending, 0) is ConnectorReturn.Invalid)
     }
 }

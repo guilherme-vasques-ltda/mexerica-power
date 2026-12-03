@@ -2,6 +2,7 @@
 name: cloudflare
 description: "Cloudflare account resources (DNS, zones, Workers…) via a Nuphos-bound API token."
 ---
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # cloudflare
 
@@ -23,12 +24,12 @@ a ready-to-run `setupCommand`. Pick the matching account and run its `setupComma
 bash skills/cloudflare/scripts/setup-credentials.sh <teamId> <accountId>
 ```
 
-The script calls `GET /teams/$TEAM/cloudflare-accounts/$ACCOUNT_ID/credentials` on Nuphos backend with the user's `NUPHOS_TOKEN`. When running inside an Nuphos agent sandbox, it prefers the agent-session path automatically. It writes a private env file at `~/.cloudflare/nuphos.env`.
+The script calls `GET /teams/$TEAM/cloudflare-accounts/$ACCOUNT_ID/credentials` on Nuphos backend with the user's `NUPHOS_TOKEN`. When running inside an Nuphos agent sandbox, it prefers the agent-session path automatically. It writes a private env file at `~/.mexerica/skills/cloudflare.env`.
 
 Then call Cloudflare with curl:
 
 ```bash
-source ~/.cloudflare/nuphos.env
+source ~/.mexerica/skills/cloudflare.env
 
 curl -sS -H @<(printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_KEY") \
   "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID"
@@ -43,7 +44,7 @@ environment.
 
 ```bash
 # Reuse the helper from the nuphos-api skill (loads it if needed):
-ac() { curl -sS -H @<(printf 'Authorization: Bearer %s\n' "$NUPHOS_TOKEN") "${NUPHOS_BACKEND_URL:-https://api.nuphos.ai}$1" "${@:2}"; }
+ac() { curl -sS -H @<(printf 'Authorization: Bearer %s\n' "$NUPHOS_TOKEN") "${NUPHOS_BACKEND_URL:?NUPHOS_BACKEND_URL is not set}$1" "${@:2}"; }
 
 ac /teams/$TEAM/cloudflare-accounts | python3 -m json.tool
 ```

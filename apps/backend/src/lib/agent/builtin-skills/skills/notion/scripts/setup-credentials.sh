@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
@@ -8,7 +9,7 @@ fi
 
 team_id="$1"
 binding_id="$2"
-base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:-https://api.nuphos.ai}}"
+base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:?Set NUPHOS_BACKEND_URL or NUPHOS_API_URL}}"
 base="${base%/}"
 
 urlencode() {
@@ -40,14 +41,14 @@ curl -fsSL \
   -H "Accept: application/json" \
   "${base}${path}" > "$tmp"
 
-mkdir -p "$HOME/.notion"
-chmod 700 "$HOME/.notion"
+mkdir -p "$HOME/.mexerica/skills"
+chmod 700 "$HOME/.mexerica/skills"
 
 # 600 before writing, so the token never exists under a permissive umask.
-touch "$HOME/.notion/nuphos.env"
-chmod 600 "$HOME/.notion/nuphos.env"
+touch "$HOME/.mexerica/skills/notion.env"
+chmod 600 "$HOME/.mexerica/skills/notion.env"
 
-python3 - "$tmp" "$HOME/.notion/nuphos.env" <<'PY'
+python3 - "$tmp" "$HOME/.mexerica/skills/notion.env" <<'PY'
 import json, shlex, sys
 src, dst = sys.argv[1], sys.argv[2]
 data = json.load(open(src))
@@ -62,5 +63,5 @@ with open(dst, "w") as f:
     f.write(f"export NOTION_BINDING_ID={shlex.quote(str(data.get('bindingId', '')))}\n")
 PY
 
-chmod 600 "$HOME/.notion/nuphos.env"
-echo "Wrote Notion credentials to ~/.notion/nuphos.env"
+chmod 600 "$HOME/.mexerica/skills/notion.env"
+echo "Wrote Notion credentials to ~/.mexerica/skills/notion.env"

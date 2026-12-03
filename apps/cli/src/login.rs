@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Browser sign-in, the desktop's native flow (RFC 8252 loopback + PKCE):
 //! register a session, open the browser, take the `code` from the redirect to
 //! 127.0.0.1, and redeem it for the token. Without a browser here, a code
@@ -127,8 +128,7 @@ fn save_device_session(body: &Value, api_url: &str) -> Result<Session> {
         api: Some(api_url.trim_end_matches('/').to_string()),
         ..Session::default()
     };
-    config::write_session(&session)?;
-    Ok(session)
+    config::write_session(&session)
 }
 
 /// `nuphos login --token`: a token minted on nuphos.ai, checked with
@@ -141,13 +141,17 @@ pub async fn logout() -> Result<()> {
     if config::running_as_account() {
         bail!("this run uses a desktop account (--account); run `nuphos logout` without it to sign the CLI out");
     }
-    let session = config::read_session();
+    // The token and the backend it is revoked on come from one reading, and the
+    // sign-out is of that backend: a sign-in another one issued is neither
+    // revoked there nor removed.
+    let (api_url, session) =
+        config::sign_out().context("could not save the local sign-out; no server revocation was attempted")?;
     if let (Some(token), Some(id)) = (session.token.as_deref(), own_device_token(&session)) {
-        let api = Api::new(config::api_url(), token.to_string());
+        let api = Api::new(api_url, token.to_string());
         // Best effort: signing out must not depend on reaching the server.
         let _ = tokio::time::timeout(Duration::from_secs(5), api.revoke_cli_token(&id)).await;
     }
-    config::write_session(&Session::default())
+    Ok(())
 }
 
 /// The id of this computer's own device sign-in, if that is what it holds.
@@ -182,8 +186,7 @@ async fn save_checked_token(api_url: &str, token: &str, owned: bool) -> Result<S
         api: Some(api_url.trim_end_matches('/').to_string()),
         ..Session::default()
     };
-    config::write_session(&session)?;
-    Ok(session)
+    config::write_session(&session)
 }
 
 /// The desktop app's session, copied once into the CLI's own: macOS asks once
@@ -213,7 +216,7 @@ async fn from_desktop(api_url: &str) -> Option<Session> {
         ..Session::default()
     };
     match config::write_session(&session) {
-        Ok(()) => Some(session),
+        Ok(saved) => Some(saved),
         Err(e) => {
             eprintln!("Could not save the sign-in ({e:#}); continuing in the browser.");
             None
@@ -317,7 +320,7 @@ async fn browser(api_url: &str) -> Result<Session> {
             api: Some(api_url.trim_end_matches('/').to_string()),
             ..Session::default()
         };
-        config::write_session(&session)?;
+        let session = config::write_session(&session)?;
         respond(&mut browser, 200, "Signed in to Nuphos. You can close this tab and return to the terminal.").await;
         return Ok(session);
     }

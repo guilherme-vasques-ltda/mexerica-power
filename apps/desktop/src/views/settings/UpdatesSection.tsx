@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ArrowDown } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
@@ -70,7 +71,9 @@ export function UpdatesSection() {
       <div className="rounded-lg border border-line-control bg-surface p-4">
         <div className="flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="text-[13px] font-medium text-main">Nuphos {version}</div>
+            <div className="text-[13px] font-medium text-main">
+              {t('Nuphos')} {version}
+            </div>
             <p className="mt-1 min-h-[18px] text-[12px] text-tertiary" role="status">
               {statusText(state)}
             </p>

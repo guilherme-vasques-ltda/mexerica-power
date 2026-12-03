@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
@@ -8,7 +9,7 @@ fi
 
 team_id="$1"
 binding_id="$2"
-base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:-https://api.nuphos.ai}}"
+base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:?Set NUPHOS_BACKEND_URL or NUPHOS_API_URL}}"
 base="${base%/}"
 
 urlencode() {
@@ -53,14 +54,14 @@ if [ "$status" != "200" ]; then
   exit 1
 fi
 
-mkdir -p "$HOME/.resend"
-chmod 700 "$HOME/.resend"
+mkdir -p "$HOME/.mexerica/skills"
+chmod 700 "$HOME/.mexerica/skills"
 
 # 600 before writing, so the key never exists under a permissive umask.
-touch "$HOME/.resend/nuphos.env"
-chmod 600 "$HOME/.resend/nuphos.env"
+touch "$HOME/.mexerica/skills/resend.env"
+chmod 600 "$HOME/.mexerica/skills/resend.env"
 
-python3 - "$tmp" "$HOME/.resend/nuphos.env" <<'PY'
+python3 - "$tmp" "$HOME/.mexerica/skills/resend.env" <<'PY'
 import json, shlex, sys
 src, dst = sys.argv[1], sys.argv[2]
 data = json.load(open(src))
@@ -75,5 +76,5 @@ with open(dst, "w") as f:
     f.write(f"export RESEND_BINDING_ID={shlex.quote(str(data.get('bindingId', '')))}\n")
 PY
 
-chmod 600 "$HOME/.resend/nuphos.env"
-echo "Wrote Resend credentials to ~/.resend/nuphos.env"
+chmod 600 "$HOME/.mexerica/skills/resend.env"
+echo "Wrote Resend credentials to ~/.mexerica/skills/resend.env"

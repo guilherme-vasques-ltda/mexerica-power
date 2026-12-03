@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Flattens a conversation's selected credentials into a provider-agnostic list
 // the Claude Code runtime's MCP can render and then fetch by (provider, id),
 // alongside the ones the actor may use but the conversation has not selected.
@@ -6,10 +7,18 @@
 // same selection gate + vending logic.
 import { getAgentCredentialOptions } from '@/routes/agent/credential-options'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
+import { catalogGmailAccess } from '@/mexerica/gmail-catalog'
 
 import { personalCredentialDetails, setupHint, vended, vendedAccountHint } from './credential-hints'
 import { describeCredentialIdentities } from './credential-identities'
-import { deviceLister, lister, vendedAccount, viaSkill, viaTeamApi } from './credential-lister'
+import {
+  composioLister,
+  deviceLister,
+  lister,
+  vendedAccount,
+  viaSkill,
+  viaTeamApi,
+} from './credential-lister'
 
 import type {
   ClaudeCodeCredentialEntry,
@@ -154,13 +163,9 @@ export const CREDENTIAL_LISTERS: Record<SelectionKey, Lister> = {
     idOf: (a) => a.bindingId,
     details: vended('plaud', 'plaud-accounts', (a) => a.label),
   }),
-  figmaIntegrationIds: lister({
-    provider: 'figma',
-    available: (o) => o.figmaIntegrations ?? [],
-    idOf: (i) => i.integrationId,
-    details: (i, id) =>
-      viaTeamApi(`${i.label} (${i.handle})`, `POST /figma-integrations/${id}/execute`),
-  }),
+  figmaIntegrationIds: composioLister('figma', (o) => o.figmaIntegrations),
+  supabaseIntegrationIds: composioLister('supabase', (o) => o.supabaseIntegrations),
+  vercelIntegrationIds: composioLister('vercel', (o) => o.vercelIntegrations),
   githubInstallationIds: lister({
     provider: 'github',
     available: (o) => o.githubInstallations,
@@ -276,7 +281,31 @@ export async function listSessionCredentials(
 
   const owner = agent.conversationOwnerUserId
 
-  if (!owner || owner === agent.userId) return partitionCredentials(selection, options)
+  if (!owner || owner === agent.userId) {
+    const gmail = options.personalCredentials.some((entry) => entry.provider === 'gmail')
+      ? await catalogGmailAccess(agent, teamId)
+      : undefined
+
+    if (!gmail) return partitionCredentials(selection, options)
+    const listed = partitionCredentials(selection, {
+      ...options,
+      personalCredentials: options.personalCredentials.filter(
+        (entry) => entry.provider !== 'gmail',
+      ),
+    })
+
+    if (gmail.account) {
+      listed.selected.push({
+        provider: 'personal',
+        id: 'gmail',
+        credentialPath: `personal-credentials/gmail/token?connectionId=${gmail.account.id}`,
+        label: `${gmail.account.displayName} (${gmail.account.login})`,
+        hint: `${gmail.hint} ${setupHint('google-workspace', 'gmail', { after: 'source ~/.google/gmail.env' })}`,
+      })
+    }
+
+    return listed
+  }
   const [ownerSelection, ownerOptions] = await Promise.all([
     getAgentCredentialAccess({ ...agent, userId: owner }, teamId),
     getAgentCredentialOptions(teamId, owner),
@@ -284,7 +313,13 @@ export async function listSessionCredentials(
 
   return partitionCredentials(
     { ...selection, deviceIds: ownerSelection.deviceIds },
-    { ...options, devices: ownerOptions.devices },
+    {
+      ...options,
+      devices: ownerOptions.devices,
+      personalCredentials: options.personalCredentials.filter(
+        (entry) => entry.provider !== 'gmail',
+      ),
+    },
   )
 }
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -11,6 +12,7 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useAuthMiddleware } from '@/lib/test/doubles/auth-middleware'
 import { useByosSecrets } from '@/lib/test/doubles/byos-secrets'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import { useDb } from '@/lib/test/doubles/db'
 import { useModels } from '@/lib/test/doubles/models'
 import { useTokenRevocation } from '@/lib/test/doubles/token-revocation'
 
@@ -76,6 +78,8 @@ function collection(rows: Doc[]) {
 const TEAM = new ObjectId().toHexString()
 const OTHER_TEAM = new ObjectId().toHexString()
 let teamClient: Doc | null = null
+
+useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
 
 useModels({
   personalCredentialPendingOAuth: () => collection(pending),
@@ -209,6 +213,7 @@ async function callback(provider: string, query: string): Promise<URL> {
 
 const turn = (actor: string, humanTurn: boolean, teamId = TEAM) =>
   mintPreviewMcpToken({
+    apiOrigin: 'https://unit-test.invalid',
     userId: actor,
     conversationOwnerUserId: 'owner',
     sessionId: 'conv-1',
@@ -391,10 +396,13 @@ describe('connecting through Composio', () => {
 
 // The conversation's selection, as its document stores it.
 let selected: string[] = []
+let gmailGrant: { ids: string[]; activeId: string | null; revision: number } | undefined
 
 useAgentDb({
   getConversationBySessionId: (async () => ({
     userId: 'owner',
+    teamId: TEAM,
+    mexericaGmailGrant: gmailGrant,
     credentialAccess: { personalCredentialIds: selected },
   })) as never,
 })
@@ -403,6 +411,7 @@ describe('agents running tools through Composio', () => {
   beforeEach(() => {
     saved.push(connection('owner', 'gmail', 'ca_owner'))
     selected = ['gmail', 'google-drive', 'google-calendar']
+    gmailGrant = undefined
   })
 
   test('nothing runs without the conversation’s selection', async () => {
@@ -462,6 +471,25 @@ describe('agents running tools through Composio', () => {
 
     expect(res.status).toBe(200)
     expect(requests[0]?.body).toMatchObject({ connected_account_id: 'ca_owner' })
+  })
+
+  test('a persisted Gmail pin selects exactly one managed account and never falls back', async () => {
+    const second = connection('owner', 'gmail', 'ca_other')
+    const primaryId = String(saved[0]?._id)
+    const secondId = String(second._id)
+    const token = await turn('owner', true)
+
+    saved.push(second)
+    gmailGrant = { ids: [primaryId, secondId], activeId: secondId, revision: 1 }
+    expect(
+      (await execute(token, { tool: 'GMAIL_FETCH_EMAILS', connectionId: primaryId })).status,
+    ).toBe(403)
+    expect(requests).toHaveLength(0)
+    expect((await execute(token, { tool: 'GMAIL_FETCH_EMAILS' })).status).toBe(200)
+    expect(requests[0]?.body).toMatchObject({ connected_account_id: 'ca_other' })
+    saved.pop()
+    expect((await execute(token, { tool: 'GMAIL_FETCH_EMAILS' })).status).toBe(404)
+    expect(requests).toHaveLength(1)
   })
 
   test('runs a Google Calendar tool through the Calendar connection', async () => {

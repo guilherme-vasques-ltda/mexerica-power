@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { spawn, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -36,7 +37,7 @@ function runtime(t) {
   mkdirSync(join(dir, 'real'))
   symlinkSync(join(dir, 'real'), join(dir, 'home'))
   const HOME = join(dir, 'home')
-  return { HOME, PATH: process.env.PATH, root: join(HOME, '.nuphos', 'session-homes') }
+  return { HOME, PATH: process.env.PATH, root: join(HOME, '.mexerica', 'session-homes') }
 }
 
 function chmodTree(dir) {

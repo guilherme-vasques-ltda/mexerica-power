@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
@@ -48,6 +49,8 @@ const CONNECTORS = [
   'trello-integrations',
   'upstash-accounts',
   'figma-integrations',
+  'supabase-integrations',
+  'vercel-integrations',
   'uptime-kuma-instances',
   'vanta-integrations',
   'volcengine-accounts',
@@ -61,6 +64,7 @@ const STEP_UP: [RegExp, RegExp][] = [
   [/^(POST|PUT|PATCH)$/, new RegExp(`^/teams/[^/]+/(${CONNECTORS})(/(?!test/?$)[^/]+)?/?$`)],
   [/^POST$/, /^\/teams\/[^/]+\/connector-oauth\/[^/]+\/complete\/?$/],
   [/^POST$/, /^\/personal-credentials\/[^/]+\/(start|complete)\/?$/],
+  [/^PUT$/, /^\/personal-credentials\/gmail-accounts\/[^/]+\/bots\/[^/]+\/?$/],
   // Minting a credential for a terminal, a device or an agent.
   [/^POST$/, /^\/auth\/cli-tokens\/?$/],
   [/^POST$/, /^\/auth\/device\/approve\/?$/],

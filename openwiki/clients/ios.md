@@ -58,8 +58,8 @@ away from the desk.
 ## Backend endpoint
 
 `NuphosAPIBase.baseURL` returns a shared-session override, else a self-hosted
-origin saved under the `apiBaseURL` user default, else
-`https://api.nuphos.ai`. The sign-in screen's "Self-hosted? Set API endpoint"
+origin saved under the `apiBaseURL` user default, else the built-in
+`https://api.mexerica.app`. The sign-in screen's "Self-hosted? Set API endpoint"
 link writes that default. Each session token is **pinned to its origin**:
 `rememberOrigin` refuses to associate a token with a second origin, and
 `baseURL(for:)` sends every request with that token to the server that issued
@@ -78,11 +78,15 @@ drift during positioning, streaming growth, card resizing and rotation.
 
 ## Analytics
 
-Release builds on the default Nuphos Cloud endpoint send a curated set of PostHog
-events (`app_active`, `$screen`, `login`/`logout`, …) with the same user id as
-Desktop. Debug builds, signed-out sessions and self-hosted endpoints capture
-nothing, and no prompts, message text, attachment data, tokens or backend URLs
-are recorded.
+No analytics project token ships in the code, so a build sends nothing unless it
+was given one: the `POSTHOG_PROJECT_TOKEN` build setting fills the
+`PostHogProjectToken` entry of Info.plist. A blank value, or one left as an
+unexpanded `$(…)` placeholder, counts as no token. A release build that has a
+token and is on the built-in backend sends a curated set of PostHog events
+(`app_active`, `$screen`, `login`/`logout`, …) with the same user id as
+Desktop. Builds without a token, Debug builds, signed-out sessions and other
+endpoints capture nothing, and no prompts, message text, attachment data, tokens
+or backend URLs are recorded.
 
 ## Tests
 

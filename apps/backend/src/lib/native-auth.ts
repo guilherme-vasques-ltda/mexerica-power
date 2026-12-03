@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { appLink } from '@/mexerica/app-link'
+
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { getNuphosUserById } from '@/lib/identity'
@@ -115,7 +118,7 @@ export async function registerNativeSession(input: {
 
   if (
     typeof redirectUri !== 'string' ||
-    (!isLoopbackRedirectUri(redirectUri) && redirectUri !== 'nuphos://google-callback')
+    (!isLoopbackRedirectUri(redirectUri) && redirectUri !== appLink('google-callback'))
   ) {
     throw new AppError(
       400,

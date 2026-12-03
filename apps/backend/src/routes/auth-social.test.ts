@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { afterEach, beforeEach, expect, test } from 'bun:test'
 import { createHash, generateKeyPairSync, sign } from 'node:crypto'
 
@@ -6,6 +8,7 @@ import { Hono } from 'hono'
 import { config } from '@/config'
 import { errorHandler } from '@/lib/errors'
 import { authenticateToken } from '@/lib/identity/auth'
+import { startDeviceLogin } from '@/lib/identity/device-login'
 import { createUserSession, revokeUserSession } from '@/lib/identity/sessions'
 import { signInSocial } from '@/lib/identity/social'
 import { registerNativeSession, redeemNativeSession } from '@/lib/native-auth'
@@ -77,6 +80,12 @@ beforeEach(() => {
   config.auth.google.clientId = 'test-client'
   config.auth.google.clientSecret = 'test-secret'
 })
+function expectBrowserBrand(html: string, title: string) {
+  expect(html).toContain('<html lang="pt-BR">')
+  expect(html).toContain(`<title>${title}</title>`)
+  expect(html).not.toMatch(/nuphos|https?:\/\//i)
+}
+
 test('provider chooser offers only configured providers without reflecting arbitrary handles', async () => {
   const response = await app.request('/login')
 
@@ -85,8 +94,9 @@ test('provider chooser offers only configured providers without reflecting arbit
   expect(response.headers.get('x-nuphos-social-providers')).toBe('google')
   const html = await response.text()
 
-  expect(html).toContain('Continue with Google')
-  expect(html).not.toContain('Continue with Apple')
+  expectBrowserBrand(html, 'Entrar no Mexerica')
+  expect(html).toContain('Continuar com Google')
+  expect(html).not.toContain('Continuar com Apple')
   expect(response.headers.get('cache-control')).toBe('no-store')
   expect((await app.request('/login?handle=%3Cscript%3E')).status).toBe(400)
 
@@ -102,7 +112,7 @@ test('provider chooser offers only configured providers without reflecting arbit
   const withApple = await app.request('/login')
 
   expect(withApple.headers.get('x-nuphos-social-providers')).toBe('google,apple')
-  expect(await withApple.text()).toContain('Continue with Apple')
+  expect(await withApple.text()).toContain('Continuar com Apple')
 })
 test('chooser is unavailable until a provider is configured', async () => {
   config.auth.google.clientId = undefined
@@ -206,7 +216,7 @@ test('chooser names the OIDC provider', async () => {
 
   expect(response.headers.get('x-nuphos-social-providers')).toBe('google,oidc')
   expect(response.headers.get('x-nuphos-social-oidc-name')).toBe('Logto <SSO>')
-  expect(await response.text()).toContain('Continue with Logto &#60;SSO&#62;')
+  expect(await response.text()).toContain('Continuar com Logto &#60;SSO&#62;')
   const start = new URL((await app.request('/oidc/start')).headers.get('location')!)
 
   expect(start.origin + start.pathname).toBe('https://sso.example.test/oidc/auth')
@@ -231,7 +241,7 @@ for (const native of [true, false]) {
     async () => {
       const verifier = 'v'.repeat(43)
       const registration = await registerNativeSession({
-        redirectUri: 'nuphos://google-callback',
+        redirectUri: 'mexerica://google-callback',
         codeChallenge: createHash('sha256').update(verifier).digest('base64url'),
         codeChallengeMethod: 'S256',
         clientState: 'ios-state',
@@ -268,6 +278,7 @@ for (const native of [true, false]) {
 
       if (!native) {
         expect(response.status).toBe(200)
+        expectBrowserBrand(await response.text(), 'Você entrou no Mexerica')
         const cookie = response.headers
           .getSetCookie()
           .find((value) => value.startsWith('__Host-nuphos-social='))!
@@ -308,6 +319,7 @@ test('device page asks for sign-in and returns to itself with the code', async (
   const html = await response.text()
 
   expect(response.status).toBe(200)
+  expectBrowserBrand(html, 'Aprovar entrada no Mexerica')
   expect(html).toContain(
     `google/start?next=${encodeURIComponent('/auth/social/device?code=abcd-efgh')}`,
   )
@@ -360,9 +372,10 @@ test('device page counts every code lookup and decision against the approval quo
 
   expect((await device.request('/device', { headers })).status).toBe(200)
   expect(keys).toEqual([])
-  expect(await (await device.request('/device?code=ABCD-EFGH', { headers })).text()).toContain(
-    'wrong or has expired',
-  )
+  const wrongCodePage = await (await device.request('/device?code=ABCD-EFGH', { headers })).text()
+
+  expectBrowserBrand(wrongCodePage, 'Aprovar entrada no Mexerica')
+  expect(wrongCodePage).toContain('O código está incorreto ou expirou.')
   allow = false
   expect((await device.request('/device?code=ABCD-EFGH', { headers })).status).toBe(429)
   const post = await device.request('/device', {
@@ -378,6 +391,46 @@ test('device page counts every code lookup and decision against the approval quo
   expect(post.status).toBe(429)
   expect(keys).toEqual(Array(3).fill(`device-login:approve:${user.id}`))
 })
+test('device approval and its result pages use the browser brand', async () => {
+  const device = new Hono().onError(errorHandler).route(
+    '/device',
+    createDeviceApproval(() => Promise.resolve(true)),
+  )
+  const { user } = await signInSocial('google', {
+    sub: 'google-sub',
+    email: 'person@example.test',
+    email_verified: true,
+  })
+  const headers = {
+    cookie: `__Host-nuphos-social=${await createUserSession(user.id)}`,
+    'sec-fetch-site': 'same-origin',
+    'content-type': 'application/x-www-form-urlencoded',
+  }
+
+  for (const [decision, result] of [
+    ['approve', 'Entrada aprovada. Volte ao terminal.'],
+    ['deny', 'Entrada recusada. O terminal não vai entrar na sua conta.'],
+  ] as const) {
+    const { userCode } = await startDeviceLogin({})
+    const pending = await device.request(`/device?code=${userCode}`, { headers })
+    const html = await pending.text()
+
+    expect(pending.status).toBe(200)
+    expectBrowserBrand(html, 'Aprovar entrada no Mexerica')
+    expect(html).toContain('<b>Mexerica CLI</b> quer entrar no Mexerica')
+    const response = await device.request('/device', {
+      method: 'POST',
+      headers,
+      body: new URLSearchParams({ code: userCode, decision }),
+    })
+    const resultPage = await response.text()
+
+    expect(response.status).toBe(200)
+    expectBrowserBrand(resultPage, 'Aprovar entrada no Mexerica')
+    expect(resultPage).toContain(result)
+  }
+})
+
 test('nuphos login uses its configured approval page with or without OIDC', async () => {
   const cli = new Hono().onError(errorHandler).route(
     '/',

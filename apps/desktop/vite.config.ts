@@ -1,5 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import electron from 'vite-plugin-electron/simple'
 
 import { buildSidebarGestures } from './scripts/build-sidebar-gestures.ts'
@@ -35,6 +36,8 @@ const keepModulesCached: Plugin = {
 
 export default defineConfig({
   base: './',
+  // The app icon picker shows the images in brand/, outside this package.
+  server: { fs: { allow: [searchForWorkspaceRoot(process.cwd()), '../../brand'] } },
   // The XLSX worker loads this on demand; prebundle it before opening a preview
   // so dependency discovery does not reload the page and discard its dock source.
   optimizeDeps: { include: ['fflate'] },
@@ -51,6 +54,10 @@ export default defineConfig({
         onstart: ({ startup }) =>
           startup(process.platform === 'linux' ? ['.', '--no-sandbox'] : ['.']),
         vite: {
+          // The usage-analytics project key is a build option; without it none is sent.
+          define: {
+            'process.env.POSTHOG_KEY': JSON.stringify(process.env.POSTHOG_KEY ?? ''),
+          },
           build: {
             outDir: 'dist-electron',
             rollupOptions: {

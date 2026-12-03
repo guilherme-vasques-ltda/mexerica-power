@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Run through OpenAB's operator-gated `_openab/runtime/login`. stdout is a private
 // NDJSON protocol, never pod logs; stdin carries one answer per line. Frames are
 // OpenCode's (see opencode-login.mjs).
@@ -112,7 +113,7 @@ function dshVersion() {
 /** DSH with the sign-in overlay; resolves its frames, its stdin and a stop. */
 export async function startSignIn({ method }) {
   const port = method === 'account' ? await freePort() : undefined
-  const dir = await mkdtemp(join(tmpdir(), 'nuphos-dsh-sign-in-'))
+  const dir = await mkdtemp(join(tmpdir(), 'mexerica-dsh-sign-in-'))
   const patch = join(dir, 'sign-in.patch.yml')
   await writeFile(patch, signInPatch({ plugin: PLUGIN, port }), { mode: 0o600 })
   const version = await dshVersion()

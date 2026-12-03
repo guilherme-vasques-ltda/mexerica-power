@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { spawn } from 'node:child_process'
 
 import { RUNTIME_FILE_PROGRAM } from '../../../../backend/src/lib/claude-code-preview/runtime-file-program.ts'
@@ -13,19 +14,25 @@ export class LocalFileStream implements SocketLike {
   private readonly listeners = new Map<string, Set<(event: SocketEvent) => void>>()
 
   private readonly workspace: string
+  private readonly sessionHomesRoot: string
 
   /** Rooted at that instance's own workspace, or the default agent's; none for an unknown instance. */
-  static open(state: LocalRuntimeState, instanceId?: string): LocalFileStream | null {
+  static open(
+    state: LocalRuntimeState,
+    instanceId?: string,
+    sessionHomesRoot?: string,
+  ): LocalFileStream | null {
     const workspace =
       instanceId === undefined
         ? state.workspace
         : state.instances?.find((instance) => instance.instanceId === instanceId)?.workspace
 
-    return workspace ? new LocalFileStream(workspace) : null
+    return workspace ? new LocalFileStream(workspace, sessionHomesRoot) : null
   }
 
-  constructor(workspace: string) {
+  constructor(workspace: string, sessionHomesRoot = '') {
     this.workspace = workspace
+    this.sessionHomesRoot = sessionHomesRoot
     queueMicrotask(() => {
       if (this.readyState !== 0) return
       this.readyState = 1
@@ -47,6 +54,7 @@ export class LocalFileStream implements SocketLike {
       path?: unknown
       action?: unknown
       sessionId?: unknown
+      sessionHomeEpoch?: unknown
       url?: unknown
       size?: unknown
       sha256?: unknown
@@ -62,8 +70,7 @@ export class LocalFileStream implements SocketLike {
       env: {
         ELECTRON_RUN_AS_NODE: '1',
         SystemRoot: process.env.SystemRoot,
-        // Where the conversation's session home lives.
-        HOME: process.env.HOME,
+        MEXERICA_SESSION_HOMES_ROOT: this.sessionHomesRoot,
       },
       stdio: ['pipe', 'pipe', 'ignore'],
       // An upload of a file too large to preview takes longer than a read.
@@ -90,6 +97,7 @@ export class LocalFileStream implements SocketLike {
         path: request.path,
         action: request.action,
         sessionId: request.sessionId,
+        sessionHomeEpoch: request.sessionHomeEpoch,
         url: request.url,
         size: request.size,
         sha256: request.sha256,

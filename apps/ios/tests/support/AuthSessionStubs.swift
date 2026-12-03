@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 // Stand-ins for what AuthSession calls, so its launch check can be driven
@@ -103,7 +104,7 @@ enum ComposerDrafts {
 enum NuphosWeb {
     enum Provider { case apple, google }
     enum CallbackResult { case code(String), failure(String) }
-    static let callbackScheme = "nuphos"
+    static let callbackScheme = "mexerica"
     static func randomSecret() throws -> String { "secret" }
     static func challenge(_ verifier: String) -> String { verifier }
     static func loginURL(baseURL: URL, handle: String, provider: Provider) -> URL { baseURL.appending(path: "auth/social/login") }

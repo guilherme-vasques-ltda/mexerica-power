@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useLayoutEffect, useRef } from 'react'
 
 import { isImageAttachmentPath } from './attachments.ts'
@@ -14,16 +15,20 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
   const {
     editListenerRef,
     filePaths,
+    deferredPreviewPaths,
     folderPaths,
     readText,
     ref,
-    setFilePaths,
+    restoreAttachments,
     setFolderPaths,
     syncEmpty,
   } = state
   const pending = useRef<{ key: string; draft: ComposerDraft } | null>(null)
   const timer = useRef<number | undefined>(undefined)
-  const restoredFiles = useRef<string[] | null>(null)
+  const restoredAttachments = useRef<Pick<
+    ComposerDraft,
+    'filePaths' | 'deferredPreviewPaths'
+  > | null>(null)
   const activeKey = useRef<string | undefined>(undefined)
   const loadedOnce = useRef(false)
 
@@ -37,12 +42,17 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
     const key = activeKey.current
 
     if (!key || !ref.current) return
+    const attachments = restoredAttachments.current ?? { filePaths, deferredPreviewPaths }
+
     pending.current = {
       key,
       draft: {
         text: readText(),
-        filePaths: restoredFiles.current ?? filePaths,
+        filePaths: attachments.filePaths,
         folderPaths: [...folderPaths],
+        ...(attachments.deferredPreviewPaths?.length && {
+          deferredPreviewPaths: attachments.deferredPreviewPaths,
+        }),
       },
     }
     window.clearTimeout(timer.current)
@@ -68,8 +78,13 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
         draft?.text ?? '',
         draft?.filePaths.filter(isImageAttachmentPath).length,
       )
-      restoredFiles.current = draft?.filePaths.length ? draft.filePaths : null
-      setFilePaths(draft?.filePaths ?? [])
+      const restored = {
+        filePaths: draft?.filePaths ?? [],
+        deferredPreviewPaths: draft?.deferredPreviewPaths,
+      }
+
+      restoredAttachments.current = restored
+      restoreAttachments(restored.filePaths, restored.deferredPreviewPaths)
       setFolderPaths(new Set(draft?.folderPaths ?? []))
       syncEmpty()
     }
@@ -85,11 +100,11 @@ export function useComposerDraft(state: ComposerState, draftKey: string | undefi
   }, [draftKey])
 
   useEffect(() => {
-    if (restoredFiles.current) {
-      if (filePaths !== restoredFiles.current) return
-      restoredFiles.current = null
+    if (restoredAttachments.current) {
+      if (filePaths !== restoredAttachments.current.filePaths) return
+      restoredAttachments.current = null
     }
     record()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [filePaths, folderPaths])
+  }, [filePaths, folderPaths, deferredPreviewPaths])
 }

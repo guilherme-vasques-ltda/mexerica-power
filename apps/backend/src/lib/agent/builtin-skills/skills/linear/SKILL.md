@@ -2,6 +2,7 @@
 name: linear
 description: "Linear issues in a team-bound workspace: open, track, comment on or close one, or file an incident."
 ---
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # linear
 
@@ -19,7 +20,7 @@ to the user's Nuphos team.
 Every shell tool call starts in a fresh process. Shell functions, sourced env
 files, and exported variables from an earlier call do **not** persist. Never
 define a `lin()` function or probe guessed token variable names. The helpers in
-`skills/linear/scripts/` load `~/.linear/nuphos.env` on every invocation.
+`skills/linear/scripts/` load `~/.mexerica/skills/linear.env` on every invocation.
 
 ## Setup
 

@@ -15,7 +15,7 @@ Usage: setup-credentials.sh <teamId> <bindingId>
 
 Environment:
   NUPHOS_TOKEN       Required. Already exported in the Nuphos agent sandbox.
-  NUPHOS_BACKEND_URL Required. Base URL of the Nuphos backend API; defaults to https://api.nuphos.ai.
+  NUPHOS_BACKEND_URL Required. Base URL of the Nuphos backend API.
 
 Fetches the binding's short-lived (~2 h, backend-auto-refreshed)
 GitLab OAuth access token and wires up git, glab, and curl access:
@@ -52,6 +52,8 @@ if [ -z "${NUPHOS_TOKEN:-}" ]; then
   exit 1
 fi
 
+base="${NUPHOS_BACKEND_URL:?NUPHOS_BACKEND_URL is not set}"
+
 token_response="$(curl -fsSL \
   --connect-timeout 10 \
   --max-time 30 \
@@ -59,7 +61,7 @@ token_response="$(curl -fsSL \
   --retry-delay 1 \
   --retry-all-errors \
   -H @<(printf 'Authorization: Bearer %s\n' "$NUPHOS_TOKEN") \
-  "${NUPHOS_BACKEND_URL:-https://api.nuphos.ai}/teams/$team_id/gitlab-bindings/$binding_id/token")"
+  "${base%/}/teams/$team_id/gitlab-bindings/$binding_id/token")"
 
 token="$(printf '%s' "$token_response" | python3 -c '
 import json, sys

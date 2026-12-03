@@ -2,6 +2,7 @@
 name: notion
 description: "Search, read and edit a team-bound Notion workspace: find a doc, capture notes, write a runbook."
 ---
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # notion
 
@@ -31,7 +32,7 @@ run its `setupCommand` verbatim:
 ```bash
 # 1. Load the integration's token into the env.
 bash skills/notion/scripts/setup-credentials.sh <teamId> <integrationId>
-source ~/.notion/nuphos.env
+source ~/.mexerica/skills/notion.env
 
 # 2. Helper for Notion REST calls. Notion requires the Notion-Version header.
 notion() {
@@ -62,7 +63,7 @@ Only if the credential section is missing or looks stale. `$TEAM` is exported in
 environment.
 
 ```bash
-ac() { curl -sS -H @<(printf 'Authorization: Bearer %s\n' "$NUPHOS_TOKEN") "${NUPHOS_BACKEND_URL:-https://api.nuphos.ai}$1" "${@:2}"; }
+ac() { curl -sS -H @<(printf 'Authorization: Bearer %s\n' "$NUPHOS_TOKEN") "${NUPHOS_BACKEND_URL:?NUPHOS_BACKEND_URL is not set}$1" "${@:2}"; }
 ac /teams/$TEAM/notion-integrations | python3 -m json.tool
 # → { "integrations": [ { "id": "<integrationId>", "label": "Acme",
 #       "workspaceName": "Acme", ... } ] }

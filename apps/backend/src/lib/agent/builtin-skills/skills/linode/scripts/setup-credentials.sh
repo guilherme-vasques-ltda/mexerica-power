@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
+umask 077
 if [[ -n "${OPENAB_CREDENTIALS_DIR:-}" ]]; then
   NUPHOS_TOKEN=$(cat "$OPENAB_CREDENTIALS_DIR/NUPHOS_TOKEN" 2>/dev/null || true)
   export NUPHOS_TOKEN
@@ -17,7 +19,7 @@ Arguments:
   teamId     Nuphos team id (24-char hex)
   accountId  Nuphos Linode account binding id
 
-Required env: NUPHOS_TOKEN. Optional env: NUPHOS_BACKEND_URL (defaults to https://api.nuphos.ai).
+Required env: NUPHOS_TOKEN, NUPHOS_BACKEND_URL.
 EOF
   exit 1
 }
@@ -36,7 +38,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 1
 fi
 
-base="${NUPHOS_BACKEND_URL:-https://api.nuphos.ai}"
+base="${NUPHOS_BACKEND_URL:?NUPHOS_BACKEND_URL is not set}"
 base="${base%/}"
 url="${base}/teams/${team_id}/linode-accounts/${account_id}/credentials"
 
@@ -59,13 +61,12 @@ fi
 
 config_dir="$HOME/.config"
 config_path="$config_dir/linode-cli"
-env_dir="$HOME/.linode"
-env_path="$env_dir/nuphos.env"
+env_dir="$HOME/.mexerica/skills"
+env_path="$env_dir/linode.env"
 mkdir -p "$config_dir" "$env_dir"
-chmod 700 "$env_dir"
 
 python3 - "$tmp" "$config_path" "$env_path" <<'PY'
-import json, shlex, sys
+import json, os, shlex, sys
 
 src, config_path, env_path = sys.argv[1], sys.argv[2], sys.argv[3]
 d = json.load(open(src))
@@ -78,7 +79,17 @@ label = d.get("label") or d["accountId"]
 # get_token() return "" -> "401 Invalid Token". Mirror the layout that
 # `linode-cli configure` writes: token under a named user section.
 user = "nuphos"
-with open(config_path, "w") as f:
+def private_output(path):
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_NOFOLLOW, 0o600)
+    try:
+        os.fchmod(fd, 0o600)
+        os.ftruncate(fd, 0)
+        return os.fdopen(fd, "w")
+    except Exception:
+        os.close(fd)
+        raise
+
+with private_output(config_path) as f:
     f.write("[DEFAULT]\n")
     f.write(f"default-user = {user}\n\n")
     f.write(f"[{user}]\n")
@@ -86,13 +97,11 @@ with open(config_path, "w") as f:
     f.write("region = us-east\n")
     f.write("type = g6-nanode-1\n")
     f.write("image = linode/debian12\n")
-with open(env_path, "w") as f:
+with private_output(env_path) as f:
     f.write(f"export LINODE_CLI_TOKEN={shlex.quote(token)}\n")
     f.write(f"export LINODE_ACCOUNT_ID={shlex.quote(d['accountId'])}\n")
     f.write(f"export LINODE_ACCOUNT_LABEL={shlex.quote(label)}\n")
 PY
-
-chmod 600 "$config_path" "$env_path"
 
 echo "Wrote Linode CLI credentials to ~/.config/linode-cli"
 echo "  account: ${account_id}"

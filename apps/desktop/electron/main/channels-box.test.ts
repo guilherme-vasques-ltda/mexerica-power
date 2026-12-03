@@ -1,14 +1,30 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
+import { DEFAULT_API_URL } from '../api-endpoint.ts'
+
 const calls: unknown[][] = []
+
+mock.module('../account-request.ts', {
+  namedExports: {
+    signedIn: async () => ({
+      epoch: 0,
+      api: DEFAULT_API_URL,
+      token: 'test',
+      userId: 'u1',
+      signal: new AbortController().signal,
+    }),
+    stillCurrent: () => {},
+  },
+})
 
 mock.module('../atlas/client.ts', {
   namedExports: {
     call: (...args: unknown[]) => {
       calls.push(args)
 
-      return Promise.resolve({})
+      return Promise.resolve({ devices: [], boxAvailable: true })
     },
   },
 })
@@ -35,15 +51,20 @@ test('Box IPC channels scope the list and every Box action to the page team', as
     [
       ['GET', '/agent/devices', undefined],
       ['GET', '/agent/devices?teamId=team-1', undefined],
+      ['GET', '/agent/devices', undefined],
       ['POST', '/agent/devices/boxes', { teamId: 'team-1', label: 'demo' }],
+      ['GET', '/agent/devices', undefined],
       ['POST', '/agent/devices/boxes', { teamId: 'team-1' }],
+      ['GET', '/agent/devices', undefined],
       ['POST', '/agent/devices/boxes', { teamId: 'team-1', vcpus: 8 }],
+      ['GET', '/agent/devices', undefined],
       [
         'POST',
         '/agent/devices/boxes',
         { teamId: 'team-1', label: 'demo', vcpus: 4, access: { everyone: true, userIds: [] } },
       ],
       ['POST', '/agent/devices/dev%2F1/box/pause?teamId=team-1', undefined],
+      ['GET', '/agent/devices', undefined],
       ['POST', '/agent/devices/dev%2F1/box/resume?teamId=team-1', undefined],
       ['DELETE', '/agent/devices/dev%2F1/box?teamId=team-1', undefined],
       ['DELETE', '/agent/devices/dev%2F1?teamId=team-1', undefined],

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What `nuphos agent --join <token>` leaves on a computer: its own credential,
 // which opens only its runtime tunnel and is revoked on its own, so a server
 // never has to hold a person's session.
@@ -7,6 +8,7 @@ import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { promisify } from 'node:util'
 
+import { BRAND_NAME, brandText } from '../../../src/mexerica/brand.ts'
 import { machineModel } from '../device-identity-core.ts'
 
 export type DeviceCredential = {
@@ -37,7 +39,7 @@ export const tunnelUrlFor = (apiUrl: string, deviceId: string, reclaim = false) 
  * systemd by RestartPreventExitStatus=78, and the LaunchAgent, which restarts only a
  * failed exit, by 0.
  */
-export const EXIT_REVOKED = process.env.XPC_SERVICE_NAME === 'ai.nuphos.agent' ? 0 : 78
+export const EXIT_REVOKED = process.env.XPC_SERVICE_NAME === 'computer.mexerica.agent' ? 0 : 78
 
 export function deviceCredentialStore(dataDir: string) {
   const file = path.join(dataDir, 'device-credential.json')
@@ -106,8 +108,10 @@ export async function credentialRevoked(
 export function exitRevoked(dataDir?: string): never {
   console.error(
     dataDir === undefined
-      ? 'This computer was disconnected from Nuphos. Join it again with a new token: `nuphos agent --join -`.'
-      : `Another Nuphos app or computer with this computer's identity took over the local runtime. If this machine is a copy of another one, give it its own /etc/machine-id, remove device-identity.json and device-credential.json from ${dataDir}, and sign in again.`,
+      ? brandText(
+          'This computer was disconnected from Nuphos. Join it again with a new token: `nuphos agent --join -`.',
+        )
+      : `Another ${BRAND_NAME} app or computer with this computer's identity took over the local runtime. If this machine is a copy of another one, give it its own /etc/machine-id, remove device-identity.json and device-credential.json from ${dataDir}, and sign in again.`,
   )
   process.exit(EXIT_REVOKED)
 }
@@ -156,7 +160,7 @@ export async function deviceCredentialFor(options: {
   )
 
   if (typeof joined === 'number') {
-    if (joined !== 401) throw new Error(`Could not join Nuphos (HTTP ${String(joined)}).`)
+    if (joined !== 401) throw new Error(`Could not join ${BRAND_NAME} (HTTP ${String(joined)}).`)
     // A used token left in a service's environment must not restart forever either.
     console.error('This join token is invalid, used or expired; create a new one.')
     process.exit(EXIT_REVOKED)

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { bool, optional, optionalList } from './env'
 
 // Per-team SaaS connectors. Most bind with a credential the team pastes, so the
@@ -5,6 +6,7 @@ import { bool, optional, optionalList } from './env'
 // ones additionally need the app's client id/secret and callback URL.
 export function byosIntegrationsConfig() {
   return {
+    mexericaGmailAccounts: bool('MEXERICA_GMAIL_ACCOUNTS', false),
     github: {
       appId: optional('GITHUB_APP_ID'),
       appSlug: optional('GITHUB_APP_SLUG'),
@@ -214,10 +216,15 @@ export function byosIntegrationsConfig() {
     connectorOAuthDeferredBind: bool('CONNECTOR_OAUTH_DEFERRED_BIND', false),
     composio: {
       // A Composio project's API key. When set, every Composio connector is on:
-      // Trello, Figma, and Gmail / Google Drive for teams without their own Google
-      // OAuth client. Each toolkit's Composio-managed auth config is found (or
-      // created) in the project at first use.
+      // Trello, Figma, Supabase, Vercel, and Gmail / Google Drive for teams
+      // without their own Google OAuth client. Each toolkit's auth config is
+      // found (or created) in the project at first use; Vercel's, a custom OAuth
+      // config with the deployment's own Vercel app, must be created by hand.
       apiKey: optional('NUPHOS_COMPOSIO_API_KEY'),
+      // The signing secret of the project's webhook subscription, which points at
+      // /webhooks/composio. Unset: Composio event Triggers cannot be created and
+      // that endpoint refuses every delivery.
+      webhookSecret: optional('NUPHOS_COMPOSIO_WEBHOOK_SECRET'),
     },
     linear: {
       // OAuth2 app the team authorises against. Linear has a single hosted

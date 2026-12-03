@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Google and Apple sign-in across clients
 
 Tracks https://github.com/nuphos/nuphos/issues/700.
@@ -9,7 +11,7 @@ system browser, so the same provider flow works on desktop (macOS, Windows,
 Linux), iOS, Android and CLI. The native apps register
 `POST /auth/native/session` with an S256 challenge and open the chooser with the
 returned opaque `handle`. Desktop, Android and CLI retain their loopback listener;
-iOS uses the exact `nuphos://google-callback` URI with ASWebAuthenticationSession.
+iOS uses the exact `mexerica://google-callback` URI with ASWebAuthenticationSession.
 Only a one-time delivery code and the original client state reach the callback.
 The process that registered the attempt redeems the code with its in-memory
 verifier. Session tokens never appear in native callback URLs.
@@ -29,9 +31,6 @@ Without the header it offers no provider button, so a server without social sign
 full provider chooser URL; its default now follows the selected API endpoint
 rather than `NUPHOS_WEB_URL`. iOS also reads the provider header, displays separate provider buttons, and opens the selected start URL directly. Email code and password sign-in remain available when provider discovery fails.
 
-Deploy the backend before mobile/CLI
-updates; those clients require the new chooser.
-
 ## Security decisions
 
 Provider exchanges run only on the server. The backend validates RS256
@@ -46,7 +45,7 @@ Native PKCE and delivery-code checks remain independent: the verifier proves who
 registered the attempt, while the code proves who received the browser redirect.
 An intercepted iOS scheme callback cannot redeem without its verifier. An arbitrary
 scheme/path cannot be registered. Prefer claimed HTTPS links in a future app-link
-migration; this change preserves the installed iOS scheme.
+migration; the Mexerica client and server use only the new iOS callback scheme.
 
 Provider subjects (`googleID`, `appleID`) identify accounts. Apple private relay
 addresses are accepted when verified, and repeat Apple sign-ins work without a
@@ -72,8 +71,16 @@ is retained for compatibility and keeps its existing linking behavior.
 5. Configure Apple's private email relay sender registration for OTP/account
    deletion mail. Verify cancellation, existing accounts, relay addresses, MFA,
    browser cookie restrictions, app switching and replay on real devices.
-6. Deploy backend/indexes first, then desktop/mobile/CLI. No cloud/provider
-   configuration or production deployment is performed by this PR.
+6. If social sign-in is not yet enabled, provision the chooser and its indexes
+   before enabling mobile or CLI sign-in. Test Google and Apple in the updated
+   iOS build against a staging backend that accepts `mexerica://google-callback`.
+   Agree on a production cutover window with the release owner and make the
+   updated build available before switching the production backend. Tell users
+   who update early that Google and Apple sign-in will fail on production until
+   the server switches: the old server rejects the new callback before provider
+   sign-in starts. After the switch, older Mexerica iOS builds must update before
+   they can sign in with Google or Apple: the new server rejects
+   `nuphos://google-callback`. Do not register or accept both schemes.
 
 Account deletion already uses an operator-assisted purge runbook. Apple grant
 revocation must be included in that runbook before production enablement. This PR

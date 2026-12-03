@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { NAMES } from '@/lib/personal-credentials/exchange'
 
 import type { PersonalCredentialProvider } from '@/models/personal-credentials'
@@ -25,10 +26,10 @@ const SETUP_SCRIPTS: Record<string, SetupScript> = {
     after: 'source ~/.huawei/credentials.env',
     note: 'call APIs with skills/huawei/scripts/hw-api.py (there is no Huawei CLI)',
   },
-  asana: { after: 'source ~/.asana/nuphos.env' },
-  sentry: { after: 'source ~/.sentry/nuphos.env' },
-  posthog: { after: 'source ~/.posthog/nuphos.env' },
-  plaud: { after: 'source ~/.plaud/nuphos.env' },
+  asana: { after: 'source ~/.mexerica/skills/asana.env' },
+  sentry: { after: 'source ~/.mexerica/skills/sentry.env' },
+  posthog: { after: 'source ~/.mexerica/skills/posthog.env' },
+  plaud: { after: 'source ~/.mexerica/skills/plaud.env' },
 }
 
 export function setupHint(skill: string, args: string, script: SetupScript = {}): string {
@@ -60,7 +61,7 @@ export function vended<T>(provider: string, collection: string, labelOf: (item: 
 function personalSetupHint(provider: PersonalCredentialProvider): string {
   if (provider === 'github') return setupHint('github', 'personal')
   if (provider === 'linear') {
-    return setupHint('linear', 'personal', { after: 'source ~/.linear/nuphos.env' })
+    return setupHint('linear', 'personal', { after: 'source ~/.mexerica/skills/linear.env' })
   }
 
   return setupHint('google-workspace', provider, { after: `source ~/.google/${provider}.env` })

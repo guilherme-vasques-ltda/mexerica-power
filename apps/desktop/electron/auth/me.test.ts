@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -11,7 +12,7 @@ import type { Config } from './config.ts'
 const USER: UserInfo = { id: 'u1', name: 'Bruce', email: 'bruce@example.com', username: 'bruce' }
 
 function harness() {
-  let config: Config = { token: 'tok-1', userInfo: USER }
+  let config: Config = { api: 'https://api.mexerica.app', token: 'tok-1', userInfo: USER }
   let probe: MeProbe = { ok: true, user: USER }
   const session = new AuthSession()
   const deps = {
@@ -99,7 +100,7 @@ test('a transient probe failure with no cached identity leaves the session unaut
 
   await status(h.deps)
   h.setProbe({ ok: false, failure: 'transient', status: 503 })
-  await h.deps.writeConfig({ token: 'tok-1' })
+  await h.deps.writeConfig({ api: 'https://api.mexerica.app', token: 'tok-1' })
   await status(h.deps)
 
   assert.equal(h.session.current(), null)

@@ -1,29 +1,29 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The backend this app talks to: a launch-time NUPHOS_API_URL (e.g. from
 // `bun run dev`), else the endpoint saved on the sign-in screen, else Nuphos
 // Cloud. It is part of the account context (auth-session.ts), so a request's
 // backend and token are always read together, and is mirrored in process.env
 // so spawned helpers inherit it.
 
+import { randomUUID } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 
 import { normalizedApi } from './auth/accounts.ts'
 import { authSession } from './auth-session.ts'
-import { CLI_CONFIG_PATH } from './cli-config-path.ts'
+import { checkedConfigPath, SAVED_API_PATH } from './cli-config-path.ts'
 
-const DEFAULT_API_URL = 'https://api.nuphos.ai'
+export const DEFAULT_API_URL = 'https://api.mexerica.app'
 
 // What this process was launched with; resetting the switch returns here, so a
 // `bun run dev` build never falls through to Nuphos Cloud.
 const LAUNCH_API_URL = process.env.NUPHOS_API_URL || process.env.ATLAS_API_URL || ''
 
-// Paired with the sign-in file (cli.yaml → cli.api-url), so `bun run dev`'s
-// cli.dev.yaml never shares an endpoint with the installed app.
-const SAVED_PATH = `${CLI_CONFIG_PATH.replace(/\.ya?ml$/, '')}.api-url`
-
 if (!process.env.NUPHOS_API_URL && !process.env.ATLAS_API_URL) {
+  const file = checkedConfigPath(SAVED_API_PATH)
+
   try {
-    const saved = fs.readFileSync(SAVED_PATH, 'utf8').trim()
+    const saved = fs.readFileSync(file, 'utf8').trim()
 
     if (saved) process.env.NUPHOS_API_URL = saved
   } catch {
@@ -39,6 +39,10 @@ authSession.start(fromEnv())
 
 export function apiUrl(): string {
   return authSession.context().api
+}
+
+export function isApprovedBoxOrigin(api: string): boolean {
+  return URL.canParse(api) && new URL(api).origin === DEFAULT_API_URL
 }
 
 /** Whether the backend is Nuphos Cloud rather than a self-hosted one. */
@@ -79,17 +83,28 @@ export function useAccount(api: string, token: string | null, userId: string | n
 
 /** Writes the endpoint for the next launch and the CLI, and for helpers this process spawns. */
 function saveEndpoint(raw: string | null): void {
+  checkedConfigPath(SAVED_API_PATH)
+  const dir = checkedConfigPath(path.dirname(SAVED_API_PATH))
+  const file = path.join(dir, path.basename(SAVED_API_PATH))
+
   delete process.env.ATLAS_API_URL
   if (raw === null) {
-    fs.rmSync(SAVED_PATH, { force: true })
+    fs.rmSync(file, { force: true })
     if (LAUNCH_API_URL) process.env.NUPHOS_API_URL = LAUNCH_API_URL
     else delete process.env.NUPHOS_API_URL
   } else {
     const url = new URL(raw.trim())
 
     if (url.protocol !== 'https:' && url.protocol !== 'http:') throw new Error('Not an http(s) URL')
-    fs.mkdirSync(path.dirname(SAVED_PATH), { recursive: true })
-    fs.writeFileSync(SAVED_PATH, `${url.origin}\n`, 'utf8')
+    fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
+    const temporary = `${file}.${randomUUID()}.tmp`
+
+    try {
+      fs.writeFileSync(temporary, `${url.origin}\n`, { mode: 0o600 })
+      fs.renameSync(temporary, file)
+    } finally {
+      fs.rmSync(temporary, { force: true })
+    }
     process.env.NUPHOS_API_URL = url.origin
   }
 }

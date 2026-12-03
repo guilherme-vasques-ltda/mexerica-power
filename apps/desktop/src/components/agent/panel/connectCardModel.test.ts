@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -269,15 +270,15 @@ test("parseSecretRequest reads a form's fields and site, and falls back to the o
 
 test('a card with several fields replies as a saved secret, one file per field', () => {
   const reply = secretFieldsSavedReply('CLINIC_LOOKUP', [
-    { name: 'NATIONAL_ID', path: '/runtime/nuphos-secret-a/0/NATIONAL_ID' },
-    { name: 'BIRTH_DATE', path: '/runtime/nuphos-secret-b/0/BIRTH_DATE' },
+    { name: 'NATIONAL_ID', path: '/runtime/mexerica-secret-a/0/NATIONAL_ID' },
+    { name: 'BIRTH_DATE', path: '/runtime/mexerica-secret-b/0/BIRTH_DATE' },
   ])
 
   // Every client reads a reply that opens this way as the request's saved answer.
   assert.ok(reply.startsWith(secretSavedReply('CLINIC_LOOKUP')))
   assert.deepEqual(reply.split('\n').slice(1), [
-    'NATIONAL_ID: /runtime/nuphos-secret-a/0/NATIONAL_ID',
-    'BIRTH_DATE: /runtime/nuphos-secret-b/0/BIRTH_DATE',
+    'NATIONAL_ID: /runtime/mexerica-secret-a/0/NATIONAL_ID',
+    'BIRTH_DATE: /runtime/mexerica-secret-b/0/BIRTH_DATE',
   ])
 })
 

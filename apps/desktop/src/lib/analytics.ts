@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Renderer-side PostHog wrapper. Initializes posthog-js with autocapture (no
 // element text or attributes, no session replay), and exposes typed helpers
 // for identify/reset, custom events, and pageviews. All calls are safe no-ops
@@ -10,18 +11,9 @@ import { sanitizeReportText } from './reportRedaction'
 
 import type { UserInfo } from '../types'
 
-// phc_ project keys are write-only ingest keys designed to ship inside client
-// apps (they're visible in any web app's network tab), so embedding a default
-// here is safe and guarantees telemetry works even if the build-time env var
-// is missing. Override per-build via VITE_POSTHOG_KEY.
-//
-// The default only applies to production builds: dev servers were polluting
-// the production PostHog project with localhost autocapture/pageviews
-//. Set VITE_POSTHOG_KEY explicitly to test telemetry in dev.
-const DEFAULT_KEY = 'phc_tD7X8fho5ug5BcC6zTZRWDn7wKFqGk3t3Y5bVE9Z67a9'
-const KEY =
-  (import.meta.env.VITE_POSTHOG_KEY as string | undefined) ||
-  (import.meta.env.PROD ? DEFAULT_KEY : undefined)
+// No project key ships in the code: without VITE_POSTHOG_KEY, set when the app
+// is built, usage data is never sent.
+const KEY = (import.meta.env.VITE_POSTHOG_KEY as string | undefined) || undefined
 const HOST = (import.meta.env.VITE_POSTHOG_HOST as string | undefined) || 'https://us.i.posthog.com'
 
 // Usage data is being sent. While it is not, nothing here calls into posthog-js.

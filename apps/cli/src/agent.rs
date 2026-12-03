@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! `nuphos agent`: runs this computer's Claude Code and Codex as local agents
 //! for Nuphos, as the desktop app does, without the app. The runtime (openab,
 //! the ACP adapters and the desktop's host code) is a per-platform asset of
@@ -12,6 +13,7 @@ use anyhow::{anyhow, bail, Context, Result};
 use sha2::{Digest, Sha256};
 
 use crate::config;
+use crate::protected_paths::mexerica_path;
 
 const VERSION: &str = env!("CARGO_PKG_VERSION");
 const MIN_NODE: u64 = 22;
@@ -33,27 +35,49 @@ pub fn join_token(arg: Option<&str>) -> Result<Option<String>> {
 
 /// Where the host keeps this computer's identity and credential; the host gets it as `NUPHOS_AGENT_HOME`.
 pub(crate) fn agent_home() -> Result<PathBuf> {
-    if let Some(dir) = std::env::var_os("NUPHOS_AGENT_HOME") {
-        return Ok(PathBuf::from(dir));
+    let dir = std::env::var_os("NUPHOS_AGENT_HOME").filter(|path| !path.is_empty())
+        .map(PathBuf::from).unwrap_or_else(|| crate::local_paths::data_root().join("agent"));
+    mexerica_path(&dir, "NUPHOS_AGENT_HOME")
+}
+
+fn runtime_override() -> Result<Option<PathBuf>> {
+    std::env::var_os("NUPHOS_LOCAL_RUNTIME_DIR").filter(|path| !path.is_empty())
+        .map(|path| mexerica_path(Path::new(&path), "NUPHOS_LOCAL_RUNTIME_DIR")).transpose()
+}
+
+fn runtime_host(runtime: &Path) -> Result<PathBuf> {
+    mexerica_path(&runtime.join("host.mjs"), "NUPHOS_LOCAL_RUNTIME_DIR")
+}
+
+pub fn validate_paths() -> Result<()> {
+    let dir = agent_home()?;
+    for name in ["device-identity.json", "device-credential.json"] {
+        mexerica_path(&dir.join(name), "NUPHOS_AGENT_HOME")?;
     }
-    let home = std::env::var_os("HOME").context("HOME is not set")?;
-    Ok(PathBuf::from(home).join(".local/share/nuphos/agent"))
+    if let Some(runtime) = runtime_override()? {
+        runtime_host(&runtime)?;
+    }
+    Ok(())
 }
 
 /// Whether an earlier `--join` left this computer a credential. The host checks
 /// it is still valid; this only decides whether to sign in first.
 pub fn joined() -> bool {
-    agent_home().is_ok_and(|dir| dir.join("device-credential.json").is_file())
+    agent_home().and_then(|dir| mexerica_path(&dir.join("device-credential.json"), "NUPHOS_AGENT_HOME"))
+        .is_ok_and(|file| file.is_file())
 }
 
 /// Replaces this process with the host, so Ctrl-C reaches it directly and
 /// it can stop the agents before exiting.
 pub async fn run(join: Option<String>) -> Result<i32> {
+    let data_dir = agent_home()?;
+    let override_dir = runtime_override()?;
     let (node, node_bin) = node().await?;
-    let runtime = match std::env::var_os("NUPHOS_LOCAL_RUNTIME_DIR") {
-        Some(dir) => PathBuf::from(dir),
+    let runtime = match override_dir {
+        Some(dir) => dir,
         None => fetch().await?,
     };
+    let host_file = runtime_host(&runtime)?;
     let mut host = Command::new(node);
     if let Some(bin) = node_bin {
         // Agent CLIs installed with npm start through `env node`, so they find it too.
@@ -65,7 +89,8 @@ pub async fn run(join: Option<String>) -> Result<i32> {
     }
     // The session for a host on plain Node, which cannot read the keychain;
     // it drops the variable at once so the agents it starts never see it.
-    if let Some(token) = config::read_session().token {
+    let (api_url, session) = config::target();
+    if let Some(token) = session.token {
         host.env("NUPHOS_SESSION_TOKEN", token);
     }
     // Under the service only: the restart `nuphos update` ends with starts the new one, so the
@@ -74,10 +99,11 @@ pub async fn run(join: Option<String>) -> Result<i32> {
         host.env("NUPHOS_CLI_EXE", std::env::current_exe()?);
     }
     let error = host
-        .arg(runtime.join("host.mjs"))
-        .env("NUPHOS_AGENT_HOME", agent_home()?)
+        .arg(host_file)
+        .arg(std::env::current_exe()?)
+        .env("NUPHOS_AGENT_HOME", data_dir)
         .env("NUPHOS_LOCAL_RUNTIME_DIR", &runtime)
-        .env("NUPHOS_API_URL", config::api_url())
+        .env("NUPHOS_API_URL", api_url)
         .env("NUPHOS_CLI_VERSION", VERSION)
         .exec();
     Err(error).context("could not start node")
@@ -87,7 +113,7 @@ pub async fn run(join: Option<String>) -> Result<i32> {
 const NODE_DIST: &str = "https://nodejs.org/dist/latest-v22.x";
 
 /// The Node.js on PATH when it is new enough. Otherwise Node.js 22 LTS kept in
-/// `~/.local/share/nuphos/node`, fetched once and checked against the release's
+/// Node in the product data directory, fetched once and checked against the release's
 /// SHASUMS256.txt, with its bin directory to put first on the host's PATH.
 async fn node() -> Result<(PathBuf, Option<PathBuf>)> {
     let Err(missing) = system_node() else {
@@ -154,23 +180,25 @@ fn platform() -> Result<&'static str> {
 }
 
 fn data_dir() -> Result<PathBuf> {
-    let home = std::env::var_os("HOME").map(PathBuf::from).ok_or_else(|| anyhow!("HOME is not set"))?;
-    Ok(home.join(".local/share/nuphos"))
+    mexerica_path(&crate::local_paths::data_root(), "Mexerica data directory")
 }
 
-/// `~/.local/share/nuphos/runtime/<platform>`, downloaded once per CLI version.
+/// `runtime/<platform>` in the product data directory, downloaded once per CLI version.
 /// The path stays the same across versions: macOS keeps the Screen Recording and
 /// Accessibility grants of the bundled helpers by path, so a new path asks again.
 async fn fetch() -> Result<PathBuf> {
     let platform = platform()?;
-    let root = data_dir()?.join("runtime");
+    let root = mexerica_path(&data_dir()?.join("runtime"), "Mexerica runtime directory")?;
     let dir = root.join(platform);
-    if std::fs::read_to_string(dir.join(".version")).is_ok_and(|v| v == VERSION) {
+    let version = mexerica_path(&dir.join(".version"), "Mexerica runtime directory")?;
+    if std::fs::read_to_string(&version).is_ok_and(|v| v == VERSION) {
         return Ok(dir);
     }
 
-    let base = std::env::var("NUPHOS_DOWNLOAD_URL")
-        .unwrap_or_else(|_| format!("https://github.com/nuphos/nuphos/releases/download/cli-v{VERSION}"));
+    // No release carries this runtime yet, so there is no default place to fetch it from.
+    let base = std::env::var("NUPHOS_DOWNLOAD_URL").map_err(|_| {
+        anyhow!("no local runtime is published for this build yet; set NUPHOS_DOWNLOAD_URL to a mirror of the release assets, or NUPHOS_LOCAL_RUNTIME_DIR to a runtime built from source")
+    })?;
     let asset = format!("nuphos-agent-{platform}.tar.gz");
     eprintln!("Downloading the local runtime for {platform}…");
     let checksum = get(format!("{base}/{asset}.sha256")).await?;

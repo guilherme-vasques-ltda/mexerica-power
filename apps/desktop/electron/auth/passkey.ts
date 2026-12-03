@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomBytes } from 'node:crypto'
 import { createServer } from 'node:http'
 
 import { shell } from 'electron'
 
+import { PASSKEYS_ENABLED, PASSKEYS_UNAVAILABLE } from '../../src/mexerica/availability.ts'
 import { WEB_BASE_URL } from '../web-base-url.ts'
 
 import { listenOnLoopback, LOGIN_TIMEOUT_MS, onCallback } from './callback-server.ts'
@@ -19,6 +21,8 @@ export async function runPasskeyCeremony(
   mode: 'get' | 'create',
   options: unknown,
 ): Promise<unknown> {
+  // Refused before any page is opened in the browser (mexerica/availability.ts).
+  if (!PASSKEYS_ENABLED) throw new Error(PASSKEYS_UNAVAILABLE)
   const server = createServer()
   const port = await listenOnLoopback(server)
   const state = randomBytes(16).toString('base64url')

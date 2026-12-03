@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Where the session token is kept: in the OS credential store, so `cli.yaml`
 //! keeps only who is signed in. That is a generic password in the login
 //! keychain on macOS, Credential Manager on Windows, and the Secret Service
@@ -8,13 +9,17 @@
 //! nothing asks. A Linux without a Secret Service (a headless server) keeps the
 //! token in `cli.yaml` (mode 0600).
 
+use std::sync::LazyLock;
+
 use anyhow::Result;
 
+use crate::local_paths::credential_service;
+
 /// The CLI's item; the account names the user and backend.
-pub const SERVICE: &str = "ai.nuphos.cli.session";
+pub static SERVICE: LazyLock<String> = LazyLock::new(|| credential_service("cli.session"));
 
 /// The desktop app's item (`apps/desktop/electron/auth/token-store.ts`).
-pub const DESKTOP_SERVICE: &str = "ai.nuphos.desktop.session";
+static DESKTOP_SERVICE: LazyLock<String> = LazyLock::new(|| credential_service("desktop.session"));
 
 /// The credential store's name, for `nuphos auth status`.
 pub const STORE_NAME: &str = if cfg!(target_os = "macos") {
@@ -32,7 +37,7 @@ pub fn enabled() -> bool {
     imp::available()
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(all(target_os = "macos", not(test)))]
 pub(crate) mod imp {
     use anyhow::{Context, Result};
     use security_framework::os::macos::keychain::SecKeychain;
@@ -72,7 +77,7 @@ pub(crate) mod imp {
     }
 }
 
-#[cfg(any(target_os = "windows", target_os = "linux"))]
+#[cfg(all(any(target_os = "windows", target_os = "linux"), not(test)))]
 pub(crate) mod imp {
     use std::sync::{Arc, LazyLock};
 
@@ -131,7 +136,7 @@ pub(crate) mod imp {
     }
 }
 
-#[cfg(not(any(target_os = "macos", target_os = "windows", target_os = "linux")))]
+#[cfg(all(not(any(target_os = "macos", target_os = "windows", target_os = "linux")), not(test)))]
 pub(crate) mod imp {
     use anyhow::{bail, Result};
 
@@ -153,18 +158,76 @@ pub(crate) mod imp {
 }
 
 pub fn get(account: &str) -> Result<Option<String>> {
-    imp::get(SERVICE, account)
+    imp::get(&SERVICE, account)
 }
 
 pub fn set(account: &str, token: &str) -> Result<()> {
-    imp::set(SERVICE, account, token)
+    imp::set(&SERVICE, account, token)
 }
 
 pub fn delete(account: &str) -> Result<()> {
-    imp::delete(SERVICE, account)
+    imp::delete(&SERVICE, account)
 }
 
 /// The desktop app's token; macOS asks once whether the CLI may read it.
 pub fn desktop_token(account: &str) -> Result<Option<String>> {
-    imp::get(DESKTOP_SERVICE, account)
+    imp::get(&DESKTOP_SERVICE, account)
+}
+
+#[cfg(test)]
+#[test]
+fn cli_sessions_and_the_desktop_bridge_only_use_mexerica_services() {
+    const ACCOUNT: &str = "isolation-test";
+    const OLD_CLI: &str = "ai.nuphos.cli.session";
+    const OLD_DESKTOP: &str = "ai.nuphos.desktop.session";
+    imp::set(OLD_CLI, ACCOUNT, "sentinel").unwrap();
+    imp::set(OLD_DESKTOP, ACCOUNT, "sentinel").unwrap();
+
+    assert!(get(ACCOUNT).unwrap().is_none());
+    assert!(desktop_token(ACCOUNT).unwrap().is_none());
+    set(ACCOUNT, "new").unwrap();
+    imp::set("computer.mexerica.desktop.session", ACCOUNT, "desktop").unwrap();
+    assert_eq!(get(ACCOUNT).unwrap().as_deref(), Some("new"));
+    assert_eq!(desktop_token(ACCOUNT).unwrap().as_deref(), Some("desktop"));
+    delete(ACCOUNT).unwrap();
+    assert!(get(ACCOUNT).unwrap().is_none());
+    let items = imp::ITEMS.lock().unwrap();
+    for service in [OLD_CLI, OLD_DESKTOP] {
+        assert_eq!(items.get(&(service.into(), ACCOUNT.into())).map(String::as_str), Some("sentinel"));
+    }
+    let reads = imp::READS.lock().unwrap();
+    assert!(!reads.iter().any(|read| read.ends_with(ACCOUNT) && read.starts_with("ai.nuphos.")));
+}
+
+/// Under `cargo test` the store is this process's memory: a unit test never
+/// reaches the machine's credential store, and can tell which items were read.
+#[cfg(test)]
+pub(crate) mod imp {
+    use std::collections::BTreeMap;
+    use std::sync::Mutex;
+
+    use anyhow::Result;
+
+    pub static ITEMS: Mutex<BTreeMap<(String, String), String>> = Mutex::new(BTreeMap::new());
+    /// Every item `get` was asked for, as `service/account`.
+    pub static READS: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+    pub fn available() -> bool {
+        true
+    }
+
+    pub fn get(service: &str, account: &str) -> Result<Option<String>> {
+        READS.lock().unwrap().push(format!("{service}/{account}"));
+        Ok(ITEMS.lock().unwrap().get(&(service.to_string(), account.to_string())).cloned())
+    }
+
+    pub fn set(service: &str, account: &str, token: &str) -> Result<()> {
+        ITEMS.lock().unwrap().insert((service.to_string(), account.to_string()), token.to_string());
+        Ok(())
+    }
+
+    pub fn delete(service: &str, account: &str) -> Result<()> {
+        ITEMS.lock().unwrap().remove(&(service.to_string(), account.to_string()));
+        Ok(())
+    }
 }

@@ -1,16 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { after, before, mock, test } from 'node:test'
 
-import { APP_NAME } from './env.ts'
-
 /** A throwaway appData directory holding a profile under each name. */
-const appData = fs.mkdtempSync(path.join(os.tmpdir(), 'nuphos-app-paths-'))
+const appData = fs.mkdtempSync(path.join(os.tmpdir(), 'mexerica-app-paths-'))
 const set = { names: [] as string[], paths: {} as Record<string, string> }
-const logged: string[] = []
-const real = { log: console.log, warn: console.warn }
+const pathReads: string[] = []
+const oldProfiles = ['k8s-gui', 'Nuphos']
 
 let userDataDir: string
 
@@ -24,15 +23,12 @@ before(async () => {
   // This test is the packaged build, whatever the shell running it has set.
   delete process.env.VITE_DEV_SERVER_URL
 
-  // An install that has been running since before the rename, with a profile at each name.
-  writeProfile('k8s-gui')
-  writeProfile(APP_NAME)
+  for (const name of oldProfiles) writeProfile(name)
 
   mock.module('electron', {
     namedExports: {
       app: {
         // What Electron reads from a packaged product's package.json.
-        getName: () => 'k8s-gui',
         setName: (name: string) => {
           set.names.push(name)
         },
@@ -40,39 +36,36 @@ before(async () => {
           set.paths[name] = value
         },
         // What every other module sees when it asks, before and after `setPath`.
-        getPath: (name: string) => (name === 'appData' ? appData : (set.paths[name] ?? '')),
+        getPath: (name: string) => {
+          pathReads.push(name)
+
+          return name === 'appData' ? appData : (set.paths[name] ?? '')
+        },
       },
     },
   })
-
-  console.log = (...args: unknown[]) => {
-    logged.push(args.join(' '))
-  }
-  console.warn = (...args: unknown[]) => {
-    logged.push(args.join(' '))
-  }
 
   ;({ userDataDir } = await import('./app-paths.ts'))
 })
 
 after(() => {
-  console.log = real.log
-  console.warn = real.warn
   fs.rmSync(appData, { recursive: true, force: true })
 })
 
-test('a packaged build names the app and points userData at the profile it found', () => {
-  assert.deepEqual(set.names, [APP_NAME])
-  assert.equal(set.paths.userData, path.join(appData, 'k8s-gui'))
-  assert.equal(userDataDir, path.join(appData, 'k8s-gui'))
-  // What a module reading the path for itself gets.
+test('a packaged build names the app and uses its own profile even with legacy profiles present', () => {
+  assert.deepEqual(set.names, ['Mexerica'])
+  assert.equal(userDataDir, path.join(appData, 'Mexerica'))
   assert.equal(set.paths.userData, userDataDir)
+  assert.deepEqual(pathReads, ['appData'])
 })
 
-test('it says which directory it uses, and that it left the other one alone', () => {
-  assert.equal(logged.length, 1)
-  assert.match(logged[0] ?? '', /using .*k8s-gui/)
-  assert.match(logged[0] ?? '', new RegExp(APP_NAME))
+test('selecting the profile leaves both original directories and their sentinels unchanged', () => {
+  assert.deepEqual(fs.readdirSync(appData).sort(), [...oldProfiles].sort())
+  for (const name of oldProfiles)
+    assert.equal(
+      fs.readFileSync(path.join(appData, name, 'Local Storage', 'leveldb', 'CURRENT'), 'utf8'),
+      '',
+    )
 })
 
 test('main.ts imports app-paths before any other module', () => {

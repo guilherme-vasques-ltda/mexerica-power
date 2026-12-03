@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
+import ai.nuphos.android.BuildConfig
 import ai.nuphos.android.model.ConnectorCatalog
 import java.net.URI
 import java.net.URLDecoder
@@ -16,8 +18,8 @@ sealed interface ConnectorReturn {
     data class Invalid(val message: String) : ConnectorReturn
 }
 object ConnectorCallback {
-    val hosts = setOf("linear-callback", "jira-callback", "asana-callback", "trello-callback", "figma-callback", "plaud-callback", "sentry-callback", "github-callback")
-    fun isConnectorUri(value: String): Boolean = runCatching { URI(value).let { it.scheme == "nuphos" && it.host in hosts } }.getOrDefault(false)
+    val hosts = setOf("linear-callback", "jira-callback", "asana-callback", "trello-callback", "figma-callback", "supabase-callback", "vercel-callback", "plaud-callback", "sentry-callback", "github-callback")
+    fun isConnectorUri(value: String): Boolean = runCatching { URI(value).let { it.scheme == BuildConfig.PUBLIC_SCHEME && it.host in hosts } }.getOrDefault(false)
     fun state(value: String): String? = runCatching {
         URI(value).rawQuery.orEmpty().split('&').map { it.split('=', limit = 2) }
             .filter { URLDecoder.decode(it[0], StandardCharsets.UTF_8) == "state" }
@@ -27,7 +29,7 @@ object ConnectorCallback {
         fun invalid() = ConnectorReturn.Invalid("Authorization return is invalid or expired. Refresh connections and try again.")
         val uri = runCatching { URI(value) }.getOrNull() ?: return invalid()
         val provider = ConnectorCatalog.named(pending.provider) ?: return invalid()
-        if (uri.scheme != "nuphos" || uri.host != provider.callbackHost || uri.userInfo != null || uri.port != -1 || !uri.path.isNullOrEmpty() || uri.fragment != null || now >= pending.expiresAt) return invalid()
+        if (uri.scheme != BuildConfig.PUBLIC_SCHEME || uri.host != provider.callbackHost || uri.userInfo != null || uri.port != -1 || !uri.path.isNullOrEmpty() || uri.fragment != null || now >= pending.expiresAt) return invalid()
         val query = runCatching {
             uri.rawQuery.orEmpty().split('&').filter(String::isNotEmpty).map { part ->
                 val pair = part.split('=', limit = 2)

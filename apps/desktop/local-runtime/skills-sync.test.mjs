@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import {
@@ -353,8 +354,8 @@ test('a wrapper goes with its session’s process, or with the next session afte
   const sessionHome = mkdtempSync(join(tmpdir(), 'home-'))
   // A process that has ended, and one that is still running (this one's parent).
   const ended = spawnSync(process.execPath, ['-e', '']).pid
-  const stale = mkdtempSync(join(tmpdir(), `nuphos-skill-plugins-${String(ended)}-`))
-  const live = mkdtempSync(join(tmpdir(), `nuphos-skill-plugins-${String(process.ppid)}-`))
+  const stale = mkdtempSync(join(tmpdir(), `mexerica-skill-plugins-${String(ended)}-`))
+  const live = mkdtempSync(join(tmpdir(), `mexerica-skill-plugins-${String(process.ppid)}-`))
 
   t.mock.method(globalThis, 'fetch', () => Promise.reject(new Error('offline')))
   await nuphosLocalSyncSkills(structuredClone(params), { workspace, sessionHome })
@@ -382,7 +383,7 @@ test('a wrapper goes with its session’s process, or with the next session afte
   )
   const wrapper = dirname(child.stdout.trim())
 
-  assert.match(wrapper, /nuphos-skill-plugins-/u)
+  assert.match(wrapper, /mexerica-skill-plugins-/u)
   assert.equal(lstatSync(wrapper, { throwIfNoEntry: false }), undefined)
 })
 

@@ -2,6 +2,7 @@
 name: upstash
 description: "Manage Upstash Redis databases and Vector indexes in a team-bound account."
 ---
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # upstash
 
@@ -37,7 +38,7 @@ Nuphos. Pick one (most teams have exactly one) and run its `setupCommand` verbat
 ```bash
 # 1. Load the account's key into the env.
 bash skills/upstash/scripts/setup-credentials.sh <teamId> <accountId>
-source ~/.upstash/nuphos.env
+source ~/.mexerica/skills/upstash.env
 
 # The official CLI reuses UPSTASH_EMAIL + UPSTASH_API_KEY. It is the shortest
 # path for common operations and avoids hand-authoring URLs and auth headers.
@@ -105,7 +106,7 @@ Only if the credential section is missing or looks stale. `$TEAM` is exported in
 environment.
 
 ```bash
-ac() { curl -sS -H @<(printf 'Authorization: Bearer %s\n' "$NUPHOS_TOKEN") "${NUPHOS_BACKEND_URL:-https://api.nuphos.ai}$1" "${@:2}"; }
+ac() { curl -sS -H @<(printf 'Authorization: Bearer %s\n' "$NUPHOS_TOKEN") "${NUPHOS_BACKEND_URL:?NUPHOS_BACKEND_URL is not set}$1" "${@:2}"; }
 ac /teams/$TEAM/upstash-accounts | python3 -m json.tool
 # → { "accounts": [ { "id": "<accountId>", "label": "Acme",
 #       "email": "ops@acme.com", ... } ] }

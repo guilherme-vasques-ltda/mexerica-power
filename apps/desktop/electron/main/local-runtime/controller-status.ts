@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What the controller reports about its agents: to the backend over the tunnel, and to the app.
+import { brandText } from '../../../src/mexerica/brand.ts'
+
 import { LOCAL_AGENT_PROVIDERS, probeFailure } from './agent-cli.ts'
 import { userDir } from './controller-types.ts'
 import { connectionOf } from './tunnel-streams.ts'
@@ -22,7 +25,18 @@ export function tunnelStatusOf(
     const agent = running[provider]
 
     if (!agent.runtime || !agent.cli?.installed) {
-      const failure = probeFailure(agent.cli)
+      const { install } = agent
+      const failure =
+        install && !agent.cli?.installed
+          ? {
+              cli: {
+                installed: false,
+                loggedIn: false,
+                ...(install.installing ? { installing: true as const } : {}),
+                ...(install.error ? { installError: install.error } : {}),
+              },
+            }
+          : probeFailure(agent.cli)
 
       if (failure) agents[provider] = failure
       continue
@@ -59,7 +73,7 @@ export function agentStatesOf(
   const entries = LOCAL_AGENT_PROVIDERS.map((provider): [LocalAgentProvider, LocalAgentState] => {
     const agent = agents[provider]
     const error = context.superseded
-      ? 'Another Nuphos app on this computer took over the local runtime.'
+      ? brandText('Another Nuphos app on this computer took over the local runtime.')
       : agent.error
 
     return [

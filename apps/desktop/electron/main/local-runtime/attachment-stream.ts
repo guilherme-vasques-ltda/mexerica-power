@@ -1,12 +1,16 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { spawn } from 'node:child_process'
-import { existsSync } from 'node:fs'
 import { join } from 'node:path'
+
+import { availableRuntimeProgram } from '../../mexerica/cli-host-paths.ts'
 
 import { LocalDownloadStream } from './download-stream.ts'
 import { LocalFileStream } from './file-stream.ts'
 import { LocalUploadStream } from './upload-stream.ts'
 
 import type { LocalRuntimeState } from './controller-types.ts'
+import type { RunningRuntime } from './openab-process.ts'
+import type { LocalAgentProvider } from './providers.ts'
 import type { SocketEvent, SocketLike } from './tunnel-client.ts'
 import type { ChildProcess } from 'node:child_process'
 
@@ -25,9 +29,9 @@ export class LocalAttachmentStream implements SocketLike {
       instanceId === undefined
         ? state.workspace
         : state.instances?.find((instance) => instance.instanceId === instanceId)?.workspace
-    const program = join(bundle, 'attachment-job.mjs')
+    const program = workspace && availableRuntimeProgram(bundle, 'attachment-job.mjs')
 
-    return workspace && existsSync(program) ? new LocalAttachmentStream(workspace, program) : null
+    return workspace && program ? new LocalAttachmentStream(workspace, program) : null
   }
 
   private readonly workspace: string
@@ -82,9 +86,12 @@ export class LocalAttachmentStream implements SocketLike {
     } catch {
       return this.close()
     }
+    const program = availableRuntimeProgram(this.program)
+
+    if (!program) return this.close()
     const child = spawn(
       process.execPath,
-      [this.program, '--local-root', join(this.workspace, '.nuphos-attachments')],
+      [program, '--local-root', join(this.workspace, '.mexerica-attachments')],
       {
         env: {
           ELECTRON_RUN_AS_NODE: '1',
@@ -128,12 +135,21 @@ export class LocalAttachmentStream implements SocketLike {
 }
 
 /** Desktop and CLI hosts share exactly the same fixed-program file operations. */
-export function localFileConnectors(state: () => LocalRuntimeState, bundle: string) {
+export function localFileConnectors(
+  state: () => LocalRuntimeState,
+  bundle: string,
+  runtime: (provider: LocalAgentProvider, instanceId?: string) => RunningRuntime | null,
+) {
   return {
     connectUpload: () => new LocalUploadStream(),
     connectDownload: () => new LocalDownloadStream(),
     connectAttachments: (instanceId?: string) =>
       LocalAttachmentStream.open(state(), bundle, instanceId),
-    connectFile: (instanceId?: string) => LocalFileStream.open(state(), instanceId),
+    connectFile: (instanceId?: string, provider?: LocalAgentProvider) =>
+      LocalFileStream.open(
+        state(),
+        instanceId,
+        provider && runtime(provider, instanceId)?.sessionHomesRoot,
+      ),
   }
 }

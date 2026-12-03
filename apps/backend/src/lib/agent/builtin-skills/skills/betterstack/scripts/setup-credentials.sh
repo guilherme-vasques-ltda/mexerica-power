@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
@@ -8,7 +9,7 @@ fi
 
 team_id="$1"
 integration_id="$2"
-base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:-https://api.nuphos.ai}}"
+base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:?Set NUPHOS_BACKEND_URL or NUPHOS_API_URL}}"
 base="${base%/}"
 
 urlencode() {
@@ -35,10 +36,10 @@ curl -fsSL \
   -H "Accept: application/json" \
   "${base}${path}" > "$tmp"
 
-mkdir -p "$HOME/.betterstack"
-chmod 700 "$HOME/.betterstack"
+mkdir -p "$HOME/.mexerica/skills"
+chmod 700 "$HOME/.mexerica/skills"
 
-python3 - "$tmp" "$HOME/.betterstack/nuphos.env" <<'PY'
+python3 - "$tmp" "$HOME/.mexerica/skills/betterstack.env" <<'PY'
 import json, shlex, sys
 src, dst = sys.argv[1], sys.argv[2]
 data = json.load(open(src))
@@ -60,5 +61,5 @@ with open(dst, "w") as f:
     f.write(f"export BETTERSTACK_LABEL={shlex.quote(str(data.get('label', '')))}\n")
 PY
 
-chmod 600 "$HOME/.betterstack/nuphos.env"
-echo "Wrote Better Stack credentials to ~/.betterstack/nuphos.env"
+chmod 600 "$HOME/.mexerica/skills/betterstack.env"
+echo "Wrote Better Stack credentials to ~/.mexerica/skills/betterstack.env"

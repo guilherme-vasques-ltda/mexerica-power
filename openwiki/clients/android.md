@@ -48,9 +48,10 @@ Under `app/src/main/java/ai/nuphos/android/`:
 
 ## Choosing the backend
 
-The app defaults to Nuphos Cloud (`API_BASE_URL` = `https://api.nuphos.ai` in
-`app/build.gradle.kts`; debug builds can override it). On the welcome screen,
-**Server settings** accepts the HTTPS origin of a self-hosted backend.
+The app starts on the built-in backend (`API_BASE_URL` =
+`https://api.mexerica.app` in `app/build.gradle.kts`; debug builds can override
+it). On the welcome screen, **Server settings** accepts the HTTPS origin of
+another backend.
 
 `BackendOrigin` (`data/BackendOrigin.kt`) enforces the rules:
 
@@ -62,8 +63,8 @@ The app defaults to Nuphos Cloud (`API_BASE_URL` = `https://api.nuphos.ai` in
 - a saved token is restored only if its saved origin is the current one.
 
 Changing servers requires signing out and clears the previous local session.
-Cloud FCM push is disabled for self-hosted sessions; local notifications still
-work. Desktop's equivalent logic is described in
+FCM push is disabled for sessions on a server other than the built-in one; local
+notifications still work. Desktop's equivalent logic is described in
 [Desktop endpoint and sign-in](../desktop/api-endpoint-and-sign-in.md).
 
 ## Sign-in

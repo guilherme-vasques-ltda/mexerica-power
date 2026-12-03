@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useState } from 'react'
 
 import { api } from '../api'
@@ -6,7 +7,7 @@ import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
 import { setAvatarApiOrigin } from '../lib/avatarUrl'
 
-const DEFAULT_API_URL = 'https://api.nuphos.ai'
+const DEFAULT_API_URL = 'https://api.mexerica.app'
 const EXAMPLE_URL = 'https://nuphos.example.com'
 
 type Props = { inputClassName: string; onChange: () => void }

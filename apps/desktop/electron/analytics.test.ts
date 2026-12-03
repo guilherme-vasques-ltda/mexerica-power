@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { before, mock, test } from 'node:test'
 
@@ -8,6 +9,8 @@ let analytics: typeof Analytics
 
 before(async () => {
   delete process.env.VITE_DEV_SERVER_URL
+  // The key a build is given; without one nothing is built (see the last test).
+  process.env.POSTHOG_KEY = 'test-project-key'
   mock.module('posthog-node', {
     namedExports: {
       PostHog: class {
@@ -54,5 +57,18 @@ test('a client that is off at launch is never built, so nothing can be sent', as
   fresh.setAnalyticsUser('user-1', { email: 'someone@example.com' })
   fresh.captureMain('app_launched')
   fresh.captureMainException(new Error('boom'))
+  assert.equal(calls.length, before)
+})
+
+test('a build given no project key never builds a client', async () => {
+  delete process.env.POSTHOG_KEY
+  const fresh = (await import(
+    `./analytics.ts?launch=${String(calls.length)}-no-key`
+  )) as typeof Analytics
+  const before = calls.length
+
+  fresh.setMainAnalyticsEnabled(true)
+  fresh.initMainAnalytics()
+  fresh.captureMain('app_launched')
   assert.equal(calls.length, before)
 })

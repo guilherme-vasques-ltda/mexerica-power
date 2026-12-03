@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.app.Activity
@@ -61,7 +62,7 @@ class AuthCallbackFixtureDeviceTest {
             for (state in listOf(AuthSession.State.Restoring, AuthSession.State.SignedOut(null), AuthSession.State.SigningIn, AuthSession.State.SignedIn(user))) {
                 setState(auth, state)
                 val generation = auth.generation
-                for (target in listOf("nuphos://google-callback?token=attacker-token", "nuphos://google-callback?error=denied", "nuphos://google-callback?token=%ZZ", "nuphos://google-callback?token=first&token=second")) {
+                for (target in listOf("mexerica://google-callback?token=attacker-token", "mexerica://google-callback?error=denied", "mexerica://google-callback?token=%ZZ", "mexerica://google-callback?token=first&token=second")) {
                     assertTrue(auth.handleCallback(Uri.parse(target)))
                     assertSame(state, auth.state)
                     assertEquals(generation, auth.generation)
@@ -103,7 +104,7 @@ class AuthCallbackFixtureDeviceTest {
                 assertEquals(AuthSession.State.SignedOut(null), auth.state)
                 assertNull(auth.token)
                 assertNull(store.read())
-                assertTrue(auth.handleCallback(Uri.parse("nuphos://google-callback?token=late-token")))
+                assertTrue(auth.handleCallback(Uri.parse("mexerica://google-callback?token=late-token")))
                 assertEquals(AuthSession.State.SignedOut(null), auth.state)
             }
             assertEquals(listOf("/auth/native/session"), requests)

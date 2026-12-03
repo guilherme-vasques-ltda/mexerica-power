@@ -1,5 +1,9 @@
-import { existsSync, mkdirSync } from 'node:fs'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { mkdirSync } from 'node:fs'
 import path from 'node:path'
+
+import { brandText } from '../../../src/mexerica/brand.ts'
+import { availableRuntimeProgram } from '../../mexerica/cli-host-paths.ts'
 
 import { findAgentCli } from './agent-cli.ts'
 import { prepareAgentHome } from './agent-home.ts'
@@ -33,9 +37,12 @@ export function loginWrapper(
   bundleRoot: string,
   target: ReturnType<typeof loginTarget>,
 ) {
-  const wrapper = path.join(bundleRoot, `${provider === 'codex' ? 'codex' : 'claude'}-login.mjs`)
+  const wrapper = availableRuntimeProgram(
+    bundleRoot,
+    `${provider === 'codex' ? 'codex' : 'claude'}-login.mjs`,
+  )
 
-  if (!existsSync(wrapper)) throw new Error('Update Nuphos to sign in with an API key.')
+  if (!wrapper) throw new Error(brandText('Update Nuphos to sign in with an API key.'))
 
   return {
     command: process.execPath,

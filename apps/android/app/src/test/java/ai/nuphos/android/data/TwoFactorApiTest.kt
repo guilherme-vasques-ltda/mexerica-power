@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 import kotlinx.coroutines.test.runTest
@@ -41,7 +42,7 @@ class TwoFactorApiTest {
     @Test fun theChallengeAndACodeStartTheSession() = runTest {
         replies += 200 to """{"token":"session","user":{"id":"u1"}}"""
         assertEquals("session", AccountApi("", client()).verifyMfa("challenge", " 123456 "))
-        assertEquals("https://api.nuphos.ai/auth/mfa/verify", requests.single().url.toString())
+        assertEquals("https://api.mexerica.app/auth/mfa/verify", requests.single().url.toString())
         assertNull(requests.single().header("Authorization"))
     }
 

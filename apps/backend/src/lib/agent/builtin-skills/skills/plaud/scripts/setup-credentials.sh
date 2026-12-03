@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
@@ -8,7 +9,7 @@ fi
 
 team_id="$1"
 binding_id="$2"
-base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:-https://api.nuphos.ai}}"
+base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:?Set NUPHOS_BACKEND_URL or NUPHOS_API_URL}}"
 base="${base%/}"
 
 urlencode() {
@@ -49,10 +50,10 @@ if [ "$status" != "200" ]; then
   exit 1
 fi
 
-mkdir -p "$HOME/.plaud"
-chmod 700 "$HOME/.plaud"
+mkdir -p "$HOME/.mexerica/skills"
+chmod 700 "$HOME/.mexerica/skills"
 
-python3 - "$tmp" "$HOME/.plaud/nuphos.env" <<'PY'
+python3 - "$tmp" "$HOME/.mexerica/skills/plaud.env" <<'PY'
 import json, shlex, sys
 src, dst = sys.argv[1], sys.argv[2]
 data = json.load(open(src))
@@ -71,5 +72,5 @@ with open(dst, "w") as f:
         f.write(f"export {key}={shlex.quote(str(value))}\n")
 PY
 
-chmod 600 "$HOME/.plaud/nuphos.env"
-echo "Wrote Plaud credentials to ~/.plaud/nuphos.env"
+chmod 600 "$HOME/.mexerica/skills/plaud.env"
+echo "Wrote Plaud credentials to ~/.mexerica/skills/plaud.env"

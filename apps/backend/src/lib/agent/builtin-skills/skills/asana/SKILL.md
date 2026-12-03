@@ -2,6 +2,7 @@
 name: asana
 description: "Read, create, comment on and complete Asana tasks in a team-bound account."
 ---
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 
 # asana
 
@@ -29,7 +30,7 @@ set -o pipefail   # so a failed curl piped into python3 fails the step, not sile
 # 1. Discover the Asana accounts the team has bound. --fail-with-body makes a
 # 401/403/5xx exit non-zero (still printing the error body) so a bad listing
 # doesn't look successful.
-ac() { curl -sS --fail-with-body -H @<(printf 'Authorization: Bearer %s\n' "$NUPHOS_TOKEN") "${NUPHOS_BACKEND_URL:-https://api.nuphos.ai}$1" "${@:2}"; }
+ac() { curl -sS --fail-with-body -H @<(printf 'Authorization: Bearer %s\n' "$NUPHOS_TOKEN") "${NUPHOS_BACKEND_URL:?NUPHOS_BACKEND_URL is not set}$1" "${@:2}"; }
 ac /teams/$TEAM/asana-accounts | python3 -m json.tool
 # → { "accounts": [ { "id": "<bindingId>", "accountName": "Jane Doe",
 #       "accountEmail": "jane@acme.com", "accountGid": "<gid>", ... } ] }
@@ -38,7 +39,7 @@ ac /teams/$TEAM/asana-accounts | python3 -m json.tool
 BINDING=""  # set to the "id" of an account from step 1
 # Only source on success — a failed fetch (403/404/401) leaves no fresh env
 # file, and sourcing a stale one would point later calls at a revoked token.
-bash skills/asana/scripts/setup-credentials.sh "$TEAM" "$BINDING" && source ~/.asana/nuphos.env
+bash skills/asana/scripts/setup-credentials.sh "$TEAM" "$BINDING" && source ~/.mexerica/skills/asana.env
 
 # 3. Helper for Asana API calls (all responses wrap the payload in {"data":...}).
 # --fail-with-body makes curl exit non-zero on 4xx/5xx while still printing

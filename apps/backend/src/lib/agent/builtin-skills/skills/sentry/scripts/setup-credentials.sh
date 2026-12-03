@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 
 if [ "$#" -ne 2 ]; then
@@ -8,7 +9,7 @@ fi
 
 team_id="$1"
 binding_id="$2"
-base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:-https://api.nuphos.ai}}"
+base="${NUPHOS_BACKEND_URL:-${NUPHOS_API_URL:?Set NUPHOS_BACKEND_URL or NUPHOS_API_URL}}"
 base="${base%/}"
 
 urlencode() {
@@ -49,10 +50,10 @@ if [ "$status" != "200" ]; then
   exit 1
 fi
 
-mkdir -p "$HOME/.sentry"
-chmod 700 "$HOME/.sentry"
+mkdir -p "$HOME/.mexerica/skills"
+chmod 700 "$HOME/.mexerica/skills"
 
-python3 - "$tmp" "$HOME/.sentry/nuphos.env" <<'PY'
+python3 - "$tmp" "$HOME/.mexerica/skills/sentry.env" <<'PY'
 import json, shlex, sys
 src, dst = sys.argv[1], sys.argv[2]
 data = json.load(open(src))
@@ -70,5 +71,5 @@ with open(dst, "w") as f:
     f.write(f"export SENTRY_BINDING_ID={shlex.quote(str(data.get('bindingId', '')))}\n")
 PY
 
-chmod 600 "$HOME/.sentry/nuphos.env"
-echo "Wrote Sentry credentials to ~/.sentry/nuphos.env"
+chmod 600 "$HOME/.mexerica/skills/sentry.env"
+echo "Wrote Sentry credentials to ~/.mexerica/skills/sentry.env"

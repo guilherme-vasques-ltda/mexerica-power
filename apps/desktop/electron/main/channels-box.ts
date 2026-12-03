@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { appLink } from '../../../backend/src/mexerica/app-link.ts'
+
 import {
   boxBillingPage,
   boxBillingSummary,
@@ -263,7 +266,7 @@ export const boxChannels = {
       approvalId: string(approvalId),
       title: string(title),
       body: string(body),
-      openInbox: () => handleDeepLink(`nuphos://open?path=${inbox}`),
+      openInbox: () => handleDeepLink(`${appLink('open')}?path=${inbox}`),
     })
   },
 }

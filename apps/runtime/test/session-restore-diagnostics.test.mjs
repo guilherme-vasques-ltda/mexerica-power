@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdtemp, readFile, rm, stat } from 'node:fs/promises'
@@ -32,7 +33,7 @@ test('a stalled restore leaves a private snapshot without request contents', asy
   })
   const file = join(
     home,
-    '.nuphos',
+    '.mexerica',
     'session-homes',
     createHash('sha256').update(id).digest('hex'),
     'session-restore.json',

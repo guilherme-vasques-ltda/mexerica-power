@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   ExternalLink as ExternalLinkIcon,
   Workflow as WorkflowIcon,
@@ -125,7 +126,7 @@ export function BindJiraDialog({ open, teamId, onClose, onBound }: Props) {
                 text={t(
                   'If nothing happens, make sure your browser allowed the popup and that your OS routes {scheme} URLs to this app.',
                 )}
-                scheme={<span className="font-mono">nuphos://</span>}
+                scheme={<span className="font-mono">mexerica://</span>}
               />
             </div>
           </div>

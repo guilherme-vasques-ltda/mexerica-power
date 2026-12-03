@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHmac } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import path from 'node:path'
+
+import { availableRuntimeProgram, runtimeOverridePath } from '../../mexerica/cli-host-paths.ts'
 
 import { envValue } from './agent-cli-apps.ts'
 import { LOCAL_AGENT_PROVIDERS, shimEnv } from './providers.ts'
@@ -124,13 +126,18 @@ export function agentCliEnv(launch: AgentCliLaunch): Record<string, string> {
 export function agentEnv(launch: LocalRuntimeLaunch): Record<string, string> {
   return {
     ...agentCliEnv(launch),
+    MEXERICA_SESSION_HOMES_ROOT: sessionHomesRoot(launch.agentHome),
     MCP_TOOL_TIMEOUT: '1800000',
     MCP_TIMEOUT: '30000',
     NUPHOS_MCP_BRIDGE: launch.adapter.bridge,
-    NUPHOS_CUA_PERMISSION_CLIENT: path.join(launch.bundle.root, 'cua-permission'),
+    NUPHOS_CUA_PERMISSION_CLIENT: runtimeOverridePath(launch.bundle.root, 'cua-permission'),
     NUPHOS_RUNTIME_WORKSPACE: launch.workspace,
     ...shellGuardEnv(launch),
   }
+}
+
+export function sessionHomesRoot(agentHome: string): string {
+  return path.join(agentHome, '.mexerica', 'session-homes')
 }
 
 export function openabConfigToml(launch: LocalRuntimeLaunch): string {
@@ -151,19 +158,18 @@ export function openabConfigToml(launch: LocalRuntimeLaunch): string {
 /**
  * The agent's own sign-in, run by openab when Nuphos asks (the same dialog as a cloud agent).
  * openab's child inherits openab's env, so this carries only the command and the provider's
- * config-dir variables, so the login lands in the runtime's own login. A CLI path with a space
- * cannot be expressed, as `OPENAB_RUNTIME_LOGIN_COMMAND` is whitespace-split argv; such a computer
- * keeps signing in from its own UI.
+ * config-dir variables, so the login lands in the runtime's own login. The command is a JSON
+ * argv, so a path with a space (Node under fnm's `Application Support`) still signs in.
  */
 export function agentLoginEnv(launch: LocalRuntimeLaunch): Record<string, string> {
   const name = launch.provider === 'claude-code' ? 'claude' : launch.provider
-  const wrapper = path.join(launch.bundle.root, `${name}-login.mjs`)
+  const wrapper = availableRuntimeProgram(launch.bundle.root, `${name}-login.mjs`)
 
-  if (!existsSync(wrapper) || /\s/u.test(launch.nodeExecPath + wrapper)) return {}
+  if (!wrapper) return {}
   // openab's own HOME is isolated; a macOS login still needs the user's Keychain.
   const home = launch.env.HOME ?? ''
 
-  if (process.platform === 'darwin' && (!home || /\s/u.test(home))) return {}
+  if (process.platform === 'darwin' && !home) return {}
   const prefix =
     process.platform === 'darwin' ? ['/usr/bin/env', `HOME=${home}`, `USERPROFILE=${home}`] : []
 
@@ -172,12 +178,12 @@ export function agentLoginEnv(launch: LocalRuntimeLaunch): Record<string, string
     ...(launch.provider === 'codex'
       ? { CODEX_EXECUTABLE: launch.cliPath, NUPHOS_CODEX_AUTH_DIRECTORY: launch.agentHome }
       : {}),
-    OPENAB_RUNTIME_LOGIN_COMMAND: [
+    OPENAB_RUNTIME_LOGIN_COMMAND: JSON.stringify([
       ...prefix,
       launch.nodeExecPath,
       wrapper,
       ...(launch.provider === 'codex' ? ['--install'] : []),
-    ].join(' '),
+    ]),
   }
 }
 
@@ -207,40 +213,35 @@ export function openabEnv(launch: LocalRuntimeLaunch): Record<string, string> {
     ...(launch.bundle.openabCommit ? { OPENAB_BUILD_SHA: launch.bundle.openabCommit } : {}),
     ...runtimeJobs(launch),
     ...launch.secretEnv,
+    MEXERICA_SESSION_HOMES_ROOT: sessionHomesRoot(launch.agentHome),
   }
 }
 
-/**
- * The jobs this runtime offers: everywhere the bundled attachment and session-home programs
- * (v2 takes a home generation); on a machine Nuphos made also `panel`. openab gives a job its
- * own HOME and splits its command on whitespace, so Electron's run-as-Node switch and the
- * user's HOME, where session homes are, ride in through `env`. A job with a space is left out.
- */
+/** Bundled jobs use argv arrays; session-homes-v2 takes a generation. */
 function runtimeJobs(launch: LocalRuntimeLaunch): Record<string, string> {
-  const program = (file: string) => path.join(launch.bundle.root, file)
-  const home = `HOME=${launch.env.HOME ?? homedir()}`
-  const job = (name: string, env: string[], ...args: string[]) => ({
-    name,
-    argv: ['/usr/bin/env', 'ELECTRON_RUN_AS_NODE=1', ...env, launch.nodeExecPath, ...args],
-    program: args.at(-1) ?? '',
-  })
-  const jobs = [
-    job('attachments', [], program('attachment-job.mjs')),
-    job('session-homes', [home], program('session-home-reclaim-job.mjs')),
-    job('session-homes-v2', [home], program('session-home-reclaim-job.mjs')),
-    ...(launch.ownsMachine
-      ? [job('panel', [], '--max-old-space-size=512', program('panel-job.mjs'))]
-      : []),
-  ].filter(({ argv, program }) => !argv.some((arg) => /\s/.test(arg)) && existsSync(program))
+  if (process.platform === 'win32') return {}
+  const program = (file: string) => availableRuntimeProgram(launch.bundle.root, file)
+  const homes = `MEXERICA_SESSION_HOMES_ROOT=${sessionHomesRoot(launch.agentHome)}`
+  const attachments = program('attachment-job.mjs')
+  const reclaim = program('session-home-reclaim-job.mjs')
+  const panel = launch.ownsMachine ? program('panel-job.mjs') : undefined
+  const launcher = ['/usr/bin/env', 'ELECTRON_RUN_AS_NODE=1']
+  const node = launch.nodeExecPath
+  const job = (env: string[], ...args: string[]) => [...launcher, ...env, node, ...args]
+  const jobs = {
+    ...(attachments ? { attachments: job([], attachments) } : {}),
+    ...(reclaim
+      ? { 'session-homes': job([homes], reclaim), 'session-homes-v2': job([homes], reclaim) }
+      : {}),
+    ...(panel ? { panel: job([homes], '--max-old-space-size=512', panel) } : {}),
+  }
 
-  if (process.platform === 'win32' || jobs.length === 0) return {}
+  if (Object.keys(jobs).length === 0) return {}
 
   return {
-    OPENAB_RUNTIME_JOBS: jobs.map(({ name, argv }) => `${name}=${argv.join(' ')}`).join(';'),
+    OPENAB_RUNTIME_JOBS: JSON.stringify(jobs),
     // The dashboard panel execution budget, as in the runtime image.
-    ...(jobs.some(({ name }) => name === 'panel')
-      ? { OPENAB_RUNTIME_JOB_MAX_TIMEOUT_MS: '300000' }
-      : {}),
+    ...(panel ? { OPENAB_RUNTIME_JOB_MAX_TIMEOUT_MS: '300000' } : {}),
   }
 }
 
@@ -261,15 +262,15 @@ export function bundleFromManifest(root: string, manifest: Manifest): LocalRunti
     const dir = path.join(root, 'adapters', provider)
 
     adapters[provider] = {
-      entry: path.join(dir, adapter.entry),
-      bridge: path.join(dir, 'mcp-http-bridge.mjs'),
+      entry: runtimeOverridePath(dir, adapter.entry),
+      bridge: runtimeOverridePath(dir, 'mcp-http-bridge.mjs'),
       version: adapter.version,
     }
   }
 
   return {
     root,
-    openab: path.join(root, manifest.openab),
+    openab: runtimeOverridePath(root, manifest.openab),
     adapters,
     ...(typeof manifest.openabCommit === 'string' ? { openabCommit: manifest.openabCommit } : {}),
   }
@@ -278,7 +279,8 @@ export function bundleFromManifest(root: string, manifest: Manifest): LocalRunti
 /** The bundle staged at `root`, less any adapter whose files are missing; null without openab. */
 export function readBundle(root: string): LocalRuntimeBundle | null {
   try {
-    const manifest = JSON.parse(readFileSync(path.join(root, 'manifest.json'), 'utf8')) as Manifest
+    const file = runtimeOverridePath(root, 'manifest.json')
+    const manifest = JSON.parse(readFileSync(file, 'utf8')) as Manifest
     const bundle = bundleFromManifest(root, manifest)
 
     if (!bundle || !existsSync(bundle.openab)) return null

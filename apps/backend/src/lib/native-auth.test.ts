@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
 import { beforeEach, describe, expect, test } from 'bun:test'
@@ -342,7 +343,8 @@ describe('the delivery target is constrained at registration', () => {
       'http://127.0.0.1:80/callback', // privileged
       'http://127.0.0.1:51000/callback?token=x', // pre-seeded query
       'http://127.0.0.1:51000/callback#x',
-      'nuphos://callback',
+      'mexerica://callback',
+      'nuphos://google-callback',
       'not a url',
     ]) {
       await expect(register({ redirectUri })).rejects.toThrow(/loopback/)

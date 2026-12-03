@@ -1,5 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Loader2 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 import { AgentProviderIcon } from '../../components/agent/panel/icons'
 import { Button } from '../../components/ui/button'
@@ -16,6 +17,7 @@ import { useBoxUsage } from './useBoxUsage'
 import { useNewBox } from './useNewBox'
 
 import type { InstaboxAccount } from '../../api/device-types'
+import type { BoxRental } from '../../mexerica/box-rental'
 import type { RuntimeInstance } from '../../types/runtime'
 
 /** Makes a Box with New Box's form, waits for its agents, then hands the chosen one to sign-in. */
@@ -29,11 +31,21 @@ export function BoxAgentForm({
   onCreated,
   accounts,
   deployment,
+  available,
+  deviceId,
+  onDeviceId,
+  rental,
+  rentalPhase,
 }: {
   teamId: string
   /** The team's own instabox accounts, and whether Nuphos's own can make Boxes here. */
   accounts: InstaboxAccount[]
   deployment: boolean
+  available: boolean
+  deviceId: string | null
+  onDeviceId: (id: string | null) => void
+  rental: BoxRental
+  rentalPhase: ReturnType<BoxRental['phase']>
   footer: HTMLElement | null
   /** Hands the dialog whether it may close now: not while creating, nor on an Escape meant for the plans. */
   onCloseGuard: (canClose: (() => boolean) | null) => void
@@ -44,16 +56,17 @@ export function BoxAgentForm({
   /** Instead of waiting here for its runtimes, once the computer is made. */
   onCreated?: () => void
 }) {
-  const [deviceId, setDeviceId] = useState<string | null>(null)
-  const box = useBoxSetup(teamId, deviceId, setDeviceId)
+  const box = useBoxSetup(teamId, deviceId, onDeviceId)
   const { usage, reload: reloadUsage } = useBoxUsage(teamId)
   const newBox = useNewBox({
     teamId,
     usage,
     labels: box.labels,
-    onCreated: onCreated ?? setDeviceId,
+    onCreated: onCreated ?? onDeviceId,
     accounts,
     deployment,
+    rental,
+    rentalPhase,
   })
   const { creating, canClose } = newBox
 
@@ -68,15 +81,18 @@ export function BoxAgentForm({
 
   return (
     <div className="space-y-4">
-      {box.phase === 'idle' && (
+      {box.phase === 'idle' && available && (
         <>
           {/* Its vCPU line is about the plan; a team's instabox account bills the computer itself. */}
           {!newBox.account.accountId && (
             <p className="text-[12.5px] leading-5 text-secondary">{NEW_BOX_DESCRIPTION}</p>
           )}
-          <NewBoxFields box={newBox} className="space-y-5" onPlanChanged={reloadUsage} />
+          <div inert={rentalPhase !== 'idle'}>
+            <NewBoxFields box={newBox} className="space-y-5" onPlanChanged={reloadUsage} />
+          </div>
         </>
       )}
+      {box.phase === 'idle' && !available && creating && <p role="status">{t('Creating…')}</p>}
       {box.phase === 'ready' && (
         <div className="space-y-2">
           <p className="text-[12.5px] text-secondary">
@@ -107,8 +123,8 @@ export function BoxAgentForm({
         <button type="button" onClick={onBack} disabled={creating} className={button}>
           {cancel ? t('Cancel') : t('Back')}
         </button>
-        {box.phase === 'idle' && (
-          <Button size="sm" type="submit" form={NEW_BOX_FORM} disabled={creating}>
+        {box.phase === 'idle' && available && (
+          <Button size="sm" type="submit" form={NEW_BOX_FORM} disabled={rentalPhase !== 'idle'}>
             {creating ? t('Creating…') : t('Create computer')}
           </Button>
         )}

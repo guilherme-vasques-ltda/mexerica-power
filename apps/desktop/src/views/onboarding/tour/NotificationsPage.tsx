@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AnimatePresence, motion } from 'framer-motion'
 import { CheckCircle2, CircleDashed } from 'lucide-react'
 import { useState } from 'react'
@@ -28,14 +29,20 @@ type Permission = 'unknown' | 'on' | 'off'
  * cannot read the answer back, so a notification macOS refuses is the only sign
  * that it was turned off, and then only System Settings can turn it on.
  */
-export function NotificationsPage({ onNext }: { onNext: () => void }) {
+export function NotificationsPage({
+  boxAvailable,
+  onNext,
+}: {
+  boxAvailable: boolean
+  onNext: () => void
+}) {
   const [activity, setActivity] = useState(false)
   const [count, setCount] = useState(0)
   const [permission, setPermission] = useState<Permission>(() =>
     readLocalStorage(KEY) === '1' ? 'on' : 'unknown',
   )
   const [asking, setAsking] = useState(false)
-  const where = useStarterWhere()
+  const where = useStarterWhere(boxAvailable)
   const { revealed } = useSequence(() => [
     [0.6, () => setActivity(true)],
     [1.0, () => setCount(1)],
@@ -189,15 +196,17 @@ function AppIcon() {
  * Where the first Bot will run, as Create picks it: "Claude Code · This Mac" when this computer
  * has a starter runtime, else OpenCode on InstaBox.
  */
-function useStarterWhere(): string {
+function useStarterWhere(boxAvailable: boolean): string {
   const state = useLocalRuntimeState()
   const planned = state?.detectionDisabled
     ? null
     : plannedLocalProvider((provider) => state?.agents[provider].cli)
 
-  if (!planned) return `${AGENT_PROVIDER.opencode.label} · InstaBox`
+  if (!planned && boxAvailable) return `${AGENT_PROVIDER.opencode.label} · InstaBox`
 
-  return `${AGENT_PROVIDER[planned].label} · ${isMac ? t('This Mac') : t('This computer')}`
+  const computer = isMac ? t('This Mac') : t('This computer')
+
+  return planned ? `${AGENT_PROVIDER[planned].label} · ${computer}` : computer
 }
 
 /** The running task, as the approved iOS Live Activity draws it, with fictional data. */
@@ -212,7 +221,7 @@ function LiveActivity({ where }: { where: string }) {
     >
       <div className="flex items-center gap-1.5">
         <img src="/nuphos-icon.png" alt="" className="size-5 rounded-full" />
-        <span className="flex-1 text-[12.5px] font-semibold">Nuphos</span>
+        <span className="flex-1 text-[12.5px] font-semibold">{t('Nuphos')}</span>
         <span className="rounded-full bg-success/12 px-2 py-1 text-[11px] font-semibold leading-none text-success">
           {t('Running')}
         </span>

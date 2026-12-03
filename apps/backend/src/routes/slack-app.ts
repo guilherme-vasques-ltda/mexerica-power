@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { appLink } from '@/mexerica/app-link'
+
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -23,7 +26,7 @@ import type { Context } from 'hono'
 
 export const slackAppRoutes = new Hono()
 
-const DESKTOP_CALLBACK = 'nuphos://slack-callback'
+const DESKTOP_CALLBACK = appLink('slack-callback')
 
 const desktopCallback = (c: Context, params: Record<string, string>) =>
   desktopCallbackResponse(c, DESKTOP_CALLBACK, params)

@@ -113,6 +113,9 @@ export async function nuphosUploadReplyImages(text, state) {
     output += text.slice(last, match.index)
     last = match.index + match[0].length
     try {
+      const env = state.env
+      const backendUrl = env.NUPHOS_BACKEND_URL?.trim().replace(/\/$/, '')
+      if (!backendUrl) throw new Error('NUPHOS_BACKEND_URL is not set')
       if (++count > 8) throw new Error('Too many images in this reply')
       source = source.startsWith('file:') ? fileURLToPath(source) : decodeURIComponent(source)
       const root = await fs.realpath(state.cwd)
@@ -170,13 +173,12 @@ export async function nuphosUploadReplyImages(text, state) {
       const cached = state.cache.get(key)
       let group = cached?.expiresAt > Date.now() ? cached.id : null
       if (!group) {
-        const env = state.env
         let token = env.NUPHOS_TOKEN
         if (state.credentialsDir)
           token = (
             await fs.readFile(path.join(state.credentialsDir, 'NUPHOS_TOKEN'), 'utf8')
           ).trim()
-        const base = `${(env.NUPHOS_BACKEND_URL || 'https://api.nuphos.ai').replace(/\/$/, '')}/agent-sessions/${encodeURIComponent(env.NUPHOS_SESSION_ID)}/teams/${encodeURIComponent(env.TEAM || env.NUPHOS_TEAM_ID)}/file-transfers`
+        const base = `${backendUrl}/agent-sessions/${encodeURIComponent(env.NUPHOS_SESSION_ID)}/teams/${encodeURIComponent(env.TEAM || env.NUPHOS_TEAM_ID)}/file-transfers`
         const signal = uploadSignal
         const request = async (url, options) => {
           const result = await fetch(url, { ...options, signal })
@@ -217,6 +219,7 @@ export async function nuphosUploadReplyImages(text, state) {
         'Image is outside this session workspace',
         'Image must be a file under 5 MiB',
         'Unsupported image format',
+        'NUPHOS_BACKEND_URL is not set',
       ]
       const reason = allowed.includes(error.message)
         ? error.message

@@ -1,7 +1,7 @@
 ---
 type: subsystem
 title: Desktop backend endpoint selection and sign-in
-description: How Nuphos Desktop chooses which backend server to talk to (apps/desktop/electron/api-endpoint.ts — launch-time NUPHOS_API_URL, the endpoint saved on the sign-in screen, or Nuphos Cloud), how the account context pairs backend and token, how sign-in works and where tokens are stored, and how backend WebSockets follow the system proxy.
+description: How Nuphos Desktop chooses which backend server to talk to (apps/desktop/electron/api-endpoint.ts — launch-time NUPHOS_API_URL, the endpoint saved on the sign-in screen, or the built-in default), how the account context pairs backend and token, how sign-in works and where tokens are stored, and how backend WebSockets follow the system proxy.
 tags: [desktop, electron, api-endpoint, self-hosting, auth, sign-in]
 verified:
   - by: openwiki/0.9.0
@@ -28,7 +28,7 @@ generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 
 # Desktop backend endpoint selection and sign-in
 
-Desktop can talk to Nuphos Cloud or any self-hosted backend. The decision is made
+Desktop can talk to its built-in backend or to any other one. The decision is made
 in the Electron **main process**, and the renderer never builds backend URLs
 itself.
 
@@ -39,7 +39,7 @@ loads, in this order:
 
 1. **Launch-time `NUPHOS_API_URL`** (or the legacy `ATLAS_API_URL`) from the
    environment. `bun run dev` sets it to the local backend
-   (`scripts/dev-desktop.ts`), so a dev build never falls through to Cloud.
+   (`scripts/dev-desktop.ts`), so a dev build never falls through to the built-in backend.
 2. **The endpoint saved from the sign-in screen**, read from a file next to the
    CLI's sign-in: `<cli config without .yaml>.api-url`, e.g.
    `~/.config/nuphos/cli.api-url`. Because the path derives from
@@ -47,7 +47,7 @@ loads, in this order:
    `NUPHOS_CLI_CONFIG`), `bun run dev`'s `cli.dev.<instance>.yaml` gets its own
    saved endpoint and never shares one with the installed app. The CLI reads the
    same file, so both clients use the endpoint chosen on Desktop's sign-in screen.
-3. **Nuphos Cloud**, `https://api.nuphos.ai` (`DEFAULT_API_URL`).
+3. **The built-in backend**, `https://api.mexerica.app` (`DEFAULT_API_URL`).
 
 <!-- openwiki: mermaid parse failed and this diagram was converted to a text fence so it does not break rendering. Fix the diagram source and restore the mermaid fence. Parser error: Heuristic: an unescaped angle bracket inside a label breaks rendering; rephrase the label. -->
 ```text
@@ -55,7 +55,7 @@ flowchart TD
   A{NUPHOS_API_URL or<br/>ATLAS_API_URL set at launch?} -- yes --> L[use launch-time URL]
   A -- no --> B{saved .api-url file<br/>next to cli.yaml?}
   B -- yes --> S[use saved origin<br/>and mirror it into NUPHOS_API_URL]
-  B -- no --> C[https://api.nuphos.ai]
+  B -- no --> C[https://api.mexerica.app]
 ```
 
 The chosen value is mirrored into `process.env.NUPHOS_API_URL` so helper
@@ -65,18 +65,21 @@ processes the app spawns (the local runtime, CLIs) inherit it, and is handed to
 ### Public functions
 
 - `apiUrl()` — the current backend origin, read from the account context.
-- `isNuphosCloud()` — compares the hostname (case- and trailing-dot-insensitive,
-  any port) with `api.nuphos.ai`.
-- `deviceRegistrationAllowed(dev)` — a **dev** window may use Cloud but must not
-  advertise its computer there; the installed app always may.
+- `isNuphosCloud()` — whether the app is on the built-in backend: compares the
+  hostname (case- and trailing-dot-insensitive, any port) with that of
+  `DEFAULT_API_URL`.
+- `deviceRegistrationAllowed(dev)` — a **dev** window may use the built-in
+  backend but must not advertise its computer there; the installed app always
+  may.
 - `setApiUrl(raw | null)` — saves a new endpoint (only its origin is kept; it
   must be `http(s)`) or, with `null`, deletes the saved file and restores the
-  launch-time URL — not Cloud — and moves the auth session to it.
+  launch-time URL — not the built-in one — and moves the auth session to it.
 - `saveBackend(api)` and `useAccount(api, token, userId)` — used by sign-in to
   persist a backend and activate an account on the backend that issued its token.
 
 `api-endpoint.test.ts` covers these rules: resetting returns to the launch-time
-endpoint, dev devices stay off Cloud regardless of hostname casing or port, and
+endpoint, dev devices stay off the built-in backend regardless of hostname casing
+or port, and
 listeners are notified only after the new endpoint takes effect.
 
 ### Changing servers from the UI
@@ -119,7 +122,8 @@ global URL. The mobile apps apply the same per-token origin pinning
 - **Email code** and **password** sign-in call the backend directly and receive
   the token in the JSON response.
 - **MFA**: a sign-in that answers `mfa_required` continues with an authenticator
-  or recovery code, or a passkey through nuphos.ai in the browser.
+  or recovery code. A passkey needs a page in the browser, and this build opens
+  none: see [Switched off in this build](#switched-off-in-this-build).
 - **Multiple accounts**: `listAccounts`, `switchAccount` and per-account sign-out;
   switching activates an account on the backend that issued its token.
 
@@ -133,6 +137,61 @@ login keychain, Windows Credential Manager or the Linux Secret Service. Desktop
 and the CLI each keep their own item, so neither triggers a keychain prompt when
 reading its own; a store that refuses the write leaves the token in the file
 (mode 0600). Dev builds and tests do not use the credential store.
+
+### Which backend a saved sign-in is sent to
+
+Every sign-in the app saves names the backend that issued its token (`api`), and
+a saved sign-in is sent only to that backend, compared by scheme, host and
+effective port. One saved with no backend is sent to none, the built-in one
+included: it is not listed, switched to, asked about a link's team, adopted from
+`cli.yaml`, signed out or revoked. A backend that is blank or not an http(s) URL
+counts as no backend. The rule is the same for the account in use
+and for the ones waiting, and whatever goes out — a request, a link's team
+lookup, the call that ends a session — pairs the saved backend with its own
+token, never with the backend in use at that moment
+(`electron/mexerica/unnamed-sign-in.ts`, `electron/auth/config.ts`).
+
+Reading `desktop.yaml` never writes it, never moves a token into the credential
+store and never ends a session. When Desktop does write the file (a sign-in, a
+switch, a sign-out), a sign-in saved with no backend is kept as it was, set aside
+in the `accounts` list with the credential-store item it names; it is given no
+backend and joins no other account. Two consequences: someone with such a
+sign-in signs in again, and another installation sharing the file finds its
+account in that list after a write, no longer as the active one.
+
+The credential-store item a set-aside sign-in names is never read, reused or
+removed. A new sign-in normally keeps its token in the item named
+`<user id>@<backend>`; when a set-aside sign-in already names that item, the new
+one takes the next free name (`<user id>@<backend>#2`, then `#3`), the file
+records it in `keychainAccount`, and the account keeps the same key in the
+account list. The token stays in the file only where no credential store is
+usable. An account that names its backend but points at an item a set-aside
+sign-in names too is set aside with it, before the credential store is asked:
+it is not used and not revoked, both records and the item stay, and the person
+signs in again.
+
+The CLI applies the same rule to `cli.yaml` and to the accounts it reads from
+`desktop.yaml` (`apps/cli/src/config.rs`, `apps/cli/src/accounts.rs`), and so
+does the host `nuphos agent` starts, which takes a token written in `cli.yaml`
+only on the backend saved with it
+(`electron/main/local-runtime/cli-host-session.ts`). When
+`NUPHOS_API_URL` names another backend than the one saved with the sign-in, the
+CLI is signed out there and sends the saved token nowhere; `NUPHOS_CLI_TOKEN` is
+a credential of its own, sent to the backend the environment or the saved
+endpoint names.
+
+## Switched off in this build
+
+Two things Desktop inherited need services this build does not have yet. Each is
+refused in the main process, so the refusal does not depend on what a window
+shows; the switches are in `apps/desktop/src/mexerica/availability.ts`.
+
+- **Adding your own computer**, by SSH or with the one-time command: refused
+  before the backend is asked for a pairing credential
+  (`electron/atlas/boxes.ts`). Settings shows the option as "Coming soon".
+- **Passkeys**, to sign in, to confirm a sensitive action or to add one: no
+  browser page is opened and no loopback listener is started
+  (`electron/auth/passkey.ts`). Authenticator and recovery codes still work.
 
 ## Backend WebSockets and proxies
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AlertTriangle, Clipboard, RefreshCw } from 'lucide-react'
 import { Component } from 'react'
 
@@ -83,7 +84,7 @@ function CrashPage({
         <header className="flex items-center gap-3">
           <img className="h-7 w-7 flex-shrink-0" src="/nuphos-icon.png" alt="" aria-hidden="true" />
           <div className="min-w-0">
-            <div className="text-[13px] font-medium text-main">Nuphos</div>
+            <div className="text-[13px] font-medium text-main">{t('Nuphos')}</div>
             <div className="text-[12px] text-tertiary">{t('Renderer crash recovery')}</div>
           </div>
         </header>

@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
+
+import { brandText } from '../../src/mexerica/brand.ts'
 
 import { complianceReadme, verifierScript } from './static-content.ts'
 
@@ -182,8 +185,9 @@ export function buildComplianceExportFiles(
       sha256: createHash('sha256').update(file.content, 'utf8').digest('hex'),
     })),
     evidenceModel: {
-      sessionEvents:
+      sessionEvents: brandText(
         'Complete per-session SHA-256 hash chains, recomputed by Nuphos at export time.',
+      ),
       resourceEvents:
         'Supplementary append-only resource mutation records; not members of a session hash chain.',
       displayedContent: 'Hash-exempt conversation display copies are intentionally omitted.',

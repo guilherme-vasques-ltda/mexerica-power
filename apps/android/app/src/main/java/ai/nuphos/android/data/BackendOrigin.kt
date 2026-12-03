@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 import okhttp3.HttpUrl.Companion.toHttpUrl
@@ -7,7 +8,7 @@ import java.util.concurrent.ConcurrentHashMap
 
 /** Backend selection and credential destinations are independent of UI lifetime. */
 object BackendOrigin {
-    const val DEFAULT = "https://api.nuphos.ai"
+    const val DEFAULT = "https://api.mexerica.app"
     @Volatile var current: String = ai.nuphos.android.BuildConfig.API_BASE_URL
         private set
     private val tokenOrigins = ConcurrentHashMap<String, String>()

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createWriteStream } from 'node:fs'
 import { rename, rm } from 'node:fs/promises'
 import { Readable, Transform } from 'node:stream'
@@ -17,7 +18,7 @@ export async function saveTeamExport(event: IpcMainInvokeEvent, teamId: string):
   const parent = BrowserWindow.fromWebContents(event.sender)
   const chosen = await dialog.showSaveDialog(parent ?? (undefined as never), {
     title: 'Export team data',
-    defaultPath: 'nuphos-team.zip',
+    defaultPath: 'mexerica-team.zip',
     filters: [{ name: 'Team ZIP archive', extensions: ['zip'] }],
   })
 

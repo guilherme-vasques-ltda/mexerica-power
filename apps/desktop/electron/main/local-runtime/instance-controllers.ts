@@ -1,5 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the brand switch adds its import */
 import { rmSync } from 'node:fs'
 import path from 'node:path'
+
+import { brandText } from '../../../src/mexerica/brand.ts'
 
 import { parseInstance, readInstances, writeInstances } from './agent-instances.ts'
 import { deleteClaudeKeychainEntry } from './claude-keychain.ts'
@@ -56,7 +60,7 @@ export class InstanceControllers {
     this.changed = changed
     this.now = options.now ?? Date.now
     this.removeCredential = options.removeCredential ?? deleteClaudeKeychainEntry
-    this.defaults = options
+    this.defaults = { ...options, changed }
   }
 
   async load(userId: string | null): Promise<void> {
@@ -253,14 +257,14 @@ export class InstanceControllers {
   }
 
   async request(request: unknown, userId: string | null): Promise<unknown> {
-    if (!userId) throw new Error('Sign in to Nuphos first')
+    if (!userId) throw new Error(brandText('Sign in to Nuphos first'))
     if (!request || typeof request !== 'object') throw new Error('Invalid instance request')
     const body = request as { method?: string; instanceId?: unknown; provider?: unknown }
     const { method } = body
     const named = method === 'remove' || method === 'commit' || method === 'reset'
 
     // The computer's own agent is named by its provider, an added one by its instance id.
-    if (named && body.instanceId === undefined)
+    if ((named || method === 'install') && body.instanceId === undefined)
       return defaultAgentRequest(this.deps, userId, method, body.provider, this.defaults)
     if (named || method === 'restart') return this.instanceRequest(method, body.instanceId, userId)
     if (isVaultMethod(method)) return vaultRequest(this, method, request, userId)

@@ -24,6 +24,7 @@ useAgentDb({
 /** A turn in conv-1, owned by `owner`. */
 const turn = async (actor: string, humanTurn: boolean) =>
   `Bearer ${await mintPreviewMcpToken({
+    apiOrigin: 'https://unit-test.invalid',
     userId: actor,
     conversationOwnerUserId: 'owner',
     sessionId: 'conv-1',

@@ -52,6 +52,18 @@ test('uploads a Unicode/spaced path, file URL and relative path once; leaves rem
   assert.deepEqual(calls[1].options.body, png)
 })
 
+test('rejects an image upload without a backend URL before sending anything', async (t) => {
+  const { calls, state } = await fixture(t)
+  for (const backendUrl of [undefined, '']) {
+    const output = await nuphosUploadReplyImages('![image](<畫面 preview.png>)', {
+      ...state,
+      env: { ...state.env, NUPHOS_BACKEND_URL: backendUrl },
+    })
+    assert.match(output, /NUPHOS_BACKEND_URL is not set/)
+  }
+  assert.equal(calls.length, 0)
+})
+
 test('rejects traversal, symlinks, oversized, missing and disguised non-images without uploading bytes', async (t) => {
   const { cwd, calls, state } = await fixture(t)
   const outside = await mkdtemp(join(tmpdir(), 'reply-outside-'))

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// A nuphos.ai page the app shows itself. Links tapped in a chat and links
@@ -9,7 +10,7 @@ enum AppLink: Equatable {
     case conversations
 
     /// The page `url` points at: a nuphos.ai URL, a bare path, or the
-    /// `nuphos://open?url=<page>` hand-off nuphos.ai uses to open the app.
+    /// `mexerica://open?url=<page>` hand-off nuphos.ai uses to open the app.
     /// Nil for pages the app has no screen for.
     init?(_ url: URL) {
         let page = Self.unwrapped(url)
@@ -24,14 +25,14 @@ enum AppLink: Equatable {
         }
     }
 
-    /// The page inside a `nuphos://open` link; any other URL as it is. The
+    /// The page inside a `mexerica://open` link; any other URL as it is. The
     /// page still has to pass the exact-origin checks of the targets above.
     private static func unwrapped(_ url: URL) -> URL {
-        guard url.scheme == "nuphos", url.host() == "open",
+        guard url.scheme == "mexerica", url.host() == "open",
               let page = URLComponents(url: url, resolvingAgainstBaseURL: false)?
                 .queryItems?.first(where: { $0.name == "url" })?.value
                 .flatMap(URL.init(string:)),
-              page.scheme != "nuphos" else { return url }
+              page.scheme != "mexerica" else { return url }
         return page
     }
 }

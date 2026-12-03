@@ -1,9 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { forwardRef, useEffect, useImperativeHandle, useState } from 'react'
+
+import { isMexericaConnectorAvailable } from '../../mexerica/connector-availability'
 
 import { AddIntegrationModal } from '../AddIntegrationModal'
 import { BindFigmaDialog } from '../BindFigmaDialog'
+import { BindSupabaseDialog } from '../BindSupabaseDialog'
+import { BindVercelDialog } from '../BindVercelDialog'
 import { BindPlaudDialog } from '../BindPlaudDialog'
 import { BindTrelloDialog } from '../BindTrelloDialog'
+import { useBoxAvailable } from '../settings/useAgentDevices'
 import { useResetOnKey } from '../useResetOnKey'
 
 import { isBindDialogKey } from './team-home-bind'
@@ -48,6 +54,7 @@ export const TeamHomeBindFlow = forwardRef<
   ref,
 ) {
   const [bindProvider, setBindProvider] = useState<BindProvider | null>(null)
+  const boxAvailable = useBoxAvailable()
   const [bindGithubOpen, setBindGithubOpen] = useState(false)
   const [bindGitlabOpen, setBindGitlabOpen] = useState(false)
   const [bindLinearOpen, setBindLinearOpen] = useState(false)
@@ -55,6 +62,8 @@ export const TeamHomeBindFlow = forwardRef<
   const [bindAsanaOpen, setBindAsanaOpen] = useState(false)
   const [bindTrelloOpen, setBindTrelloOpen] = useState(false)
   const [bindFigmaOpen, setBindFigmaOpen] = useState(false)
+  const [bindSupabaseOpen, setBindSupabaseOpen] = useState(false)
+  const [bindVercelOpen, setBindVercelOpen] = useState(false)
   const [bindSentryOpen, setBindSentryOpen] = useState(false)
   const [bindPosthogOpen, setBindPosthogOpen] = useState(false)
   const [bindPlaudOpen, setBindPlaudOpen] = useState(false)
@@ -89,6 +98,8 @@ export const TeamHomeBindFlow = forwardRef<
   }
 
   function handlePickIntegration(key: AddIntegrationKey, mode: BindMode = 'install') {
+    if (!isMexericaConnectorAvailable(key)) return
+    if (key === 'instabox' && !boxAvailable) return
     setAddOpen(false)
     setBindMode(mode)
     if (!isBindDialogKey(key)) {
@@ -123,6 +134,12 @@ export const TeamHomeBindFlow = forwardRef<
         break
       case 'figma':
         setBindFigmaOpen(true)
+        break
+      case 'supabase':
+        setBindSupabaseOpen(true)
+        break
+      case 'vercel':
+        setBindVercelOpen(true)
         break
       case 'plaud':
         setBindPlaudOpen(true)
@@ -166,7 +183,7 @@ export const TeamHomeBindFlow = forwardRef<
         onChanged={onChanged}
         onFocusConnector={onFocusConnector}
         onDialogsClosed={onDialogsClosed}
-        bindProvider={bindProvider}
+        bindProvider={bindProvider === 'instabox' && !boxAvailable ? null : bindProvider}
         setBindProvider={setBindProvider}
         bindGithubOpen={bindGithubOpen}
         setBindGithubOpen={setBindGithubOpen}
@@ -216,6 +233,28 @@ export const TeamHomeBindFlow = forwardRef<
           onChanged()
         }}
       />
+      {isMexericaConnectorAvailable('supabase') && (
+        <BindSupabaseDialog
+          open={bindSupabaseOpen}
+          teamId={teamId}
+          onClose={() => setBindSupabaseOpen(false)}
+          onBound={() => {
+            setBindSupabaseOpen(false)
+            onChanged()
+          }}
+        />
+      )}
+      {isMexericaConnectorAvailable('vercel') && (
+        <BindVercelDialog
+          open={bindVercelOpen}
+          teamId={teamId}
+          onClose={() => setBindVercelOpen(false)}
+          onBound={() => {
+            setBindVercelOpen(false)
+            onChanged()
+          }}
+        />
+      )}
       <BindPlaudDialog
         open={bindPlaudOpen}
         teamId={teamId}

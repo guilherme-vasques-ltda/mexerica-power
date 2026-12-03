@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 if [[ -n "${OPENAB_CREDENTIALS_DIR:-}" ]]; then
   NUPHOS_TOKEN=$(cat "$OPENAB_CREDENTIALS_DIR/NUPHOS_TOKEN" 2>/dev/null || true)
@@ -18,10 +19,10 @@ Arguments:
   teamId    Nuphos team id (24-char hex)
   zeaburId  Zeabur identity id (the user or team id bound in Nuphos)
 
-Required env: NUPHOS_TOKEN. Optional env: NUPHOS_BACKEND_URL (defaults to https://api.nuphos.ai).
+Required env: NUPHOS_TOKEN, NUPHOS_BACKEND_URL.
 
 After running, source the env file before each GraphQL/CLI call:
-  source ~/.zeabur/nuphos.env
+  source ~/.mexerica/skills/zeabur.env
 EOF
   exit 1
 }
@@ -40,7 +41,7 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 1
 fi
 
-base="${NUPHOS_BACKEND_URL:-https://api.nuphos.ai}"
+base="${NUPHOS_BACKEND_URL:?NUPHOS_BACKEND_URL is not set}"
 base="${base%/}"
 url="${base}/teams/${team_id}/zeabur-providers/${zeabur_id}/credentials"
 
@@ -61,8 +62,8 @@ if [ "$http_code" != "200" ]; then
   exit 1
 fi
 
-env_dir="$HOME/.zeabur"
-env_path="$env_dir/nuphos.env"
+env_dir="$HOME/.mexerica/skills"
+env_path="$env_dir/zeabur.env"
 mkdir -p "$env_dir"
 chmod 700 "$env_dir"
 
@@ -93,6 +94,6 @@ if command -v zeabur >/dev/null 2>&1; then
     || echo "zeabur CLI present but token login failed; use GraphQL over curl instead" >&2
 fi
 
-echo "Wrote Zeabur credentials to ~/.zeabur/nuphos.env"
+echo "Wrote Zeabur credentials to ~/.mexerica/skills/zeabur.env"
 echo "  zeaburId: ${zeabur_id}"
-echo "Next: source ~/.zeabur/nuphos.env  # exports ZEABUR_TOKEN for GraphQL/CLI calls"
+echo "Next: source ~/.mexerica/skills/zeabur.env  # exports ZEABUR_TOKEN for GraphQL/CLI calls"

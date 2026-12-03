@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 if [[ -n "${OPENAB_CREDENTIALS_DIR:-}" ]]; then
   NUPHOS_TOKEN=$(cat "$OPENAB_CREDENTIALS_DIR/NUPHOS_TOKEN" 2>/dev/null || true)
@@ -20,9 +21,9 @@ Options:
   --help                   Show this help.
 
 Environment:
-  NUPHOS_BACKEND_URL       Defaults to https://api.nuphos.ai
+  NUPHOS_BACKEND_URL       Required when refreshing.
   NUPHOS_TOKEN             Sent as bearer auth when set.
-  NUPHOS_OPENAPI_CACHE     Defaults to /tmp/nuphos-openapi.json
+  NUPHOS_OPENAPI_CACHE     Defaults to /tmp/mexerica-openapi.json
 EOF
 }
 
@@ -75,9 +76,7 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-base_url="${NUPHOS_BACKEND_URL:-https://api.nuphos.ai}"
-base_url="${base_url%/}"
-cache_path="${NUPHOS_OPENAPI_CACHE:-/tmp/nuphos-openapi.json}"
+cache_path="${NUPHOS_OPENAPI_CACHE:-/tmp/mexerica-openapi.json}"
 
 # The bearer goes to curl through a file descriptor, never argv.
 auth_header() {
@@ -85,6 +84,8 @@ auth_header() {
 }
 
 if [ "$refresh" -eq 1 ]; then
+  base_url="${NUPHOS_BACKEND_URL:?NUPHOS_BACKEND_URL is not set}"
+  base_url="${base_url%/}"
   tmp_path="${cache_path}.$$"
   if curl -fsS -H @<(auth_header) "${base_url}/openapi.json" -o "${tmp_path}"; then
     mv "${tmp_path}" "${cache_path}"

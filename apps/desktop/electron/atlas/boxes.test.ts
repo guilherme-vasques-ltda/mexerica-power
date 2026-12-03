@@ -1,5 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
+
+import { DEFAULT_API_URL } from '../api-endpoint.ts'
 
 const calls: string[] = []
 const bodies: unknown[] = []
@@ -22,6 +25,8 @@ const list = {
   devices: [{ deviceId: 'mac', label: 'Mac', platform: 'darwin' }, remote],
   boxAvailable: true,
 }
+let origin = DEFAULT_API_URL
+let deviceResponse: unknown = list
 
 mock.module('./client.ts', {
   namedExports: {
@@ -30,7 +35,7 @@ mock.module('./client.ts', {
       bodies.push(body)
       options.push(opts)
 
-      return path.endsWith('/box-usage') ? { billingUrl: 'http://billing.test' } : list
+      return path.endsWith('/box-usage') ? { billingUrl: 'http://billing.test' } : deviceResponse
     },
   },
 })
@@ -38,7 +43,7 @@ mock.module('../account-request.ts', {
   namedExports: {
     signedIn: async () => ({
       epoch: 1,
-      api: 'https://api.example.test',
+      api: origin,
       token: 'session-token',
       userId: 'u1',
       signal: new AbortController().signal,
@@ -46,11 +51,18 @@ mock.module('../account-request.ts', {
     stillCurrent: () => {},
   },
 })
-const { boxBillingPage, boxBillingSummary, listAgentDevices } = await import('./boxes.ts')
+const {
+  bindInstaboxAccount,
+  boxBillingPage,
+  boxBillingSummary,
+  createBox,
+  listAgentDevices,
+  resumeBox,
+} = await import('./boxes.ts')
 
 test('default and explicit false device lists do not request metrics', async () => {
-  assert.equal(await listAgentDevices(), list)
-  assert.equal(await listAgentDevices({ metrics: false }), list)
+  assert.deepEqual(await listAgentDevices(), list)
+  assert.deepEqual(await listAgentDevices({ metrics: false }), list)
   assert.deepEqual(calls, ['/agent/devices', '/agent/devices'])
 })
 
@@ -58,7 +70,7 @@ test("a device list shows the backend's readings, never this computer's own samp
   const result = await listAgentDevices({ metrics: true })
 
   assert.equal(calls.at(-1), '/agent/devices?metrics=true')
-  assert.equal(result, list, 'another account may have registered this machine too')
+  assert.deepEqual(result, list, 'another account may have registered this machine too')
 })
 
 test('Box IPC forwards optional metrics demand without changing the default', async () => {
@@ -116,4 +128,36 @@ test('a plan Checkout for a subscribed team falls back to the portal; the summar
       auth: 'Bearer session-token',
     },
   ])
+})
+
+test('only the approved HTTPS origin can enable new cloud operations', async (t) => {
+  const fetchBilling = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ url: 'https://portal.test' }),
+  )
+
+  try {
+    origin = 'https://api.example.test'
+    assert.deepEqual(await listAgentDevices(), { ...list, boxAvailable: false })
+    const before = calls.length
+
+    await assert.rejects(createBox('Example', 'team'), /not available/)
+    await assert.rejects(bindInstaboxAccount('team', 'Example', 'fake-key'), /not available/)
+    await assert.rejects(resumeBox('box', 'team'), /not available/)
+    await assert.rejects(boxBillingPage('team', 4), /not available/)
+    assert.equal(calls.length, before)
+    assert.equal(fetchBilling.mock.callCount(), 0)
+    assert.deepEqual(await boxBillingPage('team'), { url: 'https://portal.test' })
+
+    origin = DEFAULT_API_URL
+    deviceResponse = { ...list, boxAvailable: 'true' }
+    assert.equal((await listAgentDevices()).boxAvailable, false)
+    assert.equal((options.at(-1) as { noRedirect?: boolean }).noRedirect, true)
+    deviceResponse = { boxAvailable: true }
+    await assert.rejects(listAgentDevices(), /Invalid device list/)
+    await assert.rejects(resumeBox('box', 'team'), /Invalid device list/)
+    assert.equal(calls.at(-1), '/agent/devices')
+  } finally {
+    origin = DEFAULT_API_URL
+    deviceResponse = list
+  }
 })

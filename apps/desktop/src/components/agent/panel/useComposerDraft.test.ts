@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
@@ -40,10 +41,11 @@ test('a reload right after an edit keeps that edit, not the draft saved before i
   const state = {
     editListenerRef,
     filePaths: [],
+    deferredPreviewPaths: [],
     folderPaths: new Set<string>(),
     readText: () => text,
     ref: { current: {} },
-    setFilePaths: () => {},
+    restoreAttachments: () => {},
     setFolderPaths: () => {},
     syncEmpty: () => {},
   } as unknown as ComposerState

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The instabox connection shared by the Box provider: the deployment's key,
 // bounded timeouts, and the commands a fresh machine runs.
 
@@ -128,7 +129,7 @@ export const BOX_UPDATE_COMMAND = [
   BOX_INSTALL_COMMAND,
   BOX_MOUNTS_COMMAND,
   // Only panels from before the browser launcher; ones that have it are the user's.
-  'grep -L web-browser.desktop "$HOME"/.nuphos/session-homes/*/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml | xargs -r rm -f',
+  'grep -L web-browser.desktop "$HOME"/.mexerica/session-homes/*/.config/xfce4/xfconf/xfce-perchannel-xml/xfce4-panel.xml | xargs -r rm -f',
   // The written AGENTS.md (sent agents to /data/workspace and MACHINE.md) is emptied, not
   // removed: instabox writes it again, links included, wherever it is missing. Only while it
   // is exactly what was written; an edit keeps it, and the agents' links stay as they are.
@@ -178,6 +179,11 @@ export function requireBackendUrl(): string {
 
 export function boxesAvailable(): boolean {
   return config.box.instabox !== null && boxBackendUrl() !== undefined
+}
+
+export function requireBoxesAvailable(available = boxesAvailable()): void {
+  if (!available)
+    throw new AppError(503, 'box_unavailable', 'This computer is unavailable on this server.')
 }
 
 /**

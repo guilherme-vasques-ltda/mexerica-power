@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { app, BrowserWindow, ipcMain } from 'electron'
 
+import { appLink, isPublicAppLink } from '../../../backend/src/mexerica/app-link.ts'
 import { isConnectAgentLink, parseConnectAgentLink } from '../../src/lib/connectAgentLink'
 import * as agentChatDeepLink from '../agent-chat-deeplink'
 import { captureMain } from '../analytics'
@@ -10,6 +12,8 @@ import { parseBotTemplateUrl } from '../bot-template-deeplink'
 import * as cloudflareInstall from '../cloudflare-install'
 import * as discordInstall from '../discord-install'
 import * as figmaInstall from '../figma-install'
+import * as supabaseInstall from '../supabase-install'
+import * as vercelInstall from '../vercel-install'
 import * as githubInstall from '../github-install'
 import * as gitlabInstall from '../gitlab-install'
 import * as jiraInstall from '../jira-install'
@@ -37,6 +41,8 @@ const CONNECTOR_CALLBACKS = [
   ['asana_callback', asanaInstall, 'Asana'],
   ['trello_callback', trelloInstall, 'Trello'],
   ['figma_callback', figmaInstall, 'Figma'],
+  ['supabase_callback', supabaseInstall, 'Supabase'],
+  ['vercel_callback', vercelInstall, 'Vercel'],
   ['sentry_callback', sentryInstall, 'Sentry'],
   ['plaud_callback', plaudInstall, 'Plaud'],
   ['posthog_callback', posthogInstall, 'PostHog'],
@@ -70,6 +76,8 @@ function fallbackDeepLinkTarget(): DeepLinkTarget | null {
 
 export function findDeepLinkInArgv(argv: readonly string[]): string | null {
   for (const arg of argv) {
+    if (!isPublicAppLink(arg)) continue
+    if (arg === appLink('open')) return arg
     if (parseBotTemplateUrl(arg)) return arg
     if (CONNECTOR_CALLBACKS.some(([, install]) => install.isCallbackUrl(arg))) return arg
     if (agentChatDeepLink.isAgentChatUrl(arg)) return arg
@@ -115,13 +123,6 @@ function queueDeepLink(channel: string, payload: unknown) {
 // Single path for deep links so both delivery routes (open-url on macOS,
 // second-instance on Windows/Linux) emit the same event.
 export function handleDeepLink(url: string) {
-  const template = parseBotTemplateUrl(url)
-
-  if (template) {
-    queueDeepLink('deep-link:bot-template', template)
-
-    return
-  }
   // macOS hands us http(s) links once the user picks Nuphos as the default
   // browser (the app declares both schemes); the workspace opens them like a
   // link clicked in chat. Checked first: several callback matchers below look
@@ -129,6 +130,19 @@ export function handleDeepLink(url: string) {
   if (/^https?:\/\//i.test(url)) {
     captureMain('deep_link_opened', { kind: 'web_url' })
     queueDeepLink('deep-link:web-url', url)
+
+    return
+  }
+  if (!isPublicAppLink(url)) return
+  if (url === appLink('open')) {
+    if (app.isReady()) windowHooks?.showMainWindow()
+
+    return
+  }
+  const template = parseBotTemplateUrl(url)
+
+  if (template) {
+    queueDeepLink('deep-link:bot-template', template)
 
     return
   }
@@ -154,9 +168,11 @@ export function handleDeepLink(url: string) {
     return
   }
   if (agentChatDeepLink.isAgentChatUrl(url)) {
-    const payload = agentChatDeepLink.parseAgentChatUrl(url)
+    const parsed = agentChatDeepLink.parseAgentChatUrl(url)
 
-    if (!payload) return
+    if (!parsed) return
+    const payload = { ...parsed, autoSend: false }
+
     captureMain('deep_link_opened', {
       kind: 'agent_chat',
       file_count: payload.files.length,
@@ -164,11 +180,8 @@ export function handleDeepLink(url: string) {
       has_team_id: Boolean(payload.teamId),
       auto_send: payload.autoSend,
     })
-    // A link to a team another signed-in account is in opens as that account.
-    // Having switched for it, its prompt waits as a draft: a page that knows a
-    // team id must not send as an account the user was not using.
-    void openInTeamAccount(payload.teamId ?? null, (switched) => {
-      queueDeepLink('deep-link:agent-chat', switched ? { ...payload, autoSend: false } : payload)
+    void openInTeamAccount(payload.teamId ?? null, () => {
+      queueDeepLink('deep-link:agent-chat', payload)
 
       return delivery.drained()
     })
@@ -216,11 +229,13 @@ export function handleDeepLink(url: string) {
 }
 
 /**
- * Opens a Nuphos page in the workspace, as a `nuphos://open` link would;
+ * Opens a Nuphos page in the workspace, as a `mexerica://open` link would;
  * resolves once the workspace has it.
  */
 export function openAppPath(path: string): Promise<void> {
-  const payload = appOpenDeepLink.parseAppOpenUrl(`nuphos://open?path=${encodeURIComponent(path)}`)
+  const payload = appOpenDeepLink.parseAppOpenUrl(
+    `${appLink('open')}?path=${encodeURIComponent(path)}`,
+  )
 
   if (payload) queueDeepLink('deep-link:app-open', payload)
 

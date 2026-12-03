@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -9,11 +10,12 @@ import {
   openCodeLogout,
 } from './agent-cli-opencode.ts'
 import { codexOwnerHome } from './agent-home.ts'
-import { agentCliEnv } from './config.ts'
+import { agentCliEnv, sessionHomesRoot } from './config.ts'
 import { LOGIN_FILE } from './providers.ts'
 
 import type { LocalAgentProvider } from './agent-cli.ts'
 import type { LocalRuntimeControllerDeps } from './controller-types.ts'
+import { brandText } from '../../../src/mexerica/brand.ts'
 
 export const ANTIGRAVITY_SIGN_OUT =
   'Sign out with the official Antigravity CLI; this may sign out other local Antigravity apps'
@@ -21,7 +23,7 @@ export const ANTIGRAVITY_SIGN_OUT =
 /** The files besides its LOGIN_FILE in which an agent's home keeps a sign-in. */
 const CREDENTIAL_FILES: Partial<Record<LocalAgentProvider, readonly string[]>> = {
   'claude-code': ['.credentials.json', '.nuphos-oauth-token.json'],
-  codex: ['auth.json', '.nuphos-auth-revision'],
+  codex: ['auth.json', '.mexerica-auth-revision'],
   // OpenCode 1.x; 2.x keeps its credentials in a database, which logoutOpenCode empties.
   opencode: ['.local/share/opencode/auth.json'],
 }
@@ -77,8 +79,7 @@ export function deleteAgentCredentials(provider: LocalAgentProvider, home: strin
   if (provider === 'antigravity') throw new Error(ANTIGRAVITY_SIGN_OUT)
   const files = [...(CREDENTIAL_FILES[provider] ?? []), LOGIN_FILE[provider] ?? []].flat()
   // Each conversation's home mirrors this one, and Pi copies its login into it.
-  const sessions = path.join(home, '.nuphos', 'session-homes')
-  const homes = [home, ...homesIn(sessions)]
+  const homes = [home, ...homesIn(sessionHomesRoot(home))]
 
   for (const at of homes) for (const file of files) rmSync(path.join(at, file), { force: true })
   if (provider === 'claude-code')
@@ -103,12 +104,14 @@ export function deleteDefaultCredentials(
   if (provider === 'codex') rmSync(path.join(codexOwnerHome(env), 'auth.json'), { force: true })
 }
 
-const OPENCODE_SIGNED_IN =
-  'OpenCode still holds provider credentials Nuphos cannot remove. Sign them out in OpenCode, then try again'
+const OPENCODE_SIGNED_IN = brandText(
+  'OpenCode still holds provider credentials Nuphos cannot remove. Sign them out in OpenCode, then try again',
+)
 const STILL_SIGNED_IN =
   'The agent is still signed in, for example with an API key set on this computer. Remove it there, then try again'
-const OPENCODE_UNREAD =
-  'Nuphos could not read which providers OpenCode is signed in to, so it did not sign it out. Try again'
+const OPENCODE_UNREAD = brandText(
+  'Nuphos could not read which providers OpenCode is signed in to, so it did not sign it out. Try again',
+)
 
 /**
  * Logs OpenCode 2.x out of every provider credential its database holds in this home, one at a

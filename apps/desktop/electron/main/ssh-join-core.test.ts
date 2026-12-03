@@ -1,4 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 
@@ -80,20 +84,24 @@ test('ssh runs without prompts, with a port when given, and never reads the targ
 test('the script starts the agent in the background with the token from stdin', () => {
   const script = sshJoinScript({ token: 'nj_1', apiUrl: 'https://api.dev' })
 
+  assert.doesNotMatch(script, /curl|\.local\/bin\/nuphos|\.local\/share\/nuphos/)
+  assert.match(script, /root="\$HOME\/\.local\/share\/mexerica"/)
+  assert.match(script, /cli="\$root\/bin\/nuphos"/)
+  assert.match(script, /test -x "\$cli"/)
   assert.match(
     script,
-    /curl -fsSL https:\/\/nuphos.ai\/install \| PATH="\$HOME\/.local\/bin:\$PATH" sh/,
+    /NUPHOS_API_URL='https:\/\/api.dev' NUPHOS_JOIN_TOKEN='nj_1' nohup "\$cli" agent .*&\n/,
   )
   assert.match(
-    script,
-    /NUPHOS_API_URL='https:\/\/api.dev' NUPHOS_JOIN_TOKEN='nj_1' nohup "\$HOME\/.local\/bin\/nuphos" agent .*&\n/,
+    sshJoinScript({ token: 'nj_1', apiUrl: 'https://api.mexerica.app' }),
+    /NUPHOS_API_URL='https:\/\/api.mexerica.app' /,
   )
-  assert.doesNotMatch(sshJoinScript({ token: 'nj_1', apiUrl: 'https://api.nuphos.ai' }), /API_URL/)
+  assert.doesNotMatch(sshJoinScript({ token: 'nj_1', apiUrl: null }), /API_URL/)
   // An agent that exits without joining fails the run with its log, instead of a silent wait;
   // one that installed the systemd service exits once it joined.
   assert.match(
     script,
-    /\[ -s "\$cred" \] \|\| kill -0 \$agent 2>\/dev\/null \|\| \{ cat "\$HOME\/.nuphos-agent.log" >&2; exit 1; \}/,
+    /\[ -s "\$cred" \] \|\| kill -0 \$agent 2>\/dev\/null \|\| \{ cat "\$HOME\/.mexerica-agent.log" >&2; exit 1; \}/,
   )
   // It names the computer it joined, so Desktop waits for that one.
   assert.match(script, /device-credential\.json[\s\S]*"deviceId"[\s\S]*Device: /)
@@ -101,6 +109,64 @@ test('the script starts the agent in the background with the token from stdin', 
   assert.match(script, /Device: [^\n]*"\$cred" 2>\/dev\/null \|\| true\n/)
   assert.throws(() => sshJoinScript({ token: "x'; rm -rf ~", apiUrl: null }))
 })
+
+test(
+  'SSH refuses a missing or linked private CLI before starting anything',
+  { skip: process.platform === 'win32' },
+  () => {
+    const home = mkdtempSync(join(tmpdir(), 'ssh join '))
+
+    try {
+      const pathBin = join(home, '.local', 'bin')
+      const privateRoot = join(home, '.local', 'share', 'mexerica')
+      const privateBin = join(privateRoot, 'bin')
+      const upstream = join(pathBin, 'nuphos')
+      const script = sshJoinScript({ token: 'fixture', apiUrl: null })
+      const child = () =>
+        spawnSync('/bin/sh', ['-s'], {
+          input: script,
+          encoding: 'utf8',
+          env: { HOME: home, PATH: `${pathBin}:/usr/bin:/bin` },
+        })
+
+      mkdirSync(pathBin, { recursive: true })
+      writeFileSync(upstream, '#!/bin/sh\ntouch "$HOME/unexpected"\n', { mode: 0o700 })
+      const absent = child()
+
+      assert.equal(absent.status, 1)
+      assert.match(absent.stderr, /Provision the Mexerica CLI/)
+      mkdirSync(privateBin, { recursive: true })
+      symlinkSync(upstream, join(privateBin, 'nuphos'))
+      assert.equal(child().status, 1)
+      rmSync(privateBin, { recursive: true })
+      symlinkSync(pathBin, privateBin, 'dir')
+      assert.equal(child().status, 1)
+      rmSync(privateBin)
+      mkdirSync(privateBin)
+      writeFileSync(join(privateBin, 'nuphos'), '#!/bin/sh\n: > "$HOME/unexpected"\n', {
+        mode: 0o700,
+      })
+      const upstreamHome = join(home, '.local', 'share', 'nuphos', 'agent')
+
+      mkdirSync(upstreamHome, { recursive: true })
+      writeFileSync(join(upstreamHome, 'device-credential.json'), '{"deviceId":"official-fixture"}')
+      symlinkSync(upstreamHome, join(privateRoot, 'agent'), 'dir')
+      const linked = child()
+
+      assert.equal(linked.status, 1)
+      assert.match(linked.stderr, /Refusing to use linked Mexerica agent data or log paths/u)
+      assert.equal(linked.stdout, '')
+      rmSync(join(privateRoot, 'agent'))
+      symlinkSync(join(upstreamHome, 'device-credential.json'), join(home, '.mexerica-agent.log'))
+      assert.equal(child().status, 1)
+      rmSync(join(home, '.mexerica-agent.log'))
+      assert.equal(existsSync(join(home, 'unexpected')), false)
+      assert.equal(existsSync(join(home, '.mexerica-agent.log')), false)
+    } finally {
+      rmSync(home, { recursive: true, force: true })
+    }
+  },
+)
 
 test('failures are told apart by what ssh wrote', () => {
   assert.equal(sshJoinProblem(255, 'Host key verification failed.\r\n'), 'host-key')

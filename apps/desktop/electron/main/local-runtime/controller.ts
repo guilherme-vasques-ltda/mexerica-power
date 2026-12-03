@@ -1,3 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+/* eslint-disable max-lines -- the file was at the limit; the brand switch adds its import */
+import { brandText } from '../../../src/mexerica/brand.ts'
+
 import { executable } from './agent-cli-apps.ts'
 import { cliPath, LOCAL_AGENT_PROVIDERS } from './agent-cli.ts'
 import { discoverModels, rereadModels } from './agent-models.ts'
@@ -62,6 +66,7 @@ export class LocalRuntimeController {
         {
           refreshDefault: (provider, restart, read) => this.refresh(restart, [provider], read),
           pauseDefault: this.whileStopped,
+          agents: this.agents,
         },
       )
     this.deps = deps
@@ -194,14 +199,13 @@ export class LocalRuntimeController {
   runtime(provider: LocalAgentProvider) {
     return this.agents[provider].runtime
   }
-  /**
-   * The running agent, for a stream that asks for it. One whose CLI is missing or gone (the
-   * Claude app deletes its old copy as it updates) is looked for again; nothing else would.
-   */
+  /** The running agent, for a stream that asks for it. One whose CLI is missing or gone is looked
+   *  for again (the Claude app deletes its old copy as it updates), unless it is being installed. */
   runtimeForStream(provider: LocalAgentProvider) {
     const agent = this.agents[provider]
     const path = cliPath(agent.cli)
 
+    if (agent.install?.installing) return null
     if (agent.cli?.installed !== false && (!path || executable(path))) return agent.runtime
     agent.recheck ??= this.launch(provider, true).finally(() => {
       agent.recheck = undefined
@@ -228,7 +232,9 @@ export class LocalRuntimeController {
     const adapter = this.deps.bundle()?.adapters[provider]
 
     if (!adapter) {
-      agent.error = 'This build of Nuphos does not include this local runtime for this computer.'
+      agent.error = brandText(
+        'This build of Nuphos does not include this local runtime for this computer.',
+      )
 
       return
     }

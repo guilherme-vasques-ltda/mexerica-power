@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -172,6 +173,29 @@ describe('GitHub installation flow', () => {
     expect(confirmed.status).toBe(302)
     expect(bindings.githubInstallations?.map((b) => b.installationId)).toEqual([OWN_INSTALLATION])
   })
+
+  test.each(['mexerica', 'nuphos', 'zeabur-atlas'])(
+    'returns a %s client configuration to Mexerica only',
+    async (scheme) => {
+      const previous = config.byos.github.setupRedirect
+
+      config.byos.github.setupRedirect = `${scheme}://github-callback`
+      try {
+        const { opener, done } = await runFlow(OWN_INSTALLATION)
+        const confirmed = await confirm(await done.text(), opener)
+        const body = await confirmed.text()
+
+        expect(confirmed.status).toBe(200)
+        expect(body).toContain(
+          `mexerica://github-callback?installation_id=${OWN_INSTALLATION}&amp;setup_action=install&amp;state=client-nonce`,
+        )
+        expect(body).not.toContain('nuphos://')
+        expect(body).not.toContain('zeabur-atlas://')
+      } finally {
+        config.byos.github.setupRedirect = previous
+      }
+    },
+  )
 
   test("does not bind an installation the GitHub user can't access", async () => {
     const { done } = await runFlow(OTHER_INSTALLATION)

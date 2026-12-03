@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A conversation's dock as the iPhone mirrors it: every tab with its page, the
 // one in front, and New Tab's Recent, read from each window's workspace store;
 // and the phone's changes to it (show a tab here, close one, open a page).
 import { BrowserWindow } from 'electron'
 
+import { brandText } from '../../../src/mexerica/brand.ts'
 import { raiseWindow } from '../../window-raise.ts'
 import { browserSession } from '../browser-extensions/manage.ts'
 
@@ -26,11 +28,16 @@ type DockMirror = {
 }
 
 /** `window.<fn>(...args)` in a window's renderer, or null if it is missing or too slow. */
-async function ask<T>(window: BrowserWindow, fn: string, ...args: unknown[]): Promise<T | null> {
+export async function ask<T>(
+  window: BrowserWindow,
+  fn: string,
+  args: unknown[],
+  ms = ANSWER_TIMEOUT_MS,
+): Promise<T | null> {
   const call = `window.${fn}?.(${args.map((arg) => JSON.stringify(arg)).join(', ')}) ?? null`
   let timer: ReturnType<typeof setTimeout> | undefined
   const late = new Promise<null>((resolve) => {
-    timer = setTimeout(() => resolve(null), ANSWER_TIMEOUT_MS)
+    timer = setTimeout(() => resolve(null), ms)
   })
 
   try {
@@ -44,7 +51,7 @@ async function ask<T>(window: BrowserWindow, fn: string, ...args: unknown[]): Pr
   }
 }
 
-// An agent's tab and an extension's page are windows on the browser session; only the app's own answer.
+// A browser popup and an extension's page are windows on the browser session; only the app's own answer.
 const windows = () =>
   BrowserWindow.getAllWindows().filter(
     (window) => !window.isDestroyed() && window.webContents.session !== browserSession(),
@@ -55,7 +62,7 @@ async function mirrors(call: BrowserCall) {
   const found: { window: BrowserWindow; mirror: DockMirror }[] = []
 
   for (const window of windows()) {
-    const mirror = await ask<DockMirror>(window, 'nuphosDockMirror', call.session, call.team)
+    const mirror = await ask<DockMirror>(window, 'nuphosDockMirror', [call.session, call.team])
 
     if (mirror) found.push({ window, mirror })
   }
@@ -101,7 +108,7 @@ export async function focusDockTab(call: BrowserCall): Promise<CuaToolResult> {
   const window = call.dockTab ? await windowWith(call) : undefined
 
   if (!window) return notInDock(call)
-  if (!raiseWindow(window)) return failed('No Nuphos window is showing this tab.')
+  if (!raiseWindow(window)) return failed(brandText('No Nuphos window is showing this tab.'))
   window.webContents.send('agent:focus-session', {
     sessionId: call.session,
     teamId: call.team,
@@ -116,7 +123,7 @@ export async function closeDockTab(call: BrowserCall): Promise<CuaToolResult> {
   const window = call.dockTab ? await windowWith(call) : undefined
 
   if (!window) return notInDock(call)
-  const closed = await ask<boolean>(window, 'nuphosCloseDockTab', call.session, call.dockTab)
+  const closed = await ask<boolean>(window, 'nuphosCloseDockTab', [call.session, call.dockTab])
 
   return closed ? text({ closed: call.dockTab }) : notInDock(call)
 }
@@ -131,12 +138,14 @@ export async function openDockTab(call: BrowserCall): Promise<CuaToolResult> {
 
   if (!target) return failed('href or page is required.')
   for (const window of windows()) {
-    const id = await ask<string>(window, 'nuphosOpenDockTab', call.session, call.team, target)
+    const id = await ask<string>(window, 'nuphosOpenDockTab', [call.session, call.team, target])
 
     if (id) return text({ id })
   }
 
   return failed(
-    'No Nuphos window could open it. Nuphos Desktop needs a window signed in to this team.',
+    brandText(
+      'No Nuphos window could open it. Nuphos Desktop needs a window signed in to this team.',
+    ),
   )
 }
