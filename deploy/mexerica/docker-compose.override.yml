@@ -2,7 +2,8 @@
 # servidor de producao (Podman sem root, endereco publico por tunel da
 # Cloudflare). Copie para `deploy/compose/docker-compose.override.yml`: o
 # `docker compose` le esse arquivo sozinho, junto com o `docker-compose.yml`.
-# Passo a passo completo em `deploy/mexerica/README.md`.
+# Passo a passo completo em `deploy/mexerica/README.md`; a troca de um servidor
+# que ja roda a versao anterior esta em `deploy/mexerica/producao.md`.
 services:
   mongo:
     # O Podman quebra em espacos os argumentos do teste de saude em forma de
@@ -20,19 +21,95 @@ services:
     restart: always
   backend:
     restart: always
-    # E-mail do codigo de login pelo Resend, conectores pelo Composio e o
-    # endereco publico (retorno do login de apps e runtimes fora do servidor).
-    # Os valores vem do .env. Resend e Composio vazios = desligados; sem o
-    # Resend, o codigo de login so sai no log se NUPHOS_DEV_EMAIL_OTP_LOG=true.
-    # O endereco publico e obrigatorio: sem ele o compose para com erro antes
-    # de mexer nos conteineres, em vez de subir com o endereco errado.
+    depends_on:
+      redis-sentinel:
+        condition: service_healthy
+    # Perfil de producao. Os valores vem do .env (veja env.exemplo):
+    # - NODE_ENV=production desliga o codigo de login no log, a chave de runtime
+    #   derivada do segredo de sessao e os atalhos de pilha local.
+    # - O endereco publico vale para login, convites e retorno de runtimes fora
+    #   do servidor. E obrigatorio: sem ele o compose para com erro antes de
+    #   mexer nos conteineres, em vez de subir com o endereco errado.
+    # - Redis (Valkey) pelo Sentinel, que e o unico jeito que o backend conhece:
+    #   liga gatilhos agendados, filas em segundo plano e o fechamento do diario.
+    # - E-mail do codigo de login pelo Resend e conectores pelo Composio.
+    #   Vazios = desligados; sem o Resend, o codigo sai pelo nuphos-admin.
     environment:
+      NODE_ENV: production
+      NUPHOS_LOCAL_STACK: 'false'
+      NUPHOS_DEV_EMAIL_OTP_LOG: 'false'
+      NUPHOS_PUBLIC_BACKEND_URL: ${NUPHOS_PUBLIC_BACKEND_URL:?defina NUPHOS_PUBLIC_BACKEND_URL no .env com o endereco publico do backend (veja deploy/mexerica/env.exemplo)}
+      NUPHOS_AUTH_BASE_URL: ${NUPHOS_PUBLIC_BACKEND_URL}
+      OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY: ${OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY:?defina OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY no .env (veja deploy/mexerica/producao.md)}
+      ATLAS_REDIS_ENABLED: 'true'
+      ATLAS_REDIS_SENTINELS: redis-sentinel:26379
+      ATLAS_REDIS_MASTER: mexerica
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?defina REDIS_PASSWORD no .env (veja deploy/mexerica/env.exemplo)}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       NUPHOS_EMAIL_FROM: ${NUPHOS_EMAIL_FROM:-}
-      NUPHOS_DEV_EMAIL_OTP_LOG: ${NUPHOS_DEV_EMAIL_OTP_LOG:-false}
       NUPHOS_COMPOSIO_API_KEY: ${NUPHOS_COMPOSIO_API_KEY:-}
-      NUPHOS_PUBLIC_BACKEND_URL: ${NUPHOS_PUBLIC_BACKEND_URL:?defina NUPHOS_PUBLIC_BACKEND_URL no .env com o endereco publico do backend (veja deploy/mexerica/env.exemplo)}
   runtime:
+    restart: always
+    # Em producao o backend so aceita ws:// sem TLS para um nome terminado em
+    # .svc (rede interna). Este apelido deixa o runtime ser registrado como
+    # ws://runtime.mexerica.svc:8080/acp, sem sair da rede dos conteineres.
+    networks:
+      default:
+        aliases: [runtime.mexerica.svc]
+  # Redis (Valkey, licenca BSD) so na rede interna `data`, com senha, gravando
+  # em disco (appendonly) e sem descartar chaves quando a memoria enche, como
+  # pedem as filas. Ele nao entra no backup: o backend refaz as agendas cron ao
+  # subir, mas os trabalhos ja na fila existem so aqui (veja producao.md).
+  redis:
+    image: docker.io/valkey/valkey:8.1.12-alpine
+    networks: [data]
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?defina REDIS_PASSWORD no .env (veja deploy/mexerica/env.exemplo)}
+    entrypoint: ['/bin/sh', '-ec']
+    command:
+      - |
+        umask 077
+        rm -f /tmp/valkey.conf
+        printf 'requirepass %s\nappendonly yes\nmaxmemory-policy noeviction\ndir /data\n' "$$REDIS_PASSWORD" > /tmp/valkey.conf
+        chown valkey:valkey /tmp/valkey.conf
+        exec docker-entrypoint.sh valkey-server /tmp/valkey.conf
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD-SHELL', 'REDISCLI_AUTH="$$REDIS_PASSWORD" valkey-cli ping | grep -q PONG']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
+    restart: always
+  # O Sentinel aponta para o Redis pelo nome do servico. Com um so Redis ele nao
+  # troca de servidor; esta aqui porque o backend so conecta por ele.
+  redis-sentinel:
+    image: docker.io/valkey/valkey:8.1.12-alpine
+    networks: [data]
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?defina REDIS_PASSWORD no .env (veja deploy/mexerica/env.exemplo)}
+    entrypoint: ['/bin/sh', '-ec']
+    command:
+      - |
+        umask 077
+        rm -f /tmp/sentinel.conf
+        printf 'port 26379\nrequirepass %s\nsentinel resolve-hostnames yes\nsentinel announce-hostnames yes\nsentinel monitor mexerica redis 6379 1\nsentinel auth-pass mexerica %s\nsentinel down-after-milliseconds mexerica 5000\n' "$$REDIS_PASSWORD" "$$REDIS_PASSWORD" > /tmp/sentinel.conf
+        chown valkey:valkey /tmp/sentinel.conf
+        exec docker-entrypoint.sh valkey-sentinel /tmp/sentinel.conf
+    healthcheck:
+      test:
+        [
+          'CMD-SHELL',
+          'REDISCLI_AUTH="$$REDIS_PASSWORD" valkey-cli -p 26379 sentinel get-master-addr-by-name mexerica | grep -q redis',
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 5s
     restart: always
   # Endereco publico: o tunel da Cloudflare so faz conexao de saida e entrega ao
   # backend o hostname do config.yml (o mesmo de NUPHOS_PUBLIC_BACKEND_URL).
@@ -48,3 +125,6 @@ services:
         condition: service_healthy
     volumes:
       - /home/mexerica/cloudflared:/etc/cloudflared:ro
+
+volumes:
+  redis-data:
