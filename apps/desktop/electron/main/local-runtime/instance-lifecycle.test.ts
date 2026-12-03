@@ -201,10 +201,11 @@ test('removing an added agent deletes its own custom provider key with its direc
     await instances.request({ method: 'create', ...agent }, 'alice')
     mkdirSync(path.join(dirOf(agent.instanceId), 'users', 'alice'), { recursive: true })
     await instances.request({ method: 'remove', instanceId: agent.instanceId }, 'alice')
-    assert.equal(deletedKeys.at(-1), `alice:${provider}:${agent.instanceId}`)
+    const account = `alice:${provider}:${agent.instanceId}`
+    assert.deepEqual(deletedKeys.slice(-2), [account, `${account}:bound-v1`])
     assert.equal(existsSync(dirOf(agent.instanceId)), false)
   }
-  assert.equal(deletedKeys.length, 3)
+  assert.equal(deletedKeys.length, 6)
 })
 
 test('a provider saved on a pending OpenCode keeps it; removed, it succeeds signed out', async (t) => {
