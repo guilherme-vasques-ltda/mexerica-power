@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { upgradeWebSocket } from 'hono/bun'
 import { z } from 'zod'
@@ -25,6 +26,7 @@ import { AppError } from '@/lib/errors'
 import { requestOrigin } from '@/lib/request-origin'
 import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
+import { SESSION_TUNNEL_CLOSE_REVOKED, watchSessionRevocation } from '@/mexerica/session-tunnels'
 import { zv } from '@/lib/validate'
 
 import { agent } from './router'
@@ -113,13 +115,34 @@ export function runtimeTunnelEvents(
   deps: TunnelHolderDeps,
   /** The app opening this tunnel, from `x-atlas-client`; recorded on its presence. */
   client?: string,
+  /** The sign-in session that opened it: revoking that session closes the tunnel. */
+  sessionId?: string,
 ) {
   let tunnel: Promise<RuntimeTunnel | undefined> | undefined
+  let stopWatching: Promise<() => void> | undefined
 
   return {
     onOpen: (_event: Event, ws: WSContext) => {
       const raw = ws.raw as { getBufferedAmount?: () => number } | undefined
       let backlog = 0
+
+      if (sessionId)
+        stopWatching = watchSessionRevocation(
+          userId,
+          sessionId,
+          () => {
+            ws.close(SESSION_TUNNEL_CLOSE_REVOKED, 'This sign-in was revoked')
+          },
+          deps.bus,
+        ).catch((error: unknown) => {
+          logError('mexerica.session_tunnels.watch_failed', error, {
+            user_id: userId,
+            device_id: deviceId,
+          })
+          ws.close(1011, 'Could not open the runtime tunnel')
+
+          return () => {}
+        })
 
       tunnel = attachRuntimeTunnel(
         userId,
@@ -153,6 +176,9 @@ export function runtimeTunnelEvents(
       })
     },
     onClose: (event: CloseEvent) => {
+      void stopWatching?.then((stop) => {
+        stop()
+      })
       void tunnel?.then((attached) => {
         attached?.closed(event.code, event.reason)
       })
@@ -209,6 +235,7 @@ export function createDeviceRuntimeRoutes(
             : {}),
         },
         client,
+        c.get('sessionId'),
       ),
     )
   })

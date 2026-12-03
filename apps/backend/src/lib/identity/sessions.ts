@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 import { generateOpaqueToken, hashToken } from '@/lib/oauth/tokens'
+import { closeSessionTunnels } from '@/mexerica/session-tunnels'
 
 /**
  * Sign-in sessions. Each sign-in stores one row and hands the client an opaque
@@ -128,7 +130,10 @@ export async function revokeUserSession(userId: string, id: string): Promise<boo
   if (!ObjectId.isValid(id)) return false
   const { deletedCount } = await userSessions().deleteOne({ _id: new ObjectId(id), userId })
 
-  return deletedCount === 1
+  if (deletedCount !== 1) return false
+  await closeSessionTunnels(userId, { sessionId: id })
+
+  return true
 }
 
 /** Signs out every other device; returns how many sessions ended. */
@@ -139,9 +144,12 @@ export async function revokeOtherUserSessions(userId: string, keepId: string): P
     _id: { $ne: new ObjectId(keepId) },
   })
 
+  await closeSessionTunnels(userId, { except: keepId })
+
   return deletedCount
 }
 
 export async function revokeAllUserSessions(userId: string): Promise<void> {
   await userSessions().deleteMany({ userId })
+  await closeSessionTunnels(userId, {})
 }

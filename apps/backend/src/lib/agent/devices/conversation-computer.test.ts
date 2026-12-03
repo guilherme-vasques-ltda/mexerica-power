@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import {
@@ -49,10 +50,10 @@ describe('resolveConversationAccess', () => {
     ).toBeNull()
   })
 
-  test('whoever may use the computer replies, invited or not', async () => {
+  test('using the computer never opens a private conversation to someone not invited', async () => {
     const uninvited = { ...onMac, generalAccess: 'none' as const, participantIds: ['reader'] }
 
-    expect(await resolveConversationAccess(uninvited, 'user', deps)).toBe('reply')
+    expect(await resolveConversationAccess(uninvited, 'user', deps)).toBeNull()
     expect(await resolveConversationAccess(uninvited, 'reader', deps)).toBe('view')
     expect(await resolveConversationAccess(uninvited, 'stranger', deps)).toBeNull()
   })
