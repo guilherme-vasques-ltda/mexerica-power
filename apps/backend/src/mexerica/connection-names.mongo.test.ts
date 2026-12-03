@@ -403,7 +403,7 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
         bind(first, 1, restrictedUsers),
         bind(second, 2),
       )
-      expect(await list(names, alice)).toEqual([numbered[1]])
+      expect(await list(names, alice)).toEqual(numbered.slice(1))
       expect(await list(names, bob)).toMatchObject([{ id: second.toHexString(), number: 2 }])
       await write(bind(first, 1), bind(second, 2))
       expect(await list(names, alice)).toEqual(numbered)
