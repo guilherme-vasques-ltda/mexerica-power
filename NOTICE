@@ -398,6 +398,12 @@ Additional inherited file modified to mount the read-only Composio catalog:
 
 - apps/backend/src/index-app.ts
 
+Additional inherited files modified to present computers as readable cards without device illustrations:
+
+- apps/desktop/src/views/settings/BoxParts.tsx
+- apps/desktop/src/views/settings/BoxRow.tsx
+- apps/desktop/src/views/settings/BoxSection.tsx
+
 Modified device availability, management and translation paths:
 
 - apps/backend/src/lib/agent/devices/box-instabox-client.ts

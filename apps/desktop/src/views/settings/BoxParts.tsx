@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Loader2, Play, Plus } from 'lucide-react'
 
@@ -30,16 +31,21 @@ export function AgentTile({ agent, onSelect }: { agent: RuntimeInstance; onSelec
   const label = `${agentName(agent)}${state}`
 
   return (
-    <li className="shrink-0">
-      <button
-        type="button"
+    <li className="min-w-0 max-w-full">
+      <Button
+        size="sm"
+        variant="secondary"
         title={label}
         aria-label={t('Open {label} details', { label })}
         onClick={onSelect}
-        className={`flex h-8 w-8 items-center justify-center rounded-lg bg-state-selected transition-colors hover:bg-state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus ${offline || signedOut ? 'opacity-40 grayscale' : ''}`}
+        className="!h-auto max-w-full !whitespace-normal py-1.5 text-left"
       >
-        <AgentProviderIcon provider={agent.provider} className="h-4 w-4" />
-      </button>
+        <AgentProviderIcon provider={agent.provider} className="h-4 w-4 shrink-0" />
+        <span className="min-w-0 [overflow-wrap:anywhere]">
+          {agentName(agent)}
+          {state && <span className="text-tertiary">{state}</span>}
+        </span>
+      </Button>
     </li>
   )
 }
@@ -55,7 +61,7 @@ export function OwnerLine({
   return (
     owner &&
     !device.box && (
-      <p className="mt-0.5 truncate text-[11.5px] leading-4 text-tertiary">
+      <p className="text-xs text-tertiary [overflow-wrap:anywhere]">
         {owner.name ? t('Shared by {name}', { name: owner.name }) : t('Shared by a teammate')}
       </p>
     )
@@ -68,8 +74,8 @@ export function LiveDot() {
 }
 
 /** One short line after the status: the machine's kind, and when it was last seen if it is away. For a manager the
- * tooltip adds its UID and where it last reported from; Copy UID lives in its ⋯ menu. */
-/** `live`: the status beside it is this computer's own, so the backend's last sighting is left out. */
+ * tooltip adds its UID and where it last reported from; Copy UID lives in its ⋯ menu.
+ * `live`: the status beside it is this computer's own, so the backend's last sighting is left out. */
 export function MachineLine({
   device,
   dim,
@@ -95,7 +101,7 @@ export function MachineLine({
 
   return (
     <span
-      className={clsx('truncate', dim && 'opacity-50')}
+      className={clsx('min-w-0 [overflow-wrap:anywhere]', dim && 'text-tertiary')}
       title={details.filter(Boolean).join('\n')}
     >
       · {line}
@@ -120,9 +126,10 @@ export function NewAgentMenu({
       <MenuTrigger
         aria-label={t('New runtime on {device}', { device: device.label })}
         title={t('New runtime')}
-        render={<Button size="sm" variant="secondary" className="w-8 px-0" />}
+        render={<Button size="sm" variant="ghost" className="!h-auto !whitespace-normal py-1.5" />}
       >
-        <Plus className="h-3.5 w-3.5" />
+        <Plus aria-hidden className="h-3.5 w-3.5 shrink-0" />
+        {t('New runtime')}
       </MenuTrigger>
       <MenuContent align="start">
         {LOCAL_AGENT_PROVIDERS.map((provider) => {
@@ -153,7 +160,7 @@ export function NewAgentMenu({
 export function AccessHint({ device }: { device: AgentDevice }) {
   const hint = accessHint(device)
 
-  return hint && <span className="truncate text-[11px] text-tertiary">· {hint}</span>
+  return hint && <span className="text-xs text-tertiary">· {hint}</span>
 }
 
 /** Sharing is the usual reason to open a computer's menu, so its row has its own button. */
