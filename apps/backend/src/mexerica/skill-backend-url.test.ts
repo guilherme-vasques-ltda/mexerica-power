@@ -1,5 +1,7 @@
 import { spawnSync } from 'node:child_process'
-import { join } from 'node:path'
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 
 import { describe, expect, test } from 'bun:test'
 
@@ -57,5 +59,54 @@ describe.each(['unset', 'empty'] as const)('skill backend URL %s', (state) => {
     expect(result.status).not.toBe(0)
     expect(result.stderr).not.toContain('TRANSPORT_CALLED')
     expect(result.stderr).toContain('NUPHOS_BACKEND_URL')
+  })
+
+  test('Discord rejects missing configuration before reading the credential or running curl', () => {
+    const bundle = mkdtempSync(join(tmpdir(), 'skill-backend-url-'))
+    const script = 'discord/scripts/discord-api.sh'
+    const readMarker = join(bundle, 'credential-read')
+
+    try {
+      for (const path of [script, '_runtime/scripts/nuphos-api.sh']) {
+        const file = join(bundle, path)
+        mkdirSync(dirname(file), { recursive: true })
+        copyFileSync(join(skills, path), file)
+        chmodSync(file, 0o755)
+      }
+      const claim = Buffer.from(JSON.stringify({ ori: 'https://backend.invalid' })).toString(
+        'base64url',
+      )
+      const fixture = `header.${claim}.signature`
+      const result = spawnSync(
+        '/bin/bash',
+        [
+          '-c',
+          'cat() { : > "$READ_MARKER"; printf "%s" "$NUPHOS_TOKEN"; }; curl() { echo TRANSPORT_CALLED >&2; printf 204; }; export -f cat curl; exec /bin/bash "$@"',
+          '_',
+          join(bundle, script),
+          'team',
+          'GET',
+        ],
+        {
+          env: {
+            ...runtimeEnv,
+            NUPHOS_TOKEN: fixture,
+            OPENAB_CREDENTIALS_DIR: bundle,
+            READ_MARKER: readMarker,
+          },
+          encoding: 'utf8',
+        },
+      )
+
+      expect(result.error).toBeUndefined()
+      expect(result.stderr).not.toContain('TRANSPORT_CALLED')
+      expect(existsSync(readMarker)).toBe(false)
+      expect(result.status).not.toBe(0)
+      expect(result.stderr).toContain('NUPHOS_BACKEND_URL')
+      expect(result.stderr).not.toContain(fixture)
+      expect(result.stdout).toBe('')
+    } finally {
+      rmSync(bundle, { recursive: true, force: true })
+    }
   })
 })

@@ -246,7 +246,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('team Boards on MongoDB', () => {
           JSON.stringify({ title: 'From built-in skill', html: '<p>Acme</p>' }),
         ],
         {
-          env: { ...process.env, NUPHOS_TOKEN: token },
+          env: { ...process.env, NUPHOS_BACKEND_URL: server.url.origin, NUPHOS_TOKEN: token },
           stdout: 'pipe',
           stderr: 'pipe',
         },
