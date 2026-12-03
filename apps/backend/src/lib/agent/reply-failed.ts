@@ -47,12 +47,13 @@ async function tellOwnerSignedOut(
   if (claimed.modifiedCount === 0) return
   const label = agent.agentRuntime ? `${runtimeLabel(agent.agentRuntime)} ` : ''
   const reason = withOutdatedHint(`its ${label}sign-in is no longer valid.`, error)
+  const agentName = agent.title || `${BRAND_NAME} agent`
 
   notify([agent.userId], {
     sessionId: agent.sessionId,
     teamId: agent.teamId,
     title: 'Bot signed out',
-    body: `${agent.title || `${BRAND_NAME} agent`} could not reply in a channel: ${reason ?? ''} Sign the agent in again.`,
+    body: `${agentName} could not reply in a channel: ${reason ?? ''} Sign the agent in again.`,
   })
 }
 

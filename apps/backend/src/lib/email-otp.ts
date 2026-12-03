@@ -270,7 +270,6 @@ function safeEqual(a: string, b: string): boolean {
   return left.length === right.length && timingSafeEqual(left, right)
 }
 
-/** One line saying where a code was requested from: the IP first, the rest as hints. */
 function requestedFrom(from: SignInSource): string {
   const place = signInPlace(from)
   const address = from.ip ? 'IP ' + from.ip : 'an unknown address'
