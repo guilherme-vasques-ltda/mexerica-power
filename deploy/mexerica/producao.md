@@ -267,13 +267,14 @@ Rode a volta no shell da troca, ou num shell novo depois de `cd ~/mexerica-power
    receita exec -T backend printenv NUPHOS_DEV_EMAIL_OTP_LOG   # false
    ```
 
-   Confira também o login no perfil antigo, ainda sem o túnel, com a conta de teste (sem verificação em duas etapas). O bloco pede o e-mail da conta e mostra um código de uso único; digite-o quando o `read` pedir. O código vai para o `curl` pela entrada padrão, e a resposta, que traz a sessão, não aparece na tela:
+   Confira também o login no perfil antigo, ainda sem o túnel, com a conta de teste (sem verificação em duas etapas). O bloco pede o e-mail da conta e mostra um código de uso único; digite-o quando o `read` pedir. O código vai pela entrada padrão para dentro do mesmo backend que o emitiu, que o confere na própria porta interna; nenhum outro serviço da máquina o recebe. A resposta, que traz a sessão, não aparece na tela:
 
    ```bash
    read -r -p 'E-mail da conta de teste: ' email
    receita exec -T backend nuphos-admin sign-in-code --email "$email"
    read -r -p 'Código: ' codigo
-   printf '{"email":"%s","code":"%s"}' "$email" "$codigo" | curl -s -o /dev/null -w '%{http_code}\n' -H 'content-type: application/json' --data-binary @- http://127.0.0.1:3000/auth/email/verify-code   # 200
+   printf '{"email":"%s","code":"%s"}' "$email" "$codigo" |
+     receita exec -T backend node -e 'let c = ""; process.stdin.on("data", (d) => (c += d)).on("end", async () => { const r = await fetch("http://127.0.0.1:" + process.env.PORT + "/auth/email/verify-code", { method: "POST", headers: { "content-type": "application/json" }, body: c }); console.log(r.status) })'   # 200
    unset codigo email
    ```
 
