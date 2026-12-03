@@ -199,11 +199,22 @@ export async function withChannelPosts<
       return async (cutOff: M[] = []) => {
         const answered = new Set<string>()
 
-        for (const [channel, from, upTo, count] of read)
-          if (cutOff.length > 0 && (await postedSince(channel, agentSessionId, count)))
-            answered.add(channel.sessionId)
+        for (const [channel, from, upTo, count] of read) {
+          const replied =
+            cutOff.length > 0 &&
+            (await postedSince(channel, agentSessionId, count).catch((error: unknown) => {
+              logError('agent.channel.wake_reply_lookup_failed', error, {
+                channel_id: channel.sessionId,
+                session_id: agentSessionId,
+              })
+
+              return false
+            }))
+
+          if (replied) answered.add(channel.sessionId)
           else if (upTo !== undefined)
             await unmarkChannelRead(channel.sessionId, agentSessionId, from, upTo)
+        }
 
         return cutOff.filter((message) => !answered.has(channelIdOf(message) ?? ''))
       }

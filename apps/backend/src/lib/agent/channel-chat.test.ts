@@ -1563,6 +1563,19 @@ describe('a channel wake cut off by a runtime restart', () => {
     expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
     expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toHaveLength(1)
   })
+
+  test('retries the original file wake after restart when the answer lookup fails', async () => {
+    await postFile()
+    const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
+    replyLookupUnavailable = true
+    await cutOff(pending)
+
+    expect(pending).toHaveLength(1)
+    expect((await listPendingUserMessages('agent-a-owner', 'agent-a')).map((m) => m.id)).toEqual(
+      pending.map((m) => m.id),
+    )
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
+  })
 })
 
 describe('a channel wake whose turn ran out of usage', () => {
