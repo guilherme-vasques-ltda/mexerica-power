@@ -12,7 +12,7 @@ import {
   verifyPreviewMcpToken,
 } from '@/lib/claude-code-preview/mcp-token'
 import { logError } from '@/lib/observability'
-import { requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
+import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 import { personalCredentials } from '@/models'
 
 import { accountRequired, chooseCredential } from './choose'
@@ -217,17 +217,19 @@ export async function googleCredentialFor(
   connectionId?: string,
   viaComposio = false,
 ): Promise<PersonalCredential | null> {
-  // Composio runs only the accounts connected through it, so a direct account never counts there.
+  const onlyManaged = viaComposio && (Boolean(connectionId) || directGoogleOAuthEnabled())
   const docs = await personalCredentials()
     .find({
       userId,
       provider,
       teamId,
-      ...(viaComposio && { composioAccountId: { $exists: true } }),
+      ...(onlyManaged && { composioAccountId: { $exists: true } }),
     })
     .toArray()
 
-  return chooseCredential(docs, connectionId)
+  const credential = chooseCredential(docs, connectionId)
+
+  return viaComposio && !credential?.composioAccountId ? null : credential
 }
 
 /** The token of an already resolved Google account. */

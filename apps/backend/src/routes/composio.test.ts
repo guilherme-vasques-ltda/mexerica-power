@@ -555,24 +555,33 @@ describe('agents running tools through Composio', () => {
     ])
   })
 
-  test('a direct OAuth account of the same member never takes part in execute', async () => {
+  test('Composio execute requires a choice when direct and managed identities coexist', async () => {
     const { composioAccountId: _, ...direct } = connection('owner', 'gmail', 'direct')
+    const managedId = String(saved[0]?._id)
+    const bearer = await turn('owner', true)
+    const tool = 'GMAIL_FETCH_EMAILS'
 
-    saved.push(direct)
+    saved.push({ ...direct, login: 'previous@example.test' })
+    const ambiguous = await execute(bearer, { tool })
 
-    const res = await execute(await turn('owner', true), { tool: 'GMAIL_FETCH_EMAILS' })
+    expect(ambiguous.status).toBe(409)
+    expect(await ambiguous.json()).toEqual({ code: 'personal_credential_account_required' })
+    expect(requests).toHaveLength(0)
+    expect((await execute(bearer, { tool, connectionId: String(direct._id) })).status).toBe(404)
+    expect(requests).toHaveLength(0)
 
-    expect(res.status).toBe(200)
+    expect((await execute(bearer, { tool, connectionId: managedId })).status).toBe(200)
     expect(requests[0]?.body).toMatchObject({ connected_account_id: 'ca_owner' })
   })
 
   test('a persisted Gmail pin selects exactly one managed account and never falls back', async () => {
     const second = connection('owner', 'gmail', 'ca_other')
+    const { composioAccountId: _, ...direct } = connection('owner', 'gmail', 'direct')
     const primaryId = String(saved[0]?._id)
     const secondId = String(second._id)
     const token = await turn('owner', true)
 
-    saved.push(second)
+    saved.push({ ...direct, login: 'previous@example.test' }, second)
     gmailGrant = { ids: [primaryId, secondId], activeId: secondId, revision: 1 }
     expect(
       (await execute(token, { tool: 'GMAIL_FETCH_EMAILS', connectionId: primaryId })).status,

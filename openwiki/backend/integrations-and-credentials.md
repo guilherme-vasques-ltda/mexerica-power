@@ -134,11 +134,12 @@ the server refuses to start or complete direct OAuth or hand out direct access
 tokens, and saved direct connections stay listed as unavailable. Connecting
 through Composio saves the managed connection separately; it does not replace
 the old direct connection or change which account a Bot uses. If both records
-exist and the Bot's token request does not identify an account, the server asks
-which account to use. To resume, choose the managed connection for the Bot, or
-disconnect the old direct connection in Connectors if the Bot has no account
-pinned. A Bot pinned to a direct connection must be pointed to the managed one
-explicitly. This setting does not affect signing into Mexerica.
+exist and the Bot does not identify an account, both the token request and the
+Composio execution request ask which account to use. To resume, choose the
+managed connection for the Bot, or disconnect the old direct connection in
+Connectors if the Bot has no account pinned. A Bot pinned to a direct connection
+must be pointed to the managed one explicitly. This setting does not affect
+signing into Mexerica.
 
 ## Connectors and sharing
 
