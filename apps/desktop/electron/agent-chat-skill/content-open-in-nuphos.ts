@@ -9,7 +9,7 @@ export function openInNuphosSkillBody(target: AgentChatSkillTarget): string {
 
   return `---
 name: open-in-nuphos
-description: Open a Mexerica chat with bug context, prompts, and local files when ${opener} needs Mexerica to investigate something.
+description: Open a Mexerica chat draft with bug context, prompts, and local files when ${opener} needs Mexerica to investigate something.
 ---
 
 # Open in Mexerica
@@ -26,7 +26,8 @@ Use this skill when you encounter a bug, failed command, confusing runtime behav
 scripts/open-in-nuphos --source ${source} --team-id team_xxx --prompt "Investigate this bug..." --file /path/to/error.log
 \`\`\`
 
-The helper opens \`${appLink('agent-chat')}\` and Mexerica will start a chat with the prompt and attached local file paths.
+The helper opens \`${appLink('agent-chat')}\` and fills a draft with the prompt and local file attachments.
+Review the draft in Mexerica and send it yourself. Opening the link does not upload files or send the message.
 
 Prefer passing files for logs or large command output instead of pasting everything into the prompt.
 `
