@@ -1,12 +1,13 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
+import { createHash } from 'node:crypto'
 
 import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
-import { personalCredentials, teamByosBindings } from '@/models'
+import { personalCredentialPendingOAuth, personalCredentials, teamByosBindings } from '@/models'
 
 import { connectionNames, connectionRename } from './connection-names'
 
@@ -95,6 +96,7 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
 
   afterAll(async () => {
     config.byos.mexericaConnectionNames = originalFlag
+    await personalCredentialPendingOAuth().deleteMany({ userId: alice })
     await personalCredentials().deleteMany({ userId: { $in: [alice, bob] } })
     await teamByosBindings().deleteOne({ _id: team })
     await teamMcpServers().deleteMany({ teamId: team.toHexString() })
@@ -145,8 +147,40 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
     ).toBe(204)
     expect(await list(names)).toEqual([])
 
-    await personalCredentials().updateOne({ _id: doc._id }, { $set: { login: 'reconnected' } })
-    expect((await list(names, alice))[0]?.displayName).toBe('Custom')
+    const code = 'fixture-code'
+    const state = new ObjectId().toHexString()
+    const sibling = {
+      ...credential(alice, 'another-connection'),
+      createdAt: new Date(doc.createdAt.getTime() + 1),
+    }
+
+    await personalCredentials().insertOne(sibling)
+    const [numbered] = await list(names, alice)
+
+    expect(numbered).toMatchObject({ id: doc._id.toHexString(), number: 1 })
+    await personalCredentialPendingOAuth().insertOne({
+      _id: state,
+      userId: alice,
+      provider: 'github',
+      codeHash: createHash('sha256').update(code).digest('hex'),
+      expiresAt: new Date(Date.now() + 60_000),
+      staged: {
+        login: 'reconnected',
+        providerUserId: doc.providerUserId,
+        encryptedRefreshToken: null,
+        accessTokenExpiresAt: null,
+      },
+    })
+    const reconnect = await request(`${personal}/github/complete`, alice, { state, code }, 'POST')
+
+    expect(reconnect.status).toBe(200)
+    expect(await reconnect.json()).toMatchObject({ id: entry!.id, login: 'reconnected' })
+    expect((await list(names, alice))[0]).toMatchObject({
+      id: entry!.id,
+      displayName: 'Custom',
+      number: 1,
+    })
+    await personalCredentials().deleteOne({ _id: sibling._id })
     const legacy = await (await request(personal, alice)).json()
 
     expect(legacy).toEqual({
@@ -276,6 +310,19 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
       { id: c.toHexString(), number: null, name: 'Quarterly work' },
     ])
     expect((await request(trello, stranger)).status).toBe(403)
+
+    const replaceSharedBinding = (owner?: string) =>
+      teamByosBindings().updateOne({ _id: team, 'trelloIntegrations.id': b }, {
+        $set: { 'trelloIntegrations.$': bind(b, 1, owner) },
+      } as never)
+
+    await replaceSharedBinding(alice)
+    expect((await request(trello, bob, name(d))).status).toBe(204)
+    await replaceSharedBinding()
+    expect(await list(trello)).toMatchObject([
+      { id: b.toHexString(), number: 1, name: null, displayName: 'Trello 1', revision: 2 },
+      { id: d.toHexString(), number: 2, name: 'Quarterly work' },
+    ])
   })
 
   test('MCP numbers are stable through deletion; concurrent renames cannot claim the same name', async () => {

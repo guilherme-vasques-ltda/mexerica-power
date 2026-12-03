@@ -136,17 +136,26 @@ export async function connectionNames(
       }
       entries.set(id, entry)
     }
+    let claimedName: string | null = null
+
     if (rename) {
       const target = ordered.find((row) => row.id === rename.id && row.editable)
 
       if (!target) throw new AppError(404, 'connection_not_found', 'Connection not found')
       renameEntry(entries, target, rename, serviceLabel)
+      claimedName = entries.get(target.id)?.name ?? null
     }
 
     for (const { id, outsideSpace } of rows) {
       const entry = stored.get(id)
 
-      if (outsideSpace && entry) entries.set(id, entry)
+      if (!outsideSpace || !entry) continue
+      entries.set(
+        id,
+        claimedName && entry.name && nameKey(entry.name) === nameKey(claimedName)
+          ? { ...entry, name: null, revision: entry.revision + 1 }
+          : entry,
+      )
     }
     const saved = [...entries.values()].filter(
       ({ number, revision }) => number !== null || revision > 0,

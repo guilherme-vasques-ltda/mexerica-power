@@ -179,6 +179,9 @@ space. Numbers are assigned in creation order when the names API first sees
 multiple connections of one service in that space. Assigned numbers never
 change within that space, and deleting a connection does not free its number.
 Names and numbers do not transfer between spaces in this API.
+If a connection leaves a space on the existing access API, it does not reserve
+its former name there. If another connection claims that name, the original
+connection uses its automatic label on return and keeps its number in that space.
 
 The names API only changes display metadata stored apart from the credentials.
 Clients that use the original API still read and write the original fields;
