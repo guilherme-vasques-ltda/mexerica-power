@@ -84,7 +84,9 @@ for (const name of ['dark', 'light'] as const) {
     }
   })
 
-  test(`${name}: the icon in text.primary clears the floor on hovered and selected tiles`, () => {
+  test(`${name}: the active icon, in text.primary, clears the floor on both active tiles`, () => {
+    // In the light theme tabs mark the page shown with state.hover and Stats with
+    // state.selected; in both themes Connectors and Settings use state.selected while open.
     for (const state of ['state.hover', 'state.selected']) {
       for (const [part, alpha] of Object.entries(PARTS)) {
         const measured = ratio(theme, 'text.primary', tile(theme, state), alpha)
@@ -95,24 +97,6 @@ for (const name of ['dark', 'light'] as const) {
     }
   })
 }
-
-test('the rail uses the selected token instead of the hover token for its active pages', () => {
-  const css = readFileSync(new URL('../shell/app-rail.css', import.meta.url), 'utf8')
-
-  assert.match(
-    css,
-    /\.sidebar-page-indicator\.is-active,\s*\[data-app-rail\] \[data-rail-page\]\[aria-pressed='true'\] \{\s*background: var\(--sidebar-overlay-active\);/,
-  )
-  assert.notDeepEqual(tile(themes.light, 'state.selected'), tile(themes.light, 'state.hover'))
-  assert.notDeepEqual(
-    over(
-      opaque(themes.dark, RAIL_ICON_ACTIVE_DARK.tile),
-      opaque(themes.dark, 'surface.canvas'),
-      RAIL_ICON_ACTIVE_DARK.tileAlpha,
-    ),
-    tile(themes.dark, 'state.hover'),
-  )
-})
 
 /**
  * The dark theme's page shown is Orange on an Orange tile. The solid parts read as text

@@ -1,5 +1,0 @@
-[data-app-rail] .sidebar-page-tab:not(.is-lifted) .sidebar-page-indicator.is-active,
-[data-app-rail] [data-rail-page][aria-pressed='true'] {
-  background: var(--sidebar-overlay-active);
-  color: rgb(var(--color-text-primary));
-}
