@@ -49,19 +49,16 @@ jobs:
           path: pr
           fetch-depth: 0
           persist-credentials: false
-      # Bootstrap: until scripts/mexerica/ exists on the base (the pull request
-      # that adds it), the pull request's copy runs, with a warning. Once it is
-      # on main this branch is never taken, and a missing script fails.
+      # The check scripts come from the base only. A base without them fails
+      # the job; the pull request's copy never runs.
       - name: Pick the base branch's scripts
         id: tools
         run: |
-          if [ -d base/scripts/mexerica ]; then
-            echo "dir=$GITHUB_WORKSPACE/base/scripts/mexerica" >>"$GITHUB_OUTPUT"
-          else
-            echo "::warning::Bootstrap: the base has no scripts/mexerica yet, so the pull request's copy runs"
-            cp -R pr/scripts/mexerica "$RUNNER_TEMP/mexerica"
-            echo "dir=$RUNNER_TEMP/mexerica" >>"$GITHUB_OUTPUT"
+          if [ ! -d base/scripts/mexerica ]; then
+            echo "::error::The base has no scripts/mexerica, so there are no trusted check scripts to run"
+            exit 1
           fi
+          echo "dir=$GITHUB_WORKSPACE/base/scripts/mexerica" >>"$GITHUB_OUTPUT"
       - id: filter
         env:
           TOOLS: ${{ steps.tools.outputs.dir }}
@@ -136,19 +133,16 @@ jobs:
       - name: Install the base branch's dependencies
         working-directory: base
         run: bun install --frozen-lockfile
-      # Bootstrap: until scripts/mexerica/ exists on the base (the pull request
-      # that adds it), the pull request's copy runs, with a warning. Once it is
-      # on main this branch is never taken, and a missing script fails.
+      # The check scripts come from the base only. A base without them fails
+      # the job; the pull request's copy never runs.
       - name: Pick the base branch's scripts
         id: tools
         run: |
-          if [ -d base/scripts/mexerica ]; then
-            echo "dir=$GITHUB_WORKSPACE/base/scripts/mexerica" >>"$GITHUB_OUTPUT"
-          else
-            echo "::warning::Bootstrap: the base has no scripts/mexerica yet, so the pull request's copy runs"
-            cp -R pr/scripts/mexerica "$RUNNER_TEMP/mexerica"
-            echo "dir=$RUNNER_TEMP/mexerica" >>"$GITHUB_OUTPUT"
+          if [ ! -d base/scripts/mexerica ]; then
+            echo "::error::The base has no scripts/mexerica, so there are no trusted check scripts to run"
+            exit 1
           fi
+          echo "dir=$GITHUB_WORKSPACE/base/scripts/mexerica" >>"$GITHUB_OUTPUT"
       # Prettier, its config and ignore lists come from the base; the files come
       # from the pull request's Git objects. Files that were already unformatted
       # on the base only warn.
@@ -267,34 +261,23 @@ jobs:
     permissions:
       contents: read
     steps:
-      # The base branch is the trusted copy, in base/: scripts, tools and policy
-      # come from it. The pull request is checked out beside it, in pr/, as data
-      # to judge. Neither tree is inside the other, so no config, ignore file or
-      # plugin lookup in one can reach the other.
+      # The verdict script comes from the base branch, in base/. This job reads
+      # nothing from the pull request.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           path: base
           persist-credentials: false
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          path: pr
-          sparse-checkout: scripts/mexerica
-          persist-credentials: false
-      # Bootstrap: until scripts/mexerica/ exists on the base (the pull request
-      # that adds it), the pull request's copy runs, with a warning. Once it is
-      # on main this branch is never taken, and a missing script fails.
+      # The check scripts come from the base only. A base without them fails
+      # the job; the pull request's copy never runs.
       - name: Pick the base branch's scripts
         id: tools
         run: |
-          if [ -d base/scripts/mexerica ]; then
-            echo "dir=$GITHUB_WORKSPACE/base/scripts/mexerica" >>"$GITHUB_OUTPUT"
-          else
-            echo "::warning::Bootstrap: the base has no scripts/mexerica yet, so the pull request's copy runs"
-            cp -R pr/scripts/mexerica "$RUNNER_TEMP/mexerica"
-            echo "dir=$RUNNER_TEMP/mexerica" >>"$GITHUB_OUTPUT"
+          if [ ! -d base/scripts/mexerica ]; then
+            echo "::error::The base has no scripts/mexerica, so there are no trusted check scripts to run"
+            exit 1
           fi
+          echo "dir=$GITHUB_WORKSPACE/base/scripts/mexerica" >>"$GITHUB_OUTPUT"
       - name: Decide
         env:
           TOOLS: ${{ steps.tools.outputs.dir }}
