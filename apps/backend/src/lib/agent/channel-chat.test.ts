@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
@@ -48,8 +49,31 @@ import type * as dbActual from '@/lib/db'
 const TEAM = 'team'
 let memory = portabilityDb()
 let wakes: Parameters<TurnRunner['claimAgentRunOrEnqueue']>[0][] = []
+let replyLookupUnavailable = false
 
-useDb({ db: (() => memory) as unknown as typeof dbActual.db })
+useDb({
+  db: (() => ({
+    ...memory,
+    collection: (name: string) => {
+      const collection = memory.collection(name)
+
+      if (name !== 'agent_messages') return collection
+
+      return {
+        ...collection,
+        findOne: async (
+          query: Parameters<typeof collection.findOne>[0],
+          options?: Parameters<typeof collection.findOne>[1],
+        ) => {
+          if (replyLookupUnavailable && 'metadata.sender.id' in query)
+            throw new Error('Reply lookup unavailable')
+
+          return collection.findOne(query, options)
+        },
+      }
+    },
+  })) as unknown as typeof dbActual.db,
+})
 // The in-memory store has no bulkWrite, so the append writes each row itself.
 const installAgentDb = useAgentDb({
   appendConversationMessages: async ({ sessionId, userId, messages }) => {
@@ -195,6 +219,7 @@ const wokenSessions = () => wakes.map((wake) => wake.sessionId).sort((a, b) => a
 
 beforeEach(async () => {
   memory = portabilityDb()
+  replyLookupUnavailable = false
   wakes = []
   posts = 0
   running = new Map()
@@ -1051,6 +1076,36 @@ describe('reading a channel', () => {
     expect((await channel()).agentReadIndex?.['agent-a']).toBe(2)
   })
 
+  test('requeues a temporarily refused wake when checking for an answer would fail', async () => {
+    await say('needs a reply')
+    const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
+
+    await wakeTurn(async () => {
+      replyLookupUnavailable = true
+      throw new AppError(409, 'runtime_not_accepting_message', 'Busy.')
+    })
+
+    expect(pending).toHaveLength(1)
+    expect((await listPendingUserMessages('agent-a-owner', 'agent-a')).map((m) => m.id)).toEqual(
+      pending.map((m) => m.id),
+    )
+  })
+
+  test('requeues a temporarily refused wake despite a post by the same Bot from another turn', async () => {
+    await say('needs a reply')
+    const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
+
+    await wakeTurn(async () => {
+      await postAsAgent('channel', { sessionId: 'agent-a', title: 'Bot' }, 'answer to another turn')
+      throw new AppError(409, 'runtime_not_accepting_message', 'Busy.')
+    })
+
+    expect(pending).toHaveLength(1)
+    expect((await listPendingUserMessages('agent-a-owner', 'agent-a')).map((m) => m.id)).toEqual(
+      pending.map((m) => m.id),
+    )
+  })
+
   test("an agent's own posts are not unread, so they never push others' off the page", async () => {
     await agentConversations().updateOne(
       { sessionId: 'channel' },
@@ -1371,7 +1426,7 @@ describe('an agent whose computer is offline', () => {
 })
 
 // The turn the wake started, its runtime restarting under it with `answer` said there first.
-async function cutOff(pending: PendingUserMessage[], answer?: string) {
+async function cutOff(pending: PendingUserMessage[], answer?: string, replyTo?: number) {
   const agent = (await agentConversations().findOne({ sessionId: 'agent-a' }))!
 
   installTurnRunner({
@@ -1381,7 +1436,7 @@ async function cutOff(pending: PendingUserMessage[], answer?: string) {
       return { mode: 'queued' }
     },
     runAgentForTrigger: async () => {
-      if (answer) await postAsAgent('channel', agent, answer)
+      if (answer) await postAsAgent('channel', agent, answer, [], replyTo)
 
       return { status: 'completed', finishReason: 'connection-lost' }
     },
@@ -1484,5 +1539,142 @@ describe('a channel wake cut off by a runtime restart', () => {
     expect((await listPendingUserMessages('agent-a-owner', 'agent-a')).map((m) => m.id)).toEqual([
       fire.id,
     ])
+  })
+
+  const postFile = async () =>
+    postChannelMessage(await channel(), {
+      id: 'first-file',
+      text: 'see the attachment',
+      metadata: person,
+      files: [{ type: 'transfer-upload', groupId: 'g1', status: 'ready', files: [] }],
+    })
+
+  test('retries a file wake after restart despite a Bot post with no proven link to the wake', async () => {
+    await postFile()
+    const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
+
+    await cutOff(pending, 'here')
+
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
+    expect(pending).toHaveLength(1)
+    expect((await listPendingUserMessages('agent-a-owner', 'agent-a')).map((m) => m.id)).toEqual(
+      pending.map((m) => m.id),
+    )
+  })
+
+  test('retries a file wake after restart when the Bot explicitly answered an earlier post', async () => {
+    await say('earlier question')
+    await catchUp()
+    await agentConversations().updateOne(
+      { sessionId: 'channel' },
+      { $set: { 'agentReadIndex.agent-a': 0 } },
+    )
+    await postFile()
+    const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
+
+    await cutOff(pending, 'answer to the earlier question', 0)
+
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(0)
+    expect(pending).toHaveLength(1)
+    expect((await listPendingUserMessages('agent-a-owner', 'agent-a')).map((m) => m.id)).toEqual(
+      pending.map((m) => m.id),
+    )
+  })
+
+  test('retries an unanswered file post and leaves the file unread after restart', async () => {
+    await postFile()
+    await cutOff(await listPendingUserMessages('agent-a-owner', 'agent-a'))
+
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
+    expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toHaveLength(1)
+  })
+
+  test('retries a mixed page after restart when the Bot posted about its unread text', async () => {
+    await say('unread question')
+    await postFile()
+    const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
+
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
+    expect(
+      (await readChannelMessages(await channel(), 'agent-a', 'agent-a-owner', true)).upTo,
+    ).toBe(0)
+    await cutOff(pending, 'answer to the text, not the file', 0)
+
+    expect(pending).toHaveLength(1)
+    expect((await listPendingUserMessages('agent-a-owner', 'agent-a')).map((m) => m.id)).toEqual(
+      pending.map((m) => m.id),
+    )
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
+  })
+
+  test('retries the original text wake after restart when the answer lookup fails', async () => {
+    await say('needs a reply')
+    const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
+
+    replyLookupUnavailable = true
+    await cutOff(pending)
+
+    expect(pending).toHaveLength(1)
+    expect((await listPendingUserMessages('agent-a-owner', 'agent-a')).map((m) => m.id)).toEqual(
+      pending.map((m) => m.id),
+    )
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
+  })
+})
+
+describe('a channel wake whose turn ran out of usage', () => {
+  const failures = async () =>
+    (await channel()).timelineEvents?.filter((event) => event.kind === 'agent_reply_failed') ?? []
+  const failAfter = async (answer?: string) => {
+    const agent = (await agentConversations().findOne({ sessionId: 'agent-a' }))!
+
+    installTurnRunner({
+      claimAgentRunOrEnqueue: async (args) => {
+        await enqueuePendingUserMessage(args.userId, args.sessionId, args.message)
+
+        return { mode: 'queued' }
+      },
+      runAgentForTrigger: async () => {
+        if (answer) await postAsAgent('channel', agent, answer)
+        throw new OpenAbRpcError(
+          '**Internal Error** (code: -32603)\nInternal error: You’ve hit your usage limit',
+          -32603,
+        )
+      },
+    })
+    const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
+
+    await clearPendingUserMessages('agent-a-owner', 'agent-a')
+    await runTurn(
+      { userId: 'agent-a-owner', teamId: TEAM, targetSessionId: 'agent-a' },
+      agent,
+      'agent.resource',
+      pending,
+    )
+  }
+
+  beforeEach(async () => {
+    await agentConversations().updateOne(
+      { sessionId: 'channel' },
+      { $set: { agentSessionIds: ['agent-a'], 'agentReadIndex.agent-a': -1 } },
+    )
+  })
+
+  test('waits for the reset even when the same Bot posted before the limit', async () => {
+    await say('anyone there?')
+    await failAfter('here')
+
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
+    expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toHaveLength(1)
+    expect(await failures()).toHaveLength(1)
+  })
+
+  test('waits for the reset when the Bot had not answered yet', async () => {
+    await say('anyone there?')
+    await failAfter()
+
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
+    expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toHaveLength(1)
+    expect(await failures()).toHaveLength(1)
   })
 })

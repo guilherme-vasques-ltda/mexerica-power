@@ -161,6 +161,7 @@ with the list from the `main` branch: your change must not add files to it.
 
 - Bun for `apps/backend`.
 - Node.js 22 and pnpm 10 for `apps/desktop`.
+- `jq` for `bun run test` at the repository root. The CI tests run the same filter as the workflow.
 - Docker (Docker Desktop, or Docker Engine with Compose v2.24+) and `openssl` for the local stack `bun run dev` runs on.
 - Rust, installed with [rustup](https://rustup.rs), for the Local runtime's `openab` binary, which
   `bun run dev` builds from `apps/runtime/openab`. The build installs the pinned toolchain itself.

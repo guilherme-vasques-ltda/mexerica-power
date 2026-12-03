@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -25,6 +26,13 @@ test('a manual run says a person pressed Run now', () => {
 
 test('a webhook run says an external system called in', () => {
   assert.equal(triggerRunLabel({ id: 't1', kind: 'webhook' })?.label, 'Webhook')
+})
+
+test('an email or calendar run says an account event woke it, not a webhook', () => {
+  assert.deepEqual(triggerRunLabel({ id: 't1', kind: 'event' }), {
+    label: 'Event',
+    description: 'Fired by an email or calendar event',
+  })
 })
 
 test('a legacy alert run from an older backend carries no badge', () => {

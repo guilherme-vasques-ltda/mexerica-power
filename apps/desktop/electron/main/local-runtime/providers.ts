@@ -7,7 +7,10 @@ import { brandText } from '../../../src/mexerica/brand.ts'
 
 import type { LocalAgentProvider } from '../../../src/api/local-agent-providers.ts'
 
-export { LOCAL_AGENT_PROVIDERS } from '../../../src/api/local-agent-providers.ts'
+export {
+  LOCAL_AGENT_PROVIDERS,
+  WINDOWS_UNSUPPORTED_LOCAL_AGENT_PROVIDERS,
+} from '../../../src/api/local-agent-providers.ts'
 export type { LocalAgentProvider } from '../../../src/api/local-agent-providers.ts'
 
 export const LOCAL_AGENT_NAMES: Record<LocalAgentProvider, string> = {
