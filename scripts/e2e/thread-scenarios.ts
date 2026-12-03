@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Scenarios about the threads a Task starts: the cards it shows for them and the model they start on.
 import { agentEvents, agentLog, delegatedTurn } from './agent-log.ts'
 import { listedConversations } from './channel-helpers.ts'

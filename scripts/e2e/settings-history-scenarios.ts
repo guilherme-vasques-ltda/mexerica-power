@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #3699: every change of a conversation's model is recorded, whoever made it and from where,
 // and shows as one line among the messages.
 import { agentLog } from './agent-log.ts'

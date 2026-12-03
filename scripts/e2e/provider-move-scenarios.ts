@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #3709: a Task that moves to another provider and back keeps a named model and effort.
 import { agentLog } from './agent-log.ts'
 import { artifacts } from './processes.ts'

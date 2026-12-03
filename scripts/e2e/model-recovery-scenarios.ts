@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #4261: a Task moved to an agent whose model read had failed opened an empty picker that
 // said the list had not been reported yet, and trying again asked that computer nothing. A
 // computer of its own runs the fixture agent as Codex, with discovery failing until let through.

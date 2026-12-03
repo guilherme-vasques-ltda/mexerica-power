@@ -526,6 +526,28 @@ Modified paths for desktop permission recovery:
 - apps/desktop/src/i18n/locales/zh-CN.json
 - apps/desktop/src/i18n/locales/zh-TW.json
 
+Modified inherited paths for the Desktop chat model picker:
+
+- apps/desktop/src/components/agent/panel/Composer.tsx
+- apps/desktop/src/components/agent/panel/ModelFooter.tsx
+- apps/desktop/src/components/agent/panel/ModelSelector.tsx
+- apps/desktop/src/components/agent/panel/panelHomeView.tsx
+- apps/desktop/src/i18n/locales/es.json
+- apps/desktop/src/i18n/locales/id.json
+- apps/desktop/src/i18n/locales/ja.json
+- apps/desktop/src/i18n/locales/ko.json
+- apps/desktop/src/i18n/locales/th.json
+- apps/desktop/src/i18n/locales/zh-CN.json
+- apps/desktop/src/i18n/locales/zh-TW.json
+- scripts/e2e/channel/bot-settings.ts
+- scripts/e2e/model-recovery-scenarios.ts
+- scripts/e2e/provider-move-scenarios.ts
+- scripts/e2e/runtime-scenarios.ts
+- scripts/e2e/settings-history-scenarios.ts
+- scripts/e2e/thread-scenarios.ts
+
+The locale files listed above are JSON and cannot carry comments.
+
 Mexerica Desktop bundles the Nunito variable font, Copyright 2014 The Nunito
 Project Authors, under the SIL Open Font License, Version 1.1. The full license
 ships with the Desktop assets as licenses/Nunito-OFL.txt.
