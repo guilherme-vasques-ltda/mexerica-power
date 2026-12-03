@@ -1,8 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { afterEach, expect, mock, test } from 'bun:test'
+import { afterEach, expect, spyOn, test } from 'bun:test'
 
 import * as runtimeFile from '@/lib/claude-code-preview/runtime-file'
-import { buildDouble, makeInstaller } from '@/lib/test/double-registry'
 import { useFileTransferService } from '@/lib/test/doubles/file-transfer-service'
 
 import { importBotFiles } from './files'
@@ -19,16 +18,9 @@ useFileTransferService({
   resolveDownloads: () => Promise.resolve({ files: [{ downloadUrl }] }),
 })
 
-const runtimeSpec = '@/lib/claude-code-preview/runtime-file'
-const runtimeDouble = buildDouble(runtimeSpec, runtimeFile)
-await mock.module(runtimeSpec, () => runtimeDouble)
-const importRuntimeFile = mock(async () => {})
-makeInstaller<typeof runtimeFile>(runtimeSpec)({ importRuntimeFile })
-
 const realFetch = globalThis.fetch
 afterEach(() => {
   globalThis.fetch = realFetch
-  importRuntimeFile.mockClear()
 })
 
 const data = new Uint8Array([1, 2, 3, 4])
@@ -52,6 +44,7 @@ test.each([
     Buffer.concat([Buffer.alloc(1), data, Buffer.alloc(1)], 6).subarray(1, 5),
   ],
 ] as const)('imports exactly the selected bytes for %s', async (_name, bytes) => {
+  using importRuntimeFile = spyOn(runtimeFile, 'importRuntimeFile').mockResolvedValue(undefined)
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     expect(input).toBe(uploadUrl)
     expect(init?.method).toBe('PUT')
