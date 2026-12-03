@@ -8,7 +8,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/me
 import { t } from '../../i18n'
 import { BRAND_APP_ICON } from '../../mexerica/brandAssets'
 
-const PRIVACY = 'https://nuphos.ai/privacy'
+const PRIVACY = 'https://www.mexerica.app/privacy'
 
 /**
  * The AI data sharing notice, as iOS shows it before anything can reach an

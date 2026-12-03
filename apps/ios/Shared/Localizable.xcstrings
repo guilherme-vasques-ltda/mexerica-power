@@ -7272,19 +7272,19 @@
         }
       }
     },
-    "By continuing, you agree to our [Terms of Service](https://nuphos.ai/terms) and [Privacy Policy](https://nuphos.ai/privacy)." : {
+    "By continuing, you agree to our [Terms of Service](https://www.mexerica.app/terms) and [Privacy Policy](https://www.mexerica.app/privacy)." : {
       "comment" : "Legal text",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "继续即表示你同意我们的[服务条款](https://nuphos.ai/terms)和[隐私政策](https://nuphos.ai/privacy)。"
+            "value" : "继续即表示你同意我们的[服务条款](https://www.mexerica.app/terms)和[隐私政策](https://www.mexerica.app/privacy)。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "繼續即表示你同意我們的[服務條款](https://nuphos.ai/terms)與[隱私權政策](https://nuphos.ai/privacy)。"
+            "value" : "繼續即表示你同意我們的[服務條款](https://www.mexerica.app/terms)與[隱私權政策](https://www.mexerica.app/privacy)。"
           }
         }
       }

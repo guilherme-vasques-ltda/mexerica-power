@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import PhotosUI
 import SwiftUI
 
@@ -104,7 +105,7 @@ struct ProfileSheet: View {
                         .onChange(of: sendUsageData) { _, on in
                             Analytics.shared.setSendUsageData(on, user: session.user)
                         }
-                    Link("Privacy policy", destination: URL(string: "https://nuphos.ai/privacy")!)
+                    Link("Privacy policy", destination: URL(string: "https://www.mexerica.app/privacy")!)
                     if session.aiConsentAccepted {
                         Button("Withdraw AI data sharing permission") {
                             Task {
