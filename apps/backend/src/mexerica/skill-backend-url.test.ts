@@ -69,6 +69,7 @@ describe.each(['unset', 'empty'] as const)('skill backend URL %s', (state) => {
     try {
       for (const path of [script, '_runtime/scripts/nuphos-api.sh']) {
         const file = join(bundle, path)
+
         mkdirSync(dirname(file), { recursive: true })
         copyFileSync(join(skills, path), file)
         chmodSync(file, 0o755)
