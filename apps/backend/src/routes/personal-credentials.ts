@@ -31,6 +31,7 @@ import { NAMES } from '@/lib/personal-credentials/exchange'
 import { isGoogleProvider, teamGoogleClient } from '@/lib/personal-credentials/google'
 import { zv } from '@/lib/validate'
 import { requireAuth } from '@/middleware/auth'
+import { appLink } from '@/mexerica/app-link'
 import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
 import { legacyGmailId, requireGmailAccount } from '@/mexerica/gmail-policy'
 import { gmailAccountRoutes } from '@/mexerica/gmail-routes'
@@ -45,7 +46,7 @@ export const personalCredentialRoutes = new Hono<{ Variables: AuthVariables }>()
 personalCredentialRoutes.route('/gmail-accounts', gmailAccountRoutes)
 
 // The approver's app claims the staged grant with its signed-in session.
-const DESKTOP_RETURN = 'nuphos://personal-credential'
+const DESKTOP_RETURN = appLink('personal-credential')
 
 function providerParam(value: string | undefined): PersonalCredentialProvider {
   if (!PERSONAL_CREDENTIAL_PROVIDERS.includes(value as PersonalCredentialProvider)) {

@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Must stay first: it sets userData before any other module reads it.
 // eslint-disable-next-line import-x/order -- the order is the point
 import { userDataDir } from './main/app-paths'
 import path from 'node:path'
 
 import { app, BrowserWindow, ipcMain, nativeTheme, net, session } from 'electron'
+
+import { publicScheme } from '../../backend/src/mexerica/app-link.ts'
 
 import {
   initMainAnalytics,
@@ -113,13 +116,13 @@ for (const stream of [process.stdout, process.stderr]) {
 
 registerAppScheme()
 
-// Custom URL scheme used by the GitHub App setup redirect.
-// Dev Electron identifies as com.github.electron, so do not steal the production
-// nuphos:// handler unless a local deep-link test explicitly opts in.
+// Custom URL scheme used by app links and OAuth callbacks.
+// Dev Electron identifies as com.github.electron, so do not steal the
+// production handler unless a local deep-link test explicitly opts in.
 if (!isDev) {
-  app.setAsDefaultProtocolClient(githubInstall.GITHUB_PROTOCOL)
+  app.setAsDefaultProtocolClient(publicScheme)
 } else if (process.env.ATLAS_REGISTER_NUPHOS_PROTOCOL === '1' && process.argv.length >= 2) {
-  app.setAsDefaultProtocolClient(githubInstall.GITHUB_PROTOCOL, process.execPath, [
+  app.setAsDefaultProtocolClient(publicScheme, process.execPath, [
     path.resolve(process.argv[1] ?? ''),
   ])
 }
@@ -235,6 +238,11 @@ app
     registerAppProtocolHandler()
 
     restoreWindows()
+    if (process.platform !== 'darwin') {
+      const url = findDeepLinkInArgv(process.argv)
+
+      if (url) handleDeepLink(url)
+    }
     flushPendingDeepLinks()
     app.on('activate', () => {
       showMainWindow()

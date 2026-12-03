@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import ai.nuphos.android.data.NuphosWeb
@@ -54,7 +55,7 @@ class NuphosLogicTest {
 
     @Test
     fun externalAccountTokenCannotBecomeLoginDelivery() {
-        assertNull(NuphosWeb.parseDelivery("nuphos://google-callback?token=abc123", "pending"))
+        assertNull(NuphosWeb.parseDelivery("mexerica://google-callback?token=abc123", "pending"))
         assertNull(NuphosWeb.parseDelivery("/callback?state=pending&token=abc123", "pending"))
     }
 

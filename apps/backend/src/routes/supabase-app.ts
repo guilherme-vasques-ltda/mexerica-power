@@ -8,6 +8,7 @@ import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { composioUserId, deleteComposioAccount } from '@/lib/personal-credentials/composio'
+import { appLink } from '@/mexerica/app-link'
 import { isMexericaConnectorAvailable } from '@/mexerica/connector-availability'
 import { supabasePendingOAuth } from '@/models'
 import { persistSupabaseBinding } from '@/routes/supabase-integrations'
@@ -34,7 +35,7 @@ export function supabaseOrganization(data: unknown): { id: string; name: string 
 supabaseAppRoutes.get('/setup', async (c) => {
   const state = c.req.query('state') ?? ''
   const back = (params: Record<string, string>) =>
-    desktopCallbackResponse(c, 'nuphos://supabase-callback', { state, ...params })
+    desktopCallbackResponse(c, appLink('supabase-callback'), { state, ...params })
 
   if (!isMexericaConnectorAvailable('supabase'))
     return back({

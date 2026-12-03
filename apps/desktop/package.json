@@ -109,14 +109,6 @@
       "dist/**/*",
       "dist-electron/**/*"
     ],
-    "protocols": [
-      {
-        "name": "Mexerica",
-        "schemes": [
-          "nuphos"
-        ]
-      }
-    ],
     "mac": {
       "target": [
         {

@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
+import ai.nuphos.android.BuildConfig
 import java.net.URI
 import java.net.URLDecoder
 import java.nio.charset.StandardCharsets
@@ -17,7 +19,7 @@ data class ConversationLink(val teamId: String, val conversationId: String) {
             parse(value)?.let { return it }
             if (value.length > 4096) return null
             val envelope = URI(value)
-            if (envelope.scheme != "nuphos" || envelope.rawAuthority != "open" ||
+            if (envelope.scheme != BuildConfig.PUBLIC_SCHEME || envelope.rawAuthority != "open" ||
                 !envelope.rawPath.isNullOrEmpty() || envelope.rawFragment != null) return null
             val fields = (envelope.rawQuery ?: return null).split('&')
             if (fields.size !in 1..2) return null

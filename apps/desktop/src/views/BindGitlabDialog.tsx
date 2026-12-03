@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ExternalLink, GitBranch, GitPullRequest, Loader2, Search } from 'lucide-react'
 import { Fragment, useRef, useState } from 'react'
 
@@ -11,7 +12,6 @@ import { t } from '../i18n'
 import { shareFromAllowList } from '../lib/bindingShare'
 
 import { BindShareField } from './bind-account/share-field'
-
 import { useResetOnKey } from './useResetOnKey'
 
 type Props = {
@@ -272,7 +272,7 @@ export function BindGitlabDialog({ open, teamId, onClose, onBound }: Props) {
                 .split('{scheme}')
                 .map((part, i) => (
                   <Fragment key={i}>
-                    {i > 0 && <span className="font-mono">nuphos://</span>}
+                    {i > 0 && <span className="font-mono">mexerica://</span>}
                     {part}
                   </Fragment>
                 ))}

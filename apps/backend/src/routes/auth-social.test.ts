@@ -241,7 +241,7 @@ for (const native of [true, false]) {
     async () => {
       const verifier = 'v'.repeat(43)
       const registration = await registerNativeSession({
-        redirectUri: 'nuphos://google-callback',
+        redirectUri: 'mexerica://google-callback',
         codeChallenge: createHash('sha256').update(verifier).digest('base64url'),
         codeChallengeMethod: 'S256',
         clientState: 'ios-state',

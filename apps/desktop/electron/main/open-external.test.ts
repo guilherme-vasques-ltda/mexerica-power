@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { before, mock, test } from 'node:test'
 
@@ -40,7 +41,7 @@ test('refuses other schemes and malformed URLs', async () => {
     'data:text/html,<script>alert(1)</script>',
     'vscode://file/tmp/x',
     'ms-msdt:/id PCWDiagnostic',
-    'nuphos://open?url=https://nuphos.ai',
+    'mexerica://open?url=https://nuphos.ai',
     ' file:///etc/passwd',
     '//example.com',
     'not a url',

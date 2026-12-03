@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
+import ai.nuphos.android.BuildConfig
 import android.net.Uri
 import java.io.IOException
 import java.net.URI
@@ -13,7 +15,7 @@ import java.security.MessageDigest
 /** Browser sign-in delivers a one-time code to a private loopback listener. */
 object NuphosWeb {
     val SITE_URL: String get() = if (BackendOrigin.isCloud()) "https://nuphos.ai" else BackendOrigin.current
-    const val CALLBACK_SCHEME = "nuphos"
+    const val CALLBACK_SCHEME = BuildConfig.PUBLIC_SCHEME
     const val CALLBACK_HOST = "google-callback"
 
     sealed class CallbackResult {

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -59,7 +60,7 @@ test('a link is opened only as an http(s) or mailto URL', () => {
   for (const text of [
     ['java', 'script:alert(1)'].join(''),
     'file:///etc/passwd',
-    'nuphos://x',
+    'mexerica://x',
     `https://e.x/${'a'.repeat(2048)}`,
   ])
     assert.equal(readLink(text), null, text.slice(0, 30))

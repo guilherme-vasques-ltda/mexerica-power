@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import groovy.json.JsonSlurper
+
 plugins {
     id("com.google.gms.google-services") version "4.5.0" apply false
     alias(libs.plugins.android.application)
@@ -33,12 +35,17 @@ require(enabledIsolationFlags.size <= 1) {
     "Enable only one isolated fixture flag: ${enabledIsolationFlags.sorted().joinToString()}"
 }
 
+val identity = JsonSlurper().parse(rootProject.file("../backend/src/mexerica/identity.json")) as Map<*, *>
+val publicScheme = identity["publicScheme"] as String
+
 android {
     namespace = "ai.nuphos.android"
     compileSdk = 37
 
     defaultConfig {
         applicationId = "ai.nuphos.android"
+        manifestPlaceholders["mexericaScheme"] = publicScheme
+        buildConfigField("String", "PUBLIC_SCHEME", "\"$publicScheme\"")
         minSdk = 33
         targetSdk = 36
         versionCode = releaseVersionCode.toInt()

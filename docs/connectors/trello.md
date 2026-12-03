@@ -1,3 +1,5 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Trello
 
 Trello connections use Composio-managed OAuth1. Nuphos stores the connected-account
@@ -16,7 +18,7 @@ secret-storage service is required.
 The backend needs a public HTTPS origin, resolved like the other OAuth connectors:
 `NUPHOS_PUBLIC_BACKEND_URL`, or `NUPHOS_BACKEND_URL` when that is public. The generated
 Connect Link returns to `<origin>/trello-app/setup?state=…`, then opens the
-`nuphos://trello-callback` application link. Completion requires the initiating
+`mexerica://trello-callback` application link. Completion requires the initiating
 administrator's authenticated session and a one-time code. Trello always uses
 this deferred completion, including when legacy connectors bind immediately.
 

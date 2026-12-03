@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { publicProtocol } from '../../../backend/src/mexerica/app-link.ts'
+
 export type ConnectAgentLink = {
   /** The agent's ACP address, `ws(s)://host[:port]/acp`. */
   url: string
@@ -42,7 +45,7 @@ export function isConnectAgentLink(rawUrl: string): boolean {
   try {
     const url = new URL(rawUrl)
 
-    return url.protocol === 'nuphos:' && url.hostname === 'connect-runtime'
+    return url.protocol === publicProtocol && url.hostname === 'connect-runtime'
   } catch {
     return false
   }

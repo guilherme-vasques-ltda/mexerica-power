@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 @main struct SocialLoginTests {
@@ -5,7 +6,7 @@ import Foundation
         let state = "expected-state"
         let code = String(repeating: "c", count: 43)
         func parse(_ query: String) -> NuphosWeb.CallbackResult? {
-            NuphosWeb.parseCallback(URL(string: "nuphos://google-callback?\(query)")!, expectedState: state)
+            NuphosWeb.parseCallback(URL(string: "mexerica://google-callback?\(query)")!, expectedState: state)
         }
         precondition(parse("state=\(state)&code=\(code)") == .code(code))
         precondition(parse("state=wrong&code=\(code)") == nil)
@@ -16,8 +17,8 @@ import Foundation
         precondition(parse("state=\(state)&code=\(code)&error=cancelled") == .failure("Sign-in did not complete. Please try again."))
         precondition(parse("state=\(state)&code=\(code)&authuser=0") == .code(code))
         precondition(parse("state=\(state)&code=\(code)#") == .code(code))
-        precondition(NuphosWeb.parseCallback(URL(string: "nuphos://google-callback/?state=\(state)&code=\(code)")!, expectedState: state) == .code(code))
-        precondition(NuphosWeb.parseCallback(URL(string: "nuphos://other?state=\(state)&code=\(code)")!, expectedState: state) == nil)
+        precondition(NuphosWeb.parseCallback(URL(string: "mexerica://google-callback/?state=\(state)&code=\(code)")!, expectedState: state) == .code(code))
+        precondition(NuphosWeb.parseCallback(URL(string: "mexerica://other?state=\(state)&code=\(code)")!, expectedState: state) == nil)
         let verifier = try NuphosWeb.randomSecret()
         precondition(verifier.count == 43)
         precondition(NuphosWeb.challenge("dBjftJeZ4CVP-mB92K27uhbUJU1p1r_wW1gFWFOEjXk") == "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM")

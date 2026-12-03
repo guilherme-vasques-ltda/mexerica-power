@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { appLink } from '@/mexerica/app-link'
+
 import { Hono } from 'hono'
 
 import { executeFigmaTool } from '@/lib/byos/figma'
@@ -28,7 +31,7 @@ export function figmaUser(data: unknown): { id: string; handle: string; email: s
 figmaAppRoutes.get('/setup', async (c) => {
   const state = c.req.query('state') ?? ''
   const back = (params: Record<string, string>) =>
-    desktopCallbackResponse(c, 'nuphos://figma-callback', { state, ...params })
+    desktopCallbackResponse(c, appLink('figma-callback'), { state, ...params })
 
   if (!/^[a-f0-9]{48}$/iu.test(state)) return back({ error: 'invalid_state' })
   const pending = await figmaPendingOAuth().findOneAndDelete({ _id: state })
