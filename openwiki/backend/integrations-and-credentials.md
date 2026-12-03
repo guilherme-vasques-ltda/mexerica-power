@@ -179,6 +179,10 @@ As três rotas exigem sessão. Sem a flag ou a chave, as buscas recusam com 404.
 Gmail, Drive, Agenda, Trello, Figma, Supabase e Vercel ficam fora, assim como os
 serviços sem login e os MCPs personalizados do projeto no Composio.
 
+A sessão deve vir de um login da pessoa. As três rotas recusam com
+`403 session_required` as credenciais de CLI pessoal e de execução de agente,
+mesmo com o catálogo habilitado.
+
 ## OAuth apps
 
 Provider-specific install and OAuth callbacks are mounted per provider

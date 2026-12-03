@@ -2,21 +2,53 @@ import { expect, mock, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
+import { hashToken } from '@/lib/oauth/tokens'
+import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { health } from '@/routes/health'
 
 import { createComposioCatalog } from './composio-catalog'
 import { createComposioCatalogRoutes } from './composio-catalog-routes'
 
+import type { db } from '@/lib/db'
+
 const base = '/composio-catalog'
-const auth = { headers: { Authorization: 'Bearer catalog-test-session' } }
+const bearer = (token: string) => ({ headers: { Authorization: `Bearer ${token}` } })
+const auth = bearer('catalog-test-session')
+const cliToken = 'nup_catalog-fixture'
+const user = { id: '64b5f1c2e4b0a1d2c3e4f5aa' }
 const headers = { next_cursor: null, total_pages: 1, current_page: 1, total_items: 1 }
 
+useDb({
+  db: (() => ({
+    collection: (name: string) => ({
+      findOne: ({ secretHash }: { secretHash: string }) =>
+        Promise.resolve(
+          name === 'cli_tokens' && secretHash === hashToken(cliToken)
+            ? {
+                _id: { toHexString: () => 'cli-fixture-id' },
+                userId: user.id,
+                kind: 'personal',
+                name: 'Test terminal',
+                createdAt: new Date(),
+                lastUsedAt: new Date(),
+              }
+            : null,
+        ),
+    }),
+  })) as unknown as typeof db,
+})
+
 useIdentity({
-  authenticateToken: (token) =>
-    Promise.resolve(
-      token === 'catalog-test-session' ? { user: { id: '64b5f1c2e4b0a1d2c3e4f5aa' } } : null,
-    ),
+  authenticateToken: (token) => {
+    if (token === 'catalog-test-session') {
+      return Promise.resolve({ user, sessionId: 'fixture-sign-in' })
+    }
+    if (token === 'catalog-test-run') return Promise.resolve({ user, agentRun: true })
+
+    return Promise.resolve(null)
+  },
+  getNuphosUserForCredential: () => Promise.resolve(user),
 })
 
 function toolkit(slug: string, fields: Record<string, unknown> = {}) {
@@ -118,6 +150,21 @@ test('all catalog routes require a session and only expose GET', async () => {
   }
   expect(request).not.toHaveBeenCalled()
 })
+
+test.each([cliToken, 'catalog-test-run'])(
+  'a valid non-session credential cannot read any enabled catalog route (%s)',
+  async (token) => {
+    const { app, request } = setup()
+
+    for (const path of ['/capabilities', '/services', '/services/notion/actions']) {
+      const response = await app.request(base + path, bearer(token))
+
+      expect(response.status).toBe(403)
+      expect(await response.json()).toMatchObject({ error: { code: 'session_required' } })
+    }
+    expect(request).not.toHaveBeenCalled()
+  },
+)
 
 const legacy = ['gmail', 'googledrive', 'googlecalendar', 'trello', 'figma', 'supabase', 'vercel']
 

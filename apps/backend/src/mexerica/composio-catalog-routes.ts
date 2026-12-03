@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { createMiddleware } from 'hono/factory'
 
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
@@ -7,6 +8,13 @@ import { requireAuth } from '@/middleware/auth/core'
 import { catalogQuery, createComposioCatalog, toolkitSlug } from './composio-catalog'
 
 import type { AuthVariables } from '@/middleware/auth'
+
+const requireCatalogSession = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
+  if (!c.get('sessionId')) {
+    throw new AppError(403, 'session_required', 'Sign in to use the Composio catalog')
+  }
+  await next()
+})
 
 export function createComposioCatalogRoutes(
   flags: {
@@ -23,9 +31,11 @@ export function createComposioCatalogRoutes(
     await next()
   })
 
-  app.get('/capabilities', requireAuth, (c) => c.json(available() ? { composioCatalog: true } : {}))
+  app.get('/capabilities', requireAuth, requireCatalogSession, (c) =>
+    c.json(available() ? { composioCatalog: true } : {}),
+  )
 
-  app.get('/services', requireAuth, async (c) => {
+  app.get('/services', requireAuth, requireCatalogSession, async (c) => {
     if (!available()) {
       throw new AppError(404, 'composio_catalog_disabled', 'The Composio catalog is not available')
     }
@@ -33,7 +43,7 @@ export function createComposioCatalogRoutes(
     return c.json(await catalog.listServices(catalogQuery.parse(c.req.query())))
   })
 
-  app.get('/services/:slug/actions', requireAuth, async (c) => {
+  app.get('/services/:slug/actions', requireAuth, requireCatalogSession, async (c) => {
     if (!available()) {
       throw new AppError(404, 'composio_catalog_disabled', 'The Composio catalog is not available')
     }
