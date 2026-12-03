@@ -75,7 +75,9 @@ function renameEntry(
 
     if (
       reserved ||
-      [...entries.values()].some((other) => other.name !== null && nameKey(other.name) === key)
+      [...entries.values()].some(
+        (other) => other !== entry && other.name !== null && nameKey(other.name) === key,
+      )
     ) {
       throw new AppError(409, 'connection_name_unavailable', 'This name is not available')
     }

@@ -323,6 +323,11 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
       { id: b.toHexString(), number: 1, name: null, displayName: 'Trello 1', revision: 2 },
       { id: d.toHexString(), number: 2, name: 'Quarterly work' },
     ])
+    expect(
+      (await request(trello, bob, { ...name(d), name: 'Quarterly Work', revision: 1 })).status,
+    ).toBe(204)
+    expect((await list(trello))[1]).toMatchObject({ name: 'Quarterly Work', revision: 2 })
+    expect((await request(trello, bob, { ...name(b), revision: 2 })).status).toBe(409)
   })
 
   test('MCP numbers are stable through deletion; concurrent renames cannot claim the same name', async () => {
