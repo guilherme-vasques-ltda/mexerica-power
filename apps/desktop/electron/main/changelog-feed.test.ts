@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
@@ -8,8 +9,8 @@ const entry = {
   title: 'Slack 訊息來源標示',
   summary: '現在每則 Slack 訊息都會標示來源對話。',
   date: '2026-08-12',
-  coverUrl: 'https://nuphos.ai/changelog-assets/cover.png',
-  url: 'https://nuphos.ai/changelog/slack-message-origin',
+  coverUrl: 'https://www.mexerica.app/changelog-assets/cover.png',
+  url: 'https://www.mexerica.app/changelog/slack-message-origin',
 }
 
 describe('parseChangelogFeed', () => {
@@ -26,7 +27,7 @@ describe('parseChangelogFeed', () => {
 
   it('drops invalid entries but keeps valid ones', () => {
     const missingTitle = { ...entry, title: '' }
-    const foreignUrl = { ...entry, url: 'https://evil.example.com/x' }
+    const foreignUrl = { ...entry, url: 'https://nuphos.ai/changelog/slack-message-origin' }
     const badDate = { ...entry, date: 'not-a-date' }
 
     assert.deepEqual(

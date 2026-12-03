@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
 import { before, mock, test } from 'node:test'
@@ -103,7 +104,8 @@ test('only the browser partition accepts arbitrary HTTP pages and every guest is
     ['http://localhost:3000', 'persist:browser', true],
     ['file:///etc/passwd', 'persist:browser', false],
     ['https://example.com', '', false],
-    ['https://nuphos.ai/changelog/entry', '', true],
+    ['https://nuphos.ai/changelog/entry', '', false],
+    ['https://www.mexerica.app/changelog/entry', '', true],
   ] as const) {
     const preventDefault = mock.fn()
     const preferences = {

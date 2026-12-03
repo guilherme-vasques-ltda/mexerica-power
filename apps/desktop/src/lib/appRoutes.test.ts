@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -1113,11 +1114,11 @@ test('legacy aliases parse to the same navigation as their canonical form', () =
   }
 })
 
-// Full nuphos.ai URLs (what chat links and deep links actually carry) parse
+// Full app web URLs (what chat links and deep links actually carry) parse
 // the same as bare paths, including query strings.
 test('parser accepts absolute URLs and query params', () => {
   const parsed = navigationFromAppPath(
-    'https://nuphos.ai/teams/6a6198d06a7585a89e02775d/infra/aws/682033483399/cloudwatch-metrics',
+    'https://web.mexerica.app/teams/6a6198d06a7585a89e02775d/infra/aws/682033483399/cloudwatch-metrics',
   )
 
   assert.ok(parsed)

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -23,7 +24,7 @@ const { parseAtlasLink } = await server
     throw err
   })
 
-const BASE = 'https://nuphos.ai/teams/team-1/k8s'
+const BASE = 'https://web.mexerica.app/teams/team-1/k8s'
 
 test('parses canonical Kubernetes cluster links as cluster mentions', () => {
   assert.deepEqual(parseAtlasLink(`${BASE}/aws/account-1/us-east-1/prod/overview`), {
