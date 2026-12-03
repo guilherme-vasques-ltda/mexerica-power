@@ -124,12 +124,14 @@ const authConfigSpy = spyOn(composioClient, 'composioAuthConfigId').mockImplemen
   async (toolkit) => `ac_${toolkit}`,
 )
 const previousDirectOAuth = config.byos.mexericaGoogleDirectOAuth
+const previousNamedGmailAccounts = config.byos.mexericaGmailAccounts
 
 Object.assign(config.agent, { publicBackendUrl: 'https://api.nuphos.test/' })
 // Seals a team-client grant's PKCE verifier.
 Object.assign(config.byos.linear, { encryptionKey: 'k' })
 afterAll(() => {
   config.byos.mexericaGoogleDirectOAuth = previousDirectOAuth
+  config.byos.mexericaGmailAccounts = previousNamedGmailAccounts
   authConfigSpy.mockRestore()
   const { publicBackendUrl, linearKey, ...composio } = saveConfig
 
@@ -250,6 +252,7 @@ const connection = (userId: string, provider: string, id: string): Doc => ({
 
 beforeEach(() => {
   config.byos.mexericaGoogleDirectOAuth = false
+  config.byos.mexericaGmailAccounts = false
   Object.assign(config.byos.composio, COMPOSIO)
   teamClient = null
   accountStatus = 'ACTIVE'
@@ -484,6 +487,42 @@ describe('agents running tools through Composio', () => {
 
     expect(res.status).toBe(409)
     expect(await res.json()).toEqual({ code: 'personal_credential_via_composio' })
+  })
+
+  test('a legacy Bot without a pin must choose between its old direct and managed identities', async () => {
+    const { composioAccountId: _, ...direct } = connection('owner', 'gmail', 'direct')
+    const managedId = String(saved[0]?._id)
+    const bearer = await turn('owner', true)
+    const authorization = { Authorization: `Bearer ${bearer}` }
+
+    saved.push({ ...direct, login: 'previous@example.test', encryptedAccessToken: fakeSeal('old') })
+    const ambiguous = await app.request('/personal-credentials/gmail/token', {
+      headers: authorization,
+    })
+
+    expect(ambiguous.status).toBe(409)
+    expect(await ambiguous.json()).toEqual({ code: 'personal_credential_account_required' })
+    expect(requests).toHaveLength(0)
+    const blockedDirect = await app.request(
+      `/personal-credentials/gmail/token?connectionId=${String(direct._id)}`,
+      { headers: authorization },
+    )
+
+    expect(blockedDirect.status).toBe(409)
+    expect(await blockedDirect.json()).toEqual({ code: 'google_direct_oauth_disabled' })
+    const managed = await app.request(
+      `/personal-credentials/gmail/token?connectionId=${managedId}`,
+      {
+        headers: authorization,
+      },
+    )
+
+    expect(managed.status).toBe(409)
+    expect(await managed.json()).toEqual({ code: 'personal_credential_via_composio' })
+    expect(
+      (await execute(bearer, { tool: 'GMAIL_FETCH_EMAILS', connectionId: managedId })).status,
+    ).toBe(200)
+    expect(requests[0]?.body).toMatchObject({ connected_account_id: 'ca_owner' })
   })
 
   test('a tool Composio does not know is a 404 for the caller, not a backend 502', async () => {

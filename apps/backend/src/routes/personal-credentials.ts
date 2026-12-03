@@ -257,13 +257,7 @@ personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
       'This team has not added a Google OAuth client. An administrator can add one in Team settings.',
     )
   }
-  const credential = await googleCredentialFor(
-    claims.own,
-    provider,
-    teamId,
-    claims.connectionId,
-    !directOAuth && claims.connectionId === undefined,
-  )
+  const credential = await googleCredentialFor(claims.own, provider, teamId, claims.connectionId)
 
   if (!credential) requireDirectGoogleOAuth()
 

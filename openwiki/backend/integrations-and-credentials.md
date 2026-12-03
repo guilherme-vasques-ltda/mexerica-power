@@ -131,9 +131,14 @@ qualify and the call names none, the handout lists them rather than picking one.
 Google integrations connect through Composio by default, when configured.
 `MEXERICA_GOOGLE_DIRECT_OAUTH` defaults to off: the team settings card stays hidden,
 the server refuses to start or complete direct OAuth or hand out direct access
-tokens, and saved direct connections stay listed as unavailable. Connecting the
-same Google account through Composio keeps the direct record and saves the managed
-connection separately. This setting does not affect signing into Mexerica.
+tokens, and saved direct connections stay listed as unavailable. Connecting
+through Composio saves the managed connection separately; it does not replace
+the old direct connection or change which account a Bot uses. If both records
+exist and the Bot's token request does not identify an account, the server asks
+which account to use. To resume, choose the managed connection for the Bot, or
+disconnect the old direct connection in Connectors if the Bot has no account
+pinned. A Bot pinned to a direct connection must be pointed to the managed one
+explicitly. This setting does not affect signing into Mexerica.
 
 ## Connectors and sharing
 
