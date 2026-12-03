@@ -179,6 +179,10 @@ for connections shared with the whole team. Connections shared only with
 selected members are absent from the names API: a client keeps the legacy
 label when the list has no metadata for an ID. They cannot reserve a name or
 advance a number in either space. Existing access and legacy routes still apply.
+For a service with both personal credentials and private team bindings, both
+sources use the owner's sequence and name reservations. Each route still lists
+and edits only its own records. A team route never returns a personal credential
+or a binding from another team. The Uptime Kuma service slug is `uptime-kuma`.
 Numbers are assigned in creation order when the names API first sees
 multiple connections of one service in that space. Assigned numbers never
 change within that space, and deleting a connection does not free its number.

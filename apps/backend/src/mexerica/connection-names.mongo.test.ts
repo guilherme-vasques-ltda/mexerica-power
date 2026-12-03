@@ -17,9 +17,11 @@ import {
 import { connectionNames, connectionRename } from './connection-names'
 
 import type { PersonalCredentialSummary } from '@/lib/personal-credentials'
+import type { NuphosTeam } from '@/lib/identity'
 import type { PersonalCredential } from '@/models'
 
 const team = new ObjectId()
+const secondTeam = new ObjectId()
 const alice = new ObjectId().toHexString()
 const bob = new ObjectId().toHexString()
 const stranger = new ObjectId().toHexString()
@@ -43,9 +45,24 @@ if (mongoEnabled) {
       ),
     getTeamMembership: (userId, teamId) =>
       Promise.resolve(
-        teamId === team.toHexString() && userId !== stranger
+        (teamId === team.toHexString() && userId !== stranger) ||
+          (teamId === secondTeam.toHexString() && userId === bob)
           ? { role: userId === bob ? 'ADMINISTRATOR' : 'EDITOR' }
           : null,
+      ),
+    getMyTeams: (userId) =>
+      Promise.resolve(
+        userId === stranger
+          ? []
+          : [
+              {
+                id: team.toHexString(),
+                role: userId === bob ? 'ADMINISTRATOR' : 'EDITOR',
+              } as NuphosTeam,
+              ...(userId === bob
+                ? [{ id: secondTeam.toHexString(), role: 'ADMINISTRATOR' } as NuphosTeam]
+                : []),
+            ],
       ),
   })
   app = (await import('@/index-app')).app
@@ -104,7 +121,7 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
     await personalCredentialPendingOAuth().deleteMany({ userId: alice })
     await personalCredentials().deleteMany({ userId: { $in: [alice, bob] } })
     await databaseConnections().deleteMany({ teamId: team })
-    await teamByosBindings().deleteOne({ _id: team })
+    await teamByosBindings().deleteMany({ _id: { $in: [team, secondTeam] } })
     await teamMcpServers().deleteMany({ teamId: team.toHexString() })
     await db()
       .collection('mexerica_connection_names')
@@ -409,6 +426,97 @@ describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
       expect(await list(names, alice)).toEqual(numbered)
     },
   )
+
+  test('personal and private team GitHub connections use one owner sequence and name space', async () => {
+    const account = credential(bob, 'personal-label')
+    const privateBinding = account._id
+    const sharedBinding = new ObjectId()
+    const otherTeamBinding = new ObjectId()
+    const names = `${teamPath}/connection-names/github`
+    const mine = `${names}?space=mine`
+    const personalNames = `${personal}/connection-names/github`
+    const rename = { id: account._id.toHexString(), name: 'Chosen', revision: 0 }
+
+    await personalCredentials().deleteMany({ userId: bob, provider: 'github' })
+    await personalCredentials().insertOne(account)
+    const original = await list(personalNames, bob)
+    const bind = (id: ObjectId, access?: { memberAllowList: string[]; ownerUserId: string }) => ({
+      id,
+      accountLogin: 'team-label',
+      createdAt: new Date(0),
+      access,
+    })
+
+    await teamByosBindings().updateOne(
+      { _id: team },
+      {
+        $set: {
+          githubInstallations: [
+            bind(sharedBinding),
+            bind(privateBinding, { ownerUserId: bob, memberAllowList: [bob] }),
+          ],
+        },
+      } as never,
+      { upsert: true },
+    )
+    const privateRows = await list(mine, bob)
+    const personalRows = await list(personalNames, bob)
+    const sharedRows = await list(names, bob)
+
+    expect(privateRows).toMatchObject([{ id: rename.id, displayName: 'GitHub 1', number: 1 }])
+    expect(personalRows).toMatchObject([{ id: rename.id, displayName: 'GitHub 2', number: 2 }])
+    expect(sharedRows).toMatchObject([{ id: sharedBinding.toHexString(), number: null }])
+    expect(original).toMatchObject([{ id: rename.id, number: null }])
+    expect(await list(mine, alice)).toEqual([])
+    expect((await request(mine, alice, rename)).status).toBe(404)
+    expect((await request(personalNames, bob, rename)).status).toBe(204)
+    expect((await request(mine, bob, rename)).status).toBe(409)
+    expect((await request(mine, bob, { ...rename, name: 'Team private' })).status).toBe(204)
+    expect(await list(personalNames, bob)).toMatchObject([{ name: 'Chosen', number: 2 }])
+    expect(await list(mine, bob)).toMatchObject([{ name: 'Team private', number: 1 }])
+    expect(await list(names, bob)).toEqual(sharedRows)
+
+    await teamByosBindings().updateOne(
+      { _id: secondTeam },
+      {
+        $set: {
+          githubInstallations: [
+            bind(otherTeamBinding, { ownerUserId: bob, memberAllowList: [bob] }),
+          ],
+        },
+      } as never,
+      { upsert: true },
+    )
+    const otherMine = `/teams/${secondTeam.toHexString()}/connection-names/github?space=mine`
+
+    expect(await list(otherMine, bob)).toMatchObject([
+      { id: otherTeamBinding.toHexString(), number: 3 },
+    ])
+    expect(await list(mine, bob)).toMatchObject([{ id: rename.id, number: 1 }])
+    expect(
+      (await request(mine, bob, { ...rename, id: otherTeamBinding.toHexString() })).status,
+    ).toBe(404)
+    expect((await request(otherMine, alice)).status).toBe(403)
+  })
+
+  test('Uptime Kuma uses the Desktop slug for listing and renaming', async () => {
+    const id = new ObjectId()
+    const names = `${teamPath}/connection-names/uptime-kuma`
+
+    await teamByosBindings().updateOne(
+      { _id: team },
+      {
+        $set: { uptimeKumaInstances: [{ id, label: 'Original', createdAt: new Date() }] },
+      } as never,
+      { upsert: true },
+    )
+    expect(await list(names)).toMatchObject([{ id: id.toHexString(), displayName: 'Original' }])
+    expect(
+      (await request(names, bob, { id: id.toHexString(), name: 'Monitoring', revision: 0 })).status,
+    ).toBe(204)
+    expect(await list(names)).toMatchObject([{ id: id.toHexString(), displayName: 'Monitoring' }])
+    expect(await list(`${teamPath}/connection-names/uptimeKuma`)).toEqual([])
+  })
 
   test('MCP numbers are stable through deletion; concurrent renames cannot claim the same name', async () => {
     const teamId = team.toHexString()

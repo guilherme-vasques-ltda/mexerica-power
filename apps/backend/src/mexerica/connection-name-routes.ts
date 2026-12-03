@@ -6,7 +6,7 @@ import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { requireAuth, requireTeamRole } from '@/middleware/auth'
 
-import { mcpNameSource, personalNameSource, teamNameSource } from './connection-name-sources'
+import { mcpNameSource, ownerNameSource, teamNameSource } from './connection-name-sources'
 import { connectionNames, connectionRename } from './connection-names'
 
 import type { AuthVariables, TeamAuthVariables } from '@/middleware/auth'
@@ -48,7 +48,7 @@ function validateConnectionType(service: string) {
 
 function personalSource(service: string, userId: string): Source | undefined {
   validateConnectionType(service)
-  const source = personalNameSource(service, userId)
+  const source = ownerNameSource(service, userId)
 
   return source && { scope: `personal:${userId}:${service}`, ...source }
 }
@@ -66,9 +66,14 @@ function teamSource(
   }
   const team = parseObjectId(teamId, 'teamId').toHexString()
   const privateSpace = space === 'mine'
-  const owner = privateSpace ? `private:${userId}` : 'shared'
-
   const source = teamNameSource(service, team, userId, role, privateSpace)
+
+  if (privateSpace && source) {
+    const ownerSource = ownerNameSource(service, userId, team)
+
+    if (ownerSource) return { scope: `personal:${userId}:${service}`, ...ownerSource }
+  }
+  const owner = privateSpace ? `private:${userId}` : 'shared'
 
   return source && { scope: `team:${team}:${owner}:${service}`, ...source }
 }

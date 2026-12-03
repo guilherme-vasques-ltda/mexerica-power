@@ -5,6 +5,7 @@ import { AppError } from '@/lib/errors'
 
 export type ConnectionNameSource = {
   id: string
+  storageId?: string
   createdAt: Date
   fallback: string
   identity?: string
@@ -56,7 +57,7 @@ function renameEntry(
   rename: ConnectionRename,
   serviceLabel: string,
 ) {
-  const entry = entries.get(target.id)
+  const entry = entries.get(target.storageId ?? target.id)
 
   if (!entry) throw new AppError(404, 'connection_not_found', 'Connection not found')
   if (entry.identity !== target.identity) {
@@ -122,10 +123,10 @@ export async function connectionNames(
       .filter(({ outsideSpace }) => !outsideSpace)
       .toSorted((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id))
 
-    for (const { id, identity } of ordered) {
+    for (const { id: publicId, storageId = publicId, identity } of ordered) {
       const entry = {
-        ...(stored.get(id) ?? {
-          id,
+        ...(stored.get(storageId) ?? {
+          id: storageId,
           ...(identity ? { identity } : {}),
           name: null,
           number: null,
@@ -136,7 +137,7 @@ export async function connectionNames(
       if (entry.number === null && (ordered.length > 1 || nextNumber > 1)) {
         entry.number = nextNumber++
       }
-      entries.set(id, entry)
+      entries.set(storageId, entry)
     }
     let claimedName: string | null = null
 
@@ -145,15 +146,15 @@ export async function connectionNames(
 
       if (!target) throw new AppError(404, 'connection_not_found', 'Connection not found')
       renameEntry(entries, target, rename, serviceLabel)
-      claimedName = entries.get(target.id)?.name ?? null
+      claimedName = entries.get(target.storageId ?? target.id)?.name ?? null
     }
 
-    for (const { id, outsideSpace } of rows) {
-      const entry = stored.get(id)
+    for (const { id, storageId = id, outsideSpace } of rows) {
+      const entry = stored.get(storageId)
 
       if (!outsideSpace || !entry) continue
       entries.set(
-        id,
+        storageId,
         claimedName && entry.name && nameKey(entry.name) === nameKey(claimedName)
           ? { ...entry, name: null, revision: entry.revision + 1 }
           : entry,
@@ -185,7 +186,7 @@ export async function connectionNames(
 
     return ordered
       .filter(({ visible }) => visible)
-      .map((row) => namedView(row, entries.get(row.id), serviceLabel))
+      .map((row) => namedView(row, entries.get(row.storageId ?? row.id), serviceLabel))
   }
 
   throw new AppError(409, 'connection_names_changed', 'Connections changed; try again')

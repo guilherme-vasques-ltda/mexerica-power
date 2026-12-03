@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto'
 import { bindingOwner, canEditAccess, canUseBinding, isPrivateAccess } from '@/lib/byos/access'
 import { canAccessDatabaseConnection } from '@/lib/database-connections'
 import { discordInstallations } from '@/lib/discord/store'
+import { getMyTeams } from '@/lib/identity'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { parseObjectId } from '@/lib/objectid'
 import { databaseConnections, personalCredentials, teamByosBindings } from '@/models'
@@ -35,7 +36,7 @@ const teamBindings = {
   hetzner: ['hetznerAccounts', 'Hetzner'],
   onprem: ['onpremClusters', 'Kubernetes'],
   betterstack: ['betterStackIntegrations', 'Better Stack'],
-  uptimeKuma: ['uptimeKumaInstances', 'Uptime Kuma'],
+  'uptime-kuma': ['uptimeKumaInstances', 'Uptime Kuma'],
   tailscale: ['tailscaleClients', 'Tailscale'],
   zeabur: ['zeaburProviders', 'Zeabur'],
   linear: ['linearWorkspaces', 'Linear'],
@@ -93,6 +94,44 @@ export function personalNameSource(service: string, userId: string) {
         visible: true,
         editable: true,
       })),
+  }
+}
+
+export function ownerNameSource(service: string, userId: string, viewTeamId?: string) {
+  const personal = personalNameSource(service, userId)
+
+  if (!personal) return undefined
+  if (!Object.hasOwn(teamBindings, service)) return personal
+
+  return {
+    label: personal.label,
+    load: async () => {
+      const [rows, teams] = await Promise.all([personal.load(), getMyTeams(userId)])
+      const bindings = await Promise.all(
+        teams.map(async ({ id, role }) => {
+          if (!role) return []
+          const source = teamNameSource(service, id, userId, role, true)
+
+          return (
+            (await source?.load())?.map((row) => ({
+              ...row,
+              storageId: `team:${id}:${row.id}`,
+              visible: row.visible && id === viewTeamId,
+              editable: row.editable && id === viewTeamId,
+            })) ?? []
+          )
+        }),
+      )
+
+      return [
+        ...rows.map((row) => ({
+          ...row,
+          visible: viewTeamId === undefined,
+          editable: viewTeamId === undefined,
+        })),
+        ...bindings.flat(),
+      ]
+    },
   }
 }
 
