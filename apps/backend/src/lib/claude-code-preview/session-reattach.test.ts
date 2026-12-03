@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test'
+import { afterEach, beforeEach, expect, setSystemTime, spyOn, test } from 'bun:test'
 
 import { registry, sessionsByConversation } from './agent-chat-registry'
 import { setClaudeCodeAutonomousUpdateHandler } from './autonomous-session-observer'
@@ -620,6 +620,56 @@ const heartbeat = () =>
     holderChannel(computer.userId, computer.deviceId),
     JSON.stringify({ t: 'ping', conn: 'tunnel-2' }),
   )
+
+test('after two hours offline only the original computer can rebind an open turn', async () => {
+  const url = localRuntimeUrl(computer, 'team')
+  const replacement = fakeClient('replacement')
+  const lost = session.client as ReturnType<typeof fakeClient>
+  const seen: string[] = []
+  const start = Date.now()
+
+  session.endpoint = { ...endpoint, url }
+  attachment = { openabSessionId: 'sess-1', runtimeUrl: url }
+  acquire = spyOn(registry, 'acquire')
+    .mockRejectedValueOnce(new Error('The computer running this agent is offline'))
+    .mockResolvedValue(replacement)
+  setClaudeCodeAutonomousUpdateHandler(({ update }) => {
+    if (update.kind === 'text') seen.push(update.text)
+    if (update.kind === 'complete' || update.kind === 'interrupted') seen.push(update.kind)
+  })
+  try {
+    setSystemTime(start)
+    observeSession(session)
+    lost.emit({ kind: 'status', status: 'active' })
+    lost.emit({ kind: 'text', text: 'before' })
+    const reattached = reattachAfterTransportLoss(session, lost, [0, 1])
+    await Bun.sleep(30)
+    setSystemTime(start + 2 * 60 * 60_000)
+    await tunnelBus().publish(
+      holderChannel('another-owner', computer.deviceId),
+      JSON.stringify({ t: 'ping', conn: 'unrelated' }),
+    )
+    expect(acquire).toHaveBeenCalledTimes(1)
+    expect(workLost).toBeNull()
+    expect(seen).toEqual(['before'])
+
+    await heartbeat()
+    expect(await reattached).toBe(true)
+    await heartbeat()
+    expect(replacement.loads).toHaveLength(1)
+    expect(replacement.loads[0]?.[0]).toBe('sess-1')
+    lost.emit({ kind: 'text', text: 'stale' })
+    replacement.emit({ kind: 'status', status: 'active' })
+    replacement.emit({ kind: 'text', text: 'after' })
+    replacement.emit({ kind: 'status', status: 'idle' })
+    await Bun.sleep(5)
+    expect(seen).toEqual(['before', 'after', 'complete'])
+  } finally {
+    session.stopObserving?.()
+    setClaudeCodeAutonomousUpdateHandler(() => {})
+    setSystemTime()
+  }
+})
 
 test('a computer that comes back after any outage gets its session back on its own', async () => {
   // Every attempt while the computer is offline used to spend a retry, so an

@@ -14,10 +14,12 @@ import { useChatPreviewPrepare } from '@/lib/test/doubles/chat-preview-prepare'
 import { useClaudeCodePreviewRuntime } from '@/lib/test/doubles/claude-code-preview-runtime'
 import { useRedis } from '@/lib/test/doubles/redis'
 
+import type { appendTranscriptMessages } from '@/lib/agent/db'
 import type { PendingUserMessage } from '@/lib/agent/pending-messages'
 
-const persisted: { messages: { role: string; parts: unknown[] }[] }[] = []
+const persisted: { messages: Parameters<typeof appendTranscriptMessages>[0]['messages'] }[] = []
 let cause: string | Error = ''
+let prompts = 0
 let cleared = 0
 let carried: PendingUserMessage[] = []
 /** Set to stop that run before its prompt is sent, as the real prompt reports it. */
@@ -31,8 +33,18 @@ useAgentDb({
   appendTranscriptMessages: (args) => {
     persisted.push({ messages: args.messages })
 
-    return Promise.resolve({ isNew: false, count: args.messages.length })
+    return Promise.resolve({
+      isNew: false,
+      count: args.messages.length,
+      lastIndex: args.messages.length - 1,
+    })
   },
+  getConversationMessages: async () =>
+    persisted.at(-1)!.messages.map((message) => ({
+      ...message,
+      messageId: message.id,
+      createdAt: new Date(),
+    })),
   unstoreRequeuedMessages: (args) => {
     unstored.push(args.messageIds)
 
@@ -55,6 +67,7 @@ useChatPreviewPrepare({
 })
 useClaudeCodePreviewRuntime({
   runClaudeCodePreviewPrompt: async (args) => {
+    prompts++
     if (stopBeforeSend) {
       stopBeforeSend.abortController.abort()
 
@@ -185,6 +198,39 @@ test('a lost runtime connection hands the turn to the reattached session instead
   expect(run.frames.join('')).not.toContain('turn-interrupted')
   expect(run.frames.join('')).toContain('atlas-turn-complete')
   expect(run.done).toBe(true)
+})
+
+test('an admitted local turn stores and streams one uncertain result without resending', async () => {
+  const before = prompts
+  cause = new OpenAbConnectionLostError(offline, true)
+  const run = createAgentRun('user-failure', 'session-failure', 'run-local-connection-lost')
+  const args = turnArgs(run)
+
+  expect(
+    await runClaudeCodePreviewChatTurn({
+      ...args,
+      endpoint: { ...args.endpoint, local: { userId: 'device-owner', deviceId: 'mac' } },
+    }),
+  ).toBe('local-connection-lost')
+  expect(prompts - before).toBe(1)
+
+  const messages = persisted.at(-1)!.messages
+  const notice = messages.at(-1)
+  expect(notice).toMatchObject({
+    id: 'run-local-connection-lost:connection-lost',
+    metadata: { sender: { type: 'system' } },
+    parts: [{ type: 'text', text: expect.stringContaining('The turn was not sent again.') }],
+  })
+  expect(messages.at(-2)!.parts).toContainEqual(
+    expect.objectContaining({
+      toolCallId: 'pending',
+      errorText: expect.stringContaining('could not be confirmed'),
+    }),
+  )
+  const catchUp = run.frames.filter((frame) => frame.includes('atlas-transcript-tail'))
+  expect(catchUp).toHaveLength(1)
+  expect(catchUp[0]).toContain(notice!.id)
+  expect(run.frames.join('')).not.toContain('turn-interrupted')
 })
 
 test('a typed backend deadline reaches persisted interruption diagnostics', async () => {

@@ -15,6 +15,7 @@ import {
   previewAssistantMessageParts,
   turnInterruptedPart,
 } from '@/lib/claude-code-preview/preview-transcript'
+import { localTurnDisconnectNotice } from '@/mexerica/local-turn-disconnect'
 import { takeTurnSticker } from '@/mexerica/reactions/sticker'
 
 import { finishPreviewTurnMemory } from './chat-preview-memory'
@@ -229,6 +230,7 @@ export async function persistHandedOffPreviewTurn(args: {
   provider: string
   orderedParts: UIMessage['parts']
   steered: UIMessage[]
+  onLocalDisconnect?: (frame: Record<string, unknown>) => void
 }): Promise<void> {
   const transcriptMessages = uiMessagesToTranscript([
     ...args.messages,
@@ -236,10 +238,11 @@ export async function persistHandedOffPreviewTurn(args: {
     ...(args.orderedParts.length > 0
       ? [{ id: replyMessageId(args.run), role: 'assistant' as const, parts: args.orderedParts }]
       : []),
+    ...(args.onLocalDisconnect ? [localTurnDisconnectNotice(args.run.streamId)] : []),
   ])
 
   try {
-    await appendTranscriptMessages({
+    const stored = await appendTranscriptMessages({
       sessionId: args.sessionId,
       userId: args.userId,
       teamId: args.teamId,
@@ -250,6 +253,17 @@ export async function persistHandedOffPreviewTurn(args: {
       provider: args.provider,
       preserveTitle: true,
     })
+    if (args.onLocalDisconnect) {
+      args.onLocalDisconnect(
+        await storedTranscriptTail(
+          args.sessionId,
+          args.userId,
+          args.teamId,
+          stored,
+          args.steered.length + (args.orderedParts.length ? 2 : 1),
+        ),
+      )
+    }
   } catch (err) {
     traceAgentChatError('agent.chat.preview_handoff_persist.error', err, args.run.trace, {
       message_count: transcriptMessages.length,

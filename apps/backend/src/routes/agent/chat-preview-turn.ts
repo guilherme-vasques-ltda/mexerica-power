@@ -23,6 +23,10 @@ import { steeringReceipt } from '@/lib/claude-code-preview/steering-receipt'
 import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostics'
 import { RunHandoff } from '@/lib/lifecycle'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
+import {
+  LOCAL_TOOL_RESULT_UNKNOWN,
+  LOCAL_TURN_CONNECTION_LOST,
+} from '@/mexerica/local-turn-disconnect'
 import { brandForModel } from '@/mexerica/model-brand'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
@@ -234,19 +238,24 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
   } catch (err) {
     pauses.abort()
     if (lostToReattach(err, state.signal)) {
+      const localDisconnect = Boolean(args.endpoint.local)
       await persistHandedOffPreviewTurn({
         ...args,
+        onLocalDisconnect: localDisconnect ? state.emit : undefined,
         run: state.current(),
         provider: args.endpoint.provider ?? 'claude-code',
         orderedParts: orderedParts.materialize(
-          interruptToolSteps(toolLog.list(), CONNECTION_LOST_TOOL_ERROR),
+          interruptToolSteps(
+            toolLog.list(),
+            localDisconnect ? LOCAL_TOOL_RESULT_UNKNOWN : CONNECTION_LOST_TOOL_ERROR,
+          ),
         ),
         steered,
       })
       await clearActiveTurn()
       state.finish()
 
-      return 'connection-lost'
+      return localDisconnect ? LOCAL_TURN_CONNECTION_LOST : 'connection-lost'
     }
     await noteOutdated(err, args.endpoint.local)
     const resent = resentAfter(err, args, { ...acc, tools: toolLog.list().length })
