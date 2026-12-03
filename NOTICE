@@ -453,6 +453,10 @@ Modified device availability, management and translation paths:
 - apps/desktop/src/views/settings/useNewBox.ts
 - apps/desktop/src/views/settings/useRuntimeLogin.ts
 
+Additional inherited files modified to close the Desktop list while Stats is open:
+
+- apps/desktop/src/components/sidebar/Sidebar.tsx
+
 Additional inherited files modified to limit Bot import uploads to the selected file:
 
 - apps/backend/src/lib/agent/bot-import/files.ts
