@@ -415,7 +415,7 @@ describe('connecting through Composio', () => {
     ])
     expect(requests.some(({ method }) => method === 'DELETE')).toBe(false)
     const list = await app.request('/personal-credentials', { headers: as('alice') })
-    const result = await list.json()
+    const result = (await list.json()) as { credentials: Array<{ id: string; available?: false }> }
 
     expect(result).toMatchObject({
       credentials: [{ id: String(direct._id), available: false }, { id: String(saved[1]?._id) }],
