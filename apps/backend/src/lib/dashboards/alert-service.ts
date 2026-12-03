@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
-import { isEmailConfigured, sendEmail } from '@/lib/email'
+import { escapeHtml, isEmailConfigured, sendEmail } from '@/lib/email'
 import { logError } from '@/lib/observability'
 import { postSlackMessage } from '@/lib/slack/api'
 import { resolveSlackBotForTeam } from '@/lib/slack/installations'
@@ -133,7 +133,7 @@ export function buildPanelAlertEmail(
   const subject = `${transition}: ${title}`
   const text = `${subject}\nCurrent value: ${value.toLocaleString()} (${condition.op} ${String(condition.threshold)})`
 
-  return { subject, text, html: `<p>${text.replace(/\n/g, '<br>')}</p>` }
+  return { subject, text, html: `<p>${escapeHtml(text).replace(/\n/g, '<br>')}</p>` }
 }
 
 /**

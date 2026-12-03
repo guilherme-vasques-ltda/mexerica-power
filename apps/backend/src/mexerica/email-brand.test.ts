@@ -48,3 +48,15 @@ test('uses the product name as a fallback push title only', () => {
   expect(conversationTitle({ firstMessage: 'A message' })).toBe('A message')
   expect(conversationTitle({ title: 'A title' })).toBe('A title')
 })
+
+test('panel titles are plain text in the email HTML', () => {
+  const email = buildPanelAlertEmail('Revenue <strong>today</strong>', true, 8, {
+    op: 'gt',
+    threshold: 5,
+  })
+
+  expect(email.subject).toBe('Panel alert triggered: Revenue <strong>today</strong>')
+  expect(email.text).toStartWith(email.subject)
+  expect(email.html).toContain('Revenue &lt;strong&gt;today&lt;/strong&gt;<br>')
+  expect(email.html).not.toContain('<strong>')
+})
