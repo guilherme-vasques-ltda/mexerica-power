@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -97,5 +98,16 @@ test('a Trigger with nothing narrowing it lists nothing', () => {
       { path: 'sender_email', in: [] },
     ]),
     [],
+  )
+})
+
+test('unknown names inherited from Object use the same fallback as other unknown names', () => {
+  assert.equal(summary('constructor'), 'Runs when its connected account has an event')
+  assert.deepEqual(
+    composioConditions(
+      { event: 'gmail.new_message', credentialId: 'c', config: { constructor: 'custom' } },
+      [{ path: 'constructor', in: ['custom'], notIn: ['other'] }],
+    ),
+    ['constructor: custom', 'Only when constructor is custom', 'Except when constructor is other'],
   )
 })

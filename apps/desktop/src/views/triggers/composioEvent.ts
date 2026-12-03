@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n/index.ts'
 
 import type { AgentTriggerComposio } from '../../api/agent-trigger-types.ts'
@@ -21,7 +22,8 @@ export function composioEventSummary(composio: AgentTriggerComposio | undefined)
   if (composio?.event === 'google-calendar.event_starting_soon' && typeof minutes === 'number') {
     return t('Runs {minutes} min before a calendar event starts', { minutes: String(minutes) })
   }
-  const summary = EVENT_SUMMARIES[composio?.event ?? '']
+  const event = composio?.event ?? ''
+  const summary = Object.hasOwn(EVENT_SUMMARIES, event) ? EVENT_SUMMARIES[event] : undefined
 
   return summary ? summary() : t('Runs when its connected account has an event')
 }
@@ -66,14 +68,14 @@ function configLine(field: string, raw: string | number | undefined): string[] {
   // The summary line already names the lead time.
   if (field === 'minutesBeforeStart' || raw === undefined || raw === '') return []
   const value = String(raw)
-  const line = CONFIG_LINES[field]
+  const line = Object.hasOwn(CONFIG_LINES, field) ? CONFIG_LINES[field] : undefined
 
   return [line ? line(value) : `${field}: ${value}`]
 }
 
 function filterLines(rule: PayloadFilter): string[] {
-  const known = FILTER_LINES[rule.path]
   const field = rule.path
+  const known = Object.hasOwn(FILTER_LINES, field) ? FILTER_LINES[field] : undefined
   const lines: string[] = []
 
   if (rule.in?.length) {
