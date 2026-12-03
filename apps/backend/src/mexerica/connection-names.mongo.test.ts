@@ -1,0 +1,300 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { closeDb, connectDb, db } from '@/lib/db'
+import { errorHandler, notFoundHandler } from '@/lib/errors'
+import { teamMcpServers } from '@/lib/mcp/team-servers'
+import { personalCredentials, teamByosBindings } from '@/models'
+
+import type { PersonalCredentialSummary } from '@/lib/personal-credentials'
+import type { PersonalCredential } from '@/models'
+
+const team = new ObjectId()
+const alice = new ObjectId().toHexString()
+const bob = new ObjectId().toHexString()
+const stranger = new ObjectId().toHexString()
+const teamPath = `/teams/${team.toHexString()}`
+const personal = '/personal-credentials'
+const trello = `${teamPath}/connection-names/trello`
+const mcp = `${teamPath}/mcp-servers`
+const originalFlag = config.byos.mexericaConnectionNames
+const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
+let app: typeof import('@/index-app').app
+
+if (mongoEnabled) {
+  const { useIdentity } = await import('@/lib/test/doubles/identity')
+
+  useIdentity({
+    authenticateToken: (token: string) =>
+      Promise.resolve(
+        [alice, bob, stranger].includes(token)
+          ? { user: { id: token, email: 'fixture@example.com', name: 'Fixture' } }
+          : null,
+      ),
+    getTeamMembership: (userId, teamId) =>
+      Promise.resolve(
+        teamId === team.toHexString() && userId !== stranger
+          ? { role: userId === bob ? 'ADMINISTRATOR' : 'EDITOR' }
+          : null,
+      ),
+  })
+  app = (await import('@/index-app')).app
+}
+
+const request = (path: string, user = bob, body?: object, method = body ? 'PATCH' : 'GET') =>
+  app.request(path, {
+    method,
+    headers: { Authorization: `Bearer ${user}`, 'Content-Type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
+
+type Named = {
+  id: string
+  name: string | null
+  displayName: string
+  revision: number
+  number: number | null
+}
+
+async function list(path: string, user = bob): Promise<Named[]> {
+  const response = await request(path, user)
+
+  expect(response.status).toBe(200)
+  const payload = (await response.json()) as { version: number; connections: Named[] }
+
+  expect(payload.version).toBe(1)
+
+  return payload.connections
+}
+
+function credential(userId: string, login: string): PersonalCredential {
+  const _id = new ObjectId()
+
+  return {
+    _id,
+    userId,
+    login,
+    provider: 'github',
+    providerUserId: _id.toHexString(),
+    encryptedRefreshToken: null,
+    accessTokenExpiresAt: null,
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  }
+}
+
+describe.skipIf(!mongoEnabled)('connection names API with MongoDB', () => {
+  beforeAll(async () => {
+    await connectDb()
+    config.byos.mexericaConnectionNames = true
+  })
+
+  afterAll(async () => {
+    config.byos.mexericaConnectionNames = originalFlag
+    await personalCredentials().deleteMany({ userId: { $in: [alice, bob] } })
+    await teamByosBindings().deleteOne({ _id: team })
+    await teamMcpServers().deleteMany({ teamId: team.toHexString() })
+    await db()
+      .collection('mexerica_connection_names')
+      .deleteMany({
+        _id: {
+          $regex: `^(?:personal:(?:${alice}|${bob}):|team:${team.toHexString()}:|mcp:${team.toHexString()}$)`,
+        },
+      } as never)
+    await closeDb()
+  })
+
+  test('new clients fall back on old or disabled servers; old clients keep their original fields', async () => {
+    const doc = credential(alice, 'original-label')
+    const names = `${personal}/connection-names/github`
+
+    await personalCredentials().insertOne(doc)
+    const oldPayload = (await (await request(personal, alice)).json()) as {
+      credentials: PersonalCredentialSummary[]
+    }
+
+    expect(oldPayload).toEqual({
+      credentials: [
+        {
+          id: doc._id.toHexString(),
+          provider: 'github',
+          login: doc.login,
+          workspaceName: null,
+          teamId: null,
+          connectedAt: doc.createdAt.toISOString(),
+        },
+      ],
+    })
+    const oldServer = new Hono()
+
+    oldServer.notFound(notFoundHandler)
+    oldServer.onError(errorHandler)
+    oldServer.get(personal, (c) => c.json(oldPayload))
+    expect((await oldServer.request(names)).status).toBe(404)
+    expect(await (await oldServer.request(personal)).json()).toEqual(oldPayload)
+
+    const [entry] = await list(names, alice)
+
+    expect(entry?.displayName).toBe('original-label')
+    expect(
+      (await request(names, alice, { id: entry!.id, name: 'Custom', revision: 0 })).status,
+    ).toBe(204)
+    expect(await list(names)).toEqual([])
+
+    await personalCredentials().updateOne({ _id: doc._id }, { $set: { login: 'reconnected' } })
+    expect((await list(names, alice))[0]?.displayName).toBe('Custom')
+    const legacy = await (await request(personal, alice)).json()
+
+    expect(legacy).toEqual({
+      credentials: [{ ...oldPayload.credentials[0], login: 'reconnected' }],
+    })
+    config.byos.mexericaConnectionNames = false
+    try {
+      expect((await request(names, alice)).status).toBe(404)
+      expect(await (await request(personal, alice)).json()).toEqual(legacy)
+    } finally {
+      config.byos.mexericaConnectionNames = true
+    }
+    expect((await list(names, alice))[0]?.displayName).toBe('Custom')
+  })
+
+  test('a replacement of an unverified managed identity cannot inherit its custom name or number', async () => {
+    const makeManaged = (remote: string): PersonalCredential => ({
+      ...credential(alice, 'Google account'),
+      provider: 'google-drive',
+      providerUserId: remote,
+      composioAccountId: remote,
+    })
+    const first = makeManaged('fixture-original')
+    const second = makeManaged('fixture-other')
+    const names = `${personal}/connection-names/google-drive`
+
+    await personalCredentials().insertMany([first, second])
+    const [entry, other] = await list(names, alice)
+    const custom = { id: entry!.id, name: 'Original Composio', revision: 0 }
+
+    expect((await request(names, alice, custom)).status).toBe(204)
+    await personalCredentials().updateOne(
+      { _id: first._id },
+      { $set: { composioAccountId: 'fixture-replacement', providerUserId: 'fixture-replacement' } },
+    )
+    expect((await list(names, alice))[0]).toMatchObject({
+      displayName: 'Google account',
+      name: null,
+      number: null,
+      editable: false,
+    })
+    const rename = await request(names, alice, { ...custom, revision: 1 })
+
+    expect(rename.status).toBe(409)
+    expect(await rename.json()).toMatchObject({ error: { code: 'connection_identity_changed' } })
+    expect((await request(names, alice, { ...custom, id: other!.id })).status).toBe(409)
+    await personalCredentials().updateOne(
+      { _id: first._id },
+      {
+        $set: { composioAccountId: first.composioAccountId, providerUserId: first.providerUserId },
+      },
+    )
+    expect((await list(names, alice))[0]).toMatchObject({
+      name: custom.name,
+      number: entry!.number,
+      editable: true,
+    })
+  })
+
+  test('private bindings cannot cause observable number gaps or name conflicts for another member', async () => {
+    const [a, b, c, d] = Array.from({ length: 4 }, () => new ObjectId()) as [
+      ObjectId,
+      ObjectId,
+      ObjectId,
+      ObjectId,
+    ]
+    const bind = (id: ObjectId, at: number, owner?: string) => ({
+      id,
+      label: 'Original Trello',
+      createdAt: new Date(at),
+      ...(owner ? { access: { ownerUserId: owner, memberAllowList: [owner] } } : {}),
+    })
+
+    await teamByosBindings().updateOne(
+      { _id: team },
+      {
+        $set: { trelloIntegrations: [bind(a, 0, alice), bind(b, 1), bind(c, 2, bob), bind(d, 3)] },
+      } as never,
+      { upsert: true },
+    )
+    expect(await list(trello)).toMatchObject([
+      { id: b.toHexString(), number: 1, displayName: 'Trello 1' },
+      { id: d.toHexString(), number: 2, displayName: 'Trello 2' },
+    ])
+    const mine = `${trello}?space=mine`
+    const name = (id: ObjectId) => ({ id: id.toHexString(), name: 'Quarterly work', revision: 0 })
+
+    expect((await request(mine, alice, name(a))).status).toBe(204)
+    expect((await request(mine, bob, name(a))).status).toBe(404)
+    expect((await request(mine, bob, name(c))).status).toBe(204)
+    expect((await request(trello, bob, name(b))).status).toBe(204)
+    expect(await list(`${trello}?space=mine`)).toMatchObject([
+      { id: c.toHexString(), number: null, name: 'Quarterly work' },
+    ])
+    expect((await request(trello, stranger)).status).toBe(403)
+  })
+
+  test('MCP numbers are stable through deletion; concurrent renames cannot claim the same name', async () => {
+    const teamId = team.toHexString()
+    const createdAt = new Date()
+    const makeServer = (name: string) => ({
+      _id: new ObjectId(),
+      teamId,
+      name,
+      createdAt,
+      updatedAt: createdAt,
+      url: 'https://fixture.invalid',
+      headers: [],
+      createdBy: bob,
+    })
+    const [one, two, three] = ['one', 'two', 'three'].map(makeServer) as [
+      ReturnType<typeof makeServer>,
+      ReturnType<typeof makeServer>,
+      ReturnType<typeof makeServer>,
+    ]
+    const names = `${teamPath}/mcp-connection-names`
+
+    await teamMcpServers().insertMany([one, two])
+    expect((await request(names, alice)).status).toBe(403)
+    const [left, right] = await Promise.all([list(names), list(names)])
+
+    expect(left).toEqual(right)
+    expect(left.map(({ number }) => number)).toEqual([1, 2])
+    expect(
+      (await request(`${mcp}/${one._id.toHexString()}`, bob, undefined, 'DELETE')).status,
+    ).toBe(200)
+    expect((await list(names))[0]?.displayName).toBe('MCP 2')
+    await teamMcpServers().insertOne(three)
+    expect((await list(names)).map(({ number }) => number)).toEqual([2, 3])
+    const results = await Promise.all([
+      request(names, bob, { id: two._id.toHexString(), name: 'Équipe  outils', revision: 0 }),
+      request(names, bob, {
+        id: three._id.toHexString(),
+        name: 'e\u0301quipe outils',
+        revision: 0,
+      }),
+    ])
+
+    expect(results.map(({ status }) => status).sort((a, b) => a - b)).toEqual([204, 409])
+    const current = (await list(names)).find(({ name }) => name !== null)!
+
+    expect((await request(names, bob, { id: current.id, name: 'Stale', revision: 0 })).status).toBe(
+      409,
+    )
+    expect((await request(names, bob, { id: current.id, name: null, revision: 1 })).status).toBe(
+      204,
+    )
+    expect((await list(names)).find(({ id }) => id === current.id)?.number).toBe(current.number)
+    const legacy = (await (await request(mcp)).json()) as { mcpServers: { name: string }[] }
+
+    expect(legacy.mcpServers.map(({ name }: { name: string }) => name)).toEqual(['two', 'three'])
+  })
+})

@@ -1,0 +1,181 @@
+import { z } from 'zod'
+
+import { db } from '@/lib/db'
+import { AppError } from '@/lib/errors'
+
+export type ConnectionNameSource = {
+  id: string
+  createdAt: Date
+  fallback: string
+  identity?: string
+  outsideSpace?: boolean
+  visible: boolean
+  editable: boolean
+}
+
+type Entry = {
+  id: string
+  identity?: string
+  number: number | null
+  name: string | null
+  revision: number
+}
+type NameState = { _id: string; revision: number; nextNumber: number; entries: Entry[] }
+
+export const connectionRename = z
+  .object({
+    id: z.string().regex(/^[0-9a-f]{24}$/u),
+    name: z.string().max(512).nullable(),
+    revision: z.number().int().nonnegative(),
+  })
+  .strict()
+
+export type ConnectionRename = z.infer<typeof connectionRename>
+
+const characters = new Intl.Segmenter()
+
+function normalizeName(name: string) {
+  const normalized = name.normalize('NFC').trim().replace(/\s+/gu, ' ')
+
+  if (
+    /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/u.test(name) ||
+    normalized.length === 0 ||
+    Array.from(characters.segment(normalized)).length > 64
+  ) {
+    throw new AppError(400, 'invalid_connection_name', 'Enter a name of 1 to 64 characters')
+  }
+
+  return normalized
+}
+
+const nameKey = (value: string) => value.toLowerCase().normalize('NFC')
+
+function renameEntry(
+  entries: Map<string, Entry>,
+  target: ConnectionNameSource,
+  rename: ConnectionRename,
+  serviceLabel: string,
+) {
+  const entry = entries.get(target.id)
+
+  if (!entry) throw new AppError(404, 'connection_not_found', 'Connection not found')
+  if (entry.identity !== target.identity) {
+    throw new AppError(409, 'connection_identity_changed', 'The connection identity has changed')
+  }
+  if (entry.revision !== rename.revision) {
+    throw new AppError(409, 'connection_name_changed', 'The connection name has changed')
+  }
+  const name = rename.name === null ? null : normalizeName(rename.name)
+
+  if (entry.name === name) return
+  if (name) {
+    const key = nameKey(name)
+    const prefix = `${nameKey(serviceLabel)} `
+    const reserved = key.startsWith(prefix) && /^\d+$/u.test(key.slice(prefix.length))
+
+    if (
+      reserved ||
+      [...entries.values()].some((other) => other.name !== null && nameKey(other.name) === key)
+    ) {
+      throw new AppError(409, 'connection_name_unavailable', 'This name is not available')
+    }
+  }
+  entry.name = name
+  entry.revision++
+}
+
+function namedView(row: ConnectionNameSource, entry: Entry | undefined, serviceLabel: string) {
+  const { id, fallback, editable, identity } = row
+  const { name = null, number = null, revision = 0 } = entry ?? {}
+
+  if (identity !== entry?.identity) {
+    return { id, displayName: fallback, name: null, number: null, revision, editable: false }
+  }
+
+  return {
+    id,
+    displayName: name ?? (number === null ? fallback : `${serviceLabel} ${String(number)}`),
+    name,
+    number,
+    revision,
+    editable,
+  }
+}
+
+export async function connectionNames(
+  scope: string,
+  serviceLabel: string,
+  load: () => Promise<ConnectionNameSource[]>,
+  rename?: ConnectionRename,
+) {
+  const names = db().collection<NameState>('mexerica_connection_names')
+
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const previous = await names.findOne({ _id: scope })
+    const rows = await load()
+    const stored = new Map(previous?.entries.map((entry) => [entry.id, entry]))
+    const entries = new Map<string, Entry>()
+    let nextNumber = previous?.nextNumber ?? 1
+    const ordered = rows
+      .filter(({ outsideSpace }) => !outsideSpace)
+      .toSorted((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id))
+
+    for (const { id, identity } of ordered) {
+      const entry = {
+        ...(stored.get(id) ?? {
+          id,
+          ...(identity ? { identity } : {}),
+          name: null,
+          number: null,
+          revision: 0,
+        }),
+      }
+
+      if (entry.number === null && (ordered.length > 1 || nextNumber > 1)) {
+        entry.number = nextNumber++
+      }
+      entries.set(id, entry)
+    }
+    if (rename) {
+      const target = ordered.find((row) => row.id === rename.id && row.editable)
+
+      if (!target) throw new AppError(404, 'connection_not_found', 'Connection not found')
+      renameEntry(entries, target, rename, serviceLabel)
+    }
+
+    for (const { id, outsideSpace } of rows) {
+      const entry = stored.get(id)
+
+      if (outsideSpace && entry) entries.set(id, entry)
+    }
+    const saved = [...entries.values()].filter(
+      ({ number, revision }) => number !== null || revision > 0,
+    )
+
+    if (
+      nextNumber !== (previous?.nextNumber ?? 1) ||
+      JSON.stringify(saved) !== JSON.stringify(previous?.entries ?? [])
+    ) {
+      const revision = previous?.revision ?? 0
+
+      try {
+        const result = await names.replaceOne(
+          { _id: scope, revision },
+          { revision: revision + 1, nextNumber, entries: saved },
+          { upsert: previous === null },
+        )
+
+        if (!result.matchedCount && !result.upsertedCount) continue
+      } catch (error) {
+        if (typeof error === 'object' && error && 'code' in error && error.code === 11000) continue
+        throw error
+      }
+    }
+
+    return ordered
+      .filter(({ visible }) => visible)
+      .map((row) => namedView(row, entries.get(row.id), serviceLabel))
+  }
+
+  throw new AppError(409, 'connection_names_changed', 'Connections changed; try again')
+}

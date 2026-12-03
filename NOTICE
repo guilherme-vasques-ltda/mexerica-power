@@ -453,6 +453,10 @@ Modified device availability, management and translation paths:
 - apps/desktop/src/views/settings/useNewBox.ts
 - apps/desktop/src/views/settings/useRuntimeLogin.ts
 
+Additional inherited file modified to mount the connection names API:
+
+- apps/backend/src/routes/teams.ts
+
 Mexerica Desktop bundles the Nunito variable font, Copyright 2014 The Nunito
 Project Authors, under the SIL Open Font License, Version 1.1. The full license
 ships with the Desktop assets as licenses/Nunito-OFL.txt.

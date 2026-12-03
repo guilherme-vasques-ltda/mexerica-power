@@ -153,6 +153,33 @@ signing into Mexerica.
 other members' private entries. Team-level MCP servers are described in
 [Backend MCP endpoints](mcp-server.md).
 
+### Connection display names
+
+`MEXERICA_CONNECTION_NAMES` defaults to off. When enabled, signed-in clients can
+read version 1 of the names API at `/personal-credentials/connection-names/:service`,
+`/teams/:teamId/connection-names/:service`, or
+`/teams/:teamId/mcp-connection-names`. A 404 means the client must keep
+showing the old label. Team integrations default to the shared space; use
+`?space=mine` for the caller's private space. MCP names use the existing
+administrator gate. Rename with `PATCH` on the same path, sending the local
+connection `id`, its current `revision` and a `name` (or null to restore the
+automatic label).
+
+Each owner has a private name and number space. The team has a separate shared
+space. Numbers are assigned in creation order when the names API first sees
+multiple connections of one service in that space. Assigned numbers never
+change within that space, and deleting a connection does not free its number.
+Names and numbers do not transfer between spaces in this API.
+
+The names API only changes display metadata stored apart from the credentials.
+Clients that use the original API still read and write the original fields;
+reconnecting with the same local ID normally keeps the name and number. If a
+managed connection without a verified login changes remote identity, its old
+name and number stay reserved but hidden. They reappear if the original
+identity is restored. MCP tool prefixes and connection access are unchanged.
+Bots still use connection IDs, and an ambiguous Google action still requires
+an explicit account.
+
 ## OAuth apps
 
 Provider-specific install and OAuth callbacks are mounted per provider
