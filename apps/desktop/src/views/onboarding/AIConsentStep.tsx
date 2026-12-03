@@ -7,7 +7,8 @@ import { Button } from '../../components/ui/button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/menu'
 import { t } from '../../i18n'
 import { BRAND_APP_ICON } from '../../mexerica/brandAssets'
-import { PRODUCT_SITE_URL } from '../../mexerica/product-urls.ts'
+
+const PRIVACY = 'https://nuphos.ai/privacy'
 
 /**
  * The AI data sharing notice, as iOS shows it before anything can reach an
@@ -64,7 +65,7 @@ export function AIConsentStep({
       </p>
       <button
         type="button"
-        onClick={() => void api.appOpenExternal(PRODUCT_SITE_URL)}
+        onClick={() => void api.appOpenExternal(PRIVACY)}
         className="self-start font-medium text-primary underline-offset-2 hover:underline"
       >
         {t('Read the privacy policy')}

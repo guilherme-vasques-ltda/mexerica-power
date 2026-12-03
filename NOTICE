@@ -588,7 +588,6 @@ Modified inherited paths for the product web addresses:
 - apps/desktop/src/lib/webBaseUrl.ts
 - apps/desktop/src/lib/whatsNew.test.ts
 - apps/desktop/src/lib/whatsNew.ts
-- apps/desktop/src/views/onboarding/AIConsentStep.tsx
 - apps/desktop/src/views/settings/VaultSection.tsx
 
 The notice below is kept as received, as section 4 of the Apache License,
