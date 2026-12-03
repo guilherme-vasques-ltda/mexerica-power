@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { beforeEach, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { MEXERIQUINHA_DEFAULTS } from '@/lib/agent/mexeriquinhas'
+import { derivedUpstreamAvatar } from '@/lib/agent/bot-avatars'
 import { hostedAvatarOwner } from '@/lib/identity/avatar-url'
 import { options } from '@/lib/test/credential-options-fixture'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
@@ -49,6 +52,7 @@ let actors: string[] = []
 let stillThere = true
 let shells: Record<string, unknown>[] = []
 let currentAvatar: string | undefined
+let concurrentAvatar: string | undefined
 let member = true
 let claimWins = true
 let parentSessionId: string | undefined
@@ -88,7 +92,9 @@ useAgentDb({
     return true
   },
   // As the write: a face changes only on a Bot; taking it away works on any.
-  setConversationAvatar: async (_session, avatar, actorId, background) => {
+  setConversationAvatar: async (_session, avatar, actorId, background, expectedAvatar) => {
+    if (concurrentAvatar) currentAvatar = concurrentAvatar
+    if (expectedAvatar !== undefined && currentAvatar !== expectedAvatar) return false
     if (!stillThere || (avatar !== null && !currentAvatar)) return false
     saved.push(avatar)
     backgrounds.push(background)
@@ -148,6 +154,7 @@ beforeEach(() => {
   stillThere = true
   shells = []
   currentAvatar = undefined
+  concurrentAvatar = undefined
   member = true
   claimWins = true
   parentSessionId = undefined
@@ -184,8 +191,104 @@ test('only the owner picks; a participant may not', async () => {
   expect(saved).toEqual([])
 })
 
+test('a Mexeriquinha role, the base one and an upstream name are all faces', async () => {
+  currentAvatar = '07-ada'
+  for (const avatar of ['codaba', 'base', '07-ada']) {
+    const response = await pick(avatar)
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual({ avatar })
+  }
+  expect(saved).toEqual(['codaba', 'base', '07-ada'])
+})
+
+test('advertises support for role avatars', async () => {
+  const response = await app.request('/agent/bots/capabilities', {
+    headers: { authorization: 'Bearer test-token' },
+  })
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({ roleAvatars: true })
+})
+
+test('a legacy editor echo preserves the stored role; a face without a tint is a choice', async () => {
+  currentAvatar = 'codaba'
+  const fallback = derivedUpstreamAvatar('s1')
+  const response = await pick(fallback, teamId, 'none')
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({ avatar: 'codaba', background: 'none' })
+  expect(saved).toEqual([])
+  expect(pruned).toEqual([])
+  expect((await pick(fallback, teamId, 'sky')).status).toBe(200)
+  expect(saved).toEqual(['codaba'])
+  expect(backgrounds).toEqual(['sky'])
+  expect(pruned).toEqual([])
+  expect(fallback).not.toBe('07-ada')
+  expect((await pick('07-ada')).status).toBe(200)
+  expect(saved).toEqual(['codaba', '07-ada'])
+  expect((await pick(fallback)).status).toBe(200)
+  expect(saved.at(-1)).toBe(fallback)
+})
+
+test('a legacy tint edit keeps a role chosen after the old editor opened', async () => {
+  const oldFace = '07-ada'
+
+  expect(oldFace).not.toBe(derivedUpstreamAvatar('s1'))
+  currentAvatar = 'codaba'
+  const response = await pick(oldFace, teamId, 'sky')
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({ avatar: 'codaba', background: 'sky' })
+  expect(saved).toEqual(['codaba'])
+  expect(backgrounds).toEqual(['sky'])
+  expect(pruned).toEqual([])
+})
+
+test('a legacy tint edit cannot replace a role chosen between the server read and write', async () => {
+  currentAvatar = '07-ada'
+  concurrentAvatar = 'codaba'
+  const response = await pick(currentAvatar, teamId, 'sky')
+
+  expect(response.status).toBe(409)
+  expect(currentAvatar).toBe('codaba')
+  expect(saved).toEqual([])
+  expect(backgrounds).toEqual([])
+  expect(pruned).toEqual([])
+})
+
+test('the legacy echo cannot bypass ownership or replace a concurrent face pick', async () => {
+  const fallback = derivedUpstreamAvatar('s1')
+
+  currentAvatar = 'codaba'
+  owner = 'someone-else'
+  expect((await pick(fallback, teamId, 'none')).status).toBe(404)
+  owner = caller
+  concurrentAvatar = '07-ada'
+  expect((await pick(fallback, teamId, 'sky')).status).toBe(409)
+  expect(saved).toEqual([])
+  expect(pruned).toEqual([])
+})
+
+test('a face named like an upstream one is still taken, as upstream took it', async () => {
+  currentAvatar = '07-ada'
+  const response = await pick('99-custom')
+
+  expect(response.status).toBe(200)
+  expect(saved).toEqual(['99-custom'])
+})
+
 test('rejects anything that is not a catalog name', async () => {
-  for (const avatar of ['../etc/passwd', 'rembrandt', '05-Rembrandt.svg', 5, ''])
+  currentAvatar = '07-ada'
+  for (const avatar of [
+    '../etc/passwd',
+    'rembrandt',
+    '05-Rembrandt.svg',
+    5,
+    '',
+    'nao-existe',
+    'Codaba',
+  ])
     expect((await pick(avatar)).status).toBe(400)
   expect(saved).toEqual([])
 })
@@ -275,7 +378,7 @@ test('"+" on Bots creates a Bot with a name and its derived face, before any mes
   // A Bot works on its own: it starts in full access.
   expect(bypass.get(`${caller}:${body.sessionId}`)).toBe(true)
   expect(body.title).toBe('New Bot')
-  expect(body.avatar).toMatch(/^\d{2}-[a-z-]+$/)
+  expect(MEXERIQUINHA_DEFAULTS).toContain(body.avatar)
   expect(shells).toEqual([
     {
       sessionId: body.sessionId,
@@ -327,6 +430,17 @@ test('"+" on Bots may start a Bot on a picked background', async () => {
   expect(shells).toHaveLength(2)
 })
 
+test('"+" on Bots may start a Bot with a Mexeriquinha role, or an upstream face', async () => {
+  for (const avatar of ['codaba', 'base', '07-ada']) {
+    const response = await createBot({ avatar })
+
+    expect(response.status).toBe(201)
+    expect(await response.json()).toMatchObject({ avatar })
+  }
+  expect((await createBot({ avatar: 'nao-existe' })).status).toBe(400)
+  expect(shells).toHaveLength(3)
+})
+
 const makeBot = () =>
   app.request(`/agent/conversations/s1/bot?teamId=${teamId}`, {
     method: 'POST',
@@ -338,6 +452,7 @@ test('"Make this a Bot" gives the Task its face and asks it to name itself', asy
   const { avatar } = (await response.json()) as { avatar: string }
 
   expect(response.status).toBe(200)
+  expect(MEXERIQUINHA_DEFAULTS).toContain(avatar)
   expect(saved).toEqual([avatar])
   expect(actors).toEqual([caller])
   expect(turns).toHaveLength(1)

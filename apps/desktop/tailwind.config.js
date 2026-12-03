@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import containerQueries from '@tailwindcss/container-queries'
 
 import { tokenColors, tokenVariables } from '../../packages/design-tokens/src/tailwind.mjs'
@@ -56,7 +57,14 @@ export default {
         },
       },
       fontFamily: {
-        sans: ['-apple-system', 'BlinkMacSystemFont', 'Inter', 'system-ui', 'sans-serif'],
+        sans: [
+          'Nunito Variable',
+          '-apple-system',
+          'BlinkMacSystemFont',
+          'Inter',
+          'system-ui',
+          'sans-serif',
+        ],
         mono: ['SF Mono', 'Menlo', 'Monaco', 'monospace'],
       },
     },

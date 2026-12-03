@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Bot, Plus, Users } from 'lucide-react'
 import { useRef, useState } from 'react'
 
@@ -5,7 +6,7 @@ import { api } from '../../api'
 import { locale, t } from '../../i18n'
 import { receiveAgentAvatars } from '../../lib/agentAvatarChoices'
 import { usable } from '../../lib/agentName'
-import { botAvatarName, derivedBotAvatar } from '../../lib/botAvatars'
+import { derivedMexeriquinha } from '../../mexerica/mexeriquinhas'
 import { LocalAgentSetupCards } from '../../views/onboarding/setup/LocalAgentsStep'
 import { BotIdentityFields } from '../agent/BotIdentityFields'
 import { useNewConversationRuntime } from '../agent/panel/useNewConversationRuntime'
@@ -180,8 +181,9 @@ function NewBotForm({
   onCreated: (sessionId: string) => void
   onNeedRuntime: () => void
 }) {
-  // The face a new Bot would get anyway, until another is picked.
-  const [avatar, setAvatar] = useState(() => derivedBotAvatar(crypto.randomUUID()))
+  // A Mexeriquinha as the server would derive one, picked here and sent as the Bot's avatar, so
+  // the face shown while the name is typed is the face the Bot has once it exists.
+  const [avatar, setAvatar] = useState(() => derivedMexeriquinha(crypto.randomUUID()))
   const [background, setBackground] = useState<BotAvatarBackground>('none')
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
@@ -225,7 +227,7 @@ function NewBotForm({
           locale,
           ...(coordinate ? { starter: 'coordinate' as const } : {}),
           title,
-          avatar: botAvatarName(avatar),
+          avatar,
           ...(background === 'none' ? {} : { background }),
           ...(runtime
             ? { runtimeId: runtime.id, agentRuntime: runtime.provider, runtimeLabel: runtime.label }

@@ -22,6 +22,7 @@ export type NewBot = {
   starter?: 'coordinate'
   locale?: string
   title?: string
+  /** A face from either catalog (see isBotAvatar); left out, the one its id selects. */
   avatar?: BotAvatar
   background?: BotAvatarBackground
   agentRuntime?: NonNullable<AgentConversation['agentRuntime']>

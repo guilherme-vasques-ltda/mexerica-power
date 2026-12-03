@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { mock, test } from 'bun:test'
@@ -10,7 +11,15 @@ import type { RuntimeExecution } from '../../lib/runtimeExecution'
 const states = new Map<string, RuntimeExecution>()
 
 mock.module('../../lib/agentRuntimeStates', () => ({ useAgentRuntimeStates: () => states }))
-mock.module('../agent/AgentAvatar', () => ({ AgentAvatar: () => null }))
+const avatars: { looping?: boolean }[] = []
+
+mock.module('../agent/AgentAvatar', () => ({
+  AgentAvatar: (props: { looping?: boolean }) => {
+    avatars.push(props)
+
+    return null
+  },
+}))
 const { Typing } = await import('./ChannelTyping')
 const agents = [{ sessionId: 'bot', title: 'Atlas' }] as ChannelAgent[]
 const render = (botId?: string) =>
@@ -37,4 +46,17 @@ test('idle, disconnected and reconnecting Bots do not look like they are composi
     states.set('bot', snapshot)
     assert.ok(!render('bot').includes('data-open="true"'))
   }
+})
+
+test("the thinking row's face cycles its working frames beside the dots", () => {
+  states.set('bot', { state: 'active', phase: 'running', channelIds: [] })
+  avatars.length = 0
+  render('bot')
+  assert.equal(avatars.length, 1)
+  assert.equal(avatars[0].looping, true)
+  // A closed row is hidden: its face holds still.
+  states.set('bot', { state: 'idle' })
+  avatars.length = 0
+  render('bot')
+  assert.equal(avatars[0].looping, false)
 })

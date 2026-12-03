@@ -1,10 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { api } from '../../api'
 import { openInApp } from '../../app/workspace/openInApp'
 import { t } from '../../i18n'
 import { pickAgentAvatar } from '../../lib/agentAvatarChoices'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
-import { botAvatarName, derivedBotAvatar } from '../../lib/botAvatars'
 import { announceChatArchived, announceChatUnarchived } from '../../lib/chatArchiveEvents'
+import { derivedMexeriquinha } from '../../mexerica/mexeriquinhas'
 import { toast } from '../ui/toast'
 
 import { chooseBotChat, openBotChats, readBotChats } from './botChats'
@@ -114,7 +115,7 @@ export function openBotChannel(teamId: string, botId: string, open: (key: string
  * Making a Bot again is harmless: the server keeps its face and the chat it had opens.
  */
 export function makeBot(teamId: string, sessionId: string) {
-  return pickAgentAvatar(sessionId, botAvatarName(derivedBotAvatar(sessionId)), () =>
+  return pickAgentAvatar(sessionId, derivedMexeriquinha(sessionId), () =>
     api.agentMakeBot(sessionId, teamId),
   )
     .then(() => findBotChannel(teamId, sessionId))

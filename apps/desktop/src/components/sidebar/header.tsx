@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { LogOut, Settings, Users } from 'lucide-react'
 import { useState } from 'react'
@@ -79,7 +80,15 @@ export function SidebarHeaderBar({
 }
 
 /** Placeholder shown while the team segment is still loading; SkeletonReveal pulses it. */
-function SidebarTeamSwitcherSkeleton() {
+function SidebarTeamSwitcherSkeleton({ compact = false }: { compact?: boolean }) {
+  if (compact)
+    return (
+      <div className="h-8 flex items-center gap-2 px-2">
+        <div className="h-5 w-5 flex-shrink-0 rounded-md bg-state-selected" />
+        <div className="h-3.5 w-28 rounded bg-state-selected" />
+      </div>
+    )
+
   return (
     <div className="px-2.5 pb-1.5">
       <div className="h-9 flex items-center gap-2.5 px-2">
@@ -94,13 +103,22 @@ function SidebarTeamSwitcherSkeleton() {
 export function SidebarTeamSwitcher({
   teamSegment,
   loading,
+  compact = false,
   ...actions
-}: TeamSwitcherActions & { teamSegment?: BreadcrumbSegment; loading: boolean }) {
+}: TeamSwitcherActions & {
+  teamSegment?: BreadcrumbSegment
+  loading: boolean
+  /** The top bar's compact trigger (see `TeamSwitcherMenu`). */
+  compact?: boolean
+}) {
   if (!teamSegment && !loading) return null
 
   return (
-    <SkeletonReveal ready={Boolean(teamSegment)} skeleton={<SidebarTeamSwitcherSkeleton />}>
-      {teamSegment && <TeamSwitcherMenu teamSegment={teamSegment} {...actions} />}
+    <SkeletonReveal
+      ready={Boolean(teamSegment)}
+      skeleton={<SidebarTeamSwitcherSkeleton compact={compact} />}
+    >
+      {teamSegment && <TeamSwitcherMenu teamSegment={teamSegment} compact={compact} {...actions} />}
     </SkeletonReveal>
   )
 }

@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { BadgeCheck, Search } from 'lucide-react'
 import { useState } from 'react'
 
 import { t } from '../../i18n'
-import { BotAvatarImage } from '../agent/BotAvatarImage'
+import { MexeriquinhaImage } from '../../mexerica/MexeriquinhaImage'
+import { mexeriquinhaArt } from '../../mexerica/mexeriquinhas'
 import { Modal } from '../Modal'
 import { Button } from '../ui/button'
 
@@ -88,7 +90,13 @@ function TemplateRow({
       onClick={() => onPick({ id: template.id, version: template.version })}
       className="flex w-full items-start gap-3 rounded-xl border border-line-control p-3 text-left hover:bg-[var(--sidebar-overlay-hover)]"
     >
-      <BotAvatarImage file={template.avatar} className="size-10 shrink-0 object-contain" />
+      <MexeriquinhaImage
+        art={mexeriquinhaArt(template.id, template.role)}
+        state="livre"
+        blinkOnHover
+        size={40}
+        className="size-10 shrink-0 object-contain"
+      />
       <span className="min-w-0 space-y-0.5">
         <span className="flex items-center gap-1 font-medium">
           {template.name}

@@ -1,0 +1,102 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { Plug } from 'lucide-react'
+
+import { SidebarUserEntry } from '../../components/sidebar/header'
+import { SidebarInvitations } from '../../components/sidebar/parts'
+import { SidebarPageTabs } from '../../components/sidebar/SidebarPageTabs'
+import { SidebarStatsButton } from '../../components/sidebar/SidebarStatsButton'
+import { t } from '../../i18n'
+
+import { RailButton } from './RailButton'
+import { SettingsMenu } from './SettingsMenu'
+import '../../components/sidebar/sidebar-pages.css'
+import './ardosia.css'
+
+import type { SettingsMenuProps } from './SettingsMenu'
+import type { SidebarStatsButtonProps } from '../../components/sidebar/SidebarStatsButton'
+import type { SidebarPage } from '../../components/sidebar/swipe-gesture'
+import type { SidebarProps } from '../../components/sidebar/types'
+
+/** The rail's width in px; the list and its resize handle start after it. */
+export const RAIL_WIDTH = 52
+
+export type AppRailProps = SettingsMenuProps &
+  Pick<
+    SidebarProps,
+    | 'user'
+    | 'onOpenUserSettings'
+    | 'onLogout'
+    | 'pendingInvitations'
+    | 'onAcceptInvitation'
+    | 'onRejectInvitation'
+  > & {
+    /** The Bots, Tasks and Inbox tabs; left out with no team. */
+    tabs?: {
+      page: SidebarPage
+      onPage: (page: SidebarPage) => void
+      counts: readonly [number, number, number]
+      /** Whether the pages the tabs control are shown; not while a scope is. */
+      panels?: boolean
+    }
+    stats?: SidebarStatsButtonProps
+    /** The Connectors dialog: whether it is open, and opening it. Left out with no team. */
+    connectors?: { open: boolean; onOpen: () => void }
+  }
+
+/**
+ * The column of icons left of the list, under the top bar. It stays when the
+ * list collapses. On top: the page tabs and Stats. At the foot: Connectors,
+ * Settings (with Archive and Help), pending invitations and the profile, the
+ * controls the list's footer and tab row used to hold.
+ */
+export function AppRail({
+  tabs,
+  stats,
+  connectors,
+  user,
+  onOpenUserSettings,
+  onLogout,
+  pendingInvitations = [],
+  onAcceptInvitation,
+  onRejectInvitation,
+  ...settings
+}: AppRailProps) {
+  return (
+    // `sidebar-surface` is surface.canvas (--color-appBg), like the desk beside
+    // the list card, and in light mode just as translucent over the window's
+    // vibrancy, so rail, desk and the gaps round the card read as one canvas.
+    <div
+      data-app-rail=""
+      style={{ width: RAIL_WIDTH }}
+      className="sidebar-surface relative z-50 flex shrink-0 flex-col items-center gap-1 py-2"
+    >
+      {tabs && <SidebarPageTabs orientation="vertical" {...tabs} />}
+      {stats && <SidebarStatsButton rail {...stats} />}
+      <div className="flex-1" />
+      {connectors && (
+        <RailButton
+          label={t('Connectors')}
+          icon={<Plug strokeWidth={1.8} />}
+          aria-pressed={connectors.open}
+          onClick={connectors.onOpen}
+        />
+      )}
+      <SettingsMenu {...settings} />
+      {pendingInvitations.length > 0 && (
+        <SidebarInvitations
+          invitations={pendingInvitations}
+          onAccept={onAcceptInvitation}
+          onReject={onRejectInvitation}
+        />
+      )}
+      {user && (
+        <SidebarUserEntry
+          compact
+          user={user}
+          onOpenUserSettings={onOpenUserSettings}
+          onLogout={onLogout}
+        />
+      )}
+    </div>
+  )
+}

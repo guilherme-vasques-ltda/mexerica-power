@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A teammate's Task, archived for yourself alone, keeping access to it (#3686).
 // The teammates set things up and speak through the API; the signed-in person archives in the app.
 import { randomUUID } from 'node:crypto'
 
+import { showArchived } from './archive-popover-scenarios.ts'
 import { joinTeam } from './dashboard-scenarios.ts'
 import { listed, rest, rowOf } from './leave-helpers.ts'
 import { artifacts, until } from './processes.ts'
@@ -73,9 +75,8 @@ export const archiveSharedTaskScenarios: Scenario[] = [
         await post('Status update E2E_DELIVERY:archive-owner')
         await page.waitForTimeout(3000)
         if (await mine()) throw new Error("The owner's message brought back a Task I archived")
-        // My Archived, at the sidebar's foot, lists it with my own, to restore.
-        await page.getByRole('button', { name: 'Archived', exact: true }).click()
-        const archived = page.locator('.sidebar-archive-overlay')
+        // My Archived, in the rail's Settings menu, lists it with my own, to restore.
+        const archived = await showArchived(page)
 
         await archived.getByText(TASK, { exact: true }).waitFor({ timeout: 15_000 })
         await page.screenshot({ path: `${artifacts}/archive-shared-task-archived.png` })

@@ -8,7 +8,7 @@
     "build": "tsc -b --noEmit && vite build",
     "typecheck": "tsc -b --noEmit",
     "lint": "eslint .",
-    "test": "node --experimental-strip-types --experimental-test-module-mocks --test \"electron/**/*.test.ts\" \"src/**/*.test.ts\" \"local-runtime/*.test.mjs\"",
+    "test": "node --experimental-strip-types --experimental-test-module-mocks --test \"electron/**/*.test.ts\" \"src/**/*.test.ts\" \"scripts/*.test.ts\" \"local-runtime/*.test.mjs\"",
     "electron:build": "vite build && electron-builder",
     "electron:start": "electron .",
     "release": "vite build && electron-builder --publish always",
@@ -17,6 +17,7 @@
     "test:ui": "node scripts/test-ui.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/nunito": "^5.3.0",
     "@kubernetes/client-node": "^1.4.0",
     "@napi-rs/keyring": "^2.1.2",
     "archiver": "^8.0.0",

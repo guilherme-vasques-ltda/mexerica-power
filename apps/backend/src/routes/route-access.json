@@ -205,6 +205,7 @@
   "GET /agent/auto-mode/policy/rules": "user",
   "GET /agent/bot-imports/:batchId": "user",
   "GET /agent/bot-imports/export-skill": "user",
+  "GET /agent/bots/capabilities": "user",
   "GET /agent/channels/mentions": "user",
   "GET /agent/conversations": "user",
   "GET /agent/conversations/:sessionId": "user",

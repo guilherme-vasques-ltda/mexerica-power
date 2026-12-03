@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
 import { api } from '../../api'
@@ -5,6 +6,7 @@ import { requestAddAccount } from '../../app/accounts'
 import { Button } from '../../components/ui/button'
 import { Menu, MenuContent, MenuItem, MenuTrigger } from '../../components/ui/menu'
 import { t } from '../../i18n'
+import { BRAND_APP_ICON } from '../../mexerica/brandAssets'
 
 const PRIVACY = 'https://nuphos.ai/privacy'
 
@@ -40,7 +42,7 @@ export function AIConsentStep({
 
   return (
     <div className="mx-auto flex w-full max-w-[520px] flex-col gap-3 text-[13px] leading-5 text-secondary">
-      <img src="/nuphos-icon.png" alt="" className="size-11 rounded-[10px]" />
+      <img src={BRAND_APP_ICON} alt="" className="size-11 rounded-[10px]" />
       <h1 className="pb-0.5 text-[20px] font-semibold text-primary">
         {t('Before you use AI agents')}
       </h1>

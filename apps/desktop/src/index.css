@@ -1,3 +1,4 @@
+/* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -63,7 +64,7 @@
      * Team Activity heatmap: empty, then four steps of the data color mixed
      * into the sheet, so busier cells read as stronger without a second hue.
      */
-    --color-heatmap-0: 39, 38, 36;
+    --color-heatmap-0: 40, 44, 49;
     --color-heatmap-1: 48, 54, 63;
     --color-heatmap-2: 67, 80, 99;
     --color-heatmap-3: 91, 111, 142;
@@ -147,7 +148,7 @@
   html.light {
     color-scheme: light;
     /* Heatmap: the same data steps over the light sheet. */
-    --color-heatmap-0: 238, 236, 232;
+    --color-heatmap-0: 240, 230, 214;
     --color-heatmap-1: 207, 213, 222;
     --color-heatmap-2: 166, 179, 198;
     --color-heatmap-3: 117, 137, 168;
@@ -199,7 +200,14 @@
   body {
     background-color: rgb(var(--color-background-base));
     color: rgb(var(--color-text-base));
-    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Inter', system-ui, sans-serif;
+    font-family:
+      'Nunito Variable',
+      -apple-system,
+      BlinkMacSystemFont,
+      'SF Pro Text',
+      'Inter',
+      system-ui,
+      sans-serif;
     font-size: 13px;
     line-height: 1.45;
     letter-spacing: -0.005em;
@@ -1098,6 +1106,15 @@
   html.platform-windows .workspace-dock-toggle,
   html.platform-linux .workspace-dock-toggle {
     right: calc(var(--caption-reserve) + 0.75rem + var(--sheet-inset));
+  }
+  /* Under the window's top bar (`WindowWithTopBar`) the panes start below the
+     caption buttons, so nothing there reserves room for them. Both properties
+     are redeclared: --dock-toggle-pad is resolved where it is declared, so
+     zeroing --caption-reserve alone would leave the pad as it was. */
+  html.platform-windows .window-below-top-bar,
+  html.platform-linux .window-below-top-bar {
+    --caption-reserve: 0px;
+    --dock-toggle-pad: calc(2.5rem + 4px);
   }
 
   [data-base-ui-inert] {
@@ -2529,12 +2546,42 @@ html.light {
   background-color: transparent;
   box-shadow: none;
 }
+/*
+ * The list beside the icon rail is a card on the desk: the sheets' radius and
+ * edge, one sheet inset above and below it, and the sheet beside it keeps its own inset
+ * as the gap between them. Its resize handle runs along the straight part of
+ * the trailing edge, clear of the rounded corners.
+ */
+/* In the components layer, so a utility on the same element (the floating
+   card's `shadow-2xl` while it peeks) wins without `!important`. */
+@layer components {
+  .list-card {
+    top: var(--sheet-inset);
+    bottom: var(--sheet-inset);
+    border-radius: var(--sheet-radius);
+    background-color: rgb(var(--color-surface-panel));
+    box-shadow: var(--sheet-shadow);
+  }
+  .list-card-resize {
+    top: var(--sheet-radius);
+    bottom: var(--sheet-radius);
+  }
+}
 /* The desk behind the sheets matches the sidebar it continues. */
 .workspace-desk {
   background-color: rgb(var(--color-surface-canvas));
 }
 html.light .workspace-desk {
   background-color: rgba(var(--color-surface-canvas), 0.65);
+}
+/* Under the window's top bar the canvas is opaque in the light theme too: the
+   rail, the desk behind the sheets and the list's spacer. At 65% a lighter
+   backdrop (the window's vibrancy, or plain white) lifted it to within a shade
+   of the list card (surface.panel), and the card stopped reading as a box. The
+   top bar paints the same canvas itself (`bg-surface-canvas` on its header). */
+html.light .window-below-top-bar .sidebar-surface,
+html.light .window-below-top-bar .workspace-desk {
+  background-color: rgb(var(--color-surface-canvas));
 }
 .workspace-content-surface .agent-page-layout,
 .workspace-content-surface .workspace-page-toolbar {

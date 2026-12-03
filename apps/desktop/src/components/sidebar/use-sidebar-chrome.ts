@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 
 import {
@@ -19,7 +20,16 @@ import type { UIEvent } from 'react'
 /** Integration groups open only by hand, and only until the team changes. */
 const foldedAtRest = (title: string) => DEFAULT_COLLAPSED_GROUPS.has(title)
 
-export function useSidebarChrome({ teamId, collapsed }: { teamId: string; collapsed: boolean }) {
+export function useSidebarChrome({
+  teamId,
+  collapsed,
+  leading = 0,
+}: {
+  teamId: string
+  collapsed: boolean
+  /** Px between the window's left edge and the list's (the icon rail), left out of its width. */
+  leading?: number
+}) {
   const [width, setWidth] = useState(storedSidebarWidth)
   const [dragging, setDragging] = useState(false)
   // When collapsed, hovering the window's left edge slides the sidebar out as a
@@ -64,7 +74,7 @@ export function useSidebarChrome({ teamId, collapsed }: { teamId: string; collap
   useEffect(() => {
     if (!dragging) return
     function move(e: MouseEvent) {
-      setWidth(Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, e.clientX)))
+      setWidth(Math.min(MAX_SIDEBAR_WIDTH, Math.max(MIN_SIDEBAR_WIDTH, e.clientX - leading)))
     }
     function up() {
       setDragging(false)
@@ -76,7 +86,7 @@ export function useSidebarChrome({ teamId, collapsed }: { teamId: string; collap
       document.removeEventListener('mousemove', move)
       document.removeEventListener('mouseup', up)
     }
-  }, [dragging])
+  }, [dragging, leading])
 
   useEffect(() => {
     localStorage.setItem(SIDEBAR_WIDTH_KEY, String(width))

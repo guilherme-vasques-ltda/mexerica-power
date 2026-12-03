@@ -1,13 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Reorder, useDragControls, useReducedMotion } from 'framer-motion'
-import { Inbox, MessagesSquare } from 'lucide-react'
 
 import { api } from '../../api'
 import { comboText } from '../../lib/platform'
+import { BotsIcon, InboxIcon, TasksIcon } from '../../mexerica/icons/RailIcons'
 import { CountBadge } from '../ui/count-badge'
 import { Tooltip } from '../ui/tooltip'
 
-import { BotsModeIcon } from './BotsModeIcon'
 import { SIDEBAR_PAGES } from './swipe-gesture'
 import { useTabPickup } from './useTabPickup'
 
@@ -40,8 +40,10 @@ export function SidebarPageTab({
   label,
   shortcut,
   shortcutHint,
+  tooltipSide,
   count,
   active,
+  panel = true,
   bounds,
   hintId,
   onSelect,
@@ -53,8 +55,13 @@ export function SidebarPageTab({
   label: string
   shortcut: string
   shortcutHint?: string
+  /** Where the name shows; beside the tab in the vertical rail. */
+  tooltipSide?: 'top' | 'right'
   count: number
+  /** The page shown, or last shown; it keeps the tab stop either way. */
   active: boolean
+  /** Whether its page is on screen; without it the tab is not selected nor points at a page. */
+  panel?: boolean
   bounds: RefObject<HTMLDivElement | null>
   hintId: string
   onSelect: () => void
@@ -69,6 +76,7 @@ export function SidebarPageTab({
     controls.start(press)
   })
   const lifted = pickup.lifted
+  const selected = panel && active
 
   return (
     <Reorder.Item
@@ -92,27 +100,28 @@ export function SidebarPageTab({
       <Tooltip
         content={`${label}  ${comboText(shortcut)}`}
         disabled={lifted}
+        side={tooltipSide}
         trigger={
           <button
             id={`sidebar-${id}-tab`}
             aria-keyshortcuts={shortcut.replace('ctrl', 'Control').replace('alt', 'Alt')}
-            aria-controls={`sidebar-${id}-page`}
+            aria-controls={panel ? `sidebar-${id}-page` : undefined}
             role="tab"
             aria-label={label}
             aria-describedby={hintId}
-            aria-selected={active}
+            aria-selected={selected}
             tabIndex={active ? 0 : -1}
             onClick={() => {
               if (!pickup.consumeClick()) onSelect()
             }}
             onKeyDown={onKeyDown}
-            className={clsx('sidebar-page-indicator', active && 'is-active')}
+            className={clsx('sidebar-page-indicator', selected && 'is-active')}
           />
         }
       >
-        {id === 'bots' && <BotsModeIcon />}
-        {id === 'tasks' && <MessagesSquare aria-hidden strokeWidth={1.8} className="size-4" />}
-        {id === 'inbox' && <Inbox aria-hidden strokeWidth={1.8} className="size-4" />}
+        {id === 'bots' && <BotsIcon className="size-5 shrink-0" />}
+        {id === 'tasks' && <TasksIcon className="size-4" />}
+        {id === 'inbox' && <InboxIcon className="size-4" />}
         {shortcutHint && (
           <kbd aria-hidden data-sidebar-shortcut-hint className="sidebar-page-shortcut">
             {shortcutHint}

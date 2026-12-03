@@ -1,13 +1,18 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useMutation } from '@tanstack/react-query'
 import clsx from 'clsx'
 import { Copy as CopyIcon, Check as CheckIcon } from 'lucide-react'
 import { useState } from 'react'
 
 import { api } from '../../api'
 import { Avatar } from '../../components/Avatar'
+import { ConfirmDialog } from '../../components/ConfirmDialog'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { UiIcon } from '../../components/ui/ui-icon'
 import { t } from '../../i18n'
+import { renderTeamIcon } from '../../mexerica/renderTeamIcon'
+import { TeamIconPicker } from '../../mexerica/TeamIconPicker'
 
 import { AllowedEmailDomainCard } from './AllowedEmailDomainCard'
 import { AvatarPicker } from './AvatarPicker'
@@ -18,6 +23,7 @@ import { Field, SectionHeader } from './shared'
 import { inputClasses } from './styles'
 import { useAdminName } from './useAdminName'
 
+import type { TeamIconId } from '../../mexerica/teamIcons'
 import type { AtlasTeam } from '../../types'
 import type { FormEvent } from 'react'
 
@@ -70,11 +76,42 @@ export function GeneralSection({
 }) {
   const [name, setName] = useState(team?.name ?? '')
   const [submitting, setSubmitting] = useState(false)
+  // The icon picker and the image upload both replace the team's image: while
+  // either is saving, both wait, so two uploads cannot race.
+  const [savingImage, setSavingImage] = useState(false)
+  // A preset picked while the team has an image of its own waits for a yes.
+  const [replacing, setReplacing] = useState<{ icon: TeamIconId; done: () => void } | null>(null)
 
   const dirty = team ? name.trim() !== (team.name ?? '') : false
   // The backend lets administrators and editors rename the workspace or change its icon.
   const canEdit = team?.role !== 'VIEWER'
   const admin = useAdminName(team?.id, !canEdit)
+
+  async function savingTeamImage(save: () => Promise<void>) {
+    setSavingImage(true)
+    try {
+      await save()
+    } finally {
+      setSavingImage(false)
+    }
+  }
+
+  const presetIcon = useMutation({
+    mutationFn: async ({ teamId, icon }: { teamId: string; icon: TeamIconId }) =>
+      api.atlasSetTeamAvatar(teamId, await renderTeamIcon(icon)),
+    onSuccess: (updated) => onTeamUpdated(updated),
+    onError: (err) => toast.apiError(t('Could not update team'), err),
+  })
+
+  async function setIcon(teamId: string, icon: TeamIconId) {
+    await savingTeamImage(async () => {
+      try {
+        await presetIcon.mutateAsync({ teamId, icon })
+      } catch {
+        // Already shown by the mutation's onError.
+      }
+    })
+  }
 
   async function submit(e: FormEvent) {
     e.preventDefault()
@@ -100,16 +137,35 @@ export function GeneralSection({
       {team ? (
         <>
           <form onSubmit={(e) => void submit(e)} className="space-y-5">
+            {canEdit && (
+              <TeamIconPicker
+                disabled={savingImage}
+                onPick={(icon) =>
+                  // An image of the team's own is not kept anywhere else: ask before
+                  // a preset replaces it. The pick stays busy until the dialog closes.
+                  team.avatarUrl
+                    ? new Promise<void>((done) => setReplacing({ icon, done }))
+                    : setIcon(team.id, icon)
+                }
+              />
+            )}
             {canEdit ? (
               <AvatarPicker
                 key={team.id}
                 src={team.avatarUrl}
                 name={name || team.name || t('Team')}
                 kind="icon"
-                onUpload={async (image) =>
-                  onTeamUpdated(await api.atlasSetTeamAvatar(team.id, image))
+                disabled={savingImage}
+                onUpload={(image) =>
+                  savingTeamImage(async () =>
+                    onTeamUpdated(await api.atlasSetTeamAvatar(team.id, image)),
+                  )
                 }
-                onRemove={async () => onTeamUpdated(await api.atlasSetTeamAvatar(team.id, null))}
+                onRemove={() =>
+                  savingTeamImage(async () =>
+                    onTeamUpdated(await api.atlasSetTeamAvatar(team.id, null)),
+                  )
+                }
               />
             ) : (
               <Avatar
@@ -164,6 +220,20 @@ export function GeneralSection({
           <DataMigrationCard team={team} />
 
           <DangerZone team={team} onTeamRemoved={onTeamRemoved} />
+
+          <ConfirmDialog
+            open={replacing !== null}
+            title={t("Replace the team's image with this icon?")}
+            description={t(
+              'The image uploaded for this team will be replaced. To use it again, upload it again.',
+            )}
+            confirmLabel={t('Replace')}
+            onConfirm={() => (replacing ? setIcon(team.id, replacing.icon) : undefined)}
+            onClose={() => {
+              replacing?.done()
+              setReplacing(null)
+            }}
+          />
         </>
       ) : (
         <div className="text-[13px] text-tertiary">{t('No team selected.')}</div>

@@ -8,10 +8,10 @@ records which files changed and how.
 
 Each modified file that accepts comments carries a notice at its top, including
 .github/pull_request_template.md. These modified files cannot carry one:
-package.json, apps/desktop/package.json,
+package.json, apps/desktop/package.json, apps/backend/src/routes/route-access.json,
 apps/desktop/build/icon.icns, apps/desktop/build/icon.png and
-apps/desktop/public/nuphos-icon.png, apps/desktop/src/i18n/locales/es.json,
-id.json, ja.json, ko.json, th.json, zh-CN.json and zh-TW.json,
+apps/desktop/public/nuphos-icon.png, the es.json, id.json, ja.json, ko.json,
+th.json, zh-CN.json and zh-TW.json files under apps/desktop/src/i18n/locales/,
 apps/ios/Shared/Localizable.xcstrings and
 apps/ios/nuphos-ios.xcodeproj/project.pbxproj.
 
@@ -435,6 +435,10 @@ Modified device availability, management and translation paths:
 - apps/desktop/src/views/settings/useAgentDevices.ts
 - apps/desktop/src/views/settings/useNewBox.ts
 - apps/desktop/src/views/settings/useRuntimeLogin.ts
+
+Mexerica Desktop bundles the Nunito variable font, Copyright 2014 The Nunito
+Project Authors, under the SIL Open Font License, Version 1.1. The full license
+ships with the Desktop assets as licenses/Nunito-OFL.txt.
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

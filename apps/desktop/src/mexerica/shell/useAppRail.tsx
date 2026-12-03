@@ -1,0 +1,105 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { withChatSections } from '../../components/sidebar/chat-sections'
+import { teamSections } from '../../components/sidebar/sections-services'
+import { useSidebarArchive } from './useSidebarArchive'
+import { useSidebarCounts } from './useSidebarCounts'
+import { useSidebarModeNavigation } from '../../components/sidebar/useSidebarModeNavigation'
+
+import { AppRail } from './AppRail'
+import { archiveOpener, railTabPicker } from './railActions'
+
+import type { SidebarSectionList } from '../../components/sidebar/sections-list'
+import type { SidebarPage } from '../../components/sidebar/swipe-gesture'
+import type { Item, Section, SidebarProps } from '../../components/sidebar/types'
+import type { ComponentProps } from 'react'
+
+type RailContext = {
+  /** The team's own list is showing, not a cloud account, cluster, Grafana or repository. */
+  teamView: boolean
+  /** The sections the list shows. */
+  sections: Section[]
+  /** The team's chats, for the tabs' counts while a scope is open. */
+  chatItems: Item[] | undefined
+  openBot: (botId: string) => void
+  projectRows: (tasks: Item[]) => Item[]
+  listProps: Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
+  page: SidebarPage
+  /** Stores the page shown (`useSidebarMode`). */
+  onPage: (page: SidebarPage) => void
+  /** The list is collapsed and not peeking: nothing of it is on screen. */
+  listHidden: boolean
+}
+
+/** What the rail reads from the sidebar's props. */
+export type RailSidebarProps = Pick<
+  SidebarProps,
+  | 'scope'
+  | 'active'
+  | 'onSelect'
+  | 'agentSessionId'
+  | 'connectorsOpen'
+  | 'onOpenMyPreferences'
+  | 'onOpenSettings'
+  | 'onOpenComputers'
+  | 'onOpenShortcutsHelp'
+  | 'user'
+  | 'onOpenUserSettings'
+  | 'onLogout'
+  | 'pendingInvitations'
+  | 'onAcceptInvitation'
+  | 'onRejectInvitation'
+>
+
+/**
+ * Everything the icon rail shares with the list: the tabs' counts and the Dock
+ * badge, the page navigation a tab press and a swipe both use, and the archived
+ * list the Settings menu opens. Returns the rail to draw and what the pages need.
+ */
+export function useAppRail(props: RailSidebarProps, context: RailContext) {
+  const { scope, active, onSelect } = props
+  const { teamView, listProps } = context
+  const teamId = scope.teamId
+  // In an open scope the list shows that scope; the tabs still count the team's chats.
+  const pageSections = teamView
+    ? context.sections
+    : withChatSections(
+        teamSections(undefined, false, context.chatItems),
+        context.openBot,
+        context.projectRows,
+      )
+  const counts = useSidebarCounts(pageSections, teamId)
+  const changePage = useSidebarModeNavigation(context.onPage, pageSections, listProps)
+  const archive = useSidebarArchive(teamId, teamView)
+  // From an open scope, at any depth, a tab goes back to the team's list on that page.
+  const pickTab = railTabPicker({ teamView, sections: pageSections, teamId, onSelect, changePage })
+  const showArchive = archiveOpener({
+    teamView,
+    listHidden: context.listHidden,
+    show: archive.show,
+    onSelect,
+  })
+  const openArchive = archive.available ? showArchive : undefined
+  const rail = (
+    <AppRail
+      tabs={{ page: context.page, onPage: pickTab, counts, panels: teamView }}
+      stats={{ teamId, active, agentSessionId: props.agentSessionId ?? null, onSelect }}
+      connectors={{
+        open: props.connectorsOpen ?? false,
+        onOpen: () => onSelect('team.integrations'),
+      }}
+      onOpenMyPreferences={props.onOpenMyPreferences}
+      onOpenSettings={props.onOpenSettings}
+      onOpenComputers={props.onOpenComputers}
+      onOpenArchive={openArchive}
+      onOpenShortcutsHelp={props.onOpenShortcutsHelp}
+      user={props.user}
+      onOpenUserSettings={props.onOpenUserSettings}
+      onLogout={props.onLogout}
+      pendingInvitations={props.pendingInvitations}
+      onAcceptInvitation={props.onAcceptInvitation}
+      onRejectInvitation={props.onRejectInvitation}
+    />
+  )
+
+  return { rail, changePage, archive }
+}

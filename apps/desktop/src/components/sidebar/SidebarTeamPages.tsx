@@ -1,54 +1,38 @@
-import { useEffect, useRef } from 'react'
-
-import { api } from '../../api'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useRef } from 'react'
 
 import { SidebarArchiveSection } from './SidebarArchiveSection'
 import { SidebarInboxPage } from './SidebarInboxPage'
 import { SidebarPageList } from './SidebarPageList'
-import { SidebarPageTabs } from './SidebarPageTabs'
 import { SidebarSwipePages } from './SidebarSwipePages'
-import { useInboxBadge } from './use-inbox-badge'
-import { useSidebarModeNavigation } from './useSidebarModeNavigation'
 
 import type { SidebarSectionList } from './sections-list'
 import type { SidebarPage } from './swipe-gesture'
 import type { Section } from './types'
+import type { SidebarArchive } from '../../mexerica/shell/useSidebarArchive'
 import type { ComponentProps, UIEventHandler } from 'react'
 
+/**
+ * The Bots, Tasks and Inbox pages. Their tabs live in the icon rail, which owns
+ * the counts and the page navigation (`useSidebarModeNavigation`); `onPage` is
+ * that navigation, so a swipe opens what a tab press would.
+ */
 export function SidebarTeamPages({
   page,
   onPage,
   sections,
   listProps,
   onScroll,
+  archive,
 }: {
   page: SidebarPage
   onPage: (page: SidebarPage) => void
   sections: Section[]
   listProps: Omit<ComponentProps<typeof SidebarSectionList>, 'sections'>
   onScroll: UIEventHandler<HTMLElement>
+  /** The archived list, opened from the Settings menu over the bottom of the pages. */
+  archive?: SidebarArchive
 }) {
-  // An open question counts on the Inbox alone, not again on the Bot or Task that asked.
-  const count = sections
-    .flatMap((section) => (section.title === 'Tasks' ? section.items : []))
-    .filter(
-      (item) => item.task && !item.bot && item.taskState === 'attention' && item.dot !== 'waiting',
-    ).length
-  const botCount = new Set(
-    sections
-      .flatMap((section) => (section.title === 'Channels' ? section.items : []))
-      .filter((item) => item.channel && !item.botNested && item.unread && item.dot !== 'waiting')
-      .map((item) => item.key),
-  ).size
-  const inboxCount = useInboxBadge(listProps.scope.teamId)
-  const total = botCount + count + inboxCount
-
-  useEffect(() => {
-    api.appSetDockBadge(total).catch(() => {})
-  }, [total])
-  // Signing out or leaving the team view must not leave the last count on the Dock.
-  useEffect(() => () => void api.appSetDockBadge(0).catch(() => {}), [])
-  const changePage = useSidebarModeNavigation(onPage, sections, listProps)
   const row = useRef<HTMLDivElement>(null)
   const content = (index: 0 | 1) => (
     <SidebarPageList page={index} sections={sections} listProps={listProps} onScroll={onScroll} />
@@ -58,21 +42,20 @@ export function SidebarTeamPages({
     <div data-mode-pages className="flex min-h-0 flex-1 flex-col">
       <SidebarSwipePages
         page={page}
-        onPage={changePage}
+        onPage={onPage}
         pages={[
           content(0),
           content(1),
           <SidebarInboxPage
             teamId={listProps.scope.teamId}
-            onOpenInbox={() => changePage(2)}
+            onOpenInbox={() => onPage(2)}
             onScroll={onScroll}
           />,
         ]}
       />
-      <div ref={row} className="sidebar-mode-switcher flex items-center justify-center gap-0.5">
-        <SidebarArchiveSection listProps={listProps} row={row} />
-        <SidebarPageTabs page={page} onPage={changePage} counts={[botCount, count, inboxCount]} />
-      </div>
+      {/* The archived list rises from here, across the width of the pages. */}
+      <div ref={row} aria-hidden className="h-0 shrink-0" />
+      {archive && <SidebarArchiveSection listProps={listProps} row={row} archive={archive} />}
     </div>
   )
 }

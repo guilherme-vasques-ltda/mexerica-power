@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../i18n'
 
 // The tints a Bot's character may sit on, as the backend stores them
-// (apps/backend/src/lib/agent/bot-avatars.ts). `none` (or unset) is a white disc.
+// (apps/backend/src/lib/agent/bot-avatars.ts). `none` (or unset) puts no disc behind the face
+// (AgentAvatar); its swatch in the picker is an empty, dashed circle.
 export const BOT_AVATAR_BACKGROUNDS = [
   'none',
   'sand',
@@ -30,7 +32,7 @@ export function botAvatarBackgroundColor(name: string | null | undefined): strin
 
 export function botAvatarBackgroundLabel(name: BotAvatarBackground): string {
   return {
-    none: t('White'),
+    none: t('None'),
     sand: t('Sand'),
     peach: t('Peach'),
     rose: t('Rose'),

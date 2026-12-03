@@ -1,11 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { readFile } from 'node:fs/promises'
 
 import { config } from '@/config'
-import { BOT_AVATARS, derivedAvatar } from '@/lib/agent/bot-avatars'
+import { derivedAvatar } from '@/lib/agent/bot-avatars'
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { speakingBot } from '@/lib/agent/db/bot-membership'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { systemSender } from '@/lib/agent/message-metadata'
+import { MEXERIQUINHA_BASE, mexeriquinhaRole } from '@/lib/agent/mexeriquinhas'
 import { stripTrailingSlashes } from '@/lib/agent/text-scan'
 import { authorizeThreadActor, createAgentThread } from '@/lib/agent/thread-bridge'
 import { getTeamMembership } from '@/lib/identity'
@@ -78,9 +80,25 @@ export async function assertMeetingBudget(teamId: string, limit: number, now = D
     )
 }
 
-/** The face the apps show for `agent`, as the JPEG in ./faces (rendered from their SVGs). */
+/**
+ * The JPEG in ./faces/mexeriquinhas for a Mexeriquinha (its `livre-1` frame from
+ * brand/assets/mexeriquinhas/), or undefined for anything else. ./faces also keeps the
+ * upstream faces rendered from their SVGs, but a Bot that stores an upstream name is shown,
+ * as in the Desktop, with the Mexeriquinha its id selects, so those JPEGs are not sent.
+ */
+function faceFile(avatar?: string | null): string | undefined {
+  if (avatar === MEXERIQUINHA_BASE) return `mexeriquinhas/${MEXERIQUINHA_BASE}`
+  const role = mexeriquinhaRole(avatar)
+
+  return role ? `mexeriquinhas/${role.art}` : undefined
+}
+
+/** The face the apps show for `agent`; an upstream name, a photo or no face is the one its id selects. */
 export async function faceJpeg(agent: Pick<AgentConversation, 'sessionId' | 'avatar'>) {
-  const face = BOT_AVATARS.find((name) => name === agent.avatar) ?? derivedAvatar(agent.sessionId)
+  const face =
+    faceFile(agent.avatar) ??
+    faceFile(derivedAvatar(agent.sessionId)) ??
+    `mexeriquinhas/${MEXERIQUINHA_BASE}`
 
   return (await readFile(new URL(`./faces/${face}.jpg`, import.meta.url))).toString('base64')
 }

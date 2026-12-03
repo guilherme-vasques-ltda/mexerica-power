@@ -1,7 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { BOT_AVATARS } from '../agent/bot-avatars.ts'
+import { BOT_AVATARS, derivedUpstreamAvatar } from '../agent/bot-avatars.ts'
 
 import { notificationIdentity } from './notification-identity.ts'
 
@@ -73,6 +74,44 @@ void test('unknown catalog entries cannot inflate or expose arbitrary push metad
       ) < 150,
     )
   }
+})
+
+void test('a Mexeriquinha face is sent as the upstream face the mobile apps derive from the id', () => {
+  for (const avatar of ['codaba', 'base']) {
+    const identity = notificationIdentity({
+      sessionId: 'abc',
+      avatar,
+      avatarBackground: 'mint',
+      agentRuntime: 'codex',
+    })
+
+    assert.deepEqual(identity, {
+      isBot: true,
+      avatar: derivedUpstreamAvatar('abc'),
+      background: 'mint',
+      provider: 'codex',
+    })
+    assert.ok(BOT_AVATARS.slice(0, 28).some((name) => name === identity.avatar))
+  }
+  // Without the id there is no face to derive: the Bot is still a Bot.
+  assert.deepEqual(notificationIdentity({ avatar: 'codaba', agentRuntime: 'codex' }), {
+    isBot: true,
+    provider: 'codex',
+  })
+})
+
+void test('an upstream name and an uploaded photo are sent as before', () => {
+  assert.deepEqual(notificationIdentity({ sessionId: 'abc', avatar: '07-ada' }), {
+    isBot: true,
+    avatar: '07-ada',
+  })
+  assert.deepEqual(
+    notificationIdentity({
+      sessionId: 'abc',
+      avatar: `https://api.example.test/avatars/0123456789abcdef01234567/${'a'.repeat(64)}.webp`,
+    }),
+    { isBot: true },
+  )
 })
 
 void test('a Task with a persisted avatar is canonically a converted Bot; clearing it restores a Task', () => {
