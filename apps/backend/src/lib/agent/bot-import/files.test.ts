@@ -19,6 +19,7 @@ useFileTransferService({
 })
 
 const realFetch = globalThis.fetch
+
 afterEach(() => {
   globalThis.fetch = realFetch
 })
@@ -45,16 +46,19 @@ test.each([
   ],
 ] as const)('imports exactly the selected bytes for %s', async (_name, bytes) => {
   using importRuntimeFile = spyOn(runtimeFile, 'importRuntimeFile').mockResolvedValue(undefined)
+
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     expect(input).toBe(uploadUrl)
     expect(init?.method).toBe('PUT')
     const body = init?.body
+
     expect(body instanceof Blob ? body.size : (body as Uint8Array).byteLength).toBe(data.byteLength)
     expect(new Uint8Array(await new Response(body).arrayBuffer())).toEqual(data)
 
     return new Response(null, { status: 200 })
   }) as typeof fetch
   const item = { sessionId: 'session' } as ImportItem
+
   await importBotFiles(
     { userId: 'user', teamId: '000000000000000000000001', runtimeId: 'runtime' } as ImportBatch,
     item,
