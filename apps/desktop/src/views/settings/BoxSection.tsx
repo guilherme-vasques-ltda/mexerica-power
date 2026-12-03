@@ -1,16 +1,14 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import clsx from 'clsx'
 import { useEffect, useRef } from 'react'
 
-import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { RUNTIME_INSTANCES_CHANGED } from '../../hooks/useRuntimeInstances'
 import { useThisComputer } from '../../hooks/useThisComputer'
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
 import { isThisComputer } from '../../lib/agentName'
+import { ComputerList } from '../../mexerica/computers/ComputerList'
 
-import { DeskShelf } from './BoxDeskShelf'
 import {
   BOX_METRICS_POLL_MS,
   boxAgents,
@@ -25,8 +23,6 @@ import { PanelHeading } from './RuntimePanel'
 import { useAdminName } from './useAdminName'
 import { useAgentDevices } from './useAgentDevices'
 
-import './BoxLoading.css'
-
 import type { AgentDevice } from '../../api'
 import type { RuntimeInstance } from '../../types/runtime'
 
@@ -40,7 +36,7 @@ function deviceConfiguration({
   return device
 }
 
-/** The signed-in user's own Boxes, above the team's agents. Hidden when the backend has no Box provider. */
+/** The registered computers available to the signed-in user, above the team's runtimes. */
 export function BoxSection({
   teamId,
   instances,
@@ -94,8 +90,6 @@ export function BoxSection({
     previous.current = list.devices
   }, [list, teamId])
 
-  // Everything ever registered stays listed; only its status follows presence.
-  const owned = list?.devices ?? []
   // Members cannot create a Box: say who can, where the button would be.
   const admin = useAdminName(teamId, !canCreate && Boolean(list?.boxAvailable))
 
@@ -114,53 +108,24 @@ export function BoxSection({
           )
         }
       />
-      <div
-        className={clsx('box-loading t-skel', list && 'is-revealed')}
-        aria-busy={!list && !loadError}
-      >
-        {!list && loadError ? (
-          <div
-            role="status"
-            className="flex h-[240px] items-center gap-3 text-[12px] text-tertiary"
-          >
-            {t('Could not load computers.')}
-            <Button size="sm" variant="secondary" onClick={reload}>
-              {t('Retry')}
-            </Button>
-          </div>
-        ) : (
-          <div className="t-skel-skeleton is-pulsing" aria-hidden="true">
-            <div className="flex w-[300px] flex-col">
-              <div className="mx-[10px] mb-[42px] mt-[44px] h-[184px] rounded-xl bg-state-selected" />
-              <div className="h-px bg-state-selected" />
-              <div className="mt-3 h-4 w-40 rounded bg-state-selected" />
-              <div className="mt-2 h-3 w-52 rounded bg-state-selected" />
-            </div>
-          </div>
-        )}
-        <div className="t-skel-content">
-          {owned.length > 0 && (
-            <DeskShelf>
-              {owned.map((device) => (
-                <BoxRow
-                  boxAvailable={list?.boxAvailable === true}
-                  thisComputer={isThisComputer(thisComputer, {
-                    userId: device.ownerUserId,
-                    deviceId: device.deviceId,
-                  })}
-                  // One machine signed in with two accounts is listed once for each.
-                  key={`${device.ownerUserId}:${device.deviceId}`}
-                  teamId={teamId}
-                  device={device}
-                  agents={boxAgents(device.deviceId, instances)}
-                  onSelect={onSelect}
-                  onChanged={reload}
-                />
-              ))}
-            </DeskShelf>
-          )}
-        </div>
-      </div>
+      <ComputerList error={loadError} onRetry={reload}>
+        {list?.devices.map((device) => (
+          <BoxRow
+            boxAvailable={list.boxAvailable === true}
+            thisComputer={isThisComputer(thisComputer, {
+              userId: device.ownerUserId,
+              deviceId: device.deviceId,
+            })}
+            // One machine signed in with two accounts is listed once for each.
+            key={`${device.ownerUserId ?? ''}:${device.deviceId}`}
+            teamId={teamId}
+            device={device}
+            agents={boxAgents(device.deviceId, instances)}
+            onSelect={onSelect}
+            onChanged={reload}
+          />
+        ))}
+      </ComputerList>
     </section>
   )
 }

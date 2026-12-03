@@ -457,6 +457,12 @@ Additional inherited files modified to limit Bot import uploads to the selected 
 
 - apps/backend/src/lib/agent/bot-import/files.ts
 
+Additional inherited files modified to present computers as readable cards without device illustrations:
+
+- apps/desktop/src/views/settings/BoxParts.tsx
+- apps/desktop/src/views/settings/BoxRow.tsx
+- apps/desktop/src/views/settings/BoxSection.tsx
+
 Mexerica Desktop bundles the Nunito variable font, Copyright 2014 The Nunito
 Project Authors, under the SIL Open Font License, Version 1.1. The full license
 ships with the Desktop assets as licenses/Nunito-OFL.txt.
