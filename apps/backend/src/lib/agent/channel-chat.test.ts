@@ -1589,6 +1589,24 @@ describe('a channel wake cut off by a runtime restart', () => {
     expect(await listPendingUserMessages('agent-a-owner', 'agent-a')).toHaveLength(1)
   })
 
+  test('retries a mixed page after restart when the Bot posted about its unread text', async () => {
+    await say('unread question')
+    await postFile()
+    const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
+
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
+    expect(
+      (await readChannelMessages(await channel(), 'agent-a', 'agent-a-owner', true)).upTo,
+    ).toBe(0)
+    await cutOff(pending, 'answer to the text, not the file', 0)
+
+    expect(pending).toHaveLength(1)
+    expect((await listPendingUserMessages('agent-a-owner', 'agent-a')).map((m) => m.id)).toEqual(
+      pending.map((m) => m.id),
+    )
+    expect((await channel()).agentReadIndex?.['agent-a']).toBe(-1)
+  })
+
   test('retries the original text wake after restart when the answer lookup fails', async () => {
     await say('needs a reply')
     const pending = await listPendingUserMessages('agent-a-owner', 'agent-a')
