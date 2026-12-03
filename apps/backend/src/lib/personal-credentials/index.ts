@@ -11,6 +11,7 @@ import { buildAuthorizeUrl } from '@/lib/byos/linear-oauth'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { saveScopedGmail } from '@/mexerica/gmail-accounts'
+import { directGoogleOAuthEnabled } from '@/mexerica/google-direct-oauth'
 import { personalCredentialPendingOAuth, personalCredentials } from '@/models'
 
 import { stagedComposioConnection, startComposioConnection } from './composio'
@@ -41,6 +42,7 @@ export type PersonalCredentialSummary = {
   /** Gmail / Google Drive: the team whose OAuth client issued the grant. */
   teamId: string | null
   connectedAt: string
+  available?: false
 }
 
 export async function listPersonalCredentials(
@@ -49,7 +51,16 @@ export async function listPersonalCredentials(
   const docs = await personalCredentials()
     .find(
       { userId },
-      { projection: { provider: 1, login: 1, workspaceName: 1, teamId: 1, createdAt: 1 } },
+      {
+        projection: {
+          provider: 1,
+          login: 1,
+          workspaceName: 1,
+          teamId: 1,
+          createdAt: 1,
+          composioAccountId: 1,
+        },
+      },
     )
     .toArray()
 
@@ -60,6 +71,9 @@ export async function listPersonalCredentials(
     workspaceName: doc.workspaceName ?? null,
     teamId: doc.teamId ?? null,
     connectedAt: doc.createdAt.toISOString(),
+    ...(!directGoogleOAuthEnabled() && isGoogleProvider(doc.provider) && !doc.composioAccountId
+      ? { available: false as const }
+      : {}),
   }))
 }
 
@@ -80,6 +94,7 @@ export async function startPersonalCredentialOAuth(
   // googleTeamFor has checked is configured.
   if (isGoogleProvider(provider) && teamId && flow && !flow.client) {
     if (!redirectUri) throw notConfigured(provider)
+    if (!config.byos.composio.apiKey) throw notConfigured(provider)
 
     return startComposioConnection({ provider, userId, teamId, state, redirectUri, expiresAt })
   }
@@ -140,6 +155,9 @@ export async function stagePersonalCredentialOAuth(
     provider,
     staged: { $exists: false },
     expiresAt: { $gt: new Date() },
+    ...(isGoogleProvider(provider) && !directGoogleOAuthEnabled()
+      ? { composioAccountId: { $exists: true } }
+      : {}),
   })
 
   if (!pending) {
@@ -198,6 +216,9 @@ export async function claimPersonalCredential(
     userId,
     codeHash: sha256(code),
     expiresAt: { $gt: new Date() },
+    ...(isGoogleProvider(provider) && !directGoogleOAuthEnabled()
+      ? { 'staged.composioAccountId': { $exists: true } }
+      : {}),
   })
 
   if (!ready?.staged) {

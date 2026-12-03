@@ -34,6 +34,7 @@ import { requireAuth } from '@/middleware/auth'
 import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
 import { legacyGmailId, requireGmailAccount } from '@/mexerica/gmail-policy'
 import { gmailAccountRoutes } from '@/mexerica/gmail-routes'
+import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 
 import type { AuthVariables } from '@/middleware/auth'
 import type { PersonalCredentialProvider } from '@/models'
@@ -247,14 +248,22 @@ personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
   // The conversation token is only valid under its own /teams/:teamId.
   const teamId = claims.tid
 
-  if (!config.byos.composio.apiKey && !(await teamGoogleClient(teamId))) {
+  const directOAuth = directGoogleOAuthEnabled()
+  if (directOAuth && !config.byos.composio.apiKey && !(await teamGoogleClient(teamId))) {
     throw new AppError(
       409,
       'google_oauth_client_not_configured',
       'This team has not added a Google OAuth client. An administrator can add one in Team settings.',
     )
   }
-  const credential = await googleCredentialFor(claims.own, provider, teamId, claims.connectionId)
+  const credential = await googleCredentialFor(
+    claims.own,
+    provider,
+    teamId,
+    claims.connectionId,
+    !directOAuth && claims.connectionId === undefined,
+  )
+  if (!credential) requireDirectGoogleOAuth()
 
   if (credential?.composioAccountId) {
     throw new AppError(

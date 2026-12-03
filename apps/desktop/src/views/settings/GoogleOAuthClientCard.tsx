@@ -1,51 +1,57 @@
-import { useEffect, useState } from 'react'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 
 import { api } from '../../api'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { canConfigureDirectGoogle } from '../../mexerica/google-direct-oauth'
+import {
+  googleConnectionStatus,
+  useGoogleConnectionStatus,
+} from '../../mexerica/use-google-connection-status'
 
-import { LoadFailed } from './shared'
 import { inputClasses } from './styles'
 import { useAdminName } from './useAdminName'
 
-import type { AtlasTeam } from '../../types'
-
-export const GOOGLE_CLIENT_GUIDE_URL = 'https://docs.nuphos.ai/connectors/google-workspace'
+import type { AtlasTeam, TeamGoogleClient } from '../../types'
 
 // The team's own Google OAuth client, which members' Gmail and Google Drive
 // Personal Credentials connect through. The secret is write-only. Where the
-// deployment offers Composio (Nuphos Cloud), members can connect without one,
+// deployment offers Composio, members can connect without one,
 // so the client is optional until the team saves it.
 export function GoogleOAuthClientCard({ team }: { team: AtlasTeam }) {
+  const status = useGoogleConnectionStatus(team.id)
+
+  if (!status || !canConfigureDirectGoogle(status)) return null
+
+  return (
+    <GoogleOAuthClientForm
+      key={`${team.id}:${status.clientId ?? ''}`}
+      team={team}
+      status={status}
+    />
+  )
+}
+
+function GoogleOAuthClientForm({ team, status }: { team: AtlasTeam; status: TeamGoogleClient }) {
+  const queryClient = useQueryClient()
+  const { clientId: savedClientId, composio } = status
   const isAdmin = team.role === 'ADMINISTRATOR'
-  const [savedClientId, setSavedClientId] = useState<string | null | undefined>(undefined)
-  const [composio, setComposio] = useState(false)
-  const [clientId, setClientId] = useState('')
+  const [clientId, setClientId] = useState(savedClientId ?? '')
   const [clientSecret, setClientSecret] = useState('')
   const [saving, setSaving] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const [attempt, setAttempt] = useState(0)
   const admin = useAdminName(team.id, !isAdmin)
-
-  useEffect(() => {
-    void api
-      .atlasGetTeamGoogleClient(team.id)
-      .then(({ clientId: id, composio: viaComposio }) => {
-        setSavedClientId(id)
-        setComposio(viaComposio)
-        setClientId(id ?? '')
-        setFailed(false)
-      })
-      // Not "not configured": an admin would otherwise overwrite a client they cannot see.
-      .catch(() => setFailed(true))
-  }, [team.id, attempt])
 
   async function save() {
     setSaving(true)
     try {
       await api.atlasSetTeamGoogleClient(team.id, clientId.trim(), clientSecret)
-      setSavedClientId(clientId.trim())
+      queryClient.setQueryData(googleConnectionStatus(team.id).queryKey, {
+        ...status,
+        clientId: clientId.trim(),
+      })
       setClientSecret('')
       toast.success(t('Google OAuth client saved'))
     } catch (err) {
@@ -59,8 +65,10 @@ export function GoogleOAuthClientCard({ team }: { team: AtlasTeam }) {
     setSaving(true)
     try {
       await api.atlasDeleteTeamGoogleClient(team.id)
-      setSavedClientId(null)
-      setClientId('')
+      queryClient.setQueryData(googleConnectionStatus(team.id).queryKey, {
+        ...status,
+        clientId: null,
+      })
       toast.success(t('Google OAuth client removed'))
     } catch (err) {
       toast.apiError(t('Could not remove the Google OAuth client'), err)
@@ -87,23 +95,11 @@ export function GoogleOAuthClientCard({ team }: { team: AtlasTeam }) {
               )
             : t(
                 'Members connect Gmail, Google Drive and Google Calendar through your own Google Cloud OAuth client.',
-              )}{' '}
-          <button
-            type="button"
-            className="text-link hover:underline"
-            onClick={() => void api.appOpenExternal(GOOGLE_CLIENT_GUIDE_URL)}
-          >
-            {t('Setup guide')}
-          </button>
+              )}
         </p>
       </div>
 
-      {failed ? (
-        <LoadFailed
-          message={t('Couldn’t load the Google OAuth client.')}
-          onRetry={() => setAttempt((value) => value + 1)}
-        />
-      ) : isAdmin ? (
+      {isAdmin ? (
         <form
           className="space-y-3 rounded-lg border border-line-control/70 bg-surface px-4 py-3.5"
           onSubmit={(e) => {

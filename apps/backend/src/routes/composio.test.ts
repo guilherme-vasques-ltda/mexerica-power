@@ -37,12 +37,16 @@ const saved: Doc[] = []
 
 function matches(doc: Doc, filter: Doc): boolean {
   return Object.entries(filter).every(([key, value]) => {
+    const current = key
+      .split('.')
+      .reduce<unknown>((entry, part) => (entry as Doc | undefined)?.[part], doc)
+
     if (value && typeof value === 'object' && !(value instanceof Date)) {
-      if ('$exists' in value) return (doc[key] !== undefined) === value.$exists
-      if ('$gt' in value) return (doc[key] as Date) > (value.$gt as Date)
+      if ('$exists' in value) return (current !== undefined) === value.$exists
+      if ('$gt' in value) return (current as Date) > (value.$gt as Date)
     }
 
-    return doc[key] === value
+    return current === value
   })
 }
 
@@ -119,11 +123,13 @@ const noComposio = { apiKey: undefined }
 const authConfigSpy = spyOn(composioClient, 'composioAuthConfigId').mockImplementation(
   async (toolkit) => `ac_${toolkit}`,
 )
+const previousDirectOAuth = config.byos.mexericaGoogleDirectOAuth
 
 Object.assign(config.agent, { publicBackendUrl: 'https://api.nuphos.test/' })
 // Seals a team-client grant's PKCE verifier.
 Object.assign(config.byos.linear, { encryptionKey: 'k' })
 afterAll(() => {
+  config.byos.mexericaGoogleDirectOAuth = previousDirectOAuth
   authConfigSpy.mockRestore()
   const { publicBackendUrl, linearKey, ...composio } = saveConfig
 
@@ -243,6 +249,7 @@ const connection = (userId: string, provider: string, id: string): Doc => ({
 })
 
 beforeEach(() => {
+  config.byos.mexericaGoogleDirectOAuth = false
   Object.assign(config.byos.composio, COMPOSIO)
   teamClient = null
   accountStatus = 'ACTIVE'
@@ -359,6 +366,7 @@ describe('connecting through Composio', () => {
   })
 
   test('a team with its own Google client keeps using it', async () => {
+    config.byos.mexericaGoogleDirectOAuth = true
     teamClient = {
       clientId: 'team.apps.googleusercontent.com',
       encryptedClientSecret: fakeSeal('s'),
@@ -369,7 +377,50 @@ describe('connecting through Composio', () => {
     expect(requests).toHaveLength(0)
   })
 
+  test('with direct OAuth off, a saved team client cannot take precedence over Composio', async () => {
+    teamClient = {
+      clientId: 'team.apps.googleusercontent.com',
+      encryptedClientSecret: fakeSeal('s'),
+    }
+    const direct = connection('alice', 'gmail', 'direct')
+    delete direct.composioAccountId
+    direct.encryptedAccessToken = fakeSeal('direct')
+    saved.push(direct)
+
+    const response = await start('gmail')
+
+    expect(response.status).toBe(200)
+    const { state, authorizeUrl } = (await response.json()) as {
+      state: string
+      authorizeUrl: string
+    }
+
+    expect(authorizeUrl).toContain('/link/')
+    expect(requests[0]?.path).toBe('/connected_accounts/link')
+    const code = (await callback('gmail', `state=${state}&status=success`)).searchParams.get('code')
+
+    expect(
+      (
+        await app.request('/personal-credentials/gmail/complete', {
+          method: 'POST',
+          headers: as('alice'),
+          body: JSON.stringify({ state, code }),
+        })
+      ).status,
+    ).toBe(200)
+    expect(saved).toEqual([
+      direct,
+      expect.objectContaining({ login: direct.login, composioAccountId: 'ca_new' }),
+    ])
+    expect(requests.some(({ method }) => method === 'DELETE')).toBe(false)
+    const list = await app.request('/personal-credentials', { headers: as('alice') })
+    expect(await list.json()).toMatchObject({
+      credentials: [{ id: String(direct._id), available: false }, { id: String(saved[1]?._id) }],
+    })
+  })
+
   test('without the server key (self-hosted) a team without a client is told to add one', async () => {
+    config.byos.mexericaGoogleDirectOAuth = true
     Object.assign(config.byos.composio, noComposio)
     const res = await start('gmail')
 

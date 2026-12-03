@@ -30,7 +30,7 @@ generated: { by: "unspecified", at: "2026-12-01T18:49:58.420Z" }
 
 # Connected accounts, connectors and credentials
 
-Nuphos lets the agent *operate* real accounts: clouds (AWS, GCP, Azure,
+Nuphos lets the agent _operate_ real accounts: clouds (AWS, GCP, Azure,
 Cloudflare, Linode, Hetzner, Aliyun, Tencent, Volcengine, Huawei, on-prem
 Kubernetes), devtools (GitHub, GitLab, Linear, Jira, Asana, Sentry, PostHog,
 Grafana, Better Stack, Uptime Kuma, …), databases and more. Each connected account
@@ -89,7 +89,7 @@ is given two MCP servers on the backend (`lib/claude-code-preview/credentials-mc
 
 1. the **credentials** surface — list what the conversation selected, then fetch
    one value; the fetch dispatches internally to the existing per-provider
-   *vending* routes, so the routes' own authorization is the only gate;
+   _vending_ routes, so the routes' own authorization is the only gate;
 2. the **nuphos-tools** surface (see [ACP bridge](acp-runtime-bridge.md#nuphos-tools-exposed-to-the-agent)).
 
 The bearer the runtime uses for these is a short-lived token scoped to exactly
@@ -127,6 +127,13 @@ agent-facing handout (`handout.ts`) uses the **turn sender's** personal GitHub
 or Linear token and falls back to the team token; Gmail and Drive have no team
 token. Refreshes rotate the stored grant in place. When several accounts
 qualify and the call names none, the handout lists them rather than picking one.
+
+Google integrations connect through Composio by default, when configured.
+`MEXERICA_GOOGLE_DIRECT_OAUTH` defaults to off: the team settings card stays hidden,
+the server refuses to start or complete direct OAuth or hand out direct access
+tokens, and saved direct connections stay listed as unavailable. Connecting the
+same Google account through Composio keeps the direct record and saves the managed
+connection separately. This setting does not affect signing into Mexerica.
 
 ## Connectors and sharing
 

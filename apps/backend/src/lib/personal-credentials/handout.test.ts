@@ -1,6 +1,8 @@
-import { afterAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { afterAll, afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { GithubApiError } from '@/lib/byos/github-http'
 import { useByosSecrets } from '@/lib/test/doubles/byos-secrets'
 import { useModels } from '@/lib/test/doubles/models'
@@ -197,6 +199,7 @@ describe('ownPersonalCredentialOptions', () => {
 
 describe('personalGoogleToken', () => {
   const fetchSpy = spyOn(globalThis, 'fetch')
+  let directOAuth: boolean
   let answer: () => Promise<Response>
   let requested: URLSearchParams | null = null
 
@@ -206,7 +209,12 @@ describe('personalGoogleToken', () => {
     return answer()
   }) as unknown as typeof fetch)
   afterAll(() => fetchSpy.mockRestore())
+  afterEach(() => {
+    config.byos.mexericaGoogleDirectOAuth = directOAuth
+  })
   beforeEach(() => {
+    directOAuth = config.byos.mexericaGoogleDirectOAuth
+    config.byos.mexericaGoogleDirectOAuth = true
     teamClient = {
       clientId: 'team.apps.googleusercontent.com',
       encryptedClientSecret: sealed('team-secret'),
@@ -227,6 +235,18 @@ describe('personalGoogleToken', () => {
 
     expect(await personalGoogleToken('user-1', 'gmail', TEAM)).toMatchObject({ token: 'mail' })
     expect(await personalGoogleToken('user-1', 'gmail', new ObjectId().toHexString())).toBeNull()
+  })
+
+  test('the disabled path does not refresh or remove an expired grant', async () => {
+    const row = expired('user-1')
+    rows = [row]
+    config.byos.mexericaGoogleDirectOAuth = false
+
+    await expect(personalGoogleToken('user-1', 'gmail', TEAM)).rejects.toMatchObject({
+      code: 'google_direct_oauth_disabled',
+    })
+    expect(requested).toBeNull()
+    expect(rows).toEqual([row])
   })
 
   test('refreshes with the team’s own client and keeps the stored refresh token', async () => {

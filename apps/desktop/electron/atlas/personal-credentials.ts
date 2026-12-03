@@ -1,6 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { call } from './client'
 
-import type { PersonalCredential, PersonalCredentialProvider } from '../../src/types/team'
+import type {
+  PersonalCredential,
+  PersonalCredentialProvider,
+  TeamGoogleClient,
+} from '../../src/types/team'
 
 // The signed-in member's own GitHub / Linear grants — user-scoped, not team-scoped.
 export async function listPersonalCredentials(): Promise<PersonalCredential[]> {
@@ -20,15 +25,14 @@ export function startPersonalCredential(
 }
 
 /** The team's own client, and whether members can connect through Composio without one. */
-export async function getTeamGoogleClient(
-  teamId: string,
-): Promise<{ clientId: string | null; composio: boolean }> {
-  const res = await call<{ clientId: string | null; composio?: boolean }>(
-    'GET',
-    `/teams/${teamId}/google-oauth-client`,
-  )
+export async function getTeamGoogleClient(teamId: string): Promise<TeamGoogleClient> {
+  const res = await call<TeamGoogleClient>('GET', `/teams/${teamId}/google-oauth-client`)
 
-  return { clientId: res.clientId, composio: res.composio ?? false }
+  return {
+    clientId: res.clientId,
+    composio: res.composio ?? false,
+    directOAuth: res.directOAuth === true,
+  }
 }
 
 export async function setTeamGoogleClient(
