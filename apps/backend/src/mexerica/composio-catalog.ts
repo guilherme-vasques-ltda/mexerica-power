@@ -70,8 +70,8 @@ const serviceNotFound = () =>
   new AppError(404, 'composio_catalog_service_not_found', 'Catalog service not found')
 
 function service(row: z.infer<typeof toolkitSchema>) {
-  const schemes = row.auth_schemes ?? []
-  const managed = row.composio_managed_auth_schemes ?? []
+  const schemes = (row.auth_schemes ?? []).map((scheme) => scheme.toUpperCase())
+  const managed = (row.composio_managed_auth_schemes ?? []).map((scheme) => scheme.toUpperCase())
 
   if (
     excluded.has(row.slug) ||

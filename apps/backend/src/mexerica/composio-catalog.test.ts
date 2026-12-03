@@ -128,7 +128,8 @@ test('search projects the three auth states and filters existing, paused and no-
         ...headers,
         items: [
           toolkit('notion', { auth_schemes: ['API_KEY', 'OAUTH2'] }),
-          toolkit('resend', { auth_schemes: ['API_KEY'], composio_managed_auth_schemes: [] }),
+          toolkit('resend', { auth_schemes: ['api_key'], composio_managed_auth_schemes: [] }),
+          toolkit('example-key', { auth_schemes: ['API_KEY'], composio_managed_auth_schemes: [] }),
           toolkit('example-token', {
             auth_schemes: ['BEARER_TOKEN'],
             composio_managed_auth_schemes: [],
@@ -139,7 +140,8 @@ test('search projects the three auth states and filters existing, paused and no-
           }),
           ...legacy.map((slug) => toolkit(slug)),
           toolkit('no-auth', { no_auth: true }),
-          toolkit('explicit-no-auth', { auth_schemes: ['NO_AUTH'] }),
+          toolkit('explicit-no-auth', { auth_schemes: ['no_auth'] }),
+          toolkit('managed-no-auth', { composio_managed_auth_schemes: ['no_auth'] }),
           toolkit('unknown-auth', { auth_schemes: [], composio_managed_auth_schemes: [] }),
           toolkit('project-mcp', { type: 'custom' }),
         ],
@@ -158,6 +160,7 @@ test('search projects the three auth states and filters existing, paused and no-
   expect(data.items.map(({ slug, authState }) => [slug, authState])).toEqual([
     ['notion', 'composio_managed'],
     ['resend', 'personal_key'],
+    ['example-key', 'personal_key'],
     ['example-token', 'personal_key'],
     ['custom-oauth', 'needs_setup'],
   ])
