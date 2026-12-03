@@ -8,7 +8,7 @@
 #   arquivos-r2.sh --comecar     marca a troca em andamento (o backup para de rodar)
 #   arquivos-r2.sh               copia RustFS -> R2 (dia da troca)
 #   arquivos-r2.sh --volta       copia R2 -> RustFS (caminho de volta)
-#   arquivos-r2.sh --concluir    confere o backend que subiu, na direcao da ultima copia, e tira a marca
+#   arquivos-r2.sh --concluir    confere o backend que subiu contra o destino da ultima copia e tira a marca
 #   ... --substituir-colisoes    mostra as colisoes e, so com SUBSTITUIR digitado, troca no destino
 #
 # Toda acao pega a mesma trava do backup e da restauracao (backup.conf): com um
@@ -67,6 +67,15 @@ if [ "$ACAO" = concluir ]; then
       falha 2 "a ultima copia foi a volta ao RustFS, mas a receita ainda guarda fora: ${LOJAS_FORA[*]}. Tire as linhas ARQUIVOS_S3_ do .env e suba de novo; a marca continua" ;;
     *) falha 2 "nenhuma copia conferida desde o --comecar; rode a copia antes do --concluir (veja arquivos-r2.md)" ;;
   esac
+  destinos=$(awk '/^troca de armazenamento comecada|^copia (ida|volta) conferida/ { d = "" } /^destino / { d = d $0 "\n" } END { printf "%s", d }' "$MARCA")
+  for loja in transferencias skills; do
+    anotado=$(grep "^destino $loja " <<<"$destinos") || true
+    [ -n "$anotado" ] ||
+      falha 2 "a ultima copia conferida nao anotou o destino de $loja; rode a copia de novo antes do --concluir; a marca continua"
+    printf -v aplicado 'destino %s %q %q' "$loja" "${LOJA_ENDPOINT[$loja]}" "${LOJA_BUCKET[$loja]}"
+    [ "$anotado" = "$aplicado" ] ||
+      falha 2 "$loja: o endereco ou o bucket da receita difere do destino da copia; confira a receita e a marca antes de concluir. A marca continua"
+  done
   BACKEND=$(dc ps -q backend)
   [ -n "$BACKEND" ] || falha 2 "o backend nao esta rodando; suba antes com: docker compose up -d --wait --wait-timeout 600"
   conferir_aplicada "$JSON" "$BACKEND" ||
@@ -91,7 +100,7 @@ else
   # Sem conteiner que ja rodou, nao ha como saber quando o ultimo backend
   # parou, e o registro de eventos do docker e curto demais para provar que
   # nenhum subiu depois. Recusa em vez de adivinhar.
-  falha 2 "nao ha conteiner do backend que ja tenha rodado, entao nao da para provar quando o ultimo parou, e os enderecos assinados que ele entregou podem valer ainda. Crie e pare um backend (docker compose up -d --wait backend && docker compose stop backend) e rode de novo 16 minutos depois. Nada foi copiado"
+  falha 2 "nao ha conteiner do backend que ja tenha rodado, entao nao da para provar quando o ultimo parou, e os enderecos assinados que ele entregou podem valer ainda. Mantenha o backend parado e veja a recuperacao em arquivos-r2.md. Nada foi copiado"
 fi
 RUSTFS=$(dc ps -q rustfs)
 [ -n "$RUSTFS" ] || falha 2 "o rustfs nao esta rodando; suba com: docker compose up -d --wait rustfs"
@@ -135,5 +144,12 @@ for loja in "${LOJAS_FORA[@]}"; do
     *) falha 7 "a copia de $loja falhou ou nao confere; nada foi apagado nem trocado, rode de novo" ;;
   esac
 done
-printf 'copia %s conferida em %s\n' "$ACAO" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" >>"$MARCA"
+{
+  printf 'copia %s conferida em %s\n' "$ACAO" "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  for loja in "${LOJAS_FORA[@]}"; do
+    destino=http://rustfs:9000
+    [ "$ACAO" = volta ] || destino=${LOJA_ENDPOINT[$loja]}
+    printf 'destino %s %q %q\n' "$loja" "$destino" "${LOJA_BUCKET[$loja]}"
+  done
+} >>"$MARCA"
 log "copia conferida. Siga o passo a passo em arquivos-r2.md"

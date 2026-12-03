@@ -94,7 +94,7 @@ Como o usuário `mexerica`, com o código novo em `~/mexerica-power`:
    docker compose stop backend
    ```
 
-   Parar o backend não cancela os endereços assinados que ele já entregou ao Desktop: eles valem 15 minutos, e um envio feito com eles chega ao RustFS depois da cópia. Por isso a cópia só roda 16 minutos depois de o backend parar. Antes disso o script recusa e diz a hora certa. Se o contêiner do backend não existir mais (removido com `docker compose down` ou `rm`), o script não tem como provar quando o último backend parou e recusa a cópia. Crie e pare um backend (`docker compose up -d --wait backend && docker compose stop backend`) e rode de novo 16 minutos depois.
+   Parar o backend não cancela os endereços assinados que ele já entregou ao Desktop: eles valem 15 minutos, e um envio feito com eles chega ao RustFS depois da cópia. Por isso a cópia só roda 16 minutos depois de o backend parar. Antes disso o script recusa e diz a hora certa. Se o contêiner do backend não existir mais (removido com `docker compose down` ou `rm`), o script não tem como provar quando o último backend parou e recusa a cópia. Mantenha o backend parado e a marca da troca no lugar. A recuperação exige recriar e parar o backend com a configuração da **origem** e com o acesso dos clientes bloqueado, para não atender tráfego nem gravar no destino antes da cópia. Não suba com a configuração do destino. Só retome a cópia depois de confirmar essa parada e esperar os 16 minutos. Se não puder isolar o backend, não prossiga.
 
 7. Copie os arquivos do RustFS para o R2 e, só se a cópia terminar conferida, suba:
 
@@ -117,7 +117,7 @@ Como o usuário `mexerica`, com o código novo em `~/mexerica-power`:
    ~/mexerica-power/deploy/mexerica/arquivos-r2.sh --concluir
    ```
 
-   As duas primeiras linhas mostram o endereço do R2; a terceira continua `http://rustfs:9000`. O `--concluir` confere que o backend que está rodando usa o endereço, os buckets e as chaves do `.env` e só então tira a marca. Ele segue a direção da última cópia conferida: depois da ida, só conclui com os dois armazenamentos no R2. O backup também faz essa conferência a cada execução, com a cópia do `.env` que vai no pacote, e para se ela não for o que o backend usa ou se não houver backend (salvo `backup.sh --offline`).
+   As duas primeiras linhas mostram o endereço do R2; a terceira continua `http://rustfs:9000`. O `--concluir` confere que o backend que está rodando usa o endereço, os buckets e as chaves do `.env` e só então tira a marca. Ele segue a última cópia conferida, que anota na marca o endereço e o bucket de cada armazenamento: depois da ida, só conclui com os dois armazenamentos no endereço e nos buckets para onde a cópia foi. Se o `.env` mudou de endereço ou de bucket depois da cópia, ele recusa e a marca continua: volte o `.env` ao destino da cópia ou copie de novo para o destino novo. O backup também faz essa conferência a cada execução, com a cópia do `.env` que vai no pacote, e para se ela não for o que o backend usa ou se não houver backend (salvo `backup.sh --offline`).
 
 9. No Desktop, envie um arquivo numa conversa e baixe de novo. No painel do R2, o bucket `nuphos-file-transfers` mostra o objeto novo em `transfers/`.
 
@@ -140,7 +140,7 @@ cd ~/mexerica-power/deploy/compose
 docker compose stop backend
 ```
 
-Espere 16 minutos pelos endereços assinados, como na ida (o script recusa antes e diz a hora). Depois, só com a cópia conferida, tire as linhas do R2 do `.env` e suba:
+Espere 16 minutos pelos endereços assinados, como na ida (o script recusa antes e diz a hora). Se faltar o contêiner, a mesma regra de recuperação vale, mas aqui a **origem** é o R2. Depois, só com a cópia conferida, tire as linhas do R2 do `.env` e suba:
 
 ```sh
 ~/mexerica-power/deploy/mexerica/arquivos-r2.sh --volta &&
@@ -150,7 +150,7 @@ Espere 16 minutos pelos endereços assinados, como na ida (o script recusa antes
 docker compose exec -T backend printenv NUPHOS_FILE_TRANSFER_S3_ENDPOINT   # http://rustfs:9000
 ```
 
-O `--volta` copia o que está no R2, inclusive o que chegou depois da troca, para o RustFS e confere a cópia. Colisões são tratadas como na ida (código 8, `--substituir-colisoes`): os objetos antigos que ficaram no RustFS e mudaram no R2 depois da troca aparecem na lista. O `.env` tem que estar ainda com as linhas do R2 quando ele roda: é delas que o script tira o endereço e as chaves. Depois da volta, o `--concluir` só tira a marca com os dois armazenamentos de novo em `http://rustfs:9000`, na receita e no backend. O script para logo no começo se o shell exportar alguma variável `ARQUIVOS_S3_`, que o Compose usaria no lugar do `.env`. Os buckets do R2 ficam como estão; apague depois, quando tiver certeza.
+O `--volta` copia o que está no R2, inclusive o que chegou depois da troca, para o RustFS e confere a cópia. Colisões são tratadas como na ida (código 8, `--substituir-colisoes`): os objetos antigos que ficaram no RustFS e mudaram no R2 depois da troca aparecem na lista. O `.env` tem que estar ainda com as linhas do R2 quando ele roda: é delas que o script tira o endereço e as chaves. Depois da volta, o `--concluir` só tira a marca com os dois armazenamentos de novo em `http://rustfs:9000`, nos buckets para onde a volta copiou, na receita e no backend. O script para logo no começo se o shell exportar alguma variável `ARQUIVOS_S3_`, que o Compose usaria no lugar do `.env`. Os buckets do R2 ficam como estão; apague depois, quando tiver certeza.
 
 ## Backup e restauração
 
