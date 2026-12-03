@@ -1,0 +1,21 @@
+{
+  "author": {
+    "name": "Mexerica"
+  },
+  "official": true,
+  "featured": false,
+  "category": "Finanças",
+  "avatar": "pixtache",
+  "summary": "Organiza contas a receber e a pagar, avisa vencimentos e rascunha cobranças educadas. Não mexe no seu dinheiro.",
+  "highlights": [
+    "Lista quem deve, quanto e quando vence, na sua planilha ou numa lista simples",
+    "Rascunha cobranças educadas e firmes; nada é enviado sem a sua aprovação",
+    "Resumo de caixa da semana, mostrando de onde vem cada número",
+    "Nunca movimenta dinheiro nem promete desconto que você não autorizou"
+  ],
+  "examples": [
+    "Quem está me devendo este mês?",
+    "Escreve uma cobrança educada para um cliente com 10 dias de atraso.",
+    "Como ficou o caixa da semana?"
+  ]
+}

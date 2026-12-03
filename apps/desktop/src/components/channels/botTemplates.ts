@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { api } from '../../api'
 import { parseAtlasError } from '../../api/errors'
@@ -12,7 +12,7 @@ import { templateRole } from './templateRoles'
 import type { BotTemplate } from '../../api/bot-import-types'
 
 /**
- * What a template card shows before a Bot is added, read from the nuphos/bot-templates catalog.
+ * What a template card shows before a Bot is added, read from the catalog bundled with the app.
  * `role` is the Mexeriquinha it wears and the avatar a Bot made from it starts with.
  */
 export type BotTemplateCard = BotTemplate & { role: string }
@@ -33,9 +33,12 @@ export const ipcErrorMessage = (cause: unknown, fallback: string) => {
   return message || fallback
 }
 
-/** The catalog, featured templates first. A template naming an avatar this app lacks is left out. */
-export function useBotTemplates() {
-  return useQuery({
+/**
+ * The catalog, featured templates first. A template naming an avatar this app lacks is left out.
+ * It is bundled with the app, so it is read even while the network is down.
+ */
+export const botTemplatesQuery = () =>
+  queryOptions({
     queryKey: queryKeys.botTemplates(),
     queryFn: async () => {
       const templates = await api.agentListBotTemplates()
@@ -47,5 +50,9 @@ export function useBotTemplates() {
     },
     staleTime: 60_000,
     retry: 1,
+    networkMode: 'always',
   })
+
+export function useBotTemplates() {
+  return useQuery(botTemplatesQuery())
 }

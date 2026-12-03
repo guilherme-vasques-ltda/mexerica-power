@@ -590,6 +590,19 @@ Modified inherited paths for the product web addresses:
 - apps/desktop/src/lib/whatsNew.ts
 - apps/desktop/src/views/settings/VaultSection.tsx
 
+Bot templates bundled with the Desktop app:
+
+The template catalog no longer reads the nuphos/bot-templates repository. The
+templates now ship with the app under apps/desktop/electron/mexerica/bot-templates/.
+The mexerica-guia template and the folder layout are adapted from the
+nuphos-guide template of nuphos/bot-templates, Copyright 2026 Zeabur, Inc., under
+the Apache License, Version 2.0. The adaptation translated the text to Brazilian
+Portuguese and rewrote it for Mexerica. Its manifest.json and template.json are
+JSON and cannot carry comments. The other templates in that folder are original
+to Mexerica.
+
+- apps/desktop/electron/agent/bot-templates.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

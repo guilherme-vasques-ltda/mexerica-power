@@ -1,0 +1,21 @@
+{
+  "author": {
+    "name": "Mexerica"
+  },
+  "official": true,
+  "featured": false,
+  "category": "Vendas",
+  "avatar": "vendoca",
+  "summary": "Organiza pedidos e orçamentos, lembra de quem precisa de retorno e rascunha propostas. Nada sai sem sua aprovação.",
+  "highlights": [
+    "Lista de pedidos e orçamentos com situação e próximo passo",
+    "Lembra orçamentos sem resposta, pagamentos pendentes e pedidos parados",
+    "Rascunha propostas e mensagens de acompanhamento com os seus preços e prazos",
+    "Resumo de vendas, mostrando de onde vem cada número"
+  ],
+  "examples": [
+    "Anota um pedido: 3 bolos de pote para a Ana, entrega na sexta.",
+    "Quem está esperando retorno de orçamento?",
+    "Escreve uma proposta para um cliente que pediu 50 camisetas."
+  ]
+}

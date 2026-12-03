@@ -1,14 +1,17 @@
-import { app } from 'electron'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { strToU8, zipSync } from 'fflate'
+
+import {
+  bundledBotTemplateCatalog,
+  bundledBotTemplateManifest,
+} from '../mexerica/bot-templates/catalog.ts'
 
 import type { BotTemplate } from '../../src/api/bot-import-types'
 
-// Templates live in the public nuphos/bot-templates repository and are read from it
-// each time, so a template merged there shows up without an app update.
-const REPOSITORY = 'https://raw.githubusercontent.com/nuphos/bot-templates/main'
+// Templates are bundled with the app (electron/mexerica/bot-templates), so the catalog
+// works offline and never reads another product's repository.
 const KEY = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const SEMVER = /^\d+\.\d+\.\d+$/
-const MAX_BYTES = 1024 * 1024
 const PROVIDER_NAMES: Record<string, string> = {
   github: 'GitHub',
   gitlab: 'GitLab',
@@ -17,29 +20,6 @@ const PROVIDER_NAMES: Record<string, string> = {
   notion: 'Notion',
   slack: 'Slack',
   google: 'Google Workspace',
-}
-
-/** A development build can read a local checkout instead, to try a template before it is merged. */
-function repository() {
-  const local = app.isPackaged ? undefined : process.env.NUPHOS_BOT_TEMPLATES_URL?.trim()
-  const base = local ? local : REPOSITORY
-
-  return base.endsWith('/') ? base.slice(0, -1) : base
-}
-
-async function download(path: string) {
-  const response = await fetch(`${repository()}/${path}`, {
-    cache: 'no-store',
-    signal: AbortSignal.timeout(15_000),
-  }).catch(() => null)
-
-  if (!response?.ok)
-    throw new Error('Could not load Bot templates. Check your connection and try again.')
-  const text = await response.text()
-
-  if (text.length > MAX_BYTES) throw new Error('This template is too large to import.')
-
-  return text
 }
 
 type Fields = Record<string, unknown>
@@ -91,16 +71,7 @@ function readEntry(raw: unknown): BotTemplate | null {
 }
 
 export async function listBotTemplates(): Promise<BotTemplate[]> {
-  let catalog: unknown
-
-  try {
-    catalog = JSON.parse(await download('catalog.json'))
-  } catch (cause) {
-    if (cause instanceof SyntaxError)
-      throw new Error('The Bot template list could not be read.', { cause })
-    throw cause
-  }
-  const entries = (catalog as { templates?: unknown })?.templates
+  const entries: unknown = bundledBotTemplateCatalog().templates
 
   if (!Array.isArray(entries)) throw new Error('The Bot template list could not be read.')
 
@@ -110,7 +81,9 @@ export async function listBotTemplates(): Promise<BotTemplate[]> {
 /** The template as a Bot bundle ZIP, the format the import route reads. */
 export async function botTemplateBundle(id: string): Promise<Buffer> {
   if (!KEY.test(id) || id.length > 64) throw new Error('This template is unavailable.')
-  const manifest = await download(`templates/${id}/manifest.json`)
+  const manifest = bundledBotTemplateManifest(id)
+
+  if (!manifest) throw new Error('This template is unavailable.')
   let parsed: { source?: { templateId?: unknown }; bots?: unknown[] }
 
   try {
