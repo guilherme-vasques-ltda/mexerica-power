@@ -2,9 +2,8 @@
 
 Anexo de [2026-12-02-pele-mexerica-desktop-design.md](2026-12-02-pele-mexerica-desktop-design.md).
 
-Origem: `apps/desktop/src/renderer/lib/mexeriquinhas/catalogo.pt-BR.json` do repositório arquivado
-`guilherme-vasques-ltda/mex-agents` (commit `079d91c`). Lá eram 119 funções em 17 categorias, só
-em português. Aqui são as mesmas 119, em 12 categorias, com a função em português e em inglês.
+O catálogo anterior agrupava 119 funções em 17 categorias, só em português.
+Aqui são as mesmas 119, em 12 categorias, com a função em português e em inglês.
 
 - **Nome:** nome próprio do personagem. Não é traduzido.
 - **Função:** o que aparece e o que a busca procura. A coluna em inglês é a chave de tradução

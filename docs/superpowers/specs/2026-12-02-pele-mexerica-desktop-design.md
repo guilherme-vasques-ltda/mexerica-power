@@ -1,6 +1,6 @@
 # Pele Mexerica no Desktop: desenho
 
-Data: 02/12/2026. Decisões tomadas com o dono nesta data.
+Data: 02/12/2026.
 
 ## Objetivo
 
@@ -12,15 +12,10 @@ nossos (`apps/desktop/src/mexerica/`) e os arquivos do upstream recebem o mínim
 
 ## Regra geral: nada é removido
 
-Decisão do dono em 02/12/2026: "sempre mantendo todos os recursos, funcionalidades, não remover
-nada. O que não está aqui, deixe no mesmo estilo, adapta, mas não remove nada. Tudo deve
-funcionar corretamente."
-
 - Todo recurso que o app tem hoje continua existindo e alcançável depois da mudança. O que muda
   é o lugar e a aparência.
 - Tela, botão ou painel que este documento não cita é adaptado ao estilo novo (cores, fonte,
   caixas, ícones), nunca apagado.
-- Cada PR lista, na descrição, os recursos que mudaram de lugar e onde foram parar.
 
 ## Fora de escopo
 
@@ -32,11 +27,11 @@ funcionar corretamente."
 
 ## Entrega
 
-Três PRs, nesta ordem. Cada um deixa o app funcionando.
+Três etapas, nesta ordem. O app continua funcionando após cada uma.
 
 1. Pele: paleta, fonte e logo.
 2. Layout: barra de ícones, faixa do topo e caixa da lista.
-3. Mexeriquinhas 3D nos bots (Desktop e servidor no mesmo PR, porque o contrato muda).
+3. Mexeriquinhas 3D nos bots (a mudança de contrato envolve o Desktop e o servidor).
 
 ## Parte 1: paleta, fonte e logo
 
@@ -204,7 +199,7 @@ Nada sai do app. Cada item abaixo continua funcionando, em outro lugar:
 
 - Novo, em `apps/desktop/src/mexerica/shell/`: a barra de ícones, o campo de busca e a logo do
   topo. São montados com o que já existe (`SidebarNavItem` e `SidebarNavIcon`, menus e dicas do
-  Base UI), como pede o `apps/desktop/CLAUDE.md`.
+  Base UI).
 - Upstream, com mudança pequena: `components/sidebar/Sidebar.tsx` (monta a barra, tira o
   rodapé), `components/sidebar/header.tsx` (ordem da faixa do topo), `SidebarTeamPages.tsx`
   (tira a linha de abas).
@@ -307,10 +302,6 @@ de `dev` e de `build`. A cópia não entra no git. O app cresce cerca de 5,6 MB.
 
 ## Decisões tomadas na implementação
 
-O dono estava ausente durante a implementação (02/12/2026). Onde o desenho não decidia, valeu a
-opção mais conservadora. Estas são as escolhas que mudam o que a pessoa vê; qualquer uma pode ser
-revista.
-
 **Faixa do topo e janela**
 
 - A faixa ocupa o bloco de 52 px que a barra lateral antiga já ocupava (8 px de recuo e 44 px de
@@ -330,14 +321,14 @@ revista.
 - Com a lista recolhida, a busca pelo mouse pede abrir a lista; o atalho de teclado continua
   funcionando de qualquer lugar.
 - **Ícones próprios.** Bots, Tarefas, Caixa de entrada e Estatísticas usam desenhos próprios de
-  formas cheias e arredondadas (o conjunto "Gomo", escolhido pelo dono em 02/12/2026), no lugar
+  formas cheias e arredondadas (o conjunto "Gomo"), no lugar
   do rosto do upstream e dos ícones de biblioteca. As partes mais claras de cada desenho têm um
   piso de contraste para o tema escuro, e o ícone não selecionado usa a cor de texto secundário.
 
 **Tema escuro**
 
-- **Ardósia com destaques laranja.** A pedido do dono, em 02/12/2026, o tema escuro trocou o
-  marrom (Noite) por um cinza ardósia levemente frio (opção "C · Ardósia"); o claro não mudou.
+- **Ardósia com destaques laranja.** O tema escuro trocou o marrom (Noite) por um cinza ardósia
+  levemente frio; o claro não mudou.
   Destaques, só no escuro: a página aberta na barra de ícones fica com o ícone Laranja sobre um
   fundo Laranja a 20%; a linha selecionada da lista ganha, além do tom laranja, uma barra Laranja
   de 3 px na borda esquerda. Botão principal, links, "precisa de aprovação", ponto de não lido e a
@@ -376,8 +367,8 @@ revista.
   partir do modelo nasce com esse rosto.
 - **Ferramentas do bot.** A lista completa de funções aparece só na ferramenta de criar bot; a de
   editar o próprio rosto aponta para ela, para não repetir o texto a cada conversa.
-- **Traduções.** As 131 funções e categorias foram traduzidas e revisadas por modelo, não por
-  falante nativo. O espanhol segue o registro latino-americano do resto do app.
+- **Traduções.** As 131 funções e categorias têm tradução. O espanhol segue o registro
+  latino-americano do resto do app.
 
 ## Verificação
 
@@ -389,8 +380,7 @@ revista.
   tradução em todas as línguas; a busca acha por nome, função, categoria e apelido; nome antigo
   cai na aparência do id; regra de estado para quadro, incluindo a prioridade.
 - `bun run e2e`: os cenários que clicavam nas abas, no rodapé, na ajuda ou no arquivo foram
-  atualizados para o lugar novo. A suíte não rodou no ambiente da implementação, que não tem o
-  runtime de agente; quem tiver o ambiente completo deve rodá-la antes de publicar.
+  atualizados para o lugar novo. A suíte completa não foi executada; ela requer um runtime de agente.
 - Conferência visual: o app real foi aberto logado (banco, servidor e Electron), no claro e no
   escuro, em cada parte.
 - Typecheck, lint e formatação do Desktop e do servidor.

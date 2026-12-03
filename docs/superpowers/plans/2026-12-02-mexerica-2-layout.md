@@ -1,9 +1,5 @@
 # Pele Mexerica, parte 2: barra de ícones, faixa do topo e caixa da lista. Plano de implementação
 
-> **Para quem executa:** SUB-SKILL OBRIGATÓRIA: use superpowers:subagent-driven-development
-> (recomendado) ou superpowers:executing-plans para executar tarefa por tarefa. Os passos usam
-> caixas (`- [ ]`) para acompanhar.
-
 **Objetivo:** a janela ganha uma faixa do topo de ponta a ponta (time, navegação, logo no
 centro, linha laranja), uma barra de ícones fixa à esquerda e a lista de bots numa caixa própria
 com campo de busca. Nenhum recurso some.
@@ -31,7 +27,7 @@ Depende da parte 1 (token `surface.panel`, `brandLogo`, `BRAND_SYMBOL`).
   pelo nome (`button` "Connectors", abas "Bots", "Tasks", "Inbox"). Um botão que vira só ícone
   mantém o mesmo nome em `aria-label` e ganha dica de texto com o mesmo nome. Os `id` das abas
   (`sidebar-bots-tab` etc.) não mudam.
-- Siga `apps/desktop/CLAUDE.md`: componentes do Base UI e de `src/components/ui/`; nada de
+- Use os componentes do Base UI e de `src/components/ui/`; nada de
   `<button>` cheio feito à mão (`primitiveGuard.test.ts` reprova); erros pelo toast.
 - Todo texto novo passa por `t('…')` com literal em inglês e entra nos 8 arquivos de
   `src/i18n/locales/` (es, id, ja, ko, pt-BR, th, zh-CN, zh-TW), ordenados
@@ -39,14 +35,6 @@ Depende da parte 1 (token `surface.panel`, `brandLogo`, `BRAND_SYMBOL`).
   texto do código obriga a tirar a chave dos 8 arquivos.
 - Cores só por token (`bg-surface-panel`, `text-secondary`, `bg-action-primary`); nada de hex
   nem de escala do Tailwind (`retiredPalette.test.ts` reprova).
-- Commits em português, `tipo(escopo): texto`, terminando com:
-
-  ```
-  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-  ```
-
-- Trabalhe só na branch `claude/stoic-carson-h7t2i9`. Não faça push; quem coordena faz.
-- A suíte do Desktop já tinha 16 falhas antes deste trabalho. Falha nova é sua.
 
 Verificação (a partir de `apps/desktop`):
 

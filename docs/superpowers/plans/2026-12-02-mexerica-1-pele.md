@@ -1,9 +1,5 @@
 # Pele Mexerica, parte 1: paleta, fonte e logo. Plano de implementação
 
-> **Para quem executa:** SUB-SKILL OBRIGATÓRIA: use superpowers:subagent-driven-development
-> (recomendado) ou superpowers:executing-plans para executar tarefa por tarefa. Os passos usam
-> caixas (`- [ ]`) para acompanhar.
-
 **Objetivo:** o Desktop passa a usar as cores, a fonte e a logo da Mexerica, sem mudar a
 estrutura de nenhuma tela.
 
@@ -21,17 +17,8 @@ Especificação: `docs/superpowers/specs/2026-12-02-pele-mexerica-desktop-design
 
 - **Nada é removido.** Todo recurso continua existindo. O que este plano não cita é adaptado
   ao estilo novo, nunca apagado. Arquivos do upstream (`nuphos-*.png`) ficam onde estão.
-- Leia `README.md` (seção "Working Guidelines") e `apps/desktop/CLAUDE.md` antes de mexer.
+- Siga a seção "Working Guidelines" do `README.md`.
 - Mexa o mínimo nos arquivos do upstream. Código novo vai para `apps/desktop/src/mexerica/`.
-- Commits em português, no formato `tipo(escopo): texto`, terminando com:
-
-  ```
-  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-  ```
-
-- Trabalhe só na branch `claude/stoic-carson-h7t2i9`. Não faça push; quem coordena faz.
-- A suíte do Desktop já tem 16 falhas antes deste trabalho (textos com o nome da marca e
-  testes que dependem de permissão de arquivo). Elas não são suas. Falha nova é sua.
 
 Comandos de verificação (a partir de `apps/desktop`, salvo indicação):
 

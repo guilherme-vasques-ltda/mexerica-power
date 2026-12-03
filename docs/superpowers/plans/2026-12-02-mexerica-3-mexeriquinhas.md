@@ -1,9 +1,5 @@
 # Pele Mexerica, parte 3: Mexeriquinhas 3D e catálogo de funções. Plano de implementação
 
-> **Para quem executa:** SUB-SKILL OBRIGATÓRIA: use superpowers:subagent-driven-development
-> (recomendado) ou superpowers:executing-plans para executar tarefa por tarefa. Os passos usam
-> caixas (`- [ ]`) para acompanhar.
-
 **Objetivo:** o rosto de cada bot passa a ser uma Mexeriquinha 3D cujo quadro acompanha o estado
 do bot, escolhida num catálogo de 119 funções em 12 categorias, com busca e tradução em todas as
 línguas do app.
@@ -33,16 +29,7 @@ Depende das partes 1 e 2.
 - `t()` só aceita literal em inglês (`i18n.test.ts`), e toda chave tem de existir nos 7
   arquivos de `apps/desktop/src/i18n/locales/`, ordenados. Nenhum texto pode conter a palavra
   "agent" (`productWords.test.ts`).
-- Siga `apps/desktop/CLAUDE.md` e a seção "Working Guidelines" do `README.md` (inclusive as
-  regras de variáveis de ambiente do servidor: não leia `process.env` fora de `src/config`).
-- Commits em português, `tipo(escopo): texto`, terminando com:
-
-  ```
-  Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
-  ```
-
-- Trabalhe só na branch `claude/stoic-carson-h7t2i9`. Não faça push; quem coordena faz.
-- A suíte do Desktop já tinha 16 falhas antes deste trabalho. Falha nova é sua.
+- Siga a seção "Working Guidelines" do `README.md`. No servidor, não leia `process.env` fora de `src/config`.
 
 Verificação:
 
@@ -66,8 +53,7 @@ bun run test && bun run format:check && bun run check:cycles
 
 ## O catálogo
 
-`packages/mexeriquinhas/src/catalog.json` (já criado por quem coordena, a partir do catálogo
-antigo conferido no anexo):
+Estrutura de `packages/mexeriquinhas/src/catalog.json` (ver anexo):
 
 ```json
 {
