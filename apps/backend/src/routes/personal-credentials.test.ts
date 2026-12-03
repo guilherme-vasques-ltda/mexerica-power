@@ -545,6 +545,7 @@ function googleGrant(userId: string, provider: string, token: string): Doc {
 /** A turn in conv-1, owned by `owner`. */
 const turn = (actor: string, humanTurn: boolean, teamId = TEAM) =>
   mintPreviewMcpToken({
+    apiOrigin: 'https://unit-test.invalid',
     userId: actor,
     conversationOwnerUserId: 'owner',
     sessionId: 'conv-1',
@@ -725,6 +726,7 @@ test('older clients keep using their original Gmail account and cannot overwrite
   handout.route('/personal-credentials', personalCredentialTokenRoutes)
   const token = async (id?: string, actor = 'owner', team = TEAM, sid = bot.sessionId) => {
     const bearer = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
       userId: actor,
       conversationOwnerUserId: 'owner',
       sessionId: sid,
@@ -879,6 +881,7 @@ describe('GitHub and Linear handout without a team binding', () => {
 
   test('an exchanged token gets none', async () => {
     const limited = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
       userId: 'owner',
       conversationOwnerUserId: 'owner',
       sessionId: 'conv-1',

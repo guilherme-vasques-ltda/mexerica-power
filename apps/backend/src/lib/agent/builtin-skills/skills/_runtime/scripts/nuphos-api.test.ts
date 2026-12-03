@@ -27,6 +27,7 @@ async function run(path: string, env: Record<string, string> = {}) {
   const process = Bun.spawn(['bash', import.meta.dir + '/nuphos-api.sh', 'GET', path], {
     env: {
       ...Bun.env,
+      NUPHOS_BACKEND_URL: server.url.origin,
       NUPHOS_TOKEN: tokenFor(server.url.origin),
       ...env,
     },

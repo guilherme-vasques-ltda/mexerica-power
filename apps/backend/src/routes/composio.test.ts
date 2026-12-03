@@ -213,6 +213,7 @@ async function callback(provider: string, query: string): Promise<URL> {
 
 const turn = (actor: string, humanTurn: boolean, teamId = TEAM) =>
   mintPreviewMcpToken({
+    apiOrigin: 'https://unit-test.invalid',
     userId: actor,
     conversationOwnerUserId: 'owner',
     sessionId: 'conv-1',

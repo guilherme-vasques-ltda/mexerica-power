@@ -428,6 +428,7 @@ describe('OpenAbAcpClient', () => {
       socketFactory: h.connect,
     })
     const token = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
       userId: 'u1',
       sessionId: 'sess-redact',
       teamId: 't1',

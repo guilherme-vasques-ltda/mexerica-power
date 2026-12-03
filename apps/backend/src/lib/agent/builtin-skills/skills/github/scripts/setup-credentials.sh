@@ -25,7 +25,7 @@ Environment:
   GITHUB_CONNECTION_ID Optional, with \`personal\`. The connectionId of the account
                     to use when the member connected several GitHub accounts.
   NUPHOS_TOKEN       Required. Already exported in the Nuphos agent sandbox.
-  NUPHOS_BACKEND_URL Required. Base URL of the Nuphos backend API; defaults to https://api.nuphos.ai.
+  NUPHOS_BACKEND_URL Required. Base URL of the Nuphos backend API.
 
 Mints a fresh GitHub App installation token (≤1 h) and configures \`gh\`
 auth so any subsequent tool call can run \`gh\` / \`gh api\` without
@@ -72,6 +72,8 @@ if [ -z "${NUPHOS_TOKEN:-}" ]; then
 fi
 
 
+base="${NUPHOS_BACKEND_URL:?NUPHOS_BACKEND_URL is not set}"
+
 # Make sure `gh` exists; idempotent.
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 if ! gh --version >/dev/null 2>&1; then
@@ -97,7 +99,7 @@ team_get() {
     --retry-delay 1 \
     "$@" \
     -H @<(printf 'Authorization: Bearer %s\n' "$NUPHOS_TOKEN") \
-    "${NUPHOS_BACKEND_URL:-https://api.nuphos.ai}/teams/$team_id/$path"
+    "${base%/}/teams/$team_id/$path"
 }
 
 # Print the body on failure: a 409 personal_credential_account_required lists the accounts.

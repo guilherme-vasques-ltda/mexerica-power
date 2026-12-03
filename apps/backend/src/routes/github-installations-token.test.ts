@@ -83,6 +83,7 @@ app.onError((err, c) =>
 
 async function requestToken() {
   const authorization = `Bearer ${await mintPreviewMcpToken({
+    apiOrigin: 'https://unit-test.invalid',
     userId: MEMBER,
     sessionId: 'conv-1',
     teamId: TEAM,
