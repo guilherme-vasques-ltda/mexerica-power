@@ -12,8 +12,8 @@ import { showBotTrigger } from '../../lib/botDetailsPanel'
 import { addDays, dayKey, startOfWeek } from '../../views/triggers/calendar/model'
 import { viewerTimeZone, zoneLabel } from '../../views/triggers/cronTime'
 
-import { calendarOccurrences, calendarQuery } from './calendarData'
-import { CalendarWeek, dayFormat } from './CalendarWeek'
+import { calendarOccurrences, calendarQuery, dayFormat } from './calendarData'
+import { CalendarWeek } from './CalendarWeek'
 
 import type { CalendarOccurrence } from './calendarData'
 

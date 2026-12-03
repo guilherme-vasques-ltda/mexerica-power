@@ -1,10 +1,13 @@
 import { queryOptions } from '@tanstack/react-query'
 
 import { api } from '../../api.ts'
+import { locale } from '../../i18n/index.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
 import { buildScheduleEvents } from '../../views/triggers/calendar/occurrences.ts'
 
 import type { AgentTrigger } from '../../api/agent-trigger-types.ts'
+
+export const dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'full' })
 
 export const calendarQuery = (
   teamId: string,

@@ -35,6 +35,7 @@ test('uses the stored cron zone while rendering the instant on the viewer’s da
     dateStyle: 'short',
     timeStyle: 'short',
   })
+
   assert.equal(viewerClock.format(rows[0].start), '11/30/26, 9:30 PM')
 })
 

@@ -7,9 +7,10 @@ import { IconButton } from '../../components/ui/icon-button'
 import { locale, t } from '../../i18n'
 import { addDays, dayKey, sameDay } from '../../views/triggers/calendar/model'
 
+import { dayFormat } from './calendarData'
+
 import type { CalendarOccurrence } from './calendarData'
 
-export const dayFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'full' })
 const weekFormat = new Intl.DateTimeFormat(locale, {
   year: 'numeric',
   month: 'short',
