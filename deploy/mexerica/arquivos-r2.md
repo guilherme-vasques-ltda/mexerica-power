@@ -94,7 +94,7 @@ Como o usuário `mexerica`, com o código novo em `~/mexerica-power`:
    docker compose stop backend
    ```
 
-   Parar o backend não cancela os endereços assinados que ele já entregou ao Desktop: eles valem 15 minutos, e um envio feito com eles chega ao RustFS depois da cópia. Por isso a cópia só roda 16 minutos depois de o backend parar. Antes disso o script recusa e diz a hora certa. Se o contêiner do backend não existir mais (removido com `docker compose down` ou `rm`), o script não sabe quando ele parou: anota a hora da primeira tentativa sem backend e só copia 16 minutos depois dela, e só se o registro de eventos do Docker mostrar que nenhum backend da pilha subiu nesse meio-tempo. Se um subiu, a contagem recomeça.
+   Parar o backend não cancela os endereços assinados que ele já entregou ao Desktop: eles valem 15 minutos, e um envio feito com eles chega ao RustFS depois da cópia. Por isso a cópia só roda 16 minutos depois de o backend parar. Antes disso o script recusa e diz a hora certa. Se o contêiner do backend não existir mais (removido com `docker compose down` ou `rm`), o script não tem como provar quando o último backend parou e recusa a cópia. Crie e pare um backend (`docker compose up -d --wait backend && docker compose stop backend`) e rode de novo 16 minutos depois.
 
 7. Copie os arquivos do RustFS para o R2 e, só se a cópia terminar conferida, suba:
 
