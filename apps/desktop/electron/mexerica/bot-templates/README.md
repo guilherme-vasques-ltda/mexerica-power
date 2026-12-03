@@ -5,6 +5,7 @@ Bots prontos que o app oferece em **Novo Bot → Começar com um modelo**. Cada 
 ## Regras
 
 - Rotinas sempre chegam desligadas (`requestedEnabled: false`). Só a pessoa liga.
+- Por padrão o Bot só lê e rascunha. Toda instrução traz a mesma regra de aprovação: gravar, enviar ou publicar só depois de mostrar o conteúdo e o destino e receber a confirmação explícita da pessoa, a cada vez. Rotinas só leem e rascunham.
 - Integrações só são listadas, com o motivo de cada uma (`required: false`). O modelo não conecta nada.
 - Texto em português do Brasil, para dono de pequeno negócio. O Bot responde no idioma de quem escreve.
 - Nada de preço, segredo, endereço de serviço, nome de máquina ou dado pessoal. O conteúdo vira instrução de Bot.

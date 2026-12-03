@@ -110,6 +110,29 @@ test('every manifest imports one Bot with routines off and integrations only lis
   }
 })
 
+const APPROVAL =
+  'Regra de aprovação: por padrão você só lê e rascunha. Antes de qualquer gravação, envio ou publicação (mandar mensagem ou e-mail, criar ou mudar uma linha de planilha, uma página do Notion, um evento da agenda ou qualquer outro registro), mostre o conteúdo exato e o destino (a ferramenta, o arquivo ou a conversa, e para quem vai) e chame request_user_decision. Só faça depois da confirmação explícita da pessoa, a cada vez. Ter a ferramenta conectada não é aprovação, uma aprovação anterior não vale para a próxima, e sem confirmação nada é gravado, enviado ou publicado.'
+const READ_ONLY = 'Só leia e rascunhe: não grave, não envie e não publique nada.'
+
+test('every Bot only reads and drafts until the person confirms each write, send or post', () => {
+  for (const id of folders) {
+    const [bot] = manifestOf(id).bots
+
+    assert.ok(bot)
+    assert.ok(bot.instructions.includes(APPROVAL), `${id}: the approval rule is missing`)
+    assert.doesNotMatch(
+      bot.instructions,
+      /trabalhe na planilha|se estiverem conectados|diga o que vai mudar|mantenha a lista n[ao] (planilha|Notion)/i,
+      `${id}: an instruction writes to a tool without the approval rule`,
+    )
+    for (const routine of bot.schedules)
+      assert.ok(
+        routine.prompt.includes(READ_ONLY),
+        `${id}: ${routine.key} must only read and draft`,
+      )
+  }
+})
+
 test('every card wears a Mexeriquinha and fits the picker', () => {
   for (const entry of catalog) {
     const card = entry as typeof entry & {
