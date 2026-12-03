@@ -5,6 +5,7 @@ export const queryKeys = {
   /** The public Bot template catalog: the same for every team. */
   botTemplates: () => ['bot-templates'] as const,
   team: (teamId: string) => ['team', teamId] as const,
+  teamGoogleClient: (teamId: string) => ['team', teamId, 'google-oauth-client'] as const,
   teamMembers: (teamId: string) => [...queryKeys.team(teamId), 'members'] as const,
   /** Under `teamMembers`, so refreshing the members refreshes this too. */
   teamMembersWithRemoved: (teamId: string) =>

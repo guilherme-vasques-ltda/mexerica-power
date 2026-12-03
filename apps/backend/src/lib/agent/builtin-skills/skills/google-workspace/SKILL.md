@@ -56,10 +56,10 @@ Connectors, then retry. A 403
 not selected for this conversation: for Gmail, ask the owner to choose in Bot details.
 For Drive and Calendar, ask them to select it with `request_user_decision` (category
 `integration`, provider `personal`, id `google-drive` or `google-calendar`).
-Then retry. Do not tell them to reconnect it. A 409
-`google_oauth_client_not_configured` means the team has no Google OAuth client
-yet: a team administrator adds one in Team settings (guide:
-https://docs.nuphos.ai/connectors/google-workspace). There is no team fallback.
+Then retry. Do not tell them to reconnect it. If the backend reports
+`google_direct_oauth_disabled` or `google_oauth_client_not_configured`, do not
+suggest configuring a Google OAuth client. Ask the user to connect through
+Composio in Connectors. There is no team credential fallback.
 
 A 409 `personal_credential_via_composio` means the member connected through
 Composio instead: there is no token, so skip the curl recipes below and run

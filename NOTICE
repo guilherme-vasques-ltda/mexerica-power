@@ -374,6 +374,23 @@ and apps/desktop/src/i18n/locales/{es,id,ja,ko,pt-BR,th,zh-CN,zh-TW}.json.
 JSON cannot carry comments; the shell script and skill preserve their required
 first-line shebang and front-matter delimiter, respectively.
 
+Additional inherited files modified to disable direct Google OAuth by default:
+
+- apps/backend/src/lib/personal-credentials/google.ts
+- apps/backend/src/lib/personal-credentials/handout.test.ts
+- apps/backend/src/lib/personal-credentials/handout.ts
+- apps/backend/src/routes/google-oauth-client.test.ts
+- apps/backend/src/routes/google-oauth-client.ts
+- apps/desktop/electron/atlas/personal-credentials.ts
+- apps/desktop/src/types/personal-credentials.ts
+- apps/desktop/src/types/team.ts
+- apps/desktop/src/views/cloud/personal-connectors.tsx
+- apps/desktop/src/views/cloud/use-personal-credentials.ts
+- apps/desktop/src/views/settings/GoogleOAuthClientCard.tsx
+- apps/desktop/src/views/settings/googleClient.ts
+- apps/desktop/src/views/settings/personalCredentials.ts
+- openwiki/backend/integrations-and-credentials.md
+
 The Mexerica name, logo and mascots are covered by TRADEMARK.md. The images in
 brand/ have their own usage rules in brand/LICENCA-DA-ARTE.md.
 

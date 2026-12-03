@@ -184,6 +184,7 @@ const saveConfig = {
   linear: { ...config.byos.linear },
   publicBackendUrl: config.agent.publicBackendUrl,
   mexericaGmailAccounts: config.byos.mexericaGmailAccounts,
+  directOAuth: config.byos.mexericaGoogleDirectOAuth,
 }
 
 // As in production: GitHub's install redirect is a desktop deep link, so the
@@ -207,6 +208,7 @@ afterAll(() => {
   Object.assign(config.byos.linear, saveConfig.linear)
   Object.assign(config.agent, { publicBackendUrl: saveConfig.publicBackendUrl })
   config.byos.mexericaGmailAccounts = saveConfig.mexericaGmailAccounts
+  config.byos.mexericaGoogleDirectOAuth = saveConfig.directOAuth
 })
 
 // Each provider's token exchange and identity lookup, answered for the approver.
@@ -305,6 +307,7 @@ function complete(provider: string, userId: string, state: string, code: string)
 let googleUser = { id: 'g9', email: 'victim' }
 
 beforeEach(() => {
+  config.byos.mexericaGoogleDirectOAuth = true
   config.byos.mexericaGmailAccounts = saveConfig.mexericaGmailAccounts
   owners.length = 0
   bots.length = 0
@@ -690,6 +693,40 @@ describe('Google token handout', () => {
     expect((await fetchToken('gmail')).status).toBe(403)
     expect((await fetchToken('dropbox', await turn('owner', true))).status).toBe(404)
   })
+
+  test('turning off Google direct prevents handing out existing Google tokens without deleting them', async () => {
+    const bearer = await turn('owner', true)
+
+    config.byos.mexericaGoogleDirectOAuth = false
+    const denied = await fetchToken('gmail', bearer)
+
+    expect(denied.status).toBe(409)
+    expect(await denied.json()).toEqual({ code: 'google_direct_oauth_disabled' })
+    expect(saved.some((doc) => doc.login === 'owner@example.com')).toBe(true)
+    config.byos.mexericaGoogleDirectOAuth = true
+    expect((await fetchToken('gmail', bearer)).status).toBe(200)
+  })
+})
+
+test('disabled Google direct cannot start without Composio or stage and claim a direct flow already in progress', async () => {
+  const inBrowser = await start('gmail', 'owner')
+  const alreadyStaged = await start('gmail', 'owner')
+  const stagedLink = await callback('gmail', alreadyStaged)
+
+  config.byos.mexericaGoogleDirectOAuth = false
+  googleTokenRequest = null
+  const response = await requestStart('gmail', 'owner')
+
+  expect(response.status).toBe(409)
+  expect(await response.json()).toEqual({ code: 'google_direct_oauth_disabled' })
+  expect((await callback('gmail', inBrowser)).searchParams.get('error')).toBe('invalid_state')
+  expect(
+    (await complete('gmail', 'owner', alreadyStaged, stagedLink.searchParams.get('code') ?? ''))
+      .status,
+  ).toBe(404)
+  expect(googleTokenRequest).toBeNull()
+  expect(pending).toHaveLength(2)
+  expect(saved).toHaveLength(0)
 })
 
 test('older clients keep using their original Gmail account and cannot overwrite a newer Bot pin', async () => {
@@ -778,6 +815,26 @@ test('older clients keep using their original Gmail account and cannot overwrite
   expect(await (await read(botPath)).json()).toMatchObject({
     grant: { activeId: a, ids: [a], revision: 0 },
   })
+
+  const managed = {
+    _id: new ObjectId(),
+    userId: 'owner',
+    teamId: TEAM,
+    provider: 'gmail',
+    login: 'first@example.test',
+    composioAccountId: 'ca_reconnected',
+  }
+
+  saved.push(managed)
+  config.byos.mexericaGoogleDirectOAuth = false
+  const frozen = await token()
+
+  expect(frozen.status).toBe(409)
+  expect(await frozen.json()).toEqual({ code: 'google_direct_oauth_disabled' })
+  expect((await token(String(managed._id))).status).toBe(403)
+  config.byos.mexericaGoogleDirectOAuth = true
+  saved.pop()
+
   expect((await put(botPath, { ids: [a, b], activeId: b, revision: 0 })).status).toBe(204)
   expect((await put(botPath, { ids: [a], activeId: a, revision: 0 })).status).toBe(409)
   const oldSelection = { personalCredentialIds: ['gmail'] } as AgentCredentialAccess

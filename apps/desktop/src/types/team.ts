@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentProvider } from './runtime.ts'
 
 export type UserInfo = {
@@ -83,7 +84,7 @@ export type ChangelogState = { kind: 'unavailable' } | { kind: 'ready'; entries:
 export type TeamBillingSummary = { activated: boolean; active: boolean }
 
 /** The team's own Google OAuth client, and whether members can connect through Composio without one. */
-export type TeamGoogleClient = { clientId: string | null; composio: boolean }
+export type TeamGoogleClient = { clientId: string | null; composio: boolean; directOAuth?: boolean }
 
 export type AtlasTeam = {
   id: string
