@@ -120,6 +120,14 @@ export function TopBar({
         ref={bar}
         className="titlebar-drag desk-titlebar-row relative flex items-center pl-3.5 pr-[calc(var(--caption-reserve)+0.875rem)]"
       >
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 top-[var(--sheet-inset)] flex items-center justify-center">
+          <img
+            src={compact ? BRAND_SYMBOL : brandLogo(theme)}
+            alt={BRAND_NAME}
+            draggable={false}
+            className="block h-7 select-none"
+          />
+        </div>
         {/* On macOS the leading padding clears the traffic lights; elsewhere
           there are none, so the controls sit flush left. */}
         <div
@@ -165,14 +173,6 @@ export function TopBar({
               />
             </div>
           )}
-        </div>
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 top-[var(--sheet-inset)] flex items-center justify-center">
-          <img
-            src={compact ? BRAND_SYMBOL : brandLogo(theme)}
-            alt={BRAND_NAME}
-            draggable={false}
-            className="block h-7 select-none"
-          />
         </div>
       </div>
       <div aria-hidden className="h-0.5 bg-line-brand" />
