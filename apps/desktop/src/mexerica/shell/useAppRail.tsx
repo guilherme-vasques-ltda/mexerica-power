@@ -69,7 +69,7 @@ export function useAppRail(props: RailSidebarProps, context: RailContext) {
       )
   const counts = useSidebarCounts(pageSections, teamId)
   const changePage = useSidebarModeNavigation(context.onPage, pageSections, listProps)
-  const archive = useSidebarArchive(teamId, teamView)
+  const archive = useSidebarArchive(teamId, teamView && active !== 'team.home')
   // From an open scope, at any depth, a tab goes back to the team's list on that page.
   const pickTab = railTabPicker({ teamView, sections: pageSections, teamId, onSelect, changePage })
   const showArchive = archiveOpener({
