@@ -10,6 +10,7 @@ import { t } from '../../i18n'
 import { RailButton } from './RailButton'
 import { SettingsMenu } from './SettingsMenu'
 import '../../components/sidebar/sidebar-pages.css'
+import './app-rail.css'
 import './ardosia.css'
 
 import type { SettingsMenuProps } from './SettingsMenu'
@@ -70,7 +71,13 @@ export function AppRail({
       style={{ width: RAIL_WIDTH }}
       className="sidebar-surface relative z-50 flex shrink-0 flex-col items-center gap-1 py-2"
     >
-      {tabs && <SidebarPageTabs orientation="vertical" {...tabs} />}
+      {tabs && (
+        <SidebarPageTabs
+          orientation="vertical"
+          {...tabs}
+          panels={stats?.active === 'team.home' ? false : tabs.panels}
+        />
+      )}
       {stats && <SidebarStatsButton rail {...stats} />}
       <div className="flex-1" />
       {connectors && (

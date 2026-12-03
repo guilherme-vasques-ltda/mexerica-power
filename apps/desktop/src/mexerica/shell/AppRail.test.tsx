@@ -5,6 +5,9 @@ import { mock, test } from 'bun:test'
 import { Window } from 'happy-dom'
 import { act, createElement } from 'react'
 
+import { sidebarKeyTabUpdate } from '../../app/workspace/sidebarKeyTabUpdate'
+import { createWorkspaceTab, pageLocationForTab } from '../../app/workspaceTabFactory'
+
 import type { AppRailProps } from './AppRail'
 
 const dom = new Window()
@@ -48,6 +51,7 @@ async function render(props: AppRailProps) {
 
   return {
     container,
+    rerender: (next: AppRailProps) => act(() => root.render(createElement(AppRail, next))),
     button: (name: string) =>
       [...container.querySelectorAll('button')].find(
         (button) => button.getAttribute('aria-label') === name,
@@ -182,6 +186,64 @@ test('without a team the rail keeps invitations and the profile but no empty men
     assert.ok(view.button('1 team invitation'))
     assert.ok(view.button('Example Person'))
     assert.equal(view.button('Settings'), undefined)
+  } finally {
+    await view.unmount()
+  }
+})
+
+test('Stats opens and owns the selection until a page tab is shown again', async () => {
+  const calls: string[] = []
+  const props = team(calls)
+  let tab = { ...createWorkspaceTab('t'), active: 'team.inbox' }
+  const stats = {
+    teamId: 't',
+    active: tab.active,
+    agentSessionId: null,
+    onSelect: (key: string) => {
+      calls.push(key)
+      tab = sidebarKeyTabUpdate(key, tab, {
+        grafanaInstancesByTeam: {},
+        githubInstallationsByTeam: {},
+        gitlabBindingsByTeam: {},
+        gitlabNamespacesByTeam: {},
+      })
+    },
+  }
+  const tabs = {
+    page: 2,
+    onPage: (page: number) => calls.push(`page ${page}`),
+    counts: [0, 0, 0],
+  } as const
+  const view = await render({ ...props, stats, tabs })
+  const selected = () =>
+    [
+      ...view.container.querySelectorAll(
+        '[role="tab"][aria-selected="true"], [data-rail-page][aria-pressed="true"]',
+      ),
+    ].map((button) => button.getAttribute('aria-label'))
+
+  try {
+    const button = view.button('Stats')
+
+    assert.ok(button)
+    assert.deepEqual(selected(), ['Inbox'])
+    await act(() => button.click())
+    assert.deepEqual(calls, ['team.home'])
+    assert.equal(pageLocationForTab(tab).href, '/teams/t/home')
+    await view.rerender({ ...props, stats: { ...stats, active: tab.active }, tabs })
+    assert.deepEqual(selected(), ['Stats'])
+    assert.equal(view.container.querySelectorAll('.sidebar-page-indicator.is-active').length, 0)
+    assert.equal(view.button('Inbox')?.tabIndex, 0)
+
+    await act(() => button.click())
+    assert.deepEqual(calls, ['team.home', 'team.inbox'])
+    assert.equal(pageLocationForTab(tab).href, '/teams/t/inbox')
+    await view.rerender({ ...props, stats: { ...stats, active: tab.active }, tabs })
+    assert.deepEqual(selected(), ['Inbox'])
+    for (const [page, name] of ['Bots', 'Tasks', 'Inbox'].entries()) {
+      await act(() => view.button(name)?.click())
+      assert.equal(calls.at(-1), `page ${page}`)
+    }
   } finally {
     await view.unmount()
   }

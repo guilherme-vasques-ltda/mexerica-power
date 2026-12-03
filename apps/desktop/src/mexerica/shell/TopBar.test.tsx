@@ -84,6 +84,54 @@ test('a collapsed sidebar offers to show it again', async () => {
   }
 })
 
+test('the team switcher is above the draggable logo layer and opens the team list', async () => {
+  const calls: string[] = []
+  const view = await render({
+    teamSegment: {
+      label: 'My workspace',
+      onExpand: () => calls.push('refresh'),
+      options: [{ key: 't2', label: 'Example team', onPick: () => calls.push('switch') }],
+    },
+    onOpenSettings: () => calls.push('settings'),
+  })
+
+  try {
+    const row = view.container.querySelector('.titlebar-drag')
+    const switcher = view.container.querySelector('button[aria-haspopup="menu"]')
+
+    assert.ok(row)
+    assert.ok(switcher)
+    assert.equal(row.firstElementChild, view.logo()?.parentElement)
+    assert.ok(row.lastElementChild?.classList.contains('titlebar-no-drag'))
+    assert.ok(row.lastElementChild?.contains(switcher))
+    assert.equal(switcher.textContent?.trim(), 'My workspace')
+    await act(async () => {
+      switcher.click()
+      await new Promise((resolve) => setTimeout(resolve, 30))
+    })
+    assert.deepEqual(calls, ['refresh'])
+    const teams = [...dom.document.querySelectorAll('[role="menuitem"]')].find(
+      (item) => item.textContent?.trim() === 'Switch team',
+    )
+
+    assert.ok(teams)
+    await act(async () => {
+      teams.focus()
+      teams.dispatchEvent(new dom.KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+      await new Promise((resolve) => setTimeout(resolve, 30))
+    })
+    const team = [...dom.document.querySelectorAll('[role="menuitem"]')].find(
+      (item) => item.textContent?.trim() === 'Example team',
+    )
+
+    assert.ok(team)
+    await act(() => team.click())
+    assert.deepEqual(calls, ['refresh', 'switch'])
+  } finally {
+    await view.unmount()
+  }
+})
+
 test('a narrow window shows only the fruit', async () => {
   const view = await render({ teamSegment: { label: 'Example team' }, compactLogo: true })
 
