@@ -1,8 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { withOutdatedHint } from '@/lib/claude-code-preview/host-minimum-version'
 import { turnFailureCause } from '@/lib/claude-code-preview/openab-acp-errors'
 import { userSetupFailure } from '@/lib/claude-code-preview/plain-failure'
 import { runtimeLabel } from '@/lib/claude-code-preview/runtime-provider'
 import { notifyNudge } from '@/lib/push/notify'
+import { BRAND_NAME } from '@/mexerica/brand'
 
 import { getConversationBySessionId } from './db'
 import { clearReplyFailed, pushTimelineEvent } from './db/participants'
@@ -49,7 +52,7 @@ async function tellOwnerSignedOut(
     sessionId: agent.sessionId,
     teamId: agent.teamId,
     title: 'Bot signed out',
-    body: `${agent.title || 'Nuphos agent'} could not reply in a channel: ${reason ?? ''} Sign the agent in again.`,
+    body: `${agent.title || `${BRAND_NAME} agent`} could not reply in a channel: ${reason ?? ''} Sign the agent in again.`,
   })
 }
 

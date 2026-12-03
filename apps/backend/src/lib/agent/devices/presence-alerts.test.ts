@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import {
@@ -66,7 +68,7 @@ describe('presence alerts', () => {
         userIds: ['owner'],
         state: 'offline',
         title: 'MacBook Pro is offline',
-        body: "Agents can't run on it until it reconnects to Nuphos.",
+        body: "Agents can't run on it until it reconnects to Mexerica.",
       },
     ])
   })

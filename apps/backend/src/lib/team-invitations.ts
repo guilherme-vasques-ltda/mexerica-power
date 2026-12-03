@@ -1,6 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { config } from '@/config'
 import { isEmailConfigured, sendEmail } from '@/lib/email'
 import { logError } from '@/lib/observability'
+import { BRAND_NAME } from '@/mexerica/brand'
 
 import type { NuphosTeam } from '@/lib/identity'
 import type { NuphosTeamRole } from '@/lib/identity/types'
@@ -97,7 +100,7 @@ export function buildInvitationEmail(input: TeamInvitationEmailInput): {
   const lead = inviter ? `${inviter} has invited you to join` : `You've been invited to join`
   const appUrl = input.appUrl?.trim() || undefined
 
-  const subject = `You're invited to ${teamName} on Nuphos`
+  const subject = `You're invited to ${teamName} on ${BRAND_NAME}`
   const button = appUrl
     ? `<a href="${escapeHtml(appUrl)}" style="display:inline-block;margin-top:8px;padding:11px 20px;background:#1a1a1e;color:#ffffff;text-decoration:none;border-radius:8px;font-size:14px;font-weight:600">Accept invitation</a>`
     : ''
@@ -105,10 +108,10 @@ export function buildInvitationEmail(input: TeamInvitationEmailInput): {
 <html>
 <body style="margin:0;padding:32px 16px;background:#f6f6f8;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color:#1a1a1e">
   <div style="max-width:420px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px;border:1px solid #e6e6ea">
-    <div style="font-size:16px;font-weight:600;margin-bottom:16px">You're invited to Nuphos</div>
+    <div style="font-size:16px;font-weight:600;margin-bottom:16px">You're invited to ${BRAND_NAME}</div>
     <div style="font-size:14px;color:#55555e;line-height:1.6;margin-bottom:24px">
-      ${escapeHtml(lead)} <strong>${escapeHtml(teamName)}</strong> on Nuphos.
-      Open Nuphos and sign in with <strong>${escapeHtml(input.to)}</strong> to accept the invitation.
+      ${escapeHtml(lead)} <strong>${escapeHtml(teamName)}</strong> on ${BRAND_NAME}.
+      Open ${BRAND_NAME} and sign in with <strong>${escapeHtml(input.to)}</strong> to accept the invitation.
     </div>
     ${button}
     <div style="font-size:12.5px;color:#8a8a94;line-height:1.6;margin-top:24px">
@@ -118,8 +121,8 @@ export function buildInvitationEmail(input: TeamInvitationEmailInput): {
 </body>
 </html>`
   const text =
-    `${lead} ${teamName} on Nuphos.\n\n` +
-    `Open Nuphos and sign in with ${input.to} to accept the invitation.${
+    `${lead} ${teamName} on ${BRAND_NAME}.\n\n` +
+    `Open ${BRAND_NAME} and sign in with ${input.to} to accept the invitation.${
       appUrl ? `\n\n${appUrl}` : ''
     }\n\nIf you weren't expecting this invitation, you can safely ignore this email.`
 

@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { isEmailConfigured, sendEmail } from '@/lib/email'
 import { logError } from '@/lib/observability'
 import { postSlackMessage } from '@/lib/slack/api'
@@ -78,8 +80,7 @@ async function notify(
   breached: boolean,
   value: number,
 ): Promise<boolean> {
-  const transition = breached ? 'Panel alert triggered' : 'Panel alert resolved'
-  const line = `${transition}: ${panel.title}\nCurrent value: ${value.toLocaleString()} (${alert.condition.op} ${String(alert.condition.threshold)})`
+  const email = buildPanelAlertEmail(panel.title, breached, value, alert.condition)
   let delivered = false
 
   for (const channel of alert.channels) {
@@ -88,13 +89,17 @@ async function notify(
         const bot = await resolveSlackBotForTeam(alert.teamId)
 
         if (!bot) continue
-        await postSlackMessage({ token: bot.botToken, channel: channel.channelId, text: line })
+        await postSlackMessage({
+          token: bot.botToken,
+          channel: channel.channelId,
+          text: email.text,
+        })
         delivered = true
       } else if (channel.type === 'discord') {
         const res = await fetch(channel.webhookUrl, {
           method: 'POST',
           headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ content: line }),
+          body: JSON.stringify({ content: email.text }),
           signal: AbortSignal.timeout(10_000),
         })
 
@@ -104,16 +109,7 @@ async function notify(
         delivered = true
       } else if (channel.type === 'email') {
         if (!isEmailConfigured()) continue
-        await Promise.all(
-          channel.to.map((to) =>
-            sendEmail({
-              to,
-              subject: `${transition}: ${panel.title}`,
-              text: line,
-              html: `<p>${line.replace(/\n/g, '<br>')}</p>`,
-            }),
-          ),
-        )
+        await Promise.all(channel.to.map((to) => sendEmail({ to, ...email })))
         delivered = true
       }
     } catch (err) {
@@ -125,6 +121,19 @@ async function notify(
   }
 
   return delivered
+}
+
+export function buildPanelAlertEmail(
+  title: string,
+  breached: boolean,
+  value: number,
+  condition: DashboardPanelAlert['condition'],
+) {
+  const transition = breached ? 'Panel alert triggered' : 'Panel alert resolved'
+  const subject = `${transition}: ${title}`
+  const text = `${subject}\nCurrent value: ${value.toLocaleString()} (${condition.op} ${String(condition.threshold)})`
+
+  return { subject, text, html: `<p>${text.replace(/\n/g, '<br>')}</p>` }
 }
 
 /**

@@ -1,6 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import { getTeamMembers } from '@/lib/identity'
 import { notifyComputerChanged } from '@/lib/push/computer-alerts'
 import { redisEnabled, withRedis } from '@/lib/redis'
+import { BRAND_NAME } from '@/mexerica/brand'
 
 import { deviceOwner } from './box-access'
 import { isDevicePresent } from './presence'
@@ -52,7 +55,7 @@ async function announce(device: AgentDevice, online: boolean, deps: PresenceAler
     title: online ? `${device.label} is back online` : `${device.label} is offline`,
     body: online
       ? 'Agents can run on it again.'
-      : "Agents can't run on it until it reconnects to Nuphos.",
+      : `Agents can't run on it until it reconnects to ${BRAND_NAME}.`,
   })
 }
 

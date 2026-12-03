@@ -1,3 +1,5 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 // A computer's Nuphos Desktop, updated by its owner from another of their computers. The
 // Desktop reports its version and the update its updater found; asking it to update
 // restarts it into that update the way Restart to update does, which ends every agent
@@ -10,6 +12,7 @@ import { setLocalAutoInstall, updateLocalApp } from '@/lib/agent/devices/local-r
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
 import { agentDevices, getAgentDevice } from '@/lib/agent/devices/store'
 import { AppError } from '@/lib/errors'
+import { BRAND_NAME } from '@/mexerica/brand'
 
 import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/protocol'
 
@@ -42,7 +45,11 @@ export async function requestComputerAppUpdate(
   const status = await deps.status(userId, deviceId)
 
   if (!status)
-    throw new AppError(409, 'runtime_offline', 'The computer is offline. Open Nuphos on it first.')
+    throw new AppError(
+      409,
+      'runtime_offline',
+      `The computer is offline. Open ${BRAND_NAME} on it first.`,
+    )
   const update = status.app?.update
 
   if (!update?.ready)

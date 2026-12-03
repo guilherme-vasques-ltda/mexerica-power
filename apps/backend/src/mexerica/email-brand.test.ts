@@ -1,0 +1,50 @@
+import { expect, test } from 'bun:test'
+
+import { buildPanelAlertEmail } from '@/lib/dashboards/alert-service'
+import { buildMfaEmail } from '@/lib/identity/mfa-notify'
+import { conversationTitle } from '@/lib/push/turn-outcome'
+
+const mfaNotices = [
+  [{ kind: 'enabled' }, 'Two-factor authentication turned on', 'was turned on'],
+  [{ kind: 'disabled' }, 'Two-factor authentication turned off', 'was turned off'],
+  [{ kind: 'reset' }, 'Two-factor authentication was reset', 'Mexerica support turned off'],
+  [{ kind: 'recovery-code-used', remaining: 3 }, 'A recovery code was used', '3 remain.'],
+] as const
+
+for (const [notice, subject, detail] of mfaNotices) {
+  test(`renders a branded security email: ${notice.kind}`, () => {
+    const email = buildMfaEmail(notice)
+
+    expect(email.subject).toBe(subject)
+    for (const part of [email.text, email.html]) {
+      expect(part).toContain(detail)
+      expect(part).toContain('Open Mexerica')
+    }
+    for (const part of Object.values(email)) {
+      expect(part).not.toMatch(/nuphos/i)
+    }
+  })
+}
+
+for (const breached of [true, false]) {
+  test(`renders a panel alert email (breached: ${String(breached)})`, () => {
+    const email = buildPanelAlertEmail('Costs', breached, breached ? 8 : 3, {
+      op: 'gt',
+      threshold: 5,
+    })
+
+    expect(email.subject).toBe(`Panel alert ${breached ? 'triggered' : 'resolved'}: Costs`)
+    for (const part of [email.text, email.html]) {
+      expect(part).toContain(`Current value: ${breached ? '8' : '3'} (gt 5)`)
+    }
+    for (const part of Object.values(email)) {
+      expect(part).not.toMatch(/nuphos/i)
+    }
+  })
+}
+
+test('uses the product name as a fallback push title only', () => {
+  expect(conversationTitle(null)).toBe('Mexerica')
+  expect(conversationTitle({ firstMessage: 'A message' })).toBe('A message')
+  expect(conversationTitle({ title: 'A title' })).toBe('A title')
+})
