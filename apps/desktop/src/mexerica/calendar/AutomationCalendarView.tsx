@@ -137,9 +137,6 @@ export function AutomationCalendarView({
             </p>
           ) : query.isError ? (
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line-control p-3">
-              <p role="alert" className="text-sm text-secondary">
-                {t('Could not load automations')}
-              </p>
               <Button
                 variant="secondary"
                 size="sm"

@@ -3151,7 +3151,7 @@
   "No attributes returned.": "ไม่มีแอตทริบิวต์ที่ส่งกลับมา",
   "No audit activity in this window.": "ไม่มีกิจกรรมการตรวจสอบในช่วงนี้",
   "No authorized databases": "ไม่มีฐานข้อมูลที่ได้รับอนุญาต",
-  "No automations on this day": "ไม่มีการทำงานอัตโนมัติในวันนี้",
+  "No automations on this day": "ไม่มีการทำงานอัตโนมัติในวันที่เลือก",
   "No backup workflow is connected yet": "ยังไม่ได้เชื่อมต่อเวิร์กโฟลว์สำรองข้อมูล",
   "No bindings": "ไม่มีการผูก",
   "No cards match “{query}”": "ไม่มีการ์ดที่ตรงกับ “{query}”",

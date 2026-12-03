@@ -69,7 +69,12 @@ export function calendarOccurrences(
       const instant = new Date(value)
 
       if (instant >= start && instant < end && instant <= now) {
-        rows.push({ key: `${trigger.id}:${status}`, trigger, start: instant, status })
+        rows.push({
+          key: `${trigger.id}:${status}@${instant.getTime()}`,
+          trigger,
+          start: instant,
+          status,
+        })
       }
     }
   }

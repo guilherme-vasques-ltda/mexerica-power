@@ -62,6 +62,16 @@ test('past entries come from recorded signals, not inferred cron results', () =>
   assert.ok(!rows.some((row) => row.trigger.id === 'expired'))
 })
 
+test('a refreshed signal cannot reuse the key of an older occurrence', () => {
+  const start = new Date('2026-12-01T00:00:00Z')
+  const end = new Date('2026-12-03T00:00:00Z')
+  const read = (lastFiredAt: string) =>
+    calendarOccurrences([{ ...trigger, lastFiredAt }], start, end, end)[0].key
+
+  assert.equal(read('2026-12-01T05:31:00Z'), read('2026-12-01T02:31:00-03:00'))
+  assert.notEqual(read('2026-12-01T05:31:00Z'), read('2026-12-02T05:31:00Z'))
+})
+
 test('reads the active team explicitly and isolates stale reads by team and account', async () => {
   const client = new QueryClient()
   const calls: string[] = []
