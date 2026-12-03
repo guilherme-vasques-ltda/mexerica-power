@@ -453,15 +453,24 @@ Modified device availability, management and translation paths:
 - apps/desktop/src/views/settings/useNewBox.ts
 - apps/desktop/src/views/settings/useRuntimeLogin.ts
 
-Additional inherited files modified to limit Bot import uploads to the selected file:
-
-- apps/backend/src/lib/agent/bot-import/files.ts
-
 Additional inherited files modified to present computers as readable cards without device illustrations:
 
 - apps/desktop/src/views/settings/BoxParts.tsx
 - apps/desktop/src/views/settings/BoxRow.tsx
 - apps/desktop/src/views/settings/BoxSection.tsx
+
+Additional inherited files modified to limit Bot import uploads to the selected file:
+
+- apps/backend/src/lib/agent/bot-import/files.ts
+
+Additional inherited files modified to limit attachment uploads to the selected file:
+
+- apps/backend/src/lib/agent/inbound-files.ts
+- apps/backend/src/lib/agent/inbound-files.test.ts
+- apps/backend/src/lib/lark/api.ts
+- apps/backend/src/lib/lark/api.test.ts
+- apps/backend/src/routes/discord/attachments.ts
+- apps/backend/src/routes/discord/attachments.test.ts
 
 Mexerica Desktop bundles the Nunito variable font, Copyright 2014 The Nunito
 Project Authors, under the SIL Open Font License, Version 1.1. The full license
