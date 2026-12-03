@@ -12,7 +12,7 @@ import { templateRole } from './templateRoles'
 import type { BotTemplate } from '../../api/bot-import-types'
 
 /**
- * What a template card shows before a Bot is added, read from the nuphos/bot-templates catalog.
+ * What a template card shows before a Bot is added, read from the catalog bundled with the app.
  * `role` is the Mexeriquinha it wears and the avatar a Bot made from it starts with.
  */
 export type BotTemplateCard = BotTemplate & { role: string }

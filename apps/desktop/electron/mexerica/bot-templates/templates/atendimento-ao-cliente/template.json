@@ -1,0 +1,21 @@
+{
+  "author": {
+    "name": "Mexerica"
+  },
+  "official": true,
+  "featured": false,
+  "category": "Atendimento",
+  "avatar": "gentileza",
+  "summary": "Rascunha respostas para clientes, mantém as perguntas frequentes e avisa o que ficou sem resposta. Nada sai sem sua aprovação.",
+  "highlights": [
+    "Aprende o seu negócio: produtos, prazos, trocas e o tom que você quer",
+    "Rascunha respostas curtas e educadas; nada é enviado sem a sua aprovação",
+    "Passa para você reclamações sérias, reembolsos e assuntos jurídicos",
+    "Monta uma lista de perguntas frequentes com respostas aprovadas"
+  ],
+  "examples": [
+    "Um cliente perguntou se dá para trocar o tamanho. Como respondo?",
+    "Me ajuda a montar as perguntas frequentes da loja.",
+    "Escreve uma resposta educada para um cliente reclamando do atraso."
+  ]
+}

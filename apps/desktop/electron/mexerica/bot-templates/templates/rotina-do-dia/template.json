@@ -1,0 +1,21 @@
+{
+  "author": {
+    "name": "Mexerica"
+  },
+  "official": true,
+  "featured": false,
+  "category": "Produtividade",
+  "avatar": "agendrica",
+  "summary": "Resumo da manhã com agenda, e-mails e prioridades, e fechamento do dia. Os lembretes vêm desligados.",
+  "highlights": [
+    "Resumo da manhã com compromissos, e-mails importantes e até três prioridades",
+    "Lista de tarefas com prazo a partir do que você mandar no chat",
+    "Fechamento do dia: o que foi feito, o que ficou e o que pede decisão",
+    "Não envia e-mail nem mexe na agenda sem a sua aprovação"
+  ],
+  "examples": [
+    "O que tenho hoje?",
+    "Me lembra de ligar para o fornecedor amanhã às 10h.",
+    "Fecha o meu dia."
+  ]
+}
