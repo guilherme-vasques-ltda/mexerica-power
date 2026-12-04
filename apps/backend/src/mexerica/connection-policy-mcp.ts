@@ -45,7 +45,7 @@ function hasDuplicateKeys(text: string): boolean {
 }
 
 /** What a client sends to negotiate or list, which reads no data of the account. */
-const UNCHECKED_METHODS = new Set([
+const UNCHECKED_REQUESTS = new Set([
   'initialize',
   'ping',
   'tools/list',
@@ -55,13 +55,37 @@ const UNCHECKED_METHODS = new Set([
   'logging/setLevel',
 ])
 
+/** The notifications a client sends about the session itself. */
+const UNCHECKED_NOTIFICATIONS = new Set([
+  'notifications/initialized',
+  'notifications/cancelled',
+  'notifications/progress',
+  'notifications/roots/list_changed',
+])
+
+const isObject = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+const isId = (id: unknown) => typeof id === 'string' || typeof id === 'number'
+
+/** Whether a well-formed JSON-RPC 2.0 message only negotiates, lists, or answers the server. */
 function isUnchecked(message: Record<string, unknown>): boolean {
-  const { method } = message
+  if (message.jsonrpc !== '2.0') return false
+  const { method, id, params } = message
 
-  if (typeof method === 'string')
-    return UNCHECKED_METHODS.has(method) || method.startsWith('notifications/')
+  if (params !== undefined && !isObject(params)) return false
+  if ('method' in message) {
+    if (typeof method !== 'string' || 'result' in message || 'error' in message) return false
+    if (!('id' in message)) return UNCHECKED_NOTIFICATIONS.has(method)
 
-  return 'result' in message || 'error' in message
+    return isId(id) && UNCHECKED_REQUESTS.has(method)
+  }
+  if (!isId(id) || 'result' in message === 'error' in message) return false
+  const { error } = message
+
+  return 'result' in message
+    ? isObject(message.result)
+    : isObject(error) && Number.isInteger(error.code) && typeof error.message === 'string'
 }
 
 /**
