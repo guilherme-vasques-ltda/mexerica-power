@@ -114,6 +114,7 @@ export function createComposioActionRoutes(
     const body = c.req.valid('json')
 
     if (!body.connection) return required(bot)
+    await actions.rateLimit(bot)
     const connection = await actions.reachable(bot, body.connection)
     const page = await catalog.listActions(connection.toolkit, { q: body.query })
 
@@ -132,6 +133,7 @@ export function createComposioActionRoutes(
     const slug = actionSlug.parse(c.req.param('action'))
     const id = c.req.query('connection')
 
+    await actions.rateLimit(bot)
     if (!id) return required(bot, (await actions.tool(slug)).toolkit.slug)
     const connection = await actions.reachable(bot, connectionId.parse(id))
     const action = await actions.tool(slug)

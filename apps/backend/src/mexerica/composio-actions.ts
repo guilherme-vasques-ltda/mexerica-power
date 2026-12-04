@@ -37,12 +37,14 @@ type ActionLog = {
 }
 
 const actionLog = () => db().collection<ActionLog>('mexerica_composio_action_log')
+const actionRate = () =>
+  db().collection<{ _id: string; count: number; expiresAt: Date }>('mexerica_composio_action_rate')
 let logIndexes: Promise<unknown> | undefined
 
 function logReady() {
   logIndexes ??= Promise.all([
     actionLog().createIndex({ teamId: 1, connectionId: 1, at: -1 }),
-    actionLog().createIndex({ teamId: 1, ownerUserId: 1, at: -1 }),
+    actionRate().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
     actionLog().createIndex({ at: 1 }, { expireAfterSeconds: 180 * 24 * 60 * 60 }),
   ]).catch((error: unknown) => {
     logIndexes = undefined
@@ -63,14 +65,19 @@ export function createCatalogActions(
   const store = deps.store ?? mongoConnectionPolicyStore
   const now = deps.now ?? Date.now
 
-  /** Counted from the shared action log, so every server replica sees the same window. */
+  /**
+   * Every attempt takes a slot first, refused ones too, in one atomic counter that every
+   * server replica shares, before anything reaches Composio.
+   */
   async function rateLimit(bot: CatalogBot) {
     await logReady()
-    const recent = await actionLog().countDocuments({
-      teamId: bot.teamId,
-      ownerUserId: bot.ownerUserId,
-      at: { $gt: new Date(now() - 60_000) },
-    })
+    const minute = Math.floor(now() / 60_000)
+    const slot = await actionRate().findOneAndUpdate(
+      { _id: `${bot.teamId}:${bot.ownerUserId}:${String(minute)}` },
+      { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date((minute + 2) * 60_000) } },
+      { upsert: true, returnDocument: 'after' },
+    )
+    const recent = (slot?.count ?? 1) - 1
 
     if (recent >= RATE_LIMIT_PER_MINUTE) {
       throw new AppError(
@@ -239,7 +246,7 @@ export function createCatalogActions(
     )
   }
 
-  return { reachable, granted, tool, execute }
+  return { rateLimit, reachable, granted, tool, execute }
 }
 
 /** The result as the bot gets it, cut to a size its context can hold. */

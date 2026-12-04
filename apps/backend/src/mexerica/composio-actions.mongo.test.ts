@@ -211,6 +211,9 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     await composioConnections().deleteMany({ teamId: team })
     await db().collection('mexerica_connection_policies').deleteMany({ teamId: team })
     await db().collection('mexerica_composio_action_log').deleteMany({ teamId: team })
+    await db()
+      .collection('mexerica_composio_action_rate')
+      .deleteMany({ _id: { $regex: `^${team}:` } } as never)
   })
 
   afterAll(async () => {
@@ -509,25 +512,17 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     expect((await human.request(`/teams/${team}/a/connections`)).status).toBe(403)
     expect((await appFor(otherTeam).request('/connections')).status).toBe(403)
   })
-  test('the rate limit is shared: another server replica sees the same minute', async () => {
+  test('the rate limit is shared and counts refused attempts: another replica sees the same minute', async () => {
     const row = await connection(alice, 'notion')
 
     await grant(row, 'all')
-    await db()
-      .collection('mexerica_composio_action_log')
-      .insertMany(
-        Array.from({ length: RATE_LIMIT_PER_MINUTE }, () => ({
-          teamId: team,
-          connectionId: row._id,
-          ownerUserId: alice,
-          botId: bot.botId,
-          toolkit: 'notion',
-          action: 'NOTION_SEARCH',
-          effects: ['read'],
-          outcome: 'succeeded',
-          at: new Date(clock - 1_000),
-        })),
-      )
+    const local = createCatalogActions({ request, store, now: () => clock })
+
+    for (let i = 0; i < RATE_LIMIT_PER_MINUTE; i++) {
+      await local
+        .execute(bot, { connection: row._id.toHexString(), action: 'NOTION_NOPE', arguments: {} })
+        .catch(() => {})
+    }
     const replica = createCatalogActions({ request, store, now: () => clock })
     const refused = await replica
       .execute(bot, { connection: row._id.toHexString(), action: 'NOTION_SEARCH', arguments: {} })
