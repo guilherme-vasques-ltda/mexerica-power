@@ -2,6 +2,10 @@
 import { ipcRenderer, webFrame, webUtils } from 'electron'
 
 import type { PersonalCredentialProvider } from '../../src/types/team'
+import type {
+  ConnectionNameTarget,
+  ConnectionRenameChange,
+} from '../../src/mexerica/connection-names'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { CustomResourceDescriptor } from '../k8s'
 
@@ -230,6 +234,10 @@ export const k8sAppApi = {
     ipcRenderer.invoke('atlas:gmailAccounts', teamId, botId),
   atlasWriteGmailAccount: (teamId: string, change: GmailChange) =>
     ipcRenderer.invoke('atlas:writeGmailAccount', teamId, change),
+  atlasConnectionNames: (target: ConnectionNameTarget) =>
+    ipcRenderer.invoke('atlas:connectionNames', target),
+  atlasRenameConnection: (target: ConnectionNameTarget, change: ConnectionRenameChange) =>
+    ipcRenderer.invoke('atlas:renameConnection', target, change),
   atlasStartPersonalCredential: (provider: PersonalCredentialProvider, teamId?: string) =>
     ipcRenderer.invoke('atlas:startPersonalCredential', provider, teamId),
   atlasDeletePersonalCredential: (...args: [PersonalCredentialProvider, string?, string?]) =>

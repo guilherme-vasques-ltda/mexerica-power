@@ -1,4 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type {
+  ConnectionNameTarget,
+  ConnectionRenameChange,
+  NamedConnection,
+} from '../mexerica/connection-names'
 import type { GmailAccounts, GmailChange } from '../mexerica/gmail-contract'
 import type {
   AgentChatDeepLinkPayload,
@@ -64,6 +69,8 @@ export type WindowAppApi = {
   atlasListPersonalCredentials(): Promise<PersonalCredential[]>
   atlasGmailAccounts(teamId: string, botId?: string): Promise<GmailAccounts | null>
   atlasWriteGmailAccount(teamId: string, change: GmailChange): Promise<void>
+  atlasConnectionNames(target: ConnectionNameTarget): Promise<NamedConnection[] | null>
+  atlasRenameConnection(target: ConnectionNameTarget, change: ConnectionRenameChange): Promise<void>
   atlasStartPersonalCredential(
     provider: PersonalCredentialProvider,
     teamId?: string,
