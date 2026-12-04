@@ -8,9 +8,11 @@ const JSON_LIMIT = 32 * 1024 * 1024
 
 export function containsProviderKey(text: string, key: string) {
   const secret = Buffer.from(key)
+  const base64 = secret.toString('base64').replace(/={1,2}$/u, '')
+  const base64url = secret.toString('base64url')
 
   for (let depth = 0; depth < 3; depth++) {
-    if (text.includes(key)) return true
+    if (text.includes(key) || text.includes(base64) || text.includes(base64url)) return true
     for (const [candidate] of text.matchAll(/[A-Za-z0-9+/_-]{4,}={0,2}/gu)) {
       if (
         candidate.length >= Math.ceil((secret.length * 4) / 3) &&
@@ -80,20 +82,28 @@ function* streamFragments(data: unknown): Generator<Fragment> {
     for (const [field, value] of Object.entries(block)) {
       if (field !== 'type' && typeof value === 'string')
         yield { slot: `block:${index}:${field}`, value }
+      if ((field === 'text' || field === 'thinking') && typeof value === 'string')
+        yield { slot: `anthropic:${field}`, value }
     }
   }
-  for (const choice of Array.isArray(choices) ? choices : []) {
+  for (const [position, choice] of (Array.isArray(choices) ? choices : []).entries()) {
     if (!choice?.delta) continue
     for (const [field, value] of Object.entries(choice.delta)) {
       if (field !== 'role' && typeof value === 'string') {
         yield { slot: `choice:${choice.index}:${field}`, value }
+        if (position === 0) yield { slot: `first-choice:${field}`, value }
+        if (position === 0 && (field === 'reasoning' || field === 'reasoning_content'))
+          yield { slot: 'first-choice:thought', value }
       }
     }
     const { tool_calls, function_call } = choice.delta
 
     if (function_call && typeof function_call === 'object') {
       for (const [field, value] of Object.entries(function_call)) {
-        if (typeof value === 'string') yield { slot: `function:${choice.index}:${field}`, value }
+        if (typeof value === 'string') {
+          yield { slot: `function:${choice.index}:${field}`, value }
+          if (position === 0) yield { slot: `first-function:${field}`, value }
+        }
       }
     }
 
@@ -104,8 +114,10 @@ function* streamFragments(data: unknown): Generator<Fragment> {
         }[])
       : []) {
       for (const [field, value] of Object.entries(tool?.function ?? {})) {
-        if (typeof value === 'string')
+        if (typeof value === 'string') {
           yield { slot: `tool:${choice.index}:${tool.index}:${field}`, value }
+          if (position === 0) yield { slot: `first-tool:${tool.index}:${field}`, value }
+        }
       }
     }
   }

@@ -168,10 +168,10 @@ for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
     await assert.rejects(request(session).then((answer) => answer.text()))
 
     echoType = 'text/event-stream'
-    const delta = (part: string) =>
+    const delta = (part: string, index = 0) =>
       anthropic
-        ? { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: part } }
-        : { choices: [{ index: 0, delta: { content: part } }] }
+        ? { type: 'content_block_delta', index, delta: { type: 'text_delta', text: part } }
+        : { choices: [{ index, delta: { content: part } }] }
     const frame = (data: unknown) => `data: ${JSON.stringify(data)}\n\n`
 
     for (const parts of [
@@ -180,7 +180,13 @@ for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
     ]) {
       echo = parts.map((part) => frame(delta(part))).join('')
       await assert.rejects(request(session).then((answer) => answer.text()))
+      echo = parts.map((part, index) => frame(delta(part, index + 1))).join('')
+      await assert.rejects(request(session).then((answer) => answer.text()))
     }
+    echo = [base64.slice(0, 7), base64.slice(7, 14), base64.slice(14)]
+      .map((part, index) => frame(delta(part, index + 1)))
+      .join('')
+    await assert.rejects(request(session).then((answer) => answer.text()))
     if (anthropic) {
       echo =
         frame({
