@@ -100,6 +100,7 @@ export function createComposioConnectionStore(
     await ready()
 
     const reconnectOf = await reconnectComposioId(args)
+
     await revokePending({}, EXPIRED_SWEEP_BATCH)
     const service = await catalog.findService(toolkit)
 
@@ -292,7 +293,6 @@ export function createComposioConnectionStore(
 
 let defaultStore: ReturnType<typeof createComposioConnectionStore> | undefined
 
-/** Account deletion: every catalog connection of the member goes, here and at Composio. */
 export function deleteAllComposioConnections(userId: string) {
   defaultStore ??= createComposioConnectionStore()
 
