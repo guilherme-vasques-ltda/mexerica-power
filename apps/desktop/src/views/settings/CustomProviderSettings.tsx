@@ -87,10 +87,13 @@ function ProviderRow({
   return (
     <div className="flex items-start justify-between gap-4 px-5 py-4">
       <div className="min-w-0 space-y-0.5 text-[12px] text-tertiary">
-        <div className="text-[13px] font-medium text-main">{t('Custom provider')}</div>
+        <div className="text-[13px] font-medium text-main">
+          {provider === 'opencode' ? t('Connect compatible AI') : t('Custom provider')}
+        </div>
         {saved ? (
           <>
             <div className="truncate" title={saved.baseUrl}>
+              {saved.name ? `${saved.name} · ` : ''}
               {hostOf(saved.baseUrl)}
               {saved.models.length > 0 && <span> · {saved.models.join(', ')}</span>}
             </div>

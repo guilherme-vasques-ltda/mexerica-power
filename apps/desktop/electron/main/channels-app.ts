@@ -25,6 +25,7 @@ import { importLocalSession } from '../agent/local-session-import'
 
 import { listLocalAgentSessions, validateLocalSessionSource } from './local-sessions'
 import { openExternal } from './open-external'
+import { readConnectionNames, renameConnection } from '../mexerica/connection-names'
 import { readConnectionPolicies, writeConnectionPolicy } from '../mexerica/connection-policies'
 import { readGmailAccounts, writeGmailAccount } from '../mexerica/gmail-accounts'
 import { readAppIcon, setAppIcon, setDockBadge } from './app-icon'
@@ -38,6 +39,10 @@ import { mostRecentlyFocusedVisibleAppWindow } from './windows'
 import type { PastedAttachmentPayload } from './dialogs'
 import type { ThemeSource } from './theme'
 import type { PersonalCredentialProvider } from '../../src/types/team'
+import type {
+  ConnectionNameTarget,
+  ConnectionRenameChange,
+} from '../../src/mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { IpcMainInvokeEvent } from 'electron'
@@ -47,6 +52,13 @@ export const appChannels = {
     readGmailAccounts(teamId, botId),
   'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>
     writeGmailAccount(teamId, change),
+  'atlas:connectionNames': (_e: unknown, target: ConnectionNameTarget) =>
+    readConnectionNames(target),
+  'atlas:renameConnection': (
+    _e: unknown,
+    target: ConnectionNameTarget,
+    change: ConnectionRenameChange,
+  ) => renameConnection(target, change),
   'atlas:connectionPolicies': (_e: unknown, teamId: string, botId: string) =>
     readConnectionPolicies(teamId, botId),
   'atlas:writeConnectionPolicy': (_e: unknown, teamId: string, change: ConnectionPolicyChange) =>

@@ -28,10 +28,12 @@ export function CheckResult({
   check,
   provider,
   azure,
+  anthropic = false,
 }: {
   check: CustomProviderCheck
   provider: CustomProviderAgent
   azure: boolean
+  anthropic?: boolean
 }) {
   if (!check.reached)
     return (
@@ -50,7 +52,7 @@ export function CheckResult({
       ? t(
           'Codex needs the OpenAI Responses API, which this URL doesn’t serve. Use the provider’s base URL, such as https://api.example.com/v1.',
         )
-      : provider === 'opencode'
+      : provider === 'opencode' && !anthropic
         ? t('This URL doesn’t answer as an OpenAI-compatible API does. Check the base URL.')
         : t('This URL doesn’t answer as the Anthropic API does. Check the base URL.')
 

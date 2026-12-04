@@ -1,14 +1,22 @@
 import clsx from 'clsx'
 import { Loader2, Plug } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { api } from '../../api'
 import { parseAtlasError } from '../../api/errors'
 import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
+import { MARITACA_PRESET } from '../../mexerica/maritaca'
 
-import { draftIncomplete, draftValue, resourceProblem, urlProblem } from './customProviderDraft'
+import {
+  compatibleKind,
+  draftIncomplete,
+  draftValue,
+  isLoopbackUrl,
+  resourceProblem,
+  urlProblem,
+} from './customProviderDraft'
 import { Alert, CheckResult, Row } from './CustomProviderParts'
 import { inputClasses } from './styles'
 
@@ -54,30 +62,61 @@ export function CustomProviderFields({
   const [checkError, setCheckError] = useState<string | null>(null)
   const opencode = provider === 'opencode'
   const azure = draft.kind === 'azure'
-  const problem = azure ? resourceProblem(draft.resource) : urlProblem(draft.baseUrl)
+  const compatible = compatibleKind(draft.kind)
+  const localOnly = opencode && draft.kind === 'openai'
+  const revision = useRef(0)
+  const problem = azure ? resourceProblem(draft.resource) : urlProblem(draft.baseUrl, compatible)
+  const localProblem =
+    localOnly && draft.baseUrl.trim() && !isLoopbackUrl(draft.baseUrl)
+      ? t('Use a loopback address for a gateway without a key.')
+      : undefined
   const update = (patch: Partial<ProviderDraft>) => {
-    onChange({ ...draft, ...patch })
+    const next = { ...draft, ...patch }
+
+    if (
+      (compatible || compatibleKind(next.kind)) &&
+      (next.kind !== draft.kind || next.baseUrl !== draft.baseUrl)
+    ) {
+      next.apiKey = ''
+    }
+    revision.current++
+    onChange(next)
     setCheck(null)
+    setCheckError(null)
   }
 
   async function test() {
+    const current = revision.current
+
     setChecking(true)
     setCheck(null)
     setCheckError(null)
     try {
-      setCheck(await api.localRuntimeCheckCustomProvider(provider, draftValue(draft), instanceId))
+      const answer = await api.localRuntimeCheckCustomProvider(
+        provider,
+        draftValue(draft),
+        instanceId,
+      )
+
+      if (revision.current === current) setCheck(answer)
     } catch (cause) {
-      setCheckError(parseAtlasError(cause).message)
+      if (revision.current === current) setCheckError(parseAtlasError(cause).message)
     } finally {
       setChecking(false)
     }
   }
 
   // Azure OpenAI serves OpenAI's API, which Claude Code doesn't speak.
-  const offersAzure = provider !== 'claude-code'
+  const offersAzure = provider === 'codex'
   const kinds = [
     ...(modal ? [{ value: 'none', label: SIGN_IN[provider] ?? t('OpenCode providers') }] : []),
-    { value: 'openai', label: t('Custom endpoint') },
+    { value: 'openai', label: opencode ? t('Local gateway without a key') : t('Custom endpoint') },
+    ...(opencode
+      ? [
+          { value: 'openai-chat', label: t('OpenAI Chat Completions') },
+          { value: 'anthropic-messages', label: t('Anthropic Messages') },
+        ]
+      : []),
     ...(offersAzure ? [{ value: 'azure', label: t('Azure OpenAI') }] : []),
   ]
   const select = kinds.length > 1 && (
@@ -102,13 +141,43 @@ export function CustomProviderFields({
     </Row>
   )
 
-  if (draft.kind === 'none') return <>{select}</>
+  const preset = opencode && (
+    <Button
+      size="sm"
+      variant="secondary"
+      type="button"
+      disabled={draft.kind === MARITACA_PRESET.kind && draft.baseUrl === MARITACA_PRESET.baseUrl}
+      onClick={() => update(MARITACA_PRESET)}
+    >
+      Maritaca AI
+    </Button>
+  )
+
+  if (draft.kind === 'none')
+    return (
+      <>
+        {select}
+        {preset}
+      </>
+    )
   const inputClass = (invalid?: string) =>
     clsx(inputClasses, 'font-mono', invalid && '!border-error')
 
   return (
     <>
       {select}
+      {preset}
+      {compatible && (
+        <Row modal={modal} label={t('Connection name')}>
+          <input
+            required
+            maxLength={80}
+            value={draft.name}
+            onChange={(event) => update({ name: event.target.value })}
+            className={inputClasses}
+          />
+        </Row>
+      )}
       {azure ? (
         <Row
           modal={modal}
@@ -131,7 +200,7 @@ export function CustomProviderFields({
           modal={modal}
           label={t('Base URL')}
           hint={t('Your gateway or a compatible API. https://, or http:// to this computer.')}
-          problem={problem}
+          problem={problem ?? localProblem}
         >
           <input
             type="url"
@@ -140,42 +209,39 @@ export function CustomProviderFields({
             autoFocus={!modal}
             value={draft.baseUrl}
             placeholder="https://"
-            aria-invalid={problem ? true : undefined}
+            aria-invalid={problem || localProblem ? true : undefined}
             onChange={(event) => update({ baseUrl: event.target.value })}
-            className={inputClass(problem)}
+            className={inputClass(problem ?? localProblem)}
           />
         </Row>
       )}
-      <Row
-        modal={modal}
-        div
-        label={t('API key')}
-        hint={opencode && !azure ? t('Optional for a gateway on this computer.') : undefined}
-      >
-        {draft.apiKey === null ? (
-          <div className="flex h-9 items-center justify-between rounded-lg border border-line-control px-3 text-[13px] text-secondary">
-            <span className="font-mono">{t('•••• saved')}</span>
-            <button
-              type="button"
-              className="text-xs text-main hover:underline"
-              onClick={() => update({ apiKey: '' })}
-            >
-              {t('Replace')}
-            </button>
-          </div>
-        ) : (
-          <input
-            type="password"
-            aria-label={t('API key')}
-            autoComplete="off"
-            spellCheck={false}
-            required={provider !== 'opencode' || azure}
-            value={draft.apiKey}
-            onChange={(event) => update({ apiKey: event.target.value })}
-            className={inputClass()}
-          />
-        )}
-      </Row>
+      {!localOnly && (
+        <Row modal={modal} div label={t('API key')}>
+          {draft.apiKey === null ? (
+            <div className="flex h-9 items-center justify-between rounded-lg border border-line-control px-3 text-[13px] text-secondary">
+              <span className="font-mono">{t('•••• saved')}</span>
+              <button
+                type="button"
+                className="text-xs text-main hover:underline"
+                onClick={() => update({ apiKey: '' })}
+              >
+                {t('Replace')}
+              </button>
+            </div>
+          ) : (
+            <input
+              type="password"
+              aria-label={t('API key')}
+              autoComplete="off"
+              spellCheck={false}
+              required={provider !== 'opencode' || azure || compatible}
+              value={draft.apiKey}
+              onChange={(event) => update({ apiKey: event.target.value })}
+              className={inputClass()}
+            />
+          )}
+        </Row>
+      )}
       <Row
         modal={modal}
         label={azure ? t('Deployment names') : t('Model IDs')}
@@ -200,7 +266,7 @@ export function CustomProviderFields({
           size="sm"
           variant="secondary"
           type="button"
-          disabled={checking || draftIncomplete(draft)}
+          disabled={checking || draftIncomplete(draft, true, opencode)}
           onClick={() => void test()}
         >
           {checking ? (
@@ -212,7 +278,24 @@ export function CustomProviderFields({
         </Button>
         <span className="text-xs text-tertiary">{t('Sends one request with this key')}</span>
       </div>
-      {check && <CheckResult check={check} provider={provider} azure={azure} />}
+      {check && (
+        <CheckResult
+          check={check}
+          provider={provider}
+          azure={azure}
+          anthropic={draft.kind === 'anthropic-messages'}
+        />
+      )}
+      {check?.reached && check.modelIds?.length ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          type="button"
+          onClick={() => update({ models: check.modelIds?.join('\n') })}
+        >
+          {t('Use discovered models')}
+        </Button>
+      ) : null}
       {(error ?? checkError) && <Alert>{error ?? checkError}</Alert>}
       <p className="text-xs leading-5 text-tertiary">
         {t(

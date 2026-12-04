@@ -4,10 +4,10 @@ import { useEffect, useRef, useState } from 'react'
 import { toast } from '../components/ui/toast'
 import { t } from '../i18n'
 import { CONNECTOR_INFO_LABELS } from '../lib/appRoutes'
+import { NamedConnectorInfoPage } from '../mexerica/NamedConnectorInfoPage'
 
 import { installedConnectorAddAction } from './cloud/connector-actions'
 import { TeamHomeBindFlow } from './cloud/team-home-bind-flow'
-import { ConnectorInfoPage } from './connector-info/ConnectorInfoPage'
 import { ConnectorManagementSection } from './connector-info/ConnectorManagementSection'
 import { DisconnectConnectorDialog } from './connector-info/DisconnectConnectorDialog'
 import { loadConnectorInfos } from './connector-info/loadConnectorInfo'
@@ -198,7 +198,8 @@ export function ConnectorInfoView({
         </>
       )}
       {state === 'ready' && connections.length > 0 && (
-        <ConnectorInfoPage
+        <NamedConnectorInfoPage
+          teamId={teamId}
           provider={provider}
           providerLabel={providerLabel}
           connections={connections.map((connection) => ({

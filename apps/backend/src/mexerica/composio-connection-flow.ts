@@ -250,9 +250,14 @@ export function createComposioConnectionStore(
     // The user is marked first, so no request still in flight takes a slot or adopts
     // one; then attempts are stopped, and a late account is revoked by its start.
     await markMemberRemoved(userId)
-    await pendingConnections().updateMany(filter, {
-      $set: { cancelled: true, expiresAt: new Date(0) },
-    })
+    for (const row of await pendingConnections()
+      .find(filter, { projection: { _id: 1 } })
+      .toArray()) {
+      await pendingConnections().updateOne(
+        { _id: row._id },
+        { $set: { cancelled: true, expiresAt: new Date(0) } },
+      )
+    }
     const rows = await composioConnections()
       .find(filter, { projection: { composioAccountId: 1 } })
       .toArray()

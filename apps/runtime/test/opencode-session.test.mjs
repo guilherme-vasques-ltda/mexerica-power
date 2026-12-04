@@ -1,8 +1,13 @@
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
 import { test } from 'node:test'
+import { setTimeout } from 'node:timers/promises'
 
-import { openCodeRefusal, openCodeStatusRefusal } from '../image/opencode-session.mjs'
+import {
+  openCodeCompatibleSession,
+  openCodeRefusal,
+  openCodeStatusRefusal,
+} from '../image/opencode-session.mjs'
 
 test('a free-tier retry for the requested session returns its message', () => {
   const status = {
@@ -64,4 +69,41 @@ test('other statuses, retry reasons and malformed responses do not end a turn', 
     { ses_a: { type: 'retry', action: { reason: 'free_tier_limit' } } },
   ])
     assert.equal(openCodeStatusRefusal(status, 'ses_a'), undefined)
+})
+
+test('a compatible lease stays open while idle and closes when released', async (t) => {
+  const token = 'a'.repeat(43)
+  let disconnect
+  const closed = new Promise((resolve) => {
+    disconnect = resolve
+  })
+  let dropped = false
+  const server = createServer((_request, response) => {
+    response.once('close', () => {
+      dropped = true
+      disconnect()
+    })
+    response.writeHead(201)
+    response.write(`${JSON.stringify({ token })}\n`)
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => {
+    server.close()
+    server.closeAllConnections()
+  })
+  const origin = `http://127.0.0.1:${server.address().port}`
+  const lease = await openCodeCompatibleSession(
+    JSON.stringify({
+      origin,
+      control: 'fixture-control',
+      protocol: 'openai-chat',
+      name: 'Fixture',
+      models: ['a'],
+    }),
+    {},
+  )
+  await setTimeout(120)
+  assert.equal(dropped, false)
+  lease.close()
+  await closed
 })

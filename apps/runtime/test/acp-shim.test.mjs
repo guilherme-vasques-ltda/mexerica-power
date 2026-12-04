@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import fs from 'node:fs'
 import { mkdtemp, realpath, rm } from 'node:fs/promises'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { PassThrough } from 'node:stream'
@@ -25,6 +26,8 @@ rl.on('line', (line) => {
     GROK_HOME: process.env.GROK_HOME, NUPHOS_AGENT_HOME: process.env.NUPHOS_AGENT_HOME,
     XDG_DATA_HOME: process.env.XDG_DATA_HOME, XDG_CONFIG_HOME: process.env.XDG_CONFIG_HOME,
     OPENCODE_DISABLE_AUTOUPDATE: process.env.OPENCODE_DISABLE_AUTOUPDATE,
+    OPENCODE_CONFIG_CONTENT: process.env.OPENCODE_CONFIG_CONTENT,
+    MEXERICA_COMPATIBLE_BRIDGE: process.env.MEXERICA_COMPATIBLE_BRIDGE,
     DSH_HOME: process.env.DSH_HOME, OPENAB_CREDENTIALS_DIR: process.env.OPENAB_CREDENTIALS_DIR,
     NODE_OPTIONS: process.env.NODE_OPTIONS, NUPHOS_ADOPT_FD: process.env.NUPHOS_ADOPT_FD,
     AGENT_CLI_CREDENTIAL_STORE: process.env.AGENT_CLI_CREDENTIAL_STORE }, cwd: process.cwd() }
@@ -42,6 +45,7 @@ async function withShim(provider, run, agentScript = FAKE_AGENT, readOpenCodeRef
   const notifications = []
   const outputs = []
   const exits = []
+  const logs = []
   createInterface({ input: output }).on('line', (line) => {
     const message = JSON.parse(line)
     outputs.push(message)
@@ -54,10 +58,10 @@ async function withShim(provider, run, agentScript = FAKE_AGENT, readOpenCodeRef
     input,
     output,
     runtimeEnv: { HOME: home, PATH: process.env.PATH, ...runtimeEnv },
-    spawnAgent: (command, env, handoff) => {
+    spawnAgent: (command, env, handoff, filterStderr) => {
       const child = spawn(process.execPath, ['-e', agentScript], {
         env: { ...env, FAKE_STATUS_PORT: command.includes('--port') ? command.at(-1) : '' },
-        stdio: ['pipe', 'pipe', 'inherit', ...(handoff ? ['pipe'] : [])],
+        stdio: ['pipe', 'pipe', filterStderr ? 'pipe' : 'inherit', ...(handoff ? ['pipe'] : [])],
       })
       children.push({ command, child })
       return child
@@ -67,7 +71,7 @@ async function withShim(provider, run, agentScript = FAKE_AGENT, readOpenCodeRef
     refusalPollMs: 50,
     refusalQuietMs: 200,
     ...(readOpenCodeRefusal ? { readOpenCodeRefusal } : {}),
-    log: () => {},
+    log: (message) => logs.push(message),
     ...rest,
   })
   let id = 0
@@ -77,7 +81,7 @@ async function withShim(provider, run, agentScript = FAKE_AGENT, readOpenCodeRef
       input.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`)
     })
   try {
-    await run({ call, children, home, notifications, outputs, exits })
+    await run({ call, children, home, notifications, outputs, exits, logs })
   } finally {
     for (const { child } of children) child.kill()
     await rm(home, { recursive: true, force: true })
@@ -93,6 +97,77 @@ const session = (systemPrompt) => ({
       env: { NUPHOS_SESSION_ID: 'conversation-1', NUPHOS_TOKEN: 'token', EXTRA: 'dropped' },
     },
   },
+})
+
+test('OpenCode gets a new model capability on session spawn and never gets the mint capability', async (t) => {
+  const tokens = ['a'.repeat(43), 'b'.repeat(43)]
+  const control = 'synthetic-bridge-control'
+  let grants = 0
+  let override = false
+  const server = createServer((request, response) => {
+    assert.equal(request.url, '/session')
+    assert.equal(request.method, 'POST')
+    assert.equal(request.headers.authorization, `Bearer ${control}`)
+    response.writeHead(201, { 'content-type': 'application/json' })
+    response.write(`${JSON.stringify({ token: tokens[grants++] })}\n`)
+  })
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
+  t.after(() => {
+    server.close()
+    server.closeAllConnections()
+  })
+  const origin = `http://127.0.0.1:${server.address().port}`
+  const runtimeEnv = {
+    MEXERICA_COMPATIBLE_BRIDGE: JSON.stringify({
+      origin,
+      control,
+      protocol: 'anthropic-messages',
+      name: 'Fixture',
+      models: ['model-a'],
+    }),
+  }
+  await withShim(
+    'opencode',
+    async ({ call, logs }) => {
+      const initialized = await call('initialize', { protocolVersion: 1 })
+      const opened = await call('session/new', session(''))
+      for (const [index, reply] of [initialized, opened].entries()) {
+        const env = reply.result.seen.env
+        assert.equal(env.MEXERICA_COMPATIBLE_BRIDGE, undefined)
+        assert(!JSON.stringify(env).includes(control))
+        const config = JSON.parse(env.OPENCODE_CONFIG_CONTENT)
+        assert.equal(config.model, 'nuphos-custom/model-a')
+        assert.deepEqual(config.provider['nuphos-custom'].options, {
+          baseURL: origin,
+          apiKey: tokens[index],
+        })
+        assert.equal(config.provider['nuphos-custom'].npm, '@ai-sdk/anthropic')
+      }
+      assert.equal(grants, 2)
+      override = true
+      const refused = await call('session/new', session(''))
+
+      assert.match(refused.error.message, /overrides the compatible provider/u)
+      assert(logs.some((line) => line === 'OpenCode wrote diagnostics; raw output omitted.'))
+      assert(!logs.some((line) => line.includes('fixture-diagnostic')))
+    },
+    `process.stderr.write('fixture-diagnostic\\n');${FAKE_AGENT}`,
+    undefined,
+    {
+      runtimeEnv,
+      resolveOpenCodeConfig: async (_cli, env) => {
+        const resolved = JSON.parse(env.OPENCODE_CONFIG_CONTENT)
+
+        if (override) {
+          resolved.provider['nuphos-custom'].models['model-a'].provider = {
+            npm: '@ai-sdk/openai-compatible',
+          }
+        }
+
+        return resolved
+      },
+    },
+  )
 })
 
 test('grok opens the session under its own env and takes the instructions as rules', async () => {
