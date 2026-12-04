@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -29,7 +30,7 @@ test('an app that names itself is shown by name, without the version it claims',
 })
 
 test('without an app name, the user agent gives a rough guess', () => {
-  assert.equal(sessionDevice({ client: null, userAgent: 'node' }), 'Web sign-in (nuphos.ai)')
+  assert.equal(sessionDevice({ client: null, userAgent: 'node' }), 'Web sign-in (web.mexerica.app)')
   assert.equal(
     sessionDevice({
       client: null,
