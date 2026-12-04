@@ -39,7 +39,9 @@ export function containsProviderKey(text: string, key: string) {
 }
 
 function validateJson(text: string, key: string) {
-  const pending: unknown[] = [JSON.parse(text)]
+  if (containsProviderKey(text, key)) throw new Error('Unexpected provider response.')
+  const parsed: unknown = JSON.parse(text)
+  const pending: unknown[] = [parsed]
 
   while (pending.length > 0) {
     const value = pending.pop()
@@ -52,9 +54,64 @@ function validateJson(text: string, key: string) {
       for (const [name, child] of Object.entries(value)) pending.push(name, child)
     }
   }
+
+  return parsed
 }
 
-function validateEvent(event: string, key: string) {
+type Fragment = { slot: string; value: string }
+
+function* streamFragments(data: unknown): Generator<Fragment> {
+  if (!data || typeof data !== 'object') return
+  const { choices, index, delta, type, content_block } = data as {
+    choices?: { index?: number; delta?: Record<string, unknown> }[]
+    index?: number
+    delta?: Record<string, unknown>
+    type?: string
+    content_block?: Record<string, unknown>
+  }
+  const block =
+    type === 'content_block_delta'
+      ? delta
+      : type === 'content_block_start'
+        ? content_block
+        : undefined
+
+  if (block) {
+    for (const [field, value] of Object.entries(block)) {
+      if (field !== 'type' && typeof value === 'string')
+        yield { slot: `block:${index}:${field}`, value }
+    }
+  }
+  for (const choice of Array.isArray(choices) ? choices : []) {
+    if (!choice?.delta) continue
+    for (const [field, value] of Object.entries(choice.delta)) {
+      if (field !== 'role' && typeof value === 'string') {
+        yield { slot: `choice:${choice.index}:${field}`, value }
+      }
+    }
+    const { tool_calls, function_call } = choice.delta
+
+    if (function_call && typeof function_call === 'object') {
+      for (const [field, value] of Object.entries(function_call)) {
+        if (typeof value === 'string') yield { slot: `function:${choice.index}:${field}`, value }
+      }
+    }
+
+    for (const tool of Array.isArray(tool_calls)
+      ? (tool_calls as {
+          index?: number
+          function?: Record<string, unknown>
+        }[])
+      : []) {
+      for (const [field, value] of Object.entries(tool?.function ?? {})) {
+        if (typeof value === 'string')
+          yield { slot: `tool:${choice.index}:${tool.index}:${field}`, value }
+      }
+    }
+  }
+}
+
+function validateEvent(event: string, key: string, tails: Map<string, string>) {
   if (containsProviderKey(event, key)) throw new Error('Unexpected provider response.')
   const data = event
     .split(/\r\n|\r|\n/u)
@@ -62,12 +119,22 @@ function validateEvent(event: string, key: string) {
     .map((line) => line.slice(5).replace(/^ /u, ''))
     .join('\n')
 
-  if (data && data.trim() !== '[DONE]') validateJson(data, key)
+  if (!data || data.trim() === '[DONE]') return
+  const parsed = validateJson(data, key)
+
+  for (const { slot, value } of streamFragments(parsed)) {
+    if (!tails.has(slot) && tails.size >= 256) throw new Error('Unexpected provider response.')
+    const joined = (tails.get(slot) ?? '') + value
+
+    if (containsProviderKey(joined, key)) throw new Error('Unexpected provider response.')
+    tails.set(slot, joined.slice(-24 * key.length - 32))
+  }
 }
 
 export async function* checkedProviderResponse(source: Readable, type: string, key: string) {
   const streaming = type === 'text/event-stream'
   const decoder = new TextDecoder('utf-8', { fatal: true })
+  const tails = new Map<string, string>()
   let pending = ''
 
   for await (const chunk of source as AsyncIterable<Uint8Array>) {
@@ -80,7 +147,7 @@ export async function* checkedProviderResponse(source: Readable, type: string, k
       if (end > EVENT_LIMIT) throw new Error('Unexpected provider response.')
       const event = pending.slice(0, end)
 
-      validateEvent(event, key)
+      validateEvent(event, key, tails)
       yield event
       pending = pending.slice(end)
       match = SSE_BOUNDARY.exec(pending)
@@ -90,7 +157,7 @@ export async function* checkedProviderResponse(source: Readable, type: string, k
   }
   pending += decoder.decode()
   if (streaming && !pending) return
-  if (streaming) validateEvent(pending, key)
+  if (streaming) validateEvent(pending, key, tails)
   else validateJson(pending, key)
   yield pending
 }

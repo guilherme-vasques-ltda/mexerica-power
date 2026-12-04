@@ -2,7 +2,6 @@
 // A model provider of the user's own (a gateway, a proxy, another vendor's compatible API) for
 // this computer's Claude Code, Codex and OpenCode, wired the way each CLI already supports one.
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { credentialServices } from '../../../../../brand/credential-services.ts'
@@ -22,22 +21,23 @@ import {
   typedKey,
 } from '../mexerica/compatible-connection.ts'
 import { compatibleBaseUrl } from '../mexerica/compatible-provider-bridge.ts'
+import { readProviderSettings, writeProviderSettings } from '../mexerica/provider-settings-file.ts'
 
 import { CODEX_KEY_ENV, prepareCodexCatalog } from './custom-provider-codex.ts'
 import { checkWithKey } from './custom-provider-probe.ts'
 
 import type { CustomProviderCheck } from './custom-provider-probe.ts'
 import type { LocalAgentProvider } from './providers.ts'
-import type { CustomProviderSaved } from '../../../src/mexerica/compatible-provider-types.ts'
 import type {
   CustomProviderAgent,
   CustomProviderLaunch,
   KeyStore,
+  StoredCustomProvider,
 } from '../mexerica/compatible-connection.ts'
 
 export { providerAccount }
 export type { CustomProviderAgent, KeyStore }
-export type CustomProvider = CustomProviderSaved
+export type CustomProvider = StoredCustomProvider
 
 /** The credential store's service the keys are kept under, one item per account and agent. */
 export const PROVIDER_KEYCHAIN_SERVICE = credentialServices.provider
@@ -53,7 +53,6 @@ export const OPENCODE_PROVIDER_ID = 'nuphos-custom'
 export const opencodeModel = (provider: CustomProvider, id: string) =>
   `${provider.type === 'azure' ? 'azure' : OPENCODE_PROVIDER_ID}/${id}`
 
-const FILE = 'custom-providers.json'
 const MAX_MODELS = 50
 const MODEL_ID = /^[\w.:/@[\]-]{1,200}$/u
 const AZURE = /^https:\/\/[a-z0-9][a-z0-9-]{1,62}\.openai\.azure\.com$/iu
@@ -115,28 +114,10 @@ export function parseCustomProvider(
     : { baseUrl: (baseUrl as string).trim(), models: ids }
 }
 
-export function readCustomProviders(
-  userDir: string,
-): Partial<Record<CustomProviderAgent, CustomProvider>> {
-  try {
-    const saved = JSON.parse(readFileSync(path.join(userDir, FILE), 'utf8')) as Record<
-      string,
-      unknown
-    >
-
-    return Object.fromEntries(
-      Object.entries(saved).flatMap(([provider, value]) => {
-        try {
-          return isAgent(provider) ? [[provider, parseCustomProvider(value, provider)]] : []
-        } catch {
-          return []
-        }
-      }),
-    )
-  } catch {
-    return {}
-  }
-}
+export const readCustomProviders = (userDir: string) =>
+  readProviderSettings(userDir, (provider, value) =>
+    isAgent(provider) ? parseCustomProvider(value, provider) : undefined,
+  )
 
 function writeCustomProvider(
   userDir: string,
@@ -144,10 +125,8 @@ function writeCustomProvider(
   value: CustomProvider | null,
 ): void {
   const { [provider]: _previous, ...others } = readCustomProviders(userDir)
-  const saved = value ? { ...others, [provider]: value } : others
 
-  mkdirSync(userDir, { recursive: true, mode: 0o700 })
-  writeFileSync(path.join(userDir, FILE), `${JSON.stringify(saved, null, 2)}\n`, { mode: 0o600 })
+  writeProviderSettings(userDir, value ? { ...others, [provider]: value } : others)
 }
 
 const compatibleStore = (store: KeyStore, dir: string) =>
@@ -209,8 +188,9 @@ export async function saveCustomProvider(
   requireOpenCodeBridge(provider, parsed, key)
   if (key && !PROVIDER_KEY_PATTERN.test(key)) throw new Error('Paste the whole API key.')
   if (isCompatibleConnection(parsed)) {
-    await compatibleStore(store, userDir).save(parsed, key)
-    writeCustomProvider(userDir, provider, parsed)
+    await compatibleStore(store, userDir).save(parsed, key, (saved) =>
+      writeCustomProvider(userDir, provider, saved),
+    )
     await store.delete(providerAccount(userDir, provider)).catch(() => {})
 
     return

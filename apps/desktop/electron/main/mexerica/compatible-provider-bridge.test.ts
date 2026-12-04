@@ -163,6 +163,33 @@ for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
         await assert.rejects(request(session).then((answer) => answer.text()))
       }
     }
+    echoType = 'application/json'
+    echo = `{"text":"${escaped}","text":"replacement"}`
+    await assert.rejects(request(session).then((answer) => answer.text()))
+
+    echoType = 'text/event-stream'
+    const delta = (part: string) =>
+      anthropic
+        ? { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: part } }
+        : { choices: [{ index: 0, delta: { content: part } }] }
+    const frame = (data: unknown) => `data: ${JSON.stringify(data)}\n\n`
+
+    for (const parts of [
+      [key.slice(0, 8), key.slice(8)],
+      [key.slice(0, 7), key.slice(7, 14), key.slice(14)],
+    ]) {
+      echo = parts.map((part) => frame(delta(part))).join('')
+      await assert.rejects(request(session).then((answer) => answer.text()))
+    }
+    if (anthropic) {
+      echo =
+        frame({
+          type: 'content_block_start',
+          index: 0,
+          content_block: { type: 'text', text: key.slice(0, 7) },
+        }) + frame(delta(key.slice(7)))
+      await assert.rejects(request(session).then((answer) => answer.text()))
+    }
 
     lease.close()
     mode = 'stream'
