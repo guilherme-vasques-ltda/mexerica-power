@@ -37,3 +37,16 @@ manifest_digest() {
       ;;
   esac
 }
+
+# index_platforms < index.json
+# Prints the "os/architecture" of every descriptor in an image index, space separated.
+# Fails unless the input is an index whose every descriptor names a non-blank os
+# and architecture, so an unknown platform never passes for a missing one.
+index_platforms() {
+  jq -er '
+    def named: type == "string" and test("\\S");
+    if (.manifests | type) == "array"
+      and all(.manifests[]; (.platform.os | named) and (.platform.architecture | named))
+    then [.manifests[].platform | "\(.os)/\(.architecture)"] | join(" ")
+    else error("plataforma indeterminada") end'
+}

@@ -75,3 +75,56 @@ test('any other status, a redirect or a failed request is an error, not absent',
   assert.equal(failed.status, 1)
   assert.match(failed.stderr, /não respondeu/u)
 })
+
+function platforms(index) {
+  const result = spawnSync(
+    'bash',
+    ['-c', 'set -euo pipefail; . "$1"; index_platforms', '_', helper],
+    {
+      encoding: 'utf8',
+      input: typeof index === 'string' ? index : JSON.stringify(index),
+    },
+  )
+
+  return { ok: result.status === 0, stdout: result.stdout.trim() }
+}
+
+const descriptor = (os, architecture) => ({ digest, platform: { os, architecture } })
+
+test('a valid index lists every platform, attestations included', () => {
+  const result = platforms({
+    manifests: [
+      descriptor('linux', 'amd64'),
+      descriptor('linux', 'arm64'),
+      descriptor('unknown', 'unknown'),
+    ],
+  })
+  assert.deepEqual(result, { ok: true, stdout: 'linux/amd64 linux/arm64 unknown/unknown' })
+})
+
+test('an index missing one architecture still reads, so the base is rebuilt on purpose', () => {
+  assert.deepEqual(platforms({ manifests: [descriptor('linux', 'amd64')] }), {
+    ok: true,
+    stdout: 'linux/amd64',
+  })
+})
+
+test('a descriptor whose platform is missing, null, empty or blank fails', () => {
+  for (const other of [
+    { digest },
+    { digest, platform: { os: 'linux' } },
+    descriptor('linux', null),
+    descriptor('linux', ''),
+    descriptor('linux', '   '),
+    descriptor('', 'arm64'),
+    descriptor(' \t', 'arm64'),
+  ]) {
+    const result = platforms({ manifests: [descriptor('linux', 'amd64'), other] })
+    assert.equal(result.ok, false, JSON.stringify(other))
+    assert.equal(result.stdout, '')
+  }
+})
+
+test('a plain manifest, an empty answer or broken JSON fails', () => {
+  for (const input of [{ layers: [] }, '', '{"manif']) assert.equal(platforms(input).ok, false)
+})
