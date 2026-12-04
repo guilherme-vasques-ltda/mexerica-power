@@ -1,6 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -9,13 +10,19 @@ import { afterEach, expect, test } from 'bun:test'
 import { parseQuotaReading, RUNTIME_QUOTA_PROBE } from './runtime-quota-probe'
 
 const homes: string[] = []
+/** The URLs the last probe fetched. */
+let fetched: string[] = []
 
 afterEach(() => {
   for (const home of homes.splice(0)) rmSync(home, { recursive: true, force: true })
 })
 
 /** Runs the probe the way the runtime does, with the provider's answer faked. */
-function probe(files: Record<string, unknown>, status: number) {
+function probe(
+  files: Record<string, unknown>,
+  status: number,
+  headers: Record<string, string> = {},
+) {
   const home = mkdtempSync(join(tmpdir(), 'quota-probe-'))
 
   homes.push(home)
@@ -27,7 +34,7 @@ function probe(files: Record<string, unknown>, status: number) {
   writeFileSync(join(home, 'probe.mjs'), RUNTIME_QUOTA_PROBE)
   writeFileSync(
     join(home, 'fake-fetch.mjs'),
-    `globalThis.fetch = async (url, init) => { globalThis.__seen = init.headers.authorization; return new Response('{}', { status: ${status} }) }`,
+    `globalThis.fetch = async (url, init) => { (await import('node:fs')).appendFileSync(process.env.HOME + '/fetched', String(url) + '\\n'); globalThis.__seen = init.headers.authorization; return new Response('{}', { status: ${status}, headers: ${JSON.stringify(headers)} }) }`,
   )
   // The test runner's own binary: Bun preloads the fake before the probe runs.
   const run = spawnSync(
@@ -35,6 +42,10 @@ function probe(files: Record<string, unknown>, status: number) {
     ['--preload', join(home, 'fake-fetch.mjs'), join(home, 'probe.mjs'), home],
     { env: { HOME: home, PATH: process.env.PATH }, encoding: 'utf8' },
   )
+
+  const log = join(home, 'fetched')
+
+  fetched = existsSync(log) ? readFileSync(log, 'utf8').split('\n').filter(Boolean) : []
 
   return parseQuotaReading(run.stdout)
 }
@@ -49,27 +60,39 @@ function planOf(oauth: Record<string, string>) {
   return 'plan' in reading ? reading.plan : undefined
 }
 
-test('a one-year token the usage API refuses says why instead of an HTTP code', () => {
+const ONE_YEAR = {
+  '.nuphos-oauth-token.json': { token: 'sk-ant-oat01-fixture', expiresAt: '2999-01-01T00:00:00Z' },
+}
+
+const ONE_YEAR_UNAVAILABLE = {
+  error: 'Usage is unavailable with this sign-in type (a one-year token)',
+  asked: true,
+}
+
+test('a one-year token is not read with a one-token message, even when it would carry windows', () => {
   expect(
-    probe(
-      {
-        '.nuphos-oauth-token.json': {
-          token: 'sk-ant-oat01-fixture',
-          expiresAt: '2999-01-01T00:00:00Z',
-        },
-      },
-      403,
-    ),
-  ).toEqual({
-    error: 'Usage is unavailable with this sign-in type (a one-year token)',
-    asked: true,
-  })
+    probe(ONE_YEAR, 200, {
+      'anthropic-ratelimit-unified-5h-utilization': '0.12',
+      'anthropic-ratelimit-unified-5h-reset': '1796284800',
+      'anthropic-ratelimit-unified-7d-utilization': '0.39',
+      'anthropic-ratelimit-unified-7d-reset': '1796605200',
+    }),
+  ).toEqual(ONE_YEAR_UNAVAILABLE)
+  expect(fetched).toEqual([])
+})
+
+test('a one-year token says usage is unavailable whatever the provider would answer', () => {
+  for (const status of [200, 401, 403, 429]) {
+    expect(probe(ONE_YEAR, status)).toEqual(ONE_YEAR_UNAVAILABLE)
+    expect(fetched).toEqual([])
+  }
 })
 
 test('an ordinary login keeps its plain HTTP reason', () => {
   expect(
     probe({ '.credentials.json': { claudeAiOauth: { accessToken: 'fixture-access' } } }, 403),
   ).toEqual({ error: 'HTTP 403', asked: true })
+  expect(fetched).toEqual(['https://api.anthropic.com/api/oauth/usage'])
 })
 
 test('a Max 20x tier reads as Ultra, the name Anthropic gave that plan', () => {
