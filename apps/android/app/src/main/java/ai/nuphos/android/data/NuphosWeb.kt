@@ -14,7 +14,7 @@ import java.security.MessageDigest
 
 /** Browser sign-in delivers a one-time code to a private loopback listener. */
 object NuphosWeb {
-    val SITE_URL: String get() = if (BackendOrigin.isCloud()) "https://nuphos.ai" else BackendOrigin.current
+    val SITE_URL: String get() = if (BackendOrigin.isCloud()) "https://web.mexerica.app" else BackendOrigin.current
     const val CALLBACK_SCHEME = BuildConfig.PUBLIC_SCHEME
     const val CALLBACK_HOST = "google-callback"
 

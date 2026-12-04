@@ -57,7 +57,7 @@
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="nuphos.ai"
+                <data android:scheme="https" android:host="web.mexerica.app"
                     android:pathAdvancedPattern="/teams/[a-fA-F0-9]{24}/agent/[A-Za-z0-9][A-Za-z0-9_-]{0,127}/{0,1}" />
             </intent-filter>
             <intent-filter>
