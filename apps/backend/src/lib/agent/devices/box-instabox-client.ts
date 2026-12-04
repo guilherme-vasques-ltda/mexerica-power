@@ -7,6 +7,7 @@ import { InstaboxAuthError, InstaboxError, InstaboxQuotaError } from '@insforge/
 import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { publishedCliInstaller } from '@/mexerica/join-command'
 
 import { killMachine, listMachines, machineState } from './instabox-machines'
 
@@ -65,8 +66,17 @@ export const BOX_INSTALL_COMMAND = [
   ...oneInstallAtATime([
     PATHS,
     `( ${AGENTS.join('\n')}\n) & agents=$!`,
-    // Always the newest CLI, so the same step installs a Box and updates one.
-    'curl -fsSL https://nuphos.ai/install | sh',
+    // Always the newest CLI, so the same step installs a Box and updates one. Only the Mexerica
+    // installer the deployment names; without it the step fails instead of fetching another.
+    // Under set -e: a missing URL or a failed download stops the step. No redirects, so the
+    // script that runs is the one on the named host.
+    'test -n "$MEXERICA_CLI_INSTALL_URL"',
+    'cli_installer="$(mktemp)"',
+    'cli_status="$(curl -q -fsSL --max-redirs 0 --proto \'=https\' -w \'%{http_code}\' -o "$cli_installer" -- "$MEXERICA_CLI_INSTALL_URL")"',
+    '[ "$cli_status" = 200 ]',
+    // The Box's ~/.local/bin is the CLI's own, so the old name the host starts by is updated too.
+    'NUPHOS_INSTALL_DIR="$HOME/.local/bin" MEXERICA_INSTALL_ALIAS=1 sh "$cli_installer"',
+    'rm -f "$cli_installer"',
     // So `nuphos` also works in the Box\'s own terminal, not only in the commands run here.
     'grep -q .local/bin "$HOME/.profile" 2>/dev/null || echo \'export PATH="$HOME/.local/bin:$PATH"\' >> "$HOME/.profile"',
     'wait $agents',
@@ -159,9 +169,17 @@ export function boxBackendUrl(): string | undefined {
   return /^https?:\/\/localhost(?::\d+)?$/u.test(url) ? undefined : url
 }
 
+/** The Mexerica CLI installer a Box runs; unset, or not on a Mexerica host, offers no Box. */
+export const boxCliInstaller = () => publishedCliInstaller(config.agent.cliInstallUrl)
+
 /** The CLI and its runtime bundle come from the release, or from a mirror in development. */
 export function downloadEnv(): Record<string, string> {
-  return config.box.downloadUrl ? { NUPHOS_DOWNLOAD_URL: config.box.downloadUrl } : {}
+  const installer = boxCliInstaller()
+
+  return {
+    ...(installer ? { MEXERICA_CLI_INSTALL_URL: installer } : {}),
+    ...(config.box.downloadUrl ? { NUPHOS_DOWNLOAD_URL: config.box.downloadUrl } : {}),
+  }
 }
 
 export function requireBackendUrl(): string {
@@ -177,8 +195,14 @@ export function requireBackendUrl(): string {
   return url
 }
 
-export function boxesAvailable(): boolean {
+/** Starting an existing Box installs nothing, so it needs no installer. */
+export function boxesReachable(): boolean {
   return config.box.instabox !== null && boxBackendUrl() !== undefined
+}
+
+/** Ordering or updating a Box installs the CLI, so it also needs the Mexerica installer. */
+export function boxesAvailable(): boolean {
+  return boxesReachable() && !!boxCliInstaller()
 }
 
 export function requireBoxesAvailable(available = boxesAvailable()): void {

@@ -643,6 +643,16 @@ Additional inherited files modified to offer IA do Mexerica:
 - apps/backend/src/lib/claude-code-preview/turn-credential-renewal.ts
 - apps/desktop/electron/main/local-runtime/model-probe.ts
 
+Additional inherited files modified so health telemetry has no default
+collector and a Box installs only the configured Mexerica CLI installer:
+
+- apps/backend/src/config/platform.ts
+- apps/backend/src/lib/telemetry/report.ts
+- apps/backend/src/lib/telemetry/report.test.ts
+- apps/backend/src/test-preload.ts
+- apps/backend/src/lib/claude-code-preview/box-update.test.ts
+- apps/backend/src/lib/agent/devices/box-update-sweep.ts
+
 Additional inherited files modified to keep AWS by OIDC role and Tailscale by
 OIDC trust credential off until their setup names this server's issuer:
 
