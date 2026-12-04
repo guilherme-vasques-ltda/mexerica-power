@@ -2,12 +2,18 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 
 import { createComposioActionRoutes } from './composio-action-routes'
-import { catalogConnectionKey, createCatalogActions } from './composio-actions'
+import {
+  RATE_LIMIT_PER_MINUTE,
+  catalogConnectionKey,
+  createCatalogActions,
+} from './composio-actions'
 import { composioConnections } from './composio-connections'
+import { managedConnections } from './connection-policy-routes'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
 
 import type { CatalogBot } from './composio-actions'
@@ -39,6 +45,7 @@ let accounts = new Map<string, Account>()
 let tools = new Map<string, Tool>()
 let executed: { slug: string; body: Record<string, unknown> }[] = []
 let result: unknown = { successful: true, data: { ok: true }, error: null }
+let startedBeforeDispatch = 0
 
 const request = <T>(method: string, path: string, body?: unknown): Promise<T> => {
   const account = /^\/connected_accounts\/(.+)$/u.exec(path)?.[1]
@@ -64,14 +71,20 @@ const request = <T>(method: string, path: string, body?: unknown): Promise<T> =>
   if (method === 'POST' && run) {
     executed.push({ slug: decodeURIComponent(run), body: body as Record<string, unknown> })
 
-    return Promise.resolve(result as T)
+    return (async () => {
+      startedBeforeDispatch = await db()
+        .collection('mexerica_composio_action_log')
+        .countDocuments({ teamId: team, outcome: 'started' })
+
+      return result as T
+    })()
   }
 
   return Promise.reject(new Error(`unexpected ${method} ${path}`))
 }
 
 const store = mongoConnectionPolicyStore
-let clock = 0
+let clock = Date.now()
 const actions = createCatalogActions({ request, store, now: () => clock })
 const catalog = {
   listActions: (slug: string) =>
@@ -239,6 +252,7 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
       .find({ teamId: team })
       .toArray()
 
+    expect(startedBeforeDispatch).toBe(1)
     expect(logged).toHaveLength(1)
     expect(logged[0]).toMatchObject({
       botId: bot.botId,
@@ -494,5 +508,64 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     )
     expect((await human.request(`/teams/${team}/a/connections`)).status).toBe(403)
     expect((await appFor(otherTeam).request('/connections')).status).toBe(403)
+  })
+  test('the rate limit is shared: another server replica sees the same minute', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    await db()
+      .collection('mexerica_composio_action_log')
+      .insertMany(
+        Array.from({ length: RATE_LIMIT_PER_MINUTE }, () => ({
+          teamId: team,
+          connectionId: row._id,
+          ownerUserId: alice,
+          botId: bot.botId,
+          toolkit: 'notion',
+          action: 'NOTION_SEARCH',
+          effects: ['read'],
+          outcome: 'succeeded',
+          at: new Date(clock - 1_000),
+        })),
+      )
+    const replica = createCatalogActions({ request, store, now: () => clock })
+    const refused = await replica
+      .execute(bot, { connection: row._id.toHexString(), action: 'NOTION_SEARCH', arguments: {} })
+      .catch((error: unknown) => error)
+
+    expect(refused).toMatchObject({ status: 429, code: 'composio_catalog_rate_limited' })
+    expect(executed).toHaveLength(0)
+  })
+
+  test('permission choices list catalog connections by their names, and none while the catalog is off', async () => {
+    const work = await connection(alice, 'notion', { identity: 'shared-name' })
+    const home = await connection(alice, 'notion', { identity: 'shared-name' })
+    const original = { ...config.byos }
+
+    try {
+      Object.assign(config.byos, { mexericaComposioCatalog: true, mexericaConnectionNames: true })
+      const listed = (await managedConnections(alice, team, 'MEMBER')).filter(
+        (each) => each.source === 'composio',
+      )
+
+      expect(listed.map((each) => each.connection)).toEqual([
+        catalogConnectionKey(work._id),
+        catalogConnectionKey(home._id),
+      ])
+      expect(new Set(listed.map((each) => each.name)).size).toBe(2)
+      expect(listed.every((each) => each.classified && each.reach === 'dispatch')).toBe(true)
+
+      Object.assign(config.byos, { mexericaComposioCatalog: false })
+      expect(
+        (await managedConnections(alice, team, 'MEMBER')).filter(
+          (each) => each.source === 'composio',
+        ),
+      ).toEqual([])
+    } finally {
+      Object.assign(config.byos, original)
+      await db()
+        .collection('mexerica_connection_names')
+        .deleteMany({ _id: `personal:${alice}:composio-notion` } as never)
+    }
   })
 })

@@ -8,7 +8,11 @@ import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 
 import { createComposioConnectionStore } from './composio-connection-flow'
 import { createComposioConnectionRoutes } from './composio-connection-routes'
-import { MAX_PENDING_PER_MEMBER, composioConnections } from './composio-connections'
+import {
+  MAX_CONNECTIONS_PER_MEMBER,
+  MAX_PENDING_PER_MEMBER,
+  composioConnections,
+} from './composio-connections'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
 
@@ -282,7 +286,7 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     expect(deleted).not.toContain(first.accountId)
   })
 
-  test('reconnecting the same identity keeps the record; another identity is refused unless added as new', async () => {
+  test('reconnecting the same identity replaces the record with a new one; another identity is refused unless added as new', async () => {
     const first = await connect(alice, 'notion', { identity: 'workspace-a' })
     const saved = (await (await complete(first.app, first.state, first.code)).json()) as {
       id: string
@@ -290,13 +294,14 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     const same = await connect(alice, 'notion', { identity: 'workspace-a', reconnect: saved.id })
     const kept = (await (await complete(same.app, same.state, same.code)).json()) as { id: string }
 
-    expect(kept.id).toBe(saved.id)
+    expect(kept.id).not.toBe(saved.id)
+    expect(await composioConnections().findOne({ _id: new ObjectId(saved.id) })).toBeNull()
     expect(
-      (await composioConnections().findOne({ _id: new ObjectId(saved.id) }))?.composioAccountId,
+      (await composioConnections().findOne({ _id: new ObjectId(kept.id) }))?.composioAccountId,
     ).toBe(same.accountId)
     expect(deleted).toContain(first.accountId)
 
-    const other = await connect(alice, 'notion', { identity: 'workspace-b', reconnect: saved.id })
+    const other = await connect(alice, 'notion', { identity: 'workspace-b', reconnect: kept.id })
     const refused = await complete(other.app, other.state, other.code)
 
     expect(refused.status).toBe(409)
@@ -304,14 +309,14 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
       'composio_identity_mismatch',
     )
     expect(
-      (await composioConnections().findOne({ _id: new ObjectId(saved.id) }))?.composioAccountId,
+      (await composioConnections().findOne({ _id: new ObjectId(kept.id) }))?.composioAccountId,
     ).toBe(same.accountId)
     const added = (await (await complete(other.app, other.state, other.code, true)).json()) as {
       id: string
       identity: string
     }
 
-    expect(added.id).not.toBe(saved.id)
+    expect(added.id).not.toBe(kept.id)
     expect(added.identity).toBe('workspace-b')
   })
 
@@ -373,5 +378,55 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     await store.removeAll({ userId: alice })
     expect(deleted).toContain(flow.accountId)
     expect(await composioConnections().countDocuments({ userId: alice })).toBe(0)
+  })
+  test('an account authorized but never finished is revoked at Composio, on expiry and on account removal', async () => {
+    const abandoned = await connect(alice, 'notion')
+
+    await db()
+      .collection('mexerica_composio_connection_pending')
+      .updateOne({ _id: abandoned.state } as never, { $set: { expiresAt: new Date(0) } })
+    await connect(bob, 'airtable')
+    expect(deleted).toContain(abandoned.accountId)
+
+    const open = await connect(alice, 'airtable')
+
+    await store.removeAll({ userId: alice })
+    expect(deleted).toContain(open.accountId)
+    expect(
+      await db()
+        .collection('mexerica_composio_connection_pending')
+        .countDocuments({ userId: alice }),
+    ).toBe(0)
+  })
+
+  test('a reconnection that adds a record counts against the limit', async () => {
+    const first = await connect(alice, 'notion')
+    const saved = (await (await complete(first.app, first.state, first.code)).json()) as {
+      id: string
+    }
+    const now = new Date()
+
+    await composioConnections().insertMany(
+      Array.from({ length: MAX_CONNECTIONS_PER_MEMBER - 1 }, (_, i) => ({
+        _id: new ObjectId(),
+        teamId: team,
+        userId: alice,
+        space: 'personal' as const,
+        toolkit: 'airtable',
+        serviceName: 'Airtable',
+        composioUserId: 'x',
+        composioAccountId: `ca_fill_${String(i)}_${team}`,
+        authConfigId: 'ac_airtable',
+        identity: null,
+        status: 'active' as const,
+        createdAt: now,
+        updatedAt: now,
+      })),
+    )
+    const again = await connect(alice, 'notion', { reconnect: saved.id })
+    const refused = await complete(again.app, again.state, again.code)
+
+    expect(refused.status).toBe(409)
+    expect(deleted).toContain(again.accountId)
   })
 })
