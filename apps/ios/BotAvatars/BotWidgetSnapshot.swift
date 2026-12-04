@@ -64,7 +64,7 @@ struct BotWidgetSnapshot: Codable, Equatable {
     // MARK: - Storage
 
     private static var url: URL? {
-        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.computer.mexerica.ios")?
+        FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: "group.computer.mexerica.appios")?
             .appending(path: "widgets/snapshot.json")
     }
 

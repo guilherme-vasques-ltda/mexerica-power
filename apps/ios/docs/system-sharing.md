@@ -5,7 +5,7 @@ The Share Extension receives text, HTTP(S) URLs, images and files and supplies t
 
 ## Authentication boundary
 
-Both targets declare `$(AppIdentifierPrefix)computer.mexerica.ios.shared-auth` in their Keychain access groups and expose that non-secret group identifier through Info.plist. The main app keeps its existing private token item and, only after server verification, publishes an authenticated shared Keychain record. The record contains the token, verified account, backend origin, login/lease identifiers and selected workspace/Runtime/credential/permission context. Nothing is stored in App Group files or UserDefaults as a credential.
+Both targets declare `$(AppIdentifierPrefix)computer.mexerica.appios.shared-auth` in their Keychain access groups and expose that non-secret group identifier through Info.plist. The main app keeps its existing private token item and, only after server verification, publishes an authenticated shared Keychain record. The record contains the token, verified account, backend origin, login/lease identifiers and selected workspace/Runtime/credential/permission context. Nothing is stored in App Group files or UserDefaults as a credential.
 
 The extension verifies the shared token with the same backend, checks account identity, AI consent and workspace membership, and loads only the selected workspace's Runtime/credential configuration. It does not fall back to the first workspace. A captured lease is rechecked before session creation, upload completion and each chat request. Logout revokes the record; account/workspace/configuration changes rotate its lease. Conditional Keychain updates cannot recreate a deleted session. Retry cannot rebind the captured payload to another lease.
 
@@ -15,7 +15,7 @@ Each invocation owns a separate protected temporary directory. Incoming files an
 
 ## Verification and signing
 
-The Simulator build uses the existing developer-team prefix to exercise the shared entitlement. Inspect `*-Simulated.xcent` for simulated entitlements; an ad-hoc Simulator signature is not device or distribution provisioning evidence. For device/distribution builds, the main `computer.mexerica.ios` and extension `computer.mexerica.ios.share` App IDs and matching profiles must permit the shared Keychain group. Do not assume profiles exist or run automatic provisioning updates without authorization.
+The Simulator build uses the existing developer-team prefix to exercise the shared entitlement. Inspect `*-Simulated.xcent` for simulated entitlements; an ad-hoc Simulator signature is not device or distribution provisioning evidence. For device/distribution builds, the main `computer.mexerica.appios` and extension `computer.mexerica.appios.share` App IDs and matching profiles must permit the shared Keychain group. Do not assume profiles exist or run automatic provisioning updates without authorization.
 
 For synthetic end-to-end testing without loading existing conversations, launch the DEBUG Simulator main app with `-share-verification`. It uses the real login/consent/workspace/Runtime/composer flows but does not fetch conversation history or favorites. The person signs in and explicitly selects the test workspace and Runtime. Do not send until that test scope is confirmed. Only new conversations containing synthetic text/files are in scope; no existing private chats or command execution is required.
 

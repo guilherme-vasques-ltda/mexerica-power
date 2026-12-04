@@ -36,6 +36,6 @@
 	<key>PostHogProjectToken</key>
 	<string>$(POSTHOG_PROJECT_TOKEN)</string>
 	<key>NuphosSharedKeychainGroup</key>
-	<string>$(AppIdentifierPrefix)computer.mexerica.ios.shared-auth</string>
+	<string>$(AppIdentifierPrefix)computer.mexerica.appios.shared-auth</string>
 </dict>
 </plist>

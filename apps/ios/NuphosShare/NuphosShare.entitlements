@@ -5,12 +5,12 @@
 <dict>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>$(AppIdentifierPrefix)computer.mexerica.ios.share</string>
-		<string>$(AppIdentifierPrefix)computer.mexerica.ios.shared-auth</string>
+		<string>$(AppIdentifierPrefix)computer.mexerica.appios.share</string>
+		<string>$(AppIdentifierPrefix)computer.mexerica.appios.shared-auth</string>
 	</array>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.computer.mexerica.ios</string>
+		<string>group.computer.mexerica.appios</string>
 	</array>
 </dict>
 </plist>

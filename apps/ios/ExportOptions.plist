@@ -13,13 +13,13 @@
 	<string>Apple Distribution</string>
 	<key>provisioningProfiles</key>
 	<dict>
-		<key>computer.mexerica.ios</key>
+		<key>computer.mexerica.appios</key>
 		<string>Nuphos iOS App Store CI 2026-10</string>
-		<key>computer.mexerica.ios.widgets</key>
+		<key>computer.mexerica.appios.widgets</key>
 		<string>Nuphos Widgets App Store CI 2026-10</string>
-		<key>computer.mexerica.ios.notifications</key>
+		<key>computer.mexerica.appios.notifications</key>
 		<string>Nuphos Notifications App Store CI 2026-10</string>
-		<key>computer.mexerica.ios.share</key>
+		<key>computer.mexerica.appios.share</key>
 		<string>Nuphos Share App Store</string>
 	</dict>
 	<key>teamID</key>

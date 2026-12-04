@@ -33,7 +33,7 @@ enum SharedShareSession {
     }
     private static var group: String? {
         guard let value = Bundle.main.object(forInfoDictionaryKey: "NuphosSharedKeychainGroup") as? String,
-              !value.isEmpty, !value.contains("$("), value.hasSuffix(".computer.mexerica.ios.shared-auth") else { return nil }
+              !value.isEmpty, !value.contains("$("), value.hasSuffix(".computer.mexerica.appios.shared-auth") else { return nil }
         return value
     }
     #if SHARE_SESSION_INTEGRATION_TESTS

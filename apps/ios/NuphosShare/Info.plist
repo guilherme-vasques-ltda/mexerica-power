@@ -31,6 +31,6 @@
 		</dict>
 	</dict>
 	<key>NuphosSharedKeychainGroup</key>
-	<string>$(AppIdentifierPrefix)computer.mexerica.ios.shared-auth</string>
+	<string>$(AppIdentifierPrefix)computer.mexerica.appios.shared-auth</string>
 </dict>
 </plist>
