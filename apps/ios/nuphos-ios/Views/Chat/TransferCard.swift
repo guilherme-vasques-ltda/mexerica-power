@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import AVFoundation
 import QuickLook
 import SwiftUI
@@ -281,7 +282,7 @@ private struct VideoFrame: View {
         }
         // Its link is renewed before it runs out; a frame already read stays.
         .task(id: url) {
-            guard frame == nil else { return }
+            guard frame == nil, !OriginHostGuard.blocks(url) else { return }
             let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
             generator.appliesPreferredTrackTransform = true
             generator.maximumSize = CGSize(width: 252, height: 252)
