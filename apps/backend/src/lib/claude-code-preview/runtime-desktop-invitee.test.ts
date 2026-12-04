@@ -40,8 +40,15 @@ const conversations: Record<string, Record<string, unknown>> = {}
 // Who may use the Box. Whether that lets them reply is the real rule (conversationAccess).
 let boxUsers: Set<string>
 
+// A group chat runs on no computer, so the Box decides nothing there.
 const replies = (found: Record<string, unknown>, viewer: string) =>
-  canReply(conversationAccess(found as never, viewer, boxUsers.has(viewer)))
+  canReply(
+    conversationAccess(
+      found as never,
+      viewer,
+      found.kind === 'channel' ? undefined : boxUsers.has(viewer),
+    ),
+  )
 
 // As the database reads it: shared with them, or one they may reply in.
 useAgentDb({
@@ -160,6 +167,17 @@ test('reading the conversation without replying lets nobody watch', async () => 
   await expect(reach('mate', 'chat', '2')).rejects.toThrow('not found')
   // Shared to the team to read, not invited, no use of the Box.
   conversations.chat = conversation('chat', [card()], { generalAccess: 'view', participantIds: [] })
+  await expect(reach('mate', 'chat', '2')).rejects.toThrow('not found')
+})
+
+test('a group chat that once recorded the Box opens none of its displays', async () => {
+  // Its participants reply without using the Box; replying there is no way onto the Box.
+  boxUsers = new Set()
+  conversations.chat = conversation('chat', [card()], { kind: 'channel' })
+  await expect(reach('mate', 'chat', '2')).rejects.toThrow('not found')
+  await expect(reach('owner', 'chat', '2')).rejects.toThrow('not found')
+  // Not even for someone who may use the Box.
+  boxUsers = new Set(['mate'])
   await expect(reach('mate', 'chat', '2')).rejects.toThrow('not found')
 })
 

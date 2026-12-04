@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 import UIKit
 
@@ -380,8 +381,12 @@ struct HomeView: View {
             store.select(team: team)
         }
         .onChange(of: store?.selectedTeam?.id) { _, teamID in
+            // Another team, or none left: the old team's questions leave the badge and the detail.
+            if inbox?.teamId != teamID { inbox = nil }
             Analytics.shared.screen(page.rawValue, teamID: teamID)
         }
+        // The widgets show what the Bots page shows, written whenever it changes (#5803).
+        .onChange(of: store?.channelsLoaded == true ? store?.widgetBots : nil, initial: true) { _, bots in if let bots { store?.publishWidgets(bots) } }
         // Off the lists, a notification or link opens over the list it is on: Tasks lists no Bot,
         // chat or Bot's Task (#2708), so anything but a listed Task returns to Bots.
         .onChange(of: PushNotifications.shared.pendingTarget, initial: true) { _, target in

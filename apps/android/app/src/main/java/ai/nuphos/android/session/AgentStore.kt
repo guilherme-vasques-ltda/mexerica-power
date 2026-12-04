@@ -103,9 +103,11 @@ class AgentStore(
     suspend fun markRead(teamId: String, sessionId: String, seq: Long) = ConversationReadApi.mark(token, teamId, sessionId, seq)
     fun applyRead(teamId: String, sessionId: String, seq: Long, state: ConversationReadApi.State) {
         if (!hasAiAccess() || selectedTeam?.id != teamId) return
-        conversations = conversations.map { row ->
+        fun merged(rows: List<AgentConversation>) = rows.map { row ->
             if ((row.teamId ?: teamId) == teamId && row.sessionId == sessionId) HistoryStatus.mergeRead(row, seq, state.activitySeq, state.readSeq) else row
         }
+        conversations = merged(conversations)
+        bots = merged(bots)
     }
 
     var search by mutableStateOf("")
@@ -347,9 +349,41 @@ class AgentStore(
         return chat.takeIf { current() }
     }
 
-    /** A Bot's 1:1 chat, made the first time. Null when it couldn't be made or the workspace moved on. */
+    /** Bot sessions with a read on its way, and how far, so opening a Bot twice sends one. */
+    private val botReads = mutableMapOf<String, Long>()
+
+    /**
+     * A Bot opens in its chat, so its own session is never on screen. Opening it reads what it had
+     * done by then; a later turn still reads as unread, as on Desktop and iOS (#5830).
+     */
+    private fun botReader(botId: String): () -> Unit {
+        val team = selectedTeam?.id
+        val row = botRow(botId)
+        val target = row?.let { HistoryStatus.sequence(it.activitySeq) }
+        return read@{
+            if (team == null || row == null || target == null) return@read
+            if (disposed || !hasAiAccess() || selectedTeam?.id != team) return@read
+            val known = botRow(botId)?.let { HistoryStatus.sequence(it.readSeq) } ?: 0
+            if (target <= maxOf(known, botReads[botId] ?: 0)) return@read
+            botReads[botId] = target
+            storeScope.launch {
+                try {
+                    applyRead(team, botId, target, markRead(team, botId, target))
+                } catch (e: kotlinx.coroutines.CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // Still unread; opening the Bot again tries again.
+                } finally {
+                    if (botReads[botId] == target) botReads.remove(botId)
+                }
+            }
+        }
+    }
+
+    /** A Bot's 1:1 chat, made the first time, and its own session read. Null when it couldn't be made or the workspace moved on. */
     suspend fun openBotChat(botId: String): String? {
-        channels.firstOrNull { it.botId == botId }?.let { return it.sessionId }
+        val read = botReader(botId)
+        channels.firstOrNull { it.botId == botId }?.let { read(); return it.sessionId }
         val team = selectedTeam?.id ?: return null
         if (disposed || !hasAiAccess() || openingBotId != null || creatingBot) return null
         val workspace = workspaceRevision
@@ -359,7 +393,7 @@ class AgentStore(
         openingBotId = botId
         clearBotChatError()
         try {
-            return makeBotChat(team, botId, ::current)
+            return makeBotChat(team, botId, ::current)?.also { read() }
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (_: Exception) {
@@ -423,6 +457,37 @@ class AgentStore(
         } finally {
             if (workspaceRevision == workspace) creatingBot = false
         }
+    }
+
+    /** The viewer's own Bots that may join a group chat: only a Bot's owner may add it. */
+    val addableBots: List<AgentConversation> get() = bots.filter { it.isOwner == true && it.readOnly != true && it.archivedAt == null }
+
+    /**
+     * New Group Chat (#5825): the chat, then its people and Bots, as Desktop's dialog adds them.
+     * Throws only when no chat was made, so the sheet keeps its name and picks. Once it exists
+     * the chat opens anyway, saying when anyone could not be added. Null if the workspace moved on.
+     */
+    suspend fun createGroupChat(title: String, people: List<String>, bots: List<String>): String? {
+        val team = selectedTeam?.id ?: return null
+        if (disposed || !hasAiAccess()) return null
+        val workspace = workspaceRevision
+        val consent = AiAccess.revision
+        fun current() = !disposed && hasAiAccess() && AiAccess.revision == consent &&
+            selectedTeam?.id == team && workspaceRevision == workspace
+        val chat = BotActions.createChannel(token, team, group = true, title = title)
+        var missed = false
+        if (people.isNotEmpty()) try {
+            ai.nuphos.android.data.SessionSharingApi(token, team, chat).invite(people, grantComputerUse = false)
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { missed = true }
+        for (bot in bots) try {
+            BotActions.addBot(token, team, chat, bot)
+        } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { missed = true }
+        if (!current()) return null
+        loadChannels()
+        if (!current()) return null
+        val session = channelSession(chat, title.takeIf { it.isNotEmpty() })
+        if (missed) session?.notice = strings.getString(R.string.chats_new_group_partial)
+        return chat
     }
 
     private fun rememberHasChats() {

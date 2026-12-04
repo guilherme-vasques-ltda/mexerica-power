@@ -106,10 +106,20 @@ import ai.nuphos.android.R
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 
-/** A chat opened from the list, a link or a notification. It never runs an agent turn. */
+/**
+ * A chat opened from the list, a link or a notification. It never runs an agent turn. [onboarding]: this
+ * is the first Bot's chat the cloud tour set up, which offers its picked connectors above the composer.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ChannelScreen(sessionId: String, onBack: () -> Unit, onLink: (String) -> Unit, onOpenTask: ((String) -> Unit)? = null, onOpenConnectors: () -> Unit = {}) {
+fun ChannelScreen(
+    sessionId: String,
+    onBack: () -> Unit,
+    onLink: (String) -> Unit,
+    onOpenTask: ((String) -> Unit)? = null,
+    onOpenConnectors: () -> Unit = {},
+    onboarding: ai.nuphos.android.data.OnboardingBotChat? = null,
+) {
     val store = LocalAgentStore.current
     val auth = LocalAuthSession.current
     val teamId = store.selectedTeam?.id
@@ -190,7 +200,7 @@ fun ChannelScreen(sessionId: String, onBack: () -> Unit, onLink: (String) -> Uni
     val members = remember(session, auth.token) { auth.token?.let { ai.nuphos.android.session.ChannelMembers(ai.nuphos.android.session.ChannelMembers.Api(it, session.teamId, session), viewerId) } }
     val leftNotice = stringResource(R.string.chats_members_left, session.title)
     if (showMembers && members != null) ChannelMembersSheet(members, session.title, session.agents, viewerId,
-        yourBots = store.bots.filter { it.isOwner == true && it.readOnly != true && it.archivedAt == null },
+        yourBots = store.addableBots,
         teamName = store.selectedTeam?.name, canSend = !session.readOnly,
         onLeft = { showMembers = false; store.notice = leftNotice; onBack() }) { showMembers = false }
     if (detailsOpen && bot != null && auth.token != null) {
@@ -285,6 +295,15 @@ fun ChannelScreen(sessionId: String, onBack: () -> Unit, onLink: (String) -> Uni
                     })
                 }
             }
+            // A word as the chat opens, as when a new group chat couldn't bring everyone in; gone after 5 s.
+            session.notice?.let { notice ->
+                LaunchedEffect(session, notice) { delay(5_000); session.notice = null }
+                Surface(Modifier.align(Alignment.TopCenter).padding(horizontal = 16.dp, vertical = 8.dp).testTag("channel-notice"),
+                    shape = CircleShape, color = MaterialTheme.colorScheme.inverseSurface, shadowElevation = 2.dp) {
+                    Text(notice, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.inverseOnSurface)
+                }
+            }
         }
         // Keyed by session: a new workspace, account or consent gets a new composer scope, and the
         // old one's in-flight upload is cancelled with it.
@@ -299,6 +318,18 @@ fun ChannelScreen(sessionId: String, onBack: () -> Unit, onLink: (String) -> Uni
                 }
             }
             session.replying?.let { ReplyChip(it) { session.replying = null } }
+            if (onboarding != null && onboarding.teamId == session.teamId && onboarding.connectorKeys.isNotEmpty()) {
+                val scope = rememberCoroutineScope()
+                OnboardingConnectorActions(onboarding, store, ai.nuphos.android.ui.LocalConnectorsStore.current, auth.token.orEmpty()) { submission ->
+                    val user = auth.user
+                    val generation = auth.generation
+                    val consent = AiAccess.revision
+                    session.send(submission, user?.id, user?.name, user?.avatar, scope, allowed = {
+                        auth.generation == generation && AiAccess.revision == consent && store.selectedTeam?.id == session.teamId &&
+                            auth.aiAllowed && !session.readOnly
+                    })
+                }
+            }
             ChannelComposer(session)
         }
         }
