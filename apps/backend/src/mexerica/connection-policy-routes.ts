@@ -18,6 +18,8 @@ import {
   policyFromWrite,
 } from './connection-policy'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
+import { catalogConnectionKey } from './composio-actions'
+import { composioConnections } from './composio-connections'
 
 import type { ConnectionEffect, ConnectionPolicyMode, ConnectionReach } from './connection-policy'
 import type { ConnectionPolicyStore } from './connection-policy-store'
@@ -26,7 +28,7 @@ import type { AuthVariables } from '@/middleware/auth'
 /** A connection the signed-in member manages in this team, by stable id. */
 export type ManagedConnection = {
   connection: string
-  source: 'personal' | 'mcp'
+  source: 'personal' | 'mcp' | 'composio'
   service: string
   name: string
   account: string | null
@@ -56,6 +58,10 @@ async function managedConnections(
       { projection: { provider: 1, login: 1, mexericaGmailName: 1, composioAccountId: 1 } },
     )
     .toArray()
+  const catalog = await composioConnections()
+    .find({ userId, teamId }, { projection: { toolkit: 1, serviceName: 1, identity: 1 } })
+    .sort({ createdAt: 1, _id: 1 })
+    .toArray()
   const servers =
     role === 'ADMINISTRATOR'
       ? await teamMcpServers()
@@ -71,6 +77,14 @@ async function managedConnections(
       name: doc.mexericaGmailName || doc.login || doc.provider,
       account: doc.login || null,
       reach: (doc.composioAccountId ? 'dispatch' : 'handout') as ConnectionReach,
+    })),
+    ...catalog.map((row) => ({
+      connection: catalogConnectionKey(row._id),
+      source: 'composio' as const,
+      service: row.toolkit,
+      name: row.identity ?? row.serviceName,
+      account: row.identity,
+      reach: 'dispatch' as const,
     })),
     ...servers.map((server) => ({
       connection: `mcp:${server._id.toHexString()}`,

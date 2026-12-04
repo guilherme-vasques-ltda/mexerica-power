@@ -67,6 +67,8 @@ const CANONICAL_ROUTES: { method: string; path: RegExp }[] = [
   { method: 'GET', path: /^\/members(?:\/[^/]+)?$/u },
   { method: 'GET', path: /^\/personal-credentials\/[^/]+\/token$/u },
   { method: 'POST', path: /^\/composio\/execute$/u },
+  { method: 'GET', path: /^\/composio-catalog-actions\/(?:connections|actions\/[^/]+)$/u },
+  { method: 'POST', path: /^\/composio-catalog-actions\/(?:search|execute)$/u },
   { method: 'GET', path: /^\/agent-changes$/u },
   { method: 'GET', path: /^\/boards(?:\/[^/]+(?:\/items(?:\/[^/]+)?)?)?$/u },
   { method: 'POST', path: /^\/boards(?:\/[^/]+\/items)?$/u },

@@ -1,0 +1,116 @@
+import { z } from 'zod'
+
+import { credentialSource, getConversationBySessionId } from '@/lib/agent/db'
+import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
+import { AppError } from '@/lib/errors'
+import { getTeamMembership } from '@/lib/identity'
+import { isTokenRevoked } from '@/lib/internal-token/revocation'
+
+import type { ConnectionEffect } from './connection-policy'
+import type { ObjectId } from 'mongodb'
+
+export type CatalogBot = { teamId: string; ownerUserId: string; botId: string }
+
+export const catalogConnectionKey = (id: ObjectId | string) =>
+  `composio:${typeof id === 'string' ? id : id.toHexString()}`
+
+export const MAX_RESULT_CHARS = 200_000
+
+export const toolSchema = z.object({
+  slug: z.string(),
+  name: z.string().optional(),
+  description: z.string().optional(),
+  version: z.string().optional(),
+  toolkit: z.object({ slug: z.string() }),
+  tags: z.array(z.string()).optional(),
+  no_auth: z.boolean().optional(),
+  input_parameters: z.record(z.string(), z.unknown()).optional(),
+})
+export type CatalogTool = z.infer<typeof toolSchema>
+
+export const actionSlug = z
+  .string()
+  .min(1)
+  .max(120)
+  .regex(/^[A-Z0-9_]+$/u)
+
+const HINTS: Record<string, ConnectionEffect> = {
+  createHint: 'create',
+  updateHint: 'edit',
+  destructiveHint: 'delete',
+}
+
+/** The effects Composio's own hints give an action; null when it publishes none or they disagree. */
+export function classifyTool(tags: readonly string[] | undefined): ConnectionEffect[] | null {
+  const set = new Set(tags ?? [])
+  const writes = [
+    ...new Set(Object.keys(HINTS).flatMap((hint) => (set.has(hint) ? [HINTS[hint]!] : []))),
+  ]
+
+  if (set.has('readOnlyHint')) return writes.length ? null : ['read']
+
+  return writes.length ? writes : null
+}
+
+/**
+ * The conversation token behind this call: valid, not revoked, unlimited, and spoken by
+ * the conversation's owner. Only then may their own catalog connections be reached.
+ */
+export async function resolveCatalogBot(authorization: string): Promise<CatalogBot> {
+  const claims = authorization.startsWith('Bearer ')
+    ? verifyPreviewMcpToken(authorization.slice('Bearer '.length))
+    : null
+
+  if (!claims || (await isTokenRevoked(claims))) {
+    throw new AppError(403, 'forbidden', 'Only an agent conversation can run catalog actions')
+  }
+  if (claims.lim) {
+    throw new AppError(403, 'forbidden', 'This token is limited to other credentials')
+  }
+  if (claims.hum && claims.sub !== claims.own) {
+    throw new AppError(
+      403,
+      'personal_credential_owner_only',
+      'Catalog connections are only available in conversations their owner runs',
+    )
+  }
+  const conversation = await getConversationBySessionId(claims.sid)
+  const source = conversation && (await credentialSource(conversation))
+
+  if (
+    !conversation ||
+    conversation.userId !== claims.own ||
+    conversation.teamId !== claims.tid ||
+    !(await getTeamMembership(claims.own, claims.tid))
+  ) {
+    throw new AppError(
+      403,
+      'personal_credential_owner_only',
+      'Catalog connections are only available in conversations their owner runs',
+    )
+  }
+
+  return { teamId: claims.tid, ownerUserId: claims.own, botId: source?.sessionId ?? claims.sid }
+}
+
+export function boundedResult(result: { successful?: boolean; data?: unknown; error?: unknown }) {
+  const text = JSON.stringify(result.data ?? null)
+  const error = typeof result.error === 'string' ? result.error.slice(0, 2000) : null
+
+  if (text.length <= MAX_RESULT_CHARS) {
+    return {
+      successful: result.successful === true,
+      error,
+      data: result.data ?? null,
+      truncated: false,
+    }
+  }
+
+  return {
+    successful: result.successful === true,
+    error,
+    data: null,
+    truncated: true,
+    dataText: text.slice(0, MAX_RESULT_CHARS),
+  }
+}
