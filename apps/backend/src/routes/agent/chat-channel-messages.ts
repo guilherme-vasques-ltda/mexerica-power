@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
+import { BRAND_NAME } from '@/mexerica/brand'
+import { WEB_APP_URL } from '@/mexerica/product-urls'
 
 import type { LarkReplyToolContext, SlackReplyToolContext } from '@/lib/agent/tools-skilled/types'
 
@@ -12,10 +15,10 @@ function sanitizeSenderName(displayName: string | null | undefined, fallback: st
 function nuphosLinksInSlack(teamId: string | undefined): string[] {
   return [
     'Nuphos links in Slack:',
-    `- The canonical Nuphos web URL is https://nuphos.ai. The current team id is ${teamId ?? 'unknown'}.`,
+    `- The canonical ${BRAND_NAME} web URL is ${WEB_APP_URL}. The current team id is ${teamId ?? 'unknown'}.`,
     '- When you mention a concrete Nuphos resource and know the ids needed for its URL, link its first mention using markdown `[label](url)`. Keep links sparse: one or two useful links per turn is enough. If you are not sure the URL is valid, do not guess.',
-    '- Common URL shapes: plan `https://nuphos.ai/teams/<teamId>/plans/<planId>`; GCP project `https://nuphos.ai/teams/<teamId>/infra/gcp/<projectId>`; GKE cluster `https://nuphos.ai/teams/<teamId>/infra/gcp/<projectId>/clusters/<region>/<clusterName>`; GKE/K8s resource `https://nuphos.ai/teams/<teamId>/infra/gcp/<projectId>/clusters/<region>/<clusterName>/<page>/namespaces/<namespace>/resources/<kind>/<name>`.',
-    '- More URL shapes: AWS account `https://nuphos.ai/teams/<teamId>/infra/aws/<accountId>`; EKS cluster `https://nuphos.ai/teams/<teamId>/infra/aws/<accountId>/clusters/<region>/<clusterName>`; ECS cluster `https://nuphos.ai/teams/<teamId>/infra/aws/<accountId>/ecs-clusters/<region>/<clusterName>`; Grafana dashboard `https://nuphos.ai/teams/<teamId>/observability/grafana/<instanceId>/dashboards/<uid>`; GitHub repo/PR `https://nuphos.ai/teams/<teamId>/repository/installations/<installationId>/repos/<owner>/<repo>/pull-requests/<number>`.',
+    `- Common URL shapes: plan \`${WEB_APP_URL}/teams/<teamId>/plans/<planId>\`; GCP project \`${WEB_APP_URL}/teams/<teamId>/infra/gcp/<projectId>\`; GKE cluster \`${WEB_APP_URL}/teams/<teamId>/infra/gcp/<projectId>/clusters/<region>/<clusterName>\`; GKE/K8s resource \`${WEB_APP_URL}/teams/<teamId>/infra/gcp/<projectId>/clusters/<region>/<clusterName>/<page>/namespaces/<namespace>/resources/<kind>/<name>\`.`,
+    `- More URL shapes: AWS account \`${WEB_APP_URL}/teams/<teamId>/infra/aws/<accountId>\`; EKS cluster \`${WEB_APP_URL}/teams/<teamId>/infra/aws/<accountId>/clusters/<region>/<clusterName>\`; ECS cluster \`${WEB_APP_URL}/teams/<teamId>/infra/aws/<accountId>/ecs-clusters/<region>/<clusterName>\`; Grafana dashboard \`${WEB_APP_URL}/teams/<teamId>/observability/grafana/<instanceId>/dashboards/<uid>\`; GitHub repo/PR \`${WEB_APP_URL}/teams/<teamId>/repository/installations/<installationId>/repos/<owner>/<repo>/pull-requests/<number>\`.`,
   ]
 }
 

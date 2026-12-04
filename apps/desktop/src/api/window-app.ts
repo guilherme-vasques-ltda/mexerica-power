@@ -1,4 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { MexericaWindowApi } from '../mexerica/window-api'
+import type {
+  ConnectionPolicies,
+  ConnectionPolicyChange,
+} from '../mexerica/connection-policy-contract'
 import type { GmailAccounts, GmailChange } from '../mexerica/gmail-contract'
 import type {
   AgentChatDeepLinkPayload,
@@ -51,7 +56,7 @@ import type { SocialOption } from '../types/app-misc.ts'
 /** Whether the OS opens Nuphos at login (macOS and Windows releases only). */
 export type LoginItemState = { supported: boolean; openAtLogin: boolean }
 
-export type WindowAppApi = {
+export type WindowAppApi = MexericaWindowApi & {
   claimFirstLaunchIntro?(): Promise<boolean>
   authUpdateProfile(input: { name: string; username: string; avatarURL: string }): Promise<UserInfo>
   /** The AI data sharing notice this build shows, and whether the account agreed to it. */
@@ -64,6 +69,8 @@ export type WindowAppApi = {
   atlasListPersonalCredentials(): Promise<PersonalCredential[]>
   atlasGmailAccounts(teamId: string, botId?: string): Promise<GmailAccounts | null>
   atlasWriteGmailAccount(teamId: string, change: GmailChange): Promise<void>
+  atlasConnectionPolicies(teamId: string, botId: string): Promise<ConnectionPolicies | null>
+  atlasWriteConnectionPolicy(teamId: string, change: ConnectionPolicyChange): Promise<void>
   atlasStartPersonalCredential(
     provider: PersonalCredentialProvider,
     teamId?: string,
