@@ -468,7 +468,7 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
       ])
     ).map((each) => each.status)
 
-    expect(statuses.sort()).toEqual([200, 409])
+    expect(statuses.toSorted((a, b) => a - b)).toEqual([200, 409])
     expect(await composioConnections().countDocuments({ userId: alice, teamId: team })).toBe(1)
     expect(deleted).toContain(first.accountId)
   })
