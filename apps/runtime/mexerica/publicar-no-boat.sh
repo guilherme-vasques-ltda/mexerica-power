@@ -2,9 +2,8 @@
 # Builds and publishes the Mexerica runtime image on a disposable Boat sandbox,
 # outside GitHub Actions. See README.md in this folder.
 #
-#   publicar-no-boat.sh montar [--commit <rev>] [--com-versao] [--substituir]
+#   publicar-no-boat.sh montar [--commit <rev>] [--com-versao]
 #                              [--variantes "<v> ..."] [--plataformas <lista>] [--tamanho <tipo>]
-#   publicar-no-boat.sh copiar --de <imagem> --versao <X.Y.Z> [--variantes "<v> ..."] [--tamanho <tipo>]
 #
 # Needs BOAT_API_KEY and MEXERICA_GHCR_PUBLISH_TOKEN (GitHub classic token with
 # write:packages only) in the environment, plus git, jq, curl and the boat CLI.
@@ -25,22 +24,16 @@ mode=${1:-}
 [ $# -gt 0 ] && shift
 commit=origin/main
 with_version=0
-replace=0
 variants=$ALL_VARIANTS
 platforms=linux/amd64,linux/arm64
 size=large
-source_image=
-version=
 while [ $# -gt 0 ]; do
   case "$1" in
     --commit) commit=${2:?}; shift 2 ;;
     --com-versao) with_version=1; shift ;;
-    --substituir) replace=1; shift ;;
     --variantes) variants=${2:?}; shift 2 ;;
     --plataformas) platforms=${2:?}; shift 2 ;;
     --tamanho) size=${2:?}; shift 2 ;;
-    --de) source_image=${2:?}; shift 2 ;;
-    --versao) version=${2:?}; shift 2 ;;
     *) fail "opção desconhecida: $1" ;;
   esac
 done
@@ -79,30 +72,46 @@ for scope in ${scopes//,/ }; do
   esac
 done
 
+# Prints the tag's digest, or nothing when the registry answers 404. Any other answer
+# (network, auth, rate limit) is an error, never "absent".
 registry_digest() {
-  local name=${1#ghcr.io/} tag=$2 token
-  token=$(curl -fsS -K "$work/ghcr-curl" \
-    "https://ghcr.io/token?service=ghcr.io&scope=repository:$name:pull" | jq -r .token) || return 1
-  curl -fsSI -H "Authorization: Bearer $token" \
+  local name=${1#ghcr.io/} tag=$2 token status
+  token=$(curl -fsS --proto '=https' --max-redirs 0 -K "$work/ghcr-curl" \
+    "https://ghcr.io/token?service=ghcr.io&scope=repository:$name:pull" | jq -er .token) ||
+    fail "o GHCR não deu acesso de leitura a $name"
+  printf 'Authorization: Bearer %s\n' "$token" >"$work/ghcr-read-header"
+  status=$(curl -sS --proto '=https' --max-redirs 0 -o /dev/null -D "$work/manifest-headers" -w '%{http_code}' -I \
+    -H @"$work/ghcr-read-header" \
     -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json' \
-    "https://ghcr.io/v2/$name/manifests/$tag" | tr -d '\r' | sed -n 's/^[Dd]ocker-[Cc]ontent-[Dd]igest: *//p'
+    "https://ghcr.io/v2/$name/manifests/$tag") || fail "o GHCR não respondeu sobre $name:$tag"
+  case "$status" in
+    200) tr -d '\r' <"$work/manifest-headers" | sed -n 's/^[Dd]ocker-[Cc]ontent-[Dd]igest: *//p' ;;
+    404) ;;
+    *) fail "o GHCR respondeu $status sobre $name:$tag" ;;
+  esac
 }
 printf '%s' "$MEXERICA_GHCR_PUBLISH_TOKEN" >"$work/ghcr-token-plain"
 printf 'user = "%s:%s"\n' "$ghcr_user" "$MEXERICA_GHCR_PUBLISH_TOKEN" >"$work/ghcr-curl"
 
+# Everything that runs with the publish token comes from the reviewed main: this
+# launcher must match it, and the builder is taken from the commit being published.
+git -C "$REPO" fetch --quiet origin main
+cmp -s "$0" <(git -C "$REPO" show origin/main:apps/runtime/mexerica/publicar-no-boat.sh) ||
+  fail 'este publicar-no-boat.sh difere do da main do origin; rode o da main'
+
 case "$mode" in
   montar)
-    git -C "$REPO" fetch --quiet origin main
     sha=$(git -C "$REPO" rev-parse --verify "$commit^{commit}")
     git -C "$REPO" merge-base --is-ancestor "$sha" origin/main ||
       fail "$sha não está na main do origin; só se publica o que já foi revisado"
     version=$(git -C "$REPO" show "$sha:apps/runtime/package.json" | jq -r .version)
     [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "versão inválida em apps/runtime/package.json: $version"
     openab_tree=$(git -C "$REPO" rev-parse "$sha:apps/runtime/openab")
-    if [ "$with_version" = 1 ] && [ "$replace" = 0 ]; then
+    if [ "$with_version" = 1 ]; then
       for variant in $variants; do
-        [ -z "$(registry_digest "$IMAGE" "$version-$variant" 2>/dev/null)" ] ||
-          fail "$IMAGE:$version-$variant já existe; uma versão publicada não muda (use --substituir só para refazer a mesma versão de propósito)"
+        existing=$(registry_digest "$IMAGE" "$version-$variant")
+        [ -z "$existing" ] ||
+          fail "$IMAGE:$version-$variant já existe; uma versão publicada não muda"
       done
     fi
     git -C "$REPO" archive --format=tar.gz -o "$work/src.tar.gz" "$sha" \
@@ -110,17 +119,7 @@ case "$mode" in
     args=(montar "$IMAGE" "$sha" "$openab_tree" "$version" "$with_version" "$platforms")
     echo "montando $IMAGE $version (commit $sha) para $platforms: $variants"
     ;;
-  copiar)
-    [[ "$source_image" =~ ^ghcr\.io/[a-z0-9-]+/[a-z0-9._-]+$ ]] || fail '--de precisa de uma imagem ghcr.io/<dono>/<nome>'
-    [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail '--versao precisa ser X.Y.Z'
-    for variant in $variants; do
-      [ -z "$(registry_digest "$IMAGE" "$version-$variant" 2>/dev/null)" ] ||
-        fail "$IMAGE:$version-$variant já existe"
-    done
-    args=(copiar "$IMAGE" "$source_image" "$version")
-    echo "copiando $source_image $version para $IMAGE: $variants"
-    ;;
-  *) fail 'use: publicar-no-boat.sh montar|copiar [opções]' ;;
+  *) fail 'use: publicar-no-boat.sh montar [opções]' ;;
 esac
 
 boat login --key-stdin --json <<<"$BOAT_API_KEY" >/dev/null
@@ -131,7 +130,7 @@ echo "máquina do Boat: $sandbox ($size)"
 boat extend "$sandbox" --hours 4 --json >/dev/null
 
 boat exec "$sandbox" --json -- mkdir -p job >/dev/null
-cp "$HERE/montar-imagem.sh" "$work/montar-imagem.sh"
+git -C "$REPO" show "$sha:apps/runtime/mexerica/montar-imagem.sh" >"$work/montar-imagem.sh"
 cp "$work/ghcr-token-plain" "$work/ghcr-token"
 boat scp "$work/montar-imagem.sh" "$sandbox:job/montar-imagem.sh" >/dev/null
 [ ! -f "$work/src.tar.gz" ] || boat scp "$work/src.tar.gz" "$sandbox:job/src.tar.gz" >/dev/null

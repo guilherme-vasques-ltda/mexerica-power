@@ -185,17 +185,11 @@ systemctl --user start podman-restart.service   # religa os de política "always
 
 ## Trocar a imagem do runtime num servidor que já roda
 
-Servidor que ainda usa `ghcr.io/nuphos/runtime`: a versão `0.1.85-claude-code` existe em `ghcr.io/guilherme-vasques-ltda/mexerica-runtime` como cópia exata (mesmo digest), então a troca não muda o que roda.
+Servidor que ainda usa `ghcr.io/nuphos/runtime`: a troca passa para a imagem montada do nosso código, numa versão nova (por exemplo `0.1.89-claude-code`). As conversas e os arquivos do runtime ficam nos volumes e continuam.
 
-1. Siga [Acesso à imagem do runtime](#acesso-à-imagem-do-runtime), com o `RUNTIME_TAG` que o `.env` já tem.
-2. Confira que as duas são a mesma imagem. As duas linhas têm de mostrar o mesmo `sha256:`:
-
-   ```sh
-   podman image inspect --format '{{.Digest}}' ghcr.io/nuphos/runtime:0.1.85-claude-code
-   podman image inspect --format '{{.Digest}}' ghcr.io/guilherme-vasques-ltda/mexerica-runtime:0.1.85-claude-code
-   ```
-
-3. Atualize o código do servidor para uma `main` com esta receita, pelo caminho de sempre (seção 3), sem mudar o `.env`.
+1. Ponha a versão nova em `RUNTIME_TAG` no `.env` (por exemplo `RUNTIME_TAG=0.1.89-claude-code`).
+2. Siga [Acesso à imagem do runtime](#acesso-à-imagem-do-runtime) com esse `RUNTIME_TAG` e confira o digest do `pull` com o da release `runtime-v<versão>`.
+3. Atualize o código do servidor para uma `main` com esta receita, pelo caminho de sempre (seção 3).
 4. Recrie só o runtime, num horário sem uso: as conversas em andamento nele são interrompidas. Os volumes `runtime-home` e `runtime-workspace` continuam.
 
    ```sh
@@ -208,7 +202,7 @@ Servidor que ainda usa `ghcr.io/nuphos/runtime`: a versão `0.1.85-claude-code` 
 5. No app, abra um agente desse runtime e mande uma mensagem.
 6. Opcional, para o app avisar de versão nova do runtime enquanto o repositório for privado: crie um token fine-grained com **Contents: read-only** só no repositório do Mexerica, ponha em `MEXERICA_RELEASES_TOKEN` no `.env` e rode `docker compose up -d backend`. É outro token, não o do `podman login`: o de pacotes não lê releases, e um token clássico que lê releases de repositório privado escreveria em todos os repositórios. Sem ele, o card do runtime fica sem aviso de atualização, sem erro.
 
-Para voltar, ponha no override uma linha `image: ghcr.io/nuphos/runtime:${RUNTIME_TAG}` no serviço `runtime` e repita o passo 4. Uma versão nova do runtime (por exemplo `0.1.89-claude-code`) é outra troca: mude o `RUNTIME_TAG` no `.env`, faça o `podman pull` e o passo 4.
+Para voltar, devolva o `RUNTIME_TAG` antigo ao `.env`, ponha no override uma linha `image: ghcr.io/nuphos/runtime:${RUNTIME_TAG}` no serviço `runtime` e repita o passo 4. Cada versão nova do runtime é a mesma troca: mude o `RUNTIME_TAG`, faça o `podman pull` e o passo 4.
 
 ## Armadilhas já vistas
 

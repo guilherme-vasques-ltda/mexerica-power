@@ -134,6 +134,26 @@ Resend. Before you upgrade, create a Resend API key and verify the domain of
 
 With an unverified sender, sign-in codes are not delivered.
 
+## Runtime image
+
+The runtime image `ghcr.io/guilherme-vasques-ltda/mexerica-runtime` is private
+while its repository is. Create a pull Secret with a GitHub token that has only
+`read:packages`, then name it in `runtime.imagePullSecrets`:
+
+```sh
+export DOCKER_CONFIG=$(mktemp -d)
+docker login ghcr.io -u <github-user> --password-stdin <token-file
+kubectl create secret generic ghcr-runtime --type=kubernetes.io/dockerconfigjson \
+  --from-file=.dockerconfigjson="$DOCKER_CONFIG/config.json"
+rm -rf "$DOCKER_CONFIG"
+```
+
+```yaml
+runtime:
+  imagePullSecrets:
+    - name: ghcr-runtime
+```
+
 ## Isolation
 
 The runtime executes agent code. Its pod gets no service account token and

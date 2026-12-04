@@ -85,8 +85,11 @@ railway config apply --file .railway/runtime.ts
 ```
 
 Verify that the CLI names the **runtime project**, not the data project, before
-applying. The Dockerfile source defaults to `nuphos/nuphos` on `main`. To test an
-unmerged branch or deploy a fork, set `NUPHOS_GITHUB_REPO` and
+applying. The Dockerfile source defaults to `guilherme-vasques-ltda/mexerica-power` on
+`main`; while that repository is private, the Railway GitHub app needs access to
+it. The Dockerfile starts from the runtime image in `ghcr.io`, which is private
+while the repository is; until it is public, the Railway build cannot pull it.
+To test an unmerged branch or deploy a fork, set `NUPHOS_GITHUB_REPO` and
 `NUPHOS_GITHUB_BRANCH` in this shell before planning. The source must contain
 `deploy/railway/runtime/Dockerfile`. The spec explicitly selects the Dockerfile
 builder. Verify the deployed commit before pairing the runtime.

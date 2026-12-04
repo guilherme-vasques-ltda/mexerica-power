@@ -94,7 +94,7 @@ async function fetchReleases(): Promise<Map<OpenAbProvider, RuntimeRelease>> {
     if (found.size === IMAGE_PROVIDERS.length) break
     const response = await fetch(
       `https://api.github.com/repos/${releasesRepository}/releases?per_page=100&page=${String(page)}`,
-      { headers, signal },
+      { headers, signal, redirect: 'error' },
     )
 
     if (!response.ok) return found
@@ -147,6 +147,7 @@ export function latestCliRelease(): Promise<RuntimeRelease | null> {
       expires: Date.now() + 10 * 60_000,
       result: fetch(`https://api.github.com/repos/${releasesRepository}/releases?per_page=50`, {
         headers: githubHeaders(),
+        redirect: 'error',
         signal: AbortSignal.timeout(5_000),
       })
         .then(async (response) =>

@@ -3,7 +3,6 @@
 # runs on a developer machine or in GitHub Actions.
 #
 #   montar-imagem.sh montar <imagem> <commit> <arvore-openab> <versao> <com-versao:0|1> <plataformas> <variantes...>
-#   montar-imagem.sh copiar <imagem> <origem> <versao> <variantes...>
 #
 # Reads GHCR_USER from the environment and the registry token from ./ghcr-token,
 # which it deletes right after the login. Writes one JSON line per published tag
@@ -44,6 +43,16 @@ rm -f ghcr-token
 
 digest_of() {
   dk buildx imagetools inspect "$1" --format '{{json .Manifest}}' | jq -r .digest
+}
+
+# Fails unless the registry says the tag does not exist. Checked again right before
+# each versioned push to keep the window against a concurrent publisher short.
+require_absent() {
+  local out
+  if out=$(dk buildx imagetools inspect "$1" 2>&1); then
+    fail "$1 já existe; uma versão publicada não muda"
+  fi
+  grep -qiE 'not found|manifest unknown' <<<"$out" || fail "não deu para confirmar que $1 não existe: $out"
 }
 
 record() {
@@ -122,9 +131,13 @@ agent_bundle() {
     cp src/host.mjs "agent/linux-$arch/host.mjs"
     jq --arg commit "$openab_tree" '.openabCommit = $commit' "agent/linux-$arch/manifest.json" >agent/manifest.tmp
     mv agent/manifest.tmp "agent/linux-$arch/manifest.json"
-    dk run --rm --platform "$platform" -u "$user" -v "$PWD/agent:/agent:ro" "$NODE22_IMAGE" \
-      node "/agent/linux-$arch/host.mjs" 2>&1 | grep -qF 'NUPHOS_AGENT_HOME is not set' ||
-      fail "o host do agente não carrega no Node em $platform"
+    # Without NUPHOS_AGENT_HOME a host that loads exits 1 with this message.
+    local out status=0
+    out=$(dk run --rm --platform "$platform" -u "$user" -v "$PWD/agent:/agent:ro" "$NODE22_IMAGE" \
+      node "/agent/linux-$arch/host.mjs" 2>&1) || status=$?
+    if [ "$status" != 1 ] || ! grep -qF 'NUPHOS_AGENT_HOME is not set' <<<"$out"; then
+      fail "o host do agente não carrega no Node em $platform (saída $status)"
+    fi
   done
 }
 
@@ -141,20 +154,28 @@ montar() {
   mkdir -p src && tar -xzf src.tar.gz -C src
   [ -d src/apps/runtime/image ] && [ -d src/apps/runtime/openab ] || fail 'pacote do código incompleto'
 
-  if [[ "$platforms" == *arm64* && "$(uname -m)" != aarch64 ]]; then
+  # The OpenAB base is always published for both architectures, so a later build
+  # for either one can reuse it.
+  local base_platforms=linux/amd64,linux/arm64
+  if [ "$(uname -m)" != aarch64 ]; then
     dk run --privileged --rm "$BINFMT_IMAGE" --install arm64 >/dev/null
   fi
   dk buildx rm mexerica >/dev/null 2>&1 || true
   dk buildx create --name mexerica --driver docker-container \
     --driver-opt "image=$BUILDKIT_IMAGE" --use --bootstrap >/dev/null
 
-  local base="$image:openab-${openab_tree:0:12}"
-  if dk buildx imagetools inspect "$base" >/dev/null 2>&1; then
+  local base="$image:openab-${openab_tree:0:12}" base_digest
+  if dk buildx imagetools inspect --raw "$base" 2>/dev/null |
+    jq -e '[.manifests[]?.platform | "\(.os)/\(.architecture)"] | index("linux/amd64") and index("linux/arm64")' >/dev/null; then
     echo "base do openab já publicada: $base"
   else
-    dk buildx build --platform "$platforms" --push -t "$base" "${labels[@]}" \
+    dk buildx build --platform "$base_platforms" --push -t "$base" "${labels[@]}" \
       --provenance=false src/apps/runtime/openab
   fi
+  base_digest=$(digest_of "$base")
+  [[ "$base_digest" == sha256:* ]] || fail "sem digest para $base"
+  base="$base@$base_digest"
+  echo "base do openab fixada: $base"
 
   agent_bundle "$base" "$openab_tree" "$platforms"
   local agent_version
@@ -164,13 +185,11 @@ montar() {
   local variant tag digest
   for variant in "$@"; do
     variant_args "$variant"
-    local tags=("$image:commit-$commit-$variant")
-    if [ "$with_version" = 1 ]; then
-      tags+=("$image:$version-$variant" "$image:latest-$variant")
-    fi
-    local tag_flags=()
-    for tag in "${tags[@]}"; do tag_flags+=(-t "$tag"); done
-    dk buildx build --platform "$platforms" --push "${tag_flags[@]}" "${labels[@]}" \
+    # The build pushes only the commit tag. The version tag is added afterwards, right
+    # after confirming it does not exist, so a published version is never rebuilt
+    # in place.
+    local commit_tag="$image:commit-$commit-$variant"
+    dk buildx build --platform "$platforms" --push -t "$commit_tag" "${labels[@]}" \
       --build-arg "BASE_IMAGE=$base" \
       --build-arg "OPENAB_BUILD_SHA=${openab_tree:0:12}" \
       --build-arg "RUNTIME_PROVIDER=$variant" \
@@ -185,27 +204,22 @@ montar() {
       src/apps/runtime/image
     digest=$(jq -r '."containerimage.digest"' "meta-$variant.json")
     [[ "$digest" == sha256:* ]] || fail "sem digest para $variant"
-    for tag in "${tags[@]}"; do
-      [ "$(digest_of "$tag")" = "$digest" ] || fail "$tag não aponta para $digest"
+    [ "$(digest_of "$commit_tag")" = "$digest" ] || fail "$commit_tag não aponta para $digest"
+    record "$commit_tag" "$digest" "$variant"
+    if [ "$with_version" = 1 ]; then
+      tag="$image:$version-$variant"
+      require_absent "$tag"
+      dk buildx imagetools create -t "$tag" "$image@$digest" >/dev/null
+      [ "$(digest_of "$tag")" = "$digest" ] ||
+        fail "$tag não aponta para $digest; outra publicação gravou a mesma versão ao mesmo tempo"
       record "$tag" "$digest" "$variant"
-    done
+      dk buildx imagetools create -t "$image:latest-$variant" "$image@$digest" >/dev/null
+      [ "$(digest_of "$image:latest-$variant")" = "$digest" ] || fail "$image:latest-$variant não aponta para $digest"
+      record "$image:latest-$variant" "$digest" "$variant"
+    fi
   done
 }
 
-copiar() {
-  local image=$1 source=$2 version=$3
-  shift 3
-  local variant from digest
-  for variant in "$@"; do
-    from="$source:$version-$variant"
-    digest=$(digest_of "$from")
-    [[ "$digest" == sha256:* ]] || fail "sem digest para $from"
-    dk buildx imagetools create -t "$image:$version-$variant" "$from@$digest"
-    [ "$(digest_of "$image:$version-$variant")" = "$digest" ] ||
-      fail "a cópia de $from mudou o digest"
-    record "$image:$version-$variant" "$digest" "$variant"
-  done
-}
 
 mode=${1:-}
 [ $# -gt 0 ] && shift
@@ -213,10 +227,6 @@ case "$mode" in
   montar)
     [ $# -ge 7 ] || fail 'argumentos de montar incompletos'
     montar "$@"
-    ;;
-  copiar)
-    [ $# -ge 4 ] || fail 'argumentos de copiar incompletos'
-    copiar "$@"
     ;;
   *) fail "modo desconhecido: ${mode:-nenhum}" ;;
 esac

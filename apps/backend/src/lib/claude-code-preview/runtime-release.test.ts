@@ -143,18 +143,20 @@ test('each provider follows the newest release that published it', async () => {
   }
 })
 
-test('the optional read token reaches only the GitHub API, and its absence is no error', async () => {
+test('the optional read token reaches only the GitHub API, never through a redirect, and its absence is no error', async () => {
   const { config } = await import('@/config')
   const { latestCliRelease, latestRuntimeRelease, resetRuntimeReleaseCache } =
     await import('./runtime-release')
   const originalFetch = globalThis.fetch
   const originalToken = config.mexericaRuntimeReleases.releasesToken
-  const seen: { url: string; authorization: string | null }[] = []
+  const seen: { url: string; authorization: string | null; redirect?: RequestInit['redirect'] }[] =
+    []
 
   globalThis.fetch = (async (url: FetchInput, init?: RequestInit) => {
     seen.push({
       url: url instanceof Request ? url.url : url.toString(),
       authorization: new Headers(init?.headers).get('authorization'),
+      redirect: init?.redirect,
     })
 
     return new Response('', { status: 404 })
@@ -176,6 +178,7 @@ test('the optional read token reaches only the GitHub API, and its absence is no
     for (const request of seen) {
       expect(request.url.startsWith(`${RELEASES_API}?`)).toBe(true)
       expect(request.authorization).toBe('Bearer read-only')
+      expect(request.redirect).toBe('error')
     }
   } finally {
     config.mexericaRuntimeReleases.releasesToken = originalToken

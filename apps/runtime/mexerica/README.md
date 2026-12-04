@@ -25,7 +25,8 @@ apps/runtime/mexerica/publicar-no-boat.sh montar --com-versao
 
 - Monta o commit atual de `origin/main`. `--commit <rev>` escolhe outro, desde que já esteja na `main`.
 - A versão sai de `apps/runtime/package.json`. Cada variante recebe `<versão>-<variante>`, `latest-<variante>` e `commit-<sha>-<variante>`. Sem `--com-versao`, só a marca do commit.
-- Uma versão já publicada não é sobrescrita. `--substituir` refaz a mesma versão de propósito; prefira subir o número em `package.json`.
+- Uma versão já publicada nunca é sobrescrita. A montagem grava só a marca do commit; a marca da versão é criada depois, logo após o registro confirmar (resposta 404) que ela não existe, e conferida em seguida. Qualquer outra resposta do registro interrompe a publicação. Para refazer, suba o número em `package.json`.
+- O que roda com o token vem da `main` revisada: o script recusa rodar se ele mesmo difere do da `main`, e o montador enviado ao Boat sai do commit publicado. A base do `openab` é publicada sempre para as duas arquiteturas e entra na imagem pelo digest.
 - `--variantes "claude-code codex"` limita as variantes; `--plataformas linux/amd64` pula o arm64; `--tamanho xlarge` usa uma máquina maior (padrão `large`).
 - O `arm64` é montado por emulação na máquina x86 do Boat. A primeira montagem compila o `openab` nas duas arquiteturas e demora; as seguintes reusam a base enquanto `apps/runtime/openab` não mudar.
 
@@ -38,16 +39,6 @@ No fim, o script confere no registro, de fora da máquina de montagem, que cada 
 ```
 
 Para o servidor, use sempre a referência imutável `ghcr.io/guilherme-vasques-ltda/mexerica-runtime@sha256:...` ou confira o digest depois do `pull`.
-
-## Copiar uma versão já publicada por outra fonte
-
-Para manter uma versão que um servidor já usa, sem montar de novo:
-
-```sh
-apps/runtime/mexerica/publicar-no-boat.sh copiar --de ghcr.io/nuphos/runtime --versao 0.1.85
-```
-
-A cópia mantém o mesmo digest da origem (o script falha se mudar), então o servidor recebe exatamente a mesma imagem. Ela não recebe `latest-<variante>`.
 
 ## Conferir uma imagem
 
