@@ -3,6 +3,7 @@ import type {
   CatalogConnection,
   CatalogConnectionResult,
   CatalogPage,
+  CatalogWaitingChoice,
 } from './composio/contract'
 import type {
   ConnectionNameTarget,
@@ -17,6 +18,7 @@ export type MexericaWindowApi = {
   atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>
   atlasStartCatalogConnection(teamId: string, toolkit: string, again?: string): Promise<void>
   atlasCatalogConnectionAsNew(state: string): Promise<CatalogConnectionResult>
+  atlasWaitingCatalogConnections(teamId: string): Promise<CatalogWaitingChoice[]>
   atlasForgetCatalogConnection(state: string): Promise<void>
   atlasRemoveCatalogConnection(teamId: string, id: string): Promise<void>
   onCatalogConnectionDeepLink(cb: (payload: CatalogConnectionResult) => void): () => void

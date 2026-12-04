@@ -19,6 +19,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:startCatalogConnection', teamId, toolkit, again),
     atlasCatalogConnectionAsNew: (state: string) =>
       ipcRenderer.invoke('atlas:catalogConnectionAsNew', state),
+    atlasWaitingCatalogConnections: (teamId: string) =>
+      ipcRenderer.invoke('atlas:waitingCatalogConnections', teamId),
     atlasForgetCatalogConnection: (state: string) =>
       ipcRenderer.invoke('atlas:forgetCatalogConnection', state),
     atlasRemoveCatalogConnection: (teamId: string, id: string) =>

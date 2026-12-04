@@ -216,6 +216,11 @@ export function CatalogConnections({ teamId }: { teamId: string }) {
   )
 
   if (!enabled || !Array.isArray(connections)) return null
+  const otherAccountOrigin = back.otherAccount
+    ? (rows.find(({ id }) => id === back.otherAccount?.reconnect)?.displayName ??
+      rows.find(({ toolkit }) => toolkit === back.otherAccount?.toolkit)?.serviceName ??
+      back.otherAccount.toolkit)
+    : ''
 
   return (
     <section className="mt-6">
@@ -272,11 +277,11 @@ export function CatalogConnections({ teamId }: { teamId: string }) {
       <ConfirmDialog
         open={back.otherAccount !== null}
         title={t('Another account was connected')}
-        description={t(
+        description={`${otherAccountOrigin} · ${t(
           'The account that came back is not the one you were reconnecting. Add it as a new connection?',
-        )}
+        )}`}
         confirmLabel={t('Add as new')}
-        onClose={back.discard}
+        onClose={() => void back.discard()}
         onConfirm={() => void back.keepAsNew()}
       />
     </section>

@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useSyncExternalStore } from 'react'
+import { useEffect } from 'react'
 
 import { api } from '../../api'
 import { parseAtlasError } from '../../api/errors'
@@ -102,72 +102,46 @@ export function useRemoveCatalogConnection(teamId: string) {
   )
 }
 
-// Choices still waiting for the member, by team, so a return for another team is kept until
-// that team's page asks, the member decides, or the flow expires in the main process.
-const waitingByTeam = new Map<string, string[]>()
-const waitingListeners = new Set<() => void>()
-let waitingVersion = 0
-
-function setTeamWaiting(teamId: string, update: (states: string[]) => string[]) {
-  const next = update(waitingByTeam.get(teamId) ?? [])
-
-  if (next.length > 0) waitingByTeam.set(teamId, next)
-  else waitingByTeam.delete(teamId)
-  waitingVersion += 1
-  for (const listener of waitingListeners) listener()
-}
-
-function subscribeWaiting(listener: () => void) {
-  waitingListeners.add(listener)
-
-  return () => {
-    waitingListeners.delete(listener)
-  }
-}
-
 /**
- * Listens for the browser coming back. Returns the state waiting for the member's choice when
- * Composio connected another account than the one being reconnected. A return for a flow
- * another team started waits for that team's page.
+ * Listens for the browser coming back. The choices waiting for the member ("another account
+ * was connected") live in the main process by team, so any window of that team shows them
+ * and an expired flow no longer does.
  */
 export function useCatalogConnectionReturn(teamId: string, enabled: boolean) {
-  useSyncExternalStore(subscribeWaiting, () => waitingVersion)
-  const otherAccount = waitingByTeam.get(teamId)?.[0] ?? null
+  const waiting = useQuery(
+    {
+      queryKey: [...catalogKey(teamId), 'waiting'],
+      queryFn: () => api.atlasWaitingCatalogConnections(teamId),
+      enabled,
+      refetchInterval: 60 * 1000,
+    },
+    queryClient,
+  ).data
+  const otherAccount = waiting?.[0] ?? null
 
   useEffect(() => {
     if (!enabled) return
     const handle = (result: CatalogConnectionResult) => {
-      const owner = result.teamId ?? teamId
-      const reason = 'connection' in result ? null : catalogConnectError(result.error)
-
-      if (reason === 'other_account' && result.state) {
-        const { state } = result
-
-        setTeamWaiting(owner, (states) => (states.includes(state) ? states : [...states, state]))
-      }
-      if (owner !== teamId) return
       void refreshCatalog(teamId)
+      if (result.teamId !== undefined && result.teamId !== teamId) return
       if ('connection' in result) {
         toast.success(t('{name} connected', { name: result.connection.displayName }))
-      } else if (reason && reason !== 'other_account') {
-        showConnectError(reason)
+
+        return
       }
+      const reason = catalogConnectError(result.error)
+
+      if (reason !== 'other_account') showConnectError(reason)
     }
 
     return api.onCatalogConnectionDeepLink(handle)
   }, [enabled, teamId])
 
-  const done = (state: string) =>
-    setTeamWaiting(teamId, (states) => states.filter((s) => s !== state))
-
   return {
     otherAccount,
     keepAsNew: async () => {
       if (!otherAccount) return
-      const state = otherAccount
-
-      done(state)
-      const result = await api.atlasCatalogConnectionAsNew(state)
+      const result = await api.atlasCatalogConnectionAsNew(otherAccount.state)
 
       void refreshCatalog(teamId)
       if ('connection' in result) {
@@ -178,10 +152,10 @@ export function useCatalogConnectionReturn(teamId: string, enabled: boolean) {
         showConnectError(reason === 'other_account' ? 'failed' : reason)
       }
     },
-    discard: () => {
+    discard: async () => {
       if (!otherAccount) return
-      void api.atlasForgetCatalogConnection(otherAccount)
-      done(otherAccount)
+      await api.atlasForgetCatalogConnection(otherAccount.state)
+      void refreshCatalog(teamId)
     },
   }
 }

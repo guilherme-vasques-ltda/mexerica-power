@@ -28,6 +28,8 @@ export type CatalogCapabilities = { catalog: boolean; connections: boolean }
  * What the main process reports after the browser returns to the app. `teamId` is the team that
  * started the flow; a result without it belongs to no known flow.
  */
+export type CatalogWaitingChoice = { state: string; toolkit: string; reconnect?: string }
+
 export type CatalogConnectionResult =
   | { state: string; teamId: string; connection: CatalogConnection }
   | { state: string | null; teamId?: string; error: string }

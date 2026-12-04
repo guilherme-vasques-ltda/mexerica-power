@@ -60,6 +60,8 @@ export const appChannels = {
     catalog.startCatalogConnection(teamId, toolkit, again).then(openExternal),
   'atlas:catalogConnectionAsNew': (_e: unknown, state: string) =>
     catalog.completeCatalogConnectionAsNew(state),
+  'atlas:waitingCatalogConnections': (_e: unknown, teamId: string) =>
+    catalog.waitingCatalogConnections(teamId),
   'atlas:forgetCatalogConnection': (_e: unknown, state: string) =>
     catalog.forgetCatalogConnection(state),
   'atlas:removeCatalogConnection': (_e: unknown, teamId: string, id: string) =>

@@ -43,6 +43,8 @@ export const appApi = {
   atlasStartCatalogConnection: (teamId: string, toolkit: string, again?: string) =>
     window.api.atlasStartCatalogConnection(teamId, toolkit, again),
   atlasCatalogConnectionAsNew: (state: string) => window.api.atlasCatalogConnectionAsNew(state),
+  atlasWaitingCatalogConnections: (teamId: string) =>
+    window.api.atlasWaitingCatalogConnections(teamId),
   atlasForgetCatalogConnection: (state: string) => window.api.atlasForgetCatalogConnection(state),
   atlasRemoveCatalogConnection: (teamId: string, id: string) =>
     window.api.atlasRemoveCatalogConnection(teamId, id),

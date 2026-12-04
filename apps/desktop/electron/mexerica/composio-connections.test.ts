@@ -89,6 +89,10 @@ test('another account on reconnect waits for the member, then adds it as new', a
     await flow.completeCatalogConnectionUrl('mexerica://composio-connection?state=s2&code=c-2'),
     { state: 's2', teamId: 'team1', error: 'composio_identity_mismatch' },
   )
+  assert.deepEqual(flow.waitingCatalogConnections('team1'), [
+    { state: 's2', toolkit: 'notes_app', reconnect: 'old1' },
+  ])
+  assert.deepEqual(flow.waitingCatalogConnections('team2'), [])
   const before = calls.length
 
   // The browser coming back again cannot use the code: only "keep as new" may.

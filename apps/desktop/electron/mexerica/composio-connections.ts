@@ -13,6 +13,7 @@ import { call } from '../atlas/client.ts'
 import type {
   CatalogConnection,
   CatalogConnectionResult,
+  CatalogWaitingChoice,
 } from '../../src/mexerica/composio/contract.ts'
 
 const HOST = 'composio-connection'
@@ -24,7 +25,15 @@ const PENDING_MS = 10 * 60 * 1000
 // "another account was connected" only the member's "keep as new" choice may use the code.
 const pending = new Map<
   string,
-  { teamId: string; expiresAt: number; code?: string; busy?: boolean; mismatch?: boolean }
+  {
+    teamId: string
+    toolkit: string
+    reconnect?: string
+    expiresAt: number
+    code?: string
+    busy?: boolean
+    mismatch?: boolean
+  }
 >()
 
 const teamPath = (teamId: string) => `/teams/${encodeURIComponent(teamId)}/composio-connections`
@@ -92,7 +101,12 @@ export async function startCatalogConnection(
     throw new Error('The server returned a connection link the app does not open.')
   }
   prune()
-  pending.set(started.state, { teamId, expiresAt: Date.now() + PENDING_MS })
+  pending.set(started.state, {
+    teamId,
+    toolkit,
+    ...(reconnect ? { reconnect } : {}),
+    expiresAt: Date.now() + PENDING_MS,
+  })
 
   return started.authorizeUrl
 }
@@ -182,6 +196,26 @@ export async function completeCatalogConnectionAsNew(
   state: string,
 ): Promise<CatalogConnectionResult> {
   return (await complete(state, true)) ?? { state, error: 'composio_connection_in_progress' }
+}
+
+/**
+ * Flows of one team waiting for the member's "keep as new" choice, for any window to ask.
+ * The code stays here; only the state and what was being reconnected leave.
+ */
+export function waitingCatalogConnections(teamId: string): CatalogWaitingChoice[] {
+  prune()
+
+  return [...pending].flatMap(([state, entry]) =>
+    entry.teamId === teamId && entry.mismatch && !entry.busy
+      ? [
+          {
+            state,
+            toolkit: entry.toolkit,
+            ...(entry.reconnect ? { reconnect: entry.reconnect } : {}),
+          },
+        ]
+      : [],
+  )
 }
 
 /** The member gave up on a pending flow: forget its code. */
