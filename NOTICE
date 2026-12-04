@@ -643,6 +643,10 @@ the chat through the app's own link for the configured server:
 - apps/android/app/src/main/java/ai/nuphos/android/session/BotShareShortcuts.kt
 - apps/android/app/src/test/java/ai/nuphos/android/session/BotShareShortcutsTest.kt
 
+Additional inherited test adapted to the required API origin of agent tokens:
+
+- apps/backend/src/routes/board-folders.mongo.test.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

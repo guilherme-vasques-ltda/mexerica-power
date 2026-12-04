@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -139,6 +140,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('team Board folders on MongoDB', 
     expect((await request('DELETE', other(url))).status).toBe(404)
 
     const token = await mintPreviewMcpToken({
+      apiOrigin: 'https://unit-test.invalid',
       userId: EDITOR.toHexString(),
       sessionId: BOT,
       teamId: TEAM.toHexString(),
