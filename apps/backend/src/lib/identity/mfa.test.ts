@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -291,11 +292,11 @@ describe('sign-in', () => {
     expect(sessionsStarted).toEqual([USER_ID])
   })
 
-  test('nuphos.ai gets the challenge, and the session is recorded as the website’s', async () => {
+  test('the web app gets the challenge, and the session is recorded as the website’s', async () => {
     const { secret } = await enroll()
     const res = await post('/auth/google/sign-in', {
       code: 'google-code',
-      redirectUri: 'https://nuphos.ai/api/google/callback',
+      redirectUri: 'https://web.mexerica.app/api/google/callback',
     })
     const [error] = (
       (await res.json()) as {

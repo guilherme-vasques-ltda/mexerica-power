@@ -62,5 +62,6 @@ test('the main connector cards and search exclude disabled connectors', () => {
   }
   assert.ok(cards.includes('figma'))
   assert.ok(keys(connectorSuggestions('figma', installed)).includes('figma'))
-  assert.ok(keys(connectorSuggestions('', installed)).includes('aws'))
+  assert.ok(keys(connectorSuggestions('', installed)).includes('gcp'))
+  assert.ok(!keys(connectorSuggestions('', installed)).includes('aws'))
 })

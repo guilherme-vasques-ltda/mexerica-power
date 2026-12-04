@@ -125,8 +125,12 @@ const inUse = async (dir, byHome) => {
     const env = await fs.readFile('/proc/' + pid + '/environ', 'utf8').catch(() => null)
     if (env === null || cwd === '') {
       if (!inTree) continue
-      const stat = await fs.readFile('/proc/' + pid + '/stat', 'utf8').catch(() => '')
-      if (!stat || stat.slice(stat.lastIndexOf(')') + 2).split(' ')[6] & 4) continue
+      // Only a process confirmed gone or exiting is passed over; a stat that cannot be read keeps the home.
+      const stat = await fs
+        .readFile('/proc/' + pid + '/stat', 'utf8')
+        .catch((err) => (err.code === 'ENOENT' || err.code === 'ESRCH' ? null : ''))
+      if (stat === null || (stat && stat.slice(stat.lastIndexOf(')') + 2).split(' ')[6] & 4))
+        continue
       const comm = await fs.readFile('/proc/' + pid + '/comm', 'utf8').catch(() => '?')
       unreadable = pid + ' ' + comm.trim()
       return true

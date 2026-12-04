@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // What an imported routine becomes: a cron or an email and calendar Trigger, or, for an event
 // whose account is not connected yet, a memory the Bot keeps to create the Trigger later.
 import { composioTriggersConfigured, isComposioTriggerEvent } from '@/lib/composio-triggers'
 import { isValidCronExpression } from '@/lib/cron'
 import { AppError } from '@/lib/errors'
+import { importedEventTriggersAllowed } from '@/mexerica/imported-event-triggers'
 
 import type { ImportedBot } from './manifest'
 
@@ -15,6 +17,8 @@ export function triggerKind({ schedule, timeZone }: Routine) {
       ? { triggerType: 'cron' as const, cronExpression: schedule.expression, timeZone }
       : null
   if (schedule.kind !== 'event' || !isComposioTriggerEvent(schedule.event)) return null
+  // Mexerica keeps imported email and calendar routines manual (MEP-50).
+  if (!importedEventTriggersAllowed()) return null
   // Without Composio on this server there is nothing to set up later either.
   if (!composioTriggersConfigured()) return null
 

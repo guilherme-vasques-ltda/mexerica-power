@@ -70,7 +70,11 @@ export class LocalRuntimeController {
           agents: this.agents,
         },
       )
-    this.deps = withVaultToken(deps, () => this.userId)
+    this.deps = withVaultToken(
+      deps,
+      () => this.userId,
+      () => this.revision,
+    )
     this.usage = createUsageSampler(
       this.agents,
       {

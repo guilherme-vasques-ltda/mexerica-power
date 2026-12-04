@@ -285,7 +285,7 @@ private struct ShareSheet: View {
     var body: some View {
         VStack(spacing: 0) {
             ZStack {
-                Text("Nuphos").font(.headline).foregroundStyle(Theme.heading)
+                Text(verbatim: "Mexerica").font(.headline).foregroundStyle(Theme.heading)
                 HStack {
                     Spacer()
                     Button(action: cancel) {

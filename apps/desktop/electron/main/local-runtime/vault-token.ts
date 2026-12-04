@@ -20,6 +20,11 @@ import type { LocalAgentProvider } from './agent-cli.ts'
  * Windows a pipe with a random name), and only with the key in its environment.
  */
 export function serveVaultToken(read: () => Promise<string | null>): Record<string, string> {
+  return openVaultSocket(read).env
+}
+
+/** `serveVaultToken`, with `close` to stop answering and remove the socket. */
+function openVaultSocket(read: () => Promise<string | null>) {
   const key = randomBytes(32).toString('hex')
   const dir =
     process.platform === 'win32' ? null : mkdtempSync(path.join(os.tmpdir(), 'mexerica-vault-'))
@@ -46,10 +51,24 @@ export function serveVaultToken(read: () => Promise<string | null>): Record<stri
   })
   server.listen(pipe)
   server.unref()
-  if (dir) process.once('exit', () => rmSync(dir, { recursive: true, force: true }))
+  const remove = () => {
+    if (dir) rmSync(dir, { recursive: true, force: true })
+  }
 
-  return { NUPHOS_VAULT_SOCKET: pipe, NUPHOS_VAULT_KEY: key }
+  process.once('exit', remove)
+
+  return {
+    env: { NUPHOS_VAULT_SOCKET: pipe, NUPHOS_VAULT_KEY: key },
+    close: () => {
+      server.close()
+      process.off('exit', remove)
+      remove()
+    },
+  }
 }
+
+/** The token socket a Claude Code agent was handed, and the account and session it serves. */
+type Served = { userId: string; session: unknown } & ReturnType<typeof openVaultSocket>
 
 /** A Vault item shared with this computer, by its owner's id and its name. */
 export type VaultRef = { owner: string; item: string }
@@ -100,28 +119,57 @@ export function movedVaultRef(
 export function withVaultToken(
   deps: LocalRuntimeControllerDeps,
   user: () => string | null,
+  session: () => unknown = user,
 ): LocalRuntimeControllerDeps {
   const { vault } = deps
 
   if (!vault) return deps
-  const ref = () => {
-    const userId = user()
-
-    return userId ? readVaultRef(userDir(deps.dataDir(), userId)) : undefined
-  }
-  const read = () => {
-    const chosen = ref()
+  const refOf = (userId: string | null) =>
+    userId ? readVaultRef(userDir(deps.dataDir(), userId)) : undefined
+  const ref = () => refOf(user())
+  const readOf = (userId: string | null) => {
+    const chosen = refOf(userId)
 
     return chosen ? readClaudeToken(vault, chosen) : Promise.resolve(null)
   }
-  let socket: Record<string, string> | undefined
+  const read = () => readOf(user())
+  let served: Served | undefined
+  const revoke = () => {
+    served?.close()
+    served = undefined
+  }
+  // A socket answers only in the session that opened it: the same account in the same session,
+  // checked again before a token read is sent. A new session, a switch of account, sign-out or
+  // a stopped agent closes it, and a key handed out before reads nothing.
+  const valid = (entry: Served) =>
+    served === entry && user() === entry.userId && session() === entry.session
   // Only Claude Code with a token is told of one: a socket in its environment means a token, and
   // the computer's other agents never see it.
   const withToken = (provider: LocalAgentProvider, env: NodeJS.ProcessEnv) => {
-    if (provider !== 'claude-code' || !ref()) return env
-    socket ??= serveVaultToken(read)
+    const userId = user()
 
-    return { ...env, ...socket }
+    if (provider !== 'claude-code' || !userId || !refOf(userId)) return env
+    if (served && !valid(served)) revoke()
+    if (!served) {
+      const opened = { userId, session: session() }
+      const entry: Served = {
+        ...opened,
+        ...openVaultSocket(async () => {
+          if (!valid(entry)) {
+            if (served === entry) revoke()
+
+            return null
+          }
+          const token = await readOf(userId)
+
+          return valid(entry) ? token : null
+        }),
+      }
+
+      served = entry
+    }
+
+    return { ...env, ...served.env }
   }
 
   return {
@@ -136,12 +184,20 @@ export function withVaultToken(
     },
     createProcess: () => {
       const process = deps.createProcess()
+      let provider: LocalAgentProvider | undefined
 
       return {
         ...process,
-        start: (options) =>
-          process.start({ ...options, env: withToken(options.provider, options.env) }),
-        stop: () => process.stop(),
+        start: (options) => {
+          provider = options.provider
+
+          return process.start({ ...options, env: withToken(options.provider, options.env) })
+        },
+        stop: () => {
+          if (provider === 'claude-code') revoke()
+
+          return process.stop()
+        },
         onExit: (listener) => process.onExit(listener),
       }
     },
