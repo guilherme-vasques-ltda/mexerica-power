@@ -5,6 +5,7 @@ import { Button } from '../components/ui/button'
 import { InputGroup, InputGroupInput } from '../components/ui/input-group'
 import { t } from '../i18n'
 
+import { connectionRenameError } from './connection-names'
 import { useConnectionRename } from './use-connection-names'
 
 import type { ConnectionNameEntry } from './use-connection-names'
@@ -20,7 +21,8 @@ function RenameForm({
   onClose: () => void
   onPending: (pending: boolean) => void
 }) {
-  const [name, setName] = useState(connection.name ?? '')
+  const [opened] = useState(connection)
+  const [name, setName] = useState(opened.name ?? '')
   const mutation = useConnectionRename(teamId)
   const fieldId = `connection-name-${connection.id}`
 
@@ -35,14 +37,20 @@ function RenameForm({
         onPending(true)
         mutation.mutate(
           {
-            target: connection.target,
+            target: opened.target,
             change: {
-              id: connection.id,
+              id: opened.id,
               name: trimmed ? trimmed : null,
-              revision: connection.revision,
+              revision: opened.revision,
             },
           },
-          { onSuccess: onClose, onSettled: () => onPending(false) },
+          {
+            onSuccess: onClose,
+            onError: (err) => {
+              if (connectionRenameError(err) === 'stale') onClose()
+            },
+            onSettled: () => onPending(false),
+          },
         )
       }}
     >
