@@ -179,3 +179,8 @@ export async function readOpenCodeConfig(executable, env, cwd) {
     throw new Error('Could not validate the effective OpenCode configuration.')
   }
 }
+
+export function reportOpenCodeStderr(stderr, log) {
+  stderr.once('data', () => log('OpenCode wrote diagnostics; raw output omitted.'))
+  stderr.resume()
+}
