@@ -68,8 +68,13 @@ export const BOX_INSTALL_COMMAND = [
     `( ${AGENTS.join('\n')}\n) & agents=$!`,
     // Always the newest CLI, so the same step installs a Box and updates one. Only the Mexerica
     // installer the deployment names; without it the step fails instead of fetching another.
+    // Under set -e: a missing URL or a failed download stops the step. No redirects, so the
+    // script that runs is the one on the named host.
     'test -n "$MEXERICA_CLI_INSTALL_URL"',
-    'curl -q -fsSL --proto \'=https\' -- "$MEXERICA_CLI_INSTALL_URL" | NUPHOS_INSTALL_DIR="$HOME/.local/bin" sh',
+    'cli_installer="$(mktemp)"',
+    'curl -q -fsSL --max-redirs 0 --proto \'=https\' -o "$cli_installer" -- "$MEXERICA_CLI_INSTALL_URL"',
+    'NUPHOS_INSTALL_DIR="$HOME/.local/bin" sh "$cli_installer"',
+    'rm -f "$cli_installer"',
     // So `nuphos` also works in the Box\'s own terminal, not only in the commands run here.
     'grep -q .local/bin "$HOME/.profile" 2>/dev/null || echo \'export PATH="$HOME/.local/bin:$PATH"\' >> "$HOME/.profile"',
     'wait $agents',
@@ -188,8 +193,14 @@ export function requireBackendUrl(): string {
   return url
 }
 
+/** Starting an existing Box installs nothing, so it needs no installer. */
+export function boxesReachable(): boolean {
+  return config.box.instabox !== null && boxBackendUrl() !== undefined
+}
+
+/** Ordering or updating a Box installs the CLI, so it also needs the Mexerica installer. */
 export function boxesAvailable(): boolean {
-  return config.box.instabox !== null && boxBackendUrl() !== undefined && !!boxCliInstaller()
+  return boxesReachable() && !!boxCliInstaller()
 }
 
 export function requireBoxesAvailable(available = boxesAvailable()): void {

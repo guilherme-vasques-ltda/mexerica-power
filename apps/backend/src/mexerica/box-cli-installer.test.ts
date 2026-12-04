@@ -1,7 +1,12 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test'
 
 import { config } from '@/config'
-import { boxesAvailable, downloadEnv } from '@/lib/agent/devices/box-instabox-client'
+import {
+  BOX_INSTALL_COMMAND,
+  boxesAvailable,
+  boxesReachable,
+  downloadEnv,
+} from '@/lib/agent/devices/box-instabox-client'
 
 const saved = {
   instabox: config.box.instabox,
@@ -28,6 +33,17 @@ describe('Box CLI installer', () => {
     config.agent.cliInstallUrl = undefined
     expect(boxesAvailable()).toBe(false)
     expect(downloadEnv()).toEqual({})
+  })
+
+  test('an existing Box still starts without an installer, since starting installs nothing', () => {
+    config.agent.cliInstallUrl = undefined
+    expect(boxesReachable()).toBe(true)
+  })
+
+  test('the installer is fetched without redirects into a file, and a failed fetch fails the step', () => {
+    expect(BOX_INSTALL_COMMAND).toContain('--max-redirs 0')
+    expect(BOX_INSTALL_COMMAND).not.toMatch(/MEXERICA_CLI_INSTALL_URL"\s*\|/u)
+    expect(BOX_INSTALL_COMMAND.startsWith('set -e\n')).toBe(true)
   })
 
   test('an installer off the Mexerica hosts is not used', () => {

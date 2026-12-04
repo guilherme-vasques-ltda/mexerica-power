@@ -645,6 +645,7 @@ collector and a Box installs only the configured Mexerica CLI installer:
 - apps/backend/src/lib/telemetry/report.test.ts
 - apps/backend/src/test-preload.ts
 - apps/backend/src/lib/claude-code-preview/box-update.test.ts
+- apps/backend/src/lib/agent/devices/box-update-sweep.ts
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

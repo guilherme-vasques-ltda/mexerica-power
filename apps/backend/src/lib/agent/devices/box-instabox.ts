@@ -19,6 +19,7 @@ import {
   AGENT_COMMAND,
   QUICK_TIMEOUT_MS,
   boxesAvailable,
+  boxesReachable,
   busy,
   downloadEnv,
   killBoxMachine,
@@ -37,7 +38,7 @@ import type { createBox } from './box-instabox-create'
 import type { BoxState } from './box-instabox-state'
 import type { AgentDevice, AgentDeviceBox } from './store'
 
-export { boxBackendUrl, boxesAvailable } from './box-instabox-client'
+export { boxBackendUrl, boxesAvailable, boxesReachable } from './box-instabox-client'
 export { createBox } from './box-instabox-create'
 export { boxPausedBy, boxState } from './box-instabox-state'
 export type { BoxState } from './box-instabox-state'
@@ -56,6 +57,8 @@ export type BoxProvider = {
   heal: (userId: string, deviceId: string) => void
   /** Whether Boxes can be ordered here: a provider and a public URL for the machine to dial. */
   available: () => boolean
+  /** Whether an existing Box can start again; it installs nothing, so no installer is needed. */
+  reachable?: () => boolean
   state: (device: AgentDevice, online: boolean) => Promise<BoxState | 'gone'>
   /** Why instabox paused the machine on its own (`memory_pressure`, …); undefined if a person did. */
   pausedBy: (device: AgentDevice) => Promise<string | undefined>
@@ -83,7 +86,7 @@ const lastHeal = new Map<string, number>()
 
 /** A running machine whose host is not connected gets its host started again, at most once a minute. */
 export function healBox(userId: string, deviceId: string): void {
-  if (!boxesAvailable()) return
+  if (!boxesReachable()) return
   const now = Date.now()
 
   if (now - (lastHeal.get(deviceId) ?? 0) < 60_000) return
@@ -120,7 +123,7 @@ export async function pauseBox(userId: string, deviceId: string): Promise<AgentD
  * its processes. An update runs BOX_UPDATE_COMMAND, which restarts the host on the newest CLI.
  */
 export async function resumeBox(userId: string, deviceId: string, command = AGENT_COMMAND) {
-  requireBoxesAvailable()
+  requireBoxesAvailable(command === AGENT_COMMAND ? boxesReachable() : boxesAvailable())
   const device = requireBox(await getAgentDevice(userId, deviceId), deviceId)
   const sandboxId = requireMachine(device)
 

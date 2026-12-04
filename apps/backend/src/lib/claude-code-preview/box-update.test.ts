@@ -126,7 +126,7 @@ describe('Box update', () => {
     // One install step for create and update: it always fetches the newest CLI.
     expect(BOX_INSTALL_COMMAND).toContain('test -n "$MEXERICA_CLI_INSTALL_URL"')
     expect(BOX_INSTALL_COMMAND).toContain(
-      '-- "$MEXERICA_CLI_INSTALL_URL" | NUPHOS_INSTALL_DIR="$HOME/.local/bin" sh',
+      'NUPHOS_INSTALL_DIR="$HOME/.local/bin" sh "$cli_installer"',
     )
     expect(BOX_INSTALL_COMMAND).not.toContain('nuphos.ai')
     expect(BOX_INSTALL_COMMAND).not.toContain('command -v nuphos')

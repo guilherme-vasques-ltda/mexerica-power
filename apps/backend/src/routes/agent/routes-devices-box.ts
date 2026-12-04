@@ -203,7 +203,7 @@ export function createAgentDeviceBoxRoutes(deps: AgentDeviceRouteDependencies) {
     )
     const box = requireBoxes()
 
-    requireBoxesAvailable(box.available())
+    requireBoxesAvailable((box.reachable ?? box.available)())
     const device = await box.resume(target.userId, target.deviceId)
 
     return c.json(await viewOrGone(device))
