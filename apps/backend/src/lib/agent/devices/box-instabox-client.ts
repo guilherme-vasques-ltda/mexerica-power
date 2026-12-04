@@ -72,7 +72,7 @@ export const BOX_INSTALL_COMMAND = [
     // script that runs is the one on the named host.
     'test -n "$MEXERICA_CLI_INSTALL_URL"',
     'cli_installer="$(mktemp)"',
-    'curl -q -fsSL --max-redirs 0 --proto \'=https\' -o "$cli_installer" -- "$MEXERICA_CLI_INSTALL_URL"',
+    '[ "$(curl -q -fsSL --max-redirs 0 --proto \'=https\' -w \'%{http_code}\' -o "$cli_installer" -- "$MEXERICA_CLI_INSTALL_URL")" = 200 ]',
     'NUPHOS_INSTALL_DIR="$HOME/.local/bin" sh "$cli_installer"',
     'rm -f "$cli_installer"',
     // So `nuphos` also works in the Box\'s own terminal, not only in the commands run here.

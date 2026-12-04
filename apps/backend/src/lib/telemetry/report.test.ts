@@ -116,4 +116,23 @@ describe('health report', () => {
     expect(await sendHealthReport('{}', () => Promise.resolve())).toBe(false)
     expect(fetchMock).not.toHaveBeenCalled()
   })
+
+  test('sends nothing to a collector that is not HTTPS', async () => {
+    const fetchMock = mock(() => Promise.resolve(new Response('', { status: 202 })))
+
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    config.telemetry.url = 'http://telemetry.test/v1/reports'
+    expect(await sendHealthReport('{}', () => Promise.resolve())).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  test('never follows a redirect, so the key reaches only the collector', async () => {
+    const fetchMock = mock((_url: string, _init: RequestInit) =>
+      Promise.resolve(new Response('', { status: 202 })),
+    )
+
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    expect(await sendHealthReport('{}')).toBe(true)
+    expect(fetchMock.mock.calls[0]?.[1]?.redirect).toBe('error')
+  })
 })

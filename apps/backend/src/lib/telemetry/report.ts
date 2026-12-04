@@ -159,9 +159,20 @@ export async function buildHealthReport(
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
+/** The collector, only over HTTPS: the report carries the instance key. */
+function collectorUrl(): string | undefined {
+  const url = config.telemetry.url
+
+  try {
+    return url && new URL(url).protocol === 'https:' ? url : undefined
+  } catch {
+    return undefined
+  }
+}
+
 /** POSTs with bounded retries; never throws. Returns whether it was delivered. */
 export async function sendHealthReport(body: string, wait = sleep): Promise<boolean> {
-  const url = config.telemetry.url
+  const url = collectorUrl()
 
   if (!url) return false
   let status: number | undefined
@@ -178,6 +189,8 @@ export async function sendHealthReport(body: string, wait = sleep): Promise<bool
           authorization: `Bearer ${config.telemetry.key ?? ''}`,
         },
         body,
+        // The key goes only to the configured collector, never to where it redirects.
+        redirect: 'error',
         signal: AbortSignal.timeout(10_000),
       })
 
@@ -215,7 +228,7 @@ export async function reportHealth(now = Date.now()): Promise<void> {
     .catch(() => {})
 }
 
-const telemetryConfigured = () => Boolean(config.telemetry.key && config.telemetry.url)
+const telemetryConfigured = () => Boolean(config.telemetry.key && collectorUrl())
 
 let timer: ReturnType<typeof setInterval> | undefined
 let reporting = false
