@@ -85,7 +85,7 @@ test('a container handed a join token runs the CLI host instead, as a Box does',
 
   // The command it was given (openab) never runs, and no runtime password is made.
   assert.deepEqual(env.argv, [])
-  assert.equal(env.env.NUPHOS_AGENT_HOME, join(home, '.local/share/nuphos/agent'))
+  assert.equal(env.env.NUPHOS_AGENT_HOME, join(home, '.local/share/mexerica/agent'))
   assert.equal(env.env.NUPHOS_JOIN_TOKEN, 'nbj_token')
   assert.equal(env.env.OPENAB_ACP_CONTROL_KEY, undefined)
   assert.equal(existsSync(keyFile), false)
@@ -93,9 +93,9 @@ test('a container handed a join token runs the CLI host instead, as a Box does',
 
 test('back on the direct path, the credential of an earlier join is dropped', () => {
   const home = mkdtempSync(join(tmpdir(), 'nuphos-home-'))
-  const credential = join(home, '.local/share/nuphos/agent/device-credential.json')
+  const credential = join(home, '.local/share/mexerica/agent/device-credential.json')
 
-  mkdirSync(join(home, '.local/share/nuphos/agent'), { recursive: true })
+  mkdirSync(join(home, '.local/share/mexerica/agent'), { recursive: true })
   writeFileSync(credential, '{}')
   start({ HOME: home }, home)
   assert.equal(existsSync(credential), false)

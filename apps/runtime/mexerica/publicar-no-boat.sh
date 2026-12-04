@@ -48,6 +48,14 @@ done
 [ -n "${MEXERICA_GHCR_PUBLISH_TOKEN:-}" ] || fail 'defina MEXERICA_GHCR_PUBLISH_TOKEN'
 for tool in git jq curl boat; do command -v "$tool" >/dev/null || fail "falta o comando $tool"; done
 
+# Everything that runs with the publish token comes from the reviewed main: this
+# launcher and the registry helper must match it, and the builder is taken from the commit being published.
+git -C "$REPO" fetch --quiet origin main
+cmp -s "$0" <(git -C "$REPO" show origin/main:apps/runtime/mexerica/publicar-no-boat.sh) ||
+  fail 'este publicar-no-boat.sh difere do da main do origin; rode o da main'
+cmp -s "$HERE/registro.sh" <(git -C "$REPO" show origin/main:apps/runtime/mexerica/registro.sh) ||
+  fail 'este registro.sh difere do da main do origin; rode o da main'
+
 work=$(mktemp -d)
 sandbox=
 cleanup() {
@@ -72,32 +80,14 @@ for scope in ${scopes//,/ }; do
   esac
 done
 
-# Prints the tag's digest, or nothing when the registry answers 404. Any other answer
-# (network, auth, rate limit) is an error, never "absent".
+# shellcheck source=registro.sh
+. "$HERE/registro.sh"
 registry_digest() {
-  local name=${1#ghcr.io/} tag=$2 token status
-  token=$(curl -fsS --proto '=https' --max-redirs 0 -K "$work/ghcr-curl" \
-    "https://ghcr.io/token?service=ghcr.io&scope=repository:$name:pull" | jq -er .token) ||
-    fail "o GHCR não deu acesso de leitura a $name"
-  printf 'Authorization: Bearer %s\n' "$token" >"$work/ghcr-read-header"
-  status=$(curl -sS --proto '=https' --max-redirs 0 -o /dev/null -D "$work/manifest-headers" -w '%{http_code}' -I \
-    -H @"$work/ghcr-read-header" \
-    -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json' \
-    "https://ghcr.io/v2/$name/manifests/$tag") || fail "o GHCR não respondeu sobre $name:$tag"
-  case "$status" in
-    200) tr -d '\r' <"$work/manifest-headers" | sed -n 's/^[Dd]ocker-[Cc]ontent-[Dd]igest: *//p' ;;
-    404) ;;
-    *) fail "o GHCR respondeu $status sobre $name:$tag" ;;
-  esac
+  manifest_digest "$work/ghcr-curl" "$work" "$1" "$2" || fail "não deu para confirmar o estado de $1:$2 no registro"
 }
 printf '%s' "$MEXERICA_GHCR_PUBLISH_TOKEN" >"$work/ghcr-token-plain"
 printf 'user = "%s:%s"\n' "$ghcr_user" "$MEXERICA_GHCR_PUBLISH_TOKEN" >"$work/ghcr-curl"
 
-# Everything that runs with the publish token comes from the reviewed main: this
-# launcher must match it, and the builder is taken from the commit being published.
-git -C "$REPO" fetch --quiet origin main
-cmp -s "$0" <(git -C "$REPO" show origin/main:apps/runtime/mexerica/publicar-no-boat.sh) ||
-  fail 'este publicar-no-boat.sh difere do da main do origin; rode o da main'
 
 case "$mode" in
   montar)
@@ -115,7 +105,7 @@ case "$mode" in
       done
     fi
     git -C "$REPO" archive --format=tar.gz -o "$work/src.tar.gz" "$sha" \
-      apps/runtime apps/desktop apps/backend/src apps/cli/Cargo.toml LICENSE NOTICE
+      apps/runtime apps/desktop apps/backend/src apps/cli/Cargo.toml brand LICENSE NOTICE
     args=(montar "$IMAGE" "$sha" "$openab_tree" "$version" "$with_version" "$platforms")
     echo "montando $IMAGE $version (commit $sha) para $platforms: $variants"
     ;;
@@ -131,8 +121,10 @@ boat extend "$sandbox" --hours 4 --json >/dev/null
 
 boat exec "$sandbox" --json -- mkdir -p job >/dev/null
 git -C "$REPO" show "$sha:apps/runtime/mexerica/montar-imagem.sh" >"$work/montar-imagem.sh"
+git -C "$REPO" show "$sha:apps/runtime/mexerica/registro.sh" >"$work/registro.sh"
 cp "$work/ghcr-token-plain" "$work/ghcr-token"
 boat scp "$work/montar-imagem.sh" "$sandbox:job/montar-imagem.sh" >/dev/null
+boat scp "$work/registro.sh" "$sandbox:job/registro.sh" >/dev/null
 [ ! -f "$work/src.tar.gz" ] || boat scp "$work/src.tar.gz" "$sandbox:job/src.tar.gz" >/dev/null
 boat scp "$work/ghcr-token" "$sandbox:job/ghcr-token" >/dev/null
 rm -f "$work/ghcr-token"

@@ -310,7 +310,6 @@ RUN test -x /opt/nuphos-runtime \
  && test -r /opt/nuphos-runtime/dsh-login.mjs \
  && test -r /opt/nuphos-runtime/dsh-sign-in.mjs \
  && test -r /opt/nuphos-runtime/panel-job.mjs \
- && test -r /opt/nuphos-agent/host.mjs \
  && test -r /etc/openab/config.toml \
  && test -x /usr/local/bin/nuphos-runtime-start \
  && test -w /workspace \

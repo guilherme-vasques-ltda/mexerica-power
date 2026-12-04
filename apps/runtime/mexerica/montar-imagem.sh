@@ -36,8 +36,12 @@ dk() { "${DOCKER[@]}" "$@"; }
 
 [ -n "${GHCR_USER:-}" ] || fail 'GHCR_USER vazio'
 [ -s ghcr-token ] || fail 'falta o arquivo ghcr-token'
-trap 'rm -f ghcr-token; dk logout ghcr.io >/dev/null 2>&1 || true; rm -rf "$DOCKER_CONFIG"' EXIT
+for tool in curl jq; do command -v "$tool" >/dev/null || fail "falta o comando $tool"; done
+# shellcheck source=registro.sh
+. ./registro.sh
+trap 'rm -f ghcr-token ghcr-curl ghcr-read-header manifest-headers; dk logout ghcr.io >/dev/null 2>&1 || true; rm -rf "$DOCKER_CONFIG"' EXIT
 dk login ghcr.io -u "$GHCR_USER" --password-stdin <ghcr-token >/dev/null
+printf 'user = "%s:%s"\n' "$GHCR_USER" "$(<ghcr-token)" >ghcr-curl
 rm -f ghcr-token
 : >resultado.jsonl
 
@@ -48,11 +52,9 @@ digest_of() {
 # Fails unless the registry says the tag does not exist. Checked again right before
 # each versioned push to keep the window against a concurrent publisher short.
 require_absent() {
-  local out
-  if out=$(dk buildx imagetools inspect "$1" 2>&1); then
-    fail "$1 já existe; uma versão publicada não muda"
-  fi
-  grep -qiE 'not found|manifest unknown' <<<"$out" || fail "não deu para confirmar que $1 não existe: $out"
+  local existing
+  existing=$(manifest_digest ghcr-curl . "${1%:*}" "${1##*:}") || fail "não deu para confirmar que $1 não existe"
+  [ -z "$existing" ] || fail "$1 já existe ($existing); uma versão publicada não muda"
 }
 
 record() {
@@ -152,7 +154,7 @@ montar() {
   )
 
   mkdir -p src && tar -xzf src.tar.gz -C src
-  [ -d src/apps/runtime/image ] && [ -d src/apps/runtime/openab ] || fail 'pacote do código incompleto'
+  [ -d src/apps/runtime/image ] && [ -d src/apps/runtime/openab ] && [ -d src/brand ] || fail 'pacote do código incompleto'
 
   # The OpenAB base is always published for both architectures, so a later build
   # for either one can reuse it.

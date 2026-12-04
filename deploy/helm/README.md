@@ -143,7 +143,8 @@ while its repository is. Create a pull Secret with a GitHub token that has only
 ```sh
 export DOCKER_CONFIG=$(mktemp -d)
 docker login ghcr.io -u <github-user> --password-stdin <token-file
-kubectl create secret generic ghcr-runtime --type=kubernetes.io/dockerconfigjson \
+kubectl create namespace nuphos --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n nuphos create secret generic ghcr-runtime --type=kubernetes.io/dockerconfigjson \
   --from-file=.dockerconfigjson="$DOCKER_CONFIG/config.json"
 rm -rf "$DOCKER_CONFIG"
 ```
