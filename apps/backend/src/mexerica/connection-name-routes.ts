@@ -6,11 +6,12 @@ import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { requireAuth, requireTeamRole } from '@/middleware/auth'
 
+import { composioNameSource } from './composio-connections'
 import { mcpNameSource, ownerNameSource, teamNameSource } from './connection-name-sources'
 import { connectionNames, connectionRename } from './connection-names'
 
-import type { AuthVariables, TeamAuthVariables } from '@/middleware/auth'
 import type { ConnectionRename } from './connection-names'
+import type { AuthVariables, TeamAuthVariables } from '@/middleware/auth'
 import type { MiddlewareHandler } from 'hono'
 
 const humanWithNames: MiddlewareHandler<{ Variables: AuthVariables }> = async (c, next) => {
@@ -46,9 +47,9 @@ function validateConnectionType(service: string) {
   }
 }
 
-function personalSource(service: string, userId: string): Source | undefined {
+async function personalSource(service: string, userId: string): Promise<Source | undefined> {
   validateConnectionType(service)
-  const source = ownerNameSource(service, userId)
+  const source = ownerNameSource(service, userId) ?? (await composioNameSource(service, userId))
 
   return source && { scope: `personal:${userId}:${service}`, ...source }
 }
@@ -87,10 +88,10 @@ export const personalConnectionNameRoutes = new Hono<{ Variables: AuthVariables 
 
 personalConnectionNameRoutes.use('*', requireAuth, humanWithNames)
 personalConnectionNameRoutes.get('/:service', async (c) =>
-  c.json(await list(personalSource(c.req.param('service'), c.get('userId')))),
+  c.json(await list(await personalSource(c.req.param('service'), c.get('userId')))),
 )
 personalConnectionNameRoutes.patch('/:service', zv('json', connectionRename), async (c) => {
-  await rename(personalSource(c.req.param('service'), c.get('userId')), c.req.valid('json'))
+  await rename(await personalSource(c.req.param('service'), c.get('userId')), c.req.valid('json'))
 
   return c.body(null, 204)
 })

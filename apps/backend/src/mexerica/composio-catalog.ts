@@ -181,16 +181,24 @@ export function createComposioCatalog(request = composioRequest<unknown>) {
     )
   }
 
+  async function findService(slug: string) {
+    if (excluded.has(slug)) throw serviceNotFound()
+    const page = await listServices({ q: slug }, lookupSize)
+    const found = page.items.find((row) => row.slug === slug)
+
+    if (!found) {
+      if (page.nextCursor) throw unavailable()
+      throw serviceNotFound()
+    }
+
+    return found
+  }
+
   return {
     listServices: (query: Query) => listServices(query),
+    findService,
     async listActions(slug: string, { q, cursor }: Query) {
-      if (excluded.has(slug)) throw serviceNotFound()
-      const page = await listServices({ q: slug }, lookupSize)
-
-      if (!page.items.some((row) => row.slug === slug)) {
-        if (page.nextCursor) throw unavailable()
-        throw serviceNotFound()
-      }
+      await findService(slug)
       const params = new URLSearchParams({ toolkit_slug: slug, limit: String(pageSize) })
 
       if (q) params.set('query', q)
