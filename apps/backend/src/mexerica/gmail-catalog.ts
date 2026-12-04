@@ -2,7 +2,7 @@ import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { isBot } from '@/lib/agent/db/read-state'
 
 import { gmailAccountSummaries, legacyGmailAccount } from './gmail-accounts'
-import { genericGmailAccount, gmailGenericEnabled, openGmailAccounts } from './gmail-generic'
+import { gmailGenericEnabled, migrateGmailBot, openGmailAccounts } from './gmail-generic'
 import {
   GMAIL_ACTIVE_HINT,
   GMAIL_GENERIC_HINT,
@@ -37,8 +37,9 @@ export async function catalogGmailAccess(agent: AgentRef, teamId: string) {
 
   if (gmailGenericEnabled()) {
     const bot = { teamId, botId: source.sessionId, userId: agent.userId }
-    const single = await genericGmailAccount(bot, id, undefined).catch(() => null)
+    await migrateGmailBot(bot, id)
     const open = new Set(await openGmailAccounts(bot))
+    const single = open.size === 1 ? [...open][0] : undefined
     const enabled = (await gmailAccountSummaries(agent.userId, teamId)).filter((entry) =>
       open.has(entry.id),
     )

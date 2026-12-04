@@ -16,7 +16,6 @@ import {
 } from './gmail-accounts'
 import {
   GMAIL_MANAGED_BY,
-  genericGmailAccount,
   gmailGenericEnabled,
   migrateGmailBot,
   openGmailAccounts,
@@ -107,7 +106,7 @@ gmailAccountRoutes.get('/:teamId/bots/:sessionId', async (c) => {
 
     await migrateGmailBot(gmailBot, activeId)
     const open = await openGmailAccounts(gmailBot)
-    const single = await genericGmailAccount(gmailBot, activeId, undefined).catch(() => null)
+    const single = open.length === 1 ? open[0]! : null
 
     return c.json({
       version: 1,

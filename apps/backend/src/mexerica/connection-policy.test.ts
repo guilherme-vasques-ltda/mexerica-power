@@ -109,6 +109,7 @@ const connections: ManagedConnection[] = [
 
 function setup() {
   const store = memoryStore()
+  const prepared: string[] = []
   const app = new Hono()
 
   app.onError(errorHandler)
@@ -120,6 +121,11 @@ function setup() {
       role: (_userId, team) => Promise.resolve(team === teamId ? 'EDITOR' : null),
       ownBot: (_userId, team, bot) => Promise.resolve(team === teamId && bot !== strangerBot),
       managedConnections: () => Promise.resolve(connections),
+      prepareBot: (_userId, _team, bot) => {
+        prepared.push(bot)
+
+        return Promise.resolve()
+      },
     }),
   )
   const call = (path: string, body?: object, token = 'policy-session') =>
@@ -131,7 +137,7 @@ function setup() {
   const put = (connection: string, body: object, bot = botId, token?: string) =>
     call(`/${teamId}/bots/${bot}/connections/${encodeURIComponent(connection)}`, body, token)
 
-  return { store, call, put }
+  return { store, call, put, prepared }
 }
 
 const read = (effects: ConnectionEffect[] | null, verified = true) => ({ effects, verified })
@@ -418,4 +424,13 @@ test('a key named twice anywhere makes the body unreadable', () => {
       ),
     ),
   ).toBe(false)
+})
+
+test('older choices are brought over before a bot permission is read or saved, only for own bots', async () => {
+  const { call, put, prepared } = setup()
+
+  await call(`/${teamId}/bots/${botId}/connections`)
+  await put(handoutConnection, { mode: 'none', revision: 0 })
+  await call(`/${teamId}/bots/${strangerBot}/connections`)
+  expect(prepared).toEqual([botId, botId])
 })
