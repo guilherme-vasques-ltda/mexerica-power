@@ -37,9 +37,18 @@ function memory(accounts: string[]) {
   const deps: GmailGenericDeps = {
     store,
     accounts: async () => accounts,
-    migrated: async (id) => done.has(id),
-    markMigrated: async (id) => {
-      done.add(id)
+    once: async (id, body) => {
+      if (done.has(id)) return
+      const before = new Map(policies)
+
+      try {
+        await body(store)
+        done.add(id)
+      } catch (error) {
+        policies.clear()
+        for (const [k, v] of before) policies.set(k, v)
+        throw error
+      }
     },
   }
   const mode = (id: string) =>

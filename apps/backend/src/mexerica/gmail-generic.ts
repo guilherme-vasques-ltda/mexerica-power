@@ -1,11 +1,15 @@
 import { config } from '@/config'
-import { db } from '@/lib/db'
+import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { personalCredentials } from '@/models'
 
 import { personalNameSource } from './connection-name-sources'
 import { connectionNames } from './connection-names'
-import { mongoConnectionPolicyStore } from './connection-policy-store'
+import {
+  connectionPolicyStoreIn,
+  ensureConnectionPolicyIndexes,
+  mongoConnectionPolicyStore,
+} from './connection-policy-store'
 
 import type { ConnectionPolicy } from './connection-policy'
 import type { ConnectionPolicyStore } from './connection-policy-store'
@@ -27,8 +31,11 @@ export type GmailGenericDeps = {
   store: ConnectionPolicyStore
   /** The owner's Gmail accounts in this team, oldest first. */
   accounts(userId: string, teamId: string): Promise<string[]>
-  migrated(key: string): Promise<boolean>
-  markMigrated(key: string): Promise<void>
+  /**
+   * Runs `body` for `key` unless it already ran, with every write `body` makes through
+   * the given store committed together with the key's marker, or none at all.
+   */
+  once(key: string, body: (store: ConnectionPolicyStore) => Promise<void>): Promise<void>
 }
 
 const migrations = () =>
@@ -43,15 +50,31 @@ export const defaultGmailGenericDeps: GmailGenericDeps = {
         .sort({ createdAt: 1, _id: 1 })
         .toArray()
     ).map(({ _id }) => _id.toHexString()),
-  migrated: async (key) => (await migrations().countDocuments({ _id: key }, { limit: 1 })) > 0,
-  markMigrated: async (key) => {
-    await migrations().updateOne(
-      { _id: key },
-      { $setOnInsert: { at: new Date() } },
-      { upsert: true },
-    )
+  once: async (key, body) => {
+    await ensureConnectionPolicyIndexes()
+    for (let attempt = 0; attempt < 4; attempt++) {
+      if (await migrations().findOne({ _id: key }, { projection: { _id: 1 } })) return
+      try {
+        await withTransaction(async (session) => {
+          if (await migrations().findOne({ _id: key }, { projection: { _id: 1 }, session })) return
+          await body(connectionPolicyStoreIn(session))
+          await migrations().insertOne({ _id: key, at: new Date() }, { session })
+        })
+
+        return
+      } catch (error) {
+        if (!(error instanceof MigrationConflict) && !isDuplicateKey(error)) throw error
+      }
+    }
+    throw new AppError(503, 'gmail_migration_busy', 'Gmail access is being updated; try again')
   },
 }
+
+/** A write in the migration lost to another one; the whole unit is retried. */
+class MigrationConflict extends Error {}
+
+const isDuplicateKey = (error: unknown) =>
+  typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
 
 const pair = ({ teamId, botId }: GmailBot, id: string) => ({
   teamId,
@@ -81,28 +104,26 @@ export async function migrateGmailBot(
   activeId: string | null,
   deps: GmailGenericDeps = defaultGmailGenericDeps,
 ): Promise<void> {
-  const key = `${bot.teamId}:${bot.botId}`
-
-  if (await deps.migrated(key)) return
   const plan = gmailMigrationPlan(await deps.accounts(bot.userId, bot.teamId), activeId)
 
-  for (const { id, mode } of plan) {
-    const current = await deps.store.read(pair(bot, id))
-
-    if (!current) {
-      await deps.store.save(pair(bot, id), { mode, effects: [] }, 0, 'gmail-migration')
-    } else if (mode === 'none' && current.mode !== 'none') {
+  await deps.once(`${bot.teamId}:${bot.botId}`, async (store) => {
+    for (const { id, mode } of plan) {
+      const current = await store.read(pair(bot, id))
       // A choice saved here could not reach an account the Gmail-only rule kept out of use.
       // Opening it now would widen access, so the owner confirms it again.
-      await deps.store.save(
+      const closes = current !== null && mode === 'none' && current.mode !== 'none'
+
+      if (current && !closes) continue
+      const saved = await store.save(
         pair(bot, id),
-        { mode: 'none', effects: [] },
-        current.revision,
+        { mode, effects: [] },
+        current?.revision ?? 0,
         'gmail-migration',
       )
+
+      if (!saved) throw new MigrationConflict()
     }
-  }
-  await deps.markMigrated(key)
+  })
 }
 
 /** The owner's Gmail accounts this bot may use: only those with an open permission. */
