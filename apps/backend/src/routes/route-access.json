@@ -1100,5 +1100,9 @@
   "GET /teams/:teamId/composio-connections": "member",
   "POST /teams/:teamId/composio-connections/start": "member",
   "POST /teams/:teamId/composio-connections/complete": "member",
-  "DELETE /teams/:teamId/composio-connections/:id": "member"
+  "DELETE /teams/:teamId/composio-connections/:id": "member",
+  "GET /teams/:teamId/composio-catalog-actions/connections": "member",
+  "GET /teams/:teamId/composio-catalog-actions/actions/:action": "member",
+  "POST /teams/:teamId/composio-catalog-actions/search": "member",
+  "POST /teams/:teamId/composio-catalog-actions/execute": "member"
 }

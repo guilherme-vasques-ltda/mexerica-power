@@ -786,6 +786,11 @@ Modified paths for the Mexerica name, art and links in the Android app:
 - apps/android/app/src/main/java/ai/nuphos/android/session/ChatSession.kt
 - apps/android/app/src/main/java/ai/nuphos/android/ui/login/ServerSettings.kt
 
+Inherited files modified to run actions of the connections a person added from
+the Composio catalog, through one route the Bot's permissions guard:
+
+- apps/backend/src/routes/teams/conversation-api-routes.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
