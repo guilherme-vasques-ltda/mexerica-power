@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { decryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
 import { parseObjectId } from '@/lib/objectid'
+import { enforceMcpConnectionPolicy } from '@/mexerica/connection-policy-mcp'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
 import { mcpServerUrlReason, teamMcpServers } from './team-servers'
@@ -124,6 +126,8 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     const method = c.req.method.toUpperCase()
     const body =
       method === 'POST' ? await readBoundedBody(c.req.raw, MAX_PROXY_BODY_BYTES) : undefined
+
+    await enforceMcpConnectionPolicy(teamId, c.get('agent'), serverObjectId.toHexString(), body)
 
     let upstream: Response
 
