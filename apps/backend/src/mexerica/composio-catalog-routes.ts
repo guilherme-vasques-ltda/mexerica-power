@@ -7,7 +7,9 @@ import { requireAuth } from '@/middleware/auth/core'
 
 import { catalogQuery, createComposioCatalog, toolkitSlug } from './composio-catalog'
 import { composioConnectionCallbackUrl } from './composio-connections'
+import { configuredPersonalKeyToolkits } from './composio-personal-key'
 
+import type { PersonalKeyConfigs } from './composio-personal-key'
 import type { AuthVariables } from '@/middleware/auth'
 
 const requireCatalogSession = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
@@ -20,6 +22,7 @@ const requireCatalogSession = createMiddleware<{ Variables: AuthVariables }>(asy
 export function createComposioCatalogRoutes(
   flags: {
     mexericaComposioCatalog: boolean
+    mexericaComposioPersonalKeyConfigs?: PersonalKeyConfigs
     composio: { apiKey?: string }
   } = config.byos,
   catalog = createComposioCatalog(),
@@ -32,16 +35,22 @@ export function createComposioCatalogRoutes(
     await next()
   })
 
-  app.get('/capabilities', requireAuth, requireCatalogSession, (c) =>
-    c.json(
+  app.get('/capabilities', requireAuth, requireCatalogSession, (c) => {
+    const connections = available() && composioConnectionCallbackUrl() !== null
+    const personalKey = connections
+      ? configuredPersonalKeyToolkits(flags.mexericaComposioPersonalKeyConfigs)
+      : []
+
+    return c.json(
       available()
         ? {
             composioCatalog: true,
-            ...(composioConnectionCallbackUrl() ? { composioConnections: true } : {}),
+            ...(connections ? { composioConnections: true } : {}),
+            ...(personalKey.length ? { composioHostedPersonalKey: personalKey } : {}),
           }
         : {},
-    ),
-  )
+    )
+  })
 
   app.get('/services', requireAuth, requireCatalogSession, async (c) => {
     if (!available()) {

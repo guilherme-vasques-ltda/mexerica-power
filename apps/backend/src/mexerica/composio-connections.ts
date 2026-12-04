@@ -31,6 +31,7 @@ export type PendingConnection = {
   serviceName: string
   composioAccountId: string
   authConfigId: string
+  personalKey?: true
   reconnectOf?: ObjectId
   codeHash?: string
   expiresAt: Date
@@ -215,5 +216,5 @@ export async function verifiedComposioAccount(request: Request, pending: Pending
     return null
   }
 
-  return { identity: displayIdentity(account) }
+  return { identity: pending.personalKey ? null : displayIdentity(account) }
 }

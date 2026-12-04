@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { composioAuthConfigId, composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 
@@ -22,6 +23,14 @@ import {
   sha256,
   verifiedComposioAccount,
 } from './composio-connections'
+import {
+  configuredPersonalKeyId,
+  personalKeyNeedsSetup,
+  personalKeyToolkit,
+  preparedPersonalKeyConfig,
+  redactPersonalKeyError,
+  waitsForRestrictedDispatch,
+} from './composio-personal-key'
 
 import type {
   Catalog,
@@ -29,15 +38,25 @@ import type {
   PendingConnection,
   Request,
 } from './composio-connections'
+import type { PersonalKeyConfigs } from './composio-personal-key'
 
 export function createComposioConnectionStore(
-  deps: { request?: Request; catalog?: Catalog; authConfigId?: typeof composioAuthConfigId } = {},
+  deps: {
+    request?: Request
+    catalog?: Catalog
+    authConfigId?: typeof composioAuthConfigId
+    personalKeyConfigs?: PersonalKeyConfigs
+  } = {},
 ) {
   const request: Request = deps.request ?? composioRequest
   const catalog = deps.catalog ?? createComposioCatalog()
   const authConfig = deps.authConfigId ?? composioAuthConfigId
+  const keyConfigs = deps.personalKeyConfigs ?? config.byos.mexericaComposioPersonalKeyConfigs
 
-  const deleteAccount = (accountId: string) => deleteComposioAccountWith(request, accountId)
+  const deleteAccount = (accountId: string) =>
+    deleteComposioAccountWith(request, accountId).catch((error: unknown) => {
+      throw redactPersonalKeyError(error)
+    })
 
   const { revokePending, retire, recordAccount } = composioRevoker(deleteAccount)
 
@@ -46,6 +65,7 @@ export function createComposioConnectionStore(
     userId: string
     toolkit: string
     reconnect?: string
+    personalKey?: true
   }) {
     const callbackUrl = composioConnectionCallbackUrl()
 
@@ -56,8 +76,14 @@ export function createComposioConnectionStore(
         'Connecting catalog services is not configured on this server',
       )
     }
+    const { teamId, userId, toolkit, personalKey } = args
+    const personalToolkit = personalKey && personalKeyToolkit(toolkit) ? toolkit : undefined
+    const preparedId = personalToolkit && configuredPersonalKeyId(keyConfigs, personalToolkit)
+
+    if (personalKey ? !preparedId : waitsForRestrictedDispatch(toolkit)) {
+      throw personalKeyNeedsSetup()
+    }
     await ready()
-    const { teamId, userId, toolkit } = args
     let reconnectOf: ObjectId | undefined
 
     if (args.reconnect !== undefined) {
@@ -77,14 +103,13 @@ export function createComposioConnectionStore(
     await revokePending({}, EXPIRED_SWEEP_BATCH)
     const service = await catalog.findService(toolkit)
 
-    if (service.authState !== 'composio_managed') {
-      throw new AppError(
-        409,
-        'composio_service_needs_setup',
-        'This service cannot be connected from the catalog yet',
-      )
+    if (service.authState !== (personalKey ? 'personal_key' : 'composio_managed')) {
+      throw personalKeyNeedsSetup()
     }
-    const authConfigId = await authConfig(toolkit)
+    const authConfigId =
+      personalToolkit && preparedId
+        ? await preparedPersonalKeyConfig(request, personalToolkit, preparedId)
+        : await authConfig(toolkit)
     const state = randomBytes(32).toString('base64url')
     const openedAt = new Date()
     const expiresAt = new Date(openedAt.getTime() + PENDING_TTL_MS)
@@ -97,6 +122,7 @@ export function createComposioConnectionStore(
       serviceName: service.name,
       composioAccountId: '',
       authConfigId,
+      ...(personalKey ? { personalKey } : {}),
       ...(reconnectOf ? { reconnectOf } : {}),
       openedAt,
       expiresAt,
@@ -112,6 +138,7 @@ export function createComposioConnectionStore(
         callback_url: `${callbackUrl}?state=${state}`,
       },
     ).catch(async (error: unknown) => {
+      if (personalKey) throw redactPersonalKeyError(error)
       await pendingConnections().deleteOne({ _id: state, composioAccountId: '' })
       throw error
     })
@@ -169,10 +196,19 @@ export function createComposioConnectionStore(
     if (!pending) {
       throw new AppError(404, 'composio_connection_not_ready', 'No connection is waiting')
     }
+    if (
+      waitsForRestrictedDispatch(pending.toolkit) &&
+      (!pending.personalKey ||
+        !personalKeyToolkit(pending.toolkit) ||
+        configuredPersonalKeyId(keyConfigs, pending.toolkit) !== pending.authConfigId)
+    ) {
+      await retire(pending)
+      throw personalKeyNeedsSetup()
+    }
     const verified = await verifiedComposioAccount(request, pending).catch(
       async (error: unknown) => {
         await releaseSlot(pending)
-        throw error
+        throw pending.personalKey ? redactPersonalKeyError(error) : error
       },
     )
 

@@ -142,6 +142,20 @@ export function createComposioConnectionRoutes(
     )
   })
 
+  team.post('/start-personal-key', zv('json', startBody), async (c) => {
+    const { toolkit, reconnect } = c.req.valid('json')
+
+    return c.json(
+      await store.start({
+        teamId: c.get('teamId'),
+        userId: c.get('userId'),
+        toolkit,
+        ...(reconnect === undefined ? {} : { reconnect }),
+        personalKey: true,
+      }),
+    )
+  })
+
   team.post('/complete', zv('json', completeBody), async (c) => {
     const body = c.req.valid('json')
     const userId = c.get('userId')
