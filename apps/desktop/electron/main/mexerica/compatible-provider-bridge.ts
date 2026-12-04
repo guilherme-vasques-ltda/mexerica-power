@@ -43,7 +43,10 @@ export function compatibleBaseUrl(baseUrl: string): string {
   return url.href.slice(0, end)
 }
 
-export const compatibleHeaders = (protocol: CompatibleProtocol, key: string) =>
+export const compatibleHeaders = (
+  protocol: CompatibleProtocol,
+  key: string,
+): Record<string, string> =>
   protocol === 'anthropic-messages'
     ? { 'x-api-key': key, 'anthropic-version': '2023-06-01' }
     : { authorization: `Bearer ${key}` }
