@@ -3,7 +3,6 @@ package ai.nuphos.android
 import ai.nuphos.android.mexerica.MexericaPasskeys
 import ai.nuphos.android.model.ReplyFiles
 import ai.nuphos.android.ui.components.replyMarkerLabel
-import ai.nuphos.android.ui.components.withoutReplyMarkerDefinitions
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.ast.ASTNode
@@ -37,7 +36,7 @@ class ReplyMarkerLinkTest {
             val nested = it.parent?.type in setOf(MarkdownElementTypes.LINK_TEXT, MarkdownElementTypes.LINK_DESTINATION,
                 MarkdownElementTypes.INLINE_LINK, MarkdownElementTypes.AUTOLINK)
             it.type == MarkdownElementTypes.IMAGE || (!nested && (it.type == MarkdownElementTypes.AUTOLINK || it.type == GFMTokenTypes.GFM_AUTOLINK)) ||
-                (it.type == MarkdownElementTypes.INLINE_LINK && it.parent?.type != MarkdownElementTypes.IMAGE)
+                (it.type in setOf(MarkdownElementTypes.INLINE_LINK, MarkdownElementTypes.FULL_REFERENCE_LINK, MarkdownElementTypes.SHORT_REFERENCE_LINK) && it.parent?.type != MarkdownElementTypes.IMAGE)
         }
             .map { replyMarkerLabel(text, it) }
     }
@@ -58,9 +57,10 @@ class ReplyMarkerLinkTest {
         assertEquals(listOf("x"), labels("See [x](<https://NUPHOS.AI./_reply-images/abc>) here"))
     }
 
-    @Test fun aReferenceToACitationIsDroppedOutsideCode() {
-        val text = "See [the file][f].\n\n[f]: https://nuphos.ai/_reply-images/abc\n[g]: https://example.com\n```\n[f]: https://nuphos.ai/_reply-images/abc\n```"
-        assertEquals("See [the file][f].\n\n[g]: https://example.com\n```\n[f]: https://nuphos.ai/_reply-images/abc\n```", withoutReplyMarkerDefinitions(text))
-        assertEquals("plain", withoutReplyMarkerDefinitions("plain"))
+    @Test fun aReferenceToACitationShowsItsTextWithoutALink() {
+        assertEquals(listOf("arquivo"), labels("[arquivo][f]\n\n[f]:\n  https://nuphos.ai/_reply-images/abc"))
+        assertEquals(listOf("f"), labels("[f]\n\n[F]: <https://NUPHOS.AI./_reply-images/abc>"))
+        assertEquals(listOf("foto"), labels("![foto][f]\n\n[f]: https://nuphos.ai/_reply-images/abc"))
+        assertEquals(listOf<String?>(null), labels("[docs][d]\n\n[d]: https://example.com/docs"))
     }
 }

@@ -71,6 +71,7 @@ import java.net.URI
 import androidx.compose.ui.res.stringResource
 import ai.nuphos.android.R
 import org.intellij.markdown.MarkdownElementTypes
+import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.ast.findChildOfType
 import org.intellij.markdown.flavours.gfm.GFMElementTypes.HEADER
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes
@@ -103,11 +104,10 @@ fun MarkdownText(
 
     CompositionLocalProvider(LocalUriHandler provides uriHandler) {
         val documentModifier = modifier.fillMaxWidth()
-        val shown = remember(text) { withoutReplyMarkerDefinitions(text) }
         if (streamLatch.value) {
-            StreamingMarkdownDocument(shown, documentModifier, compact, bodyStyle)
+            StreamingMarkdownDocument(text, documentModifier, compact, bodyStyle)
         } else {
-            StaticMarkdownDocument(shown, documentModifier, compact, bodyStyle)
+            StaticMarkdownDocument(text, documentModifier, compact, bodyStyle)
         }
     }
 }
@@ -323,48 +323,40 @@ internal fun markdownStreamUpdate(applied: String, latest: String): MarkdownStre
 fun looksLikeUri(value: String): Boolean = runCatching { URI(value).scheme != null }.getOrDefault(false)
 
 /**
- * A file citation (`![caption](https://nuphos.ai/_reply-images/<id>)`), a link to one or the bare address,
- * in the middle of the text: its caption as plain text (empty when it has none), with no link to the
- * marker's host. Null for anything else.
+ * A file citation (`![caption](https://nuphos.ai/_reply-images/<id>)`), a link to one (inline or by
+ * reference) or the bare address, in the middle of the text: its caption as plain text (empty when it
+ * has none), with no link to the marker's host. Null for anything else.
  */
-internal fun replyMarkerLabel(content: String, node: org.intellij.markdown.ast.ASTNode): String? {
-    fun text(n: org.intellij.markdown.ast.ASTNode) = content.substring(n.startOffset, n.endOffset)
-    fun marker(raw: String) = ai.nuphos.android.model.ReplyFiles.isMarker(raw.trim().removePrefix("<").removeSuffix(">"))
+internal fun replyMarkerLabel(content: String, node: ASTNode): String? {
+    fun text(n: ASTNode) = content.substring(n.startOffset, n.endOffset)
+    fun marker(raw: String?) = raw != null && ai.nuphos.android.model.ReplyFiles.isMarker(raw.trim().removePrefix("<").removeSuffix(">"))
+    fun caption(n: ASTNode?) = n?.let(::text)?.removePrefix("[")?.removeSuffix("]")?.trim().orEmpty()
     if (node.type == MarkdownElementTypes.AUTOLINK || node.type == GFMTokenTypes.GFM_AUTOLINK) {
         val inLink = node.parent?.type in setOf(MarkdownElementTypes.LINK_TEXT, MarkdownElementTypes.LINK_DESTINATION,
-            MarkdownElementTypes.INLINE_LINK, MarkdownElementTypes.AUTOLINK)
+            MarkdownElementTypes.LINK_LABEL, MarkdownElementTypes.INLINE_LINK, MarkdownElementTypes.AUTOLINK)
         return if (!inLink && marker(text(node))) "" else null
     }
+    val linkTypes = setOf(MarkdownElementTypes.INLINE_LINK, MarkdownElementTypes.FULL_REFERENCE_LINK, MarkdownElementTypes.SHORT_REFERENCE_LINK)
     val link = when (node.type) {
-        MarkdownElementTypes.IMAGE -> node.children.firstOrNull { it.type == MarkdownElementTypes.INLINE_LINK }
-        MarkdownElementTypes.INLINE_LINK -> node
+        MarkdownElementTypes.IMAGE -> node.children.firstOrNull { it.type in linkTypes }
+        in linkTypes -> node
         else -> null
     } ?: return null
-    val destination = link.children.firstOrNull {
+    fun destinationOf(n: ASTNode) = n.children.firstOrNull {
         it.type == MarkdownElementTypes.LINK_DESTINATION || it.type == MarkdownElementTypes.AUTOLINK
-    }?.let(::text) ?: return null
-    if (!marker(destination)) return null
-    return link.children.firstOrNull { it.type == MarkdownElementTypes.LINK_TEXT }
-        ?.let(::text)?.removePrefix("[")?.removeSuffix("]")?.trim().orEmpty()
-}
-
-private val markerDefinition =
-    Regex("""^ {0,3}\[[^\]\n]+]:[ \t]*<?https://nuphos\.ai\.*/_reply-images/[^\s>]*>?.*$""", RegexOption.IGNORE_CASE)
-private val fenceOpen = Regex("""^ {0,3}(`{3,}|~{3,})""")
-
-/**
- * A reference definition that points at a file citation is dropped, outside code fences, so a
- * `[caption][ref]` that used it reads as its text and is never a link to the marker's host.
- */
-internal fun withoutReplyMarkerDefinitions(text: String): String {
-    if (!text.contains("_reply-images", ignoreCase = true)) return text
-    var fence: String? = null
-    return text.split("\n").filter { line ->
-        val run = fenceOpen.find(line)?.groupValues?.get(1)
-        when {
-            fence != null -> { if (run != null && run[0] == fence!![0] && run.length >= fence!!.length && line.trim() == run) fence = null; true }
-            run != null -> { fence = run; true }
-            else -> !markerDefinition.matches(line)
-        }
-    }.joinToString("\n")
+    }?.let(::text)
+    if (link.type == MarkdownElementTypes.INLINE_LINK) {
+        return if (marker(destinationOf(link))) caption(link.children.firstOrNull { it.type == MarkdownElementTypes.LINK_TEXT }) else null
+    }
+    val label = link.children.firstOrNull { it.type == MarkdownElementTypes.LINK_LABEL } ?: return null
+    fun key(n: ASTNode) = caption(n).lowercase().replace(Regex("""\s+"""), " ")
+    var root = node
+    while (true) root = root.parent ?: break
+    fun definitions(n: ASTNode): Sequence<ASTNode> =
+        if (n.type == MarkdownElementTypes.LINK_DEFINITION) sequenceOf(n) else n.children.asSequence().flatMap(::definitions)
+    val definition = definitions(root).firstOrNull { d ->
+        d.children.firstOrNull { it.type == MarkdownElementTypes.LINK_LABEL }?.let(::key) == key(label)
+    } ?: return null
+    if (!marker(destinationOf(definition))) return null
+    return caption(link.children.firstOrNull { it.type == MarkdownElementTypes.LINK_TEXT } ?: label)
 }
