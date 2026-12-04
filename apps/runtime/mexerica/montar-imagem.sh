@@ -166,9 +166,14 @@ montar() {
   dk buildx create --name mexerica --driver docker-container \
     --driver-opt "image=$BUILDKIT_IMAGE" --use --bootstrap >/dev/null
 
-  local base="$image:openab-${openab_tree:0:12}" base_digest
-  if dk buildx imagetools inspect --raw "$base" 2>/dev/null |
-    jq -e '[.manifests[]?.platform | "\(.os)/\(.architecture)"] | index("linux/amd64") and index("linux/arm64")' >/dev/null; then
+  # Rebuilt only when the registry answers 404 or the published index lacks an
+  # architecture; a failed read stops the run instead of replacing the tag.
+  local base="$image:openab-${openab_tree:0:12}" base_digest index
+  base_digest=$(manifest_digest ghcr-curl . "${base%:*}" "${base##*:}") || fail "não deu para consultar $base"
+  if [ -n "$base_digest" ]; then
+    index=$(dk buildx imagetools inspect --raw "${base%:*}@$base_digest") || fail "não deu para ler o índice de $base"
+  fi
+  if [ -n "$base_digest" ] && jq -e '[.manifests[]?.platform | "\(.os)/\(.architecture)"] | index("linux/amd64") and index("linux/arm64")' <<<"$index" >/dev/null; then
     echo "base do openab já publicada: $base"
   else
     dk buildx build --platform "$base_platforms" --push -t "$base" "${labels[@]}" \
