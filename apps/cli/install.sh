@@ -85,7 +85,9 @@ tar -xzf "$tmp/$asset" -C "$tmp" mexerica 2>/dev/null || tar -xzf "$tmp/$asset" 
 cli="$tmp/mexerica"
 [ -e "$cli" ] || cli="$tmp/nuphos"
 [ -f "$cli" ] && [ ! -L "$cli" ] || fail "missing CLI file in $asset"
+private=
 if [ "$DIR" = "$HOME/.local/share/mexerica/bin" ]; then
+  private=1
   DIR=$(cd -P "$HOME" && pwd -P)
   for component in .local share mexerica bin; do
     DIR="$DIR/$component"
@@ -99,15 +101,27 @@ for name in mexerica nuphos; do
   [ ! -L "$DIR/$name" ] && [ ! -d "$DIR/$name" ] ||
     fail "private CLI destination must be a regular file"
 done
+# The old name is written only where it can only be ours: the private directory, a
+# directory without one, or one where it is the copy of the mexerica installed before.
+# Elsewhere an existing `nuphos` may be another product, so it is left alone.
+alias=
+if [ "$private" = 1 ] || [ ! -e "$DIR/nuphos" ] ||
+  { [ -f "$DIR/mexerica" ] && cmp -s "$DIR/mexerica" "$DIR/nuphos"; }; then
+  alias=1
+fi
 staged=$(mktemp "$DIR/.mexerica.XXXXXX")
 # Moved into place rather than overwritten, so a running CLI keeps working.
 cat "$cli" >"$staged"
 chmod 700 "$staged"
 mv -f "$staged" "$DIR/mexerica"
-staged=$(mktemp "$DIR/.nuphos.XXXXXX")
-cat "$cli" >"$staged"
-chmod 700 "$staged"
-mv -f "$staged" "$DIR/nuphos"
+if [ -n "$alias" ]; then
+  staged=$(mktemp "$DIR/.nuphos.XXXXXX")
+  cat "$cli" >"$staged"
+  chmod 700 "$staged"
+  mv -f "$staged" "$DIR/nuphos"
+else
+  echo "Left $DIR/nuphos as it was: it is not a copy of this CLI. Run mexerica instead." >&2
+fi
 staged=
 
 echo "Installed $("$DIR/mexerica" --version)"

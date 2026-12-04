@@ -63,3 +63,31 @@ check() {
 
 check mexerica
 check nuphos
+
+# An explicit directory may hold another product's `nuphos`: it is left as it was,
+# while a `nuphos` that is the copy of an earlier mexerica is updated with it.
+home=$(mktemp -d "$work/home.XXXXXX")
+dir="$home/bin"
+mkdir -p "$dir"
+printf '#!/bin/sh\necho "other 9.9.9"\n' >"$dir/nuphos"
+chmod 755 "$dir/nuphos"
+env -i HOME="$home" PATH=/usr/bin:/bin NUPHOS_INSTALL_DIR="$dir" \
+  NUPHOS_VERSION=0.0.0 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" \
+  sh "$here/install.sh" >/dev/null 2>&1 || fail "install.sh failed for an explicit directory"
+[ "$("$dir/nuphos")" = "other 9.9.9" ] || fail "install.sh replaced another product's nuphos"
+[ "$("$dir/mexerica")" = "mexerica 0.0.0" ] || fail "install.sh did not install mexerica beside it"
+echo "ok: an explicit directory keeps another product's nuphos"
+
+cp "$dir/mexerica" "$dir/nuphos"
+printf '#!/bin/sh\necho "mexerica 0.0.1"\n' >"$work/src-mexerica/mexerica"
+tar -czf "$work/release-mexerica/$asset" -C "$work/src-mexerica" mexerica
+if command -v sha256sum >/dev/null 2>&1; then
+  sha256sum "$work/release-mexerica/$asset" >"$work/release-mexerica/$asset.sha256"
+else
+  shasum -a 256 "$work/release-mexerica/$asset" >"$work/release-mexerica/$asset.sha256"
+fi
+env -i HOME="$home" PATH=/usr/bin:/bin NUPHOS_INSTALL_DIR="$dir" \
+  NUPHOS_VERSION=0.0.0 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" \
+  sh "$here/install.sh" >/dev/null 2>&1 || fail "install.sh failed to update an explicit directory"
+[ "$("$dir/nuphos")" = "mexerica 0.0.1" ] || fail "install.sh did not update its own nuphos copy"
+echo "ok: an explicit directory updates the nuphos copy it installed"
