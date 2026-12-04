@@ -20,6 +20,8 @@ printf '%s' '{"key":"value"}' | bash skills/composio-catalog/scripts/catalog.sh 
 2. `search` returns up to 10 actions of that connection's service. Pick one.
 3. `detail` returns the action's argument schema. Read it before running.
 4. `execute` runs the action through that connection. Arguments are JSON on stdin.
+   It exits 0 only when the service reports `successful: true`; otherwise read
+   `error` in the output.
 
 Rules:
 

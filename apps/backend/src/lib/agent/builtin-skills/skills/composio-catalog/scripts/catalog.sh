@@ -38,6 +38,10 @@ call() {
   fi
   cat "$out"
   printf '\n'
+  if [[ "$status" =~ ^2 && "$command" == execute ]] &&
+    ! python3 -c 'import json, sys; sys.exit(0 if json.load(open(sys.argv[1])).get("successful") is True else 1)' "$out" 2>/dev/null; then
+    status=failed
+  fi
   rm -f "$out"
   [[ "$status" =~ ^2 ]] || exit 1
 }

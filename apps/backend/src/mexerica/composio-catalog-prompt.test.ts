@@ -178,19 +178,32 @@ test('the skill refuses malformed ids and actions before any request', () => {
   }
   const ok = script(
     200,
-    '{"ok":true}',
+    '{"action":"NOTION_SEARCH","successful":true,"error":null,"data":{"n":1},"truncated":false}',
     [team, 'execute', 'b'.repeat(24), 'NOTION_SEARCH'],
     '{"q":"x"}',
   )
 
   expect(ok.exitCode).toBe(0)
-  expect(ok.stdout.toString()).toContain('"ok":true')
+  expect(ok.stdout.toString()).toContain('"successful":true')
   expect(readFileSync(join(stub, 'argv'), 'utf8')).not.toContain('"q"')
   expect(JSON.parse(readFileSync(join(stub, 'stdin'), 'utf8'))).toEqual({
     connection: 'b'.repeat(24),
     action: 'NOTION_SEARCH',
     arguments: { q: 'x' },
   })
+})
+
+test('execute exits 0 only when the service reports success', () => {
+  const run = (body: string) =>
+    script(200, body, [team, 'execute', 'b'.repeat(24), 'NOTION_SEARCH'], '{}')
+  const failed = run('{"action":"NOTION_SEARCH","successful":false,"error":"refused","data":null}')
+
+  expect(failed.exitCode).toBe(1)
+  expect(failed.stdout.toString()).toContain('"refused"')
+  expect(run('{"action":"NOTION_SEARCH","data":null}').exitCode).toBe(1)
+  expect(run('not json').exitCode).toBe(1)
+  expect(run('{"action":"NOTION_SEARCH","successful":true,"data":null}').exitCode).toBe(0)
+  expect(script(200, '{"connections":[]}', [team, 'list']).exitCode).toBe(0)
 })
 
 test('the skill is listed only when a catalog connection is enabled', () => {
