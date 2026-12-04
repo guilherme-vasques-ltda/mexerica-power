@@ -96,7 +96,7 @@ export async function startCatalogConnection(
     'POST',
     `${teamPath(teamId)}/start`,
     reconnect ? { toolkit, reconnect } : { toolkit },
-    { retry: false, account },
+    { retry: false, account, noRedirect: true },
   )
 
   if (
@@ -121,6 +121,7 @@ export async function startCatalogConnection(
 export function removeCatalogConnection(teamId: string, id: string): Promise<void> {
   return call('DELETE', `${teamPath(teamId)}/${encodeURIComponent(id)}`, undefined, {
     retry: false,
+    noRedirect: true,
   })
 }
 
@@ -152,7 +153,7 @@ async function complete(state: string, asNew: boolean): Promise<CatalogConnectio
         'POST',
         `${teamPath(teamId)}/complete`,
         asNew ? { state, code: entry.code, asNew: true } : { state, code: entry.code },
-        { retry: false, account: entry.account },
+        { retry: false, account: entry.account, noRedirect: true },
       ),
     )
 

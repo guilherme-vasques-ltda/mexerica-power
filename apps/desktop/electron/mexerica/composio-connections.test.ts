@@ -2,14 +2,21 @@ import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
 const calls: { method: string; route: string; body?: unknown }[] = []
+const followsRedirects: boolean[] = []
 const opened: string[] = []
 let completeReply: () => unknown = () => ({})
 let startReply: unknown = {}
 
 mock.module('../atlas/client.ts', {
   namedExports: {
-    call: async (method: string, route: string, body?: unknown) => {
+    call: async (
+      method: string,
+      route: string,
+      body?: unknown,
+      opts?: { noRedirect?: boolean },
+    ) => {
       calls.push({ method, route, body })
+      followsRedirects.push(opts?.noRedirect !== true)
       if (route.endsWith('/start')) return startReply
       if (route.endsWith('/complete')) return completeReply()
       throw new Error(
@@ -66,6 +73,8 @@ test('the return finishes in the team that started it, with the code kept in mai
     route: '/teams/team1/composio-connections/complete',
     body: { state: 's1', code: 'c-1' },
   })
+  // Neither the start nor the one-time code may follow a redirect to another host.
+  assert.deepEqual(followsRedirects.slice(-2), [false, false])
   // The same return again does nothing: the state is used up.
   assert.deepEqual(
     await flow.completeCatalogConnectionUrl('mexerica://composio-connection?state=s1&code=c-1'),
