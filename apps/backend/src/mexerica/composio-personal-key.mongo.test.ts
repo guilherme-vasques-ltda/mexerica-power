@@ -52,6 +52,7 @@ function harness(configs: PersonalKeyConfigs = {}) {
           new AppError(502, 'composio_request_failed', marker, { upstreamStatus: linkStatus }),
         )
       }
+
       return Promise.resolve({
         connected_account_id: 'ca_fixture',
         redirect_url: 'https://connect.composio.dev/link/fixture',

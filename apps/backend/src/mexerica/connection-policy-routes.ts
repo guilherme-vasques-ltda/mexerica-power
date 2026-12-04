@@ -12,6 +12,10 @@ import { zv } from '@/lib/validate'
 import { requireAuth } from '@/middleware/auth/core'
 import { personalCredentials } from '@/models'
 
+import { catalogConnectionKey } from './composio-action-parts'
+import { namedViews } from './composio-connection-routes'
+import { composioConnections } from './composio-connections'
+import { waitsForRestrictedDispatch } from './composio-personal-key'
 import {
   applicableEffects,
   connectionPolicyWrite,
@@ -19,10 +23,6 @@ import {
   policyFromWrite,
 } from './connection-policy'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
-import { catalogConnectionKey } from './composio-action-parts'
-import { waitsForRestrictedDispatch } from './composio-personal-key'
-import { namedViews } from './composio-connection-routes'
-import { composioConnections } from './composio-connections'
 import { gmailDisplayNames, gmailGenericEnabled } from './gmail-generic'
 import { migrateGmailBotOf } from './gmail-migration'
 
