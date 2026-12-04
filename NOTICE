@@ -637,6 +637,28 @@ Additional inherited files modified to offer IA do Mexerica:
 - apps/backend/src/lib/claude-code-preview/turn-credential-renewal.ts
 - apps/desktop/electron/main/local-runtime/model-probe.ts
 
+Modified paths for the Mexerica name, art and links in the Android app:
+
+- apps/android/app/src/main/java/ai/nuphos/android/data/ConsentInterceptor.kt
+- apps/android/app/src/main/java/ai/nuphos/android/data/NuphosApi.kt
+- apps/android/app/src/main/java/ai/nuphos/android/data/SseClient.kt
+- apps/android/app/src/main/java/ai/nuphos/android/desktop/RfbProtocol.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/ConversationModels.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/RuntimeIdentity.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/SignInSessions.kt
+- apps/android/app/src/main/java/ai/nuphos/android/notifications/LocalNotifications.kt
+- apps/android/app/src/main/java/ai/nuphos/android/notifications/PushNotifications.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/BotArchive.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/OpenQuestions.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/RuntimeDetailStore.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/agent/NewBoxSheet.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chat/BrowserDockDialog.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/profile/AppIconPicker.kt
+- apps/android/app/src/main/java/ai/nuphos/android/voice/MicrophoneTake.kt
+- apps/android/app/src/main/java/ai/nuphos/android/voice/VoiceInput.kt
+- apps/android/app/src/main/java/ai/nuphos/android/voice/VoiceServices.kt
+- apps/android/app/src/main/java/ai/nuphos/android/voice/WhisperTransport.kt
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

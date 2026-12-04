@@ -43,7 +43,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "ai.nuphos.android"
+        applicationId = "computer.mexerica.android"
         manifestPlaceholders["mexericaScheme"] = publicScheme
         buildConfigField("String", "PUBLIC_SCHEME", "\"$publicScheme\"")
         minSdk = 33
@@ -97,6 +97,9 @@ android {
         buildConfig = true
     }
     sourceSets {
+        // Mexerica art over the upstream resources of the same name (mexerica/render-brand-art.py).
+        getByName("debug").res.srcDir("../mexerica/res")
+        getByName("release").res.srcDir("../mexerica/res")
         getByName("test").kotlin.srcDir("src/testSupport/java")
         getByName("androidTest").kotlin.srcDir("src/testSupport/java")
     }
@@ -165,4 +168,47 @@ val verifyReleaseFirebaseConfig by tasks.registering {
 }
 tasks.matching { it.name == "preReleaseBuild" }.configureEach {
     dependsOn(verifyReleaseFirebaseConfig)
+}
+
+// Mexerica: the upstream strings name the product "Nuphos". Each build writes the
+// strings that do into a generated resource set as "Mexerica", the same rule as
+// Desktop's brandText, so the upstream files stay as they are.
+abstract class MexericaBrandStrings : DefaultTask() {
+    @get:InputDirectory
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val source: DirectoryProperty
+
+    @get:OutputDirectory
+    abstract val output: DirectoryProperty
+
+    @TaskAction
+    fun write() {
+        val element = Regex("""(?s)<(string|plurals|string-array)\b[^>]*?(?<!/)>.*?</\1>""")
+        val word = Regex("""(?<![\w.-])Nuphos(?![\w-]|\.\w)""")
+        val out = output.get().asFile
+        out.deleteRecursively()
+        source.get().asFile.listFiles { dir -> dir.isDirectory && dir.name.startsWith("values") }.orEmpty().forEach { dir ->
+            dir.listFiles { file -> file.name.startsWith("strings") && file.name.endsWith(".xml") }.orEmpty().sorted().forEach { file ->
+                val text = file.readText()
+                val branded = element.findAll(text).map { it.value }.mapNotNull { value ->
+                    val open = value.indexOf('>') + 1
+                    val body = value.substring(open).replace(word, "Mexerica").replace("nuphos.ai", "mexerica.app")
+                    if (body == value.substring(open)) null else value.substring(0, open) + body
+                }.toList()
+                if (branded.isEmpty()) return@forEach
+                val root = Regex("""<resources\b[^>]*>""").find(text)?.value ?: "<resources>"
+                File(out, "${dir.name}/mexerica_brand_${file.name}").apply { parentFile.mkdirs() }
+                    .writeText("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n$root\n" + branded.joinToString("\n") { "    $it" } + "\n</resources>\n")
+            }
+        }
+    }
+}
+
+androidComponents {
+    onVariants { variant ->
+        val task = tasks.register<MexericaBrandStrings>("mexericaBrandStrings${variant.name.replaceFirstChar(Char::uppercase)}") {
+            source.set(layout.projectDirectory.dir("src/main/res"))
+        }
+        variant.sources.res?.addGeneratedSourceDirectory(task, MexericaBrandStrings::output)
+    }
 }

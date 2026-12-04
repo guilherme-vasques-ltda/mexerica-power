@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
 import androidx.compose.foundation.layout.*
@@ -99,7 +100,7 @@ internal fun BrowserDockDialog(
     var error by remember(session, token) { mutableStateOf(false) }
 
     val path = remember(session) {
-        HttpUrl.Builder().scheme("https").host("nuphos.ai").addPathSegment("teams")
+        HttpUrl.Builder().scheme("https").host("web.mexerica.app").addPathSegment("teams")
             .addPathSegment(session.teamId).addPathSegment("browser-tabs")
             .addPathSegment(session.sessionId).build()
     }
