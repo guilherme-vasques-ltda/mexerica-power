@@ -45,6 +45,7 @@ export async function catalogGmailAccess(agent: AgentRef, teamId: string) {
 
     return {
       account: enabled.find((entry) => entry.id === single),
+      accounts: enabled,
       hint: `${GMAIL_GENERIC_HINT} Use the google-workspace skill with one of these connectionIds: ${
         enabled.map((entry) => `${entry.displayName} = ${entry.id}`).join('; ') || 'none'
       }.`,

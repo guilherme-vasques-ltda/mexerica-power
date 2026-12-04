@@ -204,12 +204,20 @@ export async function connectionNames(
     nextNumber = Math.max(nextNumber, ...[...taken.adoptable].map((number) => number + 1))
 
     for (const { id: publicId, storageId = publicId, identity, initial } of ordered) {
+      const known = stored.get(storageId)
       const entry = {
-        ...(stored.get(storageId) ?? {
+        ...(known ?? {
           id: storageId,
           ...(identity ? { identity } : {}),
           ...adoptedEntry(initial, taken, serviceLabel),
         }),
+      }
+
+      // An entry that only ever got an automatic number still takes a name chosen before.
+      if (known && known.name === null && known.revision === 0 && initial?.name !== undefined) {
+        const { name } = adopt({ name: initial.name }, taken, serviceLabel)
+
+        if (name !== null) Object.assign(entry, { name, revision: 1 })
       }
 
       if (entry.number === null && (ordered.length > 1 || nextNumber > 1)) {

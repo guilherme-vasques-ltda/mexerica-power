@@ -7,6 +7,7 @@ import { personalNameSource } from './connection-name-sources'
 import { connectionNames } from './connection-names'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
 
+import type { ConnectionPolicy } from './connection-policy'
 import type { ConnectionPolicyStore } from './connection-policy-store'
 
 /**
@@ -63,6 +64,10 @@ const pair = ({ teamId, botId }: GmailBot, id: string) => ({
  * used stays open with every action, as its token was handed out whole; every other account
  * of the owner is closed, even one that was listed but not in use. Nothing is widened.
  */
+const isOpen = (policy: ConnectionPolicy | null) =>
+  policy !== null &&
+  (policy.mode === 'all' || (policy.mode === 'selected' && policy.effects.length > 0))
+
 export function gmailMigrationPlan(accountIds: readonly string[], activeId: string | null) {
   return accountIds.map((id) => ({
     id,
@@ -82,7 +87,20 @@ export async function migrateGmailBot(
   const plan = gmailMigrationPlan(await deps.accounts(bot.userId, bot.teamId), activeId)
 
   for (const { id, mode } of plan) {
-    await deps.store.save(pair(bot, id), { mode, effects: [] }, 0, 'gmail-migration')
+    const current = await deps.store.read(pair(bot, id))
+
+    if (!current) {
+      await deps.store.save(pair(bot, id), { mode, effects: [] }, 0, 'gmail-migration')
+    } else if (mode === 'none' && current.mode !== 'none') {
+      // A choice saved here could not reach an account the Gmail-only rule kept out of use.
+      // Opening it now would widen access, so the owner confirms it again.
+      await deps.store.save(
+        pair(bot, id),
+        { mode: 'none', effects: [] },
+        current.revision,
+        'gmail-migration',
+      )
+    }
   }
   await deps.markMigrated(key)
 }
@@ -93,11 +111,9 @@ export async function openGmailAccounts(
   deps: GmailGenericDeps = defaultGmailGenericDeps,
 ): Promise<string[]> {
   const ids = await deps.accounts(bot.userId, bot.teamId)
-  const modes = await Promise.all(
-    ids.map(async (id) => (await deps.store.read(pair(bot, id)))?.mode),
-  )
+  const policies = await Promise.all(ids.map((id) => deps.store.read(pair(bot, id))))
 
-  return ids.filter((_, index) => modes[index] !== undefined && modes[index] !== 'none')
+  return ids.filter((_, index) => isOpen(policies[index] ?? null))
 }
 
 /**

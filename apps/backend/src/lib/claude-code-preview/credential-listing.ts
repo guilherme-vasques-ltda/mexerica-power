@@ -294,12 +294,12 @@ export async function listSessionCredentials(
       ),
     })
 
-    if (gmail.account) {
+    for (const account of gmail.accounts ?? (gmail.account ? [gmail.account] : [])) {
       listed.selected.push({
         provider: 'personal',
         id: 'gmail',
-        credentialPath: `personal-credentials/gmail/token?connectionId=${gmail.account.id}`,
-        label: `${gmail.account.displayName} (${gmail.account.login})`,
+        credentialPath: `personal-credentials/gmail/token?connectionId=${account.id}`,
+        label: `${account.displayName} (${account.login})`,
         hint: `${gmail.hint} ${setupHint('google-workspace', 'gmail', { after: 'source ~/.google/gmail.env' })}`,
       })
     }

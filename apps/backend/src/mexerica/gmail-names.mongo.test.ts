@@ -25,7 +25,9 @@ describe.skipIf(!mongoEnabled)('named Gmail accounts in the connection names API
   })
 
   afterAll(async () => {
-    await db().collection('mexerica_connection_names').deleteOne({ _id: scope as never })
+    await db()
+      .collection('mexerica_connection_names')
+      .deleteOne({ _id: scope as never })
     await closeDb()
   })
 
@@ -57,6 +59,25 @@ describe.skipIf(!mongoEnabled)('named Gmail accounts in the connection names API
     expect(after.find(({ id }) => id === 'a')?.displayName).toBe('Gmail 2')
   })
 
+  test('an account that only had an automatic number still takes the name chosen before', async () => {
+    const thirdScope = `${scope}:y`
+    const before = await connectionNames(thirdScope, 'Gmail', async () => [
+      row('a', 1),
+      row('b', 2),
+    ])
+
+    expect(before.map(({ name }) => name)).toEqual([null, null])
+    const after = await connectionNames(thirdScope, 'Gmail', async () => [
+      row('a', 1, { name: 'Pessoal' }),
+      row('b', 2, { number: 2 }),
+    ])
+
+    await db()
+      .collection('mexerica_connection_names')
+      .deleteOne({ _id: thirdScope as never })
+    expect(after.map(({ displayName }) => displayName)).toEqual(['Pessoal', 'Gmail 2'])
+  })
+
   test('a number already taken or a reserved name is not brought over', async () => {
     const otherScope = `${scope}:x`
     const names = await connectionNames(otherScope, 'Gmail', async () => [
@@ -65,7 +86,9 @@ describe.skipIf(!mongoEnabled)('named Gmail accounts in the connection names API
       row('c', 3, { name: 'Gmail 7' }),
     ])
 
-    await db().collection('mexerica_connection_names').deleteOne({ _id: otherScope as never })
+    await db()
+      .collection('mexerica_connection_names')
+      .deleteOne({ _id: otherScope as never })
     expect(new Set(names.map(({ displayName }) => displayName)).size).toBe(3)
     expect(names.find(({ id }) => id === 'c')?.name).toBeNull()
   })

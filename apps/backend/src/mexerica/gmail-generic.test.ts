@@ -61,21 +61,40 @@ describe('moving named Gmail accounts to the per bot permissions', () => {
     ])
   })
 
-  test('the migration writes the plan once and never touches a choice the owner made', async () => {
+  test('the migration keeps a narrower choice and closes one Gmail kept out of use', async () => {
     const m = memory([A, B, C])
+    const save = (id: string, mode: 'none' | 'all') =>
+      m.store.save(
+        { teamId: bot.teamId, botId: bot.botId, connection: `personal:${id}` },
+        { mode, effects: [] },
+        0,
+        'owner',
+      )
 
-    await m.store.save(
-      { teamId: bot.teamId, botId: bot.botId, connection: `personal:${C}` },
-      { mode: 'all', effects: [] },
-      0,
-      'owner',
-    )
-    await migrateGmailBot(bot, A, m.deps)
-    expect([m.mode(A), m.mode(B), m.mode(C)]).toEqual(['all', 'none', 'all'])
+    await save(B, 'none')
+    await save(C, 'all')
+    await migrateGmailBot(bot, B, m.deps)
+    // B was in use but its owner had closed it here: it stays closed. C was opened here but
+    // Gmail never let the bot reach it: it closes until the owner confirms it again.
+    expect([m.mode(A), m.mode(B), m.mode(C)]).toEqual(['none', 'none', 'none'])
 
     // A second run, even with another account in use, changes nothing.
-    await migrateGmailBot(bot, B, m.deps)
-    expect([m.mode(A), m.mode(B)]).toEqual(['all', 'none'])
+    await migrateGmailBot(bot, A, m.deps)
+    expect([m.mode(A), m.mode(B), m.mode(C)]).toEqual(['none', 'none', 'none'])
+  })
+
+  test('a selection with no action chosen does not count as open', async () => {
+    const m = memory([A, B])
+
+    await migrateGmailBot(bot, A, m.deps)
+    await m.store.save(
+      { teamId: bot.teamId, botId: bot.botId, connection: `personal:${B}` },
+      { mode: 'selected', effects: [] },
+      1,
+      'owner',
+    )
+    expect(await openGmailAccounts(bot, m.deps)).toEqual([A])
+    expect(await genericGmailAccount(bot, A, undefined, m.deps)).toBe(A)
   })
 
   test('an account added after the migration starts closed', async () => {
