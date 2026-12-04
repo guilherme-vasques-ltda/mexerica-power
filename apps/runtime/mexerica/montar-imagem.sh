@@ -173,8 +173,8 @@ montar() {
   local archs=''
   if [ -n "$base_digest" ]; then
     index=$(dk buildx imagetools inspect --raw "${base%:*}@$base_digest") || fail "não deu para ler o índice de $base"
-    archs=$(jq -er 'if (.manifests | type) == "array" then [.manifests[].platform | "\(.os)/\(.architecture)"] | join(" ") else error("sem lista de manifestos") end' <<<"$index") ||
-      fail "o índice de $base não é legível"
+    archs=$(jq -er 'if (.manifests | type) == "array" and all(.manifests[]; (.platform.os | type) == "string" and (.platform.architecture | type) == "string") then [.manifests[].platform | "\(.os)/\(.architecture)"] | join(" ") else error("plataforma indeterminada") end' <<<"$index") ||
+      fail "o índice de $base não é legível ou tem plataforma indeterminada; confira à mão antes de refazer a base"
   fi
   if [[ " $archs " == *" linux/amd64 "* && " $archs " == *" linux/arm64 "* ]]; then
     echo "base do openab já publicada: $base"
