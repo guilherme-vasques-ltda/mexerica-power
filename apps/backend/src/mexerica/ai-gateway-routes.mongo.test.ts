@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, setSystemTime, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
@@ -9,6 +9,7 @@ import { revokeToken } from '@/lib/internal-token/revocation'
 
 import {
   MEXERICA_AI_TOKEN_ENV,
+  beginMexericaAiTurn,
   mintMexericaAiTurnToken,
   turnCaller,
   verifyMexericaAiTurnToken,
@@ -25,18 +26,26 @@ const SHARED = `mexerica-ai-shared-${POWER_TEAM.toHexString()}`
 const BOT = `mexerica-ai-bot-${POWER_TEAM.toHexString()}`
 const IDLE = `mexerica-ai-idle-${POWER_TEAM.toHexString()}`
 
+const begin = (sessionId: string, key = 'turn-1') =>
+  beginMexericaAiTurn(sessionId, OWNER, key, true)
+/** One execution's token: it begins under `key` unless it already holds `nonce`. */
 const turn = async (args: {
   sender: string
   sessionId: string
   human?: boolean
   teamId?: ObjectId
+  key?: string
+  nonce?: string
 }) => {
+  const turnKey = args.key ?? 'turn-1'
   const token = await mintMexericaAiTurnToken({
     actorUserId: args.sender,
     ownerUserId: OWNER,
     sessionId: args.sessionId,
     teamId: (args.teamId ?? POWER_TEAM).toHexString(),
     humanTurn: args.human,
+    turnKey,
+    nonce: args.nonce ?? (await begin(args.sessionId, turnKey)),
   })
 
   if (!token) throw new Error('no active turn')
@@ -182,9 +191,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
       expect(await refused(token)).toBe(403)
       await setTurn(SHARED, 'turn-2')
       expect(await refused(token)).toBe(403)
-      expect(await callerOf(await turn({ sender: ALICE, sessionId: SHARED, human: true }))).toEqual(
-        expect.objectContaining({ userId: ALICE }),
-      )
+      expect(
+        await callerOf(
+          await turn({ sender: ALICE, sessionId: SHARED, human: true, key: 'turn-2' }),
+        ),
+      ).toEqual(expect.objectContaining({ userId: ALICE }))
     } finally {
       await setTurn(SHARED, 'turn-1')
     }
@@ -196,13 +207,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
       ownerUserId: OWNER,
       sessionId: IDLE,
       teamId: POWER_TEAM.toHexString(),
+      turnKey: 'turn-1',
     }
 
+    expect(await begin(IDLE)).toBeUndefined()
+    expect(await beginMexericaAiTurn(SHARED, OWNER, 'turn-1', false)).toBeUndefined()
     expect(await mintMexericaAiTurnToken(ref)).toBeNull()
+    expect(
+      await mintMexericaAiTurnToken({ ...ref, sessionId: SHARED, nonce: 'guessed' }),
+    ).toBeNull()
     expect(await withMexericaAiTurn({ runtimeEnv: { A: '1' } }, ref, true)).toEqual({
       runtimeEnv: { A: '1' },
     })
-    const shared = { ...ref, actorUserId: ALICE, sessionId: SHARED, humanTurn: true }
+    const shared = {
+      ...ref,
+      actorUserId: ALICE,
+      sessionId: SHARED,
+      humanTurn: true,
+      nonce: await begin(SHARED),
+    }
 
     expect(await withMexericaAiTurn({ runtimeEnv: { A: '1' } }, shared, false)).toEqual({
       runtimeEnv: { A: '1' },
@@ -234,5 +257,52 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
 
     await revokeToken(claims?.jti ?? '', claims?.exp ?? 0, 'test')
     expect(await refused(revoked)).toBe(401)
+  })
+  test('a repeated correlation id begins a new execution and never revives the earlier token', async () => {
+    const first = await begin(SHARED)
+    const early = await turn({ sender: ALICE, sessionId: SHARED, human: true, nonce: first })
+
+    expect(await callerOf(early)).toMatchObject({ userId: ALICE })
+    await setTurn(SHARED, null)
+    await setTurn(SHARED, 'turn-1')
+    const second = await begin(SHARED)
+
+    expect(second).toBeString()
+    expect(second).not.toBe(first)
+    expect(await refused(early)).toBe(403)
+    expect(
+      await mintMexericaAiTurnToken({
+        actorUserId: ALICE,
+        ownerUserId: OWNER,
+        sessionId: SHARED,
+        teamId: POWER_TEAM.toHexString(),
+        humanTurn: true,
+        turnKey: 'turn-1',
+        nonce: first,
+      }),
+    ).toBeNull()
+    expect(
+      await callerOf(await turn({ sender: ALICE, sessionId: SHARED, human: true, nonce: second })),
+    ).toMatchObject({ userId: ALICE })
+  })
+
+  test('when the turn is never cleared, another replica refuses its token once it lapses', async () => {
+    const start = Date.now()
+    const nonce = await begin(SHARED)
+    const token = await turn({ sender: ALICE, sessionId: SHARED, human: true, nonce })
+
+    try {
+      setSystemTime(start + 29 * 60 * 1000)
+      expect(await callerOf(token)).toMatchObject({ userId: ALICE })
+      const renewed = await turn({ sender: ALICE, sessionId: SHARED, human: true, nonce })
+
+      setSystemTime(start + 31 * 60 * 1000)
+      expect(await refused(token)).toBe(403)
+      expect(await callerOf(renewed)).toMatchObject({ userId: ALICE })
+      setSystemTime(start + 60 * 60 * 1000)
+      expect(await refused(renewed)).toBe(403)
+    } finally {
+      setSystemTime()
+    }
   })
 })

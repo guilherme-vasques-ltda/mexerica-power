@@ -1,10 +1,11 @@
 /*
  * The permission to spend IA do Mexerica: a token of its own, minted for one agent turn and handed
- * to the runtime beside the conversation token. It names the turn, so it works only while that
- * turn is the conversation's active one, and its audience keeps it apart from every other token:
+ * to the runtime beside the conversation token. It names the turn and a nonce of the execution
+ * running it, so it works only while the conversation still holds both, and for 30 minutes at most
+ * unless the running turn renews it; and its audience keeps it apart from every other token:
  * the conversation token is never accepted here, and this one is never accepted anywhere else.
  */
-import { randomUUID } from 'node:crypto'
+import { randomBytes, randomUUID } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
 
@@ -20,12 +21,15 @@ import { signInternalToken } from '@/lib/internal-token'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
 
 import type { AiCaller } from './ai-gateway'
+import type { Collection } from 'mongodb'
 
 /** The runtime credential that carries the turn's token; OpenAB writes it to the turn's folder. */
 export const MEXERICA_AI_TOKEN_ENV = 'MEXERICA_AI_TOKEN'
 
 const AUDIENCE = 'mexerica-ai-turn'
-const TTL_SEC = 12 * 60 * 60
+// Three of the turn's 10-minute credential renewals: a turn that ends without clearing its mark
+// leaves a token that lapses on its own.
+const TTL_SEC = 30 * 60
 
 export type MexericaAiTurnClaims = {
   aud: typeof AUDIENCE
@@ -35,8 +39,10 @@ export type MexericaAiTurnClaims = {
   own: string
   sid: string
   tid: string
-  /** The turn: the conversation's active turn key when it was minted. */
+  /** The turn key the execution recorded. */
   trn: string
+  /** The execution's own nonce, recorded beside it: a turn key can repeat, this cannot. */
+  non: string
   /** Set when `sub` sent the turn's message. */
   hum?: true
   jti: string
@@ -50,21 +56,59 @@ export type MexericaAiTurn = {
   actorUserId: string
   ownerUserId: string
   humanTurn?: boolean
+  /** The key this execution recorded as the conversation's active turn. */
+  turnKey?: string
+  /** The nonce this execution recorded beside it when it began. */
+  nonce?: string
 }
 
-const activeTurnKey = async (sessionId: string, ownerUserId: string) =>
-  (
-    await agentConversations().findOne(
-      { sessionId, userId: ownerUserId },
-      { projection: { _id: 0, claudeCodePreviewContext: 1 } },
+/** Our own mark on the conversation: the nonce of the execution running its active turn. */
+type MexericaAiMark = { mexericaAiTurn?: { key?: string; nonce?: string } }
+
+const conversations = () => agentConversations() as unknown as Collection
+
+/**
+ * Called by an execution right after it made `turnKey` the conversation's active turn: records a
+ * fresh nonce of its own beside that key and returns it, or nothing when the key is no longer the
+ * active one. A turn key can repeat (it comes from the request's correlation id); the nonce cannot,
+ * so a later execution under the same key never revives an earlier execution's token.
+ */
+export async function beginMexericaAiTurn(
+  sessionId: string,
+  ownerUserId: string,
+  turnKey: string,
+  enabled = config.mexericaAiGateway.enabled,
+): Promise<string | undefined> {
+  if (!enabled) return undefined
+  const nonce = randomBytes(32).toString('base64url')
+  const begun = await conversations()
+    .updateOne(
+      { sessionId, userId: ownerUserId, 'claudeCodePreviewContext.activeTurnKey': turnKey },
+      { $set: { mexericaAiTurn: { key: turnKey, nonce } } },
     )
-  )?.claudeCodePreviewContext?.activeTurnKey
+    .catch(() => null)
 
-/** A token for the conversation's active turn; null when no turn is active. */
+  return begun?.matchedCount === 1 ? nonce : undefined
+}
+
+/**
+ * A short-lived token for the execution's own turn key and nonce, minted when the turn starts and
+ * again at each credential renewal; null when the conversation no longer holds both, so a late
+ * renewal never moves to another execution. Nothing is ever read from the conversation to sign.
+ */
 export async function mintMexericaAiTurnToken(turn: MexericaAiTurn): Promise<string | null> {
-  const trn = await activeTurnKey(turn.sessionId, turn.ownerUserId)
+  const { turnKey, nonce } = turn
 
-  if (!trn) return null
+  if (!turnKey || !nonce) return null
+  const held = await conversations().countDocuments({
+    sessionId: turn.sessionId,
+    userId: turn.ownerUserId,
+    'claudeCodePreviewContext.activeTurnKey': turnKey,
+    'mexericaAiTurn.key': turnKey,
+    'mexericaAiTurn.nonce': nonce,
+  })
+
+  if (held !== 1) return null
   const now = Math.floor(Date.now() / 1000)
   const claims: MexericaAiTurnClaims = {
     aud: AUDIENCE,
@@ -72,7 +116,8 @@ export async function mintMexericaAiTurnToken(turn: MexericaAiTurn): Promise<str
     own: turn.ownerUserId,
     sid: turn.sessionId,
     tid: turn.teamId,
-    trn,
+    trn: turnKey,
+    non: nonce,
     ...(turn.humanTurn ? { hum: true as const } : {}),
     jti: randomUUID(),
     iat: now,
@@ -103,7 +148,8 @@ export function verifyMexericaAiTurnToken(token: string): MexericaAiTurnClaims |
   const claims = signedPayload(token)
 
   if (claims?.aud !== AUDIENCE) return null
-  if (!['sub', 'own', 'sid', 'tid', 'trn', 'jti'].every((key) => text(claims[key]))) return null
+  if (!['sub', 'own', 'sid', 'tid', 'trn', 'non', 'jti'].every((key) => text(claims[key])))
+    return null
   if (typeof claims.iat !== 'number' || typeof claims.exp !== 'number') return null
   if (claims.exp < Math.floor(Date.now() / 1000)) return null
 
@@ -140,13 +186,25 @@ export async function turnCaller(authorization: string | undefined): Promise<AiC
   if (![claims.sub, claims.own, claims.tid].every((id) => ObjectId.isValid(id))) throw refuse()
   const conversation = await agentConversations().findOne(
     { sessionId: claims.sid, userId: claims.own },
-    { projection: { _id: 0, teamId: 1, kind: 1, avatar: 1, claudeCodePreviewContext: 1 } },
+    {
+      projection: {
+        _id: 0,
+        teamId: 1,
+        kind: 1,
+        avatar: 1,
+        claudeCodePreviewContext: 1,
+        mexericaAiTurn: 1,
+      },
+    },
   )
+  const mark = (conversation as MexericaAiMark | null)?.mexericaAiTurn
 
   if (
     !conversation ||
     conversation.teamId !== claims.tid ||
-    conversation.claudeCodePreviewContext?.activeTurnKey !== claims.trn
+    conversation.claudeCodePreviewContext?.activeTurnKey !== claims.trn ||
+    mark?.key !== claims.trn ||
+    mark.nonce !== claims.non
   ) {
     throw refuse()
   }
