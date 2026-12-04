@@ -643,6 +643,28 @@ Additional inherited files modified to offer IA do Mexerica:
 - apps/backend/src/lib/claude-code-preview/turn-credential-renewal.ts
 - apps/desktop/electron/main/local-runtime/model-probe.ts
 
+Modified inherited paths for the Mexerica runtime image and release feed:
+
+- apps/backend/src/lib/claude-code-preview/runtime-release.ts
+- apps/backend/src/lib/claude-code-preview/runtime-release.test.ts
+- apps/backend/src/lib/claude-code-preview/runtime-release-testing.ts
+- deploy/compose/.env.example
+- deploy/compose/docker-compose.yml
+- deploy/helm/nuphos/values.yaml
+- deploy/railway/runtime/Dockerfile
+- deploy/helm/nuphos/templates/NOTES.txt
+- deploy/helm/nuphos/templates/runtime.yaml
+- deploy/helm/README.md
+- deploy/railway/.railway/runtime.ts
+- deploy/railway/README.md
+- apps/runtime/image/Dockerfile
+- apps/runtime/image/runtime-start.sh
+- apps/runtime/test/runtime-start.test.mjs
+- apps/runtime/openab/crates/openab-gateway/src/lib.rs
+- apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_pairing.rs
+- apps/runtime/openab/crates/openab-gateway/src/adapters/console/console.js
+- apps/runtime/openab/crates/openab-gateway/src/adapters/console/index.html
+
 Additional inherited files modified so the CLI's command is `mexerica`, with
 `nuphos` kept as its old name, and its messages name Mexerica:
 

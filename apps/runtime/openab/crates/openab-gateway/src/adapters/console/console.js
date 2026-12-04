@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 'use strict';
 
 (() => {
@@ -97,7 +98,7 @@
 
   function bindingTitle(binding) {
     if (binding.source === 'legacy-password') return 'Connected with the runtime password (before one-click connect)';
-    return binding.client.teamName || binding.label || 'Nuphos team';
+    return binding.client.teamName || binding.label || 'Mexerica team';
   }
 
   function renderBindings() {
@@ -117,7 +118,7 @@
       if (binding.lastUsedAt) details.push(`last used ${when(binding.lastUsedAt)}`);
       info.append(el('div', details.join(' · '), 'muted'));
       if (binding.source === 'legacy-password') {
-        info.append(el('div', 'Reconnect from Nuphos with "Connect to Nuphos" to give that team its own key, then revoke this.', 'muted'));
+        info.append(el('div', 'Reconnect from Mexerica with "Connect to Mexerica" to give that team its own key, then revoke this.', 'muted'));
       }
       const revoke = el('button', 'Revoke', 'danger');
       revoke.type = 'button';
@@ -145,7 +146,7 @@
       item.append(info);
       list.append(item);
     }
-    if (!list.children.length) list.append(el('li', 'No Nuphos team is connected yet.', 'muted'));
+    if (!list.children.length) list.append(el('li', 'No Mexerica team is connected yet.', 'muted'));
   }
 
   function renderUrl() {
@@ -153,7 +154,7 @@
     const url = state.publicUrl || '';
     const local = /^wss?:\/\/(localhost|127\.|\[::1\])/.test(url);
     let text = source === 'console' ? 'Set here.' : source === 'environment' ? 'Set by OPENAB_RUNTIME_PUBLIC_URL.' : 'Detected from this page\'s address.';
-    if (local) text += ' Nuphos cannot reach a localhost address unless it runs on this machine; set the address Nuphos uses to reach this agent.';
+    if (local) text += ' Mexerica cannot reach a localhost address unless it runs on this machine; set the address Mexerica uses to reach this agent.';
     $('url-source').textContent = `${url || 'No URL yet.'} — ${text}`;
     if (document.activeElement !== $('public-url')) $('public-url').value = source === 'console' ? url : '';
   }
@@ -163,7 +164,7 @@
     const label = state.label || 'The agent';
     let text = `${label}: sign-in status unknown.`;
     if (provider.authenticated === true) text = `${label} is signed in.`;
-    if (provider.authenticated === false) text = `${label} is not signed in yet. Sign in here or from Nuphos.`;
+    if (provider.authenticated === false) text = `${label} is not signed in yet. Sign in here or from Mexerica.`;
     $('provider-status').textContent = text;
     $('signin-start').hidden = !provider.signInSupported || Boolean(signinAttempt);
     if (provider.authenticated === true) $('signin-start').textContent = 'Sign in again';
@@ -228,8 +229,8 @@
       $('pairing-url').textContent = minted.url || '';
       $('pairing-code').textContent = minted.code;
       $('pairing-hint').textContent = minted.deepLink
-        ? 'Nuphos Desktop should open now. If it does not, check that it is installed and signed in, then press Connect to Nuphos again.'
-        : 'Nuphos Desktop cannot be opened from here. Check that the Agent URL Nuphos connects to is set. A runtime image without a connect link cannot open Desktop.';
+        ? 'Mexerica Desktop should open now. If it does not, check that it is installed and signed in, then press Connect to Mexerica again.'
+        : 'Mexerica Desktop cannot be opened from here. Check that the Agent URL Mexerica connects to is set. A runtime image without a connect link cannot open Desktop.';
       startExpiry(minted.expiresAt);
       if (minted.deepLink) window.location.href = minted.deepLink;
     } catch (error) {

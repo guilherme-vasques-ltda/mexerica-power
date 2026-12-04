@@ -1,3 +1,4 @@
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 name: nuphos-local
 
 x-s3: &s3
@@ -142,7 +143,7 @@ services:
     restart: unless-stopped
 
   runtime:
-    image: ghcr.io/nuphos/runtime:${RUNTIME_TAG:-0.1.88-claude-code}
+    image: ghcr.io/guilherme-vasques-ltda/mexerica-runtime:${RUNTIME_TAG:-0.1.89-claude-code}
     environment:
       OPENAB_STREAM_EDIT_INTERVAL_MS: '300'
       # A fresh volume otherwise waits for someone to open the setup screen;

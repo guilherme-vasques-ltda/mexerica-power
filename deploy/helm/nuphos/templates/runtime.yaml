@@ -1,3 +1,4 @@
+{{- /* Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. */ -}}
 {{- if .Values.runtime.enabled }}
 {{- $name := printf "%s-runtime" (include "nuphos.fullname" .) }}
 apiVersion: v1
@@ -36,6 +37,10 @@ spec:
     spec:
       # The agent executes code here, so it gets no Kubernetes API credentials.
       automountServiceAccountToken: false
+      {{- with .Values.runtime.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       securityContext:
         # The image runs as node (1000).
         fsGroup: 1000

@@ -1,3 +1,4 @@
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 # Public HTTPS URLs. Desktop, iOS and the runtime reach the backend and storage
 # through them, and presigned file URLs name the storage host.
 backend:
@@ -95,9 +96,11 @@ runtime:
   enabled: true
   url: '' # required when enabled, e.g. https://runtime.nuphos.example.com
   image:
-    repository: ghcr.io/nuphos/runtime
-    tag: 0.1.88-claude-code
+    repository: ghcr.io/guilherme-vasques-ltda/mexerica-runtime
+    tag: 0.1.89-claude-code
     pullPolicy: IfNotPresent
+  # The runtime image is private: name a docker-registry Secret for ghcr.io here.
+  imagePullSecrets: []
   persistence:
     home:
       size: 10Gi

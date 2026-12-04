@@ -1,21 +1,26 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { config } from '@/config'
 import { logEvent } from '@/lib/observability'
 
 import { IMAGE_PROVIDERS } from './runtime-provider'
 
 import type { OpenAbProvider } from './runtime-provider'
 
-export const RUNTIME_RELEASES_URL = 'https://github.com/nuphos/nuphos/releases'
-const legacyReleasesUrl = 'https://github.com/zeabur/nuphos-runtime/releases'
+const releasesRepository = config.mexericaRuntimeReleases.releasesRepository
 
-export const NUPHOS_RUNTIME_REPOSITORY = 'ghcr.io/nuphos/runtime'
-export const LEGACY_RUNTIME_REPOSITORY = 'ghcr.io/zeabur/nuphos-runtime'
+/** The optional read-only token goes to the GitHub API only, so a private repository's releases can be read. */
+function githubHeaders(): Record<string, string> {
+  const token = config.mexericaRuntimeReleases.releasesToken
 
-/** Registry selection follows the trusted release feed, never an arbitrary body URL. */
-export function runtimeReleaseRepository(release: RuntimeRelease): string {
-  return release.url.startsWith(`${legacyReleasesUrl}/tag/`)
-    ? LEGACY_RUNTIME_REPOSITORY
-    : NUPHOS_RUNTIME_REPOSITORY
+  return token
+    ? { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` }
+    : { Accept: 'application/vnd.github+json' }
 }
+
+export const RUNTIME_RELEASES_URL = `https://github.com/${releasesRepository}/releases`
+
+/** Registry selection follows the configured image repository, never an arbitrary body URL. */
+export const NUPHOS_RUNTIME_REPOSITORY = config.mexericaRuntimeReleases.runtimeImageRepository
 
 export function stableRuntimeVersion(value: unknown): value is string {
   return typeof value === 'string' && /^\d+\.\d+\.\d+$/.test(value)
@@ -55,9 +60,7 @@ export function resetRuntimeReleaseCache(): void {
 
 /** A provider-only release must not advertise an image it did not publish. */
 function advertises(release: RuntimeRelease, provider: OpenAbProvider): boolean {
-  return release.body.includes(
-    `${runtimeReleaseRepository(release)}:${release.version}-${provider}`,
-  )
+  return release.body.includes(`${NUPHOS_RUNTIME_REPOSITORY}:${release.version}-${provider}`)
 }
 
 type GitHubRelease = { tag_name?: string; draft?: boolean; prerelease?: boolean; body?: string }
@@ -79,7 +82,7 @@ async function fetchReleases(): Promise<Map<OpenAbProvider, RuntimeRelease>> {
   // Other components share this repository. Never use its /releases/latest.
   // Follow pages until every provider is found, with a total deadline.
   const signal = AbortSignal.timeout(5_000)
-  const headers = { Accept: 'application/vnd.github+json' }
+  const headers = githubHeaders()
   const found = new Map<OpenAbProvider, RuntimeRelease>()
   const take = (release: RuntimeRelease | null) => {
     if (!release) return
@@ -90,27 +93,15 @@ async function fetchReleases(): Promise<Map<OpenAbProvider, RuntimeRelease>> {
   for (let page = 1; ; page++) {
     if (found.size === IMAGE_PROVIDERS.length) break
     const response = await fetch(
-      `https://api.github.com/repos/nuphos/nuphos/releases?per_page=100&page=${String(page)}`,
-      { headers, signal },
+      `https://api.github.com/repos/${releasesRepository}/releases?per_page=100&page=${String(page)}`,
+      { headers, signal, redirect: 'error' },
     )
 
-    // A feed that cannot be read is not a feed without releases: no legacy fallback.
     if (!response.ok) return found
     for (const item of (await response.json()) as GitHubRelease[])
       take(parseRelease(item, 'runtime-v', RUNTIME_RELEASES_URL))
     if (!response.headers.get('link')?.includes('rel="next"')) break
   }
-  if (found.size) return found
-
-  // The first monorepo image is published only after the migration is merged.
-  // Keep existing installations updatable until that cutover succeeds.
-  const response = await fetch(
-    'https://api.github.com/repos/zeabur/nuphos-runtime/releases/latest',
-    { headers, signal },
-  )
-
-  if (response.ok)
-    take(parseRelease((await response.json()) as GitHubRelease, 'v', legacyReleasesUrl))
 
   return found
 }
@@ -154,8 +145,9 @@ export function latestCliRelease(): Promise<RuntimeRelease | null> {
   if (!cliCached || cliCached.expires <= Date.now())
     cliCached = {
       expires: Date.now() + 10 * 60_000,
-      result: fetch('https://api.github.com/repos/nuphos/nuphos/releases?per_page=50', {
-        headers: { Accept: 'application/vnd.github+json' },
+      result: fetch(`https://api.github.com/repos/${releasesRepository}/releases?per_page=50`, {
+        headers: githubHeaders(),
+        redirect: 'error',
         signal: AbortSignal.timeout(5_000),
       })
         .then(async (response) =>

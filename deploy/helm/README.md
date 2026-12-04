@@ -134,6 +134,34 @@ Resend. Before you upgrade, create a Resend API key and verify the domain of
 
 With an unverified sender, sign-in codes are not delivered.
 
+## Runtime image
+
+The runtime image `ghcr.io/guilherme-vasques-ltda/mexerica-runtime` is private
+while its repository is. Create a pull Secret with a GitHub token that has only
+`read:packages`, then name it in `runtime.imagePullSecrets`:
+
+```sh
+(
+  set -eu
+  token=$(cat <token-file>)
+  [ -n "$token" ] || { echo 'empty token file' >&2; exit 1; }
+  auth=$(printf '%s:%s' <github-user> "$token" | base64 | tr -d '\n')
+  kubectl create namespace nuphos --dry-run=client -o yaml | kubectl apply -f -
+  printf '{"auths":{"ghcr.io":{"auth":"%s"}}}' "$auth" |
+    kubectl -n nuphos create secret generic ghcr-runtime --type=kubernetes.io/dockerconfigjson \
+      --from-file=.dockerconfigjson=/dev/stdin
+)
+```
+
+The token reaches `kubectl` through a pipe and is never written to disk or passed
+as an argument.
+
+```yaml
+runtime:
+  imagePullSecrets:
+    - name: ghcr-runtime
+```
+
 ## Isolation
 
 The runtime executes agent code. Its pod gets no service account token and

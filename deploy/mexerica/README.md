@@ -118,6 +118,18 @@ cp ../mexerica/docker-compose.override.yml .
 
 Acrescente ao `.env` as linhas de [`env.exemplo`](env.exemplo), com os seus valores. Num servidor novo, gere `OPENAB_RUNTIME_TOKEN_ENCRYPTION_KEY` com `openssl rand -base64 32` e `REDIS_PASSWORD` com `openssl rand -hex 32`. Em `NUPHOS_PUBLIC_BACKEND_URL`, ponha o endereço público que o túnel vai servir, por exemplo `https://api.example.com`; sem ele, o `docker compose` para com erro. Em `NUPHOS_EMAIL_FROM`, use um remetente de um domínio seu verificado no Resend, por exemplo `Mexerica <no-reply@example.com>`. Sem o Resend, o código de login sai só pelo `nuphos-admin sign-in-code` (veja [producao.md](producao.md#antes-do-dia)).
 
+### Acesso à imagem do runtime
+
+O runtime vem de `ghcr.io/guilherme-vasques-ltda/mexerica-runtime`, publicado pela Mexerica (veja [apps/runtime/mexerica](../../apps/runtime/mexerica/README.md)). Enquanto o pacote for privado, o servidor precisa de um token do GitHub só de leitura: token clássico com **só** `read:packages`, guardado no cofre. Como `mexerica`, uma vez:
+
+```sh
+podman login ghcr.io -u <usuario-do-github> --authfile ~/.config/containers/auth.json   # cole o token e tecle Enter
+chmod 600 ~/.config/containers/auth.json
+podman pull ghcr.io/guilherme-vasques-ltda/mexerica-runtime:"$(sed -n 's/^RUNTIME_TAG=//p' ~/mexerica-power/deploy/compose/.env)"
+```
+
+O `--authfile` grava o acesso no disco do usuário, que o Podman lê nos próximos `pull`; sem ele, o acesso some no próximo boot. O `pull` antes do `docker compose up` deixa a imagem pronta, e o compose não precisa baixá-la.
+
 ## 4. Túnel da Cloudflare
 
 No computador onde o `cloudflared` está logado na sua conta da Cloudflare, a que tem a zona do seu domínio (o nome do túnel é livre):
@@ -170,6 +182,27 @@ A verificação completa do upstream, `smoke.py`, espera a pilha sem Redis e fal
 systemctl --user stop podman-restart.service    # para os contêineres
 systemctl --user start podman-restart.service   # religa os de política "always"
 ```
+
+## Trocar a imagem do runtime num servidor que já roda
+
+Servidor que ainda usa `ghcr.io/nuphos/runtime`: a troca passa para a imagem montada do nosso código, numa versão nova (por exemplo `0.1.89-claude-code`). As conversas e os arquivos do runtime ficam nos volumes e continuam.
+
+1. Ponha a versão nova em `RUNTIME_TAG` no `.env` (por exemplo `RUNTIME_TAG=0.1.89-claude-code`).
+2. Siga [Acesso à imagem do runtime](#acesso-à-imagem-do-runtime) com esse `RUNTIME_TAG` e confira o digest do `pull` com o da release `runtime-v<versão>`.
+3. Atualize o código do servidor para uma `main` com esta receita, pelo caminho de sempre (seção 3).
+4. Recrie só o runtime, num horário sem uso: as conversas em andamento nele são interrompidas. Os volumes `runtime-home` e `runtime-workspace` continuam.
+
+   ```sh
+   cd ~/mexerica-power/deploy/compose
+   docker compose up -d runtime
+   docker compose ps runtime                                    # healthy
+   podman inspect --format '{{.ImageName}}' "$(docker compose ps -q runtime)"   # mostra ghcr.io/guilherme-vasques-ltda/mexerica-runtime:...
+   ```
+
+5. No app, abra um agente desse runtime e mande uma mensagem.
+6. Opcional, para o app avisar de versão nova do runtime enquanto o repositório for privado: crie um token fine-grained com **Contents: read-only** só no repositório do Mexerica, ponha em `MEXERICA_RELEASES_TOKEN` no `.env` e rode `docker compose up -d backend`. É outro token, não o do `podman login`: o de pacotes não lê releases, e um token clássico que lê releases de repositório privado escreveria em todos os repositórios. Sem ele, o card do runtime fica sem aviso de atualização, sem erro.
+
+Para voltar, devolva o `RUNTIME_TAG` antigo ao `.env`, ponha no override uma linha `image: ghcr.io/nuphos/runtime:${RUNTIME_TAG}` no serviço `runtime` e repita o passo 4. Cada versão nova do runtime é a mesma troca: mude o `RUNTIME_TAG`, faça o `podman pull` e o passo 4.
 
 ## Armadilhas já vistas
 

@@ -1,4 +1,5 @@
 #!/bin/sh
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 # The image's entrypoint. Prepares what a self-hosted container cannot be handed by a
 # provisioner, then becomes the command it was given — openab, by default.
 set -eu
@@ -39,10 +40,15 @@ memory_watch &
 # host joins with the token once, keeps the credential it gets on the home volume, dials
 # out to Nuphos and runs the agent itself, so nothing below applies. A saved credential
 # wins over the token on every later start. Without a token the runtime starts as before.
-agent_home=${NUPHOS_AGENT_HOME:-${HOME:-}/.local/share/nuphos/agent}
+agent_home=${NUPHOS_AGENT_HOME:-${HOME:-}/.local/share/mexerica/agent}
 if [ -n "${NUPHOS_JOIN_TOKEN:-}" ]; then
   export NUPHOS_AGENT_HOME="$agent_home"
-  exec node "${NUPHOS_LOCAL_RUNTIME_DIR:-/opt/nuphos-agent}/host.mjs"
+  host="${NUPHOS_LOCAL_RUNTIME_DIR:-/opt/nuphos-agent}/host.mjs"
+  if [ ! -f "$host" ]; then
+    echo "runtime-start: NUPHOS_JOIN_TOKEN is set, but this image was built without the device host ($host)." >&2
+    exit 1
+  fi
+  exec node "$host"
 fi
 # A credential an earlier join left names a device that is gone, so a later join starts afresh.
 rm -f "$agent_home/device-credential.json"

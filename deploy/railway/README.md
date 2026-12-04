@@ -85,8 +85,11 @@ railway config apply --file .railway/runtime.ts
 ```
 
 Verify that the CLI names the **runtime project**, not the data project, before
-applying. The Dockerfile source defaults to `nuphos/nuphos` on `main`. To test an
-unmerged branch or deploy a fork, set `NUPHOS_GITHUB_REPO` and
+applying. The Dockerfile source defaults to `guilherme-vasques-ltda/mexerica-power` on
+`main`; while that repository is private, the Railway GitHub app needs access to
+it. The Dockerfile starts from the runtime image in `ghcr.io`, which is private
+while the repository is; until it is public, the Railway build cannot pull it.
+To test an unmerged branch or deploy a fork, set `NUPHOS_GITHUB_REPO` and
 `NUPHOS_GITHUB_BRANCH` in this shell before planning. The source must contain
 `deploy/railway/runtime/Dockerfile`. The spec explicitly selects the Dockerfile
 builder. Verify the deployed commit before pairing the runtime.
@@ -96,16 +99,12 @@ Set the runtime domain's DNS record. Open its HTTPS console using
 your team using the single-use code, and sign in to your own Claude account.
 Keep the home volume when redeploying: it contains credentials and workspaces.
 
-The runtime is also published as a one-click marketplace template,
-[Nuphos Agent Runtime](https://railway.com/deploy/nuphos-agent-runtime). It runs the
-public `ghcr.io/nuphos/runtime` image directly instead of building this directory:
-`RAILWAY_RUN_UID=0` and a start command do what `runtime/start.sh` does.
-`OPENAB_ACP_AUTH_KEY` is a generated template variable
-(`${{secret(64, "abcdef0123456789")}}`), so a fresh deployment is never open for its
-first visitor to claim: read the console password from the service's Variables. After a
-runtime release, update the template's image tag with
-[`railway templates`](https://docs.railway.com/cli/templates). This repository does
-not publish or create Railway resources in CI.
+To run the published image directly instead of building this directory, use
+`ghcr.io/guilherme-vasques-ltda/mexerica-runtime:<version>-claude-code`: `RAILWAY_RUN_UID=0` and a start command do what
+`runtime/start.sh` does. Generate `OPENAB_ACP_AUTH_KEY` as a random secret before the
+first deploy (for example `${{secret(64, "abcdef0123456789")}}` in a template), so a
+fresh deployment is never open for its first visitor to claim. This repository does not
+publish a marketplace template or create Railway resources in CI.
 
 ## Validation and scope
 

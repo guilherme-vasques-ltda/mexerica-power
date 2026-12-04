@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Pairing: an application trades a short-lived, single-use code for its own binding.
 //!
 //! The runtime console mints a code; the application (the Nuphos backend) presents it to
@@ -229,7 +230,7 @@ fn binding_label(client: &BindingClient) -> String {
         .team_name
         .clone()
         .or(host)
-        .unwrap_or_else(|| "Nuphos".into())
+        .unwrap_or_else(|| "Mexerica".into())
 }
 
 async fn exchange(
@@ -349,13 +350,13 @@ mod tests {
             binding_label(&origin("api.nuphos.example:8443/x")),
             "api.nuphos.example:8443"
         );
-        assert_eq!(binding_label(&origin("")), "Nuphos");
+        assert_eq!(binding_label(&origin("")), "Mexerica");
         let named = BindingClient {
             team_name: Some("Acme".into()),
             ..origin("https://api.nuphos.example")
         };
         assert_eq!(binding_label(&named), "Acme");
-        assert_eq!(binding_label(&BindingClient::default()), "Nuphos");
+        assert_eq!(binding_label(&BindingClient::default()), "Mexerica");
     }
 
     #[test]

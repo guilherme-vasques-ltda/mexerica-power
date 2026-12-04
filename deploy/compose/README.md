@@ -4,14 +4,14 @@
 
 One `docker compose up` brings up a complete, minimal Mexerica:
 
-| Service   | Image                                   | Purpose                                                   |
-| --------- | --------------------------------------- | --------------------------------------------------------- |
-| `mongo`   | `mongo:8.0.32`                          | Single-node replica set (`rs0`), required by transactions |
-| `rustfs`  | `rustfs/rustfs:1.0.0`                   | S3-compatible storage; initializes buckets on boot        |
-| `backend` | built from `apps/backend/Dockerfile`    | Mexerica backend, one replica                             |
-| `runtime` | `ghcr.io/nuphos/runtime:${RUNTIME_TAG}` | Claude Code agent runtime                                 |
+| Service   | Image                                                            | Purpose                                                   |
+| --------- | ---------------------------------------------------------------- | --------------------------------------------------------- |
+| `mongo`   | `mongo:8.0.32`                                                   | Single-node replica set (`rs0`), required by transactions |
+| `rustfs`  | `rustfs/rustfs:1.0.0`                                            | S3-compatible storage; initializes buckets on boot        |
+| `backend` | built from `apps/backend/Dockerfile`                             | Mexerica backend, one replica                             |
+| `runtime` | `ghcr.io/guilherme-vasques-ltda/mexerica-runtime:${RUNTIME_TAG}` | Claude Code agent runtime                                 |
 
-The `runtime` image is published by the upstream project. Mexerica does not publish images or builds yet.
+Mexerica publishes the `runtime` image (see [`apps/runtime/mexerica`](../../apps/runtime/mexerica/README.md)). While the package is private, run `docker login ghcr.io` with a token that has only `read:packages` before `docker compose up`.
 
 All data lives in local volumes and **never touches production Mongo, Redis or S3**. There is no Redis: the backend runs in single-replica in-memory mode.
 
@@ -38,7 +38,7 @@ docker compose ps             # wait until rustfs, backend and runtime are healt
 
 Without `init-env.sh`, copy `.env.example` to `.env` and fill each value with the `openssl` command noted on its line.
 
-To change the runtime version, edit `RUNTIME_TAG` in `.env` (for example `0.1.88-claude-code`), then run `docker compose up -d runtime`.
+To change the runtime version, edit `RUNTIME_TAG` in `.env` (for example `0.1.89-claude-code`), then run `docker compose up -d runtime`.
 
 ## First sign-in
 
@@ -111,11 +111,11 @@ The desktop app's sign-in is stored in `~/.config/nuphos/desktop.yaml` (on macOS
 
 2. Open the runtime console and sign in with that password. Both stacks publish it at <http://127.0.0.1:18180> by default (`RUNTIME_PORT` in `.env`).
 
-3. In the console, set the public URL to `ws://runtime:8080/acp`. That is the address the backend dials from inside the compose network, not the one your browser uses. Then choose **Connect to Nuphos**.
+3. In the console, set the public URL to `ws://runtime:8080/acp`. That is the address the backend dials from inside the compose network, not the one your browser uses. Then choose **Connect to Mexerica**.
 
-   Nuphos Desktop opens **Connect this runtime to a team**: choose a team you administer, then press **Connect runtime**. A Desktop run from source handles `mexerica://` links only with `ATLAS_REGISTER_NUPHOS_PROTOCOL=1`; start it with that flag before choosing **Connect to Nuphos** in the runtime console. The connected runtime appears under Settings → Computers.
+   Mexerica Desktop opens **Connect this runtime to a team**: choose a team you administer, then press **Connect runtime**. A Desktop run from source handles `mexerica://` links only with `ATLAS_REGISTER_NUPHOS_PROTOCOL=1`; start it with that flag before choosing **Connect to Mexerica** in the runtime console. The connected runtime appears under Settings → Computers.
 
-   Settings → Computers → **Add computer** → **Your own computer** provides a one-time join command for a laptop or server. It does not accept the compose runtime's address or pairing code. Use the runtime console's **Connect to Nuphos** flow for this stack; if an older runtime image has no console, upgrade to an image that includes it.
+   Settings → Computers → **Add computer** → **Your own computer** provides a one-time join command for a laptop or server. It does not accept the compose runtime's address or pairing code. Use the runtime console's **Connect to Mexerica** flow for this stack; if an older runtime image has no console, upgrade to an image that includes it.
 
    The backend exchanges the code with the runtime for a key that belongs to this team alone, and detects that the runtime runs Claude Code. This compose file sets `NUPHOS_LOCAL_STACK=true` (ignored when `NODE_ENV=production`), so the backend treats a single-label host such as `runtime` as internal: plain `ws://` is accepted, and the runtime calls the backend back at `http://backend:3000`.
 
