@@ -42,11 +42,10 @@ function reset() {
 
 test('condition 1: only a valid, unrevoked, unlimited conversation token gets through', async () => {
   reset()
-  expect(await resolveCatalogBot(bearer())).toEqual({
-    teamId: 'team-1',
-    ownerUserId: 'alice',
-    botId: 'bot-1',
-  })
+  const resolved = await resolveCatalogBot(bearer())
+
+  expect(resolved).toMatchObject({ teamId: 'team-1', ownerUserId: 'alice', botId: 'bot-1' })
+  expect(await resolved.stillAllowed()).toBe(true)
   for (const header of ['', 'Bearer nope', bearer({ exp: 1 }), bearer({ lim: { x: [] } })]) {
     await expect(resolveCatalogBot(header)).rejects.toMatchObject({ status: 403 })
   }
@@ -66,6 +65,17 @@ test('condition 4: only the owner, in a conversation of the team, while still a 
   reset()
   member = false
   await expect(resolveCatalogBot(bearer())).rejects.toMatchObject({ status: 403 })
+})
+
+test('a token revoked or a membership lost after the check is seen again before the call', async () => {
+  reset()
+  const resolved = await resolveCatalogBot(bearer())
+
+  revoked = true
+  expect(await resolved.stillAllowed()).toBe(false)
+  reset()
+  member = false
+  expect(await resolved.stillAllowed()).toBe(false)
 })
 
 test('effects come from Composio hints; none or contradictory hints leave the action unclassified', () => {

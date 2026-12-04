@@ -9,7 +9,13 @@ import { isTokenRevoked } from '@/lib/internal-token/revocation'
 import type { ConnectionEffect } from './connection-policy'
 import type { ObjectId } from 'mongodb'
 
-export type CatalogBot = { teamId: string; ownerUserId: string; botId: string }
+export type CatalogBot = {
+  teamId: string
+  ownerUserId: string
+  botId: string
+  /** Asked again right before a call is sent: the token and membership still hold. */
+  stillAllowed: () => Promise<boolean>
+}
 
 export const catalogConnectionKey = (id: ObjectId | string) =>
   `composio:${typeof id === 'string' ? id : id.toHexString()}`
@@ -90,7 +96,15 @@ export async function resolveCatalogBot(authorization: string): Promise<CatalogB
     )
   }
 
-  return { teamId: claims.tid, ownerUserId: claims.own, botId: source?.sessionId ?? claims.sid }
+  return {
+    teamId: claims.tid,
+    ownerUserId: claims.own,
+    botId: source?.sessionId ?? claims.sid,
+    stillAllowed: async () =>
+      claims.exp * 1000 > Date.now() &&
+      !(await isTokenRevoked(claims, true)) &&
+      Boolean(await getTeamMembership(claims.own, claims.tid)),
+  }
 }
 
 export function boundedResult(result: { successful?: boolean; data?: unknown; error?: unknown }) {

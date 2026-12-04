@@ -218,14 +218,35 @@ export function createCatalogActions(
     })
     let outcome: ActionLog['outcome'] = 'denied'
 
-    // The permission is read again after the record is saved, right before the call:
-    // a change saved while the record was being written always wins.
+    // Everything is read again after the record is saved, right before the call: a
+    // revoked token, a lost membership, a replaced account or a changed permission
+    // saved while the record was being written always wins.
     try {
+      if (!(await bot.stillAllowed())) {
+        throw new AppError(403, 'forbidden', 'This conversation can no longer run catalog actions')
+      }
+      const current = await composioConnections().countDocuments({
+        _id: connection._id,
+        teamId: bot.teamId,
+        userId: bot.ownerUserId,
+        composioAccountId: connection.composioAccountId,
+        status: 'active',
+      })
+
+      if (!current) {
+        throw new AppError(
+          409,
+          'composio_reconnect_required',
+          'This connection must be reconnected by its owner',
+        )
+      }
+
       return await authorizeConnectionDispatch(
         { teamId: bot.teamId, botId: bot.botId, connection: catalogConnectionKey(connection._id) },
         classified,
         async () => {
-          outcome = 'failed'
+          // Until Composio answers, whether the action ran is unknown.
+          outcome = 'started'
           const result = await request<{ successful?: boolean; data?: unknown; error?: unknown }>(
             'POST',
             `/tools/execute/${encodeURIComponent(action.slug)}`,
