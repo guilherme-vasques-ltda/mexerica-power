@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 #if os(iOS)
 import AVKit
 import SwiftUI
@@ -204,7 +205,7 @@ private final class ZoomPage: UIViewController, Page, UIScrollViewDelegate {
     /// says so and offers to try again, as a video's does.
     private func fetch() {
         Task {
-            if let data = try? await URLSession.shared.data(from: url).0, let fetched = UIImage(data: data) {
+            if let data = try? await OriginHostGuard.data(from: url), let fetched = UIImage(data: data) {
                 image.image = fetched
             } else {
                 offerRetry(String(localized: "Couldn't load the image. Try again.")) { [weak self] in self?.fetch() }

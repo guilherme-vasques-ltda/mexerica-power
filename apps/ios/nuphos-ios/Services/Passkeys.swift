@@ -29,6 +29,7 @@ enum Passkeys {
     /// A passkey's answer to `options`, as `AuthenticationResponseJSON`.
     @MainActor
     static func answer(_ options: AssertionOptions) async throws -> [String: Any] {
+        guard MexericaPasskeys.enabled else { throw Failure.unavailable }
         let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: options.rpId ?? defaultRP)
         let request = provider.createCredentialAssertionRequest(challenge: try decode(options.challenge))
         request.allowedCredentials = try (options.allowCredentials ?? []).map {
@@ -50,6 +51,7 @@ enum Passkeys {
     /// A new passkey for `options`, as `RegistrationResponseJSON`.
     @MainActor
     static func create(_ options: RegistrationOptions) async throws -> [String: Any] {
+        guard MexericaPasskeys.enabled else { throw Failure.unavailable }
         let provider = ASAuthorizationPlatformPublicKeyCredentialProvider(relyingPartyIdentifier: options.rp.id ?? defaultRP)
         let request = provider.createCredentialRegistrationRequest(
             challenge: try decode(options.challenge), name: options.user.name, userID: try decode(options.user.id)
@@ -71,11 +73,12 @@ enum Passkeys {
     }
 
     enum Failure: LocalizedError {
-        case cancelled, malformed
+        case cancelled, malformed, unavailable
         var errorDescription: String? {
             switch self {
             case .cancelled: String(localized: "The passkey request was cancelled.")
             case .malformed: String(localized: "Mexerica sent passkey options this app could not read.")
+            case .unavailable: String(localized: "Passkeys are not available in this version of the app.")
             }
         }
     }

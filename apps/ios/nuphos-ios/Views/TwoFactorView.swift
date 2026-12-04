@@ -141,12 +141,14 @@ struct TwoFactorView: View {
                                 .buttonStyle(.borderless)
                         }
                     }
-                    Button {
-                        Task { await addPasskey() }
-                    } label: {
-                        HStack { Text("Add a passkey"); if busy { Spacer(); ProgressView() } }
+                    if MexericaPasskeys.enabled {
+                        Button {
+                            Task { await addPasskey() }
+                        } label: {
+                            HStack { Text("Add a passkey"); if busy { Spacer(); ProgressView() } }
+                        }
+                        .disabled(busy)
                     }
-                    .disabled(busy)
                 }
             } else {
                 LabeledContent("Status", value: String(localized: "Off"))

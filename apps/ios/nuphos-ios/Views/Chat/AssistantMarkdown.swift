@@ -144,7 +144,7 @@ private struct MarkdownImage: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        AsyncImage(url: url) { phase in
+        RemoteImage(url: url) { phase in
             switch phase {
             case .success(let image):
                 Button { previewing = true } label: {

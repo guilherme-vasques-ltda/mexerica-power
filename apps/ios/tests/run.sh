@@ -1,4 +1,5 @@
 #!/bin/bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 test_dir=$(mktemp -d)
@@ -23,6 +24,8 @@ swiftc nuphos-ios/Views/Home/HistoryTime.swift tests/HistoryTimeTests.swift -o "
 swiftc nuphos-ios/Views/Home/NewBox.swift tests/NewBoxTests.swift -o "$test_dir/new-box-tests"
 "$test_dir/new-box-tests"
 swiftc nuphos-ios/Services/PushTarget.swift tests/PushTargetTests.swift -o "$test_dir/push-target-tests"
+swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift tests/OriginHostGuardTests.swift -o "$test_dir/origin-host-guard-tests"
+"$test_dir/origin-host-guard-tests"
 "$test_dir/push-target-tests"
 swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swift tests/ConnectorCategoryTests.swift -o "$test_dir/connector-category-tests"
 "$test_dir/connector-category-tests"

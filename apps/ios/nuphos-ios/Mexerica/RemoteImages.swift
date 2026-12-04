@@ -1,0 +1,77 @@
+import Foundation
+import SwiftUI
+#if canImport(UIKit)
+import UIKit
+#endif
+
+/// Remote images never reach the origin's host (`nuphos.ai`), directly or through a redirect.
+/// Agents cite sent files as `![caption](https://nuphos.ai/_reply-images/<id>)`: a format shared
+/// with the server, not an address.
+enum OriginHostGuard {
+    struct Blocked: Error { let host: String }
+
+    static func blocks(_ host: String?) -> Bool {
+        guard var h = host?.lowercased() else { return false }
+        while h.hasSuffix(".") { h.removeLast() }
+        return h == "nuphos.ai" || h.hasSuffix(".nuphos.ai")
+    }
+
+    static func blocks(_ url: URL?) -> Bool { blocks(url?.host) }
+
+    /// Follows a redirect only when its destination is allowed.
+    final class RedirectCheck: NSObject, URLSessionTaskDelegate {
+        func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                        newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+            completionHandler(OriginHostGuard.blocks(request.url) ? nil : request)
+        }
+    }
+
+    static let redirectCheck = RedirectCheck()
+    static let session = URLSession(configuration: .default, delegate: redirectCheck, delegateQueue: nil)
+
+    /// The bytes at `url`, refused before any connection when it names the origin's host, and
+    /// left at the redirect response when a redirect points there.
+    static func data(from url: URL) async throws -> Data {
+        if blocks(url) { throw Blocked(host: url.host ?? "") }
+        let (data, response) = try await session.data(from: url)
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            throw URLError(.badServerResponse)
+        }
+        return data
+    }
+}
+
+#if canImport(UIKit)
+/// `AsyncImage` through `OriginHostGuard`.
+struct RemoteImage<Content: View>: View {
+    let url: URL?
+    let content: (AsyncImagePhase) -> Content
+    @State private var phase: AsyncImagePhase = .empty
+
+    init(url: URL?, @ViewBuilder content: @escaping (AsyncImagePhase) -> Content) {
+        self.url = url
+        self.content = content
+    }
+
+    init<I: View, P: View>(url: URL?, @ViewBuilder content: @escaping (Image) -> I, @ViewBuilder placeholder: @escaping () -> P)
+        where Content == _ConditionalContent<I, P> {
+        self.init(url: url) { phase in
+            if let image = phase.image { content(image) } else { placeholder() }
+        }
+    }
+
+    var body: some View {
+        content(phase).task(id: url) {
+            phase = .empty
+            guard let url else { return }
+            do {
+                let data = try await OriginHostGuard.data(from: url)
+                guard let image = UIImage(data: data) else { throw URLError(.cannotDecodeContentData) }
+                phase = .success(Image(uiImage: image))
+            } catch {
+                if !Task.isCancelled { phase = .failure(error) }
+            }
+        }
+    }
+}
+#endif

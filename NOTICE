@@ -698,6 +698,13 @@ Modified paths for the Mexerica name, art, ids and links in the iOS app (apps/io
 - apps/ios/tests/fixtures/README.md
 - apps/ios/tests/scroll-simulator.sh
 - apps/ios/tests/session-link-simulator.sh
+- apps/ios/nuphos-ios/Views/Chat/ConversationView.swift
+- apps/ios/nuphos-ios/Views/Chat/MediaPager.swift
+- apps/ios/nuphos-ios/Views/Components/AgentAvatar.swift
+- apps/ios/nuphos-ios/Views/Components/AvatarView.swift
+- apps/ios/nuphos-ios/Views/Home/TeamPickerView.swift
+- apps/ios/nuphos-ios/Views/MfaCodeEntry.swift
+- apps/ios/tests/run.sh
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
