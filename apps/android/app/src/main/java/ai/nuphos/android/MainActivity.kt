@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.content.Intent
@@ -61,7 +62,7 @@ class MainActivity : ComponentActivity() {
         (application as NuphosApplication).conversationLinks.restore(savedInstanceState?.getString("conversation_link"))
         SingletonImageLoader.setSafe { context ->
             ImageLoader.Builder(context)
-                .components { add(OkHttpNetworkFetcherFactory(OkHttpClient())) }
+                .components { add(OkHttpNetworkFetcherFactory(OkHttpClient.Builder().addInterceptor(ai.nuphos.android.mexerica.OriginHostGuard).build())) }
                 .crossfade(true)
                 .build()
         }
