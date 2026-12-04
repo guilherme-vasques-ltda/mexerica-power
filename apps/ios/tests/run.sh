@@ -76,6 +76,7 @@ chat_sources=(
   nuphos-ios/Views/Home/LucideIcon.swift \
   nuphos-ios/Views/Theme.swift \
   nuphos-ios/Services/Passkeys.swift \
+  nuphos-ios/Mexerica/MexericaPasskeys.swift \
   nuphos-ios/Services/Chat/SSEClient.swift \
   ShareSupport/SubmissionAdmission.swift \
   ShareSupport/SharedShareSession.swift \
@@ -112,6 +113,7 @@ swiftc -target arm64-apple-ios18.0-macabi -sdk "$macos_sdk" -Fsystem "$macos_sdk
   nuphos-ios/Views/Chat/ChatRow.swift \
   nuphos-ios/Views/Chat/ShareSessionSheet.swift \
   nuphos-ios/Views/Components/AvatarView.swift \
+  nuphos-ios/Mexerica/RemoteImages.swift \
   nuphos-ios/Views/Home/HomePage.swift \
   nuphos-ios/Views/Home/NewBox.swift \
   "tests/$store_test.swift" -o "$test_dir/$store_test"
