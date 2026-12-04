@@ -30,7 +30,8 @@ call() {
   status=$(curl -sS --max-time 120 -o "$out" -w '%{http_code}' \
     -H @<(printf 'Authorization: Bearer %s\n' "$auth_token") \
     -H 'Content-Type: application/json' "$@") || { rm -f "$out"; exit 1; }
-  if [[ "$status" == 404 ]] && grep -q '"route_not_found"' "$out"; then
+  if { [[ "$status" == 404 ]] && grep -q '"route_not_found"' "$out"; } ||
+    { [[ "$status" == 403 ]] && grep -q '"conversation_api_forbidden"' "$out"; }; then
     rm -f "$out"
     echo 'This server does not offer catalog connections. Stop and tell the person; do not try another way.' >&2
     exit 3
@@ -43,10 +44,10 @@ call() {
 case "$command" in
   list) call "$root/connections" ;;
   search)
-    body=$(python3 -c 'import json, sys; print(json.dumps({"connection": sys.argv[1], "query": sys.argv[2]}))' "$3" "$4")
-    call --data-binary "$body" "$root/search" ;;
+    python3 -c 'import json, sys; print(json.dumps({"connection": sys.argv[1], "query": sys.argv[2]}))' "$3" "$4" |
+      call --data-binary @- "$root/search" ;;
   detail) call "$root/actions/$4?connection=$3" ;;
   execute)
-    body=$(python3 -c 'import json, sys; print(json.dumps({"connection": sys.argv[1], "action": sys.argv[2], "arguments": json.load(sys.stdin)}))' "$3" "$4")
-    call --data-binary "$body" "$root/execute" ;;
+    python3 -c 'import json, sys; print(json.dumps({"connection": sys.argv[1], "action": sys.argv[2], "arguments": json.load(sys.stdin)}))' "$3" "$4" |
+      call --data-binary @- "$root/execute" ;;
 esac

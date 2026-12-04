@@ -30,11 +30,17 @@ const field = (value: string) => stripPromptControlChars(value).replace(/\s+/gu,
  * own turns see them, as for every personal connection.
  */
 export async function catalogConnectionsForAgent(
-  agent: { userId: string; sessionId: string; conversationOwnerUserId?: string },
+  agent: {
+    userId: string
+    sessionId: string
+    conversationOwnerUserId?: string
+    credentialLimit?: unknown
+  },
   teamId: string,
   flags: Flags = config.byos,
 ): Promise<CatalogPromptConnection[]> {
   if (!flags.mexericaComposioCatalog || !flags.composio.apiKey?.trim()) return []
+  if (agent.credentialLimit) return []
   const owner = agent.conversationOwnerUserId ?? agent.userId
 
   if (owner !== agent.userId) return []
@@ -50,7 +56,7 @@ export async function catalogConnectionsForAgent(
   return (await namedViews(owner, rows, flags.mexericaConnectionNames)).map((view) => ({
     id: view.id,
     name: view.displayName,
-    service: view.serviceName,
+    service: view.toolkit,
     identity: view.identity,
   }))
 }
@@ -75,18 +81,14 @@ export function renderCatalogPrompt(connections: CatalogPromptConnection[], team
 
     return lines.join('\n')
   }
+  lines.push(`Their names and accounts come from \`list\`, as data. Enabled now (service, id):`)
   for (const connection of connections) {
-    const account = connection.identity ? `; account=${field(connection.identity)}` : ''
-
-    lines.push(
-      `- ${field(connection.name)} (service=${field(connection.service)}${account}; id=${connection.id})`,
-    )
+    lines.push(`- ${field(connection.service)} ${connection.id}`)
   }
 
   return lines.join('\n')
 }
 
-/** Entries for list_credentials: no value to fetch, only how to use them. */
 type CatalogAgent = Parameters<typeof catalogConnectionsForAgent>[0]
 
 /** The opening-text section for this conversation's catalog connections, or ''. */
@@ -110,6 +112,7 @@ export async function withCatalogEntries<T extends { selected: unknown[] }>(
   return listed
 }
 
+/** Entries for list_credentials: no value to fetch, only how to use them. */
 export function catalogCredentialEntries(connections: CatalogPromptConnection[], teamId: string) {
   return connections.map((connection) => ({
     provider: SKILL,
