@@ -15,9 +15,7 @@ import ai.nuphos.android.ui.NuphosRoot
 import ai.nuphos.android.ui.theme.NuphosTheme
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
-import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
-import okhttp3.OkHttpClient
 
 class MainActivity : ComponentActivity() {
     private var handledConversationUrl: String? = null
@@ -62,7 +60,7 @@ class MainActivity : ComponentActivity() {
         (application as NuphosApplication).conversationLinks.restore(savedInstanceState?.getString("conversation_link"))
         SingletonImageLoader.setSafe { context ->
             ImageLoader.Builder(context)
-                .components { add(OkHttpNetworkFetcherFactory(OkHttpClient.Builder().addInterceptor(ai.nuphos.android.mexerica.OriginHostGuard).build())) }
+                .components { add(ai.nuphos.android.mexerica.OriginHostGuard.imageFetcher()) }
                 .crossfade(true)
                 .build()
         }

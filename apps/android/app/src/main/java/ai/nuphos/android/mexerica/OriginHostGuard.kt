@@ -1,22 +1,57 @@
 package ai.nuphos.android.mexerica
 
+import coil3.network.NetworkFetcher
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import okhttp3.Dns
 import okhttp3.Interceptor
+import okhttp3.OkHttpClient
 import okhttp3.Response
 import java.io.IOException
+import java.net.InetAddress
+
+class BlockedHostException(host: String) : IOException("blocked host $host")
 
 /**
  * Agents cite sent files as `![caption](https://nuphos.ai/_reply-images/<id>)`. The marker is a
- * format shared with the server, not an address: Markdown images must never fetch it.
+ * format shared with the server, not an address: Markdown images must never reach that host,
+ * directly or through a redirect.
  */
 object OriginHostGuard : Interceptor {
+    private const val MAX_REDIRECTS = 5
+
     fun blocks(host: String): Boolean {
         val h = host.lowercase().trimEnd('.')
         return h == "nuphos.ai" || h.endsWith(".nuphos.ai")
     }
 
+    fun dns(delegate: Dns = Dns.SYSTEM): Dns = object : Dns {
+        override fun lookup(hostname: String): List<InetAddress> {
+            if (blocks(hostname)) throw BlockedHostException(hostname)
+            return delegate.lookup(hostname)
+        }
+    }
+
+    /** OkHttp's own redirects skip application interceptors, so this client follows them here. */
+    fun client(base: OkHttpClient.Builder = OkHttpClient.Builder()): OkHttpClient =
+        base.followRedirects(false).followSslRedirects(false).dns(dns()).addInterceptor(this).build()
+
+    private val imageClient by lazy { client() }
+
+    /** Every Coil loader that may read a remote URL adds this before its other components. */
+    fun imageFetcher(): NetworkFetcher.Factory = OkHttpNetworkFetcherFactory(callFactory = { imageClient })
+
     override fun intercept(chain: Interceptor.Chain): Response {
-        val url = chain.request().url
-        if (blocks(url.host)) throw IOException("blocked image host")
-        return chain.proceed(chain.request())
+        var request = chain.request()
+        repeat(MAX_REDIRECTS + 1) {
+            if (blocks(request.url.host)) throw BlockedHostException(request.url.host)
+            val response = chain.proceed(request)
+            val location = response.header("Location")?.let { response.request.url.resolve(it) }
+            if (!response.isRedirect || location == null) return response
+            response.close()
+            request = request.newBuilder().url(location).apply {
+                if (response.code in 301..303 && request.method != "GET" && request.method != "HEAD") method("GET", null)
+            }.build()
+        }
+        throw IOException("too many redirects")
     }
 }
