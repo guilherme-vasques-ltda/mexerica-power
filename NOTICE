@@ -645,6 +645,8 @@ Mexerica addresses:
 - apps/desktop/src/architecture/canvas/Inspector.tsx
 - apps/desktop/src/views/settings/signInSessionsPresentation.ts
 - apps/desktop/src/views/settings/signInSessionsPresentation.test.ts
+- apps/desktop/src/components/agent/ReplyImage.tsx
+- apps/desktop/src/components/agent/ReplyImage.test.tsx
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
