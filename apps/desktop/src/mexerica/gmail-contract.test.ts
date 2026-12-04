@@ -4,6 +4,7 @@ import { test } from 'node:test'
 import {
   gmailAccountsUnavailable,
   keepGmailProvider,
+  gmailManagedElsewhere,
   namedGmailAccounts,
 } from './gmail-contract.ts'
 
@@ -54,4 +55,13 @@ test('only a validated versioned payload enables named Gmail controls', () => {
     () => namedGmailAccounts({ ...response, grant: { ...response.grant, activeId: 'b' } }),
     /Invalid Gmail access/,
   )
+})
+
+test('a server that moved Gmail to the generic permissions says so; an older one does not', () => {
+  const moved = namedGmailAccounts({ version: 1, managedBy: 'connection-policies', accounts: [] })
+
+  assert.equal(gmailManagedElsewhere(moved), true)
+  assert.equal(gmailManagedElsewhere(namedGmailAccounts({ version: 1, accounts: [] })), false)
+  assert.equal(gmailManagedElsewhere(undefined), false)
+  assert.throws(() => namedGmailAccounts({ version: 1, managedBy: 7, accounts: [] }))
 })
