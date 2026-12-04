@@ -24,6 +24,7 @@ import { asanaAccountsRoutes } from '@/routes/asana-accounts'
 import { awsAccountsRoutes } from '@/routes/aws-accounts'
 import { azureAccountsRoutes } from '@/routes/azure-accounts'
 import { betterStackIntegrationsRoutes } from '@/routes/betterstack-integrations'
+import { boardFoldersRoutes } from '@/routes/board-folders'
 import { boardsRoutes } from '@/routes/boards'
 import { cloudflareAccountsRoutes } from '@/routes/cloudflare-accounts'
 import { teamClusters } from '@/routes/clusters'
@@ -234,6 +235,7 @@ teamScoped.route('/grafana-instances', grafanaInstancesRoutes)
 registerTeamRemoteEndpointRoutes(teamScoped)
 teamScoped.route('/architecture-diagrams', architectureDiagramsRoutes)
 teamScoped.route('/designs', designsRoutes)
+teamScoped.route('/board-folders', boardFoldersRoutes)
 teamScoped.route('/boards', boardsRoutes)
 teamScoped.route('/dashboards', nuphosDashboardsRoutes)
 // Alias for desktop builds that predate the Dashboards rename.
