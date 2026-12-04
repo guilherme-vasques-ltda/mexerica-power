@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -11,6 +12,7 @@ import { pushDeviceStore } from '@/lib/push/devices'
 import { liveActivityDeps, registerLiveActivityToken } from '@/lib/push/live-activities'
 import { forgetLiveActivityToken } from '@/lib/push/live-activity-idle'
 import { zv } from '@/lib/validate'
+import { ANDROID_APPLICATION_IDS } from '@/mexerica/app-ids'
 import { requireAuth } from '@/middleware/auth'
 
 import type { SessionExecutionState } from '@/lib/claude-code-preview/runtime-execution-snapshot'
@@ -63,7 +65,7 @@ const registrationSchema = z.preprocess(
       deviceId,
       platform: z.literal('android'),
       environment: z.literal('production'),
-      bundleId: z.literal('ai.nuphos.android'),
+      bundleId: z.enum(ANDROID_APPLICATION_IDS),
       projectId: z.string().regex(/^[a-z][a-z0-9-]{4,62}$/),
     }),
   ]),

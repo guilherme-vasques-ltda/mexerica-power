@@ -2,6 +2,7 @@
 import { ipcRenderer, webFrame, webUtils } from 'electron'
 
 import type { PersonalCredentialProvider } from '../../src/types/team'
+import { mexericaPreloadApi } from '../mexerica/preload-api'
 import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { CustomResourceDescriptor } from '../k8s'
@@ -44,6 +45,7 @@ function subscribeDeepLink(channel: string, cb: (payload: unknown) => void) {
 }
 
 export const k8sAppApi = {
+  ...mexericaPreloadApi(),
   listContexts: () => ipcRenderer.invoke('k8s:listContexts'),
   probeClusterAccess: (ctx: string) => ipcRenderer.invoke('k8s:probeClusterAccess', ctx),
   listNamespaceNames: (ctx: string) => ipcRenderer.invoke('k8s:listNamespaceNames', ctx),
