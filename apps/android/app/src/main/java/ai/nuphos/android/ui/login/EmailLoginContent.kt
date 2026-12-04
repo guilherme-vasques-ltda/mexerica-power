@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.login
 
 import androidx.activity.compose.BackHandler
@@ -208,10 +209,10 @@ internal fun EmailLoginContent(
         Text(buildAnnotatedString {
             agreement.forEach { c ->
                 when (c) {
-                    '\u0000' -> withLink(LinkAnnotation.Clickable("terms") { uri.openUri("https://nuphos.ai/terms") }) {
+                    '\u0000' -> withLink(LinkAnnotation.Clickable("terms") { uri.openUri("https://www.mexerica.app/terms") }) {
                         withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) { append(terms) }
                     }
-                    '\u0001' -> withLink(LinkAnnotation.Clickable("privacy") { uri.openUri("https://nuphos.ai/privacy") }) {
+                    '\u0001' -> withLink(LinkAnnotation.Clickable("privacy") { uri.openUri("https://www.mexerica.app/privacy") }) {
                         withStyle(SpanStyle(textDecoration = TextDecoration.Underline)) { append(privacy) }
                     }
                     else -> append(c)

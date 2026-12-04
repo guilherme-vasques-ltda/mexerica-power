@@ -552,6 +552,18 @@ Modified inherited paths for the Desktop chat model picker:
 
 The locale files listed above are JSON and cannot carry comments.
 
+Modified inherited paths for the legal links:
+
+- apps/android/app/src/main/java/ai/nuphos/android/ui/login/EmailLoginContent.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/profile/AccountDeletionSheet.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/profile/ConsentScreen.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/profile/ProfileSheet.kt
+- apps/desktop/src/views/onboarding/AIConsentStep.tsx
+- apps/ios/nuphos-ios/Views/AIConsentView.swift
+- apps/ios/nuphos-ios/Views/AccountDeletionView.swift
+- apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift
+- apps/ios/nuphos-ios/Views/LoginView.swift
+
 Mexerica Desktop bundles the Nunito variable font, Copyright 2014 The Nunito
 Project Authors, under the SIL Open Font License, Version 1.1. The full license
 ships with the Desktop assets as licenses/Nunito-OFL.txt.
