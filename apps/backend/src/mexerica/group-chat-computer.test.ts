@@ -87,7 +87,11 @@ describe('a private chat on a shared computer keeps its rule', () => {
   test('using the computer opens it to nobody who was not invited', async () => {
     expect(await resolveConversationAccess(chat, 'colleague', deps)).toBeNull()
     expect(
-      await resolveConversationAccessList([{ ...privateGroup, runtimeId: chat.runtimeId }, chat], 'colleague', deps),
+      await resolveConversationAccessList(
+        [{ ...privateGroup, runtimeId: chat.runtimeId }, chat],
+        'colleague',
+        deps,
+      ),
     ).toEqual([null, null])
   })
 })
