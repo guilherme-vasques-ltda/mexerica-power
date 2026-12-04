@@ -25,6 +25,7 @@ import { importLocalSession } from '../agent/local-session-import'
 
 import { listLocalAgentSessions, validateLocalSessionSource } from './local-sessions'
 import { openExternal } from './open-external'
+import * as catalog from '../mexerica/composio-connections'
 import { readConnectionNames, renameConnection } from '../mexerica/connection-names'
 import { readGmailAccounts, writeGmailAccount } from '../mexerica/gmail-accounts'
 import { readAppIcon, setAppIcon, setDockBadge } from './app-icon'
@@ -50,6 +51,19 @@ export const appChannels = {
     readGmailAccounts(teamId, botId),
   'atlas:writeGmailAccount': (_e: unknown, teamId: string, change: GmailChange) =>
     writeGmailAccount(teamId, change),
+  'atlas:catalogCapabilities': () => catalog.readCatalogCapabilities(),
+  'atlas:catalogServices': (_e: unknown, query: { q?: string; cursor?: string }) =>
+    catalog.listCatalogServices(query),
+  'atlas:catalogConnections': (_e: unknown, teamId: string) =>
+    catalog.listCatalogConnections(teamId),
+  'atlas:startCatalogConnection': (_e: unknown, teamId: string, toolkit: string, again?: string) =>
+    catalog.startCatalogConnection(teamId, toolkit, again),
+  'atlas:catalogConnectionAsNew': (_e: unknown, state: string) =>
+    catalog.completeCatalogConnectionAsNew(state),
+  'atlas:forgetCatalogConnection': (_e: unknown, state: string) =>
+    catalog.forgetCatalogConnection(state),
+  'atlas:removeCatalogConnection': (_e: unknown, teamId: string, id: string) =>
+    catalog.removeCatalogConnection(teamId, id),
   'atlas:connectionNames': (_e: unknown, target: ConnectionNameTarget) =>
     readConnectionNames(target),
   'atlas:renameConnection': (

@@ -19,6 +19,7 @@ import * as gitlabInstall from '../gitlab-install'
 import * as jiraInstall from '../jira-install'
 import * as linearInstall from '../linear-install'
 import * as personalCredentialDeepLink from '../personal-credential-deeplink'
+import * as catalogConnection from '../mexerica/composio-connections'
 import * as plaudInstall from '../plaud-install'
 import * as posthogInstall from '../posthog-install'
 import * as sentryInstall from '../sentry-install'
@@ -83,6 +84,7 @@ export function findDeepLinkInArgv(argv: readonly string[]): string | null {
     if (agentChatDeepLink.isAgentChatUrl(arg)) return arg
     if (appOpenDeepLink.isAppOpenUrl(arg)) return arg
     if (personalCredentialDeepLink.isPersonalCredentialUrl(arg)) return arg
+    if (catalogConnection.isCatalogConnectionUrl(arg)) return arg
     if (isConnectAgentLink(arg)) return arg
   }
 
@@ -217,6 +219,15 @@ export function handleDeepLink(url: string) {
       .then((result) => {
         if (result) queueDeepLink('deep-link:personal-credential', result)
       })
+
+    return
+  }
+  if (catalogConnection.isCatalogConnectionUrl(url)) {
+    // Only the kind: state and code are one-time secrets.
+    captureMain('deep_link_opened', { kind: 'catalog_connection' })
+    void catalogConnection.completeCatalogConnectionUrl(url).then((result) => {
+      if (result) queueDeepLink('deep-link:catalog-connection', result)
+    })
 
     return
   }

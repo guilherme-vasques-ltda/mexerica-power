@@ -1,0 +1,172 @@
+import { publicProtocol } from '../../../backend/src/mexerica/app-link.ts'
+import {
+  catalogUnavailable,
+  isComposioConnectLink,
+  parseCatalogCapabilities,
+  parseCatalogConnection,
+  parseCatalogConnections,
+  parseCatalogPage,
+} from '../../src/mexerica/composio/contract'
+import { parseAtlasError } from '../../src/api/errors'
+import { call } from '../atlas/client'
+import { openExternal } from '../main/open-external'
+
+import type {
+  CatalogConnection,
+  CatalogConnectionResult,
+} from '../../src/mexerica/composio/contract'
+
+const HOST = 'composio-connection'
+const PENDING_MS = 10 * 60 * 1000
+
+// The browser comes back with only state and a one-time code; the team that started the flow
+// stays here, and the code never leaves the main process.
+const pending = new Map<string, { teamId: string; expiresAt: number; code?: string }>()
+
+const teamPath = (teamId: string) => `/teams/${encodeURIComponent(teamId)}/composio-connections`
+
+function prune() {
+  const now = Date.now()
+
+  for (const [state, entry] of pending) if (entry.expiresAt <= now) pending.delete(state)
+}
+
+async function unlessUnavailable<T>(read: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await read()
+  } catch (err) {
+    if (catalogUnavailable(err)) return fallback
+    throw err
+  }
+}
+
+export function readCatalogCapabilities() {
+  return unlessUnavailable(
+    async () => parseCatalogCapabilities(await call('GET', '/composio-catalog/capabilities')),
+    { catalog: false, connections: false },
+  )
+}
+
+export function listCatalogServices(query: { q?: string; cursor?: string }) {
+  const params = new URLSearchParams()
+
+  if (query.q?.trim()) params.set('q', query.q.trim().slice(0, 120))
+  if (query.cursor) params.set('cursor', query.cursor)
+  const search = params.size ? `?${params.toString()}` : ''
+
+  return unlessUnavailable(
+    async () => parseCatalogPage(await call('GET', `/composio-catalog/services${search}`)),
+    { items: [], nextCursor: null },
+  )
+}
+
+export function listCatalogConnections(teamId: string) {
+  return unlessUnavailable(
+    async () => parseCatalogConnections(await call('GET', teamPath(teamId))),
+    null,
+  )
+}
+
+export async function startCatalogConnection(
+  teamId: string,
+  toolkit: string,
+  reconnect?: string,
+): Promise<void> {
+  const started = await call<{ state?: unknown; authorizeUrl?: unknown }>(
+    'POST',
+    `${teamPath(teamId)}/start`,
+    reconnect ? { toolkit, reconnect } : { toolkit },
+    { retry: false },
+  )
+
+  if (
+    typeof started.state !== 'string' ||
+    typeof started.authorizeUrl !== 'string' ||
+    !isComposioConnectLink(started.authorizeUrl)
+  ) {
+    throw new Error('The server returned a connection link the app does not open.')
+  }
+  prune()
+  pending.set(started.state, { teamId, expiresAt: Date.now() + PENDING_MS })
+  await openExternal(started.authorizeUrl)
+}
+
+export function removeCatalogConnection(teamId: string, id: string): Promise<void> {
+  return call('DELETE', `${teamPath(teamId)}/${encodeURIComponent(id)}`, undefined, {
+    retry: false,
+  })
+}
+
+function parse(rawUrl: string): URL | null {
+  const url = URL.parse(rawUrl)
+
+  return url?.protocol === publicProtocol && url.hostname === HOST ? url : null
+}
+
+export function isCatalogConnectionUrl(rawUrl: string): boolean {
+  return parse(rawUrl) !== null
+}
+
+async function complete(state: string, asNew: boolean): Promise<CatalogConnectionResult> {
+  const entry = pending.get(state)
+
+  if (!entry?.code || entry.expiresAt <= Date.now()) {
+    pending.delete(state)
+
+    return { state, error: 'composio_connection_not_found' }
+  }
+  try {
+    const connection: CatalogConnection | null = parseCatalogConnection(
+      await call(
+        'POST',
+        `${teamPath(entry.teamId)}/complete`,
+        asNew ? { state, code: entry.code, asNew: true } : { state, code: entry.code },
+        { retry: false },
+      ),
+    )
+
+    pending.delete(state)
+
+    return connection ? { state, connection } : { state, error: 'complete_failed' }
+  } catch (err) {
+    const code = parseAtlasError(err).code ?? 'complete_failed'
+
+    if (code !== 'composio_identity_mismatch') pending.delete(state)
+
+    return { state, error: code }
+  }
+}
+
+/** Finishes the flow the browser returned from. Unknown or expired states do nothing. */
+export async function completeCatalogConnectionUrl(
+  rawUrl: string,
+): Promise<CatalogConnectionResult | null> {
+  const params = parse(rawUrl)?.searchParams
+
+  if (!params) return null
+  prune()
+  const state = params.get('state')
+  const error = params.get('error')
+  const code = params.get('code')
+  const entry = state ? pending.get(state) : undefined
+
+  if (!state || !entry) return { state: null, error: error ?? 'composio_connection_not_found' }
+  if (error || !code) {
+    pending.delete(state)
+
+    return { state, error: error ?? 'missing_code' }
+  }
+  entry.code = code
+
+  return complete(state, false)
+}
+
+/** After "another account was connected", the member chose to keep it as a new connection. */
+export function completeCatalogConnectionAsNew(state: string): Promise<CatalogConnectionResult> {
+  return complete(state, true)
+}
+
+/** The member gave up on a pending flow: forget its code. */
+export function forgetCatalogConnection(state: string): void {
+  pending.delete(state)
+}

@@ -4,6 +4,7 @@ import clsx from 'clsx'
 import { CloudLogo } from '../../components/CloudLogo'
 import { Tooltip } from '../../components/ui/tooltip'
 import { t } from '../../i18n'
+import { CatalogConnections } from '../../mexerica/composio/CatalogConnections'
 import { canConnectGoogle } from '../../mexerica/google-direct-oauth'
 import { isGoogle } from '../../types/personal-credentials'
 import { credentialsFor } from '../settings/personalAccounts'
@@ -111,6 +112,7 @@ export function PersonalConnectors({
             )
           })}
       </div>
+      {connectedOnly && <CatalogConnections teamId={teamId} />}
     </section>
   )
 }

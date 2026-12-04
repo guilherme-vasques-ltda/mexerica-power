@@ -1,0 +1,178 @@
+import { parseAtlasError } from '../../api/errors.ts'
+
+export type CatalogAuthState = 'composio_managed' | 'personal_key' | 'needs_setup'
+
+export type CatalogService = {
+  slug: string
+  name: string
+  description: string
+  logoUrl: string | null
+  authState: CatalogAuthState
+}
+
+export type CatalogPage = { items: CatalogService[]; nextCursor: string | null }
+
+export type CatalogConnection = {
+  id: string
+  toolkit: string
+  serviceName: string
+  status: 'active' | 'needs_reconnect'
+  displayName: string
+  name: string | null
+  number: number | null
+}
+
+export type CatalogCapabilities = { catalog: boolean; connections: boolean }
+
+/** What the main process reports after the browser returns to the app. */
+export type CatalogConnectionResult =
+  { state: string; connection: CatalogConnection } | { state: string | null; error: string }
+
+const AUTH_STATES = new Set<string>(['composio_managed', 'personal_key', 'needs_setup'])
+const SLUG = /^[a-z0-9_-]{1,100}$/u
+
+const record = (value: unknown): Record<string, unknown> | null =>
+  value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
+
+/** An old server answers 404 on the capabilities route: no catalog, nothing is shown. */
+export function parseCatalogCapabilities(value: unknown): CatalogCapabilities {
+  const body = record(value)
+  const catalog = body?.composioCatalog === true
+
+  return { catalog, connections: catalog && body?.composioConnections === true }
+}
+
+function catalogService(value: unknown): CatalogService | null {
+  const row = record(value)
+
+  if (
+    !row ||
+    typeof row.slug !== 'string' ||
+    !SLUG.test(row.slug) ||
+    typeof row.name !== 'string' ||
+    typeof row.description !== 'string' ||
+    typeof row.authState !== 'string' ||
+    !AUTH_STATES.has(row.authState)
+  ) {
+    return null
+  }
+  const logo = typeof row.logoUrl === 'string' ? URL.parse(row.logoUrl) : null
+
+  return {
+    slug: row.slug,
+    name: row.name,
+    description: row.description,
+    logoUrl: logo?.protocol === 'https:' ? logo.href : null,
+    authState: row.authState as CatalogAuthState,
+  }
+}
+
+export function parseCatalogPage(value: unknown): CatalogPage {
+  const body = record(value)
+  const items = Array.isArray(body?.items) ? body.items : []
+
+  return {
+    items: items.flatMap((row) => {
+      const parsed = catalogService(row)
+
+      return parsed ? [parsed] : []
+    }),
+    nextCursor: typeof body?.nextCursor === 'string' ? body.nextCursor : null,
+  }
+}
+
+function catalogConnection(value: unknown): CatalogConnection | null {
+  const row = record(value)
+
+  if (
+    !row ||
+    typeof row.id !== 'string' ||
+    typeof row.toolkit !== 'string' ||
+    !SLUG.test(row.toolkit) ||
+    typeof row.serviceName !== 'string' ||
+    (row.status !== 'active' && row.status !== 'needs_reconnect') ||
+    typeof row.displayName !== 'string' ||
+    !(row.name === null || row.name === undefined || typeof row.name === 'string') ||
+    !(
+      row.number === null ||
+      row.number === undefined ||
+      (typeof row.number === 'number' && Number.isSafeInteger(row.number) && row.number > 0)
+    )
+  ) {
+    return null
+  }
+
+  return {
+    id: row.id,
+    toolkit: row.toolkit,
+    serviceName: row.serviceName,
+    status: row.status,
+    displayName: row.displayName || row.serviceName,
+    name: typeof row.name === 'string' ? row.name : null,
+    number: typeof row.number === 'number' ? row.number : null,
+  }
+}
+
+export function parseCatalogConnection(value: unknown): CatalogConnection | null {
+  return catalogConnection(value)
+}
+
+/** Version 1 of the list; any other version reads as "no catalog connections". */
+export function parseCatalogConnections(value: unknown): CatalogConnection[] | null {
+  const body = record(value)
+
+  if (body?.version !== 1 || !Array.isArray(body.connections)) return null
+
+  return body.connections.flatMap((row) => {
+    const parsed = catalogConnection(row)
+
+    return parsed ? [parsed] : []
+  })
+}
+
+export function catalogUnavailable(error: unknown): boolean {
+  const { code } = parseAtlasError(error)
+
+  return (
+    code === 'composio_catalog_disabled' ||
+    code === 'composio_connections_disabled' ||
+    code === 'route_not_found' ||
+    code === 'not_found' ||
+    code === 'session_required'
+  )
+}
+
+/** The Composio page the browser may open; anything else is refused before it leaves the app. */
+export function isComposioConnectLink(url: string): boolean {
+  const parsed = URL.parse(url)
+
+  return (
+    parsed?.protocol === 'https:' &&
+    parsed.hostname === 'connect.composio.dev' &&
+    !parsed.username &&
+    !parsed.password &&
+    parsed.port === ''
+  )
+}
+
+/** The names API type of a catalog connection (same space and numbering as MEP-74). */
+export const catalogNameService = (toolkit: string) => `composio-${toolkit}`
+
+const CONNECT_ERRORS = {
+  composio_identity_mismatch: 'other_account',
+  access_denied: 'cancelled',
+  composio_connection_limit: 'limit',
+  composio_connection_pending_limit: 'pending_limit',
+  composio_service_needs_setup: 'needs_setup',
+  composio_connections_not_configured: 'not_configured',
+} as const
+
+export type CatalogConnectError = (typeof CONNECT_ERRORS)[keyof typeof CONNECT_ERRORS] | 'failed'
+
+export function catalogConnectError(code: string | undefined): CatalogConnectError {
+  return code && Object.hasOwn(CONNECT_ERRORS, code)
+    ? CONNECT_ERRORS[code as keyof typeof CONNECT_ERRORS]
+    : 'failed'
+}
