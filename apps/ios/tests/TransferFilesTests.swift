@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// A file opened once opens again from disk: no re-signed link, no download,
@@ -9,6 +10,7 @@ enum TransferFilesTests {
             await reopensFromDiskWithoutTheNetwork()
             await fetchesOnlyWhatIsMissing()
             await opensACopyOffline()
+            await neverDownloadsFromTheOrigin()
             keepsTheCopiesBounded()
             done.signal()
         }
@@ -64,6 +66,18 @@ enum TransferFilesTests {
         do {
             return try await TransferFiles.localCopies(of: wanted, tapped: tapped, links: { try links.read() }, root: root, session: session)
         } catch { preconditionFailure("open failed: \(error)") }
+    }
+
+    /// A link that names the origin's host is refused before any request.
+    private static func neverDownloadsFromTheOrigin() async {
+        let root = root()
+        let file = file("o1", "o.png")
+        let before = Store.requests.count
+        let result = try? await TransferFiles.localCopies(of: [file], tapped: file, links: {
+            [.init(id: "o1", fileName: "o.png", contentType: nil, status: "ready", downloadUrl: "https://cdn.nuphos.ai/o1")]
+        }, root: root, session: session)
+        precondition(result == nil, "a link to the origin does not download")
+        precondition(Store.requests.count == before, "no request reaches the network for the origin")
     }
 
     private static func reopensFromDiskWithoutTheNetwork() async {
