@@ -45,6 +45,7 @@ async function withShim(provider, run, agentScript = FAKE_AGENT, readOpenCodeRef
   const notifications = []
   const outputs = []
   const exits = []
+  const logs = []
   createInterface({ input: output }).on('line', (line) => {
     const message = JSON.parse(line)
     outputs.push(message)
@@ -57,10 +58,10 @@ async function withShim(provider, run, agentScript = FAKE_AGENT, readOpenCodeRef
     input,
     output,
     runtimeEnv: { HOME: home, PATH: process.env.PATH, ...runtimeEnv },
-    spawnAgent: (command, env, handoff) => {
+    spawnAgent: (command, env, handoff, filterStderr) => {
       const child = spawn(process.execPath, ['-e', agentScript], {
         env: { ...env, FAKE_STATUS_PORT: command.includes('--port') ? command.at(-1) : '' },
-        stdio: ['pipe', 'pipe', 'inherit', ...(handoff ? ['pipe'] : [])],
+        stdio: ['pipe', 'pipe', filterStderr ? 'pipe' : 'inherit', ...(handoff ? ['pipe'] : [])],
       })
       children.push({ command, child })
       return child
@@ -70,7 +71,7 @@ async function withShim(provider, run, agentScript = FAKE_AGENT, readOpenCodeRef
     refusalPollMs: 50,
     refusalQuietMs: 200,
     ...(readOpenCodeRefusal ? { readOpenCodeRefusal } : {}),
-    log: () => {},
+    log: (message) => logs.push(message),
     ...rest,
   })
   let id = 0
@@ -80,7 +81,7 @@ async function withShim(provider, run, agentScript = FAKE_AGENT, readOpenCodeRef
       input.write(`${JSON.stringify({ jsonrpc: '2.0', id, method, params })}\n`)
     })
   try {
-    await run({ call, children, home, notifications, outputs, exits })
+    await run({ call, children, home, notifications, outputs, exits, logs })
   } finally {
     for (const { child } of children) child.kill()
     await rm(home, { recursive: true, force: true })
@@ -127,7 +128,7 @@ test('OpenCode gets a new model capability on session spawn and never gets the m
   }
   await withShim(
     'opencode',
-    async ({ call }) => {
+    async ({ call, logs }) => {
       const initialized = await call('initialize', { protocolVersion: 1 })
       const opened = await call('session/new', session(''))
       for (const [index, reply] of [initialized, opened].entries()) {
@@ -147,8 +148,10 @@ test('OpenCode gets a new model capability on session spawn and never gets the m
       const refused = await call('session/new', session(''))
 
       assert.match(refused.error.message, /overrides the compatible provider/u)
+      assert(logs.some((line) => line === 'OpenCode wrote diagnostics; raw output omitted.'))
+      assert(!logs.some((line) => line.includes('fixture-diagnostic')))
     },
-    FAKE_AGENT,
+    `process.stderr.write('fixture-diagnostic\\n');${FAKE_AGENT}`,
     undefined,
     {
       runtimeEnv,
