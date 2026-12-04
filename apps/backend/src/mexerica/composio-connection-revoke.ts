@@ -1,7 +1,6 @@
-import { composioConnections, pendingConnections } from './composio-connections'
+import { pendingConnections } from './composio-connections'
 
-import type { ComposioConnection, PendingConnection } from './composio-connections'
-import type { ObjectId } from 'mongodb'
+import type { PendingConnection } from './composio-connections'
 
 /**
  * Revocations at Composio that only disappear here once Composio confirms them, so an
@@ -17,7 +16,7 @@ export function composioRevoker(deleteAccount: (accountId: string) => Promise<vo
 
     for (const row of rows) {
       try {
-        await deleteAccount(row.composioAccountId)
+        if (row.composioAccountId) await deleteAccount(row.composioAccountId)
         await pendingConnections().deleteOne({ _id: row._id })
       } catch {
         // Kept until Composio confirms; the next sweep tries again.
@@ -40,18 +39,5 @@ export function composioRevoker(deleteAccount: (accountId: string) => Promise<vo
     }
   }
 
-  /** The record a reconnection replaced goes only once Composio revoked its account. */
-  async function retireReplaced(claimed: ComposioConnection, by: ObjectId, now: Date) {
-    try {
-      await deleteAccount(claimed.composioAccountId)
-      await composioConnections().deleteOne({ _id: claimed._id, replacedBy: by })
-    } catch {
-      await composioConnections().updateOne(
-        { _id: claimed._id, replacedBy: by },
-        { $set: { status: 'needs_reconnect', updatedAt: now }, $unset: { replacedBy: '' } },
-      )
-    }
-  }
-
-  return { revokePending, revokeLater, retireReplaced }
+  return { revokePending, revokeLater }
 }

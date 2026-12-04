@@ -40,7 +40,7 @@ export function createComposioConnectionStore(
 
   const deleteAccount = (accountId: string) => deleteComposioAccountWith(request, accountId)
 
-  const { revokePending, revokeLater, retireReplaced } = composioRevoker(deleteAccount)
+  const { revokePending, revokeLater } = composioRevoker(deleteAccount)
 
   async function start(args: {
     teamId: string
@@ -80,19 +80,6 @@ export function createComposioConnectionStore(
       throw new AppError(409, 'composio_connection_limit', 'Too many catalog connections')
     }
     await revokePending({ expiresAt: { $lte: new Date() } }, EXPIRED_SWEEP_BATCH)
-    if (
-      (await pendingConnections().countDocuments({
-        teamId,
-        userId,
-        expiresAt: { $gt: new Date() },
-      })) >= MAX_PENDING_PER_MEMBER
-    ) {
-      throw new AppError(
-        429,
-        'composio_connection_pending_limit',
-        'Too many connections in progress',
-      )
-    }
     const service = await catalog.findService(toolkit)
 
     if (service.authState !== 'composio_managed') {
@@ -104,30 +91,67 @@ export function createComposioConnectionStore(
     }
     const authConfigId = await authConfig(toolkit)
     const state = randomBytes(32).toString('base64url')
-    const { accountId, authorizeUrl } = connectLink(
-      await request<{ redirect_url?: unknown; connected_account_id?: unknown }>(
-        'POST',
-        '/connected_accounts/link',
-        {
-          auth_config_id: authConfigId,
-          user_id: composioUserIdFor(teamId, userId),
-          callback_url: `${callbackUrl}?state=${state}`,
-        },
-      ),
-    )
     const expiresAt = new Date(Date.now() + PENDING_TTL_MS)
 
+    // The slot is taken before Composio creates anything, then counted, so parallel
+    // starts can never leave more than the limit in progress.
     await pendingConnections().insertOne({
       _id: state,
       teamId,
       userId,
       toolkit,
       serviceName: service.name,
-      composioAccountId: accountId,
+      composioAccountId: '',
       authConfigId,
       ...(reconnectOf ? { reconnectOf } : {}),
       expiresAt,
     })
+    if (
+      (await pendingConnections().countDocuments({
+        teamId,
+        userId,
+        expiresAt: { $gt: new Date() },
+      })) > MAX_PENDING_PER_MEMBER
+    ) {
+      await pendingConnections().deleteOne({ _id: state })
+      throw new AppError(
+        429,
+        'composio_connection_pending_limit',
+        'Too many connections in progress',
+      )
+    }
+    const link = await request<{ redirect_url?: unknown; connected_account_id?: unknown }>(
+      'POST',
+      '/connected_accounts/link',
+      {
+        auth_config_id: authConfigId,
+        user_id: composioUserIdFor(teamId, userId),
+        callback_url: `${callbackUrl}?state=${state}`,
+      },
+    ).catch(async (error: unknown) => {
+      await pendingConnections().deleteOne({ _id: state })
+      throw error
+    })
+    let accountId: string
+    let authorizeUrl: string
+
+    try {
+      ;({ accountId, authorizeUrl } = connectLink(link))
+    } catch (error) {
+      const created = link.connected_account_id
+
+      if (typeof created === 'string' && created) {
+        await pendingConnections().updateOne(
+          { _id: state },
+          { $set: { composioAccountId: created, expiresAt: new Date() } },
+        )
+      } else {
+        await pendingConnections().deleteOne({ _id: state })
+      }
+      throw error
+    }
+
+    await pendingConnections().updateOne({ _id: state }, { $set: { composioAccountId: accountId } })
 
     return { state, authorizeUrl, expiresAt: expiresAt.toISOString() }
   }
@@ -140,6 +164,7 @@ export function createComposioConnectionStore(
     asNew?: boolean
   }): Promise<ComposioConnection> {
     await ready()
+    await revokePending({ expiresAt: { $lte: new Date() } }, EXPIRED_SWEEP_BATCH)
     const pending = await pendingConnections().findOneAndDelete({
       _id: args.state,
       teamId: args.teamId,
@@ -174,10 +199,12 @@ export function createComposioConnectionStore(
           })
         : null
 
-    const sameAccount =
-      previous !== null && previous.identity !== null && previous.identity === verified.identity
-
-    if (previous && previous.identity !== null && verified.identity !== null && !sameAccount) {
+    if (
+      previous &&
+      previous.identity !== null &&
+      verified.identity !== null &&
+      previous.identity !== verified.identity
+    ) {
       await pendingConnections().insertOne(pending)
       throw new AppError(
         409,
@@ -185,41 +212,8 @@ export function createComposioConnectionStore(
         'Another account was connected; add it as a new connection instead',
       )
     }
-    const id = new ObjectId()
-    const claimed =
-      sameAccount && previous
-        ? await composioConnections().findOneAndUpdate(
-            {
-              _id: previous._id,
-              composioAccountId: previous.composioAccountId,
-              replacedBy: { $exists: false },
-            },
-            { $set: { replacedBy: id } },
-          )
-        : null
-
-    if (sameAccount && !claimed) {
-      await revokeLater(pending)
-      throw new AppError(409, 'composio_connection_changed', 'The connection changed; try again')
-    }
-    if (
-      (await composioConnections().countDocuments({
-        teamId: pending.teamId,
-        userId: pending.userId,
-        ...(claimed ? { _id: { $ne: claimed._id } } : {}),
-      })) >= MAX_CONNECTIONS_PER_MEMBER
-    ) {
-      if (claimed) {
-        await composioConnections().updateOne(
-          { _id: claimed._id, replacedBy: id },
-          { $unset: { replacedBy: '' } },
-        )
-      }
-      await revokeLater(pending)
-      throw new AppError(409, 'composio_connection_limit', 'Too many catalog connections')
-    }
     const connection: ComposioConnection = {
-      _id: id,
+      _id: new ObjectId(),
       teamId: pending.teamId,
       userId: pending.userId,
       space: 'personal',
@@ -234,10 +228,21 @@ export function createComposioConnectionStore(
       updatedAt: now,
     }
 
+    // Saved first, then counted: parallel completions can never stay above the limit.
     await composioConnections().insertOne(connection)
-    if (claimed) {
-      await retireReplaced(claimed, id, now)
-    } else if (previous) {
+    if (
+      (await composioConnections().countDocuments({
+        teamId: pending.teamId,
+        userId: pending.userId,
+      })) > MAX_CONNECTIONS_PER_MEMBER
+    ) {
+      await composioConnections().deleteOne({ _id: connection._id })
+      await revokeLater(pending)
+      throw new AppError(409, 'composio_connection_limit', 'Too many catalog connections')
+    }
+    // The connection it replaces stays, with its account, until its owner deletes it:
+    // a display name does not prove both are the same account.
+    if (previous) {
       await composioConnections().updateOne(
         { _id: previous._id, composioAccountId: previous.composioAccountId },
         { $set: { status: 'needs_reconnect', updatedAt: now } },
