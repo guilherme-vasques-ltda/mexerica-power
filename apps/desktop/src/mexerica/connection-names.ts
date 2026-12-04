@@ -132,3 +132,14 @@ export function namedLabel(label: string, connection: { displayName: string } | 
 
   return `${connection.displayName} · ${label}`
 }
+
+/** Bindings behind each screen id, for pages that group several bindings in one entry. */
+export function groupBindings(pairs: readonly { screen: string; binding: string }[]) {
+  const grouped = new Map<string, string[]>()
+
+  for (const { screen, binding } of pairs) {
+    grouped.set(screen, [...(grouped.get(screen) ?? []), binding])
+  }
+
+  return grouped
+}

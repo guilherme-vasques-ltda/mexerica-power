@@ -6,6 +6,7 @@ import {
   connectionNameServices,
   connectionNamesUnavailable,
   connectionRenameError,
+  groupBindings,
   namedLabel,
   parseConnectionNames,
 } from './connection-names.ts'
@@ -111,4 +112,16 @@ test('without names from the server the screen keeps the label it always showed'
     namedLabel('acme-workspace', { displayName: 'Linear 2' }),
     'Linear 2 · acme-workspace',
   )
+})
+
+test('a screen entry keeps every binding behind it, so grouped accounts can rename each one', () => {
+  const grouped = groupBindings([
+    { screen: '111', binding: 'role-a' },
+    { screen: '222', binding: 'role-b' },
+    { screen: '111', binding: 'role-c' },
+  ])
+
+  assert.deepEqual(grouped.get('111'), ['role-a', 'role-c'])
+  assert.deepEqual(grouped.get('222'), ['role-b'])
+  assert.equal(grouped.get('333'), undefined)
 })
