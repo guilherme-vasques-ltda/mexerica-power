@@ -606,6 +606,8 @@ to Mexerica.
 Additional inherited files modified to offer IA do Mexerica:
 
 - apps/backend/src/config.ts
+- apps/backend/src/lib/claude-code-preview/openab-acp-session.ts
+- apps/backend/src/routes/agent/chat-preview-access.ts
 - apps/desktop/electron/main/local-runtime/model-probe.ts
 
 The notice below is kept as received, as section 4 of the Apache License,
