@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
@@ -12,13 +13,13 @@
 	<string>Apple Distribution</string>
 	<key>provisioningProfiles</key>
 	<dict>
-		<key>ai.nuphos.ios</key>
+		<key>computer.mexerica.ios</key>
 		<string>Nuphos iOS App Store CI 2026-10</string>
-		<key>ai.nuphos.ios.widgets</key>
+		<key>computer.mexerica.ios.widgets</key>
 		<string>Nuphos Widgets App Store CI 2026-10</string>
-		<key>ai.nuphos.ios.notifications</key>
+		<key>computer.mexerica.ios.notifications</key>
 		<string>Nuphos Notifications App Store CI 2026-10</string>
-		<key>ai.nuphos.ios.share</key>
+		<key>computer.mexerica.ios.share</key>
 		<string>Nuphos Share App Store</string>
 	</dict>
 	<key>teamID</key>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// One Cloud agent's own page, like Desktop's Settings → Agent: rename it,
@@ -86,8 +87,8 @@ struct AgentDetailView: View {
             Button("Remove Runtime", role: .destructive) { remove() }
         } message: {
             Text(current.kind == "managed"
-                ? "This stops the runtime and permanently deletes its files and sign-in. Your tasks' history stays in Nuphos."
-                : "This disconnects the runtime. Your tasks stay in Nuphos.")
+                ? "This stops the runtime and permanently deletes its files and sign-in. Your tasks' history stays in Mexerica."
+                : "This disconnects the runtime. Your tasks stay in Mexerica.")
         }
     }
 

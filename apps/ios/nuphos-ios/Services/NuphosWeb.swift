@@ -4,7 +4,7 @@ import CryptoKit
 import Security
 
 enum NuphosWeb {
-    static let siteURL = URL(string: "https://nuphos.ai")!
+    static let siteURL = URL(string: "https://www.mexerica.app")!
     static let callbackScheme = "mexerica"
     static let callbackHost = "google-callback"
 

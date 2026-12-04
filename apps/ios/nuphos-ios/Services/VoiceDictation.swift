@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import AVFoundation
 import Foundation
 import Observation
@@ -15,7 +16,7 @@ final class VoiceDictation {
         case microphoneDenied
 
         var errorDescription: String? {
-            "Allow microphone access for Nuphos in Settings to use voice input."
+            "Allow microphone access for Mexerica in Settings to use voice input."
         }
     }
 
@@ -96,7 +97,7 @@ enum Whisper {
     /// spelling and style, so it lists names Whisper would otherwise guess at.
     /// Whisper reads only its last 224 tokens.
     static let promptKey = "whisper-prompt"
-    static let defaultPrompt = "Nuphos, Claude Code, Codex, GitHub, Linear, Slack, Discord."
+    static let defaultPrompt = "Mexerica, Claude Code, Codex, GitHub, Linear, Slack, Discord."
 
     struct Failure: LocalizedError {
         let errorDescription: String?
@@ -126,7 +127,7 @@ enum Whisper {
         case 200: break
         case 401: throw NuphosAPI.Failure.unauthorized
         default:
-            throw Failure(errorDescription: json?["error"]?["message"]?.stringValue ?? "Nuphos couldn't be reached. Try again.")
+            throw Failure(errorDescription: json?["error"]?["message"]?.stringValue ?? "Mexerica couldn't be reached. Try again.")
         }
         guard var text = json?["text"]?.stringValue else {
             throw Failure(errorDescription: "The recording couldn't be transcribed.")

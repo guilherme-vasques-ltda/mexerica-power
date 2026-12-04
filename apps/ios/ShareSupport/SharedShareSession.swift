@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Security
 
@@ -23,18 +24,18 @@ enum SharedShareSession {
         case keychain(OSStatus)
         var errorDescription: String? {
             switch self {
-            case .unavailable: String(localized: "Shared sign-in is unavailable. Open Nuphos and sign in; both targets require matching shared Keychain provisioning.")
-            case .signedOut: String(localized: "Open Nuphos and sign in before sharing.")
+            case .unavailable: String(localized: "Shared sign-in is unavailable. Open Mexerica and sign in; both targets require matching shared Keychain provisioning.")
+            case .signedOut: String(localized: "Open Mexerica and sign in before sharing.")
             case .changed: String(localized: "Your account or team changed. Cancel this share and share again. Nothing else will be sent.")
-            case .workspace: String(localized: "Open Nuphos and select the team for this share.")
+            case .workspace: String(localized: "Open Mexerica and select the team for this share.")
             case .keychain(let status): String(localized: "Shared Keychain access failed (\(status)). Both App IDs and profiles need the same shared Keychain group.")
-            case .identity: String(localized: "The shared sign-in no longer matches this account. Sign in again in Nuphos.")
+            case .identity: String(localized: "The shared sign-in no longer matches this account. Sign in again in Mexerica.")
             }
         }
     }
     private static var group: String? {
         guard let value = Bundle.main.object(forInfoDictionaryKey: "NuphosSharedKeychainGroup") as? String,
-              !value.isEmpty, !value.contains("$("), value.hasSuffix(".ai.nuphos.ios.shared-auth") else { return nil }
+              !value.isEmpty, !value.contains("$("), value.hasSuffix(".computer.mexerica.ios.shared-auth") else { return nil }
         return value
     }
     #if SHARE_SESSION_INTEGRATION_TESTS

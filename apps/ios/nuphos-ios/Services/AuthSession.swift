@@ -176,7 +176,7 @@ final class AuthSession {
             guard generation == expected, token == saved else { return }
             if self.user != nil { unverified = true; return }
             token = nil
-            state = .signedOut(error: String(localized: "We could not reach Nuphos. Check your connection and try again."))
+            state = .signedOut(error: String(localized: "We could not reach Mexerica. Check your connection and try again."))
         }
     }
 

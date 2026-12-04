@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import AuthenticationServices
 import Foundation
 #if canImport(UIKit)
@@ -23,7 +24,7 @@ enum Passkeys {
         let user: User
     }
 
-    static let defaultRP = "nuphos.ai"
+    static let defaultRP = "mexerica.app"
 
     /// A passkey's answer to `options`, as `AuthenticationResponseJSON`.
     @MainActor
@@ -74,7 +75,7 @@ enum Passkeys {
         var errorDescription: String? {
             switch self {
             case .cancelled: String(localized: "The passkey request was cancelled.")
-            case .malformed: String(localized: "Nuphos sent passkey options this app could not read.")
+            case .malformed: String(localized: "Mexerica sent passkey options this app could not read.")
             }
         }
     }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 import WidgetKit
 #if canImport(UIKit)
@@ -14,7 +15,7 @@ struct TurnCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 6) {
                 TurnCardMark(size: 16, icon: card.icon)
-                Text("Nuphos").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+                Text("Mexerica").font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
                 Spacer(minLength: 8)
                 TurnCardStatus(card: card).font(.subheadline.weight(.medium))
             }
@@ -115,7 +116,7 @@ struct TurnCardHeadline: View {
         } else if card.finished {
             Text("Done").foregroundStyle(.green)
         } else {
-            Text("Nuphos").foregroundStyle(.secondary)
+            Text("Mexerica").foregroundStyle(.secondary)
         }
     }
 }
@@ -129,7 +130,7 @@ struct TurnSmallCard: View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 4) {
                 TurnCardMark(size: 14, icon: card.icon)
-                Text("Nuphos").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
+                Text("Mexerica").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
                 Spacer(minLength: 4)
                 TurnCardStatus(card: card).font(.caption.weight(.medium))
             }

@@ -1,4 +1,5 @@
 #!/bin/bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 
 # Reopening a chat from a session link must load it. Uses the offline push
@@ -15,7 +16,7 @@ chat="https://nuphos.ai/teams/$team/agent/push-a"
 fixture="$(cd "$(dirname "$0")" && pwd)/fixtures/push-responses.json"
 
 launch=$(SIMCTL_CHILD_NUPHOS_PREVIEW_RESPONSES="$fixture" \
-  xcrun simctl launch --terminate-running-process "$device" ai.nuphos.ios \
+  xcrun simctl launch --terminate-running-process "$device" computer.mexerica.ios \
   -preview-home -preview-no-push -open-links "$chat" "https://nuphos.ai/agent" "$chat")
 pid=${launch##*: }
 

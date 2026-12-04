@@ -385,54 +385,54 @@
         }
       }
     },
-    "%@ belongs to a teammate, so only they can sign it in. Ask them to open Nuphos on it and choose Sign in on the Runtimes page." : {
+    "%@ belongs to a teammate, so only they can sign it in. Ask them to open Mexerica on it and choose Sign in on the Runtimes page." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ pertence a um colega, então só essa pessoa pode entrar com ele. Peça para ela abrir o Nuphos nesse computador e escolher Entrar na página Runtimes."
+            "value" : "%@ pertence a um colega, então só essa pessoa pode entrar com ele. Peça para ela abrir o Mexerica nesse computador e escolher Entrar na página Runtimes."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ pertenece a un compañero, así que solo esa persona puede iniciar sesión. Pídele que abra Nuphos en ese equipo y elija Iniciar sesión en la página Entornos de ejecución."
+            "value" : "%@ pertenece a un compañero, así que solo esa persona puede iniciar sesión. Pídele que abra Mexerica en ese equipo y elija Iniciar sesión en la página Entornos de ejecución."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ milik rekan tim, jadi hanya mereka yang dapat memasukkannya. Minta mereka membuka Nuphos di sana dan memilih Masuk di halaman Runtime."
+            "value" : "%@ milik rekan tim, jadi hanya mereka yang dapat memasukkannya. Minta mereka membuka Mexerica di sana dan memilih Masuk di halaman Runtime."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ はチームメイトのものなので、サインインできるのはその人だけです。そのコンピュータで Nuphos を開き、ランタイムのページでサインインを選ぶよう依頼してください。"
+            "value" : "%@ はチームメイトのものなので、サインインできるのはその人だけです。そのコンピュータで Mexerica を開き、ランタイムのページでサインインを選ぶよう依頼してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@은(는) 팀원의 것이므로 그 팀원만 로그인할 수 있습니다. 해당 컴퓨터에서 Nuphos를 열고 런타임 페이지에서 로그인을 선택하도록 요청하세요."
+            "value" : "%@은(는) 팀원의 것이므로 그 팀원만 로그인할 수 있습니다. 해당 컴퓨터에서 Mexerica를 열고 런타임 페이지에서 로그인을 선택하도록 요청하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ เป็นของเพื่อนร่วมทีม จึงมีเพียงเขาเท่านั้นที่ลงชื่อเข้าใช้ได้ ขอให้เขาเปิด Nuphos บนเครื่องนั้นแล้วเลือกลงชื่อเข้าใช้ในหน้ารันไทม์"
+            "value" : "%@ เป็นของเพื่อนร่วมทีม จึงมีเพียงเขาเท่านั้นที่ลงชื่อเข้าใช้ได้ ขอให้เขาเปิด Mexerica บนเครื่องนั้นแล้วเลือกลงชื่อเข้าใช้ในหน้ารันไทม์"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 属于你的队友，只有对方可以登录。请对方在那台电脑上打开 Nuphos，并在“运行环境”页面选择登录。"
+            "value" : "%@ 属于你的队友，只有对方可以登录。请对方在那台电脑上打开 Mexerica，并在“运行环境”页面选择登录。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ 屬於你的隊友，只有對方可以登入。請對方在那台電腦上開啟 Nuphos，並在「執行環境」頁面選擇登入。"
+            "value" : "%@ 屬於你的隊友，只有對方可以登入。請對方在那台電腦上開啟 Mexerica，並在「執行環境」頁面選擇登入。"
           }
         }
       }
@@ -2303,54 +2303,54 @@
         }
       }
     },
-    "1. Add Nuphos to your authenticator app" : {
+    "1. Add Mexerica to your authenticator app" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Adicione o Nuphos ao seu app autenticador"
+            "value" : "1. Adicione o Mexerica ao seu app autenticador"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Añade Nuphos a tu app de autenticación"
+            "value" : "1. Añade Mexerica a tu app de autenticación"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Tambahkan Nuphos ke aplikasi autentikator Anda"
+            "value" : "1. Tambahkan Mexerica ke aplikasi autentikator Anda"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. 認証アプリに Nuphos を追加"
+            "value" : "1. 認証アプリに Mexerica を追加"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. 인증 앱에 Nuphos 추가"
+            "value" : "1. 인증 앱에 Mexerica 추가"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. เพิ่ม Nuphos ในแอปยืนยันตัวตน"
+            "value" : "1. เพิ่ม Mexerica ในแอปยืนยันตัวตน"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. 将 Nuphos 添加到你的验证器 App"
+            "value" : "1. 将 Mexerica 添加到你的验证器 App"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. 將 Nuphos 加入你的驗證器 App"
+            "value" : "1. 將 Mexerica 加入你的驗證器 App"
           }
         }
       }
@@ -2407,54 +2407,54 @@
         }
       }
     },
-    "1. Open Nuphos on your computer." : {
+    "1. Open Mexerica on your computer." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Abra o Nuphos no seu computador."
+            "value" : "1. Abra o Mexerica no seu computador."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Abre Nuphos en tu ordenador."
+            "value" : "1. Abre Mexerica en tu ordenador."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. Buka Nuphos di komputer Anda."
+            "value" : "1. Buka Mexerica di komputer Anda."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. コンピュータで Nuphos を開きます。"
+            "value" : "1. コンピュータで Mexerica を開きます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. 컴퓨터에서 Nuphos를 여세요."
+            "value" : "1. 컴퓨터에서 Mexerica를 여세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. เปิด Nuphos บนคอมพิวเตอร์"
+            "value" : "1. เปิด Mexerica บนคอมพิวเตอร์"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. 在电脑上打开 Nuphos。"
+            "value" : "1. 在电脑上打开 Mexerica。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "1. 在電腦上開啟 Nuphos。"
+            "value" : "1. 在電腦上開啟 Mexerica。"
           }
         }
       }
@@ -2726,54 +2726,54 @@
     "A" : {
       "shouldTranslate" : false
     },
-    "A Linux computer Nuphos runs, with Claude Code, Codex, OpenCode and more on it. Running computers count against your plan's vCPU; paused ones do not." : {
+    "A Linux computer Mexerica runs, with Claude Code, Codex, OpenCode and more on it. Running computers count against your plan's vCPU; paused ones do not." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um computador Linux que o Nuphos executa, com Claude Code, Codex, OpenCode e mais. Computadores em execução contam nas vCPUs do seu plano; os pausados não."
+            "value" : "Um computador Linux que o Mexerica executa, com Claude Code, Codex, OpenCode e mais. Computadores em execução contam nas vCPUs do seu plano; os pausados não."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Una computadora Linux que ejecuta Nuphos, con Claude Code, Codex, OpenCode y más. Las computadoras en ejecución cuentan para los vCPU de tu plan; las pausadas no."
+            "value" : "Una computadora Linux que ejecuta Mexerica, con Claude Code, Codex, OpenCode y más. Las computadoras en ejecución cuentan para los vCPU de tu plan; las pausadas no."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komputer Linux yang dijalankan Nuphos, dengan Claude Code, Codex, OpenCode, dan lainnya. Komputer yang berjalan dihitung dalam vCPU paket Anda; yang dijeda tidak."
+            "value" : "Komputer Linux yang dijalankan Mexerica, dengan Claude Code, Codex, OpenCode, dan lainnya. Komputer yang berjalan dihitung dalam vCPU paket Anda; yang dijeda tidak."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos が実行する、Claude Code、Codex、OpenCode などを搭載した Linux コンピューターです。実行中のコンピューターはプランの vCPU に含まれ、一時停止中のものは含まれません。"
+            "value" : "Mexerica が実行する、Claude Code、Codex、OpenCode などを搭載した Linux コンピューターです。実行中のコンピューターはプランの vCPU に含まれ、一時停止中のものは含まれません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos가 실행하는, Claude Code, Codex, OpenCode 등이 설치된 Linux 컴퓨터입니다. 실행 중인 컴퓨터는 플랜의 vCPU에 포함되며, 일시 중지된 컴퓨터는 포함되지 않습니다."
+            "value" : "Mexerica가 실행하는, Claude Code, Codex, OpenCode 등이 설치된 Linux 컴퓨터입니다. 실행 중인 컴퓨터는 플랜의 vCPU에 포함되며, 일시 중지된 컴퓨터는 포함되지 않습니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คอมพิวเตอร์ Linux ที่ Nuphos รันให้ พร้อม Claude Code, Codex, OpenCode และอื่น ๆ คอมพิวเตอร์ที่กำลังทำงานจะนับรวมใน vCPU ของแพ็กเกจ ส่วนที่หยุดชั่วคราวจะไม่นับ"
+            "value" : "คอมพิวเตอร์ Linux ที่ Mexerica รันให้ พร้อม Claude Code, Codex, OpenCode และอื่น ๆ คอมพิวเตอร์ที่กำลังทำงานจะนับรวมใน vCPU ของแพ็กเกจ ส่วนที่หยุดชั่วคราวจะไม่นับ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "由 Nuphos 运行、内置 Claude Code、Codex、OpenCode 等的 Linux 电脑。运行中的电脑会计入套餐的 vCPU 额度，已暂停的则不计入。"
+            "value" : "由 Mexerica 运行、内置 Claude Code、Codex、OpenCode 等的 Linux 电脑。运行中的电脑会计入套餐的 vCPU 额度，已暂停的则不计入。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "由 Nuphos 執行、內建 Claude Code、Codex、OpenCode 等的 Linux 電腦。執行中的電腦會計入方案的 vCPU 額度，已暫停的則不計入。"
+            "value" : "由 Mexerica 執行、內建 Claude Code、Codex、OpenCode 等的 Linux 電腦。執行中的電腦會計入方案的 vCPU 額度，已暫停的則不計入。"
           }
         }
       }
@@ -3038,54 +3038,54 @@
         }
       }
     },
-    "A team administrator can sign it in from the Runtimes page in Nuphos on their computer." : {
+    "A team administrator can sign it in from the Runtimes page in Mexerica on their computer." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Um administrador da equipe pode fazer o login na página Runtimes do Nuphos no computador dele."
+            "value" : "Um administrador da equipe pode fazer o login na página Runtimes do Mexerica no computador dele."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un administrador del equipo puede iniciar sesión desde la página Entornos de ejecución de Nuphos en su computadora."
+            "value" : "Un administrador del equipo puede iniciar sesión desde la página Entornos de ejecución de Mexerica en su computadora."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Administrator tim dapat memasukkannya dari halaman Runtime di Nuphos pada komputer mereka."
+            "value" : "Administrator tim dapat memasukkannya dari halaman Runtime di Mexerica pada komputer mereka."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "チームの管理者が、自分のコンピュータの Nuphos のランタイムのページからサインインできます。"
+            "value" : "チームの管理者が、自分のコンピュータの Mexerica のランタイムのページからサインインできます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "팀 관리자가 자신의 컴퓨터에 있는 Nuphos의 런타임 페이지에서 로그인할 수 있습니다."
+            "value" : "팀 관리자가 자신의 컴퓨터에 있는 Mexerica의 런타임 페이지에서 로그인할 수 있습니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ผู้ดูแลทีมลงชื่อเข้าใช้ได้จากหน้ารันไทม์ใน Nuphos บนคอมพิวเตอร์ของตน"
+            "value" : "ผู้ดูแลทีมลงชื่อเข้าใช้ได้จากหน้ารันไทม์ใน Mexerica บนคอมพิวเตอร์ของตน"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "团队管理员可以在自己电脑上的 Nuphos“运行环境”页面登录它。"
+            "value" : "团队管理员可以在自己电脑上的 Mexerica“运行环境”页面登录它。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "團隊管理員可以在自己電腦上的 Nuphos「執行環境」頁面登入它。"
+            "value" : "團隊管理員可以在自己電腦上的 Mexerica「執行環境」頁面登入它。"
           }
         }
       }
@@ -3194,54 +3194,54 @@
         }
       }
     },
-    "AWS, Grafana, databases, and 20+ more connect from Nuphos on your computer." : {
+    "AWS, Grafana, databases, and 20+ more connect from Mexerica on your computer." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AWS, Grafana, bancos de dados e mais de 20 se conectam pelo Nuphos no seu computador."
+            "value" : "AWS, Grafana, bancos de dados e mais de 20 se conectam pelo Mexerica no seu computador."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AWS, Grafana, bases de datos y más de 20 se conectan desde Nuphos en tu ordenador."
+            "value" : "AWS, Grafana, bases de datos y más de 20 se conectan desde Mexerica en tu ordenador."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AWS, Grafana, basis data, dan 20+ lainnya terhubung dari Nuphos di komputer Anda."
+            "value" : "AWS, Grafana, basis data, dan 20+ lainnya terhubung dari Mexerica di komputer Anda."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AWS、Grafana、データベースなど 20 以上を、コンピュータ上の Nuphos から接続します。"
+            "value" : "AWS、Grafana、データベースなど 20 以上を、コンピュータ上の Mexerica から接続します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AWS, Grafana, 데이터베이스 등 20가지 이상을 컴퓨터의 Nuphos에서 연결합니다."
+            "value" : "AWS, Grafana, 데이터베이스 등 20가지 이상을 컴퓨터의 Mexerica에서 연결합니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AWS, Grafana, ฐานข้อมูล และอีกกว่า 20 รายการเชื่อมต่อจาก Nuphos บนคอมพิวเตอร์ของคุณ"
+            "value" : "AWS, Grafana, ฐานข้อมูล และอีกกว่า 20 รายการเชื่อมต่อจาก Mexerica บนคอมพิวเตอร์ของคุณ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AWS、Grafana、数据库等 20 多种服务，可从你电脑上的 Nuphos 连接。"
+            "value" : "AWS、Grafana、数据库等 20 多种服务，可从你电脑上的 Mexerica 连接。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "AWS、Grafana、資料庫等 20 多種服務，可從你電腦上的 Nuphos 連接。"
+            "value" : "AWS、Grafana、資料庫等 20 多種服務，可從你電腦上的 Mexerica 連接。"
           }
         }
       }
@@ -4182,54 +4182,54 @@
         }
       }
     },
-    "Administrators rent computers from Nuphos." : {
+    "Administrators rent computers from Mexerica." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os administradores alugam computadores do Nuphos."
+            "value" : "Os administradores alugam computadores do Mexerica."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los administradores alquilan computadoras de Nuphos."
+            "value" : "Los administradores alquilan computadoras de Mexerica."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Administrator menyewa komputer dari Nuphos."
+            "value" : "Administrator menyewa komputer dari Mexerica."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos からのコンピューターのレンタルは管理者が行います。"
+            "value" : "Mexerica からのコンピューターのレンタルは管理者が行います。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 컴퓨터 대여는 관리자가 합니다."
+            "value" : "Mexerica 컴퓨터 대여는 관리자가 합니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ผู้ดูแลระบบเป็นผู้เช่าคอมพิวเตอร์จาก Nuphos"
+            "value" : "ผู้ดูแลระบบเป็นผู้เช่าคอมพิวเตอร์จาก Mexerica"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "由管理员向 Nuphos 租用电脑。"
+            "value" : "由管理员向 Mexerica 租用电脑。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "由管理員向 Nuphos 租用電腦。"
+            "value" : "由管理員向 Mexerica 租用電腦。"
           }
         }
       }
@@ -5431,54 +5431,54 @@
         }
       }
     },
-    "Ask Nuphos anything…" : {
+    "Ask Mexerica anything…" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pergunte qualquer coisa ao Nuphos…"
+            "value" : "Pergunte qualquer coisa ao Mexerica…"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pregúntale lo que sea a Nuphos…"
+            "value" : "Pregúntale lo que sea a Mexerica…"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tanyakan apa saja ke Nuphos…"
+            "value" : "Tanyakan apa saja ke Mexerica…"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos に何でも聞いてください…"
+            "value" : "Mexerica に何でも聞いてください…"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos에게 무엇이든 물어보세요…"
+            "value" : "Mexerica에게 무엇이든 물어보세요…"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ถาม Nuphos ได้ทุกเรื่อง…"
+            "value" : "ถาม Mexerica ได้ทุกเรื่อง…"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "问 Nuphos 任何问题…"
+            "value" : "问 Mexerica 任何问题…"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "問 Nuphos 任何問題…"
+            "value" : "問 Mexerica 任何問題…"
           }
         }
       }
@@ -8538,54 +8538,54 @@
         }
       }
     },
-    "Choose a plan in Nuphos on your computer." : {
+    "Choose a plan in Mexerica on your computer." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Escolha um plano no Nuphos no seu computador."
+            "value" : "Escolha um plano no Mexerica no seu computador."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Elige un plan en Nuphos en tu computadora."
+            "value" : "Elige un plan en Mexerica en tu computadora."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pilih paket di Nuphos pada komputer Anda."
+            "value" : "Pilih paket di Mexerica pada komputer Anda."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "お使いのコンピューターの Nuphos でプランを選択してください。"
+            "value" : "お使いのコンピューターの Mexerica でプランを選択してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "컴퓨터의 Nuphos에서 요금제를 선택하세요."
+            "value" : "컴퓨터의 Mexerica에서 요금제를 선택하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เลือกแพ็กเกจใน Nuphos บนคอมพิวเตอร์ของคุณ"
+            "value" : "เลือกแพ็กเกจใน Mexerica บนคอมพิวเตอร์ของคุณ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请在电脑上的 Nuphos 中选择套餐。"
+            "value" : "请在电脑上的 Mexerica 中选择套餐。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請在電腦上的 Nuphos 選擇方案。"
+            "value" : "請在電腦上的 Mexerica 選擇方案。"
           }
         }
       }
@@ -11403,54 +11403,54 @@
         }
       }
     },
-    "Connect a Mac, PC, or server in Nuphos Desktop." : {
+    "Connect a Mac, PC, or server in Mexerica Desktop." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conecte um Mac, um PC ou um servidor no Nuphos Desktop."
+            "value" : "Conecte um Mac, um PC ou um servidor no Mexerica Desktop."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conecta un Mac, un PC o un servidor en Nuphos Desktop."
+            "value" : "Conecta un Mac, un PC o un servidor en Mexerica Desktop."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hubungkan Mac, PC, atau server di Nuphos Desktop."
+            "value" : "Hubungkan Mac, PC, atau server di Mexerica Desktop."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Desktop で Mac、PC、またはサーバーを接続します。"
+            "value" : "Mexerica Desktop で Mac、PC、またはサーバーを接続します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Desktop에서 Mac, PC 또는 서버를 연결하세요."
+            "value" : "Mexerica Desktop에서 Mac, PC 또는 서버를 연결하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เชื่อมต่อ Mac, PC หรือเซิร์ฟเวอร์ใน Nuphos Desktop"
+            "value" : "เชื่อมต่อ Mac, PC หรือเซิร์ฟเวอร์ใน Mexerica Desktop"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Nuphos Desktop 里连接 Mac、PC 或服务器。"
+            "value" : "在 Mexerica Desktop 里连接 Mac、PC 或服务器。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Nuphos Desktop 裡連接 Mac、PC 或伺服器。"
+            "value" : "在 Mexerica Desktop 裡連接 Mac、PC 或伺服器。"
           }
         }
       }
@@ -11663,54 +11663,54 @@
         }
       }
     },
-    "Connect a computer to your team in Nuphos to use it here." : {
+    "Connect a computer to your team in Mexerica to use it here." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conecte um computador à sua equipe no Nuphos para usá-lo aqui."
+            "value" : "Conecte um computador à sua equipe no Mexerica para usá-lo aqui."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conecta una computadora a tu equipo en Nuphos para usarla aquí."
+            "value" : "Conecta una computadora a tu equipo en Mexerica para usarla aquí."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hubungkan komputer ke tim Anda di Nuphos untuk menggunakannya di sini."
+            "value" : "Hubungkan komputer ke tim Anda di Mexerica untuk menggunakannya di sini."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos でコンピュータをチームに接続すると、ここで使えます。"
+            "value" : "Mexerica でコンピュータをチームに接続すると、ここで使えます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos에서 컴퓨터를 팀에 연결하면 여기에서 사용할 수 있습니다."
+            "value" : "Mexerica에서 컴퓨터를 팀에 연결하면 여기에서 사용할 수 있습니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เชื่อมต่อคอมพิวเตอร์กับทีมของคุณใน Nuphos เพื่อใช้งานที่นี่"
+            "value" : "เชื่อมต่อคอมพิวเตอร์กับทีมของคุณใน Mexerica เพื่อใช้งานที่นี่"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Nuphos 中将电脑连接到你的团队，即可在这里使用。"
+            "value" : "在 Mexerica 中将电脑连接到你的团队，即可在这里使用。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Nuphos 中將電腦連接到你的團隊，即可在這裡使用。"
+            "value" : "在 Mexerica 中將電腦連接到你的團隊，即可在這裡使用。"
           }
         }
       }
@@ -11767,106 +11767,106 @@
         }
       }
     },
-    "Connect cloud accounts and integrations in Nuphos to use them here." : {
+    "Connect cloud accounts and integrations in Mexerica to use them here." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conecte contas na nuvem e integrações no Nuphos para usá-las aqui."
+            "value" : "Conecte contas na nuvem e integrações no Mexerica para usá-las aqui."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conecta cuentas en la nube e integraciones en Nuphos para usarlas aquí."
+            "value" : "Conecta cuentas en la nube e integraciones en Mexerica para usarlas aquí."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hubungkan akun cloud dan integrasi di Nuphos untuk menggunakannya di sini."
+            "value" : "Hubungkan akun cloud dan integrasi di Mexerica untuk menggunakannya di sini."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos でクラウドアカウントと連携を接続すると、ここで使えます。"
+            "value" : "Mexerica でクラウドアカウントと連携を接続すると、ここで使えます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos에서 클라우드 계정과 통합을 연결하면 여기에서 사용할 수 있습니다."
+            "value" : "Mexerica에서 클라우드 계정과 통합을 연결하면 여기에서 사용할 수 있습니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เชื่อมต่อบัญชีคลาวด์และการผสานรวมใน Nuphos เพื่อใช้งานที่นี่"
+            "value" : "เชื่อมต่อบัญชีคลาวด์และการผสานรวมใน Mexerica เพื่อใช้งานที่นี่"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Nuphos 中连接云账号和集成服务，即可在这里使用。"
+            "value" : "在 Mexerica 中连接云账号和集成服务，即可在这里使用。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Nuphos 中連接雲端帳號與整合服務，即可在這裡使用。"
+            "value" : "在 Mexerica 中連接雲端帳號與整合服務，即可在這裡使用。"
           }
         }
       }
     },
-    "Connect it in Connectors on Nuphos Desktop first." : {
+    "Connect it in Connectors on Mexerica Desktop first." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conecte primeiro em Conectores no Nuphos Desktop."
+            "value" : "Conecte primeiro em Conectores no Mexerica Desktop."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conéctala primero en Conectores en Nuphos Desktop."
+            "value" : "Conéctala primero en Conectores en Mexerica Desktop."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Hubungkan terlebih dahulu di Konektor pada Nuphos Desktop."
+            "value" : "Hubungkan terlebih dahulu di Konektor pada Mexerica Desktop."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "先に Nuphos Desktop の「コネクタ」で接続してください。"
+            "value" : "先に Mexerica Desktop の「コネクタ」で接続してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "먼저 Nuphos Desktop의 커넥터에서 연결하세요."
+            "value" : "먼저 Mexerica Desktop의 커넥터에서 연결하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เชื่อมต่อในตัวเชื่อมต่อบน Nuphos Desktop ก่อน"
+            "value" : "เชื่อมต่อในตัวเชื่อมต่อบน Mexerica Desktop ก่อน"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请先在 Nuphos Desktop 的“连接器”中连接。"
+            "value" : "请先在 Mexerica Desktop 的“连接器”中连接。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請先在 Nuphos Desktop 的「連接器」中連接。"
+            "value" : "請先在 Mexerica Desktop 的「連接器」中連接。"
           }
         }
       }
@@ -12079,54 +12079,54 @@
         }
       }
     },
-    "Connecting to Nuphos" : {
+    "Connecting to Mexerica" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conectando ao Nuphos"
+            "value" : "Conectando ao Mexerica"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Conectando con Nuphos"
+            "value" : "Conectando con Mexerica"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Menghubungkan ke Nuphos"
+            "value" : "Menghubungkan ke Mexerica"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos に接続しています"
+            "value" : "Mexerica に接続しています"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos에 연결하는 중"
+            "value" : "Mexerica에 연결하는 중"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "กำลังเชื่อมต่อกับ Nuphos"
+            "value" : "กำลังเชื่อมต่อกับ Mexerica"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在连接 Nuphos"
+            "value" : "正在连接 Mexerica"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "正在連接 Nuphos"
+            "value" : "正在連接 Mexerica"
           }
         }
       }
@@ -16658,19 +16658,19 @@
         }
       }
     },
-    "Depending on your runtime and model, this includes Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), the model provider an OpenCode runtime uses (OpenCode Zen when it is not signed in to one), or Amazon Web Services. When tracing is enabled, Nuphos stores AI execution traces, which can include conversation and tool content, for diagnostics and service improvement." : {
+    "Depending on your runtime and model, this includes Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), the model provider an OpenCode runtime uses (OpenCode Zen when it is not signed in to one), or Amazon Web Services. When tracing is enabled, Mexerica stores AI execution traces, which can include conversation and tool content, for diagnostics and service improvement." : {
       "comment" : "Legal text",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "视你使用的运行环境和模型而定，这包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、OpenCode 运行环境所使用的模型提供商（未登录任何提供商时为 OpenCode Zen），或 Amazon Web Services。启用追踪时，Nuphos 会存储 AI 执行追踪记录，其中可能包含对话和工具内容，用于诊断和改进服务。"
+            "value" : "视你使用的运行环境和模型而定，这包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、OpenCode 运行环境所使用的模型提供商（未登录任何提供商时为 OpenCode Zen），或 Amazon Web Services。启用追踪时，Mexerica 会存储 AI 执行追踪记录，其中可能包含对话和工具内容，用于诊断和改进服务。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "視你使用的執行環境與模型而定，這包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、OpenCode 執行環境所使用的模型供應商（未登入任何供應商時為 OpenCode Zen），或 Amazon Web Services。啟用追蹤時，Nuphos 會儲存 AI 執行追蹤紀錄，其中可能包含對話與工具內容，用於診斷與改善服務。"
+            "value" : "視你使用的執行環境與模型而定，這包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、OpenCode 執行環境所使用的模型供應商（未登入任何供應商時為 OpenCode Zen），或 Amazon Web Services。啟用追蹤時，Mexerica 會儲存 AI 執行追蹤紀錄，其中可能包含對話與工具內容，用於診斷與改善服務。"
           }
         }
       }
@@ -17403,54 +17403,54 @@
         }
       }
     },
-    "Download Nuphos from nuphos.ai on your computer and open it." : {
+    "Download Mexerica from www.mexerica.app on your computer and open it." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Baixe o Nuphos em nuphos.ai no seu computador e abra-o."
+            "value" : "Baixe o Mexerica em www.mexerica.app no seu computador e abra-o."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Descarga Nuphos desde nuphos.ai en tu computadora y ábrelo."
+            "value" : "Descarga Mexerica desde www.mexerica.app en tu computadora y ábrelo."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Unduh Nuphos dari nuphos.ai di komputer Anda, lalu buka."
+            "value" : "Unduh Mexerica dari www.mexerica.app di komputer Anda, lalu buka."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コンピューターで nuphos.ai から Nuphos をダウンロードして開きます。"
+            "value" : "コンピューターで www.mexerica.app から Mexerica をダウンロードして開きます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "컴퓨터에서 nuphos.ai에서 Nuphos를 다운로드하고 여세요."
+            "value" : "컴퓨터에서 www.mexerica.app에서 Mexerica를 다운로드하고 여세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ดาวน์โหลด Nuphos จาก nuphos.ai บนคอมพิวเตอร์ของคุณแล้วเปิดใช้งาน"
+            "value" : "ดาวน์โหลด Mexerica จาก www.mexerica.app บนคอมพิวเตอร์ของคุณแล้วเปิดใช้งาน"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在电脑上从 nuphos.ai 下载并打开 Nuphos。"
+            "value" : "在电脑上从 www.mexerica.app 下载并打开 Mexerica。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在電腦上從 nuphos.ai 下載並開啟 Nuphos。"
+            "value" : "在電腦上從 www.mexerica.app 下載並開啟 Mexerica。"
           }
         }
       }
@@ -20868,106 +20868,106 @@
     "InstaBox" : {
       "shouldTranslate" : false
     },
-    "InstaBox runs computers. Your Nuphos computer is one of them, so your Bots keep their files and tools in one place and keep working when your phone is locked." : {
+    "InstaBox runs computers. Your Mexerica computer is one of them, so your Bots keep their files and tools in one place and keep working when your phone is locked." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O InstaBox executa computadores. Seu computador do Nuphos é um deles, então seus Bots guardam arquivos e ferramentas em um só lugar e continuam trabalhando com o celular bloqueado."
+            "value" : "O InstaBox executa computadores. Seu computador do Mexerica é um deles, então seus Bots guardam arquivos e ferramentas em um só lugar e continuam trabalhando com o celular bloqueado."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "InstaBox pone en marcha ordenadores. Tu ordenador de Nuphos es uno de ellos, así que tus Bots guardan archivos y herramientas en un solo lugar y siguen trabajando cuando el teléfono está bloqueado."
+            "value" : "InstaBox pone en marcha ordenadores. Tu ordenador de Mexerica es uno de ellos, así que tus Bots guardan archivos y herramientas en un solo lugar y siguen trabajando cuando el teléfono está bloqueado."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "InstaBox menjalankan komputer. Komputer Nuphos Anda adalah salah satunya, jadi Bot menyimpan file dan alat di satu tempat dan tetap bekerja saat ponsel terkunci."
+            "value" : "InstaBox menjalankan komputer. Komputer Mexerica Anda adalah salah satunya, jadi Bot menyimpan file dan alat di satu tempat dan tetap bekerja saat ponsel terkunci."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "InstaBox はコンピュータを動かします。Nuphos のコンピュータもその一つなので、ボットはファイルとツールを一か所に置き、電話がロックされても作業を続けます。"
+            "value" : "InstaBox はコンピュータを動かします。Mexerica のコンピュータもその一つなので、ボットはファイルとツールを一か所に置き、電話がロックされても作業を続けます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "InstaBox는 컴퓨터를 운영합니다. Nuphos 컴퓨터도 그 중 하나라서, 봇은 파일과 도구를 한곳에 두고 휴대폰이 잠겨도 계속 일합니다."
+            "value" : "InstaBox는 컴퓨터를 운영합니다. Mexerica 컴퓨터도 그 중 하나라서, 봇은 파일과 도구를 한곳에 두고 휴대폰이 잠겨도 계속 일합니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "InstaBox เปิดคอมพิวเตอร์ให้ใช้งาน คอมพิวเตอร์ Nuphos ของคุณก็เป็นหนึ่งในนั้น บอทจึงเก็บไฟล์และเครื่องมือไว้ที่เดียว และทำงานต่อแม้โทรศัพท์จะล็อก"
+            "value" : "InstaBox เปิดคอมพิวเตอร์ให้ใช้งาน คอมพิวเตอร์ Mexerica ของคุณก็เป็นหนึ่งในนั้น บอทจึงเก็บไฟล์และเครื่องมือไว้ที่เดียว และทำงานต่อแม้โทรศัพท์จะล็อก"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "InstaBox 负责运行这些电脑。你的 Nuphos 电脑就是其中一台，所以 Bot 把文件和工具放在同一个地方，手机锁屏后也会继续工作。"
+            "value" : "InstaBox 负责运行这些电脑。你的 Mexerica 电脑就是其中一台，所以 Bot 把文件和工具放在同一个地方，手机锁屏后也会继续工作。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "InstaBox 負責運行這些電腦。你的 Nuphos 電腦就是其中一台，所以 Bot 把檔案和工具放在同一個地方，手機上鎖後也會繼續工作。"
+            "value" : "InstaBox 負責運行這些電腦。你的 Mexerica 電腦就是其中一台，所以 Bot 把檔案和工具放在同一個地方，手機上鎖後也會繼續工作。"
           }
         }
       }
     },
-    "Install Nuphos Desktop" : {
+    "Install Mexerica Desktop" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instalar o Nuphos Desktop"
+            "value" : "Instalar o Mexerica Desktop"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Instalar Nuphos Desktop"
+            "value" : "Instalar Mexerica Desktop"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Pasang Nuphos Desktop"
+            "value" : "Pasang Mexerica Desktop"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Desktop をインストール"
+            "value" : "Mexerica Desktop をインストール"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Desktop 설치"
+            "value" : "Mexerica Desktop 설치"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ติดตั้ง Nuphos Desktop"
+            "value" : "ติดตั้ง Mexerica Desktop"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "安装 Nuphos Desktop"
+            "value" : "安装 Mexerica Desktop"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "安裝 Nuphos Desktop"
+            "value" : "安裝 Mexerica Desktop"
           }
         }
       }
@@ -21859,54 +21859,54 @@
         }
       }
     },
-    "Leave this unchanged to use Nuphos Cloud. Enter your server address to use a self-hosted instance." : {
+    "Leave this unchanged to use Mexerica. Enter your server address to use a self-hosted instance." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Deixe sem alterações para usar o Nuphos Cloud. Digite o endereço do seu servidor para usar uma instância própria."
+            "value" : "Deixe sem alterações para usar o Mexerica. Digite o endereço do seu servidor para usar uma instância própria."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Déjalo sin cambios para usar Nuphos Cloud. Introduce la dirección de tu servidor para usar una instancia autoalojada."
+            "value" : "Déjalo sin cambios para usar Mexerica. Introduce la dirección de tu servidor para usar una instancia autoalojada."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Biarkan tidak berubah untuk menggunakan Nuphos Cloud. Masukkan alamat server Anda untuk menggunakan instans yang di-host sendiri."
+            "value" : "Biarkan tidak berubah untuk menggunakan Mexerica. Masukkan alamat server Anda untuk menggunakan instans yang di-host sendiri."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Cloud を使う場合は変更しないでください。セルフホストのインスタンスを使う場合はサーバーのアドレスを入力してください。"
+            "value" : "Mexerica を使う場合は変更しないでください。セルフホストのインスタンスを使う場合はサーバーのアドレスを入力してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Cloud를 사용하려면 그대로 두세요. 자체 호스팅 인스턴스를 사용하려면 서버 주소를 입력하세요."
+            "value" : "Mexerica를 사용하려면 그대로 두세요. 자체 호스팅 인스턴스를 사용하려면 서버 주소를 입력하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ไม่ต้องเปลี่ยนหากใช้ Nuphos Cloud ป้อนที่อยู่เซิร์ฟเวอร์ของคุณเพื่อใช้อินสแตนซ์ที่โฮสต์เอง"
+            "value" : "ไม่ต้องเปลี่ยนหากใช้ Mexerica ป้อนที่อยู่เซิร์ฟเวอร์ของคุณเพื่อใช้อินสแตนซ์ที่โฮสต์เอง"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保持不变即使用 Nuphos Cloud。如需使用自托管实例，请输入你的服务器地址。"
+            "value" : "保持不变即使用 Mexerica。如需使用自托管实例，请输入你的服务器地址。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "保持不變即使用 Nuphos Cloud。若要使用自架服務，請輸入你的伺服器位址。"
+            "value" : "保持不變即使用 Mexerica。若要使用自架服務，請輸入你的伺服器位址。"
           }
         }
       }
@@ -25095,54 +25095,54 @@
         }
       }
     },
-    "Next, get to know Nuphos and set your preferences." : {
+    "Next, get to know Mexerica and set your preferences." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Agora, conheça o Nuphos e defina suas preferências."
+            "value" : "Agora, conheça o Mexerica e defina suas preferências."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ahora conoce Nuphos y configura tus preferencias."
+            "value" : "Ahora conoce Mexerica y configura tus preferencias."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selanjutnya, kenali Nuphos dan atur preferensi Anda."
+            "value" : "Selanjutnya, kenali Mexerica dan atur preferensi Anda."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "次に、Nuphos について知り、好みを設定しましょう。"
+            "value" : "次に、Mexerica について知り、好みを設定しましょう。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "다음으로 Nuphos를 알아보고 환경을 설정하세요."
+            "value" : "다음으로 Mexerica를 알아보고 환경을 설정하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ต่อไป มาทำความรู้จัก Nuphos และตั้งค่าตามที่คุณต้องการ"
+            "value" : "ต่อไป มาทำความรู้จัก Mexerica และตั้งค่าตามที่คุณต้องการ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "接下来，认识 Nuphos 并设置你的偏好。"
+            "value" : "接下来，认识 Mexerica 并设置你的偏好。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "接下來，認識 Nuphos 並設定你的偏好。"
+            "value" : "接下來，認識 Mexerica 並設定你的偏好。"
           }
         }
       }
@@ -26447,54 +26447,54 @@
         }
       }
     },
-    "Notifications are off for Nuphos. Turn them on in Settings." : {
+    "Notifications are off for Mexerica. Turn them on in Settings." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "As notificações estão desativadas para o Nuphos. Ative-as em Configurações."
+            "value" : "As notificações estão desativadas para o Mexerica. Ative-as em Configurações."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Las notificaciones de Nuphos están desactivadas. Actívalas en Ajustes."
+            "value" : "Las notificaciones de Mexerica están desactivadas. Actívalas en Ajustes."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Notifikasi Nuphos mati. Nyalakan di Pengaturan."
+            "value" : "Notifikasi Mexerica mati. Nyalakan di Pengaturan."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos の通知はオフです。設定でオンにしてください。"
+            "value" : "Mexerica の通知はオフです。設定でオンにしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 알림이 꺼져 있습니다. 설정에서 켜세요."
+            "value" : "Mexerica 알림이 꺼져 있습니다. 설정에서 켜세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "การแจ้งเตือนของ Nuphos ปิดอยู่ เปิดได้ในการตั้งค่า"
+            "value" : "การแจ้งเตือนของ Mexerica ปิดอยู่ เปิดได้ในการตั้งค่า"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 的通知已关闭。请在设置里打开。"
+            "value" : "Mexerica 的通知已关闭。请在设置里打开。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 的通知已關閉。請在設定裡打開。"
+            "value" : "Mexerica 的通知已關閉。請在設定裡打開。"
           }
         }
       }
@@ -26551,476 +26551,424 @@
         }
       }
     },
-    "Nuphos" : {
+    "Mexerica" : {
       "shouldTranslate" : false
     },
-    "Nuphos %@" : {
+    "Mexerica %@" : {
       "shouldTranslate" : false
     },
-    "Nuphos Bots working together along a long stone table" : {
+    "Mexerica Bots working together along a long stone table" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots do Nuphos trabalhando juntos ao longo de uma mesa de pedra"
+            "value" : "Bots do Mexerica trabalhando juntos ao longo de uma mesa de pedra"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bots de Nuphos trabajando juntos a lo largo de una mesa de piedra"
+            "value" : "Bots de Mexerica trabajando juntos a lo largo de una mesa de piedra"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot Nuphos bekerja bersama di sepanjang meja batu yang panjang"
+            "value" : "Bot Mexerica bekerja bersama di sepanjang meja batu yang panjang"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "長い石のテーブルで一緒に働く Nuphos のボット"
+            "value" : "長い石のテーブルで一緒に働く Mexerica のボット"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "긴 돌 테이블을 따라 함께 일하는 Nuphos 봇"
+            "value" : "긴 돌 테이블을 따라 함께 일하는 Mexerica 봇"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "บอท Nuphos ทำงานร่วมกันตามโต๊ะหินยาว"
+            "value" : "บอท Mexerica ทำงานร่วมกันตามโต๊ะหินยาว"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 的 Bot 沿着一张长石桌一起工作"
+            "value" : "Mexerica 的 Bot 沿着一张长石桌一起工作"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 的 Bot 沿著一張長石桌一起工作"
+            "value" : "Mexerica 的 Bot 沿著一張長石桌一起工作"
           }
         }
       }
     },
-    "Nuphos Cloud" : {
+    "Mexerica encrypts it on its way to the runtime, which keeps it; Mexerica does not keep a copy." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Cloud"
+            "value" : "O Mexerica criptografa no caminho até o runtime, que o guarda; o Mexerica não guarda uma cópia."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Cloud"
+            "value" : "Mexerica lo cifra en su camino hacia el entorno de ejecución, que lo conserva; Mexerica no guarda ninguna copia."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Cloud"
+            "value" : "Mexerica mengenkripsinya dalam perjalanan ke runtime, yang kemudian menyimpannya; Mexerica tidak menyimpan salinannya."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Cloud"
+            "value" : "ランタイムへの送信時に Mexerica が暗号化し、ランタイムが保持します。Mexerica はコピーを保持しません。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Cloud"
+            "value" : "Mexerica는 이 정보를 암호화하여 런타임에 전달하며, 런타임이 보관합니다. Mexerica는 사본을 보관하지 않습니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Cloud"
+            "value" : "Mexerica เข้ารหัสข้อมูลระหว่างส่งไปยังรันไทม์ซึ่งเป็นผู้เก็บไว้ Mexerica ไม่เก็บสำเนา"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Cloud"
+            "value" : "Mexerica 会在传输到运行环境的过程中对其加密，由运行环境保存；Mexerica 不会保留副本。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Cloud"
+            "value" : "Mexerica 會在傳送至執行環境的過程中加密，並由執行環境保存；Mexerica 不會保留副本。"
           }
         }
       }
     },
-    "Nuphos encrypts it on its way to the runtime, which keeps it; Nuphos does not keep a copy." : {
+    "Mexerica logo" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Nuphos criptografa no caminho até o runtime, que o guarda; o Nuphos não guarda uma cópia."
+            "value" : "Logotipo do Mexerica"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos lo cifra en su camino hacia el entorno de ejecución, que lo conserva; Nuphos no guarda ninguna copia."
+            "value" : "Logotipo de Mexerica"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos mengenkripsinya dalam perjalanan ke runtime, yang kemudian menyimpannya; Nuphos tidak menyimpan salinannya."
+            "value" : "Logo Mexerica"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ランタイムへの送信時に Nuphos が暗号化し、ランタイムが保持します。Nuphos はコピーを保持しません。"
+            "value" : "Mexerica ロゴ"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos는 이 정보를 암호화하여 런타임에 전달하며, 런타임이 보관합니다. Nuphos는 사본을 보관하지 않습니다."
+            "value" : "Mexerica 로고"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos เข้ารหัสข้อมูลระหว่างส่งไปยังรันไทม์ซึ่งเป็นผู้เก็บไว้ Nuphos ไม่เก็บสำเนา"
+            "value" : "โลโก้ Mexerica"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 会在传输到运行环境的过程中对其加密，由运行环境保存；Nuphos 不会保留副本。"
+            "value" : "Mexerica 标志"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 會在傳送至執行環境的過程中加密，並由執行環境保存；Nuphos 不會保留副本。"
+            "value" : "Mexerica 標誌"
           }
         }
       }
     },
-    "Nuphos logo" : {
+    "Mexerica returned an unexpected response (%lld)." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Logotipo do Nuphos"
+            "value" : "O Mexerica retornou uma resposta inesperada (%lld)."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Logotipo de Nuphos"
+            "value" : "Mexerica devolvió una respuesta inesperada (%lld)."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Logo Nuphos"
+            "value" : "Mexerica mengembalikan respons yang tidak terduga (%lld)."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos ロゴ"
+            "value" : "Mexerica から予期しない応答がありました（%lld）。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 로고"
+            "value" : "Mexerica에서 예기치 않은 응답을 반환했습니다(%lld)."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "โลโก้ Nuphos"
+            "value" : "Mexerica ส่งการตอบกลับที่ไม่คาดคิด (%lld)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 标志"
+            "value" : "Mexerica 返回了意外的响应（%lld）。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 標誌"
+            "value" : "Mexerica 傳回了非預期的回應（%lld）。"
           }
         }
       }
     },
-    "Nuphos returned an unexpected response (%lld)." : {
+    "Mexerica returned something we could not read." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Nuphos retornou uma resposta inesperada (%lld)."
+            "value" : "O Mexerica retornou algo que não conseguimos ler."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos devolvió una respuesta inesperada (%lld)."
+            "value" : "Mexerica devolvió algo que no pudimos leer."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos mengembalikan respons yang tidak terduga (%lld)."
+            "value" : "Mexerica mengembalikan sesuatu yang tidak dapat kami baca."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos から予期しない応答がありました（%lld）。"
+            "value" : "Mexerica から読み取れない応答がありました。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos에서 예기치 않은 응답을 반환했습니다(%lld)."
+            "value" : "Mexerica에서 읽을 수 없는 응답을 반환했습니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos ส่งการตอบกลับที่ไม่คาดคิด (%lld)"
+            "value" : "Mexerica ส่งข้อมูลที่อ่านไม่ได้กลับมา"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 返回了意外的响应（%lld）。"
+            "value" : "Mexerica 返回了无法读取的内容。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 傳回了非預期的回應（%lld）。"
+            "value" : "Mexerica 傳回了無法讀取的內容。"
           }
         }
       }
     },
-    "Nuphos returned something we could not read." : {
+    "Mexerica returned status %lld." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Nuphos retornou algo que não conseguimos ler."
+            "value" : "O Mexerica retornou o status %lld."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos devolvió algo que no pudimos leer."
+            "value" : "Mexerica devolvió el estado %lld."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos mengembalikan sesuatu yang tidak dapat kami baca."
+            "value" : "Mexerica mengembalikan status %lld."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos から読み取れない応答がありました。"
+            "value" : "Mexerica がステータス %lld を返しました。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos에서 읽을 수 없는 응답을 반환했습니다."
+            "value" : "Mexerica에서 상태 %lld을(를) 반환했습니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos ส่งข้อมูลที่อ่านไม่ได้กลับมา"
+            "value" : "Mexerica ส่งสถานะ %lld กลับมา"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 返回了无法读取的内容。"
+            "value" : "Mexerica 返回状态码 %lld。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 傳回了無法讀取的內容。"
+            "value" : "Mexerica 傳回狀態碼 %lld。"
           }
         }
       }
     },
-    "Nuphos returned status %lld." : {
+    "Mexerica runs it for you, with Claude Code, Codex, OpenCode and more." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Nuphos retornou o status %lld."
+            "value" : "O Mexerica executa para você, com Claude Code, Codex, OpenCode e mais."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos devolvió el estado %lld."
+            "value" : "Mexerica la ejecuta por ti, con Claude Code, Codex, OpenCode y más."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos mengembalikan status %lld."
+            "value" : "Mexerica menjalankannya untuk Anda, dengan Claude Code, Codex, OpenCode, dan lainnya."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos がステータス %lld を返しました。"
+            "value" : "Mexerica があなたのために実行します。Claude Code、Codex、OpenCode などを搭載しています。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos에서 상태 %lld을(를) 반환했습니다."
+            "value" : "Mexerica가 대신 실행하며 Claude Code, Codex, OpenCode 등이 포함됩니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos ส่งสถานะ %lld กลับมา"
+            "value" : "Mexerica รันให้คุณ พร้อม Claude Code, Codex, OpenCode และอื่น ๆ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 返回状态码 %lld。"
+            "value" : "由 Mexerica 为你运行，内置 Claude Code、Codex、OpenCode 等。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 傳回狀態碼 %lld。"
+            "value" : "由 Mexerica 為你執行，內建 Claude Code、Codex、OpenCode 等。"
           }
         }
       }
     },
-    "Nuphos runs it for you, with Claude Code, Codex, OpenCode and more." : {
+    "Mexerica sent passkey options this app could not read." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O Nuphos executa para você, com Claude Code, Codex, OpenCode e mais."
+            "value" : "O Mexerica enviou opções de passkey que este app não conseguiu ler."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos la ejecuta por ti, con Claude Code, Codex, OpenCode y más."
+            "value" : "Mexerica envió opciones de llave de acceso que esta app no pudo leer."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos menjalankannya untuk Anda, dengan Claude Code, Codex, OpenCode, dan lainnya."
+            "value" : "Mexerica mengirim opsi passkey yang tidak dapat dibaca aplikasi ini."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos があなたのために実行します。Claude Code、Codex、OpenCode などを搭載しています。"
+            "value" : "Mexerica から送られたパスキーの設定をこのアプリで読み取れませんでした。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos가 대신 실행하며 Claude Code, Codex, OpenCode 등이 포함됩니다."
+            "value" : "Mexerica에서 보낸 패스키 옵션을 이 앱에서 읽을 수 없습니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos รันให้คุณ พร้อม Claude Code, Codex, OpenCode และอื่น ๆ"
+            "value" : "แอปนี้อ่านตัวเลือกพาสคีย์ที่ Mexerica ส่งมาไม่ได้"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "由 Nuphos 为你运行，内置 Claude Code、Codex、OpenCode 等。"
+            "value" : "Mexerica 发送的通行密钥选项无法被此 App 读取。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "由 Nuphos 為你執行，內建 Claude Code、Codex、OpenCode 等。"
-          }
-        }
-      }
-    },
-    "Nuphos sent passkey options this app could not read." : {
-      "localizations" : {
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "O Nuphos enviou opções de passkey que este app não conseguiu ler."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuphos envió opciones de llave de acceso que esta app no pudo leer."
-          }
-        },
-        "id" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuphos mengirim opsi passkey yang tidak dapat dibaca aplikasi ini."
-          }
-        },
-        "ja" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuphos から送られたパスキーの設定をこのアプリで読み取れませんでした。"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuphos에서 보낸 패스키 옵션을 이 앱에서 읽을 수 없습니다."
-          }
-        },
-        "th" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "แอปนี้อ่านตัวเลือกพาสคีย์ที่ Nuphos ส่งมาไม่ได้"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuphos 发送的通行密钥选项无法被此 App 读取。"
-          }
-        },
-        "zh-Hant" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuphos 傳來的通行密鑰選項無法被此 App 讀取。"
+            "value" : "Mexerica 傳來的通行密鑰選項無法被此 App 讀取。"
           }
         }
       }
@@ -27285,54 +27233,54 @@
         }
       }
     },
-    "Offline · open Nuphos on that computer" : {
+    "Offline · open Mexerica on that computer" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Offline · abra o Nuphos nesse computador"
+            "value" : "Offline · abra o Mexerica nesse computador"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sin conexión · abre Nuphos en esa computadora"
+            "value" : "Sin conexión · abre Mexerica en esa computadora"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Offline · buka Nuphos di komputer tersebut"
+            "value" : "Offline · buka Mexerica di komputer tersebut"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "オフライン · そのコンピュータで Nuphos を開いてください"
+            "value" : "オフライン · そのコンピュータで Mexerica を開いてください"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "오프라인 · 해당 컴퓨터에서 Nuphos를 여세요"
+            "value" : "오프라인 · 해당 컴퓨터에서 Mexerica를 여세요"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ออฟไลน์ · เปิด Nuphos บนคอมพิวเตอร์เครื่องนั้น"
+            "value" : "ออฟไลน์ · เปิด Mexerica บนคอมพิวเตอร์เครื่องนั้น"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "离线 · 请在那台电脑上打开 Nuphos"
+            "value" : "离线 · 请在那台电脑上打开 Mexerica"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "離線 · 請在那台電腦上開啟 Nuphos"
+            "value" : "離線 · 請在那台電腦上開啟 Mexerica"
           }
         }
       }
@@ -27389,54 +27337,54 @@
         }
       }
     },
-    "On %@, open Nuphos, go to the Runtimes page and choose Sign in for this runtime." : {
+    "On %@, open Mexerica, go to the Runtimes page and choose Sign in for this runtime." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Em %@, abra o Nuphos, vá à página Runtimes e escolha Entrar para este runtime."
+            "value" : "Em %@, abra o Mexerica, vá à página Runtimes e escolha Entrar para este runtime."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "En %@, abre Nuphos, ve a la página Entornos de ejecución y elige Iniciar sesión para este entorno."
+            "value" : "En %@, abre Mexerica, ve a la página Entornos de ejecución y elige Iniciar sesión para este entorno."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Di %@, buka Nuphos, buka halaman Runtime, lalu pilih Masuk untuk runtime ini."
+            "value" : "Di %@, buka Mexerica, buka halaman Runtime, lalu pilih Masuk untuk runtime ini."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@ で Nuphos を開き、ランタイムのページでこのランタイムのサインインを選んでください。"
+            "value" : "%@ で Mexerica を開き、ランタイムのページでこのランタイムのサインインを選んでください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "%@에서 Nuphos를 열고 런타임 페이지로 이동해 이 런타임의 로그인을 선택하세요."
+            "value" : "%@에서 Mexerica를 열고 런타임 페이지로 이동해 이 런타임의 로그인을 선택하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "บน %@ ให้เปิด Nuphos ไปที่หน้ารันไทม์ แล้วเลือกลงชื่อเข้าใช้สำหรับรันไทม์นี้"
+            "value" : "บน %@ ให้เปิด Mexerica ไปที่หน้ารันไทม์ แล้วเลือกลงชื่อเข้าใช้สำหรับรันไทม์นี้"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 %@ 上打开 Nuphos，前往“运行环境”页面，为这个运行环境选择登录。"
+            "value" : "在 %@ 上打开 Mexerica，前往“运行环境”页面，为这个运行环境选择登录。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 %@ 上開啟 Nuphos，前往「執行環境」頁面，為這個執行環境選擇登入。"
+            "value" : "在 %@ 上開啟 Mexerica，前往「執行環境」頁面，為這個執行環境選擇登入。"
           }
         }
       }
@@ -28186,315 +28134,315 @@
         }
       }
     },
-    "Open Nuphos and select the team for this share." : {
+    "Open Mexerica and select the team for this share." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra o Nuphos e selecione a equipe para este compartilhamento."
+            "value" : "Abra o Mexerica e selecione a equipe para este compartilhamento."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre Nuphos y selecciona el equipo para compartir."
+            "value" : "Abre Mexerica y selecciona el equipo para compartir."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buka Nuphos dan pilih tim untuk berbagi ini."
+            "value" : "Buka Mexerica dan pilih tim untuk berbagi ini."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos を開いて、この共有のチームを選択してください。"
+            "value" : "Mexerica を開いて、この共有のチームを選択してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos를 열고 이 공유에 사용할 팀을 선택하세요."
+            "value" : "Mexerica를 열고 이 공유에 사용할 팀을 선택하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เปิด Nuphos แล้วเลือกทีมสำหรับการแชร์นี้"
+            "value" : "เปิด Mexerica แล้วเลือกทีมสำหรับการแชร์นี้"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请打开 Nuphos 并选择这次分享的团队。"
+            "value" : "请打开 Mexerica 并选择这次分享的团队。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請開啟 Nuphos 並選擇這次分享的團隊。"
+            "value" : "請開啟 Mexerica 並選擇這次分享的團隊。"
           }
         }
       }
     },
-    "Open Nuphos and sign in before sharing." : {
+    "Open Mexerica and sign in before sharing." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra o Nuphos e entre antes de compartilhar."
+            "value" : "Abra o Mexerica e entre antes de compartilhar."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre Nuphos e inicia sesión antes de compartir."
+            "value" : "Abre Mexerica e inicia sesión antes de compartir."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buka Nuphos dan masuk sebelum berbagi."
+            "value" : "Buka Mexerica dan masuk sebelum berbagi."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共有する前に Nuphos を開いてサインインしてください。"
+            "value" : "共有する前に Mexerica を開いてサインインしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "공유하기 전에 Nuphos를 열고 로그인하세요."
+            "value" : "공유하기 전에 Mexerica를 열고 로그인하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เปิด Nuphos และลงชื่อเข้าใช้ก่อนแชร์"
+            "value" : "เปิด Mexerica และลงชื่อเข้าใช้ก่อนแชร์"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分享前请先打开 Nuphos 并登录。"
+            "value" : "分享前请先打开 Mexerica 并登录。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "分享前請先開啟 Nuphos 並登入。"
+            "value" : "分享前請先開啟 Mexerica 並登入。"
           }
         }
       }
     },
-    "Open Nuphos and sign in. Shared Keychain provisioning is required before real sending is available." : {
+    "Open Mexerica and sign in. Shared Keychain provisioning is required before real sending is available." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra o Nuphos e entre. É preciso configurar o Keychain compartilhado antes de o envio real ficar disponível."
+            "value" : "Abra o Mexerica e entre. É preciso configurar o Keychain compartilhado antes de o envio real ficar disponível."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre Nuphos e inicia sesión. Se necesita configurar el llavero compartido antes de poder enviar."
+            "value" : "Abre Mexerica e inicia sesión. Se necesita configurar el llavero compartido antes de poder enviar."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buka Nuphos dan masuk. Penyediaan Keychain bersama diperlukan sebelum pengiriman sebenarnya tersedia."
+            "value" : "Buka Mexerica dan masuk. Penyediaan Keychain bersama diperlukan sebelum pengiriman sebenarnya tersedia."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos を開いてサインインしてください。実際に送信するには、共有キーチェーンのプロビジョニングが必要です。"
+            "value" : "Mexerica を開いてサインインしてください。実際に送信するには、共有キーチェーンのプロビジョニングが必要です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos를 열고 로그인하세요. 실제로 보내려면 공유 키체인 프로비저닝이 필요합니다."
+            "value" : "Mexerica를 열고 로그인하세요. 실제로 보내려면 공유 키체인 프로비저닝이 필요합니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เปิด Nuphos แล้วลงชื่อเข้าใช้ ต้องตั้งค่าพวงกุญแจที่แชร์ก่อนจึงจะส่งได้จริง"
+            "value" : "เปิด Mexerica แล้วลงชื่อเข้าใช้ ต้องตั้งค่าพวงกุญแจที่แชร์ก่อนจึงจะส่งได้จริง"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请打开 Nuphos 并登录。必须先配置共享钥匙串，才能实际发送。"
+            "value" : "请打开 Mexerica 并登录。必须先配置共享钥匙串，才能实际发送。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請開啟 Nuphos 並登入。必須先設定共用鑰匙圈，才能實際傳送。"
+            "value" : "請開啟 Mexerica 並登入。必須先設定共用鑰匙圈，才能實際傳送。"
           }
         }
       }
     },
-    "Open Nuphos on your computer to add a Box or connect your own computer, or ask a team administrator to connect one." : {
+    "Open Mexerica on your computer to add a Box or connect your own computer, or ask a team administrator to connect one." : {
       "extractionState" : "stale",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra o Nuphos no seu computador para adicionar um Box ou conectar seu próprio computador, ou peça a um administrador da equipe para conectar um."
+            "value" : "Abra o Mexerica no seu computador para adicionar um Box ou conectar seu próprio computador, ou peça a um administrador da equipe para conectar um."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre Nuphos en tu computadora para añadir un Box o conectar tu propia computadora, o pide a un administrador del equipo que conecte una."
+            "value" : "Abre Mexerica en tu computadora para añadir un Box o conectar tu propia computadora, o pide a un administrador del equipo que conecte una."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buka Nuphos di komputer Anda untuk menambahkan Box atau menghubungkan komputer Anda sendiri, atau minta administrator tim untuk menghubungkannya."
+            "value" : "Buka Mexerica di komputer Anda untuk menambahkan Box atau menghubungkan komputer Anda sendiri, atau minta administrator tim untuk menghubungkannya."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コンピュータで Nuphos を開いて Box を追加するか自分のコンピュータを接続するか、チームの管理者に接続を依頼してください。"
+            "value" : "コンピュータで Mexerica を開いて Box を追加するか自分のコンピュータを接続するか、チームの管理者に接続を依頼してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "컴퓨터에서 Nuphos를 열어 Box를 추가하거나 자신의 컴퓨터를 연결하거나, 팀 관리자에게 연결을 요청하세요."
+            "value" : "컴퓨터에서 Mexerica를 열어 Box를 추가하거나 자신의 컴퓨터를 연결하거나, 팀 관리자에게 연결을 요청하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เปิด Nuphos บนคอมพิวเตอร์ของคุณเพื่อเพิ่ม Box หรือเชื่อมต่อคอมพิวเตอร์ของคุณเอง หรือขอให้ผู้ดูแลทีมเชื่อมต่อให้"
+            "value" : "เปิด Mexerica บนคอมพิวเตอร์ของคุณเพื่อเพิ่ม Box หรือเชื่อมต่อคอมพิวเตอร์ของคุณเอง หรือขอให้ผู้ดูแลทีมเชื่อมต่อให้"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在你的电脑上打开 Nuphos 添加 Box 或连接你自己的电脑，或请团队管理员连接一台。"
+            "value" : "在你的电脑上打开 Mexerica 添加 Box 或连接你自己的电脑，或请团队管理员连接一台。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在你的電腦上開啟 Nuphos 新增 Box 或連接你自己的電腦，或請團隊管理員連接一台。"
+            "value" : "在你的電腦上開啟 Mexerica 新增 Box 或連接你自己的電腦，或請團隊管理員連接一台。"
           }
         }
       }
     },
-    "Open Nuphos on your computer to add a Box or connect your own computer." : {
+    "Open Mexerica on your computer to add a Box or connect your own computer." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra o Nuphos no seu computador para adicionar um Box ou conectar seu próprio computador."
+            "value" : "Abra o Mexerica no seu computador para adicionar um Box ou conectar seu próprio computador."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre Nuphos en tu computadora para añadir un Box o conectar tu propia computadora."
+            "value" : "Abre Mexerica en tu computadora para añadir un Box o conectar tu propia computadora."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buka Nuphos di komputer Anda untuk menambahkan Box atau menghubungkan komputer Anda sendiri."
+            "value" : "Buka Mexerica di komputer Anda untuk menambahkan Box atau menghubungkan komputer Anda sendiri."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コンピュータで Nuphos を開いて、Box を追加するか自分のコンピュータを接続してください。"
+            "value" : "コンピュータで Mexerica を開いて、Box を追加するか自分のコンピュータを接続してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "컴퓨터에서 Nuphos를 열어 Box를 추가하거나 자신의 컴퓨터를 연결하세요."
+            "value" : "컴퓨터에서 Mexerica를 열어 Box를 추가하거나 자신의 컴퓨터를 연결하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เปิด Nuphos บนคอมพิวเตอร์ของคุณเพื่อเพิ่ม Box หรือเชื่อมต่อคอมพิวเตอร์ของคุณเอง"
+            "value" : "เปิด Mexerica บนคอมพิวเตอร์ของคุณเพื่อเพิ่ม Box หรือเชื่อมต่อคอมพิวเตอร์ของคุณเอง"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在你的电脑上打开 Nuphos，添加 Box 或连接你自己的电脑。"
+            "value" : "在你的电脑上打开 Mexerica，添加 Box 或连接你自己的电脑。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在你的電腦上開啟 Nuphos，新增 Box 或連接你自己的電腦。"
+            "value" : "在你的電腦上開啟 Mexerica，新增 Box 或連接你自己的電腦。"
           }
         }
       }
     },
-    "Open Nuphos on your computer to connect it and add a runtime." : {
+    "Open Mexerica on your computer to connect it and add a runtime." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abra o Nuphos no seu computador para conectá-lo e adicionar um runtime."
+            "value" : "Abra o Mexerica no seu computador para conectá-lo e adicionar um runtime."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Abre Nuphos en tu computadora para conectarla y añadir un entorno de ejecución."
+            "value" : "Abre Mexerica en tu computadora para conectarla y añadir un entorno de ejecución."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buka Nuphos di komputer Anda untuk menghubungkannya dan menambahkan runtime."
+            "value" : "Buka Mexerica di komputer Anda untuk menghubungkannya dan menambahkan runtime."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コンピュータで Nuphos を開いて接続し、ランタイムを追加してください。"
+            "value" : "コンピュータで Mexerica を開いて接続し、ランタイムを追加してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "컴퓨터에서 Nuphos를 열어 연결하고 런타임을 추가하세요."
+            "value" : "컴퓨터에서 Mexerica를 열어 연결하고 런타임을 추가하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เปิด Nuphos บนคอมพิวเตอร์ของคุณเพื่อเชื่อมต่อและเพิ่มรันไทม์"
+            "value" : "เปิด Mexerica บนคอมพิวเตอร์ของคุณเพื่อเชื่อมต่อและเพิ่มรันไทม์"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在你的电脑上打开 Nuphos，连接它并添加运行环境。"
+            "value" : "在你的电脑上打开 Mexerica，连接它并添加运行环境。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在你的電腦上開啟 Nuphos，連接它並新增執行環境。"
+            "value" : "在你的電腦上開啟 Mexerica，連接它並新增執行環境。"
           }
         }
       }
@@ -32677,54 +32625,54 @@
         }
       }
     },
-    "Rent a computer from Nuphos" : {
+    "Rent a computer from Mexerica" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alugar um computador do Nuphos"
+            "value" : "Alugar um computador do Mexerica"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Alquilar una computadora de Nuphos"
+            "value" : "Alquilar una computadora de Mexerica"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sewa komputer dari Nuphos"
+            "value" : "Sewa komputer dari Mexerica"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos からコンピューターを借りる"
+            "value" : "Mexerica からコンピューターを借りる"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos에서 컴퓨터 빌리기"
+            "value" : "Mexerica에서 컴퓨터 빌리기"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เช่าคอมพิวเตอร์จาก Nuphos"
+            "value" : "เช่าคอมพิวเตอร์จาก Mexerica"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "向 Nuphos 租一台电脑"
+            "value" : "向 Mexerica 租一台电脑"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "向 Nuphos 租一台電腦"
+            "value" : "向 Mexerica 租一台電腦"
           }
         }
       }
@@ -34295,54 +34243,54 @@
         }
       }
     },
-    "Run your Bot on a computer with a Nuphos subscription." : {
+    "Run your Bot on a computer with a Mexerica subscription." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Execute seu Bot em um computador com uma assinatura do Nuphos."
+            "value" : "Execute seu Bot em um computador com uma assinatura do Mexerica."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ejecuta tu Bot en una computadora con una suscripción a Nuphos."
+            "value" : "Ejecuta tu Bot en una computadora con una suscripción a Mexerica."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Jalankan Bot di komputer dengan langganan Nuphos."
+            "value" : "Jalankan Bot di komputer dengan langganan Mexerica."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos サブスクリプションのコンピューターでボットを実行します。"
+            "value" : "Mexerica サブスクリプションのコンピューターでボットを実行します。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 구독으로 제공되는 컴퓨터에서 봇을 실행합니다."
+            "value" : "Mexerica 구독으로 제공되는 컴퓨터에서 봇을 실행합니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เรียกใช้บอทบนคอมพิวเตอร์ที่มาพร้อมการสมัคร Nuphos"
+            "value" : "เรียกใช้บอทบนคอมพิวเตอร์ที่มาพร้อมการสมัคร Mexerica"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用 Nuphos 订阅提供的电脑来运行 Bot。"
+            "value" : "使用 Mexerica 订阅提供的电脑来运行 Bot。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用 Nuphos 訂閱提供的電腦來執行 Bot。"
+            "value" : "使用 Mexerica 訂閱提供的電腦來執行 Bot。"
           }
         }
       }
@@ -37210,54 +37158,54 @@
         }
       }
     },
-    "Shared sign-in is unavailable. Open Nuphos and sign in; both targets require matching shared Keychain provisioning." : {
+    "Shared sign-in is unavailable. Open Mexerica and sign in; both targets require matching shared Keychain provisioning." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O login compartilhado não está disponível. Abra o Nuphos e entre; os dois destinos exigem o mesmo provisionamento de Keychain compartilhado."
+            "value" : "O login compartilhado não está disponível. Abra o Mexerica e entre; os dois destinos exigem o mesmo provisionamento de Keychain compartilhado."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El inicio de sesión compartido no está disponible. Abre Nuphos e inicia sesión; ambos destinos necesitan la misma configuración de llavero compartido."
+            "value" : "El inicio de sesión compartido no está disponible. Abre Mexerica e inicia sesión; ambos destinos necesitan la misma configuración de llavero compartido."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masuk bersama tidak tersedia. Buka Nuphos dan masuk; kedua target memerlukan penyediaan Keychain bersama yang cocok."
+            "value" : "Masuk bersama tidak tersedia. Buka Mexerica dan masuk; kedua target memerlukan penyediaan Keychain bersama yang cocok."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共有サインインを利用できません。Nuphos を開いてサインインしてください。両方のターゲットに一致する共有キーチェーンのプロビジョニングが必要です。"
+            "value" : "共有サインインを利用できません。Mexerica を開いてサインインしてください。両方のターゲットに一致する共有キーチェーンのプロビジョニングが必要です。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "공유 로그인을 사용할 수 없습니다. Nuphos를 열고 로그인하세요. 두 타깃 모두 일치하는 공유 키체인 프로비저닝이 필요합니다."
+            "value" : "공유 로그인을 사용할 수 없습니다. Mexerica를 열고 로그인하세요. 두 타깃 모두 일치하는 공유 키체인 프로비저닝이 필요합니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ใช้การลงชื่อเข้าใช้ที่แชร์ไม่ได้ เปิด Nuphos แล้วลงชื่อเข้าใช้ ทั้งสองเป้าหมายต้องตั้งค่าพวงกุญแจที่แชร์ให้ตรงกัน"
+            "value" : "ใช้การลงชื่อเข้าใช้ที่แชร์ไม่ได้ เปิด Mexerica แล้วลงชื่อเข้าใช้ ทั้งสองเป้าหมายต้องตั้งค่าพวงกุญแจที่แชร์ให้ตรงกัน"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法使用共享登录。请打开 Nuphos 并登录；两个 target 都需要匹配的共享钥匙串配置。"
+            "value" : "无法使用共享登录。请打开 Mexerica 并登录；两个 target 都需要匹配的共享钥匙串配置。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法使用共用登入。請開啟 Nuphos 並登入；兩個 target 都需要相符的共用鑰匙圈設定。"
+            "value" : "無法使用共用登入。請開啟 Mexerica 並登入；兩個 target 都需要相符的共用鑰匙圈設定。"
           }
         }
       }
@@ -38666,55 +38614,55 @@
         }
       }
     },
-    "Sign out of Nuphos?" : {
+    "Sign out of Mexerica?" : {
       "extractionState" : "stale",
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Sair do Nuphos?"
+            "value" : "Sair do Mexerica?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "¿Cerrar la sesión de Nuphos?"
+            "value" : "¿Cerrar la sesión de Mexerica?"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Keluar dari Nuphos?"
+            "value" : "Keluar dari Mexerica?"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos からサインアウトしますか？"
+            "value" : "Mexerica からサインアウトしますか？"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos에서 로그아웃할까요?"
+            "value" : "Mexerica에서 로그아웃할까요?"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ออกจากระบบ Nuphos ใช่ไหม"
+            "value" : "ออกจากระบบ Mexerica ใช่ไหม"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要退出 Nuphos 吗？"
+            "value" : "要退出 Mexerica 吗？"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "要登出 Nuphos 嗎？"
+            "value" : "要登出 Mexerica 嗎？"
           }
         }
       }
@@ -40331,54 +40279,54 @@
         }
       }
     },
-    "Subscribe to Nuphos Cloud" : {
+    "Subscribe to Mexerica" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Assinar o Nuphos Cloud"
+            "value" : "Assinar o Mexerica"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Suscríbete a Nuphos Cloud"
+            "value" : "Suscríbete a Mexerica"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Berlangganan Nuphos Cloud"
+            "value" : "Berlangganan Mexerica"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Cloud に登録"
+            "value" : "Mexerica に登録"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Cloud 구독"
+            "value" : "Mexerica 구독"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สมัคร Nuphos Cloud"
+            "value" : "สมัคร Mexerica"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "订阅 Nuphos Cloud"
+            "value" : "订阅 Mexerica"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "訂閱 Nuphos Cloud"
+            "value" : "訂閱 Mexerica"
           }
         }
       }
@@ -41949,54 +41897,54 @@
         }
       }
     },
-    "The computer running this runtime is offline. Open Nuphos on it, or switch to another runtime." : {
+    "The computer running this runtime is offline. Open Mexerica on it, or switch to another runtime." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O computador que executa este runtime está offline. Abra o Nuphos nele ou troque para outro runtime."
+            "value" : "O computador que executa este runtime está offline. Abra o Mexerica nele ou troque para outro runtime."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "La computadora que ejecuta este entorno está sin conexión. Abre Nuphos en ella o cambia a otro entorno de ejecución."
+            "value" : "La computadora que ejecuta este entorno está sin conexión. Abre Mexerica en ella o cambia a otro entorno de ejecución."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komputer yang menjalankan runtime ini sedang offline. Buka Nuphos di sana, atau beralih ke runtime lain."
+            "value" : "Komputer yang menjalankan runtime ini sedang offline. Buka Mexerica di sana, atau beralih ke runtime lain."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このランタイムを実行しているコンピュータはオフラインです。そのコンピュータで Nuphos を開くか、別のランタイムに切り替えてください。"
+            "value" : "このランタイムを実行しているコンピュータはオフラインです。そのコンピュータで Mexerica を開くか、別のランタイムに切り替えてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 런타임을 실행하는 컴퓨터가 오프라인입니다. 해당 컴퓨터에서 Nuphos를 열거나 다른 런타임으로 전환하세요."
+            "value" : "이 런타임을 실행하는 컴퓨터가 오프라인입니다. 해당 컴퓨터에서 Mexerica를 열거나 다른 런타임으로 전환하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คอมพิวเตอร์ที่รันรันไทม์นี้ออฟไลน์อยู่ เปิด Nuphos บนเครื่องนั้น หรือสลับไปใช้รันไทม์อื่น"
+            "value" : "คอมพิวเตอร์ที่รันรันไทม์นี้ออฟไลน์อยู่ เปิด Mexerica บนเครื่องนั้น หรือสลับไปใช้รันไทม์อื่น"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "运行这个运行环境的电脑已离线。请在那台电脑上打开 Nuphos，或切换到其他运行环境。"
+            "value" : "运行这个运行环境的电脑已离线。请在那台电脑上打开 Mexerica，或切换到其他运行环境。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "執行這個執行環境的電腦已離線。請在那台電腦上開啟 Nuphos，或切換到其他執行環境。"
+            "value" : "執行這個執行環境的電腦已離線。請在那台電腦上開啟 Mexerica，或切換到其他執行環境。"
           }
         }
       }
@@ -42261,19 +42209,19 @@
         }
       }
     },
-    "The prompt sets the writing style and spells names Whisper doesn't know, such as products and services. Voice input is included with a Nuphos subscription; recordings are transcribed by OpenAI Whisper." : {
+    "The prompt sets the writing style and spells names Whisper doesn't know, such as products and services. Voice input is included with a Mexerica subscription; recordings are transcribed by OpenAI Whisper." : {
       "comment" : "Legal text",
       "localizations" : {
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提示词会设定书写风格，并提供 Whisper 不认识的名称拼写，例如产品和服务名称。语音输入包含在 Nuphos 订阅中；录音由 OpenAI Whisper 转写。"
+            "value" : "提示词会设定书写风格，并提供 Whisper 不认识的名称拼写，例如产品和服务名称。语音输入包含在 Mexerica 订阅中；录音由 OpenAI Whisper 转写。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "提示詞會設定書寫風格，並提供 Whisper 不認得的名稱拼法，例如產品與服務名稱。語音輸入包含在 Nuphos 訂閱中；錄音由 OpenAI Whisper 轉寫。"
+            "value" : "提示詞會設定書寫風格，並提供 Whisper 不認得的名稱拼法，例如產品與服務名稱。語音輸入包含在 Mexerica 訂閱中；錄音由 OpenAI Whisper 轉寫。"
           }
         }
       }
@@ -42642,54 +42590,54 @@
         }
       }
     },
-    "The shared sign-in no longer matches this account. Sign in again in Nuphos." : {
+    "The shared sign-in no longer matches this account. Sign in again in Mexerica." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "O login compartilhado não confere mais com esta conta. Entre de novo no Nuphos."
+            "value" : "O login compartilhado não confere mais com esta conta. Entre de novo no Mexerica."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "El inicio de sesión compartido ya no coincide con esta cuenta. Vuelve a iniciar sesión en Nuphos."
+            "value" : "El inicio de sesión compartido ya no coincide con esta cuenta. Vuelve a iniciar sesión en Mexerica."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masuk bersama tidak lagi cocok dengan akun ini. Masuk lagi di Nuphos."
+            "value" : "Masuk bersama tidak lagi cocok dengan akun ini. Masuk lagi di Mexerica."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共有サインインがこのアカウントと一致しなくなりました。Nuphos でもう一度サインインしてください。"
+            "value" : "共有サインインがこのアカウントと一致しなくなりました。Mexerica でもう一度サインインしてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "공유 로그인이 더 이상 이 계정과 일치하지 않습니다. Nuphos에서 다시 로그인하세요."
+            "value" : "공유 로그인이 더 이상 이 계정과 일치하지 않습니다. Mexerica에서 다시 로그인하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "การลงชื่อเข้าใช้ที่แชร์ไม่ตรงกับบัญชีนี้แล้ว ลงชื่อเข้าใช้อีกครั้งใน Nuphos"
+            "value" : "การลงชื่อเข้าใช้ที่แชร์ไม่ตรงกับบัญชีนี้แล้ว ลงชื่อเข้าใช้อีกครั้งใน Mexerica"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共享登录与这个账号不再匹配。请在 Nuphos 中重新登录。"
+            "value" : "共享登录与这个账号不再匹配。请在 Mexerica 中重新登录。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "共用登入與這個帳號不再相符。請在 Nuphos 中重新登入。"
+            "value" : "共用登入與這個帳號不再相符。請在 Mexerica 中重新登入。"
           }
         }
       }
@@ -43266,54 +43214,54 @@
         }
       }
     },
-    "This computer asks for an account to show its screen. Update Nuphos on it to open its desktop without one." : {
+    "This computer asks for an account to show its screen. Update Mexerica on it to open its desktop without one." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este computador pede uma conta para mostrar a tela. Atualize o Nuphos nele para abrir a área de trabalho sem conta."
+            "value" : "Este computador pede uma conta para mostrar a tela. Atualize o Mexerica nele para abrir a área de trabalho sem conta."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esta computadora pide una cuenta para mostrar su pantalla. Actualiza Nuphos en ella para abrir su escritorio sin cuenta."
+            "value" : "Esta computadora pide una cuenta para mostrar su pantalla. Actualiza Mexerica en ella para abrir su escritorio sin cuenta."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komputer ini meminta akun untuk menampilkan layarnya. Perbarui Nuphos di sana agar desktop dapat dibuka tanpa akun."
+            "value" : "Komputer ini meminta akun untuk menampilkan layarnya. Perbarui Mexerica di sana agar desktop dapat dibuka tanpa akun."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このコンピュータは画面を表示するためにアカウントを求めています。そのコンピュータの Nuphos をアップデートすると、アカウントなしでデスクトップを開けます。"
+            "value" : "このコンピュータは画面を表示するためにアカウントを求めています。そのコンピュータの Mexerica をアップデートすると、アカウントなしでデスクトップを開けます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 컴퓨터는 화면을 표시하려면 계정이 필요합니다. 해당 컴퓨터의 Nuphos를 업데이트하면 계정 없이 데스크톱을 열 수 있습니다."
+            "value" : "이 컴퓨터는 화면을 표시하려면 계정이 필요합니다. 해당 컴퓨터의 Mexerica를 업데이트하면 계정 없이 데스크톱을 열 수 있습니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คอมพิวเตอร์เครื่องนี้ต้องใช้บัญชีเพื่อแสดงหน้าจอ อัปเดต Nuphos บนเครื่องนั้นเพื่อเปิดเดสก์ท็อปโดยไม่ต้องใช้บัญชี"
+            "value" : "คอมพิวเตอร์เครื่องนี้ต้องใช้บัญชีเพื่อแสดงหน้าจอ อัปเดต Mexerica บนเครื่องนั้นเพื่อเปิดเดสก์ท็อปโดยไม่ต้องใช้บัญชี"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这台电脑需要账号才能显示画面。请在那台电脑上更新 Nuphos，即可免账号打开桌面。"
+            "value" : "这台电脑需要账号才能显示画面。请在那台电脑上更新 Mexerica，即可免账号打开桌面。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這台電腦需要帳號才能顯示畫面。請在那台電腦上更新 Nuphos，即可免帳號開啟桌面。"
+            "value" : "這台電腦需要帳號才能顯示畫面。請在那台電腦上更新 Mexerica，即可免帳號開啟桌面。"
           }
         }
       }
@@ -43526,54 +43474,54 @@
         }
       }
     },
-    "This disconnects the runtime. Your tasks stay in Nuphos." : {
+    "This disconnects the runtime. Your tasks stay in Mexerica." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isso desconecta o runtime. Suas tarefas continuam no Nuphos."
+            "value" : "Isso desconecta o runtime. Suas tarefas continuam no Mexerica."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esto desconecta el entorno de ejecución. Tus tareas se quedan en Nuphos."
+            "value" : "Esto desconecta el entorno de ejecución. Tus tareas se quedan en Mexerica."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ini memutuskan runtime. Tugas Anda tetap di Nuphos."
+            "value" : "Ini memutuskan runtime. Tugas Anda tetap di Mexerica."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ランタイムとの接続を解除します。タスクは Nuphos に残ります。"
+            "value" : "ランタイムとの接続を解除します。タスクは Mexerica に残ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "런타임 연결을 해제합니다. 태스크는 Nuphos에 남습니다."
+            "value" : "런타임 연결을 해제합니다. 태스크는 Mexerica에 남습니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "การดำเนินการนี้จะตัดการเชื่อมต่อรันไทม์ งานของคุณยังอยู่ใน Nuphos"
+            "value" : "การดำเนินการนี้จะตัดการเชื่อมต่อรันไทม์ งานของคุณยังอยู่ใน Mexerica"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这会断开运行环境的连接。你的任务会保留在 Nuphos 中。"
+            "value" : "这会断开运行环境的连接。你的任务会保留在 Mexerica 中。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這會中斷執行環境的連接。你的任務會保留在 Nuphos 中。"
+            "value" : "這會中斷執行環境的連接。你的任務會保留在 Mexerica 中。"
           }
         }
       }
@@ -43786,54 +43734,54 @@
         }
       }
     },
-    "This permanently deletes the computer, its files and its runtimes' sign-ins, and stops tasks running on it. Your task history stays in Nuphos." : {
+    "This permanently deletes the computer, its files and its runtimes' sign-ins, and stops tasks running on it. Your task history stays in Mexerica." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isso exclui de forma permanente o computador, seus arquivos e os logins dos runtimes dele, e interrompe as tarefas que rodam nele. Seu histórico de tarefas continua no Nuphos."
+            "value" : "Isso exclui de forma permanente o computador, seus arquivos e os logins dos runtimes dele, e interrompe as tarefas que rodam nele. Seu histórico de tarefas continua no Mexerica."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esto elimina de forma permanente la computadora, sus archivos y los inicios de sesión de sus entornos de ejecución, y detiene las tareas que se ejecutan en ella. Tu historial de tareas se conserva en Nuphos."
+            "value" : "Esto elimina de forma permanente la computadora, sus archivos y los inicios de sesión de sus entornos de ejecución, y detiene las tareas que se ejecutan en ella. Tu historial de tareas se conserva en Mexerica."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ini menghapus komputer, file-nya, dan info masuk runtime-nya secara permanen, serta menghentikan tugas yang berjalan di sana. Riwayat tugas Anda tetap ada di Nuphos."
+            "value" : "Ini menghapus komputer, file-nya, dan info masuk runtime-nya secara permanen, serta menghentikan tugas yang berjalan di sana. Riwayat tugas Anda tetap ada di Mexerica."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "コンピュータ、そのファイル、ランタイムのサインイン情報を完全に削除し、実行中のタスクを停止します。タスク履歴は Nuphos に残ります。"
+            "value" : "コンピュータ、そのファイル、ランタイムのサインイン情報を完全に削除し、実行中のタスクを停止します。タスク履歴は Mexerica に残ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "컴퓨터와 파일, 런타임의 로그인 정보가 영구적으로 삭제되며 컴퓨터에서 실행 중인 작업이 중지됩니다. 작업 기록은 Nuphos에 유지됩니다."
+            "value" : "컴퓨터와 파일, 런타임의 로그인 정보가 영구적으로 삭제되며 컴퓨터에서 실행 중인 작업이 중지됩니다. 작업 기록은 Mexerica에 유지됩니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "การดำเนินการนี้จะลบคอมพิวเตอร์ ไฟล์ และการลงชื่อเข้าใช้ของรันไทม์บนเครื่องอย่างถาวร และหยุดงานที่ทำงานอยู่บนเครื่อง ประวัติงานของคุณยังคงอยู่ใน Nuphos"
+            "value" : "การดำเนินการนี้จะลบคอมพิวเตอร์ ไฟล์ และการลงชื่อเข้าใช้ของรันไทม์บนเครื่องอย่างถาวร และหยุดงานที่ทำงานอยู่บนเครื่อง ประวัติงานของคุณยังคงอยู่ใน Mexerica"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "此操作将永久删除该电脑、其文件及其运行环境的登录信息，并停止在其上运行的任务。你的任务历史记录会保留在 Nuphos 中。"
+            "value" : "此操作将永久删除该电脑、其文件及其运行环境的登录信息，并停止在其上运行的任务。你的任务历史记录会保留在 Mexerica 中。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這會永久刪除這台電腦、其檔案及執行環境的登入資訊，並停止其上執行中的任務。你的任務歷史記錄會保留在 Nuphos 中。"
+            "value" : "這會永久刪除這台電腦、其檔案及執行環境的登入資訊，並停止其上執行中的任務。你的任務歷史記錄會保留在 Mexerica 中。"
           }
         }
       }
@@ -43942,54 +43890,54 @@
         }
       }
     },
-    "This runtime is signed out. Sign it in from Nuphos on the computer it runs on, or switch to another runtime." : {
+    "This runtime is signed out. Sign it in from Mexerica on the computer it runs on, or switch to another runtime." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este runtime está desconectado da conta. Entre pelo Nuphos no computador em que ele roda ou troque para outro runtime."
+            "value" : "Este runtime está desconectado da conta. Entre pelo Mexerica no computador em que ele roda ou troque para outro runtime."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Este entorno de ejecución cerró sesión. Inicia sesión desde Nuphos en la computadora donde se ejecuta o cambia a otro entorno."
+            "value" : "Este entorno de ejecución cerró sesión. Inicia sesión desde Mexerica en la computadora donde se ejecuta o cambia a otro entorno."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Runtime ini sudah keluar. Masukkan dari Nuphos di komputer tempatnya berjalan, atau beralih ke runtime lain."
+            "value" : "Runtime ini sudah keluar. Masukkan dari Mexerica di komputer tempatnya berjalan, atau beralih ke runtime lain."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "このランタイムはサインアウトしています。実行しているコンピュータの Nuphos からサインインするか、別のランタイムに切り替えてください。"
+            "value" : "このランタイムはサインアウトしています。実行しているコンピュータの Mexerica からサインインするか、別のランタイムに切り替えてください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "이 런타임은 로그아웃되었습니다. 실행 중인 컴퓨터의 Nuphos에서 로그인하거나 다른 런타임으로 전환하세요."
+            "value" : "이 런타임은 로그아웃되었습니다. 실행 중인 컴퓨터의 Mexerica에서 로그인하거나 다른 런타임으로 전환하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "รันไทม์นี้ออกจากระบบแล้ว ลงชื่อเข้าใช้จาก Nuphos บนคอมพิวเตอร์ที่รันอยู่ หรือสลับไปใช้รันไทม์อื่น"
+            "value" : "รันไทม์นี้ออกจากระบบแล้ว ลงชื่อเข้าใช้จาก Mexerica บนคอมพิวเตอร์ที่รันอยู่ หรือสลับไปใช้รันไทม์อื่น"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这个运行环境已退出登录。请在运行它的电脑上从 Nuphos 登录，或切换到其他运行环境。"
+            "value" : "这个运行环境已退出登录。请在运行它的电脑上从 Mexerica 登录，或切换到其他运行环境。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這個執行環境已登出。請在執行它的電腦上從 Nuphos 登入，或切換到其他執行環境。"
+            "value" : "這個執行環境已登出。請在執行它的電腦上從 Mexerica 登入，或切換到其他執行環境。"
           }
         }
       }
@@ -44150,54 +44098,54 @@
         }
       }
     },
-    "This stops the runtime and permanently deletes its files and sign-in. Your tasks' history stays in Nuphos." : {
+    "This stops the runtime and permanently deletes its files and sign-in. Your tasks' history stays in Mexerica." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Isso para o runtime e exclui permanentemente seus arquivos e o login. O histórico das suas tarefas continua no Nuphos."
+            "value" : "Isso para o runtime e exclui permanentemente seus arquivos e o login. O histórico das suas tarefas continua no Mexerica."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Esto detiene el entorno de ejecución y elimina de forma permanente sus archivos y su inicio de sesión. El historial de tus tareas se queda en Nuphos."
+            "value" : "Esto detiene el entorno de ejecución y elimina de forma permanente sus archivos y su inicio de sesión. El historial de tus tareas se queda en Mexerica."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Ini menghentikan runtime dan menghapus file serta info masuknya secara permanen. Riwayat tugas Anda tetap di Nuphos."
+            "value" : "Ini menghentikan runtime dan menghapus file serta info masuknya secara permanen. Riwayat tugas Anda tetap di Mexerica."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ランタイムを停止し、そのファイルとサインイン情報を完全に削除します。タスクの履歴は Nuphos に残ります。"
+            "value" : "ランタイムを停止し、そのファイルとサインイン情報を完全に削除します。タスクの履歴は Mexerica に残ります。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "런타임을 중지하고 파일과 로그인 정보를 영구적으로 삭제합니다. 태스크 기록은 Nuphos에 남습니다."
+            "value" : "런타임을 중지하고 파일과 로그인 정보를 영구적으로 삭제합니다. 태스크 기록은 Mexerica에 남습니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "การดำเนินการนี้จะหยุดรันไทม์และลบไฟล์และการลงชื่อเข้าใช้ของรันไทม์อย่างถาวร ประวัติงานของคุณยังอยู่ใน Nuphos"
+            "value" : "การดำเนินการนี้จะหยุดรันไทม์และลบไฟล์และการลงชื่อเข้าใช้ของรันไทม์อย่างถาวร ประวัติงานของคุณยังอยู่ใน Mexerica"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "这会停止运行环境，并永久删除它的文件和登录信息。你的任务记录会保留在 Nuphos 中。"
+            "value" : "这会停止运行环境，并永久删除它的文件和登录信息。你的任务记录会保留在 Mexerica 中。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "這會停止執行環境，並永久刪除它的檔案與登入資訊。你的任務紀錄會保留在 Nuphos 中。"
+            "value" : "這會停止執行環境，並永久刪除它的檔案與登入資訊。你的任務紀錄會保留在 Mexerica 中。"
           }
         }
       }
@@ -46622,106 +46570,106 @@
         }
       }
     },
-    "Usage data shows Nuphos which features are used, never what you write. It is sent only while you use Nuphos Cloud. This setting is saved on this device." : {
+    "Usage data shows Mexerica which features are used, never what you write. It is sent only while you use Mexerica. This setting is saved on this device." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Os dados de uso mostram ao Nuphos quais recursos são usados, nunca o que você escreve. São enviados só enquanto você usa o Nuphos Cloud. Esta configuração é salva neste dispositivo."
+            "value" : "Os dados de uso mostram ao Mexerica quais recursos são usados, nunca o que você escreve. São enviados só enquanto você usa o Mexerica. Esta configuração é salva neste dispositivo."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Los datos de uso muestran a Nuphos qué funciones se usan, nunca lo que escribes. Solo se envían mientras usas Nuphos Cloud. Este ajuste se guarda en este dispositivo."
+            "value" : "Los datos de uso muestran a Mexerica qué funciones se usan, nunca lo que escribes. Solo se envían mientras usas Mexerica. Este ajuste se guarda en este dispositivo."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Data penggunaan menunjukkan kepada Nuphos fitur mana yang digunakan, tidak pernah apa yang Anda tulis. Data ini hanya dikirim saat Anda menggunakan Nuphos Cloud. Pengaturan ini disimpan di perangkat ini."
+            "value" : "Data penggunaan menunjukkan kepada Mexerica fitur mana yang digunakan, tidak pernah apa yang Anda tulis. Data ini hanya dikirim saat Anda menggunakan Mexerica. Pengaturan ini disimpan di perangkat ini."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "利用状況データは、どの機能が使われているかを Nuphos に伝えるもので、書いた内容は含みません。Nuphos Cloud を使っている間だけ送信されます。この設定はこのデバイスに保存されます。"
+            "value" : "利用状況データは、どの機能が使われているかを Mexerica に伝えるもので、書いた内容は含みません。Mexerica を使っている間だけ送信されます。この設定はこのデバイスに保存されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "사용 데이터는 어떤 기능이 사용되는지 Nuphos에 알려 주며, 작성한 내용은 포함하지 않습니다. Nuphos Cloud를 사용하는 동안에만 전송됩니다. 이 설정은 이 기기에 저장됩니다."
+            "value" : "사용 데이터는 어떤 기능이 사용되는지 Mexerica에 알려 주며, 작성한 내용은 포함하지 않습니다. Mexerica를 사용하는 동안에만 전송됩니다. 이 설정은 이 기기에 저장됩니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ข้อมูลการใช้งานบอก Nuphos ว่ามีการใช้ฟีเจอร์ใดบ้าง โดยไม่รวมสิ่งที่คุณเขียน ระบบจะส่งเฉพาะขณะที่คุณใช้ Nuphos Cloud การตั้งค่านี้บันทึกไว้ในอุปกรณ์นี้"
+            "value" : "ข้อมูลการใช้งานบอก Mexerica ว่ามีการใช้ฟีเจอร์ใดบ้าง โดยไม่รวมสิ่งที่คุณเขียน ระบบจะส่งเฉพาะขณะที่คุณใช้ Mexerica การตั้งค่านี้บันทึกไว้ในอุปกรณ์นี้"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用数据让 Nuphos 了解哪些功能被使用，但绝不包含你写的内容。仅在你使用 Nuphos Cloud 时发送。此设置保存在这台设备上。"
+            "value" : "使用数据让 Mexerica 了解哪些功能被使用，但绝不包含你写的内容。仅在你使用 Mexerica 时发送。此设置保存在这台设备上。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用資料讓 Nuphos 了解哪些功能被使用，但絕不包含你寫的內容。只在你使用 Nuphos Cloud 時傳送。這項設定儲存在這台裝置上。"
+            "value" : "使用資料讓 Mexerica 了解哪些功能被使用，但絕不包含你寫的內容。只在你使用 Mexerica 時傳送。這項設定儲存在這台裝置上。"
           }
         }
       }
     },
-    "Use Nuphos Cloud" : {
+    "Use Mexerica" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar o Nuphos Cloud"
+            "value" : "Usar o Mexerica"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Usar Nuphos Cloud"
+            "value" : "Usar Mexerica"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Gunakan Nuphos Cloud"
+            "value" : "Gunakan Mexerica"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Cloud を使用"
+            "value" : "Mexerica を使用"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos Cloud 사용"
+            "value" : "Mexerica 사용"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ใช้ Nuphos Cloud"
+            "value" : "ใช้ Mexerica"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用 Nuphos Cloud"
+            "value" : "使用 Mexerica"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "使用 Nuphos Cloud"
+            "value" : "使用 Mexerica"
           }
         }
       }
@@ -47992,54 +47940,54 @@
         }
       }
     },
-    "Visit Nuphos" : {
+    "Visit Mexerica" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Visitar o Nuphos"
+            "value" : "Visitar o Mexerica"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Visitar Nuphos"
+            "value" : "Visitar Mexerica"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kunjungi Nuphos"
+            "value" : "Kunjungi Mexerica"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos を開く"
+            "value" : "Mexerica を開く"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos 방문"
+            "value" : "Mexerica 방문"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ไปที่ Nuphos"
+            "value" : "ไปที่ Mexerica"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前往 Nuphos"
+            "value" : "前往 Mexerica"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "前往 Nuphos"
+            "value" : "前往 Mexerica"
           }
         }
       }
@@ -48772,54 +48720,54 @@
         }
       }
     },
-    "We could not reach Nuphos. Check your connection and try again." : {
+    "We could not reach Mexerica. Check your connection and try again." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Não foi possível conectar ao Nuphos. Verifique sua conexão e tente de novo."
+            "value" : "Não foi possível conectar ao Mexerica. Verifique sua conexão e tente de novo."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "No pudimos conectar con Nuphos. Comprueba tu conexión e inténtalo de nuevo."
+            "value" : "No pudimos conectar con Mexerica. Comprueba tu conexión e inténtalo de nuevo."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Kami tidak dapat menjangkau Nuphos. Periksa koneksi Anda dan coba lagi."
+            "value" : "Kami tidak dapat menjangkau Mexerica. Periksa koneksi Anda dan coba lagi."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos に接続できませんでした。接続を確認してもう一度お試しください。"
+            "value" : "Mexerica に接続できませんでした。接続を確認してもう一度お試しください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요."
+            "value" : "Mexerica에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "เชื่อมต่อ Nuphos ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
+            "value" : "เชื่อมต่อ Mexerica ไม่ได้ ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "无法连接到 Nuphos。请检查网络连接后重试。"
+            "value" : "无法连接到 Mexerica。请检查网络连接后重试。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "無法連線到 Nuphos。請檢查網路連線後再試一次。"
+            "value" : "無法連線到 Mexerica。請檢查網路連線後再試一次。"
           }
         }
       }
@@ -49049,54 +48997,54 @@
         }
       }
     },
-    "Web sign-in (nuphos.ai)" : {
+    "Web sign-in (mexerica.app)" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Login na web (nuphos.ai)"
+            "value" : "Login na web (mexerica.app)"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inicio de sesión web (nuphos.ai)"
+            "value" : "Inicio de sesión web (mexerica.app)"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masuk via web (nuphos.ai)"
+            "value" : "Masuk via web (mexerica.app)"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Web サインイン（nuphos.ai）"
+            "value" : "Web サインイン（mexerica.app）"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "웹 로그인(nuphos.ai)"
+            "value" : "웹 로그인(mexerica.app)"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ลงชื่อเข้าใช้ผ่านเว็บ (nuphos.ai)"
+            "value" : "ลงชื่อเข้าใช้ผ่านเว็บ (mexerica.app)"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "网页登录（nuphos.ai）"
+            "value" : "网页登录（mexerica.app）"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "網頁登入（nuphos.ai）"
+            "value" : "網頁登入（mexerica.app）"
           }
         }
       }
@@ -49153,54 +49101,54 @@
         }
       }
     },
-    "Welcome to Nuphos" : {
+    "Welcome to Mexerica" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Boas-vindas ao Nuphos"
+            "value" : "Boas-vindas ao Mexerica"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Te damos la bienvenida a Nuphos"
+            "value" : "Te damos la bienvenida a Mexerica"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Selamat datang di Nuphos"
+            "value" : "Selamat datang di Mexerica"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos へようこそ"
+            "value" : "Mexerica へようこそ"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos에 오신 것을 환영합니다"
+            "value" : "Mexerica에 오신 것을 환영합니다"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ยินดีต้อนรับสู่ Nuphos"
+            "value" : "ยินดีต้อนรับสู่ Mexerica"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "欢迎使用 Nuphos"
+            "value" : "欢迎使用 Mexerica"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "歡迎使用 Nuphos"
+            "value" : "歡迎使用 Mexerica"
           }
         }
       }
@@ -50784,54 +50732,54 @@
         }
       }
     },
-    "Your Bots and tasks need a runtime to work. Connect your computer with Nuphos Desktop, or ask a team administrator to share a runtime." : {
+    "Your Bots and tasks need a runtime to work. Connect your computer with Mexerica Desktop, or ask a team administrator to share a runtime." : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seus Bots e tarefas precisam de um runtime para trabalhar. Conecte seu computador com o Nuphos Desktop ou peça a um administrador da equipe para compartilhar um."
+            "value" : "Seus Bots e tarefas precisam de um runtime para trabalhar. Conecte seu computador com o Mexerica Desktop ou peça a um administrador da equipe para compartilhar um."
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tus Bots y tareas necesitan un entorno de ejecución. Conecta tu ordenador con Nuphos Desktop o pide a un administrador del equipo que comparta uno."
+            "value" : "Tus Bots y tareas necesitan un entorno de ejecución. Conecta tu ordenador con Mexerica Desktop o pide a un administrador del equipo que comparta uno."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot dan tugas Anda membutuhkan runtime. Hubungkan komputer dengan Nuphos Desktop, atau minta administrator tim membagikan runtime."
+            "value" : "Bot dan tugas Anda membutuhkan runtime. Hubungkan komputer dengan Mexerica Desktop, atau minta administrator tim membagikan runtime."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot とタスクにはランタイムが必要です。Nuphos Desktop でコンピュータを接続するか、チーム管理者にランタイムの共有を依頼してください。"
+            "value" : "Bot とタスクにはランタイムが必要です。Mexerica Desktop でコンピュータを接続するか、チーム管理者にランタイムの共有を依頼してください。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot과 작업에는 런타임이 필요합니다. Nuphos Desktop으로 컴퓨터를 연결하거나 팀 관리자에게 런타임 공유를 요청하세요."
+            "value" : "Bot과 작업에는 런타임이 필요합니다. Mexerica Desktop으로 컴퓨터를 연결하거나 팀 관리자에게 런타임 공유를 요청하세요."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot และงานต้องใช้รันไทม์ เชื่อมต่อคอมพิวเตอร์ด้วย Nuphos Desktop หรือขอให้ผู้ดูแลทีมแชร์รันไทม์"
+            "value" : "Bot และงานต้องใช้รันไทม์ เชื่อมต่อคอมพิวเตอร์ด้วย Mexerica Desktop หรือขอให้ผู้ดูแลทีมแชร์รันไทม์"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot 和任务需要运行环境才能工作。请使用 Nuphos Desktop 连接电脑，或请团队管理员共享运行环境。"
+            "value" : "Bot 和任务需要运行环境才能工作。请使用 Mexerica Desktop 连接电脑，或请团队管理员共享运行环境。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot 與任務需要執行環境才能工作。請使用 Nuphos Desktop 連接電腦，或請團隊管理員共用執行環境。"
+            "value" : "Bot 與任務需要執行環境才能工作。請使用 Mexerica Desktop 連接電腦，或請團隊管理員共用執行環境。"
           }
         }
       }
@@ -50992,54 +50940,54 @@
         }
       }
     },
-    "Your Nuphos computer" : {
+    "Your Mexerica computer" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Seu computador do Nuphos"
+            "value" : "Seu computador do Mexerica"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Tu ordenador de Nuphos"
+            "value" : "Tu ordenador de Mexerica"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Komputer Nuphos Anda"
+            "value" : "Komputer Mexerica Anda"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "あなたの Nuphos コンピュータ"
+            "value" : "あなたの Mexerica コンピュータ"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "내 Nuphos 컴퓨터"
+            "value" : "내 Mexerica 컴퓨터"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คอมพิวเตอร์ Nuphos ของคุณ"
+            "value" : "คอมพิวเตอร์ Mexerica ของคุณ"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的 Nuphos 电脑"
+            "value" : "你的 Mexerica 电脑"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "你的 Nuphos 電腦"
+            "value" : "你的 Mexerica 電腦"
           }
         }
       }

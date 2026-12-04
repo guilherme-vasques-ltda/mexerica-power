@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 #if os(iOS) && !NUPHOS_SHARE_EXTENSION
 import SwiftUI
 
@@ -103,7 +104,7 @@ struct MobileOnboardingEntry: View {
             }
             Divider()
             // Shown as the menu's quiet footer, for support.
-            Text("Nuphos \(versionLabel)")
+            Text("Mexerica \(versionLabel)")
         } label: {
             LucideIcon("ellipsis")
         }

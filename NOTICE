@@ -637,6 +637,68 @@ Additional inherited files modified to offer IA do Mexerica:
 - apps/backend/src/lib/claude-code-preview/turn-credential-renewal.ts
 - apps/desktop/electron/main/local-runtime/model-probe.ts
 
+Modified paths for the Mexerica name, art, ids and links in the iOS app (apps/ios/nuphos-ios/NubieOnboarding.json cannot carry a notice; its asset catalogs under *.xcassets are replaced art):
+
+- apps/ios/BotAvatars/BotAvatars.swift
+- apps/ios/ExportOptions.plist
+- apps/ios/NuphosNotifications/NuphosNotifications.entitlements
+- apps/ios/NuphosShare/Info.plist
+- apps/ios/NuphosShare/NuphosShare.entitlements
+- apps/ios/README.md
+- apps/ios/ShareSupport/SharePayloadLimits.swift
+- apps/ios/ShareSupport/SharedShareSession.swift
+- apps/ios/Shared/SessionLink.swift
+- apps/ios/Shared/TurnActivityCard.swift
+- apps/ios/docs/system-sharing.md
+- apps/ios/nuphos-ios/Models/AgentRuntime.swift
+- apps/ios/nuphos-ios/Models/Channel.swift
+- apps/ios/nuphos-ios/Models/Connector.swift
+- apps/ios/nuphos-ios/NubieOnboarding.json
+- apps/ios/nuphos-ios/Services/Analytics.swift
+- apps/ios/nuphos-ios/Services/Chat/AgentChatAPI.swift
+- apps/ios/nuphos-ios/Services/Chat/BotQuestions.swift
+- apps/ios/nuphos-ios/Services/Chat/ChatModels.swift
+- apps/ios/nuphos-ios/Services/Chat/ChatSession.swift
+- apps/ios/nuphos-ios/Services/Chat/MarkdownImages.swift
+- apps/ios/nuphos-ios/Services/Chat/NubieOnboardingImport.swift
+- apps/ios/nuphos-ios/Services/Chat/OpenQuestions.swift
+- apps/ios/nuphos-ios/Services/Chat/SSEClient.swift
+- apps/ios/nuphos-ios/Services/Desktop/DesktopSession.swift
+- apps/ios/nuphos-ios/Services/Desktop/RFBClient.swift
+- apps/ios/nuphos-ios/Services/NuphosAPIBase.swift
+- apps/ios/nuphos-ios/Services/Passkeys.swift
+- apps/ios/nuphos-ios/Services/SignInSessions.swift
+- apps/ios/nuphos-ios/Services/VoiceDictation.swift
+- apps/ios/nuphos-ios/Views/Chat/AssistantMarkdown.swift
+- apps/ios/nuphos-ios/Views/Chat/DockPanel.swift
+- apps/ios/nuphos-ios/Views/Home/AgentDetailView.swift
+- apps/ios/nuphos-ios/Views/Home/AgentPage.swift
+- apps/ios/nuphos-ios/Views/Home/AgentSetupSheet.swift
+- apps/ios/nuphos-ios/Views/Home/AppIconPicker.swift
+- apps/ios/nuphos-ios/Views/Home/ChatComposerBar.swift
+- apps/ios/nuphos-ios/Views/Home/CloudOnboardingTour.swift
+- apps/ios/nuphos-ios/Views/Home/CredentialPickerSheet.swift
+- apps/ios/nuphos-ios/Views/Home/MobileOnboardingEntry.swift
+- apps/ios/nuphos-ios/Views/Home/MobileOnboardingPreview.swift
+- apps/ios/nuphos-ios/Views/Home/NewBoxView.swift
+- apps/ios/nuphos-ios/Views/Home/OnboardingWelcome.swift
+- apps/ios/nuphos-ios/Views/Home/RuntimePickerSheet.swift
+- apps/ios/nuphos-ios/Views/Home/RuntimeSetupGuide.swift
+- apps/ios/nuphos-ios/Views/Home/RuntimesPage.swift
+- apps/ios/nuphos-ios/Views/Home/SessionMention.swift
+- apps/ios/nuphos-ios/Views/TwoFactorView.swift
+- apps/ios/nuphos-ios/nuphos-ios.entitlements
+- apps/ios/tests/BotQuestionsTests.swift
+- apps/ios/tests/PastedFileTests.swift
+- apps/ios/tests/PreviewIsolationTests.swift
+- apps/ios/tests/SessionLinkTests.swift
+- apps/ios/tests/SessionMentionTests.swift
+- apps/ios/tests/SignInSessionsTests.swift
+- apps/ios/tests/channel-polling-simulator.sh
+- apps/ios/tests/fixtures/README.md
+- apps/ios/tests/scroll-simulator.sh
+- apps/ios/tests/session-link-simulator.sh
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

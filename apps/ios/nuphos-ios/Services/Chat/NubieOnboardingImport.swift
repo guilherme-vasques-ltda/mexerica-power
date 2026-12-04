@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 #if os(iOS)
 import Foundation
 
@@ -121,8 +122,8 @@ enum NubieOnboardingImport {
         let names = connectors.map(\.title).joined(separator: traditionalChinese ? "、" : ", ")
         let selected = connectors.map { "\($0.title) (\($0.key))" }.joined(separator: ", ")
         let introduction = traditionalChinese
-            ? "歡迎！這是 Nuphos 送你的第一台 Box，也就是一台雲端電腦。它附有免費 AI 試用額度，讓你先交給我一件小事，看看 Bot 能怎麼幫你。"
-            : "Welcome! This is your first Box, a cloud computer from Nuphos. It comes with free AI trial credit, so you can give me a small task and see what a Bot can do."
+            ? "歡迎！這是 Mexerica 送你的第一台 Box，也就是一台雲端電腦。它附有免費 AI 試用額度，讓你先交給我一件小事，看看 Bot 能怎麼幫你。"
+            : "Welcome! This is your first Box, a cloud computer from Mexerica. It comes with free AI trial credit, so you can give me a small task and see what a Bot can do."
         let invitation: String
         if connectors.isEmpty {
             invitation = traditionalChinese ? "想先試哪件小事？" : "What would you like to try first?"

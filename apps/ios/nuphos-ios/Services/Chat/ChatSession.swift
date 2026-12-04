@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Observation
 import SwiftUI
@@ -1454,7 +1455,7 @@ final class ChatSession {
             debugLog("stream closed without terminal frame (frames so far: \(resumeFrom))")
             reconnects += 1
             phaseLabel = "Reconnecting…"
-            if reconnects > 20 { return .failed("Lost the connection to Nuphos.") }
+            if reconnects > 20 { return .failed("Lost the connection to Mexerica.") }
             try? await Task.sleep(for: backoff(reconnects, base: 0.5, max: 5))
         }
         return .aborted

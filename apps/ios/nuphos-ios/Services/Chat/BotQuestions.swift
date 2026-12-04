@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// An open question a Bot's chat shows: one request and the conversation that asked it.
@@ -182,7 +183,7 @@ extension BotQuestion {
 
     /// The conversation that asked, opened in the app like any Nuphos link.
     func link(team: String) -> URL {
-        URL(string: "https://nuphos.ai/teams/\(team)/agent/\(sessionId)")!
+        URL(string: "\(SessionLink.webBase)/teams/\(team)/agent/\(sessionId)")!
     }
 }
 

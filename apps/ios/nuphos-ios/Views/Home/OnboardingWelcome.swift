@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 #if DEBUG && os(iOS)
 import SwiftUI
 
@@ -82,7 +83,7 @@ struct OnboardingWelcome: View {
                 .interpolation(.high)
                 .scaledToFit()
                 .frame(height: 40)
-                .accessibilityLabel("Nuphos")
+                .accessibilityLabel("Mexerica")
                 .accessibilityAddTraits(.isHeader)
             Text("Bring your AI subscriptions to one table,\nand work with your Bots.")
                 .font(.system(size: 17, design: .serif).italic())
@@ -166,7 +167,7 @@ private struct OnboardingLongTable: View {
         }
         .clipped()
         .accessibilityElement()
-        .accessibilityLabel("Nuphos Bots working together along a long stone table")
+        .accessibilityLabel("Mexerica Bots working together along a long stone table")
         .accessibilityAddTraits(.isImage)
     }
 

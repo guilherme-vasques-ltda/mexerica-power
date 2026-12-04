@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 #if canImport(UIKit)
 import UIKit
@@ -26,7 +27,7 @@ enum BotAvatars {
 
     /// Shared with the notification extension, which shows the avatar on pushes.
     static let defaults: UserDefaults = {
-        migratedDefaults(legacy: .standard, shared: UserDefaults(suiteName: "group.ai.nuphos.ios") ?? .standard)
+        migratedDefaults(legacy: .standard, shared: UserDefaults(suiteName: "group.computer.mexerica.ios") ?? .standard)
     }()
 
     /// Migrate once; later shared-suite changes take precedence over the old value.

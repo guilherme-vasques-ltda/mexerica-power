@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// Browsing a Box never changes the selected agent. Only an agent row selects or moves.
@@ -57,7 +58,7 @@ struct RuntimePicker: View {
                 } else if !store.runtimesLoaded {
                     ProgressView("Loading runtimes…").tint(Theme.muted)
                 } else if choices.isEmpty {
-                    ContentUnavailableView("No runtimes", image: "lucide-cpu", description: Text("Open Nuphos on your computer to add a Box or connect your own computer."))
+                    ContentUnavailableView("No runtimes", image: "lucide-cpu", description: Text("Open Mexerica on your computer to add a Box or connect your own computer."))
                 } else { boxList }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -176,7 +177,7 @@ struct SelectorBoxHeader: View {
                     if current { Text("Current").font(.system(size: 12, weight: .medium)).foregroundStyle(Theme.muted) }
                 }
                 Group {
-                    if offline { Text("Offline · open Nuphos on that computer") }
+                    if offline { Text("Offline · open Mexerica on that computer") }
                     else { Text("\(box.agents.count) \(box.agents.count == 1 ? "runtime" : "runtimes")") }
                 }
                 .font(.system(size: 12)).foregroundStyle(Theme.muted)
@@ -260,7 +261,7 @@ struct SelectorAgentRow: View {
         if runtime.status != .active {
             Text("Disabled").font(.system(size: detailSize)).foregroundStyle(Theme.muted)
         } else if runtime.local?.online == false {
-            Text("Offline · open Nuphos on that computer").font(.system(size: detailSize)).foregroundStyle(Theme.muted)
+            Text("Offline · open Mexerica on that computer").font(.system(size: detailSize)).foregroundStyle(Theme.muted)
         } else if runtime.local?.signedIn == false || quota?.needsSignIn == true {
             Text("Signed out · sign in on that computer").font(.system(size: detailSize)).foregroundStyle(Theme.muted)
         }

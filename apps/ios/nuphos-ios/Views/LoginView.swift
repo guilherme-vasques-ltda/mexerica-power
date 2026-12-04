@@ -115,7 +115,7 @@ struct LoginView: View {
                 VStack(spacing: 24) {
                     VStack(spacing: 8) {
                         Image("NuphosLockup").resizable().scaledToFit().frame(height: 40)
-                            .accessibilityLabel("Nuphos logo")
+                            .accessibilityLabel("Mexerica logo")
                         Text("Sign in or create an account.")
                             .font(.subheadline).foregroundStyle(Theme.body)
                             .multilineTextAlignment(.center)
@@ -557,12 +557,12 @@ struct LoginServerSettings: View {
                 } header: {
                     Text("Server address")
                 } footer: {
-                    Text("Leave this unchanged to use Nuphos Cloud. Enter your server address to use a self-hosted instance.")
+                    Text("Leave this unchanged to use Mexerica. Enter your server address to use a self-hosted instance.")
                 }
                 if let error { Section { Text(error).foregroundStyle(.red) } }
                 if !savedURL.isEmpty {
                     Section {
-                        Button("Use Nuphos Cloud") { savedURL = ""; didSave() }
+                        Button("Use Mexerica") { savedURL = ""; didSave() }
                     }
                 }
             }

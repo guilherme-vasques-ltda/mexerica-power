@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// The chat-side endpoints of api.nuphos.ai — request builders and small
@@ -504,10 +505,10 @@ enum AgentChatAPI {
             case .streamConflict: String(localized: "That stream belongs to another task.")
             case .conversationBusy: String(localized: "This chat is busy with another reply.")
             case .runtimeNotReady: String(localized: "The runtime is not ready for a new message yet. Try again in a moment.")
-            case .runtimeLoginRequired: String(localized: "This runtime is signed out. Sign it in from Nuphos on the computer it runs on, or switch to another runtime.")
+            case .runtimeLoginRequired: String(localized: "This runtime is signed out. Sign it in from Mexerica on the computer it runs on, or switch to another runtime.")
             case .runtimeDisabled: String(localized: "This task's runtime is disabled. Switch to another runtime to continue.")
             case .runtimeNotFound: String(localized: "This runtime is no longer available in this team. Switch to another runtime to continue.")
-            case .runtimeOffline: String(localized: "The computer running this runtime is offline. Open Nuphos on it, or switch to another runtime.")
+            case .runtimeOffline: String(localized: "The computer running this runtime is offline. Open Mexerica on it, or switch to another runtime.")
             case .runtimeUnavailable(let message): message
             case .runtimeBusy: String(localized: "Wait for the current reply to finish before changing model settings.")
             case .conversationNotRunning: String(localized: "This task is no longer running.")
@@ -526,7 +527,7 @@ enum AgentChatAPI {
     static func conflict(status: Int, body: String?) -> Conflict {
         if status == 413 { return .other(code: "payload_too_large", message: ChatPayload.tooLargeMessage, status: status) }
         var code: String?
-        var message = body ?? String(localized: "Nuphos returned status \(status).")
+        var message = body ?? String(localized: "Mexerica returned status \(status).")
         var stored: Int?
         if let body, let data = body.data(using: .utf8),
            let json = try? JSONDecoder().decode(JSONValue.self, from: data) {

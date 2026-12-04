@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import UniformTypeIdentifiers
 
@@ -33,7 +34,7 @@ enum PastedFileTests {
             provider.suggestedName = name
             for type in types {
                 provider.registerDataRepresentation(for: type, visibility: .all) { done in
-                    done(Data("https://nuphos.ai".utf8), nil)
+                    done(Data("https://web.mexerica.app".utf8), nil)
                     return nil
                 }
             }

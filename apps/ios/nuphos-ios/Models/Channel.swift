@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// An agent brought into a chat (`GET /agent/conversations/:id/agents`).
@@ -41,7 +42,7 @@ struct BotPresence: Codable, Hashable, Sendable {
         guard let away = agents.first(where: { $0.presence?.state == "offline" && $0.presence?.reason == "computer_offline" })
         else { return nil }
         return away.sessionId == botId
-            ? String(localized: "The computer running this runtime is offline. Open Nuphos on it, or switch to another runtime.")
+            ? String(localized: "The computer running this runtime is offline. Open Mexerica on it, or switch to another runtime.")
             : String(localized: "\(away.title)’s computer is offline.")
     }
 }
@@ -121,7 +122,7 @@ struct ChannelPost: Equatable, Identifiable, Sendable {
         let replyTo = reply?["authorName"]?.stringValue.flatMap { name in
             reply?["text"]?.stringValue.map { ChannelReply(id: reply?["id"]?.stringValue, authorName: name, text: $0) }
         }
-        self.init(id: message.id, senderId: senderId, isAgent: type == "agent", name: attributed?.name ?? "Nuphos",
+        self.init(id: message.id, senderId: senderId, isAgent: type == "agent", name: attributed?.name ?? "Mexerica",
                   avatar: attributed?.avatar, runtime: sender["agentRuntime"]?.stringValue,
                   text: text, uploads: uploads, downloads: downloads, sentAt: sentAt, replyTo: replyTo)
         isRecord = type == "system"

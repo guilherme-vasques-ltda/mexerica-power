@@ -10,7 +10,7 @@ final class Analytics {
     /// Settings › Privacy › Send usage data. On unless the person turns it off.
     nonisolated static let sendUsageDataKey = "nuphos.sendUsageData"
     /// Shared with the share extension, which also sends events.
-    nonisolated static let defaults = UserDefaults(suiteName: "group.ai.nuphos.ios") ?? .standard
+    nonisolated static let defaults = UserDefaults(suiteName: "group.computer.mexerica.ios") ?? .standard
 
     private var started = false
     private var userID: String?
