@@ -284,14 +284,18 @@ describe('createTeamMcpProxyHandler', () => {
       (await post(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))).status,
     ).toBe(200)
     expect((await post('{"method":"tools/list","id":2,"method":"tools/call"}')).status).toBe(403)
-    expect((await post('{"method":"tools/call","id":3,"method":"tools/list"}')).status).toBe(200)
-    expect(sent.at(-1)).toBe('{"method":"tools/list","id":3}')
+    expect((await post('{"method":"tools/call","id":3,"method":"tools/list"}')).status).toBe(403)
+    expect((await post('{"method":"tools/list","id":9007199254740993}')).status).toBe(200)
+    expect(sent.at(-1)).toBe('{"method":"tools/list","id":9007199254740993}')
     dialed = 0
     Object.assign(policy, { mode: 'all', effects: [], revision: 2 })
     expect((await post(batch)).status).toBe(200)
     expect((await post('{not json')).status).toBe(403)
     Object.assign(policy, { mode: 'none', revision: 3 })
     expect((await post(call)).status).toBe(403)
+    expect(
+      (await post(JSON.stringify({ jsonrpc: '2.0', id: 4, method: 'resources/read' }))).status,
+    ).toBe(403)
     expect(dialed).toBe(1)
   })
 
