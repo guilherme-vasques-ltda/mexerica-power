@@ -643,6 +643,10 @@ Additional inherited files modified to offer IA do Mexerica:
 - apps/backend/src/lib/claude-code-preview/turn-credential-renewal.ts
 - apps/desktop/electron/main/local-runtime/model-probe.ts
 
+Additional inherited file modified for the Mexerica passkey default:
+
+- docs/sign-in-sessions.md
+
 Additional inherited files modified so the Desktop shows and opens the
 Mexerica addresses:
 
