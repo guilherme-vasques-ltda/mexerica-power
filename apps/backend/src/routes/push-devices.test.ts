@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
@@ -133,6 +134,37 @@ describe('Android FCM device registration', () => {
     expect(response.status).toBe(200)
     expect(registered[0]?.device.token).toBe(token)
     expect(registered[0]?.device.projectId).toBe('nuphos-android')
+  })
+  test('accepts the Mexerica id and the id of builds from before the rename', async () => {
+    for (const bundleId of ['computer.mexerica.android', 'ai.nuphos.android']) {
+      const response = await put({
+        token,
+        deviceId: 'android-1',
+        platform: 'android',
+        environment: 'production',
+        bundleId,
+        projectId: 'mexerica-android',
+      })
+
+      expect(response.status).toBe(200)
+    }
+    expect(registered.map((entry) => entry.device.bundleId)).toEqual([
+      'computer.mexerica.android',
+      'ai.nuphos.android',
+    ])
+  })
+  test('rejects an Android id that is not one of ours', async () => {
+    const response = await put({
+      token,
+      deviceId: 'android-1',
+      platform: 'android',
+      environment: 'production',
+      bundleId: 'com.example.other',
+      projectId: 'mexerica-android',
+    })
+
+    expect(response.status).toBe(400)
+    expect(registered).toEqual([])
   })
   test('unregisters Android tokens without changing their case', async () => {
     const response = await app.request(
