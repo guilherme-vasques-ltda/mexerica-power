@@ -25,7 +25,12 @@ const team = new ObjectId().toHexString()
 const otherTeam = new ObjectId().toHexString()
 const alice = new ObjectId().toHexString()
 const bob = new ObjectId().toHexString()
-const bot: CatalogBot = { teamId: team, ownerUserId: alice, botId: 'bot-alice' }
+const bot: CatalogBot = {
+  teamId: team,
+  ownerUserId: alice,
+  botId: 'bot-alice',
+  stillAllowed: () => Promise.resolve(true),
+}
 
 type Account = {
   status: string
@@ -77,6 +82,7 @@ const request = <T>(method: string, path: string, body?: unknown): Promise<T> =>
       startedBeforeDispatch = await db()
         .collection('mexerica_composio_action_log')
         .countDocuments({ teamId: team, outcome: 'started' })
+      if (result instanceof Error) throw result
 
       return result as T
     })()
@@ -599,5 +605,74 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     expect(refused).toMatchObject({ status: 403, code: 'connection_policy_denied' })
     expect(executed).toHaveLength(0)
     expect(await log.find({ teamId: team }).toArray()).toMatchObject([{ outcome: 'denied' }])
+  })
+
+  test('a token revoked after the record is written stops the call', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    const log = db().collection('mexerica_composio_action_log')
+    const revokedAfterStart: CatalogBot = {
+      ...bot,
+      stillAllowed: async () => !(await log.countDocuments({ teamId: team, outcome: 'started' })),
+    }
+    const refused = await actions
+      .execute(revokedAfterStart, {
+        connection: row._id.toHexString(),
+        action: 'NOTION_SEARCH',
+        arguments: {},
+      })
+      .catch((error: unknown) => error)
+
+    expect(refused).toMatchObject({ status: 403 })
+    expect(executed).toHaveLength(0)
+    expect(await log.find({ teamId: team }).toArray()).toMatchObject([{ outcome: 'denied' }])
+  })
+
+  test('a connection replaced or deactivated after the record is written stops the call', async () => {
+    const changes: Partial<ComposioConnection>[] = [
+      { composioAccountId: `ca_new_${team}` },
+      { status: 'needs_reconnect' },
+    ]
+
+    for (const change of changes) {
+      const row = await connection(alice, 'notion')
+
+      await grant(row, 'all')
+      const changing: CatalogBot = {
+        ...bot,
+        stillAllowed: async () => {
+          await composioConnections().updateOne({ _id: row._id }, { $set: change })
+
+          return true
+        },
+      }
+      const refused = await actions
+        .execute(changing, {
+          connection: row._id.toHexString(),
+          action: 'NOTION_SEARCH',
+          arguments: {},
+        })
+        .catch((error: unknown) => error)
+
+      expect(refused).toMatchObject({ status: 409, code: 'composio_reconnect_required' })
+      expect(executed).toHaveLength(0)
+    }
+  })
+
+  test('a call whose answer is lost stays started, never recorded as failed', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    result = new AppError(502, 'composio_request_failed', 'connection reset')
+    const lost = await actions
+      .execute(bot, { connection: row._id.toHexString(), action: 'NOTION_SEARCH', arguments: {} })
+      .catch((error: unknown) => error)
+
+    expect(lost).toMatchObject({ status: 502 })
+    expect(executed).toHaveLength(1)
+    expect(
+      await db().collection('mexerica_composio_action_log').find({ teamId: team }).toArray(),
+    ).toMatchObject([{ outcome: 'started' }])
   })
 })
