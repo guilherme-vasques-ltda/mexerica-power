@@ -8,8 +8,10 @@ import {
   parseCatalogPage,
 } from '../../src/mexerica/composio/contract.ts'
 import { parseAtlasError } from '../../src/api/errors.ts'
+import { signedIn } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
 
+import type { SignedIn } from '../account-request.ts'
 import type {
   CatalogConnection,
   CatalogConnectionResult,
@@ -19,13 +21,14 @@ import type {
 const HOST = 'composio-connection'
 const PENDING_MS = 10 * 60 * 1000
 
-// The browser comes back with only state and a one-time code; the team that started the flow
-// stays here, and the code never leaves the main process.
+// The browser comes back with only state and a one-time code; the account and team that started
+// the flow stay here (a flow dies when the account changes), and the code never leaves main.
 // A flow is finished once: a return that arrives while it is being finished is ignored, and after
 // "another account was connected" only the member's "keep as new" choice may use the code.
 const pending = new Map<
   string,
   {
+    account: SignedIn
     teamId: string
     toolkit: string
     reconnect?: string
@@ -41,7 +44,9 @@ const teamPath = (teamId: string) => `/teams/${encodeURIComponent(teamId)}/compo
 function prune() {
   const now = Date.now()
 
-  for (const [state, entry] of pending) if (entry.expiresAt <= now) pending.delete(state)
+  for (const [state, entry] of pending) {
+    if (entry.expiresAt <= now || entry.account.signal.aborted) pending.delete(state)
+  }
 }
 
 async function unlessUnavailable<T>(read: () => Promise<T>, fallback: T): Promise<T> {
@@ -86,11 +91,12 @@ export async function startCatalogConnection(
   toolkit: string,
   reconnect?: string,
 ): Promise<string> {
+  const account = await signedIn()
   const started = await call<{ state?: unknown; authorizeUrl?: unknown }>(
     'POST',
     `${teamPath(teamId)}/start`,
     reconnect ? { toolkit, reconnect } : { toolkit },
-    { retry: false },
+    { retry: false, account },
   )
 
   if (
@@ -102,6 +108,7 @@ export async function startCatalogConnection(
   }
   prune()
   pending.set(started.state, {
+    account,
     teamId,
     toolkit,
     ...(reconnect ? { reconnect } : {}),
@@ -145,7 +152,7 @@ async function complete(state: string, asNew: boolean): Promise<CatalogConnectio
         'POST',
         `${teamPath(teamId)}/complete`,
         asNew ? { state, code: entry.code, asNew: true } : { state, code: entry.code },
-        { retry: false },
+        { retry: false, account: entry.account },
       ),
     )
 

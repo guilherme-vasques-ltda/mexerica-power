@@ -19,6 +19,14 @@ mock.module('../atlas/client.ts', {
   },
 })
 
+let session = new AbortController()
+
+mock.module('../account-request.ts', {
+  namedExports: {
+    signedIn: async () => ({ token: 't', api: 'https://api.test', signal: session.signal }),
+  },
+})
+
 const flow = await import('./composio-connections.ts')
 
 const connection = {
@@ -151,5 +159,20 @@ test('a fresh flow cannot be finished as new before another account was found', 
     state: 's5',
     error: 'composio_connection_not_found',
   })
+  assert.equal(calls.length, before)
+})
+
+test('switching account drops the flow: no code goes to the new account', async () => {
+  startReply = { state: 's6', authorizeUrl: 'https://connect.composio.dev/link/u' }
+  await flow.startCatalogConnection('team1', 'notes_app')
+  session.abort()
+  session = new AbortController()
+  const before = calls.length
+
+  assert.deepEqual(
+    await flow.completeCatalogConnectionUrl('mexerica://composio-connection?state=s6&code=c-6'),
+    { state: null, error: 'composio_connection_not_found' },
+  )
+  assert.deepEqual(flow.waitingCatalogConnections('team1'), [])
   assert.equal(calls.length, before)
 })
