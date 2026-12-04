@@ -4,20 +4,26 @@
 
 import path from 'node:path'
 
+import { brandText } from '../../../src/mexerica/brand.ts'
+import { atlasErrorInfo, buildAtlasError } from '../../atlas/error.ts'
+
 import { userDir } from './controller-types.ts'
 import {
   checkCustomProvider,
   customProviderLaunch,
   isAgent,
-  notSaved,
   readCustomProviders,
   saveCustomProvider,
 } from './custom-provider.ts'
 
-import type { LocalRuntimeController } from './controller.ts'
 import type { LocalRuntimeControllerDeps, RuntimeProcess } from './controller-types.ts'
+import type { LocalRuntimeController } from './controller.ts'
 import type { CustomProvider, CustomProviderAgent, KeyStore } from './custom-provider.ts'
-import { brandText } from '../../../src/mexerica/brand.ts'
+
+/** A refusal as the app shows it: coded, since the app shows no uncoded error. */
+const notSaved = (cause: unknown): never => {
+  throw buildAtlasError(atlasErrorInfo(cause).message, 'custom_provider_not_saved')
+}
 
 export function localProviders(
   dataDir: () => string,
@@ -105,13 +111,33 @@ export function withProviderStatus(
  * home, so an added agent, whose home is elsewhere, keeps its own sign-in.
  */
 export function withProviderKey(process: RuntimeProcess, store: KeyStore): RuntimeProcess {
+  let close: (() => void) | undefined
+
+  process.onExit(() => {
+    close?.()
+    close = undefined
+  })
+
   return {
     start: async (options) => {
       const custom = await customProviderLaunch(store, options.provider, options.agentHome, options)
 
-      return process.start(custom ? { ...options, secretEnv: custom.env } : options)
+      close?.()
+      close = custom?.close
+      try {
+        return await process.start(custom ? { ...options, secretEnv: custom.env } : options)
+      } catch (error) {
+        custom?.close?.()
+        if (close === custom?.close) close = undefined
+        throw error
+      }
     },
-    stop: () => process.stop(),
+    stop: () => {
+      close?.()
+      close = undefined
+
+      return process.stop()
+    },
     onExit: (listener) => process.onExit(listener),
   }
 }
