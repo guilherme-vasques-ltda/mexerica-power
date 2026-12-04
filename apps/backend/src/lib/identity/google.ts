@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { config } from '@/config'
+import { WEB_APP_URL } from '@/mexerica/product-urls'
 
 export type GoogleProfile = {
   id: string
@@ -72,12 +74,12 @@ function assertAllowedGoogleRedirectUri(raw: string): void {
 
   if (isLocal) return
 
-  const isNuphos =
+  const isWebApp =
     url.protocol === 'https:' &&
-    (url.hostname === 'nuphos.ai' || url.hostname === 'www.nuphos.ai') &&
+    url.origin === WEB_APP_URL &&
     url.pathname === '/api/google/callback'
 
-  if (isNuphos) return
+  if (isWebApp) return
 
   throw new Error('Google OAuth redirect URI is not allowed')
 }

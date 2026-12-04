@@ -3,6 +3,8 @@ name: design-canvas
 description: "Design and iterate on product screens, UI mockups and flows on a Nuphos Design canvas."
 ---
 
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
+
 # Design canvas
 
 A **design** is a team document the user opens on the Designs page. It holds
@@ -76,7 +78,7 @@ same `id` and the complete new `html`. Generate stable unique string ids
 locally. Deleting a frame drops the links attached to it.
 
 Link to the design in your answer so the user can open it:
-`https://nuphos.ai/teams/<teamId>/designs/<designId>`.
+`https://web.mexerica.app/teams/<teamId>/designs/<designId>`.
 
 ## Frames
 
