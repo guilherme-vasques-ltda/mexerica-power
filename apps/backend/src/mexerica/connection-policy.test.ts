@@ -380,6 +380,11 @@ test('reads tool calls out of MCP bodies, batches included, and distrusts unread
     { jsonrpc: '2.0', id: 1, result: {}, error: {} },
     { jsonrpc: '2.0', id: 1, method: 5, result: {} },
     { jsonrpc: '2.0', id: 1, method: 'notifications/initialized' },
+    { jsonrpc: '2.0', method: 'notifications/anything' },
+    { method: 'notifications/initialized' },
+    { jsonrpc: '2.0', id: 1, error: { message: 'x' } },
+    { jsonrpc: '2.0', id: 1, result: 'text' },
+    { jsonrpc: '2.0', id: 1, method: 'tools/list', params: [] },
   ]) {
     expect(mcpBodyNeedsCheck(body([{ jsonrpc: '2.0', id: 0, method: 'ping' }, message]))).toBe(true)
   }
@@ -409,7 +414,7 @@ test('a key named twice anywhere makes the body unreadable', () => {
   expect(
     mcpBodyNeedsCheck(
       text(
-        '[{"method":"tools/list","params":{"a":[{"a":1},{"a":2}],"s":"\\"a\\":"}},{"jsonrpc":"2.0","id":9007199254740993,"result":{}}]',
+        '[{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{"a":[{"a":1},{"a":2}],"s":"\\"a\\":"}},{"jsonrpc":"2.0","id":9007199254740993,"result":{}}]',
       ),
     ),
   ).toBe(false)
