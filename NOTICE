@@ -655,6 +655,11 @@ call reaches it, and to edit those permissions in the Bot's details:
 - apps/desktop/src/components/channels/BotAccessSection.tsx
 - apps/desktop/src/i18n/locales/*.json
 
+Inherited files modified to run actions of the connections a person added from
+the Composio catalog, through one route the Bot's permissions guard:
+
+- apps/backend/src/routes/teams/conversation-api-routes.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
