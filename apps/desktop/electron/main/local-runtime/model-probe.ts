@@ -4,10 +4,12 @@ import { spawn } from 'node:child_process'
 import { agentEnv } from './config.ts'
 import { customProviderLaunch } from './custom-provider.ts'
 import { adapterRpc, endTree } from './model-probe-rpc.ts'
+import { probeExtras } from '../mexerica/ai-gateway-config.ts'
 
 import type { LocalRuntimeBundle } from './config.ts'
 import type { ProbeModelsRun } from './controller-types.ts'
 import type { KeyStore } from './custom-provider.ts'
+import type { ProbeExtra } from '../mexerica/ai-gateway-config.ts'
 
 export type ModelControls = {
   effort: { value: string; name: string; description?: string }[]
@@ -260,11 +262,11 @@ export function probeLocalModels(options: {
 
 /** `probeModels` for a host that stages `bundle`: the adapter runs as it would under openab. */
 /** `keys` holds the custom providers' keys, whose models the probe then offers. */
-/** `extraEnv` adds the variables another provider of ours needs, such as IA do Mexerica's key. */
+/** `extra` adds another provider of ours, such as IA do Mexerica: its variables and model ids. */
 export function bundledModelProbe(
   bundle: () => LocalRuntimeBundle | null,
   keys?: KeyStore,
-  extraEnv?: (provider: string, agentHome: string) => Promise<Record<string, string>>,
+  extra?: (provider: string, agentHome: string) => Promise<ProbeExtra>,
 ) {
   return async ({ provider, workspace, env, cliPath, agentHome }: ProbeModelsRun) => {
     const staged = bundle()
@@ -272,7 +274,7 @@ export function bundledModelProbe(
 
     if (!staged || !adapter) throw new Error('The local runtime is not bundled')
     const custom = keys && (await customProviderLaunch(keys, provider, agentHome, { cliPath, env }))
-    const extra = (await extraEnv?.(provider, agentHome).catch(() => ({}))) ?? {}
+    const ours = await extra?.(provider, agentHome).catch(() => undefined)
 
     return probeLocalModels({
       nodeExecPath: process.execPath,
@@ -291,8 +293,7 @@ export function bundledModelProbe(
         authKey: '',
         env,
       }),
-      secretEnv: { ...custom?.env, ...extra },
-      ...(custom ? { models: custom.models } : {}),
+      ...probeExtras(custom, ours),
     })
   }
 }

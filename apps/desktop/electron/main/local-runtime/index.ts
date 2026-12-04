@@ -114,7 +114,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   registerDevice: () => syncDeviceRegistration(),
   createProcess: () =>
     withProviderKey(withMexericaAi(new OpenabProcess(), mexericaAi), providerKeys),
-  probeModels: bundledModelProbe(findBundle, providerKeys, mexericaAi.prepare),
+  probeModels: bundledModelProbe(findBundle, providerKeys, mexericaAi.probe),
   providerKeys,
   createTunnel: (runtime, runtimeStatus, onChange, agentInstances) => {
     // Its owner updates this Nuphos from another computer (app-update-request.ts).
@@ -225,6 +225,7 @@ export function initLocalRuntime(): void {
       cancelLocalClaudeLogin()
       cancelLocalCodexLogin()
     }
+    mexericaAi.follow(account.token ? account.userId : null)
     void controller.setUser(userId)
   }
 
@@ -241,6 +242,7 @@ export function initLocalRuntime(): void {
 }
 
 export function stopLocalRuntime(): Promise<void> {
+  mexericaAi.close()
   sleep.stopSleepPrevention()
   cancelLocalClaudeLogin()
   cancelLocalCodexLogin()

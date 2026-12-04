@@ -1,168 +1,114 @@
 // IA do Mexerica on this computer's OpenCode. The server offers its route names; OpenCode reaches
-// them through a relay on this computer's loopback, which signs each request with the person's own
-// session. Neither the session nor the gateway's token reaches the agent: it only gets the relay's
-// key, made fresh on every start of the app, in its environment.
+// them through a relay on this computer's loopback. Each request carries the conversation token
+// the runtime holds for the turn that made it, so the server counts it for whoever that turn
+// belongs to. The relay only answers a key handed to one running runtime of the signed-in
+// account; the key ends with that runtime and with the sign-in. OpenCode gets IA do Mexerica from a
+// config file of ours, layered over the person's own through OPENCODE_CONFIG: their files are never
+// written.
 
-import { randomBytes, timingSafeEqual } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { randomBytes } from 'node:crypto'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { createServer } from 'node:http'
 import path from 'node:path'
 
+import {
+  MEXERICA_AI_KEY_ENV,
+  MEXERICA_AI_PROVIDER_ID,
+  MEXERICA_AI_TURN_HEADER,
+  mexericaAiConfigFile,
+  mexericaAiOpenCodeConfig,
+  offeredModels,
+  personalEntry,
+} from './ai-gateway-config.ts'
+import { LOOPBACK, readBody, reply, ROUTES, sameKey, turnToken } from './ai-gateway-relay.ts'
+
+import type { MexericaAiAccount } from './ai-gateway-config.ts'
 import type { RuntimeProcess } from '../local-runtime/controller-types.ts'
 import type { IncomingMessage, Server, ServerResponse } from 'node:http'
 
-export const MEXERICA_AI_PROVIDER_ID = 'mexerica'
-export const MEXERICA_AI_PROVIDER_NAME = 'IA do Mexerica'
-export const MEXERICA_AI_KEY_ENV = 'MEXERICA_AI_KEY'
+export * from './ai-gateway-config.ts'
 
-const API_KEY = `{env:${MEXERICA_AI_KEY_ENV}}`
-const MODEL_ID = /^[\w.:@-]{1,100}$/u
-const MAX_BODY = 16 * 1024 * 1024
-const CAPABILITIES_TIMEOUT_MS = 10_000
+/** What one runtime start gets, and how to take it back. */
+export type MexericaAiGrant = { env: Record<string, string>; release: () => void }
 
-/** The account a request goes out as, as the app's request context gives it. */
-export type MexericaAiAccount = { api: string; token: string | null; userId: string | null }
+type Launch = { provider: string; agentHome: string; openabHome: string }
 
-export type MexericaAiOffer = { baseURL: string; models: string[] }
+const NOTHING: MexericaAiGrant = { env: {}, release: () => undefined }
 
-type Config = { provider?: Record<string, unknown>; model?: unknown; [key: string]: unknown }
-
-/** The route names the server offers this account; none when it offers nothing or cannot say. */
-export async function offeredModels(
-  account: MexericaAiAccount,
-  fetchImpl: typeof fetch = fetch,
-): Promise<string[]> {
-  if (!account.token) return []
-  try {
-    const res = await fetchImpl(`${account.api}/mexerica-ai/capabilities`, {
-      headers: { Authorization: `Bearer ${account.token}` },
-      signal: AbortSignal.timeout(CAPABILITIES_TIMEOUT_MS),
-    })
-
-    if (!res.ok) return []
-    const body = (await res.json()) as { mexericaAi?: { version?: unknown; models?: unknown } }
-    const models = body.mexericaAi?.version === 1 ? body.mexericaAi.models : undefined
-
-    return Array.isArray(models)
-      ? [...new Set(models.filter((m): m is string => typeof m === 'string' && MODEL_ID.test(m)))]
-      : []
-  } catch {
-    return []
-  }
-}
-
-/** OpenCode's config with the IA do Mexerica entry for this offer, or without it when none. */
-export function mexericaAiOpenCodeConfig(config: Config, offer: MexericaAiOffer | null): Config {
-  const { [MEXERICA_AI_PROVIDER_ID]: _previous, ...providers } = config.provider ?? {}
-  const next: Config = { ...config, provider: providers }
-  const picked = typeof config.model === 'string' ? config.model : ''
-  const ours = picked.startsWith(`${MEXERICA_AI_PROVIDER_ID}/`)
-
-  if (offer) {
-    providers[MEXERICA_AI_PROVIDER_ID] = {
-      npm: '@ai-sdk/openai-compatible',
-      name: MEXERICA_AI_PROVIDER_NAME,
-      options: { baseURL: offer.baseURL, apiKey: API_KEY },
-      models: Object.fromEntries(offer.models.map((id) => [id, { name: id }])),
-    }
-  }
-  if (ours && !offer?.models.some((id) => picked === `${MEXERICA_AI_PROVIDER_ID}/${id}`)) {
-    delete next.model
-  }
-  if (Object.keys(providers).length === 0) delete next.provider
-
-  return next
-}
-
-function applyOpenCodeConfig(home: string, offer: MexericaAiOffer | null): void {
-  const file = path.join(home, '.config', 'opencode', 'opencode.json')
-  let current: Config | undefined
-
-  try {
-    current = JSON.parse(readFileSync(file, 'utf8')) as Config
-  } catch {
-    current = undefined
-  }
-  if (!current && !offer) return
-  const next = mexericaAiOpenCodeConfig(current ?? {}, offer)
-
-  if (JSON.stringify(next) === JSON.stringify(current)) return
-  mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
-  writeFileSync(file, `${JSON.stringify(next, null, 2)}\n`, { mode: 0o600 })
-}
-
-const sameKey = (given: string, key: string) => {
-  const a = Buffer.from(given)
-  const b = Buffer.from(key)
-
-  return a.length === b.length && timingSafeEqual(a, b)
-}
-
-// eslint-disable-next-line sonarjs/no-hardcoded-ip -- loopback allowlist for the local relay
-const LOOPBACK = new Set(['127.0.0.1', '::1', '::ffff:127.0.0.1'])
-
-function reply(res: ServerResponse, status: number, code: string, message: string) {
-  res.writeHead(status, { 'content-type': 'application/json', 'cache-control': 'no-store' })
-  res.end(JSON.stringify({ error: { message, type: 'mexerica_ai_error', code } }))
-}
-
-async function readBody(req: IncomingMessage): Promise<Buffer | null> {
-  const chunks: Buffer[] = []
-  let size = 0
-
-  for await (const chunk of req) {
-    size += (chunk as Buffer).length
-    if (size > MAX_BODY) return null
-    chunks.push(chunk as Buffer)
-  }
-
-  return Buffer.concat(chunks)
-}
-
-const ROUTES = new Map([
-  ['GET /v1/models', '/mexerica-ai/v1/models'],
-  ['POST /v1/chat/completions', '/mexerica-ai/v1/chat/completions'],
-])
+type Holder = { userId: string; credentials: string; requests: Set<AbortController> }
 
 export type MexericaAi = {
-  /** Writes or removes OpenCode's entry for this agent home; the variables its launch needs. */
-  prepare: (provider: string, agentHome: string | undefined) => Promise<Record<string, string>>
+  /** A runtime start's variables and key; release ends the key and every request made with it. */
+  start: (launch: Launch) => Promise<MexericaAiGrant>
+  /** What a model probe for this agent home may list: only what its running runtime can use. */
+  probe: (
+    provider: string,
+    agentHome: string,
+  ) => Promise<{ env: Record<string, string>; models: string[] }>
+  /** Follows the sign-in: a different account, or none, ends every key and request. */
+  follow: (userId: string | null) => void
   close: () => void
 }
 
 /**
  * IA do Mexerica for the signed-in account's own OpenCode. Another account's runtime on this
- * computer gets nothing, and a key handed to one account stops working once another signs in:
- * its requests would otherwise count against someone else.
+ * computer gets nothing, a key works only while its runtime runs and its account stays signed
+ * in, and a start that began before a sign-out hands nothing out.
  */
 export function createMexericaAi(deps: {
   account: () => Promise<MexericaAiAccount>
   fetch?: typeof fetch
 }): MexericaAi {
   const fetchImpl = deps.fetch ?? fetch
-  const keys = new Map<string, string>()
-  const keyFor = (userId: string) => {
-    const key = keys.get(userId) ?? randomBytes(32).toString('base64url')
-
-    keys.set(userId, key)
-
-    return key
-  }
+  const holders = new Map<string, Holder>()
+  const live = new Map<string, { key: string; models: string[] }>()
+  let signedIn: string | null | undefined
+  let epoch = 0
   let server: Server | undefined
   let port: Promise<number> | undefined
+
+  const shut = () => {
+    server?.close()
+    server?.closeAllConnections()
+    server = undefined
+    port = undefined
+  }
+  const revoke = (key: string) => {
+    const holder = holders.get(key)
+
+    if (!holder) return
+    holders.delete(key)
+    for (const request of holder.requests) request.abort()
+    for (const [home, entry] of live) if (entry.key === key) live.delete(home)
+    if (holders.size === 0) shut()
+  }
+  const revokeAll = () => {
+    epoch += 1
+    for (const key of [...holders.keys()]) revoke(key)
+    live.clear()
+    shut()
+  }
 
   const relay = async (req: IncomingMessage, res: ServerResponse) => {
     const target = ROUTES.get(`${req.method} ${(req.url ?? '').split('?')[0]}`)
     const auth = req.headers.authorization ?? ''
-    const holder = [...keys].find(([, key]) => sameKey(auth, `Bearer ${key}`))?.[0]
+    const key = [...holders.keys()].find((each) => sameKey(auth, `Bearer ${each}`))
+    const holder = key ? holders.get(key) : undefined
 
-    if (!LOOPBACK.has(req.socket.remoteAddress ?? '') || !holder) {
+    if (!LOOPBACK.has(req.socket.remoteAddress ?? '') || !key || !holder) {
       reply(res, 401, 'unauthorized', 'Unknown caller')
 
       return
     }
     if (!target) {
       reply(res, 404, 'not_found', 'Not found')
+
+      return
+    }
+    const token = turnToken(req.headers[MEXERICA_AI_TURN_HEADER], holder.credentials)
+
+    if (!token) {
+      reply(res, 401, 'turn_required', 'IA do Mexerica answers only an agent conversation turn')
 
       return
     }
@@ -175,20 +121,24 @@ export function createMexericaAi(deps: {
     }
     const account = await deps.account()
 
-    if (!account.token || account.userId !== holder) {
+    if (!holders.has(key) || !account.token || account.userId !== holder.userId) {
       reply(res, 401, 'signed_out', 'Sign in to the app to use IA do Mexerica')
 
       return
     }
     const abort = new AbortController()
 
-    res.on('close', () => abort.abort())
+    holder.requests.add(abort)
+    res.on('close', () => {
+      abort.abort()
+      holder.requests.delete(abort)
+    })
     let upstream: Response
 
     try {
       upstream = await fetchImpl(`${account.api}${target}`, {
         method: req.method,
-        headers: { Authorization: `Bearer ${account.token}`, 'content-type': 'application/json' },
+        headers: { Authorization: `Bearer ${token}`, 'content-type': 'application/json' },
         ...(body ? { body } : {}),
         signal: abort.signal,
       })
@@ -212,8 +162,11 @@ export function createMexericaAi(deps: {
         if (!chunk || chunk.done) break
         res.write(chunk.value)
       }
-    } catch {
-      // The person or the server ended the request; nothing left to pass on.
+    } catch (error) {
+      // A cut stream must not look finished: OpenCode sees the connection fail, not a clean end.
+      res.destroy(error instanceof Error ? error : new Error('IA do Mexerica stream ended'))
+
+      return
     }
     res.end()
   }
@@ -223,7 +176,7 @@ export function createMexericaAi(deps: {
       const started = createServer((req, res) => {
         relay(req, res).catch(() => {
           if (!res.headersSent) reply(res, 500, 'relay_failed', 'IA do Mexerica relay failed')
-          else res.end()
+          else res.destroy()
         })
       })
 
@@ -243,44 +196,94 @@ export function createMexericaAi(deps: {
   }
 
   return {
-    async prepare(provider, agentHome): Promise<Record<string, string>> {
-      if (provider !== 'opencode' || !agentHome) return {}
+    async start({ provider, agentHome, openabHome }): Promise<MexericaAiGrant> {
+      if (provider !== 'opencode') return NOTHING
+      const began = epoch
       const account = await deps.account()
-      const runtimeUser = path.basename(path.dirname(agentHome))
-      const own = Boolean(account.userId) && runtimeUser === account.userId
-      const models = own ? await offeredModels(account, fetchImpl) : []
-      const offer =
-        models.length > 0 ? { baseURL: `http://127.0.0.1:${await listen()}/v1`, models } : null
+      const userId = account.userId
+      const own = Boolean(userId) && path.basename(path.dirname(agentHome)) === userId
+      const models = own && !personalEntry(agentHome) ? await offeredModels(account, fetchImpl) : []
 
-      try {
-        applyOpenCodeConfig(agentHome, offer)
-      } catch {
-        return {}
+      if (!userId || models.length === 0 || epoch !== began) return NOTHING
+      const baseURL = `http://127.0.0.1:${await listen()}/v1`
+      const file = mexericaAiConfigFile(agentHome)
+
+      if (epoch !== began) return NOTHING
+      mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 })
+      writeFileSync(
+        file,
+        `${JSON.stringify(mexericaAiOpenCodeConfig({ baseURL, models }), null, 2)}\n`,
+        {
+          mode: 0o600,
+        },
+      )
+      const key = randomBytes(32).toString('base64url')
+
+      holders.set(key, {
+        userId,
+        credentials: path.resolve(openabHome, '.openab', 'credentials'),
+        requests: new Set(),
+      })
+      live.set(agentHome, { key, models })
+
+      return {
+        env: { [MEXERICA_AI_KEY_ENV]: key, OPENCODE_CONFIG: file },
+        release: () => revoke(key),
       }
+    },
+    probe(provider, agentHome) {
+      const running = provider === 'opencode' ? live.get(agentHome) : undefined
+      const env: Record<string, string> = running
+        ? {
+            OPENCODE_CONFIG: mexericaAiConfigFile(agentHome),
+            [MEXERICA_AI_KEY_ENV]: randomBytes(32).toString('base64url'),
+          }
+        : {}
 
-      return offer && account.userId ? { [MEXERICA_AI_KEY_ENV]: keyFor(account.userId) } : {}
+      return Promise.resolve({
+        env,
+        models: (running?.models ?? []).map((id) => `${MEXERICA_AI_PROVIDER_ID}/${id}`),
+      })
     },
-    close() {
-      server?.close()
-      server = undefined
-      port = undefined
+    follow(userId) {
+      if (signedIn !== undefined && userId !== signedIn) revokeAll()
+      signedIn = userId
     },
+    close: revokeAll,
   }
 }
 
-/** A runtime process whose OpenCode gets IA do Mexerica when the server offers it to its owner. */
+/** A runtime process whose OpenCode gets IA do Mexerica while it runs, and loses it when it stops. */
 export function withMexericaAi(process: RuntimeProcess, ai: MexericaAi): RuntimeProcess {
+  let release = NOTHING.release
+  const end = () => {
+    release()
+    release = NOTHING.release
+  }
+
+  process.onExit(end)
+
   return {
     start: async (options) => {
-      const env = await ai.prepare(options.provider, options.agentHome).catch(() => ({}))
+      end()
+      const grant = await ai.start(options).catch(() => NOTHING)
 
-      return process.start(
-        Object.keys(env).length > 0
-          ? { ...options, secretEnv: { ...options.secretEnv, ...env } }
-          : options,
-      )
+      release = grant.release
+      try {
+        return await process.start(
+          Object.keys(grant.env).length > 0
+            ? { ...options, secretEnv: { ...options.secretEnv, ...grant.env } }
+            : options,
+        )
+      } catch (error) {
+        end()
+        throw error
+      }
     },
-    stop: () => process.stop(),
+    stop: async () => {
+      end()
+      await process.stop()
+    },
     onExit: (listener) => process.onExit(listener),
   }
 }

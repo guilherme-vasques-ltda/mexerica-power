@@ -32,7 +32,7 @@ const origins = new Map([
 ])
 
 /** Ours: one group, never split by the model behind a route, which the person must not see. */
-const MEXERICA_PROVIDERS = new Set(['ia do mexerica', 'mexerica'])
+const MEXERICA_PROVIDERS = new Set(['ia do mexerica', 'mexerica-ai'])
 
 export function chatModelOrigin(provider: string, value: string, customHost?: string) {
   if (MEXERICA_PROVIDERS.has(provider.toLowerCase())) return
