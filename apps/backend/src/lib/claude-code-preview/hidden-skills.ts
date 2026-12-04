@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Claude Code lists every skill it loads on each model call. A provider's skill is
 // listed only when the conversation selected a credential for that provider, so the
 // runtime leaves the rest out of the session's plugin. The files stay on disk: a
@@ -39,6 +40,7 @@ const SKILL_PROVIDERS: Record<string, string[]> = {
   vanta: ['vanta'],
   zeabur: ['zeabur'],
   'google-workspace': ['gmail', 'google-drive', 'google-calendar'],
+  'composio-catalog': ['composio-catalog'],
 }
 
 /** The provider skills a conversation with these selected credentials does not list. */

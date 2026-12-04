@@ -49,7 +49,7 @@ export function composioConnectionsAvailable(flags: Flags = config.byos) {
   )
 }
 
-async function namedViews(userId: string, rows: ComposioConnection[], names: boolean) {
+export async function namedViews(userId: string, rows: ComposioConnection[], names: boolean) {
   const byToolkit = Map.groupBy(rows, (row) => row.toolkit)
   const views = new Map<
     string,

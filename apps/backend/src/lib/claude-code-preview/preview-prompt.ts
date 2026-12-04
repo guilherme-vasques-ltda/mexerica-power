@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Nuphos context for a Claude Code session, composed from the classic turn's
 // prompt builders and appended to Claude Code's own system prompt via ACP
 // `_meta.systemPrompt`. Sandbox-only sections (bash/skill tools, setup
@@ -20,6 +21,7 @@ import { isUnnamedTask } from '@/lib/agent/title-fallback'
 import { turnPending } from '@/lib/agent/todos'
 import { generateContextPrompt, parseUrlContext } from '@/lib/agent/url-context'
 import { loadInstructionsBlock } from '@/lib/instructions/prompt'
+import { catalogPromptSection } from '@/mexerica/composio-catalog-prompt'
 import {
   buildDiagramMessage,
   buildKubeContextMessage,
@@ -196,9 +198,12 @@ async function credentialAndPermissionWallSections(
     ),
     getAgentCredentialOptions(args.teamId, args.userId),
   ])
+  const catalog = await catalogPromptSection(args, args.teamId)
 
   return {
-    credentials: renderAgentCredentialPrompt(access, options, args.teamId),
+    credentials: [renderAgentCredentialPrompt(access, options, args.teamId), catalog]
+      .filter(Boolean)
+      .join('\n\n'),
     permissionWall: renderPermissionWallPrompt(),
   }
 }

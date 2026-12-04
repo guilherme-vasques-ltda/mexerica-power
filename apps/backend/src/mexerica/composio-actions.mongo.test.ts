@@ -1,0 +1,696 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { closeDb, connectDb, db } from '@/lib/db'
+import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
+
+import { createComposioActionRoutes } from './composio-action-routes'
+import {
+  RATE_LIMIT_PER_MINUTE,
+  catalogConnectionKey,
+  createCatalogActions,
+} from './composio-actions'
+import { composioConnections } from './composio-connections'
+import { managedConnections } from './connection-policy-routes'
+import { mongoConnectionPolicyStore } from './connection-policy-store'
+
+import type { CatalogBot } from './composio-actions'
+import type { ComposioConnection } from './composio-connections'
+import type { ConnectionPolicyMode, ConnectionEffect } from './connection-policy'
+
+const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
+const team = new ObjectId().toHexString()
+const otherTeam = new ObjectId().toHexString()
+const alice = new ObjectId().toHexString()
+const bob = new ObjectId().toHexString()
+const bot: CatalogBot = {
+  teamId: team,
+  ownerUserId: alice,
+  botId: 'bot-alice',
+  stillAllowed: () => Promise.resolve(true),
+}
+
+type Account = {
+  status: string
+  user_id: string
+  toolkit: { slug: string }
+  auth_config: { id: string }
+}
+type Tool = {
+  slug: string
+  toolkit: { slug: string }
+  tags?: string[]
+  no_auth?: boolean
+  version?: string
+}
+
+let accounts = new Map<string, Account>()
+let tools = new Map<string, Tool>()
+let executed: { slug: string; body: Record<string, unknown> }[] = []
+let result: unknown = { successful: true, data: { ok: true }, error: null }
+let startedBeforeDispatch = 0
+let toolLookups = 0
+
+const request = <T>(method: string, path: string, body?: unknown): Promise<T> => {
+  const account = /^\/connected_accounts\/(.+)$/u.exec(path)?.[1]
+
+  if (method === 'GET' && account) {
+    const found = accounts.get(decodeURIComponent(account))
+
+    return found
+      ? Promise.resolve(found as unknown as T)
+      : Promise.reject(new AppError(400, 'composio_request_failed', 'missing'))
+  }
+  const toolSlug = /^\/tools\/([^/]+)$/u.exec(path)?.[1]
+
+  if (method === 'GET' && toolSlug) {
+    toolLookups++
+    const found = tools.get(decodeURIComponent(toolSlug))
+
+    return found
+      ? Promise.resolve(found as unknown as T)
+      : Promise.reject(new AppError(404, 'composio_request_failed', 'missing'))
+  }
+  const run = /^\/tools\/execute\/(.+)$/u.exec(path)?.[1]
+
+  if (method === 'POST' && run) {
+    executed.push({ slug: decodeURIComponent(run), body: body as Record<string, unknown> })
+
+    return (async () => {
+      startedBeforeDispatch = await db()
+        .collection('mexerica_composio_action_log')
+        .countDocuments({ teamId: team, outcome: 'started' })
+      if (result instanceof Error) throw result
+
+      return result as T
+    })()
+  }
+
+  return Promise.reject(new Error(`unexpected ${method} ${path}`))
+}
+
+const store = mongoConnectionPolicyStore
+let clock = Date.now()
+const actions = createCatalogActions({ request, store, now: () => clock })
+const catalog = {
+  listActions: (slug: string) =>
+    Promise.resolve({
+      items: Array.from({ length: 12 }, (_, i) => ({
+        slug: `${slug.toUpperCase()}_ACTION_${String(i)}`,
+        name: `Action ${String(i)}`,
+        description: 'Does something',
+        inputSchema: {},
+      })),
+      nextCursor: null,
+    }),
+}
+const flags = {
+  mexericaComposioCatalog: true,
+  mexericaConnectionNames: false,
+  composio: { apiKey: 'test-key' },
+}
+let resolved: CatalogBot = bot
+
+function appFor(teamId = team) {
+  const app = new Hono()
+  const routes = createComposioActionRoutes(flags, {
+    resolveBot: () => Promise.resolve(resolved),
+    actions,
+    catalog,
+  })
+
+  app.onError(errorHandler)
+  app.notFound(notFoundHandler)
+  app.use('*', async (c, next) => {
+    c.set('conversationAgent' as never, {} as never)
+    await next()
+  })
+  app.route(`/teams/:teamId/a`, routes)
+
+  return {
+    request: (path: string, init?: RequestInit) => app.request(`/teams/${teamId}/a${path}`, init),
+  }
+}
+
+const post = (body: unknown): RequestInit => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
+async function connection(
+  userId: string,
+  toolkit: string,
+  extra: Partial<ComposioConnection> = {},
+): Promise<ComposioConnection> {
+  const id = new ObjectId()
+  const accountId = `ca_${id.toHexString()}`
+  const row: ComposioConnection = {
+    _id: id,
+    teamId: team,
+    userId,
+    space: 'personal',
+    toolkit,
+    serviceName: toolkit[0]!.toUpperCase() + toolkit.slice(1),
+    composioUserId: `${team}:${userId}`,
+    composioAccountId: accountId,
+    authConfigId: `ac_${toolkit}`,
+    identity: null,
+    status: 'active',
+    createdAt: new Date(Date.now() + accounts.size),
+    updatedAt: new Date(),
+    ...extra,
+  }
+
+  accounts.set(accountId, {
+    status: 'ACTIVE',
+    user_id: row.composioUserId,
+    toolkit: { slug: toolkit },
+    auth_config: { id: row.authConfigId },
+  })
+  await composioConnections().insertOne(row)
+
+  return row
+}
+
+async function grant(
+  row: ComposioConnection,
+  mode: ConnectionPolicyMode,
+  effects: ConnectionEffect[] = [],
+  botId = bot.botId,
+) {
+  const pair = { teamId: team, botId, connection: catalogConnectionKey(row._id) }
+  const current = await store.read(pair)
+
+  await store.save(pair, { mode, effects }, current?.revision ?? 0, alice)
+}
+
+const code = async (response: Response) =>
+  ((await response.json()) as { error: { code: string; details?: unknown } }).error
+
+describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
+  beforeAll(async () => {
+    await connectDb()
+  })
+
+  beforeEach(async () => {
+    accounts = new Map()
+    tools = new Map([
+      [
+        'NOTION_SEARCH',
+        { slug: 'NOTION_SEARCH', toolkit: { slug: 'notion' }, tags: ['readOnlyHint'] },
+      ],
+      [
+        'NOTION_ARCHIVE_PAGE',
+        { slug: 'NOTION_ARCHIVE_PAGE', toolkit: { slug: 'notion' }, tags: ['destructiveHint'] },
+      ],
+      ['NOTION_NEW_THING', { slug: 'NOTION_NEW_THING', toolkit: { slug: 'notion' } }],
+      [
+        'AIRTABLE_LIST',
+        { slug: 'AIRTABLE_LIST', toolkit: { slug: 'airtable' }, tags: ['readOnlyHint'] },
+      ],
+    ])
+    executed = []
+    result = { successful: true, data: { ok: true }, error: null }
+    resolved = bot
+    clock += 120_000
+    await composioConnections().deleteMany({ teamId: team })
+    await db().collection('mexerica_connection_policies').deleteMany({ teamId: team })
+    await db().collection('mexerica_composio_action_log').deleteMany({ teamId: team })
+    await db()
+      .collection('mexerica_composio_action_rate')
+      .deleteMany({ _id: { $regex: `^${team}:` } } as never)
+  })
+
+  afterAll(async () => {
+    await composioConnections().deleteMany({ teamId: team })
+    await db().collection('mexerica_connection_policies').deleteMany({ teamId: team })
+    await db().collection('mexerica_composio_action_log').deleteMany({ teamId: team })
+    await closeDb()
+  })
+
+  test('runs through the named connection, says which one, and records the action without its data', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'selected', ['read'])
+    const response = await appFor().request(
+      '/execute',
+      post({ connection: row._id.toHexString(), action: 'NOTION_SEARCH', arguments: { q: 'x' } }),
+    )
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      connection: { id: row._id.toHexString(), name: 'Notion', service: 'Notion' },
+      action: 'NOTION_SEARCH',
+      effects: ['read'],
+      successful: true,
+      data: { ok: true },
+    })
+    expect(executed).toEqual([
+      {
+        slug: 'NOTION_SEARCH',
+        body: {
+          connected_account_id: row.composioAccountId,
+          user_id: row.composioUserId,
+          arguments: { q: 'x' },
+        },
+      },
+    ])
+    const logged = await db()
+      .collection('mexerica_composio_action_log')
+      .find({ teamId: team })
+      .toArray()
+
+    expect(startedBeforeDispatch).toBe(1)
+    expect(logged).toHaveLength(1)
+    expect(logged[0]).toMatchObject({
+      botId: bot.botId,
+      action: 'NOTION_SEARCH',
+      outcome: 'succeeded',
+    })
+    expect(JSON.stringify(logged[0])).not.toContain('"q"')
+  })
+
+  test('condition 2: a connection of another member or team is refused without saying it exists', async () => {
+    const bobs = await connection(bob, 'notion')
+    const elsewhere = await connection(alice, 'notion', { teamId: otherTeam })
+
+    await grant(bobs, 'all')
+    for (const row of [bobs, elsewhere]) {
+      const response = await appFor().request(
+        '/execute',
+        post({ connection: row._id.toHexString(), action: 'NOTION_SEARCH' }),
+      )
+
+      expect(response.status).toBe(403)
+    }
+    expect(executed).toHaveLength(0)
+    await composioConnections().deleteMany({ teamId: otherTeam })
+  })
+
+  test('condition 3: the choice is read on every call, so taking it away stops the next one', async () => {
+    const row = await connection(alice, 'notion')
+    const body = post({ connection: row._id.toHexString(), action: 'NOTION_SEARCH' })
+
+    expect((await appFor().request('/execute', body)).status).toBe(403)
+    await grant(row, 'selected', ['read'])
+    expect((await appFor().request('/execute', body)).status).toBe(200)
+    await grant(row, 'none')
+    expect((await appFor().request('/execute', body)).status).toBe(403)
+    await grant(row, 'all', [], 'another-bot')
+    expect((await appFor().request('/execute', body)).status).toBe(403)
+    expect(executed).toHaveLength(1)
+  })
+
+  test('the policy decides by effect: delete needs delete, unclassified needs all actions', async () => {
+    const row = await connection(alice, 'notion')
+    const run = (action: string) =>
+      appFor().request('/execute', post({ connection: row._id.toHexString(), action }))
+
+    await grant(row, 'selected', ['read'])
+    const denied = await run('NOTION_ARCHIVE_PAGE')
+
+    expect(denied.status).toBe(403)
+    expect(await code(denied)).toMatchObject({
+      code: 'connection_policy_denied',
+      details: { reason: 'effect_not_allowed' },
+    })
+    expect(await code(await run('NOTION_NEW_THING'))).toMatchObject({
+      details: { reason: 'unclassified' },
+    })
+    await grant(row, 'all')
+    expect((await run('NOTION_ARCHIVE_PAGE')).status).toBe(200)
+    expect((await run('NOTION_NEW_THING')).status).toBe(200)
+  })
+
+  test('condition 4: a teammate speaking in the conversation cannot reach the owner connection', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    resolved = { ...bot, ownerUserId: bob }
+    expect(
+      (
+        await appFor().request(
+          '/execute',
+          post({ connection: row._id.toHexString(), action: 'NOTION_SEARCH' }),
+        )
+      ).status,
+    ).toBe(403)
+    resolved = { ...bot, teamId: otherTeam }
+    expect(
+      (
+        await appFor().request(
+          '/execute',
+          post({ connection: row._id.toHexString(), action: 'NOTION_SEARCH' }),
+        )
+      ).status,
+    ).toBe(403)
+    expect(executed).toHaveLength(0)
+  })
+
+  test('condition 5: an action of another service is refused, judged by Composio data not the name', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    tools.set('NOTION_LOOKALIKE', {
+      slug: 'NOTION_LOOKALIKE',
+      toolkit: { slug: 'airtable' },
+      tags: ['readOnlyHint'],
+    })
+    for (const action of ['AIRTABLE_LIST', 'NOTION_LOOKALIKE']) {
+      const response = await appFor().request(
+        '/execute',
+        post({ connection: row._id.toHexString(), action }),
+      )
+
+      expect(response.status).toBe(400)
+      expect((await code(response)).code).toBe('composio_action_wrong_service')
+    }
+    expect(executed).toHaveLength(0)
+  })
+
+  test('condition 6: the Composio account must be active and this member, service and config', async () => {
+    for (const change of [
+      { status: 'EXPIRED' },
+      { user_id: `${team}:${bob}` },
+      { toolkit: { slug: 'airtable' } },
+      { auth_config: { id: 'ac_other' } },
+    ]) {
+      const row = await connection(alice, 'notion')
+
+      await grant(row, 'all')
+      Object.assign(accounts.get(row.composioAccountId)!, change)
+      const response = await appFor().request(
+        '/execute',
+        post({ connection: row._id.toHexString(), action: 'NOTION_SEARCH' }),
+      )
+
+      expect(response.status).toBe(409)
+      expect((await code(response)).code).toBe('composio_reconnect_required')
+      expect((await composioConnections().findOne({ _id: row._id }))?.status).toBe(
+        'needs_reconnect',
+      )
+    }
+    expect(executed).toHaveLength(0)
+  })
+
+  test('without a named connection the server never picks one, even when there is only one', async () => {
+    const first = await connection(alice, 'notion')
+    const second = await connection(alice, 'notion')
+
+    await connection(alice, 'notion')
+    await connection(alice, 'airtable')
+
+    await grant(first, 'all')
+    for (const rows of [[first], [first, second]]) {
+      for (const row of rows) await grant(row, 'all')
+      const response = await appFor().request('/execute', post({ action: 'NOTION_SEARCH' }))
+
+      expect(response.status).toBe(409)
+      const error = await code(response)
+
+      expect(error.code).toBe('composio_connection_required')
+      expect(
+        (error.details as { connections: { id: string }[] }).connections.map((c) => c.id),
+      ).toEqual(rows.map((row) => row._id.toHexString()))
+    }
+    expect(executed).toHaveLength(0)
+  })
+
+  test('a failed action is not retried on another connection', async () => {
+    const first = await connection(alice, 'notion')
+    const second = await connection(alice, 'notion')
+
+    await grant(first, 'all')
+    await grant(second, 'all')
+    result = { successful: false, data: null, error: 'upstream refused' }
+    const response = await appFor().request(
+      '/execute',
+      post({ connection: first._id.toHexString(), action: 'NOTION_SEARCH' }),
+    )
+
+    expect(await response.json()).toMatchObject({ successful: false, error: 'upstream refused' })
+    expect(executed).toHaveLength(1)
+    expect(executed[0]!.body.connected_account_id).toBe(first.composioAccountId)
+  })
+
+  test('listing, searching and detailing only show what this bot may use', async () => {
+    const open = await connection(alice, 'notion')
+    const closed = await connection(alice, 'airtable')
+
+    await grant(open, 'selected', ['read'])
+    const list = (await (await appFor().request('/connections')).json()) as {
+      connections: { id: string }[]
+    }
+
+    expect(list.connections.map((c) => c.id)).toEqual([open._id.toHexString()])
+    const search = await appFor().request(
+      '/search',
+      post({ connection: open._id.toHexString(), query: 'pages' }),
+    )
+
+    expect(((await search.json()) as { actions: unknown[] }).actions).toHaveLength(10)
+    expect(
+      (
+        await appFor().request(
+          '/search',
+          post({ connection: closed._id.toHexString(), query: 'x' }),
+        )
+      ).status,
+    ).toBe(403)
+    expect((await appFor().request('/search', post({ query: 'x' }))).status).toBe(409)
+    expect(
+      (await appFor().request(`/actions/NOTION_SEARCH?connection=${open._id.toHexString()}`))
+        .status,
+    ).toBe(200)
+    expect(
+      (await appFor().request(`/actions/AIRTABLE_LIST?connection=${open._id.toHexString()}`))
+        .status,
+    ).toBe(400)
+  })
+
+  test('a large result is cut, the rate limit holds, and the flag or a human session turns it off', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    result = { successful: true, data: 'x'.repeat(300_000), error: null }
+    const big = (await (
+      await appFor().request(
+        '/execute',
+        post({ connection: row._id.toHexString(), action: 'NOTION_SEARCH' }),
+      )
+    ).json()) as { truncated: boolean; data: unknown; dataText: string }
+
+    expect(big.truncated).toBe(true)
+    expect(big.data).toBeNull()
+    expect(big.dataText).toHaveLength(200_000)
+
+    result = { successful: true, data: null, error: null }
+    let last = 200
+
+    for (let i = 0; i < 61; i++) {
+      last = (
+        await appFor().request(
+          '/execute',
+          post({ connection: row._id.toHexString(), action: 'NOTION_SEARCH' }),
+        )
+      ).status
+    }
+    expect(last).toBe(429)
+
+    flags.mexericaComposioCatalog = false
+    try {
+      expect((await appFor().request('/connections')).status).toBe(404)
+    } finally {
+      flags.mexericaComposioCatalog = true
+    }
+    const human = new Hono()
+
+    human.onError(errorHandler)
+    human.route(
+      '/teams/:teamId/a',
+      createComposioActionRoutes(flags, {
+        resolveBot: () => Promise.resolve(bot),
+        actions,
+        catalog,
+      }),
+    )
+    expect((await human.request(`/teams/${team}/a/connections`)).status).toBe(403)
+    expect((await appFor(otherTeam).request('/connections')).status).toBe(403)
+  })
+  test('the rate limit is shared and counts refused attempts: another replica sees the same minute', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    const local = createCatalogActions({ request, store, now: () => clock })
+
+    for (let i = 0; i < RATE_LIMIT_PER_MINUTE; i++) {
+      await local
+        .execute(bot, { connection: row._id.toHexString(), action: 'NOTION_NOPE', arguments: {} })
+        .catch(() => {})
+    }
+    const replica = createCatalogActions({ request, store, now: () => clock })
+    const refused = await replica
+      .execute(bot, { connection: row._id.toHexString(), action: 'NOTION_SEARCH', arguments: {} })
+      .catch((error: unknown) => error)
+
+    expect(refused).toMatchObject({ status: 429, code: 'composio_catalog_rate_limited' })
+    expect(executed).toHaveLength(0)
+  })
+
+  test('permission choices list catalog connections by their names, and none while the catalog is off', async () => {
+    const work = await connection(alice, 'notion', { identity: 'shared-name' })
+    const home = await connection(alice, 'notion', { identity: 'shared-name' })
+    const original = { ...config.byos }
+
+    try {
+      Object.assign(config.byos, { mexericaComposioCatalog: true, mexericaConnectionNames: true })
+      const listed = (await managedConnections(alice, team, 'MEMBER')).filter(
+        (each) => each.source === 'composio',
+      )
+
+      expect(listed.map((each) => each.connection)).toEqual([
+        catalogConnectionKey(work._id),
+        catalogConnectionKey(home._id),
+      ])
+      expect(new Set(listed.map((each) => each.name)).size).toBe(2)
+      expect(listed.every((each) => each.classified && each.reach === 'dispatch')).toBe(true)
+
+      Object.assign(config.byos, { mexericaComposioCatalog: false })
+      expect(
+        (await managedConnections(alice, team, 'MEMBER')).filter(
+          (each) => each.source === 'composio',
+        ),
+      ).toEqual([])
+    } finally {
+      Object.assign(config.byos, original)
+      await db()
+        .collection('mexerica_connection_names')
+        .deleteMany({ _id: `personal:${alice}:composio-notion` } as never)
+    }
+  })
+  test('an action without a connection takes a slot before asking Composio about it', async () => {
+    await connection(alice, 'notion')
+    toolLookups = 0
+    let last = 200
+
+    for (let i = 0; i <= RATE_LIMIT_PER_MINUTE; i++) {
+      last = (await appFor().request('/execute', post({ action: 'NOTION_SEARCH' }))).status
+    }
+    expect(last).toBe(429)
+    expect(toolLookups).toBe(RATE_LIMIT_PER_MINUTE)
+  })
+  test('a permission revoked while the record is written stops the call', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    const log = db().collection('mexerica_composio_action_log')
+    const revoking = {
+      ...store,
+      read: async (pair: Parameters<typeof store.read>[0]) => {
+        if (await log.countDocuments({ teamId: team, outcome: 'started' })) {
+          await grant(row, 'none')
+        }
+
+        return store.read(pair)
+      },
+    }
+    const racing = createCatalogActions({ request, store: revoking, now: () => clock })
+    const refused = await racing
+      .execute(bot, { connection: row._id.toHexString(), action: 'NOTION_SEARCH', arguments: {} })
+      .catch((error: unknown) => error)
+
+    expect(refused).toMatchObject({ status: 403, code: 'connection_policy_denied' })
+    expect(executed).toHaveLength(0)
+    expect(await log.find({ teamId: team }).toArray()).toMatchObject([{ outcome: 'denied' }])
+  })
+
+  test('a token revoked after the record is written stops the call', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    const log = db().collection('mexerica_composio_action_log')
+    const revokedAfterStart: CatalogBot = {
+      ...bot,
+      stillAllowed: async () => !(await log.countDocuments({ teamId: team, outcome: 'started' })),
+    }
+    const refused = await actions
+      .execute(revokedAfterStart, {
+        connection: row._id.toHexString(),
+        action: 'NOTION_SEARCH',
+        arguments: {},
+      })
+      .catch((error: unknown) => error)
+
+    expect(refused).toMatchObject({ status: 403 })
+    expect(executed).toHaveLength(0)
+    expect(await log.find({ teamId: team }).toArray()).toMatchObject([{ outcome: 'denied' }])
+  })
+
+  test('a connection replaced or deactivated after the record is written stops the call', async () => {
+    const changes: Partial<ComposioConnection>[] = [
+      { composioAccountId: `ca_new_${team}` },
+      { status: 'needs_reconnect' },
+    ]
+
+    for (const change of changes) {
+      const row = await connection(alice, 'notion')
+
+      await grant(row, 'all')
+      const changing: CatalogBot = {
+        ...bot,
+        stillAllowed: async () => {
+          await composioConnections().updateOne({ _id: row._id }, { $set: change })
+
+          return true
+        },
+      }
+      const refused = await actions
+        .execute(changing, {
+          connection: row._id.toHexString(),
+          action: 'NOTION_SEARCH',
+          arguments: {},
+        })
+        .catch((error: unknown) => error)
+
+      expect(refused).toMatchObject({ status: 409, code: 'composio_reconnect_required' })
+      expect(executed).toHaveLength(0)
+    }
+  })
+
+  test('a call whose answer is lost stays started, never recorded as failed', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    result = new AppError(502, 'composio_request_failed', 'connection reset')
+    const lost = await actions
+      .execute(bot, { connection: row._id.toHexString(), action: 'NOTION_SEARCH', arguments: {} })
+      .catch((error: unknown) => error)
+
+    expect(lost).toMatchObject({ status: 502 })
+    expect(executed).toHaveLength(1)
+    expect(
+      await db().collection('mexerica_composio_action_log').find({ teamId: team }).toArray(),
+    ).toMatchObject([{ outcome: 'started' }])
+  })
+
+  test('a 2xx answer cut before it says whether the action ran stays started and says so', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    for (const cut of [{}, { successful: 'yes', data: null }]) {
+      result = cut
+      const unknown = await actions
+        .execute(bot, { connection: row._id.toHexString(), action: 'NOTION_SEARCH', arguments: {} })
+        .catch((error: unknown) => error)
+
+      expect(unknown).toMatchObject({ status: 502, code: 'composio_outcome_unknown' })
+    }
+    expect(executed).toHaveLength(2)
+    expect(
+      await db().collection('mexerica_composio_action_log').find({ teamId: team }).toArray(),
+    ).toMatchObject([{ outcome: 'started' }, { outcome: 'started' }])
+  })
+})

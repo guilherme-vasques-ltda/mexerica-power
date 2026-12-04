@@ -643,6 +643,43 @@ Additional inherited files modified to offer IA do Mexerica:
 - apps/backend/src/lib/claude-code-preview/turn-credential-renewal.ts
 - apps/desktop/electron/main/local-runtime/model-probe.ts
 
+Additional inherited files modified so the CLI's command is `mexerica`, with
+`nuphos` kept as its old name, and its messages name Mexerica:
+
+- apps/cli/src/api.rs
+- apps/cli/src/app.rs
+- apps/cli/src/bots.rs
+- apps/cli/install.test.sh
+- apps/cli/src/cli.rs
+- apps/cli/src/shared.rs
+- apps/cli/src/update.rs
+
+Additional inherited file modified for the Mexerica passkey default:
+
+- docs/sign-in-sessions.md
+
+Additional inherited files modified so the Desktop shows and opens the
+Mexerica addresses:
+
+- apps/desktop/electron/main/updater.ts
+- apps/desktop/electron/main/updater.test.ts
+- apps/desktop/src/architecture/canvas/Inspector.tsx
+- apps/desktop/src/views/settings/signInSessionsPresentation.ts
+- apps/desktop/src/views/settings/signInSessionsPresentation.test.ts
+- apps/desktop/src/components/agent/ReplyImage.tsx
+- apps/desktop/src/components/agent/ReplyImage.test.tsx
+- apps/desktop/electron/main/browser-sessions.ts
+
+Additional inherited files modified so health telemetry has no default
+collector and a Box installs only the configured Mexerica CLI installer:
+
+- apps/backend/src/config/platform.ts
+- apps/backend/src/lib/telemetry/report.ts
+- apps/backend/src/lib/telemetry/report.test.ts
+- apps/backend/src/test-preload.ts
+- apps/backend/src/lib/claude-code-preview/box-update.test.ts
+- apps/backend/src/lib/agent/devices/box-update-sweep.ts
+
 Additional inherited files modified to keep AWS by OIDC role and Tailscale by
 OIDC trust credential off until their setup names this server's issuer:
 
@@ -672,6 +709,12 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/routes/auth-native.test.ts
 - apps/backend/src/routes/auth-social.test.ts
 - apps/backend/src/routes/cli-auth.ts
+
+Inherited files modified to show a Bot the Composio catalog connections enabled
+for it, in its opening text and in one skill:
+
+- apps/backend/src/lib/claude-code-preview/hidden-skills.ts
+- apps/backend/src/lib/claude-code-preview/preview-prompt.ts
 
 Inherited files modified to check each Bot's permissions on a connection before a
 call reaches it, and to edit those permissions in the Bot's details:
@@ -748,6 +791,11 @@ Modified paths for the Mexerica name, art and links in the Android app:
 - apps/android/app/src/test/java/ai/nuphos/android/voice/VoiceInputTest.kt
 - apps/android/app/src/main/java/ai/nuphos/android/session/ChatSession.kt
 - apps/android/app/src/main/java/ai/nuphos/android/ui/login/ServerSettings.kt
+
+Inherited files modified to run actions of the connections a person added from
+the Composio catalog, through one route the Bot's permissions guard:
+
+- apps/backend/src/routes/teams/conversation-api-routes.ts
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

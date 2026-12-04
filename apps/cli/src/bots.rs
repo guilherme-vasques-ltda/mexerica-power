@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! `nuphos bots`: list your Bots in the team, create one, or mint a token that is one.
 
 use anyhow::{anyhow, bail, Result};
@@ -24,7 +25,7 @@ fn plan(name: Option<String>, create: bool, token: bool) -> Result<Action> {
         (Some(name), true) => Ok(Action::Create(name)),
         (Some(name), false) if token => Ok(Action::Token(name)),
         (Some(name), false) => bail!(
-            "`nuphos bots` only lists Bots; to create one named '{}' run `nuphos bots '{}' --create`.",
+            "`mexerica bots` only lists Bots; to create one named '{}' run `mexerica bots '{}' --create`.",
             clean(&name),
             clean(&name)
         ),
@@ -87,7 +88,7 @@ fn find_bot<'a>(bots: &'a [Value], wanted: &str) -> Result<&'a Value> {
     let lower = wanted.to_lowercase();
     bots.iter()
         .find(|b| b["sessionId"] == wanted || b["title"].as_str().is_some_and(|t| t.to_lowercase() == lower))
-        .ok_or_else(|| anyhow!("You have no Bot named '{}' in this team; `nuphos bots` lists them.", clean(wanted)))
+        .ok_or_else(|| anyhow!("You have no Bot named '{}' in this team; `mexerica bots` lists them.", clean(wanted)))
 }
 
 /// The `POST /auth/cli-tokens` body: a token named after its Bot, in the Bot's team.
@@ -107,7 +108,7 @@ async fn mint_token(ctx: &Ctx, team: &str, name: &str) -> Result<()> {
     }
     let secret = minted["token"].as_str().ok_or_else(|| anyhow!("The server returned no token."))?;
     eprintln!(
-        "A token that is Bot {} in its channels only; it is shown once. Revoke it with: nuphos token revoke {}",
+        "A token that is Bot {} in its channels only; it is shown once. Revoke it with: mexerica token revoke {}",
         shared::conversation_title(bot),
         clean(minted["cliToken"]["id"].as_str().unwrap_or_default())
     );
@@ -133,7 +134,7 @@ async fn list(ctx: &Ctx, team: &str) -> Result<()> {
         }
     }
     if more {
-        eprintln!("nuphos: showing the first {} Bots; there are more.", bots.len());
+        eprintln!("mexerica: showing the first {} Bots; there are more.", bots.len());
     }
     Ok(())
 }
@@ -163,7 +164,7 @@ async fn create_bot(ctx: &Ctx, team: &str, name: &str, avatar: Option<&str>, run
         clean(bot["title"].as_str().unwrap_or(name)),
         clean(id)
     );
-    println!("Talk to it with: nuphos exec --session {} \"...\"", clean(id));
+    println!("Talk to it with: mexerica exec --session {} \"...\"", clean(id));
     Ok(())
 }
 
@@ -204,7 +205,7 @@ mod tests {
         assert_eq!(plan(None, false, false).unwrap(), Action::List);
         assert_eq!(plan(Some("Scout".into()), true, false).unwrap(), Action::Create("Scout".into()));
         let error = plan(Some("Scout".into()), false, false).unwrap_err().to_string();
-        assert!(error.contains("nuphos bots 'Scout' --create"), "{error}");
+        assert!(error.contains("mexerica bots 'Scout' --create"), "{error}");
     }
 
     #[test]

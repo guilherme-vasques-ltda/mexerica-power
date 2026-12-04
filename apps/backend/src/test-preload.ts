@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Global bun-test preload (bunfig.toml [test].preload) — runs before ANY test
 // file or module is loaded, so env-derived singletons like @/config freeze
 // with these values regardless of which test file happens to import them
@@ -43,3 +44,6 @@ process.env.NUPHOS_RELAY_AGENT_IMAGE ??=
 // reach, so the suite needs a public base for the same reason as the JWT
 // secret: config freezes on first import.
 process.env.NUPHOS_PUBLIC_BACKEND_URL ??= 'https://unit-test.invalid'
+// A Box installs only the configured Mexerica CLI installer, and none is
+// offered without it; the Box suites need one for the same reason.
+process.env.MEXERICA_CLI_INSTALL_URL ??= 'https://unit-test.mexerica.app/install'

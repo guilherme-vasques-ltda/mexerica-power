@@ -163,7 +163,7 @@ fn install_launch_agent(join: Option<&str>) -> Result<i32> {
     }
     if join.is_some() {
         if !wait_for_credential() {
-            eprintln!("The agent did not join Nuphos. Its log: {}", log.display());
+            eprintln!("The agent did not join Mexerica. Its log: {}", log.display());
             return Ok(1);
         }
         // The token works once; the credential it left replaces it from the next start.
@@ -299,7 +299,7 @@ fn unit(exe: &Path, env: &Path) -> String {
     let path = |path: &Path| path.display().to_string().replace('%', "%%");
     let exe = path(exe).replace('$', "$$");
     format!(
-        "[Unit]\nDescription=Nuphos local runtimes\n\n[Service]\nExecStart=\"{}\" agent\nEnvironmentFile=-{}\n\
+        "[Unit]\nDescription=Mexerica local runtimes\n\n[Service]\nExecStart=\"{}\" agent\nEnvironmentFile=-{}\n\
          Restart=always\nRestartSec=10\nRestartPreventExitStatus=78\n\n[Install]\nWantedBy=default.target\n",
         exe,
         path(env),
