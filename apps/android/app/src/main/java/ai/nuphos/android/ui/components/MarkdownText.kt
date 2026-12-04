@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.components
 
 import androidx.compose.foundation.horizontalScroll
@@ -90,6 +91,7 @@ fun MarkdownText(
     val uriHandler = remember(onLink, fallbackHandler) {
         object : UriHandler {
             override fun openUri(uri: String) {
+                if (ai.nuphos.android.model.ReplyFiles.isMarker(uri)) return
                 if (onLink != null) onLink(uri) else fallbackHandler.openUri(uri)
             }
         }
@@ -219,8 +221,13 @@ private fun NuphosMarkdown(compact: Boolean, bodyStyle: TextStyle?, content: @Co
         else markdownPadding()
     // Markdown joins a single newline into a space; a chat post keeps the line the person typed.
     // A bare URL ends where bareUrlEnd says, not at the next ASCII space.
-    val annotator = remember(compact, linkStyles) {
+    val unavailable = stringResource(R.string.mexerica_reply_file_unavailable)
+    val annotator = remember(compact, linkStyles, unavailable) {
         markdownAnnotator(config = markdownAnnotatorConfig(eolAsNewLine = compact)) { content, child ->
+            replyMarkerLabel(content, child)?.let { label ->
+                append(label.ifBlank { unavailable })
+                return@markdownAnnotator true
+            }
             if (child.type != GFMTokenTypes.GFM_AUTOLINK || child.parent?.type == MarkdownElementTypes.LINK_TEXT) {
                 return@markdownAnnotator false
             }
@@ -313,3 +320,20 @@ internal fun markdownStreamUpdate(applied: String, latest: String): MarkdownStre
 }
 
 fun looksLikeUri(value: String): Boolean = runCatching { URI(value).scheme != null }.getOrDefault(false)
+
+/**
+ * A file citation (`![caption](https://nuphos.ai/_reply-images/<id>)`) or a link to one, in the middle of
+ * the text: its caption as plain text, with no link to the marker's host.
+ */
+internal fun replyMarkerLabel(content: String, node: org.intellij.markdown.ast.ASTNode): String? {
+    val link = when (node.type) {
+        MarkdownElementTypes.IMAGE -> node.children.firstOrNull { it.type == MarkdownElementTypes.INLINE_LINK }
+        MarkdownElementTypes.INLINE_LINK -> node
+        else -> null
+    } ?: return null
+    val destination = link.children.firstOrNull { it.type == MarkdownElementTypes.LINK_DESTINATION }
+        ?.let { content.substring(it.startOffset, it.endOffset) } ?: return null
+    if (!ai.nuphos.android.model.ReplyFiles.isMarker(destination)) return null
+    return link.children.firstOrNull { it.type == MarkdownElementTypes.LINK_TEXT }
+        ?.let { content.substring(it.startOffset, it.endOffset) }?.removePrefix("[")?.removeSuffix("]")?.trim().orEmpty()
+}

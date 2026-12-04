@@ -198,7 +198,7 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
             case .url(let u): u
             case .string(let s): URL(string: s)
             }
-            if let url { coordinator?.onLink?(url) }
+            if let url, !MarkdownImages.isReplyMarker(url) { coordinator?.onLink?(url) }
         }
 
         return view
@@ -316,9 +316,9 @@ private struct MarkdownTextRepresentable: UIViewRepresentable {
             let content = if plain {
                 MarkdownContent(blocks: [.paragraph(content: [.text(text)])], rendered: [:], highlightMaps: [:])
             } else if keepsLineBreaks {
-                MarkdownContent(markdown: text, theme: theme).endingBareURLs.keepingLineBreaks
+                MarkdownContent(markdown: text, theme: theme).endingBareURLs.replyMarkersAsText.keepingLineBreaks
             } else {
-                MarkdownContent(markdown: text, theme: theme).endingBareURLs
+                MarkdownContent(markdown: text, theme: theme).endingBareURLs.replyMarkersAsText
             }
             fills = content.blocks.contains(where: \.isWide)
             view.setContentImmediately(content, theme: theme)
@@ -416,6 +416,24 @@ private extension MarkdownContent {
             return [.link(destination: url, children: [.text(split.url)]), .text(split.rest)]
         }
         return MarkdownContent(blocks: ended, rendered: rendered, highlightMaps: highlightMaps, locale: locale)
+    }
+}
+
+/// A file citation (`![caption](https://nuphos.ai/_reply-images/<id>)`) or a link to one,
+/// in the middle of the text: its caption as plain text, with no link to the marker's host.
+private extension MarkdownContent {
+    var replyMarkersAsText: MarkdownContent {
+        let plain = blocks.rewrite { (node: MarkdownInlineNode) -> [MarkdownInlineNode] in
+            switch node {
+            case let .image(source, children), let .link(source, children):
+                guard let url = URL(string: source), MarkdownImages.isReplyMarker(url) else { return [node] }
+                let caption = children.filter { if case .text(let t) = $0 { return !t.trimmingCharacters(in: .whitespaces).isEmpty }; return true }
+                return caption.isEmpty ? [.text(String(localized: "File unavailable"))] : caption
+            default:
+                return [node]
+            }
+        }
+        return MarkdownContent(blocks: plain, rendered: rendered, highlightMaps: highlightMaps, locale: locale)
     }
 }
 

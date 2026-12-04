@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.model
 
 /**
@@ -24,6 +25,12 @@ object ReplyFiles {
         var column = 0
         for (c in line) column = when (c) { ' ' -> column + 1; '\t' -> column / 4 * 4 + 4; else -> return column }
         return column
+    }
+
+    /** A citation's address is a reference to the server's files, never a page to open or fetch. */
+    fun isMarker(url: String): Boolean {
+        val uri = runCatching { java.net.URI(url.trim()) }.getOrNull() ?: return false
+        return uri.host?.lowercase()?.trimEnd('.') == "nuphos.ai" && (uri.rawPath ?: "").startsWith("/_reply-images/")
     }
 
     fun segments(text: String): List<Segment> {

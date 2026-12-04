@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.profile
 
 import android.content.Context
@@ -125,7 +126,7 @@ fun TwoFactorSheet(onDismiss: () -> Unit) {
                                     }
                                 }
                             }
-                            if (activity != null) {
+                            if (activity != null && ai.nuphos.android.mexerica.MexericaPasskeys.ENABLED) {
                                 // A session without a recent code is asked for one first (data/StepUp.kt).
                                 OutlinedButton(onClick = {
                                     notice = null

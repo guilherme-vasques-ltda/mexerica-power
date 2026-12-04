@@ -898,6 +898,16 @@ Modified paths for the Mexerica name, art, ids and links in the iOS app (apps/io
 - apps/ios/UITests/UsageHoldNoticeUITests.swift
 - apps/ios/UITests/WorkFoldLabelUITests.swift
 
+Modified paths for the phone file citations, sign-in text and passkey change:
+
+- apps/android/app/src/main/java/ai/nuphos/android/data/Passkeys.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/ReplyFiles.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/MfaCode.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/components/MarkdownText.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/login/LoginScreen.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
+- apps/ios/tests/MarkdownImagesTests.swift
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

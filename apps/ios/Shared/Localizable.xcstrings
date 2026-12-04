@@ -7292,6 +7292,12 @@
             "state" : "translated",
             "value" : "使用 AI Agent 之前"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Antes de usar agentes de IA"
+          }
         }
       }
     },
@@ -7984,6 +7990,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "繼續即表示你同意我們的[服務條款](https://www.mexerica.app/terms)與[隱私權政策](https://www.mexerica.app/privacy)。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ao continuar, você concorda com os nossos [Termos de Serviço](https://www.mexerica.app/terms) e a nossa [Política de Privacidade](https://www.mexerica.app/privacy)."
           }
         }
       }
@@ -17579,6 +17591,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "視你使用的執行環境與模型而定，這包括 Anthropic（Claude）、OpenAI（Codex）、xAI（Grok）、Google（Antigravity）、DeepSeek（DeepSeek Harness）、OpenCode 執行環境所使用的模型供應商（未登入任何供應商時為 OpenCode Zen），或 Amazon Web Services。啟用追蹤時，Mexerica 會儲存 AI 執行追蹤紀錄，其中可能包含對話與工具內容，用於診斷與改善服務。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dependendo do seu runtime e modelo, isso inclui Anthropic (Claude), OpenAI (Codex), xAI (Grok), Google (Antigravity), DeepSeek (DeepSeek Harness), o provedor de modelo que um runtime OpenCode usa (OpenCode Zen quando ele não está conectado a um) ou Amazon Web Services. Quando o rastreamento está ativado, o Mexerica guarda rastros de execução da IA, que podem incluir conteúdo de conversas e ferramentas, para diagnóstico e melhoria do serviço."
           }
         }
       }
@@ -29564,6 +29582,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "請只分享你有權分享的資訊。即使拒絕，你仍然可以管理帳號或申請刪除帳號。你可以在「帳號 → AI 資料分享」撤回同意。撤回後，這個 App 將停止新的 AI 使用；已完成的傳輸不會被撤銷，已在執行的工作也不會停止，包括在其他裝置上或由排程 Agent 啟動的工作。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compartilhe só informações que você tem autorização para compartilhar. Você pode recusar e ainda assim gerenciar sua conta ou pedir a exclusão dela. Você pode retirar a permissão em Conta → Compartilhamento de dados com IA. A retirada impede novos usos de IA por este app; ela não desfaz transferências já concluídas nem interrompe trabalhos em andamento, inclusive os iniciados em outros dispositivos ou por agentes agendados."
           }
         }
       }
@@ -44490,6 +44514,12 @@
             "state" : "translated",
             "value" : "提示詞會設定書寫風格，並提供 Whisper 不認得的名稱拼法，例如產品與服務名稱。語音輸入包含在 Mexerica 訂閱中；錄音由 OpenAI Whisper 轉寫。"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O prompt define o estilo da escrita e a grafia de nomes que o Whisper não conhece, como produtos e serviços. A entrada por voz está incluída na assinatura do Mexerica; as gravações são transcritas pelo OpenAI Whisper."
+          }
         }
       }
     },
@@ -46430,6 +46460,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這會送出刪除申請，不會立即清除你的帳號。申請處理期間，你仍可繼續使用帳號。重新登入不會取消申請。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Isto envia um pedido de exclusão; sua conta não é apagada na hora. Você pode continuar usando a conta enquanto o pedido é processado. Entrar de novo não cancela o pedido."
           }
         }
       }
@@ -50257,6 +50293,12 @@
             "state" : "translated",
             "value" : "使用 Agent 時，你的提示詞、對話紀錄、上傳的圖片與檔案，以及已連接工具的相關結果，會傳送給執行你的請求所需的供應商。"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usar um agente envia seus prompts, o histórico da conversa, as imagens e arquivos enviados e os resultados relevantes das ferramentas conectadas aos provedores necessários para atender ao seu pedido."
+          }
         }
       }
     },
@@ -51522,6 +51564,12 @@
             "state" : "translated",
             "value" : "我們會在 30 天內永久刪除你的帳號及相關個人資料。我們的團隊會協調工作區擁有權與共享資料的處理。依法須保存的紀錄，以及由你的團隊共同持有的資料，可能會在必要時保留。"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vamos excluir permanentemente sua conta e os dados pessoais associados em até 30 dias. Nossa equipe vai cuidar da posse dos espaços de trabalho e do tratamento de dados compartilhados. Registros exigidos por lei e dados mantidos em conjunto pela sua equipe podem ser guardados quando necessário."
+          }
         }
       }
     },
@@ -52162,6 +52210,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "誰會收到這些資料"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quem recebe esses dados"
           }
         }
       }
@@ -53898,6 +53952,12 @@
             "state" : "translated",
             "value" : "由你選擇"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sua escolha"
+          }
         }
       }
     },
@@ -54278,6 +54338,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的申請已儲存。不需要另外聯絡客服，刪除流程就會開始。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seu pedido foi salvo. Você não precisa falar com o suporte para iniciar a exclusão."
           }
         }
       }
@@ -54989,6 +55055,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "· %lld 次呼叫"
+          }
+        }
+      }
+    },
+    "File unavailable" : {
+      "comment" : "A file an agent cites that cannot be shown",
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Arquivo indisponível"
           }
         }
       }
