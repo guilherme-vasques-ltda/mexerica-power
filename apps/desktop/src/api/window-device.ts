@@ -111,7 +111,7 @@ export type WindowDeviceApi = {
   boxUseVaultToken(
     deviceId: string,
     teamId: string,
-    instanceId: string,
+    instanceId: string | undefined,
     token: VaultRef | null,
   ): Promise<void>
   boxRenameAgent(
