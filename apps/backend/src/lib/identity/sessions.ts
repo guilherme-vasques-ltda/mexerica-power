@@ -138,7 +138,8 @@ export async function revokeUserSession(userId: string, id: string): Promise<boo
 
 /**
  * Ends the sessions that match when it starts, by id: a sign-in made while it
- * runs is neither deleted nor has its tunnel closed.
+ * runs is neither deleted nor has its tunnel closed. When a delete fails midway,
+ * the tunnels of the sessions already deleted are still closed.
  */
 async function revokeSessions(userId: string, filter: Record<string, unknown>): Promise<number> {
   const ids = (
@@ -148,12 +149,15 @@ async function revokeSessions(userId: string, filter: Record<string, unknown>): 
   ).map((doc) => doc._id)
   const ended: string[] = []
 
-  for (const _id of ids) {
-    const { deletedCount } = await userSessions().deleteOne({ _id, userId })
+  try {
+    for (const _id of ids) {
+      const { deletedCount } = await userSessions().deleteOne({ _id, userId })
 
-    if (deletedCount === 1) ended.push(_id.toHexString())
+      if (deletedCount === 1) ended.push(_id.toHexString())
+    }
+  } finally {
+    if (ended.length) await closeSessionTunnels(userId, ended)
   }
-  if (ended.length) await closeSessionTunnels(userId, ended)
 
   return ended.length
 }

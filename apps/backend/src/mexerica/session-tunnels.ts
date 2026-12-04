@@ -60,16 +60,32 @@ export type SessionTunnelGuard = {
 /** Why a guarded tunnel ends: its session is confirmed gone, or could not be confirmed for too long. */
 export type SessionTunnelEnd = 'revoked' | 'unverified'
 
+/** Time for the unconfirmed deadline; tests pass a fake one to hit its exact instant. */
+export type SessionTunnelClock = {
+  now(): number
+  setTimeout(run: () => void, ms: number): unknown
+  clearTimeout(handle: unknown): void
+}
+
+const realClock: SessionTunnelClock = {
+  now: () => Date.now(),
+  setTimeout: (run, ms) => setTimeout(run, ms),
+  clearTimeout: (handle) => {
+    clearTimeout(handle as ReturnType<typeof setTimeout>)
+  },
+}
+
 /**
  * Watches the sign-in session a runtime tunnel opened with: subscribes to its
  * revocation first, then checks the session is still live, so a revocation
  * cannot fall between the two. While the tunnel is open it checks again every
- * recheckMs, which ends it when the session expires or a revocation message
- * was lost. Recovery depends on a check that succeeds: when none has for
- * maxUnverifiedMs (the database failing or not answering), the tunnel ends as
- * 'unverified', for the client to reconnect and be checked again. One check
- * runs at a time, and the deadline counts from the last success, so a check
- * that never returns still ends the tunnel. onEnd runs once.
+ * recheckMs, one check at a time, which ends it as 'revoked' when the session
+ * expired or a revocation message was lost. Recovery depends on a check that
+ * succeeds: a deadline timer, armed maxUnverifiedMs after the start of the last
+ * check that confirmed the session, ends the tunnel as 'unverified' for the
+ * client to reconnect, even when a check never returns, and a confirmation that
+ * arrives after it renews nothing. Aborting signal (the socket closed) releases
+ * everything at once, without waiting for the opening check. onEnd runs once.
  */
 export async function guardSessionTunnel(
   userId: string,
@@ -80,17 +96,21 @@ export async function guardSessionTunnel(
     isLive?: (userId: string, sessionId: string) => Promise<boolean>
     recheckMs?: number
     maxUnverifiedMs?: number
+    signal?: AbortSignal
+    clock?: SessionTunnelClock
   } = {},
 ): Promise<SessionTunnelGuard> {
   const isLive = options.isLive ?? sessionIsLive
   const recheckMs = options.recheckMs ?? SESSION_TUNNEL_RECHECK_MS
   const maxUnverifiedMs = options.maxUnverifiedMs ?? SESSION_TUNNEL_MAX_UNVERIFIED_MS
+  const clock = options.clock ?? realClock
   let ended = false
-  const timer: { recheck?: ReturnType<typeof setInterval> } = {}
+  const timer: { recheck?: ReturnType<typeof setInterval>; deadline?: unknown } = {}
   let unsubscribe = () => {}
   const stop = () => {
     ended = true
     clearInterval(timer.recheck)
+    clock.clearTimeout(timer.deadline)
     unsubscribe()
   }
   const end = (reason: SessionTunnelEnd) => {
@@ -98,38 +118,72 @@ export async function guardSessionTunnel(
     stop()
     onEnd(reason)
   }
+  const gone = { live: false, stop }
 
-  unsubscribe = await (options.bus ?? tunnelBus()).subscribe(revokedChannel(userId), (raw) => {
+  if (options.signal?.aborted) return gone
+  const aborted = new Promise<false>((resolve) => {
+    options.signal?.addEventListener(
+      'abort',
+      () => {
+        stop()
+        resolve(false)
+      },
+      { once: true },
+    )
+  })
+  const subscribing = (options.bus ?? tunnelBus()).subscribe(revokedChannel(userId), (raw) => {
     const revoked = parseJson<RevokedSessions>(raw)
 
     if (revoked?.sessionIds?.includes(sessionId)) end('revoked')
   })
+  const subscribed = await Promise.race([subscribing, aborted])
+
+  if (subscribed === false) {
+    subscribing.then(
+      (late) => {
+        late()
+      },
+      () => undefined,
+    )
+
+    return gone
+  }
+  unsubscribe = subscribed
+  let deadlineAt = 0
+  const confirmed = (checkedAt: number) => {
+    if (ended || clock.now() >= deadlineAt) return
+    deadlineAt = checkedAt + maxUnverifiedMs
+    clock.clearTimeout(timer.deadline)
+    timer.deadline = clock.setTimeout(() => {
+      end('unverified')
+    }, deadlineAt - clock.now())
+  }
+
   try {
-    if (!(await isLive(userId, sessionId))) {
+    const openedAt = clock.now()
+
+    if (!(await Promise.race([isLive(userId, sessionId), aborted])) || ended) {
       stop()
 
-      return { live: false, stop }
+      return gone
     }
+    deadlineAt = Number.POSITIVE_INFINITY
+    confirmed(openedAt)
   } catch (error) {
     stop()
     throw error
   }
-  if (ended) return { live: false, stop }
-  let verifiedAt = Date.now()
   let checking = false
 
   timer.recheck = setInterval(() => {
-    if (Date.now() - verifiedAt > maxUnverifiedMs) {
-      end('unverified')
-
-      return
-    }
     if (checking) return
     checking = true
+    const checkedAt = clock.now()
+
     isLive(userId, sessionId)
       .then(
         (live) => {
-          if (live) verifiedAt = Date.now()
+          if (live) confirmed(checkedAt)
           else end('revoked')
         },
         (error: unknown) => {

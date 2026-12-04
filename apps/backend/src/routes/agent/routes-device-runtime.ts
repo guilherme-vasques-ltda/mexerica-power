@@ -121,8 +121,8 @@ export function runtimeTunnelEvents(
   guardOptions?: Omit<Parameters<typeof guardSessionTunnel>[3], 'bus'>,
 ) {
   let tunnel: Promise<RuntimeTunnel | undefined> | undefined
-  let guard: Promise<SessionTunnelGuard> | undefined
   let socketClosed = false
+  const opening = new AbortController()
 
   return {
     onOpen: (_event: Event, ws: WSContext) => {
@@ -136,9 +136,14 @@ export function runtimeTunnelEvents(
         else ws.close(1011, 'Could not confirm this sign-in')
       }
 
-      guard = sessionId
-        ? guardSessionTunnel(userId, sessionId, ended, { ...guardOptions, bus: deps.bus })
+      const guard = sessionId
+        ? guardSessionTunnel(userId, sessionId, ended, {
+            ...guardOptions,
+            bus: deps.bus,
+            signal: opening.signal,
+          })
         : undefined
+
       tunnel = (guard ?? Promise.resolve({ live: true }))
         .then(({ live }) => {
           if (socketClosed) return undefined
@@ -183,12 +188,7 @@ export function runtimeTunnelEvents(
     },
     onClose: (event: CloseEvent) => {
       socketClosed = true
-      void guard?.then(
-        (opened) => {
-          opened.stop()
-        },
-        () => undefined,
-      )
+      opening.abort()
       void tunnel?.then((attached) => {
         attached?.closed(event.code, event.reason)
       })

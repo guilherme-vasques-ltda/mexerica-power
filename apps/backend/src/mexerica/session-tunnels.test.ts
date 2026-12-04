@@ -15,6 +15,8 @@ import type { WSContext } from 'hono/ws'
 type Row = { _id: ObjectId; userId: string; expiresAt: Date }
 let rows: Row[] = []
 let afterFind = () => {}
+let failDelete = 0
+let deletes = 0
 const matches = (row: Row, filter: Record<string, unknown>) => {
   if (filter.userId !== undefined && row.userId !== filter.userId) return false
   const expires = filter.expiresAt as { $gt: Date } | undefined
@@ -38,7 +40,11 @@ const remove = async (filter: Record<string, unknown>) => {
 useDb({
   db: (() => ({
     collection: () => ({
-      deleteOne: remove,
+      deleteOne: async (filter: Record<string, unknown>) => {
+        if (++deletes === failDelete) throw new Error('db down')
+
+        return await remove(filter)
+      },
       deleteMany: remove,
       findOneAndDelete: async (filter: Record<string, unknown>) => {
         const doc = rows.find((row) => matches(row, filter)) ?? null
@@ -72,6 +78,8 @@ const live = async () => true
 
 beforeEach(() => {
   afterFind = () => {}
+  failDelete = 0
+  deletes = 0
   rows = [a, b, c, other].map((_id) => ({ _id, userId: owned(_id), expiresAt: later() }))
 })
 
@@ -353,4 +361,123 @@ test('a socket closed while its tunnel opens never takes the computer, nor sends
   expect(heard).toEqual([])
   expect((await opening.presence.get('owner', 'd1'))?.conn).toBe('valid')
   expect(opening.closed).toEqual([])
+})
+
+test('a sign-out that fails midway still closes the tunnels of the sessions it deleted', async () => {
+  const guards = await guardAll()
+
+  failDelete = 2
+  await expect(revokeAllUserSessions('owner')).rejects.toThrow('db down')
+  await Bun.sleep(5)
+  expect(guards.heard()).toEqual(hex(a))
+  expect(hex(...rows.map((row) => row._id))).toEqual(hex(b, c, other))
+  guards.stop()
+})
+
+function fakeClock() {
+  let at = 0
+  let next = 0
+  const due = new Map<number, { at: number; run: () => void }>()
+
+  return {
+    now: () => at,
+    setTimeout: (run: () => void, ms: number) => {
+      due.set(++next, { at: at + ms, run })
+
+      return next
+    },
+    clearTimeout: (handle: unknown) => {
+      due.delete(handle as number)
+    },
+    advanceTo(to: number) {
+      at = to
+      for (const [handle, timer] of due)
+        if (timer.at <= at) {
+          due.delete(handle)
+          timer.run()
+        }
+    },
+  }
+}
+
+function pendingChecks() {
+  const answers: ((live: boolean) => void)[] = []
+  let calls = 0
+
+  return {
+    answers,
+    isLive: () =>
+      calls++ === 0
+        ? Promise.resolve(true)
+        : new Promise<boolean>((resolve) => {
+            answers.push(resolve)
+          }),
+  }
+}
+
+test('the unconfirmed deadline runs on its own timer from the last confirmation', async () => {
+  const clock = fakeClock()
+  const checks = pendingChecks()
+  const ends: string[] = []
+  const guard = await guardSessionTunnel('owner', a.toHexString(), (reason) => ends.push(reason), {
+    bus: createLocalTunnelBus(),
+    isLive: checks.isLive,
+    recheckMs: 5,
+    maxUnverifiedMs: 75_000,
+    clock,
+  })
+
+  expect(guard.live).toBe(true)
+  await Bun.sleep(15)
+  expect(checks.answers).toHaveLength(1)
+  clock.advanceTo(74_900)
+  expect(ends).toEqual([])
+  clock.advanceTo(75_000)
+  expect(ends).toEqual(['unverified'])
+  checks.answers[0]?.(true)
+  await Bun.sleep(5)
+  clock.advanceTo(200_000)
+  expect(ends).toEqual(['unverified'])
+})
+
+test('a confirmation renews the deadline from when its check started', async () => {
+  const clock = fakeClock()
+  const checks = pendingChecks()
+  const ends: string[] = []
+  const guard = await guardSessionTunnel('owner', a.toHexString(), (reason) => ends.push(reason), {
+    bus: createLocalTunnelBus(),
+    isLive: checks.isLive,
+    recheckMs: 5,
+    maxUnverifiedMs: 75_000,
+    clock,
+  })
+
+  clock.advanceTo(30_000)
+  await Bun.sleep(15)
+  expect(checks.answers).toHaveLength(1)
+  clock.advanceTo(74_000)
+  checks.answers[0]?.(true)
+  await Bun.sleep(1)
+  clock.advanceTo(104_900)
+  expect(ends).toEqual([])
+  clock.advanceTo(105_000)
+  expect(ends).toEqual(['unverified'])
+  guard.stop()
+})
+
+test('closing the socket releases the guard at once, without waiting for the opening check', async () => {
+  const bus = createLocalTunnelBus()
+  const closing = new AbortController()
+  const ends: string[] = []
+  const opening = guardSessionTunnel('owner', a.toHexString(), (reason) => ends.push(reason), {
+    bus,
+    isLive: () => new Promise<boolean>(() => {}),
+    signal: closing.signal,
+  })
+
+  await Bun.sleep(5)
+  closing.abort()
+  expect((await opening).live).toBe(false)
+  await closeSessionTunnels('owner', [a.toHexString()], bus)
+  expect(ends).toEqual([])
 })
