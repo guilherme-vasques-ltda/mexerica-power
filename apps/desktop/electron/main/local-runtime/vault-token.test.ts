@@ -1,9 +1,21 @@
 import assert from 'node:assert/strict'
+import { mkdtempSync, rmSync } from 'node:fs'
 import net from 'node:net'
+import os from 'node:os'
+import path from 'node:path'
 import test from 'node:test'
 
-import { claudeTokens, cliVault, readClaudeToken, serveVaultToken } from './vault-token.ts'
+import {
+  claudeTokens,
+  cliVault,
+  readClaudeToken,
+  serveVaultToken,
+  withVaultToken,
+  writeVaultRef,
+} from './vault-token.ts'
 
+import type { AgentCliStatus } from './agent-cli.ts'
+import type { LocalRuntimeControllerDeps } from './controller-types.ts'
 import type { ComputerVault } from './vault-token.ts'
 
 /** Asks as the adapter does (nuphosVaultToken in runtime/image/session-home.mjs). */
@@ -99,4 +111,162 @@ test('a computer lists with its own credential what is shared with it', async (t
   ])
   reply = new Response('', { status: 503 })
   await assert.rejects(cli.list(), /503/u)
+})
+
+test('only Claude Code starts with the token its directory names, while it is shared', async (t) => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'nuphos-vault-ref-'))
+  const dir = path.join(root, 'users', 'u1')
+  const present = { installed: true, loggedIn: false, path: '/bin/claude' } as AgentCliStatus
+  const started: Record<string, NodeJS.ProcessEnv> = {}
+  const probed: Record<string, NodeJS.ProcessEnv> = {}
+  let shared = true
+
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const deps = withVaultToken(
+    {
+      dataDir: () => root,
+      userEnv: () => Promise.resolve({ PATH: '/bin' }),
+      probeCli: (provider: string, env: NodeJS.ProcessEnv) => {
+        probed[provider] = env
+
+        return Promise.resolve(present)
+      },
+      createProcess: () => ({
+        start: (options: { provider: string; env: NodeJS.ProcessEnv }) => {
+          started[options.provider] = options.env
+
+          return Promise.resolve({})
+        },
+        stop: () => Promise.resolve(),
+        onExit: () => () => {},
+      }),
+      vault: {
+        list: () => Promise.resolve({ vaults: [], items: [] }),
+        read: () =>
+          shared ? Promise.resolve('sk-ant-oat01-fictional') : Promise.reject(new Error('gone')),
+      },
+    } as unknown as LocalRuntimeControllerDeps,
+    () => 'u1',
+  )
+  const start = (provider: string) =>
+    deps.createProcess().start({ provider, env: { PATH: '/bin' } } as never)
+
+  // Its own login: told of no token.
+  assert.deepEqual(await deps.probeCli('claude-code', {}, undefined), present)
+  await start('claude-code')
+  assert.equal(started['claude-code']?.NUPHOS_VAULT_SOCKET, undefined)
+  writeVaultRef(dir, { owner: 'alice', item: 'claude' })
+  // The environment every agent shares never holds it.
+  assert.deepEqual(await deps.userEnv(), { PATH: '/bin' })
+  await start('claude-code')
+  await start('codex')
+  const env = started['claude-code'] ?? {}
+
+  assert.equal(env.PATH, '/bin')
+  assert.equal(typeof env.NUPHOS_VAULT_SOCKET, 'string')
+  assert.match(env.NUPHOS_VAULT_KEY ?? '', /^[0-9a-f]{64}$/u)
+  assert.deepEqual(started.codex, { PATH: '/bin' })
+  // Its own home holds no login: the token is its sign-in. Other agents keep their own.
+  assert.deepEqual(await deps.probeCli('claude-code', {}, undefined), {
+    ...present,
+    loggedIn: true,
+  })
+  assert.equal(probed['claude-code']?.NUPHOS_VAULT_SOCKET, env.NUPHOS_VAULT_SOCKET)
+  assert.deepEqual(await deps.probeCli('codex', {}, undefined), present)
+  assert.deepEqual(probed.codex, {})
+  // Unshared or revoked: not signed in.
+  shared = false
+  assert.deepEqual(await deps.probeCli('claude-code', {}, undefined), {
+    ...present,
+    loggedIn: false,
+  })
+  writeVaultRef(dir, null)
+  await start('claude-code')
+  assert.equal(started['claude-code']?.NUPHOS_VAULT_SOCKET, undefined)
+  assert.deepEqual(await deps.probeCli('claude-code', {}, undefined), present)
+})
+
+test('a token key reads only in the session that opened it', async (t) => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'nuphos-vault-switch-'))
+  const started: Record<string, string>[] = []
+  let userId: string | null = 'u1'
+  let session = 1
+  let hold: Promise<void> | undefined
+
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const deps = withVaultToken(
+    {
+      dataDir: () => root,
+      probeCli: () => Promise.resolve({ installed: true, loggedIn: false, path: '/bin/claude' }),
+      createProcess: () => ({
+        start: (options: { env: Record<string, string> }) => {
+          started.push(options.env)
+
+          return Promise.resolve({})
+        },
+        stop: () => Promise.resolve(),
+        onExit: () => () => {},
+      }),
+      vault: {
+        list: () => Promise.resolve({ vaults: [], items: [] }),
+        read: async ({ item }: { item: string }) => {
+          await hold
+
+          return `sk-ant-oat01-${item}`
+        },
+      },
+    } as unknown as LocalRuntimeControllerDeps,
+    () => userId,
+    () => session,
+  )
+  const start = async () => {
+    const agent = deps.createProcess()
+
+    await agent.start({ provider: 'claude-code', env: { PATH: '/bin' } } as never)
+
+    return { env: started.at(-1) ?? {}, stop: () => agent.stop() }
+  }
+
+  writeVaultRef(path.join(root, 'users', 'u1'), { owner: 'alice', item: 'first' })
+  writeVaultRef(path.join(root, 'users', 'u2'), { owner: 'bob', item: 'second' })
+  const first = (await start()).env
+
+  assert.equal(await nuphosVaultToken(first), 'sk-ant-oat01-first')
+  // Another account: the first key reads nothing, not even the second account's token.
+  userId = 'u2'
+  session += 1
+  assert.equal(await nuphosVaultToken(first), null)
+  const second = (await start()).env
+
+  assert.notEqual(second.NUPHOS_VAULT_KEY, first.NUPHOS_VAULT_KEY)
+  assert.equal(await nuphosVaultToken(second), 'sk-ant-oat01-second')
+  // Signed out and back in as the first account: a key from an earlier session stays dead.
+  userId = null
+  session += 1
+  userId = 'u1'
+  session += 1
+  assert.equal(await nuphosVaultToken(first), null)
+  assert.equal(await nuphosVaultToken(second), null)
+  const again = await start()
+
+  assert.equal(await nuphosVaultToken(again.env), 'sk-ant-oat01-first')
+  // A read under way when the session ends answers nothing.
+  let release = () => {}
+
+  hold = new Promise((resolve) => {
+    release = resolve
+  })
+  const pending = nuphosVaultToken(again.env)
+
+  await new Promise((resolve) => setTimeout(resolve, 20))
+  session += 1
+  release()
+  assert.equal(await pending, null)
+  hold = undefined
+  // Stopping the agent closes its socket too.
+  const last = await start()
+
+  assert.equal(await nuphosVaultToken(last.env), 'sk-ant-oat01-first')
+  await last.stop()
+  assert.equal(await nuphosVaultToken(last.env), null)
 })

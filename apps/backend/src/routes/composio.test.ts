@@ -83,7 +83,16 @@ const TEAM = new ObjectId().toHexString()
 const OTHER_TEAM = new ObjectId().toHexString()
 let teamClient: Doc | null = null
 
-useDb({ db: () => ({ collection: () => ({ findOne: async () => null }) }) })
+const policies: Doc[] = []
+
+useDb({
+  db: () => ({
+    collection: (name: string) =>
+      name === 'mexerica_connection_policies'
+        ? collection(policies)
+        : { findOne: async () => null },
+  }),
+})
 
 useModels({
   personalCredentialPendingOAuth: () => collection(pending),
@@ -259,6 +268,7 @@ beforeEach(() => {
   accountStatus = 'ACTIVE'
   pending.length = 0
   saved.length = 0
+  policies.length = 0
   requests.length = 0
 })
 
@@ -524,6 +534,29 @@ describe('agents running tools through Composio', () => {
       (await execute(bearer, { tool: 'GMAIL_FETCH_EMAILS', connectionId: managedId })).status,
     ).toBe(200)
     expect(requests[0]?.body).toMatchObject({ connected_account_id: 'ca_owner' })
+  })
+
+  test("a bot's saved connection choice is checked before Composio runs", async () => {
+    const pair = { teamId: TEAM, botId: 'conv-1', connection: `personal:${String(saved[0]?._id)}` }
+    const token = await turn('owner', true)
+
+    policies.push({
+      ...pair,
+      mode: 'selected',
+      effects: ['read', 'create', 'edit', 'delete'],
+      revision: 1,
+    })
+    const unclassified = await execute(token, { tool: 'GMAIL_FETCH_EMAILS' })
+
+    expect(unclassified.status).toBe(403)
+    expect(await unclassified.json()).toEqual({ code: 'connection_policy_denied' })
+    Object.assign(policies[0]!, { mode: 'none', effects: [], revision: 2 })
+    expect((await execute(token, { tool: 'GMAIL_FETCH_EMAILS' })).status).toBe(403)
+    expect(requests).toHaveLength(0)
+    Object.assign(policies[0]!, { mode: 'all', revision: 3 })
+    expect((await execute(token, { tool: 'GMAIL_FETCH_EMAILS' })).status).toBe(200)
+    expect((await execute(token, { tool: 'GMAIL_DELETE_MESSAGE' })).status).toBe(400)
+    expect(requests).toHaveLength(1)
   })
 
   test('a tool Composio does not know is a 404 for the caller, not a backend 502', async () => {

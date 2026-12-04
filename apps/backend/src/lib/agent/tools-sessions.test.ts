@@ -114,6 +114,7 @@ useConversationChatRoute({
 useDb({
   db: () => ({
     collection: () => ({
+      find: () => ({ toArray: () => Promise.resolve([]) }),
       findOne: (filter: { conversationId: string; userId: string }) =>
         Promise.resolve(
           filter.conversationId === 'c' && filter.userId === 'u' ? { bypass: callerBypass } : null,
