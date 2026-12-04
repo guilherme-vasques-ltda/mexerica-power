@@ -1,3 +1,4 @@
+import { markMemberRemoved } from './composio-connection-slots'
 import { composioConnections, pendingConnections } from './composio-connections'
 
 import type { PendingConnection } from './composio-connections'
@@ -123,5 +124,30 @@ export function composioRevoker(deleteAccount: (accountId: string) => Promise<vo
     return slot
   }
 
-  return { revokePending, retire, recordAccount }
+  async function removeAll(userId: string) {
+    const filter = { userId }
+
+    // The user is marked first, so no request still in flight takes a slot or adopts
+    // one; then attempts are stopped, and a late account is revoked by its start.
+    await markMemberRemoved(userId)
+    for (const row of await pendingConnections()
+      .find(filter, { projection: { _id: 1 } })
+      .toArray()) {
+      await pendingConnections().updateOne(
+        { _id: row._id },
+        { $set: { cancelled: true, expiresAt: new Date(0) } },
+      )
+    }
+    const rows = await composioConnections()
+      .find(filter, { projection: { composioAccountId: 1 } })
+      .toArray()
+
+    for (const row of rows) {
+      await deleteAccount(row.composioAccountId)
+      await composioConnections().deleteOne({ _id: row._id })
+    }
+    await revokePending(filter)
+  }
+
+  return { revokePending, retire, recordAccount, removeAll }
 }

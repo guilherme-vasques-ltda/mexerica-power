@@ -4,6 +4,8 @@ import { publicBackendUrl } from '@/lib/claude-code-preview/runtime-backend-url'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { requirePersonalKeyMasking } from './composio-personal-key'
+
 import type { createComposioCatalog } from './composio-catalog'
 import type { ObjectId } from 'mongodb'
 
@@ -31,6 +33,8 @@ export type PendingConnection = {
   serviceName: string
   composioAccountId: string
   authConfigId: string
+  personalKey?: true
+  personalKeyCodeHash?: string
   reconnectOf?: ObjectId
   codeHash?: string
   expiresAt: Date
@@ -150,14 +154,25 @@ export async function deleteComposioAccountWith(request: Request, accountId: str
 /** The browser's return: only mints the one-time code; the query's account id is never read. */
 export async function mintCompletionCode(state: string) {
   const code = randomBytes(24).toString('base64url')
+  const hash = sha256(code)
   const pending = await pendingConnections().findOneAndUpdate(
     {
       _id: state,
-      codeHash: { $exists: false },
       cancelled: { $ne: true },
       expiresAt: { $gt: new Date() },
+      $or: [
+        { personalKey: { $ne: true }, codeHash: { $exists: false } },
+        { personalKey: true, codeHash: '', personalKeyCodeHash: { $exists: false } },
+      ],
     },
-    { $set: { codeHash: sha256(code) } },
+    [
+      {
+        $set: {
+          codeHash: { $cond: ['$personalKey', '', hash] },
+          personalKeyCodeHash: { $cond: ['$personalKey', hash, '$$REMOVE'] },
+        },
+      },
+    ],
   )
 
   if (!pending) {
@@ -198,6 +213,7 @@ export async function composioNameSource(service: string, userId: string) {
 
 /** The account Composio holds for this attempt, when it is active and exactly the one asked for. */
 export async function verifiedComposioAccount(request: Request, pending: PendingConnection) {
+  if (pending.personalKey) await requirePersonalKeyMasking(request)
   const account = await request<{
     status?: string
     user_id?: string
@@ -215,5 +231,5 @@ export async function verifiedComposioAccount(request: Request, pending: Pending
     return null
   }
 
-  return { identity: displayIdentity(account) }
+  return { identity: pending.personalKey ? null : displayIdentity(account) }
 }

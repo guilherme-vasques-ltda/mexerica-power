@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 
 import { catalogConnectionKey, classifyTool, toolSchema } from './composio-action-parts'
 import { composioConnections } from './composio-connections'
+import { waitsForRestrictedDispatch } from './composio-personal-key'
 import { authorizeConnectionDispatch, mongoConnectionPolicyStore } from './connection-policy-store'
 
 import type { CatalogBot, CatalogTool } from './composio-action-parts'
@@ -98,13 +99,14 @@ export function createCatalogActions(
           userId: bot.ownerUserId,
         })
       : null
-    const policy = connection
-      ? await store.read({
-          teamId: bot.teamId,
-          botId: bot.botId,
-          connection: catalogConnectionKey(connection._id),
-        })
-      : null
+    const policy =
+      connection && !waitsForRestrictedDispatch(connection.toolkit)
+        ? await store.read({
+            teamId: bot.teamId,
+            botId: bot.botId,
+            connection: catalogConnectionKey(connection._id),
+          })
+        : null
 
     if (!connection || !policy || policy.mode === 'none') {
       throw new AppError(
@@ -128,15 +130,17 @@ export function createCatalogActions(
       .sort({ createdAt: 1, _id: 1 })
       .toArray()
     const open = await Promise.all(
-      rows.map(async (row) => {
-        const policy = await store.read({
-          teamId: bot.teamId,
-          botId: bot.botId,
-          connection: catalogConnectionKey(row._id),
-        })
+      rows
+        .filter((row) => !waitsForRestrictedDispatch(row.toolkit))
+        .map(async (row) => {
+          const policy = await store.read({
+            teamId: bot.teamId,
+            botId: bot.botId,
+            connection: catalogConnectionKey(row._id),
+          })
 
-        return policy && policy.mode !== 'none' ? row : null
-      }),
+          return policy && policy.mode !== 'none' ? row : null
+        }),
     )
 
     return open.filter((row) => row !== null)

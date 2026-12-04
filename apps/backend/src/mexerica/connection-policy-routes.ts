@@ -12,6 +12,10 @@ import { zv } from '@/lib/validate'
 import { requireAuth } from '@/middleware/auth/core'
 import { personalCredentials } from '@/models'
 
+import { catalogConnectionKey } from './composio-action-parts'
+import { namedViews } from './composio-connection-routes'
+import { composioConnections } from './composio-connections'
+import { waitsForRestrictedDispatch } from './composio-personal-key'
 import {
   applicableEffects,
   connectionPolicyWrite,
@@ -19,9 +23,6 @@ import {
   policyFromWrite,
 } from './connection-policy'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
-import { catalogConnectionKey } from './composio-action-parts'
-import { namedViews } from './composio-connection-routes'
-import { composioConnections } from './composio-connections'
 import { gmailDisplayNames, gmailGenericEnabled } from './gmail-generic'
 import { migrateGmailBotOf } from './gmail-migration'
 
@@ -96,15 +97,17 @@ export async function managedConnections(
       account: doc.login || null,
       reach: doc.composioAccountId ? 'dispatch' : 'handout',
     })),
-    ...catalog.map((row): ManagedConnection => ({
-      connection: catalogConnectionKey(row.id),
-      source: 'composio',
-      service: row.toolkit,
-      name: row.displayName,
-      account: row.identity,
-      reach: 'dispatch',
-      classified: true,
-    })),
+    ...catalog
+      .filter((row) => !waitsForRestrictedDispatch(row.toolkit))
+      .map((row): ManagedConnection => ({
+        connection: catalogConnectionKey(row.id),
+        source: 'composio',
+        service: row.toolkit,
+        name: row.displayName,
+        account: row.identity,
+        reach: 'dispatch',
+        classified: true,
+      })),
     ...servers.map((server): ManagedConnection => ({
       connection: `mcp:${server._id.toHexString()}`,
       source: 'mcp',
