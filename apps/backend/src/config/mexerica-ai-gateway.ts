@@ -11,24 +11,61 @@ function estimate(value: string | undefined) {
   return { input, output }
 }
 
+/** Where the gateway's token may go: Cloudflare's AI Gateway, over HTTPS, and nowhere else. */
+export const MEXERICA_AI_GATEWAY_HOSTS = ['gateway.ai.cloudflare.com']
+
+/** The URL without trailing slashes when it is an HTTPS AI Gateway address; otherwise none. */
+export function gatewayUrl(value: string | undefined): string | undefined {
+  let parsed: URL
+
+  try {
+    parsed = new URL(value ?? '')
+  } catch {
+    return undefined
+  }
+  if (
+    parsed.protocol !== 'https:' ||
+    parsed.port !== '' ||
+    parsed.username !== '' ||
+    parsed.password !== '' ||
+    parsed.search !== '' ||
+    parsed.hash !== '' ||
+    !MEXERICA_AI_GATEWAY_HOSTS.includes(parsed.hostname)
+  ) {
+    return undefined
+  }
+  let url = parsed.href
+
+  while (url.endsWith('/')) url = url.slice(0, -1)
+
+  return url
+}
+
 /** One name the app shows and asks for, and the gateway route it stands for. */
 export type MexericaAiRoute = { id: string; route: string }
 
+/** The names the app accepts, the same rule on both sides: one the app would drop is refused here. */
+export const MEXERICA_AI_ROUTE_NAME = /^[\w.:@-]{1,100}$/u
+
 /**
  * IA do Mexerica: the backend forwards Chat Completions to the deployment's Cloudflare AI
- * Gateway, stamped with who asked. Off unless MEXERICA_AI_GATEWAY is true and the URL, token and
- * at least one route are set, so a self-hosted server never offers it by accident.
+ * Gateway, stamped with who asked. Off unless MEXERICA_AI_GATEWAY is true, the URL is an HTTPS
+ * AI Gateway address, and the token and at least one route are set, so a self-hosted server never offers it by accident.
  */
 export function mexericaAiGatewayConfig() {
   const routes = optionalList('MEXERICA_AI_GATEWAY_ROUTES').flatMap((entry): MexericaAiRoute[] => {
     const [id, route = id] = entry.split('=').map((part) => part.trim())
 
-    return id && route ? [{ id, route }] : []
+    if (!id || !route) return []
+    if (!MEXERICA_AI_ROUTE_NAME.test(id)) {
+      throw new TypeError(
+        'MEXERICA_AI_GATEWAY_ROUTES names may use only letters, digits and . _ : @ -, up to 100',
+      )
+    }
+
+    return [{ id, route }]
   })
-  let url = optional('MEXERICA_AI_GATEWAY_URL')
-
-  while (url?.endsWith('/')) url = url.slice(0, -1)
-
+  const url = gatewayUrl(optional('MEXERICA_AI_GATEWAY_URL'))
   const token = optional('MEXERICA_AI_GATEWAY_TOKEN')
 
   return {

@@ -1,5 +1,8 @@
 import { randomUUID } from 'node:crypto'
 
+import { scrubCompletion, sseParser } from './ai-gateway-response'
+
+import type { SseEvent } from './ai-gateway-response'
 import type { MexericaAiRoute, mexericaAiGatewayConfig } from '@/config/mexerica-ai-gateway'
 
 /*
@@ -29,18 +32,10 @@ export type AiGatewayStore = {
   reserve: (userId: string, day: string, limit: number) => Promise<boolean>
   record: (usage: AiUsage) => Promise<void>
 }
-
 type Json = Record<string, unknown>
 
 /** Fields a client could use to name someone else, or to change what the gateway keeps. */
 const CLIENT_ONLY = ['user', 'safety_identifier', 'metadata', 'store']
-const USAGE_FIELDS = [
-  'prompt_tokens',
-  'completion_tokens',
-  'total_tokens',
-  'prompt_tokens_details',
-  'completion_tokens_details',
-]
 
 const errors = {
   limit: [429, 'mexerica_ai_limit', 'You have used today’s IA do Mexerica requests.'],
@@ -86,20 +81,11 @@ const tokens = (usage: Json | undefined, key: string) => {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : 0
 }
 
-/** The response's own fields, with ours in place of anything naming the model or provider. */
-function scrub(chunk: Json, id: string, model: string): Json {
-  const out: Json = { id, object: chunk.object, created: chunk.created, model }
-
-  if ('choices' in chunk) out.choices = chunk.choices
-  if (chunk.usage && typeof chunk.usage === 'object') {
-    const usage = chunk.usage as Json
-
-    out.usage = Object.fromEntries(USAGE_FIELDS.filter((k) => k in usage).map((k) => [k, usage[k]]))
-  }
-  if (chunk.error) out.error = errorBody('unavailable').error
-
-  return out
+const SSE_HEADERS = {
+  'content-type': 'text/event-stream; charset=utf-8',
+  'cache-control': 'no-store',
 }
+const FAILED = 502
 
 export type ForwardInput = {
   settings: AiGatewaySettings
@@ -109,6 +95,22 @@ export type ForwardInput = {
   signal?: AbortSignal
   fetch?: typeof fetch
   now?: () => Date
+}
+
+function gatewayPayload(request: Json, route: MexericaAiRoute): Json {
+  const payload: Json = { ...request, model: route.route }
+
+  for (const key of CLIENT_ONLY) delete payload[key]
+  if (request.stream === true) {
+    const options =
+      request.stream_options && typeof request.stream_options === 'object'
+        ? (request.stream_options as Json)
+        : {}
+
+    payload.stream_options = { ...options, include_usage: true }
+  }
+
+  return payload
 }
 
 /** Forwards one Chat Completions request and returns the response its caller may see. */
@@ -129,19 +131,6 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
     return aiErrorResponse('limit', {
       'x-mexerica-ai-reset': nextUtcMidnight(started).toISOString(),
     })
-  }
-
-  const stream = request.stream === true
-  const payload: Json = { ...request, model: route.route }
-
-  for (const key of CLIENT_ONLY) delete payload[key]
-  if (stream) {
-    const options =
-      request.stream_options && typeof request.stream_options === 'object'
-        ? (request.stream_options as Json)
-        : {}
-
-    payload.stream_options = { ...options, include_usage: true }
   }
 
   const metadata: Record<string, string> = { user_id: caller.userId, plan: caller.plan }
@@ -174,6 +163,11 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
       })
       .catch(() => undefined)
   }
+  const failed = async () => {
+    await record(FAILED)
+
+    return aiErrorResponse('unavailable')
+  }
 
   let upstream: Response
 
@@ -185,14 +179,14 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
         'cf-aig-authorization': `Bearer ${settings.token}`,
         'cf-aig-metadata': JSON.stringify(metadata),
         'cf-aig-collect-log-payload': 'false',
+        'cf-aig-skip-cache': 'true',
       },
-      body: JSON.stringify(payload),
+      redirect: 'error',
+      body: JSON.stringify(gatewayPayload(request, route)),
       signal: input.signal,
     })
   } catch {
-    await record(502)
-
-    return aiErrorResponse('unavailable')
+    return failed()
   }
 
   if (!upstream.ok) {
@@ -203,52 +197,52 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
   }
 
   const id = `mexerica-${randomUUID()}`
+  const streamed = (upstream.headers.get('content-type') ?? '').includes('text/event-stream')
 
-  if (!stream) {
-    let json: Json
+  if (request.stream !== true || !streamed) {
+    const json: unknown = await upstream.json().catch(() => null)
+    const answer = request.stream === true ? null : scrubCompletion(json, id, route.id)
 
-    try {
-      json = (await upstream.json()) as Json
-    } catch {
-      await record(502)
-
-      return aiErrorResponse('unavailable')
-    }
-    usage = json.usage as Json | undefined
+    if (!answer) return failed()
+    usage = answer.usage as Json | undefined
     await record(upstream.status)
 
-    return Response.json(scrub(json, id, route.id), { headers: { 'cache-control': 'no-store' } })
+    return Response.json(answer, { headers: { 'cache-control': 'no-store' } })
   }
 
   const reader = upstream.body?.getReader()
 
-  if (!reader) {
-    await record(502)
-
-    return aiErrorResponse('unavailable')
-  }
+  if (!reader) return failed()
   const decoder = new TextDecoder()
   const encoder = new TextEncoder()
-  let buffer = ''
+  const parser = sseParser()
+  let finished = false
 
-  // Only data lines and the blank lines between events go on; comments, ids and event names stop here.
-  const line = (raw: string): string | null => {
-    const text = raw.endsWith('\r') ? raw.slice(0, -1) : raw
+  /** The events as the caller sees them; a bad or failed event ends the stream with our error. */
+  const relay = (events: SseEvent[]) => {
+    const out: string[] = []
 
-    if (text === '') return ''
-    if (!text.startsWith('data:')) return null
-    const data = text.slice(5).trim()
+    for (const event of events) {
+      if (finished) break
+      if (event.done) {
+        out.push('data: [DONE]')
+        finished = true
+        continue
+      }
+      const chunk = 'data' in event ? scrubCompletion(event.data, id, route.id) : null
 
-    if (data === '[DONE]') return 'data: [DONE]'
-    try {
-      const chunk = JSON.parse(data) as Json
+      if (!chunk) {
+        out.push(`data: ${JSON.stringify(errorBody('unavailable'))}`)
+        finished = true
+        usage = undefined
 
-      if (chunk.usage && typeof chunk.usage === 'object') usage = chunk.usage as Json
-
-      return `data: ${JSON.stringify(scrub(chunk, id, route.id))}`
-    } catch {
-      return null
+        return { text: out, failed: true }
+      }
+      if (chunk.usage) usage = chunk.usage as Json
+      out.push(`data: ${JSON.stringify(chunk)}`)
     }
+
+    return { text: out, failed: false }
   }
 
   const body = new ReadableStream<Uint8Array>({
@@ -257,28 +251,20 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
       try {
         for (;;) {
           const { done, value } = await reader.read()
+          const events = done
+            ? [...parser.take(decoder.decode()), ...parser.end()]
+            : parser.take(decoder.decode(value, { stream: true }))
+          const { text, failed: bad } = relay(events)
 
-          if (done) {
-            buffer += decoder.decode()
-            const last = buffer ? line(buffer) : null
-
-            if (last) controller.enqueue(encoder.encode(`${last}\n\n`))
-            await record(upstream.status)
+          if (text.length > 0) controller.enqueue(encoder.encode(`${text.join('\n\n')}\n\n`))
+          if (bad || finished || done) {
+            await record(bad || !finished ? FAILED : upstream.status)
+            await reader.cancel().catch(() => undefined)
             controller.close()
 
             return
           }
-          buffer += decoder.decode(value, { stream: true })
-          const lines = buffer.split('\n')
-
-          buffer = lines.pop() ?? ''
-          const out = lines.map(line).filter((l): l is string => l !== null)
-
-          if (out.length > 0) {
-            controller.enqueue(encoder.encode(`${out.join('\n')}\n`))
-
-            return
-          }
+          if (text.length > 0) return
         }
       } catch {
         await record(499)
@@ -291,10 +277,5 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
     },
   })
 
-  return new Response(body, {
-    headers: {
-      'content-type': 'text/event-stream; charset=utf-8',
-      'cache-control': 'no-store',
-    },
-  })
+  return new Response(body, { headers: SSE_HEADERS })
 }
