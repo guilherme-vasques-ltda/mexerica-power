@@ -378,6 +378,12 @@ Additional inherited file modified to mount the connection names API:
 
 - apps/backend/src/routes/teams.ts
 
+Additional inherited files modified to show and rename connection names in the
+Desktop:
+
+- apps/desktop/src/views/settings/McpServerCard.tsx
+- apps/desktop/src/views/settings/McpServersSection.tsx
+
 Additional inherited files modified to disable direct Google OAuth by default:
 
 - apps/backend/src/lib/personal-credentials/google.ts
@@ -658,6 +664,36 @@ Modified inherited paths for the Mexerica runtime image and release feed:
 - apps/runtime/openab/crates/openab-gateway/src/adapters/console/console.js
 - apps/runtime/openab/crates/openab-gateway/src/adapters/console/index.html
 
+Additional inherited files modified to keep AWS by OIDC role and Tailscale by
+OIDC trust credential off until their setup names this server's issuer:
+
+- apps/backend/src/routes/aws-accounts/bind.ts
+- apps/backend/src/routes/tailscale-clients.ts
+- apps/desktop/src/views/bind-account/forms-access.tsx
+- apps/desktop/src/views/bind-account/use-token-state.ts
+- apps/desktop/src/views/iam/shared.tsx
+- apps/desktop/src/views/cloud/connector-suggestions.test.ts
+
+Additional inherited files modified so the bot, OAuth clients, passkeys and
+sign-in links use the Mexerica addresses:
+
+- apps/backend/src/config/core.ts
+- apps/backend/src/lib/agent/builtin-skills/linear-skill.test.ts
+- apps/backend/src/lib/agent/builtin-skills/skills/architecture-diagram/SKILL.md
+- apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md
+- apps/backend/src/lib/agent/builtin-skills/skills/linear/scripts/issue-create.sh
+- apps/backend/src/lib/agent/builtin-skills/skills/nuphos-api/references/gui-routes.md
+- apps/backend/src/lib/byos/plaud.ts
+- apps/backend/src/lib/byos/posthog-oauth.ts
+- apps/backend/src/lib/identity/google.ts
+- apps/backend/src/lib/identity/mfa-passkeys.ts
+- apps/backend/src/lib/identity/mfa.test.ts
+- apps/backend/src/routes/agent/chat-channel-messages.ts
+- apps/backend/src/routes/agent/chat-system-messages.ts
+- apps/backend/src/routes/auth-native.test.ts
+- apps/backend/src/routes/auth-social.test.ts
+- apps/backend/src/routes/cli-auth.ts
+
 Inherited files modified to check each Bot's permissions on a connection before a
 call reaches it, and to edit those permissions in the Bot's details:
 
@@ -675,6 +711,12 @@ call reaches it, and to edit those permissions in the Bot's details:
 - apps/desktop/src/api/window-app.ts
 - apps/desktop/src/components/channels/BotAccessSection.tsx
 - apps/desktop/src/i18n/locales/*.json
+
+Modified paths for the Mexerica phone app ids in push registration:
+
+- apps/backend/src/config/messaging.ts
+- apps/backend/src/routes/push-devices.ts
+- apps/backend/src/routes/push-devices.test.ts
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

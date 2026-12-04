@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -8,6 +9,9 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 import { mcpServersQuery } from '../../lib/query/mcp-servers'
+import { useMcpConnectionNames } from '../../mexerica/connection-name-surfaces'
+import { namedLabel } from '../../mexerica/connection-names'
+import { ConnectionRename } from '../../mexerica/ConnectionRename'
 
 import { McpServerCard } from './McpServerCard'
 import { McpServerEditorDialog } from './McpServerEditorDialog'
@@ -20,18 +24,26 @@ import type { McpServerInput, TeamMcpServer } from '../../types/mcp-servers'
 const MAX_MCP_SERVERS = 20
 
 function McpServersList({
+  teamId,
   servers,
   busyId,
   onAdd,
   onEdit,
   onDelete,
 }: {
+  teamId: string
   servers: TeamMcpServer[]
   busyId: string | null
   onAdd: () => void
   onEdit: (server: TeamMcpServer) => void
   onDelete: (server: TeamMcpServer) => void
 }) {
+  const names = useMcpConnectionNames(
+    teamId,
+    servers.map(({ id }) => id),
+    true,
+  )
+
   return (
     <>
       <div className="mb-3 flex justify-end">
@@ -54,6 +66,12 @@ function McpServersList({
             <McpServerCard
               key={server.id}
               server={server}
+              label={namedLabel(server.name, names?.get(server.id))}
+              extraAction={(() => {
+                const connection = names?.get(server.id)
+
+                return connection && <ConnectionRename connection={connection} teamId={teamId} />
+              })()}
               busy={busyId === server.id}
               onEdit={() => onEdit(server)}
               onDelete={() => onDelete(server)}
@@ -154,6 +172,7 @@ export function McpServersSection({ team }: { team: AtlasTeam | undefined }) {
       {isAdmin && listing.data && (
         <section>
           <McpServersList
+            teamId={teamId}
             servers={servers}
             busyId={busyId}
             onAdd={() => setEditor('new')}
