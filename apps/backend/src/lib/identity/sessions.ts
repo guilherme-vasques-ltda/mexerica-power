@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 import { generateOpaqueToken, hashToken } from '@/lib/oauth/tokens'
+import { closeSessionTunnels } from '@/mexerica/session-tunnels'
 
 /**
  * Sign-in sessions. Each sign-in stores one row and hands the client an opaque
@@ -128,20 +130,45 @@ export async function revokeUserSession(userId: string, id: string): Promise<boo
   if (!ObjectId.isValid(id)) return false
   const { deletedCount } = await userSessions().deleteOne({ _id: new ObjectId(id), userId })
 
-  return deletedCount === 1
+  if (deletedCount !== 1) return false
+  await closeSessionTunnels(userId, [id])
+
+  return true
+}
+
+/**
+ * Ends the sessions that match when it starts, by id: a sign-in made while it
+ * runs is neither deleted nor has its tunnel closed. When a delete fails midway,
+ * the tunnels of the sessions already deleted are still closed.
+ */
+async function revokeSessions(userId: string, filter: Record<string, unknown>): Promise<number> {
+  const ids = (
+    await userSessions()
+      .find({ ...filter, userId }, { projection: { _id: 1 } })
+      .toArray()
+  ).map((doc) => doc._id)
+  const ended: string[] = []
+
+  try {
+    for (const _id of ids) {
+      const { deletedCount } = await userSessions().deleteOne({ _id, userId })
+
+      if (deletedCount === 1) ended.push(_id.toHexString())
+    }
+  } finally {
+    if (ended.length) await closeSessionTunnels(userId, ended)
+  }
+
+  return ended.length
 }
 
 /** Signs out every other device; returns how many sessions ended. */
 export async function revokeOtherUserSessions(userId: string, keepId: string): Promise<number> {
   if (!ObjectId.isValid(keepId)) return 0
-  const { deletedCount } = await userSessions().deleteMany({
-    userId,
-    _id: { $ne: new ObjectId(keepId) },
-  })
 
-  return deletedCount
+  return await revokeSessions(userId, { _id: { $ne: new ObjectId(keepId) } })
 }
 
 export async function revokeAllUserSessions(userId: string): Promise<void> {
-  await userSessions().deleteMany({ userId })
+  await revokeSessions(userId, {})
 }

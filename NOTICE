@@ -602,6 +602,19 @@ Modified inherited paths for the product web addresses:
 - apps/desktop/src/lib/whatsNew.ts
 - apps/desktop/src/views/settings/VaultSection.tsx
 
+Modified inherited paths for conversation access on a shared computer and for
+closing a computer's connection when its sign-in session is revoked:
+
+- apps/backend/src/lib/agent/db/access.test.ts
+- apps/backend/src/lib/agent/db/access.ts
+- apps/backend/src/lib/agent/db/conversations-read-link.test.ts
+- apps/backend/src/lib/agent/db/conversations.ts
+- apps/backend/src/lib/agent/devices/conversation-computer.test.ts
+- apps/backend/src/lib/agent/devices/conversation-computer.ts
+- apps/backend/src/lib/claude-code-preview/runtime-desktop-invitee.test.ts
+- apps/backend/src/lib/identity/sessions.ts
+- apps/backend/src/routes/agent/routes-device-runtime.ts
+
 Bot templates bundled with the Desktop app:
 
 The template catalog no longer reads the nuphos/bot-templates repository. The

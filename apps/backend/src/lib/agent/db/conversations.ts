@@ -1,10 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // From the registry-free stamp module, NOT runtime.ts — runtime pulls the
 // provider registry, whose native adapter reaches identity.ts and back into
 // this file (import cycle).
 import { resolveForNewSession } from '@/lib/agent/memory-slots/session-stamp'
 import { AppError } from '@/lib/errors'
 
-import { canReplyIn } from '../devices/conversation-computer'
 import { fallbackTitle } from '../title-fallback'
 
 import { initialReadGrants, readableConversationScope } from './access'
@@ -252,21 +252,18 @@ export async function setMessageFeedback(args: {
 }
 
 /**
- * Conversation readable by the viewer in a verified team: shared with them, or
- * opened by link on a computer they may use. Only their own without a team.
+ * Conversation readable by the viewer in a verified team: shared with them, by
+ * link as in their list; using its computer opens nothing more. Only their own
+ * without a team.
  */
 export async function getReadableConversation(
   sessionId: string,
   viewerUserId: string,
   teamId?: string,
 ): Promise<AgentConversation | null> {
-  const scope = readableConversationScope({ sessionId }, viewerUserId, teamId)
-  const shared = await agentConversations().findOne(scope)
-
-  if (shared || !scope.teamId) return shared
-  const other = await agentConversations().findOne({ sessionId, teamId: scope.teamId })
-
-  return other && (await canReplyIn(other, viewerUserId)) ? other : null
+  return await agentConversations().findOne(
+    readableConversationScope({ sessionId }, viewerUserId, teamId),
+  )
 }
 
 /** The session's newest assistant message, read alone: a long transcript runs to hundreds of MB. */
