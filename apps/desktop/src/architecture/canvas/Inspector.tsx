@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Trash2 as Trash2Icon } from 'lucide-react'
 
 import { fieldClass } from '../../components/ui/input-group'
 import { AppSelect } from '../../components/ui/select'
 import { UiIcon } from '../../components/ui/ui-icon'
 import { t } from '../../i18n'
+import { WEB_BASE_URL } from '../../lib/webBaseUrl'
 
 import { COLOR_SWATCHES, KIND_OPTIONS, PRIMARY, kindFromUrl } from './helpers'
 import { btn, lbl } from './styles'
@@ -95,7 +97,7 @@ export function Inspector({
 
       <label style={lbl}>{t('Link (open on double-click)')}</label>
       <input
-        placeholder="https://nuphos.ai/teams/…"
+        placeholder={`${WEB_BASE_URL}/teams/…`}
         value={node.url ?? ''}
         onFocus={() => {
           inspectorDirtyRef.current = false

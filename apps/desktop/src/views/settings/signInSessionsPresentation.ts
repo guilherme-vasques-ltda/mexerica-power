@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../i18n/index.ts'
+import { WEB_BASE_URL } from '../../lib/webBaseUrl.ts'
 
 import type { SignInSession } from '../../types'
 
@@ -35,8 +36,9 @@ export function sessionDevice(session: Pick<SignInSession, 'client' | 'userAgent
   if (Object.hasOwn(APPS, app)) return APPS[app]
   const ua = session.userAgent ?? ''
 
-  // The nuphos.ai web sign-in reaches the backend from the website's server.
-  if (!session.client && /^(node|undici)\b/i.test(ua)) return t('Web sign-in (nuphos.ai)')
+  // A web sign-in reaches the backend from the website's server.
+  if (!session.client && /^(node|undici)\b/i.test(ua))
+    return t('Web sign-in (nuphos.ai)').replace('nuphos.ai', new URL(WEB_BASE_URL).host)
   const browser = BROWSERS.find(([re]) => re.test(ua))?.[1]
   const system = SYSTEMS.find(([re]) => re.test(ua))?.[1]
 

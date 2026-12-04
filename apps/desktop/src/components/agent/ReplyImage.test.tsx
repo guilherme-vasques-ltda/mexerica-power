@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 
 import { test } from 'bun:test'
@@ -80,4 +81,30 @@ test('any other failure still offers Retry', async () => {
   const { retry } = await shown(() => Promise.reject(new Error('offline')))
 
   assert.equal(retry, true)
+})
+
+test('a markdown image on the origin servers is not requested; its caption stays', async () => {
+  const { MarkdownImage } = await import('./ReplyImage')
+  const container = dom.document.createElement('div')
+
+  dom.document.body.append(container)
+  const root = createRoot(container as unknown as HTMLElement)
+
+  await act(async () => {
+    root.render(
+      createElement('div', null, [
+        createElement(MarkdownImage, {
+          key: 'a',
+          src: 'https://nuphos.ai/_reply-images/x',
+          alt: 'notes',
+        }),
+        createElement(MarkdownImage, { key: 'b', src: 'https://example.test/a.png', alt: 'ok' }),
+      ]),
+    )
+  })
+  const sources = [...container.querySelectorAll('img')].map((img) => img.getAttribute('src'))
+
+  assert.deepEqual(sources, ['https://example.test/a.png'])
+  assert.match(container.textContent ?? '', /notes/)
+  root.unmount()
 })

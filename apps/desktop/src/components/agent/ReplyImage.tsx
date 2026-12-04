@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect, useState } from 'react'
 
 import { api } from '../../api'
 import { parseAtlasError } from '../../api/errors'
 import { t } from '../../i18n'
+import { isOriginHostUrl } from '../../mexerica/origin-host-guard'
 import { toast } from '../ui/toast'
 
 import { MediaPreview } from './panel/MediaPreview'
@@ -44,6 +46,7 @@ export function MarkdownImage({
   const [preview, setPreview] = useState<number | null>(null)
 
   if (!src) return null
+  if (isOriginHostUrl(src)) return alt?.trim() ? <span>{alt}</span> : null
   const name = alt?.trim() ? alt : (src.split(/[?#]/)[0].split('/').pop() ?? t('Image'))
 
   return (
