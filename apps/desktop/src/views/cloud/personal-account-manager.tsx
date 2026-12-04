@@ -8,6 +8,7 @@ import { INLINE_LINK } from '../../components/ui/inline-link'
 import { toast } from '../../components/ui/toast'
 import { useTeamRole } from '../../hooks/useTeamRole'
 import { t } from '../../i18n'
+import { usePersonalConnectionNames } from '../../mexerica/connection-name-surfaces'
 import { GmailAccountRename } from '../../mexerica/GmailAccountRename'
 import { canConnectGoogle } from '../../mexerica/google-direct-oauth'
 import { refreshGmailAccounts, useGmailAccounts } from '../../mexerica/use-gmail-accounts'
@@ -71,6 +72,12 @@ export function PersonalAccountManager({
   const name = nameOf(provider)
   const accounts = credentialsFor(credentials, provider, teamId)
   const hasUsableAccount = accounts.some((account) => account.available !== false)
+  const named = usePersonalConnectionNames(
+    teamId,
+    provider,
+    accounts.map(({ id }) => id),
+    provider !== 'gmail' || namedGmail === null,
+  )
   const canConnect = !isGoogle(provider) || canConnectGoogle(googleClient)
   const needsTeamClient = !hasUsableAccount && needsTeamGoogleClient(provider, googleClient)
 
@@ -116,7 +123,7 @@ export function PersonalAccountManager({
             canConnect &&
             (!hasUsableAccount || Boolean(namedGmail) || MULTI_ACCOUNT_PROVIDERS.includes(provider))
           }
-          displayNames={namedGmail?.accounts}
+          displayNames={namedGmail?.accounts ?? named?.displayNames}
           extraAction={
             namedGmail
               ? (id) => {
@@ -124,7 +131,7 @@ export function PersonalAccountManager({
 
                   return account && <GmailAccountRename account={account} teamId={teamId} />
                 }
-              : undefined
+              : named?.extraAction
           }
           onDisconnect={setDisconnecting}
           onConnectAnother={() => void connect()}
