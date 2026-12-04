@@ -43,7 +43,9 @@ describe('Box CLI installer', () => {
   test('the installer is fetched without redirects into a file, and a failed fetch fails the step', () => {
     expect(BOX_INSTALL_COMMAND).toContain('--max-redirs 0')
     expect(BOX_INSTALL_COMMAND).toContain(`-w '%{http_code}'`)
-    expect(BOX_INSTALL_COMMAND).toContain(')" = 200 ]')
+    // Its own line, so a download cut after a 200 header still stops the step under set -e.
+    expect(BOX_INSTALL_COMMAND).toContain('\n[ "$cli_status" = 200 ]\n')
+    expect(BOX_INSTALL_COMMAND).toContain('MEXERICA_INSTALL_ALIAS=1 sh "$cli_installer"')
     expect(BOX_INSTALL_COMMAND).not.toMatch(/MEXERICA_CLI_INSTALL_URL"\s*\|/u)
     expect(BOX_INSTALL_COMMAND.startsWith('set -e\n')).toBe(true)
   })
