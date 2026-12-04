@@ -1095,5 +1095,14 @@
   "PUT /vault/items/:name": "user",
   "GET /agent/devices/:deviceId/agents/vault-tokens": "user",
   "PUT /agent/devices/:deviceId/agents/vault-token": "user",
-  "PUT /agent/devices/:deviceId/agents/:agent{[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}}/vault-token": "user"
+  "PUT /agent/devices/:deviceId/agents/:agent{[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}}/vault-token": "user",
+  "GET /composio-connections/callback": "public",
+  "GET /teams/:teamId/composio-connections": "member",
+  "POST /teams/:teamId/composio-connections/start": "member",
+  "POST /teams/:teamId/composio-connections/complete": "member",
+  "DELETE /teams/:teamId/composio-connections/:id": "member",
+  "GET /teams/:teamId/composio-catalog-actions/connections": "member",
+  "GET /teams/:teamId/composio-catalog-actions/actions/:action": "member",
+  "POST /teams/:teamId/composio-catalog-actions/search": "member",
+  "POST /teams/:teamId/composio-catalog-actions/execute": "member"
 }

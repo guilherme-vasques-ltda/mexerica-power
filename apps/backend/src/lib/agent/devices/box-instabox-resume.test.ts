@@ -59,6 +59,19 @@ test('waking a paused Box goes through the same limit', async () => {
   expect(checked).toEqual([[teamId, { sandboxId: 'm_paused' }]])
 })
 
+test('without a CLI installer an existing Box still resumes and wakes, since neither installs', async () => {
+  const savedInstaller = config.agent.cliInstallUrl
+
+  config.agent.cliInstallUrl = undefined
+  try {
+    await expect(resumeBox('u1', 'd1')).rejects.toMatchObject({ status: 402 })
+    await expect(wakeBox('u1', 'd1')).rejects.toMatchObject({ status: 402 })
+  } finally {
+    config.agent.cliInstallUrl = savedInstaller
+  }
+  expect(checked).toHaveLength(2)
+})
+
 test('a plain resume is refused while an update restarts the host', async () => {
   const updating = {
     ...paused,

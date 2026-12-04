@@ -113,6 +113,9 @@ export function executeComposioTool(args: {
   })
 }
 
+/** The login saved when the provider profile could not be read; it identifies no account. */
+export const UNVERIFIED_COMPOSIO_LOGIN = 'Google account'
+
 /** Whether the member finished connecting, and the Google account they connected. */
 export async function composioConnection(
   provider: GoogleProvider,
@@ -133,7 +136,7 @@ export async function composioConnection(
   }).catch(() => null)
   const email = profile?.successful ? PROFILE[provider].email(profile.data) : null
 
-  return { login: typeof email === 'string' && email ? email : 'Google account' }
+  return { login: typeof email === 'string' && email ? email : UNVERIFIED_COMPOSIO_LOGIN }
 }
 
 /**
@@ -203,7 +206,7 @@ export async function stagedComposioConnection(
   }
   if (
     provider === 'gmail' &&
-    connection.login === 'Google account' &&
+    connection.login === UNVERIFIED_COMPOSIO_LOGIN &&
     (await legacyGmailAccount(pending.userId, teamId))
   ) {
     await deleteComposioAccount(accountId).catch(() => undefined)

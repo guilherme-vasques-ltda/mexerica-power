@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The desktop of a conversation's Box, streamed to the conversation's owner:
 // the client's WebSocket carries RFB bytes as base64 text frames, which the
 // device tunnel relays to the host's VNC server for that display: a Box's Xvnc,
@@ -117,7 +118,10 @@ async function ownedDesktopHost(
   const conversation = await getReadableConversation(owner, userId, teamId)
 
   if (!conversation || conversation.teamId !== teamId) throw notFound()
-  const ref = conversation.runtimeId ? parseLocalRuntimeId(conversation.runtimeId) : undefined
+  // A group chat runs on no computer (its Bots run on their own): a computer it once recorded
+  // opens nothing, or replying in the group would reach that computer's desktop.
+  const runtimeId = conversation.kind === 'channel' ? undefined : conversation.runtimeId
+  const ref = runtimeId ? parseLocalRuntimeId(runtimeId) : undefined
 
   if (device && device !== ref?.deviceId) {
     const other = await cardComputer(conversation, device, display, userId)
@@ -126,7 +130,7 @@ async function ownedDesktopHost(
 
     return desktopHost(other.ref, owner, presence, other.invited)
   }
-  if (!ref || !conversation.runtimeId) throw notFound()
+  if (!ref || !runtimeId) throw notFound()
   if (conversation.userId !== userId) {
     const invited =
       display === undefined
@@ -138,7 +142,7 @@ async function ownedDesktopHost(
     return desktopHost(ref, owner, presence, invited)
   }
   // The same access the runtime terminal requires; a local runtime admits only its owner.
-  await requireRuntimeInstance(teamId, conversation.runtimeId, userId)
+  await requireRuntimeInstance(teamId, runtimeId, userId)
 
   return desktopHost(ref, owner, presence)
 }

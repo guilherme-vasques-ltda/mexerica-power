@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import ai.nuphos.android.data.BackendOrigin
@@ -21,6 +22,19 @@ class MobileOnboardingGateTest {
     private val member = Team(id = "t2", name = "Hooli", isOwner = false, role = "EDITOR")
     private val cloud = BackendOrigin.DEFAULT
     private val selfHosted = "https://nuphos.example.com"
+
+    @Test fun cloudTourIsOffByDefault() {
+        val override = MobileOnboardingSwitch.enabledForTests
+        try {
+            MobileOnboardingSwitch.enabledForTests = null
+            assertFalse("The cloud tour stays off: this app offers no free computer yet", MobileOnboardingSwitch.CLOUD_TOUR_ENABLED)
+            assertFalse("Without a test override the entry is off", MobileOnboardingSwitch.enabled)
+            assertEquals("Off, even the default server goes Home without asking it", Decision.Home(settle = false),
+                MobileOnboardingGate.known(MobileOnboardingSwitch.enabled, cloud, anyServer = true, settled = false, launchCached = false))
+        } finally {
+            MobileOnboardingSwitch.enabledForTests = override
+        }
+    }
 
     @Test fun decidesAsIos() {
         assertEquals("A new account (no workspace, no invitation) is onboarded",
@@ -50,9 +64,7 @@ class MobileOnboardingGateTest {
         assertNull("A new Cloud account is checked", known())
     }
 
-    @Test fun switchIsDebugOnly() {
-        assertTrue("Debug builds have the entry", MobileOnboardingSwitch.entryEnabled(debug = true))
-        assertFalse("Release builds stay off until the tour has all its pages", MobileOnboardingSwitch.entryEnabled(debug = false))
+    @Test fun onlyDebugReadsExtras() {
         assertTrue(MobileOnboardingSwitch.anyServer("1", debug = true))
         assertTrue(MobileOnboardingSwitch.anyServer("true", debug = true))
         assertFalse(MobileOnboardingSwitch.anyServer(null, debug = true))
@@ -62,6 +74,14 @@ class MobileOnboardingGateTest {
         assertNull(MobileOnboardingSwitch.tourPage(-1, debug = true))
         assertNull(MobileOnboardingSwitch.tourPage(null, debug = true))
         assertNull("Release builds read no extras", MobileOnboardingSwitch.tourPage(1, debug = false))
+        val walk = ai.nuphos.android.session.ClaimWalk(naming = true, create = true)
+        MobileOnboardingSwitch.capture("1", 4, walk, debug = false)
+        assertFalse(MobileOnboardingSwitch.anyServer)
+        assertNull(MobileOnboardingSwitch.tourPage)
+        assertEquals("Release builds never walk the claim page", ai.nuphos.android.session.ClaimWalk(), MobileOnboardingSwitch.claimWalk)
+        MobileOnboardingSwitch.capture("1", 4, walk, debug = true)
+        assertEquals(walk, MobileOnboardingSwitch.claimWalk)
+        MobileOnboardingSwitch.capture(null, null, debug = true)
     }
 
     @Test fun accountsAreUniquePerServerAndUser() {

@@ -1,5 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-//! New releases: the TUI checks for one on start, and `nuphos update`
+//! New releases: the TUI checks for one on start, and `mexerica update`
 //! installs it by running the install script from that release's tag, so
 //! what runs is what shipped with it rather than whatever is on main.
 
@@ -58,21 +58,21 @@ pub fn check_enabled() -> bool {
 pub async fn update() -> Result<i32> {
     let current = env!("CARGO_PKG_VERSION");
     if !UPDATES_ENABLED {
-        println!("nuphos {current}: automatic updates are off in this build. To update, build the CLI from source.");
+        println!("mexerica {current}: automatic updates are off in this build. To update, build the CLI from source.");
         return Ok(0);
     }
     let latest = latest().await.ok_or_else(|| anyhow!("could not look up the newest release at {}", latest_url()))?;
     if !is_newer(&latest) {
-        println!("nuphos {current} is up to date.");
+        println!("mexerica {current} is up to date.");
         return Ok(0);
     }
     let exe = std::env::current_exe()?.canonicalize()?;
-    let Some(dir) = exe.parent() else { bail!("cannot tell where nuphos is installed") };
-    println!("Updating nuphos {current} → {latest}");
+    let Some(dir) = exe.parent() else { bail!("cannot tell where mexerica is installed") };
+    println!("Updating mexerica {current} → {latest}");
     let status = std::process::Command::new("sh")
         .arg("-c")
         .arg(format!(
-            "curl -fsSL https://raw.githubusercontent.com/nuphos/nuphos/cli-v{latest}/apps/cli/install.sh | sh"
+            "curl -fsSL https://raw.githubusercontent.com/guilherme-vasques-ltda/mexerica-power/cli-v{latest}/apps/cli/install.sh | sh"
         ))
         .env("NUPHOS_INSTALL_DIR", dir)
         .env("NUPHOS_VERSION", &latest)

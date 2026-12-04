@@ -2,7 +2,7 @@
 
 # Mexerica CLI
 
-`nuphos` is the terminal client for Mexerica agents. It talks to the
+`mexerica` is the terminal client for Mexerica agents. It talks to the
 same API as the desktop and iOS apps (`POST /agent/chat` and its event stream),
 and its layout follows the Codex CLI: it takes over the whole terminal, the
 conversation scrolls above a composer pinned to the bottom, and a reply streams
@@ -17,13 +17,17 @@ Linux, run from `apps/cli`:
 ```sh
 cargo build --release --locked
 (umask 077; mkdir -p "$HOME/.local/share/mexerica/bin")
-install -m 700 target/release/nuphos "$HOME/.local/share/mexerica/bin/nuphos"
-MEXERICA_CLI="$HOME/.local/share/mexerica/bin/nuphos"
+install -m 700 target/release/mexerica "$HOME/.local/share/mexerica/bin/mexerica"
+ln -f "$HOME/.local/share/mexerica/bin/mexerica" "$HOME/.local/share/mexerica/bin/nuphos"
+MEXERICA_CLI="$HOME/.local/share/mexerica/bin/mexerica"
 ```
 
 The fork's installer uses that private location by default and does not
-modify PATH or shell profiles. Do not use the Nuphos installer or put
-Mexerica's `nuphos` on a shared PATH. Automatic updates are off.
+modify PATH or shell profiles. It installs the CLI as `mexerica` and, under
+the command's old name, as `nuphos`, which keeps working for now and says so
+on a terminal; the server's join command and services still start `nuphos`.
+Do not use the Nuphos installer or put Mexerica's CLI on a shared PATH.
+Automatic updates are off.
 
 ## Usage
 
@@ -179,7 +183,8 @@ with status 0 under launchd, which restarts only a failed exit. Its log is
 `~/Library/Logs/mexerica-agent.log`; `launchctl bootout gui/$(id -u)/computer.mexerica.agent`
 stops it. To remove the service, remove only its `computer.mexerica.agent.plist`.
 To remove the CLI after stopping its service, remove only
-`~/.local/share/mexerica/bin/nuphos` (or the private path where you installed it).
+`~/.local/share/mexerica/bin/mexerica` and `~/.local/share/mexerica/bin/nuphos`
+(or the private path where you installed it).
 
 ### Your own model provider
 

@@ -7,6 +7,7 @@
 // same selection gate + vending logic.
 import { getAgentCredentialOptions } from '@/routes/agent/credential-options'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
+import { withCatalogEntries } from '@/mexerica/composio-catalog-prompt'
 import { catalogGmailAccess } from '@/mexerica/gmail-catalog'
 
 import { personalCredentialDetails, setupHint, vended, vendedAccountHint } from './credential-hints'
@@ -302,7 +303,7 @@ export async function listSessionCredentials(
       ? await catalogGmailAccess(agent, teamId)
       : undefined
 
-    if (!gmail) return partitionCredentials(selection, options)
+    if (!gmail) return withCatalogEntries(agent, teamId, partitionCredentials(selection, options))
     const listed = partitionCredentials(selection, {
       ...options,
       personalCredentials: options.personalCredentials.filter(
@@ -312,7 +313,7 @@ export async function listSessionCredentials(
 
     listed.selected.push(...gmailEntries(gmail))
 
-    return listed
+    return withCatalogEntries(agent, teamId, listed)
   }
   const [ownerSelection, ownerOptions] = await Promise.all([
     getAgentCredentialAccess({ ...agent, userId: owner }, teamId),

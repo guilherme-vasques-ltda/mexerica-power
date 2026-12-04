@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Every TUI action as a command scripts and other agents can run: `exec` sends
 //! a message and prints the reply; `team`, `agents` (with `--session` or
 //! `--default`) and `model` list without a value and switch with one.
@@ -130,7 +131,7 @@ pub async fn login_runtime(ctx: &Ctx, name: &str) -> Result<()> {
 async fn sign_in_runtime(ctx: &Ctx, runtime: &Value) -> Result<()> {
     let team = ctx.team_id();
     let id = runtime["id"].as_str().unwrap_or_default();
-    let retry = format!("Try again with `nuphos agents '{}' --login`.", label(runtime));
+    let retry = format!("Try again with `mexerica agents '{}' --login`.", label(runtime));
     let deadline = Instant::now() + SIGN_IN_TIMEOUT;
     let wait = |what: &str| -> Result<()> {
         if Instant::now() > deadline {
@@ -334,7 +335,7 @@ pub async fn exec(
             body["agentRuntime"] = r["provider"].clone();
         }
     } else if runtime.is_some() {
-        bail!("--agent picks the runtime for a new task; use `nuphos agents NAME --session ID` to move one.");
+        bail!("--agent picks the runtime for a new task; use `mexerica agents NAME --session ID` to move one.");
     }
 
     let (sender, mut rx) = unbounded_channel();
@@ -437,7 +438,7 @@ pub async fn exec(
         eprintln!("task {session_id}");
     }
     if let Some(error) = error {
-        eprintln!("nuphos: {}", clean(&error));
+        eprintln!("mexerica: {}", clean(&error));
         return Ok(1);
     }
     Ok(if denied { 2 } else { 0 })

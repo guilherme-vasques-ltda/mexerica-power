@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 import { requireAuth } from '@/middleware/auth/core'
 
 import { catalogQuery, createComposioCatalog, toolkitSlug } from './composio-catalog'
+import { composioConnectionCallbackUrl } from './composio-connections'
 
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -32,7 +33,14 @@ export function createComposioCatalogRoutes(
   })
 
   app.get('/capabilities', requireAuth, requireCatalogSession, (c) =>
-    c.json(available() ? { composioCatalog: true } : {}),
+    c.json(
+      available()
+        ? {
+            composioCatalog: true,
+            ...(composioConnectionCallbackUrl() ? { composioConnections: true } : {}),
+          }
+        : {},
+    ),
   )
 
   app.get('/services', requireAuth, requireCatalogSession, async (c) => {
