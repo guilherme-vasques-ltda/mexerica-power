@@ -657,6 +657,24 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/routes/auth-social.test.ts
 - apps/backend/src/routes/cli-auth.ts
 
+Inherited files modified to check each Bot's permissions on a connection before a
+call reaches it, and to edit those permissions in the Bot's details:
+
+- apps/backend/src/index-app.ts
+- apps/backend/src/lib/agent/tools-sessions.test.ts
+- apps/backend/src/lib/agent/tools-sessions.ts
+- apps/backend/src/lib/mcp/proxy.test.ts
+- apps/backend/src/lib/mcp/proxy.ts
+- apps/backend/src/routes/composio.test.ts
+- apps/backend/src/routes/personal-credentials.ts
+- apps/backend/src/routes/route-access.json
+- apps/desktop/electron/main/channels-app.ts
+- apps/desktop/electron/preload-parts/api-k8s-app.ts
+- apps/desktop/src/api/app-api.ts
+- apps/desktop/src/api/window-app.ts
+- apps/desktop/src/components/channels/BotAccessSection.tsx
+- apps/desktop/src/i18n/locales/*.json
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
