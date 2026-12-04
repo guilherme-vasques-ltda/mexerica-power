@@ -4,6 +4,8 @@ import { publicBackendUrl } from '@/lib/claude-code-preview/runtime-backend-url'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { requirePersonalKeyMasking } from './composio-personal-key'
+
 import type { createComposioCatalog } from './composio-catalog'
 import type { ObjectId } from 'mongodb'
 
@@ -211,6 +213,7 @@ export async function composioNameSource(service: string, userId: string) {
 
 /** The account Composio holds for this attempt, when it is active and exactly the one asked for. */
 export async function verifiedComposioAccount(request: Request, pending: PendingConnection) {
+  if (pending.personalKey) await requirePersonalKeyMasking(request)
   const account = await request<{
     status?: string
     user_id?: string

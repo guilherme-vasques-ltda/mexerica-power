@@ -32,9 +32,15 @@ function harness(configs: PersonalKeyConfigs = {}) {
   let accountConfig = 'ac_posthog'
   let returnError = false
   let linkStatus = 200
+  let masking: unknown = true
   let deleted = false
   const request = <T>(method: string, path: string, body?: unknown): Promise<T> => {
     calls.push({ method, path, body })
+    if (method === 'GET' && path === '/org/project/config') {
+      return masking instanceof Error
+        ? Promise.reject(masking)
+        : Promise.resolve({ mask_secret_keys_in_connected_account: masking } as T)
+    }
     if (path.startsWith('/auth_configs/')) {
       const id = path.slice('/auth_configs/'.length)
 
@@ -125,6 +131,9 @@ function harness(configs: PersonalKeyConfigs = {}) {
     failLink: (status: number) => {
       linkStatus = status
     },
+    setMasking: (value: unknown) => {
+      masking = value
+    },
     wasDeleted: () => deleted,
   }
 }
@@ -190,7 +199,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Composio hosted personal key', (
     expect(h.calls).toEqual([])
     h.setScheme('OAUTH2')
     expect((await h.app().request(path, post({ toolkit: 'posthog' }))).status).toBe(409)
-    expect(h.calls.map(({ method }) => method)).toEqual(['GET'])
+    expect(h.calls.map(({ method }) => method)).toEqual(['GET', 'GET'])
   })
 
   test.each(['posthog', 'brave_search'] as const)(
@@ -278,5 +287,42 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Composio hosted personal key', (
     h.failLink(503)
     expect((await start()).status).toBe(503)
     expect(await pendingConnections().countDocuments({ teamId: team })).toBe(1)
+  })
+
+  test('does not open a link unless project masking is explicitly enabled', async () => {
+    const h = harness({ posthog: 'ac_posthog' })
+
+    h.setMasking(false)
+    const response = await h
+      .app()
+      .request('/connections/start-personal-key', post({ toolkit: 'posthog' }))
+
+    expect(response.status).toBe(409)
+    expect(h.calls.map(({ path }) => path)).toEqual(['/org/project/config'])
+    expect(await pendingConnections().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('rereads masking before account details and never reads them when protection is unknown', async () => {
+    const h = harness({ posthog: 'ac_posthog' })
+    const body = post(await begin(h))
+
+    for (const masking of [false, undefined, 'true', new Error(marker)]) {
+      h.setMasking(masking)
+      const before = h.calls.length
+      const response = await h.app().request('/connections/complete', body)
+
+      expect(response.status).toBe(masking instanceof Error ? 503 : 409)
+      expect(await response.text()).not.toContain(marker)
+      expect(h.calls.slice(before).map(({ path }) => path)).toEqual(['/org/project/config'])
+      expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+    }
+    h.setMasking(true)
+    const before = h.calls.length
+
+    expect((await h.app().request('/connections/complete', body)).status).toBe(200)
+    expect(h.calls.slice(before).map(({ path }) => path)).toEqual([
+      '/org/project/config',
+      '/connected_accounts/ca_fixture',
+    ])
   })
 })

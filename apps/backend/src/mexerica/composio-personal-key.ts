@@ -37,6 +37,9 @@ export function definitivePersonalKeyRefusal(error: unknown) {
 }
 
 export function redactPersonalKeyError(error: unknown) {
+  if (error instanceof AppError && error.code === 'composio_service_needs_setup') {
+    return personalKeyNeedsSetup()
+  }
   const upstreamStatus = upstreamStatusOf(error)
 
   return new AppError(
@@ -47,11 +50,25 @@ export function redactPersonalKeyError(error: unknown) {
   )
 }
 
+export async function requirePersonalKeyMasking(request: Request) {
+  const settings = await request<{ mask_secret_keys_in_connected_account?: unknown }>(
+    'GET',
+    '/org/project/config',
+  ).catch((error: unknown) => {
+    throw redactPersonalKeyError(error)
+  })
+
+  if (settings?.mask_secret_keys_in_connected_account !== true) {
+    throw personalKeyNeedsSetup()
+  }
+}
+
 export async function preparedPersonalKeyConfig(
   request: Request,
   toolkit: PersonalKeyToolkit,
   id: string,
 ) {
+  await requirePersonalKeyMasking(request)
   const result = await request<{
     id?: string
     auth_scheme?: string

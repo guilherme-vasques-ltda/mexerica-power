@@ -1,10 +1,12 @@
 # Conexão por chave no catálogo Composio
 
-PostHog e Brave Search usam o [Connect Link hospedado](https://docs.composio.dev/docs/tools-direct/authenticating-tools#hosted-authentication-connect-link). A pessoa digita a chave somente no formulário HTTPS do Composio. A [API de contas do Composio mascara credenciais na resposta](https://docs.composio.dev/docs/security/token-custody#default-redaction-is-an-api-boundary), inclusive para configurações próprias. O Mexerica não usa nem armazena esses campos: guarda apenas as referências da conexão após verificar que ela está ativa e pertence ao titular, ao serviço e à configuração esperados.
+PostHog e Brave Search usam o [Connect Link hospedado](https://docs.composio.dev/docs/tools-direct/authenticating-tools#hosted-authentication-connect-link). A pessoa digita a chave somente no formulário HTTPS do Composio. Em configurações próprias, a [API de contas só mascara chaves se o projeto estiver configurado para mascará-las](https://docs.composio.dev/docs/changelog/2026/04/22). O Mexerica consulta a configuração do mesmo projeto, sem cache, antes de abrir o link e novamente antes da leitura da conta. Uma resposta ausente, inválida ou desabilitada impede a leitura. O Mexerica não usa nem armazena campos de autenticação: guarda apenas as referências da conexão após verificar que ela está ativa e pertence ao titular, ao serviço e à configuração esperados.
 
 ## Estado padrão e preparo
 
 O recurso vem desligado. Em ambientes em que o catálogo e o retorno HTTPS já estão configurados, o operador pode indicar o ID de uma configuração `API_KEY` existente e habilitada para cada serviço, em `MEXERICA_COMPOSIO_POSTHOG_AUTH_CONFIG_ID` ou `MEXERICA_COMPOSIO_BRAVE_SEARCH_AUTH_CONFIG_ID`. Não coloque a chave do usuário nessas variáveis. A configuração precisa usar a chave fornecida pelo titular no Connect Link, sem credencial compartilhada. Para PostHog, a chave deve ser pessoal, com acesso de leitura mínimo e na região do projeto; uma chave de ingestão não serve. Nenhuma configuração é criada pelo Mexerica.
+
+A chave de projeto do servidor precisa permitir ler `/org/project/config`, sem permissão de alterar configurações. O Composio não oferece uma leitura atômica que condicione o GET da conta ao mascaramento: mantenha o mascaramento ligado enquanto o fluxo estiver disponível e drene-o antes de alterar a configuração no fornecedor.
 
 Esta etapa permite cadastrar e revogar a conexão, **não** usá-la em bots. O servidor bloqueia execução para essas contas mesmo com uma política de todas as ações. PostHog ainda precisa do vínculo de projeto; Brave Search, do conjunto de operações permitidas.
 
