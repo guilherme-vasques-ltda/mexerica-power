@@ -697,6 +697,58 @@ Modified paths for the Mexerica phone app ids in push registration:
 - apps/backend/src/routes/push-devices.ts
 - apps/backend/src/routes/push-devices.test.ts
 
+Additional inherited files modified so a Bot's share shortcut on Android opens
+the chat through the app's own link for the configured server:
+
+- apps/android/app/src/main/java/ai/nuphos/android/session/BotShareShortcuts.kt
+- apps/android/app/src/test/java/ai/nuphos/android/session/BotShareShortcutsTest.kt
+
+Additional inherited test adapted to the required API origin of agent tokens:
+
+- apps/backend/src/routes/board-folders.mongo.test.ts
+
+Additional inherited files modified so bot template imports keep email and
+calendar routines manual:
+
+- apps/backend/src/lib/agent/bot-import/routine-trigger.ts
+- apps/backend/src/lib/agent/bot-import/operations-events.test.ts
+
+Modified paths for the Mexerica name, art and links in the Android app:
+
+- apps/android/README.md
+- apps/android/app/src/main/java/ai/nuphos/android/MainActivity.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/components/AgentAvatar.kt
+- apps/android/app/src/main/java/ai/nuphos/android/notifications/NotificationAvatars.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/connectors/ConnectorLogo.kt
+- apps/android/app/src/main/java/ai/nuphos/android/data/ConsentInterceptor.kt
+- apps/android/app/src/main/java/ai/nuphos/android/data/NuphosApi.kt
+- apps/android/app/src/main/java/ai/nuphos/android/data/SseClient.kt
+- apps/android/app/src/main/java/ai/nuphos/android/desktop/RfbProtocol.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/ConversationModels.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/RuntimeIdentity.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/SignInSessions.kt
+- apps/android/app/src/main/java/ai/nuphos/android/notifications/LocalNotifications.kt
+- apps/android/app/src/main/java/ai/nuphos/android/notifications/PushNotifications.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/onboarding/NotificationsPage.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/BotArchive.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/OpenQuestions.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/RuntimeDetailStore.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/agent/NewBoxSheet.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chat/BrowserDockDialog.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/profile/AppIconPicker.kt
+- apps/android/app/src/main/java/ai/nuphos/android/voice/MicrophoneTake.kt
+- apps/android/app/src/main/java/ai/nuphos/android/voice/VoiceInput.kt
+- apps/android/app/src/main/java/ai/nuphos/android/voice/VoiceServices.kt
+- apps/android/app/src/main/java/ai/nuphos/android/voice/WhisperTransport.kt
+- apps/android/app/src/test/java/ai/nuphos/android/ConversationActionsTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/SessionMentionTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/SignInSessionsTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/chats/BotQuestionsTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/desktop/RfbProtocolTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/voice/VoiceInputTest.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/ChatSession.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/login/ServerSettings.kt
+
 Modified paths for the Mexerica name, art, ids and links in the iOS app (apps/ios/nuphos-ios/NubieOnboarding.json cannot carry a notice; its asset catalogs under *.xcassets are replaced art):
 
 - apps/ios/BotAvatars/BotAvatars.swift
@@ -769,6 +821,8 @@ Modified paths for the Mexerica name, art, ids and links in the iOS app (apps/io
 - apps/ios/tests/TransferFilesTests.swift
 - apps/ios/nuphos-ios/Views/Chat/TransferCard.swift
 - apps/ios/nuphos-ios/InfoPlist.xcstrings
+- apps/ios/UITests/RuntimeSetupBoxStatesUITests.swift
+- apps/ios/nuphos-ios/Models/OnboardingConnectors.swift
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

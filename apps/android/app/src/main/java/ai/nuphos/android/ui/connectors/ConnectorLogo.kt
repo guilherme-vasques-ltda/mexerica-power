@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.connectors
 
 import androidx.compose.material3.MaterialTheme
@@ -50,7 +51,7 @@ private val logos = mapOf(
 @Composable
 fun rememberConnectorImageLoader(): ImageLoader {
     val context = LocalContext.current
-    val loader = remember(context) { ImageLoader.Builder(context).components { add(SvgDecoder.Factory()) }.build() }
+    val loader = remember(context) { ImageLoader.Builder(context).components { add(ai.nuphos.android.mexerica.OriginHostGuard.imageFetcher()); add(SvgDecoder.Factory()) }.build() }
     DisposableEffect(loader) { onDispose { loader.shutdown() } }
     return loader
 }

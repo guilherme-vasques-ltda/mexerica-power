@@ -2,7 +2,8 @@ import { Checkbox } from '../components/ui/checkbox'
 import { AppSelect } from '../components/ui/select'
 import { t } from '../i18n'
 
-import { useGmailChange } from './use-gmail-accounts'
+import { gmailManagedElsewhere } from './gmail-contract'
+import { useGmailAccounts, useGmailChange } from './use-gmail-accounts'
 
 import type { GmailAccount, GmailGrant } from './gmail-contract'
 
@@ -18,10 +19,13 @@ export function BotGmailAccess({
   grant: GmailGrant
 }) {
   const save = useGmailChange(teamId)
+  const managedElsewhere = gmailManagedElsewhere(useGmailAccounts(teamId, true, botId))
   const active = accounts.find(({ id }) => id === grant.activeId)
   const grantedAccounts = accounts.filter(({ id }) => grant.ids.includes(id))
   const change = (ids: string[], activeId: string | null) =>
     save.mutate({ kind: 'grant', botId, grant: { ids, activeId, revision: grant.revision } })
+
+  if (managedElsewhere) return null
 
   return (
     <div className="space-y-2 px-3 py-2 text-xs">

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// Runtime setup says why it offers no Box, as Desktop does (#3953): a member is
@@ -24,8 +25,8 @@ final class RuntimeSetupBoxStatesUITests: XCTestCase {
     }
 
     /// The preview transport reads the file on every request, so a test can change an answer mid-run.
-    private func devices(_ answer: [String: Any]) throws {
-        responses["GET /agent/devices"] = answer
+    private func devices(_ answer: [String: Any], query: String = "") throws {
+        responses["GET /agent/devices" + query] = answer
         try JSONSerialization.data(withJSONObject: responses).write(to: live, options: .atomic)
     }
 
@@ -47,7 +48,7 @@ final class RuntimeSetupBoxStatesUITests: XCTestCase {
     func testAMemberIsToldOnlyAdministratorsRentOne() throws {
         try devices(["status": 200, "body": ["boxAvailable": true, "canCreateBox": false, "devices": []]])
         let app = openGuide()
-        XCTAssertTrue(app.staticTexts["Administrators rent computers from Nuphos."].waitForExistence(timeout: 10),
+        XCTAssertTrue(app.staticTexts["Administrators rent computers from Mexerica."].waitForExistence(timeout: 10),
                       "A member is not told why there is no Box")
         XCTAssertFalse(app.buttons["new-box"].exists, "A member is offered a Box")
         shot(app, "member")
@@ -58,9 +59,11 @@ final class RuntimeSetupBoxStatesUITests: XCTestCase {
         let app = openGuide()
         let failed = app.staticTexts["Could not load computers."]
         XCTAssertTrue(failed.waitForExistence(timeout: 10), "A failed read says nothing")
-        XCTAssertFalse(app.staticTexts["Administrators rent computers from Nuphos."].exists, "A failed read blames the role")
+        XCTAssertFalse(app.staticTexts["Administrators rent computers from Mexerica."].exists, "A failed read blames the role")
         shot(app, "failed-read")
-        try devices(["status": 200, "body": ["boxAvailable": true, "canCreateBox": true, "devices": []]])
+        // Only for the guide's own read, which asks for metrics: Home keeps reading a failed
+        // list every 3 seconds without them, and took the good answer before the tap.
+        try devices(["status": 200, "body": ["boxAvailable": true, "canCreateBox": true, "devices": []]], query: "?metrics=true")
         app.buttons["Try again"].firstMatch.tap()
         XCTAssertTrue(app.buttons["new-box"].waitForExistence(timeout: 10), "Try again did not read the list again")
         XCTAssertFalse(failed.exists, "The failure stays after a good read")
@@ -70,8 +73,8 @@ final class RuntimeSetupBoxStatesUITests: XCTestCase {
     func testADeploymentWithoutBoxesSaysNothingAboutThem() throws {
         try devices(["status": 200, "body": ["boxAvailable": false, "canCreateBox": false, "devices": []]])
         let app = openGuide()
-        XCTAssertTrue(app.links["Visit Nuphos"].waitForExistence(timeout: 10) || app.buttons["Visit Nuphos"].waitForExistence(timeout: 2))
-        XCTAssertFalse(app.staticTexts["Administrators rent computers from Nuphos."].exists, "A deployment without Boxes mentions renting one")
+        XCTAssertTrue(app.links["Visit Mexerica"].waitForExistence(timeout: 10) || app.buttons["Visit Mexerica"].waitForExistence(timeout: 2))
+        XCTAssertFalse(app.staticTexts["Administrators rent computers from Mexerica."].exists, "A deployment without Boxes mentions renting one")
         XCTAssertFalse(app.staticTexts["Could not load computers."].exists)
     }
 

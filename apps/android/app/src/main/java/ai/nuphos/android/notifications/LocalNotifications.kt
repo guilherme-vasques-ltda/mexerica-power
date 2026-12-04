@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.notifications
 
 import android.Manifest
@@ -78,7 +79,7 @@ class LocalNotifications(
         return true
     }
 
-    fun post(target: LocalNotificationTarget, title: String = "Nuphos", body: String? = null, badge: Int? = null,
+    fun post(target: LocalNotificationTarget, title: String = "Mexerica", body: String? = null, badge: Int? = null,
              sender: NotificationFace? = null): Boolean {
         if (LocalNotificationTarget.from(target.accountId, target.teamId, target.sessionId) != target ||
             account() != target.accountId || !aiAllowed() ||

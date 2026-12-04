@@ -34,7 +34,8 @@ import { appLink } from '@/mexerica/app-link'
 import { personalConnectionNameRoutes } from '@/mexerica/connection-name-routes'
 import { enforcePersonalConnectionPolicy } from '@/mexerica/connection-policy-store'
 import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
-import { legacyGmailId, requireGmailAccount } from '@/mexerica/gmail-policy'
+import { genericGmailAccount, gmailGenericEnabled } from '@/mexerica/gmail-generic'
+import { gmailAccountId, legacyGmailId, requireGmailAccount } from '@/mexerica/gmail-policy'
 import { gmailAccountRoutes } from '@/mexerica/gmail-routes'
 import { directGoogleOAuthEnabled, requireDirectGoogleOAuth } from '@/mexerica/google-direct-oauth'
 import { requireAuth } from '@/middleware/auth'
@@ -187,15 +188,18 @@ async function ownerClaims(
         throw new AppError(403, 'forbidden', 'Gmail requires a conversation in your team')
       }
 
+      const legacyId = legacyGmailId(legacy, isBot(source) ? source?.createdAt : undefined)
+
       return {
         ...claims,
         botId: source.sessionId,
-        connectionId: requireGmailAccount(
-          grant,
-          allowed,
-          legacyGmailId(legacy, isBot(source) ? source?.createdAt : undefined),
-          requested,
-        ),
+        connectionId: gmailGenericEnabled()
+          ? await genericGmailAccount(
+              { teamId: claims.tid, botId: source.sessionId, userId: claims.own },
+              gmailAccountId(grant, allowed, legacyId),
+              requested,
+            )
+          : requireGmailAccount(grant, allowed, legacyId, requested),
       }
     }
   }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.notifications
 
 import android.content.Context
@@ -37,7 +38,7 @@ internal object NotificationAvatars {
 
     private fun loader(context: Context): ImageLoader = loader ?: synchronized(this) {
         loader ?: ImageLoader.Builder(context.applicationContext)
-            .components { add(SvgDecoder.Factory()) }.build().also { loader = it }
+            .components { add(ai.nuphos.android.mexerica.OriginHostGuard.imageFetcher()); add(SvgDecoder.Factory()) }.build().also { loader = it }
     }
 
     fun bitmap(context: Context, sender: NotificationSender): Bitmap? = runCatching {

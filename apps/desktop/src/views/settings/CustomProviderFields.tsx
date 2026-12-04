@@ -7,6 +7,7 @@ import { parseAtlasError } from '../../api/errors'
 import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
+import { MARITACA_PRESET } from '../../mexerica/maritaca'
 
 import {
   compatibleKind,
@@ -140,13 +141,32 @@ export function CustomProviderFields({
     </Row>
   )
 
-  if (draft.kind === 'none') return <>{select}</>
+  const preset = opencode && (
+    <Button
+      size="sm"
+      variant="secondary"
+      type="button"
+      disabled={draft.kind === MARITACA_PRESET.kind && draft.baseUrl === MARITACA_PRESET.baseUrl}
+      onClick={() => update(MARITACA_PRESET)}
+    >
+      Maritaca AI
+    </Button>
+  )
+
+  if (draft.kind === 'none')
+    return (
+      <>
+        {select}
+        {preset}
+      </>
+    )
   const inputClass = (invalid?: string) =>
     clsx(inputClasses, 'font-mono', invalid && '!border-error')
 
   return (
     <>
       {select}
+      {preset}
       {compatible && (
         <Row modal={modal} label={t('Connection name')}>
           <input

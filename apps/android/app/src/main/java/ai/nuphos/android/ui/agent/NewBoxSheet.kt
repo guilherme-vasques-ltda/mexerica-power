@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.agent
 
 import ai.nuphos.android.R
@@ -94,7 +95,7 @@ internal fun NewBoxSheet(store: NewBoxStore, onDismiss: () -> Unit,
                 }
                 Text(stringResource(R.string.box_step1)); Text(stringResource(R.string.box_step2)); Text(stringResource(R.string.box_step3))
                 val uri = androidx.compose.ui.platform.LocalUriHandler.current
-                TextButton(onClick = { uri.openUri("https://nuphos.ai") }) { Text(stringResource(R.string.box_visit)) }
+                TextButton(onClick = { uri.openUri("https://www.mexerica.app") }) { Text(stringResource(R.string.box_visit)) }
             } else when (store.phase) {
                 NewBox.Phase.Idle -> {
                     Text(stringResource(R.string.box_body))

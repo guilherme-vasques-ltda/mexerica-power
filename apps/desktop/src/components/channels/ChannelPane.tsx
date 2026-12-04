@@ -200,7 +200,6 @@ export function ChannelPane({
               {detail && (
                 <VisualizePromptContext.Provider value={prompt.actions}>
                   <ChannelMessages
-                    botId={bot}
                     messages={messages}
                     events={detail?.timelineEvents ?? []}
                     agents={agents}

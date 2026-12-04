@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.model
 
 import ai.nuphos.android.R
@@ -363,7 +364,7 @@ object PlanLink {
             val own = java.net.URI(ai.nuphos.android.data.NuphosWeb.SITE_URL)
             if (selfHosted) {
                 if (uri.scheme != own.scheme || uri.rawAuthority != own.rawAuthority) return null
-            } else if (host != "nuphos.ai" && !host.endsWith(".nuphos.ai")) return null
+            } else if (host != own.host) return null
         } else if (uri.scheme != null) {
             return null
         }

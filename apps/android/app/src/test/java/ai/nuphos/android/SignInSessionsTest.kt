@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import ai.nuphos.android.model.SignInSession
@@ -11,12 +12,12 @@ class SignInSessionsTest {
     private fun device(client: String?, userAgent: String?) = SignInSessions.device(SignInSession("s", client = client, userAgent = userAgent))
 
     @Test fun anAppThatNamesItselfIsShownByNameOnly() {
-        assertEquals("Nuphos Desktop", device("nuphos-desktop/1.2.0", "node"))
-        assertEquals("Nuphos for Android", device("nuphos-android/1.4.0", null))
-        assertEquals("Nuphos for iOS", device("nuphos-ios/2.1.0", null))
-        assertEquals("Nuphos CLI", device("nuphos-cli/0.9.0-beta.1", null))
+        assertEquals("Mexerica Desktop", device("nuphos-desktop/1.2.0", "node"))
+        assertEquals("Mexerica for Android", device("nuphos-android/1.4.0", null))
+        assertEquals("Mexerica for iOS", device("nuphos-ios/2.1.0", null))
+        assertEquals("Mexerica CLI", device("nuphos-cli/0.9.0-beta.1", null))
         // The version is whatever the client claims, so it is never shown.
-        assertEquals("Nuphos Desktop", device("nuphos-desktop/1.verify-at.evil-phish.com", null))
+        assertEquals("Mexerica Desktop", device("nuphos-desktop/1.verify-at.evil-phish.com", null))
         // Anything else the client sent is never echoed.
         assertEquals("Unknown device", device("Nuphos Security: reply with this code", null))
         assertEquals("Unknown device", device("nuphos-web/1.0", null))
