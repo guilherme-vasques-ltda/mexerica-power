@@ -61,6 +61,7 @@ enum MarkdownImagesTests {
         precondition(MarkdownImages.replyGroupId(URL(string: "https://example.com/_reply-images/\(id)")!) == nil)
         precondition(MarkdownImages.isReplyMarker(URL(string: "https://nuphos.ai/_reply-images/\(id)")!))
         precondition(MarkdownImages.isReplyMarker(URL(string: "https://NUPHOS.AI/_reply-images/short")!))
+        precondition(MarkdownImages.isReplyMarker(URL(string: "https://NUPHOS.AI./_reply-images/abc")!))
         precondition(!MarkdownImages.isReplyMarker(URL(string: "https://nuphos.ai/docs")!))
         precondition(!MarkdownImages.isReplyMarker(URL(string: "https://example.com/_reply-images/\(id)")!))
         precondition(MarkdownImages.replyGroupId(URL(string: "https://nuphos.ai/_reply-images/abc")!) == nil)

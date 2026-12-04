@@ -156,10 +156,14 @@ private struct MarkdownImage: View {
                 .accessibilityLabel(alt.isEmpty ? String(localized: "Image") : alt)
                 .frame(maxHeight: Self.side, alignment: .leading)
             case .failure:
-                Button(url.absoluteString) { onLink?(url) }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(.tint)
-                    .multilineTextAlignment(.leading)
+                if OriginHostGuard.blocks(url) {
+                    Text(alt.isEmpty ? String(localized: "File unavailable") : alt).foregroundStyle(.secondary)
+                } else {
+                    Button(url.absoluteString) { onLink?(url) }
+                        .buttonStyle(.plain)
+                        .foregroundStyle(.tint)
+                        .multilineTextAlignment(.leading)
+                }
             default:
                 shape.fill(Theme.bubble).frame(width: Self.side * 0.75, height: Self.side / 2)
             }

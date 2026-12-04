@@ -3,6 +3,8 @@ package ai.nuphos.android
 import ai.nuphos.android.mexerica.MexericaPasskeys
 import ai.nuphos.android.model.ReplyFiles
 import ai.nuphos.android.ui.components.replyMarkerLabel
+import ai.nuphos.android.ui.components.withoutReplyMarkerDefinitions
+import org.intellij.markdown.flavours.gfm.GFMTokenTypes
 import org.intellij.markdown.MarkdownElementTypes
 import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.flavours.gfm.GFMFlavourDescriptor
@@ -31,7 +33,12 @@ class ReplyMarkerLinkTest {
     private fun labels(text: String): List<String?> {
         val root = MarkdownParser(GFMFlavourDescriptor()).buildMarkdownTreeFromString(text)
         fun walk(node: ASTNode): List<ASTNode> = listOf(node) + node.children.flatMap(::walk)
-        return walk(root).filter { it.type == MarkdownElementTypes.IMAGE || (it.type == MarkdownElementTypes.INLINE_LINK && it.parent?.type != MarkdownElementTypes.IMAGE) }
+        return walk(root).filter {
+            val nested = it.parent?.type in setOf(MarkdownElementTypes.LINK_TEXT, MarkdownElementTypes.LINK_DESTINATION,
+                MarkdownElementTypes.INLINE_LINK, MarkdownElementTypes.AUTOLINK)
+            it.type == MarkdownElementTypes.IMAGE || (!nested && (it.type == MarkdownElementTypes.AUTOLINK || it.type == GFMTokenTypes.GFM_AUTOLINK)) ||
+                (it.type == MarkdownElementTypes.INLINE_LINK && it.parent?.type != MarkdownElementTypes.IMAGE)
+        }
             .map { replyMarkerLabel(text, it) }
     }
 
@@ -42,5 +49,18 @@ class ReplyMarkerLinkTest {
         assertEquals(listOf(""), labels("See ![](https://nuphos.ai/_reply-images/$id) here"))
         assertEquals(listOf<String?>(null), labels("See ![chart](https://example.com/chart.png) here"))
         assertNull(labels("Read [docs](https://nuphos.ai/docs)").single())
+    }
+
+    @Test fun autolinksAndBareAddressesOfACitationAreNotLinks() {
+        assertEquals(listOf(""), labels("See <https://nuphos.ai/_reply-images/abc> here"))
+        assertEquals(listOf(""), labels("See https://nuphos.ai/_reply-images/abc here"))
+        assertEquals(listOf<String?>(null), labels("See <https://example.com/x> here"))
+        assertEquals(listOf("x"), labels("See [x](<https://NUPHOS.AI./_reply-images/abc>) here"))
+    }
+
+    @Test fun aReferenceToACitationIsDroppedOutsideCode() {
+        val text = "See [the file][f].\n\n[f]: https://nuphos.ai/_reply-images/abc\n[g]: https://example.com\n```\n[f]: https://nuphos.ai/_reply-images/abc\n```"
+        assertEquals("See [the file][f].\n\n[g]: https://example.com\n```\n[f]: https://nuphos.ai/_reply-images/abc\n```", withoutReplyMarkerDefinitions(text))
+        assertEquals("plain", withoutReplyMarkerDefinitions("plain"))
     }
 }

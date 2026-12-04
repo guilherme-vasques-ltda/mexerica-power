@@ -22,7 +22,9 @@ enum MarkdownImages {
 
     /// A reply-image marker is a reference to the server's files, never a page to fetch.
     static func isReplyMarker(_ url: URL) -> Bool {
-        url.host?.lowercased() == "nuphos.ai" && url.pathComponents.count >= 2 && url.pathComponents[1] == "_reply-images"
+        guard var host = url.host?.lowercased() else { return false }
+        while host.hasSuffix(".") { host.removeLast() }
+        return host == "nuphos.ai" && url.pathComponents.count >= 2 && url.pathComponents[1] == "_reply-images"
     }
 
     /// Whether `text` cites `groupId`, so its files already show there and not again as a card.
