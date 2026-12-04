@@ -64,7 +64,15 @@ export function NamedConnectorInfoPage({
 
           return {
             ...connection,
-            info: { ...connection.info, name: namedLabel(connection.info.name, single) },
+            info: {
+              ...connection.info,
+              name: namedLabel(
+                connection.info.name,
+                entries.length > 0
+                  ? { displayName: entries.map(({ displayName }) => displayName).join(', ') }
+                  : undefined,
+              ),
+            },
             inAppActions:
               editable.length > 0
                 ? [
