@@ -292,7 +292,7 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     expect(deleted).not.toContain(first.accountId)
   })
 
-  test('reconnecting the same identity replaces the record with a new one; another identity is refused unless added as new', async () => {
+  test('reconnecting the same name makes a new record and never revokes the old one; another identity is refused unless added as new', async () => {
     const first = await connect(alice, 'notion', { identity: 'workspace-a' })
     const saved = (await (await complete(first.app, first.state, first.code)).json()) as {
       id: string
@@ -301,11 +301,14 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     const kept = (await (await complete(same.app, same.state, same.code)).json()) as { id: string }
 
     expect(kept.id).not.toBe(saved.id)
-    expect(await composioConnections().findOne({ _id: new ObjectId(saved.id) })).toBeNull()
+    const old = await composioConnections().findOne({ _id: new ObjectId(saved.id) })
+
+    expect(old?.status).toBe('needs_reconnect')
+    expect(old?.composioAccountId).toBe(first.accountId)
     expect(
       (await composioConnections().findOne({ _id: new ObjectId(kept.id) }))?.composioAccountId,
     ).toBe(same.accountId)
-    expect(deleted).toContain(first.accountId)
+    expect(deleted).not.toContain(first.accountId)
 
     const other = await connect(alice, 'notion', { identity: 'workspace-b', reconnect: kept.id })
     const refused = await complete(other.app, other.state, other.code)
@@ -454,13 +457,28 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     expect(await pending.countDocuments({ _id: abandoned.state } as never)).toBe(0)
   })
 
-  test('two reconnections of the same connection at once replace it only once', async () => {
-    const first = await connect(alice, 'notion', { identity: 'workspace-a' })
-    const saved = (await (await complete(first.app, first.state, first.code)).json()) as {
-      id: string
-    }
-    const one = await connect(alice, 'notion', { identity: 'workspace-a', reconnect: saved.id })
-    const two = await connect(alice, 'notion', { identity: 'workspace-a', reconnect: saved.id })
+  test('parallel completions and starts never go past the limits', async () => {
+    const now = new Date()
+
+    await composioConnections().insertMany(
+      Array.from({ length: MAX_CONNECTIONS_PER_MEMBER - 1 }, (_, i) => ({
+        _id: new ObjectId(),
+        teamId: team,
+        userId: alice,
+        space: 'personal' as const,
+        toolkit: 'airtable',
+        serviceName: 'Airtable',
+        composioUserId: 'x',
+        composioAccountId: `ca_par_${String(i)}_${team}`,
+        authConfigId: 'ac_airtable',
+        identity: null,
+        status: 'active' as const,
+        createdAt: now,
+        updatedAt: now,
+      })),
+    )
+    const one = await connect(alice, 'notion')
+    const two = await connect(alice, 'notion')
     const statuses = (
       await Promise.all([
         complete(one.app, one.state, one.code),
@@ -468,10 +486,30 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
       ])
     ).map((each) => each.status)
 
-    expect(statuses.toSorted((a, b) => a - b)).toEqual([200, 409])
-    expect(await composioConnections().countDocuments({ userId: alice, teamId: team })).toBe(1)
-    expect(deleted).toContain(first.accountId)
+    expect(statuses).not.toEqual([200, 200])
+    expect(
+      await composioConnections().countDocuments({ userId: alice, teamId: team }),
+    ).toBeLessThanOrEqual(MAX_CONNECTIONS_PER_MEMBER)
+
+    await db().collection('mexerica_composio_connection_pending').deleteMany({ teamId: team })
+    const app = appFor(bob)
+    const starts = await Promise.all(
+      Array.from({ length: MAX_PENDING_PER_MEMBER + 3 }, () =>
+        app.request('/c/start', json({ toolkit: 'notion' })),
+      ),
+    )
+
+    const started = starts.filter((each) => each.status === 200).length
+
+    expect(started).toBeGreaterThan(0)
+    expect(started).toBeLessThanOrEqual(MAX_PENDING_PER_MEMBER)
+    expect(
+      await db()
+        .collection('mexerica_composio_connection_pending')
+        .countDocuments({ teamId: team, userId: bob }),
+    ).toBe(started)
   })
+
   test('Composio down while finishing keeps the attempt to retry, and a failed revoke stays retryable', async () => {
     const flow = await connect(alice, 'notion')
 

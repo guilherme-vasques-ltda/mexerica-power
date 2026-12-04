@@ -19,7 +19,6 @@ export type ComposioConnection = {
   authConfigId: string
   identity: string | null
   status: 'active' | 'needs_reconnect'
-  replacedBy?: ObjectId
   createdAt: Date
   updatedAt: Date
 }
@@ -44,7 +43,6 @@ export const MAX_CONNECTIONS_PER_MEMBER = 50
 export const MAX_PENDING_PER_MEMBER = 5
 export const PENDING_TTL_MS = 10 * 60 * 1000
 export const EXPIRED_SWEEP_BATCH = 20
-const PENDING_RETENTION_SECONDS = 7 * 24 * 60 * 60
 const ACCOUNT_ID = /^ca_[A-Za-z0-9_-]{1,128}$/u
 
 export const composioConnections = () =>
@@ -54,14 +52,24 @@ export const pendingConnections = () =>
 
 let indexes: Promise<unknown> | undefined
 
+// An attempt is only forgotten once Composio confirmed its account is gone, so no TTL
+// may remove it; an index an earlier build created with one is replaced.
+async function dropPendingTtl() {
+  const existing = await pendingConnections()
+    .listIndexes()
+    .toArray()
+    .catch(() => [])
+
+  if (existing.some((index) => index.name === 'expiresAt_1' && 'expireAfterSeconds' in index)) {
+    await pendingConnections().dropIndex('expiresAt_1')
+  }
+}
+
 export function ready() {
   indexes ??= Promise.all([
     composioConnections().createIndex({ teamId: 1, userId: 1, toolkit: 1, createdAt: 1 }),
     composioConnections().createIndex({ composioAccountId: 1 }, { unique: true }),
-    pendingConnections().createIndex(
-      { expiresAt: 1 },
-      { expireAfterSeconds: PENDING_RETENTION_SECONDS },
-    ),
+    dropPendingTtl().then(() => pendingConnections().createIndex({ expiresAt: 1 })),
     pendingConnections().createIndex({ teamId: 1, userId: 1 }),
   ]).catch((error: unknown) => {
     indexes = undefined
