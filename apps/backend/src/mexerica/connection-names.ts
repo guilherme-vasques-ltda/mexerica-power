@@ -12,6 +12,8 @@ export type ConnectionNameSource = {
   outsideSpace?: boolean
   visible: boolean
   editable: boolean
+  /** What an older naming of this connection had, taken once when the API first sees it. */
+  initial?: { name?: string; number?: number }
 }
 
 type Entry = {
@@ -110,6 +112,74 @@ function namedView(row: ConnectionNameSource, entry: Entry | undefined, serviceL
   }
 }
 
+/** Numbers and names already held, and the older numbers that fit (free and not repeated). */
+function takenNames(stored: Map<string, Entry>, rows: ConnectionNameSource[]) {
+  const numbers = new Set<number>()
+  const names = new Set<string>()
+  const offered = new Map<number, number>()
+
+  for (const { number, name } of stored.values()) {
+    if (number !== null) numbers.add(number)
+    if (name !== null) names.add(nameKey(name))
+  }
+  for (const { storageId, id, initial } of rows) {
+    const number = initial?.number
+
+    if (stored.has(storageId ?? id) || number === undefined) continue
+    if (Number.isSafeInteger(number) && number > 0)
+      offered.set(number, (offered.get(number) ?? 0) + 1)
+  }
+  const adoptable = new Set(
+    [...offered].flatMap(([number, count]) =>
+      count === 1 && !numbers.has(number) ? [number] : [],
+    ),
+  )
+
+  return { names, adoptable }
+}
+
+/**
+ * Brings over an older name only when it fits this API: a free positive number, or a valid
+ * name nobody else has that is not the reserved "<service> <n>" form. Otherwise it starts empty.
+ */
+function adopt(
+  initial: ConnectionNameSource['initial'],
+  taken: { adoptable: Set<number>; names: Set<string> },
+  serviceLabel: string,
+): { name: string | null; number: number | null } {
+  const number =
+    initial?.number !== undefined && taken.adoptable.has(initial.number) ? initial.number : null
+  let name: string | null = null
+
+  if (initial?.name !== undefined) {
+    try {
+      const normalized = normalizeName(initial.name)
+      const key = nameKey(normalized)
+      const prefix = `${nameKey(serviceLabel)} `
+      const reserved = key.startsWith(prefix) && /^\d+$/u.test(key.slice(prefix.length))
+
+      if (!reserved && !taken.names.has(key)) {
+        name = normalized
+        taken.names.add(key)
+      }
+    } catch {
+      name = null
+    }
+  }
+
+  return { name, number }
+}
+
+function adoptedEntry(
+  initial: ConnectionNameSource['initial'],
+  taken: { adoptable: Set<number>; names: Set<string> },
+  serviceLabel: string,
+) {
+  const adopted = adopt(initial, taken, serviceLabel)
+
+  return { ...adopted, revision: adopted.name === null ? 0 : 1 }
+}
+
 export async function connectionNames(
   scope: string,
   serviceLabel: string,
@@ -129,14 +199,16 @@ export async function connectionNames(
       .filter(({ outsideSpace }) => !outsideSpace)
       .toSorted((a, b) => a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id))
 
-    for (const { id: publicId, storageId = publicId, identity } of ordered) {
+    const taken = takenNames(stored, ordered)
+
+    nextNumber = Math.max(nextNumber, ...[...taken.adoptable].map((number) => number + 1))
+
+    for (const { id: publicId, storageId = publicId, identity, initial } of ordered) {
       const entry = {
         ...(stored.get(storageId) ?? {
           id: storageId,
           ...(identity ? { identity } : {}),
-          name: null,
-          number: null,
-          revision: 0,
+          ...adoptedEntry(initial, taken, serviceLabel),
         }),
       }
 
@@ -150,6 +222,7 @@ export async function connectionNames(
         !inactive && name !== null ? [nameKey(name)] : [],
       ),
     )
+
     for (const entry of entries.values()) {
       if (!entry.inactive) continue
       delete entry.inactive
@@ -174,6 +247,7 @@ export async function connectionNames(
     const inactive = new Set(
       rows.filter(({ outsideSpace }) => outsideSpace).map(({ id, storageId = id }) => storageId),
     )
+
     if (!Array.isArray(loaded)) {
       for (const id of stored.keys()) {
         const [source, teamId] = id.split(':', 2)

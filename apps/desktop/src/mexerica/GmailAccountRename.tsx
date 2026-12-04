@@ -5,7 +5,8 @@ import { Button } from '../components/ui/button'
 import { InputGroup, InputGroupInput } from '../components/ui/input-group'
 import { t } from '../i18n'
 
-import { useGmailChange } from './use-gmail-accounts'
+import { gmailManagedElsewhere } from './gmail-contract'
+import { useGmailAccounts, useGmailChange } from './use-gmail-accounts'
 
 import type { GmailAccount } from './gmail-contract'
 
@@ -13,6 +14,8 @@ export function GmailAccountRename({ account, teamId }: { account: GmailAccount;
   const [name, setName] = useState<string | null>(null)
   const mutation = useGmailChange(teamId)
   const fieldId = `gmail-name-${account.id}`
+
+  if (gmailManagedElsewhere(useGmailAccounts(teamId, true))) return null
 
   return (
     <>

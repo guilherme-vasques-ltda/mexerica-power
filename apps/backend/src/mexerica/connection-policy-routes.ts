@@ -18,6 +18,7 @@ import {
   policyFromWrite,
 } from './connection-policy'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
+import { gmailDisplayNames, gmailGenericEnabled } from './gmail-generic'
 
 import type { ConnectionEffect, ConnectionPolicyMode, ConnectionReach } from './connection-policy'
 import type { ConnectionPolicyStore } from './connection-policy-store'
@@ -58,6 +59,9 @@ async function managedConnections(
       { projection: { provider: 1, login: 1, mexericaGmailName: 1, composioAccountId: 1 } },
     )
     .toArray()
+  const gmailNames = gmailGenericEnabled()
+    ? await gmailDisplayNames(userId)
+    : new Map<string, string>()
   const servers =
     role === 'ADMINISTRATOR'
       ? await teamMcpServers()
@@ -70,7 +74,8 @@ async function managedConnections(
       connection: `personal:${doc._id.toHexString()}`,
       source: 'personal',
       service: doc.provider,
-      name: doc.mexericaGmailName || doc.login || doc.provider,
+      name:
+        gmailNames.get(doc._id.toHexString()) || doc.mexericaGmailName || doc.login || doc.provider,
       account: doc.login || null,
       reach: doc.composioAccountId ? 'dispatch' : 'handout',
     })),

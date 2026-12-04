@@ -14,10 +14,17 @@ import {
   legacyGmailAccount,
   renameGmailAccount,
 } from './gmail-accounts'
+import {
+  GMAIL_MANAGED_BY,
+  genericGmailAccount,
+  gmailGenericEnabled,
+  migrateGmailBot,
+  openGmailAccounts,
+} from './gmail-generic'
 import { gmailAccountId, legacyGmailId } from './gmail-policy'
 
-import type { Context } from 'hono'
 import type { AuthVariables } from '@/middleware/auth'
+import type { Context } from 'hono'
 
 const objectId = z.string().regex(/^[0-9a-f]{24}$/u)
 const rename = z.object({ name: z.string().max(512) }).strict()
@@ -49,9 +56,12 @@ gmailAccountRoutes.use('/:teamId/*', requireAuth, async (c, next) => {
   await next()
 })
 
+const managedBy = () => (gmailGenericEnabled() ? { managedBy: GMAIL_MANAGED_BY } : {})
+
 gmailAccountRoutes.get('/:teamId', async (c) =>
   c.json({
     version: 1,
+    ...managedBy(),
     accounts: await gmailAccountSummaries(c.get('userId'), c.req.param('teamId')),
   }),
 )
@@ -92,6 +102,21 @@ gmailAccountRoutes.get('/:teamId/bots/:sessionId', async (c) => {
     legacyGmailId(legacy, bot.createdAt),
   )
 
+  if (gmailGenericEnabled()) {
+    const gmailBot = { teamId: bot.teamId, botId: bot.sessionId, userId: bot.userId }
+
+    await migrateGmailBot(gmailBot, activeId)
+    const open = await openGmailAccounts(gmailBot)
+    const single = await genericGmailAccount(gmailBot, activeId, undefined).catch(() => null)
+
+    return c.json({
+      version: 1,
+      managedBy: GMAIL_MANAGED_BY,
+      accounts,
+      grant: { ids: open, activeId: single, revision: stored?.revision ?? 0 },
+    })
+  }
+
   return c.json({
     version: 1,
     accounts,
@@ -105,7 +130,16 @@ gmailAccountRoutes.get('/:teamId/bots/:sessionId', async (c) => {
 
 gmailAccountRoutes.put('/:teamId/bots/:sessionId', zv('json', grant), async (c) => {
   const bot = await ownBot(c)
+
+  if (gmailGenericEnabled()) {
+    throw new AppError(
+      409,
+      'gmail_managed_by_connection_policies',
+      'Gmail access is now chosen in Bot details, under permissions on connections. Update the app to change it.',
+    )
+  }
   const { ids, activeId, revision } = c.req.valid('json')
+
   await legacyGmailAccount(bot.userId, bot.teamId)
   const previousIds = new Set(bot.mexericaGmailGrant?.ids)
   const available = new Set(
