@@ -130,7 +130,8 @@ struct BotWidget: Widget {
         .configurationDisplayName("Bot")
         .description("A Bot's latest post. Shows the Bot that needs you, or pick one.")
         .supportedFamilies([.systemSmall])
-        .disfavoredLocations([.standBy], for: [.systemSmall])
+        // A fixed background keeps it out of StandBy and an iPad's Lock Screen: only BotStatusWidget shows there.
+        .containerBackgroundRemovable(false)
         .contentMarginsDisabled()
     }
 }
@@ -144,7 +145,7 @@ struct BotsWidget: Widget {
         .configurationDisplayName("Bots")
         .description("Your Bots' latest posts, the ones that need you first.")
         .supportedFamilies([.systemMedium])
-        .disfavoredLocations([.standBy], for: [.systemMedium])
+        .containerBackgroundRemovable(false)
         .contentMarginsDisabled()
     }
 }
@@ -173,10 +174,9 @@ private struct WidgetFace: View {
     let bot: WidgetBot
     let size: CGFloat
     @Environment(\.redactionReasons) private var redaction
-    @Environment(\.showsWidgetContainerBackground) private var onHomeScreen
 
     var body: some View {
-        let shielded = WidgetText.shielded(redaction, onHomeScreen: onHomeScreen)
+        let shielded = WidgetText.shielded(redaction)
         Circle()
             .fill(shielded ? Theme.widgetBubble : Theme.avatarBackground(bot.avatarBackground))
             .overlay {
@@ -224,15 +224,13 @@ private struct PostBubble: View {
         .shadow(color: .black.opacity(0.10), radius: 2, y: 1)
     }
 
-    @Environment(\.showsWidgetContainerBackground) private var onHomeScreen
-    private var text: String { WidgetText.post(bot, locked: WidgetText.shielded(redaction, onHomeScreen: onHomeScreen)) }
+    private var text: String { WidgetText.post(bot, locked: WidgetText.shielded(redaction)) }
 }
 
 private enum WidgetText {
-    /// Locked, or away from the Home Screen (StandBy, an iPad's Lock Screen, where the container background is gone),
-    /// a widget shows only state, whatever the person allowed for sensitive data while locked.
-    static func shielded(_ redaction: RedactionReasons, onHomeScreen: Bool) -> Bool {
-        redaction.contains(.privacy) || !onHomeScreen
+    /// Locked, a widget shows only state.
+    static func shielded(_ redaction: RedactionReasons) -> Bool {
+        redaction.contains(.privacy)
     }
 
     static func status(_ bot: WidgetBot) -> String {
@@ -305,7 +303,6 @@ struct BotsWidgetView: View {
 private struct SmallBot: View {
     let bot: WidgetBot
     @Environment(\.redactionReasons) private var redaction
-    @Environment(\.showsWidgetContainerBackground) private var onHomeScreen
 
     var body: some View {
         PostBubble(bot: bot, lines: 4)
@@ -317,7 +314,7 @@ private struct SmallBot: View {
             .clipped()
             .containerBackground(Theme.widgetCard, for: .widget)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(WidgetText.label(bot, locked: WidgetText.shielded(redaction, onHomeScreen: onHomeScreen)))
+            .accessibilityLabel(WidgetText.label(bot, locked: WidgetText.shielded(redaction)))
     }
 }
 
@@ -325,7 +322,6 @@ private struct SmallBot: View {
 private struct Column: View {
     let bot: WidgetBot
     @Environment(\.redactionReasons) private var redaction
-    @Environment(\.showsWidgetContainerBackground) private var onHomeScreen
 
     var body: some View {
         VStack(spacing: 4) {
@@ -341,7 +337,7 @@ private struct Column: View {
                             .widgetAccentable()
                     }
                 }
-            Text(verbatim: WidgetText.shielded(redaction, onHomeScreen: onHomeScreen) ? " " : bot.name)
+            Text(verbatim: WidgetText.shielded(redaction) ? " " : bot.name)
                 .privacySensitive()
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.heading)
@@ -351,7 +347,7 @@ private struct Column: View {
         // 112pt as designed, narrower where three would not fit inside the 8pt edges.
         .frame(maxWidth: 112)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(WidgetText.label(bot, locked: WidgetText.shielded(redaction, onHomeScreen: onHomeScreen)))
+        .accessibilityLabel(WidgetText.label(bot, locked: WidgetText.shielded(redaction)))
     }
 
     private var dot: Color? {
