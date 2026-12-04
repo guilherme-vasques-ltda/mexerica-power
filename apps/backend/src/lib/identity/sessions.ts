@@ -137,20 +137,21 @@ export async function revokeUserSession(userId: string, id: string): Promise<boo
 }
 
 /**
- * Deletes the matching sessions one by one, so the tunnels closed are exactly
- * those of sessions that ended here, never of a sign-in made meanwhile.
+ * Ends the sessions that match when it starts, by id: a sign-in made while it
+ * runs is neither deleted nor has its tunnel closed.
  */
 async function revokeSessions(userId: string, filter: Record<string, unknown>): Promise<number> {
+  const ids = (
+    await userSessions()
+      .find({ ...filter, userId }, { projection: { _id: 1 } })
+      .toArray()
+  ).map((doc) => doc._id)
   const ended: string[] = []
 
-  for (;;) {
-    const doc = await userSessions().findOneAndDelete(
-      { ...filter, userId },
-      { projection: { _id: 1 } },
-    )
+  for (const _id of ids) {
+    const { deletedCount } = await userSessions().deleteOne({ _id, userId })
 
-    if (!doc) break
-    ended.push(doc._id.toHexString())
+    if (deletedCount === 1) ended.push(_id.toHexString())
   }
   if (ended.length) await closeSessionTunnels(userId, ended)
 

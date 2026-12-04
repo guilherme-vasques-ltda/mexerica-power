@@ -10,6 +10,8 @@ import type { TunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 export const SESSION_TUNNEL_CLOSE_REVOKED = 4003
 /** How often an open tunnel checks its session again, for a revocation the bus did not deliver. */
 export const SESSION_TUNNEL_RECHECK_MS = 30_000
+/** How long an open tunnel may go without a check that succeeds before it must reconnect. */
+export const SESSION_TUNNEL_MAX_UNVERIFIED_MS = 75_000
 
 /** The sign-in sessions that ended, by id. */
 type RevokedSessions = { sessionIds: string[] }
@@ -55,42 +57,52 @@ export type SessionTunnelGuard = {
   stop(): void
 }
 
+/** Why a guarded tunnel ends: its session is confirmed gone, or could not be confirmed for too long. */
+export type SessionTunnelEnd = 'revoked' | 'unverified'
+
 /**
  * Watches the sign-in session a runtime tunnel opened with: subscribes to its
  * revocation first, then checks the session is still live, so a revocation
  * cannot fall between the two. While the tunnel is open it checks again every
- * recheckMs, which also ends it when the session expires or a revocation
- * message was lost. onRevoked runs once.
+ * recheckMs, which ends it when the session expires or a revocation message
+ * was lost. Recovery depends on a check that succeeds: when none has for
+ * maxUnverifiedMs (the database failing or not answering), the tunnel ends as
+ * 'unverified', for the client to reconnect and be checked again. One check
+ * runs at a time, and the deadline counts from the last success, so a check
+ * that never returns still ends the tunnel. onEnd runs once.
  */
 export async function guardSessionTunnel(
   userId: string,
   sessionId: string,
-  onRevoked: () => void,
+  onEnd: (reason: SessionTunnelEnd) => void,
   options: {
     bus?: TunnelBus
     isLive?: (userId: string, sessionId: string) => Promise<boolean>
     recheckMs?: number
+    maxUnverifiedMs?: number
   } = {},
 ): Promise<SessionTunnelGuard> {
   const isLive = options.isLive ?? sessionIsLive
+  const recheckMs = options.recheckMs ?? SESSION_TUNNEL_RECHECK_MS
+  const maxUnverifiedMs = options.maxUnverifiedMs ?? SESSION_TUNNEL_MAX_UNVERIFIED_MS
   let ended = false
-  let recheck: ReturnType<typeof setInterval> | undefined
+  const timer: { recheck?: ReturnType<typeof setInterval> } = {}
   let unsubscribe = () => {}
   const stop = () => {
     ended = true
-    clearInterval(recheck)
+    clearInterval(timer.recheck)
     unsubscribe()
   }
-  const revoke = () => {
+  const end = (reason: SessionTunnelEnd) => {
     if (ended) return
     stop()
-    onRevoked()
+    onEnd(reason)
   }
 
   unsubscribe = await (options.bus ?? tunnelBus()).subscribe(revokedChannel(userId), (raw) => {
     const revoked = parseJson<RevokedSessions>(raw)
 
-    if (revoked?.sessionIds?.includes(sessionId)) revoke()
+    if (revoked?.sessionIds?.includes(sessionId)) end('revoked')
   })
   try {
     if (!(await isLive(userId, sessionId))) {
@@ -103,16 +115,31 @@ export async function guardSessionTunnel(
     throw error
   }
   if (ended) return { live: false, stop }
-  recheck = setInterval(() => {
-    isLive(userId, sessionId).then(
-      (live) => {
-        if (!live) revoke()
-      },
-      (error: unknown) => {
-        logError('mexerica.session_tunnels.recheck_failed', error, { user_id: userId })
-      },
-    )
-  }, options.recheckMs ?? SESSION_TUNNEL_RECHECK_MS)
+  let verifiedAt = Date.now()
+  let checking = false
+
+  timer.recheck = setInterval(() => {
+    if (Date.now() - verifiedAt > maxUnverifiedMs) {
+      end('unverified')
+
+      return
+    }
+    if (checking) return
+    checking = true
+    isLive(userId, sessionId)
+      .then(
+        (live) => {
+          if (live) verifiedAt = Date.now()
+          else end('revoked')
+        },
+        (error: unknown) => {
+          logError('mexerica.session_tunnels.recheck_failed', error, { user_id: userId })
+        },
+      )
+      .finally(() => {
+        checking = false
+      })
+  }, recheckMs)
 
   return { live: true, stop }
 }

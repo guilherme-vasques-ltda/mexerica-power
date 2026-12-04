@@ -37,7 +37,7 @@ import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/proto
 import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { NuphosTeamMember } from '@/lib/identity'
 import type { RequestOrigin } from '@/lib/request-origin'
-import type { SessionTunnelGuard } from '@/mexerica/session-tunnels'
+import type { SessionTunnelEnd, SessionTunnelGuard } from '@/mexerica/session-tunnels'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 import type { WSContext } from 'hono/ws'
@@ -122,6 +122,7 @@ export function runtimeTunnelEvents(
 ) {
   let tunnel: Promise<RuntimeTunnel | undefined> | undefined
   let guard: Promise<SessionTunnelGuard> | undefined
+  let socketClosed = false
 
   return {
     onOpen: (_event: Event, ws: WSContext) => {
@@ -130,12 +131,17 @@ export function runtimeTunnelEvents(
       const revoked = () => {
         ws.close(SESSION_TUNNEL_CLOSE_REVOKED, 'This sign-in was revoked')
       }
+      const ended = (reason: SessionTunnelEnd) => {
+        if (reason === 'revoked') revoked()
+        else ws.close(1011, 'Could not confirm this sign-in')
+      }
 
       guard = sessionId
-        ? guardSessionTunnel(userId, sessionId, revoked, { ...guardOptions, bus: deps.bus })
+        ? guardSessionTunnel(userId, sessionId, ended, { ...guardOptions, bus: deps.bus })
         : undefined
       tunnel = (guard ?? Promise.resolve({ live: true }))
         .then(({ live }) => {
+          if (socketClosed) return undefined
           if (!live) {
             revoked()
 
@@ -172,13 +178,14 @@ export function runtimeTunnelEvents(
       const data = event.data
 
       void tunnel?.then((attached) => {
-        attached?.receive(data)
+        if (!socketClosed) attached?.receive(data)
       })
     },
     onClose: (event: CloseEvent) => {
+      socketClosed = true
       void guard?.then(
-        ({ stop }) => {
-          stop()
+        (opened) => {
+          opened.stop()
         },
         () => undefined,
       )

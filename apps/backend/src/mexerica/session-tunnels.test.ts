@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 
 import { createLocalTunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { createMemoryPresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+import { holderChannel } from '@/lib/agent/devices/local-runtime/protocol'
 import { useDb } from '@/lib/test/doubles/db'
 import { runtimeTunnelEvents } from '@/routes/agent/routes-device-runtime'
 
@@ -13,6 +14,7 @@ import type { WSContext } from 'hono/ws'
 
 type Row = { _id: ObjectId; userId: string; expiresAt: Date }
 let rows: Row[] = []
+let afterFind = () => {}
 const matches = (row: Row, filter: Record<string, unknown>) => {
   if (filter.userId !== undefined && row.userId !== filter.userId) return false
   const expires = filter.expiresAt as { $gt: Date } | undefined
@@ -47,6 +49,15 @@ useDb({
       },
       findOne: async (filter: Record<string, unknown>) =>
         rows.find((row) => matches(row, filter)) ?? null,
+      find: (filter: Record<string, unknown>) => ({
+        toArray: async () => {
+          const found = rows.filter((row) => matches(row, filter))
+
+          afterFind()
+
+          return found
+        },
+      }),
     }),
   })) as unknown as typeof dbActual.db,
 })
@@ -60,6 +71,7 @@ const later = () => new Date(Date.now() + 60_000)
 const live = async () => true
 
 beforeEach(() => {
+  afterFind = () => {}
   rows = [a, b, c, other].map((_id) => ({ _id, userId: owned(_id), expiresAt: later() }))
 })
 
@@ -74,14 +86,15 @@ async function guardAll() {
   )
 
   return {
-    heard: () => heard.sort(),
+    heard: () => heard.toSorted((x, y) => x.localeCompare(y)),
     stop: () => {
       for (const guard of guards) guard.stop()
     },
   }
 }
 
-const hex = (...ids: ObjectId[]) => ids.map((id) => id.toHexString()).sort()
+const hex = (...ids: ObjectId[]) =>
+  ids.map((id) => id.toHexString()).toSorted((x, y) => x.localeCompare(y))
 
 test('revoking one session tells only the tunnels that session opened', async () => {
   const watch = await guardAll()
@@ -170,29 +183,58 @@ test('a revocation sent while the session is being checked is not lost', async (
 
 test('an open tunnel finds a revocation the bus never delivered on its next check', async () => {
   let alive = true
-  let heard = 0
-  const guard = await guardSessionTunnel(
-    'owner',
-    a.toHexString(),
-    () => {
-      heard++
-    },
-    { bus: createLocalTunnelBus(), isLive: async () => alive, recheckMs: 5 },
-  )
+  const ends: string[] = []
+  const guard = await guardSessionTunnel('owner', a.toHexString(), (reason) => ends.push(reason), {
+    bus: createLocalTunnelBus(),
+    isLive: async () => alive,
+    recheckMs: 5,
+    maxUnverifiedMs: 50,
+  })
 
   expect(guard.live).toBe(true)
   await Bun.sleep(15)
-  expect(heard).toBe(0)
+  expect(ends).toEqual([])
   alive = false
   await Bun.sleep(15)
-  expect(heard).toBe(1)
+  expect(ends).toEqual(['revoked'])
   guard.stop()
+})
+
+test('a tunnel whose session cannot be confirmed for too long ends as unverified', async () => {
+  for (const isLive of [
+    async () => {
+      throw new Error('db down')
+    },
+    () => new Promise<boolean>(() => {}),
+  ]) {
+    let calls = 0
+    const ends: string[] = []
+    const guard = await guardSessionTunnel(
+      'owner',
+      a.toHexString(),
+      (reason) => ends.push(reason),
+      {
+        bus: createLocalTunnelBus(),
+        isLive: async () => (calls++ === 0 ? true : await isLive()),
+        recheckMs: 5,
+        maxUnverifiedMs: 20,
+      },
+    )
+
+    expect(guard.live).toBe(true)
+    await Bun.sleep(10)
+    expect(ends).toEqual([])
+    await Bun.sleep(30)
+    expect(ends).toEqual(['unverified'])
+    guard.stop()
+  }
 })
 
 function openTunnel(
   bus: ReturnType<typeof createLocalTunnelBus>,
   sessionId?: string,
-  isLive = live,
+  isLive: (userId: string, sessionId: string) => Promise<boolean> = live,
+  timing: { recheckMs?: number; maxUnverifiedMs?: number } = {},
 ) {
   const closed: unknown[][] = []
   const presence = createMemoryPresenceStore()
@@ -202,7 +244,7 @@ function openTunnel(
     { bus, presence, isMember: async () => true },
     undefined,
     sessionId,
-    { isLive },
+    { isLive, ...timing },
   )
 
   events.onOpen(new Event('open'), {
@@ -212,7 +254,7 @@ function openTunnel(
     },
   } as unknown as WSContext)
 
-  return { closed, events }
+  return { closed, events, presence }
 }
 
 test('a runtime tunnel closes the moment the session that opened it is revoked', async () => {
@@ -237,4 +279,78 @@ test('a tunnel whose session is already gone never opens', async () => {
   await Bun.sleep(5)
   expect(gone.closed).toEqual([[4003, 'This sign-in was revoked']])
   gone.events.onClose(new CloseEvent('close'))
+})
+
+test('a tunnel closes to reconnect, not as revoked, when its session cannot be confirmed', async () => {
+  const bus = createLocalTunnelBus()
+  let calls = 0
+  const unconfirmed = openTunnel(
+    bus,
+    a.toHexString(),
+    async () => {
+      if (calls++ === 0) return true
+      throw new Error('db down')
+    },
+    { recheckMs: 5, maxUnverifiedMs: 20 },
+  )
+
+  await Bun.sleep(50)
+  expect(unconfirmed.closed).toEqual([[1011, 'Could not confirm this sign-in']])
+  unconfirmed.events.onClose(new CloseEvent('close'))
+})
+
+test('a sign-in made while signing out everywhere is neither deleted nor closed', async () => {
+  const made = new ObjectId()
+  const heard: string[] = []
+
+  afterFind = () => {
+    rows.push({ _id: made, userId: 'owner', expiresAt: later() })
+  }
+  const guard = await guardSessionTunnel('owner', made.toHexString(), () => heard.push('made'), {
+    isLive: live,
+  })
+
+  await revokeAllUserSessions('owner')
+  expect(hex(...rows.map((row) => row._id))).toEqual(hex(made, other))
+  expect(heard).toEqual([])
+  guard.stop()
+})
+
+test('a tunnel runs one session check at a time', async () => {
+  let calls = 0
+  const guard = await guardSessionTunnel('owner', a.toHexString(), () => {}, {
+    bus: createLocalTunnelBus(),
+    isLive: () => (calls++ === 0 ? Promise.resolve(true) : new Promise<boolean>(() => {})),
+    recheckMs: 5,
+    maxUnverifiedMs: 1_000,
+  })
+
+  await Bun.sleep(50)
+  expect(calls).toBe(2)
+  guard.stop()
+})
+
+test('a socket closed while its tunnel opens never takes the computer, nor sends what it queued', async () => {
+  const bus = createLocalTunnelBus()
+  const heard: string[] = []
+  let confirm = (_live: boolean) => {}
+  const opening = openTunnel(
+    bus,
+    a.toHexString(),
+    () =>
+      new Promise<boolean>((resolve) => {
+        confirm = resolve
+      }),
+  )
+
+  await opening.presence.claim('owner', 'd1', 'valid', { conn: 'valid', seenAt: Date.now() })
+  await bus.subscribe(holderChannel('owner', 'd1'), (raw) => heard.push(raw))
+  await Bun.sleep(5)
+  opening.events.onMessage(new MessageEvent('message', { data: JSON.stringify({ t: 'pong' }) }))
+  opening.events.onClose(new CloseEvent('close'))
+  confirm(true)
+  await Bun.sleep(20)
+  expect(heard).toEqual([])
+  expect((await opening.presence.get('owner', 'd1'))?.conn).toBe('valid')
+  expect(opening.closed).toEqual([])
 })
