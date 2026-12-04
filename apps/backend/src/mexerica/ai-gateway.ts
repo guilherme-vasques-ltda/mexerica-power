@@ -256,6 +256,9 @@ export async function forwardChatCompletion(input: ForwardInput): Promise<Respon
             : parser.take(decoder.decode(value, { stream: true }))
           const { text, failed: bad } = relay(events)
 
+          // A stream cut before [DONE] ends with our error, so the caller never takes it as done.
+          if (done && !bad && !finished)
+            text.push(`data: ${JSON.stringify(errorBody('unavailable'))}`)
           if (text.length > 0) controller.enqueue(encoder.encode(`${text.join('\n\n')}\n\n`))
           if (bad || finished || done) {
             await record(bad || !finished ? FAILED : upstream.status)

@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { requeueTurnQueue } from '@/lib/agent/session-released'
 import { previewSessionAccess } from '@/lib/claude-code-preview/credentials-mcp'
+import { withMexericaAiTurn } from '@/mexerica/ai-gateway-turn'
 
 import type { PreparedPreviewTurn } from './chat-preview-prepare'
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
@@ -18,10 +20,13 @@ export async function previewTurnAccess(
   const { sessionId, teamId, userId } = args
 
   try {
-    return await previewSessionAccess(sessionId, teamId, args.actorUserId ?? userId, userId, {
-      ...args.endpoint,
-      ...prepared.accessOptions,
-    })
+    return await withMexericaAiTurn(
+      await previewSessionAccess(sessionId, teamId, args.actorUserId ?? userId, userId, {
+        ...args.endpoint,
+        ...prepared.accessOptions,
+      }),
+      mexericaAiTurn(args),
+    )
   } catch (err) {
     release()
     await requeueTurnQueue(
@@ -43,10 +48,22 @@ export function renewPreviewTurnEnv(args: PreviewChatTurnArgs, prepared: Prepare
 
   return async () =>
     (
-      await previewSessionAccess(sessionId, teamId, args.actorUserId ?? userId, userId, {
-        ...args.endpoint,
-        ...prepared.accessOptions,
-        includeCustomMcp: false,
-      })
+      await withMexericaAiTurn(
+        await previewSessionAccess(sessionId, teamId, args.actorUserId ?? userId, userId, {
+          ...args.endpoint,
+          ...prepared.accessOptions,
+          includeCustomMcp: false,
+        }),
+        mexericaAiTurn(args),
+      )
     ).runtimeEnv
 }
+
+/** The turn IA do Mexerica may spend for, minted beside the conversation token. */
+const mexericaAiTurn = (args: PreviewChatTurnArgs) => ({
+  sessionId: args.sessionId,
+  teamId: args.teamId,
+  actorUserId: args.actorUserId ?? args.userId,
+  ownerUserId: args.userId,
+  humanTurn: args.humanTurn,
+})

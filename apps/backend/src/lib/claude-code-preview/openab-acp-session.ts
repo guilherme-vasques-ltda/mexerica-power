@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Wire-level types for the OpenAB ACP client and the session-creation
 // options it forwards to the runtime's inner claude-agent-acp session.
 import { runsBehindAcpShim } from './runtime-provider'
@@ -118,11 +119,12 @@ export const supportsCredentialRefresh = (initializeResult: Record<string, unkno
   runtimeCapability(initializeResult, 'dev.openab/credentialRefresh') === true
 
 // The skills credential names the turn's sender, whose personal skills the runtime
-// re-syncs before each prompt.
+// re-syncs before each prompt. MEXERICA_AI_TOKEN is the turn's permission to spend IA do Mexerica.
 const REFRESHED_CREDENTIALS = [
   'NUPHOS_TOKEN',
   'NUPHOS_PLAN_API_TOKEN',
   'NUPHOS_RUNTIME_SKILLS_TOKEN',
+  'MEXERICA_AI_TOKEN',
 ] as const
 
 // OpenAB rewrites these as per-session files on every prompt, so a live agent

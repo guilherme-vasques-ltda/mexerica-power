@@ -7,7 +7,13 @@ import { closeDb, connectDb } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { revokeToken } from '@/lib/internal-token/revocation'
 
-import { turnCaller } from './ai-gateway-routes'
+import {
+  MEXERICA_AI_TOKEN_ENV,
+  mintMexericaAiTurnToken,
+  turnCaller,
+  verifyMexericaAiTurnToken,
+  withMexericaAiTurn,
+} from './ai-gateway-turn'
 
 const POWER_TEAM = new ObjectId()
 const FREE_TEAM = new ObjectId()
@@ -17,16 +23,33 @@ const BOB = new ObjectId().toHexString()
 const STRANGER = new ObjectId().toHexString()
 const SHARED = `mexerica-ai-shared-${POWER_TEAM.toHexString()}`
 const BOT = `mexerica-ai-bot-${POWER_TEAM.toHexString()}`
+const IDLE = `mexerica-ai-idle-${POWER_TEAM.toHexString()}`
 
-const turn = (args: { sender: string; sessionId: string; human?: boolean; teamId?: ObjectId }) =>
-  mintPreviewMcpToken({
-    userId: args.sender,
-    conversationOwnerUserId: OWNER,
+const turn = async (args: {
+  sender: string
+  sessionId: string
+  human?: boolean
+  teamId?: ObjectId
+}) => {
+  const token = await mintMexericaAiTurnToken({
+    actorUserId: args.sender,
+    ownerUserId: OWNER,
     sessionId: args.sessionId,
     teamId: (args.teamId ?? POWER_TEAM).toHexString(),
-    apiOrigin: 'http://backend.test',
     humanTurn: args.human,
   })
+
+  if (!token) throw new Error('no active turn')
+
+  return token
+}
+const setTurn = (sessionId: string, key: string | null) =>
+  agentConversations().updateOne(
+    { sessionId },
+    key
+      ? { $set: { 'claudeCodePreviewContext.activeTurnKey': key } }
+      : { $unset: { 'claudeCodePreviewContext.activeTurnKey': '' } },
+  )
 const callerOf = async (token: string) => turnCaller(`Bearer ${token}`)
 const refused = async (token: string) => {
   const error = await callerOf(token).then(
@@ -77,16 +100,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
       messageCount: 0,
       createdAt: now,
       lastActiveAt: now,
+      claudeCodePreviewContext: { activeTurnKey: 'turn-1' },
     }
 
     await agentConversations().insertMany([
       { ...conversation, sessionId: SHARED, title: 'Shared', participantIds: [ALICE] },
       { ...conversation, sessionId: BOT, title: 'Acme Bot', avatar: '07-ada' },
+      { ...conversation, sessionId: IDLE, title: 'Idle', claudeCodePreviewContext: {} },
     ] as never)
   })
 
   afterAll(async () => {
-    await agentConversations().deleteMany({ sessionId: { $in: [SHARED, BOT] } })
+    await agentConversations().deleteMany({ sessionId: { $in: [SHARED, BOT, IDLE] } })
     await teams().deleteMany({ _id: { $in: [POWER_TEAM, FREE_TEAM] } })
     await closeDb()
   })
@@ -108,11 +133,88 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
     }
   })
 
-  test('a Bot called by someone in a group counts for the Bot’s owner', async () => {
-    expect(await callerOf(await turn({ sender: BOB, sessionId: BOT, human: true }))).toEqual({
-      userId: OWNER,
+  test('a Bot called by anyone in its team counts for the Bot’s owner', async () => {
+    for (const sender of [OWNER, BOB]) {
+      expect(await callerOf(await turn({ sender, sessionId: BOT, human: true }))).toEqual({
+        userId: OWNER,
+        teamId: POWER_TEAM.toHexString(),
+        plan: 'power',
+      })
+    }
+  })
+
+  test('an actor outside the Bot’s team is refused, even though its owner would pay', async () => {
+    expect(await refused(await turn({ sender: STRANGER, sessionId: BOT, human: true }))).toBe(403)
+    const token = await turn({ sender: BOB, sessionId: BOT, human: true })
+    const bob = { userId: new ObjectId(BOB) }
+
+    await teams().updateOne({ _id: POWER_TEAM }, { $pull: { members: bob } } as never)
+    try {
+      expect(await refused(token)).toBe(403)
+    } finally {
+      await teams().updateOne({ _id: POWER_TEAM }, {
+        $push: { members: { ...bob, role: 'EDITOR', joinedAt: new Date() } },
+      } as never)
+    }
+  })
+
+  test('the conversation token alone cannot spend, and the turn token works nowhere else', async () => {
+    const conversationToken = await mintPreviewMcpToken({
+      userId: ALICE,
+      conversationOwnerUserId: OWNER,
+      sessionId: SHARED,
       teamId: POWER_TEAM.toHexString(),
-      plan: 'power',
+      apiOrigin: 'http://backend.test',
+      humanTurn: true,
+    })
+    const turnToken = await turn({ sender: ALICE, sessionId: SHARED, human: true })
+
+    expect(await refused(conversationToken)).toBe(403)
+    expect(verifyPreviewMcpToken(turnToken)).toBeNull()
+    expect(verifyMexericaAiTurnToken(turnToken)).toMatchObject({ sid: SHARED, trn: 'turn-1' })
+  })
+
+  test('a turn token stops working when its turn ends or another begins', async () => {
+    const token = await turn({ sender: ALICE, sessionId: SHARED, human: true })
+
+    try {
+      await setTurn(SHARED, null)
+      expect(await refused(token)).toBe(403)
+      await setTurn(SHARED, 'turn-2')
+      expect(await refused(token)).toBe(403)
+      expect(await callerOf(await turn({ sender: ALICE, sessionId: SHARED, human: true }))).toEqual(
+        expect.objectContaining({ userId: ALICE }),
+      )
+    } finally {
+      await setTurn(SHARED, 'turn-1')
+    }
+  })
+
+  test('no token is minted without an active turn, nor with the feature off', async () => {
+    const ref = {
+      actorUserId: OWNER,
+      ownerUserId: OWNER,
+      sessionId: IDLE,
+      teamId: POWER_TEAM.toHexString(),
+    }
+
+    expect(await mintMexericaAiTurnToken(ref)).toBeNull()
+    expect(await withMexericaAiTurn({ runtimeEnv: { A: '1' } }, ref, true)).toEqual({
+      runtimeEnv: { A: '1' },
+    })
+    const shared = { ...ref, actorUserId: ALICE, sessionId: SHARED, humanTurn: true }
+
+    expect(await withMexericaAiTurn({ runtimeEnv: { A: '1' } }, shared, false)).toEqual({
+      runtimeEnv: { A: '1' },
+    })
+    const on = await withMexericaAiTurn<{ runtimeEnv: Record<string, string> }>(
+      { runtimeEnv: { A: '1' } },
+      shared,
+      true,
+    )
+
+    expect(await callerOf(on.runtimeEnv[MEXERICA_AI_TOKEN_ENV] ?? '')).toMatchObject({
+      userId: ALICE,
     })
   })
 
@@ -128,7 +230,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('IA do Mexerica turn identity on 
     expect(await refused(await turn({ sender: BOB, sessionId: SHARED, human: true }))).toBe(403)
     expect(await refused('app-session-token')).toBe(403)
     const revoked = await turn({ sender: ALICE, sessionId: SHARED, human: true })
-    const claims = verifyPreviewMcpToken(revoked)
+    const claims = verifyMexericaAiTurnToken(revoked)
 
     await revokeToken(claims?.jti ?? '', claims?.exp ?? 0, 'test')
     expect(await refused(revoked)).toBe(401)

@@ -456,6 +456,130 @@ describe('IA do Mexerica gateway', () => {
     })
   })
 
+  test('drops a diagnostic hidden in log probabilities, usage details or a typed field', async () => {
+    const DIAGNOSTIC = 'diagnostico-escondido-5d2e'
+    const token = (text: string) => ({
+      token: text,
+      logprob: -0.5,
+      bytes: [104, 105],
+      trace: DIAGNOSTIC,
+      top_logprobs: [{ token: text, logprob: -0.5, bytes: null, vendor: { DIAGNOSTIC } }],
+    })
+    const choice = {
+      index: 0,
+      finish_reason: 'stop',
+      logprobs: { content: [token('oi')], refusal: null, debug: { DIAGNOSTIC } },
+    }
+    const usage = {
+      prompt_tokens: 4,
+      completion_tokens: 2,
+      total_tokens: 6,
+      prompt_tokens_details: { cached_tokens: 1, upstream_cost: 7 },
+      completion_tokens_details: { reasoning_tokens: 1, routing_ms: 9 },
+    }
+    const plain = gateway(() =>
+      Response.json({
+        object: { DIAGNOSTIC },
+        created: DIAGNOSTIC,
+        choices: [{ ...choice, message: { role: 'assistant', content: { DIAGNOSTIC } } }],
+        usage,
+      }),
+    )
+    const streamed = gateway(() =>
+      sse([
+        `data: ${JSON.stringify({ object: 'chat.completion.chunk', created: 1, choices: [{ ...choice, delta: { content: 'oi', reasoning: [DIAGNOSTIC] } }], usage })}\n\n`,
+        'data: [DONE]\n\n',
+      ]),
+    )
+    const answers = [
+      await (await app({ upstream: plain.upstream }).request(request(ask()))).text(),
+      await (
+        await app({ upstream: streamed.upstream }).request(request(ask({ stream: true })))
+      ).text(),
+    ]
+    const expected = {
+      index: 0,
+      finish_reason: 'stop',
+      logprobs: {
+        content: [
+          {
+            token: 'oi',
+            logprob: -0.5,
+            bytes: [104, 105],
+            top_logprobs: [{ token: 'oi', logprob: -0.5, bytes: null }],
+          },
+        ],
+        refusal: null,
+      },
+    }
+    const counts = {
+      prompt_tokens: 4,
+      completion_tokens: 2,
+      total_tokens: 6,
+      prompt_tokens_details: { cached_tokens: 1 },
+      completion_tokens_details: { reasoning_tokens: 1 },
+    }
+
+    for (const text of answers) {
+      expect(text).not.toContain(DIAGNOSTIC)
+      expect(text).not.toContain('upstream_cost')
+      expect(text).not.toContain('routing_ms')
+    }
+    expect(JSON.parse(answers[0] ?? '')).toEqual({
+      id: expect.stringMatching(/^mexerica-/u),
+      model: 'mexerica',
+      choices: [{ ...expected, message: { role: 'assistant' } }],
+      usage: counts,
+    })
+    const chunk = JSON.parse((answers[1] ?? '').split('\n')[0]?.slice('data: '.length) ?? '')
+
+    expect(chunk).toEqual({
+      id: expect.stringMatching(/^mexerica-/u),
+      object: 'chat.completion.chunk',
+      created: 1,
+      model: 'mexerica',
+      choices: [{ ...expected, delta: { content: 'oi' } }],
+      usage: counts,
+    })
+  })
+
+  test('keeps a legacy function call, in a plain answer and in a stream', async () => {
+    const call = { name: 'read', arguments: '{"path":"a"}', provider: 'vendor' }
+    const plain = gateway(() =>
+      Response.json({
+        choices: [
+          {
+            index: 0,
+            finish_reason: 'function_call',
+            message: { role: 'assistant', content: null, function_call: call },
+          },
+        ],
+      }),
+    )
+    const streamed = gateway(() =>
+      sse([
+        `data: ${JSON.stringify({ choices: [{ index: 0, delta: { function_call: call } }] })}\n\n`,
+        'data: [DONE]\n\n',
+      ]),
+    )
+    const answer = await (await app({ upstream: plain.upstream }).request(request(ask()))).text()
+    const stream = await (
+      await app({ upstream: streamed.upstream }).request(request(ask({ stream: true })))
+    ).text()
+    const legacy = { name: 'read', arguments: '{"path":"a"}' }
+
+    expect(answer).not.toContain('vendor')
+    expect(stream).not.toContain('vendor')
+    expect(JSON.parse(answer)).toMatchObject({
+      choices: [
+        { finish_reason: 'function_call', message: { content: null, function_call: legacy } },
+      ],
+    })
+    expect(JSON.parse(stream.split('\n')[0]?.slice('data: '.length) ?? '')).toMatchObject({
+      choices: [{ delta: { function_call: legacy } }],
+    })
+  })
+
   test('keeps every valid streamed event, whatever the line endings or data lines', async () => {
     const body = (content: string) =>
       JSON.stringify({
@@ -509,7 +633,7 @@ describe('IA do Mexerica gateway', () => {
       expect(text).not.toContain(REAL_MODEL)
       expect(text).not.toContain('vendor')
       expect(text).not.toContain('[DONE]')
-      if (bad) expect(text).toContain('mexerica_ai_unavailable')
+      expect(text.trimEnd().split('\n\n').at(-1)).toContain('mexerica_ai_unavailable')
       expect(usage).toHaveLength(1)
       expect(usage[0]?.status).toBe(502)
     })

@@ -1,20 +1,13 @@
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
-import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
-import { isBot } from '@/lib/agent/db/access'
-import { agentConversations } from '@/lib/agent/db/shared'
-import { verifyAgentForActor } from '@/lib/agents/identity'
-import { verifyPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 import { AppError } from '@/lib/errors'
-import { getTeamMembership } from '@/lib/identity'
-import { teams } from '@/lib/identity/shared'
-import { isTokenRevoked } from '@/lib/internal-token/revocation'
 import { requireAuth } from '@/middleware/auth/core'
 
 import { forwardChatCompletion } from './ai-gateway'
 import { mongoAiGatewayStore } from './ai-gateway-store'
+import { turnCaller } from './ai-gateway-turn'
 
 import type { AiCaller, AiGatewaySettings, AiGatewayStore } from './ai-gateway'
 import type { AuthVariables } from '@/middleware/auth'
@@ -26,55 +19,6 @@ const requireSignedInPerson = createMiddleware<{ Variables: AuthVariables }>(asy
   }
   await next()
 })
-
-async function teamPlan(teamId: string) {
-  const team = await teams().findOne({ _id: new ObjectId(teamId) }, { projection: { billing: 1 } })
-  const plan = team?.billing?.plan
-
-  return typeof plan === 'string' && plan ? plan : 'none'
-}
-
-const refuse = () =>
-  new AppError(
-    403,
-    'mexerica_ai_turn_required',
-    'IA do Mexerica answers only an agent conversation turn',
-  )
-
-/**
- * Who a request counts for, from the conversation token the runtime holds for the turn that made
- * it: the person who sent the turn, or the conversation's owner when nobody did (a trigger, a
- * schedule) and always for a Bot, which acts as its owner wherever it is called. The team and plan
- * are the conversation's, so a person in several teams counts where the conversation lives.
- */
-export async function turnCaller(authorization: string | undefined): Promise<AiCaller> {
-  const token = authorization?.startsWith('Bearer ') ? authorization.slice('Bearer '.length) : ''
-
-  if (!token) throw new AppError(401, 'unauthorized', 'Authentication required')
-  const claims = verifyPreviewMcpToken(token)
-
-  if (!claims || claims.lim) throw refuse()
-  if (await isTokenRevoked(claims)) {
-    throw new AppError(401, 'token_revoked', 'This conversation token has been revoked')
-  }
-  if (![claims.sub, claims.own, claims.tid].every((id) => ObjectId.isValid(id))) throw refuse()
-  const conversation = await agentConversations().findOne(
-    { sessionId: claims.sid, userId: claims.own },
-    { projection: { _id: 0, teamId: 1, kind: 1, avatar: 1 } },
-  )
-
-  if (!conversation || conversation.teamId !== claims.tid) throw refuse()
-  const userId = claims.hum && !isBot(conversation) ? claims.sub : claims.own
-
-  if (
-    !(await verifyAgentForActor(userId, claims.own, claims.sid)) ||
-    !(await getTeamMembership(userId, claims.tid))
-  ) {
-    throw refuse()
-  }
-
-  return { userId, teamId: claims.tid, plan: await teamPlan(claims.tid) }
-}
 
 export function createMexericaAiRoutes(
   settings: AiGatewaySettings = config.mexericaAiGateway,

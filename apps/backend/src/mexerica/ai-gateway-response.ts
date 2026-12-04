@@ -1,67 +1,124 @@
 /*
  * What a caller of IA do Mexerica may see of the gateway's answer: the fields Chat Completions
- * defines, each copied by name, so a diagnostic the provider nests anywhere (a choice, a message,
- * a tool call, the usage) never passes, and the model is always the name the caller asked for.
+ * defines, each copied by name and only with the type the contract gives it, at every depth. A
+ * diagnostic the provider nests anywhere (a choice, a message, a tool call, the log
+ * probabilities, the usage) never passes, and the model is always the name the caller asked for.
  */
 
 type Json = Record<string, unknown>
+type Check = (value: unknown) => boolean
 
 const isObject = (value: unknown): value is Json =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
+const isText: Check = (value) => typeof value === 'string'
+const isTextOrNull: Check = (value) => value === null || typeof value === 'string'
+const isNumber: Check = (value) => typeof value === 'number' && Number.isFinite(value)
+const isBytes: Check = (value) => Array.isArray(value) && value.every(Number.isInteger)
 
-const pick = (from: Json, keys: readonly string[]): Json =>
-  Object.fromEntries(keys.filter((key) => from[key] !== undefined).map((key) => [key, from[key]]))
+/** The fields whose value passes its check; nothing else. */
+const keep = (from: Json, shape: Record<string, Check>): Json =>
+  Object.fromEntries(
+    Object.entries(shape).flatMap(([key, ok]) => (ok(from[key]) ? [[key, from[key]]] : [])),
+  )
 
-const USAGE_COUNTS = ['prompt_tokens', 'completion_tokens', 'total_tokens']
-const USAGE_DETAILS = new Set(['prompt_tokens_details', 'completion_tokens_details'])
+const objects = <T>(list: unknown, each: (item: Json) => T): T[] | undefined =>
+  Array.isArray(list) ? list.filter(isObject).map(each) : undefined
 
-/** Token counts only: every number in the usage and in its two details objects. */
+const USAGE_COUNTS = {
+  prompt_tokens: isNumber,
+  completion_tokens: isNumber,
+  total_tokens: isNumber,
+}
+const USAGE_DETAILS: Record<string, Record<string, Check>> = {
+  prompt_tokens_details: { cached_tokens: isNumber, audio_tokens: isNumber },
+  completion_tokens_details: {
+    reasoning_tokens: isNumber,
+    audio_tokens: isNumber,
+    accepted_prediction_tokens: isNumber,
+    rejected_prediction_tokens: isNumber,
+  },
+}
+
+/** Token counts only: the known numbers of the usage and of its two details objects. */
 export function usageNumbers(usage: unknown): Json | undefined {
   if (!isObject(usage)) return undefined
-  const numbers = (from: Json) =>
-    Object.fromEntries(
-      Object.entries(from).filter(
-        ([key, value]) =>
-          !USAGE_DETAILS.has(key) && typeof value === 'number' && Number.isFinite(value),
-      ),
-    )
-  const out: Json = numbers(pick(usage, USAGE_COUNTS))
+  const out = keep(usage, USAGE_COUNTS)
 
-  for (const key of USAGE_DETAILS) {
+  for (const [key, shape] of Object.entries(USAGE_DETAILS)) {
     const details = usage[key]
 
-    if (isObject(details)) out[key] = numbers(details)
+    if (isObject(details)) out[key] = keep(details, shape)
   }
 
   return out
 }
 
-function toolCall(call: unknown): Json | undefined {
-  if (!isObject(call)) return undefined
-  const out = pick(call, ['index', 'id', 'type'])
+const TOKEN_LOGPROB = {
+  token: isText,
+  logprob: isNumber,
+  bytes: (v: unknown) => v === null || isBytes(v),
+}
 
-  if (isObject(call.function)) out.function = pick(call.function, ['name', 'arguments'])
+function tokenLogprob(from: Json): Json {
+  const out = keep(from, TOKEN_LOGPROB)
+  const top = objects(from.top_logprobs, (item) => keep(item, TOKEN_LOGPROB))
+
+  if (top) out.top_logprobs = top
 
   return out
+}
+
+function logprobs(from: unknown): Json | null | undefined {
+  if (from === null) return null
+  if (!isObject(from)) return undefined
+  const out: Json = {}
+
+  for (const key of ['content', 'refusal']) {
+    if (from[key] === null) out[key] = null
+    const list = objects(from[key], tokenLogprob)
+
+    if (list) out[key] = list
+  }
+
+  return out
+}
+
+const functionCall = (call: Json) => keep(call, { name: isText, arguments: isText })
+
+function toolCall(call: Json): Json {
+  const out = keep(call, { index: isNumber, id: isText, type: isText })
+
+  if (isObject(call.function)) out.function = functionCall(call.function)
+
+  return out
+}
+
+const MESSAGE = {
+  role: isText,
+  content: isTextOrNull,
+  refusal: isTextOrNull,
+  reasoning_content: isTextOrNull,
+  reasoning: isTextOrNull,
 }
 
 function message(from: unknown): Json | undefined {
   if (!isObject(from)) return undefined
-  const out = pick(from, ['role', 'content', 'refusal', 'reasoning_content', 'reasoning'])
+  const out = keep(from, MESSAGE)
+  const calls = objects(from.tool_calls, toolCall)
 
-  if (Array.isArray(from.tool_calls)) {
-    out.tool_calls = from.tool_calls.map(toolCall).filter((call) => call !== undefined)
-  }
+  if (calls) out.tool_calls = calls
+  if (isObject(from.function_call)) out.function_call = functionCall(from.function_call)
 
   return out
 }
 
-function choice(from: unknown): Json | undefined {
-  if (!isObject(from)) return undefined
-  const out = pick(from, ['index', 'finish_reason', 'logprobs'])
+function choice(from: Json): Json {
+  const out = keep(from, { index: isNumber, finish_reason: isTextOrNull })
+  const probabilities = logprobs(from.logprobs)
   const reply = message(from.message)
   const delta = message(from.delta)
 
+  if (probabilities !== undefined) out.logprobs = probabilities
   if (reply) out.message = reply
   if (delta) out.delta = delta
 
@@ -71,9 +128,9 @@ function choice(from: unknown): Json | undefined {
 /** The response, or one streamed chunk, as the caller may see it; null when it is not one. */
 export function scrubCompletion(chunk: unknown, id: string, model: string): Json | null {
   if (!isObject(chunk) || chunk.error !== undefined || !Array.isArray(chunk.choices)) return null
-  const out: Json = { id, object: chunk.object, created: chunk.created, model }
+  const out: Json = { id, ...keep(chunk, { object: isText, created: isNumber }), model }
 
-  out.choices = chunk.choices.map(choice).filter((c) => c !== undefined)
+  out.choices = objects(chunk.choices, choice)
   const usage = usageNumbers(chunk.usage)
 
   if (usage) out.usage = usage
