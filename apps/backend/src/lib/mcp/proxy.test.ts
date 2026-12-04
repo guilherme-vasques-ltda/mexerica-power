@@ -11,8 +11,8 @@ import { useDb } from '@/lib/test/doubles/db'
 
 import { createTeamMcpProxyHandler } from './proxy'
 
-import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { TeamMcpServer } from './team-servers'
+import type { EncryptedSecret } from '@/lib/byos/secrets'
 
 process.env.CUSTOM_MCP_BYOK_ENCRYPTION_KEY = 'b'.repeat(64)
 
@@ -97,7 +97,7 @@ describe('createTeamMcpProxyHandler', () => {
   test('forwards POST with decrypted headers via pinnedFetch and streams response', async () => {
     const server = serverDoc()
 
-    rows.push(server as unknown as Doc)
+    rows.push(server)
     const calls: { url: string; method?: string; headers: Headers; body?: string }[] = []
     const app = makeApp({
       selectedIds: [server._id.toHexString()],
@@ -145,7 +145,7 @@ describe('createTeamMcpProxyHandler', () => {
     const own = serverDoc()
     const foreign = serverDoc({ teamId: 'team-2' })
 
-    rows.push(own as unknown as Doc, foreign as unknown as Doc)
+    rows.push(own, foreign)
     let called = false
     const app = makeApp({
       selectedIds: [foreign._id.toHexString()],
@@ -177,7 +177,7 @@ describe('createTeamMcpProxyHandler', () => {
   test('blocks DNS rebinding (OutboundBlockedError at call time) without leaking secrets', async () => {
     const server = serverDoc()
 
-    rows.push(server as unknown as Doc)
+    rows.push(server)
     const app = makeApp({
       selectedIds: [server._id.toHexString()],
       fetch: async () => {
@@ -202,7 +202,7 @@ describe('createTeamMcpProxyHandler', () => {
   test('refuses upstream 3xx redirects without following or leaking Location / secrets', async () => {
     const server = serverDoc()
 
-    rows.push(server as unknown as Doc)
+    rows.push(server)
     const app = makeApp({
       selectedIds: [server._id.toHexString()],
       fetch: async () =>
@@ -229,7 +229,7 @@ describe('createTeamMcpProxyHandler', () => {
   test('returns 503 when stored headers cannot be decrypted', async () => {
     const server = serverDoc({ headers: [{ name: 'Authorization', value: BROKEN }] })
 
-    rows.push(server as unknown as Doc)
+    rows.push(server)
     const app = makeApp({
       selectedIds: [server._id.toHexString()],
       fetch: async () => {
@@ -257,12 +257,14 @@ describe('createTeamMcpProxyHandler', () => {
       revision: 1,
     }
 
-    rows.push(server as unknown as Doc, policy)
+    rows.push(server, policy)
     let dialed = 0
+    const sent: string[] = []
     const app = makeApp({
       selectedIds: [server._id.toHexString()],
-      fetch: async () => {
+      fetch: async (_url, init = {}) => {
         dialed += 1
+        sent.push(Buffer.from(init.body as Uint8Array).toString('utf8'))
 
         return new Response('{}', { status: 200 })
       },
@@ -281,18 +283,22 @@ describe('createTeamMcpProxyHandler', () => {
     expect(
       (await post(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))).status,
     ).toBe(200)
+    expect((await post('{"method":"tools/list","id":2,"method":"tools/call"}')).status).toBe(403)
+    expect((await post('{"method":"tools/call","id":3,"method":"tools/list"}')).status).toBe(200)
+    expect(sent.at(-1)).toBe('{"method":"tools/list","id":3}')
+    dialed = 0
     Object.assign(policy, { mode: 'all', effects: [], revision: 2 })
     expect((await post(batch)).status).toBe(200)
     expect((await post('{not json')).status).toBe(403)
     Object.assign(policy, { mode: 'none', revision: 3 })
     expect((await post(call)).status).toBe(403)
-    expect(dialed).toBe(2)
+    expect(dialed).toBe(1)
   })
 
   test('rejects POST bodies larger than 1 MiB with 413 without dialing upstream', async () => {
     const server = serverDoc()
 
-    rows.push(server as unknown as Doc)
+    rows.push(server)
     const app = makeApp({
       selectedIds: [server._id.toHexString()],
       fetch: async () => {

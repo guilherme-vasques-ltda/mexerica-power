@@ -92,7 +92,7 @@ function ConnectionPolicyRow({
       )}
       {!entry.applicableEffects.length && (
         <p className="text-secondary">
-          {t('This connection hands its whole account to the Bot, so it is all actions or none.')}
+          {t('This connection does not tell its actions apart yet, so it is all actions or none.')}
         </p>
       )}
       <p className="text-secondary">{summary(entry)}</p>

@@ -5274,7 +5274,7 @@
   "This computer waits for approval.": "Komputer ini menunggu persetujuan.",
   "This computer · {provider}": "Komputer ini · {provider}",
   "This connection attempt expired or was cancelled. Click Connect again.": "Upaya koneksi ini kedaluwarsa atau dibatalkan. Klik Hubungkan lagi.",
-  "This connection hands its whole account to the Bot, so it is all actions or none.": "Koneksi ini menyerahkan seluruh akun ke bot, jadi semua tindakan atau tidak sama sekali.",
+  "This connection does not tell its actions apart yet, so it is all actions or none.": "Koneksi ini belum membedakan tindakannya, jadi semua tindakan atau tidak sama sekali.",
   "This dashboard has no widgets.": "Dasbor ini tidak memiliki widget.",
   "This dashboard is empty.": "Dasbor ini kosong.",
   "This database connection no longer exists or is unavailable.": "Koneksi database ini sudah tidak ada atau tidak tersedia.",

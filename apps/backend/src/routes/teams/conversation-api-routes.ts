@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { CONNECTOR_COLLECTIONS } from './conversation-denial'
 
 const ROUTES: { method: string; path: RegExp }[] = [

@@ -7,7 +7,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { connectionPolicyWrite, decideConnectionAction, policyFromWrite } from './connection-policy'
-import { mcpBodyCallsTool } from './connection-policy-mcp'
+import { readMcpBody } from './connection-policy-mcp'
 import { createConnectionPolicyRoutes } from './connection-policy-routes'
 import {
   authorizeConnectionDispatch,
@@ -30,7 +30,7 @@ const mcpConnection = 'mcp:64b5f1c2e4b0a1d2c3e4f5c3'
 const cliToken = 'nup_policy-fixture'
 
 useDb({
-  db: (() => ({
+  db: () => ({
     collection: (name: string) => ({
       findOne: ({ secretHash }: { secretHash: string }) =>
         Promise.resolve(
@@ -46,7 +46,7 @@ useDb({
             : null,
         ),
     }),
-  })) as unknown as typeof db,
+  }),
 })
 
 useIdentity({
@@ -87,6 +87,7 @@ const connections: ManagedConnection[] = [
     name: 'Drive 1',
     account: 'owner@example.com',
     reach: 'dispatch',
+    classified: true,
   },
   {
     connection: handoutConnection,
@@ -201,13 +202,19 @@ test('the write never infers a mode or the all-actions choice', () => {
     expect(connectionPolicyWrite.safeParse(body).success).toBe(false)
   }
   expect(
-    policyFromWrite(
-      { mode: 'selected', effects: ['edit', 'read', 'read'], revision: 0 },
-      'dispatch',
-    ),
+    policyFromWrite({ mode: 'selected', effects: ['edit', 'read', 'read'], revision: 0 }, [
+      'read',
+      'create',
+      'edit',
+      'delete',
+    ]),
   ).toEqual({ mode: 'selected', effects: ['read', 'edit'] })
-  expect(policyFromWrite({ mode: 'selected', effects: ['read'], revision: 0 }, 'handout')).toEqual({
+  expect(policyFromWrite({ mode: 'selected', effects: ['read'], revision: 0 }, [])).toEqual({
     unsupported: ['read'],
+  })
+  expect(policyFromWrite({ mode: 'selected', effects: [], revision: 0 }, [])).toEqual({
+    mode: 'selected',
+    effects: [],
   })
 })
 
@@ -248,7 +255,7 @@ test('lists the connections with unset policies and announces the capability', a
       policy: { mode: 'unset', effects: [], revision: 0 },
     }),
     expect.objectContaining({ connection: handoutConnection, applicableEffects: [] }),
-    expect.objectContaining({ connection: mcpConnection, source: 'mcp' }),
+    expect.objectContaining({ connection: mcpConnection, source: 'mcp', applicableEffects: [] }),
   ])
 })
 
@@ -283,6 +290,13 @@ test("refuses another member's bot, an unknown connection and unsupported catego
     (await put('personal:64b5f1c2e4b0a1d2c3e4f5ff', { mode: 'none', revision: 0 })).status,
   ).toBe(404)
   expect((await put('Drive 1', { mode: 'none', revision: 0 })).status).toBe(404)
+  const unclassified = await put(mcpConnection, {
+    mode: 'selected',
+    effects: ['read'],
+    revision: 0,
+  })
+
+  expect(unclassified.status).toBe(400)
   const handout = await put(handoutConnection, { mode: 'selected', effects: ['read'], revision: 0 })
 
   expect(handout.status).toBe(400)
@@ -329,9 +343,7 @@ test('existing paths keep their rules until the owner chooses, then follow the c
   const store = memoryStore()
   const unclassified = read(null)
 
-  await expect(
-    enforceConfiguredConnectionPolicy(pair, unclassified, store),
-  ).resolves.toBeUndefined()
+  await expect(enforceConfiguredConnectionPolicy(pair, unclassified, store)).resolves.toBe(false)
   await store.save(
     pair,
     { mode: 'selected', effects: ['read', 'create', 'edit', 'delete'] },
@@ -342,9 +354,7 @@ test('existing paths keep their rules until the owner chooses, then follow the c
     details: { reason: 'unclassified' },
   })
   await store.save(pair, { mode: 'all', effects: [] }, 1, owner.id)
-  await expect(
-    enforceConfiguredConnectionPolicy(pair, unclassified, store),
-  ).resolves.toBeUndefined()
+  await expect(enforceConfiguredConnectionPolicy(pair, unclassified, store)).resolves.toBe(true)
   await store.save(pair, { mode: 'none', effects: [] }, 2, owner.id)
   await expect(enforceConfiguredConnectionPolicy(pair, unclassified, store)).rejects.toMatchObject({
     details: { reason: 'not_granted' },
@@ -353,12 +363,17 @@ test('existing paths keep their rules until the owner chooses, then follow the c
 
 test('reads tool calls out of MCP bodies, batches included, and distrusts unreadable ones', () => {
   const body = (value: unknown) => new TextEncoder().encode(JSON.stringify(value))
+  const text = (value: string) => new TextEncoder().encode(value)
 
-  expect(mcpBodyCallsTool(body({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))).toBe(false)
-  expect(mcpBodyCallsTool(body({ jsonrpc: '2.0', id: 1, method: 'tools/call' }))).toBe(true)
-  expect(mcpBodyCallsTool(body([{ method: 'tools/list' }, { method: 'tools/call', id: 2 }]))).toBe(
-    true,
-  )
-  expect(mcpBodyCallsTool(new TextEncoder().encode('{not json'))).toBeNull()
-  expect(mcpBodyCallsTool(body([1]))).toBeNull()
+  expect(readMcpBody(body({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))?.callsTool).toBe(false)
+  expect(readMcpBody(body({ jsonrpc: '2.0', id: 1, method: 'tools/call' }))?.callsTool).toBe(true)
+  expect(
+    readMcpBody(body([{ method: 'tools/list' }, { method: 'tools/call', id: 2 }]))?.callsTool,
+  ).toBe(true)
+  expect(readMcpBody(text('{not json'))).toBeNull()
+  expect(readMcpBody(body([1]))).toBeNull()
+  const duplicated = readMcpBody(text('{"method":"tools/call","id":1,"method":"tools/list"}'))
+
+  expect(duplicated?.callsTool).toBe(false)
+  expect(new TextDecoder().decode(duplicated?.checked)).toBe('{"method":"tools/list","id":1}')
 })
