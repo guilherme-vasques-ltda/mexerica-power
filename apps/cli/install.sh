@@ -102,10 +102,11 @@ for name in mexerica nuphos; do
     fail "private CLI destination must be a regular file"
 done
 # The old name is written only where it can only be ours: the private directory, a
-# directory without one, or one where it is the copy of the mexerica installed before.
-# Elsewhere an existing `nuphos` may be another product, so it is left alone.
+# directory without one, one where it is the copy of the mexerica installed before, or
+# one the caller declares the CLI's own with MEXERICA_INSTALL_ALIAS=1 (a Box's, whose
+# host still starts `nuphos`). Elsewhere an existing `nuphos` may be another product.
 alias=
-if [ "$private" = 1 ] || [ ! -e "$DIR/nuphos" ] ||
+if [ "$private" = 1 ] || [ "${MEXERICA_INSTALL_ALIAS:-}" = 1 ] || [ ! -e "$DIR/nuphos" ] ||
   { [ -f "$DIR/mexerica" ] && cmp -s "$DIR/mexerica" "$DIR/nuphos"; }; then
   alias=1
 fi

@@ -91,3 +91,17 @@ env -i HOME="$home" PATH=/usr/bin:/bin NUPHOS_INSTALL_DIR="$dir" \
   sh "$here/install.sh" >/dev/null 2>&1 || fail "install.sh failed to update an explicit directory"
 [ "$("$dir/nuphos")" = "mexerica 0.0.1" ] || fail "install.sh did not update its own nuphos copy"
 echo "ok: an explicit directory updates the nuphos copy it installed"
+
+# A Box's ~/.local/bin holds the `nuphos` its host starts, from before the rename: the Box
+# declares the directory the CLI's own, so that `nuphos` is updated too.
+home=$(mktemp -d "$work/home.XXXXXX")
+dir="$home/.local/bin"
+mkdir -p "$dir"
+printf '#!/bin/sh\necho "nuphos 0.0.0-old"\n' >"$dir/nuphos"
+chmod 755 "$dir/nuphos"
+env -i HOME="$home" PATH=/usr/bin:/bin NUPHOS_INSTALL_DIR="$dir" MEXERICA_INSTALL_ALIAS=1 \
+  NUPHOS_VERSION=0.0.0 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" \
+  sh "$here/install.sh" >/dev/null 2>&1 || fail "install.sh failed to update a Box"
+[ "$("$dir/nuphos")" = "mexerica 0.0.1" ] || fail "a Box kept starting its old nuphos"
+[ "$("$dir/mexerica")" = "mexerica 0.0.1" ] || fail "a Box did not get mexerica"
+echo "ok: a Box updates the nuphos its host starts"
