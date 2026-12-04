@@ -118,7 +118,7 @@ export function createCatalogActions(
   }
 
   /** Every connection this bot may use now, optionally of one service. */
-  async function granted(bot: CatalogBot, toolkit?: string) {
+  async function granted(bot: Omit<CatalogBot, 'stillAllowed'>, toolkit?: string) {
     const rows = await composioConnections()
       .find({
         teamId: bot.teamId,
