@@ -8,7 +8,7 @@ import { t } from '../i18n'
 import { setAvatarApiOrigin } from '../lib/avatarUrl'
 
 const DEFAULT_API_URL = 'https://api.mexerica.app'
-const EXAMPLE_URL = 'https://nuphos.example.com'
+const EXAMPLE_URL = 'https://mexerica.example.com'
 
 type Props = { inputClassName: string; onChange: () => void }
 

@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 
+import { config } from '@/config'
 import { bindingOwner, canEditAccess, canUseBinding, isPrivateAccess } from '@/lib/byos/access'
 import { canAccessDatabaseConnection } from '@/lib/database-connections'
 import { discordInstallations } from '@/lib/discord/store'
@@ -67,6 +68,13 @@ const databaseLabels = {
   'cloudflare-d1': 'Cloudflare D1',
 } satisfies Record<DatabaseEngine, string>
 
+/** A named Gmail account's older name: the automatic "Gmail N" becomes number N. */
+export function gmailInitialName(name: string): { name?: string; number?: number } {
+  const automatic = /^Gmail (\d{1,6})$/u.exec(name)
+
+  return automatic ? { number: Number(automatic[1]) } : { name }
+}
+
 export function personalNameSource(service: string, userId: string) {
   const label = Object.hasOwn(personalServiceLabels, service)
     ? personalServiceLabels[service as keyof typeof personalServiceLabels]
@@ -81,13 +89,16 @@ export function personalNameSource(service: string, userId: string) {
         await personalCredentials()
           .find(
             { userId, provider: service as keyof typeof personalServiceLabels },
-            { projection: { login: 1, createdAt: 1, composioAccountId: 1 } },
+            { projection: { login: 1, createdAt: 1, composioAccountId: 1, mexericaGmailName: 1 } },
           )
           .toArray()
-      ).map(({ _id, login, createdAt, composioAccountId }) => ({
+      ).map(({ _id, login, createdAt, composioAccountId, mexericaGmailName }) => ({
         id: _id.toHexString(),
         createdAt,
         fallback: login || label,
+        ...(mexericaGmailName && service === 'gmail' && config.byos.mexericaGmailGeneric
+          ? { initial: gmailInitialName(mexericaGmailName) }
+          : {}),
         ...(composioAccountId && (!login || login === 'Google account')
           ? { identity: createHash('sha256').update(composioAccountId).digest('hex') }
           : {}),

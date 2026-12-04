@@ -9,6 +9,7 @@ import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { createMexericaAiRoutes } from '@/mexerica/ai-gateway-routes'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
+import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { analyticsMiddleware } from '@/middleware/analytics'
 import { responseCompression } from '@/middleware/compression'
@@ -117,6 +118,7 @@ app.route('/cli', cliRoutes)
 app.route('/desktop', desktopRoutes)
 app.route('/composio-catalog', createComposioCatalogRoutes())
 app.route('/composio-connections', composioConnectionRoutes.callback)
+app.route('/connection-policies', createConnectionPolicyRoutes())
 app.route('/mexerica-ai', createMexericaAiRoutes())
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)

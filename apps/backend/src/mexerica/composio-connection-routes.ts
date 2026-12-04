@@ -15,6 +15,7 @@ import {
   composioConnectionCallbackUrl,
   composioConnections,
   composioNameSource,
+  ready,
 } from './composio-connections'
 import { connectionNames } from './connection-names'
 
@@ -183,4 +184,38 @@ export function createComposioConnectionRoutes(
   return { team, callback }
 }
 
-export const composioConnectionRoutes = createComposioConnectionRoutes()
+const SWEEP_EVERY_MS = 5 * 60 * 1000
+
+/**
+ * Brings the attempt indexes up to date soon after the server starts, whether or not
+ * the catalog is on, and revokes attempts that expired or were stopped even when
+ * nobody connects anything.
+ */
+export function startComposioPendingSweep(
+  deps: { sweep: () => Promise<void>; ready?: () => Promise<unknown>; flags?: Flags },
+  firstAfterMs = 30_000,
+) {
+  const { sweep, flags = config.byos } = deps
+  const indexes = deps.ready ?? ready
+  const tick = () =>
+    Promise.resolve()
+      .then(indexes)
+      .then(() => (composioConnectionsAvailable(flags) ? sweep() : undefined))
+      .catch(() => undefined)
+  const first = setTimeout(() => void tick(), firstAfterMs)
+  const timer = setInterval(() => void tick(), SWEEP_EVERY_MS)
+
+  first.unref()
+  timer.unref()
+
+  return () => {
+    clearTimeout(first)
+    clearInterval(timer)
+  }
+}
+
+const defaultStore = createComposioConnectionStore()
+
+export const composioConnectionRoutes = createComposioConnectionRoutes(config.byos, defaultStore)
+
+startComposioPendingSweep({ sweep: defaultStore.sweep })

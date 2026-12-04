@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 import { z } from 'zod'
@@ -15,6 +16,7 @@ import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { requireTailscaleClient, requireTeamRole } from '@/middleware/auth'
+import { requireCloudFederation } from '@/mexerica/cloud-federation-guard'
 import { teamByosBindings } from '@/models'
 import { registerTailscaleClientScopedRoutes } from '@/routes/tailscale-clients/client-scoped'
 import { publicView } from '@/routes/tailscale-clients/shared'
@@ -59,6 +61,8 @@ tailscaleClientsRoutes.post(
   async (c) => {
     const teamId = parseObjectId(c.get('teamId'), 'teamId')
     const { label, clientId, clientSecret, federated, audience } = c.req.valid('json')
+
+    if (federated) requireCloudFederation()
     const federation = federated
       ? { audience: audience || tailscaleFederationAudience(clientId) }
       : undefined

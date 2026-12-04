@@ -1,7 +1,7 @@
 {
   "name": "k8s-gui",
   "private": true,
-  "version": "0.151.0",
+  "version": "0.152.0",
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
@@ -169,7 +169,8 @@
     },
     "linux": {
       "target": [
-        "AppImage"
+        "AppImage",
+        "deb"
       ],
       "category": "Development",
       "icon": "build/icon.png"

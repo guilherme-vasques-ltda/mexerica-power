@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.profile
 
 import android.content.ComponentName
@@ -51,7 +52,7 @@ private val LAYOUTS = listOf(R.string.profile_app_icon_layout_classic, R.string.
 
 @Composable
 private fun iconName(id: String) =
-    if (id == "A") "Nuphos" else "${stringResource(NAMES["BCDEF".indexOf(id[0])])}, ${stringResource(LAYOUTS[id[1].digitToInt() - 1])}"
+    if (id == "A") "Mexerica" else "${stringResource(NAMES["BCDEF".indexOf(id[0])])}, ${stringResource(LAYOUTS[id[1].digitToInt() - 1])}"
 
 private fun alias(context: Context, id: String) = ComponentName(context, "ai.nuphos.android.Icon$id")
 
@@ -64,6 +65,17 @@ private fun setAppIcon(context: Context, id: String) {
     for ((other) in APP_ICONS.sortedBy { it.first != id }) {
         val state = if (other == id) PackageManager.COMPONENT_ENABLED_STATE_ENABLED else PackageManager.COMPONENT_ENABLED_STATE_DISABLED
         context.packageManager.setComponentEnabledSetting(alias(context, other), state, PackageManager.DONT_KILL_APP)
+    }
+}
+
+/** The app's current launcher icon, unclipped: [modifier] gives its size and shape. As iOS `AppIconImage`. */
+@Composable
+internal fun CurrentAppIcon(modifier: Modifier) {
+    val context = LocalContext.current
+    val layers = remember(context) { APP_ICONS.first { it.first == currentAppIcon(context) }.second }
+    Box(modifier) {
+        // Adaptive layers are 108 dp; the launcher shows the middle 72.
+        for (layer in layers) Image(painterResource(layer), null, Modifier.fillMaxSize().graphicsLayer(scaleX = 1.5f, scaleY = 1.5f))
     }
 }
 

@@ -1,0 +1,214 @@
+import { Hono } from 'hono'
+import { createMiddleware } from 'hono/factory'
+import { z } from 'zod'
+
+import { getConversation } from '@/lib/agent/db'
+import { isLiveBotOf } from '@/lib/agent/db/read-state'
+import { AppError } from '@/lib/errors'
+import { getTeamMembership } from '@/lib/identity'
+import { teamMcpServers } from '@/lib/mcp/team-servers'
+import { zv } from '@/lib/validate'
+import { requireAuth } from '@/middleware/auth/core'
+import { personalCredentials } from '@/models'
+
+import {
+  applicableEffects,
+  connectionPolicyWrite,
+  connectionRef,
+  policyFromWrite,
+} from './connection-policy'
+import { mongoConnectionPolicyStore } from './connection-policy-store'
+import { gmailDisplayNames, gmailGenericEnabled } from './gmail-generic'
+import { migrateGmailBotOf } from './gmail-migration'
+
+import type { ConnectionEffect, ConnectionPolicyMode, ConnectionReach } from './connection-policy'
+import type { ConnectionPolicyStore } from './connection-policy-store'
+import type { AuthVariables } from '@/middleware/auth'
+
+/** A connection the signed-in member manages in this team, by stable id. */
+export type ManagedConnection = {
+  connection: string
+  source: 'personal' | 'mcp'
+  service: string
+  name: string
+  account: string | null
+  reach: ConnectionReach
+  /** Whether the server classifies this connection's actions, so categories apply. */
+  classified?: boolean
+}
+
+export type ConnectionPolicyDeps = {
+  store: ConnectionPolicyStore
+  /** The member's role in the team, or null when they are not a member. */
+  role(userId: string, teamId: string): Promise<string | null>
+  /** Whether `botId` is a live bot of this member in this team. */
+  ownBot(userId: string, teamId: string, botId: string): Promise<boolean>
+  managedConnections(userId: string, teamId: string, role: string): Promise<ManagedConnection[]>
+  /** Brings older per bot choices over before this bot's permissions are read or saved. */
+  prepareBot?(userId: string, teamId: string, botId: string): Promise<void>
+}
+
+const objectId = z.string().regex(/^[0-9a-f]{24}$/u)
+
+/** The member manages their own personal connections; an administrator manages the team's MCP servers. */
+async function managedConnections(
+  userId: string,
+  teamId: string,
+  role: string,
+): Promise<ManagedConnection[]> {
+  const personal = await personalCredentials()
+    .find(
+      { userId, provider: { $in: ['gmail', 'google-drive', 'google-calendar'] }, teamId },
+      { projection: { provider: 1, login: 1, mexericaGmailName: 1, composioAccountId: 1 } },
+    )
+    .toArray()
+  const gmailNames = gmailGenericEnabled()
+    ? await gmailDisplayNames(userId)
+    : new Map<string, string>()
+  const servers =
+    role === 'ADMINISTRATOR'
+      ? await teamMcpServers()
+          .find({ teamId }, { projection: { name: 1 } })
+          .toArray()
+      : []
+
+  return [
+    ...personal.map((doc): ManagedConnection => ({
+      connection: `personal:${doc._id.toHexString()}`,
+      source: 'personal',
+      service: doc.provider,
+      name:
+        gmailNames.get(doc._id.toHexString()) || doc.mexericaGmailName || doc.login || doc.provider,
+      account: doc.login || null,
+      reach: doc.composioAccountId ? 'dispatch' : 'handout',
+    })),
+    ...servers.map((server): ManagedConnection => ({
+      connection: `mcp:${server._id.toHexString()}`,
+      source: 'mcp',
+      service: 'mcp',
+      name: server.name,
+      account: null,
+      reach: 'dispatch',
+    })),
+  ]
+}
+
+export const defaultConnectionPolicyDeps: ConnectionPolicyDeps = {
+  store: mongoConnectionPolicyStore,
+  role: async (userId, teamId) => (await getTeamMembership(userId, teamId))?.role ?? null,
+  ownBot: async (userId, teamId, botId) =>
+    isLiveBotOf(await getConversation(botId, userId, teamId), userId, teamId),
+  managedConnections,
+  prepareBot: migrateGmailBotOf,
+}
+
+type PolicyView = {
+  mode: ConnectionPolicyMode | 'unset'
+  effects: ConnectionEffect[]
+  revision: number
+}
+
+/**
+ * Per bot and connection permissions. Only a signed-in app session reaches these:
+ * a CLI token or an agent's run token is refused, so a bot can never enable itself.
+ */
+export function createConnectionPolicyRoutes(
+  deps: ConnectionPolicyDeps = defaultConnectionPolicyDeps,
+) {
+  const app = new Hono<{ Variables: AuthVariables & { teamRole: string } }>()
+
+  const requireSession = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
+    if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun')) {
+      throw new AppError(403, 'session_required', 'Sign in to the app to manage bot permissions')
+    }
+    await next()
+  })
+
+  app.use('*', async (c, next) => {
+    c.header('Cache-Control', 'no-store')
+    await next()
+  })
+  app.use('*', requireAuth, requireSession)
+
+  app.get('/capabilities', (c) => c.json({ connectionPolicies: 1 }))
+
+  app.use('/:teamId/bots/:botId/*', async (c, next) => {
+    const { teamId, botId } = c.req.param()
+    const userId = c.get('userId')
+    const role = objectId.safeParse(teamId).success ? await deps.role(userId, teamId) : null
+
+    if (!role || !(await deps.ownBot(userId, teamId, botId))) {
+      throw new AppError(404, 'not_found', 'Bot not found')
+    }
+    await deps.prepareBot?.(userId, teamId, botId)
+    c.set('teamRole', role)
+    await next()
+  })
+
+  const view = async (teamId: string, botId: string, connection: ManagedConnection) => {
+    const policy = await deps.store.read({ teamId, botId, connection: connection.connection })
+    const current: PolicyView = policy ?? { mode: 'unset', effects: [], revision: 0 }
+
+    return {
+      ...connection,
+      applicableEffects: applicableEffects(connection),
+      policy: current,
+    }
+  }
+
+  app.get('/:teamId/bots/:botId/connections', async (c) => {
+    const { teamId, botId } = c.req.param()
+    const connections = await deps.managedConnections(c.get('userId'), teamId, c.get('teamRole'))
+
+    return c.json({
+      version: 1,
+      connections: await Promise.all(connections.map((each) => view(teamId, botId, each))),
+    })
+  })
+
+  app.put(
+    '/:teamId/bots/:botId/connections/:connection',
+    zv('json', connectionPolicyWrite),
+    async (c) => {
+      const { teamId, botId } = c.req.param()
+      const userId = c.get('userId')
+      const ref = connectionRef.safeParse(c.req.param('connection'))
+      const connection =
+        ref.success &&
+        (await deps.managedConnections(userId, teamId, c.get('teamRole'))).find(
+          (each) => each.connection === ref.data.key,
+        )
+
+      if (!connection) throw new AppError(404, 'not_found', 'Connection not found')
+      const write = c.req.valid('json')
+      const policy = policyFromWrite(write, applicableEffects(connection))
+
+      if ('unsupported' in policy) {
+        throw new AppError(
+          400,
+          'connection_policy_effect_unsupported',
+          'This connection cannot tell these actions apart',
+          { effects: policy.unsupported },
+        )
+      }
+      const saved = await deps.store.save(
+        { teamId, botId, connection: connection.connection },
+        policy,
+        write.revision,
+        userId,
+      )
+
+      if (!saved) {
+        throw new AppError(
+          409,
+          'connection_policy_changed',
+          'These permissions changed; reload them and try again',
+        )
+      }
+
+      return c.json({ policy: saved })
+    },
+  )
+
+  return app
+}

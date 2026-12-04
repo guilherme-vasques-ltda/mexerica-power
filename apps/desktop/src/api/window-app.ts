@@ -1,5 +1,9 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { MexericaWindowApi } from '../mexerica/window-api'
+import type {
+  ConnectionPolicies,
+  ConnectionPolicyChange,
+} from '../mexerica/connection-policy-contract'
 import type { GmailAccounts, GmailChange } from '../mexerica/gmail-contract'
 import type {
   AgentChatDeepLinkPayload,
@@ -65,6 +69,8 @@ export type WindowAppApi = MexericaWindowApi & {
   atlasListPersonalCredentials(): Promise<PersonalCredential[]>
   atlasGmailAccounts(teamId: string, botId?: string): Promise<GmailAccounts | null>
   atlasWriteGmailAccount(teamId: string, change: GmailChange): Promise<void>
+  atlasConnectionPolicies(teamId: string, botId: string): Promise<ConnectionPolicies | null>
+  atlasWriteConnectionPolicy(teamId: string, change: ConnectionPolicyChange): Promise<void>
   atlasStartPersonalCredential(
     provider: PersonalCredentialProvider,
     teamId?: string,

@@ -19,16 +19,19 @@ import type { AgentDevice } from '../../api'
 import type { LocalAgentProvider } from '../../api/device-types'
 import type { RuntimeInstance } from '../../types/runtime'
 
+/** An agent's name, and why it is greyed out when it is. */
+function tileLabel(agent: RuntimeInstance) {
+  if (agentOffline(agent)) return `${agentName(agent)} · ${t('Offline')}`
+  // Signed out after a sign-in, it stays on the card: its page is where it signs in again.
+  if (agent.local?.signedIn === false) return `${agentName(agent)} · ${t('Sign in')}`
+
+  return agentName(agent)
+}
+
 /** Open the same agent details panel as the usage table. */
 export function AgentTile({ agent, onSelect }: { agent: RuntimeInstance; onSelect: () => void }) {
-  const offline = agentOffline(agent)
-  // Signed out after a sign-in, it stays on the card: its page is where it signs in again.
-  const signedOut = agent.local?.signedIn === false
-  let state = ''
-
-  if (signedOut) state = ` · ${t('Sign in')}`
-  if (offline) state = ` · ${t('Offline')}`
-  const label = `${agentName(agent)}${state}`
+  const label = tileLabel(agent)
+  const state = label.slice(agentName(agent).length)
 
   return (
     <li className="min-w-0 max-w-full">
@@ -47,6 +50,40 @@ export function AgentTile({ agent, onSelect }: { agent: RuntimeInstance; onSelec
         </span>
       </Button>
     </li>
+  )
+}
+
+/** The agents past the card's two rows, each a click from the same details panel as its tile. */
+export function MoreAgentsMenu({
+  agents,
+  onSelect,
+}: {
+  agents: RuntimeInstance[]
+  onSelect: (runtimeId: string) => void
+}) {
+  const more = t('+{count} more', { count: agents.length })
+
+  return (
+    <Menu>
+      <MenuTrigger
+        aria-label={more}
+        title={more}
+        className="flex h-8 w-8 items-center justify-center rounded-lg bg-state-selected text-[11px] font-medium tabular-nums text-secondary transition-colors hover:bg-state-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-line-focus"
+      >
+        +{agents.length}
+      </MenuTrigger>
+      <MenuContent align="start">
+        {agents.map((agent) => (
+          <MenuItem
+            key={agent.id}
+            icon={<AgentProviderIcon provider={agent.provider} className="h-4 w-4" />}
+            onClick={() => onSelect(agent.id)}
+          >
+            {tileLabel(agent)}
+          </MenuItem>
+        ))}
+      </MenuContent>
+    </Menu>
   )
 }
 
@@ -135,7 +172,7 @@ export function NewAgentMenu({
         {LOCAL_AGENT_PROVIDERS.map((provider) => {
           const action = newAgentAction(agents, provider)
 
-          // Nothing to add or sign in: Antigravity is either not on this computer or already signed in.
+          // Nothing to add or sign in: this computer's Antigravity is already signed in.
           if (!action) return null
           const { label, preview } = agentProvider(provider)
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 import ai.nuphos.android.model.AgentConversationDetail
@@ -31,7 +32,7 @@ object NuphosApi {
         }
 
         data class Http(val code: Int, val serverMessage: String?, val errorCode: String? = null) : Failure() {
-            override val message = serverMessage ?: "Nuphos returned an unexpected response ($code)."
+            override val message = serverMessage ?: "Mexerica returned an unexpected response ($code)."
         }
 
         /** Two-factor authentication: the sign-in continues with this challenge and a code. */
@@ -41,7 +42,7 @@ object NuphosApi {
 
         data object InvalidResponse : Failure() {
             private fun readResolve(): Any = InvalidResponse
-            override val message = "Nuphos returned something we could not read."
+            override val message = "Mexerica returned something we could not read."
         }
     }
 
@@ -50,6 +51,25 @@ object NuphosApi {
 
     suspend fun teams(token: String): List<Team> =
         get<TeamsEnvelope>("teams", token, timeoutSeconds = 60).teams
+
+    /** `teams` is required here, so a reply without it fails instead of reading as no workspace. */
+    @Serializable
+    private data class RequiredTeamsEnvelope(val teams: List<Team>)
+
+    /** `GET /teams` for the onboarding gate. As on iOS, a malformed reply throws, and the account goes Home. */
+    suspend fun onboardingTeams(token: String, timeoutSeconds: Long): List<Team> =
+        get<RequiredTeamsEnvelope>("teams", token, timeoutSeconds = timeoutSeconds).teams
+
+    @Serializable
+    private data class Invitation(val acceptedAt: String? = null, val rejectedAt: String? = null)
+
+    @Serializable
+    private data class InvitationsEnvelope(val invitations: List<Invitation>? = null)
+
+    /** `GET /invitations`: how many invitations to a workspace this account has not answered yet, as iOS reads it. */
+    suspend fun pendingInvitations(token: String, timeoutSeconds: Long = 20): Int =
+        get<InvitationsEnvelope>("invitations", token, timeoutSeconds = timeoutSeconds).invitations.orEmpty()
+            .count { it.acceptedAt == null && it.rejectedAt == null }
 
     suspend fun teamMembers(token: String, teamId: String, includeRemoved: Boolean = true): List<TeamMember> {
         val query = if (includeRemoved) listOf("includeRemoved" to "true") else emptyList()

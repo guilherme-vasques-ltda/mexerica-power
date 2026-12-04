@@ -34,6 +34,16 @@ export type PendingConnection = {
   reconnectOf?: ObjectId
   codeHash?: string
   expiresAt: Date
+  /** Absent on attempts saved by an earlier build. */
+  openedAt?: Date
+  /** A completion is turning it into a connection right now. */
+  processing?: boolean
+  /** Its member was deleted while Composio opened the link. */
+  cancelled?: boolean
+  attempts?: number
+  nextAttemptAt?: Date
+  /** A sweep is revoking it at Composio; it can no longer become a connection. */
+  revokingAt?: Date
 }
 
 export type Request = <T>(method: string, path: string, body?: unknown) => Promise<T>
@@ -42,6 +52,7 @@ export type Catalog = Pick<ReturnType<typeof createComposioCatalog>, 'findServic
 export const MAX_CONNECTIONS_PER_MEMBER = 50
 export const MAX_PENDING_PER_MEMBER = 5
 export const PENDING_TTL_MS = 10 * 60 * 1000
+export const EXPIRED_SWEEP_BATCH = 20
 const ACCOUNT_ID = /^ca_[A-Za-z0-9_-]{1,128}$/u
 
 export const composioConnections = () =>
@@ -51,12 +62,30 @@ export const pendingConnections = () =>
 
 let indexes: Promise<unknown> | undefined
 
+// An attempt is only forgotten once Composio confirmed its account is gone, so no TTL
+// may remove it; an index an earlier build created with one is replaced.
+async function dropPendingTtl() {
+  const existing = await pendingConnections()
+    .listIndexes()
+    .toArray()
+    .catch(() => [])
+
+  if (existing.some((index) => index.name === 'expiresAt_1' && 'expireAfterSeconds' in index)) {
+    await pendingConnections().dropIndex('expiresAt_1')
+  }
+}
+
+/** Replaces an attempt index an earlier build created with a TTL. */
+export const migratePendingIndexes = () =>
+  dropPendingTtl().then(() => pendingConnections().createIndex({ expiresAt: 1 }))
+
 export function ready() {
   indexes ??= Promise.all([
     composioConnections().createIndex({ teamId: 1, userId: 1, toolkit: 1, createdAt: 1 }),
     composioConnections().createIndex({ composioAccountId: 1 }, { unique: true }),
-    pendingConnections().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    migratePendingIndexes(),
     pendingConnections().createIndex({ teamId: 1, userId: 1 }),
+    pendingConnections().createIndex({ nextAttemptAt: 1, expiresAt: 1 }),
   ]).catch((error: unknown) => {
     indexes = undefined
     throw error
@@ -122,7 +151,12 @@ export async function deleteComposioAccountWith(request: Request, accountId: str
 export async function mintCompletionCode(state: string) {
   const code = randomBytes(24).toString('base64url')
   const pending = await pendingConnections().findOneAndUpdate(
-    { _id: state, codeHash: { $exists: false }, expiresAt: { $gt: new Date() } },
+    {
+      _id: state,
+      codeHash: { $exists: false },
+      cancelled: { $ne: true },
+      expiresAt: { $gt: new Date() },
+    },
     { $set: { codeHash: sha256(code) } },
   )
 
@@ -160,4 +194,26 @@ export async function composioNameSource(service: string, userId: string) {
         editable: true,
       })),
   }
+}
+
+/** The account Composio holds for this attempt, when it is active and exactly the one asked for. */
+export async function verifiedComposioAccount(request: Request, pending: PendingConnection) {
+  const account = await request<{
+    status?: string
+    user_id?: string
+    toolkit?: { slug?: string }
+    auth_config?: { id?: string }
+    state?: { val?: { displayName?: unknown } }
+  }>('GET', `/connected_accounts/${encodeURIComponent(pending.composioAccountId)}`)
+
+  if (
+    account.status !== 'ACTIVE' ||
+    account.user_id !== composioUserIdFor(pending.teamId, pending.userId) ||
+    account.toolkit?.slug !== pending.toolkit ||
+    account.auth_config?.id !== pending.authConfigId
+  ) {
+    return null
+  }
+
+  return { identity: displayIdentity(account) }
 }

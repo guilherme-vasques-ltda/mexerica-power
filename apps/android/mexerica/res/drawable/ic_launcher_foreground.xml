@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- App icon "A" and the default launcher foreground: Mexerica symbol from brand/assets/logo/03-simbolo/svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="26.00" android:translateY="26.00" android:scaleX="1.2782" android:scaleY="1.2782">
+        <group android:translateX="-257.09" android:translateY="93.09">
+            <path android:fillColor="#FF5C9B3A" android:pathData="M278.86 -79.16Q281.91 -91.32 294.26 -89.20Q291.22 -77.04 278.86 -79.16Z" />
+            <path android:fillColor="#FFF58A1F" android:pathData="M263.05 -66.37a13.75 13.75 0 1 0 27.50 0a13.75 13.75 0 1 0 -27.50 0Z" />
+            <path android:fillColor="#FF2A1C14" android:pathData="M270.39 -66.37a2.20 2.20 0 1 0 4.40 0a2.20 2.20 0 1 0 -4.40 0ZM278.81 -66.37a2.20 2.20 0 1 0 4.40 0a2.20 2.20 0 1 0 -4.40 0Z" />
+        </group>
+    </group>
+</vector>

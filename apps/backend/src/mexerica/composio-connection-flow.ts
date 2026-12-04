@@ -6,20 +6,21 @@ import { composioAuthConfigId, composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 
 import { createComposioCatalog } from './composio-catalog'
+import { composioRevoker } from './composio-connection-revoke'
+import { adoptSlot, markMemberRemoved, releaseSlot, reserveSlot } from './composio-connection-slots'
 import {
-  MAX_CONNECTIONS_PER_MEMBER,
-  MAX_PENDING_PER_MEMBER,
+  EXPIRED_SWEEP_BATCH,
   PENDING_TTL_MS,
   composioConnectionCallbackUrl,
   composioConnections,
   composioUserIdFor,
   connectLink,
-  displayIdentity,
   deleteComposioAccountWith,
   mintCompletionCode,
   pendingConnections,
   ready,
   sha256,
+  verifiedComposioAccount,
 } from './composio-connections'
 
 import type {
@@ -37,7 +38,8 @@ export function createComposioConnectionStore(
   const authConfig = deps.authConfigId ?? composioAuthConfigId
 
   const deleteAccount = (accountId: string) => deleteComposioAccountWith(request, accountId)
-  const deleteQuietly = (accountId: string) => deleteAccount(accountId).catch(() => {})
+
+  const { revokePending, retire, recordAccount } = composioRevoker(deleteAccount)
 
   async function start(args: {
     teamId: string
@@ -71,24 +73,8 @@ export function createComposioConnectionStore(
         throw new AppError(404, 'composio_connection_not_found', 'Connection not found')
       }
       reconnectOf = existing._id
-    } else if (
-      (await composioConnections().countDocuments({ teamId, userId })) >= MAX_CONNECTIONS_PER_MEMBER
-    ) {
-      throw new AppError(409, 'composio_connection_limit', 'Too many catalog connections')
     }
-    if (
-      (await pendingConnections().countDocuments({
-        teamId,
-        userId,
-        expiresAt: { $gt: new Date() },
-      })) >= MAX_PENDING_PER_MEMBER
-    ) {
-      throw new AppError(
-        429,
-        'composio_connection_pending_limit',
-        'Too many connections in progress',
-      )
-    }
+    await revokePending({}, EXPIRED_SWEEP_BATCH)
     const service = await catalog.findService(toolkit)
 
     if (service.authState !== 'composio_managed') {
@@ -100,53 +86,58 @@ export function createComposioConnectionStore(
     }
     const authConfigId = await authConfig(toolkit)
     const state = randomBytes(32).toString('base64url')
-    const { accountId, authorizeUrl } = connectLink(
-      await request<{ redirect_url?: unknown; connected_account_id?: unknown }>(
-        'POST',
-        '/connected_accounts/link',
-        {
-          auth_config_id: authConfigId,
-          user_id: composioUserIdFor(teamId, userId),
-          callback_url: `${callbackUrl}?state=${state}`,
-        },
-      ),
-    )
-    const expiresAt = new Date(Date.now() + PENDING_TTL_MS)
+    const openedAt = new Date()
+    const expiresAt = new Date(openedAt.getTime() + PENDING_TTL_MS)
 
-    await pendingConnections().insertOne({
+    const reserved: PendingConnection = {
       _id: state,
       teamId,
       userId,
       toolkit,
       serviceName: service.name,
-      composioAccountId: accountId,
+      composioAccountId: '',
       authConfigId,
       ...(reconnectOf ? { reconnectOf } : {}),
+      openedAt,
       expiresAt,
-    })
-
-    return { state, authorizeUrl, expiresAt: expiresAt.toISOString() }
-  }
-
-  async function verifiedAccount(pending: PendingConnection) {
-    const account = await request<{
-      status?: string
-      user_id?: string
-      toolkit?: { slug?: string }
-      auth_config?: { id?: string }
-      state?: { val?: { displayName?: unknown } }
-    }>('GET', `/connected_accounts/${encodeURIComponent(pending.composioAccountId)}`)
-
-    if (
-      account.status !== 'ACTIVE' ||
-      account.user_id !== composioUserIdFor(pending.teamId, pending.userId) ||
-      account.toolkit?.slug !== pending.toolkit ||
-      account.auth_config?.id !== pending.authConfigId
-    ) {
-      return null
     }
 
-    return { identity: displayIdentity(account) }
+    await reserveSlot(reserved)
+    const link = await request<{ redirect_url?: unknown; connected_account_id?: unknown }>(
+      'POST',
+      '/connected_accounts/link',
+      {
+        auth_config_id: authConfigId,
+        user_id: composioUserIdFor(teamId, userId),
+        callback_url: `${callbackUrl}?state=${state}`,
+      },
+    ).catch(async (error: unknown) => {
+      await pendingConnections().deleteOne({ _id: state, composioAccountId: '' })
+      throw error
+    })
+    const created = link.connected_account_id
+    let opened: ReturnType<typeof connectLink> | undefined
+    let invalid: AppError | undefined
+
+    try {
+      opened = connectLink(link)
+    } catch (error) {
+      if (!(error instanceof AppError)) throw error
+      invalid = error
+    }
+    const accountId = opened?.accountId ?? (typeof created === 'string' ? created : '')
+
+    const slot = accountId ? await recordAccount(reserved, accountId) : null
+
+    if (!opened || !slot) {
+      if (slot) await retire(slot)
+      if (!accountId) await pendingConnections().deleteOne({ _id: state, composioAccountId: '' })
+      throw (
+        invalid ?? new AppError(404, 'composio_connection_not_found', 'No connection is waiting')
+      )
+    }
+
+    return { state, authorizeUrl: opened.authorizeUrl, expiresAt: expiresAt.toISOString() }
   }
 
   async function complete(args: {
@@ -157,24 +148,38 @@ export function createComposioConnectionStore(
     asNew?: boolean
   }): Promise<ComposioConnection> {
     await ready()
-    const pending = await pendingConnections().findOneAndDelete({
-      _id: args.state,
-      teamId: args.teamId,
-      userId: args.userId,
-      codeHash: sha256(args.code),
-      expiresAt: { $gt: new Date() },
-    })
+    await revokePending({}, EXPIRED_SWEEP_BATCH)
+    // Claimed, not removed: the account stays referenced until it is a connection or revoked.
+    const pending = await pendingConnections().findOneAndUpdate(
+      {
+        _id: args.state,
+        teamId: args.teamId,
+        userId: args.userId,
+        codeHash: sha256(args.code),
+        composioAccountId: { $ne: '' },
+        processing: { $ne: true },
+        cancelled: { $ne: true },
+        revokingAt: { $exists: false },
+        expiresAt: { $gt: new Date() },
+      },
+      { $set: { processing: true } },
+      { returnDocument: 'after' },
+    )
 
     if (!pending) {
       throw new AppError(404, 'composio_connection_not_ready', 'No connection is waiting')
     }
-    const verified = await verifiedAccount(pending)
+    const verified = await verifiedComposioAccount(request, pending).catch(
+      async (error: unknown) => {
+        await releaseSlot(pending)
+        throw error
+      },
+    )
 
     if (!verified) {
-      await deleteQuietly(pending.composioAccountId)
+      await retire(pending)
       throw new AppError(400, 'composio_not_connected', 'The account was not connected')
     }
-    const now = new Date()
     const previous =
       pending.reconnectOf && !args.asNew
         ? await composioConnections().findOne({
@@ -184,46 +189,20 @@ export function createComposioConnectionStore(
           })
         : null
 
-    if (previous && previous.identity !== null && verified.identity !== null) {
-      if (previous.identity !== verified.identity) {
-        await pendingConnections().insertOne(pending)
-        throw new AppError(
-          409,
-          'composio_identity_mismatch',
-          'Another account was connected; add it as a new connection instead',
-        )
-      }
-      const replaced = await composioConnections().findOneAndUpdate(
-        { _id: previous._id, composioAccountId: previous.composioAccountId },
-        {
-          $set: {
-            composioAccountId: pending.composioAccountId,
-            authConfigId: pending.authConfigId,
-            status: 'active',
-            updatedAt: now,
-          },
-        },
-        { returnDocument: 'after' },
-      )
-
-      if (!replaced) {
-        await deleteQuietly(pending.composioAccountId)
-        throw new AppError(409, 'composio_connection_changed', 'The connection changed; try again')
-      }
-      void deleteQuietly(previous.composioAccountId)
-
-      return replaced
-    }
     if (
-      !previous &&
-      (await composioConnections().countDocuments({
-        teamId: pending.teamId,
-        userId: pending.userId,
-      })) >= MAX_CONNECTIONS_PER_MEMBER
+      previous &&
+      previous.identity !== null &&
+      verified.identity !== null &&
+      previous.identity !== verified.identity
     ) {
-      await deleteQuietly(pending.composioAccountId)
-      throw new AppError(409, 'composio_connection_limit', 'Too many catalog connections')
+      await releaseSlot(pending)
+      throw new AppError(
+        409,
+        'composio_identity_mismatch',
+        'Another account was connected; add it as a new connection instead',
+      )
     }
+    const now = new Date()
     const connection: ComposioConnection = {
       _id: new ObjectId(),
       teamId: pending.teamId,
@@ -239,13 +218,15 @@ export function createComposioConnectionStore(
       createdAt: now,
       updatedAt: now,
     }
+    // A reconnection never touches the record it replaces: only the member removes it.
+    const refused = await adoptSlot(pending, connection).catch(async (error: unknown) => {
+      await releaseSlot(pending)
+      throw error
+    })
 
-    await composioConnections().insertOne(connection)
-    if (previous) {
-      await composioConnections().updateOne(
-        { _id: previous._id, composioAccountId: previous.composioAccountId },
-        { $set: { status: 'needs_reconnect', updatedAt: now } },
-      )
+    if (refused) {
+      await retire(pending)
+      throw refused
     }
 
     return connection
@@ -263,7 +244,20 @@ export function createComposioConnectionStore(
     await composioConnections().deleteOne({ _id: connection._id })
   }
 
-  async function removeAll(filter: { userId: string; teamId?: string }) {
+  async function removeAll(userId: string) {
+    const filter = { userId }
+
+    // The user is marked first, so no request still in flight takes a slot or adopts
+    // one; then attempts are stopped, and a late account is revoked by its start.
+    await markMemberRemoved(userId)
+    for (const row of await pendingConnections()
+      .find(filter, { projection: { _id: 1 } })
+      .toArray()) {
+      await pendingConnections().updateOne(
+        { _id: row._id },
+        { $set: { cancelled: true, expiresAt: new Date(0) } },
+      )
+    }
     const rows = await composioConnections()
       .find(filter, { projection: { composioAccountId: 1 } })
       .toArray()
@@ -272,10 +266,16 @@ export function createComposioConnectionStore(
       await deleteAccount(row.composioAccountId)
       await composioConnections().deleteOne({ _id: row._id })
     }
-    await pendingConnections().deleteMany(filter)
+    await revokePending(filter)
   }
 
-  return { start, callback: mintCompletionCode, complete, remove, removeAll }
+  /** Revokes attempts that expired or were stopped; runs on a timer and on each request. */
+  async function sweep() {
+    await ready()
+    await revokePending({}, EXPIRED_SWEEP_BATCH)
+  }
+
+  return { start, callback: mintCompletionCode, complete, remove, removeAll, sweep }
 }
 
 let defaultStore: ReturnType<typeof createComposioConnectionStore> | undefined
@@ -284,5 +284,5 @@ let defaultStore: ReturnType<typeof createComposioConnectionStore> | undefined
 export function deleteAllComposioConnections(userId: string) {
   defaultStore ??= createComposioConnectionStore()
 
-  return defaultStore.removeAll({ userId })
+  return defaultStore.removeAll(userId)
 }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
 import androidx.compose.foundation.layout.*
@@ -99,7 +100,7 @@ internal fun BrowserDockDialog(
     var error by remember(session, token) { mutableStateOf(false) }
 
     val path = remember(session) {
-        HttpUrl.Builder().scheme("https").host("nuphos.ai").addPathSegment("teams")
+        HttpUrl.Builder().scheme("https").host("web.mexerica.app").addPathSegment("teams")
             .addPathSegment(session.teamId).addPathSegment("browser-tabs")
             .addPathSegment(session.sessionId).build()
     }
@@ -183,7 +184,6 @@ internal fun BrowserDockDialog(
             runAction {
                 val body = JsonValue.obj("href" to JsonValue.Str(teamPath("browser", url = destination)))
                 val tab = Http.json.decodeFromString<OpenedDockTab>(request("POST", body = body)).id
-                request("POST", tab, focus = true)
                 address = ""
                 selected = tab
             }
@@ -288,7 +288,8 @@ internal fun BrowserDockDialog(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Row(
                                 Modifier.widthIn(max = 180.dp).clickable(enabled = !busy) {
-                                    scope.launch { runAction { request("POST", tab.id, focus = true); selected = tab.id } }
+                                    // Watching a tab should not bring its Dock to the foreground on the Mac.
+                                    selected = tab.id
                                 }.padding(start = 12.dp, top = 6.dp, bottom = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(6.dp),
