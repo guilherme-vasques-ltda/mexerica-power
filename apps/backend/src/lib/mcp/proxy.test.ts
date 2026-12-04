@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
@@ -243,6 +244,49 @@ describe('createTeamMcpProxyHandler', () => {
 
     expect(res.status).toBe(503)
     expect(await res.text()).toContain('mcp_headers_unavailable')
+  })
+
+  test("a bot's saved choice for the server gates tool calls, batches and unreadable bodies", async () => {
+    const server = serverDoc()
+    const policy: Doc = {
+      teamId: 'team-1',
+      botId: 'conv-1',
+      connection: `mcp:${server._id.toHexString()}`,
+      mode: 'selected',
+      effects: ['read', 'create', 'edit', 'delete'],
+      revision: 1,
+    }
+
+    rows.push(server as unknown as Doc, policy)
+    let dialed = 0
+    const app = makeApp({
+      selectedIds: [server._id.toHexString()],
+      fetch: async () => {
+        dialed += 1
+
+        return new Response('{}', { status: 200 })
+      },
+    })
+    const post = (body: string) =>
+      app.request(`/mcp-servers/${server._id.toHexString()}`, { method: 'POST', body })
+    const call = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call' })
+    const batch = JSON.stringify([
+      { jsonrpc: '2.0', id: 1, method: 'tools/list' },
+      JSON.parse(call),
+    ])
+
+    expect((await post(call)).status).toBe(403)
+    expect((await post(batch)).status).toBe(403)
+    expect(dialed).toBe(0)
+    expect(
+      (await post(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))).status,
+    ).toBe(200)
+    Object.assign(policy, { mode: 'all', effects: [], revision: 2 })
+    expect((await post(batch)).status).toBe(200)
+    expect((await post('{not json')).status).toBe(403)
+    Object.assign(policy, { mode: 'none', revision: 3 })
+    expect((await post(call)).status).toBe(403)
+    expect(dialed).toBe(2)
   })
 
   test('rejects POST bodies larger than 1 MiB with 413 without dialing upstream', async () => {
