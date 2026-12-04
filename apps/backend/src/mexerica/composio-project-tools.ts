@@ -160,7 +160,7 @@ export async function executeProjectAction(
   connection: ComposioConnection,
   action: ReturnType<typeof projectAction>,
 ) {
-  return request<{ successful?: boolean; data?: unknown; error?: unknown }>(
+  const result = await request<{ successful?: boolean; data?: unknown }>(
     'POST',
     `/tools/execute/${encodeURIComponent(action.slug)}`,
     {
@@ -172,6 +172,11 @@ export async function executeProjectAction(
   ).catch((error: unknown) => {
     throw redactPersonalKeyError(error)
   })
+
+  return {
+    successful: result?.successful,
+    data: result?.successful === true ? result.data : null,
+  }
 }
 
 export async function bindComposioProject(
@@ -190,7 +195,11 @@ export async function bindComposioProject(
   }
   const connection = await composioConnections().findOne(filter)
 
-  if (!connection || !(await verifyProjectAccount(request, connection, args.project))) {
+  if (
+    !connection ||
+    !hasCurrentProjectConfig(connection) ||
+    !(await verifyProjectAccount(request, connection, args.project))
+  ) {
     throw projectActionDenied()
   }
   const result = await executeProjectAction(

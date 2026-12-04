@@ -96,6 +96,7 @@ export function createComposioConnectionStore(
       throw personalKeyNeedsSetup()
     }
     await ready()
+
     const reconnectOf = await reconnectComposioId(args)
     await revokePending({}, EXPIRED_SWEEP_BATCH)
     const service = await catalog.findService(toolkit)
@@ -119,8 +120,9 @@ export function createComposioConnectionStore(
       composioAccountId: '',
       authConfigId,
       ...(projectCandidate ? { projectCandidate } : {}),
-      ...(personalKey
-        ? { personalKey, codeHash: '', personalKeyAlias: `mx-${randomBytes(16).toString('hex')}` }
+      ...(personalKey ? { personalKey, codeHash: '' } : {}),
+      ...(personalKey || projectCandidate
+        ? { personalKeyAlias: `mx-${randomBytes(16).toString('hex')}` }
         : {}),
       ...(reconnectOf ? { reconnectOf } : {}),
       openedAt,
@@ -138,10 +140,10 @@ export function createComposioConnectionStore(
         ...(reserved.personalKeyAlias ? { alias: reserved.personalKeyAlias } : {}),
       },
     ).catch(async (error: unknown) => {
-      if (!personalKey || definitivePersonalKeyRefusal(error)) {
+      if (!reserved.personalKeyAlias || definitivePersonalKeyRefusal(error)) {
         await pendingConnections().deleteOne({ _id: state, composioAccountId: '' })
       }
-      throw personalKey ? redactPersonalKeyError(error) : error
+      throw reserved.personalKeyAlias ? redactPersonalKeyError(error) : error
     })
     const created = link.connected_account_id
     let opened: ReturnType<typeof connectLink> | undefined

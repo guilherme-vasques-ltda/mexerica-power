@@ -62,7 +62,11 @@ export function reserveSlot(slot: PendingConnection) {
           teamId,
           userId,
           cancelled: { $ne: true },
-          $or: [{ expiresAt: { $gt: new Date() } }, { personalKey: true, composioAccountId: '' }],
+          $or: [
+            { expiresAt: { $gt: new Date() } },
+            { personalKey: true, composioAccountId: '' },
+            { projectCandidate: true, composioAccountId: '' },
+          ],
         },
         { session },
       )) >= MAX_PENDING_PER_MEMBER

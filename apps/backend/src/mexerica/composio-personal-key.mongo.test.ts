@@ -35,6 +35,7 @@ function harness(configs: PersonalKeyConfigs = {}) {
   let masking: unknown = true
   let deleted = false
   let accountsForReconciliation: unknown[] = []
+  let nextPage: unknown[] | undefined
   const request = <T>(method: string, path: string, body?: unknown): Promise<T> => {
     calls.push({ method, path, body })
     if (method === 'GET' && path === '/org/project/config') {
@@ -43,7 +44,12 @@ function harness(configs: PersonalKeyConfigs = {}) {
         : Promise.resolve({ mask_secret_keys_in_connected_account: masking } as T)
     }
     if (method === 'GET' && path.startsWith('/connected_accounts?')) {
-      return Promise.resolve({ items: accountsForReconciliation } as T)
+      const cursor = new URLSearchParams(path.split('?')[1]).get('cursor')
+
+      return Promise.resolve({
+        items: cursor ? nextPage : accountsForReconciliation,
+        next_cursor: !cursor && nextPage ? 'fixture-next' : null,
+      } as T)
     }
     if (path.startsWith('/auth_configs/')) {
       const id = path.slice('/auth_configs/'.length)
@@ -91,6 +97,7 @@ function harness(configs: PersonalKeyConfigs = {}) {
   const store = createComposioConnectionStore({
     request,
     personalKeyConfigs: configs,
+    authConfigId: (slug) => Promise.resolve(`ac_${slug}`),
     catalog: {
       findService: (slug) =>
         Promise.resolve({
@@ -98,11 +105,14 @@ function harness(configs: PersonalKeyConfigs = {}) {
           name: slug,
           description: '',
           logoUrl: null,
-          authState: 'personal_key',
+          authState: slug === 'sentry' ? 'composio_managed' : 'personal_key',
         }),
     },
   })
-  const routes = createComposioConnectionRoutes(flags, store)
+  const routes = createComposioConnectionRoutes(
+    { ...flags, mexericaComposioProjectConnectors: true },
+    store,
+  )
   const app = (user = owner, token: 'session' | 'none' = 'session') => {
     const server = new Hono<{ Variables: TeamAuthVariables }>()
 
@@ -139,8 +149,9 @@ function harness(configs: PersonalKeyConfigs = {}) {
     setMasking: (value: unknown) => {
       masking = value
     },
-    setAccountsForReconciliation: (rows: unknown[]) => {
+    setAccountsForReconciliation: (rows: unknown[], subsequent?: unknown[]) => {
       accountsForReconciliation = rows
+      nextPage = subsequent
     },
     wasDeleted: () => deleted,
   }
@@ -368,10 +379,32 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Composio hosted personal key', (
       expect(await pendingConnections().countDocuments({ teamId: team })).toBe(1)
       expect(h.wasDeleted()).toBe(false)
     }
-    h.setAccountsForReconciliation([{ ...account, alias: pending.personalKeyAlias }])
+    const exact = { ...account, alias: pending.personalKeyAlias }
+
+    h.setAccountsForReconciliation([exact], [exact])
+    await retriable()
+    await h.sweep()
+    expect(h.wasDeleted()).toBe(false)
+    h.setAccountsForReconciliation([], [exact])
     await retriable()
     await h.sweep()
     expect(h.wasDeleted()).toBe(true)
     expect(await pendingConnections().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('retains an ambiguous project OAuth start with a unique remote alias', async () => {
+    const h = harness()
+    const body = post({ toolkit: 'sentry' })
+
+    h.failLink(503)
+    expect((await h.app().request('/connections/start', body)).status).toBe(409)
+    expect((await h.app().request('/connections/start-project', body)).status).toBe(503)
+    const pending = await pendingConnections().findOne({ teamId: team })
+
+    expect(pending).toMatchObject({ toolkit: 'sentry', projectCandidate: true })
+    expect(pending?.personalKeyAlias).toMatch(/^mx-[a-f0-9]{32}$/u)
+    expect(h.calls.find(({ path }) => path === '/connected_accounts/link')?.body).toMatchObject({
+      alias: pending?.personalKeyAlias,
+    })
   })
 })

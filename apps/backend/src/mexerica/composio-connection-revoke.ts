@@ -72,7 +72,7 @@ export function composioRevoker(
 
       if (!claimed) continue
       if (!claimed.composioAccountId) {
-        if (claimed.personalKey) {
+        if (claimed.personalKey || claimed.projectCandidate) {
           await reconcileMissingAccount(claimed)
         } else if ((row.openedAt?.getTime() ?? 0) < now - OPEN_GRACE_MS) {
           await pendingConnections().deleteOne({ _id: row._id, composioAccountId: '' })

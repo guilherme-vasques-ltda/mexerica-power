@@ -386,6 +386,7 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
       },
     })
     await grant(row, 'all')
+
     const id = row._id.toHexString()
     const scoped = createCatalogActions({
       request,
@@ -422,6 +423,8 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
       },
     ])
     expect(toolLookups).toBe(lookupsBefore)
+    result = { successful: false, error: 'fixture-private', data: { content: 'fixture-private' } }
+    expect((await scoped.execute(bot, args)).result).toEqual({ successful: false, data: null })
   })
 
   test('PostHog binds once, only for the owner and in the account’s verified region', async () => {
@@ -435,20 +438,41 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
       project: { toolkit: 'posthog' as const, region: 'eu' as const, projectId: '2' },
     }
 
-    await expect(bindComposioProject(request, { ...binding, userId: bob })).rejects.toMatchObject({
-      code: 'connection_policy_denied',
-    })
-    await expect(
-      bindComposioProject(request, { ...binding, project: { ...binding.project, region: 'us' } }),
-    ).rejects.toMatchObject({ code: 'connection_policy_denied' })
-    expect(executed).toHaveLength(0)
-    const bound = await bindComposioProject(request, binding)
+    const configs = config.byos.mexericaComposioPersonalKeyConfigs
+    const originalConfig = configs.posthog
 
-    expect(bound.projectBinding?.project).toEqual(binding.project)
-    await expect(
-      bindComposioProject(request, { ...binding, project: { ...binding.project, projectId: '3' } }),
-    ).rejects.toMatchObject({ code: 'connection_policy_denied' })
-    expect(executed).toHaveLength(1)
+    try {
+      configs.posthog = undefined
+      let attempted = 0
+
+      await expect(
+        bindComposioProject(() => {
+          attempted++
+          return Promise.reject(new Error('Must not call provider'))
+        }, binding),
+      ).rejects.toMatchObject({ code: 'connection_policy_denied' })
+      expect(attempted).toBe(0)
+      configs.posthog = row.authConfigId
+      await expect(bindComposioProject(request, { ...binding, userId: bob })).rejects.toMatchObject(
+        { code: 'connection_policy_denied' },
+      )
+      await expect(
+        bindComposioProject(request, { ...binding, project: { ...binding.project, region: 'us' } }),
+      ).rejects.toMatchObject({ code: 'connection_policy_denied' })
+      expect(executed).toHaveLength(0)
+      const bound = await bindComposioProject(request, binding)
+
+      expect(bound.projectBinding?.project).toEqual(binding.project)
+      await expect(
+        bindComposioProject(request, {
+          ...binding,
+          project: { ...binding.project, projectId: '3' },
+        }),
+      ).rejects.toMatchObject({ code: 'connection_policy_denied' })
+      expect(executed).toHaveLength(1)
+    } finally {
+      configs.posthog = originalConfig
+    }
   })
 
   test('condition 6: the Composio account must be active and this member, service and config', async () => {
