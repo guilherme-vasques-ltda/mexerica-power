@@ -710,6 +710,12 @@ sign-in links use the Mexerica addresses:
 - apps/backend/src/routes/auth-social.test.ts
 - apps/backend/src/routes/cli-auth.ts
 
+Inherited files modified to show a Bot the Composio catalog connections enabled
+for it, in its opening text and in one skill:
+
+- apps/backend/src/lib/claude-code-preview/hidden-skills.ts
+- apps/backend/src/lib/claude-code-preview/preview-prompt.ts
+
 Inherited files modified to check each Bot's permissions on a connection before a
 call reaches it, and to edit those permissions in the Bot's details:
 
