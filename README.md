@@ -78,15 +78,17 @@ sign-in screen before you sign in (see [Self-hosting](#self-hosting)). The CLI
 has no sign-in screen. It picks its server in this order: `NUPHOS_API_URL` (or
 the older `ATLAS_API_URL`) when either is set, then the server of its own saved
 sign-in, then the address saved by the Desktop sign-in screen, then
-`https://api.mexerica.app`. Before you run `mexerica login`, check those variables
+`https://api.mexerica.app`. Install the CLI in its private location and set `MEXERICA_CLI` as in
+[`apps/cli`](apps/cli/README.md); it is not on `PATH`. Before you run `"$MEXERICA_CLI" login`, check those variables
 (`env | grep -E 'NUPHOS_API_URL|ATLAS_API_URL|NUPHOS_LOGIN_URL'`) and set
 `NUPHOS_API_URL` to your server's address or unset them. The browser sign-in
 page uses `NUPHOS_LOGIN_URL` when it is set, so unset it unless it points at
 your own server. To leave an older sign-in, check those variables first, then
-run `mexerica logout` before you change the address. Logout clears the local
+run `"$MEXERICA_CLI" logout` before you change the address. Logout clears the local
 sign-in and tries to revoke this device's token on the server the CLI points at
 in that moment, but it ignores errors and timeouts, so the token can stay
-valid. To be sure, run `mexerica token list` and `mexerica token revoke <id>`
+valid. To be sure, run `"$MEXERICA_CLI" token list` and
+`"$MEXERICA_CLI" token revoke <id>`
 against that server before you sign out.
 
 The site is [www.mexerica.app](https://www.mexerica.app), with the
