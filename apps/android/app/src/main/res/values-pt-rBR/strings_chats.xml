@@ -96,4 +96,13 @@
     <string name="chats_members_remove_failed">Não foi possível remover a pessoa</string>
     <string name="chats_members_load_failed">Não foi possível carregar os membros</string>
     <string name="chats_members_retry">Tentar de novo</string>
+    <string name="chats_new_group_chat">Nova conversa em grupo</string>
+    <string name="chats_new_group_name">Nome (opcional)</string>
+    <string name="chats_new_group_name_note">Sem nome, a conversa leva o nome das pessoas que estão nela.</string>
+    <string name="chats_new_group_search">Buscar colegas e Bots</string>
+    <string name="chats_new_group_alone_title">Por enquanto é só você</string>
+    <string name="chats_new_group_alone_body">Não há mais ninguém em %1$s e você ainda não tem Bots. Crie a conversa agora e adicione pessoas ou Bots depois em Membros.</string>
+    <string name="chats_new_group_failed_title">Não foi possível criar a conversa em grupo</string>
+    <string name="chats_new_group_failed_body">%1$s Nada foi criado; o nome e as escolhas foram mantidos, então você pode tentar de novo.</string>
+    <string name="chats_new_group_partial">Não foi possível adicionar algumas pessoas ou Bots. Adicione-os em Membros.</string>
 </resources>
