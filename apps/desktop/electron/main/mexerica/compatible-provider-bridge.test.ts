@@ -46,6 +46,8 @@ for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
     const key = 'synthetic-fixture-key'
     let currentKey: string | null = key
     let mode: 'stream' | 'redirect' | 'error' | 'echo' = 'stream'
+    let echo = ''
+    let echoType = 'text/event-stream'
     let seen: {
       path?: string
       credential?: string | string[]
@@ -61,14 +63,14 @@ for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
       if (mode === 'redirect') return response.writeHead(307, { location: other }).end()
       if (mode === 'error') return response.writeHead(401).end(key)
       if (mode === 'echo') {
-        response.writeHead(200, { 'content-type': 'text/event-stream' })
-        response.write(key.slice(0, 7))
+        response.writeHead(200, { 'content-type': echoType })
+        response.write(echo.slice(0, 17))
 
-        return setImmediate(() => response.end(key.slice(7)))
+        return setImmediate(() => response.end(echo.slice(17)))
       }
       response.writeHead(200, { 'content-type': 'text/event-stream' })
-      response.write('data: first\n\n')
-      setImmediate(() => response.end('data: second\n\n'))
+      response.write('data: {"part":"first"}\n\n')
+      setImmediate(() => response.end('data: {"part":"second"}\n\n'))
     })
     const bridge = await startCompatibleProviderBridge({
       protocol,
@@ -124,7 +126,7 @@ for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
     const response = await request(session)
 
     assert.equal(response.headers.get('content-type'), 'text/event-stream')
-    assert.equal(await response.text(), 'data: first\n\ndata: second\n\n')
+    assert.equal(await response.text(), 'data: {"part":"first"}\n\ndata: {"part":"second"}\n\n')
     assert.deepEqual(seen, {
       path: `/v1${route}`,
       credential: anthropic ? key : `Bearer ${key}`,
@@ -145,7 +147,22 @@ for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
     assert(!(await error.text()).includes(key))
 
     mode = 'echo'
-    await assert.rejects(request(session).then((response) => response.text()))
+    const escaped = Array.from(
+      key,
+      (char) => `\\u${char.charCodeAt(0).toString(16).padStart(4, '0')}`,
+    ).join('')
+    const base64 = Buffer.from(key).toString('base64')
+    const percent = Array.from(key, (char) => `%${char.charCodeAt(0).toString(16)}`).join('')
+
+    for (const type of ['application/json', 'text/event-stream']) {
+      echoType = type
+      for (const value of [key, escaped, base64, percent]) {
+        const body = `{"text":"${value}"}`
+
+        echo = type === 'text/event-stream' ? `data: ${body}\n\n` : body
+        await assert.rejects(request(session).then((answer) => answer.text()))
+      }
+    }
 
     lease.close()
     mode = 'stream'

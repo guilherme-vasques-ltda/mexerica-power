@@ -26,6 +26,7 @@ import {
   openCodeCompatibleSession,
   openCodeEndpoint,
   openCodeRefusal,
+  readOpenCodeConfig,
 } from './opencode-session.mjs'
 import { piAgentDir, piTurnError, writePiMcpServers } from './pi-session.mjs'
 import { nuphosProcessDeathMessage } from './process-death.mjs'
@@ -300,6 +301,7 @@ export function instructionsBlock(text) {
 
 export function runShim({
   provider,
+  resolveOpenCodeConfig = readOpenCodeConfig,
   input = process.stdin,
   output = process.stdout,
   runtimeEnv = process.env,
@@ -380,6 +382,7 @@ export function runShim({
   let restarting
   // The session home the agent was last started in; null until a session binds it.
   let boundHome = null
+  let validateCompatible
   let nextId = 0
   // A warm agent's channel for the session's env (agent-adopt.mjs), until a session takes it.
   let handoff
@@ -387,7 +390,7 @@ export function runShim({
   let warmSession
   let warming
 
-  const start = async (env, withoutStatus = false) => {
+  const start = async (env, withoutStatus = false, cwd = process.cwd()) => {
     const previous = agent
 
     agent = undefined
@@ -412,11 +415,16 @@ export function runShim({
     const [command, ...args] = typeof spec.command === 'function' ? spec.command(env) : spec.command
     // An adapter runs the CLI itself, named to it in its home's environment.
     const executable = spec.adapter ? command : env.NUPHOS_AGENT_EXECUTABLE || command
+    validateCompatible = compatible.check
+      ? async (directory) =>
+          compatible.check(await resolveOpenCodeConfig(executable, env, directory))
+      : undefined
     // Only the agent OpenAB starts ahead of a session, before anyone initialized it.
     const warm =
       spec.warm && !initialize && runtimeEnv.NUPHOS_PREWARM === '1' && platform !== 'win32'
     let child
     try {
+      if (validateCompatible) await validateCompatible(cwd)
       child = spawnAgent(
         endpoint
           ? [executable, ...args, '--hostname', '127.0.0.1', '--port', String(endpoint.port)]
@@ -449,7 +457,7 @@ export function runShim({
       if (endpoint && !initialized) {
         const retry = pendingInitialize
 
-        restarting = start(originalEnv, true).then(() => {
+        restarting = start(originalEnv, true, cwd).then(() => {
           if (retry && pendingInitialize === retry) send(retry)
         })
         void restarting.catch(() => onExit(code ?? 1))
@@ -679,17 +687,20 @@ export function runShim({
     // This process's own, which its credential bridge and skill sync read.
     if (spawnEnv) Object.assign(runtimeEnv, spawnEnv)
     const env = context?.env || spawnEnv ? agentEnv(provider, context, runtimeEnv) : undefined
+    const cwd = typeof message.params?.cwd === 'string' ? message.params.cwd : process.cwd()
     if (env && (spawnEnv || (env.NUPHOS_SESSION_HOME ?? '') !== boundHome)) {
       // The agent runs under the runtime's own env (a warmed one under the pool's), or
       // the previous actor's when a teammate now acts in the conversation; restart it
       // under this one's before it opens the session. The client already holds the
       // initialize answer.
-      boundHome = env.NUPHOS_SESSION_HOME ?? ''
       if (!(await adopt(env, message.params?.cwd))) {
-        await start(env)
+        await start(env, false, cwd)
         if (restarting) await restarting
         if (initialize) await request('initialize', initialize.params)
       }
+      boundHome = env.NUPHOS_SESSION_HOME ?? ''
+    } else if (validateCompatible) {
+      await validateCompatible(cwd)
     }
     await nuphosSyncRuntimeSkills(message.params)
     let meta = openMeta
@@ -819,7 +830,10 @@ export function runShim({
   }, stallCheckMs).unref?.()
 
   // Frames are handled in order: a prompt must not overtake the session it belongs to.
-  let queue = start(agentEnv(provider, undefined, runtimeEnv))
+  let startupError
+  let queue = start(agentEnv(provider, undefined, runtimeEnv)).catch((error) => {
+    startupError = error
+  })
   createInterface({ input }).on('line', (line) => {
     let message
     try {
@@ -828,10 +842,20 @@ export function runShim({
       return
     }
     queue = queue.then(() =>
-      handle(message).catch((error) => {
-        if (message.id !== undefined)
-          write({ jsonrpc: '2.0', id: message.id, error: { code: -32603, message: error.message } })
-      }),
+      Promise.resolve()
+        .then(() => {
+          if (startupError) throw startupError
+
+          return handle(message)
+        })
+        .catch((error) => {
+          if (message.id !== undefined)
+            write({
+              jsonrpc: '2.0',
+              id: message.id,
+              error: { code: -32603, message: error.message },
+            })
+        }),
     )
   })
   input.on('end', () => agent?.stdin.end())

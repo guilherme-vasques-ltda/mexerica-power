@@ -12,6 +12,7 @@ import {
   compatibleKind,
   draftIncomplete,
   draftValue,
+  isLoopbackUrl,
   resourceProblem,
   urlProblem,
 } from './customProviderDraft'
@@ -39,7 +40,6 @@ export function CustomProviderFields({
   error,
   onCheck,
   modal = false,
-  allowLegacy = false,
 }: {
   provider: CustomProviderAgent
   draft: ProviderDraft
@@ -51,7 +51,6 @@ export function CustomProviderFields({
   /** The last test's result, which a change of any field clears. */
   onCheck?: (check: CustomProviderCheck | null) => void
   modal?: boolean
-  allowLegacy?: boolean
 }) {
   const [checking, setChecking] = useState(false)
   const [check, setResult] = useState<CustomProviderCheck | null>(null)
@@ -63,8 +62,13 @@ export function CustomProviderFields({
   const opencode = provider === 'opencode'
   const azure = draft.kind === 'azure'
   const compatible = compatibleKind(draft.kind)
+  const localOnly = opencode && draft.kind === 'openai'
   const revision = useRef(0)
   const problem = azure ? resourceProblem(draft.resource) : urlProblem(draft.baseUrl, compatible)
+  const localProblem =
+    localOnly && draft.baseUrl.trim() && !isLoopbackUrl(draft.baseUrl)
+      ? t('Use a loopback address for a gateway without a key.')
+      : undefined
   const update = (patch: Partial<ProviderDraft>) => {
     const next = { ...draft, ...patch }
 
@@ -102,12 +106,10 @@ export function CustomProviderFields({
   }
 
   // Azure OpenAI serves OpenAI's API, which Claude Code doesn't speak.
-  const offersAzure = provider !== 'claude-code'
+  const offersAzure = provider === 'codex'
   const kinds = [
     ...(modal ? [{ value: 'none', label: SIGN_IN[provider] ?? t('OpenCode providers') }] : []),
-    ...(!opencode || modal || allowLegacy
-      ? [{ value: 'openai', label: t('Custom endpoint') }]
-      : []),
+    { value: 'openai', label: opencode ? t('Local gateway without a key') : t('Custom endpoint') },
     ...(opencode
       ? [
           { value: 'openai-chat', label: t('OpenAI Chat Completions') },
@@ -178,7 +180,7 @@ export function CustomProviderFields({
           modal={modal}
           label={t('Base URL')}
           hint={t('Your gateway or a compatible API. https://, or http:// to this computer.')}
-          problem={problem}
+          problem={problem ?? localProblem}
         >
           <input
             type="url"
@@ -187,46 +189,39 @@ export function CustomProviderFields({
             autoFocus={!modal}
             value={draft.baseUrl}
             placeholder="https://"
-            aria-invalid={problem ? true : undefined}
+            aria-invalid={problem || localProblem ? true : undefined}
             onChange={(event) => update({ baseUrl: event.target.value })}
-            className={inputClass(problem)}
+            className={inputClass(problem ?? localProblem)}
           />
         </Row>
       )}
-      <Row
-        modal={modal}
-        div
-        label={t('API key')}
-        hint={
-          opencode && !azure && !compatible
-            ? t('Optional for a gateway on this computer.')
-            : undefined
-        }
-      >
-        {draft.apiKey === null ? (
-          <div className="flex h-9 items-center justify-between rounded-lg border border-line-control px-3 text-[13px] text-secondary">
-            <span className="font-mono">{t('•••• saved')}</span>
-            <button
-              type="button"
-              className="text-xs text-main hover:underline"
-              onClick={() => update({ apiKey: '' })}
-            >
-              {t('Replace')}
-            </button>
-          </div>
-        ) : (
-          <input
-            type="password"
-            aria-label={t('API key')}
-            autoComplete="off"
-            spellCheck={false}
-            required={provider !== 'opencode' || azure || compatible}
-            value={draft.apiKey}
-            onChange={(event) => update({ apiKey: event.target.value })}
-            className={inputClass()}
-          />
-        )}
-      </Row>
+      {!localOnly && (
+        <Row modal={modal} div label={t('API key')}>
+          {draft.apiKey === null ? (
+            <div className="flex h-9 items-center justify-between rounded-lg border border-line-control px-3 text-[13px] text-secondary">
+              <span className="font-mono">{t('•••• saved')}</span>
+              <button
+                type="button"
+                className="text-xs text-main hover:underline"
+                onClick={() => update({ apiKey: '' })}
+              >
+                {t('Replace')}
+              </button>
+            </div>
+          ) : (
+            <input
+              type="password"
+              aria-label={t('API key')}
+              autoComplete="off"
+              spellCheck={false}
+              required={provider !== 'opencode' || azure || compatible}
+              value={draft.apiKey}
+              onChange={(event) => update({ apiKey: event.target.value })}
+              className={inputClass()}
+            />
+          )}
+        </Row>
+      )}
       <Row
         modal={modal}
         label={azure ? t('Deployment names') : t('Model IDs')}
@@ -251,7 +246,7 @@ export function CustomProviderFields({
           size="sm"
           variant="secondary"
           type="button"
-          disabled={checking || draftIncomplete(draft, true)}
+          disabled={checking || draftIncomplete(draft, true, opencode)}
           onClick={() => void test()}
         >
           {checking ? (

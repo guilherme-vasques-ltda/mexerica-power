@@ -73,7 +73,15 @@ test('compatible OpenCode credentials are bound to protocol, destination, accoun
     assert.equal(request.headers['x-api-key'], 'fixture-compatible-key')
     assert.equal(request.headers['anthropic-version'], '2023-06-01')
     response.setHeader('content-type', 'application/json')
-    response.end(JSON.stringify({ data: [{ id: 'model-a' }, { id: 'fixture-compatible-key' }] }))
+    response.end(
+      JSON.stringify({
+        data: [
+          ...Array.from({ length: 51 }, (_, index) => ({ id: `model-${index}` })),
+          { id: 'model-a' },
+          { id: 'fixture-compatible-key' },
+        ],
+      }),
+    )
   })
 
   await new Promise<void>((resolve) => upstream.listen(0, '127.0.0.1', resolve))
@@ -97,7 +105,12 @@ test('compatible OpenCode credentials are bound to protocol, destination, accoun
   const discovered = await checkCustomProvider(store, dir, 'opencode', { ...saved, models: [] })
 
   assert(discovered.reached)
-  assert.deepEqual(discovered.modelIds, ['model-a'])
+  assert.equal(discovered.modelIds?.length, 50)
+  assert(!discovered.modelIds?.includes('fixture-compatible-key'))
+  const checked = await checkCustomProvider(store, dir, 'opencode', saved)
+
+  assert(checked.reached)
+  assert.deepEqual(checked.models, { answered: 1, total: 1 })
   await saveCustomProvider(store, dir, 'opencode', { ...saved, name: 'Renamed' })
 
   for (const other of [

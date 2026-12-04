@@ -12,9 +12,14 @@ import {
   deleteProviderCredentials,
   isCompatibleConnection,
   isCompatibleProtocol,
+  isKeylessOpenCode,
+  keyFor,
+  LOOPBACK_PROVIDER_HOSTS,
   PROVIDER_KEY_PATTERN,
   providerAccount,
+  requireOpenCodeBridge,
   storeProviderKey,
+  typedKey,
 } from '../mexerica/compatible-connection.ts'
 import { compatibleBaseUrl } from '../mexerica/compatible-provider-bridge.ts'
 
@@ -38,10 +43,9 @@ export type CustomProvider = CustomProviderSaved
 export const PROVIDER_KEYCHAIN_SERVICE = credentialServices.provider
 
 /** Claude Code's gateway token, and the variables Codex's and OpenCode's configs name. */
-export const PROVIDER_KEY_ENV: Record<CustomProviderAgent, string> = {
+export const PROVIDER_KEY_ENV = {
   'claude-code': 'ANTHROPIC_AUTH_TOKEN',
   codex: CODEX_KEY_ENV,
-  opencode: 'NUPHOS_OPENCODE_PROVIDER_KEY',
 }
 
 /** OpenCode's provider of OpenAI's shape, which prefixes its model ids; Azure's is `azure`. */
@@ -53,7 +57,6 @@ const FILE = 'custom-providers.json'
 const MAX_MODELS = 50
 const MODEL_ID = /^[\w.:/@[\]-]{1,200}$/u
 const AZURE = /^https:\/\/[a-z0-9][a-z0-9-]{1,62}\.openai\.azure\.com$/iu
-const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 export const isAgent = (provider: unknown): provider is CustomProviderAgent =>
   provider === 'claude-code' || provider === 'codex' || provider === 'opencode'
@@ -77,7 +80,10 @@ export function parseCustomProvider(
     throw new Error('Enter the base URL, starting with https://.')
   }
   if (
-    !(url.protocol === 'https:' || (url.protocol === 'http:' && LOOPBACK.has(url.hostname))) ||
+    !(
+      url.protocol === 'https:' ||
+      (url.protocol === 'http:' && LOOPBACK_PROVIDER_HOSTS.has(url.hostname))
+    ) ||
     url.username ||
     url.password
   )
@@ -144,12 +150,6 @@ function writeCustomProvider(
   writeFileSync(path.join(userDir, FILE), `${JSON.stringify(saved, null, 2)}\n`, { mode: 0o600 })
 }
 
-const typedKey = (value: unknown) => {
-  const raw = (value as { apiKey?: unknown }).apiKey
-
-  return typeof raw === 'string' ? raw.trim() : ''
-}
-
 const compatibleStore = (store: KeyStore, dir: string) =>
   compatibleCredentials(
     store,
@@ -157,17 +157,9 @@ const compatibleStore = (store: KeyStore, dir: string) =>
     () => readCustomProviders(dir).opencode,
   )
 
-/** The typed key, or else the stored one. */
-const keyFor = async (
-  store: KeyStore,
-  userDir: string,
-  provider: CustomProviderAgent,
-  value: unknown,
-) => typedKey(value) || (await store.get(providerAccount(userDir, provider)).catch(() => null))
-
 /** A gateway of OpenAI's shape on this computer may need no key at all. */
 const keyOptional = (provider: CustomProviderAgent, parsed: CustomProvider) =>
-  provider === 'opencode' && !parsed.type && LOOPBACK.has(new URL(parsed.baseUrl).hostname)
+  provider === 'opencode' && isKeylessOpenCode(parsed)
 
 /** Tests a provider before it is saved, with the typed key or else the stored one. */
 export async function checkCustomProvider(
@@ -178,9 +170,13 @@ export async function checkCustomProvider(
 ): Promise<CustomProviderCheck> {
   if (!isAgent(provider)) throw new Error('Unknown runtime.')
   const parsed = parseCustomProvider(value, provider, true)
+
+  requireOpenCodeBridge(provider, parsed, typedKey(value))
   const key = isCompatibleConnection(parsed)
     ? typedKey(value) || (await compatibleStore(store, userDir).read(parsed))
-    : await keyFor(store, userDir, provider, value)
+    : provider === 'opencode'
+      ? ''
+      : await keyFor(store, userDir, provider, value)
 
   if (!key && !keyOptional(provider, parsed)) throw new Error('Enter the API key.')
   if (key && !PROVIDER_KEY_PATTERN.test(key)) throw new Error('Paste the whole API key.')
@@ -201,9 +197,6 @@ export async function saveCustomProvider(
   value: unknown,
 ): Promise<void> {
   if (!isAgent(provider)) throw new Error('Unknown runtime.')
-  const wasCompatible =
-    provider === 'opencode' && isCompatibleConnection(readCustomProviders(userDir).opencode)
-
   if (value === null) {
     await deleteProviderCredentials(store, userDir, provider)
     writeCustomProvider(userDir, provider, null)
@@ -213,16 +206,20 @@ export async function saveCustomProvider(
   const parsed = parseCustomProvider(value, provider)
   const key = typedKey(value)
 
+  requireOpenCodeBridge(provider, parsed, key)
   if (key && !PROVIDER_KEY_PATTERN.test(key)) throw new Error('Paste the whole API key.')
   if (isCompatibleConnection(parsed)) {
     await compatibleStore(store, userDir).save(parsed, key)
     writeCustomProvider(userDir, provider, parsed)
+    await store.delete(providerAccount(userDir, provider)).catch(() => {})
 
     return
   }
-  if (wasCompatible) {
-    if (!key && !keyOptional(provider, parsed)) throw new Error('Enter the API key.')
-    await compatibleStore(store, userDir).remove()
+  if (provider === 'opencode') {
+    writeCustomProvider(userDir, provider, parsed)
+    await deleteProviderCredentials(store, userDir, provider).catch(() => {})
+
+    return
   }
   // Only Codex needs a particular API of a gateway: Azure's serves it.
   const probeKey =
@@ -238,8 +235,7 @@ export async function saveCustomProvider(
 
   if (key) {
     await storeProviderKey(store, providerAccount(userDir, provider), key)
-  } else if (!readCustomProviders(userDir)[provider] && !keyOptional(provider, parsed))
-    throw new Error('Enter the API key.')
+  } else if (!readCustomProviders(userDir)[provider]) throw new Error('Enter the API key.')
   writeCustomProvider(userDir, provider, parsed)
 }
 
@@ -265,9 +261,11 @@ export async function customProviderLaunch(
       saved.models.map((id) => opencodeModel(saved, id)),
       () => compatibleStore(store, dir).read(saved),
       Boolean(run),
+      agentHome,
     )
   const key = await store.get(providerAccount(dir, provider))
 
+  requireOpenCodeBridge(provider, saved, key ?? '')
   if (!key && !keyOptional(provider, saved))
     throw new Error('The custom provider’s API key is missing. Enter it again.')
   if (run && provider === 'codex') await prepareCodexCatalog(agentHome, run.cliPath, run.env, saved)
@@ -276,7 +274,7 @@ export async function customProviderLaunch(
     // OpenCode names a model by its provider too, as its config does (custom-provider-opencode.ts).
     models:
       provider === 'opencode' ? saved.models.map((id) => opencodeModel(saved, id)) : saved.models,
-    env: key ? { [PROVIDER_KEY_ENV[provider]]: key } : {},
+    env: key && provider !== 'opencode' ? { [PROVIDER_KEY_ENV[provider]]: key } : {},
   }
 }
 

@@ -4,20 +4,15 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
-import { isCompatibleConnection } from '../mexerica/compatible-connection.ts'
+import { isCompatibleConnection, isKeylessOpenCode } from '../mexerica/compatible-connection.ts'
 
-import {
-  OPENCODE_PROVIDER_ID,
-  PROVIDER_KEY_ENV,
-  opencodeModel,
-  readCustomProviders,
-} from './custom-provider.ts'
+import { OPENCODE_PROVIDER_ID, opencodeModel, readCustomProviders } from './custom-provider.ts'
 
 import type { CustomProvider } from './custom-provider.ts'
 
 type Config = { provider?: Record<string, unknown>; model?: unknown; [key: string]: unknown }
 
-const API_KEY = `{env:${PROVIDER_KEY_ENV.opencode}}`
+const API_KEY = '{env:NUPHOS_OPENCODE_PROVIDER_KEY}'
 
 /** Ours: an `azure` entry is, only when it reads its key from our variable. */
 const ours = (config: Config, id: string) =>
@@ -37,18 +32,15 @@ export function opencodeProviderConfig(config: Config, provider: CustomProvider 
   const model = typeof config.model === 'string' ? config.model.split('/')[0] : ''
 
   if (model && ours(config, model)) delete next.model
-  if (provider && !isCompatibleConnection(provider)) {
-    const id = provider.type === 'azure' ? 'azure' : OPENCODE_PROVIDER_ID
-    const options =
-      provider.type === 'azure'
-        ? { resourceName: new URL(provider.baseUrl).hostname.split('.')[0], apiKey: API_KEY }
-        : { baseURL: provider.baseUrl, apiKey: API_KEY }
+  if (isCompatibleConnection(provider)) {
+    const picked = provider.models.find((id) => config.model === opencodeModel(provider, id))
 
-    providers[id] = {
-      ...(id === OPENCODE_PROVIDER_ID
-        ? { npm: '@ai-sdk/openai-compatible', name: 'Custom provider' }
-        : {}),
-      options,
+    next.model = opencodeModel(provider, picked ?? provider.models[0])
+  } else if (provider && isKeylessOpenCode(provider)) {
+    providers[OPENCODE_PROVIDER_ID] = {
+      npm: '@ai-sdk/openai-compatible',
+      name: 'Custom provider',
+      options: { baseURL: provider.baseUrl },
       models: Object.fromEntries(provider.models.map((model) => [model, { name: model }])),
     }
     // A model picked in OpenCode stays while the provider still has it.

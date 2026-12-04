@@ -102,6 +102,7 @@ test('OpenCode gets a new model capability on session spawn and never gets the m
   const tokens = ['a'.repeat(43), 'b'.repeat(43)]
   const control = 'synthetic-bridge-control'
   let grants = 0
+  let override = false
   const server = createServer((request, response) => {
     assert.equal(request.url, '/session')
     assert.equal(request.method, 'POST')
@@ -142,10 +143,27 @@ test('OpenCode gets a new model capability on session spawn and never gets the m
         assert.equal(config.provider['nuphos-custom'].npm, '@ai-sdk/anthropic')
       }
       assert.equal(grants, 2)
+      override = true
+      const refused = await call('session/new', session(''))
+
+      assert.match(refused.error.message, /overrides the compatible provider/u)
     },
     FAKE_AGENT,
     undefined,
-    { runtimeEnv },
+    {
+      runtimeEnv,
+      resolveOpenCodeConfig: async (_cli, env) => {
+        const resolved = JSON.parse(env.OPENCODE_CONFIG_CONTENT)
+
+        if (override) {
+          resolved.provider['nuphos-custom'].models['model-a'].provider = {
+            npm: '@ai-sdk/openai-compatible',
+          }
+        }
+
+        return resolved
+      },
+    },
   )
 })
 

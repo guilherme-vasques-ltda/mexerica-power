@@ -2,6 +2,7 @@
 // what Save checks for Codex, and what Test connection reports.
 
 import { compatibleHeaders } from '../mexerica/compatible-provider-bridge.ts'
+import { containsProviderKey } from '../mexerica/compatible-provider-response.ts'
 
 import type { CompatibleProtocol } from '../../../src/mexerica/compatible-provider-types.ts'
 
@@ -127,19 +128,20 @@ export async function checkWithKey(
     return { host, reached: true, ms, failure: { reason: 'api', request } }
   }
   if (compatible) {
-    const modelIds = await compatibleModels(response, key).catch(() => null)
+    const listed = await compatibleModels(response, key).catch(() => null)
 
-    if (!modelIds) return { host, reached: true, ms, failure: { reason: 'api', request } }
+    if (!listed) return { host, reached: true, ms, failure: { reason: 'api', request } }
+    const { ids, partial } = listed
 
     return {
       host,
       reached: true,
       ms,
-      modelIds,
-      ...(models.length
+      modelIds: [...ids].slice(0, 50),
+      ...(models.length && !partial
         ? {
             models: {
-              answered: models.filter((id) => modelIds.includes(id)).length,
+              answered: models.filter((id) => ids.has(id)).length,
               total: models.length,
             },
           }
@@ -161,7 +163,7 @@ export async function checkWithKey(
   }
 }
 
-async function compatibleModels(response: Response, key: string): Promise<string[] | null> {
+async function compatibleModels(response: Response, key: string) {
   if (!response.body) return null
   const reader = response.body.getReader()
   const decoder = new TextDecoder()
@@ -182,7 +184,11 @@ async function compatibleModels(response: Response, key: string): Promise<string
     }
     body += decoder.decode(value, { stream: true })
   }
-  const { data } = JSON.parse(body + decoder.decode()) as { data?: { id?: unknown }[] }
+  const { data, has_more, next } = JSON.parse(body + decoder.decode()) as {
+    data?: { id?: unknown }[]
+    has_more?: unknown
+    next?: unknown
+  }
 
   if (!Array.isArray(data)) return null
   const models = new Set<string>()
@@ -190,10 +196,13 @@ async function compatibleModels(response: Response, key: string): Promise<string
   for (const item of data) {
     const id = item?.id
 
-    if (typeof id === 'string' && /^[\w.:/@[\]-]{1,200}$/u.test(id) && !id.includes(key))
+    if (
+      typeof id === 'string' &&
+      /^[\w.:/@[\]-]{1,200}$/u.test(id) &&
+      !containsProviderKey(id, key)
+    )
       models.add(id)
-    if (models.size === 50) break
   }
 
-  return [...models]
+  return { ids: models, partial: has_more === true || Boolean(next) }
 }

@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { BRAND_NAME } from '../../../src/mexerica/brand.ts'
@@ -23,6 +24,19 @@ export type CustomProviderLaunch = {
   env: Record<string, string>
   close?: () => void
 }
+
+export const typedKey = (value: unknown) => {
+  const raw = (value as { apiKey?: unknown }).apiKey
+
+  return typeof raw === 'string' ? raw.trim() : ''
+}
+
+export const keyFor = async (
+  store: KeyStore,
+  userDir: string,
+  provider: CustomProviderAgent,
+  value: unknown,
+) => typedKey(value) || (await store.get(providerAccount(userDir, provider)).catch(() => null))
 
 /**
  * The key's item, one per runtime, named after the directory the provider is saved in:
@@ -51,6 +65,24 @@ export async function deleteProviderCredentials(
 }
 
 export const PROVIDER_KEY_PATTERN = /^\S{1,4096}$/u
+export const LOOPBACK_PROVIDER_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
+export const isKeylessOpenCode = (provider: CustomProviderSaved) =>
+  !provider.type && LOOPBACK_PROVIDER_HOSTS.has(new URL(provider.baseUrl).hostname)
+
+export function requireOpenCodeBridge(
+  provider: CustomProviderAgent,
+  connection: CustomProviderSaved,
+  key: string,
+) {
+  if (
+    provider === 'opencode' &&
+    !isCompatibleConnection(connection) &&
+    (!isKeylessOpenCode(connection) || key)
+  )
+    throw new Error(
+      'For an OpenCode API key, choose OpenAI Chat Completions or Anthropic Messages.',
+    )
+}
 
 type CompatibleConnection = CustomProviderSaved & { type: CompatibleProtocol }
 
@@ -102,12 +134,10 @@ export function compatibleCredentials(
 
   return {
     read,
-    remove: () => store.delete(account),
     save: async (connection: CompatibleConnection, key: string) => {
       if (!key && !(await read(connection))) throw new Error('Enter the API key.')
       const { type, baseUrl } = connection
 
-      await store.delete(legacyAccount)
       if (key) await storeProviderKey(store, account, JSON.stringify({ type, baseUrl, key }))
     },
   }
@@ -118,13 +148,25 @@ export async function compatibleLaunch(
   models: string[],
   key: () => Promise<string | null>,
   run: boolean,
+  home: string,
 ): Promise<CustomProviderLaunch> {
   if (!(await key())) throw new Error('The custom provider’s API key is missing. Enter it again.')
   if (!run) return { models, env: {} }
+  let picked: unknown
+
+  try {
+    const file = path.join(home, '.config', 'opencode', 'opencode.json')
+
+    picked = (JSON.parse(readFileSync(file, 'utf8')) as { model?: unknown }).model
+  } catch {
+    picked = null
+  }
+  const selected = models.find((model) => model === picked)
+  const advertised = selected ? [selected, ...models.filter((model) => model !== selected)] : models
   const bridge = await startCompatibleProviderBridge({ ...saved, protocol: saved.type, key })
 
   return {
-    models,
+    models: advertised,
     env: {
       MEXERICA_COMPATIBLE_BRIDGE: JSON.stringify({
         origin: bridge.origin,
@@ -132,6 +174,7 @@ export async function compatibleLaunch(
         protocol: saved.type,
         name: saved.name,
         models: saved.models,
+        defaultModel: advertised[0],
       }),
     },
     close: bridge.close,

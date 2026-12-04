@@ -105,17 +105,11 @@ export function BoxAgentSetup({
       ? provider
       : undefined
   const custom = draft.kind === 'none' ? undefined : ownProvider
-  const blocked = creating || !name.trim() || (custom !== undefined && draftIncomplete(draft))
-  // Idle until the agent exists; then it starts at once, the backend waiting for the agent.
-  // Never with a provider of its own: ready already, it has no sign-in to start.
-  const login = useRuntimeLogin(
-    teamId,
-    ready ? null : instance,
-    // Ready rather than signed in: OpenCode's free models finish here with no sign-in, and
-    // an API key is not checked until a turn runs.
-    () => setReady(true),
-    true,
-  )
+  const blocked =
+    creating ||
+    !name.trim() ||
+    (custom !== undefined && draftIncomplete(draft, false, custom === 'opencode'))
+  const login = useRuntimeLogin(teamId, ready ? null : instance, () => setReady(true), true)
   const { deviceId } = device
   const taken = agentNameTaken(agents, name)
   const remove = (instanceId: string) =>

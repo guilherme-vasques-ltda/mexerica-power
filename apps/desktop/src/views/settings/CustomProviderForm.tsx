@@ -4,7 +4,7 @@ import { parseAtlasError } from '../../api/errors'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
-import { compatibleKind, draftIncomplete, providerDraft, draftValue } from './customProviderDraft'
+import { draftIncomplete, providerDraft, draftValue } from './customProviderDraft'
 import { CustomProviderFields } from './CustomProviderFields'
 
 import type { CustomProviderAgent, CustomProviderInput, CustomProviderSaved } from '../../api'
@@ -27,7 +27,11 @@ export function CustomProviderForm({
   onCancel: () => void
 }) {
   const [draft, setDraft] = useState(() =>
-    providerDraft(saved, provider === 'opencode' ? 'openai-chat' : undefined),
+    providerDraft(
+      saved,
+      provider === 'opencode' ? 'openai-chat' : undefined,
+      provider === 'opencode',
+    ),
   )
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -63,7 +67,6 @@ export function CustomProviderForm({
         error={error}
         onChange={setDraft}
         onCheck={(check) => setUnreachable(check?.reached === false)}
-        allowLegacy={Boolean(saved && !saved.type)}
       />
       <div className="flex justify-end gap-2">
         <Button size="sm" variant="secondary" type="button" disabled={saving} onClick={onCancel}>
@@ -72,7 +75,7 @@ export function CustomProviderForm({
         <Button
           size="sm"
           type="submit"
-          disabled={saving || (compatibleKind(draft.kind) && draftIncomplete(draft))}
+          disabled={saving || (provider === 'opencode' && draftIncomplete(draft, false, true))}
         >
           {unreachable ? t('Save anyway') : t('Save')}
         </Button>

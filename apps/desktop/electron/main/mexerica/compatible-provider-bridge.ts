@@ -5,6 +5,8 @@ import { createServer } from 'node:http'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
+import { checkedProviderResponse } from './compatible-provider-response.ts'
+
 import type { CompatibleProtocol } from '../../../src/mexerica/compatible-provider-types.ts'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { ReadableStream } from 'node:stream/web'
@@ -66,22 +68,6 @@ async function requestBody(request: IncomingMessage): Promise<Record<string, unk
   return body && typeof body === 'object' && !Array.isArray(body)
     ? (body as Record<string, unknown>)
     : null
-}
-
-async function* withoutKey(source: Readable, key: string) {
-  const secret = Buffer.from(key)
-  let tail: Buffer = Buffer.alloc(0)
-
-  for await (const chunk of source) {
-    const data = Buffer.concat([tail, chunk])
-
-    if (data.includes(secret)) throw new Error('Unexpected provider response.')
-    const cursor = Math.max(0, data.length - secret.length + 1)
-
-    if (cursor) yield data.subarray(0, cursor)
-    tail = data.subarray(cursor)
-  }
-  if (tail.length) yield tail
 }
 
 export async function startCompatibleProviderBridge(connection: Connection) {
@@ -163,7 +149,7 @@ export async function startCompatibleProviderBridge(connection: Connection) {
     response.writeHead(200, { 'content-type': type, 'cache-control': 'no-store' })
     const stream = Readable.fromWeb(upstream.body as ReadableStream<Uint8Array>)
 
-    await pipeline(withoutKey(stream, key), response)
+    await pipeline(checkedProviderResponse(stream, type, key), response)
   }
 
   const server = createServer({ requestTimeout: 30_000 }, (request, response) => {
