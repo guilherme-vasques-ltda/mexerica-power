@@ -72,23 +72,27 @@ Build and test instructions live in each app's README:
 [`apps/android`](apps/android/README.md), [`apps/cli`](apps/cli/README.md) and
 [`apps/runtime`](apps/runtime/README.md).
 
-The clients do not come with a Mexerica server configured. Until you set one,
-they send sign-in requests to the upstream project's hosted service
-(`https://api.nuphos.ai`). Before you enter any sign-in information, set the
-address of your own server on the client's sign-in screen (see
-[Self-hosting](#self-hosting)). The CLI has no sign-in screen. It picks its server in
-this order: `NUPHOS_API_URL` (or the older `ATLAS_API_URL`) when either is set,
-then the server of its own saved sign-in, then the address saved by the Desktop
-sign-in screen, then the upstream hosted service. Before you run `nuphos login`,
-check those variables (`env | grep -E 'NUPHOS_API_URL|ATLAS_API_URL|NUPHOS_LOGIN_URL'`)
-and set `NUPHOS_API_URL` to your server's address or unset them. The browser
-sign-in page uses `NUPHOS_LOGIN_URL` when it is set, so unset it unless it
-points at your own server. To leave an older sign-in, check those variables
-first, then run `nuphos logout` before you change the address. Logout clears the
-local sign-in and tries to revoke this device's token on the server the CLI
-points at in that moment, but it ignores errors and timeouts, so the token can
-stay valid. To be sure, run `nuphos token list` and `nuphos token revoke <id>`
+The clients point at the Mexerica server (`https://api.mexerica.app`) unless
+you choose another. To use your own server, set its address on the client's
+sign-in screen before you sign in (see [Self-hosting](#self-hosting)). The CLI
+has no sign-in screen. It picks its server in this order: `NUPHOS_API_URL` (or
+the older `ATLAS_API_URL`) when either is set, then the server of its own saved
+sign-in, then the address saved by the Desktop sign-in screen, then
+`https://api.mexerica.app`. Before you run `nuphos login`, check those variables
+(`env | grep -E 'NUPHOS_API_URL|ATLAS_API_URL|NUPHOS_LOGIN_URL'`) and set
+`NUPHOS_API_URL` to your server's address or unset them. The browser sign-in
+page uses `NUPHOS_LOGIN_URL` when it is set, so unset it unless it points at
+your own server. To leave an older sign-in, check those variables first, then
+run `nuphos logout` before you change the address. Logout clears the local
+sign-in and tries to revoke this device's token on the server the CLI points at
+in that moment, but it ignores errors and timeouts, so the token can stay
+valid. To be sure, run `nuphos token list` and `nuphos token revoke <id>`
 against that server before you sign out.
+
+The site is [www.mexerica.app](https://www.mexerica.app), with the
+[privacy policy](https://www.mexerica.app/privacy) and the
+[terms of use](https://www.mexerica.app/terms). The web app is
+[web.mexerica.app](https://web.mexerica.app).
 
 ## Code documentation
 
