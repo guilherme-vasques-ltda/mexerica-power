@@ -549,7 +549,7 @@ struct LoginServerSettings: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("https://nuphos.example.com", text: $draft)
+                    TextField("https://mexerica.example.com", text: $draft)
                         .autocorrectionDisabled()
                         #if os(iOS)
                         .textContentType(.URL).keyboardType(.URL).textInputAutocapitalization(.never)
@@ -581,7 +581,7 @@ struct LoginServerSettings: View {
         guard let url = URL(string: draft.trimmingCharacters(in: .whitespaces)),
               let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
               let host = url.host(), !host.isEmpty
-        else { error = String(localized: "Enter a full URL, e.g. https://nuphos.example.com"); return }
+        else { error = String(localized: "Enter a full URL, e.g. https://mexerica.example.com"); return }
         var origin = URLComponents()
         origin.scheme = scheme; origin.host = host; origin.port = url.port
         savedURL = origin.url?.absoluteString ?? ""

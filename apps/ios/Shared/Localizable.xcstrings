@@ -18340,54 +18340,54 @@
         }
       }
     },
-    "Enter a full URL, e.g. https://nuphos.example.com" : {
+    "Enter a full URL, e.g. https://mexerica.example.com" : {
       "localizations" : {
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Digite uma URL completa, p. ex., https://nuphos.example.com"
+            "value" : "Digite uma URL completa, p. ex., https://mexerica.example.com"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Introduce una URL completa, p. ej., https://nuphos.example.com"
+            "value" : "Introduce una URL completa, p. ej., https://mexerica.example.com"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masukkan URL lengkap, misalnya https://nuphos.example.com"
+            "value" : "Masukkan URL lengkap, misalnya https://mexerica.example.com"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "完全な URL を入力してください（例：https://nuphos.example.com）"
+            "value" : "完全な URL を入力してください（例：https://mexerica.example.com）"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "전체 URL을 입력하세요(예: https://nuphos.example.com)"
+            "value" : "전체 URL을 입력하세요(예: https://mexerica.example.com)"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ป้อน URL แบบเต็ม เช่น https://nuphos.example.com"
+            "value" : "ป้อน URL แบบเต็ม เช่น https://mexerica.example.com"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "请输入完整网址，例如 https://nuphos.example.com"
+            "value" : "请输入完整网址，例如 https://mexerica.example.com"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "請輸入完整網址，例如 https://nuphos.example.com"
+            "value" : "請輸入完整網址，例如 https://mexerica.example.com"
           }
         }
       }
@@ -52432,7 +52432,7 @@
     "http://localhost…" : {
       "shouldTranslate" : false
     },
-    "https://nuphos.example.com" : {
+    "https://mexerica.example.com" : {
       "shouldTranslate" : false
     },
     "judged safe" : {
