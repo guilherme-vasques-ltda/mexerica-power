@@ -191,6 +191,8 @@ export function createComposioConnectionStore(
       throw new AppError(400, 'composio_not_connected', 'The account was not connected')
     }
     const now = new Date()
+    // A display name does not prove the same account, so a reconnection is always a new
+    // record: no bot keeps a permission given to the account it replaces.
     const previous =
       pending.reconnectOf && !args.asNew
         ? await composioConnections().findOne({
@@ -200,40 +202,22 @@ export function createComposioConnectionStore(
           })
         : null
 
-    if (previous && previous.identity !== null && verified.identity !== null) {
-      if (previous.identity !== verified.identity) {
-        await pendingConnections().insertOne(pending)
-        throw new AppError(
-          409,
-          'composio_identity_mismatch',
-          'Another account was connected; add it as a new connection instead',
-        )
-      }
-      const replaced = await composioConnections().findOneAndUpdate(
-        { _id: previous._id, composioAccountId: previous.composioAccountId },
-        {
-          $set: {
-            composioAccountId: pending.composioAccountId,
-            authConfigId: pending.authConfigId,
-            status: 'active',
-            updatedAt: now,
-          },
-        },
-        { returnDocument: 'after' },
+    const sameAccount =
+      previous !== null && previous.identity !== null && previous.identity === verified.identity
+
+    if (previous && previous.identity !== null && verified.identity !== null && !sameAccount) {
+      await pendingConnections().insertOne(pending)
+      throw new AppError(
+        409,
+        'composio_identity_mismatch',
+        'Another account was connected; add it as a new connection instead',
       )
-
-      if (!replaced) {
-        await deleteQuietly(pending.composioAccountId)
-        throw new AppError(409, 'composio_connection_changed', 'The connection changed; try again')
-      }
-      void deleteQuietly(previous.composioAccountId)
-
-      return replaced
     }
     if (
       (await composioConnections().countDocuments({
         teamId: pending.teamId,
         userId: pending.userId,
+        ...(sameAccount && previous ? { _id: { $ne: previous._id } } : {}),
       })) >= MAX_CONNECTIONS_PER_MEMBER
     ) {
       await deleteQuietly(pending.composioAccountId)
@@ -256,7 +240,14 @@ export function createComposioConnectionStore(
     }
 
     await composioConnections().insertOne(connection)
-    if (previous) {
+    if (previous && sameAccount) {
+      const removed = await composioConnections().findOneAndDelete({
+        _id: previous._id,
+        composioAccountId: previous.composioAccountId,
+      })
+
+      if (removed) await deleteQuietly(previous.composioAccountId)
+    } else if (previous) {
       await composioConnections().updateOne(
         { _id: previous._id, composioAccountId: previous.composioAccountId },
         { $set: { status: 'needs_reconnect', updatedAt: now } },

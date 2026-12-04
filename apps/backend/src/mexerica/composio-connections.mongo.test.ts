@@ -286,7 +286,7 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     expect(deleted).not.toContain(first.accountId)
   })
 
-  test('reconnecting the same identity keeps the record; another identity is refused unless added as new', async () => {
+  test('reconnecting the same identity replaces the record with a new one; another identity is refused unless added as new', async () => {
     const first = await connect(alice, 'notion', { identity: 'workspace-a' })
     const saved = (await (await complete(first.app, first.state, first.code)).json()) as {
       id: string
@@ -294,13 +294,14 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     const same = await connect(alice, 'notion', { identity: 'workspace-a', reconnect: saved.id })
     const kept = (await (await complete(same.app, same.state, same.code)).json()) as { id: string }
 
-    expect(kept.id).toBe(saved.id)
+    expect(kept.id).not.toBe(saved.id)
+    expect(await composioConnections().findOne({ _id: new ObjectId(saved.id) })).toBeNull()
     expect(
-      (await composioConnections().findOne({ _id: new ObjectId(saved.id) }))?.composioAccountId,
+      (await composioConnections().findOne({ _id: new ObjectId(kept.id) }))?.composioAccountId,
     ).toBe(same.accountId)
     expect(deleted).toContain(first.accountId)
 
-    const other = await connect(alice, 'notion', { identity: 'workspace-b', reconnect: saved.id })
+    const other = await connect(alice, 'notion', { identity: 'workspace-b', reconnect: kept.id })
     const refused = await complete(other.app, other.state, other.code)
 
     expect(refused.status).toBe(409)
@@ -308,14 +309,14 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
       'composio_identity_mismatch',
     )
     expect(
-      (await composioConnections().findOne({ _id: new ObjectId(saved.id) }))?.composioAccountId,
+      (await composioConnections().findOne({ _id: new ObjectId(kept.id) }))?.composioAccountId,
     ).toBe(same.accountId)
     const added = (await (await complete(other.app, other.state, other.code, true)).json()) as {
       id: string
       identity: string
     }
 
-    expect(added.id).not.toBe(saved.id)
+    expect(added.id).not.toBe(kept.id)
     expect(added.identity).toBe('workspace-b')
   })
 
