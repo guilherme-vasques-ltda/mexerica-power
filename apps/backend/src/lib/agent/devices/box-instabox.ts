@@ -221,7 +221,7 @@ export async function wakeBox(userId: string, deviceId: string): Promise<boolean
   const device = await getAgentDevice(userId, deviceId)
 
   if (!device?.box?.sandboxId) return false
-  requireBoxesAvailable()
+  requireBoxesAvailable(boxesReachable())
   if (!boxUpdatingSince(device)) await resumeBox(userId, deviceId)
 
   return waitForPresence(userId, deviceId, WAKE_TIMEOUT_MS)
