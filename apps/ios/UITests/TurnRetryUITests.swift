@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// A failed turn's line offers Retry and Copy (#1962). Uses a copy of the
@@ -28,7 +29,7 @@ final class TurnRetryUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = [
             "-preview-home", "-preview-no-push",
-            "-open-links", "https://nuphos.ai/teams/\(teamId)/agent/\(sessionId)",
+            "-open-links", "https://web.mexerica.app/teams/\(teamId)/agent/\(sessionId)",
         ]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// A link to a Bot's chat that the Chats list has not loaded yet opens as a session
@@ -12,7 +13,7 @@ final class UnlistedChatLinkUITests: XCTestCase {
             .appending(path: "tests/fixtures/bot-header-responses.json")
         let app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push",
-                               "-open-links", "https://nuphos.ai/teams/64b5f1c2e4b0a1d2c3e4f5a6/agent/chat-bot-unlisted"]
+                               "-open-links", "https://web.mexerica.app/teams/64b5f1c2e4b0a1d2c3e4f5a6/agent/chat-bot-unlisted"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
         app.launch()
         XCTAssertTrue(app.collectionViews["chat.transcript"].cells.firstMatch.waitForExistence(timeout: 15),

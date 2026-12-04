@@ -1,3 +1,4 @@
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 # Offline by construction
 
 Preview mode (a `-preview-*` argument or `NUPHOS_PREVIEW_RESPONSES`) cannot reach a
@@ -8,7 +9,7 @@ A web view's subresources are out of reach of this, so the dock opens only local
 
 # Simulator notification regression
 
-Build Debug and install `ai.nuphos.ios` into an iOS simulator. Launch it with
+Build Debug and install `computer.mexerica.appios` into an iOS simulator. Launch it with
 `SIMCTL_CHILD_NUPHOS_PREVIEW_RESPONSES` set to the absolute path of
 `push-responses.json`, and pass `-preview-home` to `simctl launch`.
 The fake responses apply only to api.nuphos.ai; no real account or provider is used.
@@ -43,7 +44,7 @@ bubble shows there. Launch a Debug build with it:
 
 ```sh
 SIMCTL_CHILD_NUPHOS_PREVIEW_RESPONSES="$PWD/tests/fixtures/channel-responses.json" \
-  xcrun simctl launch booted ai.nuphos.ios -preview-home \
+  xcrun simctl launch booted computer.mexerica.appios -preview-home \
   -open-links https://nuphos.ai/teams/64b5f1c2e4b0a1d2c3e4f5a6/agent/chat-release
 ```
 

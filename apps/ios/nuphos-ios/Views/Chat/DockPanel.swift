@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// The conversation's dock, mirrored from the Mac: its tabs in a strip, each closable there,
@@ -199,7 +200,7 @@ struct DockPanel: View {
     private func icon(_ destination: DockDestination, kind: String?) -> some View {
         switch destination {
         case .web(let url):
-            AsyncImage(url: Self.favicon(url)) { image in image.resizable().scaledToFit() } placeholder: {
+            RemoteImage(url: Self.favicon(url)) { image in image.resizable().scaledToFit() } placeholder: {
                 LucideIcon("globe").foregroundStyle(Theme.muted)
             }
             .frame(width: 18, height: 18)
@@ -268,7 +269,7 @@ struct DockPanel: View {
         case .terminal: openTerminal()
         case .runtimes, .connectors: openScreen(destination)
         case .chat(let id):
-            if let link = URL(string: "https://nuphos.ai/teams/\(session.teamId)/agent/\(id)") { openURL(link) }
+            if let link = SessionLink.url(teamId: session.teamId, sessionId: id) { openURL(link) }
         case .onMac(let page, let href):
             Task { await openOnMac(page: page, href: href, tab: tab, title: title) }
         }

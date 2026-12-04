@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 private func check(_ condition: Bool, _ message: String) {
@@ -22,7 +23,7 @@ struct PreviewIsolationTests {
     static func main() async {
         let route = PreviewIsolation.route
         check(route(URL(string: "https://api.preview.invalid/teams")) == .fixture, "the preview API is the fixture")
-        for url in ["https://api.nuphos.ai/agent/chat", "wss://api.nuphos.ai/x", "http://nuphos.ai/",
+        for url in ["https://api.nuphos.ai/agent/chat", "wss://api.nuphos.ai/x", "http://web.mexerica.app/",
                     "https://lh3.googleusercontent.com/a", "https://127.0.0.1.example.com/", "https://example.com/"] {
             check(route(URL(string: url)) == .blocked, "\(url) is blocked")
         }

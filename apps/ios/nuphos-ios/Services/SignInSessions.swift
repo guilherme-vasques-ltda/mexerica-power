@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// One of the account's sign-ins, as `GET /auth/sessions` lists it.
@@ -19,10 +20,10 @@ struct SignInSession: Decodable, Identifiable, Equatable {
 /// The labels Desktop's `signInSessionsPresentation.ts` shows.
 enum SignInSessions {
     private static let apps = [
-        "nuphos-desktop": "Nuphos Desktop",
-        "nuphos-ios": "Nuphos for iOS",
-        "nuphos-android": "Nuphos for Android",
-        "nuphos-cli": "Nuphos CLI",
+        "nuphos-desktop": "Mexerica Desktop",
+        "nuphos-ios": "Mexerica for iOS",
+        "nuphos-android": "Mexerica for Android",
+        "nuphos-cli": "Mexerica CLI",
     ]
     private static let browsers = [("Edg/", "Edge"), ("Firefox/", "Firefox"), ("Chrome/", "Chrome"), ("Safari/", "Safari")]
     private static let systems = [("iPhone|iPad", "iOS"), ("Android", "Android"), ("Macintosh|Mac OS X", "macOS"), ("Windows", "Windows"), ("Linux", "Linux")]
@@ -36,7 +37,7 @@ enum SignInSessions {
         let ua = session.userAgent ?? ""
         // The nuphos.ai web sign-in reaches the backend from the website's server.
         if session.client == nil, ua.range(of: #"^(node|undici)\b"#, options: [.regularExpression, .caseInsensitive]) != nil {
-            return String(localized: "Web sign-in (nuphos.ai)")
+            return String(localized: "Web sign-in (mexerica.app)")
         }
         func first(_ list: [(String, String)]) -> String? {
             list.first { ua.range(of: $0.0, options: .regularExpression) != nil }?.1

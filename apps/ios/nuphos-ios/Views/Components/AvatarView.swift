@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// Port of the desktop `Avatar`: the picture when there is one, otherwise
@@ -74,7 +75,7 @@ final class AvatarImageCache {
         if let image = images[url] { return image }
         if let task = inFlight[url] { return await task.value }
         let task = Task<Image?, Never> {
-            guard let (data, _) = try? await URLSession.shared.data(from: url),
+            guard let data = try? await OriginHostGuard.data(from: url),
                   let platformImage = UIImage(data: data) else { return nil }
             return Image(uiImage: platformImage)
         }

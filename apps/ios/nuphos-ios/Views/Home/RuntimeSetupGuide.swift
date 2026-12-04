@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 struct RuntimeSetupGuide: View {
@@ -8,15 +9,15 @@ struct RuntimeSetupGuide: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     Text("Connect a computer").font(.title3.weight(.semibold)).foregroundStyle(Theme.heading)
-                    Text("Your Bots and tasks need a runtime to work. Connect your computer with Nuphos Desktop, or ask a team administrator to share a runtime.").font(.callout).foregroundStyle(Theme.body)
+                    Text("Your Bots and tasks need a runtime to work. Connect your computer with Mexerica Desktop, or ask a team administrator to share a runtime.").font(.callout).foregroundStyle(Theme.body)
                     // Desktop's Add computer offers a Box first, on the same flags.
                     if store.canCreateBox {
                         NavigationLink { NewBoxView() } label: {
                             HStack(alignment: .top, spacing: 12) {
                                 LucideIcon("box").foregroundStyle(Theme.body).padding(.top, 2)
                                 VStack(alignment: .leading, spacing: 4) {
-                                    Text("Rent a computer from Nuphos").font(.callout.weight(.medium)).foregroundStyle(Theme.heading)
-                                    Text("Nuphos runs it for you, with Claude Code, Codex, OpenCode and more.")
+                                    Text("Rent a computer from Mexerica").font(.callout.weight(.medium)).foregroundStyle(Theme.heading)
+                                    Text("Mexerica runs it for you, with Claude Code, Codex, OpenCode and more.")
                                         .font(.footnote).foregroundStyle(Theme.body).multilineTextAlignment(.leading)
                                 }
                                 Spacer(minLength: 0)
@@ -39,14 +40,14 @@ struct RuntimeSetupGuide: View {
                         .background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
                     } else if store.boxAvailable {
                         // A member: only administrators rent one, as Desktop says.
-                        Text("Administrators rent computers from Nuphos.").font(.footnote).foregroundStyle(Theme.body)
+                        Text("Administrators rent computers from Mexerica.").font(.footnote).foregroundStyle(Theme.body)
                     }
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("1. Open Nuphos on your computer.")
+                        Text("1. Open Mexerica on your computer.")
                         Text("2. Sign in and choose this team.")
                         Text("3. Connect your computer and add a runtime.")
                     }.font(.callout).foregroundStyle(Theme.body).padding(20).frame(maxWidth: .infinity, alignment: .leading).background(Theme.surface, in: RoundedRectangle(cornerRadius: 14))
-                    Link("Visit Nuphos", destination: URL(string: "https://nuphos.ai")!).prominentButton()
+                    Link("Visit Mexerica", destination: NuphosWeb.siteURL).prominentButton()
                 }.padding(24)
             }.background(Theme.canvas)
             .navigationTitle("Runtime setup").navigationBarTitleDisplayMode(.inline)

@@ -12,8 +12,8 @@ enum AppLinkTests {
             return components.url!.absoluteString
         }
 
-        let session = "https://nuphos.ai/teams/\(team)/agent/\(child)"
-        let plan = "https://nuphos.ai/teams/\(team)/plans/42"
+        let session = "https://web.mexerica.app/teams/\(team)/agent/\(child)"
+        let plan = "https://web.mexerica.app/teams/\(team)/plans/42"
 
         // A tapped nuphos.ai link and the page nuphos.ai hands over through
         // "Open in Nuphos" land on the same screen.
@@ -29,10 +29,10 @@ enum AppLinkTests {
 
         // Pages without an app screen keep the app where it is.
         for page in [
-            "https://nuphos.ai/teams/\(team)/devices/6654656b-87b7-c9a0-7f3a-5d7817b8b06e",
-            "https://nuphos.ai/teams/\(team)/agent/memories",
-            "https://nuphos.ai/teams/\(team)/infra/aws/793407052998",
-            "https://nuphos.ai/",
+            "https://web.mexerica.app/teams/\(team)/devices/6654656b-87b7-c9a0-7f3a-5d7817b8b06e",
+            "https://web.mexerica.app/teams/\(team)/agent/memories",
+            "https://web.mexerica.app/teams/\(team)/infra/aws/793407052998",
+            "https://web.mexerica.app/",
         ] {
             precondition(route(page) == nil, page)
             precondition(route(handoff(page)) == nil, handoff(page))
@@ -41,8 +41,8 @@ enum AppLinkTests {
         // The hand-off carries no more trust than the page inside it.
         for link in [
             handoff("https://evil.com/teams/\(team)/agent/\(child)"),
-            handoff("https://dev.nuphos.ai/teams/\(team)/agent/\(child)"),
-            handoff("http://nuphos.ai/teams/\(team)/agent/\(child)"),
+            handoff("https://dev.mexerica.app/teams/\(team)/agent/\(child)"),
+            handoff("http://web.mexerica.app/teams/\(team)/agent/\(child)"),
             handoff(handoff(session)),
             "mexerica://open?path=/teams/\(team)/agent/\(child)",
             "mexerica://agent-chat?url=\(session)",

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// Asks for a code from the authenticator app, or a recovery code instead. A
@@ -97,7 +98,7 @@ struct StepUpSheet: View {
                 Text("Enter a code from your authenticator app to continue.")
                     .foregroundStyle(Theme.body)
                 MfaCodeEntry(submitLabel: "Continue", submit: { try await prompt.submit(code: $0) },
-                             passkey: { try await prompt.submitPasskey() })
+                             passkey: MexericaPasskeys.enabled ? { try await prompt.submitPasskey() } : nil)
                 Spacer()
             }
             .padding(24)

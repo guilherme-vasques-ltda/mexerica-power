@@ -1,23 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE. -->
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
 	<key>com.apple.developer.associated-domains</key>
 	<array>
-		<string>webcredentials:nuphos.ai</string>
+		<string>webcredentials:mexerica.app</string>
+		<string>applinks:web.mexerica.app</string>
 	</array>
 	<key>aps-environment</key>
 	<string>$(APS_ENVIRONMENT)</string>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>$(AppIdentifierPrefix)ai.nuphos.ios</string>
-		<string>$(AppIdentifierPrefix)ai.nuphos.ios.shared-auth</string>
+		<string>$(AppIdentifierPrefix)computer.mexerica.appios</string>
+		<string>$(AppIdentifierPrefix)computer.mexerica.appios.shared-auth</string>
 	</array>
 	<key>com.apple.developer.usernotifications.communication</key>
 	<true/>
 	<key>com.apple.security.application-groups</key>
 	<array>
-		<string>group.ai.nuphos.ios</string>
+		<string>group.computer.mexerica.appios</string>
 	</array>
 </dict>
 </plist>

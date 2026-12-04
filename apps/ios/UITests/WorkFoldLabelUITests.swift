@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// A folded turn's "Worked for … · … steps" label stays on one line and the rule
@@ -31,7 +32,7 @@ final class WorkFoldLabelUITests: XCTestCase {
         addTeardownBlock { try? FileManager.default.removeItem(at: live) }
 
         let app = XCUIApplication()
-        app.launchArguments = ["-preview-home", "-preview-no-push", "-open-links", "https://nuphos.ai/teams/64b5f1c2e4b0a1d2c3e4f5a6/agent/dock-a",
+        app.launchArguments = ["-preview-home", "-preview-no-push", "-open-links", "https://web.mexerica.app/teams/64b5f1c2e4b0a1d2c3e4f5a6/agent/dock-a",
                                "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()

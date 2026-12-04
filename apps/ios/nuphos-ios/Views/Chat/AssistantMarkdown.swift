@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import MarkdownParser
 // `TextLabelView` comes from Litext, which MarkdownView
 // re-exports — no separate product to link.
@@ -50,6 +51,8 @@ struct AssistantMarkdown: View {
                     case .image(let url, let alt):
                         if let resolveTransfer, let groupId = MarkdownImages.replyGroupId(url) {
                             TransferCard(groupIds: [groupId], fromUser: false, resolve: resolveTransfer)
+                        } else if MarkdownImages.isReplyMarker(url) {
+                            Text(alt).foregroundStyle(.secondary)
                         } else {
                             MarkdownImage(url: url, alt: alt, onLink: onLink)
                         }
@@ -141,7 +144,7 @@ private struct MarkdownImage: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        AsyncImage(url: url) { phase in
+        RemoteImage(url: url) { phase in
             switch phase {
             case .success(let image):
                 Button { previewing = true } label: {

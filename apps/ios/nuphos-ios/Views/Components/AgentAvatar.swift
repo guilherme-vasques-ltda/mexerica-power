@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// A Bot wears its face; a Task (no face) shows its runtime mark (#1691).
@@ -19,7 +20,7 @@ struct AgentAvatar: View {
                 // A face this build doesn't ship falls back to the one the id derives, as on Desktop.
                 Group {
                     if let url = photoURL {
-                        AsyncImage(url: url) { phase in
+                        RemoteImage(url: url) { phase in
                             if let image = phase.image {
                                 image.resizable().scaledToFill()
                                     .frame(width: size, height: size)

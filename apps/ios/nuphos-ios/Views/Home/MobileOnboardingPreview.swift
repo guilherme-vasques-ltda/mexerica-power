@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 #if DEBUG && os(iOS)
 import SwiftUI
 
@@ -317,7 +318,7 @@ struct MobileOnboardingPreview: View {
 
     private var ownComputerDetail: LocalizedStringKey {
         guard !personalDevices.isEmpty else {
-            return "Connect a Mac, PC, or server in Nuphos Desktop."
+            return "Connect a Mac, PC, or server in Mexerica Desktop."
         }
         let count = personalDevices.count
         if personalRuntimes.contains(where: { $0.provider == .opencode && $0.isSelectable }) {
@@ -396,7 +397,7 @@ struct MobileOnboardingPreview: View {
             }
             Divider()
             // Shown as the menu's quiet footer, for support.
-            Text("Nuphos \(versionLabel)")
+            Text("Mexerica \(versionLabel)")
         } label: {
             LucideIcon("ellipsis")
         }
@@ -436,7 +437,7 @@ struct MobileOnboardingPreview: View {
                     .disabled(savingWorkspace)
                 if let workspaceError { Text(workspaceError).foregroundStyle(Theme.attention) }
             } else {
-                intro("Account setup complete", "Next, get to know Nuphos and set your preferences.")
+                intro("Account setup complete", "Next, get to know Mexerica and set your preferences.")
             }
         }
     }
@@ -464,7 +465,7 @@ struct MobileOnboardingPreview: View {
         VStack(alignment: .leading, spacing: 18) {
             intro("Where will your Bot work?", "Choose the computer that will run your Bot’s tasks.")
             if !selfHosted {
-                setupOption("Use Nuphos Cloud", detail: "Run your Bot on a computer with a Nuphos subscription.", icon: "cloud") {
+                setupOption("Use Mexerica", detail: "Run your Bot on a computer with a Mexerica subscription.", icon: "cloud") {
                     showingCloudPlan = true
                 }
             }
@@ -478,7 +479,7 @@ struct MobileOnboardingPreview: View {
         VStack(alignment: .leading, spacing: 20) {
             intro("Connect your own computer", "Set up the runtime on the computer you want your Bot to use.")
             VStack(alignment: .leading, spacing: 14) {
-                computerStatus("Install Nuphos Desktop", "Download Nuphos from nuphos.ai on your computer and open it.", icon: "arrow.down.to.line")
+                computerStatus("Install Mexerica Desktop", "Download Mexerica from www.mexerica.app on your computer and open it.", icon: "arrow.down.to.line")
                 computerStatus("Open your workspace", "Sign in with the same account and select this workspace.", icon: "person.crop.circle")
                 computerStatus("Add a runtime", "Open Computers, select your computer, and add a runtime. Then return here.", icon: "desktopcomputer")
             }
@@ -515,7 +516,7 @@ struct MobileOnboardingPreview: View {
             }
             .foregroundStyle(Theme.heading)
             .background(Theme.canvas)
-            .navigationTitle("Nuphos Cloud")
+            .navigationTitle("Mexerica")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -563,7 +564,7 @@ struct MobileOnboardingPreview: View {
 
     private var cloudPaywall: some View {
         VStack(alignment: .leading, spacing: 24) {
-            intro("Nuphos Cloud", "Run your Bots on a computer.")
+            intro("Mexerica", "Run your Bots on a computer.")
             VStack(alignment: .leading, spacing: 18) {
                 computerStatus("A computer for your Bots", "Let your Bots work even when your own computer is off.", icon: "cloud")
                 Divider()
@@ -571,7 +572,7 @@ struct MobileOnboardingPreview: View {
             }
             .padding(20)
             .background(Theme.surface, in: RoundedRectangle(cornerRadius: Theme.Radius.card))
-            primary("Subscribe to Nuphos Cloud") {}
+            primary("Subscribe to Mexerica") {}
                 .disabled(true)
             Button("Restore purchases") {}
                 .disabled(true)

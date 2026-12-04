@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// One local copy per transfer file, keyed by the file's stable id, never by
@@ -12,7 +13,7 @@ enum TransferFiles {
     static func localCopies(
         of wanted: [TransferDownloadGroup.File], tapped: TransferDownloadGroup.File?,
         links: () async throws -> [TransferDownloadGroup.File],
-        root: URL = defaultRoot, session: URLSession = .shared
+        root: URL = defaultRoot, session: URLSession = OriginHostGuard.session
     ) async throws -> [String: URL] {
         var locals: [String: URL] = [:]
         for item in wanted where FileManager.default.fileExists(atPath: path(item, root).path) {
@@ -52,6 +53,7 @@ enum TransferFiles {
 
     private static func download(_ file: TransferDownloadGroup.File, from remote: URL, root: URL, session: URLSession) async throws -> URL {
         let local = path(file, root)
+        if OriginHostGuard.blocks(remote) { throw OriginHostGuard.Blocked(host: remote.host ?? "") }
         let (temp, response) = try await session.download(from: remote)
         // Only a preview fixture's file link answers without an HTTP status.
         guard (response as? HTTPURLResponse).map({ (200..<300).contains($0.statusCode) }) ?? remote.isFileURL else {

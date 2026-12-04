@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// The tools the onboarding tour offers and what the first Bot's chat does with each, in one table.
@@ -125,8 +126,8 @@ enum OnboardingConnectors {
     /// picked tool is named with its button; one pick says what the Bot will do with it.
     static func greeting(traditionalChinese zh: Bool, connectors: [Tool]) -> String {
         let introduction = zh
-            ? "歡迎！這是 Nuphos 送你的第一台 Box，也就是一台雲端電腦。它附有免費 AI 試用額度，讓你先交給我一件小事，看看 Bot 能怎麼幫你。"
-            : "Welcome! This is your first Box, a cloud computer from Nuphos. It comes with free AI trial credit, so you can give me a small task and see what a Bot can do."
+            ? "歡迎！這是 Mexerica 送你的第一台 Box，也就是一台雲端電腦。它附有免費 AI 試用額度，讓你先交給我一件小事，看看 Bot 能怎麼幫你。"
+            : "Welcome! This is your first Box, a cloud computer from Mexerica. It comes with free AI trial credit, so you can give me a small task and see what a Bot can do."
         let trial = zh
             ? "這台 Box 是暫時給你試用的。等你想繼續使用，我再帶你連接自己的 AI 訂閱或電腦。"
             : "This Box is for a limited trial. When you’re ready to keep going, I can help you connect your own AI subscription or computer."

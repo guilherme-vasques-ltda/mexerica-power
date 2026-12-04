@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// A reply that cites files the agent sent (`![…](https://nuphos.ai/_reply-images/<groupId>)`)
@@ -57,7 +58,7 @@ final class ReplyFilesUITests: XCTestCase {
 
         let app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push", "-open-links",
-                               "https://nuphos.ai/teams/\(Self.team)/agent/dock-a"]
+                               "https://web.mexerica.app/teams/\(Self.team)/agent/dock-a"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow"].firstMatch

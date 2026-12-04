@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 #if os(iOS)
 import SwiftUI
 import UserNotifications
@@ -914,7 +915,7 @@ private struct ToolsPage: View {
                             .offset(y: shown > index ? 0 : 12)
                         }
                         // The rest need keys, a console or a computer to set up.
-                        Label("AWS, Grafana, databases, and 20+ more connect from Nuphos on your computer.",
+                        Label("AWS, Grafana, databases, and 20+ more connect from Mexerica on your computer.",
                               systemImage: "laptopcomputer")
                             .font(.footnote)
                             .foregroundStyle(Theme.muted)
@@ -1019,7 +1020,7 @@ private struct NotificationsPage: View {
             default:
                 VStack(spacing: 8) {
                     if permission == .denied {
-                        Text("Notifications are off for Nuphos. Turn them on in Settings.")
+                        Text("Notifications are off for Mexerica. Turn them on in Settings.")
                             .font(.footnote).foregroundStyle(Theme.muted)
                             .multilineTextAlignment(.center)
                     }
@@ -1069,7 +1070,7 @@ private struct NotificationsPage: View {
             HStack(spacing: 6) {
                 AppIconImage(size: 20)
                     .clipShape(Circle())
-                Text("Nuphos").font(.footnote.weight(.semibold))
+                Text("Mexerica").font(.footnote.weight(.semibold))
                 Spacer(minLength: 4)
                 Text("Running")
                     .font(.caption.weight(.semibold))
@@ -1143,7 +1144,7 @@ private struct InstaBoxInfo: View {
                     .background(.black, in: RoundedRectangle(cornerRadius: 9))
                 Text("InstaBox").font(.title3.bold())
             }
-            Text("InstaBox runs computers. Your Nuphos computer is one of them, so your Bots keep their files and tools in one place and keep working when your phone is locked.")
+            Text("InstaBox runs computers. Your Mexerica computer is one of them, so your Bots keep their files and tools in one place and keep working when your phone is locked.")
                 .font(.subheadline).foregroundStyle(Theme.body)
                 .fixedSize(horizontal: false, vertical: true)
             Button {
@@ -1247,7 +1248,7 @@ private struct ClaimFlow: View {
     private static let face: CGFloat = 104
     private static let faces = BotAvatars.files.map { $0.replacingOccurrences(of: ".svg", with: "") }
     private static let checks: [LocalizedStringKey] = [
-        "Allocating your computer", "Installing OpenCode", "Connecting to Nuphos",
+        "Allocating your computer", "Installing OpenCode", "Connecting to Mexerica",
     ]
 
     /// "09-frida" is Frida; "01-vermeer-girl" is Vermeer Girl.
@@ -1415,7 +1416,7 @@ private struct ClaimFlow: View {
                     OnboardingBox(turn: turn, light: ready ? 1 : (starting ? (pulse ? 1 : 0.15) : 0),
                                   side: side, mark: "InstaBoxMark") { EmptyView() }
                         .accessibilityElement(children: .contain)
-                        .accessibilityLabel("Your Nuphos computer")
+                        .accessibilityLabel("Your Mexerica computer")
                     PoweredByInstaBox()
                 }
                 .opacity(naming ? 0 : (shown ? 1 : 0))

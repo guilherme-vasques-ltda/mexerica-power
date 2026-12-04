@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 
@@ -140,12 +141,14 @@ struct TwoFactorView: View {
                                 .buttonStyle(.borderless)
                         }
                     }
-                    Button {
-                        Task { await addPasskey() }
-                    } label: {
-                        HStack { Text("Add a passkey"); if busy { Spacer(); ProgressView() } }
+                    if MexericaPasskeys.enabled {
+                        Button {
+                            Task { await addPasskey() }
+                        } label: {
+                            HStack { Text("Add a passkey"); if busy { Spacer(); ProgressView() } }
+                        }
+                        .disabled(busy)
                     }
-                    .disabled(busy)
                 }
             } else {
                 LabeledContent("Status", value: String(localized: "Off"))
@@ -161,7 +164,7 @@ struct TwoFactorView: View {
 
     private func setupSection(_ setup: AccountAPI.MfaSetup) -> some View {
         Group {
-            Section("1. Add Nuphos to your authenticator app") {
+            Section("1. Add Mexerica to your authenticator app") {
                 if let url = URL(string: setup.otpauthUrl) {
                     // On a phone, the authenticator is usually on this same device.
                     Link("Open in authenticator app", destination: url)

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// The connector catalog: what `GET /teams/:id/connectors` returns, and how
@@ -87,9 +88,9 @@ extension Connector {
             key: "aws", title: "AWS", logo: "logo-aws", category: .infrastructure,
             bind: .form(
                 path: "aws-accounts",
-                fields: [.init(key: "roleArn", title: "Role ARN", placeholder: "arn:aws:iam::123456789012:role/Nuphos")]
+                fields: [.init(key: "roleArn", title: "Role ARN", placeholder: "arn:aws:iam::123456789012:role/Mexerica")]
             ),
-            note: "The role must already trust the Nuphos connector — Nuphos assumes it before saving the binding.",
+            note: "The role must already trust the Mexerica connector — Mexerica assumes it before saving the binding.",
             labelKeys: ["alias", "accountId"], detailKeys: ["roleArn"]
         ),
         .init(key: "gcp", title: "Google Cloud / Firebase", logo: "logo-gcp", category: .infrastructure, bind: .desktopOnly,

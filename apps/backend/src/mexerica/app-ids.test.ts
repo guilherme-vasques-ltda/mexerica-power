@@ -12,7 +12,7 @@ afterEach(() => {
 describe('APNs topic', () => {
   test('defaults to the Mexerica iOS app', () => {
     delete process.env.APNS_BUNDLE_ID
-    expect(messagingConfig().apns.bundleId).toBe('computer.mexerica.ios')
+    expect(messagingConfig().apns.bundleId).toBe('computer.mexerica.appios')
   })
   test('a server configured with another bundle id keeps it', () => {
     process.env.APNS_BUNDLE_ID = 'ai.nuphos.ios'

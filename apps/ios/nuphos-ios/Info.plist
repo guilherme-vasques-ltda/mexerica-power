@@ -9,7 +9,7 @@
 			<key>CFBundleTypeRole</key>
 			<string>Editor</string>
 			<key>CFBundleURLName</key>
-			<string>ai.nuphos.auth</string>
+			<string>computer.mexerica.auth</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>mexerica</string>
@@ -25,9 +25,9 @@
 	<key>NSSupportsLiveActivities</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>Nuphos records your voice only while you dictate a message, then sends it to OpenAI to transcribe.</string>
+	<string>Mexerica records your voice only while you dictate a message, then sends it to OpenAI to transcribe.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>Nuphos saves the images and videos you choose to share from an agent to your photo library.</string>
+	<string>Mexerica saves the images and videos you choose to share from an agent to your photo library.</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>
@@ -36,6 +36,6 @@
 	<key>PostHogProjectToken</key>
 	<string>$(POSTHOG_PROJECT_TOKEN)</string>
 	<key>NuphosSharedKeychainGroup</key>
-	<string>$(AppIdentifierPrefix)ai.nuphos.ios.shared-auth</string>
+	<string>$(AppIdentifierPrefix)computer.mexerica.appios.shared-auth</string>
 </dict>
 </plist>

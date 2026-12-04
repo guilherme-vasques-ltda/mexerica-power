@@ -71,7 +71,7 @@ struct ProfileSheet: View {
                 } header: {
                     Text("Voice input")
                 } footer: {
-                    Text("The prompt sets the writing style and spells names Whisper doesn't know, such as products and services. Voice input is included with a Nuphos subscription; recordings are transcribed by OpenAI Whisper.", comment: "Legal text")
+                    Text("The prompt sets the writing style and spells names Whisper doesn't know, such as products and services. Voice input is included with a Mexerica subscription; recordings are transcribed by OpenAI Whisper.", comment: "Legal text")
                 }
                 .listRowBackground(Theme.surface)
                 #endif
@@ -120,7 +120,7 @@ struct ProfileSheet: View {
                 } header: {
                     Text("Privacy")
                 } footer: {
-                    Text("Usage data shows Nuphos which features are used, never what you write. It is sent only while you use Nuphos Cloud. This setting is saved on this device.")
+                    Text("Usage data shows Mexerica which features are used, never what you write. It is sent only while you use Mexerica. This setting is saved on this device.")
                 }
                 .listRowBackground(Theme.surface)
 
@@ -138,8 +138,8 @@ struct ProfileSheet: View {
                     VStack(spacing: 6) {
                         Image("NuphosMark").resizable().scaledToFit()
                             .frame(width: 36, height: 36)
-                            .accessibilityLabel("Nuphos logo")
-                        Text("Nuphos").font(.headline)
+                            .accessibilityLabel("Mexerica logo")
+                        Text("Mexerica").font(.headline)
                         Text(verbatim: versionLabel)
                             .font(.caption)
                             .accessibilityIdentifier("account.version")

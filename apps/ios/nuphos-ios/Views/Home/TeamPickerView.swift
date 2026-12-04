@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 struct TeamPickerView: View {
@@ -55,7 +56,7 @@ struct TeamAvatar: View {
     var size: CGFloat = 24
 
     var body: some View {
-        AsyncImage(url: team.avatarUrl.flatMap(URL.init(string:))) { image in
+        RemoteImage(url: team.avatarUrl.flatMap(URL.init(string:))) { image in
             image.resizable().scaledToFill()
         } placeholder: {
             ZStack {

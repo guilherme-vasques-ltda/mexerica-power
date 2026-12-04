@@ -109,7 +109,7 @@ struct LoginView: View {
                 VStack(spacing: 24) {
                     VStack(spacing: 8) {
                         Image("NuphosLockup").resizable().scaledToFit().frame(height: 40)
-                            .accessibilityLabel("Nuphos logo")
+                            .accessibilityLabel("Mexerica logo")
                         Text("Sign in or create an account.")
                             .font(.subheadline).foregroundStyle(Theme.body)
                             .multilineTextAlignment(.center)
@@ -284,11 +284,11 @@ struct LoginView: View {
                         .font(.title.bold()).foregroundStyle(Theme.heading)
                     Text("Enter the 6-digit code from your authenticator app.").foregroundStyle(Theme.body)
                 }
-                MfaCodeEntry(submitLabel: "Sign in", submit: { try await session.verifyMfa(code: $0) }, passkey: {
+                MfaCodeEntry(submitLabel: "Sign in", submit: { try await session.verifyMfa(code: $0) }, passkey: MexericaPasskeys.enabled ? {
                     guard let challenge = session.mfaChallenge?.token else { return }
                     let options = try await AccountAPI.signInPasskeyOptions(mfaToken: challenge)
                     try await session.verifyMfa(passkey: try await Passkeys.answer(options))
-                })
+                } : nil)
             }
             .padding(24).frame(maxWidth: 440).frame(maxWidth: .infinity)
         }
@@ -525,7 +525,7 @@ struct LoginServerSettings: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("https://nuphos.example.com", text: $draft)
+                    TextField("https://mexerica.example.com", text: $draft)
                         .autocorrectionDisabled()
                         #if os(iOS)
                         .textContentType(.URL).keyboardType(.URL).textInputAutocapitalization(.never)
@@ -533,12 +533,12 @@ struct LoginServerSettings: View {
                 } header: {
                     Text("Server address")
                 } footer: {
-                    Text("Leave this unchanged to use Nuphos Cloud. Enter your server address to use a self-hosted instance.")
+                    Text("Leave this unchanged to use Mexerica. Enter your server address to use a self-hosted instance.")
                 }
                 if let error { Section { Text(error).foregroundStyle(.red) } }
                 if !savedURL.isEmpty {
                     Section {
-                        Button("Use Nuphos Cloud") { savedURL = ""; didSave() }
+                        Button("Use Mexerica") { savedURL = ""; didSave() }
                     }
                 }
             }
@@ -557,7 +557,7 @@ struct LoginServerSettings: View {
         guard let url = URL(string: draft.trimmingCharacters(in: .whitespaces)),
               let scheme = url.scheme?.lowercased(), scheme == "https" || scheme == "http",
               let host = url.host(), !host.isEmpty
-        else { error = String(localized: "Enter a full URL, e.g. https://nuphos.example.com"); return }
+        else { error = String(localized: "Enter a full URL, e.g. https://mexerica.example.com"); return }
         var origin = URLComponents()
         origin.scheme = scheme; origin.host = host; origin.port = url.port
         savedURL = origin.url?.absoluteString ?? ""

@@ -107,7 +107,7 @@ struct MobileOnboardingEntry: View {
             }
             Divider()
             // Shown as the menu's quiet footer, for support.
-            Text("Nuphos \(versionLabel)")
+            Text("Mexerica \(versionLabel)")
         } label: {
             LucideIcon("ellipsis")
         }

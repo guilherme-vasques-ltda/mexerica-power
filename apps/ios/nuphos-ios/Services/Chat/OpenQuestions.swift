@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Observation
 
@@ -88,7 +89,7 @@ final class OpenQuestions {
             return
         }
         guard ids.allSatisfy(connected.contains) else {
-            failures[question.id] = String(localized: "Connect it in Connectors on Nuphos Desktop first.")
+            failures[question.id] = String(localized: "Connect it in Connectors on Mexerica Desktop first.")
             return
         }
         guard var selection = await storedSelection(for: question) else { return }

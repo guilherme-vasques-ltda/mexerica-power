@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// "Set up agent" as its own sheet, for screens without a navigation stack.
@@ -244,7 +245,7 @@ struct AgentSetupView: View {
             } header: {
                 Text(step.message ?? "")
             } footer: {
-                if step.secret == true { Text("Nuphos encrypts it on its way to the runtime, which keeps it; Nuphos does not keep a copy.") }
+                if step.secret == true { Text("Mexerica encrypts it on its way to the runtime, which keeps it; Mexerica does not keep a copy.") }
             }
         } else {
             if let instructions = step.instructions, !instructions.isEmpty {

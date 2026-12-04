@@ -69,8 +69,8 @@ final class BotWidgetsUITests: XCTestCase {
         let add = springboard.buttons["Add Widget"].firstMatch
         XCTAssertTrue(add.waitForExistence(timeout: 5), "No Add Widget on the Home Screen")
         add.tap()
-        let nuphos = springboard.cells["Nuphos"]
-        XCTAssertTrue(nuphos.waitForExistence(timeout: 10), "Nuphos is not in the widget gallery")
+        let nuphos = springboard.cells["Mexerica"]
+        XCTAssertTrue(nuphos.waitForExistence(timeout: 10), "Mexerica is not in the widget gallery")
         for _ in 0..<5 where !nuphos.isHittable || nuphos.frame.maxY > springboard.frame.maxY - 40 {
             springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.8))
                 .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)))
@@ -78,7 +78,7 @@ final class BotWidgetsUITests: XCTestCase {
         nuphos.tap()
         // Its label starts with a symbol glyph.
         let confirm = springboard.buttons.matching(NSPredicate(format: "label ENDSWITH ' Add Widget'")).firstMatch
-        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "The Nuphos gallery page has no Add Widget")
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5), "The Mexerica gallery page has no Add Widget")
         shot("widget-gallery")
         confirm.tap()
         let done = springboard.buttons["Done"].firstMatch
