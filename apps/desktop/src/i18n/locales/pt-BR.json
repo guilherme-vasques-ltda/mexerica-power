@@ -5274,7 +5274,7 @@
   "This computer waits for approval.": "Este computador aguarda aprovação.",
   "This computer · {provider}": "Este computador · {provider}",
   "This connection attempt expired or was cancelled. Click Connect again.": "Esta tentativa de conexão expirou ou foi cancelada. Clique em Conectar de novo.",
-  "This connection hands its whole account to the Bot, so it is all actions or none.": "Esta conexão entrega a conta inteira ao bot: vale tudo ou nada.",
+  "This connection does not tell its actions apart yet, so it is all actions or none.": "Esta conexão ainda não separa as ações por tipo: vale tudo ou nada.",
   "This dashboard has no widgets.": "Este painel não tem widgets.",
   "This dashboard is empty.": "Este painel está vazio.",
   "This database connection no longer exists or is unavailable.": "Esta conexão de banco de dados não existe mais ou está indisponível.",

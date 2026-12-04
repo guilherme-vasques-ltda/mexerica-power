@@ -273,8 +273,9 @@ personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
       'This member connected through Composio: run Google tools with POST /teams/:teamId/composio/execute',
     )
   }
-  if (credential) await enforcePersonalConnectionPolicy(claims, credential)
   const personal = credential && (await personalGoogleTokenOf(credential))
+
+  if (credential) await enforcePersonalConnectionPolicy(claims, credential)
 
   if (!personal) throw notConnected(NAMES[provider])
 
