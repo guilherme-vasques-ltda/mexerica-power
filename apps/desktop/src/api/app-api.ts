@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { CatalogConnectionResult } from '../mexerica/composio/contract'
 import type { ConnectionNameTarget, ConnectionRenameChange } from '../mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../mexerica/connection-policy-contract'
 import type { GmailChange } from '../mexerica/gmail-contract'
@@ -36,6 +37,20 @@ export const appApi = {
     window.api.atlasGmailAccounts(teamId, botId),
   atlasWriteGmailAccount: (teamId: string, change: GmailChange) =>
     window.api.atlasWriteGmailAccount(teamId, change),
+  atlasCatalogCapabilities: () => window.api.atlasCatalogCapabilities(),
+  atlasCatalogServices: (query: { q?: string; cursor?: string }) =>
+    window.api.atlasCatalogServices(query),
+  atlasCatalogConnections: (teamId: string) => window.api.atlasCatalogConnections(teamId),
+  atlasStartCatalogConnection: (teamId: string, toolkit: string, again?: string) =>
+    window.api.atlasStartCatalogConnection(teamId, toolkit, again),
+  atlasCatalogConnectionAsNew: (state: string) => window.api.atlasCatalogConnectionAsNew(state),
+  atlasWaitingCatalogConnections: (teamId: string) =>
+    window.api.atlasWaitingCatalogConnections(teamId),
+  atlasForgetCatalogConnection: (state: string) => window.api.atlasForgetCatalogConnection(state),
+  atlasRemoveCatalogConnection: (teamId: string, id: string) =>
+    window.api.atlasRemoveCatalogConnection(teamId, id),
+  onCatalogConnectionDeepLink: (cb: (payload: CatalogConnectionResult) => void) =>
+    window.api.onCatalogConnectionDeepLink(cb),
   atlasConnectionNames: (target: ConnectionNameTarget) => window.api.atlasConnectionNames(target),
   atlasRenameConnection: (target: ConnectionNameTarget, change: ConnectionRenameChange) =>
     window.api.atlasRenameConnection(target, change),

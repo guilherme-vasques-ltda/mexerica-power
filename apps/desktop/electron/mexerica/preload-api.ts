@@ -5,9 +5,28 @@ import type {
   ConnectionRenameChange,
 } from '../../src/mexerica/connection-names'
 
+type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
+
 /** The bridge calls Mexerica adds to the Desktop window API (see src/mexerica/window-api.ts). */
-export function mexericaPreloadApi() {
+export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
+    atlasCatalogCapabilities: () => ipcRenderer.invoke('atlas:catalogCapabilities'),
+    atlasCatalogServices: (query: { q?: string; cursor?: string }) =>
+      ipcRenderer.invoke('atlas:catalogServices', query),
+    atlasCatalogConnections: (teamId: string) =>
+      ipcRenderer.invoke('atlas:catalogConnections', teamId),
+    atlasStartCatalogConnection: (teamId: string, toolkit: string, again?: string) =>
+      ipcRenderer.invoke('atlas:startCatalogConnection', teamId, toolkit, again),
+    atlasCatalogConnectionAsNew: (state: string) =>
+      ipcRenderer.invoke('atlas:catalogConnectionAsNew', state),
+    atlasWaitingCatalogConnections: (teamId: string) =>
+      ipcRenderer.invoke('atlas:waitingCatalogConnections', teamId),
+    atlasForgetCatalogConnection: (state: string) =>
+      ipcRenderer.invoke('atlas:forgetCatalogConnection', state),
+    atlasRemoveCatalogConnection: (teamId: string, id: string) =>
+      ipcRenderer.invoke('atlas:removeCatalogConnection', teamId, id),
+    onCatalogConnectionDeepLink: (cb: (payload: unknown) => void) =>
+      subscribeDeepLink('deep-link:catalog-connection', cb),
     atlasConnectionNames: (target: ConnectionNameTarget) =>
       ipcRenderer.invoke('atlas:connectionNames', target),
     atlasRenameConnection: (target: ConnectionNameTarget, change: ConnectionRenameChange) =>

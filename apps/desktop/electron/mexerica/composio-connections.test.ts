@@ -1,0 +1,187 @@
+import assert from 'node:assert/strict'
+import { mock, test } from 'node:test'
+
+const calls: { method: string; route: string; body?: unknown }[] = []
+const followsRedirects: boolean[] = []
+const opened: string[] = []
+let completeReply: () => unknown = () => ({})
+let startReply: unknown = {}
+
+mock.module('../atlas/client.ts', {
+  namedExports: {
+    call: async (
+      method: string,
+      route: string,
+      body?: unknown,
+      opts?: { noRedirect?: boolean },
+    ) => {
+      calls.push({ method, route, body })
+      followsRedirects.push(opts?.noRedirect !== true)
+      if (route.endsWith('/start')) return startReply
+      if (route.endsWith('/complete')) return completeReply()
+      throw new Error(
+        `__ATLAS_API_ERROR__${JSON.stringify({ code: 'route_not_found', message: 'x' })}`,
+      )
+    },
+  },
+})
+
+let session = new AbortController()
+
+mock.module('../account-request.ts', {
+  namedExports: {
+    signedIn: async () => ({ token: 't', api: 'https://api.test', signal: session.signal }),
+  },
+})
+
+const flow = await import('./composio-connections.ts')
+
+const connection = {
+  id: 'c1',
+  toolkit: 'notes_app',
+  serviceName: 'Notes',
+  status: 'active',
+  displayName: 'Notes 1',
+  name: null,
+  number: 1,
+}
+
+test('an old server answers 404: no catalog, no connections, no error', async () => {
+  assert.deepEqual(await flow.readCatalogCapabilities(), { catalog: false, connections: false })
+  assert.equal(await flow.listCatalogConnections('team1'), null)
+})
+
+test('a link that is not the Composio connect page is never opened', async () => {
+  startReply = { state: 's-bad', authorizeUrl: 'https://evil.example/connect' }
+  await assert.rejects(flow.startCatalogConnection('team1', 'notes_app'))
+  assert.deepEqual(opened, [])
+})
+
+test('the return finishes in the team that started it, with the code kept in main', async () => {
+  startReply = { state: 's1', authorizeUrl: 'https://connect.composio.dev/link/x' }
+  opened.push(await flow.startCatalogConnection('team1', 'notes_app'))
+  assert.deepEqual(opened, ['https://connect.composio.dev/link/x'])
+  completeReply = () => connection
+
+  const result = await flow.completeCatalogConnectionUrl(
+    'mexerica://composio-connection?state=s1&code=c-1',
+  )
+
+  assert.deepEqual(result, { state: 's1', teamId: 'team1', connection })
+  assert.deepEqual(calls.at(-1), {
+    method: 'POST',
+    route: '/teams/team1/composio-connections/complete',
+    body: { state: 's1', code: 'c-1' },
+  })
+  // Neither the start nor the one-time code may follow a redirect to another host.
+  assert.deepEqual(followsRedirects.slice(-2), [false, false])
+  // The same return again does nothing: the state is used up.
+  assert.deepEqual(
+    await flow.completeCatalogConnectionUrl('mexerica://composio-connection?state=s1&code=c-1'),
+    { state: null, error: 'composio_connection_not_found' },
+  )
+})
+
+test('a state this app did not start is ignored and calls nothing', async () => {
+  const before = calls.length
+
+  assert.deepEqual(
+    await flow.completeCatalogConnectionUrl('mexerica://composio-connection?state=other&code=x'),
+    { state: null, error: 'composio_connection_not_found' },
+  )
+  assert.equal(calls.length, before)
+  assert.equal(await flow.completeCatalogConnectionUrl('mexerica://personal-credential?x=1'), null)
+})
+
+test('another account on reconnect waits for the member, then adds it as new', async () => {
+  startReply = { state: 's2', authorizeUrl: 'https://connect.composio.dev/link/y' }
+  await flow.startCatalogConnection('team1', 'notes_app', 'old1')
+  completeReply = () => {
+    throw new Error(
+      `__ATLAS_API_ERROR__${JSON.stringify({ code: 'composio_identity_mismatch', message: 'x' })}`,
+    )
+  }
+
+  assert.deepEqual(
+    await flow.completeCatalogConnectionUrl('mexerica://composio-connection?state=s2&code=c-2'),
+    { state: 's2', teamId: 'team1', error: 'composio_identity_mismatch' },
+  )
+  assert.deepEqual(flow.waitingCatalogConnections('team1'), [
+    { state: 's2', toolkit: 'notes_app', reconnect: 'old1' },
+  ])
+  assert.deepEqual(flow.waitingCatalogConnections('team2'), [])
+  const before = calls.length
+
+  // The browser coming back again cannot use the code: only "keep as new" may.
+  assert.equal(
+    await flow.completeCatalogConnectionUrl('mexerica://composio-connection?state=s2&code=c-2'),
+    null,
+  )
+  assert.equal(calls.length, before)
+  completeReply = () => connection
+  assert.deepEqual(await flow.completeCatalogConnectionAsNew('s2'), {
+    state: 's2',
+    teamId: 'team1',
+    connection,
+  })
+  assert.deepEqual(calls.at(-1)?.body, { state: 's2', code: 'c-2', asNew: true })
+})
+
+test('a cancelled return forgets the flow', async () => {
+  startReply = { state: 's3', authorizeUrl: 'https://connect.composio.dev/link/z' }
+  await flow.startCatalogConnection('team1', 'notes_app')
+
+  assert.deepEqual(
+    await flow.completeCatalogConnectionUrl(
+      'mexerica://composio-connection?state=s3&error=access_denied',
+    ),
+    { state: 's3', teamId: 'team1', error: 'access_denied' },
+  )
+  assert.deepEqual(await flow.completeCatalogConnectionAsNew('s3'), {
+    state: 's3',
+    error: 'composio_connection_not_found',
+  })
+})
+
+test('two returns at once finish the flow once', async () => {
+  startReply = { state: 's4', authorizeUrl: 'https://connect.composio.dev/link/w' }
+  await flow.startCatalogConnection('team2', 'notes_app')
+  completeReply = () => connection
+  const before = calls.length
+  const url = 'mexerica://composio-connection?state=s4&code=c-4'
+  const [first, second] = await Promise.all([
+    flow.completeCatalogConnectionUrl(url),
+    flow.completeCatalogConnectionUrl(url),
+  ])
+
+  assert.deepEqual(first, { state: 's4', teamId: 'team2', connection })
+  assert.equal(second, null)
+  assert.equal(calls.length, before + 1)
+})
+
+test('a fresh flow cannot be finished as new before another account was found', async () => {
+  startReply = { state: 's5', authorizeUrl: 'https://connect.composio.dev/link/v' }
+  await flow.startCatalogConnection('team1', 'notes_app')
+  const before = calls.length
+
+  assert.deepEqual(await flow.completeCatalogConnectionAsNew('s5'), {
+    state: 's5',
+    error: 'composio_connection_not_found',
+  })
+  assert.equal(calls.length, before)
+})
+
+test('switching account drops the flow: no code goes to the new account', async () => {
+  startReply = { state: 's6', authorizeUrl: 'https://connect.composio.dev/link/u' }
+  await flow.startCatalogConnection('team1', 'notes_app')
+  session.abort()
+  session = new AbortController()
+  const before = calls.length
+
+  assert.deepEqual(
+    await flow.completeCatalogConnectionUrl('mexerica://composio-connection?state=s6&code=c-6'),
+    { state: null, error: 'composio_connection_not_found' },
+  )
+  assert.deepEqual(flow.waitingCatalogConnections('team1'), [])
+  assert.equal(calls.length, before)
+})

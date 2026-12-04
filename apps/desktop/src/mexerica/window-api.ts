@@ -1,4 +1,11 @@
 import type {
+  CatalogCapabilities,
+  CatalogConnection,
+  CatalogConnectionResult,
+  CatalogPage,
+  CatalogWaitingChoice,
+} from './composio/contract'
+import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
   NamedConnection,
@@ -6,6 +13,15 @@ import type {
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = {
+  atlasCatalogCapabilities(): Promise<CatalogCapabilities>
+  atlasCatalogServices(query: { q?: string; cursor?: string }): Promise<CatalogPage>
+  atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>
+  atlasStartCatalogConnection(teamId: string, toolkit: string, again?: string): Promise<void>
+  atlasCatalogConnectionAsNew(state: string): Promise<CatalogConnectionResult>
+  atlasWaitingCatalogConnections(teamId: string): Promise<CatalogWaitingChoice[]>
+  atlasForgetCatalogConnection(state: string): Promise<void>
+  atlasRemoveCatalogConnection(teamId: string, id: string): Promise<void>
+  onCatalogConnectionDeepLink(cb: (payload: CatalogConnectionResult) => void): () => void
   atlasConnectionNames(target: ConnectionNameTarget): Promise<NamedConnection[] | null>
   atlasRenameConnection(target: ConnectionNameTarget, change: ConnectionRenameChange): Promise<void>
 }

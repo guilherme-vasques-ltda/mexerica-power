@@ -45,7 +45,7 @@ function subscribeDeepLink(channel: string, cb: (payload: unknown) => void) {
 }
 
 export const k8sAppApi = {
-  ...mexericaPreloadApi(),
+  ...mexericaPreloadApi(subscribeDeepLink),
   listContexts: () => ipcRenderer.invoke('k8s:listContexts'),
   probeClusterAccess: (ctx: string) => ipcRenderer.invoke('k8s:probeClusterAccess', ctx),
   listNamespaceNames: (ctx: string) => ipcRenderer.invoke('k8s:listNamespaceNames', ctx),
