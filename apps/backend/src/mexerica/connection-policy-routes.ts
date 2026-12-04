@@ -8,8 +8,8 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { zv } from '@/lib/validate'
-import { personalCredentials } from '@/models'
 import { requireAuth } from '@/middleware/auth/core'
+import { personalCredentials } from '@/models'
 
 import {
   applicableEffects,
@@ -33,6 +33,8 @@ export type ManagedConnection = {
   name: string
   account: string | null
   reach: ConnectionReach
+  /** Whether the server classifies this connection's actions, so categories apply. */
+  classified?: boolean
 }
 
 export type ConnectionPolicyDeps = {
@@ -70,29 +72,30 @@ async function managedConnections(
       : []
 
   return [
-    ...personal.map((doc) => ({
+    ...personal.map((doc): ManagedConnection => ({
       connection: `personal:${doc._id.toHexString()}`,
-      source: 'personal' as const,
+      source: 'personal',
       service: doc.provider,
       name: doc.mexericaGmailName || doc.login || doc.provider,
       account: doc.login || null,
-      reach: (doc.composioAccountId ? 'dispatch' : 'handout') as ConnectionReach,
+      reach: doc.composioAccountId ? 'dispatch' : 'handout',
     })),
-    ...catalog.map((row) => ({
+    ...catalog.map((row): ManagedConnection => ({
       connection: catalogConnectionKey(row._id),
-      source: 'composio' as const,
+      source: 'composio',
       service: row.toolkit,
       name: row.identity ?? row.serviceName,
       account: row.identity,
-      reach: 'dispatch' as const,
+      reach: 'dispatch',
+      classified: true,
     })),
-    ...servers.map((server) => ({
+    ...servers.map((server): ManagedConnection => ({
       connection: `mcp:${server._id.toHexString()}`,
-      source: 'mcp' as const,
+      source: 'mcp',
       service: 'mcp',
       name: server.name,
       account: null,
-      reach: 'dispatch' as const,
+      reach: 'dispatch',
     })),
   ]
 }
@@ -153,7 +156,7 @@ export function createConnectionPolicyRoutes(
 
     return {
       ...connection,
-      applicableEffects: applicableEffects(connection.reach),
+      applicableEffects: applicableEffects(connection),
       policy: current,
     }
   }
@@ -183,7 +186,7 @@ export function createConnectionPolicyRoutes(
 
       if (!connection) throw new AppError(404, 'not_found', 'Connection not found')
       const write = c.req.valid('json')
-      const policy = policyFromWrite(write, connection.reach)
+      const policy = policyFromWrite(write, applicableEffects(connection))
 
       if ('unsupported' in policy) {
         throw new AppError(

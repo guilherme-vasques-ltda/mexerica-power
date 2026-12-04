@@ -20,12 +20,20 @@ export type ConnectionPolicy = {
 /**
  * How the server reaches the provider for this connection. dispatch: the server
  * runs each action, so it can check its effects. handout: the bot receives the
- * account's token, so no effect can be told apart and only none or all apply.
+ * account's token, so no effect can be told apart.
  */
 export type ConnectionReach = 'dispatch' | 'handout'
 
-export const applicableEffects = (reach: ConnectionReach): ConnectionEffect[] =>
-  reach === 'dispatch' ? [...CONNECTION_EFFECTS] : []
+/**
+ * The categories a choice can name: only where the server runs each action and
+ * has classified them. Elsewhere it is all actions or none, so no category is
+ * offered that would release nothing.
+ */
+export const applicableEffects = (connection: {
+  reach: ConnectionReach
+  classified?: boolean
+}): ConnectionEffect[] =>
+  connection.reach === 'dispatch' && connection.classified ? [...CONNECTION_EFFECTS] : []
 
 /**
  * An action as the server classified it for the exact version it is about to run.
@@ -90,10 +98,9 @@ export type ConnectionPolicyWrite = z.infer<typeof connectionPolicyWrite>
 /** Normalizes a write into the stored policy shape, refusing effects the connection cannot tell apart. */
 export function policyFromWrite(
   write: ConnectionPolicyWrite,
-  reach: ConnectionReach,
+  applicable: ConnectionEffect[],
 ): Omit<ConnectionPolicy, 'revision'> | { unsupported: ConnectionEffect[] } {
   if (write.mode !== 'selected') return { mode: write.mode, effects: [] }
-  const applicable = applicableEffects(reach)
   const chosen = CONNECTION_EFFECTS.filter((e) => write.effects.includes(e))
   const unsupported = chosen.filter((e) => !applicable.includes(e))
 

@@ -2,6 +2,8 @@
 import { tool } from 'ai'
 import { z } from 'zod'
 
+import { inheritConnectionPolicies } from '@/mexerica/connection-policy-store'
+
 import { getSessionBypass } from './auto-mode/store'
 import { botInstructions } from './bot-instructions'
 import { createBot } from './bots'
@@ -250,6 +252,8 @@ export function createSessionTools(
           title: name,
           avatar,
         })
+
+        if (maker) await inheritConnectionPolicies(teamId, maker.sessionId, bot.sessionId, userId)
         const saved =
           !instructions || (await updateBotSelf(bot.sessionId, userId, teamId, { instructions }))
 

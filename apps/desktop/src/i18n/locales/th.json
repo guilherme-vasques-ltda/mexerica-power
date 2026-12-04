@@ -5274,7 +5274,7 @@
   "This computer waits for approval.": "คอมพิวเตอร์นี้กำลังรอการอนุมัติ",
   "This computer · {provider}": "คอมพิวเตอร์เครื่องนี้ · {provider}",
   "This connection attempt expired or was cancelled. Click Connect again.": "การพยายามเชื่อมต่อครั้งนี้หมดอายุหรือถูกยกเลิกแล้ว คลิก เชื่อมต่อ อีกครั้ง",
-  "This connection hands its whole account to the Bot, so it is all actions or none.": "การเชื่อมต่อนี้มอบทั้งบัญชีให้บอต จึงเป็นได้ทั้งหมดหรือไม่มีเลย",
+  "This connection does not tell its actions apart yet, so it is all actions or none.": "การเชื่อมต่อนี้ยังแยกประเภทการกระทำไม่ได้ จึงเป็นได้ทั้งหมดหรือไม่มีเลย",
   "This dashboard has no widgets.": "แดชบอร์ดนี้ไม่มีวิดเจ็ต",
   "This dashboard is empty.": "แดชบอร์ดนี้ว่างเปล่า",
   "This database connection no longer exists or is unavailable.": "การเชื่อมต่อฐานข้อมูลนี้ไม่มีอยู่แล้วหรือไม่พร้อมใช้งาน",

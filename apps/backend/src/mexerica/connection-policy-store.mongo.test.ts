@@ -3,7 +3,10 @@ import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb, db } from '@/lib/db'
 
-import { mongoConnectionPolicyStore as store } from './connection-policy-store'
+import {
+  inheritConnectionPolicies,
+  mongoConnectionPolicyStore as store,
+} from './connection-policy-store'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const teamId = new ObjectId().toHexString()
@@ -45,5 +48,16 @@ describe.skipIf(!mongoEnabled)('connection policies in MongoDB', () => {
   test('each bot and connection pair is its own policy', async () => {
     expect(await store.read({ ...pair, botId: 'bot-b' })).toBeNull()
     expect(await store.read({ ...pair, teamId: new ObjectId().toHexString() })).toBeNull()
+  })
+
+  test("a Bot made by another Bot starts with its maker's choices, and only those", async () => {
+    await inheritConnectionPolicies(teamId, 'bot-a', 'bot-child', 'owner')
+    expect(await store.read({ ...pair, botId: 'bot-child' })).toEqual({
+      mode: 'none',
+      effects: [],
+      revision: 1,
+    })
+    await inheritConnectionPolicies(teamId, 'bot-without-choices', 'bot-other-child', 'owner')
+    expect(await store.read({ ...pair, botId: 'bot-other-child' })).toBeNull()
   })
 })

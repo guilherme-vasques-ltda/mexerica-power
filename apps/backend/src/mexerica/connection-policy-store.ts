@@ -146,19 +146,23 @@ export async function authorizeConnectionDispatch<T>(
  * For the paths that existed before this policy. A pair nobody configured keeps
  * the rules it had, which this never widens; once its owner saves a choice, the
  * policy applies on top of those rules, and closing it never reopens them.
+ * Returns whether the pair is configured; a null action only asks that.
  */
 export async function enforceConfiguredConnectionPolicy(
   pair: ConnectionPair,
-  action: ClassifiedAction,
+  action: ClassifiedAction | null,
   store: ConnectionPolicyStore = mongoConnectionPolicyStore,
-): Promise<void> {
+): Promise<boolean> {
   const policy = await store.read(pair)
 
-  if (!policy) return
+  if (!policy) return false
+  if (!action) return true
   const decision = decideConnectionAction(policy, action)
 
   audit(pair, decision, true)
   if (!decision.allowed) refuse(decision)
+
+  return true
 }
 
 /** A member's own connection on the paths that existed before: runs it under the Bot's choice, once made. */
@@ -174,3 +178,33 @@ export const enforcePersonalConnectionPolicy = (
     },
     { effects: null, verified: true },
   )
+
+/**
+ * A Bot that another Bot creates starts with its maker's choices, as it starts
+ * with its maker's credential selection: never more than the maker has now.
+ */
+export async function inheritConnectionPolicies(
+  teamId: string,
+  makerId: string,
+  botId: string,
+  actor: string,
+): Promise<void> {
+  const choices = await collection()
+    .find({ teamId, botId: makerId }, { projection: { connection: 1, mode: 1, effects: 1 } })
+    .toArray()
+
+  if (!choices.length) return
+  await ensureIndexes()
+  await collection().insertMany(
+    choices.map(({ connection, mode, effects }) => ({
+      teamId,
+      botId,
+      connection,
+      mode,
+      effects,
+      revision: 1,
+      updatedBy: actor,
+      updatedAt: new Date(),
+    })),
+  )
+}

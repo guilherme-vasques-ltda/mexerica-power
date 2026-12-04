@@ -5274,7 +5274,7 @@
   "This computer waits for approval.": "這台電腦正在等待核准。",
   "This computer · {provider}": "這台電腦 · {provider}",
   "This connection attempt expired or was cancelled. Click Connect again.": "此次連接嘗試已過期或已取消。請再次點擊「連接」。",
-  "This connection hands its whole account to the Bot, so it is all actions or none.": "此連線會把整個帳號交給 Bot，因此只能全部允許或全部禁止。",
+  "This connection does not tell its actions apart yet, so it is all actions or none.": "此連線尚無法區分各項操作，因此只能全部允許或全部禁止。",
   "This dashboard has no widgets.": "此儀表板沒有任何小工具。",
   "This dashboard is empty.": "此儀表板沒有內容。",
   "This database connection no longer exists or is unavailable.": "此資料庫連線已不存在或無法使用。",
