@@ -5,12 +5,13 @@ import * as memorySlots from '@/lib/agent/memory-slots'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDbChannels } from '@/lib/test/doubles/db-channels'
 import { useTriggerService } from '@/lib/test/doubles/trigger-service'
+import * as importedEventTriggers from '@/mexerica/imported-event-triggers'
 
 import { newImportBatch } from '../lib/agent/bot-import/batch'
 import { botBundleSchema } from '../lib/agent/bot-import/manifest'
 
-// Email and calendar Triggers stay off on Mexerica until the Composio webhook secret is set
-// (MEP-50). A bot template that brings such a routine must not create one, nor keep it for later.
+// Email and calendar routines from a bot template stay manual on Mexerica (MEP-50), even with
+// Composio fully configured: the import neither creates the Trigger nor keeps it for later.
 const { importOperations } = await import('../lib/agent/bot-import/operations')
 
 const TEAM = '0123456789abcdef01234567'
@@ -90,6 +91,7 @@ function importTemplate(schedules: unknown[]) {
 }
 
 for (const composio of [
+  { apiKey: 'key', webhookSecret: 'secret' },
   { apiKey: 'key', webhookSecret: undefined },
   { apiKey: 'key', webhookSecret: '' },
   { apiKey: undefined, webhookSecret: undefined },
@@ -115,13 +117,18 @@ for (const composio of [
   })
 }
 
-test('with the secret set, the same template would create both event Triggers', async () => {
+test('only with the Mexerica gate open would the same template create both event Triggers', async () => {
   Object.assign(config.byos.composio, { apiKey: 'key', webhookSecret: 'secret' })
+  const gate = spyOn(importedEventTriggers, 'importedEventTriggersAllowed').mockReturnValue(true)
 
-  await importTemplate([
-    routine('mail', 'gmail.new_message'),
-    routine('meeting', 'google-calendar.event_starting_soon'),
-  ])
+  try {
+    await importTemplate([
+      routine('mail', 'gmail.new_message'),
+      routine('meeting', 'google-calendar.event_starting_soon'),
+    ])
+  } finally {
+    gate.mockRestore()
+  }
 
   expect(created.map((input) => input.triggerType)).toEqual(['composio', 'composio'])
 })

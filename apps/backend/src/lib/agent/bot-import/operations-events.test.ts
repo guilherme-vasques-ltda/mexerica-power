@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { afterAll, beforeEach, expect, spyOn, test } from 'bun:test'
 
 import { config } from '@/config'
@@ -6,6 +7,7 @@ import { AppError } from '@/lib/errors'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useDbChannels } from '@/lib/test/doubles/db-channels'
 import { useTriggerService } from '@/lib/test/doubles/trigger-service'
+import * as importedEventTriggers from '@/mexerica/imported-event-triggers'
 
 import { newImportBatch } from './batch'
 import { botBundleSchema } from './manifest'
@@ -22,6 +24,10 @@ let connected = true
 let facts: string[] = []
 // Whether createTrigger refuses an event routine for a reason other than its connection.
 let failOther = false
+// Mexerica keeps imported event routines manual (MEP-50); these tests cover the path behind it.
+const eventTriggers = spyOn(importedEventTriggers, 'importedEventTriggersAllowed').mockReturnValue(
+  true,
+)
 const memory = spyOn(memorySlots, 'getMemoryProvider').mockImplementation(
   () =>
     ({
@@ -60,6 +66,7 @@ const previous = { ...config.byos.composio }
 afterAll(() => {
   Object.assign(config.byos.composio, previous)
   memory.mockRestore()
+  eventTriggers.mockRestore()
 })
 beforeEach(() => {
   created = []

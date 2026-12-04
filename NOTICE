@@ -647,6 +647,12 @@ Additional inherited test adapted to the required API origin of agent tokens:
 
 - apps/backend/src/routes/board-folders.mongo.test.ts
 
+Additional inherited files modified so bot template imports keep email and
+calendar routines manual:
+
+- apps/backend/src/lib/agent/bot-import/routine-trigger.ts
+- apps/backend/src/lib/agent/bot-import/operations-events.test.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
