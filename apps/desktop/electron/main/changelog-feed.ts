@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { CHANGELOG_INDEX_URL } from '../../src/mexerica/product-urls.ts'
+
 export type ChangelogEntry = {
   slug: string
   title: string
@@ -7,10 +10,8 @@ export type ChangelogEntry = {
   url: string
 }
 
-// Keep in sync with apps/desktop/src/lib/whatsNew.ts
-export const CHANGELOG_INDEX_URL = 'https://nuphos.ai/changelog'
-export const CHANGELOG_PAGE_PREFIX = 'https://nuphos.ai/changelog/'
-export const CHANGELOG_FEED_URL = 'https://nuphos.ai/changelog/feed.json'
+export const CHANGELOG_PAGE_PREFIX = `${CHANGELOG_INDEX_URL}/`
+export const CHANGELOG_FEED_URL = `${CHANGELOG_PAGE_PREFIX}feed.json`
 
 function isEntry(v: unknown): v is ChangelogEntry {
   if (typeof v !== 'object' || v === null) return false

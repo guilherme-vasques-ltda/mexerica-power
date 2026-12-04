@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 struct AIConsentView: View {
@@ -31,7 +32,7 @@ struct AIConsentView: View {
                 Text("Your choice", comment: "Legal text").font(.footnote.weight(.semibold)).foregroundStyle(Theme.heading)
                     .padding(.top, 4)
                 Text("Only share information you are authorized to share. You can decline and still manage your account or request its deletion. You can withdraw permission in Account → AI data sharing. Withdrawal stops new AI use from this app; it does not undo completed transfers or stop work already running, including work started on other devices or by scheduled agents.", comment: "Legal text")
-                Link("Read the privacy policy", destination: URL(string: "https://nuphos.ai/privacy")!).foregroundStyle(Theme.link)
+                Link("Read the privacy policy", destination: URL(string: "https://www.mexerica.app/privacy")!).foregroundStyle(Theme.link)
                 if let error { Text(error).foregroundStyle(.red).accessibilityLabel(error) }
                 if previewAgree == nil && session.aiConsentVersion == nil {
                     Button("Retry loading consent") { Task { await session.loadAIConsent() } }

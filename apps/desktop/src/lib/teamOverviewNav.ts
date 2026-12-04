@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
+  CalendarDays,
   ChartNoAxesColumn,
   FolderOpen,
   Inbox,
@@ -74,6 +76,7 @@ export const HOME_NAV_ITEM: TeamOverviewNavItem = {
 
 const MAIN_PANE_NAV_ITEMS = [
   HOME_NAV_ITEM,
+  { key: 'team.schedule', label: t('Automation calendar'), icon: CalendarDays },
   ARCHIVED_CHATS_NAV_ITEM,
   LEGACY_INBOX_NAV_ITEM,
   { key: 'team.plans', label: t('Plans'), icon: ClipboardList },
@@ -97,11 +100,10 @@ export const TEAM_SIDEBAR_NAV_ITEMS: TeamOverviewNavItem[] = [
 
 /**
  * Legacy keys that still reach a live page resolve to its nav item rather than
- * falling off the list: `team.accounts` opens Connectors; retired scheduling pages open Inbox.
+ * falling off the list: `team.accounts` opens Connectors; retired Triggers opens Inbox.
  */
 const TEAM_OVERVIEW_KEY_ALIASES: Record<string, string> = {
   'team.accounts': 'team.integrations',
-  'team.schedule': 'team.inbox',
   'team.triggers': 'team.inbox',
 }
 

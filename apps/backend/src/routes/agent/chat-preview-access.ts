@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { requeueTurnQueue } from '@/lib/agent/session-released'
 import { previewSessionAccess } from '@/lib/claude-code-preview/credentials-mcp'
+import { beginMexericaAiTurn, withMexericaAiTurn } from '@/mexerica/ai-gateway-turn'
 
 import type { PreparedPreviewTurn } from './chat-preview-prepare'
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
@@ -14,14 +16,25 @@ export async function previewTurnAccess(
   args: PreviewChatTurnArgs,
   prepared: PreparedPreviewTurn,
   release: () => void,
+  turnKey?: string,
 ) {
   const { sessionId, teamId, userId } = args
 
   try {
-    return await previewSessionAccess(sessionId, teamId, args.actorUserId ?? userId, userId, {
-      ...args.endpoint,
-      ...prepared.accessOptions,
-    })
+    if (turnKey) {
+      executions.set(prepared, {
+        turnKey,
+        nonce: await beginMexericaAiTurn(sessionId, userId, turnKey),
+      })
+    }
+
+    return await withMexericaAiTurn(
+      await previewSessionAccess(sessionId, teamId, args.actorUserId ?? userId, userId, {
+        ...args.endpoint,
+        ...prepared.accessOptions,
+      }),
+      mexericaAiTurn(args, prepared),
+    )
   } catch (err) {
     release()
     await requeueTurnQueue(
@@ -43,10 +56,29 @@ export function renewPreviewTurnEnv(args: PreviewChatTurnArgs, prepared: Prepare
 
   return async () =>
     (
-      await previewSessionAccess(sessionId, teamId, args.actorUserId ?? userId, userId, {
-        ...args.endpoint,
-        ...prepared.accessOptions,
-        includeCustomMcp: false,
-      })
+      await withMexericaAiTurn(
+        await previewSessionAccess(sessionId, teamId, args.actorUserId ?? userId, userId, {
+          ...args.endpoint,
+          ...prepared.accessOptions,
+          includeCustomMcp: false,
+        }),
+        mexericaAiTurn(args, prepared),
+      )
     ).runtimeEnv
 }
+
+/**
+ * Each execution's own turn key and the nonce it recorded beside it when it began. Its token is
+ * minted and renewed for these alone, never for whatever the conversation holds by then.
+ */
+const executions = new WeakMap<PreparedPreviewTurn, { turnKey: string; nonce?: string }>()
+
+/** The execution IA do Mexerica may spend for, minted beside the conversation token. */
+const mexericaAiTurn = (args: PreviewChatTurnArgs, prepared: PreparedPreviewTurn) => ({
+  sessionId: args.sessionId,
+  teamId: args.teamId,
+  actorUserId: args.actorUserId ?? args.userId,
+  ownerUserId: args.userId,
+  humanTurn: args.humanTurn,
+  ...executions.get(prepared),
+})

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Scenarios about the threads a Task starts: the cards it shows for them and the model they start on.
 import { agentEvents, agentLog, delegatedTurn } from './agent-log.ts'
 import { listedConversations } from './channel-helpers.ts'
@@ -78,7 +79,7 @@ export const threadScenarios: Scenario[] = [
         await send(page, 'Before the pick E2E_DELIVERY:inherit-parent')
         await page.getByText('ACK E2E_DELIVERY:inherit-parent').waitFor()
         await chip()
-        await page.getByRole('menuitemcheckbox', { name: /fixture-small/ }).click()
+        await page.getByRole('option', { name: /fixture-small/ }).click()
         await page.keyboard.press('Escape')
         await page.getByRole('button', { name: /^Model settings: fixture-small/ }).waitFor()
         await chip()

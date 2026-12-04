@@ -1,6 +1,6 @@
-// #4261: a Task moved to an agent whose model read had failed opened an empty picker that
-// said the list had not been reported yet, and trying again asked that computer nothing. A
-// computer of its own runs the fixture agent as Codex, with discovery failing until let through.
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+// #4261: after a move to an agent whose model discovery failed, the picker was empty and retry did not ask the computer again.
+// A dedicated computer runs the fixture as Codex, with discovery failing until let through.
 import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -132,9 +132,7 @@ export const modelRecoveryScenarios: Scenario[] = [
           240_000,
         )
         await chip(page).click()
-        await page
-          .getByRole('menuitemcheckbox', { name: /^fixture-small/ })
-          .waitFor({ timeout: 60_000 })
+        await page.getByRole('option', { name: /^fixture-small/ }).waitFor({ timeout: 60_000 })
         await page.screenshot({ path: `${artifacts}/model-recovery-2-listed.png` })
         await page.keyboard.press('Escape')
       } finally {

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
@@ -89,9 +90,9 @@ test('resolves the nav item for each page key', () => {
   assert.equal(teamOverviewNavItemFor('team.triggers')?.label, 'Inbox')
 })
 
-test('retired scheduling pages resolve to Inbox', () => {
-  assert.equal(canonicalTeamOverviewKey(renamedTeamNavKey('team.calendar')), 'team.inbox')
-  assert.equal(teamOverviewNavItemFor('team.schedule')?.label, 'Inbox')
+test('legacy Calendar resolves to the schedule management page', () => {
+  assert.equal(canonicalTeamOverviewKey(renamedTeamNavKey('team.calendar')), 'team.schedule')
+  assert.equal(teamOverviewNavItemFor('team.schedule')?.label, 'Automation calendar')
   assert.equal(isTeamManagementKey('team.schedule'), true)
 })
 

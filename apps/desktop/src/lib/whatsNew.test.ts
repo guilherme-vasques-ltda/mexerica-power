@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 
@@ -11,8 +12,8 @@ function entry(slug: string): ChangelogEntry {
     title: slug,
     summary: '',
     date: '2026-08-12',
-    coverUrl: 'https://nuphos.ai/c.png',
-    url: `https://nuphos.ai/changelog/${slug}`,
+    coverUrl: 'https://www.mexerica.app/c.png',
+    url: `https://www.mexerica.app/changelog/${slug}`,
   }
 }
 

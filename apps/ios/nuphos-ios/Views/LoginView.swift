@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 import AuthenticationServices
 
@@ -173,7 +174,7 @@ struct LoginView: View {
                         }
                         loginOptions
                     }.disabled(signingIn)
-                    Text("By continuing, you agree to our [Terms of Service](https://nuphos.ai/terms) and [Privacy Policy](https://nuphos.ai/privacy).", comment: "Legal text")
+                    Text("By continuing, you agree to our [Terms of Service](https://www.mexerica.app/terms) and [Privacy Policy](https://www.mexerica.app/privacy).", comment: "Legal text")
                         .font(.footnote).foregroundStyle(Theme.body).multilineTextAlignment(.center)
                 }
                 .padding(24)

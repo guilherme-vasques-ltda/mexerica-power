@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -54,7 +55,7 @@ test('members match by name or email, case-insensitively, skipping removed ones'
 })
 
 test("a session mention is the session's canonical link", () => {
-  assert.equal(sessionMentionUrl('t1', 's/1'), 'https://nuphos.ai/teams/t1/agent/s%2F1')
+  assert.equal(sessionMentionUrl('t1', 's/1'), 'https://web.mexerica.app/teams/t1/agent/s%2F1')
 })
 
 test('devices match by label, case-insensitively', () => {

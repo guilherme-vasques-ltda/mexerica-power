@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { canReply, conversationAccess, readsConversation } from '@/lib/agent/db/access'
@@ -34,7 +35,7 @@ const card = (overrides: Record<string, unknown> = {}) => ({
   ...overrides,
 })
 // Two conversations of the same owner on one shared Box: `chat` holds :2, `other` holds :4.
-// The teammate is invited to `chat` only; using the Box lets them reply in both.
+// The teammate is invited to `chat` only; using the Box opens no private conversation besides.
 const conversations: Record<string, Record<string, unknown>> = {}
 // Who may use the Box. Whether that lets them reply is the real rule (conversationAccess).
 let boxUsers: Set<string>
@@ -175,7 +176,10 @@ test("on a shared Box, a teammate reaches a session's display only through that 
   // A card naming the other session's display still does not make it this conversation's.
   conversations.chat = conversation('chat', [card({ desktop: { deviceId: 'box', display: 4 } })])
   await expect(reach('mate', 'chat', '4')).rejects.toThrow('not found')
-  // The other conversation itself: using the Box, they reply there too, so through it they do.
+  // The other conversation itself: private and not theirs, so using the Box does not reach it.
+  await expect(reach('mate', 'other', '4')).rejects.toThrow('not found')
+  // Invited there too, using the Box they reply, so through it they do.
+  conversations.other = { ...conversations.other, participantIds: ['mate'] }
   expect((await reach('mate', 'other', '4')).invited).toBe('control')
   boxUsers = new Set()
   await expect(reach('mate', 'other', '4')).rejects.toThrow('not found')
@@ -194,6 +198,29 @@ test('a teammate cannot open a display; only the owner does', async () => {
   expect(await openRuntimeDesktop('team', 'owner', 'chat', { presence, open })).toEqual({
     display: 2,
   })
+})
+
+test('connecting reopens only for whoever may open by hand; a teammate holding the card does not', async () => {
+  const opened: unknown[] = []
+  const open = async (...args: unknown[]) => {
+    opened.push(args)
+
+    return 2
+  }
+
+  expect(
+    (await runtimeDesktopTarget('team', 'mate', 'chat', '2', presence, undefined, open)).invited,
+  ).toBe('control')
+  // The host dropped the display: the teammate's connect does not bring it back.
+  await presence.put('owner', 'box', {
+    conn: 'conn',
+    status: { ...status, desktops: [{ display: 4, sessionId: 'other' }] },
+    seenAt: Date.now(),
+  })
+  await expect(
+    runtimeDesktopTarget('team', 'mate', 'chat', '2', presence, undefined, open),
+  ).rejects.toThrow('not found')
+  expect(opened).toHaveLength(0)
 })
 
 const settle = () => new Promise((resolve) => setTimeout(resolve, 30))

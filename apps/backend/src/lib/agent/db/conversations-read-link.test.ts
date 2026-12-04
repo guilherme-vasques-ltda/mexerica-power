@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, expect, test } from 'bun:test'
 
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
@@ -42,11 +43,24 @@ beforeEach(() => {
   )
 })
 
-test('whoever may use the computer opens a conversation by link, shared or not', async () => {
-  expect(await getReadableConversation('on-mac', 'user', TEAM)).toMatchObject({
-    sessionId: 'on-mac',
-  })
+test('using the computer never opens a private conversation by link without an invite', async () => {
+  expect(await getReadableConversation('on-mac', 'user', TEAM)).toBeNull()
   expect(await getReadableConversation('on-mac', 'stranger', TEAM)).toBeNull()
+})
+
+test('an invitee who may use the computer opens it by link', async () => {
+  memory.rows('agent_conversations').push({
+    sessionId: 'invited',
+    userId: 'owner',
+    teamId: TEAM,
+    generalAccess: 'none',
+    participantIds: ['user'],
+    runtimeId: 'local_owner_mac',
+  })
+
+  expect(await getReadableConversation('invited', 'user', TEAM)).toMatchObject({
+    sessionId: 'invited',
+  })
 })
 
 test('a conversation on no one’s computer opens only to whom it is shared with', async () => {

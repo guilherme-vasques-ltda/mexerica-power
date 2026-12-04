@@ -31,6 +31,8 @@ import { NAMES } from '@/lib/personal-credentials/exchange'
 import { isGoogleProvider, teamGoogleClient } from '@/lib/personal-credentials/google'
 import { zv } from '@/lib/validate'
 import { appLink } from '@/mexerica/app-link'
+import { personalConnectionNameRoutes } from '@/mexerica/connection-name-routes'
+import { enforcePersonalConnectionPolicy } from '@/mexerica/connection-policy-store'
 import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
 import { legacyGmailId, requireGmailAccount } from '@/mexerica/gmail-policy'
 import { gmailAccountRoutes } from '@/mexerica/gmail-routes'
@@ -44,6 +46,7 @@ import type { PersonalCredentialProvider } from '@/models'
 // these: conversation tokens are not accepted by requireAuth, so an agent can
 // never start, list or remove a Personal Credential.
 export const personalCredentialRoutes = new Hono<{ Variables: AuthVariables }>()
+personalCredentialRoutes.route('/connection-names', personalConnectionNameRoutes)
 personalCredentialRoutes.route('/gmail-accounts', gmailAccountRoutes)
 
 // The approver's app claims the staged grant with its signed-in session.
@@ -186,6 +189,7 @@ async function ownerClaims(
 
       return {
         ...claims,
+        botId: source.sessionId,
         connectionId: requireGmailAccount(
           grant,
           allowed,
@@ -205,7 +209,7 @@ async function ownerClaims(
     )
   }
 
-  return { ...claims, connectionId: requested }
+  return { ...claims, botId: source?.sessionId ?? claims.sid, connectionId: requested }
 }
 
 const notConnected = (name: string) =>
@@ -269,7 +273,10 @@ personalCredentialTokenRoutes.get('/:provider/token', async (c) => {
       'This member connected through Composio: run Google tools with POST /teams/:teamId/composio/execute',
     )
   }
+  if (credential) await enforcePersonalConnectionPolicy(claims, credential)
   const personal = credential && (await personalGoogleTokenOf(credential))
+
+  if (credential) await enforcePersonalConnectionPolicy(claims, credential)
 
   if (!personal) throw notConnected(NAMES[provider])
 
@@ -313,6 +320,7 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   if (!credential?.composioAccountId) {
     throw notConnected(NAMES[provider])
   }
+  await enforcePersonalConnectionPolicy(claims, credential)
 
   return c.json(
     await executeComposioTool({

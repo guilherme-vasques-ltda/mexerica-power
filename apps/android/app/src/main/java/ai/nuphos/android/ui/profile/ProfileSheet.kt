@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.profile
 
 import androidx.compose.foundation.Image
@@ -93,7 +94,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
             onEdit = { edit = true },
             onDevices = { devices = true },
             onTwoFactor = { twoFactor = true },
-            onPrivacy = { uri.openUri("https://nuphos.ai/privacy") },
+            onPrivacy = { uri.openUri("https://www.mexerica.app/privacy") },
             onWithdraw = { withdraw = true },
             onDeletion = { deletion = true },
             onSignOut = { confirm = true },

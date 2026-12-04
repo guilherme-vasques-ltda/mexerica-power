@@ -161,6 +161,7 @@ with the list from the `main` branch: your change must not add files to it.
 
 - Bun for `apps/backend`.
 - Node.js 22 and pnpm 10 for `apps/desktop`.
+- `jq` for `bun run test` at the repository root. The CI tests run the same filter as the workflow.
 - Docker (Docker Desktop, or Docker Engine with Compose v2.24+) and `openssl` for the local stack `bun run dev` runs on.
 - Rust, installed with [rustup](https://rustup.rs), for the Local runtime's `openab` binary, which
   `bun run dev` builds from `apps/runtime/openab`. The build installs the pinned toolchain itself.
@@ -291,7 +292,7 @@ releases, so:
 - Give every job a `timeout-minutes` and every pull-request workflow a
   `concurrency` group with `cancel-in-progress: true`. A hung simulator or a
   superseded run otherwise holds a runner for hours.
-- Never run a fork's pull request on a self-hosted runner (`instabox-*`). The
+- Never run a fork's pull request on a self-hosted runner. The
   repository is public, so that runner would execute anyone's code.
 
 A workflow added only to capture screenshots or a recording for a pull request

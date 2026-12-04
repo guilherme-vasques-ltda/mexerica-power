@@ -13,7 +13,7 @@ import { filterBotTemplates, groupBotTemplates } from './botTemplateSearch'
 
 import type { BotTemplateCard } from './botTemplates'
 
-/** "Start from a template": the catalog from nuphos/bot-templates, searchable and grouped by category. */
+/** "Start from a template": the bundled catalog, searchable and grouped by category. */
 export function BotTemplatePicker({
   onPick,
   onClose,

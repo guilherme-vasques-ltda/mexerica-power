@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   Archive,
+  CalendarDays,
   ChartLine,
   ClipboardList,
   HeartPulse,
@@ -15,6 +17,7 @@ import { dashboardsPageTitle } from '../../dashboards/view/pageTitle'
 import { t } from '../../i18n'
 import { emptyNavigation, pageLocationForNavigation } from '../../lib/appRoutes'
 import { toAbsoluteAtlasUrl } from '../../lib/webBaseUrl'
+import { AutomationCalendarView } from '../../mexerica/calendar/AutomationCalendarView'
 import { ArchitectureView } from '../../views/ArchitectureView'
 import { ArchivedChatsView } from '../../views/ArchivedChatsView'
 import { ArtifactView } from '../../views/ArtifactView'
@@ -66,6 +69,20 @@ export function renderTeamToolPages(ctx: ScopeRenderContext): React.ReactNode | 
   if (scope.kind !== 'team') return undefined
 
   if (active === 'team.home') return renderTeamHomePage(ctx)
+
+  if (active === 'team.schedule') {
+    return renderPage(
+      'team.schedule',
+      t('Automation calendar'),
+      <CalendarDays className="size-3.5 text-tertiary" strokeWidth={1.8} />,
+      <AutomationCalendarView
+        key={JSON.stringify([scope.teamId, currentUserId])}
+        teamId={scope.teamId}
+        userId={currentUserId}
+        onOpenConversation={onOpenConversation}
+      />,
+    )
+  }
 
   if (active === 'team.files') {
     return (

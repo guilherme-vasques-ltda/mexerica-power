@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { canReply, conversationAccess } from '@/lib/agent/db/access'
 import { AppError } from '@/lib/errors'
 
@@ -79,8 +80,9 @@ async function usesComputer(
 }
 
 /**
- * What the viewer may do in the conversation. Whoever may use its computer
- * replies, invited or not; losing the computer leaves an invitee reading only.
+ * What the viewer may do in the conversation. Whoever reads it and may use its
+ * computer replies; using the computer opens no private conversation to someone
+ * not invited, and losing it leaves an invitee reading only.
  */
 export async function resolveConversationAccess(
   conversation: ConversationAccessFields,

@@ -1,7 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { ChangelogEntry } from '../types/team'
 
-// Keep in sync with apps/desktop/electron/main/changelog-feed.ts
-export const CHANGELOG_INDEX_URL = 'https://nuphos.ai/changelog'
+export { CHANGELOG_INDEX_URL } from '../mexerica/product-urls.ts'
+
 export const LAST_SEEN_KEY = 'nuphos.whats-new.last-seen-slug'
 
 export function hasUnread(entries: ChangelogEntry[], lastSeenSlug: string | null): boolean {

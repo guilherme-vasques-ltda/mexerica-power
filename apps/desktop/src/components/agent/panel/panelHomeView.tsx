@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useEffect } from 'react'
 
 import { useThisComputer } from '../../../hooks/useThisComputer'
@@ -97,7 +98,7 @@ export function PanelHomePage({ c }: { c: PanelViewCtx }) {
     onConnectAgent,
   }
   const newConversationModelControl = modelRuntimeId && (
-    <ModelSelector control={modelControl} disabled={false} hero={variant === 'page'} />
+    <ModelSelector control={modelControl} disabled={false} hero={variant === 'page'} inComposer />
   )
 
   const bypassControl = {

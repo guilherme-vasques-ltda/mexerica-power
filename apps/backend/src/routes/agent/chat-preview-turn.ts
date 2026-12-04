@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import './chat-preview-autonomous-runs'
@@ -79,7 +80,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
 
   installPreviewFrameConsumer(state, toolLog, prepared.memory)
 
-  const access = await previewTurnAccess(args, prepared, () => state.unbind())
+  const access = await previewTurnAccess(args, prepared, () => state.unbind(), requestId)
 
   if (args.endpoint.local)
     void recordLocalRuntimeTurn({

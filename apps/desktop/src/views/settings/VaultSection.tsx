@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '../../api'
@@ -7,14 +8,13 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryKeys } from '../../lib/query/keys'
 import { vaultStatusQuery } from '../../lib/query/vault'
+import { PRODUCT_SITE_URL } from '../../mexerica/product-urls.ts'
 
 import { SectionHeader } from './shared'
 import { VaultDevices, vaultCard } from './VaultDevices'
 import { VaultItems } from './VaultItems'
 
 import type { VaultDevice } from '../../types/vault'
-
-const VAULT_DOCS_URL = 'https://docs.nuphos.ai/security/vault'
 
 /** Vault: secrets encrypted on the user's own devices. Keys stay in the main process. */
 export function VaultSection({ userId }: { userId: string }) {
@@ -34,7 +34,7 @@ export function VaultSection({ userId }: { userId: string }) {
           <button
             type="button"
             className={INLINE_LINK}
-            onClick={() => void api.appOpenExternal(VAULT_DOCS_URL)}
+            onClick={() => void api.appOpenExternal(PRODUCT_SITE_URL)}
           >
             {t('Learn more')}
           </button>

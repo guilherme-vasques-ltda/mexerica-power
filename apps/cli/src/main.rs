@@ -150,7 +150,7 @@ enum Command {
         /// Sign in with a code approved on another device, even if this one has a browser.
         #[arg(long, conflicts_with = "token")]
         device: bool,
-        /// Use an agent token from nuphos.ai/settings/tokens. Pass `-` and pipe it to stdin,
+        /// Use an agent token from https://web.mexerica.app/settings/tokens. Pass `-` and pipe it to stdin,
         /// so it stays out of the shell history. `NUPHOS_CLI_TOKEN` works without saving it.
         #[arg(long, value_name = "TOKEN")]
         token: Option<String>,
@@ -615,7 +615,7 @@ async fn tui(start: app::Start, team: Option<String>) -> Result<i32> {
     let token = session.token.clone().unwrap_or_default();
     let app = app::App::new(Api::new(api_url, token), config::read_prefs());
     if let Some((team_id, session_id)) = app.run(start, team, session).await? {
-        let web = std::env::var("NUPHOS_WEB_URL").unwrap_or_else(|_| "https://nuphos.ai".into());
+        let web = std::env::var("NUPHOS_WEB_URL").unwrap_or_else(|_| "https://web.mexerica.app".into());
         let path = render::clean(&format!("/teams/{team_id}/agent/{session_id}"));
         println!("Task: {}{path}", web.trim_end_matches('/'));
         println!("Continue with: nuphos resume {}", render::clean(&session_id));

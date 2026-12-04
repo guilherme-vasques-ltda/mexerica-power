@@ -1,0 +1,83 @@
+import { bool, boundedInt, optional, optionalList } from './env'
+
+function estimate(value: string | undefined) {
+  if (!value) return null
+  const [input = NaN, output = NaN, ...rest] = value.split(':').map((part) => Number(part.trim()))
+
+  if (rest.length > 0 || ![input, output].every((price) => Number.isFinite(price) && price >= 0)) {
+    throw new TypeError('MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK must be <input>:<output>')
+  }
+
+  return { input, output }
+}
+
+/** Where the gateway's token may go: Cloudflare's AI Gateway, over HTTPS, and nowhere else. */
+export const MEXERICA_AI_GATEWAY_HOSTS = ['gateway.ai.cloudflare.com']
+
+/** The URL without trailing slashes when it is an HTTPS AI Gateway address; otherwise none. */
+export function gatewayUrl(value: string | undefined): string | undefined {
+  let parsed: URL
+
+  try {
+    parsed = new URL(value ?? '')
+  } catch {
+    return undefined
+  }
+  if (
+    parsed.protocol !== 'https:' ||
+    parsed.port !== '' ||
+    parsed.username !== '' ||
+    parsed.password !== '' ||
+    parsed.search !== '' ||
+    parsed.hash !== '' ||
+    !MEXERICA_AI_GATEWAY_HOSTS.includes(parsed.hostname)
+  ) {
+    return undefined
+  }
+  let url = parsed.href
+
+  while (url.endsWith('/')) url = url.slice(0, -1)
+
+  return url
+}
+
+/** One name the app shows and asks for, and the gateway route it stands for. */
+export type MexericaAiRoute = { id: string; route: string }
+
+/** The names the app accepts, the same rule on both sides: one the app would drop is refused here. */
+export const MEXERICA_AI_ROUTE_NAME = /^[\w.:@-]{1,100}$/u
+
+/**
+ * IA do Mexerica: the backend forwards Chat Completions to the deployment's Cloudflare AI
+ * Gateway, stamped with who asked. Off unless MEXERICA_AI_GATEWAY is true, the URL is an HTTPS
+ * AI Gateway address, and the token and at least one route are set, so a self-hosted server never offers it by accident.
+ */
+export function mexericaAiGatewayConfig() {
+  const routes = optionalList('MEXERICA_AI_GATEWAY_ROUTES').flatMap((entry): MexericaAiRoute[] => {
+    const [id, route = id] = entry.split('=').map((part) => part.trim())
+
+    if (!id || !route) return []
+    if (!MEXERICA_AI_ROUTE_NAME.test(id)) {
+      throw new TypeError(
+        'MEXERICA_AI_GATEWAY_ROUTES names may use only letters, digits and . _ : @ -, up to 100',
+      )
+    }
+
+    return [{ id, route }]
+  })
+  const url = gatewayUrl(optional('MEXERICA_AI_GATEWAY_URL'))
+  const token = optional('MEXERICA_AI_GATEWAY_TOKEN')
+
+  return {
+    enabled: bool('MEXERICA_AI_GATEWAY', false) && Boolean(url && token) && routes.length > 0,
+    url: url ?? '',
+    token: token ?? '',
+    routes,
+    dailyRequestsPerPerson: boundedInt('MEXERICA_AI_GATEWAY_DAILY_REQUESTS', 200, {
+      min: 1,
+      max: 1_000_000,
+    }),
+    /** USD per million input and output tokens, for the usage record's estimate; unset is none. */
+    estimate: estimate(optional('MEXERICA_AI_GATEWAY_ESTIMATE_USD_PER_MTOK')),
+  }
+}

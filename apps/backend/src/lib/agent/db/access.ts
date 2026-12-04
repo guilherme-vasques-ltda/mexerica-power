@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { inTokenTeamScope, tokenTeamScope } from '@/lib/identity/token-team-scope'
 
 /**
@@ -65,9 +66,10 @@ export function isParticipant(conversation: ReadGrants, userId: string): boolean
 /**
  * What the viewer may do, given whether they may use the computer the
  * conversation runs on (see conversation-computer.ts); undefined when it runs
- * on no one's computer. Whoever may use the computer replies, invited or not:
- * being invited only puts the conversation in their list. Team membership is
- * the caller's to verify: this only reads the conversation.
+ * on no one's computer. Using the computer lets someone reply only where they
+ * already read: a private conversation stays closed to whoever was not
+ * invited, whatever computer it runs on. Team membership is the caller's to
+ * verify: this only reads the conversation.
  */
 export function conversationAccess(
   conversation: AccessFields,
@@ -80,11 +82,13 @@ export function conversationAccess(
   if (conversation.external) return null
   if (conversation.userId === viewerId) return 'owner'
   if (!conversation.teamId || isBot(conversation)) return null
-  // Without a computer, being invited is what lets someone reply.
-  if (usesComputer ?? isParticipant(conversation, viewerId)) return 'reply'
-  if (isParticipant(conversation, viewerId)) return 'view'
-
+  const invited = isParticipant(conversation, viewerId)
   const general = generalAccessOf(conversation)
+
+  if (!invited && general === 'none') return null
+  // Without a computer, being invited is what lets someone reply.
+  if (usesComputer ?? invited) return 'reply'
+  if (invited) return 'view'
 
   return general === 'none' ? null : general
 }

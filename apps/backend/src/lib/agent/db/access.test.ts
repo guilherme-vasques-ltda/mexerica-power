@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import {
@@ -33,9 +34,14 @@ describe('conversationAccess', () => {
     expect(conversationAccess({ ...base, generalAccess: 'none' }, 'teammate', false)).toBeNull()
   })
 
-  test('whoever may use the computer replies, invited or not', () => {
+  test('using the computer never opens a private session to someone not invited', () => {
+    expect(conversationAccess({ ...base, generalAccess: 'none' }, 'teammate', true)).toBeNull()
+    expect(readsConversation({ ...base, generalAccess: 'none' }, 'teammate')).toBe(false)
+  })
+
+  test('whoever may use the computer replies where they already read', () => {
+    expect(conversationAccess({ ...base, generalAccess: 'view' }, 'teammate', true)).toBe('reply')
     for (const generalAccess of ['none', 'view'] as const) {
-      expect(conversationAccess({ ...base, generalAccess }, 'teammate', true)).toBe('reply')
       expect(
         conversationAccess(
           { ...base, generalAccess, participantIds: ['teammate'] },

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { OpenAbRpcError } from '@/lib/claude-code-preview/openab-acp-errors'
@@ -152,8 +153,13 @@ export async function withChannelPosts<
   M extends { source?: string; metadata?: MessageMetadata; renderedText: string },
 >(agentSessionId: string, ownerId: string, messages: M[]) {
   const kept: M[] = []
-  // Each channel's place before the notice, the place it was shown up to, and its post count then.
-  const read: [AgentConversation, number | undefined, number, number][] = []
+  const read: {
+    channel: AgentConversation
+    from: number | undefined
+    upTo: number
+    count: number
+    hasUploads: boolean
+  }[] = []
 
   for (const message of messages) {
     const channelId = channelIdOf(message)
@@ -172,12 +178,13 @@ export async function withChannelPosts<
 
     if (page.messages.length === 0) continue
     if (page.upTo !== undefined)
-      read.push([
+      read.push({
         channel,
-        channel.agentReadIndex?.[agentSessionId],
-        page.upTo,
-        channel.messageCount,
-      ])
+        from: channel.agentReadIndex?.[agentSessionId],
+        upTo: page.upTo,
+        count: channel.messageCount,
+        hasUploads: page.messages.some((post) => post.uploads),
+      })
     const channelPost = message.metadata && (await newestPost(channel, page))
 
     kept.push({
@@ -195,19 +202,32 @@ export async function withChannelPosts<
      * Marks the posts read; what it returns takes that back. Given the messages
      * of a turn a restart cut off, it leaves read each channel the agent posted
      * in since, as the restart came after its answer (#5554), and returns those
-     * messages without that channel's wake.
+     * messages without that channel's wake. A page containing an attachment
+     * retries: a later post alone does not prove the attachment was answered.
      */
     markRead: async () => {
-      for (const [channel, , upTo] of read)
+      for (const { channel, upTo } of read)
         await markChannelRead(channel.sessionId, agentSessionId, upTo)
 
       return async (cutOff: M[] = []) => {
         const answered = new Set<string>()
 
-        for (const [channel, from, upTo, count] of read)
-          if (cutOff.length > 0 && (await postedSince(channel, agentSessionId, count)))
-            answered.add(channel.sessionId)
+        for (const { channel, from, upTo, count, hasUploads } of read) {
+          const replied =
+            !hasUploads &&
+            cutOff.length > 0 &&
+            (await postedSince(channel, agentSessionId, count).catch((error: unknown) => {
+              logError('agent.channel.wake_reply_lookup_failed', error, {
+                channel_id: channel.sessionId,
+                session_id: agentSessionId,
+              })
+
+              return false
+            }))
+
+          if (replied) answered.add(channel.sessionId)
           else await unmarkChannelRead(channel.sessionId, agentSessionId, from, upTo)
+        }
 
         return cutOff.filter((message) => !answered.has(channelIdOf(message) ?? ''))
       }

@@ -1,0 +1,652 @@
+import { describe, expect, spyOn, test } from 'bun:test'
+import { Hono } from 'hono'
+
+import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
+import { useIdentity } from '@/lib/test/doubles/identity'
+
+import { createMexericaAiRoutes } from './ai-gateway-routes'
+
+import type { AiGatewaySettings, AiGatewayStore, AiUsage } from './ai-gateway'
+
+const alice = { id: '64b5f1c2e4b0a1d2c3e4f5aa' }
+const SECRET_PROMPT = 'segredo-do-prompt-7f3a'
+const SECRET_ANSWER = 'segredo-da-resposta-91bc'
+const REAL_MODEL = 'accounts/vendor/models/real-model-name'
+const GATEWAY_TOKEN = 'gateway-token-fixture'
+
+useIdentity({
+  authenticateToken: (token) => {
+    if (token === 'alice-session') return Promise.resolve({ user: alice, sessionId: 'sign-in' })
+    if (token === 'alice-run') return Promise.resolve({ user: alice, agentRun: true })
+
+    return Promise.resolve(null)
+  },
+})
+
+const settings = (overrides: Partial<AiGatewaySettings> = {}): AiGatewaySettings => ({
+  enabled: true,
+  url: 'https://gateway.test/compat',
+  token: GATEWAY_TOKEN,
+  routes: [{ id: 'mexerica', route: 'dynamic/mexerica' }],
+  dailyRequestsPerPerson: 100,
+  estimate: { input: 1, output: 2 },
+  ...overrides,
+})
+
+function memoryStore() {
+  const counts = new Map<string, number>()
+  const usage: AiUsage[] = []
+  const store: AiGatewayStore = {
+    reserve: (userId, day, limit) => {
+      const key = `${userId}:${day}`
+      const count = counts.get(key) ?? 0
+
+      if (count >= limit) return Promise.resolve(false)
+      counts.set(key, count + 1)
+
+      return Promise.resolve(true)
+    },
+    record: (entry) => {
+      usage.push(entry)
+
+      return Promise.resolve()
+    },
+  }
+
+  return { store, usage }
+}
+
+const leakyHeaders = {
+  'cf-aig-log-id': 'log-1',
+  'cf-aig-routed-model': REAL_MODEL,
+  'cf-aig-cost': '0.01',
+  'openai-organization': 'vendor-org',
+  'x-request-id': 'vendor-request',
+  'x-ratelimit-remaining-requests': '99',
+}
+
+type Sent = {
+  url: string
+  headers: Headers
+  redirect: RequestInit['redirect']
+  body: Record<string, unknown>
+}
+
+function gateway(respond: (sent: Sent) => Response | Promise<Response>) {
+  const sent: Sent[] = []
+  const upstream = (async (url: string | URL | Request, init?: RequestInit) => {
+    const call = {
+      url: url instanceof Request ? url.url : url.toString(),
+      headers: new Headers(init?.headers),
+      redirect: init?.redirect,
+      body: JSON.parse(typeof init?.body === 'string' ? init.body : '{}') as Record<
+        string,
+        unknown
+      >,
+    }
+
+    sent.push(call)
+
+    return respond(call)
+  }) as typeof fetch
+
+  return { sent, upstream }
+}
+
+const completion = () =>
+  Response.json(
+    {
+      id: 'chatcmpl-vendor-123',
+      object: 'chat.completion',
+      created: 1,
+      model: REAL_MODEL,
+      provider: 'vendor',
+      system_fingerprint: 'fp_vendor',
+      choices: [{ index: 0, message: { role: 'assistant', content: SECRET_ANSWER } }],
+      usage: { prompt_tokens: 10, completion_tokens: 5, total_tokens: 15, cost: 0.5 },
+    },
+    { headers: leakyHeaders },
+  )
+
+function sse(chunks: string[]) {
+  const encoder = new TextEncoder()
+
+  return new Response(
+    new ReadableStream({
+      start(controller) {
+        for (const chunk of chunks) controller.enqueue(encoder.encode(chunk))
+        controller.close()
+      },
+    }),
+    { headers: { 'content-type': 'text/event-stream', ...leakyHeaders } },
+  )
+}
+
+function app(options: {
+  settings?: AiGatewaySettings
+  store?: AiGatewayStore
+  upstream: typeof fetch
+}) {
+  const routes = createMexericaAiRoutes(
+    options.settings ?? settings(),
+    options.store ?? memoryStore().store,
+    options.upstream,
+    (authorization) =>
+      authorization === 'Bearer alice-turn'
+        ? Promise.resolve({ userId: alice.id, teamId: 'team-alice', plan: 'power' })
+        : Promise.reject(new AppError(403, 'mexerica_ai_turn_required', 'turn only')),
+  )
+
+  return new Hono().route('/mexerica-ai', routes).notFound(notFoundHandler).onError(errorHandler)
+}
+
+const request = (body: unknown, token = 'alice-turn', headers: Record<string, string> = {}) =>
+  new Request('http://local/mexerica-ai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'content-type': 'application/json',
+      ...headers,
+    },
+    body: JSON.stringify(body),
+  })
+
+const ask = (extra: Record<string, unknown> = {}) => ({
+  model: 'mexerica',
+  messages: [{ role: 'user', content: SECRET_PROMPT }],
+  ...extra,
+})
+
+describe('IA do Mexerica gateway', () => {
+  test('takes identity from the turn, never from the request', async () => {
+    const { sent, upstream } = gateway(completion)
+    const res = await app({ upstream }).request(
+      request(
+        ask({ user: 'mallory', metadata: { user_id: 'mallory' }, safety_identifier: 'mallory' }),
+        'alice-turn',
+        { 'cf-aig-metadata': JSON.stringify({ user_id: 'mallory' }), 'cf-aig-authorization': 'x' },
+      ),
+    )
+
+    expect(res.status).toBe(200)
+    expect(sent).toHaveLength(1)
+    const [call] = sent
+
+    expect(call?.url).toBe('https://gateway.test/compat/chat/completions')
+    expect(JSON.parse(call?.headers.get('cf-aig-metadata') ?? '')).toEqual({
+      user_id: alice.id,
+      team_id: 'team-alice',
+      plan: 'power',
+    })
+    expect(call?.headers.get('cf-aig-authorization')).toBe(`Bearer ${GATEWAY_TOKEN}`)
+    expect(call?.headers.get('cf-aig-collect-log-payload')).toBe('false')
+    expect(call?.headers.get('cf-aig-skip-cache')).toBe('true')
+    expect(call?.redirect).toBe('error')
+    expect(call?.headers.get('authorization')).toBeNull()
+    expect(call?.body.model).toBe('dynamic/mexerica')
+    for (const key of ['user', 'metadata', 'safety_identifier'])
+      expect(call?.body).not.toHaveProperty(key)
+  })
+
+  test('answers only an agent turn, never the app session or a run token', async () => {
+    const { sent, upstream } = gateway(completion)
+    const routes = app({ upstream })
+
+    expect((await routes.request(request(ask(), 'alice-session'))).status).toBe(403)
+    expect((await routes.request(request(ask(), 'alice-run'))).status).toBe(403)
+    expect(
+      (await routes.request('/mexerica-ai/v1/chat/completions', { method: 'POST' })).status,
+    ).toBe(401)
+    expect((await routes.request(request(ask(), 'nobody'))).status).toBe(403)
+    expect(sent).toHaveLength(0)
+  })
+
+  test('never follows a redirect, so the token cannot go anywhere else', async () => {
+    const elsewhere: Headers[] = []
+    const other = Bun.serve({
+      port: 0,
+      fetch: (req) => {
+        elsewhere.push(req.headers)
+
+        return completion()
+      },
+    })
+    const first = Bun.serve({
+      port: 0,
+      fetch: () => Response.redirect(new URL('/compat/chat/completions', other.url).href, 307),
+    })
+
+    try {
+      const res = await app({
+        settings: settings({ url: new URL('/compat', first.url).href }),
+        upstream: fetch,
+      }).request(request(ask()))
+
+      expect(res.status).toBe(502)
+      expect(await res.text()).not.toContain(SECRET_ANSWER)
+      expect(elsewhere).toHaveLength(0)
+    } finally {
+      await first.stop(true)
+      await other.stop(true)
+    }
+  })
+
+  test('hides the model, the provider and the gateway headers in a plain response', async () => {
+    const { upstream } = gateway(completion)
+    const res = await app({ upstream }).request(request(ask()))
+    const text = await res.text()
+
+    for (const name of res.headers.keys()) {
+      expect(name.startsWith('cf-aig-') || name.startsWith('openai-')).toBe(false)
+      expect(['x-request-id', 'x-ratelimit-remaining-requests']).not.toContain(name)
+    }
+    expect(text).not.toContain(REAL_MODEL)
+    expect(text).not.toContain('vendor')
+    const json = JSON.parse(text) as { model: string; usage: Record<string, unknown> }
+
+    expect(json.model).toBe('mexerica')
+    expect(json.usage).toEqual({ prompt_tokens: 10, completion_tokens: 5, total_tokens: 15 })
+  })
+
+  test('rewrites the model in every streamed chunk and keeps the usage numbers', async () => {
+    const chunk = (fields: Record<string, unknown>) =>
+      `data: ${JSON.stringify({ id: 'chatcmpl-vendor', object: 'chat.completion.chunk', created: 1, model: REAL_MODEL, provider: 'vendor', ...fields })}\n\n`
+    const { sent, upstream } = gateway(() =>
+      sse([
+        ': vendor keep-alive\n\n',
+        chunk({ choices: [{ index: 0, delta: { content: SECRET_ANSWER.slice(0, 5) } }] }).slice(
+          0,
+          40,
+        ),
+        chunk({ choices: [{ index: 0, delta: { content: SECRET_ANSWER.slice(0, 5) } }] }).slice(40),
+        'id: vendor-event\nevent: vendor\n',
+        chunk({ choices: [], usage: { prompt_tokens: 7, completion_tokens: 3, total_tokens: 10 } }),
+        'data: [DONE]\n\n',
+      ]),
+    )
+    const { store, usage } = memoryStore()
+    const res = await app({ upstream, store }).request(request(ask({ stream: true })))
+    const text = await res.text()
+
+    expect(res.headers.get('content-type')).toContain('text/event-stream')
+    expect(sent[0]?.body.stream_options).toEqual({ include_usage: true })
+    expect(text).not.toContain(REAL_MODEL)
+    expect(text).not.toContain('vendor')
+    const data = text
+      .split('\n')
+      .filter((line) => line.startsWith('data: ') && line !== 'data: [DONE]')
+      .map((line) => JSON.parse(line.slice(6)) as { model: string; id: string })
+
+    expect(data).toHaveLength(2)
+    expect(data.every((d) => d.model === 'mexerica' && d.id.startsWith('mexerica-'))).toBe(true)
+    expect(text.trimEnd().endsWith('data: [DONE]')).toBe(true)
+    expect(usage).toHaveLength(1)
+    expect(usage[0]).toMatchObject({ promptTokens: 7, completionTokens: 3, totalTokens: 10 })
+  })
+
+  test('holds the per-person limit when requests arrive at once', async () => {
+    let release = () => {}
+    const gate = new Promise<void>((resolve) => {
+      release = resolve
+    })
+    const { sent, upstream } = gateway(async () => {
+      await gate
+
+      return completion()
+    })
+    const routes = app({ upstream, settings: settings({ dailyRequestsPerPerson: 3 }) })
+    const pending = Array.from({ length: 10 }, () => routes.request(request(ask())))
+
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    release()
+    const statuses = (await Promise.all(pending)).map((res) => res.status)
+
+    expect(statuses.filter((s) => s === 200)).toHaveLength(3)
+    expect(statuses.filter((s) => s === 429)).toHaveLength(7)
+    expect(sent).toHaveLength(3)
+  })
+
+  test('replaces gateway errors with its own', async () => {
+    const { upstream } = gateway(() =>
+      Response.json(
+        { error: { message: `${REAL_MODEL} is overloaded at vendor` } },
+        { status: 503, headers: leakyHeaders },
+      ),
+    )
+    const res = await app({ upstream }).request(request(ask()))
+    const text = await res.text()
+
+    expect(res.status).toBe(502)
+    expect(text).not.toContain(REAL_MODEL)
+    expect(text).not.toContain('vendor')
+    expect([...res.headers.keys()].some((name) => name.startsWith('cf-aig-'))).toBe(false)
+  })
+
+  test('refuses a model the server does not offer', async () => {
+    const { sent, upstream } = gateway(completion)
+    const res = await app({ upstream }).request(request(ask({ model: 'dynamic/mexerica' })))
+
+    expect(res.status).toBe(400)
+    expect(sent).toHaveLength(0)
+  })
+
+  test('with the flag off, announces nothing and serves nothing', async () => {
+    const { sent, upstream } = gateway(completion)
+    const routes = app({ upstream, settings: settings({ enabled: false }) })
+    const auth = { headers: { Authorization: 'Bearer alice-session' } }
+
+    expect(await (await routes.request('/mexerica-ai/capabilities', auth)).json()).toEqual({})
+    expect((await routes.request('/mexerica-ai/v1/models', auth)).status).toBe(404)
+    expect((await routes.request(request(ask()))).status).toBe(404)
+    expect(sent).toHaveLength(0)
+  })
+
+  test('announces only the route names when on', async () => {
+    const { upstream } = gateway(completion)
+    const routes = app({ upstream })
+    const auth = { headers: { Authorization: 'Bearer alice-session' } }
+    const caps = await (await routes.request('/mexerica-ai/capabilities', auth)).text()
+
+    expect(JSON.parse(caps)).toEqual({ mexericaAi: { version: 1, models: ['mexerica'] } })
+    expect(caps).not.toContain('dynamic/')
+  })
+
+  test('keeps only numbers about a request, and logs no content', async () => {
+    const logged: unknown[] = []
+    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) =>
+      spyOn(console, level).mockImplementation((...args: unknown[]) => {
+        logged.push(args)
+      }),
+    )
+    const { upstream } = gateway(completion)
+    const { store, usage } = memoryStore()
+
+    try {
+      await (await app({ upstream, store }).request(request(ask()))).text()
+    } finally {
+      for (const spy of spies) spy.mockRestore()
+    }
+    const kept = JSON.stringify({ usage, logged })
+
+    expect(kept).not.toContain(SECRET_PROMPT)
+    expect(kept).not.toContain(SECRET_ANSWER)
+    expect(kept).not.toContain(GATEWAY_TOKEN)
+    expect(usage).toHaveLength(1)
+    expect(Object.keys(usage[0] ?? {}).sort((a, b) => a.localeCompare(b))).toEqual(
+      [
+        'completionTokens',
+        'costUsd',
+        'createdAt',
+        'plan',
+        'promptTokens',
+        'route',
+        'status',
+        'teamId',
+        'totalTokens',
+        'userId',
+      ].sort((a, b) => a.localeCompare(b)),
+    )
+    expect(usage[0]).toMatchObject({ userId: alice.id, route: 'mexerica', status: 200 })
+    expect(usage[0]?.costUsd).toBeCloseTo((10 * 1 + 5 * 2) / 1_000_000)
+  })
+
+  test('drops diagnostics nested in choices, messages, tool calls and usage', async () => {
+    const { upstream } = gateway(() =>
+      Response.json({
+        id: 'chatcmpl-vendor',
+        object: 'chat.completion',
+        created: 1,
+        model: REAL_MODEL,
+        choices: [
+          {
+            index: 0,
+            finish_reason: 'tool_calls',
+            provider_specific_fields: { model: REAL_MODEL },
+            message: {
+              role: 'assistant',
+              content: SECRET_ANSWER,
+              provider: 'vendor',
+              tool_calls: [
+                {
+                  id: 'call-1',
+                  type: 'function',
+                  vendor_trace: REAL_MODEL,
+                  function: { name: 'read', arguments: '{}', provider: 'vendor' },
+                },
+              ],
+            },
+          },
+        ],
+        usage: {
+          prompt_tokens: 4,
+          completion_tokens: 2,
+          total_tokens: 6,
+          model: REAL_MODEL,
+          prompt_tokens_details: { cached_tokens: 1, provider: 'vendor' },
+        },
+      }),
+    )
+    const res = await app({ upstream }).request(request(ask()))
+    const text = await res.text()
+
+    expect(res.status).toBe(200)
+    expect(text).not.toContain(REAL_MODEL)
+    expect(text).not.toContain('vendor')
+    expect(JSON.parse(text)).toMatchObject({
+      model: 'mexerica',
+      choices: [
+        {
+          index: 0,
+          finish_reason: 'tool_calls',
+          message: {
+            role: 'assistant',
+            content: SECRET_ANSWER,
+            tool_calls: [
+              { id: 'call-1', type: 'function', function: { name: 'read', arguments: '{}' } },
+            ],
+          },
+        },
+      ],
+      usage: {
+        prompt_tokens: 4,
+        completion_tokens: 2,
+        total_tokens: 6,
+        prompt_tokens_details: { cached_tokens: 1 },
+      },
+    })
+  })
+
+  test('drops a diagnostic hidden in log probabilities, usage details or a typed field', async () => {
+    const DIAGNOSTIC = 'diagnostico-escondido-5d2e'
+    const token = (text: string) => ({
+      token: text,
+      logprob: -0.5,
+      bytes: [104, 105],
+      trace: DIAGNOSTIC,
+      top_logprobs: [{ token: text, logprob: -0.5, bytes: null, vendor: { DIAGNOSTIC } }],
+    })
+    const choice = {
+      index: 0,
+      finish_reason: 'stop',
+      logprobs: { content: [token('oi')], refusal: null, debug: { DIAGNOSTIC } },
+    }
+    const usage = {
+      prompt_tokens: 4,
+      completion_tokens: 2,
+      total_tokens: 6,
+      prompt_tokens_details: { cached_tokens: 1, upstream_cost: 7 },
+      completion_tokens_details: { reasoning_tokens: 1, routing_ms: 9 },
+    }
+    const plain = gateway(() =>
+      Response.json({
+        object: { DIAGNOSTIC },
+        created: DIAGNOSTIC,
+        choices: [{ ...choice, message: { role: 'assistant', content: { DIAGNOSTIC } } }],
+        usage,
+      }),
+    )
+    const streamed = gateway(() =>
+      sse([
+        `data: ${JSON.stringify({ object: 'chat.completion.chunk', created: 1, choices: [{ ...choice, delta: { content: 'oi', reasoning: [DIAGNOSTIC] } }], usage })}\n\n`,
+        'data: [DONE]\n\n',
+      ]),
+    )
+    const answers = [
+      await (await app({ upstream: plain.upstream }).request(request(ask()))).text(),
+      await (
+        await app({ upstream: streamed.upstream }).request(request(ask({ stream: true })))
+      ).text(),
+    ]
+    const expected = {
+      index: 0,
+      finish_reason: 'stop',
+      logprobs: {
+        content: [
+          {
+            token: 'oi',
+            logprob: -0.5,
+            bytes: [104, 105],
+            top_logprobs: [{ token: 'oi', logprob: -0.5, bytes: null }],
+          },
+        ],
+        refusal: null,
+      },
+    }
+    const counts = {
+      prompt_tokens: 4,
+      completion_tokens: 2,
+      total_tokens: 6,
+      prompt_tokens_details: { cached_tokens: 1 },
+      completion_tokens_details: { reasoning_tokens: 1 },
+    }
+
+    for (const text of answers) {
+      expect(text).not.toContain(DIAGNOSTIC)
+      expect(text).not.toContain('upstream_cost')
+      expect(text).not.toContain('routing_ms')
+    }
+    expect(JSON.parse(answers[0] ?? '')).toEqual({
+      id: expect.stringMatching(/^mexerica-/u),
+      model: 'mexerica',
+      choices: [{ ...expected, message: { role: 'assistant' } }],
+      usage: counts,
+    })
+    const chunk = JSON.parse((answers[1] ?? '').split('\n')[0]?.slice('data: '.length) ?? '')
+
+    expect(chunk).toEqual({
+      id: expect.stringMatching(/^mexerica-/u),
+      object: 'chat.completion.chunk',
+      created: 1,
+      model: 'mexerica',
+      choices: [{ ...expected, delta: { content: 'oi' } }],
+      usage: counts,
+    })
+  })
+
+  test('keeps a legacy function call, in a plain answer and in a stream', async () => {
+    const call = { name: 'read', arguments: '{"path":"a"}', provider: 'vendor' }
+    const plain = gateway(() =>
+      Response.json({
+        choices: [
+          {
+            index: 0,
+            finish_reason: 'function_call',
+            message: { role: 'assistant', content: null, function_call: call },
+          },
+        ],
+      }),
+    )
+    const streamed = gateway(() =>
+      sse([
+        `data: ${JSON.stringify({ choices: [{ index: 0, delta: { function_call: call } }] })}\n\n`,
+        'data: [DONE]\n\n',
+      ]),
+    )
+    const answer = await (await app({ upstream: plain.upstream }).request(request(ask()))).text()
+    const stream = await (
+      await app({ upstream: streamed.upstream }).request(request(ask({ stream: true })))
+    ).text()
+    const legacy = { name: 'read', arguments: '{"path":"a"}' }
+
+    expect(answer).not.toContain('vendor')
+    expect(stream).not.toContain('vendor')
+    expect(JSON.parse(answer)).toMatchObject({
+      choices: [
+        { finish_reason: 'function_call', message: { content: null, function_call: legacy } },
+      ],
+    })
+    expect(JSON.parse(stream.split('\n')[0]?.slice('data: '.length) ?? '')).toMatchObject({
+      choices: [{ delta: { function_call: legacy } }],
+    })
+  })
+
+  test('keeps every valid streamed event, whatever the line endings or data lines', async () => {
+    const body = (content: string) =>
+      JSON.stringify({
+        object: 'chat.completion.chunk',
+        created: 1,
+        model: REAL_MODEL,
+        choices: [{ index: 0, delta: { content } }],
+      })
+    const split = body('B').replace('"choices"', '\n"choices"').split('\n')
+    const { upstream } = gateway(() =>
+      sse([
+        `data: ${body('A')}\r\n\r`,
+        `\ndata: ${split[0]}\ndata: ${split[1]}\n\n`,
+        `data:${body('C')}\r\rdata: [DONE]\r\r`,
+      ]),
+    )
+    const { store, usage } = memoryStore()
+    const res = await app({ upstream, store }).request(request(ask({ stream: true })))
+    const text = await res.text()
+    const contents = text
+      .split('\n')
+      .filter((line) => line.startsWith('data: {'))
+      .map(
+        (line) =>
+          (JSON.parse(line.slice(6)) as { choices: { delta: { content: string } }[] }).choices[0]
+            ?.delta.content,
+      )
+
+    expect(contents).toEqual(['A', 'B', 'C'])
+    expect(text).not.toContain(REAL_MODEL)
+    expect(text.trimEnd().endsWith('data: [DONE]')).toBe(true)
+    expect(usage[0]?.status).toBe(200)
+  })
+
+  for (const [name, bad] of [
+    ['a broken JSON event', 'data: {"choices": [\n\n'],
+    [
+      'an error event',
+      `data: ${JSON.stringify({ error: { message: [REAL_MODEL, 'failed at vendor'].join(' ') } })}\n\n`,
+    ],
+    ['a stream cut before [DONE]', ''],
+  ] as const) {
+    test(`ends the stream with its own error and records a failure on ${name}`, async () => {
+      const good = `data: ${JSON.stringify({ object: 'chat.completion.chunk', created: 1, model: REAL_MODEL, choices: [{ index: 0, delta: { content: 'ok' } }] })}\n\n`
+      const { upstream } = gateway(() => sse([good, bad]))
+      const { store, usage } = memoryStore()
+      const res = await app({ upstream, store }).request(request(ask({ stream: true })))
+      const text = await res.text()
+
+      expect(text).toContain('"content":"ok"')
+      expect(text).not.toContain(REAL_MODEL)
+      expect(text).not.toContain('vendor')
+      expect(text).not.toContain('[DONE]')
+      expect(text.trimEnd().split('\n\n').at(-1)).toContain('mexerica_ai_unavailable')
+      expect(usage).toHaveLength(1)
+      expect(usage[0]?.status).toBe(502)
+    })
+  }
+
+  test('records a plain answer that is not JSON as a failure', async () => {
+    const { upstream } = gateway(
+      () => new Response('not json', { headers: { 'content-type': 'application/json' } }),
+    )
+    const { store, usage } = memoryStore()
+    const res = await app({ upstream, store }).request(request(ask()))
+
+    expect(res.status).toBe(502)
+    expect(usage[0]?.status).toBe(502)
+  })
+})

@@ -374,6 +374,10 @@ and apps/desktop/src/i18n/locales/{es,id,ja,ko,pt-BR,th,zh-CN,zh-TW}.json.
 JSON cannot carry comments; the shell script and skill preserve their required
 first-line shebang and front-matter delimiter, respectively.
 
+Additional inherited file modified to mount the connection names API:
+
+- apps/backend/src/routes/teams.ts
+
 Additional inherited files modified to disable direct Google OAuth by default:
 
 - apps/backend/src/lib/personal-credentials/google.ts
@@ -526,9 +530,130 @@ Modified paths for desktop permission recovery:
 - apps/desktop/src/i18n/locales/zh-CN.json
 - apps/desktop/src/i18n/locales/zh-TW.json
 
+Modified inherited paths for the Desktop chat model picker:
+
+- apps/desktop/src/components/agent/panel/Composer.tsx
+- apps/desktop/src/components/agent/panel/ModelFooter.tsx
+- apps/desktop/src/components/agent/panel/ModelSelector.tsx
+- apps/desktop/src/components/agent/panel/panelHomeView.tsx
+- apps/desktop/src/i18n/locales/es.json
+- apps/desktop/src/i18n/locales/id.json
+- apps/desktop/src/i18n/locales/ja.json
+- apps/desktop/src/i18n/locales/ko.json
+- apps/desktop/src/i18n/locales/th.json
+- apps/desktop/src/i18n/locales/zh-CN.json
+- apps/desktop/src/i18n/locales/zh-TW.json
+- scripts/e2e/channel/bot-settings.ts
+- scripts/e2e/model-recovery-scenarios.ts
+- scripts/e2e/provider-move-scenarios.ts
+- scripts/e2e/runtime-scenarios.ts
+- scripts/e2e/settings-history-scenarios.ts
+- scripts/e2e/thread-scenarios.ts
+
+The locale files listed above are JSON and cannot carry comments.
+
+Modified inherited paths for the legal links:
+
+- apps/android/app/src/main/java/ai/nuphos/android/ui/login/EmailLoginContent.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/profile/AccountDeletionSheet.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/profile/ConsentScreen.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/profile/ProfileSheet.kt
+- apps/desktop/src/views/onboarding/AIConsentStep.tsx
+- apps/ios/nuphos-ios/Views/AIConsentView.swift
+- apps/ios/nuphos-ios/Views/AccountDeletionView.swift
+- apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift
+- apps/ios/nuphos-ios/Views/LoginView.swift
+
 Mexerica Desktop bundles the Nunito variable font, Copyright 2014 The Nunito
 Project Authors, under the SIL Open Font License, Version 1.1. The full license
 ships with the Desktop assets as licenses/Nunito-OFL.txt.
+
+Additional paths retaining Mexerica changes in the v0.151.0 integration:
+
+- .github/workflows/ci.yml
+- apps/backend/src/lib/agent/channel-chat.test.ts
+- apps/backend/src/lib/agent/channel-wake.ts
+- apps/backend/src/lib/agent/conversation-turn.ts
+- apps/desktop/electron/main/local-runtime/providers.ts
+- apps/desktop/src/lib/triggerRunLabel.test.ts
+- apps/desktop/src/views/triggers/composioEvent.test.ts
+- apps/desktop/src/views/triggers/composioEvent.ts
+
+Modified inherited paths for the product web addresses:
+
+- apps/desktop/electron/main/changelog-feed.test.ts
+- apps/desktop/electron/main/changelog-feed.ts
+- apps/desktop/electron/main/changelog.test.ts
+- apps/desktop/electron/main/webview-guard.test.ts
+- apps/desktop/electron/web-base-url.test.ts
+- apps/desktop/electron/web-base-url.ts
+- apps/desktop/src/app/workspace/chatExternalLink.test.ts
+- apps/desktop/src/app/workspace/chatLinkMenuActions.test.ts
+- apps/desktop/src/app/workspace/linkNavigation.test.ts
+- apps/desktop/src/components/agent/panel/AgentEventMessage.test.tsx
+- apps/desktop/src/components/agent/panel/composerMention.test.ts
+- apps/desktop/src/components/useChangelog.ts
+- apps/desktop/src/lib/appRoutes.test.ts
+- apps/desktop/src/lib/atlas-link-mention/resolveLabel.test.tsx
+- apps/desktop/src/lib/atlasLinkMention.test.ts
+- apps/desktop/src/lib/webBaseUrl.test.ts
+- apps/desktop/src/lib/webBaseUrl.ts
+- apps/desktop/src/lib/whatsNew.test.ts
+- apps/desktop/src/lib/whatsNew.ts
+- apps/desktop/src/views/settings/VaultSection.tsx
+
+Modified inherited paths for conversation access on a shared computer and for
+closing a computer's connection when its sign-in session is revoked:
+
+- apps/backend/src/lib/agent/db/access.test.ts
+- apps/backend/src/lib/agent/db/access.ts
+- apps/backend/src/lib/agent/db/conversations-read-link.test.ts
+- apps/backend/src/lib/agent/db/conversations.ts
+- apps/backend/src/lib/agent/devices/conversation-computer.test.ts
+- apps/backend/src/lib/agent/devices/conversation-computer.ts
+- apps/backend/src/lib/claude-code-preview/runtime-desktop-invitee.test.ts
+- apps/backend/src/lib/identity/sessions.ts
+- apps/backend/src/routes/agent/routes-device-runtime.ts
+
+Bot templates bundled with the Desktop app:
+
+The template catalog no longer reads the nuphos/bot-templates repository. The
+templates now ship with the app under apps/desktop/electron/mexerica/bot-templates/.
+The mexerica-guia template and the folder layout are adapted from the
+nuphos-guide template of nuphos/bot-templates, Copyright 2026 Zeabur, Inc., under
+the Apache License, Version 2.0. The adaptation translated the text to Brazilian
+Portuguese and rewrote it for Mexerica. Its manifest.json and template.json are
+JSON and cannot carry comments. The other templates in that folder are original
+to Mexerica.
+
+- apps/desktop/electron/agent/bot-templates.ts
+
+Additional inherited files modified to offer IA do Mexerica:
+
+- apps/backend/src/config.ts
+- apps/backend/src/lib/claude-code-preview/openab-acp-session.ts
+- apps/backend/src/routes/agent/chat-preview-access.ts
+- apps/backend/src/routes/agent/chat-preview-turn.ts
+- apps/backend/src/lib/claude-code-preview/turn-credential-renewal.ts
+- apps/desktop/electron/main/local-runtime/model-probe.ts
+
+Inherited files modified to check each Bot's permissions on a connection before a
+call reaches it, and to edit those permissions in the Bot's details:
+
+- apps/backend/src/index-app.ts
+- apps/backend/src/lib/agent/tools-sessions.test.ts
+- apps/backend/src/lib/agent/tools-sessions.ts
+- apps/backend/src/lib/mcp/proxy.test.ts
+- apps/backend/src/lib/mcp/proxy.ts
+- apps/backend/src/routes/composio.test.ts
+- apps/backend/src/routes/personal-credentials.ts
+- apps/backend/src/routes/route-access.json
+- apps/desktop/electron/main/channels-app.ts
+- apps/desktop/electron/preload-parts/api-k8s-app.ts
+- apps/desktop/src/api/app-api.ts
+- apps/desktop/src/api/window-app.ts
+- apps/desktop/src/components/channels/BotAccessSection.tsx
+- apps/desktop/src/i18n/locales/*.json
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

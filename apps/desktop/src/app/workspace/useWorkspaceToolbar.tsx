@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback, useMemo, useState } from 'react'
 
 import { LINEAR_PAGE_KEY } from '../../lib/linearNav'
@@ -63,6 +64,7 @@ const UNFILTERABLE_PAGE_KEYS = new Set([
   'team.artifact',
   'team.agent',
   'team.home',
+  'team.schedule',
   // Cloudflare IAM is a status panel: summary card, warnings and granted-scope
   // chips, with no list to filter.
   'cloudflare.iam',

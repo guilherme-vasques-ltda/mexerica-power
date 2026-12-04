@@ -16,8 +16,8 @@ const feed = {
       title: 'Test',
       summary: 'Test',
       date: '2026-11-19',
-      coverUrl: 'https://nuphos.ai/test.png',
-      url: 'https://nuphos.ai/changelog/test',
+      coverUrl: 'https://www.mexerica.app/test.png',
+      url: 'https://www.mexerica.app/changelog/test',
     },
   ],
 }
@@ -28,7 +28,8 @@ before(async () => {
   mock.module('../api-endpoint.ts', { namedExports: { isNuphosCloud: () => cloud } })
   // A build that has a feed; the shipped switch is covered in mexerica/release-channel.test.ts.
   mock.module('../mexerica/release-channel.ts', { namedExports: { CHANGELOG_ENABLED: true } })
-  mock.method(globalThis, 'fetch', () => {
+  mock.method(globalThis, 'fetch', (url: string) => {
+    assert.equal(url, 'https://www.mexerica.app/changelog/feed.json')
     requests++
 
     return delayed
