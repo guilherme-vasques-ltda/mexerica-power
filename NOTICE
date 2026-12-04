@@ -648,6 +648,7 @@ Modified paths for the Mexerica name, art and links in the Android app:
 - apps/android/app/src/main/java/ai/nuphos/android/model/SignInSessions.kt
 - apps/android/app/src/main/java/ai/nuphos/android/notifications/LocalNotifications.kt
 - apps/android/app/src/main/java/ai/nuphos/android/notifications/PushNotifications.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/onboarding/NotificationsPage.kt
 - apps/android/app/src/main/java/ai/nuphos/android/session/BotArchive.kt
 - apps/android/app/src/main/java/ai/nuphos/android/session/OpenQuestions.kt
 - apps/android/app/src/main/java/ai/nuphos/android/session/RuntimeDetailStore.kt
