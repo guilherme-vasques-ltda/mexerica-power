@@ -637,6 +637,12 @@ Additional inherited files modified to offer IA do Mexerica:
 - apps/backend/src/lib/claude-code-preview/turn-credential-renewal.ts
 - apps/desktop/electron/main/local-runtime/model-probe.ts
 
+Modified paths for the Mexerica phone app ids in push registration:
+
+- apps/backend/src/config/messaging.ts
+- apps/backend/src/routes/push-devices.ts
+- apps/backend/src/routes/push-devices.test.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
