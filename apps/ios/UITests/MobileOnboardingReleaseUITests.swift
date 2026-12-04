@@ -24,6 +24,8 @@ final class MobileOnboardingReleaseUITests: XCTestCase {
         }
         try XCTSkipIf(["api.mexerica.app", "api.nuphos.ai"].contains(api.host ?? ""),
                       "This test creates accounts and must not run against production")
+        // The cloud tour is off in every build (MobileOnboardingGate.cloudTourEnabled), so a new account goes Home.
+        try XCTSkipIf(true, "The cloud tour that offers a free computer is off in this app")
         self.api = api
         otpLog = log
     }

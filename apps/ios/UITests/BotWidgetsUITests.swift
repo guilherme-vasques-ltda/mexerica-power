@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// The Bot widget end to end, from fixtures (#5803): the app lists its Bots and writes the
@@ -27,7 +28,7 @@ final class BotWidgetsUITests: XCTestCase {
 
         signOut(app)
         XCUIDevice.shared.press(.home)
-        XCTAssertTrue(element(containing: "Sign in to Nuphos").waitForExistence(timeout: 20), "The widget still shows a Bot after sign-out")
+        XCTAssertTrue(element(containing: "Sign in to Mexerica").waitForExistence(timeout: 20), "The widget still shows a Bot after sign-out")
         shot("widget-signed-out")
     }
 
