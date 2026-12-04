@@ -9,6 +9,7 @@ import { runtimeTunnelEvents } from '@/routes/agent/routes-device-runtime'
 
 import { closeSessionTunnels, guardSessionTunnel, sessionIsLive } from './session-tunnels'
 
+import type { SessionTunnelClock } from './session-tunnels'
 import type * as dbActual from '@/lib/db'
 import type { WSContext } from 'hono/ws'
 
@@ -242,7 +243,7 @@ function openTunnel(
   bus: ReturnType<typeof createLocalTunnelBus>,
   sessionId?: string,
   isLive: (userId: string, sessionId: string) => Promise<boolean> = live,
-  timing: { recheckMs?: number; maxUnverifiedMs?: number } = {},
+  timing: { recheckMs?: number; maxUnverifiedMs?: number; clock?: SessionTunnelClock } = {},
 ) {
   const closed: unknown[][] = []
   const presence = createMemoryPresenceStore()
@@ -480,4 +481,62 @@ test('closing the socket releases the guard at once, without waiting for the ope
   expect((await opening).live).toBe(false)
   await closeSessionTunnels('owner', [a.toHexString()], bus)
   expect(ends).toEqual([])
+})
+
+test('an opening check that confirms only after the deadline refuses the tunnel', async () => {
+  for (const [answeredAt, live] of [
+    [74_900, true],
+    [75_000, false],
+  ] as const) {
+    const clock = fakeClock()
+    const ends: string[] = []
+    let confirm = (_live: boolean) => {}
+    const opening = guardSessionTunnel('owner', a.toHexString(), (reason) => ends.push(reason), {
+      bus: createLocalTunnelBus(),
+      isLive: () =>
+        new Promise<boolean>((resolve) => {
+          confirm = resolve
+        }),
+      maxUnverifiedMs: 75_000,
+      clock,
+    })
+
+    await Bun.sleep(5)
+    clock.advanceTo(answeredAt)
+    confirm(true)
+    const guard = await opening
+
+    expect(guard.live).toBe(live)
+    expect(guard.reason).toBe(live ? undefined : 'unverified')
+    expect(ends).toEqual([])
+    guard.stop()
+  }
+})
+
+test('a tunnel confirmed only after the deadline never attaches, sends nothing, and closes once with 1011', async () => {
+  const bus = createLocalTunnelBus()
+  const clock = fakeClock()
+  const heard: string[] = []
+  let confirm = (_live: boolean) => {}
+  const late = openTunnel(
+    bus,
+    a.toHexString(),
+    () =>
+      new Promise<boolean>((resolve) => {
+        confirm = resolve
+      }),
+    { maxUnverifiedMs: 75_000, clock },
+  )
+
+  await late.presence.claim('owner', 'd1', 'valid', { conn: 'valid', seenAt: Date.now() })
+  await bus.subscribe(holderChannel('owner', 'd1'), (raw) => heard.push(raw))
+  await Bun.sleep(5)
+  late.events.onMessage(new MessageEvent('message', { data: JSON.stringify({ t: 'pong' }) }))
+  clock.advanceTo(75_000)
+  confirm(true)
+  await Bun.sleep(20)
+  expect(late.closed).toEqual([[1011, 'Could not confirm this sign-in']])
+  expect(heard).toEqual([])
+  expect((await late.presence.get('owner', 'd1'))?.conn).toBe('valid')
+  late.events.onClose(new CloseEvent('close'))
 })

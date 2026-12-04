@@ -52,8 +52,10 @@ export async function sessionIsLive(userId: string, sessionId: string): Promise<
 }
 
 export type SessionTunnelGuard = {
-  /** False when the session was already gone: the tunnel must not open. */
+  /** False when the tunnel must not open: its session is gone, or was confirmed too late. */
   live: boolean
+  /** Why it must not open, when live is false. */
+  reason?: SessionTunnelEnd
   stop(): void
 }
 
@@ -84,7 +86,8 @@ const realClock: SessionTunnelClock = {
  * succeeds: a deadline timer, armed maxUnverifiedMs after the start of the last
  * check that confirmed the session, ends the tunnel as 'unverified' for the
  * client to reconnect, even when a check never returns, and a confirmation that
- * arrives after it renews nothing. Aborting signal (the socket closed) releases
+ * arrives after it renews nothing; an opening check that confirms only after
+ * the deadline refuses the tunnel as 'unverified'. Aborting signal (the socket closed) releases
  * everything at once, without waiting for the opening check. onEnd runs once.
  */
 export async function guardSessionTunnel(
@@ -118,7 +121,7 @@ export async function guardSessionTunnel(
     stop()
     onEnd(reason)
   }
-  const gone = { live: false, stop }
+  const gone = { live: false, reason: 'revoked' as const, stop }
 
   if (options.signal?.aborted) return gone
   const aborted = new Promise<false>((resolve) => {
@@ -166,6 +169,11 @@ export async function guardSessionTunnel(
       stop()
 
       return gone
+    }
+    if (clock.now() >= openedAt + maxUnverifiedMs) {
+      stop()
+
+      return { live: false, reason: 'unverified', stop }
     }
     deadlineAt = Number.POSITIVE_INFINITY
     confirmed(openedAt)

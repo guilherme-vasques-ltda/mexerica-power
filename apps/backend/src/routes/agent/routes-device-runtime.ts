@@ -128,11 +128,11 @@ export function runtimeTunnelEvents(
     onOpen: (_event: Event, ws: WSContext) => {
       const raw = ws.raw as { getBufferedAmount?: () => number } | undefined
       let backlog = 0
-      const revoked = () => {
-        ws.close(SESSION_TUNNEL_CLOSE_REVOKED, 'This sign-in was revoked')
-      }
+      let ending = false
       const ended = (reason: SessionTunnelEnd) => {
-        if (reason === 'revoked') revoked()
+        if (ending) return
+        ending = true
+        if (reason === 'revoked') ws.close(SESSION_TUNNEL_CLOSE_REVOKED, 'This sign-in was revoked')
         else ws.close(1011, 'Could not confirm this sign-in')
       }
 
@@ -144,11 +144,11 @@ export function runtimeTunnelEvents(
           })
         : undefined
 
-      tunnel = (guard ?? Promise.resolve({ live: true }))
-        .then(({ live }) => {
+      tunnel = (guard ?? Promise.resolve<Partial<SessionTunnelGuard>>({ live: true }))
+        .then(({ live, reason }) => {
           if (socketClosed) return undefined
           if (!live) {
-            revoked()
+            ended(reason ?? 'revoked')
 
             return undefined
           }
