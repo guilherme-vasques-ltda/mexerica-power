@@ -215,7 +215,7 @@ export function CatalogConnections({ teamId }: { teamId: string }) {
     rows.map(({ id }) => id),
   )
 
-  if (!enabled || connections === null) return null
+  if (!enabled || !Array.isArray(connections)) return null
 
   return (
     <section className="mt-6">

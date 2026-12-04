@@ -20,7 +20,12 @@ const PENDING_MS = 10 * 60 * 1000
 
 // The browser comes back with only state and a one-time code; the team that started the flow
 // stays here, and the code never leaves the main process.
-const pending = new Map<string, { teamId: string; expiresAt: number; code?: string }>()
+// A flow is finished once: a return that arrives while it is being finished is ignored, and after
+// "another account was connected" only the member's "keep as new" choice may use the code.
+const pending = new Map<
+  string,
+  { teamId: string; expiresAt: number; code?: string; busy?: boolean; mismatch?: boolean }
+>()
 
 const teamPath = (teamId: string) => `/teams/${encodeURIComponent(teamId)}/composio-connections`
 
@@ -108,7 +113,7 @@ export function isCatalogConnectionUrl(rawUrl: string): boolean {
   return parse(rawUrl) !== null
 }
 
-async function complete(state: string, asNew: boolean): Promise<CatalogConnectionResult> {
+async function complete(state: string, asNew: boolean): Promise<CatalogConnectionResult | null> {
   const entry = pending.get(state)
 
   if (!entry?.code || entry.expiresAt <= Date.now()) {
@@ -116,11 +121,15 @@ async function complete(state: string, asNew: boolean): Promise<CatalogConnectio
 
     return { state, error: 'composio_connection_not_found' }
   }
+  if (entry.busy || asNew !== Boolean(entry.mismatch)) return null
+  const { teamId } = entry
+
+  entry.busy = true
   try {
     const connection: CatalogConnection | null = parseCatalogConnection(
       await call(
         'POST',
-        `${teamPath(entry.teamId)}/complete`,
+        `${teamPath(teamId)}/complete`,
         asNew ? { state, code: entry.code, asNew: true } : { state, code: entry.code },
         { retry: false },
       ),
@@ -128,13 +137,18 @@ async function complete(state: string, asNew: boolean): Promise<CatalogConnectio
 
     pending.delete(state)
 
-    return connection ? { state, connection } : { state, error: 'complete_failed' }
+    return connection ? { state, teamId, connection } : { state, teamId, error: 'complete_failed' }
   } catch (err) {
     const code = parseAtlasError(err).code ?? 'complete_failed'
 
-    if (code !== 'composio_identity_mismatch') pending.delete(state)
+    if (code === 'composio_identity_mismatch' && !asNew) {
+      entry.busy = false
+      entry.mismatch = true
+    } else {
+      pending.delete(state)
+    }
 
-    return { state, error: code }
+    return { state, teamId, error: code }
   }
 }
 
@@ -152,10 +166,11 @@ export async function completeCatalogConnectionUrl(
   const entry = state ? pending.get(state) : undefined
 
   if (!state || !entry) return { state: null, error: error ?? 'composio_connection_not_found' }
+  if (entry.busy || entry.mismatch) return null
   if (error || !code) {
     pending.delete(state)
 
-    return { state, error: error ?? 'missing_code' }
+    return { state, teamId: entry.teamId, error: error ?? 'missing_code' }
   }
   entry.code = code
 
@@ -163,8 +178,10 @@ export async function completeCatalogConnectionUrl(
 }
 
 /** After "another account was connected", the member chose to keep it as a new connection. */
-export function completeCatalogConnectionAsNew(state: string): Promise<CatalogConnectionResult> {
-  return complete(state, true)
+export async function completeCatalogConnectionAsNew(
+  state: string,
+): Promise<CatalogConnectionResult> {
+  return (await complete(state, true)) ?? { state, error: 'composio_connection_in_progress' }
 }
 
 /** The member gave up on a pending flow: forget its code. */
