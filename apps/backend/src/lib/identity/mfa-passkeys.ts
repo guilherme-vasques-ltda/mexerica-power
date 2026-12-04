@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
@@ -79,7 +80,7 @@ export async function passkeyRegistrationOptions(userId: string) {
     throw new AppError(409, 'too_many_passkeys', 'Remove a passkey before adding another')
   }
   const options = await generateRegistrationOptions({
-    rpName: 'Nuphos',
+    rpName: 'Mexerica',
     rpID: rp().rpID,
     userName: email,
     userID: new TextEncoder().encode(userId),
