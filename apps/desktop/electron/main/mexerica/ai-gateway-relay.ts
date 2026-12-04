@@ -37,7 +37,14 @@ export async function readBody(req: IncomingMessage): Promise<Buffer | null> {
   return Buffer.concat(chunks)
 }
 
-/** The conversation token of the turn whose folder OpenCode names, if it is this runtime's. */
+/** The file OpenAB writes the turn's permission to spend IA do Mexerica to, every turn. */
+export const MEXERICA_AI_TOKEN_FILE = 'MEXERICA_AI_TOKEN'
+
+/**
+ * The IA do Mexerica token of the turn whose folder OpenCode names, if it is this runtime's. It
+ * names that turn, and the server takes it only while the turn runs; the conversation token
+ * beside it is never sent.
+ */
 export function turnToken(
   folder: string | string[] | undefined,
   credentials: string,
@@ -49,7 +56,7 @@ export function turnToken(
     return null
   }
   try {
-    return readFileSync(path.join(resolved, 'NUPHOS_TOKEN'), 'utf8').trim() || null
+    return readFileSync(path.join(resolved, MEXERICA_AI_TOKEN_FILE), 'utf8').trim() || null
   } catch {
     return null
   }

@@ -21,7 +21,7 @@ import { modelChoiceLabel } from '../../lib/configLabels'
 import { concreteModelChoices } from '../../lib/modelChoices'
 import { claudeModelGroups, isClaudeCatalog } from '../../lib/modelGroups'
 
-import { chatModelOrigin } from './chatModelOrigin'
+import { chatModelOrigin, chatModelProvider } from './chatModelOrigin'
 import { ChatProviderRail } from './ChatProviderRail'
 
 import type { SessionConfigOption } from '../../api/session-config-types'
@@ -120,14 +120,16 @@ function ChatModelChoices({
       ? claudeModelGroups(choices, modelChoiceLabel)
       : { latest: choices, older: [] }
   const groups = new Map<string, { id: string; label: string; items: string[] }>()
-  const providers = [...new Set(choices.map((choice) => host ?? splitProvider(choice.name)[0]))]
+  const providers = [
+    ...new Set(choices.map((choice) => chatModelProvider(choice.name, choice.value, host))),
+  ]
   const activeProvider =
     providerFilter !== null && providers.includes(providerFilter) ? providerFilter : null
   const query = search.trim().toLowerCase()
   const legacy = new Set(older)
 
   for (const choice of [...latest, ...older]) {
-    const provider = host ?? splitProvider(choice.name)[0]
+    const provider = chatModelProvider(choice.name, choice.value, host)
 
     if (activeProvider !== null && provider !== activeProvider) continue
     const origin = chatModelOrigin(provider, choice.value, host)

@@ -39,7 +39,8 @@ function launch(user = USER) {
 
   mkdirSync(agentHome, { recursive: true })
   mkdirSync(turn, { recursive: true })
-  writeFileSync(path.join(turn, 'NUPHOS_TOKEN'), `${TURN}\n`)
+  writeFileSync(path.join(turn, 'MEXERICA_AI_TOKEN'), `${TURN}\n`)
+  writeFileSync(path.join(turn, 'NUPHOS_TOKEN'), 'conversation-token-fixture\n')
   cleanup.push(() => rmSync(root, { recursive: true, force: true }))
 
   return { provider: 'opencode', agentHome, openabHome, turn, root }
@@ -202,6 +203,35 @@ test('the relay sends the turn’s own token, and only for this runtime’s turn
   assert.equal(forwarded.length, 1)
   assert.equal(forwarded[0]?.url, `${API}/mexerica-ai/v1/chat/completions`)
   assert.equal(new Headers(forwarded[0]?.init?.headers).get('authorization'), `Bearer ${TURN}`)
+  assert.doesNotMatch(JSON.stringify(forwarded), /conversation-token-fixture/u)
+})
+
+test('the relay never sends the conversation token: a turn without its own token gets nothing', async () => {
+  const run = launch()
+  const { calls, impl } = backend(on, () => Response.json({ data: [] }))
+  const { env } = await ai(impl).start(run)
+
+  rmSync(path.join(run.turn, 'MEXERICA_AI_TOKEN'))
+  assert.equal((await ask(env, run.agentHome, run.turn)).status, 401)
+  assert.equal(calls.filter((call) => !call.url.endsWith('/capabilities')).length, 0)
+})
+
+test('an OpenCode config the person chose for the runtime is kept: nothing is offered', async () => {
+  const run = launch()
+  const given: OpenabProcessOptions[] = []
+  const fake: RuntimeProcess = {
+    start: (options) => {
+      given.push(options)
+
+      return Promise.resolve({} as RunningRuntime)
+    },
+    stop: () => Promise.resolve(),
+    onExit: () => () => undefined,
+  }
+  const options = { ...run, secretEnv: { OPENCODE_CONFIG: '/theirs.json' } }
+
+  await withMexericaAi(fake, ai(backend(on).impl)).start(options as unknown as OpenabProcessOptions)
+  assert.deepEqual(given[0]?.secretEnv, { OPENCODE_CONFIG: '/theirs.json' })
 })
 
 test('a key ends with its runtime: on exit, on stop, and a new start gets a new one', async () => {

@@ -32,7 +32,22 @@ const origins = new Map([
 ])
 
 /** Ours: one group, never split by the model behind a route, which the person must not see. */
-const MEXERICA_PROVIDERS = new Set(['ia do mexerica', 'mexerica-ai'])
+const MEXERICA_AI_PROVIDER_ID = 'mexerica-ai'
+const MEXERICA_AI_PROVIDER_NAME = 'IA do Mexerica'
+const MEXERICA_PROVIDERS = new Set(['ia do mexerica', MEXERICA_AI_PROVIDER_ID])
+
+/**
+ * The provider a model choice is listed under. Beside a custom provider the probe names every
+ * model by its id, so ours keeps its public name by its id instead of taking the custom one.
+ */
+export function chatModelProvider(name: string, value: string, customHost?: string) {
+  if (customHost && value.startsWith(`${MEXERICA_AI_PROVIDER_ID}/`))
+    return MEXERICA_AI_PROVIDER_NAME
+
+  const slash = name.indexOf('/')
+
+  return customHost ?? (slash > 0 ? name.slice(0, slash) : '')
+}
 
 export function chatModelOrigin(provider: string, value: string, customHost?: string) {
   if (MEXERICA_PROVIDERS.has(provider.toLowerCase())) return

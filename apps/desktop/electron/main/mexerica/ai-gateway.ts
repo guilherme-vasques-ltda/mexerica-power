@@ -1,7 +1,7 @@
 // IA do Mexerica on this computer's OpenCode. The server offers its route names; OpenCode reaches
-// them through a relay on this computer's loopback. Each request carries the conversation token
-// the runtime holds for the turn that made it, so the server counts it for whoever that turn
-// belongs to. The relay only answers a key handed to one running runtime of the signed-in
+// them through a relay on this computer's loopback. Each request carries the IA do Mexerica token
+// the runtime holds for the turn that made it, which the server takes only while that turn runs
+// and counts for whoever the turn belongs to. The relay only answers a key handed to one running runtime of the signed-in
 // account; the key ends with that runtime and with the sign-in. OpenCode gets IA do Mexerica from a
 // config file of ours, layered over the person's own through OPENCODE_CONFIG: their files are never
 // written.
@@ -266,7 +266,8 @@ export function withMexericaAi(process: RuntimeProcess, ai: MexericaAi): Runtime
   return {
     start: async (options) => {
       end()
-      const grant = await ai.start(options).catch(() => NOTHING)
+      const own = options.secretEnv?.OPENCODE_CONFIG
+      const grant = own ? NOTHING : await ai.start(options).catch(() => NOTHING)
 
       release = grant.release
       try {
