@@ -1,12 +1,21 @@
-import { afterEach, describe, expect, mock, test } from 'bun:test'
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { afterEach, beforeEach, describe, expect, mock, test } from 'bun:test'
+
+import { config } from '@/config'
 
 import TELEMETRY_EVENTS from './events.json'
 import { REPORT_FIELDS, buildHealthReport, sendHealthReport, setTelemetryEnabled } from './report'
 
 const realFetch = globalThis.fetch
+const realUrl = config.telemetry.url
+
+beforeEach(() => {
+  config.telemetry.url = 'https://telemetry.test/v1/reports'
+})
 
 afterEach(() => {
   globalThis.fetch = realFetch
+  config.telemetry.url = realUrl
 })
 
 type Fields = { readonly [key: string]: string | Fields }
@@ -51,7 +60,9 @@ describe('health report', () => {
   })
 
   test('cannot be switched on without a key', async () => {
-    await expect(setTelemetryEnabled(true)).rejects.toThrow('NUPHOS_TELEMETRY_KEY is not set')
+    await expect(setTelemetryEnabled(true)).rejects.toThrow(
+      'NUPHOS_TELEMETRY_KEY and MEXERICA_TELEMETRY_URL are not both set',
+    )
   })
 
   test('the allowlist rejects a field it does not name', () => {
@@ -95,5 +106,14 @@ describe('health report', () => {
     ) as unknown as typeof fetch
 
     expect(await sendHealthReport('{}')).toBe(true)
+  })
+
+  test('sends nothing without a collector URL, since there is no default one', async () => {
+    const fetchMock = mock(() => Promise.resolve(new Response('', { status: 202 })))
+
+    globalThis.fetch = fetchMock as unknown as typeof fetch
+    config.telemetry.url = undefined
+    expect(await sendHealthReport('{}', () => Promise.resolve())).toBe(false)
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
