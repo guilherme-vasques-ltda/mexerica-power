@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash } from 'node:crypto'
 
 import { beforeEach, describe, expect, test } from 'bun:test'
@@ -144,7 +145,7 @@ const post = (path: string, body: unknown) =>
 const VERIFIER = 'a'.repeat(64)
 const CHALLENGE = createHash('sha256').update(VERIFIER).digest('base64url')
 const REDIRECT = 'http://127.0.0.1:51000/callback'
-const NUPHOS_CALLBACK = 'https://nuphos.ai/api/google/callback'
+const NUPHOS_CALLBACK = 'https://web.mexerica.app/api/google/callback'
 
 async function registerHandle(codeChallenge = CHALLENGE): Promise<string> {
   const res = await post('/auth/native/session', {

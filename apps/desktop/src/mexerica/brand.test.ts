@@ -16,7 +16,12 @@ test('the product word becomes the brand name', () => {
 })
 
 test('names that only contain the word are left alone', () => {
-  for (const kept of ['nuphos-agent.log', 'NuphosDashboard', 'https://nuphos.ai/teams/', 'NUPHOS_API_URL'])
+  for (const kept of [
+    'nuphos-agent.log',
+    'NuphosDashboard',
+    'https://nuphos.ai/teams/',
+    'NUPHOS_API_URL',
+  ])
     assert.equal(brandText(kept), kept)
 })
 

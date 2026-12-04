@@ -2,6 +2,8 @@
 import { ipcRenderer, webFrame, webUtils } from 'electron'
 
 import type { PersonalCredentialProvider } from '../../src/types/team'
+import { mexericaPreloadApi } from '../mexerica/preload-api'
+import type { ConnectionPolicyChange } from '../../src/mexerica/connection-policy-contract'
 import type { GmailChange } from '../../src/mexerica/gmail-contract'
 import type { CustomResourceDescriptor } from '../k8s'
 
@@ -43,6 +45,7 @@ function subscribeDeepLink(channel: string, cb: (payload: unknown) => void) {
 }
 
 export const k8sAppApi = {
+  ...mexericaPreloadApi(),
   listContexts: () => ipcRenderer.invoke('k8s:listContexts'),
   probeClusterAccess: (ctx: string) => ipcRenderer.invoke('k8s:probeClusterAccess', ctx),
   listNamespaceNames: (ctx: string) => ipcRenderer.invoke('k8s:listNamespaceNames', ctx),
@@ -230,6 +233,10 @@ export const k8sAppApi = {
     ipcRenderer.invoke('atlas:gmailAccounts', teamId, botId),
   atlasWriteGmailAccount: (teamId: string, change: GmailChange) =>
     ipcRenderer.invoke('atlas:writeGmailAccount', teamId, change),
+  atlasConnectionPolicies: (teamId: string, botId: string) =>
+    ipcRenderer.invoke('atlas:connectionPolicies', teamId, botId),
+  atlasWriteConnectionPolicy: (teamId: string, change: ConnectionPolicyChange) =>
+    ipcRenderer.invoke('atlas:writeConnectionPolicy', teamId, change),
   atlasStartPersonalCredential: (provider: PersonalCredentialProvider, teamId?: string) =>
     ipcRenderer.invoke('atlas:startPersonalCredential', provider, teamId),
   atlasDeletePersonalCredential: (...args: [PersonalCredentialProvider, string?, string?]) =>

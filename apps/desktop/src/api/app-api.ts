@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { ConnectionNameTarget, ConnectionRenameChange } from '../mexerica/connection-names'
+import type { ConnectionPolicyChange } from '../mexerica/connection-policy-contract'
 import type { GmailChange } from '../mexerica/gmail-contract'
 import type {
   AgentChatDeepLinkPayload,
@@ -34,6 +36,13 @@ export const appApi = {
     window.api.atlasGmailAccounts(teamId, botId),
   atlasWriteGmailAccount: (teamId: string, change: GmailChange) =>
     window.api.atlasWriteGmailAccount(teamId, change),
+  atlasConnectionNames: (target: ConnectionNameTarget) => window.api.atlasConnectionNames(target),
+  atlasRenameConnection: (target: ConnectionNameTarget, change: ConnectionRenameChange) =>
+    window.api.atlasRenameConnection(target, change),
+  atlasConnectionPolicies: (teamId: string, botId: string) =>
+    window.api.atlasConnectionPolicies(teamId, botId),
+  atlasWriteConnectionPolicy: (teamId: string, change: ConnectionPolicyChange) =>
+    window.api.atlasWriteConnectionPolicy(teamId, change),
   atlasStartPersonalCredential: (provider: PersonalCredentialProvider, teamId?: string) =>
     window.api.atlasStartPersonalCredential(provider, teamId),
   atlasDeletePersonalCredential: (

@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { bool, boundedInt, optional, optionalList, required } from './env'
+import { PASSKEY_ORIGIN, PASSKEY_RP_ID } from '@/mexerica/product-urls'
 
 // Process identity, datastore, admin access, sign-in and the dev TLS pair —
 // the settings the process cannot boot without.
@@ -75,8 +77,8 @@ export function coreConfig() {
     // domain passkeys belong to; the origins are where a ceremony may run: the
     // website, plus `android:apk-key-hash:…` for the Android app.
     webauthn: {
-      rpId: optional('WEBAUTHN_RP_ID') ?? 'nuphos.ai',
-      origins: (optional('WEBAUTHN_ORIGINS') ?? 'https://nuphos.ai')
+      rpId: optional('WEBAUTHN_RP_ID') ?? PASSKEY_RP_ID,
+      origins: (optional('WEBAUTHN_ORIGINS') ?? PASSKEY_ORIGIN)
         .split(',')
         .map((origin) => origin.trim())
         .filter(Boolean),

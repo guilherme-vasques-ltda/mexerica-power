@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { accessView, canUseAllowList, canUseBinding } from '@/lib/byos/access'
@@ -14,6 +15,7 @@ import { appendCheckedBinding } from '@/lib/byos/environment-bindings'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
+import { requireCloudFederation } from '@/mexerica/cloud-federation-guard'
 import { assertMayBindRole, requireTeamRole } from '@/middleware/auth'
 import { teamByosBindings } from '@/models'
 
@@ -109,6 +111,7 @@ export function registerAwsBindRoutes(routes: Hono<{ Variables: TeamAuthVariable
   })
 
   routes.post('/', requireTeamRole('ADMINISTRATOR'), zv('json', awsConnectorSchema), async (c) => {
+    requireCloudFederation()
     const { roleArn } = c.req.valid('json')
     const accountId = extractAwsAccountId(roleArn)!
     const teamId = parseObjectId(c.get('teamId'), 'teamId')

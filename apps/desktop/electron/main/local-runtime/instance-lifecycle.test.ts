@@ -11,8 +11,8 @@ import { readCustomProviders } from './custom-provider.ts'
 import { InstanceControllers, PENDING_TTL_MS } from './instance-controllers.ts'
 
 import type { AgentInstanceRecord } from './agent-instances.ts'
-import type { LocalRuntimeController } from './controller.ts'
 import type { LocalRuntimeControllerDeps } from './controller-types.ts'
+import type { LocalRuntimeController } from './controller.ts'
 
 type Fake = {
   loggedIn: boolean | null
@@ -237,7 +237,10 @@ test('removing an added agent deletes its own custom provider key with its direc
     assert.equal(deletedKeys.at(-1), `alice:${provider}:${agent.instanceId}`)
     assert.equal(existsSync(dirOf(agent.instanceId)), false)
   }
-  assert.equal(deletedKeys.length, 3)
+  assert.equal(deletedKeys.length, 4)
+  const openCodeKey = deletedKeys[1]
+
+  assert.equal(deletedKeys[0], `compatible-v1.${Buffer.from(openCodeKey).toString('base64url')}`)
 })
 
 test('a provider saved on a pending OpenCode keeps it; removed, it succeeds signed out', async (t) => {
