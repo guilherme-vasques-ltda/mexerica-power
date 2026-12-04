@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import ai.nuphos.android.model.AgentConversation
@@ -30,5 +31,11 @@ class BotShareShortcutsTest {
         assertNull("A chat opens New task", BotShareShortcuts.bot("chat-1", bots))
         assertNull("A Bot of another workspace or account", BotShareShortcuts.bot("bot-gone", bots))
         assertNull(BotShareShortcuts.bot(null, bots))
+    }
+
+    @Test fun aShortcutOpensTheChatThroughTheAppsOwnLink() {
+        val team = "69e989027ab63e8d6a0ffcb6"
+        val link = BotShareShortcuts.chatLink(team, "chat-1")
+        assertEquals(ConversationLink(team, "chat-1"), ConversationLink.parseIncoming(link))
     }
 }

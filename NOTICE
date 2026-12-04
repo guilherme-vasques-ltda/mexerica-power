@@ -637,6 +637,12 @@ Additional inherited files modified to offer IA do Mexerica:
 - apps/backend/src/lib/claude-code-preview/turn-credential-renewal.ts
 - apps/desktop/electron/main/local-runtime/model-probe.ts
 
+Additional inherited files modified so a Bot's share shortcut on Android opens
+the chat through the app's own link for the configured server:
+
+- apps/android/app/src/main/java/ai/nuphos/android/session/BotShareShortcuts.kt
+- apps/android/app/src/test/java/ai/nuphos/android/session/BotShareShortcutsTest.kt
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
