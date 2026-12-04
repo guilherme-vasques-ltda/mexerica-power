@@ -659,6 +659,7 @@ Modified inherited paths for the Mexerica runtime image and release feed:
 - deploy/railway/README.md
 - apps/runtime/image/Dockerfile
 - apps/runtime/image/runtime-start.sh
+- apps/runtime/test/runtime-start.test.mjs
 - apps/runtime/openab/crates/openab-gateway/src/lib.rs
 - apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_pairing.rs
 - apps/runtime/openab/crates/openab-gateway/src/adapters/console/console.js
