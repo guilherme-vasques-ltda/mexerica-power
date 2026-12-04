@@ -126,7 +126,7 @@ export async function permitsAttemptRevocation(
   if (!pending.personalKey && !pending.projectCandidate) return true
   if (!pending.personalKeyAlias) return false
   await requirePersonalKeyMasking(request)
-  const absent = Symbol()
+  const absent = Symbol('Composio account not found')
   const account = await request<{
     id?: unknown
     alias?: unknown
@@ -134,7 +134,7 @@ export async function permitsAttemptRevocation(
     toolkit?: { slug?: unknown }
     auth_config?: { id?: unknown }
   }>('GET', `/connected_accounts/${encodeURIComponent(pending.composioAccountId)}`).catch(
-    (error: unknown) => {
+    (error: unknown): typeof absent => {
       if (upstreamStatusOf(error) === 404) return absent
       throw redactPersonalKeyError(error)
     },
