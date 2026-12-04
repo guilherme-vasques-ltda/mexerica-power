@@ -142,7 +142,7 @@ query = """mutation CreateAttachment($input: AttachmentCreateInput!) {
 }"""
 attachment_input = {
     "issueId": issue_id,
-    "title": "Nuphos session",
+    "title": "Mexerica session",
     "subtitle": "Source context",
     "url": session_url,
     "metadata": {"nuphosSessionId": session_id},
