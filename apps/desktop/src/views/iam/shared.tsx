@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AlertTriangle } from 'lucide-react'
 import { useState } from 'react'
 
 import { useToolbarPrimaryAction } from '../../hooks/useToolbarPrimaryAction'
 import { useWorkspaceTab } from '../../hooks/useWorkspaceTab'
 import { t } from '../../i18n'
+import { isBindAnotherOffered } from '../../mexerica/connector-availability'
 import { BindAccountDialog } from '../BindAccountDialog'
 
 // Marks a human-only permission-admin binding in the role/SA lists.
@@ -60,7 +62,13 @@ export function BindAnotherIdentity({
   const [open, setOpen] = useState(false)
   const { isActive } = useWorkspaceTab()
 
-  useToolbarPrimaryAction(isActive ? BIND_ANOTHER_LABEL[provider] : null, () => setOpen(true))
+  const offered = isBindAnotherOffered(provider)
+
+  useToolbarPrimaryAction(isActive && offered ? BIND_ANOTHER_LABEL[provider] : null, () =>
+    setOpen(true),
+  )
+
+  if (!offered) return null
 
   return (
     <BindAccountDialog
