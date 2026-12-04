@@ -1,12 +1,15 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { spawn } from 'node:child_process'
 
 import { agentEnv } from './config.ts'
 import { customProviderLaunch } from './custom-provider.ts'
 import { adapterRpc, endTree } from './model-probe-rpc.ts'
+import { probeExtras } from '../mexerica/ai-gateway-config.ts'
 
 import type { LocalRuntimeBundle } from './config.ts'
 import type { ProbeModelsRun } from './controller-types.ts'
 import type { KeyStore } from './custom-provider.ts'
+import type { ProbeExtra } from '../mexerica/ai-gateway-config.ts'
 
 export type ModelControls = {
   effort: { value: string; name: string; description?: string }[]
@@ -259,13 +262,19 @@ export function probeLocalModels(options: {
 
 /** `probeModels` for a host that stages `bundle`: the adapter runs as it would under openab. */
 /** `keys` holds the custom providers' keys, whose models the probe then offers. */
-export function bundledModelProbe(bundle: () => LocalRuntimeBundle | null, keys?: KeyStore) {
+/** `extra` adds another provider of ours, such as IA do Mexerica: its variables and model ids. */
+export function bundledModelProbe(
+  bundle: () => LocalRuntimeBundle | null,
+  keys?: KeyStore,
+  extra?: (provider: string, agentHome: string) => Promise<ProbeExtra>,
+) {
   return async ({ provider, workspace, env, cliPath, agentHome }: ProbeModelsRun) => {
     const staged = bundle()
     const adapter = staged?.adapters[provider]
 
     if (!staged || !adapter) throw new Error('The local runtime is not bundled')
     const custom = keys && (await customProviderLaunch(keys, provider, agentHome, { cliPath, env }))
+    const ours = await extra?.(provider, agentHome).catch(() => undefined)
 
     return probeLocalModels({
       nodeExecPath: process.execPath,
@@ -284,7 +293,7 @@ export function bundledModelProbe(bundle: () => LocalRuntimeBundle | null, keys?
         authKey: '',
         env,
       }),
-      ...(custom ? { secretEnv: custom.env, models: custom.models } : {}),
+      ...probeExtras(custom, ours),
     })
   }
 }
