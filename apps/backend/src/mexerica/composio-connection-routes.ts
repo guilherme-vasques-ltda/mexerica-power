@@ -183,4 +183,30 @@ export function createComposioConnectionRoutes(
   return { team, callback }
 }
 
-export const composioConnectionRoutes = createComposioConnectionRoutes()
+const SWEEP_EVERY_MS = 5 * 60 * 1000
+
+/**
+ * Revokes attempts that expired or were stopped even when nobody connects anything,
+ * and brings the attempt indexes up to date soon after the server starts.
+ */
+export function startComposioPendingSweep(sweep: () => Promise<void>, flags: Flags = config.byos) {
+  const tick = () => {
+    if (composioConnectionsAvailable(flags)) sweep().catch(() => undefined)
+  }
+  const first = setTimeout(tick, 30_000)
+  const timer = setInterval(tick, SWEEP_EVERY_MS)
+
+  first.unref()
+  timer.unref()
+
+  return () => {
+    clearTimeout(first)
+    clearInterval(timer)
+  }
+}
+
+const defaultStore = createComposioConnectionStore()
+
+export const composioConnectionRoutes = createComposioConnectionRoutes(config.byos, defaultStore)
+
+startComposioPendingSweep(defaultStore.sweep)
