@@ -83,8 +83,14 @@ function* streamFragments(data: unknown): Generator<Fragment> {
       if (field !== 'type' && typeof value === 'string')
         yield { slot: `block:${index}:${field}`, value }
       if ((field === 'text' || field === 'thinking') && typeof value === 'string')
-        yield { slot: `anthropic:${field}`, value }
+        yield { slot: `anthropic:with-opening:${field}`, value }
     }
+  }
+  if (type === 'content_block_delta' && delta) {
+    if (delta.type === 'text_delta' && typeof delta.text === 'string')
+      yield { slot: 'anthropic:visible:text', value: delta.text }
+    if (delta.type === 'thinking_delta' && typeof delta.thinking === 'string')
+      yield { slot: 'anthropic:visible:thinking', value: delta.thinking }
   }
   for (const [position, choice] of (Array.isArray(choices) ? choices : []).entries()) {
     if (!choice?.delta) continue
@@ -92,12 +98,23 @@ function* streamFragments(data: unknown): Generator<Fragment> {
       if (field !== 'role' && typeof value === 'string') {
         yield { slot: `choice:${choice.index}:${field}`, value }
         if (position === 0) yield { slot: `first-choice:${field}`, value }
-        if (position === 0 && (field === 'reasoning' || field === 'reasoning_content'))
-          yield { slot: 'first-choice:thought', value }
       }
     }
     const { tool_calls, function_call } = choice.delta
 
+    if (position === 0) {
+      const { reasoning, reasoning_content } = choice.delta
+
+      if (
+        typeof reasoning === 'string' &&
+        typeof reasoning_content === 'string' &&
+        reasoning !== reasoning_content
+      )
+        throw new Error('Unexpected provider response.')
+      const thought = reasoning_content ?? reasoning
+
+      if (typeof thought === 'string') yield { slot: 'first-choice:thought', value: thought }
+    }
     if (function_call && typeof function_call === 'object') {
       for (const [field, value] of Object.entries(function_call)) {
         if (typeof value === 'string') {

@@ -195,6 +195,25 @@ for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
           content_block: { type: 'text', text: key.slice(0, 7) },
         }) + frame(delta(key.slice(7)))
       await assert.rejects(request(session).then((answer) => answer.text()))
+      for (const parts of [
+        [key.slice(0, 8), key.slice(8)],
+        [key.slice(0, 7), key.slice(7, 14), key.slice(14)],
+      ]) {
+        echo = parts
+          .map((part, index) =>
+            [
+              frame({
+                type: 'content_block_start',
+                index,
+                content_block: { type: 'text', text: index > 0 ? 'not emitted by the SDK' : '' },
+              }),
+              frame(delta(part, index)),
+              frame({ type: 'content_block_stop', index }),
+            ].join(''),
+          )
+          .join('')
+        await assert.rejects(request(session).then((answer) => answer.text()))
+      }
     }
 
     lease.close()
