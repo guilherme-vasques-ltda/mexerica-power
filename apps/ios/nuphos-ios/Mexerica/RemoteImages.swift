@@ -26,6 +26,23 @@ enum OriginHostGuard {
         }
     }
 
+    /// Why `response` ends a load: `Blocked` when it is a redirect the guard did not follow because
+    /// it points to the origin, `URLError(.badServerResponse)` for any other non-2xx, nil for a 2xx.
+    static func failure(of response: URLResponse) -> Error? {
+        guard let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) else { return nil }
+        if (300..<400).contains(http.statusCode), let location = http.value(forHTTPHeaderField: "Location"),
+           let destination = URL(string: location, relativeTo: http.url), blocks(destination.absoluteURL) {
+            return Blocked(host: destination.absoluteURL.host ?? "")
+        }
+        return URLError(.badServerResponse)
+    }
+
+    /// What tapping a failed image may open: nothing when the failure is this policy (the address
+    /// names the origin, or a redirect toward it was refused), the address otherwise.
+    static func failureLink(for url: URL, error: Error) -> URL? {
+        blocks(url) || error is Blocked ? nil : url
+    }
+
     static let redirectCheck = RedirectCheck()
     static let session = URLSession(configuration: .default, delegate: redirectCheck, delegateQueue: nil)
 
@@ -34,9 +51,7 @@ enum OriginHostGuard {
     static func data(from url: URL) async throws -> Data {
         if blocks(url) { throw Blocked(host: url.host ?? "") }
         let (data, response) = try await session.data(from: url)
-        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-            throw URLError(.badServerResponse)
-        }
+        if let refusal = failure(of: response) { throw refusal }
         return data
     }
 
@@ -46,9 +61,7 @@ enum OriginHostGuard {
         if url.isFileURL { return url }
         if blocks(url) { throw Blocked(host: url.host ?? "") }
         let (temp, response) = try await session.download(from: url)
-        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
-            throw URLError(.badServerResponse)
-        }
+        if let refusal = failure(of: response) { throw refusal }
         let local = FileManager.default.temporaryDirectory.appending(path: "remote-media")
             .appending(path: UUID().uuidString).appendingPathExtension(url.pathExtension)
         try FileManager.default.createDirectory(at: local.deletingLastPathComponent(), withIntermediateDirectories: true)

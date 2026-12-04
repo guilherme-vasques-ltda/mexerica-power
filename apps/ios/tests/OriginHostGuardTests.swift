@@ -36,6 +36,33 @@ enum OriginHostGuardTests {
         check(follows("https://other.example.com/b.png"), "a redirect between allowed hosts is followed")
         task.cancel()
 
+        // A refused redirect keeps its reason, so the failed image offers nothing to tap.
+        let image = URL(string: "https://images.example.com/a.png")!
+        func redirect(_ location: String, status: Int = 302) -> URLResponse {
+            HTTPURLResponse(url: image, statusCode: status, httpVersion: nil, headerFields: ["Location": location])!
+        }
+        check(OriginHostGuard.failure(of: redirect("https://cdn.nuphos.ai/x.png")) is OriginHostGuard.Blocked,
+              "a redirect left unfollowed toward the origin fails as the policy")
+        check(OriginHostGuard.failure(of: redirect("https://NUPHOS.AI./_reply-images/0123456789abcdef01234567", status: 301)) is OriginHostGuard.Blocked,
+              "case and a trailing dot in the Location do not hide the origin")
+        check(!(OriginHostGuard.failure(of: redirect("https://other.example.com/b.png")) is OriginHostGuard.Blocked),
+              "a redirect elsewhere that still failed is not the policy")
+        check(!(OriginHostGuard.failure(of: redirect("/b.png")) is OriginHostGuard.Blocked), "a relative Location stays on the image's host")
+        check(OriginHostGuard.failure(of: HTTPURLResponse(url: image, statusCode: 404, httpVersion: nil, headerFields: nil)!) is URLError,
+              "any other non-2xx is a server failure")
+        check(OriginHostGuard.failure(of: HTTPURLResponse(url: image, statusCode: 200, httpVersion: nil, headerFields: nil)!) == nil,
+              "a 2xx is no failure")
+
+        let refused = OriginHostGuard.failure(of: redirect("https://nuphos.ai/x.png"))!
+        check(OriginHostGuard.failureLink(for: image, error: refused) == nil, "tapping an image whose redirect was refused opens nothing")
+        check(OriginHostGuard.failureLink(for: URL(string: "https://nuphos.ai/_reply-images/0123456789abcdef01234567")!,
+                                          error: OriginHostGuard.Blocked(host: "nuphos.ai")) == nil,
+              "tapping a refused marker opens nothing")
+        check(OriginHostGuard.failureLink(for: URL(string: "https://cdn.nuphos.ai/x.png")!, error: URLError(.timedOut)) == nil,
+              "an image on the origin opens nothing whatever the error")
+        check(OriginHostGuard.failureLink(for: image, error: URLError(.badServerResponse)) == image,
+              "an image that failed for another reason still opens its address")
+
         // Players get only local files: a remote video is copied through the guard first.
         let file = URL(fileURLWithPath: "/tmp/clip.mp4")
         check((try? await OriginHostGuard.localFile(from: file)) == file, "a local file plays as is")

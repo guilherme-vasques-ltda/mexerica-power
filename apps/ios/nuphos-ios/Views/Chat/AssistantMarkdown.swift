@@ -132,7 +132,8 @@ struct PlainMessageText: View {
 
 /// A Markdown image on its own line: as wide as the reply allows, at most
 /// 260 pt tall. Tapping it opens the pager. If it can't load, its URL is
-/// shown as a link, as before.
+/// shown as a link, as before, unless the origin-host policy stopped it: then
+/// only its caption shows, with nothing to tap.
 private struct MarkdownImage: View {
     let url: URL
     let alt: String
@@ -155,14 +156,14 @@ private struct MarkdownImage: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel(alt.isEmpty ? String(localized: "Image") : alt)
                 .frame(maxHeight: Self.side, alignment: .leading)
-            case .failure:
-                if OriginHostGuard.blocks(url) {
-                    Text(alt.isEmpty ? String(localized: "File unavailable") : alt).foregroundStyle(.secondary)
-                } else {
-                    Button(url.absoluteString) { onLink?(url) }
+            case .failure(let error):
+                if let link = OriginHostGuard.failureLink(for: url, error: error) {
+                    Button(link.absoluteString) { onLink?(link) }
                         .buttonStyle(.plain)
                         .foregroundStyle(.tint)
                         .multilineTextAlignment(.leading)
+                } else {
+                    Text(alt.isEmpty ? String(localized: "File unavailable") : alt).foregroundStyle(.secondary)
                 }
             default:
                 shape.fill(Theme.bubble).frame(width: Self.side * 0.75, height: Self.side / 2)
