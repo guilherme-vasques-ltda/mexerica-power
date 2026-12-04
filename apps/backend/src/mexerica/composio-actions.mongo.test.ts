@@ -13,6 +13,7 @@ import {
   createCatalogActions,
 } from './composio-actions'
 import { composioConnections } from './composio-connections'
+import { bindComposioProject } from './composio-project-tools'
 import { managedConnections } from './connection-policy-routes'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
 
@@ -37,6 +38,7 @@ type Account = {
   user_id: string
   toolkit: { slug: string }
   auth_config: { id: string }
+  state?: { val: { region: string } }
 }
 type Tool = {
   slug: string
@@ -54,6 +56,9 @@ let startedBeforeDispatch = 0
 let toolLookups = 0
 
 const request = <T>(method: string, path: string, body?: unknown): Promise<T> => {
+  if (method === 'GET' && path === '/org/project/config') {
+    return Promise.resolve({ mask_secret_keys_in_connected_account: true } as T)
+  }
   const account = /^\/connected_accounts\/(.+)$/u.exec(path)?.[1]
 
   if (method === 'GET' && account) {
@@ -320,6 +325,7 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     expect(await code(await run('NOTION_NEW_THING'))).toMatchObject({
       details: { reason: 'unclassified' },
     })
+
     await grant(row, 'all')
     expect((await run('NOTION_ARCHIVE_PAGE')).status).toBe(200)
     expect((await run('NOTION_NEW_THING')).status).toBe(200)
@@ -369,6 +375,80 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
       expect((await code(response)).code).toBe('composio_action_wrong_service')
     }
     expect(executed).toHaveLength(0)
+  })
+
+  test('a scoped project is closed by default and an all grant never expands the project or action', async () => {
+    const row = await connection(alice, 'sentry', {
+      projectCandidate: true,
+      projectBinding: {
+        revision: 'fixture-project-revision',
+        project: { toolkit: 'sentry', organization: 'fixture-org', projectId: '1' },
+      },
+    })
+    await grant(row, 'all')
+    const id = row._id.toHexString()
+    const scoped = createCatalogActions({
+      request,
+      store,
+      now: () => clock,
+      projectConnectors: true,
+    })
+    const action = 'SENTRY_ACCESS_PROJECT_INFORMATION'
+    const args = { connection: id, action, arguments: {} }
+    const lookupsBefore = toolLookups
+
+    await expect(actions.execute(bot, args)).rejects.toMatchObject({
+      code: 'connection_policy_denied',
+    })
+    await expect(
+      scoped.execute(bot, { ...args, arguments: { project_id_or_slug: '2' } }),
+    ).rejects.toMatchObject({ code: 'connection_policy_denied' })
+    await expect(
+      scoped.execute(bot, { ...args, action: 'SENTRY_DELETE_PROJECT_BY_ID' }),
+    ).rejects.toMatchObject({ code: 'connection_policy_denied' })
+    expect(executed).toHaveLength(0)
+    const allowed = await scoped.execute(bot, args)
+
+    expect(allowed.effects).toEqual(['read'])
+    expect(executed).toEqual([
+      {
+        slug: action,
+        body: {
+          connected_account_id: row.composioAccountId,
+          user_id: row.composioUserId,
+          version: '20261116_00',
+          arguments: { project_id_or_slug: '1', organization_id_or_slug: 'fixture-org' },
+        },
+      },
+    ])
+    expect(toolLookups).toBe(lookupsBefore)
+  })
+
+  test('PostHog binds once, only for the owner and in the account’s verified region', async () => {
+    const row = await connection(alice, 'posthog', { projectCandidate: true })
+
+    accounts.get(row.composioAccountId)!.state = { val: { region: 'eu' } }
+    const binding = {
+      teamId: team,
+      userId: alice,
+      id: row._id.toHexString(),
+      project: { toolkit: 'posthog' as const, region: 'eu' as const, projectId: '2' },
+    }
+
+    await expect(bindComposioProject(request, { ...binding, userId: bob })).rejects.toMatchObject({
+      code: 'connection_policy_denied',
+    })
+    await expect(
+      bindComposioProject(request, { ...binding, project: { ...binding.project, region: 'us' } }),
+    ).rejects.toMatchObject({ code: 'connection_policy_denied' })
+    expect(executed).toHaveLength(0)
+    const bound = await bindComposioProject(request, binding)
+
+    expect(bound.projectBinding?.project).toEqual(binding.project)
+    await expect(
+      bindComposioProject(request, { ...binding, project: { ...binding.project, projectId: '3' } }),
+    ).rejects.toMatchObject({ code: 'connection_policy_denied' })
+    expect(executed).toHaveLength(1)
   })
 
   test('condition 6: the Composio account must be active and this member, service and config', async () => {

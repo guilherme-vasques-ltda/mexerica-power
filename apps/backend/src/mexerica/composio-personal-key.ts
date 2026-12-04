@@ -63,6 +63,46 @@ export async function requirePersonalKeyMasking(request: Request) {
   }
 }
 
+export async function findPersonalKeyAttemptAccount(
+  request: Request,
+  pending: PendingConnection,
+  userId: string,
+) {
+  if (!pending.personalKeyAlias) return undefined
+  await requirePersonalKeyMasking(request)
+  const query = new URLSearchParams({
+    user_ids: userId,
+    toolkit_slugs: pending.toolkit,
+    auth_config_ids: pending.authConfigId,
+    account_type: 'PRIVATE',
+    limit: '100',
+  })
+  const result = await request<{
+    items?: {
+      id?: string
+      alias?: string
+      user_id?: string
+      toolkit?: { slug?: string }
+      auth_config?: { id?: string }
+    }[]
+  }>('GET', `/connected_accounts?${query.toString()}`).catch((error: unknown) => {
+    throw redactPersonalKeyError(error)
+  })
+
+  if (!Array.isArray(result?.items)) return undefined
+  const candidates = result.items.filter((row) => row?.alias === pending.personalKeyAlias)
+  const [account] = candidates
+
+  return candidates.length === 1 &&
+    account?.user_id === userId &&
+    account.toolkit?.slug === pending.toolkit &&
+    account.auth_config?.id === pending.authConfigId &&
+    typeof account.id === 'string' &&
+    /^ca_[A-Za-z0-9_-]{1,128}$/u.test(account.id)
+    ? account.id
+    : undefined
+}
+
 export async function preparedPersonalKeyConfig(
   request: Request,
   toolkit: PersonalKeyToolkit,

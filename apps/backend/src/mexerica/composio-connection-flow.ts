@@ -18,20 +18,23 @@ import {
   connectLink,
   deleteComposioAccountWith,
   mintCompletionCode,
+  ownedComposioConnection,
   pendingConnections,
   ready,
+  reconnectComposioId,
   sha256,
   verifiedComposioAccount,
 } from './composio-connections'
 import {
   canCompletePersonalKey,
   definitivePersonalKeyRefusal,
+  findPersonalKeyAttemptAccount,
   personalKeyNeedsSetup,
   preparedPersonalKeyConfig,
   redactPersonalKeyError,
   requirePersonalKeyConfig,
-  waitsForRestrictedDispatch,
 } from './composio-personal-key'
+import { isRestrictedCatalogToolkit } from './composio-project-tools'
 
 import type {
   Catalog,
@@ -59,7 +62,15 @@ export function createComposioConnectionStore(
       throw redactPersonalKeyError(error)
     })
 
-  const { revokePending, retire, recordAccount, removeAll } = composioRevoker(deleteAccount)
+  const { revokePending, retire, recordAccount, removeAll } = composioRevoker(
+    deleteAccount,
+    (pending) =>
+      findPersonalKeyAttemptAccount(
+        request,
+        pending,
+        composioUserIdFor(pending.teamId, pending.userId),
+      ),
+  )
 
   async function start(args: {
     teamId: string
@@ -67,6 +78,7 @@ export function createComposioConnectionStore(
     toolkit: string
     reconnect?: string
     personalKey?: true
+    projectCandidate?: true
   }) {
     const callbackUrl = composioConnectionCallbackUrl()
 
@@ -77,29 +89,14 @@ export function createComposioConnectionStore(
         'Connecting catalog services is not configured on this server',
       )
     }
-    const { teamId, userId, toolkit, personalKey } = args
+    const { teamId, userId, toolkit, personalKey, projectCandidate } = args
     const prepared = personalKey && requirePersonalKeyConfig(keyConfigs, toolkit)
 
-    if (!prepared && waitsForRestrictedDispatch(toolkit)) {
+    if (!prepared && !projectCandidate && isRestrictedCatalogToolkit(toolkit)) {
       throw personalKeyNeedsSetup()
     }
     await ready()
-    let reconnectOf: ObjectId | undefined
-
-    if (args.reconnect !== undefined) {
-      const existing = ObjectId.isValid(args.reconnect)
-        ? await composioConnections().findOne({
-            _id: new ObjectId(args.reconnect),
-            teamId,
-            userId,
-          })
-        : null
-
-      if (!existing || existing.toolkit !== toolkit) {
-        throw new AppError(404, 'composio_connection_not_found', 'Connection not found')
-      }
-      reconnectOf = existing._id
-    }
+    const reconnectOf = await reconnectComposioId(args)
     await revokePending({}, EXPIRED_SWEEP_BATCH)
     const service = await catalog.findService(toolkit)
 
@@ -121,7 +118,10 @@ export function createComposioConnectionStore(
       serviceName: service.name,
       composioAccountId: '',
       authConfigId,
-      ...(personalKey ? { personalKey, codeHash: '' } : {}),
+      ...(projectCandidate ? { projectCandidate } : {}),
+      ...(personalKey
+        ? { personalKey, codeHash: '', personalKeyAlias: `mx-${randomBytes(16).toString('hex')}` }
+        : {}),
       ...(reconnectOf ? { reconnectOf } : {}),
       openedAt,
       expiresAt,
@@ -135,6 +135,7 @@ export function createComposioConnectionStore(
         auth_config_id: authConfigId,
         user_id: composioUserIdFor(teamId, userId),
         callback_url: `${callbackUrl}?state=${state}`,
+        ...(reserved.personalKeyAlias ? { alias: reserved.personalKeyAlias } : {}),
       },
     ).catch(async (error: unknown) => {
       if (!personalKey || definitivePersonalKeyRefusal(error)) {
@@ -248,6 +249,7 @@ export function createComposioConnectionStore(
       composioUserId: composioUserIdFor(pending.teamId, pending.userId),
       composioAccountId: pending.composioAccountId,
       authConfigId: pending.authConfigId,
+      ...(pending.projectCandidate || pending.personalKey ? { projectCandidate: true } : {}),
       identity: verified.identity,
       status: 'active',
       createdAt: now,
@@ -268,9 +270,7 @@ export function createComposioConnectionStore(
   }
 
   async function remove(teamId: string, userId: string, id: string) {
-    const connection = ObjectId.isValid(id)
-      ? await composioConnections().findOne({ _id: new ObjectId(id), teamId, userId })
-      : null
+    const connection = await ownedComposioConnection(teamId, userId, id)
 
     if (!connection) {
       throw new AppError(404, 'composio_connection_not_found', 'Connection not found')

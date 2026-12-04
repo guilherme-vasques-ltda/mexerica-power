@@ -1,5 +1,7 @@
 import { createHash, randomBytes } from 'node:crypto'
 
+import { ObjectId } from 'mongodb'
+
 import { publicBackendUrl } from '@/lib/claude-code-preview/runtime-backend-url'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
@@ -7,7 +9,7 @@ import { AppError } from '@/lib/errors'
 import { requirePersonalKeyMasking } from './composio-personal-key'
 
 import type { createComposioCatalog } from './composio-catalog'
-import type { ObjectId } from 'mongodb'
+import type { ComposioProject } from './composio-project-tools'
 
 export type ComposioConnection = {
   _id: ObjectId
@@ -19,6 +21,8 @@ export type ComposioConnection = {
   composioUserId: string
   composioAccountId: string
   authConfigId: string
+  projectCandidate?: true
+  projectBinding?: { revision: string; project: ComposioProject }
   identity: string | null
   status: 'active' | 'needs_reconnect'
   createdAt: Date
@@ -33,7 +37,9 @@ export type PendingConnection = {
   serviceName: string
   composioAccountId: string
   authConfigId: string
+  projectCandidate?: true
   personalKey?: true
+  personalKeyAlias?: string
   personalKeyCodeHash?: string
   reconnectOf?: ObjectId
   codeHash?: string
@@ -63,6 +69,44 @@ export const composioConnections = () =>
   db().collection<ComposioConnection>('mexerica_composio_connections')
 export const pendingConnections = () =>
   db().collection<PendingConnection>('mexerica_composio_connection_pending')
+
+export async function ownedComposioConnection(teamId: string, userId: string, id: string) {
+  return ObjectId.isValid(id)
+    ? composioConnections().findOne({ _id: new ObjectId(id), teamId, userId })
+    : null
+}
+
+export async function reconnectComposioId(args: {
+  teamId: string
+  userId: string
+  toolkit: string
+  reconnect?: string
+}) {
+  if (args.reconnect === undefined) return
+  const connection = await ownedComposioConnection(args.teamId, args.userId, args.reconnect)
+
+  if (connection?.toolkit !== args.toolkit) {
+    throw new AppError(404, 'composio_connection_not_found', 'Connection not found')
+  }
+
+  return connection._id
+}
+
+export async function activeComposioAccount(request: Request, connection: ComposioConnection) {
+  const account = await request<{
+    status?: string
+    user_id?: string
+    toolkit?: { slug?: string }
+    auth_config?: { id?: string }
+  }>('GET', `/connected_accounts/${encodeURIComponent(connection.composioAccountId)}`)
+
+  return (
+    account?.status === 'ACTIVE' &&
+    account.user_id === connection.composioUserId &&
+    account.toolkit?.slug === connection.toolkit &&
+    account.auth_config?.id === connection.authConfigId
+  )
+}
 
 let indexes: Promise<unknown> | undefined
 

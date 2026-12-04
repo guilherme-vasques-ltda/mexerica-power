@@ -14,6 +14,7 @@ import {
 } from './composio-actions'
 import { createComposioCatalog } from './composio-catalog'
 import { namedViews } from './composio-connection-routes'
+import { projectAction, projectToolSlug, trustedProject } from './composio-project-tools'
 
 import type { CatalogBot } from './composio-actions'
 import type { ComposioConnection } from './composio-connections'
@@ -116,6 +117,16 @@ export function createComposioActionRoutes(
     if (!body.connection) return required(bot)
     await actions.rateLimit(bot)
     const connection = await actions.reachable(bot, body.connection)
+    const project = trustedProject(connection)
+
+    if (project) {
+      const slug = projectToolSlug(project)
+
+      return c.json({
+        connection: await named(bot, connection),
+        actions: [{ slug, name: slug, description: 'Read only from this connection’s project' }],
+      })
+    }
     const page = await catalog.listActions(connection.toolkit, { q: body.query })
 
     return c.json({
@@ -136,6 +147,21 @@ export function createComposioActionRoutes(
     await actions.rateLimit(bot)
     if (!id) return required(bot, (await actions.tool(slug)).toolkit.slug)
     const connection = await actions.reachable(bot, connectionId.parse(id))
+    const project = trustedProject(connection)
+
+    if (project) {
+      const action = projectAction(project, slug, {})
+
+      return c.json({
+        connection: await named(bot, connection),
+        action: {
+          slug: action.slug,
+          name: action.slug,
+          description: 'Read only from this connection’s project',
+          inputSchema: { type: 'object', additionalProperties: false },
+        },
+      })
+    }
     const action = await actions.tool(slug)
 
     if (action.toolkit.slug !== connection.toolkit) {

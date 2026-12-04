@@ -14,7 +14,10 @@ const backoff = (attempts: number) => Math.min(MAX_BACKOFF_MS, 60_000 * 2 ** att
  * Revocations at Composio that only disappear here once Composio confirms them, so an
  * outage never leaves an authorized account without a reference to retry.
  */
-export function composioRevoker(deleteAccount: (accountId: string) => Promise<void>) {
+export function composioRevoker(
+  deleteAccount: (accountId: string) => Promise<void>,
+  findAttemptAccount: (pending: PendingConnection) => Promise<string | undefined>,
+) {
   /** Tries again later, with a growing wait, so one failing account never blocks the rest. */
   async function later(row: Pick<PendingConnection, '_id' | 'attempts'>) {
     const attempts = (row.attempts ?? 0) + 1
@@ -64,28 +67,52 @@ export function composioRevoker(deleteAccount: (accountId: string) => Promise<vo
           ],
         },
         { $set: { revokingAt: new Date() } },
+        { returnDocument: 'after' },
       )
 
       if (!claimed) continue
-      if (!row.composioAccountId) {
-        if ((row.openedAt?.getTime() ?? 0) < now - OPEN_GRACE_MS) {
+      if (!claimed.composioAccountId) {
+        if (claimed.personalKey) {
+          await reconcileMissingAccount(claimed)
+        } else if ((row.openedAt?.getTime() ?? 0) < now - OPEN_GRACE_MS) {
           await pendingConnections().deleteOne({ _id: row._id, composioAccountId: '' })
         } else {
           await pendingConnections().updateOne({ _id: row._id }, { $unset: { revokingAt: '' } })
         }
         continue
       }
-      if (await composioConnections().findOne({ composioAccountId: row.composioAccountId })) {
-        await pendingConnections().deleteOne({ _id: row._id })
+      if (await composioConnections().findOne({ composioAccountId: claimed.composioAccountId })) {
+        await pendingConnections().deleteOne({ _id: claimed._id })
         continue
       }
       try {
-        await deleteAccount(row.composioAccountId)
-        await pendingConnections().deleteOne({ _id: row._id })
+        await deleteAccount(claimed.composioAccountId)
+        await pendingConnections().deleteOne({ _id: claimed._id })
       } catch {
-        await later(row)
+        await later(claimed)
       }
     }
+  }
+
+  async function reconcileMissingAccount(pending: PendingConnection) {
+    const id = await findAttemptAccount(pending).catch(() => undefined)
+
+    if (!id) {
+      await later(pending)
+
+      return
+    }
+    const claimed = await pendingConnections().findOneAndUpdate(
+      {
+        _id: pending._id,
+        composioAccountId: '',
+        revokingAt: pending.revokingAt,
+      },
+      { $set: { composioAccountId: id } },
+      { returnDocument: 'after' },
+    )
+
+    if (claimed) await retire(claimed)
   }
 
   /** An attempt that will not become a connection: revoked now, or kept to retry. */

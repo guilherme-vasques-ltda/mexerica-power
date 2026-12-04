@@ -1100,6 +1100,8 @@
   "GET /teams/:teamId/composio-connections": "member",
   "POST /teams/:teamId/composio-connections/start": "member",
   "POST /teams/:teamId/composio-connections/start-personal-key": "member",
+  "POST /teams/:teamId/composio-connections/start-project": "member",
+  "POST /teams/:teamId/composio-connections/:id/project": "member",
   "POST /teams/:teamId/composio-connections/complete": "member",
   "DELETE /teams/:teamId/composio-connections/:id": "member",
   "GET /teams/:teamId/composio-catalog-actions/connections": "member",

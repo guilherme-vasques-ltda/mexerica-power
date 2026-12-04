@@ -58,7 +58,12 @@ export function reserveSlot(slot: PendingConnection) {
     }
     if (
       (await pendingConnections().countDocuments(
-        { teamId, userId, cancelled: { $ne: true }, expiresAt: { $gt: new Date() } },
+        {
+          teamId,
+          userId,
+          cancelled: { $ne: true },
+          $or: [{ expiresAt: { $gt: new Date() } }, { personalKey: true, composioAccountId: '' }],
+        },
         { session },
       )) >= MAX_PENDING_PER_MEMBER
     ) {

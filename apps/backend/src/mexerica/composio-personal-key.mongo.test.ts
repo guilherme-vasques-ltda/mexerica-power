@@ -34,12 +34,16 @@ function harness(configs: PersonalKeyConfigs = {}) {
   let linkStatus = 200
   let masking: unknown = true
   let deleted = false
+  let accountsForReconciliation: unknown[] = []
   const request = <T>(method: string, path: string, body?: unknown): Promise<T> => {
     calls.push({ method, path, body })
     if (method === 'GET' && path === '/org/project/config') {
       return masking instanceof Error
         ? Promise.reject(masking)
         : Promise.resolve({ mask_secret_keys_in_connected_account: masking } as T)
+    }
+    if (method === 'GET' && path.startsWith('/connected_accounts?')) {
+      return Promise.resolve({ items: accountsForReconciliation } as T)
     }
     if (path.startsWith('/auth_configs/')) {
       const id = path.slice('/auth_configs/'.length)
@@ -119,6 +123,7 @@ function harness(configs: PersonalKeyConfigs = {}) {
     app,
     calls,
     request,
+    sweep: store.sweep,
     setScheme: (value: string) => {
       scheme = value
     },
@@ -133,6 +138,9 @@ function harness(configs: PersonalKeyConfigs = {}) {
     },
     setMasking: (value: unknown) => {
       masking = value
+    },
+    setAccountsForReconciliation: (rows: unknown[]) => {
+      accountsForReconciliation = rows
     },
     wasDeleted: () => deleted,
   }
@@ -324,5 +332,46 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Composio hosted personal key', (
       '/org/project/config',
       '/connected_accounts/ca_fixture',
     ])
+  })
+
+  test('retains an ambiguous attempt until its exact account can be safely revoked', async () => {
+    const h = harness({ posthog: 'ac_posthog' })
+
+    h.failLink(503)
+    expect(
+      (await h.app().request('/connections/start-personal-key', post({ toolkit: 'posthog' })))
+        .status,
+    ).toBe(503)
+    const pending = (await pendingConnections().findOne({ teamId: team }))!
+    const link = h.calls.find(({ path }) => path === '/connected_accounts/link')
+
+    expect(link?.body).toMatchObject({ alias: pending.personalKeyAlias })
+    const retriable = () =>
+      pendingConnections().updateOne(
+        { _id: pending._id },
+        { $set: { expiresAt: new Date(0), nextAttemptAt: new Date(0) } },
+      )
+    const account = {
+      id: 'ca_fixture',
+      user_id: `${team}:${owner}`,
+      toolkit: { slug: 'posthog' },
+      auth_config: { id: 'ac_posthog' },
+    }
+
+    for (const row of [
+      { ...account, alias: 'other-attempt' },
+      { ...account, alias: pending.personalKeyAlias, user_id: `${team}:${other}` },
+    ]) {
+      h.setAccountsForReconciliation([row])
+      await retriable()
+      await h.sweep()
+      expect(await pendingConnections().countDocuments({ teamId: team })).toBe(1)
+      expect(h.wasDeleted()).toBe(false)
+    }
+    h.setAccountsForReconciliation([{ ...account, alias: pending.personalKeyAlias }])
+    await retriable()
+    await h.sweep()
+    expect(h.wasDeleted()).toBe(true)
+    expect(await pendingConnections().countDocuments({ teamId: team })).toBe(0)
   })
 })
