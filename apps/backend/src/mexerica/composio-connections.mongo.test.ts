@@ -32,6 +32,7 @@ type Account = {
 
 let accounts = new Map<string, Account>()
 let deleted: string[] = []
+let failDeletes = false
 let nextAccount = 0
 let linkHost = 'connect.composio.dev'
 let identityForNext: string | undefined
@@ -65,6 +66,7 @@ const request = <T>(method: string, path: string, body?: unknown): Promise<T> =>
     const id = decodeURIComponent(match[1])
 
     if (method === 'DELETE') {
+      if (failDeletes) return Promise.reject(new AppError(502, 'composio_request_failed', 'down'))
       deleted.push(id)
       accounts.delete(id)
 
@@ -178,6 +180,7 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
   beforeEach(async () => {
     accounts = new Map()
     deleted = []
+    failDeletes = false
     linkHost = 'connect.composio.dev'
     identityForNext = undefined
     await composioConnections().deleteMany({ teamId: team })
@@ -428,5 +431,38 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
 
     expect(refused.status).toBe(409)
     expect(deleted).toContain(again.accountId)
+  })
+  test('when Composio cannot revoke, the reference is kept and the next sweep revokes it', async () => {
+    const abandoned = await connect(alice, 'notion')
+    const pending = db().collection('mexerica_composio_connection_pending')
+
+    await pending.updateOne({ _id: abandoned.state } as never, { $set: { expiresAt: new Date(0) } })
+    failDeletes = true
+    await connect(bob, 'airtable')
+    expect(await pending.countDocuments({ _id: abandoned.state } as never)).toBe(1)
+
+    failDeletes = false
+    await connect(bob, 'airtable')
+    expect(deleted).toContain(abandoned.accountId)
+    expect(await pending.countDocuments({ _id: abandoned.state } as never)).toBe(0)
+  })
+
+  test('two reconnections of the same connection at once replace it only once', async () => {
+    const first = await connect(alice, 'notion', { identity: 'workspace-a' })
+    const saved = (await (await complete(first.app, first.state, first.code)).json()) as {
+      id: string
+    }
+    const one = await connect(alice, 'notion', { identity: 'workspace-a', reconnect: saved.id })
+    const two = await connect(alice, 'notion', { identity: 'workspace-a', reconnect: saved.id })
+    const statuses = (
+      await Promise.all([
+        complete(one.app, one.state, one.code),
+        complete(two.app, two.state, two.code),
+      ])
+    ).map((each) => each.status)
+
+    expect(statuses.sort()).toEqual([200, 409])
+    expect(await composioConnections().countDocuments({ userId: alice, teamId: team })).toBe(1)
+    expect(deleted).toContain(first.accountId)
   })
 })

@@ -19,6 +19,7 @@ export type ComposioConnection = {
   authConfigId: string
   identity: string | null
   status: 'active' | 'needs_reconnect'
+  replacedBy?: ObjectId
   createdAt: Date
   updatedAt: Date
 }

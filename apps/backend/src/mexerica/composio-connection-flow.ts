@@ -38,7 +38,6 @@ export function createComposioConnectionStore(
   const authConfig = deps.authConfigId ?? composioAuthConfigId
 
   const deleteAccount = (accountId: string) => deleteComposioAccountWith(request, accountId)
-  const deleteQuietly = (accountId: string) => deleteAccount(accountId).catch(() => {})
 
   async function revokePending(filter: Record<string, unknown>, limit = 0) {
     const rows = await pendingConnections()
@@ -48,9 +47,27 @@ export function createComposioConnectionStore(
       .toArray()
 
     for (const row of rows) {
-      if (await pendingConnections().findOneAndDelete({ _id: row._id })) {
-        await deleteQuietly(row.composioAccountId)
+      try {
+        await deleteAccount(row.composioAccountId)
+        await pendingConnections().deleteOne({ _id: row._id })
+      } catch {
+        // Kept until Composio confirms; the next sweep tries again.
       }
+    }
+  }
+
+  /** Revokes an account no record holds; when Composio fails, a sweep retries it later. */
+  async function revokeLater(pending: PendingConnection) {
+    try {
+      await deleteAccount(pending.composioAccountId)
+    } catch {
+      const { codeHash: _, ...rest } = pending
+
+      await pendingConnections().replaceOne(
+        { _id: pending._id },
+        { ...rest, expiresAt: new Date(0) },
+        { upsert: true },
+      )
     }
   }
 
@@ -187,7 +204,7 @@ export function createComposioConnectionStore(
     const verified = await verifiedAccount(pending)
 
     if (!verified) {
-      await deleteQuietly(pending.composioAccountId)
+      await revokeLater(pending)
       throw new AppError(400, 'composio_not_connected', 'The account was not connected')
     }
     const now = new Date()
@@ -213,18 +230,41 @@ export function createComposioConnectionStore(
         'Another account was connected; add it as a new connection instead',
       )
     }
+    const id = new ObjectId()
+    const claimed =
+      sameAccount && previous
+        ? await composioConnections().findOneAndUpdate(
+            {
+              _id: previous._id,
+              composioAccountId: previous.composioAccountId,
+              replacedBy: { $exists: false },
+            },
+            { $set: { replacedBy: id } },
+          )
+        : null
+
+    if (sameAccount && !claimed) {
+      await revokeLater(pending)
+      throw new AppError(409, 'composio_connection_changed', 'The connection changed; try again')
+    }
     if (
       (await composioConnections().countDocuments({
         teamId: pending.teamId,
         userId: pending.userId,
-        ...(sameAccount && previous ? { _id: { $ne: previous._id } } : {}),
+        ...(claimed ? { _id: { $ne: claimed._id } } : {}),
       })) >= MAX_CONNECTIONS_PER_MEMBER
     ) {
-      await deleteQuietly(pending.composioAccountId)
+      if (claimed) {
+        await composioConnections().updateOne(
+          { _id: claimed._id, replacedBy: id },
+          { $unset: { replacedBy: '' } },
+        )
+      }
+      await revokeLater(pending)
       throw new AppError(409, 'composio_connection_limit', 'Too many catalog connections')
     }
     const connection: ComposioConnection = {
-      _id: new ObjectId(),
+      _id: id,
       teamId: pending.teamId,
       userId: pending.userId,
       space: 'personal',
@@ -240,13 +280,17 @@ export function createComposioConnectionStore(
     }
 
     await composioConnections().insertOne(connection)
-    if (previous && sameAccount) {
-      const removed = await composioConnections().findOneAndDelete({
-        _id: previous._id,
-        composioAccountId: previous.composioAccountId,
-      })
-
-      if (removed) await deleteQuietly(previous.composioAccountId)
+    if (claimed) {
+      try {
+        await deleteAccount(claimed.composioAccountId)
+        await composioConnections().deleteOne({ _id: claimed._id, replacedBy: id })
+      } catch {
+        // The old record stays, to be reconnected or deleted, until Composio confirms.
+        await composioConnections().updateOne(
+          { _id: claimed._id, replacedBy: id },
+          { $set: { status: 'needs_reconnect', updatedAt: now }, $unset: { replacedBy: '' } },
+        )
+      }
     } else if (previous) {
       await composioConnections().updateOne(
         { _id: previous._id, composioAccountId: previous.composioAccountId },
