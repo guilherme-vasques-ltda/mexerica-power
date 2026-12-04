@@ -26,7 +26,7 @@ import { AppError } from '@/lib/errors'
 import { requestOrigin } from '@/lib/request-origin'
 import { getTeamMembers } from '@/lib/identity'
 import { logError } from '@/lib/observability'
-import { SESSION_TUNNEL_CLOSE_REVOKED, watchSessionRevocation } from '@/mexerica/session-tunnels'
+import { SESSION_TUNNEL_CLOSE_REVOKED, guardSessionTunnel } from '@/mexerica/session-tunnels'
 import { zv } from '@/lib/validate'
 
 import { agent } from './router'
@@ -37,6 +37,7 @@ import type { LocalRuntimeStatus } from '@/lib/agent/devices/local-runtime/proto
 import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { NuphosTeamMember } from '@/lib/identity'
 import type { RequestOrigin } from '@/lib/request-origin'
+import type { SessionTunnelGuard } from '@/mexerica/session-tunnels'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 import type { WSContext } from 'hono/ws'
@@ -115,57 +116,56 @@ export function runtimeTunnelEvents(
   deps: TunnelHolderDeps,
   /** The app opening this tunnel, from `x-atlas-client`; recorded on its presence. */
   client?: string,
-  /** The sign-in session that opened it: revoking that session closes the tunnel. */
+  /** The sign-in session that opened it: the tunnel opens only while it lives, and ends with it. */
   sessionId?: string,
+  guardOptions?: Omit<Parameters<typeof guardSessionTunnel>[3], 'bus'>,
 ) {
   let tunnel: Promise<RuntimeTunnel | undefined> | undefined
-  let stopWatching: Promise<() => void> | undefined
+  let guard: Promise<SessionTunnelGuard> | undefined
 
   return {
     onOpen: (_event: Event, ws: WSContext) => {
       const raw = ws.raw as { getBufferedAmount?: () => number } | undefined
       let backlog = 0
+      const revoked = () => {
+        ws.close(SESSION_TUNNEL_CLOSE_REVOKED, 'This sign-in was revoked')
+      }
 
-      if (sessionId)
-        stopWatching = watchSessionRevocation(
-          userId,
-          sessionId,
-          () => {
-            ws.close(SESSION_TUNNEL_CLOSE_REVOKED, 'This sign-in was revoked')
-          },
-          deps.bus,
-        ).catch((error: unknown) => {
-          logError('mexerica.session_tunnels.watch_failed', error, {
+      guard = sessionId
+        ? guardSessionTunnel(userId, sessionId, revoked, { ...guardOptions, bus: deps.bus })
+        : undefined
+      tunnel = (guard ?? Promise.resolve({ live: true }))
+        .then(({ live }) => {
+          if (!live) {
+            revoked()
+
+            return undefined
+          }
+
+          return attachRuntimeTunnel(
+            userId,
+            deviceId,
+            {
+              send: (frame) => {
+                backlog = Math.max(backlog, raw?.getBufferedAmount?.() ?? 0)
+                ws.send(JSON.stringify(frame))
+              },
+              close: (code, reason) => {
+                ws.close(code, reason)
+              },
+              backlog: () => backlog,
+            },
+            deps,
+            client,
+          )
+        })
+        .catch((error: unknown): undefined => {
+          logError('agent.local_runtime.tunnel_open_failed', error, {
             user_id: userId,
             device_id: deviceId,
           })
           ws.close(1011, 'Could not open the runtime tunnel')
-
-          return () => {}
         })
-
-      tunnel = attachRuntimeTunnel(
-        userId,
-        deviceId,
-        {
-          send: (frame) => {
-            backlog = Math.max(backlog, raw?.getBufferedAmount?.() ?? 0)
-            ws.send(JSON.stringify(frame))
-          },
-          close: (code, reason) => {
-            ws.close(code, reason)
-          },
-          backlog: () => backlog,
-        },
-        deps,
-        client,
-      ).catch((error: unknown): undefined => {
-        logError('agent.local_runtime.tunnel_open_failed', error, {
-          user_id: userId,
-          device_id: deviceId,
-        })
-        ws.close(1011, 'Could not open the runtime tunnel')
-      })
     },
     onMessage: (event: MessageEvent) => {
       if (typeof event.data !== 'string') return
@@ -176,9 +176,12 @@ export function runtimeTunnelEvents(
       })
     },
     onClose: (event: CloseEvent) => {
-      void stopWatching?.then((stop) => {
-        stop()
-      })
+      void guard?.then(
+        ({ stop }) => {
+          stop()
+        },
+        () => undefined,
+      )
       void tunnel?.then((attached) => {
         attached?.closed(event.code, event.reason)
       })

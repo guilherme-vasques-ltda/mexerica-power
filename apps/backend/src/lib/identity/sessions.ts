@@ -131,25 +131,39 @@ export async function revokeUserSession(userId: string, id: string): Promise<boo
   const { deletedCount } = await userSessions().deleteOne({ _id: new ObjectId(id), userId })
 
   if (deletedCount !== 1) return false
-  await closeSessionTunnels(userId, { sessionId: id })
+  await closeSessionTunnels(userId, [id])
 
   return true
+}
+
+/**
+ * Deletes the matching sessions one by one, so the tunnels closed are exactly
+ * those of sessions that ended here, never of a sign-in made meanwhile.
+ */
+async function revokeSessions(userId: string, filter: Record<string, unknown>): Promise<number> {
+  const ended: string[] = []
+
+  for (;;) {
+    const doc = await userSessions().findOneAndDelete(
+      { ...filter, userId },
+      { projection: { _id: 1 } },
+    )
+
+    if (!doc) break
+    ended.push(doc._id.toHexString())
+  }
+  if (ended.length) await closeSessionTunnels(userId, ended)
+
+  return ended.length
 }
 
 /** Signs out every other device; returns how many sessions ended. */
 export async function revokeOtherUserSessions(userId: string, keepId: string): Promise<number> {
   if (!ObjectId.isValid(keepId)) return 0
-  const { deletedCount } = await userSessions().deleteMany({
-    userId,
-    _id: { $ne: new ObjectId(keepId) },
-  })
 
-  await closeSessionTunnels(userId, { except: keepId })
-
-  return deletedCount
+  return await revokeSessions(userId, { _id: { $ne: new ObjectId(keepId) } })
 }
 
 export async function revokeAllUserSessions(userId: string): Promise<void> {
-  await userSessions().deleteMany({ userId })
-  await closeSessionTunnels(userId, {})
+  await revokeSessions(userId, {})
 }
