@@ -172,12 +172,17 @@ private extension WidgetBot {
 private struct WidgetFace: View {
     let bot: WidgetBot
     let size: CGFloat
+    @Environment(\.redactionReasons) private var redaction
+    @Environment(\.showsWidgetContainerBackground) private var onHomeScreen
 
     var body: some View {
+        let shielded = WidgetText.shielded(redaction, onHomeScreen: onHomeScreen)
         Circle()
-            .fill(Theme.avatarBackground(bot.avatarBackground))
+            .fill(shielded ? Theme.widgetBubble : Theme.avatarBackground(bot.avatarBackground))
             .overlay {
-                if BotAvatars.enabled, let asset = bot.avatar.flatMap(BotAvatars.asset(named:)) {
+                if shielded {
+                    EmptyView()
+                } else if BotAvatars.enabled, let asset = bot.avatar.flatMap(BotAvatars.asset(named:)) {
                     Image(asset).resizable().widgetAccentedRenderingMode(.desaturated)
                         .scaledToFit().padding(size * 0.075)
                 } else if let logo = BotAvatars.runtimeLogo(bot.runtime) {
@@ -219,10 +224,17 @@ private struct PostBubble: View {
         .shadow(color: .black.opacity(0.10), radius: 2, y: 1)
     }
 
-    private var text: String { WidgetText.post(bot, locked: redaction.contains(.privacy)) }
+    @Environment(\.showsWidgetContainerBackground) private var onHomeScreen
+    private var text: String { WidgetText.post(bot, locked: WidgetText.shielded(redaction, onHomeScreen: onHomeScreen)) }
 }
 
 private enum WidgetText {
+    /// Locked, or away from the Home Screen (StandBy, an iPad's Lock Screen, where the container background is gone),
+    /// a widget shows only state, whatever the person allowed for sensitive data while locked.
+    static func shielded(_ redaction: RedactionReasons, onHomeScreen: Bool) -> Bool {
+        redaction.contains(.privacy) || !onHomeScreen
+    }
+
     static func status(_ bot: WidgetBot) -> String {
         switch bot.state {
         case .waiting: String(localized: "Needs your input")
@@ -293,6 +305,7 @@ struct BotsWidgetView: View {
 private struct SmallBot: View {
     let bot: WidgetBot
     @Environment(\.redactionReasons) private var redaction
+    @Environment(\.showsWidgetContainerBackground) private var onHomeScreen
 
     var body: some View {
         PostBubble(bot: bot, lines: 4)
@@ -304,7 +317,7 @@ private struct SmallBot: View {
             .clipped()
             .containerBackground(Theme.widgetCard, for: .widget)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(WidgetText.label(bot, locked: redaction.contains(.privacy)))
+            .accessibilityLabel(WidgetText.label(bot, locked: WidgetText.shielded(redaction, onHomeScreen: onHomeScreen)))
     }
 }
 
@@ -312,6 +325,7 @@ private struct SmallBot: View {
 private struct Column: View {
     let bot: WidgetBot
     @Environment(\.redactionReasons) private var redaction
+    @Environment(\.showsWidgetContainerBackground) private var onHomeScreen
 
     var body: some View {
         VStack(spacing: 4) {
@@ -327,7 +341,7 @@ private struct Column: View {
                             .widgetAccentable()
                     }
                 }
-            Text(verbatim: bot.name)
+            Text(verbatim: WidgetText.shielded(redaction, onHomeScreen: onHomeScreen) ? " " : bot.name)
                 .privacySensitive()
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.heading)
@@ -337,7 +351,7 @@ private struct Column: View {
         // 112pt as designed, narrower where three would not fit inside the 8pt edges.
         .frame(maxWidth: 112)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(WidgetText.label(bot, locked: redaction.contains(.privacy)))
+        .accessibilityLabel(WidgetText.label(bot, locked: WidgetText.shielded(redaction, onHomeScreen: onHomeScreen)))
     }
 
     private var dot: Color? {
