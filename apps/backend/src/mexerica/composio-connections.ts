@@ -42,6 +42,8 @@ export type PendingConnection = {
   cancelled?: boolean
   attempts?: number
   nextAttemptAt?: Date
+  /** A sweep is revoking it at Composio; it can no longer become a connection. */
+  revokingAt?: Date
 }
 
 export type Request = <T>(method: string, path: string, body?: unknown) => Promise<T>
@@ -73,11 +75,15 @@ async function dropPendingTtl() {
   }
 }
 
+/** Replaces an attempt index an earlier build created with a TTL. */
+export const migratePendingIndexes = () =>
+  dropPendingTtl().then(() => pendingConnections().createIndex({ expiresAt: 1 }))
+
 export function ready() {
   indexes ??= Promise.all([
     composioConnections().createIndex({ teamId: 1, userId: 1, toolkit: 1, createdAt: 1 }),
     composioConnections().createIndex({ composioAccountId: 1 }, { unique: true }),
-    dropPendingTtl().then(() => pendingConnections().createIndex({ expiresAt: 1 })),
+    migratePendingIndexes(),
     pendingConnections().createIndex({ teamId: 1, userId: 1 }),
     pendingConnections().createIndex({ nextAttemptAt: 1, expiresAt: 1 }),
   ]).catch((error: unknown) => {
