@@ -161,7 +161,11 @@ export function createComposioActionRoutes(
     const bot = c.get('catalogBot')
     const body = c.req.valid('json')
 
-    if (!body.connection) return required(bot, (await actions.tool(body.action)).toolkit.slug)
+    if (!body.connection) {
+      await actions.rateLimit(bot)
+
+      return required(bot, (await actions.tool(body.action)).toolkit.slug)
+    }
     const done = await actions.execute(bot, {
       connection: body.connection,
       action: body.action,

@@ -46,6 +46,7 @@ let tools = new Map<string, Tool>()
 let executed: { slug: string; body: Record<string, unknown> }[] = []
 let result: unknown = { successful: true, data: { ok: true }, error: null }
 let startedBeforeDispatch = 0
+let toolLookups = 0
 
 const request = <T>(method: string, path: string, body?: unknown): Promise<T> => {
   const account = /^\/connected_accounts\/(.+)$/u.exec(path)?.[1]
@@ -60,6 +61,7 @@ const request = <T>(method: string, path: string, body?: unknown): Promise<T> =>
   const toolSlug = /^\/tools\/([^/]+)$/u.exec(path)?.[1]
 
   if (method === 'GET' && toolSlug) {
+    toolLookups++
     const found = tools.get(decodeURIComponent(toolSlug))
 
     return found
@@ -562,5 +564,16 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
         .collection('mexerica_connection_names')
         .deleteMany({ _id: `personal:${alice}:composio-notion` } as never)
     }
+  })
+  test('an action without a connection takes a slot before asking Composio about it', async () => {
+    await connection(alice, 'notion')
+    toolLookups = 0
+    let last = 200
+
+    for (let i = 0; i <= RATE_LIMIT_PER_MINUTE; i++) {
+      last = (await appFor().request('/execute', post({ action: 'NOTION_SEARCH' }))).status
+    }
+    expect(last).toBe(429)
+    expect(toolLookups).toBe(RATE_LIMIT_PER_MINUTE)
   })
 })
