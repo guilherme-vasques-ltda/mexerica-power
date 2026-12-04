@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
+
+import { mexericaCloudFederation } from '../../mexerica/connector-availability'
 
 import { CLOUDFLARE_DEFAULT_SCOPE_ACCESS } from './constants'
 
@@ -20,7 +23,7 @@ export function useTokenProviderState() {
   const [tailscaleLabel, setTailscaleLabel] = useState('')
   const [tailscaleClientId, setTailscaleClientId] = useState('')
   const [tailscaleClientSecret, setTailscaleClientSecret] = useState('')
-  const [tailscaleFederated, setTailscaleFederated] = useState(true)
+  const [tailscaleFederated, setTailscaleFederated] = useState(mexericaCloudFederation.enabled)
   const [zeaburToken, setZeaburToken] = useState('')
   const [vantaLabel, setVantaLabel] = useState('')
   const [vantaClientId, setVantaClientId] = useState('')
