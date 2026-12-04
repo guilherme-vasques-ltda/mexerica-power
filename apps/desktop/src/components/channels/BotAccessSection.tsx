@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 
 import { t } from '../../i18n'
 import { takeBotAccessAsk, useBotAccessAsks } from '../../lib/botDetailsPanel'
+import { BotConnectionPolicies } from '../../mexerica/BotConnectionPolicies'
 import { BotGmailAccess } from '../../mexerica/BotGmailAccess'
 import { keepGmailProvider } from '../../mexerica/gmail-contract'
 import { useGmailAccounts } from '../../mexerica/use-gmail-accounts'
@@ -89,6 +90,7 @@ export function BotAccessSection({
               grant={gmail.grant}
             />
           )}
+          {teamId && botId && <BotConnectionPolicies teamId={teamId} botId={botId} />}
           {bypassControl && <BypassControlMenu bypassControl={bypassControl} hero={false} asRow />}
         </>
       ) : (

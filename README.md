@@ -138,6 +138,9 @@ What to know before you plan around it:
   `bun run dev` sets) is Desktop's starting endpoint and can still be changed.
 - **Google sign-in does not work on a self-hosted server.** It goes through a
   hosted web page that a self-hosted backend does not have.
+- **AWS by OIDC role and Tailscale by OIDC trust credential are off.** Their
+  setup is hidden in the clients and refused by the server until it names this
+  server's own issuer. Tailscale with its own OAuth client secret still works.
 - **A self-hosted Android session gets no push notifications**, only local ones.
 
 ## Connected accounts
@@ -292,7 +295,7 @@ releases, so:
 - Give every job a `timeout-minutes` and every pull-request workflow a
   `concurrency` group with `cancel-in-progress: true`. A hung simulator or a
   superseded run otherwise holds a runner for hours.
-- Never run a fork's pull request on a self-hosted runner (`instabox-*`). The
+- Never run a fork's pull request on a self-hosted runner. The
   repository is public, so that runner would execute anyone's code.
 
 A workflow added only to capture screenshots or a recording for a pull request
