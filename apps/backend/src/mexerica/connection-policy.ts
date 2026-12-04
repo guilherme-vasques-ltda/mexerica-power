@@ -1,0 +1,121 @@
+import { z } from 'zod'
+
+/** What an action does outside Mexerica. Every effect an action has must be allowed for it to run. */
+export const CONNECTION_EFFECTS = ['read', 'create', 'edit', 'delete'] as const
+export type ConnectionEffect = (typeof CONNECTION_EFFECTS)[number]
+
+/**
+ * none: the pair is closed. selected: only classified actions whose every effect is
+ * chosen. all: every action of this account, including new and unclassified ones,
+ * and only ever by an explicit choice.
+ */
+export type ConnectionPolicyMode = 'none' | 'selected' | 'all'
+
+export type ConnectionPolicy = {
+  mode: ConnectionPolicyMode
+  effects: ConnectionEffect[]
+  revision: number
+}
+
+/**
+ * How the server reaches the provider for this connection. dispatch: the server
+ * runs each action, so it can check its effects. handout: the bot receives the
+ * account's token, so no effect can be told apart.
+ */
+export type ConnectionReach = 'dispatch' | 'handout'
+
+/**
+ * The categories a choice can name: only where the server runs each action and
+ * has classified them. Elsewhere it is all actions or none, so no category is
+ * offered that would release nothing.
+ */
+export const applicableEffects = (connection: {
+  reach: ConnectionReach
+  classified?: boolean
+}): ConnectionEffect[] =>
+  connection.reach === 'dispatch' && connection.classified ? [...CONNECTION_EFFECTS] : []
+
+/**
+ * An action as the server classified it for the exact version it is about to run.
+ * effects null: not classified. verified: account, service and every extra rule
+ * of the call were checked. Nothing unverified runs, not even in the all-actions mode.
+ */
+export type ClassifiedAction = { effects: ConnectionEffect[] | null; verified: boolean }
+
+export type ConnectionDenial =
+  'not_granted' | 'empty_selection' | 'unclassified' | 'effect_not_allowed' | 'unverifiable'
+
+export type ConnectionDecision =
+  | { allowed: true; revision: number }
+  | { allowed: false; reason: ConnectionDenial; revision: number }
+
+export function decideConnectionAction(
+  policy: ConnectionPolicy | null,
+  action: ClassifiedAction,
+): ConnectionDecision {
+  const revision = policy?.revision ?? 0
+  const deny = (reason: ConnectionDenial): ConnectionDecision => ({
+    allowed: false,
+    reason,
+    revision,
+  })
+
+  if (!policy || policy.mode === 'none') return deny('not_granted')
+  if (policy.mode === 'selected' && !policy.effects.length) return deny('empty_selection')
+  if (!action.verified) return deny('unverifiable')
+  if (policy.mode === 'all') return { allowed: true, revision }
+  const effects = action.effects?.length ? action.effects : null
+
+  if (!effects) return deny('unclassified')
+  if (!effects.every((effect) => policy.effects.includes(effect))) {
+    return deny('effect_not_allowed')
+  }
+
+  return { allowed: true, revision }
+}
+
+const effect = z.enum(CONNECTION_EFFECTS)
+
+/** The write body. The mode is never inferred: a missing or unknown one is rejected. */
+export const connectionPolicyWrite = z.discriminatedUnion('mode', [
+  z.strictObject({
+    mode: z.literal('none'),
+    revision: z.number().int().nonnegative(),
+  }),
+  z.strictObject({
+    mode: z.literal('selected'),
+    effects: z.array(effect).max(CONNECTION_EFFECTS.length),
+    revision: z.number().int().nonnegative(),
+  }),
+  z.strictObject({
+    mode: z.literal('all'),
+    confirmAllActions: z.literal(true),
+    revision: z.number().int().nonnegative(),
+  }),
+])
+export type ConnectionPolicyWrite = z.infer<typeof connectionPolicyWrite>
+
+/** Normalizes a write into the stored policy shape, refusing effects the connection cannot tell apart. */
+export function policyFromWrite(
+  write: ConnectionPolicyWrite,
+  applicable: ConnectionEffect[],
+): Omit<ConnectionPolicy, 'revision'> | { unsupported: ConnectionEffect[] } {
+  if (write.mode !== 'selected') return { mode: write.mode, effects: [] }
+  const chosen = CONNECTION_EFFECTS.filter((e) => write.effects.includes(e))
+  const unsupported = chosen.filter((e) => !applicable.includes(e))
+
+  if (unsupported.length) return { unsupported }
+
+  return { mode: 'selected', effects: chosen }
+}
+
+/** Stable connection reference: the source and its own id, never a name or number. */
+export const connectionRef = z
+  .string()
+  .regex(/^(personal|mcp):[0-9a-f]{24}$/u)
+  .transform((value) => {
+    const [source, id] = value.split(':') as ['personal' | 'mcp', string]
+
+    return { key: value, source, id }
+  })
+export type ConnectionRef = z.output<typeof connectionRef>

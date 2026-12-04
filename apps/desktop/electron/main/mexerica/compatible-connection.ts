@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 
+import { randomUUID } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 
@@ -84,7 +85,18 @@ export function requireOpenCodeBridge(
     )
 }
 
-type CompatibleConnection = CustomProviderSaved & { type: CompatibleProtocol }
+export const credentialRef = Symbol('compatible credential reference')
+export type StoredCustomProvider = CustomProviderSaved & { [credentialRef]?: string }
+type CompatibleConnection = StoredCustomProvider & { type: CompatibleProtocol }
+type Binding = Pick<CompatibleConnection, 'type' | 'baseUrl'> & { key: string; ref: string }
+
+export function withCredentialRef(provider: StoredCustomProvider, ref: unknown) {
+  const next = { ...provider }
+
+  if (typeof ref === 'string') Object.defineProperty(next, credentialRef, { value: ref })
+
+  return next
+}
 
 export const isCompatibleProtocol = (type: unknown): type is CompatibleProtocol =>
   type === 'openai-chat' || type === 'anthropic-messages'
@@ -110,23 +122,32 @@ export async function storeProviderKey(store: KeyStore, account: string, key: st
 export function compatibleCredentials(
   store: KeyStore,
   legacyAccount: string,
-  savedConnection: () => CustomProviderSaved | undefined,
+  savedConnection: () => StoredCustomProvider | undefined,
 ) {
   const account = compatibleAccount(legacyAccount)
+  const bindings = async () => {
+    const raw = await store.get(account)
+    const parsed: unknown = JSON.parse(raw ?? '[]')
+
+    return (Array.isArray(parsed) ? parsed : []) as Binding[]
+  }
+  const attached = (saved: StoredCustomProvider | undefined, items: Binding[]) =>
+    saved?.[credentialRef]
+      ? items.find(
+          ({ type, baseUrl, ref }) =>
+            type === saved.type && baseUrl === saved.baseUrl && ref === saved[credentialRef],
+        )
+      : undefined
+
   const read = async (expected: CompatibleConnection) => {
     try {
       const saved = savedConnection()
 
       if (saved?.type !== expected.type || saved.baseUrl !== expected.baseUrl) return null
-      const raw = await store.get(account)
-      const { type, baseUrl, key } = JSON.parse(raw ?? '{}') as Record<string, unknown>
+      if (expected[credentialRef] && saved[credentialRef] !== expected[credentialRef]) return null
+      const key = attached(saved, await bindings())?.key
 
-      return type === expected.type &&
-        baseUrl === expected.baseUrl &&
-        typeof key === 'string' &&
-        PROVIDER_KEY_PATTERN.test(key)
-        ? key
-        : null
+      return typeof key === 'string' && PROVIDER_KEY_PATTERN.test(key) ? key : null
     } catch {
       return null
     }
@@ -134,11 +155,27 @@ export function compatibleCredentials(
 
   return {
     read,
-    save: async (connection: CompatibleConnection, key: string) => {
-      if (!key && !(await read(connection))) throw new Error('Enter the API key.')
-      const { type, baseUrl } = connection
+    save: async (
+      connection: CompatibleConnection,
+      key: string,
+      persist: (saved: StoredCustomProvider) => void,
+    ) => {
+      const saved = savedConnection()
 
-      if (key) await storeProviderKey(store, account, JSON.stringify({ type, baseUrl, key }))
+      if (!key) {
+        if (!(await read(connection))) throw new Error('Enter the API key.')
+        persist(withCredentialRef(connection, saved?.[credentialRef]))
+
+        return
+      }
+      const { type, baseUrl } = connection
+      const ref = randomUUID()
+      const previous = attached(saved, await bindings())
+      const next = { type, baseUrl, key, ref }
+
+      await storeProviderKey(store, account, JSON.stringify(previous ? [previous, next] : [next]))
+      persist(withCredentialRef(connection, ref))
+      await store.set(account, JSON.stringify([next])).catch(() => {})
     },
   }
 }

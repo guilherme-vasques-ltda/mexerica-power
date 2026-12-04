@@ -163,6 +163,58 @@ for (const protocol of ['openai-chat', 'anthropic-messages'] as const) {
         await assert.rejects(request(session).then((answer) => answer.text()))
       }
     }
+    echoType = 'application/json'
+    echo = `{"text":"${escaped}","text":"replacement"}`
+    await assert.rejects(request(session).then((answer) => answer.text()))
+
+    echoType = 'text/event-stream'
+    const delta = (part: string, index = 0) =>
+      anthropic
+        ? { type: 'content_block_delta', index, delta: { type: 'text_delta', text: part } }
+        : { choices: [{ index, delta: { content: part } }] }
+    const frame = (data: unknown) => `data: ${JSON.stringify(data)}\n\n`
+
+    for (const parts of [
+      [key.slice(0, 8), key.slice(8)],
+      [key.slice(0, 7), key.slice(7, 14), key.slice(14)],
+    ]) {
+      echo = parts.map((part) => frame(delta(part))).join('')
+      await assert.rejects(request(session).then((answer) => answer.text()))
+      echo = parts.map((part, index) => frame(delta(part, index + 1))).join('')
+      await assert.rejects(request(session).then((answer) => answer.text()))
+    }
+    echo = [base64.slice(0, 7), base64.slice(7, 14), base64.slice(14)]
+      .map((part, index) => frame(delta(part, index + 1)))
+      .join('')
+    await assert.rejects(request(session).then((answer) => answer.text()))
+    if (anthropic) {
+      echo =
+        frame({
+          type: 'content_block_start',
+          index: 0,
+          content_block: { type: 'text', text: key.slice(0, 7) },
+        }) + frame(delta(key.slice(7)))
+      await assert.rejects(request(session).then((answer) => answer.text()))
+      for (const parts of [
+        [key.slice(0, 8), key.slice(8)],
+        [key.slice(0, 7), key.slice(7, 14), key.slice(14)],
+      ]) {
+        echo = parts
+          .map((part, index) =>
+            [
+              frame({
+                type: 'content_block_start',
+                index,
+                content_block: { type: 'text', text: index > 0 ? 'not emitted by the SDK' : '' },
+              }),
+              frame(delta(part, index)),
+              frame({ type: 'content_block_stop', index }),
+            ].join(''),
+          )
+          .join('')
+        await assert.rejects(request(session).then((answer) => answer.text()))
+      }
+    }
 
     lease.close()
     mode = 'stream'

@@ -55,7 +55,7 @@ export type VaultTokens = {
 }
 
 export type DeviceAgentInstance = {
-  instanceId: string
+  instanceId?: string // None for the computer's own Antigravity: installed, not added.
   provider: LocalAgentProvider
   label: string
   runtimeId: string

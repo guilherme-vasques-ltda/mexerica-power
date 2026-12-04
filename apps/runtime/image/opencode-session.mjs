@@ -95,7 +95,8 @@ export async function openCodeCompatibleSession(bridge, env) {
         if (
           provider?.npm !== npm ||
           provider.options?.baseURL !== origin ||
-          ![token, '***'].includes(provider.options?.apiKey) ||
+          resolved.disabled_providers?.includes(id) ||
+          (resolved.enabled_providers && !resolved.enabled_providers.includes(id)) ||
           !permitted.includes(resolved.model) ||
           Object.keys(provider.models ?? {}).length !== models.length ||
           Object.entries(provider.models ?? {}).some(
