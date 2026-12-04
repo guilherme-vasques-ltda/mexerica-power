@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import AppIntents
 import SwiftUI
 import WidgetKit
 
-// Home and Lock Screen widgets that show what the viewer's Bots just posted (#5803).
-// They read only `BotWidgetSnapshot`, which the app and pushes keep current.
+// Home Screen widgets that show what the viewer's Bots just posted (#5803), and a Lock Screen
+// widget that shows only how many Bots need the viewer, run or have something new: a locked phone
+// never shows a Bot's name, face or post. They read only `BotWidgetSnapshot`, which the app and
+// pushes keep current.
 
 typealias WidgetBot = BotWidgetSnapshot.Bot
 
@@ -118,7 +121,7 @@ struct BotsProvider: AppIntentTimelineProvider {
 
 // MARK: - Widgets
 
-/// One Bot on the Home Screen (Small) and on the Lock Screen.
+/// One Bot on the Home Screen (Small). The Lock Screen has BotStatusWidget instead.
 struct BotWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: BotWidgetSnapshot.kinds[0], intent: BotIntent.self, provider: BotProvider()) { entry in
@@ -126,7 +129,8 @@ struct BotWidget: Widget {
         }
         .configurationDisplayName("Bot")
         .description("A Bot's latest post. Shows the Bot that needs you, or pick one.")
-        .supportedFamilies([.systemSmall, .accessoryRectangular, .accessoryCircular])
+        .supportedFamilies([.systemSmall])
+        .disfavoredLocations([.standBy], for: [.systemSmall])
         .contentMarginsDisabled()
     }
 }
@@ -140,6 +144,7 @@ struct BotsWidget: Widget {
         .configurationDisplayName("Bots")
         .description("Your Bots' latest posts, the ones that need you first.")
         .supportedFamilies([.systemMedium])
+        .disfavoredLocations([.standBy], for: [.systemMedium])
         .contentMarginsDisabled()
     }
 }
@@ -198,6 +203,7 @@ private struct PostBubble: View {
                     .widgetAccentable()
             }
             Text(text)
+                .privacySensitive()
                 .font(.system(size: 13.5))
                 .foregroundStyle(bot.state == .read ? Theme.body : bot.state == .running ? Theme.muted : Theme.heading)
                 .lineLimit(lines)
@@ -238,14 +244,8 @@ private enum WidgetText {
 
 struct BotWidgetView: View {
     let entry: BotEntry
-    @Environment(\.widgetFamily) private var family
-
     var body: some View {
-        switch family {
-        case .accessoryRectangular: LockRectangle(content: entry.content)
-        case .accessoryCircular: LockCircle(content: entry.content)
-        default: small
-        }
+        small
     }
 
     @ViewBuilder
@@ -281,7 +281,7 @@ struct BotsWidgetView: View {
         case .signedOut:
             SignedOut(message: "Your Bots and their latest posts show up here.")
         default:
-            EmptyCard(circles: 3, title: "No Bots yet", message: "Create a Bot in Nuphos to see its latest posts here.")
+            EmptyCard(circles: 3, title: "No Bots yet", message: "Create a Bot in Mexerica to see its latest posts here.")
         }
     }
 }
@@ -325,6 +325,7 @@ private struct Column: View {
                     }
                 }
             Text(verbatim: bot.name)
+                .privacySensitive()
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(Theme.heading)
                 .lineLimit(1)
@@ -403,10 +404,7 @@ private struct SignedOut: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Image("NuphosMark").resizable().scaledToFit().frame(width: 44, height: 44)
-                .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                .accessibilityHidden(true)
-            Text("Sign in to Nuphos").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.heading)
+            Text("Sign in to Mexerica").font(.subheadline.weight(.semibold)).foregroundStyle(Theme.heading)
             if let message {
                 Text(message).font(.caption).foregroundStyle(Theme.body).multilineTextAlignment(.center)
             }
@@ -417,49 +415,95 @@ private struct SignedOut: View {
     }
 }
 
-/// Lock Screen: a small face and the name, then the post.
-private struct LockRectangle: View {
-    let content: BotEntry.Content
-    @Environment(\.redactionReasons) private var redaction
+// MARK: - Lock Screen
 
-    var body: some View {
-        Group {
-            switch content {
-            case .bot(let bot):
-                VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: 4) {
-                        WidgetFace(bot: bot, size: 16)
-                        Text(verbatim: bot.name).font(.subheadline.weight(.semibold)).lineLimit(1)
-                    }
-                    Text(WidgetText.post(bot, locked: redaction.contains(.privacy)))
-                        .font(.footnote).lineLimit(2)
-                }
-                .widgetURL(bot.link)
-            case .caughtUp: Text("All caught up").font(.headline)
-            case .missing: Text("Bot not found").font(.headline)
-            case .signedOut: Text("Sign in to Nuphos").font(.headline)
-            default: Text(verbatim: "Nuphos").font(.headline)
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .containerBackground(.clear, for: .widget)
+struct StatusEntry: TimelineEntry {
+    let date: Date
+    /// Nil when signed out.
+    let summary: BotWidgetLockSummary?
+}
+
+struct StatusProvider: TimelineProvider {
+    func placeholder(in context: Context) -> StatusEntry {
+        StatusEntry(date: .now, summary: BotWidgetLockSummary(waiting: 1, running: 1, unread: 2))
+    }
+
+    func getSnapshot(in context: Context, completion: @escaping (StatusEntry) -> Void) {
+        completion(context.isPreview ? placeholder(in: context) : entry())
+    }
+
+    func getTimeline(in context: Context, completion: @escaping (Timeline<StatusEntry>) -> Void) {
+        completion(Timeline(entries: [entry()], policy: .after(.now.addingTimeInterval(30 * 60))))
+    }
+
+    func entry(now: Date = .now) -> StatusEntry {
+        let summary = BotWidgetSnapshot.load().map { BotWidgetLockSummary(states: $0.bots.map(\.state.rawValue)) }
+        return StatusEntry(date: now, summary: summary)
     }
 }
 
-/// Lock Screen: the face alone.
-private struct LockCircle: View {
-    let content: BotEntry.Content
+/// The Lock Screen: counts and state only, never a Bot's name, face or post. Remove it from the
+/// Lock Screen to show nothing there at all.
+struct BotStatusWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: BotWidgetSnapshot.kinds[2], provider: StatusProvider()) { entry in
+            StatusWidgetView(entry: entry)
+        }
+        .configurationDisplayName("Bots status")
+        .description("How many Bots need you, are working or have new posts. No names or messages.")
+        .supportedFamilies([.accessoryRectangular, .accessoryCircular, .accessoryInline])
+    }
+}
+
+private enum StatusText {
+    static func headline(_ summary: BotWidgetLockSummary) -> String {
+        switch summary.headline {
+        case .needsYou(let count): String(localized: "\(count) Bots need you")
+        case .working(let count): String(localized: "\(count) Bots working")
+        case .unread(let count): String(localized: "\(count) new posts")
+        case .caughtUp: String(localized: "All caught up")
+        }
+    }
+
+    static func details(_ summary: BotWidgetLockSummary) -> String {
+        String(localized: "Waiting \(summary.waiting) · Working \(summary.running) · New \(summary.unread)")
+    }
+}
+
+struct StatusWidgetView: View {
+    let entry: StatusEntry
+    @Environment(\.widgetFamily) private var family
 
     var body: some View {
-        ZStack {
-            AccessoryWidgetBackground()
-            switch content {
-            case .bot(let bot):
-                WidgetFace(bot: bot, size: 46).widgetURL(bot.link)
-            default:
-                Image("NuphosMark").resizable().widgetAccentedRenderingMode(.desaturated).scaledToFit().padding(10)
+        Group {
+            if let summary = entry.summary {
+                switch family {
+                case .accessoryCircular:
+                    ZStack {
+                        AccessoryWidgetBackground()
+                        Text(verbatim: "\(summary.badge)").font(.title2.weight(.semibold)).widgetAccentable()
+                    }
+                    .accessibilityLabel(StatusText.headline(summary))
+                case .accessoryInline:
+                    Text(StatusText.headline(summary))
+                default:
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(StatusText.headline(summary)).font(.headline).lineLimit(1).widgetAccentable()
+                        Text(StatusText.details(summary)).font(.footnote).lineLimit(2)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            } else {
+                switch family {
+                case .accessoryCircular:
+                    ZStack { AccessoryWidgetBackground(); Image(systemName: "person.crop.circle.badge.questionmark") }
+                        .accessibilityLabel(Text("Sign in to Mexerica"))
+                default:
+                    Text("Sign in to Mexerica").font(.headline)
+                }
             }
         }
+        .widgetURL(SessionLink.conversations)
         .containerBackground(.clear, for: .widget)
     }
 }

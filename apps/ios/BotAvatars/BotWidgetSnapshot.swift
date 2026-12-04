@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 #if canImport(WidgetKit)
 import WidgetKit
@@ -36,7 +37,8 @@ struct BotWidgetSnapshot: Codable, Equatable {
     /// The selected team's Bots, as its Bots page lists them.
     var bots: [Bot]
 
-    static let kinds = ["ai.nuphos.widget.bot", "ai.nuphos.widget.bots"]
+    /// Home Screen Bot, Home Screen Bots, and the Lock Screen status, which shows counts only.
+    static let kinds = ["computer.mexerica.widget.bot", "computer.mexerica.widget.bots", "computer.mexerica.widget.status"]
 
     /// Small, Automatic: the Bot that has waited on the viewer longest, else the newest
     /// unread reply. Nil is All caught up; a turn alone waits on nobody.

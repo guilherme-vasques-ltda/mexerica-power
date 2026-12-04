@@ -1225,6 +1225,194 @@
       },
       "shouldTranslate" : false
     },
+    "%lld Bots need you" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bot needs you"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bots need you"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bot precisa de você"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bots precisam de você"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bot te necesita"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bots te necesitan"
+                }
+              }
+            }
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Bot membutuhkan Anda"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件のボットが待っています"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "봇 %lld개가 기다리고 있습니다"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บอท %lld ตัวรอคุณอยู่"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个 Bot 在等你"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個 Bot 在等你"
+          }
+        }
+      }
+    },
+    "%lld Bots working" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bot working"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bots working"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bot trabalhando"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bots trabalhando"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bot trabajando"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld Bots trabajando"
+                }
+              }
+            }
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld Bot sedang bekerja"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 件のボットが作業中"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "봇 %lld개 작업 중"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "บอท %lld ตัวกำลังทำงาน"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 个 Bot 正在工作"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 個 Bot 正在工作"
+          }
+        }
+      }
+    },
     "%lld approvals recorded." : {
       "localizations" : {
         "pt-BR" : {
@@ -1605,6 +1793,100 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld 個需要你"
+          }
+        }
+      }
+    },
+    "%lld new posts" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new post"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld new posts"
+                }
+              }
+            }
+          }
+        },
+        "pt-BR" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld postagem nova"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld postagens novas"
+                }
+              }
+            }
+          }
+        },
+        "es" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld publicación nueva"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld publicaciones nuevas"
+                }
+              }
+            }
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld postingan baru"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "新しい投稿 %lld 件"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "새 게시물 %lld개"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "โพสต์ใหม่ %lld รายการ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 条新帖子"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld 則新貼文"
           }
         }
       }
@@ -2821,6 +3103,12 @@
             "state" : "translated",
             "value" : "Bot 是可以聊天、交辦工作的隊友。點按 + 建立你的第一個 Bot。"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um Bot é um colega com quem você conversa e para quem passa trabalho. Toque em + para criar o primeiro."
+          }
         }
       }
     },
@@ -2866,6 +3154,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bot 的最新貼文。顯示需要你處理的 Bot，也可以自選一個。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A última postagem de um Bot. Mostra o Bot que precisa de você, ou escolha um."
           }
         }
       }
@@ -4628,6 +4922,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "全部看完了"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tudo em dia"
           }
         }
       }
@@ -7344,6 +7644,12 @@
             "state" : "translated",
             "value" : "找不到 Bot"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot não encontrado"
+          }
         }
       }
     },
@@ -7447,6 +7753,58 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Bot 是記得你工作的隊友，可以自己做，也可以在頻道裡和團隊一起。任務會把一次性的工作交給 Claude Code、Codex 或 Grok Build。需要你處理的事情會進收件匣。"
+          }
+        }
+      }
+    },
+    "Bots status" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status dos Bots"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Estado de los Bots"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Status Bot"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ボットの状況"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "봇 상태"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สถานะของบอท"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 状态"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bot 狀態"
           }
         }
       }
@@ -14801,6 +15159,12 @@
             "state" : "translated",
             "value" : "無法開啟聊天"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Não foi possível abrir a conversa"
+          }
         }
       }
     },
@@ -16104,48 +16468,54 @@
         }
       }
     },
-    "Create a Bot in Nuphos to see its latest posts here." : {
+    "Create a Bot in Mexerica to see its latest posts here." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Crea un Bot en Nuphos para ver aquí sus últimas publicaciones."
+            "value" : "Crea un Bot en Mexerica para ver aquí sus últimas publicaciones."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Buat Bot di Nuphos untuk melihat postingan terbarunya di sini."
+            "value" : "Buat Bot di Mexerica untuk melihat postingan terbarunya di sini."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos で Bot を作成すると、最新の投稿がここに表示されます。"
+            "value" : "Mexerica で Bot を作成すると、最新の投稿がここに表示されます。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos에서 Bot을 만들면 최근 게시물이 여기에 표시됩니다."
+            "value" : "Mexerica에서 Bot을 만들면 최근 게시물이 여기에 표시됩니다."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "สร้าง Bot ใน Nuphos เพื่อดูโพสต์ล่าสุดที่นี่"
+            "value" : "สร้าง Bot ใน Mexerica เพื่อดูโพสต์ล่าสุดที่นี่"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Nuphos 创建 Bot，即可在这里看到它的最新帖子。"
+            "value" : "在 Mexerica 创建 Bot，即可在这里看到它的最新帖子。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "在 Nuphos 建立 Bot，就能在這裡看到它的最新貼文。"
+            "value" : "在 Mexerica 建立 Bot，就能在這裡看到它的最新貼文。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crie um Bot no Mexerica para ver aqui as últimas postagens dele."
           }
         }
       }
@@ -21117,6 +21487,58 @@
         }
       }
     },
+    "How many Bots need you, are working or have new posts. No names or messages." : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quantos Bots precisam de você, estão trabalhando ou têm postagens novas. Sem nomes nem mensagens."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuántos Bots te necesitan, están trabajando o tienen publicaciones nuevas. Sin nombres ni mensajes."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Berapa Bot yang membutuhkan Anda, sedang bekerja, atau punya postingan baru. Tanpa nama atau pesan."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "あなたを待っているボット、作業中のボット、新しい投稿があるボットの数。名前やメッセージは表示しません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "나를 기다리는 봇, 작업 중인 봇, 새 게시물이 있는 봇의 수. 이름이나 메시지는 표시하지 않습니다."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "จำนวนบอทที่รอคุณ กำลังทำงาน หรือมีโพสต์ใหม่ ไม่แสดงชื่อหรือข้อความ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有多少 Bot 在等你、正在工作或有新帖子。不显示名称或消息。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "有多少 Bot 在等你、正在工作或有新貼文。不顯示名稱或訊息。"
+          }
+        }
+      }
+    },
     "How this runtime appears on the computer and when choosing a runtime for a Bot or task." : {
       "localizations" : {
         "pt-BR" : {
@@ -22721,6 +23143,12 @@
             "state" : "translated",
             "value" : "留空會顯示需要你處理的 Bot。"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deixe vazio para mostrar o Bot que precisa de você."
+          }
         }
       }
     },
@@ -22766,6 +23194,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "留空會優先顯示需要你處理的 Bot。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deixe vazio para mostrar primeiro os Bots que precisam de você."
           }
         }
       }
@@ -25835,6 +26269,12 @@
             "state" : "translated",
             "value" : "新貼文"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nova postagem"
+          }
         }
       }
     },
@@ -26402,6 +26842,12 @@
             "state" : "translated",
             "value" : "沒有符合搜尋條件的 Bot。"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum Bot corresponde à sua busca."
+          }
         }
       }
     },
@@ -26447,6 +26893,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還沒有 Bot"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhum Bot ainda"
           }
         }
       }
@@ -26806,6 +27258,12 @@
             "state" : "translated",
             "value" : "沒有新貼文"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma postagem nova"
+          }
         }
       }
     },
@@ -26955,6 +27413,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "還沒有貼文"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nenhuma postagem ainda"
           }
         }
       }
@@ -39791,48 +40255,54 @@
         }
       }
     },
-    "Sign in to Nuphos" : {
+    "Sign in to Mexerica" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Inicia sesión en Nuphos"
+            "value" : "Inicia sesión en Mexerica"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Masuk ke Nuphos"
+            "value" : "Masuk ke Mexerica"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos にサインイン"
+            "value" : "Mexerica にサインイン"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Nuphos에 로그인"
+            "value" : "Mexerica에 로그인"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ลงชื่อเข้าใช้ Nuphos"
+            "value" : "ลงชื่อเข้าใช้ Mexerica"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "登录 Nuphos"
+            "value" : "登录 Mexerica"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "登入 Nuphos"
+            "value" : "登入 Mexerica"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre no Mexerica"
           }
         }
       }
@@ -42585,6 +43055,12 @@
             "state" : "translated",
             "value" : "比平常久一些"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Está demorando mais que o normal"
+          }
         }
       }
     },
@@ -42890,6 +43366,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你和你的 Bot 開始的任務都會顯示在這裡。點按 + 開始一個任務。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As tarefas que você inicia, e as que seus Bots iniciam, aparecem aqui. Toque em + para iniciar uma."
           }
         }
       }
@@ -46576,6 +47058,12 @@
             "state" : "translated",
             "value" : "長按以選擇其他 Bot。"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toque e segure para escolher outro Bot."
+          }
         }
       }
     },
@@ -50128,6 +50616,58 @@
         }
       }
     },
+    "Waiting %lld · Working %lld · New %lld" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aguardando %1$lld · Trabalhando %2$lld · Novas %3$lld"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esperando %1$lld · Trabajando %2$lld · Nuevas %3$lld"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Menunggu %1$lld · Bekerja %2$lld · Baru %3$lld"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "待機 %1$lld · 作業中 %2$lld · 新着 %3$lld"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "대기 %1$lld · 작업 중 %2$lld · 새 글 %3$lld"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "รอ %1$lld · ทำงาน %2$lld · ใหม่ %3$lld"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待 %1$lld · 工作中 %2$lld · 新 %3$lld"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "等待 %1$lld · 工作中 %2$lld · 新 %3$lld"
+          }
+        }
+      }
+    },
     "Waiting for %@" : {
       "localizations" : {
         "pt-BR" : {
@@ -52391,6 +52931,12 @@
             "state" : "translated",
             "value" : "你現在可以繼續，電腦會在背景繼續啟動。"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Você já pode continuar. Seu computador continua ligando em segundo plano."
+          }
         }
       }
     },
@@ -52853,6 +53399,12 @@
             "state" : "translated",
             "value" : "你的 Bot 和它們的最新貼文會顯示在這裡。"
           }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seus Bots e as últimas postagens deles aparecem aqui."
+          }
         }
       }
     },
@@ -52950,6 +53502,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "你的 Bot 的最新貼文，需要你處理的排在前面。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As últimas postagens dos seus Bots, primeiro as que precisam de você."
           }
         }
       }

@@ -1,4 +1,5 @@
 #!/bin/bash
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 test_dir=$(mktemp -d)
@@ -90,6 +91,8 @@ done
 
 swiftc BotAvatars/BotWidgetSnapshot.swift tests/BotWidgetSnapshotTests.swift -o "$test_dir/bot-widget-snapshot-tests"
 "$test_dir/bot-widget-snapshot-tests"
+swiftc BotAvatars/BotWidgetLockSummary.swift tests/BotWidgetLockSummaryTests.swift -o "$test_dir/bot-widget-lock-summary-tests"
+"$test_dir/bot-widget-lock-summary-tests"
 swiftc BotAvatars/BotAvatars.swift tests/HostedBotAvatarTests.swift -o "$test_dir/hosted-bot-avatar-tests"
 "$test_dir/hosted-bot-avatar-tests"
 
