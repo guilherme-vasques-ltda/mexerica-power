@@ -1,10 +1,13 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { config } from '@/config'
 import { logError } from '@/lib/observability'
 
 import { OpenAbRpcError } from './openab-acp-errors'
 
 type Env = Record<string, string> | undefined
 
-const RENEW_INTERVAL_MS = 10 * 60 * 1000
+// IA do Mexerica's turn token lasts 3 minutes, so turns renew every minute while it is on.
+const RENEW_INTERVAL_MS = (config.mexericaAiGateway.enabled ? 1 : 10) * 60 * 1000
 // OpenAB's refusal when the session does not hold `expected` (`SessionPool::refresh_session_credentials`).
 const CREDENTIALS_CHANGED = 'Session credentials changed since this refresh'
 

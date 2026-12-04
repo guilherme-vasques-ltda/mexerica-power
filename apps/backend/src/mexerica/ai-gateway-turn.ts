@@ -1,7 +1,7 @@
 /*
  * The permission to spend IA do Mexerica: a token of its own, minted for one agent turn and handed
  * to the runtime beside the conversation token. It names the turn and a nonce of the execution
- * running it, so it works only while the conversation still holds both, and for 30 minutes at most
+ * running it, so it works only while the conversation still holds both, and for 3 minutes at most
  * unless the running turn renews it; and its audience keeps it apart from every other token:
  * the conversation token is never accepted here, and this one is never accepted anywhere else.
  */
@@ -27,9 +27,9 @@ import type { Collection } from 'mongodb'
 export const MEXERICA_AI_TOKEN_ENV = 'MEXERICA_AI_TOKEN'
 
 const AUDIENCE = 'mexerica-ai-turn'
-// Three of the turn's 10-minute credential renewals: a turn that ends without clearing its mark
-// leaves a token that lapses on its own.
-const TTL_SEC = 30 * 60
+// Renewed every minute while the feature is on (`turn-credential-renewal.ts`): a turn whose cleanup
+// failed leaves a token that lapses on its own within 3 minutes.
+const TTL_SEC = 3 * 60
 
 export type MexericaAiTurnClaims = {
   aud: typeof AUDIENCE
@@ -62,16 +62,22 @@ export type MexericaAiTurn = {
   nonce?: string
 }
 
-/** Our own mark on the conversation: the nonce of the execution running its active turn. */
-type MexericaAiMark = { mexericaAiTurn?: { key?: string; nonce?: string } }
+/**
+ * The nonce sits inside the turn context, so the write that activates a turn, which replaces that
+ * whole context, drops an earlier execution's nonce in the same operation.
+ */
+type MexericaAiContext = { claudeCodePreviewContext?: { mexericaAiNonce?: string } }
+
+const NONCE = 'claudeCodePreviewContext.mexericaAiNonce'
 
 const conversations = () => agentConversations() as unknown as Collection
 
 /**
- * Called by an execution right after it made `turnKey` the conversation's active turn: records a
- * fresh nonce of its own beside that key and returns it, or nothing when the key is no longer the
- * active one. A turn key can repeat (it comes from the request's correlation id); the nonce cannot,
- * so a later execution under the same key never revives an earlier execution's token.
+ * Called by an execution after it made `turnKey` the conversation's active turn: records a fresh
+ * nonce of its own in that turn's context and returns it, or nothing when the key is no longer
+ * the active one or another execution already recorded its nonce there. A turn key can repeat (it
+ * comes from the request's correlation id); the nonce cannot, so a later execution under the same
+ * key never revives an earlier execution's token.
  */
 export async function beginMexericaAiTurn(
   sessionId: string,
@@ -83,12 +89,17 @@ export async function beginMexericaAiTurn(
   const nonce = randomBytes(32).toString('base64url')
   const begun = await conversations()
     .updateOne(
-      { sessionId, userId: ownerUserId, 'claudeCodePreviewContext.activeTurnKey': turnKey },
-      { $set: { mexericaAiTurn: { key: turnKey, nonce } } },
+      {
+        sessionId,
+        userId: ownerUserId,
+        'claudeCodePreviewContext.activeTurnKey': turnKey,
+        [NONCE]: { $exists: false },
+      },
+      { $set: { [NONCE]: nonce } },
     )
     .catch(() => null)
 
-  return begun?.matchedCount === 1 ? nonce : undefined
+  return begun?.modifiedCount === 1 ? nonce : undefined
 }
 
 /**
@@ -104,8 +115,7 @@ export async function mintMexericaAiTurnToken(turn: MexericaAiTurn): Promise<str
     sessionId: turn.sessionId,
     userId: turn.ownerUserId,
     'claudeCodePreviewContext.activeTurnKey': turnKey,
-    'mexericaAiTurn.key': turnKey,
-    'mexericaAiTurn.nonce': nonce,
+    [NONCE]: nonce,
   })
 
   if (held !== 1) return null
@@ -193,18 +203,17 @@ export async function turnCaller(authorization: string | undefined): Promise<AiC
         kind: 1,
         avatar: 1,
         claudeCodePreviewContext: 1,
-        mexericaAiTurn: 1,
       },
     },
   )
-  const mark = (conversation as MexericaAiMark | null)?.mexericaAiTurn
+  const nonce = (conversation as MexericaAiContext | null)?.claudeCodePreviewContext
+    ?.mexericaAiNonce
 
   if (
     !conversation ||
     conversation.teamId !== claims.tid ||
     conversation.claudeCodePreviewContext?.activeTurnKey !== claims.trn ||
-    mark?.key !== claims.trn ||
-    mark.nonce !== claims.non
+    nonce !== claims.non
   ) {
     throw refuse()
   }
