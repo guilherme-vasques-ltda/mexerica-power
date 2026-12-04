@@ -6,6 +6,7 @@ import { test } from 'node:test'
 
 import { applyOpenCodeProvider, opencodeProviderConfig } from './custom-provider-opencode.ts'
 import {
+  checkCustomProvider,
   customProviderLaunch,
   parseCustomProvider,
   providerAccount,
@@ -74,30 +75,49 @@ test('Azure takes only a resource name, and OpenCode needs at least one model', 
   assert.equal(parseCustomProvider(azure, 'claude-code').type, undefined)
 })
 
-test('two OpenCode runtimes keep separate providers and keys, launched with their own', async (t) => {
+test('two OpenCode runtimes keep separate providers and keys without handing either key to the CLI', async (t) => {
   const root = tempRoot(t)
   const store = memoryStore()
   const own = path.join(root, 'users', 'u1')
   const added = path.join(root, 'instances', 'i1', 'users', 'u1')
 
-  await saveCustomProvider(store, own, 'opencode', { ...gateway, apiKey: 'sk-own' })
-  await saveCustomProvider(store, added, 'opencode', { ...azure, apiKey: 'az-added' })
-
-  assert.deepEqual(Object.fromEntries(store.items), {
-    'u1:opencode': 'sk-own',
-    'u1:opencode:i1': 'az-added',
+  await assert.rejects(
+    saveCustomProvider(store, own, 'opencode', { ...gateway, apiKey: 'sk-own' }),
+    /choose OpenAI/u,
+  )
+  await assert.rejects(
+    saveCustomProvider(store, added, 'opencode', { ...azure, apiKey: 'az-added' }),
+    /choose OpenAI/u,
+  )
+  await saveCustomProvider(store, own, 'opencode', {
+    ...gateway,
+    name: 'Own',
+    type: 'openai-chat',
+    apiKey: 'sk-own',
   })
+  await saveCustomProvider(store, added, 'opencode', {
+    ...gateway,
+    name: 'Added',
+    type: 'anthropic-messages',
+    apiKey: 'sk-added',
+  })
+
+  const accounts = ['u1:opencode', 'u1:opencode:i1'].map(
+    (id) => `compatible-v1.${Buffer.from(id).toString('base64url')}`,
+  )
+
+  assert.deepEqual([...store.items.keys()], accounts)
   assert.deepEqual(await customProviderLaunch(store, 'opencode', path.join(own, 'opencode-home')), {
     models: ['nuphos-custom/glm-4.6', 'nuphos-custom/kimi-k2'],
-    env: { NUPHOS_OPENCODE_PROVIDER_KEY: 'sk-own' },
+    env: {},
   })
   assert.deepEqual(
     await customProviderLaunch(store, 'opencode', path.join(added, 'opencode-home')),
-    { models: ['azure/gpt-4o-prod'], env: { NUPHOS_OPENCODE_PROVIDER_KEY: 'az-added' } },
+    { models: ['nuphos-custom/glm-4.6', 'nuphos-custom/kimi-k2'], env: {} },
   )
 
   await saveCustomProvider(store, added, 'opencode', null)
-  assert.deepEqual([...store.items.keys()], ['u1:opencode'])
+  assert.deepEqual([...store.items.keys()], accounts.slice(0, 1))
   assert.equal(readCustomProviders(added).opencode, undefined)
 })
 
@@ -114,7 +134,41 @@ test('a gateway on this computer needs no key; one elsewhere does', async (t) =>
   })
 })
 
-test('opencode.json names the provider and reads its key from the launch, never the file', (t) => {
+test('a legacy authenticated OpenCode setting cannot be launched or tested, even if its key still exists', async (t) => {
+  const dir = path.join(tempRoot(t), 'users', 'u1')
+  const store = memoryStore()
+  const home = path.join(dir, 'opencode-home')
+  const oldAccount = providerAccount(dir, 'opencode')
+
+  await store.set(oldAccount, 'synthetic-legacy-key')
+  mkdirSync(dir, { recursive: true })
+  writeFileSync(path.join(dir, 'custom-providers.json'), JSON.stringify({ opencode: gateway }))
+  await assert.rejects(customProviderLaunch(store, 'opencode', home), /choose OpenAI/u)
+  await assert.rejects(checkCustomProvider(store, dir, 'opencode', gateway), /choose OpenAI/u)
+  await assert.rejects(
+    saveCustomProvider(
+      {
+        ...store,
+        set: async () => {
+          throw new Error('fixture: locked')
+        },
+      },
+      dir,
+      'opencode',
+      {
+        ...gateway,
+        type: 'openai-chat',
+        name: 'Replacement',
+        apiKey: 'synthetic-replacement-key',
+      },
+    ),
+    /no secure credential store/u,
+  )
+  assert.equal(await store.get(oldAccount), 'synthetic-legacy-key')
+  assert.deepEqual(readCustomProviders(dir).opencode, gateway)
+})
+
+test('opencode.json only names a keyless local gateway and leaves compatible keys out of the file', (t) => {
   const dir = path.join(tempRoot(t), 'users', 'u1')
   const home = path.join(dir, 'opencode-home')
   const file = path.join(home, '.config', 'opencode', 'opencode.json')
@@ -130,7 +184,9 @@ test('opencode.json names the provider and reads its key from the launch, never 
     JSON.stringify({ theme: 'dark', provider: { mine: { options: {} } }, model: 'mine/x' }),
   )
   mkdirSync(dir, { recursive: true })
-  writeFileSync(path.join(dir, 'custom-providers.json'), JSON.stringify({ opencode: gateway }))
+  const local = { ...gateway, baseUrl: 'http://localhost:4000/v1' }
+
+  writeFileSync(path.join(dir, 'custom-providers.json'), JSON.stringify({ opencode: local }))
   applyOpenCodeProvider(dir, home)
   assert.deepEqual(read(), {
     theme: 'dark',
@@ -139,7 +195,7 @@ test('opencode.json names the provider and reads its key from the launch, never 
       'nuphos-custom': {
         npm: '@ai-sdk/openai-compatible',
         name: 'Custom provider',
-        options: { baseURL: gateway.baseUrl, apiKey: '{env:NUPHOS_OPENCODE_PROVIDER_KEY}' },
+        options: { baseURL: local.baseUrl },
         models: { 'glm-4.6': { name: 'glm-4.6' }, 'kimi-k2': { name: 'kimi-k2' } },
       },
     },
@@ -148,12 +204,9 @@ test('opencode.json names the provider and reads its key from the launch, never 
 
   writeFileSync(path.join(dir, 'custom-providers.json'), JSON.stringify({ opencode: azure }))
   applyOpenCodeProvider(dir, home)
-  assert.deepEqual(read().provider.azure, {
-    options: { resourceName: 'acme-openai', apiKey: '{env:NUPHOS_OPENCODE_PROVIDER_KEY}' },
-    models: { 'gpt-4o-prod': { name: 'gpt-4o-prod' } },
-  })
+  assert.equal(read().provider.azure, undefined)
   assert.equal(read().provider['nuphos-custom'], undefined)
-  assert.equal(read().model, 'azure/gpt-4o-prod')
+  assert.equal(read().model, undefined)
 
   // Removed: the user's own entries stay, ours go.
   writeFileSync(path.join(dir, 'custom-providers.json'), '{}')
@@ -161,23 +214,16 @@ test('opencode.json names the provider and reads its key from the launch, never 
   assert.deepEqual(read(), { theme: 'dark', provider: { mine: { options: {} } } })
 })
 
-test('an Azure entry of the user’s own is left alone, until Azure is saved in its place', () => {
+test('an Azure entry of the user’s own is left alone even with a disabled legacy Desktop Azure setting', () => {
   const config = { provider: { azure: { options: { apiKey: '{env:MY_KEY}' } } }, model: 'azure/x' }
 
   assert.deepEqual(opencodeProviderConfig(config, undefined), config)
-  assert.deepEqual(opencodeProviderConfig(config, parseCustomProvider(azure, 'opencode')), {
-    provider: {
-      azure: {
-        options: { resourceName: 'acme-openai', apiKey: '{env:NUPHOS_OPENCODE_PROVIDER_KEY}' },
-        models: { 'gpt-4o-prod': { name: 'gpt-4o-prod' } },
-      },
-    },
-    model: 'azure/gpt-4o-prod',
-  })
+  assert.deepEqual(opencodeProviderConfig(config, parseCustomProvider(azure, 'opencode')), config)
 })
 
 test('a model picked in OpenCode stays while the provider has it', () => {
-  const pick = (model: string) => opencodeProviderConfig({ model }, gateway).model
+  const pick = (model: string) =>
+    opencodeProviderConfig({ model }, { ...gateway, name: 'Own', type: 'openai-chat' }).model
 
   assert.equal(pick('nuphos-custom/kimi-k2'), 'nuphos-custom/kimi-k2')
   assert.equal(pick('nuphos-custom/gone'), 'nuphos-custom/glm-4.6')
