@@ -270,3 +270,85 @@ test('a token key reads only in the session that opened it', async (t) => {
   await last.stop()
   assert.equal(await nuphosVaultToken(last.env), null)
 })
+
+test('an agent that exits on its own or fails to start closes its socket, and only its own', async (t) => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'nuphos-vault-exit-'))
+  const agents: { env: Record<string, string>; exit: (code: number | null) => void }[] = []
+  let fail = false
+
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const deps = withVaultToken(
+    {
+      dataDir: () => root,
+      probeCli: () => Promise.resolve({ installed: true, loggedIn: false, path: '/bin/claude' }),
+      createProcess: () => {
+        const listeners = new Set<(code: number | null) => void>()
+
+        return {
+          start: (options: { env: Record<string, string> }) => {
+            agents.push({
+              env: options.env,
+              exit: (code) => {
+                for (const listener of listeners) listener(code)
+              },
+            })
+
+            return fail ? Promise.reject(new Error('did not come up')) : Promise.resolve({})
+          },
+          stop: () => Promise.resolve(),
+          onExit: (listener: (code: number | null) => void) => {
+            listeners.add(listener)
+
+            return () => listeners.delete(listener)
+          },
+        }
+      },
+      vault: {
+        list: () => Promise.resolve({ vaults: [], items: [] }),
+        read: () => Promise.resolve('sk-ant-oat01-fictional'),
+      },
+    } as unknown as LocalRuntimeControllerDeps,
+    () => 'u1',
+    () => 1,
+  )
+  const start = async () => {
+    await deps
+      .createProcess()
+      .start({ provider: 'claude-code', env: { PATH: '/bin' } } as never)
+      .catch(() => null)
+    const agent = agents.at(-1)
+
+    assert.ok(agent)
+
+    return agent
+  }
+
+  writeVaultRef(path.join(root, 'users', 'u1'), { owner: 'alice', item: 'claude' })
+  const first = await start()
+
+  assert.equal(await nuphosVaultToken(first.env), 'sk-ant-oat01-fictional')
+  // It exits on its own: its key reads nothing, and the restart in the same session gets a new one.
+  first.exit(1)
+  assert.equal(await nuphosVaultToken(first.env), null)
+  const second = await start()
+
+  assert.notEqual(second.env.NUPHOS_VAULT_KEY, first.env.NUPHOS_VAULT_KEY)
+  assert.notEqual(second.env.NUPHOS_VAULT_SOCKET, first.env.NUPHOS_VAULT_SOCKET)
+  assert.equal(await nuphosVaultToken(second.env), 'sk-ant-oat01-fictional')
+  // A late exit of the earlier process leaves the later one's socket open.
+  first.exit(null)
+  assert.equal(await nuphosVaultToken(second.env), 'sk-ant-oat01-fictional')
+  second.exit(1)
+  assert.equal(await nuphosVaultToken(second.env), null)
+  // A start that fails closes the socket it was handed.
+  fail = true
+  const failed = await start()
+
+  assert.equal(typeof failed.env.NUPHOS_VAULT_SOCKET, 'string')
+  assert.equal(await nuphosVaultToken(failed.env), null)
+  fail = false
+  const third = await start()
+
+  assert.notEqual(third.env.NUPHOS_VAULT_KEY, failed.env.NUPHOS_VAULT_KEY)
+  assert.equal(await nuphosVaultToken(third.env), 'sk-ant-oat01-fictional')
+})

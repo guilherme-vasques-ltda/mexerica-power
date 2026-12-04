@@ -140,7 +140,8 @@ export function withVaultToken(
   }
   // A socket answers only in the session that opened it: the same account in the same session,
   // checked again before a token read is sent. A new session, a switch of account, sign-out or
-  // a stopped agent closes it, and a key handed out before reads nothing.
+  // an agent that stops, exits or fails to start closes it, and a key handed out before reads
+  // nothing.
   const valid = (entry: Served) =>
     served === entry && user() === entry.userId && session() === entry.session
   // Only Claude Code with a token is told of one: a socket in its environment means a token, and
@@ -184,17 +185,30 @@ export function withVaultToken(
     },
     createProcess: () => {
       const process = deps.createProcess()
-      let provider: LocalAgentProvider | undefined
+      let handed: Served | undefined
+      // Only the socket this process was handed: a late exit or stop of an earlier process never
+      // closes the one a later process got.
+      const release = () => {
+        if (handed && served === handed) revoke()
+        handed = undefined
+      }
+
+      process.onExit(release)
 
       return {
         ...process,
         start: (options) => {
-          provider = options.provider
+          const env = withToken(options.provider, options.env)
 
-          return process.start({ ...options, env: withToken(options.provider, options.env) })
+          handed = env.NUPHOS_VAULT_SOCKET === served?.env.NUPHOS_VAULT_SOCKET ? served : undefined
+
+          return process.start({ ...options, env }).catch((error: unknown) => {
+            release()
+            throw error
+          })
         },
         stop: () => {
-          if (provider === 'claude-code') revoke()
+          release()
 
           return process.stop()
         },
