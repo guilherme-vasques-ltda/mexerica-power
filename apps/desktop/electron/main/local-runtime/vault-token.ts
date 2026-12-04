@@ -23,8 +23,10 @@ export function serveVaultToken(read: () => Promise<string | null>): Record<stri
   return openVaultSocket(read).env
 }
 
-/** `serveVaultToken`, with `close` to stop answering and remove the socket. */
-function openVaultSocket(read: () => Promise<string | null>) {
+/** `serveVaultToken`; `close` drops open connections, and a token goes out only while `current`. */
+function openVaultSocket(read: () => Promise<string | null>, current: () => boolean = () => true) {
+  const connections = new Set<net.Socket>()
+  let closed = false
   const key = randomBytes(32).toString('hex')
   const dir =
     process.platform === 'win32' ? null : mkdtempSync(path.join(os.tmpdir(), 'mexerica-vault-'))
@@ -32,6 +34,13 @@ function openVaultSocket(read: () => Promise<string | null>) {
     ? path.join(dir, 'token.sock')
     : `\\\\.\\pipe\\mexerica-vault-${randomBytes(16).toString('hex')}`
   const server = net.createServer((socket) => {
+    if (closed) {
+      socket.destroy()
+
+      return
+    }
+    connections.add(socket)
+    socket.on('close', () => connections.delete(socket))
     socket.on('error', () => socket.destroy())
     socket.setTimeout(10_000, () => socket.destroy())
     socket.once('data', (chunk: Buffer) => {
@@ -42,7 +51,10 @@ function openVaultSocket(read: () => Promise<string | null>) {
       }
       void read()
         .catch(() => null)
-        .then((token) => socket.end(token ?? ''))
+        .then((token) => {
+          if (closed || !current()) socket.destroy()
+          else socket.end(token ?? '')
+        })
     })
   })
 
@@ -60,7 +72,10 @@ function openVaultSocket(read: () => Promise<string | null>) {
   return {
     env: { NUPHOS_VAULT_SOCKET: pipe, NUPHOS_VAULT_KEY: key },
     close: () => {
+      closed = true
       server.close()
+      for (const socket of connections) socket.destroy()
+      connections.clear()
       process.off('exit', remove)
       remove()
     },
@@ -133,51 +148,45 @@ export function withVaultToken(
     return chosen ? readClaudeToken(vault, chosen) : Promise.resolve(null)
   }
   const read = () => readOf(user())
-  let served: Served | undefined
-  const revoke = () => {
-    served?.close()
-    served = undefined
+  // Each start of Claude Code gets a socket and key of its own.
+  const live = new Set<Served>()
+  const revoke = (entry: Served) => {
+    live.delete(entry)
+    entry.close()
   }
-  // A socket answers only in the session that opened it: the same account in the same session,
-  // checked again before a token read is sent. A new session, a switch of account, sign-out or
-  // an agent that stops, exits or fails to start closes it, and a key handed out before reads
-  // nothing.
+  // A socket answers only to the process it was handed to, in the session that opened it: the
+  // same account in the same session, checked before the Vault is read and again as the token is
+  // sent. A new session, a switch of account, sign-out or its agent stopping, exiting or failing
+  // to start closes it, connections already open included, and its key reads nothing.
   const valid = (entry: Served) =>
-    served === entry && user() === entry.userId && session() === entry.session
+    live.has(entry) && user() === entry.userId && session() === entry.session
   // Only Claude Code with a token is told of one: a socket in its environment means a token, and
   // the computer's other agents never see it.
-  const withToken = (provider: LocalAgentProvider, env: NodeJS.ProcessEnv) => {
+  const handOut = (provider: LocalAgentProvider, env: NodeJS.ProcessEnv) => {
+    for (const entry of live) if (!valid(entry)) revoke(entry)
     const userId = user()
 
-    if (provider !== 'claude-code' || !userId || !refOf(userId)) return env
-    if (served && !valid(served)) revoke()
-    if (!served) {
-      const opened = { userId, session: session() }
-      const entry: Served = {
-        ...opened,
-        ...openVaultSocket(async () => {
-          if (!valid(entry)) {
-            if (served === entry) revoke()
-
-            return null
-          }
-          const token = await readOf(userId)
-
-          return valid(entry) ? token : null
-        }),
-      }
-
-      served = entry
+    if (provider !== 'claude-code' || !userId || !refOf(userId)) return { env }
+    const opened = { userId, session: session() }
+    const entry: Served = {
+      ...opened,
+      ...openVaultSocket(
+        () => (valid(entry) ? readOf(userId) : Promise.resolve(null)),
+        () => valid(entry),
+      ),
     }
 
-    return { ...env, ...served.env }
+    live.add(entry)
+
+    return { env: { ...env, ...entry.env }, entry }
   }
 
   return {
     ...deps,
-    // Signed in while the chosen token is shared with this computer; the adapter reads it too.
+    // Signed in while the chosen token is shared with this computer. Only a started adapter reads
+    // it: the probe is handed no socket.
     probeCli: async (provider, env, home) => {
-      const cli = await deps.probeCli(provider, withToken(provider, env), home)
+      const cli = await deps.probeCli(provider, env, home)
 
       return provider === 'claude-code' && cli.installed && ref()
         ? { ...cli, loggedIn: (await read()) !== null }
@@ -186,10 +195,9 @@ export function withVaultToken(
     createProcess: () => {
       const process = deps.createProcess()
       let handed: Served | undefined
-      // Only the socket this process was handed: a late exit or stop of an earlier process never
-      // closes the one a later process got.
+      // Only the socket this process was handed: another process's never closes with it.
       const release = () => {
-        if (handed && served === handed) revoke()
+        if (handed) revoke(handed)
         handed = undefined
       }
 
@@ -198,9 +206,10 @@ export function withVaultToken(
       return {
         ...process,
         start: (options) => {
-          const env = withToken(options.provider, options.env)
+          release()
+          const { env, entry } = handOut(options.provider, options.env)
 
-          handed = env.NUPHOS_VAULT_SOCKET === served?.env.NUPHOS_VAULT_SOCKET ? served : undefined
+          handed = entry
 
           return process.start({ ...options, env }).catch((error: unknown) => {
             release()
