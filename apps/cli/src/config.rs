@@ -364,7 +364,7 @@ pub fn target() -> (String, Session) {
             session.token = match secret::get(account) {
                 Ok(token) => token,
                 Err(e) => {
-                    eprintln!("nuphos: {e:#}");
+                    eprintln!("mexerica: {e:#}");
                     None
                 }
             };
@@ -473,7 +473,7 @@ fn write_session_locked(
                 stored.keychain_account = Some(account);
             }
             // Still signed in, only less safely: say so rather than fail.
-            Err(e) => eprintln!("nuphos: keeping the session token in {} instead: {e:#}", path.display()),
+            Err(e) => eprintln!("mexerica: keeping the session token in {} instead: {e:#}", path.display()),
         }
     }
     if let Err(error) = with_set_aside(&stored, kept).and_then(|text| write(path, text.as_bytes())) {
@@ -505,7 +505,7 @@ fn remove_sign_in(
 ) -> anyhow::Result<()> {
     write(path, with_set_aside(&Session::default(), kept)?.as_bytes())?;
     if let Some(Err(e)) = session.keychain_account.map(|item| secret::delete(&item)) {
-        eprintln!("nuphos: could not remove the session token from the keychain: {e:#}");
+        eprintln!("mexerica: could not remove the session token from the keychain: {e:#}");
     }
     Ok(())
 }
@@ -532,7 +532,7 @@ pub fn forget_rejected(session: &Session) -> anyhow::Result<bool> {
         anyhow::bail!("NUPHOS_CLI_TOKEN was rejected (revoked or expired); unset it or set a valid token");
     }
     if session.from_account {
-        anyhow::bail!("that desktop account's sign-in was rejected; sign in to it again in Nuphos Desktop");
+        anyhow::bail!("that desktop account's sign-in was rejected; sign in to it again in Mexerica Desktop");
     }
     let (Some(backend), Some(rejected_token)) = (&session.api, &session.token) else { return Ok(false) };
     let path = checked_path(&session_path())?;
@@ -559,7 +559,7 @@ pub fn token_storage(session: &Session) -> String {
         return "the NUPHOS_CLI_TOKEN environment variable".to_string();
     }
     if session.from_account {
-        return "Nuphos Desktop's sign-in, for this run (--account)".to_string();
+        return "Mexerica Desktop's sign-in, for this run (--account)".to_string();
     }
     match &session.keychain_account {
         Some(_) => secret::STORE_NAME.to_string(),

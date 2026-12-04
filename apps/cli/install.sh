@@ -1,6 +1,6 @@
 #!/bin/sh
 # Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-# Installs or updates the `nuphos` CLI from a release:
+# Installs or updates the `mexerica` CLI from a release:
 #
 #   sh install.sh
 #
@@ -13,6 +13,8 @@
 # NUPHOS_VERSION=X.Y.Z pins a version, NUPHOS_INSTALL_DIR changes where it
 # goes (default ~/.local/share/mexerica/bin), and NUPHOS_LATEST_URL names
 # another backend's /cli/latest. The installer does not modify PATH.
+# `nuphos`, the command's old name, is installed beside it as the same file
+# and keeps working for now.
 set -eu
 umask 077
 
@@ -21,7 +23,7 @@ VERSION=${NUPHOS_VERSION:-}
 JOIN=${NUPHOS_JOIN_TOKEN:-}
 
 fail() {
-  echo "nuphos install: $*" >&2
+  echo "mexerica install: $*" >&2
   exit 1
 }
 
@@ -66,7 +68,7 @@ fi
 
 base=$NUPHOS_DOWNLOAD_URL
 asset="nuphos-$target.tar.gz"
-echo "Installing nuphos $VERSION ($target) into $DIR"
+echo "Installing mexerica $VERSION ($target) into $DIR"
 curl -fsSL "$base/$asset" -o "$tmp/$asset" || fail "could not download $base/$asset"
 curl -fsSL "$base/$asset.sha256" -o "$tmp/$asset.sha256" || fail "could not download the checksum"
 expected=$(cut -d ' ' -f 1 "$tmp/$asset.sha256")
@@ -77,8 +79,12 @@ else
 fi
 [ "$expected" = "$actual" ] || fail "checksum mismatch for $asset"
 
-tar -xzf "$tmp/$asset" -C "$tmp" nuphos
-[ -f "$tmp/nuphos" ] && [ ! -L "$tmp/nuphos" ] || fail "missing CLI file in $asset"
+# A release carries the CLI as `mexerica`; older ones only as `nuphos`.
+tar -xzf "$tmp/$asset" -C "$tmp" mexerica 2>/dev/null || tar -xzf "$tmp/$asset" -C "$tmp" nuphos ||
+  fail "missing CLI file in $asset"
+cli="$tmp/mexerica"
+[ -e "$cli" ] || cli="$tmp/nuphos"
+[ -f "$cli" ] && [ ! -L "$cli" ] || fail "missing CLI file in $asset"
 if [ "$DIR" = "$HOME/.local/share/mexerica/bin" ]; then
   DIR=$(cd -P "$HOME" && pwd -P)
   for component in .local share mexerica bin; do
@@ -89,17 +95,23 @@ if [ "$DIR" = "$HOME/.local/share/mexerica/bin" ]; then
 else
   mkdir -p "$DIR"
 fi
-[ ! -L "$DIR/nuphos" ] && [ ! -d "$DIR/nuphos" ] ||
-  fail "private CLI destination must be a regular file"
+for name in mexerica nuphos; do
+  [ ! -L "$DIR/$name" ] && [ ! -d "$DIR/$name" ] ||
+    fail "private CLI destination must be a regular file"
+done
+staged=$(mktemp "$DIR/.mexerica.XXXXXX")
+# Moved into place rather than overwritten, so a running CLI keeps working.
+cat "$cli" >"$staged"
+chmod 700 "$staged"
+mv -f "$staged" "$DIR/mexerica"
 staged=$(mktemp "$DIR/.nuphos.XXXXXX")
-# Moved into place rather than overwritten, so a running nuphos keeps working.
-cat "$tmp/nuphos" >"$staged"
+cat "$cli" >"$staged"
 chmod 700 "$staged"
 mv -f "$staged" "$DIR/nuphos"
 staged=
 
-echo "Installed $("$DIR/nuphos" --version)"
+echo "Installed $("$DIR/mexerica" --version)"
 if [ -n "$JOIN" ]; then
   rm -rf "$tmp"
-  NUPHOS_JOIN_TOKEN=$JOIN exec "$DIR/nuphos" agent
+  NUPHOS_JOIN_TOKEN=$JOIN exec "$DIR/mexerica" agent
 fi

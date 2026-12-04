@@ -46,7 +46,7 @@ struct Device {
 /// `user` comes from the backend, so it must stay one plain file name.
 fn device_file(user: &str) -> Result<std::path::PathBuf> {
     if user.is_empty() || !user.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') {
-        bail!("Nuphos returned an unexpected user id");
+        bail!("Mexerica returned an unexpected user id");
     }
     config::checked_path(&config::session_path().with_file_name(format!("vault-{user}.json")))
 }
@@ -85,7 +85,7 @@ fn forget_device(user: &str) -> Result<()> {
 }
 
 fn enrolled_device(ctx: &Ctx) -> Result<Device> {
-    load_device(&ctx.me_id)?.ok_or_else(|| anyhow!("this device is not in your vault: run `nuphos vault enroll`"))
+    load_device(&ctx.me_id)?.ok_or_else(|| anyhow!("this device is not in your vault: run `mexerica vault enroll`"))
 }
 
 /// What a person compares on both screens before approving a device.
@@ -195,7 +195,7 @@ pub async fn enroll(ctx: &Ctx, name: Option<String>) -> Result<()> {
     }
     let (key, public) = X25519HkdfSha256::gen_keypair(&mut OsRng);
     let added = ctx.api.vault_add_device(&name.unwrap_or_else(hostname), &B64.encode(public.to_bytes())).await?;
-    let id = added["id"].as_str().ok_or_else(|| anyhow!("Nuphos did not return a device id"))?.to_string();
+    let id = added["id"].as_str().ok_or_else(|| anyhow!("Mexerica did not return a device id"))?.to_string();
     save_device(&ctx.me_id, &Device { id, key })?;
     print_enrolled(ctx, &added, &public)
 }
@@ -228,7 +228,7 @@ pub async fn devices(ctx: &Ctx) -> Result<()> {
     }
     let mine = load_device(&ctx.me_id)?.map(|d| d.id);
     if devices.is_empty() {
-        println!("No devices: run `nuphos vault enroll`.");
+        println!("No devices: run `mexerica vault enroll`.");
     }
     for d in &devices {
         let id = d["id"].as_str().unwrap_or_default();

@@ -149,7 +149,7 @@ fn fetched_node(root: &Path) -> Option<PathBuf> {
 
 /// Whether `node` on PATH is Node.js 22 or newer; the error says what is missing.
 fn system_node() -> Result<()> {
-    let missing = || anyhow!("`nuphos agent` needs Node.js {MIN_NODE} or newer on PATH");
+    let missing = || anyhow!("`mexerica agent` needs Node.js {MIN_NODE} or newer on PATH");
     let output = Command::new("node").arg("--version").output().map_err(|_| missing())?;
     let version = String::from_utf8_lossy(&output.stdout);
     let major: u64 = version.trim().trim_start_matches('v').split('.').next().and_then(|m| m.parse().ok()).unwrap_or(0);

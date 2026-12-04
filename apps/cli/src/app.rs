@@ -37,7 +37,7 @@ const ALTERNATE_SCROLL_ON: &str = "\x1b[?1007h";
 const ALTERNATE_SCROLL_OFF: &str = "\x1b[?1007l";
 const TIPS: [&str; 4] = [
     "Press ctrl+\\ to jump between your tasks.",
-    "A reply keeps running on the server when you quit; `nuphos resume` picks it up.",
+    "A reply keeps running on the server when you quit; `mexerica resume` picks it up.",
     "Use /agents to run this task on another runtime, or to add one.",
     "Use /model to change the model and reasoning effort.",
 ];
@@ -65,7 +65,7 @@ const COMMANDS: [(&str, &str); 9] = [
     ("/new", "start a new task"),
     ("/resume", "continue a previous task"),
     ("/archive", "archive this task and start a new one"),
-    ("/logout", "sign out of Nuphos here and in the desktop app"),
+    ("/logout", "sign out of Mexerica here and in the desktop app"),
     ("/quit", "exit"),
 ];
 
@@ -326,7 +326,7 @@ impl App {
                 };
                 app.me_id = shared::user_id(&me);
                 if teams.is_empty() && wanted.is_none() {
-                    app.ask = Some(("You are not in a Nuphos team yet. Name one to create it".into(), Ask::TeamName));
+                    app.ask = Some(("You are not in a Mexerica team yet. Name one to create it".into(), Ask::TeamName));
                     return;
                 }
                 match shared::pick_team(&teams, &app.prefs, wanted.as_deref()) {
@@ -372,7 +372,7 @@ impl App {
         let latest = self.update_check.take().and_then(|h| h.now_or_never()).and_then(|r| r.ok()).flatten();
         if let Some(version) = latest.filter(|v| crate::update::is_newer(v)) {
             self.update = Some(format!(
-                "Update available: {} → {} · run `nuphos update`",
+                "Update available: {} → {} · run `mexerica update`",
                 env!("CARGO_PKG_VERSION"),
                 render::clean(&version)
             ));
@@ -633,7 +633,7 @@ impl App {
         };
         let mut text = vec![
             Line::from(vec![
-                Span::styled("Nuphos", bold),
+                Span::styled("Mexerica", bold),
                 Span::styled(format!("  {}", env!("CARGO_PKG_VERSION")), dim()),
             ]),
             Line::default(),
@@ -732,8 +732,8 @@ impl App {
             let placeholder = match (&self.ask, self.is_new) {
                 (Some((_, Ask::LoginCode { .. })), _) => "Paste the code here",
                 (Some(_), _) => "Type the answer and press enter",
-                (None, true) => "Ask Nuphos anything",
-                (None, false) => "Reply to Nuphos",
+                (None, true) => "Ask Mexerica anything",
+                (None, false) => "Reply to Mexerica",
             };
             f.render_widget(Paragraph::new(Span::styled(placeholder, dim())), text);
         }
@@ -1025,7 +1025,7 @@ impl App {
             return self.answer(ask, text);
         }
         if self.booting() && text != "/quit" {
-            self.notice = Some("Still connecting to Nuphos…".into());
+            self.notice = Some("Still connecting to Mexerica…".into());
             return;
         }
         if text.starts_with('/') {
@@ -1452,12 +1452,12 @@ impl App {
         let label = shared::label(&runtime);
         if runtime["kind"] == "local" {
             return self.notice =
-                Some(format!("{label} signs in on its own computer, with `nuphos agent` or the app."));
+                Some(format!("{label} signs in on its own computer, with `mexerica agent` or the app."));
         }
         // A Nuphos-managed agent is a sandbox Nuphos Cloud boots for the team.
         let provider = PROVIDERS.iter().find(|(p, _)| runtime["provider"] == *p).map_or(label.as_str(), |(_, n)| n);
         self.signing = Some(if runtime["kind"] == "managed" {
-            format!("Starting your {provider} sandbox in Nuphos Cloud…")
+            format!("Starting your {provider} sandbox in Mexerica Cloud…")
         } else {
             format!("Waiting for {label} to come online…")
         });

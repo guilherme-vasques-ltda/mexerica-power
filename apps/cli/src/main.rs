@@ -30,10 +30,10 @@ use serde_json::Value;
 
 use crate::api::Api;
 
-/// A terminal client for Nuphos. Without a command it opens the interactive
+/// A terminal client for Mexerica. Without a command it opens the interactive
 /// TUI; every TUI action is also a command for scripts and other agents.
 #[derive(Parser)]
-#[command(name = "nuphos", version)]
+#[command(name = "mexerica", version)]
 struct Args {
     /// Team id or name. Defaults to the team used last.
     #[arg(long, global = true, env = "NUPHOS_TEAM")]
@@ -41,8 +41,8 @@ struct Args {
     /// Print JSON instead of text.
     #[arg(long, global = true)]
     json: bool,
-    /// Run as this Nuphos Desktop account (its email, or its key from
-    /// `nuphos auth list`) for this command only.
+    /// Run as this Mexerica Desktop account (its email, or its key from
+    /// `mexerica auth list`) for this command only.
     #[arg(long, global = true)]
     account: Option<String>,
     #[command(subcommand)]
@@ -89,7 +89,7 @@ enum Command {
         create: bool,
     },
     /// List runtimes (what tasks run on, such as Claude Code; find tasks with
-    /// `nuphos conversations`), move --session to one, pick one for new tasks
+    /// `mexerica conversations`), move --session to one, pick one for new tasks
     /// with --default, or sign an existing runtime in with --login.
     #[command(name = "agents", alias = "runtime")]
     Runtime {
@@ -138,13 +138,13 @@ enum Command {
     /// On Linux with systemd it installs and starts the user service `nuphos-agent`, which
     /// starts again after a reboot; elsewhere it runs in the foreground.
     Agent {
-        /// Join Nuphos with a one-time token instead of signing in. Pass `-` and pipe the token
+        /// Join Mexerica with a one-time token instead of signing in. Pass `-` and pipe the token
         /// to stdin, or set `NUPHOS_JOIN_TOKEN`, so it stays out of the shell history. Later
         /// runs need neither.
         #[arg(long, value_name = "TOKEN")]
         join: Option<String>,
     },
-    /// Sign in, from Nuphos Desktop's sign-in when there is one, else through the browser,
+    /// Sign in, from Mexerica Desktop's sign-in when there is one, else through the browser,
     /// or with a code approved on another device when there is no browser here.
     Login {
         /// Sign in with a code approved on another device, even if this one has a browser.
@@ -169,7 +169,7 @@ enum Command {
         #[arg(long, value_name = "FILE|URL")]
         avatar: Option<String>,
     },
-    /// Sign out of the CLI (Nuphos Desktop stays signed in).
+    /// Sign out of the CLI (Mexerica Desktop stays signed in).
     Logout,
     /// Show who is signed in and where the session token is kept.
     Auth {
@@ -241,9 +241,9 @@ enum TokenCommand {
 enum AuthCommand {
     /// Who is signed in, and where the session token is kept.
     Status,
-    /// The accounts signed in to Nuphos Desktop, and which one the CLI uses.
+    /// The accounts signed in to Mexerica Desktop, and which one the CLI uses.
     List,
-    /// Use a Nuphos Desktop account (its email or key) as the CLI's sign-in.
+    /// Use a Mexerica Desktop account (its email or key) as the CLI's sign-in.
     Switch {
         /// Not `account`: that id is the global `--account` option's.
         #[arg(value_name = "ACCOUNT")]
@@ -251,13 +251,21 @@ enum AuthCommand {
     },
 }
 
+/// Whether this run was started as `nuphos`, the command's old name.
+fn invoked_by_old_name(arg0: Option<std::ffi::OsString>) -> bool {
+    arg0.as_deref().map(std::path::Path::new).and_then(|path| path.file_stem()).is_some_and(|stem| stem == "nuphos")
+}
+
 #[tokio::main]
 async fn main() {
+    if invoked_by_old_name(std::env::args_os().next()) && std::io::stderr().is_terminal() {
+        eprintln!("mexerica: the `nuphos` command is now `mexerica`; `nuphos` keeps working for now.");
+    }
     let args = Args::parse();
     match run(args).await {
         Ok(code) => std::process::exit(code),
         Err(e) => {
-            eprintln!("nuphos: {}", render::clean(&format!("{e:#}")));
+            eprintln!("mexerica: {}", render::clean(&format!("{e:#}")));
             std::process::exit(1);
         }
     }
@@ -278,7 +286,7 @@ async fn run(args: Args) -> Result<i32> {
     config::validate_paths()?;
     let interactive = matches!(args.command, None | Some(Command::Resume { .. }));
     if interactive && !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal()) {
-        bail!("the TUI needs a terminal; use `nuphos exec` to send a message from a script");
+        bail!("the TUI needs a terminal; use `mexerica exec` to send a message from a script");
     }
     if let Some(selector) = &args.account {
         // Not for the sign-in itself, nor for `agent`, which hosts this computer
@@ -288,7 +296,7 @@ async fn run(args: Args) -> Result<i32> {
             Some(Command::Login { .. } | Command::Logout | Command::Auth { .. } | Command::Agent { .. })
         ) {
             bail!(
-                "--account runs one command as a desktop account; for the CLI's own sign-in use `nuphos auth switch`"
+                "--account runs one command as a desktop account; for the CLI's own sign-in use `mexerica auth switch`"
             );
         }
         config::use_account(accounts::find(accounts::desktop_accounts(), selector)?.sign_in()?);
@@ -296,7 +304,7 @@ async fn run(args: Args) -> Result<i32> {
     match &args.command {
         Some(Command::Logout) => {
             login::logout().await?;
-            println!("Signed out of Nuphos.");
+            println!("Signed out of Mexerica.");
             return Ok(0);
         }
         Some(Command::Update) => return update::update().await,
@@ -418,7 +426,7 @@ async fn run(args: Args) -> Result<i32> {
     }
 }
 
-/// `nuphos auth status`: read locally, without checking the token with the
+/// `mexerica auth status`: read locally, without checking the token with the
 /// backend. There is deliberately no command that prints the token: the
 /// keychain trusts this binary, so it would hand the token to any process.
 async fn auth(command: &AuthCommand, json: bool) -> Result<i32> {
@@ -426,7 +434,7 @@ async fn auth(command: &AuthCommand, json: bool) -> Result<i32> {
         AuthCommand::Status => {
             let (api_url, session) = config::target();
             if session.token.is_none() {
-                eprintln!("nuphos: not signed in; run `nuphos login`");
+                eprintln!("mexerica: not signed in; run `mexerica login`");
                 return Ok(1);
             }
             println!("Signed in as {}", who(&session));
@@ -456,12 +464,12 @@ async fn auth(command: &AuthCommand, json: bool) -> Result<i32> {
             }
             match &cli {
                 _ if from_env => {
-                    println!("CLI: the NUPHOS_CLI_TOKEN environment variable (`nuphos team` checks whose it is)")
+                    println!("CLI: the NUPHOS_CLI_TOKEN environment variable (`mexerica team` checks whose it is)")
                 }
                 Some(key) => println!("CLI: {} ({})", who(&session), render::clean(key)),
                 None => println!("CLI: not signed in"),
             }
-            println!("Nuphos Desktop:{}", if desktop.is_empty() { " no accounts signed in" } else { "" });
+            println!("Mexerica Desktop:{}", if desktop.is_empty() { " no accounts signed in" } else { "" });
             for a in &desktop {
                 let marks = [
                     a.active.then_some("in use on Desktop"),
@@ -500,7 +508,7 @@ async fn auth(command: &AuthCommand, json: bool) -> Result<i32> {
 /// known locally for `NUPHOS_CLI_TOKEN`, which nothing has checked yet.
 fn who(session: &config::Session) -> String {
     if session.from_env {
-        return "whoever NUPHOS_CLI_TOKEN belongs to (not checked locally; `nuphos team` checks it)".to_string();
+        return "whoever NUPHOS_CLI_TOKEN belongs to (not checked locally; `mexerica team` checks it)".to_string();
     }
     let user = session.user_info.as_ref().and_then(|u| u["email"].as_str()).or(session.user.as_deref());
     let user = render::clean(user.unwrap_or("unknown"));
@@ -528,7 +536,7 @@ fn read_secret(value: &str) -> Result<String> {
     Ok(value)
 }
 
-/// `nuphos token list | revoke ID`.
+/// `mexerica token list | revoke ID`.
 async fn token(api: &Api, command: &TokenCommand, json: bool) -> Result<i32> {
     match command {
         TokenCommand::List => {
@@ -550,7 +558,7 @@ async fn token(api: &Api, command: &TokenCommand, json: bool) -> Result<i32> {
         }
         TokenCommand::Revoke { id } => {
             if id.len() != 24 || !id.chars().all(|c| c.is_ascii_hexdigit()) {
-                bail!("not a token id; `nuphos token list` shows them");
+                bail!("not a token id; `mexerica token list` shows them");
             }
             api.revoke_cli_token(id).await?;
             println!("Revoked {}.", render::clean(id));
@@ -559,7 +567,7 @@ async fn token(api: &Api, command: &TokenCommand, json: bool) -> Result<i32> {
     Ok(0)
 }
 
-/// `nuphos agent-profile --name NAME --avatar FILE|URL`: the backend accepts
+/// `mexerica agent-profile --name NAME --avatar FILE|URL`: the backend accepts
 /// this only from an agent token, and only for that token.
 async fn agent_profile(api: &Api, name: Option<&str>, avatar: Option<&str>, json: bool) -> Result<i32> {
     let mut profile = Value::Null;
@@ -650,7 +658,7 @@ async fn sign_in_with(
         }
     }
     if !interactive {
-        bail!("not signed in; run `nuphos login` (it can use Nuphos Desktop's sign-in)");
+        bail!("not signed in; run `mexerica login` (it can use Mexerica Desktop's sign-in)");
     }
     let session = login(&api_url).await?;
     let api = Api::new(api_url, session.token.clone().unwrap_or_default());
@@ -821,5 +829,23 @@ mod vault_args {
         assert!(
             matches!(args.command, Some(Command::Vault { command: VaultCommand::Keygen { user } }) if user == "u1")
         );
+    }
+
+    #[test]
+    fn only_the_old_command_name_counts_as_old() {
+        for old in ["nuphos", "/home/a/.local/bin/nuphos", "nuphos.exe"] {
+            assert!(crate::invoked_by_old_name(Some(old.into())), "{old}");
+        }
+        for new in ["mexerica", "/usr/local/bin/mexerica", "nuphos-cli", "mexerica.exe"] {
+            assert!(!crate::invoked_by_old_name(Some(new.into())), "{new}");
+        }
+        assert!(!crate::invoked_by_old_name(None));
+    }
+
+    #[test]
+    fn help_names_the_mexerica_command() {
+        let help = <crate::Args as clap::CommandFactory>::command().render_help().to_string();
+        assert!(help.contains("Usage: mexerica"), "{help}");
+        assert!(!help.contains("Nuphos"), "{help}");
     }
 }
