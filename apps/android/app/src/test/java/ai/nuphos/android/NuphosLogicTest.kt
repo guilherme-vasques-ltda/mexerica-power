@@ -96,7 +96,7 @@ class NuphosLogicTest {
 
     @Test
     fun planLinkParsesTeamAndPlan() {
-        val target = PlanLink.target("https://nuphos.ai/teams/teamA/plans/planB")
+        val target = PlanLink.target("https://web.mexerica.app/teams/teamA/plans/planB")
         assertEquals("teamA", target?.teamId)
         assertEquals("planB", target?.planId)
     }

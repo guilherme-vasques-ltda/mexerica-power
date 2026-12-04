@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.components
 
 import androidx.compose.foundation.background
@@ -40,7 +41,7 @@ private object AgentImages {
     @Volatile private var loader: ImageLoader? = null
     fun get(context: Context): ImageLoader = loader ?: synchronized(this) {
         loader ?: ImageLoader.Builder(context.applicationContext)
-            .components { add(SvgDecoder.Factory()) }.build().also { loader = it }
+            .components { add(ai.nuphos.android.mexerica.OriginHostGuard.imageFetcher()); add(SvgDecoder.Factory()) }.build().also { loader = it }
     }
 }
 

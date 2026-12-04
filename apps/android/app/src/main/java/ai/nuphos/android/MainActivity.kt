@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.content.Intent
@@ -14,9 +15,7 @@ import ai.nuphos.android.ui.NuphosRoot
 import ai.nuphos.android.ui.theme.NuphosTheme
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
-import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
-import okhttp3.OkHttpClient
 
 class MainActivity : ComponentActivity() {
     private var handledConversationUrl: String? = null
@@ -61,7 +60,7 @@ class MainActivity : ComponentActivity() {
         (application as NuphosApplication).conversationLinks.restore(savedInstanceState?.getString("conversation_link"))
         SingletonImageLoader.setSafe { context ->
             ImageLoader.Builder(context)
-                .components { add(OkHttpNetworkFetcherFactory(OkHttpClient())) }
+                .components { add(ai.nuphos.android.mexerica.OriginHostGuard.imageFetcher()) }
                 .crossfade(true)
                 .build()
         }
@@ -120,6 +119,9 @@ class MainActivity : ComponentActivity() {
                 android.widget.Toast.makeText(this@MainActivity, getString(R.string.shell_share_busy), android.widget.Toast.LENGTH_LONG).show()
                 return@launch
             }
+            // Shared through a Bot's Direct Share shortcut: its chat opens once the share has loaded (#5751).
+            app.incomingShares.suggestBot(id, ai.nuphos.android.session.BotShareShortcuts.botId(
+                captured.getStringExtra(androidx.core.content.pm.ShortcutManagerCompat.EXTRA_SHORTCUT_ID)))
             val remaining = try { app.incomingShares.remainingBytes() }
             catch (failure: Exception) {
                 if (failure is kotlinx.coroutines.CancellationException) throw failure

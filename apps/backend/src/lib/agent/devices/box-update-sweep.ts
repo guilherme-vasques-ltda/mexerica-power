@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Updates idle Boxes whose CLI does not update itself (#2104). From 0.27.0 the host installs a
 // new release by itself (#3521); an older one waits for someone to click Update. Each minute one
 // replica updates up to MAX_PER_SWEEP running Boxes nobody used for IDLE_MS whose agents are
@@ -15,7 +16,12 @@ import { claimRun } from '@/lib/redis'
 
 import { runningBoxes } from './box-free-sweep'
 import { runOnBox } from './box-instabox'
-import { BOX_UPDATE_COMMAND, downloadEnv, requireBackendUrl } from './box-instabox-client'
+import {
+  BOX_UPDATE_COMMAND,
+  boxCliInstaller,
+  downloadEnv,
+  requireBackendUrl,
+} from './box-instabox-client'
 import { markBoxUpdateStarted } from './box-updating'
 import { runtimePresenceStore } from './local-runtime/presence'
 
@@ -83,7 +89,7 @@ export async function sweepBoxUpdates(
   nowMs = Date.now(),
   deps = boxUpdateSweepDeps,
 ): Promise<void> {
-  if (!config.box.instabox) return
+  if (!config.box.instabox || !boxCliInstaller()) return
   if (!(await claimRun('agent:box-update-sweep', SWEEP_MS - 5_000))) return
   let started = 0
 

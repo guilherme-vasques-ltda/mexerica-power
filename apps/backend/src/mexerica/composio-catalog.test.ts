@@ -1,6 +1,7 @@
 import { expect, mock, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { config } from '@/config'
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import { hashToken } from '@/lib/oauth/tokens'
 import { useDb } from '@/lib/test/doubles/db'
@@ -20,7 +21,7 @@ const user = { id: '64b5f1c2e4b0a1d2c3e4f5aa' }
 const headers = { next_cursor: null, total_pages: 1, current_page: 1, total_items: 1 }
 
 useDb({
-  db: (() => ({
+  db: () => ({
     collection: (name: string) => ({
       findOne: ({ secretHash }: { secretHash: string }) =>
         Promise.resolve(
@@ -36,7 +37,7 @@ useDb({
             : null,
         ),
     }),
-  })) as unknown as typeof db,
+  }),
 })
 
 useIdentity({
@@ -131,7 +132,7 @@ test('version skew preserves the old route and uses the standard missing capabil
 
   expect(legacyResponse.status).toBe(404)
   expect(await legacyResponse.json()).toMatchObject({ error: { code: 'route_not_found' } })
-  expect(await response.json()).toEqual({ composioCatalog: true })
+  expect(await response.json()).toMatchObject({ composioCatalog: true })
   for (const server of [oldServer, app]) {
     const probe = await server.request('/health')
 
@@ -325,4 +326,23 @@ test('upstream errors and invalid data are sanitized and not cached', async () =
   }
   expect((await app.request(`${base}/services`, auth)).status).toBe(200)
   expect(request).toHaveBeenCalledTimes(3)
+})
+
+test('connecting is advertised only with an https public address; a catalog-only server omits it', async () => {
+  const original = config.agent.publicBackendUrl
+  const { app } = setup()
+
+  try {
+    config.agent.publicBackendUrl = 'https://api.example.test'
+    expect(await (await app.request(`${base}/capabilities`, auth)).json()).toEqual({
+      composioCatalog: true,
+      composioConnections: true,
+    })
+    config.agent.publicBackendUrl = 'http://api.example.test'
+    expect(await (await app.request(`${base}/capabilities`, auth)).json()).toEqual({
+      composioCatalog: true,
+    })
+  } finally {
+    config.agent.publicBackendUrl = original
+  }
 })

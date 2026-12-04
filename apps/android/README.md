@@ -170,7 +170,7 @@ It does not exercise a successful mutation against a real account.
 
 ### Conversation App Links
 
-The app accepts `https://nuphos.ai/teams/{teamId}/agent/{conversationId}` with
+The app accepts `https://web.mexerica.app/teams/{teamId}/agent/{conversationId}` with
 an optional single trailing slash. Team IDs must be 24 hexadecimal characters;
 conversation IDs contain 1–128 ASCII letters, digits, `_` or `-`, starting with a
 letter or digit. Queries, fragments, explicit ports, encoded paths and other
@@ -182,8 +182,10 @@ switches to the authorized workspace. It never submits a message or approves a
 computer permission from a link. Invalid links are ignored. Inaccessible destinations show
 a generic unavailable/access-denied state without displaying another account's data.
 
-The website verification endpoint is maintained by `zeabur/nuphos-landingpage`.
-Its approved certificate list must match the actual installed APK signer; the
+The website verification endpoint
+(`https://web.mexerica.app/.well-known/assetlinks.json`) is published with the
+Mexerica site, outside this repository. Until it lists `computer.mexerica.android`,
+these links open in the browser; sign-in does not depend on it. Its approved certificate list must match the actual installed APK signer; the
 Play app-signing certificate is distinct from the upload certificate. An empty
 `assetlinks.json` document trusts no signer and cannot verify the domain.
 
