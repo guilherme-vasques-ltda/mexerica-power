@@ -603,6 +603,11 @@ to Mexerica.
 
 - apps/desktop/electron/agent/bot-templates.ts
 
+Additional inherited files modified to offer IA do Mexerica:
+
+- apps/backend/src/config.ts
+- apps/desktop/electron/main/local-runtime/model-probe.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
