@@ -4,7 +4,7 @@ import { parseAtlasError } from '../../api/errors'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 
-import { providerDraft, draftValue } from './customProviderDraft'
+import { compatibleKind, draftIncomplete, providerDraft, draftValue } from './customProviderDraft'
 import { CustomProviderFields } from './CustomProviderFields'
 
 import type { CustomProviderAgent, CustomProviderInput, CustomProviderSaved } from '../../api'
@@ -26,7 +26,9 @@ export function CustomProviderForm({
   onSave: (value: CustomProviderInput) => Promise<void>
   onCancel: () => void
 }) {
-  const [draft, setDraft] = useState(() => providerDraft(saved))
+  const [draft, setDraft] = useState(() =>
+    providerDraft(saved, provider === 'opencode' ? 'openai-chat' : undefined),
+  )
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [unreachable, setUnreachable] = useState(false)
@@ -51,7 +53,9 @@ export function CustomProviderForm({
         void save()
       }}
     >
-      <div className="text-[13px] font-medium text-main">{t('Custom provider')}</div>
+      <div className="text-[13px] font-medium text-main">
+        {provider === 'opencode' ? t('Connect compatible AI') : t('Custom provider')}
+      </div>
       <CustomProviderFields
         provider={provider}
         draft={draft}
@@ -59,12 +63,17 @@ export function CustomProviderForm({
         error={error}
         onChange={setDraft}
         onCheck={(check) => setUnreachable(check?.reached === false)}
+        allowLegacy={Boolean(saved && !saved.type)}
       />
       <div className="flex justify-end gap-2">
         <Button size="sm" variant="secondary" type="button" disabled={saving} onClick={onCancel}>
           {t('Cancel')}
         </Button>
-        <Button size="sm" type="submit" disabled={saving}>
+        <Button
+          size="sm"
+          type="submit"
+          disabled={saving || (compatibleKind(draft.kind) && draftIncomplete(draft))}
+        >
           {unreachable ? t('Save anyway') : t('Save')}
         </Button>
       </div>

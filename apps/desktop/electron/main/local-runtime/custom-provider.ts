@@ -1,40 +1,38 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A model provider of the user's own (a gateway, a proxy, another vendor's compatible API) for
 // this computer's Claude Code, Codex and OpenCode, wired the way each CLI already supports one.
-// The base URL and model ids are kept in a file; the key only in the OS credential store, and it
-// reaches the agent only through process environments, never a file Nuphos writes.
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
 import { credentialServices } from '../../../../../brand/credential-services.ts'
-
-import { BRAND_NAME } from '../../../src/mexerica/brand.ts'
-import { atlasErrorInfo, buildAtlasError } from '../../atlas/error.ts'
+import {
+  compatibleCredentials,
+  compatibleLaunch,
+  deleteProviderCredentials,
+  isCompatibleConnection,
+  isCompatibleProtocol,
+  PROVIDER_KEY_PATTERN,
+  providerAccount,
+  storeProviderKey,
+} from '../mexerica/compatible-connection.ts'
+import { compatibleBaseUrl } from '../mexerica/compatible-provider-bridge.ts'
 
 import { CODEX_KEY_ENV, prepareCodexCatalog } from './custom-provider-codex.ts'
 import { checkWithKey } from './custom-provider-probe.ts'
 
 import type { CustomProviderCheck } from './custom-provider-probe.ts'
 import type { LocalAgentProvider } from './providers.ts'
+import type { CustomProviderSaved } from '../../../src/mexerica/compatible-provider-types.ts'
+import type {
+  CustomProviderAgent,
+  CustomProviderLaunch,
+  KeyStore,
+} from '../mexerica/compatible-connection.ts'
 
-export type CustomProviderAgent = 'claude-code' | 'codex' | 'opencode'
-/** `azure`: an Azure OpenAI resource, at `https://<resource>.openai.azure.com`; not Claude Code's. */
-export type CustomProvider = { baseUrl: string; models: string[]; type?: 'azure' }
-
-/** What a launch needs: the key in the CLI's own variable, and the models to report. */
-export type CustomProviderLaunch = { models: string[]; env: Record<string, string> }
-
-/**
- * Where the keys are kept: the OS credential store in the app (`keychainFor` in
- * auth/token-store.ts). Only its shape is named here, so code that reaches this module, the
- * backend's tests among it, never needs the store's native module.
- */
-export type KeyStore = {
-  get: (account: string) => Promise<string | null>
-  set: (account: string, key: string) => Promise<void>
-  delete: (account: string) => Promise<unknown>
-}
+export { providerAccount }
+export type { CustomProviderAgent, KeyStore }
+export type CustomProvider = CustomProviderSaved
 
 /** The credential store's service the keys are kept under, one item per account and agent. */
 export const PROVIDER_KEYCHAIN_SERVICE = credentialServices.provider
@@ -54,32 +52,23 @@ export const opencodeModel = (provider: CustomProvider, id: string) =>
 const FILE = 'custom-providers.json'
 const MAX_MODELS = 50
 const MODEL_ID = /^[\w.:/@[\]-]{1,200}$/u
-const KEY = /^\S{1,4096}$/u
 const AZURE = /^https:\/\/[a-z0-9][a-z0-9-]{1,62}\.openai\.azure\.com$/iu
 const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 export const isAgent = (provider: unknown): provider is CustomProviderAgent =>
   provider === 'claude-code' || provider === 'codex' || provider === 'opencode'
 
-/**
- * The key's item, one per runtime, named after the directory the provider is saved in:
- * `users/<userId>` for this computer's own agent, `instances/<id>/users/<userId>` for an added one.
- */
-export function providerAccount(userDir: string, provider: CustomProviderAgent): string {
-  const userId = path.basename(userDir)
-  const runtime = path.dirname(path.dirname(userDir))
-  const added = path.basename(path.dirname(runtime)) === 'instances'
-
-  return added ? `${userId}:${provider}:${path.basename(runtime)}` : `${userId}:${provider}`
-}
-
 /** HTTPS, or plain HTTP to a gateway on this computer; never credentials in the URL. */
 export function parseCustomProvider(
   value: unknown,
   provider?: CustomProviderAgent,
+  checking = false,
 ): CustomProvider {
-  const { baseUrl, models, type } = (value ?? {}) as Record<string, unknown>
+  const { baseUrl, models, type, name } = (value ?? {}) as Record<string, unknown>
   const azure = provider !== 'claude-code' && type === 'azure'
+  const compatible = provider === 'opencode' && isCompatibleProtocol(type)
+
+  if (isCompatibleProtocol(type) && !compatible) throw new Error('Select an OpenCode runtime.')
   let url: URL
 
   try {
@@ -104,8 +93,16 @@ export function parseCustomProvider(
   if (ids.length > MAX_MODELS || ids.some((id) => !MODEL_ID.test(id)))
     throw new Error('Enter up to 50 model IDs, one per line, without spaces.')
   // OpenCode has no model of its own to fall back on, and Azure runs only the deployments named.
-  if ((provider === 'opencode' || azure) && ids.length === 0)
+  if ((provider === 'opencode' || azure) && ids.length === 0 && !(compatible && checking))
     throw new Error(azure ? 'Enter at least one deployment name.' : 'Enter at least one model ID.')
+
+  if (compatible) {
+    const label = typeof name === 'string' ? name.trim() : ''
+
+    if (!label || label.length > 80) throw new Error('Enter a connection name.')
+
+    return { baseUrl: compatibleBaseUrl(url.href), type, name: label, models: ids }
+  }
 
   return azure
     ? { baseUrl: url.origin, models: ids, type: 'azure' }
@@ -153,6 +150,13 @@ const typedKey = (value: unknown) => {
   return typeof raw === 'string' ? raw.trim() : ''
 }
 
+const compatibleStore = (store: KeyStore, dir: string) =>
+  compatibleCredentials(
+    store,
+    providerAccount(dir, 'opencode'),
+    () => readCustomProviders(dir).opencode,
+  )
+
 /** The typed key, or else the stored one. */
 const keyFor = async (
   store: KeyStore,
@@ -173,17 +177,15 @@ export async function checkCustomProvider(
   value: unknown,
 ): Promise<CustomProviderCheck> {
   if (!isAgent(provider)) throw new Error('Unknown runtime.')
-  const parsed = parseCustomProvider(value, provider)
-  const key = await keyFor(store, userDir, provider, value)
+  const parsed = parseCustomProvider(value, provider, true)
+  const key = isCompatibleConnection(parsed)
+    ? typedKey(value) || (await compatibleStore(store, userDir).read(parsed))
+    : await keyFor(store, userDir, provider, value)
 
   if (!key && !keyOptional(provider, parsed)) throw new Error('Enter the API key.')
+  if (key && !PROVIDER_KEY_PATTERN.test(key)) throw new Error('Paste the whole API key.')
 
   return checkWithKey(provider, parsed, key ?? '')
-}
-
-/** A refusal as the app shows it: coded, since the app shows no uncoded error. */
-export const notSaved = (cause: unknown): never => {
-  throw buildAtlasError(atlasErrorInfo(cause).message, 'custom_provider_not_saved')
 }
 
 /**
@@ -199,8 +201,11 @@ export async function saveCustomProvider(
   value: unknown,
 ): Promise<void> {
   if (!isAgent(provider)) throw new Error('Unknown runtime.')
+  const wasCompatible =
+    provider === 'opencode' && isCompatibleConnection(readCustomProviders(userDir).opencode)
+
   if (value === null) {
-    await store.delete(providerAccount(userDir, provider))
+    await deleteProviderCredentials(store, userDir, provider)
     writeCustomProvider(userDir, provider, null)
 
     return
@@ -208,7 +213,17 @@ export async function saveCustomProvider(
   const parsed = parseCustomProvider(value, provider)
   const key = typedKey(value)
 
-  if (key && !KEY.test(key)) throw new Error('Paste the whole API key.')
+  if (key && !PROVIDER_KEY_PATTERN.test(key)) throw new Error('Paste the whole API key.')
+  if (isCompatibleConnection(parsed)) {
+    await compatibleStore(store, userDir).save(parsed, key)
+    writeCustomProvider(userDir, provider, parsed)
+
+    return
+  }
+  if (wasCompatible) {
+    if (!key && !keyOptional(provider, parsed)) throw new Error('Enter the API key.')
+    await compatibleStore(store, userDir).remove()
+  }
   // Only Codex needs a particular API of a gateway: Azure's serves it.
   const probeKey =
     provider === 'codex' && !parsed.type && (await keyFor(store, userDir, provider, value))
@@ -222,17 +237,7 @@ export async function saveCustomProvider(
     )
 
   if (key) {
-    try {
-      await store.set(providerAccount(userDir, provider), key)
-    } catch {
-      throw new Error(
-        `This computer has no secure credential store ${BRAND_NAME} can use, so the key was not saved.${
-          process.platform === 'linux'
-            ? '\n\nOn Linux, install and unlock a Secret Service keyring (GNOME Keyring or KWallet), then try again.'
-            : ''
-        }`,
-      )
-    }
+    await storeProviderKey(store, providerAccount(userDir, provider), key)
   } else if (!readCustomProviders(userDir)[provider] && !keyOptional(provider, parsed))
     throw new Error('Enter the API key.')
   writeCustomProvider(userDir, provider, parsed)
@@ -254,6 +259,13 @@ export async function customProviderLaunch(
   const saved = isAgent(provider) ? readCustomProviders(dir)[provider] : undefined
 
   if (!saved || !isAgent(provider)) return
+  if (isCompatibleConnection(saved))
+    return compatibleLaunch(
+      saved,
+      saved.models.map((id) => opencodeModel(saved, id)),
+      () => compatibleStore(store, dir).read(saved),
+      Boolean(run),
+    )
   const key = await store.get(providerAccount(dir, provider))
 
   if (!key && !keyOptional(provider, saved))

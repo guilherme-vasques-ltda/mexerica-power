@@ -4,6 +4,8 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 
+import { isCompatibleConnection } from '../mexerica/compatible-connection.ts'
+
 import {
   OPENCODE_PROVIDER_ID,
   PROVIDER_KEY_ENV,
@@ -35,7 +37,7 @@ export function opencodeProviderConfig(config: Config, provider: CustomProvider 
   const model = typeof config.model === 'string' ? config.model.split('/')[0] : ''
 
   if (model && ours(config, model)) delete next.model
-  if (provider) {
+  if (provider && !isCompatibleConnection(provider)) {
     const id = provider.type === 'azure' ? 'azure' : OPENCODE_PROVIDER_ID
     const options =
       provider.type === 'azure'

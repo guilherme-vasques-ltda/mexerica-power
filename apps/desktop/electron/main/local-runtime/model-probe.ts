@@ -1,10 +1,11 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { spawn } from 'node:child_process'
 
+import { probeExtras } from '../mexerica/ai-gateway-config.ts'
+
 import { agentEnv } from './config.ts'
 import { customProviderLaunch } from './custom-provider.ts'
 import { adapterRpc, endTree } from './model-probe-rpc.ts'
-import { probeExtras } from '../mexerica/ai-gateway-config.ts'
 
 import type { LocalRuntimeBundle } from './config.ts'
 import type { ProbeModelsRun } from './controller-types.ts'
@@ -252,7 +253,7 @@ export function probeLocalModels(options: {
         tried++
       }
       // Cursor keeps the last model set as its CLI default, so put the user's back.
-      if (Object.keys(controls).length > 1) await set(model.currentValue).catch(() => undefined)
+      if (Object.keys(controls).length > 1) await set(model.currentValue).catch(() => {})
       finish(null, listed())
     })().catch((error: unknown) => {
       finish(error instanceof Error ? error : new Error(String(error)))
@@ -273,8 +274,8 @@ export function bundledModelProbe(
     const adapter = staged?.adapters[provider]
 
     if (!staged || !adapter) throw new Error('The local runtime is not bundled')
+    const ours = await extra?.(provider, agentHome).catch(() => {})
     const custom = keys && (await customProviderLaunch(keys, provider, agentHome, { cliPath, env }))
-    const ours = await extra?.(provider, agentHome).catch(() => undefined)
 
     return probeLocalModels({
       nodeExecPath: process.execPath,
@@ -294,6 +295,6 @@ export function bundledModelProbe(
         env,
       }),
       ...probeExtras(custom, ours),
-    })
+    }).finally(() => custom?.close?.())
   }
 }

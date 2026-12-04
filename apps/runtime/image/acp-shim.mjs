@@ -22,7 +22,11 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { cmdShell } from './cmd-shell.mjs'
 import { hermesProfile } from './hermes-session.mjs'
 import { nuphosBridgeMcpServers } from './mcp-bridge-config.mjs'
-import { openCodeEndpoint, openCodeRefusal } from './opencode-session.mjs'
+import {
+  openCodeCompatibleSession,
+  openCodeEndpoint,
+  openCodeRefusal,
+} from './opencode-session.mjs'
 import { piAgentDir, piTurnError, writePiMcpServers } from './pi-session.mjs'
 import { nuphosProcessDeathMessage } from './process-death.mjs'
 import { nuphosApplyRuntimeDefaults, nuphosSyncRuntimeSkills } from './runtime-defaults.mjs'
@@ -368,6 +372,8 @@ export function runShim({
   }
   let initialize
   let agent
+  const compatibleBridge =
+    provider === 'opencode' ? runtimeEnv.MEXERICA_COMPATIBLE_BRIDGE : undefined
   let agentEnvironment
   let agentEndpoint
   let pendingInitialize
@@ -395,7 +401,12 @@ export function runShim({
       }
     }
     const originalEnv = env
+    const { MEXERICA_COMPATIBLE_BRIDGE: _bridge, ...childEnv } = env
+    const compatible = compatibleBridge
+      ? await openCodeCompatibleSession(compatibleBridge, childEnv)
+      : { env: childEnv }
 
+    env = compatible.env
     if (endpoint) env = { ...env, OPENCODE_SERVER_PASSWORD: endpoint.password }
     // A computer running the agent locally names its own CLI, which may be off PATH.
     const [command, ...args] = typeof spec.command === 'function' ? spec.command(env) : spec.command
@@ -404,19 +415,29 @@ export function runShim({
     // Only the agent OpenAB starts ahead of a session, before anyone initialized it.
     const warm =
       spec.warm && !initialize && runtimeEnv.NUPHOS_PREWARM === '1' && platform !== 'win32'
-    const child = spawnAgent(
-      endpoint
-        ? [executable, ...args, '--hostname', '127.0.0.1', '--port', String(endpoint.port)]
-        : [executable, ...args],
-      warm
-        ? {
-            ...env,
-            NODE_OPTIONS: [env.NODE_OPTIONS, `--import ${ADOPT_PRELOAD}`].filter(Boolean).join(' '),
-            NUPHOS_ADOPT_FD: '3',
-          }
-        : env,
-      warm,
-    )
+    let child
+    try {
+      child = spawnAgent(
+        endpoint
+          ? [executable, ...args, '--hostname', '127.0.0.1', '--port', String(endpoint.port)]
+          : [executable, ...args],
+        warm
+          ? {
+              ...env,
+              NODE_OPTIONS: [env.NODE_OPTIONS, `--import ${ADOPT_PRELOAD}`]
+                .filter(Boolean)
+                .join(' '),
+              NUPHOS_ADOPT_FD: '3',
+            }
+          : env,
+        warm,
+      )
+    } catch (error) {
+      compatible.close?.()
+      throw error
+    }
+    child.once('exit', () => compatible.close?.())
+    child.once('error', () => compatible.close?.())
     handoff = warm ? child.stdio[3] : undefined
     agent = child
     agentEnvironment = env

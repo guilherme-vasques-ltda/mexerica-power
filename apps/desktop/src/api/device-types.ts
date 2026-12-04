@@ -1,7 +1,8 @@
 import type { BoxStatus } from './box-types.ts'
 import type { LocalAgentProvider } from './local-agent-providers.ts'
+import type { CustomProviderSaved } from '../mexerica/compatible-provider-types.ts'
 
-export type { LocalAgentProvider }
+export type { LocalAgentProvider, CustomProviderSaved }
 
 export type DeviceIdentity = {
   deviceId: string
@@ -127,8 +128,6 @@ export type LocalRuntimeState = {
 
 /** The agents a custom provider can stand in for: the CLI sign-ins, and OpenCode per runtime. */
 export type CustomProviderAgent = CliLoginProvider | 'opencode'
-/** `azure`: an Azure OpenAI resource at `https://<resource>.openai.azure.com`; OpenCode only. */
-export type CustomProviderSaved = { baseUrl: string; models: string[]; type?: 'azure' }
 /** What Save and Test connection send; no key keeps the stored one. */
 export type CustomProviderInput = CustomProviderSaved & { apiKey?: string }
 
@@ -141,6 +140,7 @@ export type CustomProviderCheck =
       ms: number
       failure?: { reason: 'key' | 'api'; request: string }
       models?: { answered: number; total: number }
+      modelIds?: string[]
     }
 
 /** `connecting`: the machine runs but its host has not joined yet. */

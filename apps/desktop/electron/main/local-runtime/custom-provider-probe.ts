@@ -1,6 +1,10 @@
 // One request to a custom provider, the one each CLI's API answers without running a model:
 // what Save checks for Codex, and what Test connection reports.
 
+import { compatibleHeaders } from '../mexerica/compatible-provider-bridge.ts'
+
+import type { CompatibleProtocol } from '../../../src/mexerica/compatible-provider-types.ts'
+
 type Agent = 'claude-code' | 'codex' | 'opencode'
 
 const trimmed = (baseUrl: string) => (baseUrl.endsWith('/') ? baseUrl.slice(0, -1) : baseUrl)
@@ -48,21 +52,31 @@ function requestFor(
  * The one request each CLI's API answers without running a model: Codex's Responses API
  * refuses an empty body (400/422), the others list their models. Null when unreachable.
  */
-async function probe(provider: Agent, azure: boolean, baseUrl: string, key: string) {
-  const { method, route, headers } = requestFor(provider, azure, key)
+async function probe(
+  provider: Agent,
+  azure: boolean,
+  baseUrl: string,
+  key: string,
+  compatible?: CompatibleProtocol,
+) {
+  const { method, route, headers } = compatible
+    ? { method: 'GET', route: '/models', headers: compatibleHeaders(compatible, key) }
+    : requestFor(provider, azure, key)
   const started = Date.now()
   const response = await fetch(trimmed(azure ? azureOrigin(baseUrl) : baseUrl) + route, {
     method,
     headers,
+    ...(compatible ? { redirect: 'manual' } : {}),
     ...(method === 'POST' ? { body: '{}' } : {}),
     signal: AbortSignal.timeout(10_000),
   }).catch(() => null)
+  const status = compatible ? response?.status : `${response?.status} ${response?.statusText}`
 
   return (
     response && {
       response,
       ms: Date.now() - started,
-      request: `${method} ${route} → ${response.status} ${response.statusText}`.trim(),
+      request: `${method} ${route} → ${String(status)}`.trim(),
     }
   )
 }
@@ -80,26 +94,58 @@ export type CustomProviderCheck =
       failure?: { reason: 'key' | 'api'; request: string }
       /** How many of the given model ids the provider lists; not for Codex or Azure. */
       models?: { answered: number; total: number }
+      modelIds?: string[]
     }
 
 /** What one request with this key finds at a provider already checked by parseCustomProvider. */
 export async function checkWithKey(
   provider: Agent,
-  { baseUrl, models, type }: { baseUrl: string; models: string[]; type?: 'azure' },
+  {
+    baseUrl,
+    models,
+    type,
+  }: { baseUrl: string; models: string[]; type?: 'azure' | CompatibleProtocol },
   key: string,
 ): Promise<CustomProviderCheck> {
   const host = new URL(baseUrl).host
   const azure = type === 'azure'
   const responses = provider === 'codex' && !azure
-  const answer = await probe(provider, azure, baseUrl, key)
+  const compatible = type === 'openai-chat' || type === 'anthropic-messages' ? type : undefined
+  const answer = await probe(provider, azure, baseUrl, key, compatible)
 
   if (!answer) return { host, reached: false }
   const { response, ms, request } = answer
 
-  if (response.status === 401 || response.status === 403)
+  if (response.status === 401 || response.status === 403) {
+    if (compatible) void response.body?.cancel().catch(() => {})
+
     return { host, reached: true, ms, failure: { reason: 'key', request } }
-  if (responses ? !servesResponses(response.status) : !response.ok)
+  }
+  if (responses ? !servesResponses(response.status) : !response.ok) {
+    if (compatible) void response.body?.cancel().catch(() => {})
+
     return { host, reached: true, ms, failure: { reason: 'api', request } }
+  }
+  if (compatible) {
+    const modelIds = await compatibleModels(response, key).catch(() => null)
+
+    if (!modelIds) return { host, reached: true, ms, failure: { reason: 'api', request } }
+
+    return {
+      host,
+      reached: true,
+      ms,
+      modelIds,
+      ...(models.length
+        ? {
+            models: {
+              answered: models.filter((id) => modelIds.includes(id)).length,
+              total: models.length,
+            },
+          }
+        : {}),
+    }
+  }
   // An Azure resource lists models, not the deployments named here.
   if (responses || azure || models.length === 0) return { host, reached: true, ms }
   const listed = await response
@@ -113,4 +159,41 @@ export async function checkWithKey(
     ms,
     models: { answered: models.filter((id) => listed.has(id)).length, total: models.length },
   }
+}
+
+async function compatibleModels(response: Response, key: string): Promise<string[] | null> {
+  if (!response.body) return null
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let size = 0
+  let body = ''
+
+  while (true) {
+    const chunk = await reader.read()
+
+    if (chunk.done) break
+    const value = chunk.value as Uint8Array
+
+    size += value.length
+    if (size > 1024 * 1024) {
+      await reader.cancel()
+
+      return null
+    }
+    body += decoder.decode(value, { stream: true })
+  }
+  const { data } = JSON.parse(body + decoder.decode()) as { data?: { id?: unknown }[] }
+
+  if (!Array.isArray(data)) return null
+  const models = new Set<string>()
+
+  for (const item of data) {
+    const id = item?.id
+
+    if (typeof id === 'string' && /^[\w.:/@[\]-]{1,200}$/u.test(id) && !id.includes(key))
+      models.add(id)
+    if (models.size === 50) break
+  }
+
+  return [...models]
 }

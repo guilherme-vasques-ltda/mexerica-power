@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { Loader2, Plug } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { api } from '../../api'
 import { parseAtlasError } from '../../api/errors'
@@ -8,7 +8,13 @@ import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
 
-import { draftIncomplete, draftValue, resourceProblem, urlProblem } from './customProviderDraft'
+import {
+  compatibleKind,
+  draftIncomplete,
+  draftValue,
+  resourceProblem,
+  urlProblem,
+} from './customProviderDraft'
 import { Alert, CheckResult, Row } from './CustomProviderParts'
 import { inputClasses } from './styles'
 
@@ -33,6 +39,7 @@ export function CustomProviderFields({
   error,
   onCheck,
   modal = false,
+  allowLegacy = false,
 }: {
   provider: CustomProviderAgent
   draft: ProviderDraft
@@ -44,6 +51,7 @@ export function CustomProviderFields({
   /** The last test's result, which a change of any field clears. */
   onCheck?: (check: CustomProviderCheck | null) => void
   modal?: boolean
+  allowLegacy?: boolean
 }) {
   const [checking, setChecking] = useState(false)
   const [check, setResult] = useState<CustomProviderCheck | null>(null)
@@ -54,20 +62,40 @@ export function CustomProviderFields({
   const [checkError, setCheckError] = useState<string | null>(null)
   const opencode = provider === 'opencode'
   const azure = draft.kind === 'azure'
-  const problem = azure ? resourceProblem(draft.resource) : urlProblem(draft.baseUrl)
+  const compatible = compatibleKind(draft.kind)
+  const revision = useRef(0)
+  const problem = azure ? resourceProblem(draft.resource) : urlProblem(draft.baseUrl, compatible)
   const update = (patch: Partial<ProviderDraft>) => {
-    onChange({ ...draft, ...patch })
+    const next = { ...draft, ...patch }
+
+    if (
+      (compatible || compatibleKind(next.kind)) &&
+      (next.kind !== draft.kind || next.baseUrl !== draft.baseUrl)
+    ) {
+      next.apiKey = ''
+    }
+    revision.current++
+    onChange(next)
     setCheck(null)
+    setCheckError(null)
   }
 
   async function test() {
+    const current = revision.current
+
     setChecking(true)
     setCheck(null)
     setCheckError(null)
     try {
-      setCheck(await api.localRuntimeCheckCustomProvider(provider, draftValue(draft), instanceId))
+      const answer = await api.localRuntimeCheckCustomProvider(
+        provider,
+        draftValue(draft),
+        instanceId,
+      )
+
+      if (revision.current === current) setCheck(answer)
     } catch (cause) {
-      setCheckError(parseAtlasError(cause).message)
+      if (revision.current === current) setCheckError(parseAtlasError(cause).message)
     } finally {
       setChecking(false)
     }
@@ -77,7 +105,15 @@ export function CustomProviderFields({
   const offersAzure = provider !== 'claude-code'
   const kinds = [
     ...(modal ? [{ value: 'none', label: SIGN_IN[provider] ?? t('OpenCode providers') }] : []),
-    { value: 'openai', label: t('Custom endpoint') },
+    ...(!opencode || modal || allowLegacy
+      ? [{ value: 'openai', label: t('Custom endpoint') }]
+      : []),
+    ...(opencode
+      ? [
+          { value: 'openai-chat', label: t('OpenAI Chat Completions') },
+          { value: 'anthropic-messages', label: t('Anthropic Messages') },
+        ]
+      : []),
     ...(offersAzure ? [{ value: 'azure', label: t('Azure OpenAI') }] : []),
   ]
   const select = kinds.length > 1 && (
@@ -109,6 +145,17 @@ export function CustomProviderFields({
   return (
     <>
       {select}
+      {compatible && (
+        <Row modal={modal} label={t('Connection name')}>
+          <input
+            required
+            maxLength={80}
+            value={draft.name}
+            onChange={(event) => update({ name: event.target.value })}
+            className={inputClasses}
+          />
+        </Row>
+      )}
       {azure ? (
         <Row
           modal={modal}
@@ -150,7 +197,11 @@ export function CustomProviderFields({
         modal={modal}
         div
         label={t('API key')}
-        hint={opencode && !azure ? t('Optional for a gateway on this computer.') : undefined}
+        hint={
+          opencode && !azure && !compatible
+            ? t('Optional for a gateway on this computer.')
+            : undefined
+        }
       >
         {draft.apiKey === null ? (
           <div className="flex h-9 items-center justify-between rounded-lg border border-line-control px-3 text-[13px] text-secondary">
@@ -169,7 +220,7 @@ export function CustomProviderFields({
             aria-label={t('API key')}
             autoComplete="off"
             spellCheck={false}
-            required={provider !== 'opencode' || azure}
+            required={provider !== 'opencode' || azure || compatible}
             value={draft.apiKey}
             onChange={(event) => update({ apiKey: event.target.value })}
             className={inputClass()}
@@ -200,7 +251,7 @@ export function CustomProviderFields({
           size="sm"
           variant="secondary"
           type="button"
-          disabled={checking || draftIncomplete(draft)}
+          disabled={checking || draftIncomplete(draft, true)}
           onClick={() => void test()}
         >
           {checking ? (
@@ -212,7 +263,24 @@ export function CustomProviderFields({
         </Button>
         <span className="text-xs text-tertiary">{t('Sends one request with this key')}</span>
       </div>
-      {check && <CheckResult check={check} provider={provider} azure={azure} />}
+      {check && (
+        <CheckResult
+          check={check}
+          provider={provider}
+          azure={azure}
+          anthropic={draft.kind === 'anthropic-messages'}
+        />
+      )}
+      {check?.reached && check.modelIds?.length ? (
+        <Button
+          size="sm"
+          variant="secondary"
+          type="button"
+          onClick={() => update({ models: check.modelIds?.join('\n') })}
+        >
+          {t('Use discovered models')}
+        </Button>
+      ) : null}
       {(error ?? checkError) && <Alert>{error ?? checkError}</Alert>}
       <p className="text-xs leading-5 text-tertiary">
         {t(
