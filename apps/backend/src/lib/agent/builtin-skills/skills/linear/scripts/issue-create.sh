@@ -128,7 +128,7 @@ PY
 )"
 
 if [ -n "$nuphos_team_id" ] && [ -n "$nuphos_session_id" ]; then
-  session_url="https://nuphos.ai/teams/${nuphos_team_id}/agent/${nuphos_session_id}"
+  session_url="https://web.mexerica.app/teams/${nuphos_team_id}/agent/${nuphos_session_id}"
   python3 - "$attachment_payload" "$issue_id" "$session_url" "$nuphos_session_id" <<'PY'
 import json
 import sys

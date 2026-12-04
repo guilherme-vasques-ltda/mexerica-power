@@ -382,7 +382,7 @@ describe('linear skill stateless helpers', () => {
         identifier: 'EX-1',
         sourceLink: {
           title: 'Nuphos session',
-          url: 'https://nuphos.ai/teams/nuphos-team/agent/session-123',
+          url: 'https://web.mexerica.app/teams/nuphos-team/agent/session-123',
         },
       })
       expect(requests).toHaveLength(2)
@@ -407,7 +407,7 @@ describe('linear skill stateless helpers', () => {
             issueId: 'issue-1',
             title: 'Nuphos session',
             subtitle: 'Source context',
-            url: 'https://nuphos.ai/teams/nuphos-team/agent/session-123',
+            url: 'https://web.mexerica.app/teams/nuphos-team/agent/session-123',
             metadata: { nuphosSessionId: 'session-123' },
           },
         },
@@ -421,7 +421,7 @@ describe('linear skill stateless helpers', () => {
     const home = await testHome()
     requests = []
     try {
-      const sessionUrl = 'https://nuphos.ai/teams/nuphos-team/agent/session-123'
+      const sessionUrl = 'https://web.mexerica.app/teams/nuphos-team/agent/session-123'
       const process = Bun.spawn(
         [
           'bash',
