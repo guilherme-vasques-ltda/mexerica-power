@@ -385,6 +385,7 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
         project: { toolkit: 'sentry', organization: 'fixture-org', projectId: '1' },
       },
     })
+
     await grant(row, 'all')
 
     const id = row._id.toHexString()
@@ -448,6 +449,7 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
       await expect(
         bindComposioProject(() => {
           attempted++
+
           return Promise.reject(new Error('Must not call provider'))
         }, binding),
       ).rejects.toMatchObject({ code: 'connection_policy_denied' })

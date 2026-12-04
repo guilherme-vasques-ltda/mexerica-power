@@ -65,10 +65,16 @@ export const PENDING_TTL_MS = 10 * 60 * 1000
 export const EXPIRED_SWEEP_BATCH = 20
 const ACCOUNT_ID = /^ca_[A-Za-z0-9_-]{1,128}$/u
 
+export const validComposioAccountId = (id: unknown): id is string =>
+  typeof id === 'string' && ACCOUNT_ID.test(id)
+
 export const composioConnections = () =>
   db().collection<ComposioConnection>('mexerica_composio_connections')
 export const pendingConnections = () =>
   db().collection<PendingConnection>('mexerica_composio_connection_pending')
+
+export const discardReservation = (state: string) =>
+  pendingConnections().deleteOne({ _id: state, composioAccountId: '' })
 
 export async function ownedComposioConnection(teamId: string, userId: string, id: string) {
   return ObjectId.isValid(id)
@@ -159,8 +165,7 @@ export function connectLink(link: { redirect_url?: unknown; connected_account_id
   const redirect = typeof link.redirect_url === 'string' ? URL.parse(link.redirect_url) : null
 
   if (
-    typeof accountId !== 'string' ||
-    !ACCOUNT_ID.test(accountId) ||
+    !validComposioAccountId(accountId) ||
     redirect?.protocol !== 'https:' ||
     redirect.hostname !== 'connect.composio.dev' ||
     redirect.port ||

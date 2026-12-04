@@ -36,6 +36,7 @@ function harness(configs: PersonalKeyConfigs = {}) {
   let deleted = false
   let accountsForReconciliation: unknown[] = []
   let nextPage: unknown[] | undefined
+  let unexpectedLink: object | undefined
   const request = <T>(method: string, path: string, body?: unknown): Promise<T> => {
     calls.push({ method, path, body })
     if (method === 'GET' && path === '/org/project/config') {
@@ -68,6 +69,7 @@ function harness(configs: PersonalKeyConfigs = {}) {
           new AppError(502, 'composio_request_failed', marker, { upstreamStatus: linkStatus }),
         )
       }
+      if (unexpectedLink) return Promise.resolve(unexpectedLink as T)
 
       return Promise.resolve({
         connected_account_id: 'ca_fixture',
@@ -145,6 +147,9 @@ function harness(configs: PersonalKeyConfigs = {}) {
     },
     failLink: (status: number) => {
       linkStatus = status
+    },
+    setUnexpectedLink: (value: object) => {
+      unexpectedLink = value
     },
     setMasking: (value: unknown) => {
       masking = value
@@ -407,4 +412,22 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Composio hosted personal key', (
       alias: pending?.personalKeyAlias,
     })
   })
+
+  test.each([{}, { connected_account_id: 'invalid-id' }])(
+    'retains missing or invalid provider IDs without attempting DELETE',
+    async (providerReply) => {
+      const h = harness({ posthog: 'ac_posthog' })
+
+      h.setUnexpectedLink(providerReply)
+      const response = await h
+        .app()
+        .request('/connections/start-personal-key', post({ toolkit: 'posthog' }))
+      const pending = await pendingConnections().findOne({ teamId: team })
+
+      expect(response.status).toBe(503)
+      expect(pending?.composioAccountId).toBe('')
+      expect(pending?.personalKeyAlias).toBeString()
+      expect(h.calls.some(({ method }) => method === 'DELETE')).toBe(false)
+    },
+  )
 })

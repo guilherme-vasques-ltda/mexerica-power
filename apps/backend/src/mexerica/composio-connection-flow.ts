@@ -17,12 +17,14 @@ import {
   composioUserIdFor,
   connectLink,
   deleteComposioAccountWith,
+  discardReservation,
   mintCompletionCode,
   ownedComposioConnection,
   pendingConnections,
   ready,
   reconnectComposioId,
   sha256,
+  validComposioAccountId,
   verifiedComposioAccount,
 } from './composio-connections'
 import {
@@ -140,28 +142,27 @@ export function createComposioConnectionStore(
         ...(reserved.personalKeyAlias ? { alias: reserved.personalKeyAlias } : {}),
       },
     ).catch(async (error: unknown) => {
-      if (!reserved.personalKeyAlias || definitivePersonalKeyRefusal(error)) {
-        await pendingConnections().deleteOne({ _id: state, composioAccountId: '' })
-      }
+      if (!reserved.personalKeyAlias || definitivePersonalKeyRefusal(error))
+        await discardReservation(state)
       throw reserved.personalKeyAlias ? redactPersonalKeyError(error) : error
     })
-    const created = link.connected_account_id
+    const created = link?.connected_account_id
     let opened: ReturnType<typeof connectLink> | undefined
     let invalid: AppError | undefined
 
     try {
-      opened = connectLink(link)
+      opened = connectLink(link ?? {})
     } catch (error) {
       if (!(error instanceof AppError)) throw error
       invalid = error
     }
-    const accountId = opened?.accountId ?? (typeof created === 'string' ? created : '')
+    const accountId = opened?.accountId ?? (validComposioAccountId(created) ? created : '')
 
     const slot = accountId ? await recordAccount(reserved, accountId) : null
 
     if (!opened || !slot) {
       if (slot) await retire(slot)
-      if (!accountId) await pendingConnections().deleteOne({ _id: state, composioAccountId: '' })
+      if (!accountId && !reserved.personalKeyAlias) await discardReservation(state)
       throw (
         invalid ?? new AppError(404, 'composio_connection_not_found', 'No connection is waiting')
       )
@@ -281,7 +282,6 @@ export function createComposioConnectionStore(
     await composioConnections().deleteOne({ _id: connection._id })
   }
 
-  /** Revokes attempts that expired or were stopped; runs on a timer and on each request. */
   async function sweep() {
     await ready()
     await revokePending({}, EXPIRED_SWEEP_BATCH)
