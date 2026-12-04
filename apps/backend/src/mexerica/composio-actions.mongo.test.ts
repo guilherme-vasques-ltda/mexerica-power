@@ -576,4 +576,28 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     expect(last).toBe(429)
     expect(toolLookups).toBe(RATE_LIMIT_PER_MINUTE)
   })
+  test('a permission revoked while the record is written stops the call', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    const log = db().collection('mexerica_composio_action_log')
+    const revoking = {
+      ...store,
+      read: async (pair: Parameters<typeof store.read>[0]) => {
+        if (await log.countDocuments({ teamId: team, outcome: 'started' })) {
+          await grant(row, 'none')
+        }
+
+        return store.read(pair)
+      },
+    }
+    const racing = createCatalogActions({ request, store: revoking, now: () => clock })
+    const refused = await racing
+      .execute(bot, { connection: row._id.toHexString(), action: 'NOTION_SEARCH', arguments: {} })
+      .catch((error: unknown) => error)
+
+    expect(refused).toMatchObject({ status: 403, code: 'connection_policy_denied' })
+    expect(executed).toHaveLength(0)
+    expect(await log.find({ teamId: team }).toArray()).toMatchObject([{ outcome: 'denied' }])
+  })
 })

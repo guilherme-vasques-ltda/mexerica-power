@@ -32,7 +32,8 @@ type ActionLog = {
   toolkit: string
   action: string
   effects: ConnectionEffect[] | null
-  outcome: 'started' | 'succeeded' | 'failed'
+  /** started: the call may have run, its outcome is unknown. */
+  outcome: 'started' | 'denied' | 'succeeded' | 'failed'
   at: Date
 }
 
@@ -204,24 +205,27 @@ export function createCatalogActions(
     }
     const classified: ClassifiedAction = { effects: classifyTool(action.tags), verified: true }
 
-    return authorizeConnectionDispatch(
-      { teamId: bot.teamId, botId: bot.botId, connection: catalogConnectionKey(connection._id) },
-      classified,
-      async () => {
-        const entry = await actionLog().insertOne({
-          teamId: bot.teamId,
-          connectionId: connection._id,
-          ownerUserId: bot.ownerUserId,
-          botId: bot.botId,
-          toolkit: connection.toolkit,
-          action: action.slug,
-          effects: classified.effects,
-          outcome: 'started',
-          at: new Date(now()),
-        })
-        let outcome: ActionLog['outcome'] = 'failed'
+    const entry = await actionLog().insertOne({
+      teamId: bot.teamId,
+      connectionId: connection._id,
+      ownerUserId: bot.ownerUserId,
+      botId: bot.botId,
+      toolkit: connection.toolkit,
+      action: action.slug,
+      effects: classified.effects,
+      outcome: 'started',
+      at: new Date(now()),
+    })
+    let outcome: ActionLog['outcome'] = 'denied'
 
-        try {
+    // The permission is read again after the record is saved, right before the call:
+    // a change saved while the record was being written always wins.
+    try {
+      return await authorizeConnectionDispatch(
+        { teamId: bot.teamId, botId: bot.botId, connection: catalogConnectionKey(connection._id) },
+        classified,
+        async () => {
+          outcome = 'failed'
           const result = await request<{ successful?: boolean; data?: unknown; error?: unknown }>(
             'POST',
             `/tools/execute/${encodeURIComponent(action.slug)}`,
@@ -236,14 +240,14 @@ export function createCatalogActions(
           outcome = result.successful ? 'succeeded' : 'failed'
 
           return { connection, action, effects: classified.effects, result }
-        } finally {
-          await actionLog()
-            .updateOne({ _id: entry.insertedId }, { $set: { outcome } })
-            .catch(() => {})
-        }
-      },
-      store,
-    )
+        },
+        store,
+      )
+    } finally {
+      await actionLog()
+        .updateOne({ _id: entry.insertedId }, { $set: { outcome } })
+        .catch(() => {})
+    }
   }
 
   return { rateLimit, reachable, granted, tool, execute }
