@@ -637,6 +637,12 @@ Additional inherited files modified to offer IA do Mexerica:
 - apps/backend/src/lib/claude-code-preview/turn-credential-renewal.ts
 - apps/desktop/electron/main/local-runtime/model-probe.ts
 
+Inherited files modified to show a Bot the Composio catalog connections enabled
+for it, in its opening text and in one skill:
+
+- apps/backend/src/lib/claude-code-preview/hidden-skills.ts
+- apps/backend/src/lib/claude-code-preview/preview-prompt.ts
+
 Inherited files modified to check each Bot's permissions on a connection before a
 call reaches it, and to edit those permissions in the Bot's details:
 
