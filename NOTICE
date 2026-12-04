@@ -644,6 +644,7 @@ OIDC trust credential off until their setup names this server's issuer:
 - apps/backend/src/routes/tailscale-clients.ts
 - apps/desktop/src/views/bind-account/forms-access.tsx
 - apps/desktop/src/views/bind-account/use-token-state.ts
+- apps/desktop/src/views/iam/shared.tsx
 - apps/desktop/src/views/cloud/connector-suggestions.test.ts
 
 The notice below is kept as received, as section 4 of the Apache License,
