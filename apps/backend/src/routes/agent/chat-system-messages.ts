@@ -1,4 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { MODEL_OUTPUT_BUDGET_TOKENS } from './constants'
+import { BRAND_NAME } from '@/mexerica/brand'
+import { WEB_APP_URL } from '@/mexerica/product-urls'
 
 import type { AgentChatBody } from './types'
 
@@ -86,7 +89,7 @@ export function buildNuphosLinksMessage(
   return [
     '## Nuphos resource links',
     '',
-    `The canonical Nuphos web URL is https://nuphos.ai. The current team id is ${teamId ?? 'unknown'}.`,
+    `The canonical ${BRAND_NAME} web URL is ${WEB_APP_URL}. The current team id is ${teamId ?? 'unknown'}.`,
     'This is a formatting contract for every visible assistant prose message in the Nuphos transcript, not an optional suggestion and not only for the final answer.',
     'When any assistant prose you write mentions a concrete resource that has a Nuphos GUI page and you know the identifiers needed for its URL, the first visible occurrence of that resource name/id MUST be a markdown link. This applies before, between, and after tool calls, inside paragraphs, bullet lists, markdown tables, and inline-code-looking identifiers in prose.',
     'Do not leave a supported Nuphos resource as plain text in a result table when the same row or surrounding text contains the parent account/project/cluster/zone identifiers needed to build the URL.',
@@ -97,7 +100,7 @@ export function buildNuphosLinksMessage(
       ? []
       : [
           'Examples: `rg -i "s3|bucket" skills/nuphos-api/references/gui-routes.md`; `rg -i "ec2|instance" skills/nuphos-api/references/gui-routes.md`; `rg -i "grafana|dashboard" skills/nuphos-api/references/gui-routes.md`; `rg -i "pod|deployment|service" skills/nuphos-api/references/gui-routes.md`.',
-          'Use a catalog row only when you have every required id listed on that row. Use the exact displayed resource name/id as the markdown link text. Example: `[prod-cluster](https://nuphos.ai/teams/<teamId>/infra/aws/<accountId>/clusters/<region>/<clusterName>)`.',
+          `Use a catalog row only when you have every required id listed on that row. Use the exact displayed resource name/id as the markdown link text. Example: \`[prod-cluster](${WEB_APP_URL}/teams/<teamId>/infra/aws/<accountId>/clusters/<region>/<clusterName>)\`.`,
         ]),
     nativeClaudeSkills
       ? 'Keep links useful rather than noisy: link each important resource once, then you may refer to it plainly later. If neither the response nor route catalog supplies a complete route, do not invent a Nuphos URL.'
