@@ -42,6 +42,8 @@ export type Catalog = Pick<ReturnType<typeof createComposioCatalog>, 'findServic
 export const MAX_CONNECTIONS_PER_MEMBER = 50
 export const MAX_PENDING_PER_MEMBER = 5
 export const PENDING_TTL_MS = 10 * 60 * 1000
+export const EXPIRED_SWEEP_BATCH = 20
+const PENDING_RETENTION_SECONDS = 7 * 24 * 60 * 60
 const ACCOUNT_ID = /^ca_[A-Za-z0-9_-]{1,128}$/u
 
 export const composioConnections = () =>
@@ -55,7 +57,10 @@ export function ready() {
   indexes ??= Promise.all([
     composioConnections().createIndex({ teamId: 1, userId: 1, toolkit: 1, createdAt: 1 }),
     composioConnections().createIndex({ composioAccountId: 1 }, { unique: true }),
-    pendingConnections().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    pendingConnections().createIndex(
+      { expiresAt: 1 },
+      { expireAfterSeconds: PENDING_RETENTION_SECONDS },
+    ),
     pendingConnections().createIndex({ teamId: 1, userId: 1 }),
   ]).catch((error: unknown) => {
     indexes = undefined

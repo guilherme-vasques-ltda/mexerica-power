@@ -8,6 +8,7 @@ import { AppError } from '@/lib/errors'
 import { createComposioCatalog } from './composio-catalog'
 import {
   MAX_CONNECTIONS_PER_MEMBER,
+  EXPIRED_SWEEP_BATCH,
   MAX_PENDING_PER_MEMBER,
   PENDING_TTL_MS,
   composioConnectionCallbackUrl,
@@ -38,6 +39,20 @@ export function createComposioConnectionStore(
 
   const deleteAccount = (accountId: string) => deleteComposioAccountWith(request, accountId)
   const deleteQuietly = (accountId: string) => deleteAccount(accountId).catch(() => {})
+
+  async function revokePending(filter: Record<string, unknown>, limit = 0) {
+    const rows = await pendingConnections()
+      .find(filter, { projection: { composioAccountId: 1 } })
+      .sort({ expiresAt: 1 })
+      .limit(limit)
+      .toArray()
+
+    for (const row of rows) {
+      if (await pendingConnections().findOneAndDelete({ _id: row._id })) {
+        await deleteQuietly(row.composioAccountId)
+      }
+    }
+  }
 
   async function start(args: {
     teamId: string
@@ -76,6 +91,7 @@ export function createComposioConnectionStore(
     ) {
       throw new AppError(409, 'composio_connection_limit', 'Too many catalog connections')
     }
+    await revokePending({ expiresAt: { $lte: new Date() } }, EXPIRED_SWEEP_BATCH)
     if (
       (await pendingConnections().countDocuments({
         teamId,
@@ -215,7 +231,6 @@ export function createComposioConnectionStore(
       return replaced
     }
     if (
-      !previous &&
       (await composioConnections().countDocuments({
         teamId: pending.teamId,
         userId: pending.userId,
@@ -272,7 +287,7 @@ export function createComposioConnectionStore(
       await deleteAccount(row.composioAccountId)
       await composioConnections().deleteOne({ _id: row._id })
     }
-    await pendingConnections().deleteMany(filter)
+    await revokePending(filter)
   }
 
   return { start, callback: mintCompletionCode, complete, remove, removeAll }
