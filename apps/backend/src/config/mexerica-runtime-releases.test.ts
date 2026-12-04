@@ -6,7 +6,11 @@ import {
   mexericaRuntimeReleasesConfig,
 } from './mexerica-runtime-releases'
 
-const keys = ['MEXERICA_RELEASES_REPOSITORY', 'MEXERICA_RUNTIME_IMAGE_REPOSITORY'] as const
+const keys = [
+  'MEXERICA_RELEASES_REPOSITORY',
+  'MEXERICA_RUNTIME_IMAGE_REPOSITORY',
+  'MEXERICA_RELEASES_TOKEN',
+] as const
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 
 afterEach(() => {
@@ -23,6 +27,7 @@ describe('mexericaRuntimeReleasesConfig', () => {
     expect(mexericaRuntimeReleasesConfig()).toEqual({
       releasesRepository: MEXERICA_RELEASES_REPOSITORY,
       runtimeImageRepository: MEXERICA_RUNTIME_IMAGE_REPOSITORY,
+      releasesToken: '',
     })
     expect(JSON.stringify(mexericaRuntimeReleasesConfig())).not.toContain('nuphos')
   })
@@ -30,10 +35,12 @@ describe('mexericaRuntimeReleasesConfig', () => {
   test('a self-hosted server can point both at its own fork', () => {
     process.env.MEXERICA_RELEASES_REPOSITORY = 'example-org/fork'
     process.env.MEXERICA_RUNTIME_IMAGE_REPOSITORY = 'registry.example:5000/team/runtime'
+    process.env.MEXERICA_RELEASES_TOKEN = 'read-only'
 
     expect(mexericaRuntimeReleasesConfig()).toEqual({
       releasesRepository: 'example-org/fork',
       runtimeImageRepository: 'registry.example:5000/team/runtime',
+      releasesToken: 'read-only',
     })
   })
 

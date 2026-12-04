@@ -646,6 +646,13 @@ Modified inherited paths for the Mexerica runtime image and release feed:
 - deploy/compose/docker-compose.yml
 - deploy/helm/nuphos/values.yaml
 - deploy/railway/runtime/Dockerfile
+- deploy/helm/nuphos/templates/NOTES.txt
+- apps/runtime/image/Dockerfile
+- apps/runtime/image/runtime-start.sh
+- apps/runtime/openab/crates/openab-gateway/src/lib.rs
+- apps/runtime/openab/crates/openab-gateway/src/adapters/runtime_pairing.rs
+- apps/runtime/openab/crates/openab-gateway/src/adapters/console/console.js
+- apps/runtime/openab/crates/openab-gateway/src/adapters/console/index.html
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

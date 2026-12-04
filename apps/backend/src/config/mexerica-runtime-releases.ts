@@ -53,5 +53,7 @@ export function mexericaRuntimeReleasesConfig() {
       IMAGE_REPOSITORY,
       'registry.example/owner/name',
     ),
+    /** Read-only GitHub token for a private releases repository; unset reads anonymously. */
+    releasesToken: optional('MEXERICA_RELEASES_TOKEN') ?? '',
   }
 }

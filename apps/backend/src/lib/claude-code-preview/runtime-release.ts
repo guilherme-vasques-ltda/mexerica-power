@@ -8,6 +8,15 @@ import type { OpenAbProvider } from './runtime-provider'
 
 const releasesRepository = config.mexericaRuntimeReleases.releasesRepository
 
+/** The optional read-only token goes to the GitHub API only, so a private repository's releases can be read. */
+function githubHeaders(): Record<string, string> {
+  const token = config.mexericaRuntimeReleases.releasesToken
+
+  return token
+    ? { Accept: 'application/vnd.github+json', Authorization: `Bearer ${token}` }
+    : { Accept: 'application/vnd.github+json' }
+}
+
 export const RUNTIME_RELEASES_URL = `https://github.com/${releasesRepository}/releases`
 
 /** Registry selection follows the configured image repository, never an arbitrary body URL. */
@@ -73,7 +82,7 @@ async function fetchReleases(): Promise<Map<OpenAbProvider, RuntimeRelease>> {
   // Other components share this repository. Never use its /releases/latest.
   // Follow pages until every provider is found, with a total deadline.
   const signal = AbortSignal.timeout(5_000)
-  const headers = { Accept: 'application/vnd.github+json' }
+  const headers = githubHeaders()
   const found = new Map<OpenAbProvider, RuntimeRelease>()
   const take = (release: RuntimeRelease | null) => {
     if (!release) return
@@ -137,7 +146,7 @@ export function latestCliRelease(): Promise<RuntimeRelease | null> {
     cliCached = {
       expires: Date.now() + 10 * 60_000,
       result: fetch(`https://api.github.com/repos/${releasesRepository}/releases?per_page=50`, {
-        headers: { Accept: 'application/vnd.github+json' },
+        headers: githubHeaders(),
         signal: AbortSignal.timeout(5_000),
       })
         .then(async (response) =>

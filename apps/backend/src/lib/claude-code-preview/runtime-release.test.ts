@@ -142,3 +142,44 @@ test('each provider follows the newest release that published it', async () => {
     resetRuntimeReleaseCache()
   }
 })
+
+test('the optional read token reaches only the GitHub API, and its absence is no error', async () => {
+  const { config } = await import('@/config')
+  const { latestCliRelease, latestRuntimeRelease, resetRuntimeReleaseCache } =
+    await import('./runtime-release')
+  const originalFetch = globalThis.fetch
+  const originalToken = config.mexericaRuntimeReleases.releasesToken
+  const seen: { url: string; authorization: string | null }[] = []
+
+  globalThis.fetch = (async (url: FetchInput, init?: RequestInit) => {
+    seen.push({
+      url: url instanceof Request ? url.url : url.toString(),
+      authorization: new Headers(init?.headers).get('authorization'),
+    })
+
+    return new Response('', { status: 404 })
+  }) as typeof fetch
+
+  try {
+    resetRuntimeReleaseCache()
+    config.mexericaRuntimeReleases.releasesToken = ''
+    expect(await latestRuntimeRelease('codex', true)).toBeNull()
+    expect(await latestCliRelease()).toBeNull()
+    expect(seen.map((request) => request.authorization)).toEqual([null, null])
+
+    resetRuntimeReleaseCache()
+    seen.length = 0
+    config.mexericaRuntimeReleases.releasesToken = 'read-only'
+    await latestRuntimeRelease('codex', true)
+    await latestCliRelease()
+    expect(seen).toHaveLength(2)
+    for (const request of seen) {
+      expect(request.url.startsWith(`${RELEASES_API}?`)).toBe(true)
+      expect(request.authorization).toBe('Bearer read-only')
+    }
+  } finally {
+    config.mexericaRuntimeReleases.releasesToken = originalToken
+    globalThis.fetch = originalFetch
+    resetRuntimeReleaseCache()
+  }
+})

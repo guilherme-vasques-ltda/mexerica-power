@@ -111,11 +111,11 @@ The desktop app's sign-in is stored in `~/.config/nuphos/desktop.yaml` (on macOS
 
 2. Open the runtime console and sign in with that password. Both stacks publish it at <http://127.0.0.1:18180> by default (`RUNTIME_PORT` in `.env`).
 
-3. In the console, set the public URL to `ws://runtime:8080/acp`. That is the address the backend dials from inside the compose network, not the one your browser uses. Then choose **Connect to Nuphos**.
+3. In the console, set the public URL to `ws://runtime:8080/acp`. That is the address the backend dials from inside the compose network, not the one your browser uses. Then choose **Connect to Mexerica**.
 
-   Nuphos Desktop opens **Connect this runtime to a team**: choose a team you administer, then press **Connect runtime**. A Desktop run from source handles `mexerica://` links only with `ATLAS_REGISTER_NUPHOS_PROTOCOL=1`; start it with that flag before choosing **Connect to Nuphos** in the runtime console. The connected runtime appears under Settings → Computers.
+   Mexerica Desktop opens **Connect this runtime to a team**: choose a team you administer, then press **Connect runtime**. A Desktop run from source handles `mexerica://` links only with `ATLAS_REGISTER_NUPHOS_PROTOCOL=1`; start it with that flag before choosing **Connect to Mexerica** in the runtime console. The connected runtime appears under Settings → Computers.
 
-   Settings → Computers → **Add computer** → **Your own computer** provides a one-time join command for a laptop or server. It does not accept the compose runtime's address or pairing code. Use the runtime console's **Connect to Nuphos** flow for this stack; if an older runtime image has no console, upgrade to an image that includes it.
+   Settings → Computers → **Add computer** → **Your own computer** provides a one-time join command for a laptop or server. It does not accept the compose runtime's address or pairing code. Use the runtime console's **Connect to Mexerica** flow for this stack; if an older runtime image has no console, upgrade to an image that includes it.
 
    The backend exchanges the code with the runtime for a key that belongs to this team alone, and detects that the runtime runs Claude Code. This compose file sets `NUPHOS_LOCAL_STACK=true` (ignored when `NODE_ENV=production`), so the backend treats a single-label host such as `runtime` as internal: plain `ws://` is accepted, and the runtime calls the backend back at `http://backend:3000`.
 

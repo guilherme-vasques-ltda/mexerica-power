@@ -240,7 +240,7 @@ whoever opens the page first chooses it.
 
 From then on the same page is the runtime's console. Sign in with the password to:
 
-- connect the runtime to a Nuphos team (see [Connecting it to Nuphos](#connecting-it-to-nuphos));
+- connect the runtime to a Mexerica team (see [Connecting it to Mexerica](#connecting-it-to-mexerica));
 - see every connected team, who connected it, when it was connected and last
   used, and revoke any of them;
 - sign the agent's provider account in;
@@ -343,22 +343,22 @@ container yourself, for example to a token from `claude setup-token`. That token
 takes precedence over any stored login, so the runtime then turns off sign-in from
 the app and does not report a sign-in state.
 
-### Connecting it to Nuphos
+### Connecting it to Mexerica
 
-In the console, press **Connect to Nuphos**. Nuphos Desktop opens, shows the
+In the console, press **Connect to Mexerica**. Mexerica Desktop opens, shows the
 runtime's address and asks which team to connect it to. Only teams you administer
 can be picked. Confirm, and that team gets its own key for this runtime. To add the
-runtime to another team, press **Connect to Nuphos** again.
+runtime to another team, press **Connect to Mexerica** again.
 
 The link carries a pairing code that works once and expires after 10 minutes. If
-Nuphos Desktop does not open, check that it is installed and signed in, then press
-**Connect to Nuphos** again. A Desktop run from source handles `nuphos://` links only
+Mexerica Desktop does not open, check that it is installed and signed in, then press
+**Connect to Mexerica** again. A Desktop run from source handles `mexerica://` links only
 with `ATLAS_REGISTER_NUPHOS_PROTOCOL=1`. **Settings → Computers → Add computer** does
 not accept a runtime's address or pairing code. Plain `ws://` is accepted only for an
 in-cluster `*.svc` host; anything reached over the internet has to be `wss://`.
 
-The URL Nuphos connects to is taken from the address you opened the console at. If
-Nuphos reaches the runtime at a different address, set it under **Agent URL Nuphos
+The URL Mexerica connects to is taken from the address you opened the console at. If
+Mexerica reaches the runtime at a different address, set it under **Agent URL Mexerica
 connects to** in the console, or with `OPENAB_RUNTIME_PUBLIC_URL`. The local compose
 stack is one example: your browser uses `127.0.0.1`, but the backend uses
 `ws://runtime:8080/acp`.
@@ -455,7 +455,7 @@ the password can already run code in the container through the agent.
 `/home/node/.nuphos-runtime/auth-key` needs no setup: that password becomes the
 console password, and every team already connected with it keeps working. The
 console lists them together as "Connected with the runtime password". To give each
-team its own key, press **Connect to Nuphos**, choose to update the existing
+team its own key, press **Connect to Mexerica**, choose to update the existing
 connection in Nuphos, then revoke the password connection in the console. The
 `auth-key` file is left in place and never rewritten. One-click connect needs a
 Nuphos release that supports pairing codes; the password keeps working with earlier

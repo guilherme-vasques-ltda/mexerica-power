@@ -14,6 +14,9 @@ cd "$(dirname "$0")"
 
 BUILDKIT_IMAGE='moby/buildkit:v0.35.1@sha256:baf6138eb8c37644800c7c913fba051e840ebb9ba13eaf92d92ef9a1712d0b4c'
 BINFMT_IMAGE='tonistiigi/binfmt:qemu-v10.2.3@sha256:400a4873b838d1b89194d982c45e5fb3cda4593fbfd7e08a02e76b03b21166f0'
+NODE24_IMAGE='node:24-trixie-slim@sha256:83079001d4ca6bf276035aa1c7b819b9542fc87a858a4fdc52ccc014bbf92143'
+NODE22_IMAGE='node:22-trixie-slim@sha256:f0960f8dc047f358e3fb428f36ccba21732194fa5f0cac849f401e63e62fb9e6'
+BUN_IMAGE='oven/bun:1.4.3@sha256:ec06c3b6cea04192ae6770c434f668ca41d343ad19fa6472216c7b48be39c598'
 SOURCE_URL='https://github.com/guilherme-vasques-ltda/mexerica-power'
 
 fail() {
@@ -90,6 +93,41 @@ variant_args() {
   esac
 }
 
+# The device host (`nuphos agent`) each image carries: the desktop's local runtime bundle
+# for that architecture, staged from this commit, plus its host for plain Node.
+agent_bundle() {
+  local base=$1 openab_tree=$2 platforms=$3 platform arch target cid
+  local user
+  user="$(id -u):$(id -g)"
+  dk run --rm -u "$user" -e HOME=/tmp -e COREPACK_HOME=/tmp/corepack -e ELECTRON_SKIP_BINARY_DOWNLOAD=1 \
+    -v "$PWD/src:/src" -w /src/apps/desktop "$NODE24_IMAGE" \
+    corepack pnpm install --frozen-lockfile --ignore-scripts --reporter=silent
+  dk run --rm -u "$user" -v "$PWD/src:/src" -w /src/apps/desktop "$BUN_IMAGE" \
+    bun build electron/main/local-runtime/cli-host.ts --target=node --format=esm \
+    --external @napi-rs/keyring --outfile /src/host.mjs
+  rm -rf agent openab-bin && mkdir -p agent openab-bin
+  for platform in ${platforms//,/ }; do
+    arch=${platform#linux/}
+    target=linux-$([ "$arch" = amd64 ] && echo x64 || echo "$arch")
+    dk pull -q --platform "$platform" "$base" >/dev/null
+    cid=$(dk create --platform "$platform" "$base" /openab)
+    mkdir -p "openab-bin/$arch"
+    dk cp "$cid:/usr/local/bin/openab" "openab-bin/$arch/openab"
+    dk rm "$cid" >/dev/null
+    rm -rf src/apps/desktop/build/local-runtime
+    dk run --rm --platform "$platform" -u "$user" -e HOME=/tmp \
+      -v "$PWD/src:/src" -v "$PWD/openab-bin:/openab-bin:ro" -w /src/apps/desktop "$NODE22_IMAGE" \
+      node local-runtime/prepare.mjs --targets "$target" --openab "/openab-bin/$arch/openab" --require
+    cp -a "src/apps/desktop/build/local-runtime/$target" "agent/linux-$arch"
+    cp src/host.mjs "agent/linux-$arch/host.mjs"
+    jq --arg commit "$openab_tree" '.openabCommit = $commit' "agent/linux-$arch/manifest.json" >agent/manifest.tmp
+    mv agent/manifest.tmp "agent/linux-$arch/manifest.json"
+    dk run --rm --platform "$platform" -u "$user" -v "$PWD/agent:/agent:ro" "$NODE22_IMAGE" \
+      node "/agent/linux-$arch/host.mjs" 2>&1 | grep -qF 'NUPHOS_AGENT_HOME is not set' ||
+      fail "o host do agente não carrega no Node em $platform"
+  done
+}
+
 montar() {
   local image=$1 commit=$2 openab_tree=$3 version=$4 with_version=$5 platforms=$6
   shift 6
@@ -118,6 +156,11 @@ montar() {
       --provenance=false src/apps/runtime/openab
   fi
 
+  agent_bundle "$base" "$openab_tree" "$platforms"
+  local agent_version
+  agent_version=$(sed -n 's/^version = "\(.*\)"$/\1/p' src/apps/cli/Cargo.toml | head -n 1)
+  [[ "$agent_version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || fail "versão da CLI ilegível: $agent_version"
+
   local variant tag digest
   for variant in "$@"; do
     variant_args "$variant"
@@ -135,6 +178,8 @@ montar() {
       --build-arg "RUNTIME_AUTH_FILE=$AUTH_FILE" \
       --build-arg "RUNTIME_LABEL=$LABEL" \
       --build-arg "RUNTIME_VERSION=$version" \
+      --build-arg "NUPHOS_AGENT_VERSION=$agent_version" \
+      --build-context "nuphos-agent=$PWD/agent" \
       --provenance=mode=max --sbom=true \
       --metadata-file "meta-$variant.json" \
       src/apps/runtime/image

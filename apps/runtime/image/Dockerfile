@@ -197,24 +197,24 @@ ENV OPENAB_AGENT_COMMAND="node /opt/acp-shim.mjs dsh" \
     OPENAB_ADAPTER_VERSION="dsh@${DSH_VERSION}" \
     DSH_HOME=/home/node/.dsh
 
+# Empty unless the build passes the nuphos-agent context (see below).
+FROM node:22-trixie-slim AS nuphos-agent
+RUN mkdir -p /linux-amd64 /linux-arm64
+
 FROM ${RUNTIME_PROVIDER}
 ARG RUNTIME_PROVIDER
 
 COPY --from=openab /usr/local/bin/openab /usr/local/bin/openab
 
-# The `nuphos agent` host from that CLI release. A container given NUPHOS_JOIN_TOKEN runs
-# it instead of openab and joins Nuphos as a device, the way a Box does (runtime-start.sh).
-ARG NUPHOS_AGENT_VERSION=0.8.3
-RUN arch=$(case "$(dpkg --print-architecture)" in amd64) echo x64 ;; *) dpkg --print-architecture ;; esac) \
- && asset="nuphos-agent-linux-${arch}.tar.gz" \
- && base="https://github.com/nuphos/nuphos/releases/download/cli-v${NUPHOS_AGENT_VERSION}" \
- && cd /tmp \
- && curl -fsSLO "${base}/${asset}" && curl -fsSLO "${base}/${asset}.sha256" \
- && sha256sum -c "${asset}.sha256" \
- && install -d -m 755 /opt/nuphos-agent \
- && tar -xzf "${asset}" -C /opt/nuphos-agent \
- && rm -f "${asset}" "${asset}.sha256" \
- && chmod -R a+rX /opt/nuphos-agent
+# The `nuphos agent` host. A container given NUPHOS_JOIN_TOKEN runs it instead of openab
+# and joins as a device, the way a Box does (runtime-start.sh). The host and the local
+# runtime bundle it runs are built from this repository for each architecture and passed
+# in as the nuphos-agent build context (apps/runtime/mexerica/montar-imagem.sh); without
+# that context the image carries no host and only the join-token start is unavailable.
+ARG NUPHOS_AGENT_VERSION
+ARG TARGETARCH
+COPY --from=nuphos-agent /linux-${TARGETARCH}/ /opt/nuphos-agent/
+RUN chmod -R a+rX /opt/nuphos-agent
 ENV NUPHOS_LOCAL_RUNTIME_DIR=/opt/nuphos-agent \
     NUPHOS_CLI_VERSION="${NUPHOS_AGENT_VERSION}"
 

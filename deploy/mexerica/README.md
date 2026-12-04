@@ -206,6 +206,7 @@ Servidor que ainda usa `ghcr.io/nuphos/runtime`: a versão `0.1.85-claude-code` 
    ```
 
 5. No app, abra um agente desse runtime e mande uma mensagem.
+6. Opcional, para o app avisar de versão nova do runtime enquanto o repositório for privado: crie um token fine-grained com **Contents: read-only** só no repositório do Mexerica, ponha em `MEXERICA_RELEASES_TOKEN` no `.env` e rode `docker compose up -d backend`. É outro token, não o do `podman login`: o de pacotes não lê releases, e um token clássico que lê releases de repositório privado escreveria em todos os repositórios. Sem ele, o card do runtime fica sem aviso de atualização, sem erro.
 
 Para voltar, ponha no override uma linha `image: ghcr.io/nuphos/runtime:${RUNTIME_TAG}` no serviço `runtime` e repita o passo 4. Uma versão nova do runtime (por exemplo `0.1.89-claude-code`) é outra troca: mude o `RUNTIME_TAG` no `.env`, faça o `podman pull` e o passo 4.
 
