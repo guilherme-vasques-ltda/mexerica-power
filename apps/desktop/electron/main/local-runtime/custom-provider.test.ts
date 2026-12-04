@@ -9,6 +9,7 @@ import { test } from 'node:test'
 import { prepareClaudeHome, prepareIsolatedAgentHome } from './agent-home.ts'
 import { openabConfigToml, openabEnv } from './config.ts'
 import { codexProviderConfig, prepareCodexCatalog } from './custom-provider-codex.ts'
+import { withProviderKey, withProviderStatus } from './custom-provider-local.ts'
 import {
   checkCustomProvider,
   customProviderLaunch,
@@ -16,7 +17,6 @@ import {
   readCustomProviders,
   saveCustomProvider,
 } from './custom-provider.ts'
-import { withProviderKey, withProviderStatus } from './custom-provider-local.ts'
 
 import type { LocalRuntimeLaunch } from './config.ts'
 import type { CustomProviderCheck } from './custom-provider-probe.ts'
@@ -64,6 +64,87 @@ test('a base URL is HTTPS, or HTTP to this computer, and never carries credentia
 })
 
 const realFetch = globalThis.fetch
+
+test('compatible OpenCode credentials are bound to protocol, destination, account and instance', async (t) => {
+  const dir = tempDir(t)
+  const store = memoryStore()
+  const upstream = createServer((request, response) => {
+    assert.equal(request.url, '/v1/models')
+    assert.equal(request.headers['x-api-key'], 'fixture-compatible-key')
+    assert.equal(request.headers['anthropic-version'], '2023-06-01')
+    response.setHeader('content-type', 'application/json')
+    response.end(
+      JSON.stringify({
+        data: [
+          ...Array.from({ length: 51 }, (_, index) => ({ id: `model-${index}` })),
+          { id: 'model-a' },
+          { id: 'fixture-compatible-key' },
+        ],
+      }),
+    )
+  })
+
+  await new Promise<void>((resolve) => upstream.listen(0, '127.0.0.1', resolve))
+  t.after(() => {
+    upstream.close()
+    upstream.closeAllConnections()
+  })
+  const baseUrl = `http://127.0.0.1:${(upstream.address() as AddressInfo).port}/v1`
+  const saved = {
+    baseUrl,
+    type: 'anthropic-messages',
+    name: 'Compatible AI',
+    models: ['model-a'],
+  }
+  const home = path.join(dir, 'opencode-home')
+  const file = path.join(dir, 'custom-providers.json')
+
+  await saveCustomProvider(store, dir, 'opencode', { ...saved, apiKey: 'fixture-compatible-key' })
+  assert.deepEqual(readCustomProviders(dir).opencode, saved)
+  assert.doesNotMatch(readFileSync(file, 'utf8'), /fixture-compatible-key/u)
+  const discovered = await checkCustomProvider(store, dir, 'opencode', { ...saved, models: [] })
+
+  assert(discovered.reached)
+  assert.equal(discovered.modelIds?.length, 50)
+  assert(!discovered.modelIds?.includes('fixture-compatible-key'))
+  const checked = await checkCustomProvider(store, dir, 'opencode', saved)
+
+  assert(checked.reached)
+  assert.deepEqual(checked.models, { answered: 1, total: 1 })
+  await saveCustomProvider(store, dir, 'opencode', { ...saved, name: 'Renamed' })
+
+  for (const other of [
+    { ...saved, type: 'openai-chat' },
+    { ...saved, baseUrl: `${baseUrl}/another` },
+  ]) {
+    await assert.rejects(saveCustomProvider(store, dir, 'opencode', other), /Enter the API key/u)
+    await assert.rejects(checkCustomProvider(store, dir, 'opencode', other), /Enter the API key/u)
+  }
+
+  for (const copy of [
+    path.join(dir, '..', 'u2'),
+    path.join(dir, '..', '..', 'instances', 'added', 'users', 'u1'),
+  ]) {
+    mkdirSync(copy, { recursive: true })
+    writeFileSync(path.join(copy, 'custom-providers.json'), readFileSync(file))
+    await assert.rejects(
+      customProviderLaunch(store, 'opencode', path.join(copy, 'opencode-home')),
+      /API key is missing/u,
+    )
+  }
+
+  const launch = await customProviderLaunch(store, 'opencode', home, {
+    cliPath: '/opencode',
+    env: {},
+  })
+
+  assert(launch?.close)
+  t.after(launch.close)
+  assert.deepEqual(Object.keys(launch.env), ['MEXERICA_COMPATIBLE_BRIDGE'])
+  assert.doesNotMatch(JSON.stringify(launch.env), /fixture-compatible-key/u)
+  await saveCustomProvider(store, dir, 'opencode', null)
+  assert.equal(store.items.size, 0)
+})
 
 // Only this computer's test server is really asked. The other providers here (gw.example.com)
 // answer as one that serves the Responses API: it refuses an empty body before any model runs.

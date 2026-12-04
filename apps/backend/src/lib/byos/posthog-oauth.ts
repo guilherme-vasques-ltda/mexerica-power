@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createHash, randomBytes } from 'node:crypto'
 
 import { publicBackendUrl } from '@/lib/claude-code-preview/runtime-backend-url'
 
 import { POSTHOG_REGION_HOSTS, posthogFetchJson } from './posthog-request'
 import { encodeScopeSet } from './posthog-scopes'
+import { BRAND_NAME } from '@/mexerica/brand'
+import { PRODUCT_ICON_URL, PRODUCT_SITE_URL } from '@/mexerica/product-urls'
 
 import type { PosthogFetch } from './posthog-request'
 import type { PosthogRegion } from '@/models'
@@ -43,9 +46,9 @@ export function posthogOAuthClient(scopes: readonly string[]): PosthogOAuthClien
 export function posthogClientMetadata(client: PosthogOAuthClient, scopes: readonly string[]) {
   return {
     client_id: client.clientId,
-    client_name: 'Nuphos',
-    client_uri: 'https://nuphos.ai',
-    logo_uri: 'https://nuphos.ai/favicon.svg',
+    client_name: BRAND_NAME,
+    client_uri: PRODUCT_SITE_URL,
+    logo_uri: PRODUCT_ICON_URL,
     redirect_uris: [client.redirectUri],
     grant_types: ['authorization_code', 'refresh_token'],
     response_types: ['code'],
