@@ -7,7 +7,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { connectionPolicyWrite, decideConnectionAction, policyFromWrite } from './connection-policy'
-import { mcpBodyCallsTool } from './connection-policy-mcp'
+import { mcpBodyNeedsCheck } from './connection-policy-mcp'
 import { createConnectionPolicyRoutes } from './connection-policy-routes'
 import {
   authorizeConnectionDispatch,
@@ -365,28 +365,42 @@ test('reads tool calls out of MCP bodies, batches included, and distrusts unread
   const body = (value: unknown) => new TextEncoder().encode(JSON.stringify(value))
   const text = (value: string) => new TextEncoder().encode(value)
 
-  expect(mcpBodyCallsTool(body({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))).toBe(false)
-  expect(mcpBodyCallsTool(body({ jsonrpc: '2.0', id: 1, method: 'tools/call' }))).toBe(true)
-  expect(mcpBodyCallsTool(body([{ method: 'tools/list' }, { method: 'tools/call', id: 2 }]))).toBe(
+  expect(mcpBodyNeedsCheck(body({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))).toBe(false)
+  expect(mcpBodyNeedsCheck(body({ jsonrpc: '2.0', id: 1, method: 'tools/call' }))).toBe(true)
+  expect(mcpBodyNeedsCheck(body([{ method: 'tools/list' }, { method: 'tools/call', id: 2 }]))).toBe(
     true,
   )
-  expect(mcpBodyCallsTool(text('{not json'))).toBeNull()
-  expect(mcpBodyCallsTool(body([1]))).toBeNull()
-  expect(mcpBodyCallsTool(text('\uFEFF{"method":"tools/list"}'))).toBeNull()
+  for (const method of ['resources/read', 'prompts/get', 'completion/complete', 'other/new']) {
+    expect(mcpBodyNeedsCheck(body({ jsonrpc: '2.0', id: 1, method }))).toBe(true)
+  }
+  expect(mcpBodyNeedsCheck(body({ jsonrpc: '2.0', id: 1 }))).toBe(true)
+  expect(
+    mcpBodyNeedsCheck(
+      body([
+        { jsonrpc: '2.0', id: 1, method: 'initialize' },
+        { jsonrpc: '2.0', method: 'notifications/initialized' },
+        { jsonrpc: '2.0', id: 2, method: 'resources/list' },
+        { jsonrpc: '2.0', id: 'srv', result: {} },
+      ]),
+    ),
+  ).toBe(false)
+  expect(mcpBodyNeedsCheck(text('{not json'))).toBeNull()
+  expect(mcpBodyNeedsCheck(body([1]))).toBeNull()
+  expect(mcpBodyNeedsCheck(text('\uFEFF{"method":"tools/list"}'))).toBeNull()
 })
 
 test('a key named twice anywhere makes the body unreadable', () => {
   const text = (value: string) => new TextEncoder().encode(value)
 
-  expect(mcpBodyCallsTool(text('{"method":"tools/call","id":1,"method":"tools/list"}'))).toBeNull()
-  expect(mcpBodyCallsTool(text('{"method":"tools/list","me\\u0074hod":"tools/call"}'))).toBeNull()
+  expect(mcpBodyNeedsCheck(text('{"method":"tools/call","id":1,"method":"tools/list"}'))).toBeNull()
+  expect(mcpBodyNeedsCheck(text('{"method":"tools/list","me\\u0074hod":"tools/call"}'))).toBeNull()
   expect(
-    mcpBodyCallsTool(text('[{"method":"tools/list","params":{"a":1,"b":{"a":2},"a":3}}]')),
+    mcpBodyNeedsCheck(text('[{"method":"tools/list","params":{"a":1,"b":{"a":2},"a":3}}]')),
   ).toBeNull()
   expect(
-    mcpBodyCallsTool(
+    mcpBodyNeedsCheck(
       text(
-        '[{"method":"tools/list","params":{"a":[{"a":1},{"a":2}],"s":"\\"a\\":"}},{"id":9007199254740993}]',
+        '[{"method":"tools/list","params":{"a":[{"a":1},{"a":2}],"s":"\\"a\\":"}},{"id":9007199254740993,"result":{}}]',
       ),
     ),
   ).toBe(false)

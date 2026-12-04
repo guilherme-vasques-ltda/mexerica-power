@@ -44,12 +44,34 @@ function hasDuplicateKeys(text: string): boolean {
   return false
 }
 
+/** What a client sends to negotiate or list, which reads no data of the account. */
+const UNCHECKED_METHODS = new Set([
+  'initialize',
+  'ping',
+  'tools/list',
+  'resources/list',
+  'resources/templates/list',
+  'prompts/list',
+  'logging/setLevel',
+])
+
+function isUnchecked(message: Record<string, unknown>): boolean {
+  const { method } = message
+
+  if (typeof method === 'string')
+    return UNCHECKED_METHODS.has(method) || method.startsWith('notifications/')
+
+  return 'result' in message || 'error' in message
+}
+
 /**
- * Whether a JSON-RPC body calls a tool. Null when it cannot be read, or when it
- * repeats a key, since the remote server might then read another method than the
- * proxy did; the bytes forwarded are always the ones read here.
+ * Whether a JSON-RPC body asks for more than negotiating or listing: calling a
+ * tool, reading a resource, getting a prompt, or any method not named above.
+ * Null when it cannot be read, or when it repeats a key, since the remote server
+ * might then read another method than the proxy did; the bytes forwarded are
+ * always the ones read here.
  */
-export function mcpBodyCallsTool(body: Uint8Array): boolean | null {
+export function mcpBodyNeedsCheck(body: Uint8Array): boolean | null {
   let text: string
   let parsed: unknown
 
@@ -64,14 +86,14 @@ export function mcpBodyCallsTool(body: Uint8Array): boolean | null {
   if (!messages.every((message) => typeof message === 'object' && message !== null)) return null
   if (hasDuplicateKeys(text)) return null
 
-  return messages.some((message) => (message as { method?: unknown }).method === 'tools/call')
+  return !messages.every((message) => isUnchecked(message as Record<string, unknown>))
 }
 
 /**
  * A request to a team MCP server, under the bot's choice for that server once its
- * administrator made one: a tool call is checked, a batch is one decision with
- * nothing sent when it is refused, and an unreadable body counts as unverified.
- * Listing the server's tools stays as it was.
+ * administrator made one: anything beyond negotiating and listing is checked, a
+ * batch is one decision with nothing sent when it is refused, and an unreadable
+ * body counts as unverified.
  */
 export async function enforceMcpConnectionPolicy(
   teamId: string,
@@ -80,13 +102,13 @@ export async function enforceMcpConnectionPolicy(
   body: Uint8Array | undefined,
 ): Promise<void> {
   if (!body) return
-  const callsTool = mcpBodyCallsTool(body)
+  const needsCheck = mcpBodyNeedsCheck(body)
 
-  if (callsTool === false) return
+  if (needsCheck === false) return
   const source = await credentialSourceOf(agent.sessionId)
 
   await enforceConfiguredConnectionPolicy(
     { teamId, botId: source?.sessionId ?? agent.sessionId, connection: `mcp:${serverId}` },
-    { effects: null, verified: callsTool === true },
+    { effects: null, verified: needsCheck === true },
   )
 }

@@ -293,6 +293,9 @@ describe('createTeamMcpProxyHandler', () => {
     expect((await post('{not json')).status).toBe(403)
     Object.assign(policy, { mode: 'none', revision: 3 })
     expect((await post(call)).status).toBe(403)
+    expect(
+      (await post(JSON.stringify({ jsonrpc: '2.0', id: 4, method: 'resources/read' }))).status,
+    ).toBe(403)
     expect(dialed).toBe(1)
   })
 
