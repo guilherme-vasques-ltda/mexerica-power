@@ -658,6 +658,16 @@ Additional inherited file modified for the Mexerica passkey default:
 
 - docs/sign-in-sessions.md
 
+Additional inherited files modified so health telemetry has no default
+collector and a Box installs only the configured Mexerica CLI installer:
+
+- apps/backend/src/config/platform.ts
+- apps/backend/src/lib/telemetry/report.ts
+- apps/backend/src/lib/telemetry/report.test.ts
+- apps/backend/src/test-preload.ts
+- apps/backend/src/lib/claude-code-preview/box-update.test.ts
+- apps/backend/src/lib/agent/devices/box-update-sweep.ts
+
 Additional inherited files modified to keep AWS by OIDC role and Tailscale by
 OIDC trust credential off until their setup names this server's issuer:
 
@@ -711,6 +721,58 @@ Modified paths for the Mexerica phone app ids in push registration:
 - apps/backend/src/config/messaging.ts
 - apps/backend/src/routes/push-devices.ts
 - apps/backend/src/routes/push-devices.test.ts
+
+Additional inherited files modified so a Bot's share shortcut on Android opens
+the chat through the app's own link for the configured server:
+
+- apps/android/app/src/main/java/ai/nuphos/android/session/BotShareShortcuts.kt
+- apps/android/app/src/test/java/ai/nuphos/android/session/BotShareShortcutsTest.kt
+
+Additional inherited test adapted to the required API origin of agent tokens:
+
+- apps/backend/src/routes/board-folders.mongo.test.ts
+
+Additional inherited files modified so bot template imports keep email and
+calendar routines manual:
+
+- apps/backend/src/lib/agent/bot-import/routine-trigger.ts
+- apps/backend/src/lib/agent/bot-import/operations-events.test.ts
+
+Modified paths for the Mexerica name, art and links in the Android app:
+
+- apps/android/README.md
+- apps/android/app/src/main/java/ai/nuphos/android/MainActivity.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/components/AgentAvatar.kt
+- apps/android/app/src/main/java/ai/nuphos/android/notifications/NotificationAvatars.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/connectors/ConnectorLogo.kt
+- apps/android/app/src/main/java/ai/nuphos/android/data/ConsentInterceptor.kt
+- apps/android/app/src/main/java/ai/nuphos/android/data/NuphosApi.kt
+- apps/android/app/src/main/java/ai/nuphos/android/data/SseClient.kt
+- apps/android/app/src/main/java/ai/nuphos/android/desktop/RfbProtocol.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/ConversationModels.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/RuntimeIdentity.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/SignInSessions.kt
+- apps/android/app/src/main/java/ai/nuphos/android/notifications/LocalNotifications.kt
+- apps/android/app/src/main/java/ai/nuphos/android/notifications/PushNotifications.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/onboarding/NotificationsPage.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/BotArchive.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/OpenQuestions.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/RuntimeDetailStore.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/agent/NewBoxSheet.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chat/BrowserDockDialog.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/profile/AppIconPicker.kt
+- apps/android/app/src/main/java/ai/nuphos/android/voice/MicrophoneTake.kt
+- apps/android/app/src/main/java/ai/nuphos/android/voice/VoiceInput.kt
+- apps/android/app/src/main/java/ai/nuphos/android/voice/VoiceServices.kt
+- apps/android/app/src/main/java/ai/nuphos/android/voice/WhisperTransport.kt
+- apps/android/app/src/test/java/ai/nuphos/android/ConversationActionsTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/SessionMentionTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/SignInSessionsTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/chats/BotQuestionsTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/desktop/RfbProtocolTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/voice/VoiceInputTest.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/ChatSession.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/login/ServerSettings.kt
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

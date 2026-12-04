@@ -27,6 +27,7 @@ import {
   openCodeEndpoint,
   openCodeRefusal,
   readOpenCodeConfig,
+  reportOpenCodeStderr,
 } from './opencode-session.mjs'
 import { piAgentDir, piTurnError, writePiMcpServers } from './pi-session.mjs'
 import { nuphosProcessDeathMessage } from './process-death.mjs'
@@ -305,12 +306,12 @@ export function runShim({
   input = process.stdin,
   output = process.stdout,
   runtimeEnv = process.env,
-  spawnAgent = (command, env, handoff) => {
+  spawnAgent = (command, env, handoff, filterStderr) => {
     const launch = cmdShell(command[0], command.slice(1))
 
     return spawn(launch.file, launch.args, {
       env,
-      stdio: ['pipe', 'pipe', 'inherit', ...(handoff ? ['pipe'] : [])],
+      stdio: ['pipe', 'pipe', filterStderr ? 'pipe' : 'inherit', ...(handoff ? ['pipe'] : [])],
       shell: launch.shell,
       windowsHide: true,
     })
@@ -440,6 +441,7 @@ export function runShim({
             }
           : env,
         warm,
+        Boolean(compatibleBridge),
       )
     } catch (error) {
       compatible.close?.()
@@ -447,6 +449,7 @@ export function runShim({
     }
     child.once('exit', () => compatible.close?.())
     child.once('error', () => compatible.close?.())
+    if (compatibleBridge && child.stderr) reportOpenCodeStderr(child.stderr, log)
     handoff = warm ? child.stdio[3] : undefined
     agent = child
     agentEnvironment = env

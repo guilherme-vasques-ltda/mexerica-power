@@ -46,7 +46,7 @@ class NativeLogin internal constructor(
         })
         val registered = result["handle"]?.jsonPrimitive?.takeIf { it.isString }?.content
             ?.takeIf { it.matches(Regex("[A-Za-z0-9_-]{43}")) }
-            ?: throw IOException("Nuphos could not start secure sign-in. Please try again.")
+            ?: throw IOException("Mexerica could not start secure sign-in. Please try again.")
         checkOpen()
         handle = registered
         return NuphosWeb.loginUrl(registered, provider, origin)
@@ -105,7 +105,7 @@ class NativeLogin internal constructor(
         })
         checkOpen()
         return redeemed["token"]?.jsonPrimitive?.takeIf { it.isString }?.content
-            ?.takeIf { it.isNotBlank() } ?: throw IOException("Nuphos could not confirm sign-in. Please try again.")
+            ?.takeIf { it.isNotBlank() } ?: throw IOException("Mexerica could not confirm sign-in. Please try again.")
     }
 
     private fun post(path: String, body: JsonObject): JsonObject {

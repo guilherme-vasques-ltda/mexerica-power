@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   DEFAULT_AGENT_DRAIN_DEADLINE_MS,
   DEFAULT_LB_GRACE_MS,
@@ -98,10 +99,11 @@ export function platformConfig() {
       natMap: optionalList('ATLAS_REDIS_NAT_MAP'),
     },
     telemetry: {
-      // Opt-in health reports to Nuphos (lib/telemetry), issued per instance and
-      // revocable. Unset = nothing is collected or sent.
+      // Opt-in health reports (lib/telemetry), issued per instance and revocable.
+      // Off unless both the key and the collector URL are set; there is no
+      // default collector, so nothing is collected or sent.
       key: optional('NUPHOS_TELEMETRY_KEY'),
-      url: 'https://telemetry.nuphos.ai/v1/reports',
+      url: optional('MEXERICA_TELEMETRY_URL'),
     },
   }
 }
