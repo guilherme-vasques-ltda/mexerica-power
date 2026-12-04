@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import android.content.Context
@@ -107,8 +108,13 @@ object MobileOnboardingSwitch {
     /** How far the offline claim page walks by itself after claiming (debug launches only). */
     @Volatile var claimWalk: ClaimWalk = ClaimWalk()
 
-    /** On in every build now the tour has all its pages, the claim page included. */
-    val enabled: Boolean get() = enabledForTests ?: true
+    /**
+     * The tour claims a free computer, which this app does not offer yet: off in every build, release
+     * and debug, whatever the server and the launch extras say. Only a test can turn it on.
+     */
+    const val CLOUD_TOUR_ENABLED = false
+
+    val enabled: Boolean get() = enabledForTests ?: CLOUD_TOUR_ENABLED
 
     /** "1" or "true" lets a non-default server stand in; only a debug build reads it. */
     fun anyServer(extra: String?, debug: Boolean): Boolean = debug && (extra == "1" || extra.equals("true", ignoreCase = true))

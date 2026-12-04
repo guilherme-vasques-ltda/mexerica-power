@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 /// Whether a signed-in account is taken through the mobile onboarding (the cloud tour that claims
@@ -14,6 +15,15 @@ enum MobileOnboardingGate {
         case onboard
         /// `settle`: the account never needs asking again (it already has a workspace).
         case home(settle: Bool)
+    }
+
+    /// The cloud tour claims a free computer, which this app does not offer yet: off in every build,
+    /// whatever the server and the launch environment say.
+    static let cloudTourEnabled = false
+
+    /// Whether this account on this server may be taken through the cloud tour at all.
+    static func offersCloudTour(onCloud: Bool, anyServer: Bool, enabled: Bool = cloudTourEnabled) -> Bool {
+        enabled && (onCloud || anyServer)
     }
 
     /// `teams` and `pendingInvitations` are nil when they could not be read.

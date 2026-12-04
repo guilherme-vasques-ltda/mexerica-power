@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 private func check(_ condition: Bool, _ message: String) {
@@ -73,6 +74,12 @@ enum MobileOnboardingGateTests {
         check(defaults.stringArray(forKey: "mobileOnboarding.settled")?.count == 1, "Settling twice keeps one entry")
         check(!Gate.isSettled(Gate.account(origin: cloud, userId: "u2"), defaults: defaults),
               "Settling one account leaves the others")
+        check(!Gate.cloudTourEnabled, "The cloud tour stays off: this app offers no free computer yet")
+        check(!Gate.offersCloudTour(onCloud: true, anyServer: false), "The default server is not taken through the cloud tour")
+        check(!Gate.offersCloudTour(onCloud: false, anyServer: true), "A launch environment cannot turn the cloud tour on")
+        check(!Gate.offersCloudTour(onCloud: false, anyServer: false), "A self-hosted server is not taken through the cloud tour")
+        check(Gate.offersCloudTour(onCloud: true, anyServer: false, enabled: true), "Turned on, the default server takes the tour")
+        check(!Gate.offersCloudTour(onCloud: false, anyServer: false, enabled: true), "Turned on, a self-hosted server still does not")
         print("MobileOnboardingGateTests: all passed")
     }
 }

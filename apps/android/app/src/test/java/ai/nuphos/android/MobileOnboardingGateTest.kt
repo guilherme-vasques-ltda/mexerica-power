@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import ai.nuphos.android.data.BackendOrigin
@@ -21,6 +22,19 @@ class MobileOnboardingGateTest {
     private val member = Team(id = "t2", name = "Hooli", isOwner = false, role = "EDITOR")
     private val cloud = BackendOrigin.DEFAULT
     private val selfHosted = "https://nuphos.example.com"
+
+    @Test fun cloudTourIsOffByDefault() {
+        val override = MobileOnboardingSwitch.enabledForTests
+        try {
+            MobileOnboardingSwitch.enabledForTests = null
+            assertFalse("The cloud tour stays off: this app offers no free computer yet", MobileOnboardingSwitch.CLOUD_TOUR_ENABLED)
+            assertFalse("Without a test override the entry is off", MobileOnboardingSwitch.enabled)
+            assertEquals("Off, even the default server goes Home without asking it", Decision.Home(settle = false),
+                MobileOnboardingGate.known(MobileOnboardingSwitch.enabled, cloud, anyServer = true, settled = false, launchCached = false))
+        } finally {
+            MobileOnboardingSwitch.enabledForTests = override
+        }
+    }
 
     @Test fun decidesAsIos() {
         assertEquals("A new account (no workspace, no invitation) is onboarded",

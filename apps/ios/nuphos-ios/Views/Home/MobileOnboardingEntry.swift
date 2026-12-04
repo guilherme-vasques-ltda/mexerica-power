@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 #if os(iOS) && !NUPHOS_SHARE_EXTENSION
 import SwiftUI
 
@@ -54,7 +55,8 @@ struct MobileOnboardingEntry: View {
     private static func knownPhase(user: NuphosUser, token: String?) -> Phase? {
         guard let token else { return .home }
         let origin = NuphosAPI.baseURL(for: token)
-        guard origin == NuphosAPI.defaultBaseURL || MobileOnboardingGate.anyServer() else { return .home }
+        guard MobileOnboardingGate.offersCloudTour(onCloud: origin == NuphosAPI.defaultBaseURL,
+                                                   anyServer: MobileOnboardingGate.anyServer()) else { return .home }
         let account = MobileOnboardingGate.account(origin: origin, userId: user.id)
         if MobileOnboardingGate.isSettled(account) { return .home }
         if let cached = LaunchCache.read(LaunchCache.Agents.self),

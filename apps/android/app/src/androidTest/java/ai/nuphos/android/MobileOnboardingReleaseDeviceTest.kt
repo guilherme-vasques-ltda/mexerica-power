@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import androidx.activity.ComponentActivity
@@ -71,8 +72,9 @@ class MobileOnboardingReleaseDeviceTest {
     }
 
     @Before fun startBackend() {
-        // As a release build: no test override, with iOS's NUPHOS_ONBOARDING_ANY_SERVER for the local server.
-        MobileOnboardingSwitch.enabledForTests = null
+        // As a release build with the tour turned on (it is off by default, MobileOnboardingSwitch.CLOUD_TOUR_ENABLED),
+        // with iOS's NUPHOS_ONBOARDING_ANY_SERVER for the local server.
+        MobileOnboardingSwitch.enabledForTests = true
         MobileOnboardingSwitch.capture(anyServerExtra = "1", tourPageExtra = null)
         server = ServerSocket(0, 16, java.net.InetAddress.getByName("127.0.0.1"))
         origin = "http://127.0.0.1:${server.localPort}"
