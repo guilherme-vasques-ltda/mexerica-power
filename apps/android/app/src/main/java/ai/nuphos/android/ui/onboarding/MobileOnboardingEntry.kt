@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.onboarding
 
 import android.content.Context
@@ -87,8 +88,11 @@ internal fun MobileOnboardingEntry(
         phase = check(context, account, token, currentToken)
     }
 
+    // With the tour off, a tour restored from an earlier state never shows; only a debug launch forces it.
+    val shownPhase = if (phase == EntryPhase.Onboarding && forcedPage == null && !MobileOnboardingSwitch.enabled) EntryPhase.Home else phase
+
     AnimatedContent(
-        targetState = phase,
+        targetState = shownPhase,
         transitionSpec = { fadeIn(tween(250, easing = EaseOut)) togetherWith fadeOut(tween(250, easing = EaseOut)) },
         label = "onboarding-entry",
     ) { shown ->

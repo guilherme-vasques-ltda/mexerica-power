@@ -186,6 +186,8 @@ private struct WidgetFace: View {
                 }
             }
             .frame(width: size, height: size)
+            // A face tells which Bot it is: locked, the system redacts it with the name and the post.
+            .privacySensitive()
             .accessibilityHidden(true)
     }
 }
@@ -237,8 +239,9 @@ private enum WidgetText {
 
     /// What VoiceOver reads, redacted the same way as the bubble.
     static func label(_ bot: WidgetBot, locked: Bool) -> Text {
-        let post = locked ? nil : bot.lastMessage
-        return Text(verbatim: [bot.name, status(bot), post].compactMap { $0 }.joined(separator: ", "))
+        // Locked, VoiceOver reads only what kind of post it is, as the bubble shows.
+        let parts = locked ? [status(bot)] : [bot.name, status(bot), bot.lastMessage].compactMap { $0 }
+        return Text(verbatim: parts.joined(separator: ", "))
     }
 }
 

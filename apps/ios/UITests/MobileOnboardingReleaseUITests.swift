@@ -24,8 +24,6 @@ final class MobileOnboardingReleaseUITests: XCTestCase {
         }
         try XCTSkipIf(["api.mexerica.app", "api.nuphos.ai"].contains(api.host ?? ""),
                       "This test creates accounts and must not run against production")
-        // The cloud tour is off in every build (MobileOnboardingGate.cloudTourEnabled), so a new account goes Home.
-        try XCTSkipIf(true, "The cloud tour that offers a free computer is off in this app")
         self.api = api
         otpLog = log
     }
@@ -41,6 +39,8 @@ final class MobileOnboardingReleaseUITests: XCTestCase {
     }
 
     func testNewAccountSeesTheTourAndSkippingItLeadsHomeOnRelaunch() throws {
+        // The cloud tour is off in every build (MobileOnboardingGate.cloudTourEnabled): a new account goes Home.
+        try XCTSkipIf(true, "The cloud tour that offers a free computer is off in this app")
         let app = launch()
         signIn(app, email: "richard.hendricks+\(run)@example.com")
         XCTAssertTrue(waitFor(tour(app), timeout: 30, never: [home(app)]),
@@ -85,6 +85,8 @@ final class MobileOnboardingReleaseUITests: XCTestCase {
     }
 
     func testInvitedAccountGoesHomeAndASecondAccountIsDecidedOnItsOwn() throws {
+        // The cloud tour is off in every build (MobileOnboardingGate.cloudTourEnabled): a new account goes Home.
+        try XCTSkipIf(true, "The cloud tour that offers a free computer is off in this app")
         let inviter = try signInThroughAPI("erlich.bachman+\(run)@example.com")
         let team = try createTeam(token: inviter, name: "Aviato")
         let invited = "dinesh.chugtai+\(run)@example.com"
@@ -114,6 +116,8 @@ final class MobileOnboardingReleaseUITests: XCTestCase {
     /// Notifications are not asked for until Home, so the system prompt covers neither AI data
     /// sharing nor the tour.
     func testAFreeComputerStillStartingAfterAMinuteOffersContinueHome() throws {
+        // The cloud tour is off in every build (MobileOnboardingGate.cloudTourEnabled): a new account goes Home.
+        try XCTSkipIf(true, "The cloud tour that offers a free computer is off in this app")
         let app = launch()
         signIn(app, email: "monica.hall+\(run)@example.com")
         XCTAssertTrue(waitFor(tour(app), timeout: 30, never: [home(app)]),
