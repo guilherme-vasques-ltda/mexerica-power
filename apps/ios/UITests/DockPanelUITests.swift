@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// A swipe in from the right edge of a chat opens its dock, mirrored from the Mac: the tab strip
@@ -9,7 +10,7 @@ final class DockPanelUITests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent()
             .appending(path: "tests/fixtures/dock-responses.json")
         let app = XCUIApplication()
-        app.launchArguments = ["-preview-home", "-preview-no-push", "-open-links", "https://nuphos.ai/teams/64b5f1c2e4b0a1d2c3e4f5a6/agent/dock-a"]
+        app.launchArguments = ["-preview-home", "-preview-no-push", "-open-links", "https://web.mexerica.app/teams/64b5f1c2e4b0a1d2c3e4f5a6/agent/dock-a"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": fixture.path]
         app.launch()
         // A fresh simulator asks once about notifications.

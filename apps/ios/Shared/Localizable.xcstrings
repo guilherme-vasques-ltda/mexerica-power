@@ -5538,6 +5538,12 @@
     "Asana is connected. Please list up to three of my open tasks." : {
       "comment" : "Sent as the person's message by an onboarding chat's Try button once the tool is connected.",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Asana está conectado. Liste até três das minhas tarefas abertas."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20175,6 +20181,12 @@
     "GitHub is connected. Please list up to three recent pull requests or issues that need my attention." : {
       "comment" : "Sent as the person's message by an onboarding chat's Try button once the tool is connected.",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O GitHub está conectado. Liste até três pull requests ou issues recentes que precisam da minha atenção."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20274,6 +20286,12 @@
     "Gmail is connected. Please sum up my three most recent emails without sending anything." : {
       "comment" : "Sent as the person's message by an onboarding chat's Try button once the tool is connected.",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Gmail está conectado. Resuma meus três e-mails mais recentes sem enviar nada."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20321,6 +20339,12 @@
     "Google Calendar is connected. Please list my next three events without changing anything." : {
       "comment" : "Sent as the person's message by an onboarding chat's Try button once the tool is connected.",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Google Agenda está conectado. Liste meus próximos três eventos sem alterar nada."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -20368,6 +20392,12 @@
     "Google Drive is connected. Please list up to three files I edited recently without changing anything." : {
       "comment" : "Sent as the person's message by an onboarding chat's Try button once the tool is connected.",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Google Drive está conectado. Liste até três arquivos que editei recentemente sem alterar nada."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -21940,6 +21970,12 @@
     "Jira is connected. Please list up to three tickets assigned to me." : {
       "comment" : "Sent as the person's message by an onboarding chat's Try button once the tool is connected.",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Jira está conectado. Liste até três tickets atribuídos a mim."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -22822,6 +22858,12 @@
     "Linear is connected. Please list up to three of my open issues." : {
       "comment" : "Sent as the person's message by an onboarding chat's Try button once the tool is connected.",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Linear está conectado. Liste até três das minhas issues abertas."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -31329,6 +31371,12 @@
     "Plaud is connected. Please sum up my most recent recording." : {
       "comment" : "Sent as the person's message by an onboarding chat's Try button once the tool is connected.",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Plaud está conectado. Resuma minha gravação mais recente."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -37329,6 +37377,12 @@
     "Sentry is connected. Please list up to three recent unresolved errors." : {
       "comment" : "Sent as the person's message by an onboarding chat's Try button once the tool is connected.",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Sentry está conectado. Liste até três erros recentes não resolvidos."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
@@ -45904,6 +45958,12 @@
     "Trello is connected. Please sum up up to three cards on my boards." : {
       "comment" : "Sent as the person's message by an onboarding chat's Try button once the tool is connected.",
       "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Trello está conectado. Resuma até três cartões dos meus quadros."
+          }
+        },
         "es" : {
           "stringUnit" : {
             "state" : "translated",

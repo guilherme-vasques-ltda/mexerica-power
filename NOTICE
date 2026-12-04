@@ -823,6 +823,29 @@ Modified paths for the Mexerica name, art, ids and links in the iOS app (apps/io
 - apps/ios/nuphos-ios/InfoPlist.xcstrings
 - apps/ios/UITests/RuntimeSetupBoxStatesUITests.swift
 - apps/ios/nuphos-ios/Models/OnboardingConnectors.swift
+- apps/ios/UITests/UnlistedChatLinkUITests.swift
+- apps/ios/UITests/AgentSummaryUITests.swift
+- apps/ios/UITests/AnsweredQuestionUITests.swift
+- apps/ios/UITests/BotMentionUITests.swift
+- apps/ios/UITests/ChannelBubbleFillUITests.swift
+- apps/ios/UITests/ChannelMessageMenuUITests.swift
+- apps/ios/UITests/ChannelReplyStyleUITests.swift
+- apps/ios/UITests/ChannelWakeLineUITests.swift
+- apps/ios/UITests/CodeBlockWidthUITests.swift
+- apps/ios/UITests/DockPanelUITests.swift
+- apps/ios/UITests/IntegrationQuestionUITests.swift
+- apps/ios/UITests/MarkdownImageUITests.swift
+- apps/ios/UITests/MarkdownTableSelectionUITests.swift
+- apps/ios/UITests/ReplyFilesUITests.swift
+- apps/ios/UITests/RuntimeOfflineUITests.swift
+- apps/ios/UITests/SecretFormUITests.swift
+- apps/ios/UITests/SelectionHandleDragUITests.swift
+- apps/ios/UITests/StopRefusedUITests.swift
+- apps/ios/UITests/TeamWideCredentialsUITests.swift
+- apps/ios/UITests/ToolCardUITests.swift
+- apps/ios/UITests/TurnRetryUITests.swift
+- apps/ios/UITests/UsageHoldNoticeUITests.swift
+- apps/ios/UITests/WorkFoldLabelUITests.swift
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

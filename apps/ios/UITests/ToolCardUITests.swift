@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// What render_artifact and render_chart made shows as cards that open over the chat,
@@ -43,7 +44,7 @@ final class ToolCardUITests: XCTestCase {
     }
 
     func testATasksArtifactAndChartAreCards() {
-        launch(["-open-links", "https://nuphos.ai/teams/64b5f1c2e4b0a1d2c3e4f5a6/agent/task-cards"])
+        launch(["-open-links", "https://web.mexerica.app/teams/64b5f1c2e4b0a1d2c3e4f5a6/agent/task-cards"])
         assertCardsOpen("task")
     }
 

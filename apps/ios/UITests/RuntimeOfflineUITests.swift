@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// A conversation whose computer is offline says so before the person sends,
@@ -69,7 +70,7 @@ final class RuntimeOfflineUITests: XCTestCase {
         app = XCUIApplication()
         app.launchArguments = [
             "-preview-home", "-preview-no-push",
-            "-open-links", "https://nuphos.ai/teams/\(teamId)/agent/\(sessionId)",
+            "-open-links", "https://web.mexerica.app/teams/\(teamId)/agent/\(sessionId)",
         ]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()

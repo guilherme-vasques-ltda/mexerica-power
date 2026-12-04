@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import XCTest
 
 /// Offline: a channel's wake-up on a Task names its newest post in one line that opens the channel.
@@ -36,7 +37,7 @@ final class ChannelWakeLineUITests: XCTestCase {
 
         let app = XCUIApplication()
         app.launchArguments = ["-preview-home", "-preview-no-push", "-page", "agent", "-open-links",
-            "https://nuphos.ai/teams/64b5f1c2e4b0a1d2c3e4f5a6/agent/push-a"]
+            "https://web.mexerica.app/teams/64b5f1c2e4b0a1d2c3e4f5a6/agent/push-a"]
         app.launchEnvironment = ["NUPHOS_PREVIEW_RESPONSES": live.path]
         app.launch()
         let wakeLine = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'launch-review'")).firstMatch
