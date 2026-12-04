@@ -32,23 +32,24 @@ type ActionLog = {
   toolkit: string
   action: string
   effects: ConnectionEffect[] | null
-  outcome: 'succeeded' | 'failed'
+  outcome: 'started' | 'succeeded' | 'failed'
   at: Date
 }
 
 const actionLog = () => db().collection<ActionLog>('mexerica_composio_action_log')
 let logIndexes: Promise<unknown> | undefined
 
-async function recordAction(entry: ActionLog) {
+function logReady() {
   logIndexes ??= Promise.all([
     actionLog().createIndex({ teamId: 1, connectionId: 1, at: -1 }),
+    actionLog().createIndex({ teamId: 1, ownerUserId: 1, at: -1 }),
     actionLog().createIndex({ at: 1 }, { expireAfterSeconds: 180 * 24 * 60 * 60 }),
   ]).catch((error: unknown) => {
     logIndexes = undefined
     throw error
   })
-  await logIndexes
-  await actionLog().insertOne(entry)
+
+  return logIndexes
 }
 
 export function createCatalogActions(
@@ -61,20 +62,17 @@ export function createCatalogActions(
   const request: Request = deps.request ?? composioRequest
   const store = deps.store ?? mongoConnectionPolicyStore
   const now = deps.now ?? Date.now
-  const windows = new Map<string, { start: number; count: number }>()
 
-  function rateLimit(bot: CatalogBot) {
-    const key = `${bot.teamId}:${bot.ownerUserId}`
-    const at = now()
-    const window = windows.get(key)
+  /** Counted from the shared action log, so every server replica sees the same window. */
+  async function rateLimit(bot: CatalogBot) {
+    await logReady()
+    const recent = await actionLog().countDocuments({
+      teamId: bot.teamId,
+      ownerUserId: bot.ownerUserId,
+      at: { $gt: new Date(now() - 60_000) },
+    })
 
-    if (!window || at - window.start >= 60_000) {
-      if (windows.size > 10_000) windows.clear()
-      windows.set(key, { start: at, count: 1 })
-
-      return
-    }
-    if (++window.count > RATE_LIMIT_PER_MINUTE) {
+    if (recent >= RATE_LIMIT_PER_MINUTE) {
       throw new AppError(
         429,
         'composio_catalog_rate_limited',
@@ -168,7 +166,7 @@ export function createCatalogActions(
     bot: CatalogBot,
     args: { connection: string; action: string; arguments: Record<string, unknown> },
   ) {
-    rateLimit(bot)
+    await rateLimit(bot)
     const connection = await reachable(bot, args.connection)
     const action = await tool(args.action)
 
@@ -203,6 +201,17 @@ export function createCatalogActions(
       { teamId: bot.teamId, botId: bot.botId, connection: catalogConnectionKey(connection._id) },
       classified,
       async () => {
+        const entry = await actionLog().insertOne({
+          teamId: bot.teamId,
+          connectionId: connection._id,
+          ownerUserId: bot.ownerUserId,
+          botId: bot.botId,
+          toolkit: connection.toolkit,
+          action: action.slug,
+          effects: classified.effects,
+          outcome: 'started',
+          at: new Date(now()),
+        })
         let outcome: ActionLog['outcome'] = 'failed'
 
         try {
@@ -221,17 +230,9 @@ export function createCatalogActions(
 
           return { connection, action, effects: classified.effects, result }
         } finally {
-          await recordAction({
-            teamId: bot.teamId,
-            connectionId: connection._id,
-            ownerUserId: bot.ownerUserId,
-            botId: bot.botId,
-            toolkit: connection.toolkit,
-            action: action.slug,
-            effects: classified.effects,
-            outcome,
-            at: new Date(),
-          }).catch(() => {})
+          await actionLog()
+            .updateOne({ _id: entry.insertedId }, { $set: { outcome } })
+            .catch(() => {})
         }
       },
       store,

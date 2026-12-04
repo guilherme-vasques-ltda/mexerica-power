@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { getConversation } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
@@ -18,7 +19,8 @@ import {
   policyFromWrite,
 } from './connection-policy'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
-import { catalogConnectionKey } from './composio-actions'
+import { catalogConnectionKey } from './composio-action-parts'
+import { namedViews } from './composio-connection-routes'
 import { composioConnections } from './composio-connections'
 
 import type { ConnectionEffect, ConnectionPolicyMode, ConnectionReach } from './connection-policy'
@@ -49,7 +51,7 @@ export type ConnectionPolicyDeps = {
 const objectId = z.string().regex(/^[0-9a-f]{24}$/u)
 
 /** The member manages their own personal connections; an administrator manages the team's MCP servers. */
-async function managedConnections(
+export async function managedConnections(
   userId: string,
   teamId: string,
   role: string,
@@ -60,10 +62,16 @@ async function managedConnections(
       { projection: { provider: 1, login: 1, mexericaGmailName: 1, composioAccountId: 1 } },
     )
     .toArray()
-  const catalog = await composioConnections()
-    .find({ userId, teamId }, { projection: { toolkit: 1, serviceName: 1, identity: 1 } })
-    .sort({ createdAt: 1, _id: 1 })
-    .toArray()
+  const catalog = config.byos.mexericaComposioCatalog
+    ? await namedViews(
+        userId,
+        await composioConnections()
+          .find({ userId, teamId })
+          .sort({ createdAt: 1, _id: 1 })
+          .toArray(),
+        config.byos.mexericaConnectionNames,
+      )
+    : []
   const servers =
     role === 'ADMINISTRATOR'
       ? await teamMcpServers()
@@ -81,10 +89,10 @@ async function managedConnections(
       reach: doc.composioAccountId ? 'dispatch' : 'handout',
     })),
     ...catalog.map((row): ManagedConnection => ({
-      connection: catalogConnectionKey(row._id),
+      connection: catalogConnectionKey(row.id),
       source: 'composio',
       service: row.toolkit,
-      name: row.identity ?? row.serviceName,
+      name: row.displayName,
       account: row.identity,
       reach: 'dispatch',
       classified: true,
