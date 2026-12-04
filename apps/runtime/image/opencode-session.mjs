@@ -1,7 +1,14 @@
 // OpenCode can retry a free-tier refusal inside an open prompt without another ACP update.
 // Its loopback status endpoint gives the session-specific retry reason without parsing logs.
+import { execFile } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
+import { request } from 'node:http'
 import { createServer } from 'node:net'
+import { promisify } from 'node:util'
+
+import { cmdShell } from './cmd-shell.mjs'
+
+const runFile = promisify(execFile)
 
 export function openCodeStatusRefusal(status, sessionId) {
   const entry = status?.[sessionId]
@@ -44,4 +51,136 @@ export async function openCodeRefusal(endpoint, sessionId, directory) {
   } catch {
     return undefined
   }
+}
+
+export async function openCodeCompatibleSession(bridge, env) {
+  const { origin, control, protocol, name, models, defaultModel } = JSON.parse(bridge)
+  const url = new URL(origin)
+  if (url.hostname !== '127.0.0.1' || url.protocol !== 'http:' || url.origin !== origin) {
+    throw new Error('Invalid compatible provider bridge.')
+  }
+  let lease
+  try {
+    lease = await openCompatibleLease(origin, control)
+    const { token } = lease
+    const config = JSON.parse(env.OPENCODE_CONFIG_CONTENT || '{}')
+    const id = 'nuphos-custom'
+    const npm =
+      protocol === 'anthropic-messages' ? '@ai-sdk/anthropic' : '@ai-sdk/openai-compatible'
+    const permitted = models.map((model) => `${id}/${model}`)
+    const picked = [defaultModel, config.model, permitted[0]].find((model) =>
+      permitted.includes(model),
+    )
+
+    return {
+      env: {
+        ...env,
+        OPENCODE_CONFIG_CONTENT: JSON.stringify({
+          ...config,
+          provider: {
+            ...config.provider,
+            [id]: {
+              npm,
+              name,
+              options: { baseURL: origin, apiKey: token },
+              models: Object.fromEntries(models.map((model) => [model, { name: model }])),
+            },
+          },
+          model: picked,
+        }),
+      },
+      close: lease.close,
+      check: (resolved) => {
+        const provider = resolved.provider?.[id]
+        if (
+          provider?.npm !== npm ||
+          provider.options?.baseURL !== origin ||
+          resolved.disabled_providers?.includes(id) ||
+          (resolved.enabled_providers && !resolved.enabled_providers.includes(id)) ||
+          !permitted.includes(resolved.model) ||
+          Object.keys(provider.models ?? {}).length !== models.length ||
+          Object.entries(provider.models ?? {}).some(
+            ([model, entry]) =>
+              !models.includes(model) ||
+              (entry.provider &&
+                (entry.provider.npm !== undefined || entry.provider.api !== undefined)),
+          )
+        ) {
+          throw new Error(
+            'The OpenCode project overrides the compatible provider. Remove the conflicting provider or model configuration.',
+          )
+        }
+      },
+    }
+  } catch {
+    lease?.close()
+    throw new Error('Unable to open the compatible provider in this session.')
+  }
+}
+
+function openCompatibleLease(origin, control) {
+  return new Promise((resolve, reject) => {
+    const req = request(`${origin}/session`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${control}` },
+      agent: false,
+    })
+    const timer = setTimeout(() => req.destroy(new Error('Bridge session timed out.')), 5000)
+    const close = () => req.destroy()
+    req.on('error', reject)
+    req.once('close', () => {
+      clearTimeout(timer)
+      reject(new Error('Bridge session ended.'))
+    })
+    req.once('response', (response) => {
+      if (response.statusCode !== 201) {
+        close()
+        return
+      }
+      let line = ''
+      const receive = (chunk) => {
+        line += chunk
+        if (line.length > 512) return close()
+        if (!line.includes('\n')) return
+        let token
+        try {
+          token = JSON.parse(line.split('\n')[0]).token
+        } catch {
+          return close()
+        }
+        if (typeof token !== 'string' || !/^[\w-]{43}$/u.test(token)) return close()
+        clearTimeout(timer)
+        response.off('data', receive)
+        response.resume()
+        resolve({ token, close })
+      }
+      response.setEncoding('utf8')
+      response.on('error', close)
+      response.on('data', receive)
+    })
+    req.end()
+  })
+}
+
+export async function readOpenCodeConfig(executable, env, cwd) {
+  const cmd = cmdShell(executable, ['debug', 'config', '--pure'])
+  try {
+    const { stdout } = await runFile(cmd.file, cmd.args, {
+      env,
+      cwd,
+      shell: cmd.shell,
+      timeout: 10_000,
+      maxBuffer: 8 * 1024 * 1024,
+      windowsHide: true,
+    })
+
+    return JSON.parse(stdout)
+  } catch {
+    throw new Error('Could not validate the effective OpenCode configuration.')
+  }
+}
+
+export function reportOpenCodeStderr(stderr, log) {
+  stderr.once('data', () => log('OpenCode wrote diagnostics; raw output omitted.'))
+  stderr.resume()
 }
