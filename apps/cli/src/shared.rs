@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 //! Choices the TUI and the non-interactive commands make the same way.
 
 use anyhow::{bail, Result};
@@ -8,12 +9,12 @@ use crate::config::{self, Prefs};
 use crate::render::clean;
 
 pub const ADD_AGENT_HINT: &str =
-    "Add a Box or connect your computer in Nuphos, or pair a self-hosted runtime from /agents in the TUI.";
+    "Add a Box or connect your computer in Mexerica, or pair a self-hosted runtime from /agents in the TUI.";
 
 /// `--team` (or `NUPHOS_TEAM`), the team used last time, then the first team.
 pub fn pick_team(teams: &[Value], prefs: &Prefs, wanted: Option<&str>) -> Result<Value> {
     if teams.is_empty() {
-        bail!("You are not a member of any Nuphos team yet. Create one with `nuphos team --create NAME`.");
+        bail!("You are not a member of any Mexerica team yet. Create one with `mexerica team --create NAME`.");
     }
     if let Some(name) = wanted {
         return find(teams, name, "team");

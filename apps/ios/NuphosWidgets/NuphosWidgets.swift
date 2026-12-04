@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import ActivityKit
 import SwiftUI
 import WidgetKit
@@ -6,6 +7,9 @@ import WidgetKit
 struct NuphosWidgets: WidgetBundle {
     var body: some Widget {
         TurnActivityWidget()
+        BotWidget()
+        BotsWidget()
+        BotStatusWidget()
     }
 }
 

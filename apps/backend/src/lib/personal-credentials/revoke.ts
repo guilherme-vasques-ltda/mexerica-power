@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 import { pauseComposioTriggersForAccount } from '@/lib/agent/trigger-service/composio'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { deleteAllComposioConnections } from '@/mexerica/composio-connection-flow'
 import { legacyGmailAccount, removeGmailAccountMetadata } from '@/mexerica/gmail-accounts'
 import { personalCredentials } from '@/models'
 
@@ -125,4 +126,5 @@ export async function deleteAllPersonalCredentials(userId: string): Promise<void
     await deletePersonalCredential(userId, doc.provider, doc.teamId, doc._id.toHexString())
   }
   await removeGmailAccountMetadata(userId)
+  await deleteAllComposioConnections(userId)
 }

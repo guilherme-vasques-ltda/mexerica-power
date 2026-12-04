@@ -2,6 +2,7 @@ import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { getConversation } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
@@ -18,6 +19,11 @@ import {
   policyFromWrite,
 } from './connection-policy'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
+import { catalogConnectionKey } from './composio-action-parts'
+import { namedViews } from './composio-connection-routes'
+import { composioConnections } from './composio-connections'
+import { gmailDisplayNames, gmailGenericEnabled } from './gmail-generic'
+import { migrateGmailBotOf } from './gmail-migration'
 
 import type { ConnectionEffect, ConnectionPolicyMode, ConnectionReach } from './connection-policy'
 import type { ConnectionPolicyStore } from './connection-policy-store'
@@ -26,7 +32,7 @@ import type { AuthVariables } from '@/middleware/auth'
 /** A connection the signed-in member manages in this team, by stable id. */
 export type ManagedConnection = {
   connection: string
-  source: 'personal' | 'mcp'
+  source: 'personal' | 'mcp' | 'composio'
   service: string
   name: string
   account: string | null
@@ -42,12 +48,14 @@ export type ConnectionPolicyDeps = {
   /** Whether `botId` is a live bot of this member in this team. */
   ownBot(userId: string, teamId: string, botId: string): Promise<boolean>
   managedConnections(userId: string, teamId: string, role: string): Promise<ManagedConnection[]>
+  /** Brings older per bot choices over before this bot's permissions are read or saved. */
+  prepareBot?(userId: string, teamId: string, botId: string): Promise<void>
 }
 
 const objectId = z.string().regex(/^[0-9a-f]{24}$/u)
 
 /** The member manages their own personal connections; an administrator manages the team's MCP servers. */
-async function managedConnections(
+export async function managedConnections(
   userId: string,
   teamId: string,
   role: string,
@@ -58,6 +66,19 @@ async function managedConnections(
       { projection: { provider: 1, login: 1, mexericaGmailName: 1, composioAccountId: 1 } },
     )
     .toArray()
+  const catalog = config.byos.mexericaComposioCatalog
+    ? await namedViews(
+        userId,
+        await composioConnections()
+          .find({ userId, teamId })
+          .sort({ createdAt: 1, _id: 1 })
+          .toArray(),
+        config.byos.mexericaConnectionNames,
+      )
+    : []
+  const gmailNames = gmailGenericEnabled()
+    ? await gmailDisplayNames(userId)
+    : new Map<string, string>()
   const servers =
     role === 'ADMINISTRATOR'
       ? await teamMcpServers()
@@ -70,9 +91,19 @@ async function managedConnections(
       connection: `personal:${doc._id.toHexString()}`,
       source: 'personal',
       service: doc.provider,
-      name: doc.mexericaGmailName || doc.login || doc.provider,
+      name:
+        gmailNames.get(doc._id.toHexString()) || doc.mexericaGmailName || doc.login || doc.provider,
       account: doc.login || null,
       reach: doc.composioAccountId ? 'dispatch' : 'handout',
+    })),
+    ...catalog.map((row): ManagedConnection => ({
+      connection: catalogConnectionKey(row.id),
+      source: 'composio',
+      service: row.toolkit,
+      name: row.displayName,
+      account: row.identity,
+      reach: 'dispatch',
+      classified: true,
     })),
     ...servers.map((server): ManagedConnection => ({
       connection: `mcp:${server._id.toHexString()}`,
@@ -91,6 +122,7 @@ export const defaultConnectionPolicyDeps: ConnectionPolicyDeps = {
   ownBot: async (userId, teamId, botId) =>
     isLiveBotOf(await getConversation(botId, userId, teamId), userId, teamId),
   managedConnections,
+  prepareBot: migrateGmailBotOf,
 }
 
 type PolicyView = {
@@ -131,6 +163,7 @@ export function createConnectionPolicyRoutes(
     if (!role || !(await deps.ownBot(userId, teamId, botId))) {
       throw new AppError(404, 'not_found', 'Bot not found')
     }
+    await deps.prepareBot?.(userId, teamId, botId)
     c.set('teamRole', role)
     await next()
   })

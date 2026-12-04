@@ -36,7 +36,7 @@ impl DesktopAccount {
                 None => None,
             },
         };
-        let token = token.ok_or_else(|| anyhow!("{} has to sign in again in Nuphos Desktop", self.who))?;
+        let token = token.ok_or_else(|| anyhow!("{} has to sign in again in Mexerica Desktop", self.who))?;
         Ok(Session { token: Some(token), keychain_account: None, api: Some(self.api.clone()), ..self.session.clone() })
     }
 }
@@ -85,9 +85,9 @@ pub fn find(accounts: Vec<DesktopAccount>, selector: &str) -> Result<DesktopAcco
     let mut matches: Vec<DesktopAccount> =
         accounts.into_iter().filter(|a| a.key == selector || a.who.eq_ignore_ascii_case(selector)).collect();
     match matches.len() {
-        0 => bail!("no account `{selector}` is signed in to Nuphos Desktop; `nuphos auth list` shows them"),
+        0 => bail!("no account `{selector}` is signed in to Mexerica Desktop; `mexerica auth list` shows them"),
         1 => Ok(matches.remove(0)),
-        _ => bail!("`{selector}` is signed in on more than one backend; name it by its key (`nuphos auth list`)"),
+        _ => bail!("`{selector}` is signed in on more than one backend; name it by its key (`mexerica auth list`)"),
     }
 }
 

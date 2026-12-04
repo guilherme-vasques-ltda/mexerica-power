@@ -6,8 +6,13 @@ edition = "2021"
 rust-version = "1.89"
 license = "Apache-2.0"
 publish = false
-description = "Terminal client for Nuphos agent conversations"
+description = "Terminal client for Mexerica agent conversations"
 
+[[bin]]
+name = "mexerica"
+path = "src/main.rs"
+
+# The old command name, kept working for now; it says so on a terminal.
 [[bin]]
 name = "nuphos"
 path = "src/main.rs"

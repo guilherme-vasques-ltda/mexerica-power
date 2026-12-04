@@ -7,6 +7,7 @@
 // same selection gate + vending logic.
 import { getAgentCredentialOptions } from '@/routes/agent/credential-options'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
+import { withCatalogEntries } from '@/mexerica/composio-catalog-prompt'
 import { catalogGmailAccess } from '@/mexerica/gmail-catalog'
 
 import { personalCredentialDetails, setupHint, vended, vendedAccountHint } from './credential-hints'
@@ -270,6 +271,22 @@ export function flattenSelectedCredentials(
   return partitionCredentials(selection, options).selected
 }
 
+type GmailAccess = NonNullable<Awaited<ReturnType<typeof catalogGmailAccess>>>
+
+/** One entry per Gmail account the bot may use, each under its own key when there are several. */
+export function gmailEntries(gmail: GmailAccess): ClaudeCodeCredentialEntry[] {
+  const accounts = gmail.accounts ?? (gmail.account ? [gmail.account] : [])
+
+  return accounts.map((account) => ({
+    provider: 'personal',
+    // get_credential returns the first match for a key, so several accounts never share one.
+    id: accounts.length === 1 ? 'gmail' : `gmail:${account.id}`,
+    credentialPath: `personal-credentials/gmail/token?connectionId=${account.id}`,
+    label: `${account.displayName} (${account.login})`,
+    hint: `${gmail.hint} ${setupHint('google-workspace', 'gmail', { after: 'source ~/.google/gmail.env' })}`,
+  }))
+}
+
 export async function listSessionCredentials(
   agent: AgentRef,
   teamId: string,
@@ -286,7 +303,7 @@ export async function listSessionCredentials(
       ? await catalogGmailAccess(agent, teamId)
       : undefined
 
-    if (!gmail) return partitionCredentials(selection, options)
+    if (!gmail) return withCatalogEntries(agent, teamId, partitionCredentials(selection, options))
     const listed = partitionCredentials(selection, {
       ...options,
       personalCredentials: options.personalCredentials.filter(
@@ -294,17 +311,9 @@ export async function listSessionCredentials(
       ),
     })
 
-    if (gmail.account) {
-      listed.selected.push({
-        provider: 'personal',
-        id: 'gmail',
-        credentialPath: `personal-credentials/gmail/token?connectionId=${gmail.account.id}`,
-        label: `${gmail.account.displayName} (${gmail.account.login})`,
-        hint: `${gmail.hint} ${setupHint('google-workspace', 'gmail', { after: 'source ~/.google/gmail.env' })}`,
-      })
-    }
+    listed.selected.push(...gmailEntries(gmail))
 
-    return listed
+    return withCatalogEntries(agent, teamId, listed)
   }
   const [ownerSelection, ownerOptions] = await Promise.all([
     getAgentCredentialAccess({ ...agent, userId: owner }, teamId),

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.components
 
 import androidx.compose.foundation.background
@@ -40,12 +41,12 @@ private object AgentImages {
     @Volatile private var loader: ImageLoader? = null
     fun get(context: Context): ImageLoader = loader ?: synchronized(this) {
         loader ?: ImageLoader.Builder(context.applicationContext)
-            .components { add(SvgDecoder.Factory()) }.build().also { loader = it }
+            .components { add(ai.nuphos.android.mexerica.OriginHostGuard.imageFetcher()); add(SvgDecoder.Factory()) }.build().also { loader = it }
     }
 }
 
 @Composable
-private fun agentImageLoader(): ImageLoader = AgentImages.get(LocalContext.current)
+internal fun agentImageLoader(): ImageLoader = AgentImages.get(LocalContext.current)
 
 /** A Bot wears its face; a Task, or a Bot not seen yet, shows its runtime mark. */
 @Composable

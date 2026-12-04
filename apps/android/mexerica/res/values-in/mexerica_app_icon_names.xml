@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Picker names for the Mexerica app icons in mexerica/res/drawable-nodpi (render-brand-art.py). -->
+<resources>
+    <string name="profile_app_icon_napoleon">Mexerica 1</string>
+    <string name="profile_app_icon_pearl_earring">Mexerica 2</string>
+    <string name="profile_app_icon_van_gogh">Mexerica 3</string>
+    <string name="profile_app_icon_the_scream">Mexerica 4</string>
+    <string name="profile_app_icon_son_of_man">Mexerica 5</string>
+    <string name="profile_app_icon_layout_classic">variant 1</string>
+    <string name="profile_app_icon_layout_bleed">variant 2</string>
+    <string name="profile_app_icon_layout_peek">variant 3</string>
+</resources>

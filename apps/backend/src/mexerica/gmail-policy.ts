@@ -5,6 +5,9 @@ export type GmailGrant = { ids: string[]; activeId: string | null }
 export const GMAIL_ACTIVE_HINT =
   'Use only this enabled Gmail account. Tell the user which account you are using. If the request names a different account or the sender is unclear, ask the owner to choose in Bot details before acting.'
 
+export const GMAIL_GENERIC_HINT =
+  'Use only the Gmail accounts enabled for you. Tell the user which account you are using. If the request names an account that is not enabled or the sender is unclear, ask the owner to enable it in Bot details before acting.'
+
 export function legacyGmailId(
   legacy: { accountId: string | null; frozenAt: Date } | undefined,
   botCreatedAt?: Date,
@@ -37,6 +40,7 @@ export function gmailAccountId(
   legacyId: string | null,
 ): string | null {
   if (!grant) return legacyAllowed ? legacyId : null
+
   return grant.activeId && grant.ids.includes(grant.activeId) ? grant.activeId : null
 }
 
