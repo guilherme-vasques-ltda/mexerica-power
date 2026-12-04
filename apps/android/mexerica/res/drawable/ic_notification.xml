@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Notification small icon: Mexerica symbol from brand/assets/logo/03-simbolo/svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="43.81"
+    android:viewportHeight="43.81">
+            <group android:translateX="-257.09" android:translateY="93.09">
+                <path android:fillColor="#FFFFFFFF" android:pathData="M278.86 -79.16Q281.91 -91.32 294.26 -89.20Q291.22 -77.04 278.86 -79.16Z" />
+                <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd" android:pathData="M263.05 -66.37a13.75 13.75 0 1 0 27.50 0a13.75 13.75 0 1 0 -27.50 0ZM270.39 -66.37a2.20 2.20 0 1 0 4.40 0a2.20 2.20 0 1 0 -4.40 0ZM278.81 -66.37a2.20 2.20 0 1 0 4.40 0a2.20 2.20 0 1 0 -4.40 0Z" />
+            </group>
+</vector>

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.notifications
 
 import android.app.Activity
@@ -24,6 +25,11 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.security.MessageDigest
 import java.util.UUID
+
+// Servers one version behind accept only this id in PUT /push/devices, so the
+// Mexerica app keeps sending it until every server it talks to accepts
+// computer.mexerica.android (MEP-9, MEP-52).
+internal const val PUSH_REGISTRATION_BUNDLE_ID = "ai.nuphos.android"
 
 /** Binding survives process death, but is usable only with the same saved login credential. */
 class PushNotifications(private val app: NuphosApplication) : Application.ActivityLifecycleCallbacks {
@@ -115,7 +121,7 @@ class PushNotifications(private val app: NuphosApplication) : Application.Activi
                         }
                         val json = buildJsonObject {
                             put("platform", "android"); put("environment", "production")
-                            put("bundleId", "ai.nuphos.android"); put("projectId", project)
+                            put("bundleId", PUSH_REGISTRATION_BUNDLE_ID); put("projectId", project)
                             put("deviceId", device); put("token", fcmToken)
                         }
                         val request = Http.authorizedGet("${ai.nuphos.android.BuildConfig.PUSH_BASE_URL}/push/devices", expected.second)
@@ -176,7 +182,7 @@ class PushNotifications(private val app: NuphosApplication) : Application.Activi
             }
             // Tap routing re-checks current account, team and consent as well.
             LocalNotifications(app, { account }, { prefs.getBoolean("consent_granted", false) }).post(
-                target, "Nuphos", data["body"]?.take(200) ?: app.getString(ai.nuphos.android.R.string.shell_notification_open_update), badge,
+                target, "Mexerica", data["body"]?.take(200) ?: app.getString(ai.nuphos.android.R.string.shell_notification_open_update), badge,
                 sender?.let { s -> face?.let { NotificationFace(s.name, it) } })
         }
     }

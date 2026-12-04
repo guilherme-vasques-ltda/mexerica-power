@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.voice
 
 import androidx.compose.runtime.getValue
@@ -40,7 +41,7 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
     fun permissionResult(granted: Boolean) {
         if (phase != Phase.Permission) return
         if (!access.current()) { cancel(); return }
-        if (!granted) { cancel(); error = "Allow microphone access for Nuphos in Android Settings to use voice input."; return }
+        if (!granted) { cancel(); error = "Allow microphone access for Mexerica in Android Settings to use voice input."; return }
         try {
             val recording = services.newTake()
             take = recording

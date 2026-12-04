@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import ai.nuphos.android.data.AgentChatApi
@@ -145,7 +146,7 @@ class OpenQuestions(private val source: Source, private val clock: () -> Instant
             return
         }
         if (!connected.containsAll(ids)) {
-            failures = failures + (question.id to "Connect it in Connectors on Nuphos Desktop first.")
+            failures = failures + (question.id to "Connect it in Connectors on Mexerica Desktop first.")
             return
         }
         val stored = storedSelection(question) ?: return

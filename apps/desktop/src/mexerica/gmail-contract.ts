@@ -6,7 +6,19 @@ export type GmailAccount = { id: string; login: string; displayName: string }
 
 export type GmailGrant = { ids: string[]; activeId: string | null; revision: number }
 
-export type GmailAccounts = { version: 1; accounts: GmailAccount[]; grant?: GmailGrant }
+/**
+ * managedBy "connection-policies": the server moved Gmail names and access to the generic
+ * connection names and per Bot permissions, so the Gmail-only controls step aside.
+ */
+export type GmailAccounts = {
+  version: 1
+  accounts: GmailAccount[]
+  grant?: GmailGrant
+  managedBy?: string
+}
+
+export const gmailManagedElsewhere = (value: GmailAccounts | null | undefined) =>
+  value?.managedBy !== undefined
 
 export type GmailChange =
   | { kind: 'rename'; connectionId: string; name: string }
@@ -47,6 +59,9 @@ export function namedGmailAccounts(value: unknown): GmailAccounts | null {
         typeof account.displayName === 'string',
     )
   ) {
+    throw new Error('Invalid Gmail accounts response')
+  }
+  if ('managedBy' in value && typeof value.managedBy !== 'string') {
     throw new Error('Invalid Gmail accounts response')
   }
   if ('grant' in value) {

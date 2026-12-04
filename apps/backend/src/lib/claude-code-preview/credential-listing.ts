@@ -271,6 +271,22 @@ export function flattenSelectedCredentials(
   return partitionCredentials(selection, options).selected
 }
 
+type GmailAccess = NonNullable<Awaited<ReturnType<typeof catalogGmailAccess>>>
+
+/** One entry per Gmail account the bot may use, each under its own key when there are several. */
+export function gmailEntries(gmail: GmailAccess): ClaudeCodeCredentialEntry[] {
+  const accounts = gmail.accounts ?? (gmail.account ? [gmail.account] : [])
+
+  return accounts.map((account) => ({
+    provider: 'personal',
+    // get_credential returns the first match for a key, so several accounts never share one.
+    id: accounts.length === 1 ? 'gmail' : `gmail:${account.id}`,
+    credentialPath: `personal-credentials/gmail/token?connectionId=${account.id}`,
+    label: `${account.displayName} (${account.login})`,
+    hint: `${gmail.hint} ${setupHint('google-workspace', 'gmail', { after: 'source ~/.google/gmail.env' })}`,
+  }))
+}
+
 export async function listSessionCredentials(
   agent: AgentRef,
   teamId: string,
@@ -295,15 +311,7 @@ export async function listSessionCredentials(
       ),
     })
 
-    if (gmail.account) {
-      listed.selected.push({
-        provider: 'personal',
-        id: 'gmail',
-        credentialPath: `personal-credentials/gmail/token?connectionId=${gmail.account.id}`,
-        label: `${gmail.account.displayName} (${gmail.account.login})`,
-        hint: `${gmail.hint} ${setupHint('google-workspace', 'gmail', { after: 'source ~/.google/gmail.env' })}`,
-      })
-    }
+    listed.selected.push(...gmailEntries(gmail))
 
     return withCatalogEntries(agent, teamId, listed)
   }

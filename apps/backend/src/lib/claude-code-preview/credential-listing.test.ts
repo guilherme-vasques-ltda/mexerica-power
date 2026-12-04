@@ -14,6 +14,7 @@ import {
   CREDENTIAL_LISTERS,
   listSessionCredentials,
   flattenSelectedCredentials,
+  gmailEntries,
   partitionCredentials,
 } from './credential-listing'
 
@@ -204,6 +205,22 @@ describe('usage notes', () => {
     )
 
     expect(selected.filter((e) => e.provider === 'personal').map((e) => e.id)).toEqual(['gmail'])
+  })
+
+  test('two Gmail accounts get two keys, so fetching the second returns the second', () => {
+    const account = (id: string) => ({ id, login: `${id}@example.com`, displayName: id })
+    const entries = gmailEntries({
+      hint: 'h',
+      account: undefined,
+      accounts: [account('first'), account('second')],
+    })
+    const second = entries.find((e) => e.provider === 'personal' && e.id === 'gmail:second')
+
+    expect(entries.map((e) => e.id)).toEqual(['gmail:first', 'gmail:second'])
+    expect(second?.credentialPath).toBe('personal-credentials/gmail/token?connectionId=second')
+    expect(
+      gmailEntries({ hint: 'h', account: undefined, accounts: [account('only')] }).map((e) => e.id),
+    ).toEqual(['gmail'])
   })
 
   test('tell the agent how to use a Huawei account without guessing', () => {
