@@ -1,11 +1,17 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { execFile } from 'node:child_process'
 import { randomBytes, timingSafeEqual } from 'node:crypto'
-import { mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import { promisify } from 'node:util'
+
+import { userDir } from './controller-types.ts'
+
+import type { AgentInstanceRecord } from './agent-instances.ts'
+import type { LocalRuntimeControllerDeps } from './controller-types.ts'
+import type { LocalAgentProvider } from './agent-cli.ts'
 
 /**
  * Hands the Claude Code adapter the setup token chosen for it from what is shared with this
@@ -14,6 +20,11 @@ import { promisify } from 'node:util'
  * Windows a pipe with a random name), and only with the key in its environment.
  */
 export function serveVaultToken(read: () => Promise<string | null>): Record<string, string> {
+  return openVaultSocket(read).env
+}
+
+/** `serveVaultToken`, with `close` to stop answering and remove the socket. */
+function openVaultSocket(read: () => Promise<string | null>) {
   const key = randomBytes(32).toString('hex')
   const dir =
     process.platform === 'win32' ? null : mkdtempSync(path.join(os.tmpdir(), 'mexerica-vault-'))
@@ -40,13 +51,158 @@ export function serveVaultToken(read: () => Promise<string | null>): Record<stri
   })
   server.listen(pipe)
   server.unref()
-  if (dir) process.once('exit', () => rmSync(dir, { recursive: true, force: true }))
+  const remove = () => {
+    if (dir) rmSync(dir, { recursive: true, force: true })
+  }
 
-  return { NUPHOS_VAULT_SOCKET: pipe, NUPHOS_VAULT_KEY: key }
+  process.once('exit', remove)
+
+  return {
+    env: { NUPHOS_VAULT_SOCKET: pipe, NUPHOS_VAULT_KEY: key },
+    close: () => {
+      server.close()
+      process.off('exit', remove)
+      remove()
+    },
+  }
 }
+
+/** The token socket a Claude Code agent was handed, and the account and session it serves. */
+type Served = { userId: string; session: unknown } & ReturnType<typeof openVaultSocket>
 
 /** A Vault item shared with this computer, by its owner's id and its name. */
 export type VaultRef = { owner: string; item: string }
+
+/** Where an agent keeps the Vault item it signs in with, in the user's directory of its data. */
+const refFile = (dir: string) => path.join(dir, 'vault-token.json')
+
+/** The Vault item the agent whose user directory is `dir` signs in with, if any. */
+export function readVaultRef(dir: string): VaultRef | undefined {
+  try {
+    const { owner, item } = JSON.parse(readFileSync(refFile(dir), 'utf8')) as Partial<VaultRef>
+
+    return typeof owner === 'string' && typeof item === 'string' ? { owner, item } : undefined
+  } catch {
+    return undefined
+  }
+}
+
+/** Keeps which item the agent signs in with, never its value; null lets it use its own login. */
+export function writeVaultRef(dir: string, ref: VaultRef | null): void {
+  if (!ref) {
+    rmSync(refFile(dir), { force: true })
+
+    return
+  }
+  mkdirSync(dir, { recursive: true, mode: 0o700 })
+  writeFileSync(refFile(dir), JSON.stringify(ref), { mode: 0o600 })
+}
+
+/**
+ * Desktop 0.147–0.151 kept an added agent's Vault item in its record: it moves to the agent's
+ * own directory, where the computer's own agent keeps one too.
+ */
+export function movedVaultRef(
+  { vault, ...record }: AgentInstanceRecord,
+  instanceDir: (id: string) => string,
+  userId: string,
+): AgentInstanceRecord {
+  if (vault) writeVaultRef(userDir(instanceDir(record.instanceId), userId), vault)
+
+  return record
+}
+
+/**
+ * An agent's deps when its Claude Code signs in with a Vault item: the computer's own agent and
+ * an added one alike, each by the item named in its own directory, read again at every start.
+ */
+export function withVaultToken(
+  deps: LocalRuntimeControllerDeps,
+  user: () => string | null,
+  session: () => unknown = user,
+): LocalRuntimeControllerDeps {
+  const { vault } = deps
+
+  if (!vault) return deps
+  const refOf = (userId: string | null) =>
+    userId ? readVaultRef(userDir(deps.dataDir(), userId)) : undefined
+  const ref = () => refOf(user())
+  const readOf = (userId: string | null) => {
+    const chosen = refOf(userId)
+
+    return chosen ? readClaudeToken(vault, chosen) : Promise.resolve(null)
+  }
+  const read = () => readOf(user())
+  let served: Served | undefined
+  const revoke = () => {
+    served?.close()
+    served = undefined
+  }
+  // A socket answers only in the session that opened it: the same account in the same session,
+  // checked again before a token read is sent. A new session, a switch of account, sign-out or
+  // a stopped agent closes it, and a key handed out before reads nothing.
+  const valid = (entry: Served) =>
+    served === entry && user() === entry.userId && session() === entry.session
+  // Only Claude Code with a token is told of one: a socket in its environment means a token, and
+  // the computer's other agents never see it.
+  const withToken = (provider: LocalAgentProvider, env: NodeJS.ProcessEnv) => {
+    const userId = user()
+
+    if (provider !== 'claude-code' || !userId || !refOf(userId)) return env
+    if (served && !valid(served)) revoke()
+    if (!served) {
+      const opened = { userId, session: session() }
+      const entry: Served = {
+        ...opened,
+        ...openVaultSocket(async () => {
+          if (!valid(entry)) {
+            if (served === entry) revoke()
+
+            return null
+          }
+          const token = await readOf(userId)
+
+          return valid(entry) ? token : null
+        }),
+      }
+
+      served = entry
+    }
+
+    return { ...env, ...served.env }
+  }
+
+  return {
+    ...deps,
+    // Signed in while the chosen token is shared with this computer; the adapter reads it too.
+    probeCli: async (provider, env, home) => {
+      const cli = await deps.probeCli(provider, withToken(provider, env), home)
+
+      return provider === 'claude-code' && cli.installed && ref()
+        ? { ...cli, loggedIn: (await read()) !== null }
+        : cli
+    },
+    createProcess: () => {
+      const process = deps.createProcess()
+      let provider: LocalAgentProvider | undefined
+
+      return {
+        ...process,
+        start: (options) => {
+          provider = options.provider
+
+          return process.start({ ...options, env: withToken(options.provider, options.env) })
+        },
+        stop: () => {
+          if (provider === 'claude-code') revoke()
+
+          return process.stop()
+        },
+        onExit: (listener) => process.onExit(listener),
+      }
+    },
+  }
+}
 
 /**
  * What people share with this computer through the Vault: `vaults`, whose vaults it is in;
