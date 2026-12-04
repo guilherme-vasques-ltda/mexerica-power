@@ -649,6 +649,36 @@ Mexerica addresses:
 - apps/desktop/src/components/agent/ReplyImage.test.tsx
 - apps/desktop/electron/main/browser-sessions.ts
 
+Additional inherited files modified to keep AWS by OIDC role and Tailscale by
+OIDC trust credential off until their setup names this server's issuer:
+
+- apps/backend/src/routes/aws-accounts/bind.ts
+- apps/backend/src/routes/tailscale-clients.ts
+- apps/desktop/src/views/bind-account/forms-access.tsx
+- apps/desktop/src/views/bind-account/use-token-state.ts
+- apps/desktop/src/views/iam/shared.tsx
+- apps/desktop/src/views/cloud/connector-suggestions.test.ts
+
+Additional inherited files modified so the bot, OAuth clients, passkeys and
+sign-in links use the Mexerica addresses:
+
+- apps/backend/src/config/core.ts
+- apps/backend/src/lib/agent/builtin-skills/linear-skill.test.ts
+- apps/backend/src/lib/agent/builtin-skills/skills/architecture-diagram/SKILL.md
+- apps/backend/src/lib/agent/builtin-skills/skills/design-canvas/SKILL.md
+- apps/backend/src/lib/agent/builtin-skills/skills/linear/scripts/issue-create.sh
+- apps/backend/src/lib/agent/builtin-skills/skills/nuphos-api/references/gui-routes.md
+- apps/backend/src/lib/byos/plaud.ts
+- apps/backend/src/lib/byos/posthog-oauth.ts
+- apps/backend/src/lib/identity/google.ts
+- apps/backend/src/lib/identity/mfa-passkeys.ts
+- apps/backend/src/lib/identity/mfa.test.ts
+- apps/backend/src/routes/agent/chat-channel-messages.ts
+- apps/backend/src/routes/agent/chat-system-messages.ts
+- apps/backend/src/routes/auth-native.test.ts
+- apps/backend/src/routes/auth-social.test.ts
+- apps/backend/src/routes/cli-auth.ts
+
 Inherited files modified to check each Bot's permissions on a connection before a
 call reaches it, and to edit those permissions in the Bot's details:
 

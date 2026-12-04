@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { AppSelect } from '../../components/ui/select'
 import { t } from '../../i18n'
+import { mexericaCloudFederation } from '../../mexerica/connector-availability'
 
 import { ConsoleLink, Field, Fill } from './shared'
 
@@ -43,41 +45,43 @@ export function TailscaleForm({ st, teamId }: { st: BindState; teamId: string })
           className="w-full h-9 px-2.5 rounded-md bg-surface border border-line-control focus:border-line-focus outline-none text-[12.5px] font-mono placeholder:text-tertiary text-main"
         />
       </Field>
-      <Field
-        label={t('How Nuphos authenticates')}
-        hint={
-          tailscaleFederated
-            ? t(
-                'Nuphos proves its identity with a signed token each time, so no credential of yours is ever stored here.',
-              )
-            : t(
-                'The secret is encrypted before storage and exchanged for short-lived access tokens.',
-              )
-        }
-      >
-        <div className="flex gap-2">
-          {(
-            [
-              ['federated', 'OpenID Connect', true],
-              ['oauth', t('OAuth client secret'), false],
-            ] as const
-          ).map(([key, text, federated]) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setTailscaleFederated(federated)}
-              className={`flex-1 h-9 rounded-md border text-[12.5px] font-medium ${
-                tailscaleFederated === federated
-                  ? 'border-action-primary bg-state-selected text-main'
-                  : 'border-line-control bg-surface text-secondary hover:text-main'
-              }`}
-            >
-              {text}
-            </button>
-          ))}
-        </div>
-      </Field>
-      {tailscaleFederated && (
+      {mexericaCloudFederation.enabled && (
+        <Field
+          label={t('How Nuphos authenticates')}
+          hint={
+            tailscaleFederated
+              ? t(
+                  'Nuphos proves its identity with a signed token each time, so no credential of yours is ever stored here.',
+                )
+              : t(
+                  'The secret is encrypted before storage and exchanged for short-lived access tokens.',
+                )
+          }
+        >
+          <div className="flex gap-2">
+            {(
+              [
+                ['federated', 'OpenID Connect', true],
+                ['oauth', t('OAuth client secret'), false],
+              ] as const
+            ).map(([key, text, federated]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setTailscaleFederated(federated)}
+                className={`flex-1 h-9 rounded-md border text-[12.5px] font-medium ${
+                  tailscaleFederated === federated
+                    ? 'border-action-primary bg-state-selected text-main'
+                    : 'border-line-control bg-surface text-secondary hover:text-main'
+                }`}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+        </Field>
+      )}
+      {mexericaCloudFederation.enabled && tailscaleFederated && (
         <div className="mb-1 rounded-md border border-line-control bg-state-selected px-3 py-2.5">
           <div className="text-[12px] font-medium text-main mb-1.5">
             {t('Create the trust credential in Tailscale first')}
