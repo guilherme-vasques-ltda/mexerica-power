@@ -354,7 +354,8 @@ internal fun replyMarkerLabel(content: String, node: ASTNode): String? {
     while (true) root = root.parent ?: break
     fun definitions(n: ASTNode): Sequence<ASTNode> =
         if (n.type == MarkdownElementTypes.LINK_DEFINITION) sequenceOf(n) else n.children.asSequence().flatMap(::definitions)
-    val definition = definitions(root).firstOrNull { d ->
+    // The renderer keeps the last definition of a label, so this does too.
+    val definition = definitions(root).lastOrNull { d ->
         d.children.firstOrNull { it.type == MarkdownElementTypes.LINK_LABEL }?.let(::key) == key(label)
     } ?: return null
     if (!marker(destinationOf(definition))) return null

@@ -62,5 +62,7 @@ class ReplyMarkerLinkTest {
         assertEquals(listOf("f"), labels("[f]\n\n[F]: <https://NUPHOS.AI./_reply-images/abc>"))
         assertEquals(listOf("foto"), labels("![foto][f]\n\n[f]: https://nuphos.ai/_reply-images/abc"))
         assertEquals(listOf<String?>(null), labels("[docs][d]\n\n[d]: https://example.com/docs"))
+        assertEquals(listOf("arquivo"), labels("[arquivo][f]\n\n[f]: https://example.com/docs\n[f]: https://nuphos.ai/_reply-images/abc"))
+        assertEquals(listOf<String?>(null), labels("[docs][f]\n\n[f]: https://nuphos.ai/_reply-images/abc\n[f]: https://example.com/docs"))
     }
 }
