@@ -35,5 +35,7 @@ Rules:
 - `connection_policy_denied` means the owner has not enabled that action for
   this bot; say so instead of looking for another way.
 - `composio_reconnect_required` means the owner must reconnect it in Connectors.
+- `composio_outcome_unknown` means the action may have run. Do not run it again;
+  tell the person and let them check.
 - A result marked `truncated` was cut; save it to a file and read it in parts,
   or narrow the request.
