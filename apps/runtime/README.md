@@ -11,8 +11,10 @@ backend does not run the agent itself; it opens an ACP session against a
 runtime and streams the conversation through it. This repository builds the
 image those runtimes run.
 
-New images are published to `ghcr.io/nuphos/runtime`. Historical versions remain
-available from `ghcr.io/zeabur/nuphos-runtime`.
+Mexerica publishes the images to `ghcr.io/guilherme-vasques-ltda/mexerica-runtime`,
+built outside GitHub Actions as [`mexerica/README.md`](mexerica/README.md) describes.
+The build and release sections further down describe the inherited workflow, which is
+turned off in this repository.
 
 ## Shared with the desktop local runtime
 

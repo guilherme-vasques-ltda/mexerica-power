@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Test-only: stands in for the nuphos-runtime GitHub Releases feed and the ghcr manifests
 // behind it, so a test can say which release is the latest one — and which tags the
 // registry actually serves — without reaching the network.
@@ -7,9 +8,9 @@ import { createHash } from 'node:crypto'
 import { OPENAB_PROVIDERS } from './runtime-provider'
 import {
   latestRuntimeRelease,
-  LEGACY_RUNTIME_REPOSITORY,
   NUPHOS_RUNTIME_REPOSITORY,
   resetRuntimeReleaseCache,
+  RUNTIME_RELEASES_URL,
 } from './runtime-release'
 
 import type { OpenAbProvider } from './runtime-provider'
@@ -29,8 +30,6 @@ function digestOf(tag: string): string {
 export type RuntimeFeed = {
   version?: string
   published?: string[]
-  legacyPublished?: string[]
-  legacy?: boolean
   advertises?: OpenAbProvider[]
 }
 
@@ -41,22 +40,17 @@ export function runtimeFeedRequests(): number {
   return requests
 }
 
-function feed({
-  version,
-  published,
-  legacyPublished = [],
-  legacy = false,
-  advertises,
-}: RuntimeFeed) {
+function feed({ version, published, advertises }: RuntimeFeed) {
   const tags = new Set(
     (published ?? (version ? [version] : [])).flatMap((value) =>
       OPENAB_PROVIDERS.map((provider) => `${value}-${provider}`),
     ),
   )
-  const legacyTags = new Set(
-    legacyPublished.flatMap((value) => OPENAB_PROVIDERS.map((provider) => `${value}-${provider}`)),
+  const releasesApi = RUNTIME_RELEASES_URL.replace(
+    'https://github.com/',
+    'https://api.github.com/repos/',
   )
-  const repository = legacy ? LEGACY_RUNTIME_REPOSITORY : NUPHOS_RUNTIME_REPOSITORY
+  const repository = NUPHOS_RUNTIME_REPOSITORY
   const body = (advertises ?? OPENAB_PROVIDERS)
     .map((provider) => `${repository}:${version}-${provider}`)
     .join('\n')
@@ -71,20 +65,14 @@ function feed({
       const tag = manifest[1]!
 
       return Promise.resolve(
-        (url.includes('/v2/zeabur/nuphos-runtime/') ? legacyTags : tags).has(tag)
+        tags.has(tag)
           ? new Response(null, { headers: { 'docker-content-digest': digestOf(tag) } })
           : new Response(null, { status: 404 }),
       )
     }
 
-    if (legacy && url.includes('/repos/nuphos/nuphos/releases?'))
-      return Promise.resolve(Response.json([]))
-    if (legacy && version && url.includes('/releases/latest')) {
-      return Promise.resolve(Response.json({ tag_name: `v${version}`, body }))
-    }
-
     return Promise.resolve(
-      version && url.includes('/repos/nuphos/nuphos/releases?')
+      version && url.startsWith(`${releasesApi}?`)
         ? Response.json([{ tag_name: `runtime-v${version}`, body }])
         : new Response('', { status: 500 }),
     )

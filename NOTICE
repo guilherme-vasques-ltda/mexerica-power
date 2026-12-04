@@ -637,6 +637,16 @@ Additional inherited files modified to offer IA do Mexerica:
 - apps/backend/src/lib/claude-code-preview/turn-credential-renewal.ts
 - apps/desktop/electron/main/local-runtime/model-probe.ts
 
+Modified inherited paths for the Mexerica runtime image and release feed:
+
+- apps/backend/src/lib/claude-code-preview/runtime-release.ts
+- apps/backend/src/lib/claude-code-preview/runtime-release.test.ts
+- apps/backend/src/lib/claude-code-preview/runtime-release-testing.ts
+- deploy/compose/.env.example
+- deploy/compose/docker-compose.yml
+- deploy/helm/nuphos/values.yaml
+- deploy/railway/runtime/Dockerfile
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

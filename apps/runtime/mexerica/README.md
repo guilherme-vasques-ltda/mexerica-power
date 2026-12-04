@@ -1,0 +1,65 @@
+# Publicar a imagem de runtime do Mexerica
+
+A imagem de runtime do Mexerica fica em `ghcr.io/guilherme-vasques-ltda/mexerica-runtime`, nas variantes `claude-code`, `codex`, `grok`, `antigravity`, `opencode`, `hermes` e `dsh`, para `linux/amd64` e `linux/arm64`. A receita é a mesma de [`../image`](../image) e [`../openab`](../openab); esta pasta guarda só o jeito de montar e publicar sem o GitHub Actions.
+
+A montagem roda numa máquina descartável do [Boat](https://boat.dev), criada para cada publicação e apagada no fim, com ou sem erro. Nada fica rodando entre uma publicação e outra.
+
+| Arquivo               | Onde roda                      | O que faz                                                                                         |
+| --------------------- | ------------------------------ | ------------------------------------------------------------------------------------------------- |
+| `publicar-no-boat.sh` | No computador de quem publica  | Confere o token e o commit, cria a máquina, envia o código, roda a montagem, confere e apaga tudo |
+| `montar-imagem.sh`    | Na máquina do Boat, nunca fora | Monta e publica as imagens e grava o digest de cada uma                                           |
+
+## Antes da primeira vez
+
+1. Chave do Boat: `boat api-key create mexerica-runtime --preset ci --ttl 90d`. Guarde no cofre e exporte como `BOAT_API_KEY`.
+2. Token do GitHub para publicar: token clássico (_Settings → Developer settings → Personal access tokens → Tokens (classic)_) com **só** `write:packages`, de uma conta que pode criar pacotes na organização. Exporte como `MEXERICA_GHCR_PUBLISH_TOKEN`. O script recusa token com qualquer outra permissão.
+3. No computador: `git`, `jq`, `curl` e o comando `boat` (`curl -fsSL https://boat.dev/install | sh`).
+
+Os dois valores ficam só no cofre e no ambiente de quem publica. O script nunca os põe na linha de comando: o token vai à máquina do Boat num arquivo de modo 600, que a montagem apaga logo depois do login, e a máquina é criada sem cópia de disco e sem registro de saída no Boat (`--no-snapshots --no-monitoring --no-env`).
+
+## Publicar a versão da `main`
+
+```sh
+apps/runtime/mexerica/publicar-no-boat.sh montar --com-versao
+```
+
+- Monta o commit atual de `origin/main`. `--commit <rev>` escolhe outro, desde que já esteja na `main`.
+- A versão sai de `apps/runtime/package.json`. Cada variante recebe `<versão>-<variante>`, `latest-<variante>` e `commit-<sha>-<variante>`. Sem `--com-versao`, só a marca do commit.
+- Uma versão já publicada não é sobrescrita. `--substituir` refaz a mesma versão de propósito; prefira subir o número em `package.json`.
+- `--variantes "claude-code codex"` limita as variantes; `--plataformas linux/amd64` pula o arm64; `--tamanho xlarge` usa uma máquina maior (padrão `large`).
+- O `arm64` é montado por emulação na máquina x86 do Boat. A primeira montagem compila o `openab` nas duas arquiteturas e demora; as seguintes reusam a base enquanto `apps/runtime/openab` não mudar.
+
+Com `--com-versao`, o script também imprime o comando `gh release create runtime-v<versão>` e o texto da release, que lista cada imagem: é dela que o backend lê a versão nova. A release pede uma conta com escrita no repositório, que o token de pacotes não tem.
+
+No fim, o script confere no registro, de fora da máquina de montagem, que cada marca aponta para o digest gravado, e imprime uma linha por marca:
+
+```json
+{"variante":"claude-code","tag":"ghcr.io/guilherme-vasques-ltda/mexerica-runtime:0.1.89-claude-code","digest":"sha256:..."}
+```
+
+Para o servidor, use sempre a referência imutável `ghcr.io/guilherme-vasques-ltda/mexerica-runtime@sha256:...` ou confira o digest depois do `pull`.
+
+## Copiar uma versão já publicada por outra fonte
+
+Para manter uma versão que um servidor já usa, sem montar de novo:
+
+```sh
+apps/runtime/mexerica/publicar-no-boat.sh copiar --de ghcr.io/nuphos/runtime --versao 0.1.85
+```
+
+A cópia mantém o mesmo digest da origem (o script falha se mudar), então o servidor recebe exatamente a mesma imagem. Ela não recebe `latest-<variante>`.
+
+## Conferir uma imagem
+
+```sh
+docker pull ghcr.io/guilherme-vasques-ltda/mexerica-runtime:0.1.89-claude-code
+docker buildx imagetools inspect ghcr.io/guilherme-vasques-ltda/mexerica-runtime:0.1.89-claude-code
+```
+
+Enquanto o pacote for privado, o `pull` pede `docker login ghcr.io` com um token só de leitura (`read:packages`).
+
+## Limites
+
+- A imagem não é assinada: a assinatura sem chave do fluxo herdado depende do GitHub Actions. A integridade vem do digest, conferido pelo script e no servidor, e cada imagem leva a proveniência e a lista de componentes que o BuildKit gera.
+- A imagem baixa o `nuphos agent` (`cli-v0.8.3`) das releases da origem, conferido pelo arquivo `.sha256` publicado ao lado. Isso muda quando houver uma CLI do Mexerica publicada.
+- O backend lê as releases `runtime-vX.Y.Z` de `MEXERICA_RELEASES_REPOSITORY` para oferecer atualização. Enquanto o repositório for privado, ele não as lê e não oferece atualização.

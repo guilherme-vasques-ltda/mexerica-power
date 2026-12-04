@@ -4,14 +4,14 @@
 
 One `docker compose up` brings up a complete, minimal Mexerica:
 
-| Service   | Image                                   | Purpose                                                   |
-| --------- | --------------------------------------- | --------------------------------------------------------- |
-| `mongo`   | `mongo:8.0.32`                          | Single-node replica set (`rs0`), required by transactions |
-| `rustfs`  | `rustfs/rustfs:1.0.0`                   | S3-compatible storage; initializes buckets on boot        |
-| `backend` | built from `apps/backend/Dockerfile`    | Mexerica backend, one replica                             |
-| `runtime` | `ghcr.io/nuphos/runtime:${RUNTIME_TAG}` | Claude Code agent runtime                                 |
+| Service   | Image                                                            | Purpose                                                   |
+| --------- | ---------------------------------------------------------------- | --------------------------------------------------------- |
+| `mongo`   | `mongo:8.0.32`                                                   | Single-node replica set (`rs0`), required by transactions |
+| `rustfs`  | `rustfs/rustfs:1.0.0`                                            | S3-compatible storage; initializes buckets on boot        |
+| `backend` | built from `apps/backend/Dockerfile`                             | Mexerica backend, one replica                             |
+| `runtime` | `ghcr.io/guilherme-vasques-ltda/mexerica-runtime:${RUNTIME_TAG}` | Claude Code agent runtime                                 |
 
-The `runtime` image is published by the upstream project. Mexerica does not publish images or builds yet.
+Mexerica publishes the `runtime` image (see [`apps/runtime/mexerica`](../../apps/runtime/mexerica/README.md)). While the package is private, run `docker login ghcr.io` with a token that has only `read:packages` before `docker compose up`.
 
 All data lives in local volumes and **never touches production Mongo, Redis or S3**. There is no Redis: the backend runs in single-replica in-memory mode.
 
@@ -38,7 +38,7 @@ docker compose ps             # wait until rustfs, backend and runtime are healt
 
 Without `init-env.sh`, copy `.env.example` to `.env` and fill each value with the `openssl` command noted on its line.
 
-To change the runtime version, edit `RUNTIME_TAG` in `.env` (for example `0.1.88-claude-code`), then run `docker compose up -d runtime`.
+To change the runtime version, edit `RUNTIME_TAG` in `.env` (for example `0.1.89-claude-code`), then run `docker compose up -d runtime`.
 
 ## First sign-in
 
