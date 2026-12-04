@@ -93,6 +93,7 @@ async function fetchReleases(): Promise<Map<OpenAbProvider, RuntimeRelease>> {
       take(parseRelease(item, 'runtime-v', RUNTIME_RELEASES_URL))
     if (!response.headers.get('link')?.includes('rel="next"')) break
   }
+
   return found
 }
 

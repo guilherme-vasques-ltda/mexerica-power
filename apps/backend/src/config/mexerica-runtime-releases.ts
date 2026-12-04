@@ -4,14 +4,25 @@ export const MEXERICA_RELEASES_REPOSITORY = 'guilherme-vasques-ltda/mexerica-pow
 export const MEXERICA_RUNTIME_IMAGE_REPOSITORY = 'ghcr.io/guilherme-vasques-ltda/mexerica-runtime'
 
 const GITHUB_REPOSITORY = /^[A-Za-z0-9-]{1,39}\/[A-Za-z0-9._-]{1,100}$/u
-const IMAGE_REPOSITORY =
-  /^[a-z0-9]+(?:[.-][a-z0-9]+)*(?::\d{1,5})?(?:\/[a-z0-9]+(?:[._-][a-z0-9]+)*)+$/u
+const REGISTRY_HOST = /^[a-z0-9]+(?:[.-][a-z0-9]+)*(?::\d{1,5})?$/u
+const IMAGE_PATH_PART = /^[a-z0-9]+(?:[._-][a-z0-9]+)*$/u
+const IMAGE_REPOSITORY = {
+  test(value: string) {
+    const [host = '', ...path] = value.split('/')
+
+    return (
+      REGISTRY_HOST.test(host) &&
+      path.length > 0 &&
+      path.every((part) => IMAGE_PATH_PART.test(part))
+    )
+  },
+}
 
 function checked(
   key: string,
   value: string | undefined,
   fallback: string,
-  pattern: RegExp,
+  pattern: { test(value: string): boolean },
   shape: string,
 ): string {
   value ??= fallback
