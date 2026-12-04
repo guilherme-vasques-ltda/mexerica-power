@@ -675,4 +675,22 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
       await db().collection('mexerica_composio_action_log').find({ teamId: team }).toArray(),
     ).toMatchObject([{ outcome: 'started' }])
   })
+
+  test('a 2xx answer cut before it says whether the action ran stays started and says so', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    for (const cut of [{}, { successful: 'yes', data: null }]) {
+      result = cut
+      const unknown = await actions
+        .execute(bot, { connection: row._id.toHexString(), action: 'NOTION_SEARCH', arguments: {} })
+        .catch((error: unknown) => error)
+
+      expect(unknown).toMatchObject({ status: 502, code: 'composio_outcome_unknown' })
+    }
+    expect(executed).toHaveLength(2)
+    expect(
+      await db().collection('mexerica_composio_action_log').find({ teamId: team }).toArray(),
+    ).toMatchObject([{ outcome: 'started' }, { outcome: 'started' }])
+  })
 })

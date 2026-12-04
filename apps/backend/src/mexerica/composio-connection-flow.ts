@@ -7,7 +7,7 @@ import { AppError } from '@/lib/errors'
 
 import { createComposioCatalog } from './composio-catalog'
 import { composioRevoker } from './composio-connection-revoke'
-import { adoptSlot, releaseSlot, reserveSlot } from './composio-connection-slots'
+import { adoptSlot, markMemberRemoved, releaseSlot, reserveSlot } from './composio-connection-slots'
 import {
   EXPIRED_SWEEP_BATCH,
   PENDING_TTL_MS,
@@ -39,29 +39,7 @@ export function createComposioConnectionStore(
 
   const deleteAccount = (accountId: string) => deleteComposioAccountWith(request, accountId)
 
-  const { revokePending, retire } = composioRevoker(deleteAccount)
-
-  // A removal only marks slots without an account, so a late account is revoked here.
-  async function recordAccount(state: string, accountId: string) {
-    const slot = await pendingConnections().findOneAndUpdate(
-      { _id: state },
-      { $set: { composioAccountId: accountId } },
-      { returnDocument: 'after' },
-    )
-
-    if (!slot) {
-      await deleteAccount(accountId)
-
-      return null
-    }
-    if (slot.cancelled) {
-      await retire(slot)
-
-      return null
-    }
-
-    return slot
-  }
+  const { revokePending, retire, recordAccount } = composioRevoker(deleteAccount)
 
   async function start(args: {
     teamId: string
@@ -111,7 +89,7 @@ export function createComposioConnectionStore(
     const openedAt = new Date()
     const expiresAt = new Date(openedAt.getTime() + PENDING_TTL_MS)
 
-    await reserveSlot({
+    const reserved: PendingConnection = {
       _id: state,
       teamId,
       userId,
@@ -122,7 +100,9 @@ export function createComposioConnectionStore(
       ...(reconnectOf ? { reconnectOf } : {}),
       openedAt,
       expiresAt,
-    })
+    }
+
+    await reserveSlot(reserved)
     const link = await request<{ redirect_url?: unknown; connected_account_id?: unknown }>(
       'POST',
       '/connected_accounts/link',
@@ -147,7 +127,7 @@ export function createComposioConnectionStore(
     }
     const accountId = opened?.accountId ?? (typeof created === 'string' ? created : '')
 
-    const slot = accountId ? await recordAccount(state, accountId) : null
+    const slot = accountId ? await recordAccount(reserved, accountId) : null
 
     if (!opened || !slot) {
       if (slot) await retire(slot)
@@ -179,6 +159,7 @@ export function createComposioConnectionStore(
         composioAccountId: { $ne: '' },
         processing: { $ne: true },
         cancelled: { $ne: true },
+        revokingAt: { $exists: false },
         expiresAt: { $gt: new Date() },
       },
       { $set: { processing: true } },
@@ -263,12 +244,20 @@ export function createComposioConnectionStore(
     await composioConnections().deleteOne({ _id: connection._id })
   }
 
-  async function removeAll(filter: { userId: string; teamId?: string }) {
-    // Attempts are stopped first, so none can still become a connection, and an
-    // account Composio hands to one later is revoked by the start that receives it.
-    await pendingConnections().updateMany(filter, {
-      $set: { cancelled: true, expiresAt: new Date(0) },
-    })
+  async function removeAll(userId: string) {
+    const filter = { userId }
+
+    // The user is marked first, so no request still in flight takes a slot or adopts
+    // one; then attempts are stopped, and a late account is revoked by its start.
+    await markMemberRemoved(userId)
+    for (const row of await pendingConnections()
+      .find(filter, { projection: { _id: 1 } })
+      .toArray()) {
+      await pendingConnections().updateOne(
+        { _id: row._id },
+        { $set: { cancelled: true, expiresAt: new Date(0) } },
+      )
+    }
     const rows = await composioConnections()
       .find(filter, { projection: { composioAccountId: 1 } })
       .toArray()
@@ -295,5 +284,5 @@ let defaultStore: ReturnType<typeof createComposioConnectionStore> | undefined
 export function deleteAllComposioConnections(userId: string) {
   defaultStore ??= createComposioConnectionStore()
 
-  return defaultStore.removeAll({ userId })
+  return defaultStore.removeAll(userId)
 }

@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { publicBackendUrl } from '@/lib/claude-code-preview/runtime-backend-url'
 import { decryptPlaudSecret, encryptPlaudSecret } from '@/lib/byos/secrets'
 import { tokenStillFresh } from '@/lib/byos/token-freshness'
 import { teamByosBindings } from '@/models'
+import { BRAND_NAME } from '@/mexerica/brand'
+import { PRODUCT_SITE_URL } from '@/mexerica/product-urls'
 
 import type { PlaudAccountBinding } from '@/models'
 import type { ObjectId } from 'mongodb'
@@ -60,8 +63,8 @@ export async function registerPlaudClient(redirectUri: string): Promise<string> 
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
     body: JSON.stringify({
-      client_name: 'Nuphos',
-      client_uri: 'https://nuphos.ai',
+      client_name: BRAND_NAME,
+      client_uri: PRODUCT_SITE_URL,
       redirect_uris: [redirectUri],
       grant_types: ['authorization_code', 'refresh_token'],
       response_types: ['code'],

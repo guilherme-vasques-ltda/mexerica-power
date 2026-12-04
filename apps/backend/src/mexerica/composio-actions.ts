@@ -258,6 +258,14 @@ export function createCatalogActions(
             },
           )
 
+          // A cut or malformed answer does not say whether the action ran.
+          if (typeof result.successful !== 'boolean') {
+            throw new AppError(
+              502,
+              'composio_outcome_unknown',
+              'The action may have run; check before running it again',
+            )
+          }
           outcome = result.successful ? 'succeeded' : 'failed'
 
           return { connection, action, effects: classified.effects, result }

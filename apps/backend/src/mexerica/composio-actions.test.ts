@@ -11,8 +11,15 @@ import { connectionRef } from './connection-policy'
 let revoked = false
 let member = true
 let conversation: Record<string, unknown> | null = null
+let freshChecks: boolean[] = []
 
-useTokenRevocation({ isTokenRevoked: () => Promise.resolve(revoked) })
+useTokenRevocation({
+  isTokenRevoked: (_claims: unknown, fresh?: boolean) => {
+    freshChecks.push(fresh === true)
+
+    return Promise.resolve(revoked)
+  },
+})
 useIdentity({
   getTeamMembership: () => Promise.resolve(member ? ({ role: 'MEMBER' } as never) : null),
 })
@@ -71,8 +78,10 @@ test('a token revoked or a membership lost after the check is seen again before 
   reset()
   const resolved = await resolveCatalogBot(bearer())
 
+  freshChecks = []
   revoked = true
   expect(await resolved.stillAllowed()).toBe(false)
+  expect(freshChecks).toEqual([true])
   reset()
   member = false
   expect(await resolved.stillAllowed()).toBe(false)

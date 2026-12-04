@@ -12,31 +12,43 @@ import type { ComposioConnection, PendingConnection } from './composio-connectio
 import type { ClientSession } from 'mongodb'
 
 const members = () =>
-  db().collection<{ _id: string; revision: number }>('mexerica_composio_members')
+  db().collection<{ _id: string; revision: number; removedAt?: Date }>('mexerica_composio_members')
+
+const removed = () => new AppError(404, 'composio_connection_not_found', 'No connection is waiting')
 
 /**
- * Runs body in a transaction that holds the member's row, so the counts it reads and
- * the rows it writes for that member cannot interleave with another request's.
+ * Runs body in a transaction that holds the user's row, so the counts it reads and the
+ * rows it writes cannot interleave with another request's or with the user's removal.
+ * A removed user gets nothing new.
  */
-async function withMemberLock(
-  teamId: string,
-  userId: string,
-  body: (session: ClientSession) => Promise<void>,
-) {
-  const _id = `${teamId}:${userId}`
-
-  await members().updateOne({ _id }, { $setOnInsert: { revision: 0 } }, { upsert: true })
+async function withMemberLock(userId: string, body: (session: ClientSession) => Promise<void>) {
+  await members().updateOne({ _id: userId }, { $setOnInsert: { revision: 0 } }, { upsert: true })
   await withTransaction(async (session) => {
-    await members().updateOne({ _id }, { $inc: { revision: 1 } }, { session })
+    const row = await members().findOneAndUpdate(
+      { _id: userId },
+      { $inc: { revision: 1 } },
+      { session, returnDocument: 'after' },
+    )
+
+    if (row?.removedAt) throw removed()
     await body(session)
   })
+}
+
+/** Recorded before the user's connections are removed; no slot is taken or adopted after. */
+export async function markMemberRemoved(userId: string) {
+  await members().updateOne(
+    { _id: userId },
+    { $set: { removedAt: new Date() }, $setOnInsert: { revision: 0 } },
+    { upsert: true },
+  )
 }
 
 /** Takes an attempt slot, counted under the member's lock, before Composio creates anything. */
 export function reserveSlot(slot: PendingConnection) {
   const { teamId, userId } = slot
 
-  return withMemberLock(teamId, userId, async (session) => {
+  return withMemberLock(userId, async (session) => {
     if (
       !slot.reconnectOf &&
       (await composioConnections().countDocuments({ teamId, userId }, { session })) >=
@@ -68,10 +80,15 @@ export function reserveSlot(slot: PendingConnection) {
 export async function adoptSlot(pending: PendingConnection, connection: ComposioConnection) {
   let refused: AppError | undefined
 
-  await withMemberLock(pending.teamId, pending.userId, async (session) => {
+  await withMemberLock(pending.userId, async (session) => {
     refused = undefined
     const claimed = await pendingConnections().findOne(
-      { _id: pending._id, processing: true, cancelled: { $ne: true } },
+      {
+        _id: pending._id,
+        processing: true,
+        cancelled: { $ne: true },
+        revokingAt: { $exists: false },
+      },
       { session },
     )
 

@@ -22,7 +22,7 @@ export function composioRevoker(deleteAccount: (accountId: string) => Promise<vo
       { _id: row._id },
       {
         $set: { attempts, nextAttemptAt: new Date(Date.now() + backoff(attempts)) },
-        $unset: { processing: '' },
+        $unset: { processing: '', revokingAt: '' },
       },
     )
   }
@@ -53,9 +53,24 @@ export function composioRevoker(deleteAccount: (accountId: string) => Promise<vo
       .toArray()
 
     for (const row of rows) {
+      // Claimed before the DELETE: a completion can no longer adopt it from here on.
+      const claimed = await pendingConnections().findOneAndUpdate(
+        {
+          _id: row._id,
+          $or: [
+            { revokingAt: { $exists: false } },
+            { revokingAt: { $lte: new Date(now - CLAIM_GRACE_MS) } },
+          ],
+        },
+        { $set: { revokingAt: new Date() } },
+      )
+
+      if (!claimed) continue
       if (!row.composioAccountId) {
         if ((row.openedAt?.getTime() ?? 0) < now - OPEN_GRACE_MS) {
           await pendingConnections().deleteOne({ _id: row._id, composioAccountId: '' })
+        } else {
+          await pendingConnections().updateOne({ _id: row._id }, { $unset: { revokingAt: '' } })
         }
         continue
       }
@@ -86,5 +101,27 @@ export function composioRevoker(deleteAccount: (accountId: string) => Promise<vo
     }
   }
 
-  return { revokePending, retire }
+  // A removal only marks slots without an account, so a late account is revoked here,
+  // and a slot that is gone is written back first so a failed revoke can be retried.
+  async function recordAccount(reserved: PendingConnection, accountId: string) {
+    let slot: PendingConnection | null = await pendingConnections().findOneAndUpdate(
+      { _id: reserved._id },
+      { $set: { composioAccountId: accountId } },
+      { returnDocument: 'after' },
+    )
+
+    if (!slot) {
+      slot = { ...reserved, composioAccountId: accountId, cancelled: true, expiresAt: new Date(0) }
+      await pendingConnections().insertOne(slot)
+    }
+    if (slot.cancelled) {
+      await retire(slot)
+
+      return null
+    }
+
+    return slot
+  }
+
+  return { revokePending, retire, recordAccount }
 }

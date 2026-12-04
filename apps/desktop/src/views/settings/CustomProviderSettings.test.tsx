@@ -155,6 +155,26 @@ test('this computer’s own Codex sets up, shows and removes its custom provider
   }
 })
 
+mock.module('../../components/ui/select', () => ({
+  AppSelect: (props: {
+    ariaLabel: string
+    value: string
+    options: { value: string; label: string }[]
+    onValueChange: (value: string) => void
+  }) =>
+    createElement(
+      'select',
+      {
+        'aria-label': props.ariaLabel,
+        value: props.value,
+        onChange: (event: { target: { value: string } }) => props.onValueChange(event.target.value),
+      },
+      props.options.map((option) =>
+        createElement('option', { key: option.value, value: option.value }, option.label),
+      ),
+    ),
+}))
+
 test('a saved provider whose key cannot be read says so', async () => {
   broadcast({
     ...HERE,
@@ -236,6 +256,127 @@ test('the form checks the URL as it is typed, tests it, and keeps a refusal in p
     assert.ok(container.querySelector('[role="alert"]')?.textContent?.includes('credential store'))
   } finally {
     refusal = null
+    await unmount()
+  }
+})
+
+test('OpenCode tests only on demand, keeps model IDs editable and requires a new key for changes', async () => {
+  const baseUrl = 'https://compatible.example/v1'
+
+  broadcast({
+    ...HERE,
+    agents: { ...HERE.agents, opencode: AGENT },
+    customProviders: {
+      opencode: { type: 'openai-chat', name: 'Fixture', models: ['model-a'], baseUrl },
+    },
+  })
+  const { dom, container, calls, unmount } = await render({
+    ...codex({}),
+    provider: 'opencode',
+  } as RuntimeInstance)
+
+  try {
+    await act(async () => button(container, 'Edit')?.click())
+    assert.ok(container.textContent?.includes('Connect compatible AI'))
+    assert.ok(container.textContent?.includes('•••• saved'))
+    const select = container.querySelector('select[aria-label="Provider"]')!
+
+    assert.equal(select.value, 'openai-chat')
+    const models = container.querySelector('textarea') as unknown as HTMLTextAreaElement
+
+    await act(async () => type(dom, models, ''))
+    assert.deepEqual(calls, [])
+    assert.equal(button(container, 'Save')?.disabled, true)
+    check = { host: 'compatible.example', reached: true, ms: 1, modelIds: ['discovered'] }
+    await act(async () => button(container, 'Test connection')?.click())
+    assert.deepEqual(calls.at(-1), [
+      'check',
+      'opencode',
+      { type: 'openai-chat', name: 'Fixture', models: [], baseUrl },
+    ])
+    await act(async () => button(container, 'Use discovered models')?.click())
+    assert.equal(models.value, 'discovered')
+    await act(async () => type(dom, models, 'discovered\nmanual'))
+    assert.equal(button(container, 'Save')?.disabled, false)
+    await act(async () => {
+      select.value = 'anthropic-messages'
+      select.dispatchEvent(new dom.Event('change', { bubbles: true }))
+    })
+    const key = container.querySelector('input[type="password"]') as unknown as HTMLInputElement
+
+    assert.equal(key.value, '')
+    assert.equal(button(container, 'Test connection')?.disabled, true)
+    assert.equal(calls.length, 1)
+    await act(async () => type(dom, key, 'synthetic-ui-fixture'))
+    await act(async () => button(container, 'Test connection')?.click())
+    assert.deepEqual(calls.at(-1), [
+      'check',
+      'opencode',
+      {
+        type: 'anthropic-messages',
+        name: 'Fixture',
+        models: ['discovered', 'manual'],
+        baseUrl,
+        apiKey: 'synthetic-ui-fixture',
+      },
+    ])
+    const address = container.querySelector('input[type="url"]') as unknown as HTMLInputElement
+
+    await act(async () => type(dom, address, 'https://another.example/v1'))
+    assert.equal(key.value, '')
+    assert.equal(calls.length, 2)
+  } finally {
+    check = null
+    await unmount()
+  }
+})
+
+test('Maritaca prefills the shared OpenAI Chat Completions flow and does not reuse another key', async () => {
+  broadcast({
+    ...HERE,
+    agents: { ...HERE.agents, opencode: AGENT },
+    customProviders: {
+      opencode: {
+        type: 'anthropic-messages',
+        name: 'Another connection',
+        models: ['other-model'],
+        baseUrl: 'https://compatible.example/v1',
+      },
+    },
+  })
+  const { dom, container, calls, unmount } = await render({
+    ...codex({}),
+    provider: 'opencode',
+  } as RuntimeInstance)
+
+  try {
+    await act(async () => button(container, 'Edit')?.click())
+    assert.ok(container.textContent?.includes('•••• saved'))
+    await act(async () => button(container, 'Maritaca AI')?.click())
+
+    const key = container.querySelector('input[type="password"]') as unknown as HTMLInputElement
+
+    assert.equal(key.value, '')
+    assert.equal(container.querySelector('select[aria-label="Provider"]')?.value, 'openai-chat')
+    assert.equal(container.querySelector('textarea')?.value, 'S5\nS5-br-sp')
+    assert.equal(button(container, 'Test connection')?.disabled, true)
+    assert.equal(button(container, 'Save')?.disabled, true)
+    assert.deepEqual(calls, [])
+    await act(async () => type(dom, key, 'synthetic-preset-fixture'))
+    await act(async () => button(container, 'Save')?.click())
+    assert.deepEqual(calls, [
+      [
+        'opencode',
+        {
+          type: 'openai-chat',
+          name: 'Maritaca AI',
+          baseUrl: 'https://chat.maritaca.ai/api',
+          models: ['S5', 'S5-br-sp'],
+          apiKey: 'synthetic-preset-fixture',
+        },
+      ],
+    ])
+  } finally {
     await unmount()
   }
 })

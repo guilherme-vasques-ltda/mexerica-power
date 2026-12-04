@@ -7,11 +7,16 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 
 import { createComposioConnectionStore } from './composio-connection-flow'
-import { createComposioConnectionRoutes } from './composio-connection-routes'
+import {
+  createComposioConnectionRoutes,
+  startComposioPendingSweep,
+} from './composio-connection-routes'
 import {
   MAX_CONNECTIONS_PER_MEMBER,
   MAX_PENDING_PER_MEMBER,
   composioConnections,
+  migratePendingIndexes,
+  pendingConnections,
 } from './composio-connections'
 
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -39,6 +44,8 @@ let linkHost = 'connect.composio.dev'
 let identityForNext: string | undefined
 let duringLink: (() => Promise<void>) | undefined
 let duringGet: (() => Promise<void>) | undefined
+let duringFind: (() => Promise<void>) | undefined
+let duringDelete: (() => Promise<void>) | undefined
 const authStates: Record<string, 'composio_managed' | 'personal_key' | 'needs_setup'> = {
   notion: 'composio_managed',
   airtable: 'composio_managed',
@@ -71,11 +78,13 @@ const request = <T>(method: string, path: string, body?: unknown): Promise<T> =>
     const id = decodeURIComponent(match[1])
 
     if (method === 'DELETE') {
-      if (failDeletes) return Promise.reject(new AppError(502, 'composio_request_failed', 'down'))
-      deleted.push(id)
-      accounts.delete(id)
+      return (duringDelete ?? (() => Promise.resolve()))().then(() => {
+        if (failDeletes) throw new AppError(502, 'composio_request_failed', 'down')
+        deleted.push(id)
+        accounts.delete(id)
 
-      return Promise.resolve({} as T)
+        return {} as T
+      })
     }
     const account = accounts.get(id)
 
@@ -99,13 +108,13 @@ const catalog = {
     if (!authState)
       return Promise.reject(new AppError(404, 'composio_catalog_service_not_found', 'x'))
 
-    return Promise.resolve({
+    return (duringFind ?? (() => Promise.resolve()))().then(() => ({
       slug,
       name: slug[0]!.toUpperCase() + slug.slice(1),
       description: '',
       logoUrl: null,
       authState,
-    })
+    }))
   },
 }
 
@@ -192,6 +201,11 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     identityForNext = undefined
     duringLink = undefined
     duringGet = undefined
+    duringFind = undefined
+    duringDelete = undefined
+    await db()
+      .collection('mexerica_composio_members')
+      .deleteMany({ _id: { $in: [alice, bob] } } as never)
     await composioConnections().deleteMany({ teamId: team })
     await db().collection('mexerica_composio_connection_pending').deleteMany({ teamId: team })
     await db()
@@ -390,7 +404,7 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     const flow = await connect(alice, 'notion')
 
     await complete(flow.app, flow.state, flow.code)
-    await store.removeAll({ userId: alice })
+    await store.removeAll(alice)
     expect(deleted).toContain(flow.accountId)
     expect(await composioConnections().countDocuments({ userId: alice })).toBe(0)
   })
@@ -407,7 +421,7 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
 
     const open = await connect(alice, 'airtable')
 
-    await store.removeAll({ userId: alice })
+    await store.removeAll(alice)
     expect(deleted).toContain(open.accountId)
     expect(
       await db()
@@ -571,7 +585,7 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
   })
 
   test('an account handed over after the member was removed is revoked, and never becomes a link', async () => {
-    duringLink = () => store.removeAll({ userId: alice })
+    duringLink = () => store.removeAll(alice)
     const started = await appFor(alice).request('/c/start', json({ toolkit: 'notion' }))
 
     expect(started.status).toBe(404)
@@ -588,7 +602,7 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
 
     duringGet = async () => {
       duringGet = undefined
-      await store.removeAll({ userId: alice })
+      await store.removeAll(alice)
     }
     const done = await complete(flow.app, flow.state, flow.code)
 
@@ -600,5 +614,90 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
         .collection('mexerica_composio_connection_pending')
         .countDocuments({ userId: alice }),
     ).toBe(0)
+  })
+
+  test('a removal that lands before the slot is taken leaves the start with nothing', async () => {
+    duringFind = async () => {
+      duringFind = undefined
+      await store.removeAll(alice)
+    }
+    const before = nextAccount
+    const started = await appFor(alice).request('/c/start', json({ toolkit: 'notion' }))
+
+    expect(started.status).toBe(404)
+    expect(nextAccount).toBe(before)
+    expect(await pendingConnections().countDocuments({ userId: alice })).toBe(0)
+  })
+
+  test('an account handed over for a slot that is gone is written back, so a failed revoke is retried', async () => {
+    duringLink = async () => {
+      await pendingConnections().deleteMany({ userId: alice })
+      failDeletes = true
+    }
+    const started = await appFor(alice).request('/c/start', json({ toolkit: 'notion' }))
+    const accountId = `ca_test${String(nextAccount)}`
+
+    expect(started.status).toBe(404)
+    expect(
+      await pendingConnections().findOne({ userId: alice, composioAccountId: accountId }),
+    ).toMatchObject({ cancelled: true, attempts: 1 })
+  })
+
+  test('a sweep claims an attempt before revoking it, and a claimed attempt is never adopted', async () => {
+    const flow = await connect(alice, 'notion')
+    let claimedAtDelete: unknown
+
+    duringDelete = async () => {
+      duringDelete = undefined
+      claimedAtDelete = (await pendingConnections().findOne({ _id: flow.state }))?.revokingAt
+    }
+    await pendingConnections().updateOne(
+      { _id: flow.state },
+      { $set: { expiresAt: new Date(Date.now() - 1_000) } },
+    )
+    await store.sweep()
+    expect(claimedAtDelete).toBeInstanceOf(Date)
+
+    const late = await connect(alice, 'notion')
+
+    duringGet = async () => {
+      duringGet = undefined
+      await pendingConnections().updateOne(
+        { _id: late.state },
+        { $set: { revokingAt: new Date() } },
+      )
+    }
+    expect((await complete(late.app, late.state, late.code)).status).toBe(404)
+    expect(await composioConnections().countDocuments({ userId: alice, teamId: team })).toBe(0)
+  })
+
+  test('the old TTL index is replaced at startup, even with the catalog off', async () => {
+    await pendingConnections()
+      .dropIndex('expiresAt_1')
+      .catch(() => undefined)
+    await pendingConnections().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 604_800 })
+    const calls: string[] = []
+    const stop = startComposioPendingSweep(
+      {
+        sweep: () => {
+          calls.push('sweep')
+
+          return Promise.resolve()
+        },
+        ready: () => migratePendingIndexes().then(() => calls.push('ready')),
+        flags: { ...flags, mexericaComposioCatalog: false },
+      },
+      0,
+    )
+
+    for (let i = 0; i < 50 && !calls.length; i++) await Bun.sleep(20)
+    stop()
+    expect(calls).toEqual(['ready'])
+    const index = (await pendingConnections().listIndexes().toArray()).find(
+      (each) => each.name === 'expiresAt_1',
+    )
+
+    expect(index).toBeDefined()
+    expect(index).not.toHaveProperty('expireAfterSeconds')
   })
 })
