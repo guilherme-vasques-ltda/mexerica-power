@@ -2,8 +2,23 @@ import { expect, mock, test } from 'bun:test'
 
 import { executeBlingProductsPilot } from './bling-products-pilot'
 
+import type { ConnectionEffect, ConnectionPolicy } from './connection-policy'
+import type { ConnectionPolicyStore } from './connection-policy-store'
+
 type Ports = Parameters<typeof executeBlingProductsPilot>[2]
-const binding = { teamId: 'team-a', botId: 'bot-a', connectionId: 'connection-a' }
+const binding = {
+  teamId: 'team-a',
+  botId: 'bot-a',
+  connection: 'personal:000000000000000000000001',
+  service: 'bling',
+} as const
+const operations = [
+  { effect: 'read', input: { action: 'get', id: 42 }, data: { id: 42, nome: 'Produto teste' } },
+  { effect: 'create', input: { action: 'create', name: 'Produto teste' }, data: { id: 42 } },
+  { effect: 'edit', input: { action: 'rename', id: 42, name: 'Nome novo' }, data: { id: 42 } },
+  { effect: 'delete', input: { action: 'delete', id: 42 }, data: { id: 42 } },
+] as const
+const denied = { ok: false, reason: 'denied' } as const
 
 const sendResponse: Ports['send'] = (_, request) => {
   switch (request.method) {
@@ -22,46 +37,44 @@ const sendResponse: Ports['send'] = (_, request) => {
 }
 
 function fixture() {
-  const grants = new Set<string>()
-  const authorize: Ports['authorizeAndDispatch'] = async (auth, dispatch) => {
-    const { teamId, botId, connectionId } = auth.binding
+  let policy: ConnectionPolicy | null = null
+  const readPolicy: ConnectionPolicyStore['read'] = (pair) => {
+    const matches =
+      pair.teamId === binding.teamId &&
+      pair.botId === binding.botId &&
+      pair.connection === binding.connection
 
-    if (grants.has(`${teamId}/${botId}/${connectionId}/${auth.effect}`)) return dispatch()
+    return Promise.resolve(matches ? policy : null)
   }
   const send = mock(sendResponse)
-  const authorizeAndDispatch = mock(authorize)
+  const read = mock(readPolicy)
 
   return {
-    grants,
-    ports: { send, authorizeAndDispatch },
-    grant: (...effects: string[]) => {
-      for (const effect of effects) grants.add(`team-a/bot-a/connection-a/${effect}`)
+    ports: { send, policyStore: { read, save: () => Promise.resolve(null) } },
+    grant: (...effects: ConnectionEffect[]) => {
+      policy = { mode: 'selected', effects, revision: 1 }
+    },
+    revoke: () => {
+      policy = { mode: 'none', effects: [], revision: 2 }
     },
   }
 }
 
-test('sends only the four documented product requests with the right permission and connection', async () => {
+test('each category grants only its own documented product operation', async () => {
   const { ports, grant } = fixture()
 
-  grant('read', 'create', 'edit', 'delete')
-  for (const [input, data] of [
-    [
-      { action: 'get', id: 42 },
-      { id: 42, nome: 'Produto teste' },
-    ],
-    [{ action: 'create', name: 'Produto teste' }, { id: 42 }],
-    [{ action: 'rename', id: 42, name: 'Nome novo' }, { id: 42 }],
-    [{ action: 'delete', id: 42 }, { id: 42 }],
-  ] as const) {
-    expect(await executeBlingProductsPilot(binding, input, ports)).toEqual({ ok: true, data })
+  for (const { effect } of operations) {
+    grant(effect)
+    for (const operation of operations) {
+      const result = await executeBlingProductsPilot(binding, operation.input, ports)
+
+      expect(result).toEqual(
+        effect === operation.effect ? { ok: true, data: operation.data } : denied,
+      )
+    }
   }
 
-  expect(ports.authorizeAndDispatch.mock.calls.map(([auth]) => auth)).toEqual([
-    { binding, service: 'bling', operation: 'get', effect: 'read' },
-    { binding, service: 'bling', operation: 'create', effect: 'create' },
-    { binding, service: 'bling', operation: 'rename', effect: 'edit' },
-    { binding, service: 'bling', operation: 'delete', effect: 'delete' },
-  ])
+  expect(ports.policyStore.read.mock.calls).toEqual(Array.from({ length: 16 }, () => [binding]))
   expect(ports.send.mock.calls).toEqual([
     [binding, { method: 'GET', path: '/produtos/42' }],
     [
@@ -77,29 +90,30 @@ test('sends only the four documented product requests with the right permission 
   ])
 })
 
-test('denies by default, keeps effects separate, and honors revocation on the next action', async () => {
-  const { ports, grant, grants } = fixture()
-  const remove = { action: 'delete', id: 42 }
-  const denied = { ok: false, reason: 'denied' } as const
+test('denies all four operations by default without contacting the provider', async () => {
+  const { ports } = fixture()
 
-  expect(await executeBlingProductsPilot(binding, remove, ports)).toEqual(denied)
-  grant('read', 'create', 'edit')
-  expect(await executeBlingProductsPilot(binding, remove, ports)).toEqual(denied)
+  for (const { input } of operations) {
+    expect(await executeBlingProductsPilot(binding, input, ports)).toEqual(denied)
+  }
+  expect(ports.policyStore.read).toHaveBeenCalledTimes(4)
   expect(ports.send).not.toHaveBeenCalled()
+})
 
-  grants.clear()
+test('is bound to the exact team, bot and connection and rereads after revocation', async () => {
+  const { ports, grant, revoke } = fixture()
+  const remove = { action: 'delete', id: 42 }
+
   grant('delete')
-  expect(
-    await executeBlingProductsPilot(binding, { action: 'create', name: 'Produto teste' }, ports),
-  ).toEqual(denied)
-  expect(
-    await executeBlingProductsPilot(binding, { action: 'rename', id: 42, name: 'Novo' }, ports),
-  ).toEqual(denied)
   expect(await executeBlingProductsPilot({ ...binding, botId: 'bot-b' }, remove, ports)).toEqual(
     denied,
   )
   expect(
-    await executeBlingProductsPilot({ ...binding, connectionId: 'connection-b' }, remove, ports),
+    await executeBlingProductsPilot(
+      { ...binding, connection: 'personal:000000000000000000000002' },
+      remove,
+      ports,
+    ),
   ).toEqual(denied)
   expect(await executeBlingProductsPilot({ ...binding, teamId: 'team-b' }, remove, ports)).toEqual(
     denied,
@@ -108,15 +122,15 @@ test('denies by default, keeps effects separate, and honors revocation on the ne
     ok: true,
     data: { id: 42 },
   })
-  grants.clear()
+  revoke()
   expect(await executeBlingProductsPilot(binding, remove, ports)).toEqual(denied)
   expect(ports.send).toHaveBeenCalledTimes(1)
 })
 
-test('rejects unknown, generic and bulk operations even with every simulated grant', async () => {
-  const { ports, grant } = fixture()
+test('rejects unknown, generic and bulk operations even in all-actions mode', async () => {
+  const { ports } = fixture()
 
-  grant('read', 'create', 'edit', 'delete', 'dangerous')
+  ports.policyStore.read.mockResolvedValue({ mode: 'all', effects: [], revision: 1 })
   for (const input of [
     { action: 'deleteAccount' },
     { action: 'deleteAllTables' },
@@ -134,14 +148,30 @@ test('rejects unknown, generic and bulk operations even with every simulated gra
       reason: 'unsupported-input',
     })
   }
-  expect(ports.authorizeAndDispatch).not.toHaveBeenCalled()
+  expect(ports.policyStore.read).not.toHaveBeenCalled()
+  expect(ports.send).not.toHaveBeenCalled()
+})
+
+test('rejects a different provider or an invalid reference before consulting the policy', async () => {
+  const { ports } = fixture()
+
+  for (const invalid of [
+    { ...binding, connection: 'Bling 1' },
+    { ...binding, service: 'other-provider' },
+  ]) {
+    expect(await executeBlingProductsPilot(invalid, operations[0].input, ports)).toEqual({
+      ok: false,
+      reason: 'unsupported-input',
+    })
+  }
+  expect(ports.policyStore.read).not.toHaveBeenCalled()
   expect(ports.send).not.toHaveBeenCalled()
 })
 
 test('fails closed when authorization is unavailable', async () => {
   const { ports } = fixture()
 
-  ports.authorizeAndDispatch.mockRejectedValueOnce(new Error('unavailable'))
+  ports.policyStore.read.mockRejectedValueOnce(new Error('unavailable'))
   expect(await executeBlingProductsPilot(binding, { action: 'delete', id: 42 }, ports)).toEqual({
     ok: false,
     reason: 'dispatch-failed',

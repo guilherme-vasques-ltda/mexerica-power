@@ -18,16 +18,19 @@ nem operações ambíguas. O adaptador rejeita entradas fora da lista antes de
 pedir autorização ou considerar qualquer transporte. A remoção unitária não
 significa desativar um produto, cancelar pedido ou estornar pagamento.
 
-## Integração futura com a MEP-107
+## Controle por bot e conexão (MEP-107)
 
-A porta `authorizeAndDispatch` representa o despacho central do servidor e
-recebe o vínculo (equipe, bot e conexão estável), a operação e o efeito fixo.
-O chamador deve obter o vínculo de um contexto autenticado do servidor, nunca
-dos argumentos da ferramenta. A porta só pode iniciar o transporte após
-consultar a política vigente e os controles extras do vínculo. Na dúvida,
-deve negar; não pode tentar outra conta. Permissões e escopos do provedor
-continuam valendo. O piloto não define banco, rotas, configuração, OAuth,
-auditoria de produção ou política paralela.
+Cada operação chama `authorizeConnectionDispatch` com sua categoria fixa e o
+vínculo (equipe, bot e referência estável da conexão Bling). A função consulta
+a política vigente antes de iniciar o transporte. Sem liberação, nenhuma das
+quatro operações executa. O transporte recebe o mesmo vínculo, sem fallback.
+Os testes usam a função real com armazenamento e transporte simulados.
+
+Antes de expor o piloto, o chamador precisa autenticar a solicitação, resolver
+uma conexão ativa do Bling autorizada para esse bot e fazer o transporte usar
+exclusivamente essa conta e seus escopos. O vínculo nunca vem dos argumentos
+da ferramenta. O piloto não cadastra conexão, rota, configuração ou OAuth,
+nem cria nova política. Nenhum cliente ou contrato app-servidor muda.
 
 Antes de publicar uma ferramenta, o controle central deve manter gravação
 (Criar e Editar conforme disponíveis), exclusão e ações perigosas desligadas
@@ -50,6 +53,7 @@ cd apps/backend
 bun test src/mexerica/bling-products-pilot.test.ts
 ```
 
-Os testes validam as requisições, o ponto de autorização simulado e as recusas
-sem transporte. Eles não provam a UX de confirmação nem a aplicação
-da política ou dos escopos em produção. Não há teste com conta real.
+Os testes validam as requisições, a negação por padrão, a separação das quatro
+categorias e a revogação antes do próximo envio. Eles não provam a UX de
+confirmação, a resolução de uma conexão ativa ou os escopos em produção.
+Não há teste com conta real.
