@@ -141,15 +141,20 @@ while its repository is. Create a pull Secret with a GitHub token that has only
 `read:packages`, then name it in `runtime.imagePullSecrets`:
 
 ```sh
-umask 077
-auth=$(printf '%s:%s' <github-user> "$(cat <token-file>)" | base64 | tr -d '\n')
-printf '{"auths":{"ghcr.io":{"auth":"%s"}}}' "$auth" >ghcr-pull.json
-unset auth
-kubectl create namespace nuphos --dry-run=client -o yaml | kubectl apply -f -
-kubectl -n nuphos create secret generic ghcr-runtime --type=kubernetes.io/dockerconfigjson \
-  --from-file=.dockerconfigjson=ghcr-pull.json
-rm -f ghcr-pull.json
+(
+  set -eu
+  token=$(cat <token-file>)
+  [ -n "$token" ] || { echo 'empty token file' >&2; exit 1; }
+  auth=$(printf '%s:%s' <github-user> "$token" | base64 | tr -d '\n')
+  kubectl create namespace nuphos --dry-run=client -o yaml | kubectl apply -f -
+  printf '{"auths":{"ghcr.io":{"auth":"%s"}}}' "$auth" |
+    kubectl -n nuphos create secret generic ghcr-runtime --type=kubernetes.io/dockerconfigjson \
+      --from-file=.dockerconfigjson=/dev/stdin
+)
 ```
+
+The token reaches `kubectl` through a pipe and is never written to disk or passed
+as an argument.
 
 ```yaml
 runtime:

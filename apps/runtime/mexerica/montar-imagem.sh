@@ -170,10 +170,13 @@ montar() {
   # architecture; a failed read stops the run instead of replacing the tag.
   local base="$image:openab-${openab_tree:0:12}" base_digest index
   base_digest=$(manifest_digest ghcr-curl . "${base%:*}" "${base##*:}") || fail "não deu para consultar $base"
+  local archs=''
   if [ -n "$base_digest" ]; then
     index=$(dk buildx imagetools inspect --raw "${base%:*}@$base_digest") || fail "não deu para ler o índice de $base"
+    archs=$(jq -er 'if (.manifests | type) == "array" then [.manifests[].platform | "\(.os)/\(.architecture)"] | join(" ") else error("sem lista de manifestos") end' <<<"$index") ||
+      fail "o índice de $base não é legível"
   fi
-  if [ -n "$base_digest" ] && jq -e '[.manifests[]?.platform | "\(.os)/\(.architecture)"] | index("linux/amd64") and index("linux/arm64")' <<<"$index" >/dev/null; then
+  if [[ " $archs " == *" linux/amd64 "* && " $archs " == *" linux/arm64 "* ]]; then
     echo "base do openab já publicada: $base"
   else
     dk buildx build --platform "$base_platforms" --push -t "$base" "${labels[@]}" \
