@@ -34,6 +34,14 @@ export type PendingConnection = {
   reconnectOf?: ObjectId
   codeHash?: string
   expiresAt: Date
+  /** Absent on attempts saved by an earlier build. */
+  openedAt?: Date
+  /** A completion is turning it into a connection right now. */
+  processing?: boolean
+  /** Its member was deleted while Composio opened the link. */
+  cancelled?: boolean
+  attempts?: number
+  nextAttemptAt?: Date
 }
 
 export type Request = <T>(method: string, path: string, body?: unknown) => Promise<T>
@@ -71,6 +79,7 @@ export function ready() {
     composioConnections().createIndex({ composioAccountId: 1 }, { unique: true }),
     dropPendingTtl().then(() => pendingConnections().createIndex({ expiresAt: 1 })),
     pendingConnections().createIndex({ teamId: 1, userId: 1 }),
+    pendingConnections().createIndex({ nextAttemptAt: 1, expiresAt: 1 }),
   ]).catch((error: unknown) => {
     indexes = undefined
     throw error
@@ -136,7 +145,12 @@ export async function deleteComposioAccountWith(request: Request, accountId: str
 export async function mintCompletionCode(state: string) {
   const code = randomBytes(24).toString('base64url')
   const pending = await pendingConnections().findOneAndUpdate(
-    { _id: state, codeHash: { $exists: false }, expiresAt: { $gt: new Date() } },
+    {
+      _id: state,
+      codeHash: { $exists: false },
+      cancelled: { $ne: true },
+      expiresAt: { $gt: new Date() },
+    },
     { $set: { codeHash: sha256(code) } },
   )
 
