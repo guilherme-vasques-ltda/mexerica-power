@@ -9,6 +9,7 @@ import electronUpdater from 'electron-updater'
 import { captureMain, captureMainException } from '../analytics.ts'
 import { isNuphosCloud } from '../api-endpoint.ts'
 import { UPDATES_ENABLED } from '../mexerica/release-channel.ts'
+import { PRODUCT_SITE_URL } from '../../src/mexerica/product-urls.ts'
 
 import { startAutoInstall } from './auto-update-electron.ts'
 import { isDev } from './env.ts'
@@ -159,12 +160,9 @@ function isOlder(a: string, b: string): boolean {
   return false
 }
 
-/** The installer for this platform and architecture, from the Nuphos download page. */
+/** Where a failed update sends the person for the installer: the Mexerica site. */
 function installerUrl(): string {
-  const platform = { darwin: 'mac', win32: 'windows' }[process.platform as string] ?? 'linux'
-  const arch = process.arch === 'arm64' ? 'arm64' : 'x64'
-
-  return `https://nuphos.ai/api/desktop/download?platform=${platform}&arch=${arch}`
+  return PRODUCT_SITE_URL
 }
 
 export function startUpdatePolling() {

@@ -637,6 +637,15 @@ Additional inherited files modified to offer IA do Mexerica:
 - apps/backend/src/lib/claude-code-preview/turn-credential-renewal.ts
 - apps/desktop/electron/main/local-runtime/model-probe.ts
 
+Additional inherited files modified so the Desktop shows and opens the
+Mexerica addresses:
+
+- apps/desktop/electron/main/updater.ts
+- apps/desktop/electron/main/updater.test.ts
+- apps/desktop/src/architecture/canvas/Inspector.tsx
+- apps/desktop/src/views/settings/signInSessionsPresentation.ts
+- apps/desktop/src/views/settings/signInSessionsPresentation.test.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
