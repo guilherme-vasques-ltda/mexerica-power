@@ -274,7 +274,7 @@ export function bundledModelProbe(
     const adapter = staged?.adapters[provider]
 
     if (!staged || !adapter) throw new Error('The local runtime is not bundled')
-    const ours = await extra?.(provider, agentHome).catch(() => {})
+    const ours = await extra?.(provider, agentHome).catch(() => null)
     const custom = keys && (await customProviderLaunch(keys, provider, agentHome, { cliPath, env }))
 
     return probeLocalModels({
@@ -294,7 +294,7 @@ export function bundledModelProbe(
         authKey: '',
         env,
       }),
-      ...probeExtras(custom, ours),
+      ...probeExtras(custom, ours ?? undefined),
     }).finally(() => custom?.close?.())
   }
 }

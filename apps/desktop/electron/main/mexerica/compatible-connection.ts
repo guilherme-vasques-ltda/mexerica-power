@@ -118,7 +118,7 @@ export async function compatibleLaunch(
   models: string[],
   key: () => Promise<string | null>,
   run: boolean,
-) {
+): Promise<CustomProviderLaunch> {
   if (!(await key())) throw new Error('The custom provider’s API key is missing. Enter it again.')
   if (!run) return { models, env: {} }
   const bridge = await startCompatibleProviderBridge({ ...saved, protocol: saved.type, key })
