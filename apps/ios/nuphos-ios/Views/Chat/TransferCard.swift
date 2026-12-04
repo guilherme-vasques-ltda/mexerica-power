@@ -52,7 +52,6 @@ struct TransferCard: View {
     @State private var pagerStart: URL?
     @State private var failed = false
     /// Videos whose copy is on its way, so swiping back fetches none twice.
-    @State private var copying: Set<String> = []
 
     var body: some View {
         VStack(alignment: fromUser ? .trailing : .leading, spacing: 8) {
@@ -87,21 +86,14 @@ struct TransferCard: View {
         .fullScreenCover(isPresented: Binding(get: { pagerStart != nil }, set: { if !$0 { pagerStart = nil } })) {
             if let pagerStart {
                 MediaPager(urls: previewItems, current: pagerStart) { url in
-                    // A video plays from a freshly signed link while its copy
-                    // comes behind it, for Share and the next open.
+                    // A video plays from its local copy, fetched through the host guard.
                     guard !FileManager.default.fileExists(atPath: url.path),
                           let video = media.first(where: { TransferFiles.path($0) == url }) else { return url }
                     let fresh = try await fetch().flatMap(\.files)
-                    guard let link = fresh.first(where: { $0.id == video.id })?.downloadUrl.flatMap(URL.init(string:)) else {
+                    guard let local = try await TransferFiles.localCopies(of: [video], tapped: video, links: { fresh })[video.id] else {
                         throw URLError(.fileDoesNotExist)
                     }
-                    if copying.insert(video.id).inserted {
-                        Task {
-                            _ = try? await TransferFiles.localCopies(of: [video], tapped: video) { fresh }
-                            copying.remove(video.id)
-                        }
-                    }
-                    return link
+                    return local
                 }
             }
         }
@@ -138,11 +130,11 @@ struct TransferCard: View {
                     shape.fill(Theme.bubble).frame(width: Self.loneSide * 0.75)
                 }
             }
-        } else if file.isImage || file.isVideo, let url = file.downloadUrl.flatMap(URL.init(string:)) {
+        } else if file.isImage || file.isVideo, file.downloadUrl.flatMap(URL.init(string:)) != nil {
             let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
             Group {
                 if file.isVideo {
-                    VideoFrame(url: url)
+                    VideoFrame(file: file)
                 } else {
                     CopiedImage(file: file) { image in
                         image.resizable().scaledToFill()
@@ -269,10 +261,10 @@ private struct CopiedImage<Content: View, Placeholder: View>: View {
     }
 }
 
-/// A video's first frame, read from the stream without downloading the file.
-/// Black until it decodes, or if it can't.
+/// A video's first frame, read only from its local copy: nothing is fetched to draw it.
+/// Black until the video has been opened once, or if it can't decode.
 private struct VideoFrame: View {
-    let url: URL
+    let file: TransferDownloadGroup.File
     @State private var frame: CGImage?
 
     var body: some View {
@@ -280,10 +272,10 @@ private struct VideoFrame: View {
             Color.black
             if let frame { Image(decorative: frame, scale: 1).resizable().scaledToFill() }
         }
-        // Its link is renewed before it runs out; a frame already read stays.
-        .task(id: url) {
-            guard frame == nil, !OriginHostGuard.blocks(url) else { return }
-            let generator = AVAssetImageGenerator(asset: AVURLAsset(url: url))
+        .task(id: file.id) {
+            let local = TransferFiles.path(file)
+            guard frame == nil, FileManager.default.fileExists(atPath: local.path) else { return }
+            let generator = AVAssetImageGenerator(asset: AVURLAsset(url: local))
             generator.appliesPreferredTrackTransform = true
             generator.maximumSize = CGSize(width: 252, height: 252)
             frame = try? await generator.image(at: .zero).image

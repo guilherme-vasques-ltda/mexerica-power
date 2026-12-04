@@ -36,6 +36,16 @@ enum OriginHostGuardTests {
         check(follows("https://other.example.com/b.png"), "a redirect between allowed hosts is followed")
         task.cancel()
 
+        // Players get only local files: a remote video is copied through the guard first.
+        let file = URL(fileURLWithPath: "/tmp/clip.mp4")
+        check((try? await OriginHostGuard.localFile(from: file)) == file, "a local file plays as is")
+        do {
+            _ = try await OriginHostGuard.localFile(from: URL(string: "https://cdn.nuphos.ai/clip.mp4")!)
+            check(false, "a video on the origin is never fetched")
+        } catch {
+            check(error is OriginHostGuard.Blocked, "a video on the origin is refused by the guard, got \(error)")
+        }
+
         print("OriginHostGuardTests: ok")
     }
 }

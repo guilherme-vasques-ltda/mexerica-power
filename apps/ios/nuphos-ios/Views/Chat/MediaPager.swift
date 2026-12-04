@@ -255,7 +255,7 @@ private final class PlayerPage: UIViewController, Page {
         centre(spinner)
         spinner.startAnimating()
         defer { spinner.removeFromSuperview() }
-        guard let source = try? await load(url), !OriginHostGuard.blocks(source),
+        guard let loaded = try? await load(url), let source = try? await OriginHostGuard.localFile(from: loaded),
               case let asset = AVURLAsset(url: source), (try? await asset.load(.isPlayable)) == true else {
             offerRetry(String(localized: "Couldn't load the video. Try again.")) { [weak self] in Task { await self?.show() } }
             return

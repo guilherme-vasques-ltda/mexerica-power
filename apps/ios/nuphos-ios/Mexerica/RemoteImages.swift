@@ -39,6 +39,22 @@ enum OriginHostGuard {
         }
         return data
     }
+
+    /// A local copy of `url` for players that cannot be held to this policy (AVFoundation follows
+    /// redirects on its own): a file URL as is, anything else downloaded through `session` first.
+    static func localFile(from url: URL) async throws -> URL {
+        if url.isFileURL { return url }
+        if blocks(url) { throw Blocked(host: url.host ?? "") }
+        let (temp, response) = try await session.download(from: url)
+        if let http = response as? HTTPURLResponse, !(200..<300).contains(http.statusCode) {
+            throw URLError(.badServerResponse)
+        }
+        let local = FileManager.default.temporaryDirectory.appending(path: "remote-media")
+            .appending(path: UUID().uuidString).appendingPathExtension(url.pathExtension)
+        try FileManager.default.createDirectory(at: local.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try FileManager.default.moveItem(at: temp, to: local)
+        return local
+    }
 }
 
 #if canImport(UIKit)

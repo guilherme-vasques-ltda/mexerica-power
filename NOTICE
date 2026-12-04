@@ -768,6 +768,7 @@ Modified paths for the Mexerica name, art, ids and links in the iOS app (apps/io
 - apps/ios/nuphos-ios/Services/Chat/TransferFiles.swift
 - apps/ios/tests/TransferFilesTests.swift
 - apps/ios/nuphos-ios/Views/Chat/TransferCard.swift
+- apps/ios/nuphos-ios/InfoPlist.xcstrings
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
