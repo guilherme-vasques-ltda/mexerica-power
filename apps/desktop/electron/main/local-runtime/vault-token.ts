@@ -148,7 +148,6 @@ export function withVaultToken(
     return chosen ? readClaudeToken(vault, chosen) : Promise.resolve(null)
   }
   const read = () => readOf(user())
-  // Each start of Claude Code gets a socket and key of its own.
   const live = new Set<Served>()
   const revoke = (entry: Served) => {
     live.delete(entry)
@@ -194,11 +193,11 @@ export function withVaultToken(
     },
     createProcess: () => {
       const process = deps.createProcess()
+      // Started once, with a socket only it holds: no other process's end closes it.
       let handed: Served | undefined
-      // Only the socket this process was handed: another process's never closes with it.
+      let started = false
       const release = () => {
         if (handed) revoke(handed)
-        handed = undefined
       }
 
       process.onExit(release)
@@ -206,7 +205,8 @@ export function withVaultToken(
       return {
         ...process,
         start: (options) => {
-          release()
+          if (started) return Promise.reject(new Error('This agent process was already started'))
+          started = true
           const { env, entry } = handOut(options.provider, options.env)
 
           handed = entry

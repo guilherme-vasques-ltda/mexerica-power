@@ -391,12 +391,14 @@ test('each start has a key of its own, and closing it drops connections already 
   const start = async () => {
     const agent = deps.createProcess()
 
-    await agent.start({ provider: 'claude-code', env: { PATH: '/bin' } } as never)
+    const options = { provider: 'claude-code', env: { PATH: '/bin' } } as never
+
+    await agent.start(options)
     const env = started.at(-1)
 
     assert.ok(env)
 
-    return { env, stop: () => agent.stop() }
+    return { env, stop: () => agent.stop(), again: () => agent.start(options) }
   }
 
   writeVaultRef(path.join(root, 'users', 'u1'), { owner: 'alice', item: 'claude' })
@@ -409,6 +411,12 @@ test('each start has a key of its own, and closing it drops connections already 
 
   assert.notEqual(second.env.NUPHOS_VAULT_KEY, first.env.NUPHOS_VAULT_KEY)
   assert.notEqual(second.env.NUPHOS_VAULT_SOCKET, first.env.NUPHOS_VAULT_SOCKET)
+  // A process starts once: a second start is refused and hands out nothing.
+  const count = started.length
+
+  await assert.rejects(second.again())
+  assert.equal(started.length, count)
+  assert.equal(await nuphosVaultToken(second.env), 'sk-ant-oat01-fictional')
   await first.stop()
   assert.equal(await nuphosVaultToken(first.env), null)
   assert.equal(await nuphosVaultToken(second.env), 'sk-ant-oat01-fictional')
