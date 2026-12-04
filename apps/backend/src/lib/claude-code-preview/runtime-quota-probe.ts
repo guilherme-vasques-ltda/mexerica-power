@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { parseLocalRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
@@ -120,6 +121,9 @@ async function lookup() {
     url = 'https://api.anthropic.com/api/oauth/usage';
     headers = { authorization: 'Bearer ' + token, 'anthropic-beta': 'oauth-2025-04-20' };
   }
+  // A one-year token is not read with a one-token message: an idle account would open a new
+  // 5-hour window and spend quota just to show the card.
+  if (inferenceOnly) return { error: ONE_YEAR_TOKEN, asked: true };
   const response = inferenceOnly
     ? await fetch('https://api.anthropic.com/v1/messages', {
         method: 'POST',
