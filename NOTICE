@@ -697,6 +697,22 @@ Modified paths for the Mexerica phone app ids in push registration:
 - apps/backend/src/routes/push-devices.ts
 - apps/backend/src/routes/push-devices.test.ts
 
+Additional inherited files modified so a Bot's share shortcut on Android opens
+the chat through the app's own link for the configured server:
+
+- apps/android/app/src/main/java/ai/nuphos/android/session/BotShareShortcuts.kt
+- apps/android/app/src/test/java/ai/nuphos/android/session/BotShareShortcutsTest.kt
+
+Additional inherited test adapted to the required API origin of agent tokens:
+
+- apps/backend/src/routes/board-folders.mongo.test.ts
+
+Additional inherited files modified so bot template imports keep email and
+calendar routines manual:
+
+- apps/backend/src/lib/agent/bot-import/routine-trigger.ts
+- apps/backend/src/lib/agent/bot-import/operations-events.test.ts
+
 Modified paths for the Mexerica name, art and links in the Android app:
 
 - apps/android/README.md
