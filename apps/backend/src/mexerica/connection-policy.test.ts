@@ -7,7 +7,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { connectionPolicyWrite, decideConnectionAction, policyFromWrite } from './connection-policy'
-import { readMcpBody } from './connection-policy-mcp'
+import { mcpBodyNeedsCheck } from './connection-policy-mcp'
 import { createConnectionPolicyRoutes } from './connection-policy-routes'
 import {
   authorizeConnectionDispatch,
@@ -365,15 +365,43 @@ test('reads tool calls out of MCP bodies, batches included, and distrusts unread
   const body = (value: unknown) => new TextEncoder().encode(JSON.stringify(value))
   const text = (value: string) => new TextEncoder().encode(value)
 
-  expect(readMcpBody(body({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))?.callsTool).toBe(false)
-  expect(readMcpBody(body({ jsonrpc: '2.0', id: 1, method: 'tools/call' }))?.callsTool).toBe(true)
+  expect(mcpBodyNeedsCheck(body({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))).toBe(false)
+  expect(mcpBodyNeedsCheck(body({ jsonrpc: '2.0', id: 1, method: 'tools/call' }))).toBe(true)
+  expect(mcpBodyNeedsCheck(body([{ method: 'tools/list' }, { method: 'tools/call', id: 2 }]))).toBe(
+    true,
+  )
+  for (const method of ['resources/read', 'prompts/get', 'completion/complete', 'other/new']) {
+    expect(mcpBodyNeedsCheck(body({ jsonrpc: '2.0', id: 1, method }))).toBe(true)
+  }
+  expect(mcpBodyNeedsCheck(body({ jsonrpc: '2.0', id: 1 }))).toBe(true)
   expect(
-    readMcpBody(body([{ method: 'tools/list' }, { method: 'tools/call', id: 2 }]))?.callsTool,
-  ).toBe(true)
-  expect(readMcpBody(text('{not json'))).toBeNull()
-  expect(readMcpBody(body([1]))).toBeNull()
-  const duplicated = readMcpBody(text('{"method":"tools/call","id":1,"method":"tools/list"}'))
+    mcpBodyNeedsCheck(
+      body([
+        { jsonrpc: '2.0', id: 1, method: 'initialize' },
+        { jsonrpc: '2.0', method: 'notifications/initialized' },
+        { jsonrpc: '2.0', id: 2, method: 'resources/list' },
+        { jsonrpc: '2.0', id: 'srv', result: {} },
+      ]),
+    ),
+  ).toBe(false)
+  expect(mcpBodyNeedsCheck(text('{not json'))).toBeNull()
+  expect(mcpBodyNeedsCheck(body([1]))).toBeNull()
+  expect(mcpBodyNeedsCheck(text('\uFEFF{"method":"tools/list"}'))).toBeNull()
+})
 
-  expect(duplicated?.callsTool).toBe(false)
-  expect(new TextDecoder().decode(duplicated?.checked)).toBe('{"method":"tools/list","id":1}')
+test('a key named twice anywhere makes the body unreadable', () => {
+  const text = (value: string) => new TextEncoder().encode(value)
+
+  expect(mcpBodyNeedsCheck(text('{"method":"tools/call","id":1,"method":"tools/list"}'))).toBeNull()
+  expect(mcpBodyNeedsCheck(text('{"method":"tools/list","me\\u0074hod":"tools/call"}'))).toBeNull()
+  expect(
+    mcpBodyNeedsCheck(text('[{"method":"tools/list","params":{"a":1,"b":{"a":2},"a":3}}]')),
+  ).toBeNull()
+  expect(
+    mcpBodyNeedsCheck(
+      text(
+        '[{"method":"tools/list","params":{"a":[{"a":1},{"a":2}],"s":"\\"a\\":"}},{"id":9007199254740993,"result":{}}]',
+      ),
+    ),
+  ).toBe(false)
 })

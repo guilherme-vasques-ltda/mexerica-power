@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { randomUUID } from 'node:crypto'
+
 import { tool } from 'ai'
 import { z } from 'zod'
 
@@ -246,14 +248,21 @@ export function createSessionTools(
           getSessionBypass(conversationId, userId),
           credentialSourceOf(conversationId),
         ])
-        const bot = await createBot(userId, teamId, bypass, {
-          source: { via: 'create_bot', sessionId: conversationId },
-          credentialAccess: maker?.credentialAccess ?? null,
-          title: name,
-          avatar,
-        })
+        const sessionId = randomUUID()
 
-        if (maker) await inheritConnectionPolicies(teamId, maker.sessionId, bot.sessionId, userId)
+        if (maker) await inheritConnectionPolicies(teamId, maker.sessionId, sessionId, userId)
+        const bot = await createBot(
+          userId,
+          teamId,
+          bypass,
+          {
+            source: { via: 'create_bot', sessionId: conversationId },
+            credentialAccess: maker?.credentialAccess ?? null,
+            title: name,
+            avatar,
+          },
+          sessionId,
+        )
         const saved =
           !instructions || (await updateBotSelf(bot.sessionId, userId, teamId, { instructions }))
 

@@ -4,50 +4,111 @@ import { enforceConfiguredConnectionPolicy } from './connection-policy-store'
 
 import type { AgentRef } from '@/lib/agents/identity'
 
+/** Whether any object in valid JSON text names one key twice, which parsers resolve differently. */
+function hasDuplicateKeys(text: string): boolean {
+  const scopes: (Set<string> | null)[] = []
+  let expectKey = false
+
+  let i = 0
+
+  while (i < text.length) {
+    const char = text[i]
+
+    if (char === '"') {
+      let end = i + 1
+
+      while (text[end] !== '"') end += text[end] === '\\' ? 2 : 1
+      const keys = scopes.at(-1)
+
+      if (keys && expectKey) {
+        const key = JSON.parse(text.slice(i, end + 1)) as string
+
+        if (keys.has(key)) return true
+        keys.add(key)
+        expectKey = false
+      }
+      i = end
+    } else if (char === '{') {
+      scopes.push(new Set())
+      expectKey = true
+    } else if (char === '[') {
+      scopes.push(null)
+    } else if (char === '}' || char === ']') {
+      scopes.pop()
+    } else if (char === ',') {
+      expectKey = scopes.at(-1) instanceof Set
+    }
+    i += 1
+  }
+
+  return false
+}
+
+/** What a client sends to negotiate or list, which reads no data of the account. */
+const UNCHECKED_METHODS = new Set([
+  'initialize',
+  'ping',
+  'tools/list',
+  'resources/list',
+  'resources/templates/list',
+  'prompts/list',
+  'logging/setLevel',
+])
+
+function isUnchecked(message: Record<string, unknown>): boolean {
+  const { method } = message
+
+  if (typeof method === 'string')
+    return UNCHECKED_METHODS.has(method) || method.startsWith('notifications/')
+
+  return 'result' in message || 'error' in message
+}
+
 /**
- * A JSON-RPC body as the proxy reads it, with the bytes it forwards once a policy
- * applies: re-encoded from what was checked, so a remote parser cannot read a
- * duplicated field differently. Null when the body cannot be read.
+ * Whether a JSON-RPC body asks for more than negotiating or listing: calling a
+ * tool, reading a resource, getting a prompt, or any method not named above.
+ * Null when it cannot be read, or when it repeats a key, since the remote server
+ * might then read another method than the proxy did; the bytes forwarded are
+ * always the ones read here.
  */
-export function readMcpBody(body: Uint8Array): { callsTool: boolean; checked: Uint8Array } | null {
+export function mcpBodyNeedsCheck(body: Uint8Array): boolean | null {
+  let text: string
   let parsed: unknown
 
   try {
-    parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(body))
+    text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(body)
+    parsed = JSON.parse(text)
   } catch {
     return null
   }
   const messages = Array.isArray(parsed) ? parsed : [parsed]
 
   if (!messages.every((message) => typeof message === 'object' && message !== null)) return null
+  if (hasDuplicateKeys(text)) return null
 
-  return {
-    callsTool: messages.some(
-      (message) => (message as { method?: unknown }).method === 'tools/call',
-    ),
-    checked: new TextEncoder().encode(JSON.stringify(parsed)),
-  }
+  return !messages.every((message) => isUnchecked(message as Record<string, unknown>))
 }
 
 /**
  * A request to a team MCP server, under the bot's choice for that server once its
- * administrator made one: tool calls are checked, a batch is one decision with
- * nothing sent when it is refused, and only the checked bytes go out. Listing the
- * server's tools stays as it was. Returns the body to forward.
+ * administrator made one: anything beyond negotiating and listing is checked, a
+ * batch is one decision with nothing sent when it is refused, and an unreadable
+ * body counts as unverified.
  */
 export async function enforceMcpConnectionPolicy(
   teamId: string,
   agent: AgentRef,
   serverId: string,
   body: Uint8Array | undefined,
-): Promise<Uint8Array | undefined> {
-  if (!body) return body
-  const read = readMcpBody(body)
-  const source = await credentialSourceOf(agent.sessionId)
-  const configured = await enforceConfiguredConnectionPolicy(
-    { teamId, botId: source?.sessionId ?? agent.sessionId, connection: `mcp:${serverId}` },
-    read?.callsTool === false ? null : { effects: null, verified: read !== null },
-  )
+): Promise<void> {
+  if (!body) return
+  const needsCheck = mcpBodyNeedsCheck(body)
 
-  return configured && read ? read.checked : body
+  if (needsCheck === false) return
+  const source = await credentialSourceOf(agent.sessionId)
+
+  await enforceConfiguredConnectionPolicy(
+    { teamId, botId: source?.sessionId ?? agent.sessionId, connection: `mcp:${serverId}` },
+    { effects: null, verified: needsCheck === true },
+  )
 }
