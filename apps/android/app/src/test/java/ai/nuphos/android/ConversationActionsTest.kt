@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import ai.nuphos.android.data.ConversationActions
@@ -9,7 +10,7 @@ import kotlinx.coroutines.runBlocking
 
 class ConversationActionsTest {
     @Test fun shareEscapesSegmentsAndRejectsEmptyIdentity() {
-        assertEquals("https://nuphos.ai/teams/a%2Fb/agent/s%20%3F%23", ConversationActions.shareUrl("a/b", "s ?#"))
+        assertEquals("https://web.mexerica.app/teams/a%2Fb/agent/s%20%3F%23", ConversationActions.shareUrl("a/b", "s ?#"))
         assertNull(ConversationActions.shareUrl("", "s"))
     }
     @Test fun titleRequiresTrimmedNonemptyBoundedValue() {
