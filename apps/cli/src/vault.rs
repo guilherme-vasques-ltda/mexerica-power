@@ -213,7 +213,7 @@ fn print_enrolled(ctx: &Ctx, device: &Value, public: &PublicKey) -> Result<()> {
         println!("This device is in your vault ({id}).");
     } else {
         println!("This device waits for approval. On a device already in your vault, run:");
-        println!("  nuphos vault approve {id}");
+        println!("  mexerica vault approve {id}");
         println!("and check that it shows the fingerprint {print}.");
     }
     Ok(())

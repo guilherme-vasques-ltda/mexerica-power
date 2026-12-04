@@ -643,6 +643,7 @@ Additional inherited files modified so the CLI's command is `mexerica`, with
 - apps/cli/src/api.rs
 - apps/cli/src/app.rs
 - apps/cli/src/bots.rs
+- apps/cli/install.test.sh
 - apps/cli/src/cli.rs
 - apps/cli/src/shared.rs
 - apps/cli/src/update.rs

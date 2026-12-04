@@ -313,8 +313,8 @@ impl App {
                     Err(e) => {
                         app.failure = Some(if e.is_rejected_token() {
                             match config::forget_rejected(&session) {
-                                Ok(true) => "your sign-in has expired; run `nuphos` again to sign in".into(),
-                                Ok(false) => "your sign-in was rejected; run `nuphos` again".into(),
+                                Ok(true) => "your sign-in has expired; run `mexerica` again to sign in".into(),
+                                Ok(false) => "your sign-in was rejected; run `mexerica` again".into(),
                                 Err(e) => e.to_string(),
                             }
                         } else {

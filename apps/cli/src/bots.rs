@@ -108,7 +108,7 @@ async fn mint_token(ctx: &Ctx, team: &str, name: &str) -> Result<()> {
     }
     let secret = minted["token"].as_str().ok_or_else(|| anyhow!("The server returned no token."))?;
     eprintln!(
-        "A token that is Bot {} in its channels only; it is shown once. Revoke it with: nuphos token revoke {}",
+        "A token that is Bot {} in its channels only; it is shown once. Revoke it with: mexerica token revoke {}",
         shared::conversation_title(bot),
         clean(minted["cliToken"]["id"].as_str().unwrap_or_default())
     );
@@ -164,7 +164,7 @@ async fn create_bot(ctx: &Ctx, team: &str, name: &str, avatar: Option<&str>, run
         clean(bot["title"].as_str().unwrap_or(name)),
         clean(id)
     );
-    println!("Talk to it with: nuphos exec --session {} \"...\"", clean(id));
+    println!("Talk to it with: mexerica exec --session {} \"...\"", clean(id));
     Ok(())
 }
 

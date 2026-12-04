@@ -626,7 +626,7 @@ async fn tui(start: app::Start, team: Option<String>) -> Result<i32> {
         let web = std::env::var("NUPHOS_WEB_URL").unwrap_or_else(|_| "https://web.mexerica.app".into());
         let path = render::clean(&format!("/teams/{team_id}/agent/{session_id}"));
         println!("Task: {}{path}", web.trim_end_matches('/'));
-        println!("Continue with: nuphos resume {}", render::clean(&session_id));
+        println!("Continue with: mexerica resume {}", render::clean(&session_id));
     }
     Ok(0)
 }
