@@ -8,6 +8,7 @@ export function byosIntegrationsConfig() {
   return {
     mexericaConnectionNames: bool('MEXERICA_CONNECTION_NAMES', false),
     mexericaGmailAccounts: bool('MEXERICA_GMAIL_ACCOUNTS', false),
+    mexericaGmailGeneric: bool('MEXERICA_GMAIL_GENERIC', false),
     mexericaGoogleDirectOAuth: bool('MEXERICA_GOOGLE_DIRECT_OAUTH', false),
     mexericaComposioCatalog: bool('MEXERICA_COMPOSIO_CATALOG', false),
     github: {

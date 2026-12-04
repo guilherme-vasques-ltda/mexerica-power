@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { execFileSync } from 'node:child_process'
 import { existsSync, lstatSync, mkdtempSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
@@ -123,7 +124,11 @@ describe('Box update', () => {
 
   test('the update installs the newest CLI, drops generated panels and always restarts the host', () => {
     // One install step for create and update: it always fetches the newest CLI.
-    expect(BOX_INSTALL_COMMAND).toContain('curl -fsSL https://nuphos.ai/install | sh')
+    expect(BOX_INSTALL_COMMAND).toContain('test -n "$MEXERICA_CLI_INSTALL_URL"')
+    expect(BOX_INSTALL_COMMAND).toContain(
+      'NUPHOS_INSTALL_DIR="$HOME/.local/bin" MEXERICA_INSTALL_ALIAS=1 sh "$cli_installer"',
+    )
+    expect(BOX_INSTALL_COMMAND).not.toContain('nuphos.ai')
     expect(BOX_INSTALL_COMMAND).not.toContain('command -v nuphos')
     const lines = BOX_UPDATE_COMMAND.split('\n')
 

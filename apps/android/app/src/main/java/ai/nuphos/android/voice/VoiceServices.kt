@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.voice
 
 import android.content.Context
@@ -7,7 +8,7 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import java.io.File
 
-const val DEFAULT_WHISPER_PROMPT = "Nuphos, Claude Code, Codex, GitHub, Linear, Slack, Discord."
+const val DEFAULT_WHISPER_PROMPT = "Mexerica, Claude Code, Codex, GitHub, Linear, Slack, Discord."
 
 interface VoiceSettings {
     var prompt: String

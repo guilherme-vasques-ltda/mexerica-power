@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.onboarding
 
 import android.Manifest
@@ -237,7 +238,7 @@ private fun LockScreenActivity() {
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             CurrentAppIcon(Modifier.size(20.dp).clip(CircleShape))
-            Text("Nuphos", color = TourColors.heading, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("Mexerica", color = TourColors.heading, fontSize = 13.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.widthIn(min = 4.dp).weight(1f))
             Text(stringResource(R.string.onboarding_notifications_running), color = success, fontSize = 12.sp, lineHeight = 14.sp,
                 fontWeight = FontWeight.SemiBold,

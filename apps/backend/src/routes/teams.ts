@@ -11,6 +11,7 @@ import { USAGE_BUCKETS, USAGE_DIMENSIONS, queryTeamUsage } from '@/lib/agent/usa
 import { getTeamUsageSeries } from '@/lib/agent/usage-summary'
 import { QUOTA_HISTORY_RANGES } from '@/lib/claude-code-preview/runtime-quota-history'
 import { zv } from '@/lib/validate'
+import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import {
   mcpConnectionNameRoutes,
   teamConnectionNameRoutes,
@@ -24,6 +25,7 @@ import { asanaAccountsRoutes } from '@/routes/asana-accounts'
 import { awsAccountsRoutes } from '@/routes/aws-accounts'
 import { azureAccountsRoutes } from '@/routes/azure-accounts'
 import { betterStackIntegrationsRoutes } from '@/routes/betterstack-integrations'
+import { boardFoldersRoutes } from '@/routes/board-folders'
 import { boardsRoutes } from '@/routes/boards'
 import { cloudflareAccountsRoutes } from '@/routes/cloudflare-accounts'
 import { teamClusters } from '@/routes/clusters'
@@ -234,6 +236,7 @@ teamScoped.route('/grafana-instances', grafanaInstancesRoutes)
 registerTeamRemoteEndpointRoutes(teamScoped)
 teamScoped.route('/architecture-diagrams', architectureDiagramsRoutes)
 teamScoped.route('/designs', designsRoutes)
+teamScoped.route('/board-folders', boardFoldersRoutes)
 teamScoped.route('/boards', boardsRoutes)
 teamScoped.route('/dashboards', nuphosDashboardsRoutes)
 // Alias for desktop builds that predate the Dashboards rename.
@@ -274,6 +277,7 @@ teamScoped.route('/google-oauth-client', googleOAuthClientRoutes)
 teamScoped.route('/connectors', teamConnectorsRoutes)
 teamScoped.route('/connection-names', teamConnectionNameRoutes)
 teamScoped.route('/mcp-connection-names', mcpConnectionNameRoutes)
+teamScoped.route('/composio-connections', composioConnectionRoutes.team)
 teamScoped.route('/connector-oauth', connectorOAuthRoutes)
 teamScoped.route('/monitoring', monitoringRoutes)
 teamScoped.route('/file-transfers', fileTransfersRoutes)

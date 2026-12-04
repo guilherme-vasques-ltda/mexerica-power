@@ -14,7 +14,11 @@ import { saveScopedGmail } from '@/mexerica/gmail-accounts'
 import { directGoogleOAuthEnabled } from '@/mexerica/google-direct-oauth'
 import { personalCredentialPendingOAuth, personalCredentials } from '@/models'
 
-import { stagedComposioConnection, startComposioConnection } from './composio'
+import {
+  UNVERIFIED_COMPOSIO_LOGIN,
+  stagedComposioConnection,
+  startComposioConnection,
+} from './composio'
 import { callbackUrl, exchangeGrant, notConfigured } from './exchange'
 import { GOOGLE_PROVIDERS, googleTeamFor, isGoogleProvider } from './google'
 import { pkceFlow } from './pkce'
@@ -231,10 +235,12 @@ export async function claimPersonalCredential(
     ? { encryptedAccessToken: '' }
     : { composioAccountId: '' }
   // Reconnecting replaces only the same account: its provider id, or for Composio (whose
-  // connected-account id is new each time) its login. Another account of the member is kept.
-  const same = ready.staged.composioAccountId
-    ? { login: ready.staged.login, composioAccountId: { $exists: true } }
-    : { providerUserId: ready.staged.providerUserId }
+  // connected-account id is new each time) its verified login. Without a verified login the
+  // connection is always a new record, so a saved one never points at another account.
+  const same =
+    ready.staged.composioAccountId && ready.staged.login !== UNVERIFIED_COMPOSIO_LOGIN
+      ? { login: ready.staged.login, composioAccountId: { $exists: true } }
+      : { providerUserId: ready.staged.providerUserId }
   const newId = new ObjectId()
   const save = (session?: ClientSession) =>
     personalCredentials().findOneAndUpdate(

@@ -7,7 +7,7 @@ import org.junit.Test
 
 class ConversationLinksTest {
     private val team = "69e989027ab63e8d6a0ffcb6"
-    private val url = "https://nuphos.ai/teams/$team/agent/8dbdbda6-5c6a-4676-a8f9-dbead7d02741"
+    private val url = "https://web.mexerica.app/teams/$team/agent/8dbdbda6-5c6a-4676-a8f9-dbead7d02741"
 
     @Test fun exactConversationPathAndOptionalTrailingSlash() {
         val target = ConversationLink.parse(url)!!
@@ -19,15 +19,16 @@ class ConversationLinksTest {
     @Test fun rejectUntrustedAndAmbiguousUrls() {
         listOf(
             url.replace("https:", "http:"), url.replace("https:", "nuphos:"),
-            url.replace("nuphos.ai", "nuphos.ai.evil.example"),
-            url.replace("nuphos.ai", "www.nuphos.ai"),
-            url.replace("nuphos.ai", "user@nuphos.ai"),
-            url.replace("nuphos.ai", "nuphos.ai:443"),
+            url.replace("web.mexerica.app", "web.mexerica.app.evil.example"),
+            url.replace("web.mexerica.app", "www.web.mexerica.app"),
+            url.replace("web.mexerica.app", "user@web.mexerica.app"),
+            url.replace("web.mexerica.app", "web.mexerica.app:443"),
+            url.replace("web.mexerica.app", "nuphos.ai"),
             url.replace("/teams/", "/%74eams/"),
             url.replace(team, "../other"), url.replace("/agent/", "/agents/"),
             "$url/extra", "$url//", "$url?token=secret", "$url?", "$url#fragment",
             url.replace("/agent/", "/agent/%2f"), "$url%00", "$url\\extra",
-            "https://nuphos.ai/teams/$team/agent/", "not a URL",
+            "https://web.mexerica.app/teams/$team/agent/", "not a URL",
         ).forEach { assertNull(it, ConversationLink.parse(it)) }
     }
 
@@ -55,12 +56,12 @@ class ConversationLinksTest {
             "${envelope()}&", "mexerica://open?path=${encoded(java.net.URI(url).rawPath)}",
             "mexerica://open?%75rl=${encoded(url)}", "mexerica://open?url=%ZZ",
             "${envelope()}&path=${encoded("/teams/other/agent/other")}",
-            envelope(url.replace("nuphos.ai", "evil.example")), envelope("$url?token=secret"),
+            envelope(url.replace("web.mexerica.app", "evil.example")), envelope("$url?token=secret"),
             envelope("$url#fragment"), envelope(url.replace("/teams/", "/%74eams/")),
             envelope(encoded(url)), envelope(envelope()), envelope(url.replace("https:", "http:")),
-            envelope(url.replace("nuphos.ai", "nuphos.ai.evil.example")),
-            envelope(url.replace("nuphos.ai", "user@nuphos.ai")),
-            envelope(url.replace("nuphos.ai", "www.nuphos.ai")),
+            envelope(url.replace("web.mexerica.app", "web.mexerica.app.evil.example")),
+            envelope(url.replace("web.mexerica.app", "user@web.mexerica.app")),
+            envelope(url.replace("web.mexerica.app", "www.web.mexerica.app")),
             envelope(url.replace("/agent/", "/agent/%252f")),
             "mexerica://open?url=${"a".repeat(4096)}",
         ).forEach { assertNull(it, ConversationLink.parseIncoming(it)) }
