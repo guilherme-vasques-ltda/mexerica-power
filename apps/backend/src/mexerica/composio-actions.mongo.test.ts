@@ -12,7 +12,7 @@ import { mongoConnectionPolicyStore } from './connection-policy-store'
 
 import type { CatalogBot } from './composio-actions'
 import type { ComposioConnection } from './composio-connections'
-import type { ConnectionPolicyMode, ConnectionEffect  } from './connection-policy'
+import type { ConnectionPolicyMode, ConnectionEffect } from './connection-policy'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const team = new ObjectId().toHexString()
