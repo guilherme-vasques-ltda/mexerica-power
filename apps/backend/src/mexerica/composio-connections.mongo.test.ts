@@ -1,0 +1,377 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { config } from '@/config'
+import { closeDb, connectDb, db } from '@/lib/db'
+import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
+
+import { createComposioConnectionStore } from './composio-connection-flow'
+import { createComposioConnectionRoutes } from './composio-connection-routes'
+import { MAX_PENDING_PER_MEMBER, composioConnections } from './composio-connections'
+
+import type { TeamAuthVariables } from '@/middleware/auth'
+
+const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
+const team = new ObjectId().toHexString()
+const alice = new ObjectId().toHexString()
+const bob = new ObjectId().toHexString()
+const originalPublicBackendUrl = config.agent.publicBackendUrl
+
+type Account = {
+  status: string
+  user_id: string
+  toolkit: { slug: string }
+  auth_config: { id: string }
+  state?: { val?: { displayName?: string } }
+}
+
+let accounts = new Map<string, Account>()
+let deleted: string[] = []
+let nextAccount = 0
+let linkHost = 'connect.composio.dev'
+let identityForNext: string | undefined
+const authStates: Record<string, 'composio_managed' | 'personal_key' | 'needs_setup'> = {
+  notion: 'composio_managed',
+  airtable: 'composio_managed',
+  someapikey: 'personal_key',
+}
+
+const request = <T>(method: string, path: string, body?: unknown): Promise<T> => {
+  if (method === 'POST' && path === '/connected_accounts/link') {
+    const { user_id, auth_config_id } = body as { user_id: string; auth_config_id: string }
+    const id = `ca_test${String(++nextAccount)}`
+
+    accounts.set(id, {
+      status: 'INITIATED',
+      user_id,
+      toolkit: { slug: auth_config_id.replace(/^ac_/u, '') },
+      auth_config: { id: auth_config_id },
+      ...(identityForNext ? { state: { val: { displayName: identityForNext } } } : {}),
+    })
+
+    return Promise.resolve({
+      redirect_url: `https://${linkHost}/link/${id}`,
+      connected_account_id: id,
+    } as T)
+  }
+  const match = /^\/connected_accounts\/(.+)$/u.exec(path)
+
+  if (match?.[1]) {
+    const id = decodeURIComponent(match[1])
+
+    if (method === 'DELETE') {
+      deleted.push(id)
+      accounts.delete(id)
+
+      return Promise.resolve({} as T)
+    }
+    const account = accounts.get(id)
+
+    if (!account) {
+      return Promise.reject(
+        new AppError(404, 'composio_request_failed', 'missing', { upstreamStatus: 404 }),
+      )
+    }
+
+    return Promise.resolve(account as unknown as T)
+  }
+
+  return Promise.reject(new Error(`unexpected ${method} ${path}`))
+}
+
+const catalog = {
+  findService: (slug: string) => {
+    const authState = authStates[slug]
+
+    if (!authState)
+      return Promise.reject(new AppError(404, 'composio_catalog_service_not_found', 'x'))
+
+    return Promise.resolve({
+      slug,
+      name: slug[0]!.toUpperCase() + slug.slice(1),
+      description: '',
+      logoUrl: null,
+      authState,
+    })
+  },
+}
+
+const flags = {
+  mexericaComposioCatalog: true,
+  mexericaConnectionNames: true,
+  composio: { apiKey: 'test-key' },
+}
+const store = createComposioConnectionStore({
+  request,
+  catalog,
+  authConfigId: (slug: string) => Promise.resolve(`ac_${slug}`),
+})
+const routes = createComposioConnectionRoutes(flags, store)
+
+function appFor(userId: string, session = true) {
+  const app = new Hono<{ Variables: TeamAuthVariables }>()
+
+  app.onError(errorHandler)
+  app.notFound(notFoundHandler)
+  app.use('*', async (c, next) => {
+    c.set('userId', userId)
+    c.set('teamId', team)
+    if (session) c.set('sessionId', 'session')
+    await next()
+  })
+  app.route('/c', routes.team)
+  app.route('/public', routes.callback)
+
+  return app
+}
+
+const json = (body: unknown) => ({
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
+async function connect(
+  userId: string,
+  toolkit: string,
+  options: { identity?: string; reconnect?: string; activate?: boolean } = {},
+) {
+  const app = appFor(userId)
+
+  identityForNext = options.identity
+  const started = await app.request(
+    '/c/start',
+    json({ toolkit, ...(options.reconnect ? { reconnect: options.reconnect } : {}) }),
+  )
+
+  expect(started.status).toBe(200)
+  const { state, authorizeUrl } = (await started.json()) as { state: string; authorizeUrl: string }
+  const accountId = authorizeUrl.split('/').pop()!
+
+  if (options.activate !== false) accounts.get(accountId)!.status = 'ACTIVE'
+  // The return URL carries another account id; it is never read.
+  const back = await app.request(
+    `/public/callback?state=${state}&status=success&connected_account_id=ca_someone_else`,
+  )
+  const page = await back.text()
+  const code = /code=([A-Za-z0-9_-]+)/u.exec(page)?.[1]
+
+  expect(code).toBeString()
+
+  return { app, state, code: code!, accountId }
+}
+
+const complete = (app: ReturnType<typeof appFor>, state: string, code: string, asNew?: boolean) =>
+  app.request('/c/complete', json({ state, code, ...(asNew ? { asNew } : {}) }))
+
+describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
+  beforeAll(async () => {
+    await connectDb()
+    config.agent.publicBackendUrl = 'https://api.example.test'
+  })
+
+  beforeEach(async () => {
+    accounts = new Map()
+    deleted = []
+    linkHost = 'connect.composio.dev'
+    identityForNext = undefined
+    await composioConnections().deleteMany({ teamId: team })
+    await db().collection('mexerica_composio_connection_pending').deleteMany({ teamId: team })
+    await db()
+      .collection('mexerica_connection_names')
+      .deleteMany({ _id: { $regex: `^personal:(?:${alice}|${bob}):composio-` } } as never)
+  })
+
+  afterAll(async () => {
+    Object.assign(config.agent, { publicBackendUrl: originalPublicBackendUrl })
+    await composioConnections().deleteMany({ teamId: team })
+    await db().collection('mexerica_composio_connection_pending').deleteMany({ teamId: team })
+    await db()
+      .collection('mexerica_connection_names')
+      .deleteMany({ _id: { $regex: `^personal:(?:${alice}|${bob}):composio-` } } as never)
+    await closeDb()
+  })
+
+  test('a finished connection is saved with the account from the start, named and numbered', async () => {
+    const first = await connect(alice, 'notion')
+    const saved = await complete(first.app, first.state, first.code)
+
+    expect(saved.status).toBe(200)
+    expect(await saved.json()).toMatchObject({
+      toolkit: 'notion',
+      serviceName: 'Notion',
+      identity: null,
+      status: 'active',
+      displayName: 'Notion',
+      number: null,
+    })
+    const row = await composioConnections().findOne({ teamId: team, userId: alice })
+
+    expect(row?.composioAccountId).toBe(first.accountId)
+    expect(row?.composioUserId).toBe(`${team}:${alice}`)
+
+    const second = await connect(alice, 'notion')
+
+    expect((await complete(second.app, second.state, second.code)).status).toBe(200)
+    const list = (await (await first.app.request('/c')).json()) as {
+      connections: { displayName: string; number: number }[]
+    }
+
+    expect(list.connections.map((c) => c.displayName)).toEqual(['Notion 1', 'Notion 2'])
+  })
+
+  test('two connections without identity are two records', async () => {
+    for (let i = 0; i < 2; i++) {
+      const flow = await connect(alice, 'airtable')
+
+      expect((await complete(flow.app, flow.state, flow.code)).status).toBe(200)
+    }
+    expect(await composioConnections().countDocuments({ teamId: team, toolkit: 'airtable' })).toBe(
+      2,
+    )
+  })
+
+  test('the one-time code finishes once, only for its member, and a wrong code does nothing', async () => {
+    const flow = await connect(alice, 'notion')
+
+    expect((await complete(flow.app, flow.state, 'wrong-code')).status).toBe(404)
+    expect((await complete(appFor(bob), flow.state, flow.code)).status).toBe(404)
+    expect((await complete(flow.app, flow.state, flow.code)).status).toBe(200)
+    expect((await complete(flow.app, flow.state, flow.code)).status).toBe(404)
+    const again = await flow.app.request(`/public/callback?state=${flow.state}&status=success`)
+
+    expect(await again.text()).not.toContain('code=')
+  })
+
+  test('an account that is not active, or not this member, service or config, is refused and deleted', async () => {
+    const inactive = await connect(alice, 'notion', { activate: false })
+
+    expect((await complete(inactive.app, inactive.state, inactive.code)).status).toBe(400)
+    expect(deleted).toContain(inactive.accountId)
+
+    for (const change of [
+      { user_id: `${team}:${bob}` },
+      { toolkit: { slug: 'airtable' } },
+      { auth_config: { id: 'ac_other' } },
+    ]) {
+      const flow = await connect(alice, 'notion')
+
+      Object.assign(accounts.get(flow.accountId)!, change)
+      expect((await complete(flow.app, flow.state, flow.code)).status).toBe(400)
+      expect(deleted).toContain(flow.accountId)
+    }
+    expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('reconnecting without identity makes a new record and marks the old one', async () => {
+    const first = await connect(alice, 'notion')
+    const saved = (await (await complete(first.app, first.state, first.code)).json()) as {
+      id: string
+    }
+    const again = await connect(alice, 'notion', { reconnect: saved.id })
+    const next = (await (await complete(again.app, again.state, again.code)).json()) as {
+      id: string
+    }
+
+    expect(next.id).not.toBe(saved.id)
+    const old = await composioConnections().findOne({ _id: new ObjectId(saved.id) })
+
+    expect(old?.composioAccountId).toBe(first.accountId)
+    expect(old?.status).toBe('needs_reconnect')
+    expect(deleted).not.toContain(first.accountId)
+  })
+
+  test('reconnecting the same identity keeps the record; another identity is refused unless added as new', async () => {
+    const first = await connect(alice, 'notion', { identity: 'workspace-a' })
+    const saved = (await (await complete(first.app, first.state, first.code)).json()) as {
+      id: string
+    }
+    const same = await connect(alice, 'notion', { identity: 'workspace-a', reconnect: saved.id })
+    const kept = (await (await complete(same.app, same.state, same.code)).json()) as { id: string }
+
+    expect(kept.id).toBe(saved.id)
+    expect(
+      (await composioConnections().findOne({ _id: new ObjectId(saved.id) }))?.composioAccountId,
+    ).toBe(same.accountId)
+    expect(deleted).toContain(first.accountId)
+
+    const other = await connect(alice, 'notion', { identity: 'workspace-b', reconnect: saved.id })
+    const refused = await complete(other.app, other.state, other.code)
+
+    expect(refused.status).toBe(409)
+    expect(((await refused.json()) as { error: { code: string } }).error.code).toBe(
+      'composio_identity_mismatch',
+    )
+    expect(
+      (await composioConnections().findOne({ _id: new ObjectId(saved.id) }))?.composioAccountId,
+    ).toBe(same.accountId)
+    const added = (await (await complete(other.app, other.state, other.code, true)).json()) as {
+      id: string
+      identity: string
+    }
+
+    expect(added.id).not.toBe(saved.id)
+    expect(added.identity).toBe('workspace-b')
+  })
+
+  test('reconnect only targets the member own connection of that service', async () => {
+    const first = await connect(alice, 'notion')
+    const saved = (await (await complete(first.app, first.state, first.code)).json()) as {
+      id: string
+    }
+
+    expect(
+      (await appFor(bob).request('/c/start', json({ toolkit: 'notion', reconnect: saved.id })))
+        .status,
+    ).toBe(404)
+    expect(
+      (await first.app.request('/c/start', json({ toolkit: 'airtable', reconnect: saved.id })))
+        .status,
+    ).toBe(404)
+  })
+
+  test('limits, services that need setup, foreign links, disabled flag and non-session callers are refused', async () => {
+    const app = appFor(alice)
+
+    for (let i = 0; i < MAX_PENDING_PER_MEMBER; i++) {
+      expect((await app.request('/c/start', json({ toolkit: 'notion' }))).status).toBe(200)
+    }
+    expect((await app.request('/c/start', json({ toolkit: 'notion' }))).status).toBe(429)
+    expect((await appFor(bob).request('/c/start', json({ toolkit: 'someapikey' }))).status).toBe(
+      409,
+    )
+    linkHost = 'evil.example'
+    expect((await appFor(bob).request('/c/start', json({ toolkit: 'notion' }))).status).toBe(503)
+    expect((await appFor(bob, false).request('/c')).status).toBe(403)
+
+    flags.mexericaComposioCatalog = false
+    try {
+      expect((await appFor(bob).request('/c')).status).toBe(404)
+      const page = await appFor(bob).request('/public/callback?state=abc&status=success')
+
+      expect(await page.text()).not.toContain('code=')
+    } finally {
+      flags.mexericaComposioCatalog = true
+    }
+  })
+
+  test('deleting removes the record and the Composio account; another member cannot', async () => {
+    const flow = await connect(alice, 'notion')
+    const saved = (await (await complete(flow.app, flow.state, flow.code)).json()) as { id: string }
+
+    expect((await appFor(bob).request(`/c/${saved.id}`, { method: 'DELETE' })).status).toBe(404)
+    expect((await flow.app.request(`/c/${saved.id}`, { method: 'DELETE' })).status).toBe(204)
+    expect(deleted).toContain(flow.accountId)
+    expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('removing all of a member connections clears them here and at Composio', async () => {
+    const flow = await connect(alice, 'notion')
+
+    await complete(flow.app, flow.state, flow.code)
+    await store.removeAll({ userId: alice })
+    expect(deleted).toContain(flow.accountId)
+    expect(await composioConnections().countDocuments({ userId: alice })).toBe(0)
+  })
+})

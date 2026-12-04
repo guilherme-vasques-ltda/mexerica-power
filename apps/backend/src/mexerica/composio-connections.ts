@@ -1,0 +1,163 @@
+import { createHash, randomBytes } from 'node:crypto'
+
+import { publicBackendUrl } from '@/lib/claude-code-preview/runtime-backend-url'
+import { db } from '@/lib/db'
+import { AppError } from '@/lib/errors'
+
+import type { createComposioCatalog } from './composio-catalog'
+import type { ObjectId } from 'mongodb'
+
+export type ComposioConnection = {
+  _id: ObjectId
+  teamId: string
+  userId: string
+  space: 'personal'
+  toolkit: string
+  serviceName: string
+  composioUserId: string
+  composioAccountId: string
+  authConfigId: string
+  identity: string | null
+  status: 'active' | 'needs_reconnect'
+  createdAt: Date
+  updatedAt: Date
+}
+
+export type PendingConnection = {
+  _id: string
+  teamId: string
+  userId: string
+  toolkit: string
+  serviceName: string
+  composioAccountId: string
+  authConfigId: string
+  reconnectOf?: ObjectId
+  codeHash?: string
+  expiresAt: Date
+}
+
+export type Request = <T>(method: string, path: string, body?: unknown) => Promise<T>
+export type Catalog = Pick<ReturnType<typeof createComposioCatalog>, 'findService'>
+
+export const MAX_CONNECTIONS_PER_MEMBER = 50
+export const MAX_PENDING_PER_MEMBER = 5
+export const PENDING_TTL_MS = 10 * 60 * 1000
+const ACCOUNT_ID = /^ca_[A-Za-z0-9_-]{1,128}$/u
+
+export const composioConnections = () =>
+  db().collection<ComposioConnection>('mexerica_composio_connections')
+export const pendingConnections = () =>
+  db().collection<PendingConnection>('mexerica_composio_connection_pending')
+
+let indexes: Promise<unknown> | undefined
+
+export function ready() {
+  indexes ??= Promise.all([
+    composioConnections().createIndex({ teamId: 1, userId: 1, toolkit: 1, createdAt: 1 }),
+    composioConnections().createIndex({ composioAccountId: 1 }, { unique: true }),
+    pendingConnections().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    pendingConnections().createIndex({ teamId: 1, userId: 1 }),
+  ]).catch((error: unknown) => {
+    indexes = undefined
+    throw error
+  })
+
+  return indexes
+}
+
+export const sha256 = (value: string) => createHash('sha256').update(value).digest('hex')
+
+export const composioUserIdFor = (teamId: string, userId: string) => `${teamId}:${userId}`
+
+export function composioConnectionCallbackUrl(): string | null {
+  const base = publicBackendUrl()
+
+  return base?.startsWith('https://')
+    ? `${base.replace(/\/$/u, '')}/composio-connections/callback`
+    : null
+}
+
+export function connectLink(link: { redirect_url?: unknown; connected_account_id?: unknown }) {
+  const accountId = link.connected_account_id
+  const redirect = typeof link.redirect_url === 'string' ? URL.parse(link.redirect_url) : null
+
+  if (
+    typeof accountId !== 'string' ||
+    !ACCOUNT_ID.test(accountId) ||
+    redirect?.protocol !== 'https:' ||
+    redirect.hostname !== 'connect.composio.dev' ||
+    redirect.port ||
+    redirect.username ||
+    redirect.password
+  ) {
+    throw new AppError(502, 'composio_invalid_link', 'Composio returned an invalid connection link')
+  }
+
+  return { accountId, authorizeUrl: redirect.href }
+}
+
+export function displayIdentity(account: { state?: { val?: { displayName?: unknown } } }) {
+  const value = account.state?.val?.displayName
+
+  if (typeof value !== 'string') return null
+  const trimmed = value.normalize('NFC').trim()
+
+  return trimmed && trimmed.length <= 256 ? trimmed : null
+}
+
+export async function deleteComposioAccountWith(request: Request, accountId: string) {
+  try {
+    await request('DELETE', `/connected_accounts/${encodeURIComponent(accountId)}`)
+  } catch (error) {
+    const status =
+      error instanceof AppError
+        ? (error.details as { upstreamStatus?: number } | undefined)?.upstreamStatus
+        : undefined
+
+    if (status !== 404) throw error
+  }
+}
+
+/** The browser's return: only mints the one-time code; the query's account id is never read. */
+export async function mintCompletionCode(state: string) {
+  const code = randomBytes(24).toString('base64url')
+  const pending = await pendingConnections().findOneAndUpdate(
+    { _id: state, codeHash: { $exists: false }, expiresAt: { $gt: new Date() } },
+    { $set: { codeHash: sha256(code) } },
+  )
+
+  if (!pending) {
+    throw new AppError(404, 'composio_connection_not_found', 'No connection is waiting')
+  }
+
+  return { state, code }
+}
+
+export const COMPOSIO_NAME_PREFIX = 'composio-'
+
+/** Names and numbers (MEP-74) of a member's catalog connections of one service, in their private space. */
+export async function composioNameSource(service: string, userId: string) {
+  if (!service.startsWith(COMPOSIO_NAME_PREFIX)) return
+  const toolkit = service.slice(COMPOSIO_NAME_PREFIX.length)
+  const load = () =>
+    composioConnections()
+      .find(
+        { userId, toolkit },
+        { projection: { serviceName: 1, identity: 1, createdAt: 1 }, sort: { createdAt: 1 } },
+      )
+      .toArray()
+  const rows = await load()
+  const label = rows[0]?.serviceName ?? toolkit
+
+  return {
+    label,
+    load: async () =>
+      (await load()).map(({ _id, identity, createdAt }) => ({
+        id: _id.toHexString(),
+        createdAt,
+        fallback: identity ?? label,
+        visible: true,
+        editable: true,
+      })),
+  }
+}

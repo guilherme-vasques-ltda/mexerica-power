@@ -11,6 +11,7 @@ import { USAGE_BUCKETS, USAGE_DIMENSIONS, queryTeamUsage } from '@/lib/agent/usa
 import { getTeamUsageSeries } from '@/lib/agent/usage-summary'
 import { QUOTA_HISTORY_RANGES } from '@/lib/claude-code-preview/runtime-quota-history'
 import { zv } from '@/lib/validate'
+import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import {
   mcpConnectionNameRoutes,
   teamConnectionNameRoutes,
@@ -274,6 +275,7 @@ teamScoped.route('/google-oauth-client', googleOAuthClientRoutes)
 teamScoped.route('/connectors', teamConnectorsRoutes)
 teamScoped.route('/connection-names', teamConnectionNameRoutes)
 teamScoped.route('/mcp-connection-names', mcpConnectionNameRoutes)
+teamScoped.route('/composio-connections', composioConnectionRoutes.team)
 teamScoped.route('/connector-oauth', connectorOAuthRoutes)
 teamScoped.route('/monitoring', monitoringRoutes)
 teamScoped.route('/file-transfers', fileTransfersRoutes)
