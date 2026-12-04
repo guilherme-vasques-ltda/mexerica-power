@@ -664,6 +664,8 @@ Modified paths for the Mexerica name, art and links in the Android app:
 - apps/android/app/src/test/java/ai/nuphos/android/chats/BotQuestionsTest.kt
 - apps/android/app/src/test/java/ai/nuphos/android/desktop/RfbProtocolTest.kt
 - apps/android/app/src/test/java/ai/nuphos/android/voice/VoiceInputTest.kt
+- apps/android/app/src/main/java/ai/nuphos/android/session/ChatSession.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/login/ServerSettings.kt
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
