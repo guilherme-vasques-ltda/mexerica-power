@@ -185,3 +185,50 @@ test('only Claude Code starts with the token its directory names, while it is sh
   assert.equal(started['claude-code']?.NUPHOS_VAULT_SOCKET, undefined)
   assert.deepEqual(await deps.probeCli('claude-code', {}, undefined), present)
 })
+
+test('a token key handed out for one account reads nothing once another signs in', async (t) => {
+  const root = mkdtempSync(path.join(os.tmpdir(), 'nuphos-vault-switch-'))
+  const started: NodeJS.ProcessEnv[] = []
+  let userId: string | null = 'u1'
+
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const deps = withVaultToken(
+    {
+      dataDir: () => root,
+      probeCli: () => Promise.resolve({ installed: true, loggedIn: false, path: '/bin/claude' }),
+      createProcess: () => ({
+        start: (options: { env: NodeJS.ProcessEnv }) => {
+          started.push(options.env)
+
+          return Promise.resolve({})
+        },
+        stop: () => Promise.resolve(),
+        onExit: () => () => {},
+      }),
+      vault: {
+        list: () => Promise.resolve({ vaults: [], items: [] }),
+        read: ({ item }: { item: string }) => Promise.resolve(`sk-ant-oat01-${item}`),
+      },
+    } as unknown as LocalRuntimeControllerDeps,
+    () => userId,
+  )
+  const start = () =>
+    deps.createProcess().start({ provider: 'claude-code', env: { PATH: '/bin' } } as never)
+
+  writeVaultRef(path.join(root, 'users', 'u1'), { owner: 'alice', item: 'first' })
+  writeVaultRef(path.join(root, 'users', 'u2'), { owner: 'bob', item: 'second' })
+  await start()
+  const first = started[0] as Record<string, string>
+
+  assert.equal(await nuphosVaultToken(first), 'sk-ant-oat01-first')
+  userId = 'u2'
+  // The first account's key no longer reads, not even the second account's token.
+  assert.equal(await nuphosVaultToken(first), null)
+  await start()
+  const second = started[1] as Record<string, string>
+
+  assert.notEqual(second.NUPHOS_VAULT_KEY, first.NUPHOS_VAULT_KEY)
+  assert.equal(await nuphosVaultToken(second), 'sk-ant-oat01-second')
+  userId = null
+  assert.equal(await nuphosVaultToken(second), null)
+})

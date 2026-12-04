@@ -104,24 +104,30 @@ export function withVaultToken(
   const { vault } = deps
 
   if (!vault) return deps
-  const ref = () => {
-    const userId = user()
-
-    return userId ? readVaultRef(userDir(deps.dataDir(), userId)) : undefined
-  }
-  const read = () => {
-    const chosen = ref()
+  const refOf = (userId: string | null) =>
+    userId ? readVaultRef(userDir(deps.dataDir(), userId)) : undefined
+  const ref = () => refOf(user())
+  const readOf = (userId: string | null) => {
+    const chosen = refOf(userId)
 
     return chosen ? readClaudeToken(vault, chosen) : Promise.resolve(null)
   }
-  let socket: Record<string, string> | undefined
+  const read = () => readOf(user())
+  let socket: { userId: string; env: Record<string, string> } | undefined
   // Only Claude Code with a token is told of one: a socket in its environment means a token, and
-  // the computer's other agents never see it.
+  // the computer's other agents never see it. A socket answers only for the account that opened
+  // it: after a switch of account, a key handed out before it reads nothing.
   const withToken = (provider: LocalAgentProvider, env: NodeJS.ProcessEnv) => {
-    if (provider !== 'claude-code' || !ref()) return env
-    socket ??= serveVaultToken(read)
+    const userId = user()
 
-    return { ...env, ...socket }
+    if (provider !== 'claude-code' || !userId || !refOf(userId)) return env
+    if (socket?.userId !== userId)
+      socket = {
+        userId,
+        env: serveVaultToken(() => (user() === userId ? readOf(userId) : Promise.resolve(null))),
+      }
+
+    return { ...env, ...socket.env }
   }
 
   return {
