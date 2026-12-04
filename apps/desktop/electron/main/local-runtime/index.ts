@@ -17,6 +17,7 @@ import { dialDeviceTunnel, syncDeviceRegistration } from '../device-controller.t
 import { readDeviceIdentity, thisMachineDeviceIds } from '../device-identity.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
+import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
 
 import { probeAgentCli } from './agent-cli.ts'
@@ -79,6 +80,7 @@ const providerKeys: KeyStore = secureStorageEnabled()
       delete: (account) => Promise.resolve(devKeys.delete(account)),
     }
 const providers = localProviders(dataDir, providerKeys, () => controller)
+const mexericaAi = createMexericaAi({ account: () => Promise.resolve(authSession.context()) })
 
 export async function userEnv(fresh?: boolean): Promise<NodeJS.ProcessEnv> {
   return { ...process.env, ...((await resolveShellEnv(fresh)) ?? {}) }
@@ -110,8 +112,9 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
   onChange: broadcastState,
   prepareAgentHome,
   registerDevice: () => syncDeviceRegistration(),
-  createProcess: () => withProviderKey(new OpenabProcess(), providerKeys),
-  probeModels: bundledModelProbe(findBundle, providerKeys),
+  createProcess: () =>
+    withProviderKey(withMexericaAi(new OpenabProcess(), mexericaAi), providerKeys),
+  probeModels: bundledModelProbe(findBundle, providerKeys, mexericaAi.prepare),
   providerKeys,
   createTunnel: (runtime, runtimeStatus, onChange, agentInstances) => {
     // Its owner updates this Nuphos from another computer (app-update-request.ts).

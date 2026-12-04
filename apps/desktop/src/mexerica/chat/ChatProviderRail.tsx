@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { faGoogle } from '@fortawesome/free-brands-svg-icons'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { Boxes, Shapes } from 'lucide-react'
+import { Boxes, Citrus, Shapes } from 'lucide-react'
 
 import {
   ClaudeIcon,
@@ -18,6 +18,7 @@ const marks = new Map([
   ['anthropic', <ClaudeIcon className="size-4" />],
   ['deepseek', <DeepSeekIcon className="size-4" />],
   ['google', <FontAwesomeIcon icon={faGoogle} aria-hidden className="size-4" />],
+  ['ia do mexerica', <Citrus aria-hidden className="size-4" />],
   ['openai', <CodexIcon className="size-4" />],
   ['opencode', <OpenCodeIcon className="size-4" />],
   ['xai', <GrokIcon className="size-4" />],

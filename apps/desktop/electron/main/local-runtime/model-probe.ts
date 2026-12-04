@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { spawn } from 'node:child_process'
 
 import { agentEnv } from './config.ts'
@@ -259,13 +260,19 @@ export function probeLocalModels(options: {
 
 /** `probeModels` for a host that stages `bundle`: the adapter runs as it would under openab. */
 /** `keys` holds the custom providers' keys, whose models the probe then offers. */
-export function bundledModelProbe(bundle: () => LocalRuntimeBundle | null, keys?: KeyStore) {
+/** `extraEnv` adds the variables another provider of ours needs, such as IA do Mexerica's key. */
+export function bundledModelProbe(
+  bundle: () => LocalRuntimeBundle | null,
+  keys?: KeyStore,
+  extraEnv?: (provider: string, agentHome: string) => Promise<Record<string, string>>,
+) {
   return async ({ provider, workspace, env, cliPath, agentHome }: ProbeModelsRun) => {
     const staged = bundle()
     const adapter = staged?.adapters[provider]
 
     if (!staged || !adapter) throw new Error('The local runtime is not bundled')
     const custom = keys && (await customProviderLaunch(keys, provider, agentHome, { cliPath, env }))
+    const extra = (await extraEnv?.(provider, agentHome).catch(() => ({}))) ?? {}
 
     return probeLocalModels({
       nodeExecPath: process.execPath,
@@ -284,7 +291,8 @@ export function bundledModelProbe(bundle: () => LocalRuntimeBundle | null, keys?
         authKey: '',
         env,
       }),
-      ...(custom ? { secretEnv: custom.env, models: custom.models } : {}),
+      secretEnv: { ...custom?.env, ...extra },
+      ...(custom ? { models: custom.models } : {}),
     })
   }
 }

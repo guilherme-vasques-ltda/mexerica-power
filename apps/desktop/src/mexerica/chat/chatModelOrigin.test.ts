@@ -14,6 +14,12 @@ test('aggregators group only by explicit known model namespaces', () => {
   assert.equal(chatModelOrigin('OpenRouter', 'unlisted/kimi'), null)
 })
 
+test('IA do Mexerica stays one group whatever its route names look like', () => {
+  assert.equal(chatModelOrigin('IA do Mexerica', 'mexerica/mexerica'), undefined)
+  assert.equal(chatModelOrigin('IA do Mexerica', 'mexerica/deepseek/deepseek-v4'), undefined)
+  assert.equal(chatModelOrigin('mexerica', 'openrouter/anthropic/claude-opus'), undefined)
+})
+
 test('direct and custom providers retain their own groups', () => {
   assert.equal(chatModelOrigin('Anthropic', 'anthropic/claude-opus'), undefined)
   assert.equal(
