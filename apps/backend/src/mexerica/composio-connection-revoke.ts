@@ -1,7 +1,8 @@
 import { markMemberRemoved } from './composio-connection-slots'
-import { composioConnections, pendingConnections } from './composio-connections'
+import { composioConnections, composioUserIdFor, pendingConnections } from './composio-connections'
+import { findPersonalKeyAttemptAccount, permitsAttemptRevocation } from './composio-personal-key'
 
-import type { PendingConnection } from './composio-connections'
+import type { PendingConnection, Request } from './composio-connections'
 import type { Filter } from 'mongodb'
 
 const CLAIM_GRACE_MS = 5 * 60 * 1000
@@ -16,7 +17,7 @@ const backoff = (attempts: number) => Math.min(MAX_BACKOFF_MS, 60_000 * 2 ** att
  */
 export function composioRevoker(
   deleteAccount: (accountId: string) => Promise<void>,
-  findAttemptAccount: (pending: PendingConnection) => Promise<string | undefined>,
+  request: Request,
 ) {
   /** Tries again later, with a growing wait, so one failing account never blocks the rest. */
   async function later(row: Pick<PendingConnection, '_id' | 'attempts'>) {
@@ -25,7 +26,11 @@ export function composioRevoker(
     await pendingConnections().updateOne(
       { _id: row._id },
       {
-        $set: { attempts, nextAttemptAt: new Date(Date.now() + backoff(attempts)) },
+        $set: {
+          attempts,
+          expiresAt: new Date(0),
+          nextAttemptAt: new Date(Date.now() + backoff(attempts)),
+        },
         $unset: { processing: '', revokingAt: '' },
       },
     )
@@ -81,21 +86,16 @@ export function composioRevoker(
         }
         continue
       }
-      if (await composioConnections().findOne({ composioAccountId: claimed.composioAccountId })) {
-        await pendingConnections().deleteOne({ _id: claimed._id })
-        continue
-      }
-      try {
-        await deleteAccount(claimed.composioAccountId)
-        await pendingConnections().deleteOne({ _id: claimed._id })
-      } catch {
-        await later(claimed)
-      }
+      await retire(claimed)
     }
   }
 
   async function reconcileMissingAccount(pending: PendingConnection) {
-    const id = await findAttemptAccount(pending).catch(() => undefined)
+    const id = await findPersonalKeyAttemptAccount(
+      request,
+      pending,
+      composioUserIdFor(pending.teamId, pending.userId),
+    ).catch(() => undefined)
 
     if (!id) {
       await later(pending)
@@ -117,14 +117,44 @@ export function composioRevoker(
 
   /** An attempt that will not become a connection: revoked now, or kept to retry. */
   async function retire(pending: PendingConnection) {
+    if (!pending.revokingAt) {
+      const claimed = await pendingConnections().findOneAndUpdate(
+        {
+          _id: pending._id,
+          composioAccountId: pending.composioAccountId,
+          revokingAt: { $exists: false },
+        },
+        { $set: { revokingAt: new Date() } },
+        { returnDocument: 'after' },
+      )
+
+      if (!claimed) return
+      pending = claimed
+    }
     try {
-      await deleteAccount(pending.composioAccountId)
+      if (
+        !(await composioConnections().findOne({ composioAccountId: pending.composioAccountId }))
+      ) {
+        const verified = await permitsAttemptRevocation(
+          request,
+          pending,
+          composioUserIdFor(pending.teamId, pending.userId),
+        )
+
+        if (verified === false) {
+          await later(pending)
+
+          return
+        }
+        if (
+          verified === true &&
+          !(await composioConnections().findOne({ composioAccountId: pending.composioAccountId }))
+        ) {
+          await deleteAccount(pending.composioAccountId)
+        }
+      }
       await pendingConnections().deleteOne({ _id: pending._id })
     } catch {
-      await pendingConnections().updateOne(
-        { _id: pending._id },
-        { $set: { expiresAt: new Date(0) } },
-      )
       await later(pending)
     }
   }

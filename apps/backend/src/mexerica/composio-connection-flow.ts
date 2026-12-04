@@ -30,7 +30,6 @@ import {
 import {
   canCompletePersonalKey,
   definitivePersonalKeyRefusal,
-  findPersonalKeyAttemptAccount,
   personalKeyNeedsSetup,
   preparedPersonalKeyConfig,
   redactPersonalKeyError,
@@ -66,12 +65,7 @@ export function createComposioConnectionStore(
 
   const { revokePending, retire, recordAccount, removeAll } = composioRevoker(
     deleteAccount,
-    (pending) =>
-      findPersonalKeyAttemptAccount(
-        request,
-        pending,
-        composioUserIdFor(pending.teamId, pending.userId),
-      ),
+    request,
   )
 
   async function start(args: {

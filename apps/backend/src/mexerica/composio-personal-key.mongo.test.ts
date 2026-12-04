@@ -30,6 +30,8 @@ function harness(configs: PersonalKeyConfigs = {}) {
   const calls: { method: string; path: string; body: unknown }[] = []
   let scheme = 'API_KEY'
   let accountConfig = 'ac_posthog'
+  let accountOwner = owner
+  let accountAlias: unknown
   let returnError = false
   let linkStatus = 200
   let masking: unknown = true
@@ -64,6 +66,7 @@ function harness(configs: PersonalKeyConfigs = {}) {
       } as T)
     }
     if (method === 'POST' && path === '/connected_accounts/link') {
+      accountAlias = (body as { alias?: unknown }).alias
       if (linkStatus !== 200) {
         return Promise.reject(
           new AppError(502, 'composio_request_failed', marker, { upstreamStatus: linkStatus }),
@@ -89,8 +92,10 @@ function harness(configs: PersonalKeyConfigs = {}) {
     }
 
     return Promise.resolve({
+      id: 'ca_fixture',
+      alias: accountAlias,
       status: 'ACTIVE',
-      user_id: `${team}:${owner}`,
+      user_id: `${team}:${accountOwner}`,
       toolkit: { slug: accountConfig.slice(3) },
       auth_config: { id: accountConfig },
       state: { val: { displayName: marker, api_key: 'sk-f...' } },
@@ -142,8 +147,14 @@ function harness(configs: PersonalKeyConfigs = {}) {
     setAccountConfig: (value: string) => {
       accountConfig = value
     },
+    setAccountOwner: (value: string) => {
+      accountOwner = value
+    },
     failAccountRead: () => {
       returnError = true
+    },
+    restoreAccountRead: () => {
+      returnError = false
     },
     failLink: (status: number) => {
       linkStatus = status
@@ -282,11 +293,40 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Composio hosted personal key', (
 
     expect(failed.status).toBe(503)
     expect(await failed.text()).not.toContain(marker)
+    h.restoreAccountRead()
     delete configs.posthog
     expect((await h.app().request('/connections/complete', body)).status).toBe(409)
     expect(h.wasDeleted()).toBe(true)
     expect(await pendingConnections().countDocuments({ teamId: team })).toBe(0)
     expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('refuses another account on completion and never deletes it', async () => {
+    const h = harness({ posthog: 'ac_posthog' })
+    const body = post(await begin(h))
+
+    h.setAccountOwner(other)
+    expect((await h.app().request('/connections/complete', body)).status).toBe(400)
+    expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+    expect(await pendingConnections().countDocuments({ teamId: team })).toBe(1)
+    expect(h.wasDeleted()).toBe(false)
+  })
+
+  test('does not revoke an adopted account even when an invalid link returns its ID', async () => {
+    const h = harness({ posthog: 'ac_posthog' })
+
+    expect((await h.app().request('/connections/complete', post(await begin(h)))).status).toBe(200)
+    h.setUnexpectedLink({
+      connected_account_id: 'ca_fixture',
+      redirect_url: 'https://example.test/invalid',
+    })
+    const refused = await h
+      .app()
+      .request('/connections/start-personal-key', post({ toolkit: 'posthog' }))
+
+    expect(refused.status).toBe(503)
+    expect(h.wasDeleted()).toBe(false)
+    expect(await composioConnections().countDocuments({ teamId: team })).toBe(1)
   })
 
   test('the old callback and completion filters cannot claim a hosted key attempt', async () => {

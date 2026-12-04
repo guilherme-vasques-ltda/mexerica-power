@@ -100,6 +100,8 @@ export async function reconnectComposioId(args: {
 
 export async function activeComposioAccount(request: Request, connection: ComposioConnection) {
   const account = await request<{
+    id?: unknown
+    alias?: unknown
     status?: string
     user_id?: string
     toolkit?: { slug?: string }
@@ -264,6 +266,8 @@ export async function composioNameSource(service: string, userId: string) {
 export async function verifiedComposioAccount(request: Request, pending: PendingConnection) {
   if (pending.personalKey) await requirePersonalKeyMasking(request)
   const account = await request<{
+    id?: unknown
+    alias?: unknown
     status?: string
     user_id?: string
     toolkit?: { slug?: string }
@@ -275,7 +279,9 @@ export async function verifiedComposioAccount(request: Request, pending: Pending
     account.status !== 'ACTIVE' ||
     account.user_id !== composioUserIdFor(pending.teamId, pending.userId) ||
     account.toolkit?.slug !== pending.toolkit ||
-    account.auth_config?.id !== pending.authConfigId
+    account.auth_config?.id !== pending.authConfigId ||
+    (pending.personalKeyAlias !== undefined &&
+      (account.id !== pending.composioAccountId || account.alias !== pending.personalKeyAlias))
   ) {
     return null
   }

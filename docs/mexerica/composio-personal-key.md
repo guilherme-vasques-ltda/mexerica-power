@@ -8,7 +8,7 @@ O recurso vem desligado. Em ambientes em que o catálogo e o retorno HTTPS já e
 
 A chave de projeto do servidor precisa permitir ler `/org/project/config`, sem permissão de alterar configurações. O Composio não oferece uma leitura atômica que condicione o GET da conta ao mascaramento: mantenha o mascaramento ligado enquanto o fluxo estiver disponível e drene-o antes de alterar a configuração no fornecedor.
 
-Se o início da conexão tiver resultado incerto, o servidor não repete a criação. Ele guarda uma referência aleatória da tentativa, lista contas com mascaramento ativo e revoga apenas a conta que corresponde à referência, ao serviço, à configuração e ao titular. Uma página sem correspondência não comprova ausência: a tentativa fica reservada para nova verificação. Uma tentativa antiga sem referência requer conciliação pelo operador; não desvincule uma conta só por pertencer ao mesmo titular.
+Se o início da conexão tiver resultado incerto, o servidor não repete a criação. Ele guarda uma referência aleatória da tentativa, lista contas com mascaramento ativo e revoga apenas a conta que corresponde à referência, ao serviço, à configuração e ao titular. Antes de revogar uma tentativa, verifica novamente a titularidade e preserva contas que já foram adotadas. Uma busca sem correspondência não comprova ausência: a tentativa fica reservada para nova verificação. Uma tentativa antiga sem referência requer conciliação pelo operador; não desvincule uma conta só por pertencer ao mesmo titular.
 
 Esta etapa permite cadastrar e revogar a conexão, **não** usá-la em bots. O servidor bloqueia execução para essas contas mesmo com uma política de todas as ações. PostHog ainda precisa do vínculo de projeto; Brave Search, do conjunto de operações permitidas.
 

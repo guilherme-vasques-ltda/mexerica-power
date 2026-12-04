@@ -118,6 +118,37 @@ export async function findPersonalKeyAttemptAccount(
   }
 }
 
+export async function permitsAttemptRevocation(
+  request: Request,
+  pending: PendingConnection,
+  userId: string,
+) {
+  if (!pending.personalKey && !pending.projectCandidate) return true
+  await requirePersonalKeyMasking(request)
+  const account = await request<{
+    id?: unknown
+    alias?: unknown
+    user_id?: unknown
+    toolkit?: { slug?: unknown }
+    auth_config?: { id?: unknown }
+  }>('GET', `/connected_accounts/${encodeURIComponent(pending.composioAccountId)}`).catch(
+    (error: unknown) => {
+      if (upstreamStatusOf(error) === 404) return null
+      throw redactPersonalKeyError(error)
+    },
+  )
+
+  if (account === null) return 'absent' as const
+
+  return (
+    account?.id === pending.composioAccountId &&
+    account.user_id === userId &&
+    account.toolkit?.slug === pending.toolkit &&
+    account.auth_config?.id === pending.authConfigId &&
+    (!pending.personalKeyAlias || account.alias === pending.personalKeyAlias)
+  )
+}
+
 export async function preparedPersonalKeyConfig(
   request: Request,
   toolkit: PersonalKeyToolkit,
