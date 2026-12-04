@@ -7,7 +7,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { connectionPolicyWrite, decideConnectionAction, policyFromWrite } from './connection-policy'
-import { readMcpBody } from './connection-policy-mcp'
+import { mcpBodyCallsTool } from './connection-policy-mcp'
 import { createConnectionPolicyRoutes } from './connection-policy-routes'
 import {
   authorizeConnectionDispatch,
@@ -365,15 +365,29 @@ test('reads tool calls out of MCP bodies, batches included, and distrusts unread
   const body = (value: unknown) => new TextEncoder().encode(JSON.stringify(value))
   const text = (value: string) => new TextEncoder().encode(value)
 
-  expect(readMcpBody(body({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))?.callsTool).toBe(false)
-  expect(readMcpBody(body({ jsonrpc: '2.0', id: 1, method: 'tools/call' }))?.callsTool).toBe(true)
-  expect(
-    readMcpBody(body([{ method: 'tools/list' }, { method: 'tools/call', id: 2 }]))?.callsTool,
-  ).toBe(true)
-  expect(readMcpBody(text('{not json'))).toBeNull()
-  expect(readMcpBody(body([1]))).toBeNull()
-  const duplicated = readMcpBody(text('{"method":"tools/call","id":1,"method":"tools/list"}'))
+  expect(mcpBodyCallsTool(body({ jsonrpc: '2.0', id: 1, method: 'tools/list' }))).toBe(false)
+  expect(mcpBodyCallsTool(body({ jsonrpc: '2.0', id: 1, method: 'tools/call' }))).toBe(true)
+  expect(mcpBodyCallsTool(body([{ method: 'tools/list' }, { method: 'tools/call', id: 2 }]))).toBe(
+    true,
+  )
+  expect(mcpBodyCallsTool(text('{not json'))).toBeNull()
+  expect(mcpBodyCallsTool(body([1]))).toBeNull()
+  expect(mcpBodyCallsTool(text('\uFEFF{"method":"tools/list"}'))).toBeNull()
+})
 
-  expect(duplicated?.callsTool).toBe(false)
-  expect(new TextDecoder().decode(duplicated?.checked)).toBe('{"method":"tools/list","id":1}')
+test('a key named twice anywhere makes the body unreadable', () => {
+  const text = (value: string) => new TextEncoder().encode(value)
+
+  expect(mcpBodyCallsTool(text('{"method":"tools/call","id":1,"method":"tools/list"}'))).toBeNull()
+  expect(mcpBodyCallsTool(text('{"method":"tools/list","me\\u0074hod":"tools/call"}'))).toBeNull()
+  expect(
+    mcpBodyCallsTool(text('[{"method":"tools/list","params":{"a":1,"b":{"a":2},"a":3}}]')),
+  ).toBeNull()
+  expect(
+    mcpBodyCallsTool(
+      text(
+        '[{"method":"tools/list","params":{"a":[{"a":1},{"a":2}],"s":"\\"a\\":"}},{"id":9007199254740993}]',
+      ),
+    ),
+  ).toBe(false)
 })

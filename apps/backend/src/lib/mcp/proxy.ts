@@ -124,12 +124,10 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     }
 
     const method = c.req.method.toUpperCase()
-    const body = await enforceMcpConnectionPolicy(
-      teamId,
-      c.get('agent'),
-      serverObjectId.toHexString(),
-      method === 'POST' ? await readBoundedBody(c.req.raw, MAX_PROXY_BODY_BYTES) : undefined,
-    )
+    const body =
+      method === 'POST' ? await readBoundedBody(c.req.raw, MAX_PROXY_BODY_BYTES) : undefined
+
+    await enforceMcpConnectionPolicy(teamId, c.get('agent'), serverObjectId.toHexString(), body)
 
     let upstream: Response
 
@@ -148,7 +146,7 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     }
 
     if (upstream.status >= 300 && upstream.status < 400) {
-      await upstream.body?.cancel().catch(() => {})
+      await upstream.body?.cancel().catch(() => undefined)
       throw new AppError(
         502,
         'upstream_redirect_blocked',

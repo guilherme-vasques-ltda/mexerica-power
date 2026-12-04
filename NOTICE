@@ -641,6 +641,7 @@ Inherited files modified to check each Bot's permissions on a connection before 
 call reaches it, and to edit those permissions in the Bot's details:
 
 - apps/backend/src/index-app.ts
+- apps/backend/src/lib/agent/tools-sessions.test.ts
 - apps/backend/src/lib/agent/tools-sessions.ts
 - apps/backend/src/lib/mcp/proxy.test.ts
 - apps/backend/src/lib/mcp/proxy.ts
