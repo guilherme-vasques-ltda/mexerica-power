@@ -167,3 +167,25 @@ export async function composioNameSource(service: string, userId: string) {
       })),
   }
 }
+
+/** The account Composio holds for this attempt, when it is active and exactly the one asked for. */
+export async function verifiedComposioAccount(request: Request, pending: PendingConnection) {
+  const account = await request<{
+    status?: string
+    user_id?: string
+    toolkit?: { slug?: string }
+    auth_config?: { id?: string }
+    state?: { val?: { displayName?: unknown } }
+  }>('GET', `/connected_accounts/${encodeURIComponent(pending.composioAccountId)}`)
+
+  if (
+    account.status !== 'ACTIVE' ||
+    account.user_id !== composioUserIdFor(pending.teamId, pending.userId) ||
+    account.toolkit?.slug !== pending.toolkit ||
+    account.auth_config?.id !== pending.authConfigId
+  ) {
+    return null
+  }
+
+  return { identity: displayIdentity(account) }
+}
