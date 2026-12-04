@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 import UIKit
 
@@ -380,6 +381,8 @@ struct HomeView: View {
             store.select(team: team)
         }
         .onChange(of: store?.selectedTeam?.id) { _, teamID in
+            // Another team, or none left: the old team's questions leave the badge and the detail.
+            if inbox?.teamId != teamID { inbox = nil }
             Analytics.shared.screen(page.rawValue, teamID: teamID)
         }
         // The widgets show what the Bots page shows, written whenever it changes (#5803).
