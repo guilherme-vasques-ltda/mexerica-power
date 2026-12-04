@@ -65,7 +65,7 @@ export function createComposioConnectionStore(
 
       await pendingConnections().replaceOne(
         { _id: pending._id },
-        { ...rest, expiresAt: new Date(0) },
+        { ...rest, expiresAt: new Date() },
         { upsert: true },
       )
     }
@@ -201,7 +201,10 @@ export function createComposioConnectionStore(
     if (!pending) {
       throw new AppError(404, 'composio_connection_not_ready', 'No connection is waiting')
     }
-    const verified = await verifiedAccount(pending)
+    const verified = await verifiedAccount(pending).catch(async (error: unknown) => {
+      await pendingConnections().insertOne(pending)
+      throw error
+    })
 
     if (!verified) {
       await revokeLater(pending)

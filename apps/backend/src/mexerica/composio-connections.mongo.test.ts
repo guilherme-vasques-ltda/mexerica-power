@@ -33,6 +33,7 @@ type Account = {
 let accounts = new Map<string, Account>()
 let deleted: string[] = []
 let failDeletes = false
+let failGets = false
 let nextAccount = 0
 let linkHost = 'connect.composio.dev'
 let identityForNext: string | undefined
@@ -74,6 +75,7 @@ const request = <T>(method: string, path: string, body?: unknown): Promise<T> =>
     }
     const account = accounts.get(id)
 
+    if (failGets) return Promise.reject(new AppError(502, 'composio_request_failed', 'down'))
     if (!account) {
       return Promise.reject(
         new AppError(404, 'composio_request_failed', 'missing', { upstreamStatus: 404 }),
@@ -181,6 +183,7 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     accounts = new Map()
     deleted = []
     failDeletes = false
+    failGets = false
     linkHost = 'connect.composio.dev'
     identityForNext = undefined
     await composioConnections().deleteMany({ teamId: team })
@@ -387,7 +390,9 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
 
     await db()
       .collection('mexerica_composio_connection_pending')
-      .updateOne({ _id: abandoned.state } as never, { $set: { expiresAt: new Date(0) } })
+      .updateOne({ _id: abandoned.state } as never, {
+        $set: { expiresAt: new Date(Date.now() - 1_000) },
+      })
     await connect(bob, 'airtable')
     expect(deleted).toContain(abandoned.accountId)
 
@@ -436,7 +441,9 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     const abandoned = await connect(alice, 'notion')
     const pending = db().collection('mexerica_composio_connection_pending')
 
-    await pending.updateOne({ _id: abandoned.state } as never, { $set: { expiresAt: new Date(0) } })
+    await pending.updateOne({ _id: abandoned.state } as never, {
+      $set: { expiresAt: new Date(Date.now() - 1_000) },
+    })
     failDeletes = true
     await connect(bob, 'airtable')
     expect(await pending.countDocuments({ _id: abandoned.state } as never)).toBe(1)
@@ -464,5 +471,24 @@ describe.skipIf(!mongoEnabled)('catalog connections (C2) with MongoDB', () => {
     expect(statuses.sort()).toEqual([200, 409])
     expect(await composioConnections().countDocuments({ userId: alice, teamId: team })).toBe(1)
     expect(deleted).toContain(first.accountId)
+  })
+  test('Composio down while finishing keeps the attempt to retry, and a failed revoke stays retryable', async () => {
+    const flow = await connect(alice, 'notion')
+
+    failGets = true
+    expect((await complete(flow.app, flow.state, flow.code)).status).toBeGreaterThanOrEqual(500)
+    failGets = false
+    expect((await complete(flow.app, flow.state, flow.code)).status).toBe(200)
+
+    const unfinished = await connect(alice, 'airtable', { activate: false })
+
+    failDeletes = true
+    expect((await complete(unfinished.app, unfinished.state, unfinished.code)).status).toBe(400)
+    const kept = await db()
+      .collection<{ expiresAt: Date }>('mexerica_composio_connection_pending')
+      .findOne({ _id: unfinished.state } as never)
+
+    expect(kept?.expiresAt.getTime()).toBeGreaterThan(Date.now() - 60_000)
+    expect(kept?.expiresAt.getTime()).toBeLessThanOrEqual(Date.now())
   })
 })
