@@ -378,6 +378,12 @@ Additional inherited file modified to mount the connection names API:
 
 - apps/backend/src/routes/teams.ts
 
+Additional inherited files modified to show and rename connection names in the
+Desktop:
+
+- apps/desktop/src/views/settings/McpServerCard.tsx
+- apps/desktop/src/views/settings/McpServersSection.tsx
+
 Additional inherited files modified to disable direct Google OAuth by default:
 
 - apps/backend/src/lib/personal-credentials/google.ts
