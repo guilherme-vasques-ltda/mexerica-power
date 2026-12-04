@@ -124,7 +124,9 @@ export async function permitsAttemptRevocation(
   userId: string,
 ) {
   if (!pending.personalKey && !pending.projectCandidate) return true
+  if (!pending.personalKeyAlias) return false
   await requirePersonalKeyMasking(request)
+  const absent = Symbol()
   const account = await request<{
     id?: unknown
     alias?: unknown
@@ -133,19 +135,19 @@ export async function permitsAttemptRevocation(
     auth_config?: { id?: unknown }
   }>('GET', `/connected_accounts/${encodeURIComponent(pending.composioAccountId)}`).catch(
     (error: unknown) => {
-      if (upstreamStatusOf(error) === 404) return null
+      if (upstreamStatusOf(error) === 404) return absent
       throw redactPersonalKeyError(error)
     },
   )
 
-  if (account === null) return 'absent' as const
+  if (account === absent) return 'absent' as const
 
   return (
     account?.id === pending.composioAccountId &&
     account.user_id === userId &&
     account.toolkit?.slug === pending.toolkit &&
     account.auth_config?.id === pending.authConfigId &&
-    (!pending.personalKeyAlias || account.alias === pending.personalKeyAlias)
+    account.alias === pending.personalKeyAlias
   )
 }
 

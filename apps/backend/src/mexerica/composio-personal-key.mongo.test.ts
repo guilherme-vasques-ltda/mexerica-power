@@ -33,6 +33,8 @@ function harness(configs: PersonalKeyConfigs = {}) {
   let accountOwner = owner
   let accountAlias: unknown
   let returnError = false
+  let nullAccount = false
+  let onAccountRead: (() => Promise<unknown>) | undefined
   let linkStatus = 200
   let masking: unknown = true
   let deleted = false
@@ -90,8 +92,9 @@ function harness(configs: PersonalKeyConfigs = {}) {
     if (returnError) {
       return Promise.reject(new AppError(400, 'composio_request_failed', marker))
     }
+    if (nullAccount) return Promise.resolve(null as T)
 
-    return Promise.resolve({
+    const account = {
       id: 'ca_fixture',
       alias: accountAlias,
       status: 'ACTIVE',
@@ -99,7 +102,9 @@ function harness(configs: PersonalKeyConfigs = {}) {
       toolkit: { slug: accountConfig.slice(3) },
       auth_config: { id: accountConfig },
       state: { val: { displayName: marker, api_key: 'sk-f...' } },
-    } as T)
+    } as T
+
+    return onAccountRead ? onAccountRead().then(() => account) : Promise.resolve(account)
   }
   const store = createComposioConnectionStore({
     request,
@@ -155,6 +160,12 @@ function harness(configs: PersonalKeyConfigs = {}) {
     },
     restoreAccountRead: () => {
       returnError = false
+    },
+    setNullAccount: () => {
+      nullAccount = true
+    },
+    onAccountRead: (callback: () => Promise<unknown>) => {
+      onAccountRead = callback
     },
     failLink: (status: number) => {
       linkStatus = status
@@ -327,6 +338,40 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Composio hosted personal key', (
     expect(refused.status).toBe(503)
     expect(h.wasDeleted()).toBe(false)
     expect(await composioConnections().countDocuments({ teamId: team })).toBe(1)
+  })
+
+  test('a null account or legacy reservation without alias is not proof of absence', async () => {
+    const h = harness({ posthog: 'ac_posthog' })
+    const { state } = await begin(h)
+
+    h.setNullAccount()
+    await pendingConnections().updateOne({ _id: state }, { $set: { expiresAt: new Date(0) } })
+    await h.sweep()
+    expect(await pendingConnections().findOne({ _id: state })).not.toBeNull()
+    const before = h.calls.length
+
+    await pendingConnections().updateOne(
+      { _id: state },
+      { $unset: { personalKeyAlias: '' }, $set: { nextAttemptAt: new Date(0) } },
+    )
+    await h.sweep()
+    expect(await pendingConnections().findOne({ _id: state })).not.toBeNull()
+    expect(h.calls).toHaveLength(before)
+    expect(h.wasDeleted()).toBe(false)
+  })
+
+  test('a stale sweeper cannot clear a newer claim or revoke the account', async () => {
+    const h = harness({ posthog: 'ac_posthog' })
+    const { state } = await begin(h)
+    const newerClaim = new Date(Date.now() + 300_001)
+
+    h.onAccountRead(() =>
+      pendingConnections().updateOne({ _id: state }, { $set: { revokingAt: newerClaim } }),
+    )
+    await pendingConnections().updateOne({ _id: state }, { $set: { expiresAt: new Date(0) } })
+    await h.sweep()
+    expect((await pendingConnections().findOne({ _id: state }))?.revokingAt).toEqual(newerClaim)
+    expect(h.wasDeleted()).toBe(false)
   })
 
   test('the old callback and completion filters cannot claim a hosted key attempt', async () => {
