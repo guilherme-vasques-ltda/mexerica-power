@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useSyncExternalStore } from 'react'
 
 import { api } from '../../api'
 import { parseAtlasError } from '../../api/errors'
@@ -102,33 +102,63 @@ export function useRemoveCatalogConnection(teamId: string) {
   )
 }
 
+// Choices still waiting for the member, by team, so a return for another team is kept until
+// that team's page asks, the member decides, or the flow expires in the main process.
+const waitingByTeam = new Map<string, string[]>()
+const waitingListeners = new Set<() => void>()
+let waitingVersion = 0
+
+function setTeamWaiting(teamId: string, update: (states: string[]) => string[]) {
+  const next = update(waitingByTeam.get(teamId) ?? [])
+
+  if (next.length > 0) waitingByTeam.set(teamId, next)
+  else waitingByTeam.delete(teamId)
+  waitingVersion += 1
+  for (const listener of waitingListeners) listener()
+}
+
+function subscribeWaiting(listener: () => void) {
+  waitingListeners.add(listener)
+
+  return () => {
+    waitingListeners.delete(listener)
+  }
+}
+
 /**
  * Listens for the browser coming back. Returns the state waiting for the member's choice when
  * Composio connected another account than the one being reconnected. A return for a flow
- * another team started is left to that team's page.
+ * another team started waits for that team's page.
  */
 export function useCatalogConnectionReturn(teamId: string, enabled: boolean) {
-  const [waiting, setWaiting] = useState<{ teamId: string; state: string } | null>(null)
-  const otherAccount = waiting?.teamId === teamId ? waiting.state : null
+  useSyncExternalStore(subscribeWaiting, () => waitingVersion)
+  const otherAccount = waitingByTeam.get(teamId)?.[0] ?? null
 
   useEffect(() => {
     if (!enabled) return
     const handle = (result: CatalogConnectionResult) => {
-      if (result.teamId !== undefined && result.teamId !== teamId) return
+      const owner = result.teamId ?? teamId
+      const reason = 'connection' in result ? null : catalogConnectError(result.error)
+
+      if (reason === 'other_account' && result.state) {
+        const { state } = result
+
+        setTeamWaiting(owner, (states) => (states.includes(state) ? states : [...states, state]))
+      }
+      if (owner !== teamId) return
       void refreshCatalog(teamId)
       if ('connection' in result) {
         toast.success(t('{name} connected', { name: result.connection.displayName }))
-
-        return
+      } else if (reason && reason !== 'other_account') {
+        showConnectError(reason)
       }
-      const reason = catalogConnectError(result.error)
-
-      if (reason === 'other_account' && result.state) setWaiting({ teamId, state: result.state })
-      else if (reason !== 'other_account') showConnectError(reason)
     }
 
     return api.onCatalogConnectionDeepLink(handle)
   }, [enabled, teamId])
+
+  const done = (state: string) =>
+    setTeamWaiting(teamId, (states) => states.filter((s) => s !== state))
 
   return {
     otherAccount,
@@ -136,7 +166,7 @@ export function useCatalogConnectionReturn(teamId: string, enabled: boolean) {
       if (!otherAccount) return
       const state = otherAccount
 
-      setWaiting(null)
+      done(state)
       const result = await api.atlasCatalogConnectionAsNew(state)
 
       void refreshCatalog(teamId)
@@ -149,8 +179,9 @@ export function useCatalogConnectionReturn(teamId: string, enabled: boolean) {
       }
     },
     discard: () => {
-      if (otherAccount) void api.atlasForgetCatalogConnection(otherAccount)
-      setWaiting(null)
+      if (!otherAccount) return
+      void api.atlasForgetCatalogConnection(otherAccount)
+      done(otherAccount)
     },
   }
 }
