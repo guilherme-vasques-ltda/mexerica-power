@@ -11,7 +11,7 @@ import type {
   ConnectionPolicy,
   ConnectionPolicyMode,
 } from './connection-policy'
-import type { Collection, ObjectId } from 'mongodb'
+import type { ClientSession, Collection, ObjectId } from 'mongodb'
 
 /** One bot and one connection, both by stable id in one team. */
 export type ConnectionPair = { teamId: string; botId: string; connection: string }
@@ -64,23 +64,28 @@ const pairFilter = ({ teamId, botId, connection }: ConnectionPair) => ({
 const isDuplicateKey = (error: unknown) =>
   typeof error === 'object' && error !== null && (error as { code?: unknown }).code === 11000
 
-export const mongoConnectionPolicyStore: ConnectionPolicyStore = {
+/** Creates the pair index; call before a transaction, where an index cannot be created. */
+export const ensureConnectionPolicyIndexes = () => ensureIndexes()
+
+/** The store, optionally inside a transaction so its writes commit with others or not at all. */
+export const connectionPolicyStoreIn = (session?: ClientSession): ConnectionPolicyStore => ({
   async read(pair) {
     const doc = await collection().findOne(pairFilter(pair), {
       projection: { mode: 1, effects: 1, revision: 1 },
+      session,
     })
 
     return doc && { mode: doc.mode, effects: doc.effects, revision: doc.revision }
   },
 
   async save(pair, policy, expectedRevision, actor) {
-    await ensureIndexes()
+    if (!session) await ensureIndexes()
     const next = { ...policy, revision: expectedRevision + 1 }
     const fields = { ...next, updatedBy: actor, updatedAt: new Date() }
 
     if (expectedRevision === 0) {
       try {
-        await collection().insertOne({ ...pairFilter(pair), ...fields })
+        await collection().insertOne({ ...pairFilter(pair), ...fields }, { session })
       } catch (error) {
         if (isDuplicateKey(error)) return null
         throw error
@@ -91,11 +96,14 @@ export const mongoConnectionPolicyStore: ConnectionPolicyStore = {
     const result = await collection().updateOne(
       { ...pairFilter(pair), revision: expectedRevision },
       { $set: fields },
+      { session },
     )
 
     return result.matchedCount ? next : null
   },
-}
+})
+
+export const mongoConnectionPolicyStore: ConnectionPolicyStore = connectionPolicyStoreIn()
 
 const DENIALS = {
   not_granted: 'This connection is not enabled for this bot. Ask its owner to enable it.',

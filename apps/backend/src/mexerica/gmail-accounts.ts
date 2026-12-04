@@ -5,10 +5,13 @@ import { db, withTransaction } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { personalCredentials } from '@/models'
 
+import { personalNameSource } from './connection-name-sources'
+import { connectionNames } from './connection-names'
+import { gmailDisplayNames, gmailGenericEnabled } from './gmail-generic'
 import { gmailNameKey, normalizeGmailName } from './gmail-policy'
 
-import type { ClientSession, Filter } from 'mongodb'
 import type { PersonalCredential } from '@/models'
+import type { ClientSession, Filter } from 'mongodb'
 
 type Legacy = { teamId: string; accountId: string | null; frozenAt: Date }
 type OwnerState = { _id: string; revision: number; legacy?: Legacy[] }
@@ -106,6 +109,22 @@ export async function saveScopedGmail(
 }
 
 export async function gmailAccountSummaries(userId: string, teamId: string) {
+  if (gmailGenericEnabled()) {
+    const [names, rows] = await Promise.all([
+      gmailDisplayNames(userId),
+      personalCredentials()
+        .find(scope(userId, teamId), { projection: { login: 1 } })
+        .sort({ createdAt: 1, _id: 1 })
+        .toArray(),
+    ])
+
+    return rows.map(({ _id, login }) => ({
+      id: _id.toHexString(),
+      login,
+      displayName: names.get(_id.toHexString()) ?? login,
+    }))
+  }
+
   const summaries = (rows: Account[]) =>
     rows
       .filter((row) => row.teamId === teamId)
@@ -161,6 +180,12 @@ export async function renameGmailAccount(
   const name = normalizeGmailName(input)
   const _id = ObjectId.createFromHexString(id)
 
+  if (gmailGenericEnabled()) {
+    await renameGenericGmail(userId, teamId, _id, name)
+
+    return
+  }
+
   await withGmailOwner(userId, async (session) => {
     await lockedOwner(userId, session)
     const rows = await personalCredentials()
@@ -191,6 +216,41 @@ export async function renameGmailAccount(
     )
   })
 }
+
+/** An older app renames on the generic names; it sends no revision, so the current one is used. */
+async function renameGenericGmail(userId: string, teamId: string, _id: ObjectId, name: string) {
+  const owned = await personalCredentials().findOne(
+    { ...scope(userId, teamId), _id },
+    { projection: { _id: 1 } },
+  )
+  const source = personalNameSource('gmail', userId)
+
+  if (!owned || !source) throw new AppError(404, 'not_found', 'Gmail account not found')
+  const nameScope = `personal:${userId}:gmail`
+  const current = (await connectionNames(nameScope, source.label, source.load)).find(
+    (row) => row.id === id(_id),
+  )
+
+  if (!current) throw new AppError(404, 'not_found', 'Gmail account not found')
+  try {
+    await connectionNames(nameScope, source.label, source.load, {
+      id: current.id,
+      name,
+      revision: current.revision,
+    })
+  } catch (error) {
+    if (error instanceof AppError && error.code === 'connection_name_unavailable') {
+      throw new AppError(
+        409,
+        'gmail_name_in_use',
+        'You already use this name for another Gmail account',
+      )
+    }
+    throw error
+  }
+}
+
+const id = (value: ObjectId) => value.toHexString()
 
 export async function removeGmailAccountMetadata(userId: string) {
   await owners().deleteOne({ _id: userId })

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.model
 
 import ai.nuphos.android.R
@@ -7,10 +8,10 @@ import java.time.Instant
 /** How a sign-in session is labelled. Matches Desktop's signInSessionsPresentation.ts. */
 object SignInSessions {
     private val apps = mapOf(
-        "nuphos-desktop" to "Nuphos Desktop",
-        "nuphos-ios" to "Nuphos for iOS",
-        "nuphos-android" to "Nuphos for Android",
-        "nuphos-cli" to "Nuphos CLI",
+        "nuphos-desktop" to "Mexerica Desktop",
+        "nuphos-ios" to "Mexerica for iOS",
+        "nuphos-android" to "Mexerica for Android",
+        "nuphos-cli" to "Mexerica CLI",
     )
     private val webSignIn = Regex("^(node|undici)\\b", RegexOption.IGNORE_CASE)
     private val browsers = listOf(
