@@ -1,6 +1,6 @@
 # Conexão por chave no catálogo Composio
 
-PostHog e Brave Search usam o [Connect Link hospedado](https://docs.composio.dev/docs/tools-direct/authenticating-tools#hosted-authentication-connect-link). A pessoa digita a chave somente no formulário HTTPS do Composio. O Mexerica não recebe o valor; guarda apenas as referências da conexão após verificar que ela está ativa e pertence ao titular, ao serviço e à configuração esperados.
+PostHog e Brave Search usam o [Connect Link hospedado](https://docs.composio.dev/docs/tools-direct/authenticating-tools#hosted-authentication-connect-link). A pessoa digita a chave somente no formulário HTTPS do Composio. A [API de contas do Composio mascara credenciais na resposta](https://docs.composio.dev/docs/security/token-custody#default-redaction-is-an-api-boundary), inclusive para configurações próprias. O Mexerica não usa nem armazena esses campos: guarda apenas as referências da conexão após verificar que ela está ativa e pertence ao titular, ao serviço e à configuração esperados.
 
 ## Estado padrão e preparo
 
@@ -12,4 +12,6 @@ Esta etapa permite cadastrar e revogar a conexão, **não** usá-la em bots. O s
 
 O servidor anuncia `composioHostedPersonalKey` como lista de serviços preparados localmente em `GET /composio-catalog/capabilities`. A presença é necessária para oferecer o fluxo, não garante que a configuração remota esteja válida. `POST /start-personal-key` na rota de conexões da equipe recebe somente `toolkit` e, opcionalmente, `reconnect`, com sessão do titular. O retorno e a conclusão usam o contrato já existente.
 
-Um cliente novo não oferece o fluxo se a capacidade estiver ausente (servidor antigo ou configuração desligada); o `/start` existente não abre conexões por chave. Clientes antigos mantêm os fluxos anteriores dos demais serviços. Antes de reverter para um servidor que ainda aceite despacho genérico dessas contas, revogue as conexões desta etapa: uma versão antiga não conhece o bloqueio novo.
+Um cliente novo não oferece o fluxo se a capacidade estiver ausente (servidor antigo ou configuração desligada); o `/start` existente não abre conexões por chave. Clientes antigos mantêm os fluxos anteriores dos demais serviços. Pendências por chave usam um campo de conclusão que a versão antiga não pode adotar.
+
+Não sirva esse catálogo ao mesmo tempo com uma versão que ainda aceite despacho genérico dessas contas. Antes de reverter para ela, desabilite novos inícios, drene as requisições, confirme a revogação das pendências e das contas já criadas no Composio e só então roteie tráfego para a versão antiga. Essa versão não conhece o bloqueio de despacho novo.

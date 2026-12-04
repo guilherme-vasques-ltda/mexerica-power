@@ -1,8 +1,9 @@
 import { AppError } from '@/lib/errors'
 
-import type { Request } from './composio-connections'
+import type { PendingConnection, Request } from './composio-connections'
 
 const toolkits = ['posthog', 'brave_search'] as const
+
 export type PersonalKeyToolkit = (typeof toolkits)[number]
 export type PersonalKeyConfigs = Partial<Record<PersonalKeyToolkit, string | undefined>>
 
@@ -24,11 +25,19 @@ export const configuredPersonalKeyToolkits = (configs: PersonalKeyConfigs = {}) 
 export const personalKeyNeedsSetup = () =>
   new AppError(409, 'composio_service_needs_setup', 'This service needs setup before connecting')
 
+const upstreamStatusOf = (error: unknown) =>
+  error instanceof AppError
+    ? (error.details as { upstreamStatus?: number } | undefined)?.upstreamStatus
+    : undefined
+
+export function definitivePersonalKeyRefusal(error: unknown) {
+  const status = upstreamStatusOf(error)
+
+  return status !== undefined && [400, 401, 403, 404, 422, 429].includes(status)
+}
+
 export function redactPersonalKeyError(error: unknown) {
-  const upstreamStatus =
-    error instanceof AppError
-      ? (error.details as { upstreamStatus?: unknown } | undefined)?.upstreamStatus
-      : undefined
+  const upstreamStatus = upstreamStatusOf(error)
 
   return new AppError(
     upstreamStatus === 429 ? 429 : 502,
@@ -50,12 +59,8 @@ export async function preparedPersonalKeyConfig(
     status?: string
     is_composio_managed?: boolean
   }>('GET', `/auth_configs/${encodeURIComponent(id)}`).catch((error: unknown) => {
-    const redacted = redactPersonalKeyError(error)
-
-    if ((redacted.details as { upstreamStatus?: number } | undefined)?.upstreamStatus === 404) {
-      throw personalKeyNeedsSetup()
-    }
-    throw redacted
+    if (upstreamStatusOf(error) === 404) throw personalKeyNeedsSetup()
+    throw redactPersonalKeyError(error)
   })
 
   if (
@@ -69,4 +74,22 @@ export async function preparedPersonalKeyConfig(
   }
 
   return id
+}
+
+export function requirePersonalKeyConfig(configs: PersonalKeyConfigs, toolkit: string) {
+  if (!personalKeyToolkit(toolkit)) throw personalKeyNeedsSetup()
+  const id = configuredPersonalKeyId(configs, toolkit)
+
+  if (!id) throw personalKeyNeedsSetup()
+
+  return { toolkit, id }
+}
+
+export function canCompletePersonalKey(configs: PersonalKeyConfigs, pending: PendingConnection) {
+  return (
+    !waitsForRestrictedDispatch(pending.toolkit) ||
+    (pending.personalKey === true &&
+      personalKeyToolkit(pending.toolkit) &&
+      configuredPersonalKeyId(configs, pending.toolkit) === pending.authConfigId)
+  )
 }

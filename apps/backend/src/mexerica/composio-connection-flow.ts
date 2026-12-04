@@ -8,7 +8,7 @@ import { AppError } from '@/lib/errors'
 
 import { createComposioCatalog } from './composio-catalog'
 import { composioRevoker } from './composio-connection-revoke'
-import { adoptSlot, markMemberRemoved, releaseSlot, reserveSlot } from './composio-connection-slots'
+import { adoptSlot, releaseSlot, reserveSlot } from './composio-connection-slots'
 import {
   EXPIRED_SWEEP_BATCH,
   PENDING_TTL_MS,
@@ -24,11 +24,12 @@ import {
   verifiedComposioAccount,
 } from './composio-connections'
 import {
-  configuredPersonalKeyId,
+  canCompletePersonalKey,
+  definitivePersonalKeyRefusal,
   personalKeyNeedsSetup,
-  personalKeyToolkit,
   preparedPersonalKeyConfig,
   redactPersonalKeyError,
+  requirePersonalKeyConfig,
   waitsForRestrictedDispatch,
 } from './composio-personal-key'
 
@@ -58,7 +59,7 @@ export function createComposioConnectionStore(
       throw redactPersonalKeyError(error)
     })
 
-  const { revokePending, retire, recordAccount } = composioRevoker(deleteAccount)
+  const { revokePending, retire, recordAccount, removeAll } = composioRevoker(deleteAccount)
 
   async function start(args: {
     teamId: string
@@ -77,10 +78,9 @@ export function createComposioConnectionStore(
       )
     }
     const { teamId, userId, toolkit, personalKey } = args
-    const personalToolkit = personalKey && personalKeyToolkit(toolkit) ? toolkit : undefined
-    const preparedId = personalToolkit && configuredPersonalKeyId(keyConfigs, personalToolkit)
+    const prepared = personalKey && requirePersonalKeyConfig(keyConfigs, toolkit)
 
-    if (personalKey ? !preparedId : waitsForRestrictedDispatch(toolkit)) {
+    if (!prepared && waitsForRestrictedDispatch(toolkit)) {
       throw personalKeyNeedsSetup()
     }
     await ready()
@@ -106,10 +106,9 @@ export function createComposioConnectionStore(
     if (service.authState !== (personalKey ? 'personal_key' : 'composio_managed')) {
       throw personalKeyNeedsSetup()
     }
-    const authConfigId =
-      personalToolkit && preparedId
-        ? await preparedPersonalKeyConfig(request, personalToolkit, preparedId)
-        : await authConfig(toolkit)
+    const authConfigId = prepared
+      ? await preparedPersonalKeyConfig(request, prepared.toolkit, prepared.id)
+      : await authConfig(toolkit)
     const state = randomBytes(32).toString('base64url')
     const openedAt = new Date()
     const expiresAt = new Date(openedAt.getTime() + PENDING_TTL_MS)
@@ -122,7 +121,7 @@ export function createComposioConnectionStore(
       serviceName: service.name,
       composioAccountId: '',
       authConfigId,
-      ...(personalKey ? { personalKey } : {}),
+      ...(personalKey ? { personalKey, codeHash: '' } : {}),
       ...(reconnectOf ? { reconnectOf } : {}),
       openedAt,
       expiresAt,
@@ -138,9 +137,10 @@ export function createComposioConnectionStore(
         callback_url: `${callbackUrl}?state=${state}`,
       },
     ).catch(async (error: unknown) => {
-      if (personalKey) throw redactPersonalKeyError(error)
-      await pendingConnections().deleteOne({ _id: state, composioAccountId: '' })
-      throw error
+      if (!personalKey || definitivePersonalKeyRefusal(error)) {
+        await pendingConnections().deleteOne({ _id: state, composioAccountId: '' })
+      }
+      throw personalKey ? redactPersonalKeyError(error) : error
     })
     const created = link.connected_account_id
     let opened: ReturnType<typeof connectLink> | undefined
@@ -177,12 +177,16 @@ export function createComposioConnectionStore(
     await ready()
     await revokePending({}, EXPIRED_SWEEP_BATCH)
     // Claimed, not removed: the account stays referenced until it is a connection or revoked.
+    const hash = sha256(args.code)
     const pending = await pendingConnections().findOneAndUpdate(
       {
         _id: args.state,
         teamId: args.teamId,
         userId: args.userId,
-        codeHash: sha256(args.code),
+        $or: [
+          { personalKey: { $ne: true }, codeHash: hash },
+          { personalKey: true, personalKeyCodeHash: hash },
+        ],
         composioAccountId: { $ne: '' },
         processing: { $ne: true },
         cancelled: { $ne: true },
@@ -196,12 +200,7 @@ export function createComposioConnectionStore(
     if (!pending) {
       throw new AppError(404, 'composio_connection_not_ready', 'No connection is waiting')
     }
-    if (
-      waitsForRestrictedDispatch(pending.toolkit) &&
-      (!pending.personalKey ||
-        !personalKeyToolkit(pending.toolkit) ||
-        configuredPersonalKeyId(keyConfigs, pending.toolkit) !== pending.authConfigId)
-    ) {
+    if (!canCompletePersonalKey(keyConfigs, pending)) {
       await retire(pending)
       throw personalKeyNeedsSetup()
     }
@@ -278,31 +277,6 @@ export function createComposioConnectionStore(
     }
     await deleteAccount(connection.composioAccountId)
     await composioConnections().deleteOne({ _id: connection._id })
-  }
-
-  async function removeAll(userId: string) {
-    const filter = { userId }
-
-    // The user is marked first, so no request still in flight takes a slot or adopts
-    // one; then attempts are stopped, and a late account is revoked by its start.
-    await markMemberRemoved(userId)
-    for (const row of await pendingConnections()
-      .find(filter, { projection: { _id: 1 } })
-      .toArray()) {
-      await pendingConnections().updateOne(
-        { _id: row._id },
-        { $set: { cancelled: true, expiresAt: new Date(0) } },
-      )
-    }
-    const rows = await composioConnections()
-      .find(filter, { projection: { composioAccountId: 1 } })
-      .toArray()
-
-    for (const row of rows) {
-      await deleteAccount(row.composioAccountId)
-      await composioConnections().deleteOne({ _id: row._id })
-    }
-    await revokePending(filter)
   }
 
   /** Revokes attempts that expired or were stopped; runs on a timer and on each request. */

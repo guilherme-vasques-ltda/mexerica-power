@@ -32,6 +32,7 @@ export type PendingConnection = {
   composioAccountId: string
   authConfigId: string
   personalKey?: true
+  personalKeyCodeHash?: string
   reconnectOf?: ObjectId
   codeHash?: string
   expiresAt: Date
@@ -151,14 +152,25 @@ export async function deleteComposioAccountWith(request: Request, accountId: str
 /** The browser's return: only mints the one-time code; the query's account id is never read. */
 export async function mintCompletionCode(state: string) {
   const code = randomBytes(24).toString('base64url')
+  const hash = sha256(code)
   const pending = await pendingConnections().findOneAndUpdate(
     {
       _id: state,
-      codeHash: { $exists: false },
       cancelled: { $ne: true },
       expiresAt: { $gt: new Date() },
+      $or: [
+        { personalKey: { $ne: true }, codeHash: { $exists: false } },
+        { personalKey: true, codeHash: '', personalKeyCodeHash: { $exists: false } },
+      ],
     },
-    { $set: { codeHash: sha256(code) } },
+    [
+      {
+        $set: {
+          codeHash: { $cond: ['$personalKey', '', hash] },
+          personalKeyCodeHash: { $cond: ['$personalKey', hash, '$$REMOVE'] },
+        },
+      },
+    ],
   )
 
   if (!pending) {

@@ -9,7 +9,7 @@ import { AppError, errorHandler } from '@/lib/errors'
 import { createCatalogActions } from './composio-actions'
 import { createComposioConnectionStore } from './composio-connection-flow'
 import { createComposioConnectionRoutes } from './composio-connection-routes'
-import { composioConnections, pendingConnections } from './composio-connections'
+import { composioConnections, pendingConnections, sha256 } from './composio-connections'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
 
 import type { PersonalKeyConfigs } from './composio-personal-key'
@@ -31,6 +31,7 @@ function harness(configs: PersonalKeyConfigs = {}) {
   let scheme = 'API_KEY'
   let accountConfig = 'ac_posthog'
   let returnError = false
+  let linkStatus = 200
   let deleted = false
   const request = <T>(method: string, path: string, body?: unknown): Promise<T> => {
     calls.push({ method, path, body })
@@ -46,6 +47,11 @@ function harness(configs: PersonalKeyConfigs = {}) {
       } as T)
     }
     if (method === 'POST' && path === '/connected_accounts/link') {
+      if (linkStatus !== 200) {
+        return Promise.reject(
+          new AppError(502, 'composio_request_failed', marker, { upstreamStatus: linkStatus }),
+        )
+      }
       return Promise.resolve({
         connected_account_id: 'ca_fixture',
         redirect_url: 'https://connect.composio.dev/link/fixture',
@@ -68,7 +74,7 @@ function harness(configs: PersonalKeyConfigs = {}) {
       user_id: `${team}:${owner}`,
       toolkit: { slug: accountConfig.slice(3) },
       auth_config: { id: accountConfig },
-      state: { val: { displayName: marker, api_key: marker } },
+      state: { val: { displayName: marker, api_key: 'sk-f...' } },
     } as T)
   }
   const store = createComposioConnectionStore({
@@ -114,6 +120,9 @@ function harness(configs: PersonalKeyConfigs = {}) {
     },
     failAccountRead: () => {
       returnError = true
+    },
+    failLink: (status: number) => {
+      linkStatus = status
     },
     wasDeleted: () => deleted,
   }
@@ -244,5 +253,29 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Composio hosted personal key', (
     expect(h.wasDeleted()).toBe(true)
     expect(await pendingConnections().countDocuments({ teamId: team })).toBe(0)
     expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('the old callback and completion filters cannot claim a hosted key attempt', async () => {
+    const h = harness({ posthog: 'ac_posthog' })
+    const { state, code } = await begin(h)
+
+    expect(
+      await pendingConnections().findOne({ _id: state, codeHash: { $exists: false } }),
+    ).toBeNull()
+    expect(await pendingConnections().findOne({ _id: state, codeHash: sha256(code!) })).toBeNull()
+    expect((await h.app().request('/connections/complete', post({ state, code }))).status).toBe(200)
+  })
+
+  test('frees definitive link refusals but keeps an ambiguous attempt for expiry', async () => {
+    const h = harness({ posthog: 'ac_posthog' })
+    const start = () =>
+      h.app().request('/connections/start-personal-key', post({ toolkit: 'posthog' }))
+
+    h.failLink(400)
+    expect(await (await start()).text()).not.toContain(marker)
+    expect(await pendingConnections().countDocuments({ teamId: team })).toBe(0)
+    h.failLink(503)
+    expect((await start()).status).toBe(503)
+    expect(await pendingConnections().countDocuments({ teamId: team })).toBe(1)
   })
 })
