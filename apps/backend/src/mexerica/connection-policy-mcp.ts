@@ -56,12 +56,21 @@ const UNCHECKED_METHODS = new Set([
 ])
 
 function isUnchecked(message: Record<string, unknown>): boolean {
-  const { method } = message
+  if ('method' in message) {
+    const { method } = message
 
-  if (typeof method === 'string')
-    return UNCHECKED_METHODS.has(method) || method.startsWith('notifications/')
+    if (typeof method !== 'string') return false
+    if (method.startsWith('notifications/')) return !('id' in message)
 
-  return 'result' in message || 'error' in message
+    return UNCHECKED_METHODS.has(method)
+  }
+  const { id } = message
+
+  return (
+    message.jsonrpc === '2.0' &&
+    (typeof id === 'string' || typeof id === 'number') &&
+    'result' in message !== 'error' in message
+  )
 }
 
 /**
