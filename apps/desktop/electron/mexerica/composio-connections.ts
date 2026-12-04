@@ -6,15 +6,14 @@ import {
   parseCatalogConnection,
   parseCatalogConnections,
   parseCatalogPage,
-} from '../../src/mexerica/composio/contract'
-import { parseAtlasError } from '../../src/api/errors'
-import { call } from '../atlas/client'
-import { openExternal } from '../main/open-external'
+} from '../../src/mexerica/composio/contract.ts'
+import { parseAtlasError } from '../../src/api/errors.ts'
+import { call } from '../atlas/client.ts'
 
 import type {
   CatalogConnection,
   CatalogConnectionResult,
-} from '../../src/mexerica/composio/contract'
+} from '../../src/mexerica/composio/contract.ts'
 
 const HOST = 'composio-connection'
 const PENDING_MS = 10 * 60 * 1000
@@ -67,11 +66,12 @@ export function listCatalogConnections(teamId: string) {
   )
 }
 
+/** Starts a flow and returns the checked Composio link for the browser. */
 export async function startCatalogConnection(
   teamId: string,
   toolkit: string,
   reconnect?: string,
-): Promise<void> {
+): Promise<string> {
   const started = await call<{ state?: unknown; authorizeUrl?: unknown }>(
     'POST',
     `${teamPath(teamId)}/start`,
@@ -88,7 +88,8 @@ export async function startCatalogConnection(
   }
   prune()
   pending.set(started.state, { teamId, expiresAt: Date.now() + PENDING_MS })
-  await openExternal(started.authorizeUrl)
+
+  return started.authorizeUrl
 }
 
 export function removeCatalogConnection(teamId: string, id: string): Promise<void> {
