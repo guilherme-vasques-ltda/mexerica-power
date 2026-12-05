@@ -1,0 +1,104 @@
+// The per-bot storage contract (MEP-180). Every record lives in collections of our own; team,
+// conversation, account and message documents gain no field, so an old app or server sees
+// nothing new. Names and folders live in the database; an object key is built from ids alone.
+import type { EncryptedEnvelope } from '@/models/common'
+
+/** A bot's private space, a group's (a channel) or the team's. */
+export type StorageSpaceKind = 'bot' | 'group' | 'team'
+
+/** The fixed folders of a bot's private space. */
+export const BOT_FOLDERS = [
+  'recebidos',
+  'gerados',
+  'whatsapp',
+  'conversas',
+  'backups',
+  'exportacoes',
+] as const
+
+export type BotFolder = (typeof BOT_FOLDERS)[number]
+
+/** Where a space's bytes go. A file records its own copy, so changing this never breaks one. */
+export type StorageLocation =
+  | { provider: 'local' }
+  | {
+      provider: 's3' | 'managed'
+      connectionId?: string
+      bucket: string
+      region: string
+    }
+
+export type StorageSpace = {
+  _id: string
+  teamId: string
+  kind: StorageSpaceKind
+  /** The bot's or channel's sessionId, or the teamId for a team space. */
+  ref: string
+  /** Whose quota the space counts against. */
+  payerUserId: string
+  location: StorageLocation
+  createdAt: Date
+  updatedAt: Date
+}
+
+export type StorageFileOrigin =
+  | { kind: 'upload' }
+  | { kind: 'agent' }
+  | { kind: 'transfer'; transferGroupId: string; transferItemId: string }
+  | { kind: 'whatsapp' }
+  | { kind: 'export' }
+  | { kind: 'backup' }
+
+export type StorageFileState = 'pending' | 'ready' | 'unavailable'
+
+export type StorageFile = {
+  _id: string
+  spaceId: string
+  teamId: string
+  /** A slash-separated folder inside the space, e.g. "gerados/relatorios". Never in a key. */
+  folder: string
+  name: string
+  size: number
+  contentType: string
+  sha256?: string
+  origin: StorageFileOrigin
+  createdBy: { userId: string } | { botSessionId: string }
+  location: StorageLocation
+  objectKey: string
+  state: StorageFileState
+  /** Set while the file is in the trash; it still counts against the quota. */
+  trashedAt?: Date
+  purgeAfter?: Date
+  createdAt: Date
+  updatedAt: Date
+}
+
+export type StorageConnectionService = 'r2' | 'aws' | 'b2' | 'bunny' | 's3'
+
+/** A person's or team's own bucket. The secret is sealed and never leaves the server. */
+export type StorageConnection = {
+  _id: string
+  teamId: string
+  userId: string
+  service: StorageConnectionService
+  bucket: string
+  region: string
+  endpoint?: string
+  /** The last characters of the access key id, the only part an API ever shows. */
+  accessKeyIdTail: string
+  secret: EncryptedEnvelope
+  state: 'ok' | 'reconnect'
+  createdAt: Date
+  updatedAt: Date
+}
+
+/** Bytes a user pays for, across every space whose payer they are, trash included. */
+export type StorageUsage = { _id: string; bytes: number; updatedAt: Date }
+
+/** A user's limit, written only by an admin route or the commercial server. None means no limit. */
+export type StorageQuota = {
+  _id: string
+  limitBytes: number
+  source: 'admin' | 'commercial' | 'operator'
+  updatedAt: Date
+}

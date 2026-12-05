@@ -1,0 +1,73 @@
+import '@/routes/agent'
+
+import { expect, test } from 'bun:test'
+import { Hono } from 'hono'
+
+import { errorHandler } from '@/lib/errors'
+import { useIdentity } from '@/lib/test/doubles/identity'
+import { requireAuth } from '@/middleware/auth'
+import { agent } from '@/routes/agent/router'
+
+import { storageObjectKey } from './object-key'
+import { botStorageRoot } from './root'
+import { botStorageCapabilities, createBotStorageRoutes } from './routes'
+
+useIdentity({ authenticateToken: async () => ({ user: { id: '64b5f1c2e4b0a1d2c3e4f5a6' } }) })
+
+let enabled = false
+const routes = new Hono()
+  .use('*', requireAuth)
+  .route(
+    '/agent',
+    createBotStorageRoutes(() => ({ enabled, dir: '' })),
+  )
+  .onError(errorHandler)
+const real = new Hono().route('/agent', agent).onError(errorHandler)
+
+type App = { request: (path: string, init: RequestInit) => Response | Promise<Response> }
+const capabilities = (app: App = routes) =>
+  app.request('/agent/mexerica-storage/capabilities', {
+    headers: { Authorization: 'Bearer test-token' },
+  })
+
+test('capabilities are absent while the flag is off, so an app shows nothing new', async () => {
+  expect(botStorageCapabilities({ enabled: false })).toEqual({})
+  enabled = false
+  expect(await (await capabilities()).json()).toEqual({})
+  expect((await capabilities(real)).status).toBe(200)
+  expect(await (await capabilities(real)).json()).toEqual({})
+})
+
+test('capabilities announce bot storage once the operator turns it on', async () => {
+  enabled = true
+  expect(await (await capabilities()).json()).toEqual({ botStorage: true })
+})
+
+test('capabilities need a signed-in caller', async () => {
+  const response = await routes.request('/agent/mexerica-storage/capabilities')
+
+  expect(response.status).toBe(401)
+})
+
+test('an object key is made of ids only', () => {
+  expect(storageObjectKey('team1', 'bot', 'space_1', 'file-1')).toBe(
+    'mexerica/v1/team1/bot/space_1/file-1',
+  )
+  for (const bad of ['..', '../x', 'a/b', '', 'a b', 'x'.repeat(129), 'á']) {
+    expect(() => storageObjectKey(bad, 'bot', 'space', 'file')).toThrow()
+    expect(() => storageObjectKey('team', 'bot', bad, 'file')).toThrow()
+    expect(() => storageObjectKey('team', 'bot', 'space', bad)).toThrow()
+  }
+})
+
+test('the disk root is ~/.mexerica/storage unless the operator picks an absolute folder', () => {
+  expect(botStorageRoot('', '/home/ana')).toBe('/home/ana/.mexerica/storage')
+  expect(botStorageRoot('/srv/files/')).toBe('/srv/files')
+  expect(() => botStorageRoot('relative/dir')).toThrow()
+})
+
+test('the disk root never lands in Nuphos’s folder or a session home', () => {
+  expect(() => botStorageRoot('/home/ana/.nuphos/storage')).toThrow()
+  expect(() => botStorageRoot('/home/ana/.mexerica/session-homes/x')).toThrow()
+  expect(() => botStorageRoot('/srv/x/../../home/ana/.nuphos')).toThrow()
+})

@@ -236,6 +236,7 @@
   "GET /agent/memories/ingest/:sessionId": "user",
   "GET /agent/memories/scorecard": "user",
   "GET /agent/mexerica-queue/capabilities": "user",
+  "GET /agent/mexerica-storage/capabilities": "user",
   "GET /agent/plans": "user",
   "GET /agent/plans/:planId": "user",
   "GET /agent/reminders": "user",
