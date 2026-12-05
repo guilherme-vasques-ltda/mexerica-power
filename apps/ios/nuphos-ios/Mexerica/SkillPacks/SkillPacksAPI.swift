@@ -31,6 +31,7 @@ enum SkillPacksAPI {
         case "exists": String(localized: "A skill with this name already exists.")
         case "invalid_name", "reserved_name": String(localized: "This skill's name can't be used.")
         case "malformed", "unsafe_path": String(localized: "This skill's files can't be read safely.")
+        case "secret": String(localized: "This skill contains what looks like a secret, so it can't be installed.")
         default: otherwise
         }
     }

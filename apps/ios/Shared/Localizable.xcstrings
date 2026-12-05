@@ -63703,6 +63703,64 @@
         }
       }
     },
+    "This skill contains what looks like a secret, so it can't be installed." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta skill contiene lo que parece un secreto, así que no se puede instalar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette skill contient ce qui ressemble à un secret ; elle ne peut donc pas être installée."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skill ini berisi sesuatu yang tampak seperti rahasia, jadi tidak dapat dipasang."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このスキルには秘密情報らしきものが含まれているため、インストールできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 스킬에 비밀 정보로 보이는 내용이 있어 설치할 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta skill contém o que parece ser um segredo, então não pode ser instalada."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "สกิลนี้มีสิ่งที่ดูเหมือนข้อมูลลับ จึงติดตั้งไม่ได้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此技能包含疑似密钥的内容，因此无法安装。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此技能包含疑似密鑰的內容，因此無法安裝。"
+          }
+        }
+      }
+    },
     "This skill is no longer in the pack." : {
       "localizations" : {
         "es" : {

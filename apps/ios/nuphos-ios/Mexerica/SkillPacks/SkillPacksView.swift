@@ -197,7 +197,8 @@ struct SkillPacksSheet: View {
             } catch {
                 failure = (title, error.localizedDescription)
                 // A write with no answer may still finish on the server: back to the list, read again.
-                if error is URLError {
+                // Offline, nothing was sent: the review and its choices stay.
+                if let error = error as? URLError, error.code != .notConnectedToInternet {
                     step = .list
                     await load()
                 }
