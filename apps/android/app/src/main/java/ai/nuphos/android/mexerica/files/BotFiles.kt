@@ -154,10 +154,11 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             val saved = runCatching {
-                context.contentResolver.openOutputStream(uri, "wt")!!.use { api.download(file.id, it) }
+                api.saveTo(file, context.cacheDir,
+                    openDestination = { context.contentResolver.openOutputStream(uri, "wt") },
+                    discardDestination = { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) })
             }
             if (saved.isFailure) {
-                runCatching { android.provider.DocumentsContract.deleteDocument(context.contentResolver, uri) }
                 failed = R.string.mexerica_files_failed_download
             } else {
                 android.widget.Toast.makeText(context, R.string.mexerica_files_saved, android.widget.Toast.LENGTH_SHORT).show()

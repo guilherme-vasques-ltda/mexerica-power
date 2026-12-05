@@ -3,10 +3,12 @@ package ai.nuphos.android.mexerica.files
 import ai.nuphos.android.data.BackendOrigin
 import ai.nuphos.android.data.Http
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.File
 import java.io.IOException
 import java.io.OutputStream
 import java.util.concurrent.TimeUnit
@@ -90,6 +92,28 @@ class BotStorageApi(
                 if (!response.isSuccessful) throw Failed(response.code)
                 response.body.byteStream().copyTo(out)
             }
+        }
+    }
+
+    /**
+     * Saves [file] to the person's destination only after its bytes arrived whole (2xx and the listed size) in a private
+     * temporary file under [tempDir]. Until then the destination is never opened; on any failure the temporary file is
+     * deleted and [discardDestination] is tried once, best effort, for the empty document the picker already made.
+     */
+    suspend fun saveTo(file: StoredFile, tempDir: File, openDestination: () -> OutputStream?, discardDestination: () -> Unit) {
+        val temp = withContext(Dispatchers.IO) { File.createTempFile("bot-file-", ".part", tempDir) }
+        try {
+            withContext(Dispatchers.IO) { temp.outputStream().use { download(file.id, it) } }
+            withContext(Dispatchers.IO) {
+                if (temp.length() != file.size) throw IOException("bot storage: incomplete download")
+                openDestination()?.use { out -> temp.inputStream().use { it.copyTo(out) } }
+                    ?: throw IOException("bot storage: no destination")
+            }
+        } catch (failure: Throwable) {
+            runCatching { discardDestination() }
+            throw failure
+        } finally {
+            withContext(NonCancellable + Dispatchers.IO) { temp.delete() }
         }
     }
 }

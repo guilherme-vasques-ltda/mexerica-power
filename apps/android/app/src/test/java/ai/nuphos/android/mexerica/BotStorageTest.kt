@@ -205,6 +205,61 @@ class BotStorageTest {
         } finally { srv.stop(0) }
     }
 
+    @Test fun aFileReachesTheDestinationOnlyWhenItArrivedWhole() {
+        lateinit var origin: String
+        val srv = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/") { exchange ->
+                val path = exchange.requestURI.path
+                val ticket = Regex("/files/(\\w+)/download$").find(path)?.groupValues?.get(1)
+                when {
+                    ticket != null -> {
+                        val body = "{\"url\":\"$origin/mexerica-storage/objects/$ticket\"}".toByteArray()
+                        exchange.sendResponseHeaders(200, body.size.toLong()); exchange.responseBody.use { it.write(body) }
+                    }
+                    path.endsWith("/objects/whole") -> { exchange.sendResponseHeaders(200, 5); exchange.responseBody.use { it.write("bytes".toByteArray()) } }
+                    path.endsWith("/objects/cut") -> {
+                        exchange.sendResponseHeaders(200, 5000)
+                        exchange.responseBody.write(ByteArray(100)); exchange.responseBody.flush()
+                    }
+                    path.endsWith("/objects/short") -> { exchange.sendResponseHeaders(200, 3); exchange.responseBody.use { it.write("byt".toByteArray()) } }
+                    else -> exchange.sendResponseHeaders(500, -1)
+                }
+                exchange.close()
+            }
+            start()
+        }
+        origin = "http://127.0.0.1:${srv.address.port}"
+        val temp = kotlin.io.path.createTempDirectory("bot-files").toFile()
+        try {
+            val api = BotStorageApi("token", "team", "bot1", OkHttpClient(), origin)
+            fun stored(id: String) = ai.nuphos.android.mexerica.files.StoredFile(id, "gerados", "a.txt", 5, true, "2026-12-01")
+            var opened = 0
+            var discarded = 0
+            val destination = ByteArrayOutputStream()
+            runBlocking { api.saveTo(stored("whole"), temp, { opened++; destination }, { discarded++ }) }
+            assertEquals("bytes", destination.toString())
+            assertEquals(1 to 0, opened to discarded)
+            assertTrue(temp.list()!!.isEmpty())
+
+            // Cut in the middle, short of the listed size, or refused: the destination is never opened, the temporary file
+            // is gone, and the empty document the picker made is asked to go, even when that refuses too.
+            listOf("cut", "short", "gone").forEach { id ->
+                opened = 0; discarded = 0
+                assertThrows(java.io.IOException::class.java) {
+                    runBlocking { api.saveTo(stored(id), temp, { opened++; destination }, { discarded++; throw SecurityException("no") }) }
+                }
+                assertEquals(id, 0 to 1, opened to discarded)
+                assertTrue(id, temp.list()!!.isEmpty())
+            }
+
+            // A destination that cannot be written is discarded too, and nothing is left behind.
+            discarded = 0
+            assertThrows(java.io.IOException::class.java) { runBlocking { api.saveTo(stored("whole"), temp, { null }, { discarded++ }) } }
+            assertEquals(1, discarded)
+            assertTrue(temp.list()!!.isEmpty())
+        } finally { srv.stop(0); temp.deleteRecursively() }
+    }
+
     @Test fun pathsCarryTheTeamAndRefuseOddIds() {
         assertEquals("/agent/bots/b-1/mexerica-storage/files?folder=gerados%2Frel&teamId=t1",
             BotStoragePaths.at("b-1", "t1", "files", "folder" to "gerados/rel"))
