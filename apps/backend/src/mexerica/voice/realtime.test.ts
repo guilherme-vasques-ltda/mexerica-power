@@ -4,12 +4,14 @@ import { ObjectId } from 'mongodb'
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
+import { wavOf } from './live-preview'
 import { OPERATOR_TOOL_NAMES, callLanguage, operatorInstructions } from './operator'
 import { isOpenAIRealtimeModel, REALTIME_SECRET_SECONDS } from './realtime'
 import { VOICE_CALLS_PER_HOUR } from './realtime-routes'
 import { createMexericaVoiceRoutes } from './routes'
 import { memoryDeps } from './test-doubles'
 
+import type { OpenPreviewSocket } from './live-preview'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 
 const person = new ObjectId().toHexString()
@@ -220,6 +222,103 @@ test('a voice preview is spoken with the picked voice and handed straight back',
 
   expect(body.voice).toBe('coral')
   expect(body.input).toContain('Olá')
+})
+
+function fakeSocket(answers: (sent: { type: string }) => object[]) {
+  const opened: { url: string; headers: Record<string, string>; sent: { type: string }[] } = {
+    url: '',
+    headers: {},
+    sent: [],
+  }
+  const open: OpenPreviewSocket = (url, headers) => {
+    const listeners = new Map<string, ((event: { data?: unknown }) => void)[]>()
+    const emit = (type: string, data?: unknown) =>
+      listeners.get(type)?.forEach((listener) => listener({ data }))
+
+    opened.url = url
+    opened.headers = headers
+    queueMicrotask(() => emit('open'))
+
+    return {
+      addEventListener: (type, listener) =>
+        listeners.set(type, [...(listeners.get(type) ?? []), listener]),
+      send: (data) => {
+        const sent = JSON.parse(data) as { type: string }
+
+        opened.sent.push(sent)
+        for (const answer of answers(sent)) emit('message', JSON.stringify(answer))
+      },
+      close: () => emit('close'),
+    }
+  }
+
+  return { open, opened }
+}
+
+test('a preview with a model is spoken by that live model and comes back as WAV', async () => {
+  const { send, deps } = harness()
+  const pcm = Buffer.from([1, 2, 3, 4])
+  const socket = fakeSocket((sent) =>
+    sent.type === 'response.create'
+      ? [
+          { type: 'response.output_audio.delta', delta: pcm.subarray(0, 2).toString('base64') },
+          { type: 'response.output_audio.delta', delta: pcm.subarray(2).toString('base64') },
+          { type: 'response.done' },
+        ]
+      : [],
+  )
+
+  deps.openPreviewSocket = socket.open
+  await send('PUT', '/keys/openai', { key: KEY })
+  const res = await send('POST', '/realtime/openai/preview', {
+    model: 'gpt-realtime-mini',
+    voice: 'cedar',
+    language: 'pt-BR',
+  })
+
+  expect(res.status).toBe(200)
+  expect(res.headers.get('Content-Type')).toBe('audio/wav')
+  expect(res.headers.get('Cache-Control')).toBe('no-store')
+  const wav = new Uint8Array(await res.arrayBuffer())
+
+  expect(new TextDecoder().decode(wav.subarray(0, 4))).toBe('RIFF')
+  expect([...wav.subarray(44)]).toEqual([1, 2, 3, 4])
+  expect(socket.opened.url).toBe('wss://api.openai.com/v1/realtime?model=gpt-realtime-mini')
+  expect(socket.opened.headers.Authorization).toBe(`Bearer ${KEY}`)
+  const [session, item] = socket.opened.sent as unknown as [
+    { session: { audio: { output: { voice: string } } } },
+    { item: { content: { text: string }[] } },
+  ]
+
+  expect(session.session.audio.output.voice).toBe('cedar')
+  expect(item.item.content[0]?.text).toContain('Olá')
+})
+
+test('a live preview the provider refuses marks the key and says only the category', async () => {
+  const { send, deps } = harness()
+
+  deps.openPreviewSocket = fakeSocket((sent) =>
+    sent.type === 'response.create'
+      ? [{ type: 'error', error: { code: 'invalid_api_key', message: `bad key ${KEY}` } }]
+      : [],
+  ).open
+  await send('PUT', '/keys/openai', { key: KEY })
+  const res = await send('POST', '/realtime/openai/preview', {
+    model: 'gpt-realtime',
+    voice: 'marin',
+  })
+  const text = await res.text()
+
+  expect(res.status).toBe(409)
+  expect(text).toContain('voice_key_invalid')
+  expect(text).not.toContain(KEY)
+  expect(deps.keys.values().next().value?.status).toBe('invalid')
+  deps.openPreviewSocket = fakeSocket(() => []).open
+  expect(wavOf(new Uint8Array(0)).byteLength).toBe(44)
+  expect(
+    (await send('POST', '/realtime/openai/preview', { model: 'bad model!', voice: 'marin' }))
+      .status,
+  ).toBe(422)
 })
 
 test('only live models are offered and the language tag is checked', () => {

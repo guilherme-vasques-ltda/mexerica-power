@@ -114,9 +114,10 @@ internal fun LiveCallSettings(api: VoiceApi, offer: VoiceCapabilities, userId: S
             if (playing) { previewing = null; return@OutlinedButton }
             previewProblem = null
             val picked = voice
+            val pickedModel = model
             previewing = scope.launch {
                 try {
-                    playFromMemory(api.livePreview(provider, picked, language))
+                    playFromMemory(api.livePreview(provider, pickedModel, picked, language))
                 } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
                     previewProblem = LiveCallProblem.of(e)
                 } finally { previewing = null }

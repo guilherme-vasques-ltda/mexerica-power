@@ -118,10 +118,10 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             ?: throw IOException("unexpected live session answer")
     }
 
-    /** A short sample of a live voice, billed to the person's key. Kept in memory only. */
-    suspend fun livePreview(provider: String, voice: String, language: String): ByteArray {
+    /** A short sample of a live voice spoken by the picked model, billed to the person's key. Kept in memory only. */
+    suspend fun livePreview(provider: String, model: String?, voice: String, language: String): ByteArray {
         if (!VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
-        val json = buildJsonObject { put("voice", voice); put("language", language) }.toString()
+        val json = buildJsonObject { model?.let { put("model", it) }; put("voice", voice); put("language", language) }.toString()
         val request = Request.Builder()
             .url("$origin/mexerica-voice/realtime/${liveProvider(provider)}/preview")
             .post(oneShot(json))

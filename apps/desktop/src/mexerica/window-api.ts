@@ -54,6 +54,7 @@ export type MexericaWindowApi = {
     provider: VoiceProvider,
     voice: string,
     language: string,
+    model?: string,
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
   onMexericaStopReading(cb: () => void): () => void
   mexericaQueueCapabilities(): Promise<QueueCapabilities>

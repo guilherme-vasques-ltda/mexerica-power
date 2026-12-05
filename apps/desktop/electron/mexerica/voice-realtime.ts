@@ -138,8 +138,16 @@ export async function connectLiveCall(
 /** The most audio a voice preview may carry, the same as the server allows. */
 const PREVIEW_MAX_BYTES = 2 * 1024 * 1024
 
-/** A short sample of a voice, made on the server with the person's key; played from memory. */
-export async function previewLiveVoice(providerName: unknown, voice: unknown, language: unknown) {
+/**
+ * A short sample of a voice spoken by the picked live model, made on the server with the person's
+ * key; played from memory.
+ */
+export async function previewLiveVoice(
+  providerName: unknown,
+  voice: unknown,
+  language: unknown,
+  model?: unknown,
+) {
   const provider = providerOf(providerName)
   const account = await signedIn()
 
@@ -156,7 +164,11 @@ export async function previewLiveVoice(providerName: unknown, voice: unknown, la
         [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
         'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
       },
-      body: JSON.stringify({ voice: choiceText(voice), language: languageText(language) }),
+      body: JSON.stringify({
+        model: choiceText(model),
+        voice: choiceText(voice),
+        language: languageText(language),
+      }),
       redirect: 'error',
       cache: 'no-store',
       signal: accountSignal(account, 45_000),
@@ -186,8 +198,13 @@ export const liveCallChannels = {
     choice: RealtimeChoice & { language?: string },
     offerSdp: unknown,
   ) => connectLiveCall(provider, choice ?? {}, offerSdp),
-  'mexerica:liveCallPreview': (_e: unknown, provider: unknown, voice: unknown, language: unknown) =>
-    previewLiveVoice(provider, voice, language),
+  'mexerica:liveCallPreview': (
+    _e: unknown,
+    provider: unknown,
+    voice: unknown,
+    language: unknown,
+    model?: unknown,
+  ) => previewLiveVoice(provider, voice, language, model),
 }
 
 /** Every voice call the window makes: keys, read aloud and live calls. */

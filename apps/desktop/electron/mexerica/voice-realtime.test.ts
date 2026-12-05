@@ -35,7 +35,7 @@ mock.module('../account-request.ts', {
   },
 })
 
-const { connectLiveCall } = await import('./voice-realtime.ts')
+const { connectLiveCall, previewLiveVoice } = await import('./voice-realtime.ts')
 const OFFER = 'v=0\r\no=- 1 1 IN IP4 0.0.0.0\r\n'
 const ANSWER = 'v=0\r\no=- 2 2 IN IP4 0.0.0.0\r\n'
 
@@ -106,4 +106,21 @@ test('an unknown provider, a bad offer or a broken server answer never reach the
   sessionReply = { session: { secret: SECRET, model: 'm', voice: 'v', transport: 'websocket' } }
   await assert.rejects(connectLiveCall('openai', { language: 'en' }, OFFER))
   assert.equal(seen.length, 0)
+})
+
+test('a voice preview asks for the picked model and voice and plays what comes back', async () => {
+  const seen = provider(
+    () =>
+      new Response(new Uint8Array([82, 73, 70, 70]), { headers: { 'content-type': 'audio/wav' } }),
+  )
+  const { type, audio } = await previewLiveVoice('openai', 'cedar', 'pt-BR', 'gpt-realtime-mini')
+
+  assert.equal(type, 'audio/wav')
+  assert.deepEqual([...audio], [82, 73, 70, 70])
+  assert.equal(seen[0]?.url, 'https://api.test/mexerica-voice/realtime/openai/preview')
+  assert.deepEqual(JSON.parse(String(seen[0]?.init?.body)), {
+    model: 'gpt-realtime-mini',
+    voice: 'cedar',
+    language: 'pt-BR',
+  })
 })

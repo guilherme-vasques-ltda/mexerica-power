@@ -63,6 +63,7 @@ export function LiveCallSetting({
         provider,
         choice.voice,
         locale,
+        choice.model,
       )
       const url = URL.createObjectURL(new Blob([audio], { type }))
 

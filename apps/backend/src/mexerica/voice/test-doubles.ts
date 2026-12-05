@@ -49,6 +49,9 @@ export function memoryDeps(overrides: Partial<VoiceRouteDeps> = {}): VoiceRouteD
       open: (envelope) => Buffer.from(envelope.ciphertext, 'base64').toString(),
     },
     upstream: () => Promise.resolve(new Response('{}', { status: 200 })),
+    openPreviewSocket: () => {
+      throw new Error('no socket in tests')
+    },
     now: () => new Date('2026-12-05T12:00:00Z'),
     consented: () => Promise.resolve(true),
     deletionPending: () => Promise.resolve(false),

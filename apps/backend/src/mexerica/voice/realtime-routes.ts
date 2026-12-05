@@ -4,9 +4,12 @@ import { AppError } from '@/lib/errors'
 
 import { voiceCapabilities } from './capabilities'
 import { voiceProvider } from './keys'
+import { speakWithLiveModel } from './live-preview'
 import { callLanguage } from './operator'
 import {
   mintRealtimeSession,
+  PREVIEW_MAX_BYTES,
+  previewSentence,
   previewVoice,
   realtimeModelText,
   realtimeOptions,
@@ -127,27 +130,43 @@ export function mountRealtimeRoutes(
     })
   })
 
-  /** A short sample of a live voice, billed to the person's key and never kept. */
+  /**
+   * A short sample of a live voice, billed to the person's key and never kept. With a model it is
+   * spoken by that live model, as on a call; an app that sends none gets the speech model's sample.
+   */
   app.post('/realtime/:provider/preview', requireEnabled, async (c) => {
     const body = (await c.req.json().catch(() => null)) as {
+      model?: unknown
       voice?: unknown
       language?: unknown
     } | null
     const providerName = c.req.param('provider')
+    const model = realtimeModelText(body?.model)
     const voice = realtimeVoiceText(providerOf(providerName), body?.voice)
+    const language = callLanguage(body?.language)
     const { provider, key, markInvalid } = await realtimeKey(
       c.get('userId'),
       providerName,
       'realtime-read',
       VOICE_REALTIME_READS_PER_HOUR,
     )
-    const audio = await previewVoice(
-      provider,
-      key,
-      voice,
-      callLanguage(body?.language),
-      deps.upstream,
-    ).catch(markInvalid)
+
+    if (model && provider === 'openai') {
+      const audio = await speakWithLiveModel(
+        deps.openPreviewSocket,
+        key,
+        { model, voice, sentence: previewSentence(language) },
+        PREVIEW_MAX_BYTES,
+      ).catch(markInvalid)
+
+      return c.body(Uint8Array.from(audio), 200, {
+        'Content-Type': 'audio/wav',
+        'Cache-Control': 'no-store',
+      })
+    }
+    const audio = await previewVoice(provider, key, voice, language, deps.upstream).catch(
+      markInvalid,
+    )
 
     return c.body(Uint8Array.from(audio), 200, {
       'Content-Type': 'audio/mpeg',

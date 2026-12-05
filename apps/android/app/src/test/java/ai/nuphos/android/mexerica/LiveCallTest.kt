@@ -98,7 +98,7 @@ class LiveCallTest {
                         """{"options":{"provider":"openai","models":["m1"],"defaultModel":"m1","voices":["v1"],"defaultVoice":"v1"}}""".toByteArray())
                     "/mexerica-voice/realtime/openai/session" -> Triple(429, "application/json",
                         """{"error":{"code":"voice_calls_limited","message":"provider said sk-secret"}}""".toByteArray())
-                    "/mexerica-voice/realtime/openai/preview" -> Triple(200, "audio/mpeg", byteArrayOf(1, 2, 3))
+                    "/mexerica-voice/realtime/openai/preview" -> Triple(200, "audio/wav", byteArrayOf(1, 2, 3))
                     else -> Triple(404, "application/json", "{}".toByteArray())
                 }
                 exchange.responseHeaders.add("Content-Type", type)
@@ -113,7 +113,10 @@ class LiveCallTest {
             val refused = assertThrows(VoiceApi.Refused::class.java) { runBlocking { api.liveSession("openai", "m1", null, "pt-BR") } }
             assertEquals("voice_calls_limited", refused.code)
             assertFalse(refused.message.orEmpty().contains("sk-secret"))
-            assertArrayEquals(byteArrayOf(1, 2, 3), runBlocking { api.livePreview("openai", "v1", "pt-BR") })
+            assertArrayEquals(byteArrayOf(1, 2, 3), runBlocking { api.livePreview("openai", "m1", "v1", "pt-BR") })
+            val preview = json(seen.first { it.startsWith("POST /mexerica-voice/realtime/openai/preview") }.substringAfter("preview "))
+            assertEquals("m1", preview["model"]!!.jsonPrimitive.content)
+            assertEquals("v1", preview["voice"]!!.jsonPrimitive.content)
             assertThrows(VoiceApi.Refused::class.java) { runBlocking { api.liveOptions("../keys") } }
             assertEquals(1, seen.count { it.startsWith("POST /mexerica-voice/realtime/openai/session") })
             val sent = json(seen.first { it.startsWith("POST /mexerica-voice/realtime/openai/session") }.substringAfter("session "))

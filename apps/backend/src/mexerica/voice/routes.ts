@@ -12,11 +12,13 @@ import { requireAuth } from '@/middleware/auth/core'
 import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
 import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
 import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
+import { openPreviewSocket } from './live-preview'
 import { mountRealtimeRoutes } from './realtime-routes'
 import { speechText, synthesize } from './speech'
 
 import type { VoiceProvider } from './capabilities'
 import type { Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
+import type { OpenPreviewSocket } from './live-preview'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -69,6 +71,8 @@ export type VoiceRouteDeps = {
   /** The same sealer and key as the personal Google and Linear credentials. */
   sealer: VoiceKeySealer
   upstream: Upstream
+  /** Live voice previews are spoken over the provider's socket, like a call. */
+  openPreviewSocket: OpenPreviewSocket
   now: () => Date
   consented: VoiceConsent
   /** An account being deleted keeps no voice key, even one saved while the request was made. */
@@ -86,6 +90,7 @@ const defaultDeps = (): VoiceRouteDeps => ({
   store: mongoVoiceKeyStore(),
   sealer: { seal: encryptLinearSecret, open: decryptLinearSecret },
   upstream: fetch,
+  openPreviewSocket,
   now: () => new Date(),
   consented: savedConsent,
   deletionPending: accountDeletionPending,
