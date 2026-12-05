@@ -1059,6 +1059,7 @@
   "Connect another account": "Connecter un autre compte",
   "Connect apps to continue": "Connectez des applications pour continuer",
   "Connect compatible AI": "Connecter une IA compatible",
+  "Connect my {provider} account to {brand}.": "Je veux connecter mon compte {provider} à {brand}.",
   "Connect or enable a runtime in Settings → Computers.": "Connectez ou activez un environnement d’exécution dans Paramètres → Ordinateurs.",
   "Connect other services with your own account. Allow each Bot in Bot details.": "Connectez d’autres services avec votre propre compte. Autorisez chaque Bot dans les détails du Bot.",
   "Connect runtime": "Connecter un runtime",

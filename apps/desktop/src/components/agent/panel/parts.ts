@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { createContext } from 'react'
 
 import { t } from '../../../i18n/index.ts'
 
 import type { AgentMemoryIngestEventItem } from '../../../api'
+import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { AgentMessageMetadata } from '../../../api/agent-types'
 
 export type TextPart = {
@@ -218,6 +220,7 @@ export type Part =
   | TextPart
   | ReasoningPart
   | LocalFilePart
+  | CloudSetupHandoffPart
   | ImageAttachmentPart
   | TransferUploadPart
   | ToolPart

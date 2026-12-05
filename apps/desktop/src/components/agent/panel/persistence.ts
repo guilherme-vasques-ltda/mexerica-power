@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { readCloudSetupHandoff } from '../../../mexerica/cloud-setup-handoff.ts'
+
 import { isAgentMemoryIngestEventItem } from './memoryIngestEvent'
 import { normalizeMemoryProvenanceLabels } from './memoryProvenanceLabels'
 import { normalizeTransferUploadPart } from './parts'
@@ -31,6 +34,7 @@ export function normalizePersistedPart(part: unknown): Part | null {
       ...(typeof value.completedAt === 'number' ? { completedAt: value.completedAt } : {}),
     }
   }
+  if (value.type === 'cloud-setup-handoff') return readCloudSetupHandoff(value)
   if (value.type === 'local-file' && typeof value.path === 'string') {
     return { type: 'local-file', path: value.path }
   }

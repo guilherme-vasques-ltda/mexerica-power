@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { cloudSetupInstruction } from '../../../mexerica/cloud-setup-handoff.ts'
+
 import { finalizeIncompleteTools } from './clientTools.ts'
 import { isHiddenMemoryIngestPart } from './parts.ts'
 import { INTERRUPTED_TOOL_MESSAGE } from './stall.ts'
@@ -39,6 +42,8 @@ export function toUiMessages(messages: Message[]): unknown[] {
             },
           ]
         }
+        if (p.type === 'cloud-setup-handoff')
+          return [{ type: 'text', text: cloudSetupInstruction(p) }]
         if (p.type === 'transfer-upload') {
           // Only ready uploads with a real group id are pullable. Skip optimistic
           // (uploading) or failed parts — otherwise the agent would be told to

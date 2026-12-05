@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useCallback } from 'react'
 
 import { isObservabilityActive } from '../../app/navItems'
@@ -22,6 +23,7 @@ import type { WorkspaceProps } from './workspaceProps'
 import type { AgentPromptSeed, WorkspaceTabState } from '../../app/workspaceTabState'
 import type { AgentSessionSnapshot } from '../../components/agent/AgentPanel'
 import type { Scope } from '../../types'
+import type { CloudSetupHandoffPart } from '../../mexerica/cloud-setup-handoff'
 
 type Args = WorkspaceProps &
   WorkspaceShellStateResult &
@@ -187,7 +189,10 @@ export function useWorkspaceScopeActions(a: Args) {
   // seed context but want the user to review/edit the intent before sending
   // (e.g. Monitoring's "Watch in a task").
   const openAgentChatWithPrompt = useCallback(
-    (prompt: string, options?: { send?: boolean; background?: boolean }) => {
+    (
+      prompt: string,
+      options?: { send?: boolean; background?: boolean; handoff?: CloudSetupHandoffPart },
+    ) => {
       chatPromptNonceRef.current += 1
       workspaceActions.setSessionReadOnly(false)
       if (!options?.background) {
@@ -205,6 +210,7 @@ export function useWorkspaceScopeActions(a: Args) {
         newChat: true,
         mode: 'text',
         replace: options?.send === false,
+        handoff: options?.handoff,
         nonce: chatPromptNonceRef.current,
       })
     },

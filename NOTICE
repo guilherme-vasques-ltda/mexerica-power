@@ -1185,6 +1185,33 @@ Inherited file modified so the team deletion text says what goes right away:
 
 - apps/desktop/src/views/settings/DangerZone.tsx
 
+Inherited files modified so the cloud-account setup shortcut shows a short line in
+the chat and hands the bot its full instruction in a part the chat never draws
+(additions only):
+
+- apps/desktop/src/app/workspace/useWorkspaceScopeActions.tsx
+- apps/desktop/src/components/agent/panel/attachments.ts
+- apps/desktop/src/components/agent/panel/composerMentionChips.ts
+- apps/desktop/src/components/agent/panel/ctx.ts
+- apps/desktop/src/components/agent/panel/model.ts
+- apps/desktop/src/components/agent/panel/panelHomeView.tsx
+- apps/desktop/src/components/agent/panel/parts.ts
+- apps/desktop/src/components/agent/panel/persistence.ts
+- apps/desktop/src/components/agent/panel/toUiMessages.ts
+- apps/desktop/src/components/agent/panel/useComposerSeed.ts
+- apps/desktop/src/components/agent/panel/useTurnDispatch.ts
+- apps/desktop/src/i18n/locales/es.json
+- apps/desktop/src/i18n/locales/fr.json
+- apps/desktop/src/i18n/locales/id.json
+- apps/desktop/src/i18n/locales/ja.json
+- apps/desktop/src/i18n/locales/ko.json
+- apps/desktop/src/i18n/locales/pt-BR.json
+- apps/desktop/src/i18n/locales/th.json
+- apps/desktop/src/i18n/locales/zh-CN.json
+- apps/desktop/src/i18n/locales/zh-TW.json
+- apps/desktop/src/views/BindAccountDialog.tsx
+- apps/desktop/src/views/bind-account/cli-setup.tsx
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

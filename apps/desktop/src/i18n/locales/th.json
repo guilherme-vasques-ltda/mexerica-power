@@ -1059,6 +1059,7 @@
   "Connect another account": "เชื่อมต่อบัญชีอื่น",
   "Connect apps to continue": "เชื่อมต่อแอปเพื่อดำเนินการต่อ",
   "Connect compatible AI": "เชื่อมต่อ AI ที่เข้ากันได้",
+  "Connect my {provider} account to {brand}.": "ฉันต้องการเชื่อมต่อบัญชี {provider} ของฉันกับ {brand}",
   "Connect or enable a runtime in Settings → Computers.": "เชื่อมต่อหรือเปิดใช้รันไทม์ที่การตั้งค่า → คอมพิวเตอร์",
   "Connect other services with your own account. Allow each Bot in Bot details.": "เชื่อมต่อบริการอื่นด้วยบัญชีของคุณเอง อนุญาตแต่ละ Bot ในรายละเอียด Bot",
   "Connect runtime": "เชื่อมต่อรันไทม์",
