@@ -15,7 +15,7 @@ import { personalCredentials } from '@/models'
 import { catalogConnectionKey } from './composio-action-parts'
 import { namedViews } from './composio-connection-routes'
 import { composioConnections } from './composio-connections'
-import { canDispatchCatalogConnection } from './composio-project-tools'
+import { reachableCatalogConnection } from './composio-restricted-tools'
 import {
   applicableEffects,
   connectionPolicyWrite,
@@ -74,11 +74,7 @@ export async function managedConnections(
           .find({ userId, teamId })
           .sort({ createdAt: 1, _id: 1 })
           .toArray()
-          .then((rows) =>
-            rows.filter((row) =>
-              canDispatchCatalogConnection(row, config.byos.mexericaComposioProjectConnectors),
-            ),
-          ),
+          .then((rows) => rows.filter((row) => reachableCatalogConnection(row))),
         config.byos.mexericaConnectionNames,
       )
     : []

@@ -13,6 +13,7 @@ import {
   requirePersonalKeyMasking,
   waitsForRestrictedDispatch,
 } from './composio-personal-key'
+import { isMcpOnlyCatalogToolkit, projectBraveWebResult } from './connector-query-tools'
 
 import type { ComposioConnection, Request } from './composio-connections'
 
@@ -65,7 +66,10 @@ export const hasCurrentProjectConfig = (connection: ComposioConnection) =>
     connection.authConfigId
 
 export const isRestrictedCatalogToolkit = (toolkit: string) =>
-  projectToolkit(toolkit) || waitsForRestrictedDispatch(toolkit) || toolkit === 'sentry_mcp'
+  projectToolkit(toolkit) ||
+  waitsForRestrictedDispatch(toolkit) ||
+  toolkit === 'sentry_mcp' ||
+  isMcpOnlyCatalogToolkit(toolkit)
 
 export const projectToolSlug = (project: ComposioProject) => tools[project.toolkit].slug
 
@@ -158,7 +162,7 @@ export async function verifyProjectAccount(
 export async function executeProjectAction(
   request: Request,
   connection: ComposioConnection,
-  action: ReturnType<typeof projectAction>,
+  action: { slug: string; version: string; arguments: Record<string, unknown> },
 ) {
   const result = await request<{ successful?: boolean; data?: unknown }>(
     'POST',
@@ -173,9 +177,11 @@ export async function executeProjectAction(
     throw redactPersonalKeyError(error)
   })
 
+  const data = result?.successful === true ? result.data : null
+
   return {
     successful: result?.successful,
-    data: result?.successful === true ? result.data : null,
+    data: connection.toolkit === 'brave_search' ? projectBraveWebResult(data) : data,
   }
 }
 
