@@ -26,6 +26,7 @@ export type ComposioConnection = {
   /** Connected with the member's own key on the hosted page, through the generic key flow. */
   genericKey?: true
   projectBinding?: { revision: string; project: ComposioProject }
+  membership?: Date // Its team membership (see `membershipIn`); absent on earlier rows.
   identity: string | null
   /** `active_key`: a key connection, a value earlier builds do not treat as active. */
   status: 'active' | 'active_key' | 'needs_reconnect'
@@ -53,6 +54,7 @@ export type PendingConnection = {
   expiresAt: Date
   /** Absent on attempts saved by an earlier build. */
   openedAt?: Date
+  membership?: Date // The team membership it was opened in; absent on earlier attempts.
   /** A completion is turning it into a connection right now. */
   processing?: boolean
   /** Its member was deleted while Composio opened the link. */

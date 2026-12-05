@@ -15,15 +15,15 @@ import {
 } from './composio-connections'
 import {
   ANY_CASE,
-  departureCutoff,
   markDeparted,
+  membershipIn,
   normalizeId,
   teamMembers,
 } from './composio-departure-marks'
 import { departureRevoker, revocations } from './composio-revocation-queue'
 
 import type { Request } from './composio-connections'
-import type { DepartureVia } from './composio-departure-marks'
+import type { DepartureVia, Membership } from './composio-departure-marks'
 
 let indexes: Promise<unknown> | undefined
 
@@ -41,21 +41,37 @@ export function departureIndexes() {
   return indexes
 }
 
-/** Rows of the pair created up to `at`; an attempt from an earlier build dates by its expiry. */
-const createdBy = (teamId: string, userId: string, at: Date) => ({
-  connections: { teamId, userId, createdAt: { $lte: at } },
-  pending: {
-    teamId,
-    userId,
-    $or: [
-      { openedAt: { $lte: at } },
-      {
-        openedAt: { $exists: false },
-        expiresAt: { $lte: new Date(at.getTime() + PENDING_TTL_MS) },
-      },
-    ],
-  },
-})
+/**
+ * The pair's rows of a membership that is over: all of them with no current membership,
+ * else every row of another one. A row from before this version carries none, so it goes
+ * when its date is older than the current membership.
+ */
+const endedRows = (teamId: string, userId: string, membership: Membership) => {
+  const pair = { teamId, userId }
+
+  if (membership.state !== 'active') return { connections: pair, pending: pair }
+  const { since } = membership
+  const other = { membership: { $exists: true, $ne: since } }
+
+  return {
+    connections: {
+      ...pair,
+      $or: [other, { membership: { $exists: false }, createdAt: { $lt: since } }],
+    },
+    pending: {
+      ...pair,
+      $or: [
+        other,
+        { membership: { $exists: false }, openedAt: { $lt: since } },
+        {
+          membership: { $exists: false },
+          openedAt: { $exists: false },
+          expiresAt: { $lt: new Date(since.getTime() + PENDING_TTL_MS) },
+        },
+      ],
+    },
+  }
+}
 
 type Departed = { accounts: string[]; attempts: string[] }
 
@@ -64,9 +80,10 @@ type Departed = { accounts: string[]; attempts: string[] }
  * in one transaction: an ongoing departure is marked, every connected account of that
  * membership is queued for revocation and its connection deleted, and its attempts are
  * stopped. A write that already holds the lock finishes first and is removed here; one
- * that comes later sees the mark and is refused. A member who has joined again keeps what
- * the new membership created. A stopped attempt can no longer become a connection; it
- * stays as its own revocation record until Composio confirms, as it always has.
+ * that comes later reads the team's record (or, for a team this server does not know,
+ * the mark) and is refused. A member who has joined again keeps what the new membership
+ * created. A stopped attempt can no longer become a connection; it stays as its own
+ * revocation record until Composio confirms, as it always has.
  */
 export async function departPair(
   teamId: string,
@@ -80,13 +97,13 @@ export async function departPair(
 
   await withMemberRow(user, async (session) => {
     // A deleted team ends every membership in it, whatever its record still shows.
-    const { at, ended } =
+    const membership: Membership =
       via === 'team_deleted'
-        ? { at: new Date(), ended: true }
-        : departureCutoff(await teamMembers(team, session), user)
-    const rows = createdBy(team, user, at)
+        ? { state: 'ended' }
+        : membershipIn(await teamMembers(team, session), user)
+    const rows = endedRows(team, user, membership)
 
-    if (ended) await markDeparted(team, user, via, session)
+    if (membership.state !== 'active') await markDeparted(team, user, via, session)
     const connections = await composioConnections()
       .find(rows.connections, {
         session,
@@ -164,7 +181,7 @@ export async function departTeam(teamId: string) {
 
 /**
  * Finds what a departure did not reach, such as one handled by an earlier build or a server
- * stopped between the membership change and its hook. It reads the same cutoff as the hook,
+ * stopped between the membership change and its hook. It reads the record the same way as the hook,
  * so a member who already joined again still loses what the old membership created. A team
  * this server does not know is left alone.
  */
@@ -197,7 +214,7 @@ export async function reconcileDepartures() {
     const doc = docs.get(teamId) ?? null
 
     if (!doc) continue
-    const rows = createdBy(teamId, userId, departureCutoff(doc, userId).at)
+    const rows = endedRows(teamId, userId, membershipIn(doc, userId))
     const stale =
       (await composioConnections().countDocuments(rows.connections, {
         collation: ANY_CASE,

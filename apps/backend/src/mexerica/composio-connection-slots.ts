@@ -4,10 +4,11 @@ import { AppError } from '@/lib/errors'
 import {
   MAX_CONNECTIONS_PER_MEMBER,
   MAX_PENDING_PER_MEMBER,
+  PENDING_TTL_MS,
   composioConnections,
   pendingConnections,
 } from './composio-connections'
-import { normalizeId, pairDeparted } from './composio-departure-marks'
+import { normalizeId, pairMembership } from './composio-departure-marks'
 import { canonicalIds } from './composio-id-case'
 
 import type { ComposioConnection, PendingConnection } from './composio-connections'
@@ -64,12 +65,36 @@ export async function markMemberRemoved(userId: string) {
   )
 }
 
+/** The membership a write belongs to, read under the lock; a membership that is over refuses. */
+async function membershipFor(teamId: string, userId: string, session: ClientSession) {
+  const membership = await pairMembership(teamId, userId, session)
+
+  if (membership.state === 'ended') throw departed()
+
+  return membership.state === 'active' ? membership.since : undefined
+}
+
+/** When an attempt was opened; an earlier build only kept its expiry. */
+export const openedAt = (pending: PendingConnection) =>
+  pending.openedAt ?? new Date(pending.expiresAt.getTime() - PENDING_TTL_MS)
+
+/**
+ * An attempt opened in another membership never becomes a connection in this one. One an
+ * earlier build opened carries no membership, so only its date can tell.
+ */
+const openedIn = (pending: PendingConnection, since: Date) =>
+  pending.membership
+    ? pending.membership.getTime() === since.getTime()
+    : openedAt(pending).getTime() >= since.getTime()
+
 /** Takes an attempt slot, counted under the member's lock, before Composio creates anything. */
 export function reserveSlot(slot: PendingConnection) {
   const { teamId, userId } = slot
 
   return withMemberLock(userId, async (session) => {
-    if (await pairDeparted(teamId, userId, session)) throw departed()
+    const since = await membershipFor(teamId, userId, session)
+
+    if (since) slot.membership = since
     if (
       !slot.reconnectOf &&
       (await composioConnections().countDocuments({ teamId, userId }, { session })) >=
@@ -127,14 +152,24 @@ export async function adoptSlot(pending: PendingConnection, connection: Composio
 
       return
     }
-    if (await pairDeparted(pending.teamId, pending.userId, session)) {
+    const since = await membershipFor(pending.teamId, pending.userId, session).catch(
+      (error: unknown) => {
+        refused = error as AppError
+      },
+    )
+
+    if (refused) return
+    if (since && !openedIn(claimed, since)) {
       refused = departed()
 
       return
     }
+    const membership = since ?? claimed.membership
+
+    if (membership) connection.membership = membership
     if (
       (await composioConnections().countDocuments(
-        { teamId: pending.teamId, userId: pending.userId },
+        { teamId: connection.teamId, userId: connection.userId },
         { session },
       )) >= MAX_CONNECTIONS_PER_MEMBER
     ) {

@@ -1,5 +1,7 @@
 import { db } from '@/lib/db'
 
+import type { WithId } from 'mongodb'
+
 const UPPER = /[A-Z]/u
 const lowerIds = [{ $set: { teamId: { $toLower: '$teamId' }, userId: { $toLower: '$userId' } } }]
 
@@ -33,19 +35,33 @@ export async function canonicalizeStoredIds() {
 
   const setup = db().collection<SetupRow>('mexerica_composio_setup_requests')
 
-  for (const row of await setup.find(filter).toArray()) {
-    const canonical = {
-      teamId: row.teamId.toLowerCase(),
-      userId: row.userId.toLowerCase(),
-      toolkit: row.toolkit,
-    }
+  for (const row of await setup.find(filter).toArray()) await canonicalizeSetupRequest(row)
+}
 
-    if (await setup.findOne(canonical, { projection: { _id: 1 } })) {
-      await setup.deleteOne({ _id: row._id })
-    } else {
-      await setup.updateOne({ _id: row._id }, { $set: canonical })
-    }
+/**
+ * Moves one request to the stored form, only while it still has the form it was read with,
+ * so two replicas doing it together never lose it: another request in the stored form makes
+ * it a duplicate, never the request itself after another replica moved it.
+ */
+export async function canonicalizeSetupRequest(row: WithId<SetupRow>) {
+  const setup = db().collection<SetupRow>('mexerica_composio_setup_requests')
+  const read = { _id: row._id, teamId: row.teamId, userId: row.userId }
+  const canonical = {
+    teamId: row.teamId.toLowerCase(),
+    userId: row.userId.toLowerCase(),
+    toolkit: row.toolkit,
   }
+
+  if (await setup.findOne({ ...canonical, _id: { $ne: row._id } }, { projection: { _id: 1 } })) {
+    await setup.deleteOne(read)
+
+    return
+  }
+  await setup.updateOne(read, { $set: canonical }).catch(async (error: unknown) => {
+    // Another replica stored the same request meanwhile: this one is the duplicate.
+    if ((error as { code?: number } | null)?.code !== 11000) throw error
+    await setup.deleteOne(read)
+  })
 }
 
 let migrated: Promise<void> | undefined

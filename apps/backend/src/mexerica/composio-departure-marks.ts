@@ -47,25 +47,22 @@ export function markDeparted(
 type TeamMembers = Pick<NuphosTeamDoc, 'members' | 'deletedAt'>
 
 /**
- * The membership a departure ends, read from the team's own record, where every join is
- * its own entry and leaving dates it. Everything the pair created up to `at` belongs to a
- * membership that is over. A member who is out, or a team that is gone or unknown, ends
- * all of it now; a member who has already joined again keeps what the current membership
- * created and loses only what came before it, so a late hook never touches the new one.
+ * The pair's place in the team's own record. Each join is its own entry, pushed with its
+ * `joinedAt` in the same write that adds the member, and leaving only marks that entry; so
+ * an entry's `joinedAt` names it, the way an id would. It is compared for equality only,
+ * never for order, so replica clocks play no part. `unknown`: this server has no record
+ * of the team.
  */
-export function departureCutoff(
-  doc: TeamMembers | null,
-  userId: string,
-  now = new Date(),
-): { at: Date; ended: boolean } {
-  const user = normalizeId(userId)
-  const current = doc?.deletedAt
-    ? undefined
-    : doc?.members.find((member) => !member.deletedAt && member.userId.toHexString() === user)
+export type Membership = { state: 'active'; since: Date } | { state: 'ended' | 'unknown' }
 
-  return current
-    ? { at: new Date(current.joinedAt.getTime() - 1), ended: false }
-    : { at: now, ended: true }
+export function membershipIn(doc: TeamMembers | null, userId: string): Membership {
+  if (!doc) return { state: 'unknown' }
+  const user = normalizeId(userId)
+  const current = doc.deletedAt
+    ? undefined
+    : doc.members.find((member) => !member.deletedAt && member.userId.toHexString() === user)
+
+  return current ? { state: 'active', since: current.joinedAt } : { state: 'ended' }
 }
 
 export async function teamMembers(teamId: string, session?: ClientSession) {
@@ -79,28 +76,12 @@ export async function teamMembers(teamId: string, session?: ClientSession) {
     : null
 }
 
-/**
- * Read under the member's lock before any connection write: the pair left the team, and has
- * not joined it again since. Joining again is the only way back; any doubt refuses.
- */
-export async function pairDeparted(teamId: string, userId: string, session: ClientSession) {
+/** Only a team this server has no record of falls back to the mark a departure left. */
+export async function pairMembership(teamId: string, userId: string, session: ClientSession) {
+  const membership = membershipIn(await teamMembers(teamId, session), userId)
+
+  if (membership.state !== 'unknown') return membership
   const mark = await departures().findOne({ _id: departureKey(teamId, userId) }, { session })
 
-  if (!mark) return false
-  const team = normalizeId(teamId)
-  const user = normalizeId(userId)
-
-  if (!ObjectId.isValid(team) || !ObjectId.isValid(user)) return true
-  const doc = await teams().findOne(
-    { _id: new ObjectId(team), deletedAt: { $exists: false } },
-    { projection: { members: 1 }, session },
-  )
-  const rejoined = doc?.members.some(
-    (member) =>
-      !member.deletedAt &&
-      member.userId.toHexString() === user &&
-      member.joinedAt.getTime() > mark.departedAt.getTime(),
-  )
-
-  return !rejoined
+  return mark ? ({ state: 'ended' } as const) : membership
 }

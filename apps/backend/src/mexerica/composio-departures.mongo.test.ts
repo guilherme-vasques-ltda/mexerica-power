@@ -19,7 +19,7 @@ import { withMemberLock } from './composio-connection-slots'
 import { composioConnections, pendingConnections } from './composio-connections'
 import { departures, normalizeId } from './composio-departure-marks'
 import { createComposioDepartures, departPair } from './composio-departures'
-import { canonicalizeStoredIds } from './composio-id-case'
+import { canonicalizeSetupRequest, canonicalizeStoredIds } from './composio-id-case'
 import {
   departureRevoker,
   MAX_REVOCATION_ATTEMPTS,
@@ -798,5 +798,128 @@ describe.skipIf(!mongoEnabled)('catalog revocation when a membership ends (MEP-1
     } finally {
       Object.assign(config.byos.composio, { apiKey })
     }
+  })
+
+  test('an attempt opened before leaving, finished after joining again and before the late hook, is refused and revoked', async () => {
+    const first = new Date(Date.now() - 120_000)
+
+    await seedTeam(team, [{ userId: alice, joinedAt: first }])
+    const flow = await begin(alice)
+
+    await seedTeam(team, [
+      { userId: alice, joinedAt: first, deletedAt: new Date() },
+      { userId: alice, joinedAt: new Date(Date.now() + 1_000) },
+    ])
+    const late = await finish(flow)
+
+    expect(late.status).toBe(403)
+    expect(await composioConnections().countDocuments({ teamId: team, userId: alice })).toBe(0)
+    await hooks.memberLeft(team, alice, 'team_leave')
+    await hooks.sweep()
+    expect(deleted).toEqual([flow.accountId])
+    expect(await pendingConnections().countDocuments({ _id: flow.state })).toBe(0)
+  })
+
+  test('replica clocks running in opposite directions change nothing: memberships are told apart by entry, not by time', async () => {
+    const ahead = new Date(Date.now() + 3_600_000)
+    const behind = new Date(Date.now() - 3_600_000)
+
+    // Alice: joined on a replica an hour ahead, out with no hook, back on one an hour behind.
+    await seedTeam(team, [
+      { userId: alice, joinedAt: ahead },
+      { userId: bob, joinedAt: ahead },
+    ])
+    const old = await connected(alice)
+
+    await seedTeam(team, [
+      { userId: alice, joinedAt: ahead, deletedAt: new Date() },
+      { userId: alice, joinedAt: behind },
+      { userId: bob, joinedAt: ahead, deletedAt: new Date() },
+    ])
+    const fresh = await connected(alice)
+
+    await hooks.memberLeft(team, alice, 'team_leave')
+    expect(deleted).toEqual([old])
+    expect(await composioConnections().countDocuments({ composioAccountId: fresh })).toBe(1)
+    expect((await composioConnections().findOne({ composioAccountId: fresh }))?.membership).toEqual(
+      behind,
+    )
+
+    // Bob: the departure is marked now, then he joins again with an entry dated an hour earlier.
+    await hooks.memberLeft(team, bob, 'team_removal')
+    await seedTeam(team, [
+      { userId: alice, joinedAt: ahead, deletedAt: new Date() },
+      { userId: alice, joinedAt: behind },
+      { userId: bob, joinedAt: ahead, deletedAt: new Date() },
+      { userId: bob, joinedAt: behind },
+    ])
+    const back = await connected(bob)
+
+    await hooks.sweep()
+    expect(deleted).toEqual([old])
+    expect(
+      await composioConnections().countDocuments({ composioAccountId: { $in: [fresh, back] } }),
+    ).toBe(2)
+  })
+
+  test('two replicas moving the same setup request to the stored form keep it', async () => {
+    const setup = db().collection<{ teamId: string; userId: string; toolkit: string }>(
+      'mexerica_composio_setup_requests',
+    )
+    const CAROL = carol.toUpperCase()
+
+    await setup.deleteMany({ userId: { $in: [carol, CAROL] } })
+    const { insertedId } = await setup.insertOne({
+      teamId: team.toUpperCase(),
+      userId: CAROL,
+      toolkit: 'notion',
+    })
+    // The slower replica read the request before the faster one moved it.
+    const stale = (await setup.findOne({ _id: insertedId }))!
+
+    await canonicalizeStoredIds()
+    await canonicalizeSetupRequest(stale)
+    await Promise.all([canonicalizeSetupRequest(stale), canonicalizeStoredIds()])
+
+    expect(await setup.find({ userId: { $in: [carol, CAROL] } }).toArray()).toEqual([
+      { _id: insertedId, teamId: team, userId: carol, toolkit: 'notion' },
+    ])
+    await setup.deleteMany({ userId: carol })
+  })
+
+  test('an attempt an earlier build stored with ids in another case can still be completed', async () => {
+    const TEAM = team.toUpperCase()
+    const ALICE = alice.toUpperCase()
+    const accountId = `ca_dep${run}_upper_complete`
+    const state = `state-upper-complete-${run}`
+
+    accounts.set(accountId, {
+      status: 'ACTIVE',
+      user_id: `${TEAM}:${ALICE}`,
+      toolkit: { slug: 'notion' },
+      auth_config: { id: 'ac_notion' },
+    })
+    await pendingConnections().insertOne({
+      _id: state,
+      teamId: TEAM,
+      userId: ALICE,
+      toolkit: 'notion',
+      serviceName: 'Notion',
+      composioAccountId: accountId,
+      authConfigId: 'ac_notion',
+      codeHash: new Bun.CryptoHasher('sha256').update('the-code').digest('hex'),
+      expiresAt: new Date(Date.now() + 60_000),
+      openedAt: new Date(),
+    })
+
+    const res = await appFor(alice).request('/c/complete', json({ state, code: 'the-code' }))
+
+    expect(res.status).toBe(200)
+    expect(await composioConnections().findOne({ composioAccountId: accountId })).toMatchObject({
+      teamId: team,
+      userId: alice,
+      composioUserId: `${TEAM}:${ALICE}`,
+    })
+    expect(deleted).toEqual([])
   })
 })
