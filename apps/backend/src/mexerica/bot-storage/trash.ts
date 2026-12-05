@@ -30,13 +30,15 @@ export async function restoreFile(ctx: BotStorageContext, file: StorageFile) {
     { returnDocument: 'after' },
   )
 
-  if (
-    !restored &&
-    (await storageFiles().countDocuments({ _id: file._id, purgingAt: { $exists: true } }))
-  )
+  if (restored) return restored
+  // Someone else got there first: answer with what the file is now.
+  const current = await storageFiles().findOne({ _id: file._id })
+
+  if (!current) throw new BotStorageError(404, 'not_found', 'File not found')
+  if (current.purgingAt)
     throw new BotStorageError(409, 'storage_being_deleted', 'This file is already being deleted')
 
-  return restored ?? file
+  return current
 }
 
 /** A deletion that stopped half way is taken up again after this long. */
