@@ -71,7 +71,7 @@ const requestFollowUps = {
   },
   withdraw_user_decision: async (ctx: PreviewToolContext, { requestId }: RequestFollowUp) =>
     (await closedNotice(ctx, requestId)) ??
-    ((await releaseSettingsCardById(requestOwner(ctx), requestId)) &&
+    ((await releaseSettingsCardById(ctx.sessionId, requestOwner(ctx), requestId)) &&
     (await withdrawInputRequest(ctx.sessionId, requestOwner(ctx), requestId))
       ? toolResult({ ok: true, requestId, status: 'withdrawn' })
       : toolError(NOT_OPEN)),

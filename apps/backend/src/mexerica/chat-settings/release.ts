@@ -19,10 +19,21 @@ export async function releaseSettingsCard(
   return typeof proposalId === 'string' ? await store.release(proposalId, now) : true
 }
 
-/** The same, for a card closed by its id alone: a Bot withdrawing the question it asked. */
-export async function releaseSettingsCardById(userId: string, requestId: string): Promise<boolean> {
+/**
+ * The same, for a card a Bot withdraws: only where `withdrawInputRequest` would take it, the
+ * conversation that asked it or the one it is `about`.
+ */
+export async function releaseSettingsCardById(
+  sessionId: string,
+  userId: string,
+  requestId: string,
+): Promise<boolean> {
   const conversation = await agentConversations().findOne(
-    { userId, 'inputRequests.id': requestId },
+    {
+      userId,
+      'inputRequests.id': requestId,
+      $or: [{ sessionId }, { inputRequests: { $elemMatch: { id: requestId, about: sessionId } } }],
+    },
     { projection: { 'inputRequests.$': 1 } },
   )
   const card = conversation?.inputRequests?.[0]

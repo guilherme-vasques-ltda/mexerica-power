@@ -70,3 +70,13 @@ test('a decided card stays the server’s while its result is told to the Bot', 
   expect(await releaseSettingsCard(card(id), store, new Date(now.getTime() + 61_000))).toBe(true)
   expect(store.rows.get(id)?.status).toBe('done')
 })
+
+test('a card the person refused stays the server’s while that is told to the Bot', async () => {
+  const store = memoryProposalStore()
+  const id = await proposal(store)
+
+  await store.claim(id, by, 'refused', now)
+
+  expect(await releaseSettingsCard(card(id), store, new Date(now.getTime() + 1000))).toBe(false)
+  expect(await releaseSettingsCard(card(id), store, new Date(now.getTime() + 61_000))).toBe(true)
+})

@@ -59,7 +59,7 @@ export function memoryProposalStore(): ProposalStore & { rows: Map<string, Setti
         decidedBy: by.userId,
         decidedAt: now,
         ...(by.client ? { client: by.client } : {}),
-        ...(to === 'executing' ? { running: row.lock } : {}),
+        ...(to === 'executing' ? { running: row.lock } : { finishedAt: now }),
       }
 
       rows.set(id, next)

@@ -183,7 +183,16 @@ describe.skipIf(!mongoEnabled)('settings changed from the chat, through the real
 
     await store.claim(second, { userId: alice, requestId: 'card-7' }, 'executing', new Date())
     expect(await releaseSettingsCard({ mexericaSettings: { proposalId: second } })).toBe(false)
-    expect(await releaseSettingsCardById(alice, 'card-7')).toBe(false)
+    expect(await releaseSettingsCardById(sessionId, alice, 'card-7')).toBe(false)
     await store.finish(second, 'failed', { status: 0 }, new Date())
+  })
+
+  test('another conversation of the same person cannot withdraw the card', async () => {
+    const id = await propose('Name E', 'card-8')
+
+    expect(await releaseSettingsCardById('some-other-conversation', alice, 'card-8')).toBe(true)
+    expect((await store.get(id))?.status).toBe('open')
+    expect((await approve(id, alice, 'card-8')).status).toBe(200)
+    expect(await title()).toBe('Name E')
   })
 })

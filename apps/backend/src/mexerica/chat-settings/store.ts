@@ -108,10 +108,15 @@ function ensureIndexes() {
   return indexes
 }
 
-/** A run in progress, or one just finished whose result the server is still telling the Bot. */
-export const held = (row: Pick<SettingProposal, 'status' | 'finishedAt'> | null, now: Date) =>
+/** A run in progress, or a decision just made whose result the server is still telling the Bot. */
+export const held = (
+  row: Pick<SettingProposal, 'status' | 'finishedAt' | 'decidedBy'> | null,
+  now: Date,
+) =>
   row?.status === 'executing' ||
-  ((row?.status === 'done' || row?.status === 'failed') &&
+  ((row?.status === 'done' ||
+    row?.status === 'failed' ||
+    (row?.status === 'refused' && row.decidedBy !== undefined)) &&
     (row.finishedAt?.getTime() ?? 0) > now.getTime() - PUBLISH_GRACE_MS)
 
 const objectId = (id: string) =>
