@@ -480,6 +480,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_composio_members', { _id: owner })).toBe(1)
   })
 
+  test('what came back after many accounts were erased goes in bounded batches', async () => {
+    const ids = Array.from({ length: 1001 }, () => new ObjectId().toHexString())
+    const kept = new ObjectId().toHexString()
+
+    await named('mexerica_data_erasures').insertMany(
+      ids.map((id) => ({ _id: `account:${id}`, erasedAt: new Date() })),
+    )
+    await named('mexerica_composio_members').insertMany(
+      [...ids, kept].map((id) => ({ _id: id, revision: 1 })),
+    )
+    await named('mexerica_composio_departures').insertMany(
+      [...ids, kept].map((id) => ({ _id: `t:${id}`, teamId: 't', userId: id })),
+    )
+    await eraseDueMexericaData(new Date(), entries)
+    expect(await count('mexerica_composio_members', { _id: { $in: ids } })).toBe(0)
+    expect(await count('mexerica_composio_departures', { userId: { $in: ids } })).toBe(0)
+    expect(await count('mexerica_composio_members', { _id: kept })).toBe(1)
+    expect(await count('mexerica_composio_departures', { userId: kept })).toBe(1)
+  })
+
   test('a failing eraser holds back neither the others nor the next team', async () => {
     const failing = await ownedTeam()
     const next = await ownedTeam()

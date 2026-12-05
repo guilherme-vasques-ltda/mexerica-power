@@ -186,30 +186,19 @@ export async function noRevocationLeft(filter: Record<string, RegExp>) {
 export async function sweepErasedAccounts() {
   const marks = db().collection('mexerica_composio_departures')
   const members = db().collection<{ _id: string }>('mexerica_composio_members')
-  const ids = [
-    ...new Set([
-      ...(await marks.distinct('userId')).map(String),
-      ...(await members.distinct('_id')).map(String),
-    ]),
-  ]
-
-  for (let at = 0; at < ids.length; at += 1000) {
-    const erased = (
-      await db()
-        .collection<{ _id: string }>('mexerica_data_erasures')
-        .find(
-          {
-            _id: { $in: ids.slice(at, at + 1000).map((id) => `account:${id}`) },
-            erasedAt: { $exists: true },
-          },
-          { projection: { _id: 1 } },
-        )
-        .toArray()
-    ).map((row) => row._id.slice('account:'.length))
-
-    if (erased.length) {
-      await marks.deleteMany({ userId: { $in: erased } })
-      await members.deleteMany({ _id: { $in: erased } })
-    }
+  const receipts = db()
+    .collection<{ _id: string }>('mexerica_data_erasures')
+    .find({ _id: /^account:/, erasedAt: { $exists: true } }, { projection: { _id: 1 } })
+  let erased: string[] = []
+  const takeBack = async () => {
+    await marks.deleteMany({ userId: { $in: erased } })
+    await members.deleteMany({ _id: { $in: erased } })
+    erased = []
   }
+
+  for await (const { _id } of receipts) {
+    erased.push(_id.slice('account:'.length))
+    if (erased.length === 1000) await takeBack()
+  }
+  if (erased.length) await takeBack()
 }
