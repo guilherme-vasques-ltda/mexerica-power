@@ -1033,7 +1033,13 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     await named('mexerica_storage_deletions').insertMany([
       { _id: `${teamId}-d`, spaceId: `${teamId}-s`, fileIds: [`${teamId}-f`] },
       { _id: `${other.teamId}-d`, spaceId: `${other.teamId}-s`, fileIds: [], reason: 'r' },
-      { _id: `${other.teamId}-d2`, spaceId: `${other.teamId}-s2`, fileIds: [], reason: 'r' },
+      {
+        _id: `${other.teamId}-d2`,
+        spaceId: `${other.teamId}-s2`,
+        fileIds: [],
+        reason: 'r',
+        payerUserId: other.owner,
+      },
       {
         _id: `${other.teamId}-d3`,
         spaceId: `${other.teamId}-gone`,
@@ -1150,6 +1156,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_storage_deletions', { _id: `${other.teamId}-d`, reason: '' })).toBe(1)
     expect(await count('mexerica_storage_deletions', { _id: `${other.teamId}-d2`, reason: 'r' })).toBe(1)
     expect(await count('mexerica_storage_deletions', { _id: `${other.teamId}-d3`, reason: '' })).toBe(1)
+    expect(await count('mexerica_storage_deletions', { payerUserId: owner })).toBe(0)
+    expect(await count('mexerica_storage_deletions', { payerUserId: other.owner })).toBe(1)
     await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + 30 * DAY), entries)
     expect(await receipt(`account:${owner}`)).toMatchObject({ erasedAt: expect.any(Date) })
     expect(await count('mexerica_storage_connections', { userId: owner })).toBe(0)

@@ -68,9 +68,9 @@ describe.skipIf(!hasMongo)('reply pace with MongoDB', () => {
   test('a reply taken counts for the gaps; one refused leaves no trace', async () => {
     const clock = () => t0
 
-    expect(await reserveReply(bot, 'a', limits, null, clock)).toEqual({ ok: true, v: 1 })
+    expect(await reserveReply(bot, 'a', limits, null, clock)).toEqual({ ok: true, by: expect.any(String) })
     expect(await reserveReply(bot, 'b', limits, null, clock)).toEqual({ ok: false, waitMs: 10_000 })
-    expect(await reserveReply(bot, 'b', limits, null, () => at(10))).toEqual({ ok: true, v: 2 })
+    expect(await reserveReply(bot, 'b', limits, null, () => at(10))).toEqual({ ok: true, by: expect.any(String) })
     expect(await reserveReply(bot, 'a', limits, null, () => at(20))).toEqual({
       ok: false,
       waitMs: 10_000,
@@ -80,12 +80,19 @@ describe.skipIf(!hasMongo)('reply pace with MongoDB', () => {
     expect(doc?.recent).toHaveLength(2)
   })
 
-  test('a reply forgets only the pace it wrote, never a later one', async () => {
-    await reserveReply(bot, 'a', limits, null, () => t0)
-    await reserveReply(bot, 'b', limits, null, () => at(10))
-    await forgetPace(bot, 1)
+  test('a reply forgets only the pace it wrote, never a later one, even after a fresh start', async () => {
+    const first = await reserveReply(bot, 'a', limits, null, () => t0)
+    const second = await reserveReply(bot, 'b', limits, null, () => at(10))
+
+    await forgetPace(bot, first.ok ? first.by : undefined)
     expect(await pace().findOne({ _id: bot } as never)).not.toBeNull()
-    await forgetPace(bot, 2)
+    await forgetPace(bot)
+    const fresh = await reserveReply(bot, 'c', limits, null, () => at(20))
+
+    await forgetPace(bot, second.ok ? second.by : undefined)
+    await forgetPace(bot, first.ok ? first.by : undefined)
+    expect(await pace().findOne({ _id: bot } as never)).not.toBeNull()
+    await forgetPace(bot, fresh.ok ? fresh.by : undefined)
     expect(await pace().findOne({ _id: bot } as never)).toBeNull()
   })
 })

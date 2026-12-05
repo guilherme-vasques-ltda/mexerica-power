@@ -62,6 +62,11 @@ async function eraseAccountStorage(userId: string) {
     },
     { $set: { reason: '' } },
   )
+  await storage('deletions').updateMany({ payerUserId: userId }, { $unset: { payerUserId: '' } })
+  await storage('deletions').updateMany(
+    { connectionId: { $in: buckets } },
+    { $unset: { connectionId: '' } },
+  )
   const left =
     (await storage('spaces').findOne(theirs, { projection: { _id: 1 } })) ??
     (await storage('files').findOne(
