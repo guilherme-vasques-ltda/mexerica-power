@@ -7,6 +7,7 @@ import { getGoogleAccessToken, getGoogleProfile } from '@/lib/identity/google'
 import { findLiveSession, isSessionToken } from '@/lib/identity/sessions'
 import { mapUser, teams, users } from '@/lib/identity/shared'
 import { verifyNuphosToken } from '@/lib/identity/token'
+import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 
 import type { NuphosUserDoc } from '@/lib/identity/shared'
 import type { AuthenticatedIdentity, NuphosUser } from '@/lib/identity/types'
@@ -74,6 +75,8 @@ export async function signInWithGoogleCode(code: string, redirectUri: string): P
   }
 
   const normalizedEmail = profile.email.toLowerCase()
+
+  assertEmailNotDisposable(normalizedEmail)
   let user = refuseDisabled(
     (await users().findOne({ googleID: profile.id })) ??
       (await users().findOne({ email: normalizedEmail })),
@@ -125,6 +128,8 @@ export async function signInWithGoogleCode(code: string, redirectUri: string): P
 // proven — e.g. via an OTP code. Callers must never pass an unverified email.
 export async function signInWithVerifiedEmail(email: string): Promise<NuphosUser> {
   const normalizedEmail = email.toLowerCase()
+
+  assertEmailNotDisposable(normalizedEmail)
   let user = refuseDisabled(await users().findOne({ email: normalizedEmail }))
 
   if (!user) {

@@ -5181,6 +5181,7 @@
   "Tell this Bot how to work…": "この Bot の働き方を伝えてください…",
   "Template": "テンプレート",
   "Template labels": "テンプレートのラベル",
+  "Temporary email addresses are not accepted. Use another email address.": "使い捨てのメールアドレスは使用できません。別のメールアドレスを使ってください。",
   "Tenant": "テナント",
   "Tenant ID": "テナント ID",
   "Tenant, client, and subscription ids must all be GUIDs": "テナント ID、クライアント ID、サブスクリプション ID はすべて GUID である必要があります",

@@ -11,6 +11,7 @@ import { revokeAllUserSessions } from '@/lib/identity/sessions'
 import { mapUser, users } from '@/lib/identity/shared'
 import { sha256Hex } from '@/lib/journal/hashing'
 import { clientIp } from '@/lib/request-origin'
+import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 
 const attempts = () =>
   db().collection<{ _id: string; count: number; expiresAt: Date }>('password_login_attempts')
@@ -101,6 +102,7 @@ export async function signInFromRequest(req: Request) {
 export async function signInWithPassword(input: unknown, headers?: Headers) {
   const { email, password } = credentials(input)
 
+  assertEmailNotDisposable(email)
   const ip = clientIp(
     headers?.get('CF-Connecting-IP') ?? undefined,
     headers?.get('X-Forwarded-For') ?? undefined,

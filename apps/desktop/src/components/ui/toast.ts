@@ -2,8 +2,9 @@
 import { Toast } from '@base-ui/react/toast'
 
 import { decideErrorToast } from '../../api'
-import { isAccountGone, isNetworkError } from '../../api/errors'
+import { isAccountGone, isNetworkError, parseAtlasError } from '../../api/errors'
 import { trackError } from '../../lib/analytics'
+import { localizedServerError } from '../../mexerica/serverErrors'
 
 import type { ReactNode } from 'react'
 
@@ -112,7 +113,13 @@ export const toast = {
         err,
       )
 
-      return emit('error', title, decision.description, opts?.action, { skipReport: true })
+      return emit(
+        'error',
+        title,
+        localizedServerError(parseAtlasError(err).code, decision.description),
+        opts?.action,
+        { skipReport: true },
+      )
     }
     const raw = err instanceof Error ? err.message : String(err)
 

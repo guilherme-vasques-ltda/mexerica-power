@@ -5181,6 +5181,7 @@
   "Tell this Bot how to work…": "บอก Bot นี้ว่าควรทำงานอย่างไร…",
   "Template": "เทมเพลต",
   "Template labels": "ป้ายกำกับของเทมเพลต",
+  "Temporary email addresses are not accepted. Use another email address.": "ไม่รองรับที่อยู่อีเมลชั่วคราว โปรดใช้ที่อยู่อีเมลอื่น",
   "Tenant": "Tenant",
   "Tenant ID": "Tenant ID",
   "Tenant, client, and subscription ids must all be GUIDs": "Tenant ID, Client ID และ Subscription ID ต้องเป็น GUID ทั้งหมด",

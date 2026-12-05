@@ -5181,6 +5181,7 @@
   "Tell this Bot how to work…": "Diga a este Bot como trabalhar…",
   "Template": "Modelo",
   "Template labels": "Rótulos do modelo",
+  "Temporary email addresses are not accepted. Use another email address.": "Endereços de e-mail temporários não são aceitos. Use outro endereço de e-mail.",
   "Tenant": "Tenant",
   "Tenant ID": "ID do tenant",
   "Tenant, client, and subscription ids must all be GUIDs": "Os IDs de tenant, cliente e assinatura devem ser todos GUIDs",
