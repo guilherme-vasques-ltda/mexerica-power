@@ -38,7 +38,7 @@ async function choices(req: {
   const bytes = await req.arrayBuffer()
 
   if (bytes.byteLength === 0) return {}
-  const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes)
+  const text = new TextDecoder().decode(bytes)
   let value: unknown
 
   try {

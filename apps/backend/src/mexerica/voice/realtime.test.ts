@@ -369,6 +369,13 @@ test('a cut-short live preview or a broken request never comes back as a sample'
     }
   }
   expect(calls.calls).toHaveLength(before)
+  const withBom = await calls.raw(
+    'POST',
+    '/realtime/openai/session',
+    '\uFEFF{"model":"bad model!"}',
+  )
+
+  expect(withBom.status).toBe(422)
 })
 
 test('only live models are offered and the language tag is checked', () => {
