@@ -361,14 +361,14 @@ class ChatConnectTest {
         assertSame(shown, ChatConnectReturns.progress("t1|s1:r1", now = 31 * 60 * 1000L + 2))
     }
 
-    // A question that asks for a service's card shows loading, never its plain answers, until that is decided.
+    // A question that asks for a card (a service's, or the MCP server step) shows loading, never its plain answers, until that is decided.
     @Test fun aCardQuestionLoadsInsteadOfShowingPlainAnswers() {
         val service = json("""{"service":"github"}""")
         assertEquals(ChatConnectDisplay.Loading, ChatConnectContract.display("preference", service, null))
         assertEquals(ChatConnectDisplay.Card, ChatConnectContract.display("preference", service, true))
         assertEquals(ChatConnectDisplay.Plain, ChatConnectContract.display("preference", service, false))
         assertEquals(ChatConnectDisplay.Plain, ChatConnectContract.display("preference", null, null))
-        assertEquals(ChatConnectDisplay.Plain, ChatConnectContract.display("preference", json("{}"), null))
+        assertEquals(ChatConnectDisplay.Loading, ChatConnectContract.display("preference", json("{}"), null))
         assertEquals(ChatConnectDisplay.Plain, ChatConnectContract.display("approval", service, null))
         assertEquals(ChatConnectDisplay.Plain, ChatConnectContract.display("preference", json("""{"service":"BAD SLUG"}"""), null))
     }

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_mcp_title">Server MCP Anda sendiri</string>
+    <string name="mexerica_chat_connect_mcp_admin_only">Admin tim menambahkan server MCP di Pengaturan.</string>
+    <string name="mexerica_chat_connect_mcp_add">Tambahkan server MCP</string>
+    <string name="mexerica_chat_connect_mcp_blocked">Server ini tidak dapat diaktifkan untuk Bot dari chat.</string>
+    <string name="mexerica_chat_connect_mcp_all_actions">Semua tindakan server ini, termasuk yang baru</string>
+    <string name="mexerica_chat_connect_mcp_new">Server MCP baru</string>
+    <string name="mexerica_chat_connect_mcp_name">Nama</string>
+    <string name="mexerica_chat_connect_mcp_url">URL</string>
+    <string name="mexerica_chat_connect_mcp_headers">Header</string>
+    <string name="mexerica_chat_connect_mcp_headers_hint">Dikirim di setiap permintaan, mis. Authorization: Bearer &lt;key&gt;. Nilai disimpan terenkripsi dan tidak ditampilkan lagi.</string>
+    <string name="mexerica_chat_connect_mcp_header_name">Nama header</string>
+    <string name="mexerica_chat_connect_mcp_header_value">Nilai header</string>
+    <string name="mexerica_chat_connect_mcp_add_header">Tambah header</string>
+    <string name="mexerica_chat_connect_mcp_remove_header">Hapus header</string>
+    <string name="mexerica_chat_connect_mcp_save">Simpan</string>
+    <string name="mexerica_chat_connect_mcp_missing">Masukkan nama server MCP dan URL yang valid.</string>
+    <string name="mexerica_chat_connect_mcp_save_failed">Tidak dapat menyimpan server MCP</string>
+</resources>

@@ -24,11 +24,16 @@ class ChatConnectProgress(val key: String) {
     var problem by mutableStateOf<ChatConnectProblem?>(null)
     /** The return this card's own sign-in brought, for the card to complete. */
     var returned by mutableStateOf<ChatConnectReturn?>(null)
+    /** The team MCP server the card enables, once a Bot's permissions named it. */
+    var mcp by mutableStateOf<McpChosen?>(null)
+    var mcpBlocked by mutableStateOf(false)
+    /** The consent to every action of a server whose actions are not classified. */
+    var allActions by mutableStateOf(false)
     internal var flow: String? = null
     internal var flowStartedAt = 0L
     internal var touchedAt = 0L
 
-    enum class Busy { Connect, Finish }
+    enum class Busy { Connect, Finish, Mcp }
 }
 
 /** A failure the card tells: a title, then a string resource, a plural with its count, or the server's words. */
@@ -89,6 +94,8 @@ object ChatConnectReturns {
         progress.otherAccount = null
         progress.returned = null
         progress.problem = null
+        progress.mcp = null
+        progress.allActions = false
         progress.flow = null
     }
 
