@@ -4,16 +4,15 @@
 import makeWASocket, {
   Browsers,
   BufferJSON,
-  downloadMediaMessage,
+  getMediaKeys,
   fetchLatestWaWebVersion,
   initAuthCreds,
   makeCacheableSignalKeyStore,
 } from 'baileys'
-import type { Readable } from 'node:stream'
-
 import pino from 'pino'
 
 import type { Connect, SocketLike } from './accounts'
+import { fetchMedia, mediaPartOf, mediaSourceOf } from './media'
 import { ProtocolError } from './protocol'
 import { say } from './quiet'
 import type { Codec } from './session'
@@ -68,41 +67,41 @@ export const connectWhatsApp: Connect = async (_account, keys) => {
     })
   })
 
+  const fetchOnce = async (message: any, maxBytes: number, signal: AbortSignal) => {
+    const found = mediaPartOf(message?.message)
+
+    if (!found?.part.mediaKey) throw new ProtocolError('download_failed', 'media download failed')
+    const url = mediaSourceOf(found.part)
+    const { iv, cipherKey, macKey } = await getMediaKeys(found.part.mediaKey, found.type)
+
+    if (!macKey) throw new ProtocolError('download_failed', 'media download failed')
+
+    return fetchMedia(url, { iv, cipherKey, macKey }, maxBytes, signal)
+  }
+
+  /** WhatsApp media, fetched by the bridge itself so the GET can be cancelled and its host checked. */
   const downloadMedia = async (
     message: unknown,
     maxBytes: number,
     signal: AbortSignal,
   ): Promise<Uint8Array> => {
-    const cancelled = () => new ProtocolError('cancelled', 'media transfer cancelled')
-
-    if (signal.aborted) throw cancelled()
-    const stream = (await downloadMediaMessage(
-      message as never,
-      'stream',
-      { options: { signal } },
-      { logger: silent, reuploadRequest: socket.updateMediaMessage },
-    )) as Readable
-    const stop = () => stream.destroy()
-    const chunks: Buffer[] = []
-    let total = 0
-
-    signal.addEventListener('abort', stop, { once: true })
     try {
-      for await (const chunk of stream as AsyncIterable<Buffer>) {
-        total += chunk.length
-        if (total > maxBytes) throw new ProtocolError('media_too_large', 'media too large')
-        chunks.push(chunk)
-      }
-      if (signal.aborted) throw cancelled()
-    } finally {
-      signal.removeEventListener('abort', stop)
-      stream.destroy()
+      return await fetchOnce(message, maxBytes, signal)
+    } catch (error) {
+      if (!(error instanceof ProtocolError) || error.code !== 'media_expired') throw error
     }
-    const bytes = Buffer.concat(chunks, total)
+    const renewed = await new Promise<unknown>((resolve, reject) => {
+      const stop = () => reject(new ProtocolError('cancelled', 'media transfer cancelled'))
 
-    chunks.length = 0
+      if (signal.aborted) return stop()
+      signal.addEventListener('abort', stop, { once: true })
+      socket
+        .updateMediaMessage(message as never)
+        .then(resolve, () => reject(new ProtocolError('download_failed', 'media download failed')))
+        .finally(() => signal.removeEventListener('abort', stop))
+    })
 
-    return bytes
+    return fetchOnce(renewed, maxBytes, signal)
   }
 
   return Object.assign(socket, { downloadMedia }) as unknown as SocketLike

@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright 2026 Guilherme Vasques Ltda. Part of the Mexerica WhatsApp bridge (see ../LICENSE).
 
+import { createDecipheriv, createHmac, timingSafeEqual } from 'node:crypto'
+
 import { ProtocolError, type IncomingMedia, type MediaType } from './protocol'
 
 export const MEDIA_TYPES: readonly MediaType[] = ['audio', 'video']
@@ -9,8 +11,8 @@ export const MEDIA_TTL_MS = 15 * 60_000
 /** Media references kept at once across every account; the oldest goes first. */
 export const MEDIA_CACHE_SIZE = 500
 /** The most one upload may hold in memory, whatever the server asks. */
-export const MAX_UPLOAD_BYTES = 128 * 1024 * 1024
-/** Uploads at once across every account, and the memory they may reserve together. */
+export const MAX_UPLOAD_BYTES = 100 * 1024 * 1024
+/** Uploads at once across every account, and the memory they may reserve together (twice the size each). */
 export const MAX_UPLOADS = 2
 export const UPLOAD_MEMORY_BYTES = 256 * 1024 * 1024
 /** From the start of the download to the end of the PUT. */
@@ -69,27 +71,197 @@ export function mediaTypesOf(value: unknown): Set<MediaType> {
   return types
 }
 
+const PARTS = { audioMessage: 'audio', videoMessage: 'video', ptvMessage: 'video' } as const
+/** The fields WhatsApp needs to fetch, decrypt and renew a media; nothing else is kept. */
+const DOWNLOAD_FIELDS = [
+  'url',
+  'directPath',
+  'mediaKey',
+  'fileEncSha256',
+  'fileSha256',
+  'fileLength',
+  'mimetype',
+] as const
+
+/** The audio or video part of a message and the key family that decrypts it. */
+export function mediaPartOf(
+  content: any,
+): { name: keyof typeof PARTS; type: MediaType; part: any } | undefined {
+  for (const name of Object.keys(PARTS) as Array<keyof typeof PARTS>) {
+    const part = content?.[name]
+
+    if (part && typeof part === 'object') return { name, type: PARTS[name], part }
+  }
+
+  return undefined
+}
+
 /**
- * Only what a download needs from a received message: its key and the audio or video part,
- * without caption, quoted message or any other text.
+ * Only what a download needs from a received message: its key and the listed fields of the audio
+ * or video part. Caption, thumbnail, quoted message, labels and any other text stay out.
  */
 export function downloadableOf(message: any, content: any): unknown {
   const key = message?.key ?? {}
-  const part = content?.audioMessage
-    ? 'audioMessage'
-    : content?.videoMessage
-      ? 'videoMessage'
-      : content?.ptvMessage
-        ? 'ptvMessage'
-        : undefined
+  const found = mediaPartOf(content)
 
-  if (!part) return undefined
-  const { contextInfo: _context, caption: _caption, ...media } = content[part]
+  if (!found) return undefined
+  const media: Record<string, unknown> = {}
+
+  for (const field of DOWNLOAD_FIELDS) {
+    if (found.part[field] !== undefined && found.part[field] !== null)
+      media[field] = found.part[field]
+  }
 
   return {
     key: { remoteJid: key.remoteJid, id: key.id, fromMe: key.fromMe, participant: key.participant },
-    message: { [part]: media },
+    message: { [found.name]: media },
   }
+}
+
+const MEDIA_HOST = 'mmg.whatsapp.net'
+
+function isWhatsAppHost(url: URL): boolean {
+  return (
+    url.protocol === 'https:' &&
+    !url.username &&
+    !url.password &&
+    !url.port &&
+    (url.hostname === 'whatsapp.net' || url.hostname.endsWith('.whatsapp.net'))
+  )
+}
+
+/**
+ * Where a received media is fetched from: only https on a WhatsApp media host, decided here before
+ * any connection opens, whatever the message carries.
+ */
+export function mediaSourceOf(part: any): URL {
+  const refuse = () => new ProtocolError('download_failed', 'media source not allowed')
+  let given: URL | undefined
+
+  try {
+    given = typeof part?.url === 'string' && part.url ? new URL(part.url) : undefined
+  } catch {
+    given = undefined
+  }
+  const directPath = part?.directPath
+
+  if (typeof directPath === 'string' && directPath) {
+    if (directPath.length > 4096 || !/^\/[^/\\@\s]/.test(directPath) || /[\\\s]/.test(directPath)) {
+      throw refuse()
+    }
+    const host = given && isWhatsAppHost(given) ? given.hostname : MEDIA_HOST
+    let url: URL
+
+    try {
+      url = new URL(`https://${host}${directPath}`)
+    } catch {
+      throw refuse()
+    }
+    if (url.hostname !== host || !isWhatsAppHost(url)) throw refuse()
+
+    return url
+  }
+  if (given && isWhatsAppHost(given)) return given
+  throw refuse()
+}
+
+export type MediaKeys = { iv: Uint8Array; cipherKey: Uint8Array; macKey: Uint8Array }
+export type Fetch = (url: string, init: RequestInit) => Promise<Response>
+
+const MAC_LENGTH = 10
+const AES_BLOCK = 16
+
+/**
+ * Fetches one encrypted WhatsApp media and decrypts it in memory. The GET carries the transfer's
+ * signal from the first byte, follows no redirect, stops above \`maxBytes\` and checks the media MAC.
+ */
+export async function fetchMedia(
+  url: URL,
+  keys: MediaKeys,
+  maxBytes: number,
+  signal: AbortSignal,
+  get: Fetch = fetch,
+): Promise<Uint8Array> {
+  const failed = () =>
+    signal.aborted
+      ? new ProtocolError('cancelled', 'media transfer cancelled')
+      : new ProtocolError('download_failed', 'media download failed')
+  let response: Response
+
+  try {
+    response = await get(url.toString(), {
+      method: 'GET',
+      headers: { Origin: 'https://web.whatsapp.com' },
+      redirect: 'error',
+      signal,
+    })
+  } catch {
+    throw failed()
+  }
+  if (!response.ok || !response.body) {
+    await response.body?.cancel().catch(() => undefined)
+    if (response.status === 404 || response.status === 410) {
+      throw new ProtocolError('media_expired', 'media expired')
+    }
+    throw failed()
+  }
+  const reader = response.body.getReader()
+  const hmac = createHmac('sha256', keys.macKey).update(keys.iv)
+  const decipher = createDecipheriv('aes-256-cbc', keys.cipherKey, keys.iv)
+  const chunks: Buffer[] = []
+  let fetched = 0
+  let total = 0
+  let tail = Buffer.alloc(0)
+  const keep = (data: Buffer) => {
+    total += data.length
+    if (total > maxBytes) throw new ProtocolError('media_too_large', 'media too large')
+    if (data.length) chunks.push(data)
+  }
+
+  try {
+    for (;;) {
+      let read: Awaited<ReturnType<typeof reader.read>>
+
+      try {
+        read = await reader.read()
+      } catch {
+        throw failed()
+      }
+      if (read.done) break
+      fetched += read.value.length
+      if (fetched > maxBytes + AES_BLOCK + MAC_LENGTH) {
+        throw new ProtocolError('media_too_large', 'media too large')
+      }
+      const data = Buffer.concat([tail, read.value])
+      const cut = data.length - MAC_LENGTH
+
+      if (cut <= 0) {
+        tail = data
+        continue
+      }
+      tail = Buffer.from(data.subarray(cut))
+      hmac.update(data.subarray(0, cut))
+      keep(decipher.update(data.subarray(0, cut)))
+    }
+    if (signal.aborted) throw failed()
+    const mac = hmac.digest().subarray(0, MAC_LENGTH)
+
+    if (tail.length !== MAC_LENGTH || !timingSafeEqual(mac, tail)) throw failed()
+    try {
+      keep(decipher.final())
+    } catch {
+      throw failed()
+    }
+  } catch (error) {
+    chunks.length = 0
+    await reader.cancel().catch(() => undefined)
+    throw error
+  }
+  const bytes = Buffer.concat(chunks, total)
+
+  chunks.length = 0
+
+  return bytes
 }
 
 type Entry = {

@@ -358,7 +358,7 @@ export class Accounts {
     let reserved = 0
 
     for (const upload of this.uploads) reserved += upload.bytes
-    if (this.uploads.size >= MAX_UPLOADS || reserved + maxBytes > UPLOAD_MEMORY_BYTES) {
+    if (this.uploads.size >= MAX_UPLOADS || reserved + maxBytes * 2 > UPLOAD_MEMORY_BYTES) {
       throw new ProtocolError('busy', 'too many media transfers')
     }
     const entry = this.mediaCache.take(account.id, chat, messageId)
@@ -378,7 +378,7 @@ export class Accounts {
     const upload: Upload = {
       account,
       type: entry.media.type,
-      bytes: maxBytes,
+      bytes: maxBytes * 2,
       controller: new AbortController(),
     }
     const signal = AbortSignal.any([
