@@ -1,122 +1,105 @@
-// Where the bot's wake-ups stand, one record per bot: the received messages already looked at
-// (a cursor over the inbox, so nothing is copied and nothing is enqueued apart from storing the
-// message), when an interval wake is next due, and which server copy is looking now.
+// The bot's wake-ups: each received message that may wake the bot says so on itself as it is
+// stored (`wake`), so there is no gap between storing and queueing and nothing is copied. One
+// record per bot holds the lease of the copy looking at it and when an interval wake is due.
 import { randomUUID } from 'node:crypto'
-
-import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 
 import { inboxMessages, isDuplicate } from './inbox-docs'
 
 import type { MessageDoc } from './inbox-docs'
-
-export type WakeCursor = { at: Date; id: ObjectId }
+import type { ObjectId } from 'mongodb'
 
 export type WakeDoc = {
   _id: string
-  /** The inbox the cursor walks; a new inbox (a new number) starts again from its first look. */
-  inboxId: ObjectId
-  cursor: WakeCursor
   nextWakeAt: Date | null
   lease: { id: string; until: Date } | null
   updatedAt: Date
 }
 
-/** Longer than any look at one bot takes; a lease older than this was left by a copy that died. */
+/** How long a lease lasts unless renewed; the copy that holds it renews it while it works. */
 export const WAKE_LEASE_MS = 10 * 60_000
 
 export const wakeStates = () => db().collection<WakeDoc>('mexerica_whatsapp_wakes')
 
-const startAt = (now: Date): WakeCursor => ({
-  at: now,
-  id: ObjectId.createFromTime(Math.floor(now.getTime() / 1000)),
-})
+const leaseUntil = (now: Date) => new Date(now.getTime() + WAKE_LEASE_MS)
 
-/**
- * Takes the bot's wake record for one look, or null when another copy holds it. A bot seen for
- * the first time, or on a new inbox, starts at `now`: what arrived before is never a reason to
- * wake it.
- */
+/** Takes the bot's wake record for one look, or null while another copy holds it. */
 export async function claimWake(
   botId: string,
-  inboxId: ObjectId,
   now: Date,
 ): Promise<(WakeDoc & { leaseId: string }) | null> {
-  const states = wakeStates()
-
   try {
-    await states.updateOne(
+    await wakeStates().updateOne(
       { _id: botId },
-      {
-        $setOnInsert: {
-          inboxId,
-          cursor: startAt(now),
-          nextWakeAt: null,
-          lease: null,
-          updatedAt: now,
-        },
-      },
+      { $setOnInsert: { nextWakeAt: null, lease: null, updatedAt: now } },
       { upsert: true },
     )
   } catch (error) {
     if (!isDuplicate(error)) throw error
   }
-  await states.updateOne(
-    { _id: botId, inboxId: { $ne: inboxId }, lease: null },
-    { $set: { inboxId, cursor: startAt(now), nextWakeAt: null, updatedAt: now } },
-  )
   const leaseId = randomUUID()
-  const doc = await states.findOneAndUpdate(
-    { _id: botId, inboxId, $or: [{ lease: null }, { 'lease.until': { $lte: now } }] },
-    { $set: { lease: { id: leaseId, until: new Date(now.getTime() + WAKE_LEASE_MS) } } },
+  const doc = await wakeStates().findOneAndUpdate(
+    { _id: botId, $or: [{ lease: null }, { 'lease.until': { $lte: now } }] },
+    { $set: { lease: { id: leaseId, until: leaseUntil(now) } } },
     { returnDocument: 'after' },
   )
 
   return doc ? { ...doc, leaseId } : null
 }
 
-/** Moves past what this look took; false when the lease was lost and another copy took over. */
-export async function advanceWake(
-  botId: string,
-  leaseId: string,
-  cursor: WakeCursor,
-  nextWakeAt: Date | null,
-  now: Date,
-): Promise<boolean> {
-  const { modifiedCount } = await wakeStates().updateOne(
+/** Keeps the lease while the copy still works; false once another copy took it. */
+export async function renewWake(botId: string, leaseId: string, now: Date): Promise<boolean> {
+  const { matchedCount } = await wakeStates().updateOne(
     { _id: botId, 'lease.id': leaseId },
-    { $set: { cursor, nextWakeAt, updatedAt: now } },
+    { $set: { 'lease.until': leaseUntil(now) } },
   )
 
-  return modifiedCount === 1
+  return matchedCount === 1
+}
+
+export async function setNextWake(botId: string, leaseId: string, at: Date | null, now: Date) {
+  await wakeStates().updateOne(
+    { _id: botId, 'lease.id': leaseId },
+    { $set: { nextWakeAt: at, updatedAt: now } },
+  )
 }
 
 export async function releaseWake(botId: string, leaseId: string): Promise<void> {
   await wakeStates().updateOne({ _id: botId, 'lease.id': leaseId }, { $set: { lease: null } })
 }
 
-/** Messages others sent to the inbox after the cursor, oldest first, received up to `upTo`. */
-export function receivedAfter(
+type Pending = Pick<MessageDoc, '_id' | 'contactId' | 'wake'>
+
+/**
+ * Hands the oldest messages still waiting to wake the bot to this look, each to one look only,
+ * whatever order other copies stored them in. Returns those this look took.
+ */
+export async function takeWakes(
   inboxId: ObjectId,
-  cursor: WakeCursor,
-  upTo: Date,
+  leaseId: string,
   limit: number,
-): Promise<Pick<MessageDoc, '_id' | 'contactId' | 'receivedAt'>[]> {
+): Promise<Pending[]> {
+  const waiting = { inboxId, wake: { $exists: true }, 'wake.takenBy': { $exists: false } }
+  const ids = (
+    await inboxMessages()
+      .find(waiting, { projection: { _id: 1 } })
+      .sort({ receivedAt: 1, _id: 1 })
+      .limit(limit)
+      .toArray()
+  ).map((m) => m._id)
+
+  if (!ids.length) return []
+  await inboxMessages().updateMany(
+    { ...waiting, _id: { $in: ids } },
+    { $set: { 'wake.takenBy': leaseId } },
+  )
+
   return inboxMessages()
     .find(
-      {
-        inboxId,
-        fromMe: false,
-        receivedAt: { $lte: upTo },
-        $or: [
-          { receivedAt: { $gt: cursor.at } },
-          { receivedAt: cursor.at, _id: { $gt: cursor.id } },
-        ],
-      },
-      { projection: { _id: 1, contactId: 1, receivedAt: 1 } },
+      { _id: { $in: ids }, 'wake.takenBy': leaseId },
+      { projection: { _id: 1, contactId: 1, wake: 1 } },
     )
     .sort({ receivedAt: 1, _id: 1 })
-    .limit(limit)
     .toArray()
 }

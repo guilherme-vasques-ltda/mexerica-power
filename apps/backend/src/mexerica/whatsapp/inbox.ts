@@ -27,6 +27,7 @@ import type {
   InboxIncoming,
   MessageSecret,
   MessageView,
+  ReceiveOptions,
 } from './inbox-docs'
 import type { LiveInbox } from './inbox-life'
 import type { SessionSealKeys } from './session-crypto'
@@ -126,7 +127,7 @@ export function mongoInbox(keys: () => SessionSealKeys) {
       botId: string,
       message: InboxIncoming,
       now: Date,
-      { stillLive = async () => true, generation = 0 }: ReceiveOptions = {},
+      { stillLive = async () => true, generation = 0, wake }: ReceiveOptions = {},
     ): Promise<boolean> {
       const inbox = await liveInbox(keys(), botId, { generation })
 
@@ -160,6 +161,7 @@ export function mongoInbox(keys: () => SessionSealKeys) {
           sealed,
           at,
           receivedAt: now,
+          ...(wake && !message.fromMe ? { wake } : {}),
         })
       } catch (error) {
         if (isDuplicate(error)) return false
@@ -293,6 +295,3 @@ export function mongoInbox(keys: () => SessionSealKeys) {
 }
 
 export type Inbox = ReturnType<typeof mongoInbox>
-
-/** `stillLive` is asked after the write; `generation` is the number's, for a new inbox. */
-export type ReceiveOptions = { stillLive?: () => Promise<boolean>; generation?: number }

@@ -74,6 +74,24 @@ export type ContactDoc = {
   createdAt: Date
 }
 
+/**
+ * A wake the message asked for when it was stored: the number's attempt and wake mode then.
+ * `takenBy` marks it handed to one look; a message without it never wakes the bot.
+ */
+export type WakeIntent = {
+  generation: number
+  mode: 'each-message' | 'interval'
+  takenBy?: string
+}
+
+/** `stillLive` is asked after the write; `generation` is the number's, for a new inbox. */
+export type ReceiveOptions = {
+  stillLive?: () => Promise<boolean>
+  generation?: number
+  /** Whether this message may wake the bot, decided as it arrives. */
+  wake?: WakeIntent
+}
+
 export type MessageDoc = {
   _id: ObjectId
   inboxId: ObjectId
@@ -85,6 +103,7 @@ export type MessageDoc = {
   sealed: SealedValue | null
   at: Date
   receivedAt: Date
+  wake?: WakeIntent
 }
 
 /** Longest text kept from one message; WhatsApp allows more, the bot never needs it. */
@@ -111,6 +130,10 @@ export function readyInbox(): Promise<unknown> {
     inboxMessages().createIndex({ contactId: 1, fromMe: 1, waId: 1 }, { unique: true }),
     inboxMessages().createIndex({ contactId: 1, at: -1, _id: -1 }),
     inboxMessages().createIndex({ inboxId: 1, receivedAt: 1 }),
+    inboxMessages().createIndex(
+      { inboxId: 1, receivedAt: 1, _id: 1 },
+      { partialFilterExpression: { wake: { $exists: true } }, name: 'wake_pending' },
+    ),
     inboxMessages().createIndex(
       { receivedAt: 1 },
       { expireAfterSeconds: MAX_RETENTION_DAYS * 86_400 },

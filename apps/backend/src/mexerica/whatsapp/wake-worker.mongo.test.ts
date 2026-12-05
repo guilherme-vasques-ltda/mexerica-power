@@ -7,8 +7,8 @@ import { closeDb, connectDb } from '@/lib/db'
 
 import { inboxContacts, inboxMessages } from './inbox-docs'
 import { DEFAULT_SETTINGS } from './settings'
-import { wakeStates } from './wake-queue'
-import { WAKE_SETTLE_MS, wakeBot } from './wake-worker'
+import { WAKE_LEASE_MS, wakeStates } from './wake-queue'
+import { wakeBot } from './wake-worker'
 
 import type { WhatsappNumber } from './numbers'
 import type { WhatsappSettings } from './settings'
@@ -61,8 +61,15 @@ async function contact(patch: { marked?: boolean; group?: boolean; listed?: bool
   return _id
 }
 
-async function message(contactId: ObjectId, receivedAt: Date, fromMe = false) {
+/** Stores a message as the intake does: asking for a wake unless the bot wakes only on demand. */
+async function message(
+  contactId: ObjectId,
+  receivedAt: Date,
+  options: { fromMe?: boolean; generation?: number } = {},
+) {
   const _id = new ObjectId()
+  const { wake } = number.settings as WhatsappSettings
+  const fromMe = options.fromMe ?? false
 
   await inboxMessages().insertOne({
     _id,
@@ -75,12 +82,15 @@ async function message(contactId: ObjectId, receivedAt: Date, fromMe = false) {
     sealed: null,
     at: receivedAt,
     receivedAt,
+    ...(wake === 'on-demand' || fromMe
+      ? {}
+      : { wake: { generation: options.generation ?? number.generation, mode: wake } }),
   })
 
   return _id.toHexString()
 }
 
-/** Lets the clock pass the settle time, then looks once. */
+/** Moves the clock, then looks once. */
 async function look(seconds: number, patch?: Partial<WakeDeps>) {
   clock = at(seconds)
 
@@ -127,16 +137,10 @@ describe.skipIf(!hasMongo)('WhatsApp wakes with MongoDB', () => {
 
   test('each message of a contact the bot may answer wakes it once, by reference only', async () => {
     const maria = await contact()
-
-    await message(maria, at(-60))
-    expect(await look(0)).toBe(false)
-    // What arrived before the bot was first looked at never wakes it.
-    expect(dispatched).toEqual([])
     const first = await message(maria, at(10))
     const second = await message(maria, at(11))
 
-    expect(await look(11)).toBe(false)
-    expect(await look(11 + WAKE_SETTLE_MS / 1000)).toBe(true)
+    expect(await look(12)).toBe(true)
     expect(dispatched).toEqual([
       {
         botId: bot,
@@ -151,6 +155,17 @@ describe.skipIf(!hasMongo)('WhatsApp wakes with MongoDB', () => {
     expect(dispatched).toHaveLength(1)
   })
 
+  test('a message stored late, behind others already taken, still wakes the bot', async () => {
+    const maria = await contact()
+
+    await message(maria, at(20))
+    expect(await look(21)).toBe(true)
+    const late = await message(maria, at(5))
+
+    expect(await look(22)).toBe(true)
+    expect(dispatched.map((b) => b.messageIds)).toEqual([[expect.any(String)], [late]])
+  })
+
   test('only marked contacts on the number, groups only when allowed, never its own messages', async () => {
     await look(0)
     const unmarked = await contact({ marked: false })
@@ -161,7 +176,7 @@ describe.skipIf(!hasMongo)('WhatsApp wakes with MongoDB', () => {
     await message(unmarked, at(1))
     await message(unlisted, at(1))
     await message(group, at(1))
-    await message(listed, at(1), true)
+    await message(listed, at(1), { fromMe: true })
     expect(await look(30)).toBe(false)
     settings({ power: 'reply-groups' })
     await message(group, at(31))
@@ -172,15 +187,28 @@ describe.skipIf(!hasMongo)('WhatsApp wakes with MongoDB', () => {
     expect(await look(90)).toBe(false)
   })
 
-  test('"on demand" never wakes, and turning wakes on later does not replay what came before', async () => {
+  test('a message that came while the bot woke only on demand never wakes it later', async () => {
     const maria = await contact()
 
     settings({ wake: 'on-demand' })
-    await look(0)
     await message(maria, at(1))
     expect(await look(30)).toBe(false)
     settings({ wake: 'each-message' })
     expect(await look(60)).toBe(false)
+    // One that asked for a wake, read once the owner switched to "on demand", is dropped.
+    await message(maria, at(61))
+    settings({ wake: 'on-demand' })
+    expect(await look(62)).toBe(false)
+    settings({ wake: 'each-message' })
+    expect(await look(63)).toBe(false)
+    expect(dispatched).toEqual([])
+  })
+
+  test('a message of an earlier attempt of the number never wakes the bot', async () => {
+    const maria = await contact()
+
+    await message(maria, at(1), { generation: 2 })
+    expect(await look(30)).toBe(false)
     expect(dispatched).toEqual([])
   })
 
@@ -210,20 +238,24 @@ describe.skipIf(!hasMongo)('WhatsApp wakes with MongoDB', () => {
     expect(dispatched).toHaveLength(2)
   })
 
-  test('two copies looking at once wake the bot once; a lost outcome is not repeated', async () => {
+  test('one copy at a time: the lease is kept while the bot runs, and lost means stop', async () => {
     const maria = await contact()
 
-    await look(0)
     await message(maria, at(1))
     clock = at(30)
     let release: () => void = () => {}
+    let aborted = false
     const held = new Promise<void>((done) => {
       release = done
     })
     const slow = wakeBot(
       deps({
-        dispatch: async (batch) => {
+        renewEveryMs: 20,
+        dispatch: async (batch, signal) => {
           dispatched.push(batch)
+          signal.addEventListener('abort', () => {
+            aborted = true
+          })
           await held
           throw Object.assign(new Error('lost'), { code: 'timeout' })
         },
@@ -231,12 +263,37 @@ describe.skipIf(!hasMongo)('WhatsApp wakes with MongoDB', () => {
       number,
     )
 
-    await Bun.sleep(50)
+    await Bun.sleep(30)
+    await message(maria, at(31))
     expect(await wakeBot(deps(), number)).toBe(false)
+    // Past the first lease the running copy has renewed it: no second turn starts.
+    clock = new Date(at(30).getTime() + WAKE_LEASE_MS + 1000)
+    await Bun.sleep(60)
+    expect(await wakeBot(deps(), number)).toBe(false)
+    // Another copy took the lease: the running turn is told to stop.
+    await wakeStates().updateOne({ _id: bot }, { $set: { 'lease.id': 'other' } })
+    await Bun.sleep(60)
+    expect(aborted).toBe(true)
     release()
     await expect(slow).rejects.toThrow('lost')
-    expect(await look(60)).toBe(false)
-    expect(dispatched).toHaveLength(1)
+    await wakeStates().updateOne({ _id: bot }, { $set: { lease: null } })
+    // The lost outcome is not repeated; the newer message wakes the bot once.
+    expect(await look(60 + WAKE_LEASE_MS / 1000)).toBe(true)
+    expect(dispatched.map((b) => b.messageIds.length)).toEqual([1, 1])
+  })
+
+  test('a lease left by a copy that died is taken over once it ends', async () => {
+    const maria = await contact()
+
+    await wakeStates().insertOne({
+      _id: bot,
+      nextWakeAt: null,
+      lease: { id: 'dead', until: at(60) },
+      updatedAt: t0,
+    })
+    await message(maria, at(1))
+    expect(await look(30)).toBe(false)
+    expect(await look(61)).toBe(true)
   })
 
   test('a number off, on another attempt or without an inbox is never woken', async () => {
