@@ -17,6 +17,8 @@ swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voi
 "$test_dir/read-aloud-text-tests"
 "$test_dir/voice-capabilities-tests"
 "$test_dir/origin-host-guard-tests"
+swiftc nuphos-ios/Mexerica/SkillPacks/SkillPacksContract.swift tests/SkillPacksContractTests.swift -o "$test_dir/skill-packs-contract-tests"
+"$test_dir/skill-packs-contract-tests"
 swiftc tests/StringCatalogTests.swift -o "$test_dir/string-catalog-tests"
 "$test_dir/string-catalog-tests" Shared/Localizable.xcstrings
 "$test_dir/string-catalog-tests" nuphos-ios/InfoPlist.xcstrings
