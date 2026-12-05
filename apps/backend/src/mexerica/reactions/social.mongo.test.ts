@@ -6,98 +6,147 @@ import { ObjectId } from 'mongodb'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
-import { reactInsteadOfTurn } from './social'
+import { reactInChannelInstead, reactInsteadOfTurn } from './social'
 
 import type { SocialTurn } from './social'
 
 const OWNER = new ObjectId().toHexString()
 const GUEST = new ObjectId().toHexString()
+const TEAM = new ObjectId().toHexString()
 const BOT = new ObjectId().toHexString()
+const CHAT = new ObjectId().toHexString()
 const at = (hour: number) => new Date(Date.UTC(2026, 11, 5, hour))
-const deps = (hour: number) => ({
+const deps = (hours: number) => ({
   enabled: () => true,
   store: { botReactions: () => Promise.resolve(true), setBotReactions: () => Promise.resolve() },
-  now: () => new Date(Date.now() + hour * 60 * 60 * 1000),
+  onTeam: () => Promise.resolve(true),
+  now: () => new Date(Date.now() + hours * 60 * 60 * 1000),
 })
-let index = 1
+let index = 0
 
-async function send(messageId: string, text: string, sender = OWNER): Promise<SocialTurn> {
+const text = (value: string) => [{ type: 'text', text: value }]
+const sender = (type: 'user' | 'agent', id: string) => ({
+  version: 1,
+  sender: { type, id, displayName: 'x' },
+  source: 'nuphos',
+  sentAt: at(0).toISOString(),
+})
+
+async function store(
+  sessionId: string,
+  messageId: string,
+  role: string,
+  words: string,
+  metadata?: object,
+) {
   await agentMessages().insertOne({
-    sessionId: BOT,
+    sessionId,
     userId: OWNER,
     messageId,
     index: index++,
-    role: 'user',
-    parts: [{ type: 'text', text }],
-    metadata: {
-      version: 1,
-      sender: { type: 'user', id: sender, displayName: 'x' },
-      source: 'nuphos',
-      sentAt: at(0).toISOString(),
-    },
+    role,
+    parts: text(words),
+    ...(metadata ? { metadata } : {}),
     createdAt: at(0),
     updatedAt: at(0),
   } as never)
+}
+
+/** The bot answers in its conversation, then the person sends a note. */
+async function send(
+  messageId: string,
+  words: string,
+  from = OWNER,
+  answered = true,
+): Promise<SocialTurn> {
+  if (answered) await store(BOT, `reply-${messageId}`, 'assistant', 'Pronto, publiquei.')
+  await store(BOT, messageId, 'user', words, sender('user', from))
 
   return {
     sessionId: BOT,
     userId: OWNER,
-    actorUserId: sender,
+    actorUserId: from,
+    signedIn: true,
     humanTurn: true,
-    messages: [{ id: messageId, role: 'user', parts: [{ type: 'text', text }] }],
+    messages: [{ id: messageId, role: 'user', parts: [{ type: 'text', text: words }] }],
   }
 }
 
-const reactionsOf = async (messageId: string) =>
-  (await agentMessages().findOne({ sessionId: BOT, messageId }))?.reactions?.map((r) => ({
+const reactionsOf = async (sessionId: string, messageId: string) =>
+  (await agentMessages().findOne({ sessionId, messageId }))?.reactions?.map((r) => ({
     emoji: r.emoji,
     by: r.by,
   }))
 
+const conversation = (sessionId: string, extra: object) => ({
+  sessionId,
+  userId: OWNER,
+  teamId: TEAM,
+  title: 'Berga',
+  firstMessage: '',
+  messageCount: 1,
+  createdAt: at(0),
+  lastActiveAt: at(0),
+  ...extra,
+})
+
 describe.skipIf(!process.env.TEST_MONGODB_URI)('the social reaction on MongoDB', () => {
   beforeAll(async () => {
     await connectDb()
-    await agentConversations().insertOne({
-      sessionId: BOT,
-      userId: OWNER,
-      teamId: new ObjectId().toHexString(),
-      title: 'Berga',
-      firstMessage: '',
-      messageCount: 1,
-      createdAt: at(0),
-      lastActiveAt: at(0),
-    })
-    await agentMessages().insertOne({
-      sessionId: BOT,
-      userId: OWNER,
-      messageId: 'reply',
-      index: 0,
-      role: 'assistant',
-      parts: [{ type: 'text', text: 'Pronto, publiquei a página.' }],
-      createdAt: at(0),
-      updatedAt: at(0),
-    } as never)
+
+    await agentConversations().insertMany([
+      conversation(BOT, {}),
+      conversation(CHAT, { kind: 'channel', agentSessionIds: [BOT], title: '' }),
+    ] as never)
   })
 
   afterAll(async () => {
-    await agentMessages().deleteMany({ sessionId: BOT })
-    await agentConversations().deleteMany({ sessionId: BOT })
+    await agentMessages().deleteMany({ sessionId: { $in: [BOT, CHAT] } })
+    await agentConversations().deleteMany({ sessionId: { $in: [BOT, CHAT] } })
     await closeDb()
   })
 
-  test('the bot reacts on the stored note, as itself', async () => {
+  test('the bot reacts on the stored note, as itself, right after its reply', async () => {
     expect(await reactInsteadOfTurn(await send('m1', 'valeu!'), deps(0))).toBe(true)
-    expect(await reactionsOf('m1')).toEqual([
+    expect(await reactionsOf(BOT, 'm1')).toEqual([
       { emoji: '🙏', by: { type: 'agent', id: BOT, name: 'Berga' } },
     ])
   })
 
+  test('a note after another of the person’s waits for the turn that answers both', async () => {
+    await send('m2', 'roda o build')
+    expect(await reactInsteadOfTurn(await send('m3', 'valeu', OWNER, false), deps(0))).toBe(false)
+    expect(await reactionsOf(BOT, 'm3')).toBeUndefined()
+  })
+
   test('one greeting per person in 12 hours, each person their own', async () => {
-    expect(await reactInsteadOfTurn(await send('m2', 'oi', GUEST), deps(0))).toBe(true)
-    expect(await reactInsteadOfTurn(await send('m3', 'bom dia'), deps(0))).toBe(true)
-    expect(await reactInsteadOfTurn(await send('m4', 'oi'), deps(1))).toBe(false)
-    expect(await reactInsteadOfTurn(await send('m5', 'boa noite'), deps(13))).toBe(true)
-    expect(await reactionsOf('m4')).toBeUndefined()
-    expect((await reactionsOf('m5'))?.[0]?.emoji).toBe('🌙')
+    expect(await reactInsteadOfTurn(await send('g1', 'oi', GUEST), deps(0))).toBe(true)
+    expect(await reactInsteadOfTurn(await send('g2', 'bom dia'), deps(0))).toBe(true)
+    expect(await reactInsteadOfTurn(await send('g3', 'oi'), deps(1))).toBe(false)
+    expect(await reactInsteadOfTurn(await send('g4', 'boa noite'), deps(13))).toBe(true)
+    expect(await reactionsOf(BOT, 'g3')).toBeUndefined()
+    expect((await reactionsOf(BOT, 'g4'))?.[0]?.emoji).toBe('🌙')
+  })
+
+  test('in the person’s one-to-one chat with the bot, right after the bot’s post', async () => {
+    const channel = await agentConversations().findOne({ sessionId: CHAT })
+    const post = (id: string, words: string) => ({
+      id,
+      text: words,
+      metadata: sender('user', OWNER) as never,
+    })
+
+    await store(CHAT, 'c1', 'user', 'Pronto, publiquei.', sender('agent', BOT))
+    await store(CHAT, 'c2', 'user', 'valeu', sender('user', OWNER))
+    expect(
+      await reactInChannelInstead({ ...channel!, teamId: TEAM }, post('c2', 'valeu'), deps(0)),
+    ).toBe(true)
+    expect(await reactionsOf(CHAT, 'c2')).toEqual([
+      { emoji: '🙏', by: { type: 'agent', id: BOT, name: 'Berga' } },
+    ])
+    await store(CHAT, 'c3', 'user', 'ok', sender('user', OWNER))
+    expect(
+      await reactInChannelInstead({ ...channel!, teamId: TEAM }, post('c3', 'ok'), deps(0)),
+    ).toBe(false)
   })
 })

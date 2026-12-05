@@ -1,13 +1,20 @@
 import { describe, expect, test } from 'bun:test'
 
-import { GREETING_WINDOW_MS, reactInsteadOfTurn, socialReaction } from './social'
+import {
+  GREETING_WINDOW_MS,
+  reactInChannelInstead,
+  reactInsteadOfTurn,
+  socialReaction,
+} from './social'
 
 import type { ReactionPreferenceStore } from './preference-store'
-import type { SocialDeps, SocialTurn } from './social'
+import type { ChannelPost, SocialDeps, SocialTurn } from './social'
 import type { UIMessage } from 'ai'
 
 const OWNER = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 const GUEST = 'bbbbbbbbbbbbbbbbbbbbbbbb'
+const TEAM = 'cccccccccccccccccccccccc'
+const NOW = new Date(Date.UTC(2026, 11, 5, 14))
 
 describe('which notes are only social', () => {
   test.each([
@@ -35,6 +42,10 @@ describe('which notes are only social', () => {
     'ok faz o deploy',
     'bom dia, pode rodar o build',
     'obrigado pelo PR, mas falta o changelog',
+    'show 👌',
+    'show',
+    'vale',
+    'ok ok ok',
     'okay '.repeat(10),
     '',
   ])('not social: %s', (text) => {
@@ -59,45 +70,45 @@ const note = (text: string, extra: Partial<UIMessage> = {}): UIMessage => ({
 const turn = (text: string, extra: Partial<SocialTurn> = {}): SocialTurn => ({
   sessionId: 'bot',
   userId: OWNER,
+  signedIn: true,
   humanTurn: true,
   messages: [note(text)],
   ...extra,
 })
 
-function setup(
-  over: Partial<Omit<SocialDeps, 'enabled'>> & {
-    prefs?: Record<string, boolean>
-    enabled?: boolean
-  } = {},
-) {
+const said = (text: string, extra: object = {}) =>
+  ({ role: 'assistant', parts: [{ type: 'text', text }], ...extra }) as never
+
+type Over = Partial<Omit<SocialDeps, 'enabled'>> & {
+  prefs?: Record<string, boolean>
+  enabled?: boolean
+}
+
+function setup(over: Over = {}) {
   const { prefs, enabled, ...rest } = over
   const reactions: unknown[] = []
   const deps: SocialDeps = {
     enabled: () => enabled ?? true,
     store: store(prefs),
     conversation: () =>
-      Promise.resolve({
-        sessionId: 'bot',
-        userId: OWNER,
-        title: 'Berga',
-        kind: undefined,
-      } as never),
-    lastReply: () => Promise.resolve({ parts: [{ type: 'text', text: 'Pronto, publiquei.' }] }),
+      Promise.resolve({ sessionId: 'bot', userId: OWNER, title: 'Berga', teamId: TEAM } as never),
+    previous: () => Promise.resolve(said('Pronto, publiquei.')),
     greetedSince: () => Promise.resolve(false),
+    onTeam: () => Promise.resolve(true),
     react: (args) => {
       reactions.push(args)
 
       return Promise.resolve({ ok: true, changed: true } as never)
     },
-    now: () => new Date(Date.UTC(2026, 11, 5, 14)),
+    now: () => NOW,
     ...rest,
   }
 
   return { deps, reactions }
 }
 
-describe('a social note gets a reaction, not a turn', () => {
-  test('the bot reacts to the note as itself, and the turn does not run', async () => {
+describe('in the bot’s own conversation, a social note gets a reaction, not a turn', () => {
+  test('the bot reacts to the note as itself', async () => {
     const { deps, reactions } = setup()
 
     expect(await reactInsteadOfTurn(turn('valeu!'), deps)).toBe(true)
@@ -115,26 +126,30 @@ describe('a social note gets a reaction, not a turn', () => {
 
   test('anything more than a social note is a turn', async () => {
     const { deps, reactions } = setup()
+    const withFile = note('ok', {
+      parts: [{ type: 'text', text: 'ok' }, { type: 'file' }],
+    } as never)
 
     expect(await reactInsteadOfTurn(turn('valeu, agora roda os testes'), deps)).toBe(false)
-    expect(
-      await reactInsteadOfTurn(
-        turn('ok', {
-          messages: [
-            note('ok', { parts: [{ type: 'text', text: 'ok' }, { type: 'file' }] } as never),
-          ],
-        }),
-        deps,
-      ),
-    ).toBe(false)
+    expect(await reactInsteadOfTurn(turn('ok', { messages: [withFile] }), deps)).toBe(false)
     expect(reactions).toEqual([])
   })
 
-  test('an ok after the bot’s question, or on an open decision card, is an answer', async () => {
-    const asked = setup({
-      lastReply: () => Promise.resolve({ parts: [{ type: 'text', text: 'Posso publicar?' }] }),
-    })
-    const card = setup({
+  test.each([
+    'Posso publicar?',
+    'Posso publicar? Aguardo sua confirmação.',
+    'Aguardo sua confirmação.',
+    'Shall I merge it',
+    'Let me know and I will deploy.',
+  ])('an ok after the bot asked is an answer: %s', async (text) => {
+    const { deps, reactions } = setup({ previous: () => Promise.resolve(said(text)) })
+
+    expect(await reactInsteadOfTurn(turn('ok'), deps)).toBe(false)
+    expect(reactions).toEqual([])
+  })
+
+  test('an open decision card makes it an answer', async () => {
+    const { deps } = setup({
       conversation: () =>
         Promise.resolve({
           sessionId: 'bot',
@@ -143,15 +158,26 @@ describe('a social note gets a reaction, not a turn', () => {
         } as never),
     })
 
-    expect(await reactInsteadOfTurn(turn('ok'), asked.deps)).toBe(false)
-    expect(await reactInsteadOfTurn(turn('ok'), card.deps)).toBe(false)
-    expect([...asked.reactions, ...card.reactions]).toEqual([])
+    expect(await reactInsteadOfTurn(turn('ok'), deps)).toBe(false)
   })
 
-  test('the conversation’s first message is a turn', async () => {
-    const { deps } = setup({ lastReply: () => Promise.resolve(null) })
+  test('a note right after another of the person’s, or as the first message, is a turn', async () => {
+    const after = setup({
+      previous: () =>
+        Promise.resolve({ role: 'user', parts: [{ type: 'text', text: 'roda o build' }] } as never),
+    })
+    const first = setup({ previous: () => Promise.resolve(null) })
 
-    expect(await reactInsteadOfTurn(turn('oi'), deps)).toBe(false)
+    expect(await reactInsteadOfTurn(turn('valeu'), after.deps)).toBe(false)
+    expect(await reactInsteadOfTurn(turn('oi'), first.deps)).toBe(false)
+  })
+
+  test('only a person signed in to the app, never a token or an agent run', async () => {
+    const { deps, reactions } = setup()
+
+    expect(await reactInsteadOfTurn(turn('valeu', { signedIn: false }), deps)).toBe(false)
+    expect(await reactInsteadOfTurn(turn('valeu', { signedIn: undefined }), deps)).toBe(false)
+    expect(reactions).toEqual([])
   })
 
   test('a resumed, queued, card-answering, Slack, channel or bot turn is a turn', async () => {
@@ -170,7 +196,7 @@ describe('a social note gets a reaction, not a turn', () => {
     expect(reactions).toHaveLength(1)
   })
 
-  test('a channel is a turn', async () => {
+  test('a channel’s conversation goes the channel’s way', async () => {
     const { deps } = setup({
       conversation: () =>
         Promise.resolve({ sessionId: 'bot', userId: OWNER, kind: 'channel' } as never),
@@ -180,26 +206,18 @@ describe('a social note gets a reaction, not a turn', () => {
   })
 
   test('off on the server, or turned off by the bot’s owner or by the person, is a turn', async () => {
+    const guest = turn('valeu', { actorUserId: GUEST })
+
     expect(await reactInsteadOfTurn(turn('valeu'), setup({ enabled: false }).deps)).toBe(false)
-    expect(
-      await reactInsteadOfTurn(
-        turn('valeu', { actorUserId: GUEST }),
-        setup({ prefs: { [OWNER]: false } }).deps,
-      ),
-    ).toBe(false)
-    expect(
-      await reactInsteadOfTurn(
-        turn('valeu', { actorUserId: GUEST }),
-        setup({ prefs: { [GUEST]: false } }).deps,
-      ),
-    ).toBe(false)
+    expect(await reactInsteadOfTurn(guest, setup({ prefs: { [OWNER]: false } }).deps)).toBe(false)
+    expect(await reactInsteadOfTurn(guest, setup({ prefs: { [GUEST]: false } }).deps)).toBe(false)
   })
 
   test('a greeting reacts once per person and conversation in 12 hours', async () => {
     const asked: unknown[] = []
     const greeted = setup({
-      greetedSince: (_turn, actor, since) => {
-        asked.push([actor, since])
+      greetedSince: (place, bot, actor, since) => {
+        asked.push([place, bot.sessionId, actor, since])
 
         return Promise.resolve(true)
       },
@@ -208,7 +226,14 @@ describe('a social note gets a reaction, not a turn', () => {
     expect(await reactInsteadOfTurn(turn('bom dia', { actorUserId: GUEST }), greeted.deps)).toBe(
       false,
     )
-    expect(asked).toEqual([[GUEST, new Date(Date.UTC(2026, 11, 5, 14) - GREETING_WINDOW_MS)]])
+    expect(asked).toEqual([
+      [
+        { sessionId: 'bot', ownerUserId: OWNER },
+        'bot',
+        GUEST,
+        new Date(NOW.getTime() - GREETING_WINDOW_MS),
+      ],
+    ])
     expect(await reactInsteadOfTurn(turn('valeu'), greeted.deps)).toBe(true)
     expect(await reactInsteadOfTurn(turn('bom dia'), setup().deps)).toBe(true)
   })
@@ -219,5 +244,143 @@ describe('a social note gets a reaction, not a turn', () => {
     })
 
     expect(await reactInsteadOfTurn(turn('valeu'), deps)).toBe(false)
+  })
+})
+
+const chat = (extra: object = {}) =>
+  ({
+    sessionId: 'chat',
+    userId: OWNER,
+    teamId: TEAM,
+    kind: 'channel',
+    agentSessionIds: ['bot'],
+    ...extra,
+  }) as never
+
+const post = (text: string, metadata: object = {}, extra: object = {}): ChannelPost => ({
+  id: 'p9',
+  text,
+  metadata: {
+    version: 1,
+    sender: { type: 'user', id: OWNER, displayName: 'Ana' },
+    source: 'nuphos',
+    sentAt: NOW.toISOString(),
+    ...metadata,
+  } as never,
+  ...extra,
+})
+
+const botPost = (text: string, id = 'bot') =>
+  ({
+    role: 'user',
+    parts: [{ type: 'text', text }],
+    metadata: { sender: { type: 'agent', id, displayName: 'Berga' } },
+  }) as never
+
+const channelSetup = (over: Over = {}) =>
+  setup({ previous: () => Promise.resolve(botPost('Pronto, publiquei.')), ...over })
+
+const bot = (extra: object) => () =>
+  Promise.resolve({ sessionId: 'bot', userId: OWNER, teamId: TEAM, ...extra } as never)
+
+describe('in a person’s one-to-one chat with a bot, the bot reacts instead of waking', () => {
+  test('the bot reacts on the chat’s post, as itself', async () => {
+    const { deps, reactions } = channelSetup()
+
+    expect(await reactInChannelInstead(chat(), post('valeu'), deps)).toBe(true)
+    expect(reactions).toEqual([
+      {
+        sessionId: 'chat',
+        ownerUserId: OWNER,
+        messageId: 'p9',
+        emoji: '🙏',
+        actor: { type: 'agent', id: 'bot', name: 'Berga' },
+        action: 'add',
+      },
+    ])
+  })
+
+  test('a group chat, a chat with someone else in it, or an external one wakes as before', async () => {
+    const { deps, reactions } = channelSetup()
+
+    for (const extra of [
+      { agentSessionIds: ['bot', 'other'] },
+      { participantIds: [GUEST] },
+      { external: 'slack' },
+      { kind: undefined },
+      { inputRequests: [{ id: 'q', status: 'open' }] },
+    ])
+      expect(await reactInChannelInstead(chat(extra), post('valeu'), deps)).toBe(false)
+    expect(reactions).toEqual([])
+  })
+
+  test('only the chat’s own person, typing it, with nothing quoted, mentioned or attached', async () => {
+    const { deps, reactions } = channelSetup()
+
+    for (const p of [
+      post('valeu', { sender: { type: 'user', id: GUEST, displayName: 'Bia' } }),
+      post('valeu', { sender: { type: 'agent', id: 'bot', displayName: 'Berga' } }),
+      post('valeu', { source: 'slack' }),
+      post('valeu', { replyTo: { authorName: 'Berga', text: 'Posso publicar' } }),
+      post('valeu', { mentions: [{ id: GUEST, displayName: 'Bia' }] }),
+      post('valeu', {}, { files: [{ type: 'file' }] }),
+      post('valeu, agora publica'),
+    ])
+      expect(await reactInChannelInstead(chat(), p, deps)).toBe(false)
+    expect(reactions).toEqual([])
+  })
+
+  test('only right after the bot’s own post, and only when it asked nothing', async () => {
+    const asked = channelSetup({ previous: () => Promise.resolve(botPost('Posso publicar?')) })
+    const other = channelSetup({ previous: () => Promise.resolve(botPost('Oi', 'other')) })
+    const person = channelSetup({
+      previous: () =>
+        Promise.resolve({
+          role: 'user',
+          parts: [{ type: 'text', text: 'roda o build' }],
+          metadata: { sender: { type: 'user', id: OWNER, displayName: 'Ana' } },
+        } as never),
+    })
+
+    expect(await reactInChannelInstead(chat(), post('ok'), asked.deps)).toBe(false)
+    expect(await reactInChannelInstead(chat(), post('ok'), other.deps)).toBe(false)
+    expect(await reactInChannelInstead(chat(), post('ok'), person.deps)).toBe(false)
+  })
+
+  test('an archived bot, one of another team, or one whose owner left wakes as before', async () => {
+    expect(
+      await reactInChannelInstead(
+        chat(),
+        post('valeu'),
+        channelSetup({ conversation: bot({ archivedAt: NOW }) }).deps,
+      ),
+    ).toBe(false)
+    expect(
+      await reactInChannelInstead(
+        chat(),
+        post('valeu'),
+        channelSetup({ conversation: bot({ teamId: 'other' }) }).deps,
+      ),
+    ).toBe(false)
+    expect(
+      await reactInChannelInstead(
+        chat(),
+        post('valeu'),
+        channelSetup({ onTeam: () => Promise.resolve(false) }).deps,
+      ),
+    ).toBe(false)
+  })
+
+  test('off, or turned off by the bot’s owner or the person, wakes as before', async () => {
+    expect(
+      await reactInChannelInstead(chat(), post('valeu'), channelSetup({ enabled: false }).deps),
+    ).toBe(false)
+    expect(
+      await reactInChannelInstead(
+        chat(),
+        post('valeu'),
+        channelSetup({ prefs: { [OWNER]: false } }).deps,
+      ),
+    ).toBe(false)
   })
 })

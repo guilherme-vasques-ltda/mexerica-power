@@ -12,7 +12,7 @@ import { reactInsteadOfTurn } from './social'
 import type { PreviewChatTurnArgs, TurnEnd } from '@/routes/agent/chat-preview-run'
 
 export async function chatTurnOrReaction(
-  args: PreviewChatTurnArgs,
+  args: PreviewChatTurnArgs & { signedIn?: boolean },
   deps = { react: reactInsteadOfTurn, turn: runClaudeCodePreviewChatTurn },
 ): Promise<TurnEnd> {
   const { run } = args

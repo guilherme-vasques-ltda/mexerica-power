@@ -212,6 +212,7 @@ export function launchAcceptedChatTurn(args: {
         origin: chatCtx.agentOrigin,
         // The signed-in member posting from the app.
         humanTurn: true,
+        signedIn: chatCtx.signedIn,
         messages,
         firstMessage: args.firstMessage,
         locale: args.locale,
