@@ -1,5 +1,5 @@
 import { createWriteStream } from 'node:fs'
-import { mkdir, mkdtemp, readFile, rename, rm, stat } from 'node:fs/promises'
+import { chmod, mkdir, mkdtemp, readFile, rename, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -714,6 +714,53 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     await Bun.sleep(60)
     expect(await failed).toBeInstanceOf(Error)
     expect(await new LocalDiskProvider(root).read(file.objectKey)).toBeNull()
+    await storageFiles().deleteOne({ _id: file._id })
+  })
+
+  test('a short body whose partial the disk will not let go keeps the record and the receipt', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const file = await createPendingFile(deps().context, space!, {
+      folder: 'gerados',
+      name: 'curto.txt',
+      size: 10,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+    const folder = join(root, ...file.objectKey.split('/').slice(0, -1))
+    const partial = join(folder, `.${file.objectKey.split('/').at(-1)}.partial`)
+    let sent = false
+    // Short of its size, and the disk stops letting anything in its folder go once it is open.
+    const body = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        if (sent) {
+          while ((await stat(partial).catch(() => null))?.size !== 5) await Bun.sleep(5)
+          await chmod(folder, 0o500)
+
+          return controller.close()
+        }
+        sent = true
+        controller.enqueue(new TextEncoder().encode('curto'))
+      },
+    })
+
+    try {
+      await expect(receiveFile(deps().context, file._id, body)).rejects.not.toMatchObject({
+        code: 'storage_size_mismatch',
+      })
+      expect(await readFile(partial, 'utf8')).toBe('curto')
+    } finally {
+      await chmod(folder, 0o700)
+    }
+    // Its bytes still have a name, so the record stays and is removed by the clean-up, not dropped.
+    expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('discarding')
+    await storageFiles().updateOne(
+      { _id: file._id },
+      { $set: { updatedAt: new Date(Date.now() - 2 * 3_600_000) } },
+    )
+    await dropStaleUploads(deps().context)
+    expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('discarding')
+    expect((await stat(partial).catch(() => null))?.isFile()).toBeFalsy()
     await storageFiles().deleteOne({ _id: file._id })
   })
 

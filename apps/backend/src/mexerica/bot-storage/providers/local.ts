@@ -47,8 +47,10 @@ export class LocalDiskProvider implements BotStorageProvider {
       signal?.throwIfAborted()
       await rename(partial, target)
     } catch (error) {
-      // A fenced partial is a folder, and it stays.
-      await rm(partial, { force: true }).catch(() => {})
+      // A fenced partial is a folder, and it stays; bytes that could not go are not a size error.
+      await rm(partial, { force: true }).catch(async (failure: unknown) => {
+        if (!(await isFolder(partial))) throw failure
+      })
       throw error
     }
 
