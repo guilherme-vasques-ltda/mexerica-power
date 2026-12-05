@@ -4,6 +4,7 @@
 import makeWASocket, {
   Browsers,
   BufferJSON,
+  getMediaKeys,
   fetchLatestWaWebVersion,
   initAuthCreds,
   makeCacheableSignalKeyStore,
@@ -11,6 +12,8 @@ import makeWASocket, {
 import pino from 'pino'
 
 import type { Connect, SocketLike } from './accounts'
+import { fetchMedia, mediaPartOf, mediaSourceOf } from './media'
+import { ProtocolError } from './protocol'
 import { say } from './quiet'
 import type { Codec } from './session'
 
@@ -64,5 +67,25 @@ export const connectWhatsApp: Connect = async (_account, keys) => {
     })
   })
 
-  return socket as unknown as SocketLike
+  /**
+   * WhatsApp media, fetched by the bridge itself so the GET can be cancelled and its host checked.
+   * An expired media answers `media_expired`; the bridge does not ask the phone to send it again.
+   */
+  const downloadMedia = async (
+    message: unknown,
+    maxBytes: number,
+    signal: AbortSignal,
+  ): Promise<Uint8Array> => {
+    const found = mediaPartOf((message as any)?.message)
+
+    if (!found?.part.mediaKey) throw new ProtocolError('download_failed', 'media download failed')
+    const url = mediaSourceOf(found.part)
+    const { iv, cipherKey, macKey } = await getMediaKeys(found.part.mediaKey, found.type)
+
+    if (!macKey) throw new ProtocolError('download_failed', 'media download failed')
+
+    return fetchMedia(url, { iv, cipherKey, macKey }, maxBytes, signal)
+  }
+
+  return Object.assign(socket, { downloadMedia }) as unknown as SocketLike
 }

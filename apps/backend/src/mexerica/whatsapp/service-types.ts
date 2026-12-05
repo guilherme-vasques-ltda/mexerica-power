@@ -3,6 +3,7 @@ import { retireSession, vaultBot } from './session-vault'
 import { maskNumber } from './settings'
 
 import type { BridgeClient, BridgeDial, BridgeEvents } from './bridge-client'
+import type { Inbox } from './inbox'
 import type { NumberStore, WhatsappNumber } from './numbers'
 import type { SessionVault } from './session-vault'
 
@@ -22,6 +23,8 @@ export type ServiceDeps = {
   token: string
   vault: SessionVault
   numbers: NumberStore
+  /** The bot's inbox; without it, received messages are dropped. */
+  inbox?: Pick<Inbox, 'receive' | 'wipe' | 'expire' | 'cleanRetired'>
   /** Whether the bot still exists and its owner is still in the team. */
   botAlive(number: WhatsappNumber): Promise<boolean>
   now?: () => Date
@@ -105,17 +108,23 @@ export async function applyBridgeState(
 }
 
 /**
- * How the number of a gone bot or owner retires: a socket stopped without the bridge waits for the
- * bridge to confirm it, and one that is off, or whose id the bridge refused, needs no bridge.
+ * Retires the number of a gone bot or owner; false while it waits. A socket stopped without the
+ * bridge waits for the bridge to confirm it; one that is off, or whose id the bridge refused,
+ * needs no bridge.
  */
-export function leaving(number: WhatsappNumber): 'wait' | 'here' | 'bridge' {
+export async function leave(
+  deps: Parameters<typeof turnOff>[0],
+  number: WhatsappNumber,
+  disconnect: () => Promise<unknown>,
+): Promise<boolean> {
   const socketless = !vaultBot(number.botId)
 
-  if (number.pendingStop != null && !socketless) return 'wait'
+  if (number.pendingStop != null && !socketless) return false
+  if (socketless || number.state === 'off' || number.state === 'needs-reconnect') {
+    await turnOff(deps, number, true)
+  } else await disconnect()
 
-  return socketless || number.state === 'off' || number.state === 'needs-reconnect'
-    ? 'here'
-    : 'bridge'
+  return true
 }
 
 /** Retires one attempt's session; a bot id the bridge refuses never had one, so its key is left. */
@@ -132,7 +141,7 @@ export async function retireOwnSession(
  * it (`wipe`); a record already past this generation is left alone.
  */
 export async function turnOff(
-  deps: Pick<ServiceDeps, 'numbers' | 'vault'>,
+  deps: Pick<ServiceDeps, 'numbers' | 'vault' | 'inbox'>,
   number: WhatsappNumber,
   wipe: boolean,
   bridgeAway = false,
@@ -143,8 +152,11 @@ export async function turnOff(
     for (let older = 0; older < number.generation; older++) {
       await retireOwnSession(deps, number.botId, older)
     }
+    // The inbox is retired first, in one write; a bot linked again later starts a new one.
+    await deps.inbox?.wipe(number.botId, number.generation)
+    await deps.numbers.remove(number.botId, number.generation)
 
-    return deps.numbers.remove(number.botId, number.generation)
+    return
   }
   await deps.numbers.updateIf(
     number.botId,

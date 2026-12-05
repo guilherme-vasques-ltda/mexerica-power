@@ -25,6 +25,12 @@ import {
   chatConnectReply,
   withChatConnect,
 } from '@/mexerica/chat-connect'
+import {
+  chatSettingsOf,
+  chatSettingsProblem,
+  chatSettingsReply,
+  withChatSettings,
+} from '@/mexerica/chat-settings/card'
 
 import { computerDesktop } from '../computer-desktop'
 import { registerPreviewWait } from '../decision-waiter'
@@ -58,8 +64,10 @@ type ClassicTools = Record<string, unknown>
 const REQUEST = 'request_user_decision'
 
 function classicDecisionTools(): ClassicTools {
-  return withChatConnect(
-    createUserDecisionTools({ agentOrigin: 'user', onExplicitUserDecision: () => {} }),
+  return withChatSettings(
+    withChatConnect(
+      createUserDecisionTools({ agentOrigin: 'user', onExplicitUserDecision: () => {} }),
+    ),
   )
 }
 
@@ -157,7 +165,8 @@ function requestHandler(
     const { providers: _providers, credentials: _credentials, ...phone } = args
     const shown =
       ctx.localTools === true ? args : ctx.secretCard === true ? phone : withoutSecretCard(phone)
-    const target = cardProblem(args) ?? chatConnectProblem(args)
+    const target =
+      cardProblem(args) ?? chatConnectProblem(args) ?? (await chatSettingsProblem(ctx, args))
 
     if (target) return toolError(target)
     const about = await aboutRefs(ctx, args.about)
@@ -201,6 +210,7 @@ function requestHandler(
           ? { credentials: args.credentials as PersonalCredentialRef[] }
           : {}),
         ...chatConnectOf(args),
+        ...chatSettingsOf(args),
         ...(about.length ? { about } : {}),
         ...(desktop ? { desktop } : {}),
         askedAt: new Date(),
@@ -213,6 +223,7 @@ function requestHandler(
         ...output,
         ...(desktop ? { desktop } : {}),
         ...chatConnectReply(args),
+        ...chatSettingsReply(args),
         requestId: toolCallId,
       }
     })

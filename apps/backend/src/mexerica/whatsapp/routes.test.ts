@@ -146,7 +146,7 @@ describe('WhatsApp routes', () => {
       state: 'off',
       maskedNumber: null,
       pairedAt: null,
-      settings: DEFAULT_SETTINGS,
+      settings: { ...DEFAULT_SETTINGS, retentionDays: 30 },
       riskAccepted: false,
     })
   })
@@ -222,7 +222,7 @@ describe('WhatsApp routes', () => {
     expect(
       (await call('PATCH', `${base}/settings`, 'owner', { wake: 'interval', intervalMinutes: 30 }))
         .body.settings,
-    ).toEqual({ ...DEFAULT_SETTINGS, wake: 'interval', intervalMinutes: 30 })
+    ).toEqual({ ...DEFAULT_SETTINGS, wake: 'interval', intervalMinutes: 30, retentionDays: 30 })
     expect((await call('PATCH', `${base}/settings`, 'owner', { power: 'everything' })).status).toBe(
       400,
     )
@@ -231,6 +231,31 @@ describe('WhatsApp routes', () => {
     )
     expect((await call('PATCH', `${base}/settings`, 'owner', { extra: 1 })).status).toBe(400)
     expect((await call('GET', base)).body.settings.wake).toBe('interval')
+  })
+
+  test('the retention lives beside the settings, so a server from before the inbox keeps both', async () => {
+    const { call, numbers } = setup()
+
+    await call('PATCH', `${base}/settings`, 'owner', { power: 'reply-direct' })
+    expect(
+      (await call('PATCH', `${base}/settings`, 'owner', { retentionDays: 7 })).body.settings,
+    ).toMatchObject({ power: 'reply-direct', retentionDays: 7 })
+    expect((await call('PATCH', `${base}/settings`, 'owner', { retentionDays: 14 })).status).toBe(
+      400,
+    )
+    const stored = await numbers.get(bot)
+
+    expect(stored?.settings).toEqual({ ...DEFAULT_SETTINGS, power: 'reply-direct' })
+    expect(stored?.retentionDays).toBe(7)
+    // What the previous server wrote back on its own PATCH: the settings object only.
+    await numbers.update(bot, { settings: { ...DEFAULT_SETTINGS, wake: 'interval' } })
+    expect((await call('GET', base)).body.settings).toMatchObject({
+      wake: 'interval',
+      retentionDays: 7,
+    })
+    // A future field in the stored settings does not reset the ones this server knows.
+    await numbers.update(bot, { settings: { power: 'reply-groups', later: true } as never })
+    expect((await call('GET', base)).body.settings).toMatchObject({ power: 'reply-groups' })
   })
 
   test('disconnect turns the number off; a second call is harmless', async () => {

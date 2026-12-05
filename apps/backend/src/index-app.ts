@@ -9,8 +9,10 @@ import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { createMexericaAiRoutes } from '@/mexerica/ai-gateway-routes'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
+import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
+import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
 import { startMexericaDataErasure } from '@/mexerica/team-data/erasure'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
 import { createWhatsappRoutes } from '@/mexerica/whatsapp'
@@ -124,7 +126,12 @@ app.route('/composio-connections', composioConnectionRoutes.callback)
 app.route('/connection-policies', createConnectionPolicyRoutes())
 app.route('/mexerica-ai', createMexericaAiRoutes())
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
+app.route(
+  '/mexerica-settings',
+  createChatSettingsRoutes(async (path, init) => await app.request(path, init)),
+)
 app.route('/mexerica-whatsapp', createWhatsappRoutes())
+app.route('/mexerica-skill-packs', createSkillPackNoticeRoutes())
 startMexericaDataErasure()
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)

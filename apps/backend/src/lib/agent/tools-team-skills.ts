@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { tool } from 'ai'
 import { z } from 'zod'
 
 import { findEmbeddedSecret } from '@/lib/secrets/scan'
+import { deleteSkillByName, putSkillObjects } from '@/mexerica/skill-packs/agent-writes'
 
 import {
   decodeSkillFileContent,
@@ -12,9 +14,7 @@ import {
 import {
   assertSkillNameNotBuiltinOverlay,
   buildSkillMdContent,
-  deleteSkillByName,
   getSkillManifest,
-  putSkillObjects,
   skillObjectKeyForName,
   validateSkillName,
   validateSkillObjectKey,
