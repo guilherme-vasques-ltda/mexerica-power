@@ -29,7 +29,8 @@ export const departures = () => db().collection<Departure>('mexerica_composio_de
 
 /**
  * Written under the member's lock, in the transaction that removes the pair's connections. Their
- * names go in it too: once a sign-in is gone, nothing says which team its name was in.
+ * names go in it too: once a sign-in is gone, nothing says which team its name was in. A team
+ * connection the member authorized stays, and so does its name in the team's space.
  */
 export async function markDeparted(
   teamId: string,
@@ -48,7 +49,10 @@ export async function markDeparted(
   const ids = (
     await db()
       .collection('mexerica_composio_connections')
-      .find({ teamId, userId }, { session, collation: ANY_CASE, projection: { _id: 1 } })
+      .find(
+        { teamId, userId, space: { $ne: 'team' } },
+        { session, collation: ANY_CASE, projection: { _id: 1 } },
+      )
       .toArray()
   ).map((row) => String(row._id))
   const entry = { id: { $in: ids } }

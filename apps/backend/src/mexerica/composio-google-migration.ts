@@ -9,6 +9,7 @@ import { personalCredentials } from '@/models'
 import { withMemberRow } from './composio-connection-slots'
 import {
   MAX_CONNECTIONS_PER_MEMBER,
+  PERSONAL_ROWS,
   composioConnections,
   ready,
   validComposioAccountId,
@@ -226,7 +227,7 @@ export const migrateGooglePersonalQuietly = (teamId: string, userId: string) =>
 export async function visibleCatalogRows(teamId: string, userId: string) {
   await migrateGooglePersonalQuietly(teamId, userId)
   const rows = await composioConnections()
-    .find({ teamId, userId })
+    .find({ teamId, userId, ...PERSONAL_ROWS })
     .sort({ createdAt: 1, _id: 1 })
     .toArray()
 

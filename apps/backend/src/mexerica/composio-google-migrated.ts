@@ -5,8 +5,8 @@ import { logEvent } from '@/lib/observability'
 import { personalCredentials } from '@/models/personal-credentials'
 
 import { withMemberRow } from './composio-connection-slots'
-import { composioConnections } from './composio-connections'
-import { currentMembership } from './composio-departure-marks'
+import { PERSONAL_ROWS, composioConnections } from './composio-connections'
+import { currentMembership, normalizeId } from './composio-departure-marks'
 import { liveStatusOf } from './composio-generic-keys'
 import { liveCatalogRow } from './composio-google-live'
 import { revocations } from './composio-revocation-queue'
@@ -28,11 +28,20 @@ import type { ClientSession } from 'mongodb'
  * refused, or read it before; what is left is the time from this read to the request, as for
  * a departure (MEP-187). The member's lock would not narrow it: that delete does not take it.
  */
-export async function assertCurrentConnection(connection: ComposioConnection) {
+export async function assertCurrentConnection(connection: ComposioConnection, member?: string) {
+  const team = connection.space === 'team'
   const current = await composioConnections().countDocuments({
     _id: connection._id,
     teamId: connection.teamId,
     userId: connection.userId,
+    // A team connection runs only while it still lists the bot's owner and is not stopped.
+    ...(team
+      ? {
+          space: 'team',
+          memberAllowList: normalizeId(member ?? ''),
+          orphanedAt: { $exists: false },
+        }
+      : PERSONAL_ROWS),
     composioAccountId: connection.composioAccountId,
     status: liveStatusOf(connection),
     ...(connection.projectBinding

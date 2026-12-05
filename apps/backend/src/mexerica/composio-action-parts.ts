@@ -8,6 +8,7 @@ import { isTokenRevoked } from '@/lib/internal-token/revocation'
 
 import { pluginsBrandText } from './brand'
 import { currentMembership } from './composio-departure-marks'
+import { teamRowUsable } from './composio-team-connections'
 
 import type { ConnectionEffect } from './connection-policy'
 import type { ObjectId } from 'mongodb'
@@ -142,12 +143,15 @@ export function boundedResult(result: { successful?: boolean; data?: unknown; er
  */
 export async function recheck(
   bot: CatalogBot,
-  connection: { membership?: number },
+  connection: { membership?: number; space?: 'personal' | 'team' },
   membershipOnly = false,
 ) {
   if (
     (!membershipOnly && !(await bot.stillAllowed())) ||
-    !(await currentMembership(bot.teamId, bot.ownerUserId))(connection)
+    // A team connection's entry is its administrator's: the bot's owner must still be listed.
+    !(connection.space === 'team'
+      ? await teamRowUsable(bot.teamId, bot.ownerUserId, connection)
+      : (await currentMembership(bot.teamId, bot.ownerUserId))(connection))
   ) {
     throw new AppError(403, 'forbidden', 'This conversation can no longer run catalog actions')
   }

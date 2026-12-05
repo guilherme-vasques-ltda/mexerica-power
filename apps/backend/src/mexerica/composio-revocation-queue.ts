@@ -5,14 +5,18 @@ import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
 import type { DepartureVia } from './composio-departure-marks'
+import type { ClientSession } from 'mongodb'
 
 /** One account to delete at Composio; its id is the key, so recording it twice is one request. */
 type Revocation = {
   _id: string
   teamId: string
   userId: string
-  /** `migrated_disconnect`: an older Google record whose catalog copy was removed with it. */
-  via: DepartureVia | 'migrated_disconnect'
+  /**
+   * `migrated_disconnect`: an older Google record whose catalog copy was removed with it.
+   * `team_replaced`, `team_removed`: a team connection's account, reconnected or removed.
+   */
+  via: DepartureVia | 'migrated_disconnect' | 'team_replaced' | 'team_removed'
   attempts: number
   nextAttemptAt: Date
   createdAt: Date
@@ -31,6 +35,31 @@ export const revocationBackoff = (attempts: number) =>
   Math.min(MAX_BACKOFF_MS, 60_000 * 2 ** (attempts - 1))
 
 export const revocations = () => db().collection<Revocation>('mexerica_composio_revocations')
+
+/** In the caller's transaction: the account joins the durable queue once, whoever asks again. */
+export async function queueRevocation(
+  accountId: string,
+  owner: { teamId: string; userId: string },
+  via: Revocation['via'],
+  session: ClientSession,
+) {
+  const now = new Date()
+
+  await revocations().updateOne(
+    { _id: accountId },
+    {
+      $setOnInsert: {
+        teamId: owner.teamId,
+        userId: owner.userId,
+        via,
+        attempts: 0,
+        nextAttemptAt: now,
+        createdAt: now,
+      },
+    },
+    { upsert: true, session },
+  )
+}
 
 const upstreamStatus = (error: unknown) =>
   error instanceof AppError

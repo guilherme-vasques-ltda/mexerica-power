@@ -16,6 +16,7 @@ import {
   EXPIRED_SWEEP_BATCH,
   PENDING_TTL_MS,
   composioConnectionCallbackUrl,
+  PERSONAL_ROWS,
   composioConnections,
   composioUserIdFor,
   connectLink,
@@ -25,7 +26,6 @@ import {
   ownedComposioConnection,
   pendingConnections,
   ready,
-  reconnectComposioId,
   sha256,
   validComposioAccountId,
   verifiedComposioAccount,
@@ -39,6 +39,12 @@ import {
   isGenericKeyPending,
 } from './composio-generic-keys'
 import { googleToolkitOpen } from './composio-google-toolkits'
+import {
+  reconnectComposioId,
+  reconnectTeamComposioId,
+  sameTeamIdentity,
+} from './composio-reconnect'
+import { departureRevoker } from './composio-revocation-queue'
 import { deleteSetupRequestsOf } from './composio-setup-requests'
 import {
   canCompletePersonalKey,
@@ -94,6 +100,7 @@ export function createComposioConnectionStore(
     reconnect?: string
     personalKey?: true
     projectCandidate?: true
+    space?: 'team'
   }) {
     const callbackUrl = composioConnectionCallbackUrl()
 
@@ -113,7 +120,9 @@ export function createComposioConnectionStore(
     }
     await ready()
 
-    const reconnectOf = await reconnectComposioId(args)
+    const reconnectOf = args.space
+      ? await reconnectTeamComposioId(args)
+      : await reconnectComposioId(args)
 
     await revokePending({}, EXPIRED_SWEEP_BATCH)
     const service = await catalog.findService(toolkit)
@@ -150,6 +159,8 @@ export function createComposioConnectionStore(
         ? { personalKeyAlias: `mx-${randomBytes(16).toString('hex')}` }
         : {}),
       ...(reconnectOf ? { reconnectOf } : {}),
+      // An earlier build never mints a code for it, so only a team completion adopts it.
+      ...(args.space ? { space: args.space, codeHash: '' } : {}),
       openedAt,
       expiresAt,
     }
@@ -200,6 +211,7 @@ export function createComposioConnectionStore(
     state: string
     code: string
     asNew?: boolean
+    space?: 'team'
   }): Promise<ComposioConnection> {
     await ready()
     await revokePending({}, EXPIRED_SWEEP_BATCH)
@@ -210,11 +222,16 @@ export function createComposioConnectionStore(
       {
         _id: args.state,
         $expr: { $eq: [{ $toLower: { $concat: ['$teamId', ':', '$userId'] } }, owner] },
-        $or: [
-          { personalKey: { $ne: true }, codeHash: hash },
-          { personalKey: true, genericKey: { $ne: true }, personalKeyCodeHash: hash },
-          { genericKey: true, genericCodeHash: hash },
-        ],
+        ...(args.space
+          ? { space: args.space, teamCodeHash: hash }
+          : {
+              space: { $exists: false },
+              $or: [
+                { personalKey: { $ne: true }, codeHash: hash },
+                { personalKey: true, genericKey: { $ne: true }, personalKeyCodeHash: hash },
+                { genericKey: true, genericCodeHash: hash },
+              ],
+            }),
         composioAccountId: { $ne: '' },
         processing: { $ne: true },
         cancelled: { $ne: true },
@@ -247,20 +264,25 @@ export function createComposioConnectionStore(
       await retire(pending)
       throw new AppError(400, 'composio_not_connected', 'The account was not connected')
     }
+    const team = pending.space === 'team'
     const previous =
       pending.reconnectOf && !args.asNew
         ? await composioConnections().findOne({
             _id: pending.reconnectOf,
             teamId: normalizeId(pending.teamId),
-            userId: normalizeId(pending.userId),
+            ...(team
+              ? { space: 'team' }
+              : { userId: normalizeId(pending.userId), ...PERSONAL_ROWS }),
           })
         : null
 
     if (
       previous &&
-      previous.identity !== null &&
-      verified.identity !== null &&
-      previous.identity !== verified.identity
+      (team
+        ? !sameTeamIdentity(previous.identity, verified.identity)
+        : previous.identity !== null &&
+          verified.identity !== null &&
+          previous.identity !== verified.identity)
     ) {
       await releaseSlot(pending)
       throw new AppError(
@@ -274,7 +296,8 @@ export function createComposioConnectionStore(
       _id: new ObjectId(),
       teamId: normalizeId(pending.teamId),
       userId: normalizeId(pending.userId),
-      space: 'personal',
+      space: team ? 'team' : 'personal',
+      ...(team ? { memberAllowList: [] } : {}),
       toolkit: pending.toolkit,
       serviceName: pending.serviceName,
       composioUserId: composioUserIdFor(pending.teamId, pending.userId),
@@ -290,11 +313,14 @@ export function createComposioConnectionStore(
       createdAt: now,
       updatedAt: now,
     }
-    // A reconnection never touches the record it replaces: only the member removes it.
-    const refused = await adoptSlot(pending, connection).catch(async (error: unknown) => {
-      await releaseSlot(pending)
-      throw error
-    })
+    // A reconnection never touches the record it replaces: only the member removes it. A team
+    // one is the exception: the same account, read again, keeps its name, list and releases.
+    const refused = await adoptSlot(pending, connection, team ? previous : null).catch(
+      async (error: unknown) => {
+        await releaseSlot(pending)
+        throw error
+      },
+    )
 
     if (refused) {
       await retire(pending)
@@ -332,6 +358,10 @@ export function createComposioConnectionStore(
     await composioConnections().deleteOne({ _id: connection._id })
   }
 
+  /** Sends the queued revocations of these accounts now; what fails waits for the sweep. */
+  const revokeQueued = (accountIds: string[]) =>
+    departureRevoker(deleteAccount).processRevocations(accountIds, accountIds.length)
+
   async function sweep() {
     await ready()
     await revokePending({}, EXPIRED_SWEEP_BATCH)
@@ -349,6 +379,7 @@ export function createComposioConnectionStore(
     remove,
     removeAll: removeEverythingOf,
     removeTeam,
+    revokeQueued,
     sweep,
     catalog,
   }

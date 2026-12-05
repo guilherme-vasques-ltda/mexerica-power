@@ -1,0 +1,205 @@
+import { Hono } from 'hono'
+import { createMiddleware } from 'hono/factory'
+import { ObjectId } from 'mongodb'
+import { z } from 'zod'
+
+import { AppError } from '@/lib/errors'
+import { zv } from '@/lib/validate'
+import { requireTeamRole } from '@/middleware/auth/core'
+
+import { toolkitSlug } from './composio-catalog'
+import { withTeamRow } from './composio-connection-slots'
+import { composioConnections } from './composio-connections'
+import { membershipIn, normalizeId, teamMembers } from './composio-departure-marks'
+import { queueRevocation } from './composio-revocation-queue'
+import { listedTeamConnections, teamConnectionsOn } from './composio-team-connections'
+import { pullNames } from './team-data/sign-in-erasure'
+
+import type { ComposioConnection } from './composio-connections'
+import type { TeamFlags } from './composio-team-connections'
+import type { TeamAuthVariables } from '@/middleware/auth'
+
+const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/u)
+const MAX_LISTED = 1000
+
+const startBody = z
+  .object({ toolkit: toolkitSlug, reconnect: z.string().min(1).max(64).optional() })
+  .strict()
+const completeBody = z
+  .object({
+    state: z.string().min(1).max(128),
+    code: z.string().min(1).max(128),
+    asNew: z.boolean().optional(),
+  })
+  .strict()
+const membersBody = z.object({ memberAllowList: z.array(objectId).max(MAX_LISTED) }).strict()
+
+const notFound = () => new AppError(404, 'composio_connection_not_found', 'Connection not found')
+
+type TeamStore = {
+  start(args: {
+    teamId: string
+    userId: string
+    toolkit: string
+    reconnect?: string
+    space: 'team'
+  }): Promise<unknown>
+  complete(args: {
+    teamId: string
+    userId: string
+    state: string
+    code: string
+    asNew?: boolean
+    space: 'team'
+  }): Promise<ComposioConnection>
+  /** Sends the queued revocations of these accounts now; what fails waits for the sweep. */
+  revokeQueued(accountIds: string[]): Promise<void>
+}
+type Views = (
+  userId: string,
+  rows: ComposioConnection[],
+  names: boolean,
+  role?: string,
+) => Promise<object[]>
+
+/**
+ * Team connections (MEP-96), under the member routes, which already require a signed-in
+ * session. Only an administrator connects, lists members and removes one; a member lists
+ * only the ones that list them, without the account. With the switch off, nothing is here.
+ */
+export function createTeamConnectionRoutes(deps: {
+  flags: TeamFlags & { mexericaConnectionNames: boolean }
+  store: TeamStore
+  views: Views
+}) {
+  const { flags, store, views } = deps
+  const app = new Hono<{ Variables: TeamAuthVariables }>()
+  const admin = requireTeamRole('ADMINISTRATOR')
+  const viewsOf = async (userId: string, rows: ComposioConnection[], role: string | undefined) => {
+    const named = await views(userId, rows, flags.mexericaConnectionNames, role)
+
+    if (role !== 'ADMINISTRATOR') return named
+
+    return named.map((view, index) => {
+      const row = rows[index]!
+
+      return {
+        ...view,
+        memberAllowList: row.memberAllowList ?? [],
+        authorizedBy: row.userId,
+        ...(row.orphanedAt ? { orphanedAt: row.orphanedAt.toISOString() } : {}),
+      }
+    })
+  }
+
+  app.use(
+    '*',
+    createMiddleware<{ Variables: TeamAuthVariables }>(async (_c, next) => {
+      if (!teamConnectionsOn(flags)) {
+        throw new AppError(
+          404,
+          'composio_team_connections_disabled',
+          'Team connections are not available',
+        )
+      }
+      await next()
+    }),
+  )
+
+  app.get('/', async (c) => {
+    const teamId = c.get('teamId')
+    const userId = c.get('userId')
+    const role = c.get('teamRole')
+    const rows =
+      role === 'ADMINISTRATOR'
+        ? await composioConnections()
+            .find({ teamId: normalizeId(teamId), space: 'team' })
+            .sort({ createdAt: 1, _id: 1 })
+            .toArray()
+        : await listedTeamConnections(teamId, userId)
+
+    return c.json({ version: 1 as const, connections: await viewsOf(userId, rows, role) })
+  })
+
+  app.post('/start', admin, zv('json', startBody), async (c) => {
+    const { toolkit, reconnect } = c.req.valid('json')
+
+    return c.json(
+      await store.start({
+        teamId: c.get('teamId'),
+        userId: c.get('userId'),
+        toolkit,
+        ...(reconnect === undefined ? {} : { reconnect }),
+        space: 'team',
+      }),
+    )
+  })
+
+  app.post('/complete', admin, zv('json', completeBody), async (c) => {
+    const body = c.req.valid('json')
+    const userId = c.get('userId')
+    const connection = await store.complete({
+      teamId: c.get('teamId'),
+      userId,
+      state: body.state,
+      code: body.code,
+      ...(body.asNew === undefined ? {} : { asNew: body.asNew }),
+      space: 'team',
+    })
+    const [view] = await viewsOf(userId, [connection], c.get('teamRole'))
+
+    return c.json(view)
+  })
+
+  app.patch('/:id/members', admin, zv('json', membersBody), async (c) => {
+    const teamId = normalizeId(c.get('teamId'))
+    const id = c.req.param('id')
+    const listed = [...new Set(c.req.valid('json').memberAllowList.map(normalizeId))]
+    let updated: ComposioConnection | null = null
+
+    if (!ObjectId.isValid(id)) throw notFound()
+    await withTeamRow(teamId, async (session) => {
+      const doc = await teamMembers(teamId, session)
+
+      if (listed.some((member) => membershipIn(doc, member).state !== 'active')) {
+        throw new AppError(400, 'composio_team_member_unknown', 'Only team members can be listed')
+      }
+      updated = await composioConnections().findOneAndUpdate(
+        { _id: new ObjectId(id), teamId, space: 'team' },
+        { $set: { memberAllowList: listed, updatedAt: new Date() } },
+        { session, returnDocument: 'after' },
+      )
+    })
+    if (!updated) throw notFound()
+    const [view] = await viewsOf(c.get('userId'), [updated], c.get('teamRole'))
+
+    return c.json(view)
+  })
+
+  app.delete('/:id', admin, async (c) => {
+    const teamId = normalizeId(c.get('teamId'))
+    const id = c.req.param('id')
+    let accountId: string | undefined
+
+    if (!ObjectId.isValid(id)) throw notFound()
+    await withTeamRow(teamId, async (session) => {
+      accountId = undefined
+      const row = await composioConnections().findOne(
+        { _id: new ObjectId(id), teamId, space: 'team' },
+        { session },
+      )
+
+      if (!row) return
+      accountId = row.composioAccountId
+      await queueRevocation(accountId, row, 'team_removed', session)
+      await composioConnections().deleteOne({ _id: row._id }, { session })
+    })
+    if (!accountId) throw notFound()
+    await pullNames([id])
+    await store.revokeQueued([accountId]).catch(() => undefined)
+
+    return c.body(null, 204)
+  })
+
+  return app
+}

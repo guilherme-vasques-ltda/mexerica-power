@@ -9,6 +9,7 @@ import {
   composioConnections,
   deleteComposioAccountWith,
   EXPIRED_SWEEP_BATCH,
+  PERSONAL_ROWS,
   pendingConnections,
   ready,
 } from './composio-connections'
@@ -54,7 +55,10 @@ type Departed = { accounts: string[]; attempts: string[] }
  * that comes later reads the team's record (or, for a team this server does not know,
  * the mark) and is refused. A member who has joined again keeps what the new membership
  * created. A stopped attempt can no longer become a connection; it stays as its own
- * revocation record until Composio confirms, as it always has.
+ * revocation record until Composio confirms, as it always has. A team connection the member
+ * authorized is not deleted: its account is queued the same way and the row waits, stopped,
+ * with its name, list and releases, for an administrator to reconnect or remove it (MEP-96).
+ * Only a deleted team takes it with the rest.
  */
 export async function departPair(
   teamId: string,
@@ -73,18 +77,29 @@ export async function departPair(
         ? { state: 'ended' }
         : membershipIn(await teamMembers(team, session), user)
     const rows = endedRows(team, user, membership)
+    const gone =
+      via === 'team_deleted' ? rows.connections : { ...rows.connections, ...PERSONAL_ROWS }
+    const stop =
+      via === 'team_deleted'
+        ? null
+        : { ...rows.connections, space: 'team' as const, orphanedAt: { $exists: false } }
 
     if (membership.state !== 'active') await markDeparted(team, user, via, session)
     const connections = await composioConnections()
-      .find(rows.connections, {
+      .find(gone, {
         session,
         collation: ANY_CASE,
         projection: { composioAccountId: 1, migratedFrom: 1 },
       })
       .toArray()
+    const stopped = stop
+      ? await composioConnections()
+          .find(stop, { session, collation: ANY_CASE, projection: { composioAccountId: 1 } })
+          .toArray()
+      : []
 
     departed.accounts = [
-      ...new Set(connections.map((row) => row.composioAccountId).filter(Boolean)),
+      ...new Set([...connections, ...stopped].map((row) => row.composioAccountId).filter(Boolean)),
     ]
     departed.attempts = (
       await pendingConnections()
@@ -110,7 +125,14 @@ export async function departPair(
       )
     }
     await retireOrigins(connections, session)
-    await composioConnections().deleteMany(rows.connections, { session, collation: ANY_CASE })
+    await composioConnections().deleteMany(gone, { session, collation: ANY_CASE })
+    if (stopped.length) {
+      await composioConnections().updateMany(
+        { _id: { $in: stopped.map((row) => row._id) } },
+        { $set: { status: 'needs_reconnect', orphanedAt: now, updatedAt: now } },
+        { session },
+      )
+    }
     if (departed.attempts.length) {
       await pendingConnections().updateMany(
         { _id: { $in: departed.attempts } },
@@ -202,10 +224,11 @@ export async function reconcileDepartures(): Promise<number> {
         ? (await composioConnections().countDocuments(unbound, { collation: ANY_CASE, limit: 1 })) +
           (await pendingConnections().countDocuments(unbound, { collation: ANY_CASE, limit: 1 }))
         : 0) +
-      (await composioConnections().countDocuments(rows.connections, {
-        collation: ANY_CASE,
-        limit: 1,
-      })) +
+      (await composioConnections().countDocuments(
+        // A stopped team connection already waits for its administrators.
+        { ...rows.connections, $nor: [{ space: 'team' as const, orphanedAt: { $exists: true } }] },
+        { collation: ANY_CASE, limit: 1 },
+      )) +
       (await pendingConnections().countDocuments(
         { ...rows.pending, cancelled: { $ne: true } },
         { collation: ANY_CASE, limit: 1 },
