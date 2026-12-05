@@ -325,8 +325,8 @@ nonisolated struct LiveCallCard: Equatable, Sendable {
     private static let stringLiteral = try? NSRegularExpression(pattern: #""(?:[^"\\]|\\.)*""#)
 
     /// Every string written in raw JSON text, each decoded on its own, so neither an escape nor a repeated key hides a
-    /// word. Nil when a string does not decode, a comma comes before a closing bracket, or anything outside the strings
-    /// is not JSON punctuation, a number, true, false or null.
+    /// word. Nil when a string does not decode, a comma comes before a closing bracket, or any token outside the strings
+    /// is not a JSON number, true, false or null.
     static func rawStrings(_ text: String) -> [String]? {
         guard let stringLiteral else { return nil }
         let whole = text as NSString
@@ -342,9 +342,11 @@ nonisolated struct LiveCallCard: Equatable, Sendable {
             last = match.range.location + match.range.length
         }
         skeleton += whole.substring(from: last)
-        let bare = skeleton.replacingOccurrences(of: #"true|false|null"#, with: "", options: .regularExpression)
+        let tokens = skeleton.replacingOccurrences(of: #"[\s{}\[\]:,]+"#, with: " ", options: .regularExpression)
+            .split(separator: " ").map(String.init)
+        let token = #"^(?:""|true|false|null|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)$"#
         guard skeleton.range(of: #",\s*[}\]]"#, options: .regularExpression) == nil,
-              bare.range(of: #"[^\s{}\[\]:,0-9eE.+\-"]"#, options: .regularExpression) == nil
+              tokens.allSatisfy({ $0.range(of: token, options: .regularExpression) != nil })
         else { return nil }
         return found
     }

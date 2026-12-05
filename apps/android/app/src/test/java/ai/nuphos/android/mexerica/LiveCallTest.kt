@@ -210,6 +210,10 @@ class LiveCallTest {
         assertFalse(LiveCallApproval.voiceCanAllow(card("{\"file_path\":\"\\u0073ecret\",\"file_path\":\"src/a.ts\"}")))
         assertFalse(LiveCallApproval.voiceCanAllow(card("{\"file_path\":\"src/a.ts\",}")))
         assertFalse(LiveCallApproval.voiceCanAllow(card("{\"file_path\":src/a.ts}")))
+        assertFalse(LiveCallApproval.voiceCanAllow(card("{\"file_path\":e}")))
+        assertFalse(LiveCallApproval.voiceCanAllow(card("{\"file_path\":\"src/a.ts\",\"n\":01}")))
+        assertTrue(LiveCallApproval.voiceCanAllow(JsonValue.parse("{\"file_path\":\"src/a.ts\",\"n\":-1.5e3,\"o\":[true,null]}")!!
+            .let { card("{\"file_path\":\"src/a.ts\",\"n\":-1.5e3,\"o\":[true,null]}").copy(input = it) }))
         assertTrue(LiveCallApproval.voiceCanAllow(card("{\"file_path\": \"src/a.ts\"}\n")))
     }
 

@@ -247,6 +247,9 @@ enum LiveCallModelTests {
                                           rawText: #"{"file_path":"src/a.ts","x":true}"#, oneTime: true), "true is not 1")
         check(!LiveCallCard.voiceCanAllow(toolName: "Read", input: readA, rawText: #"{"file_path":src/a.ts}"#, oneTime: true),
               "a value without quotes goes to the app")
+        check(!LiveCallCard.voiceCanAllow(toolName: "Read", input: readA, rawText: #"{"file_path":e}"#, oneTime: true),
+              "a bare letter goes to the app")
+        check(LiveCallCard.rawStrings(#"{"a":-1.5e3,"b":[true,null],"c":"x"}"#) == ["a", "b", "c", "x"], "plain JSON is read")
 
         // Shared cases every platform must pass.
         let shared: [(String, String, Bool)] = [
