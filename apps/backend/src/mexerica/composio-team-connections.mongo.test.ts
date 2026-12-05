@@ -485,6 +485,34 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     expect(await revocations().countDocuments({ _id: accountId })).toBe(0)
   })
 
+  test('removing one by an upper-case id still drops its name', async () => {
+    config.byos.mexericaConnectionNames = true
+    const { id } = await teamConnection()
+    const named = new Hono<{ Variables: TeamAuthVariables }>()
+
+    named.onError(errorHandler)
+    named.use('*', async (c, next) => {
+      c.set('userId', admin)
+      c.set('teamId', team)
+      c.set('teamRole', 'ADMINISTRATOR')
+      await next()
+    })
+    named.route('/n', teamConnectionNameRoutes)
+    expect(
+      (await named.request('/n/composio-notion', json({ id, name: 'Ops', revision: 0 }, 'PATCH')))
+        .status,
+    ).toBe(204)
+    const names = db().collection('mexerica_connection_names')
+
+    expect(await names.countDocuments({ 'entries.id': id })).toBe(1)
+    const upper = id.toUpperCase()
+
+    expect((await teamApp(admin).request(`/c/team/${upper}`, { method: 'DELETE' })).status).toBe(
+      204,
+    )
+    expect(await names.countDocuments({ 'entries.id': id })).toBe(0)
+  })
+
   test("a listed member's released bot runs it; anyone else, or with the switch off, is refused", async () => {
     const { id, accountId } = await teamConnection()
 

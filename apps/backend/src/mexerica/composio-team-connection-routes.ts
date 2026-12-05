@@ -195,7 +195,7 @@ export function createTeamConnectionRoutes(deps: {
       await composioConnections().deleteOne({ _id: row._id }, { session })
     })
     if (!accountId) throw notFound()
-    await pullNames([id])
+    await pullNames([new ObjectId(id).toHexString()])
     await store.revokeQueued([accountId]).catch(() => undefined)
 
     return c.body(null, 204)
