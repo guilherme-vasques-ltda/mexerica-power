@@ -170,6 +170,7 @@ pub async fn update() -> Result<i32> {
         .env("NUPHOS_ARCHIVE", &path)
         .env("NUPHOS_INSTALL_DIR", dir)
         .env("NUPHOS_VERSION", &latest)
+        .env("MEXERICA_ONLY_NEWER", "1")
         .env_remove("NUPHOS_DOWNLOAD_URL")
         .env_remove("NUPHOS_LATEST_URL")
         .status()?;

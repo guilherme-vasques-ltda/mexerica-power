@@ -73,6 +73,7 @@ export const BOX_INSTALL_COMMAND = [
     'test -n "$MEXERICA_CLI_INSTALL_URL"',
     // A private directory (mktemp -d is 0700) holds the script and every file its check reads.
     'cli_dir="$(mktemp -d)"',
+    'trap \'rm -rf "$cli_dir"\' EXIT',
     'cli_installer="$cli_dir/install.sh"',
     'cli_status="$(curl -q -fsSL --max-redirs 0 --proto \'=https\' -w \'%{http_code}\' -o "$cli_installer" -- "$MEXERICA_CLI_INSTALL_URL")"',
     '[ "$cli_status" = 200 ]',

@@ -123,9 +123,9 @@ echo "ok: an explicit directory keeps another product's nuphos"
 cp "$dir/mexerica" "$dir/nuphos"
 printf '#!/bin/sh\necho "mexerica 0.0.1"\n' >"$work/src-mexerica/mexerica"
 tar -czf "$work/release-mexerica/$asset" -C "$work/src-mexerica" mexerica
-checksum "$work/release-mexerica" 0.0.0
+checksum "$work/release-mexerica" 0.0.1
 env -i HOME="$home" PATH=/usr/bin:/bin NUPHOS_INSTALL_DIR="$dir" \
-  NUPHOS_VERSION=0.0.0 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" \
+  NUPHOS_VERSION=0.0.1 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" \
   sh "$install_sh" >/dev/null 2>&1 || fail "install.sh failed to update an explicit directory"
 [ "$("$dir/nuphos")" = "mexerica 0.0.1" ] || fail "install.sh did not update its own nuphos copy"
 echo "ok: an explicit directory updates the nuphos copy it installed"
@@ -138,7 +138,7 @@ mkdir -p "$dir"
 printf '#!/bin/sh\necho "nuphos 0.0.0-old"\n' >"$dir/nuphos"
 chmod 755 "$dir/nuphos"
 env -i HOME="$home" PATH=/usr/bin:/bin NUPHOS_INSTALL_DIR="$dir" MEXERICA_INSTALL_ALIAS=1 \
-  NUPHOS_VERSION=0.0.0 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" \
+  NUPHOS_VERSION=0.0.1 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" \
   sh "$install_sh" >/dev/null 2>&1 || fail "install.sh failed to update a Box"
 [ "$("$dir/nuphos")" = "mexerica 0.0.1" ] || fail "a Box kept starting its old nuphos"
 [ "$("$dir/mexerica")" = "mexerica 0.0.1" ] || fail "a Box did not get mexerica"
@@ -156,7 +156,7 @@ mkdir -p "$work/shim"
 printf '#!/bin/sh\necho "LibreSSL 3.3.6"\nexit 1\n' >"$work/shim/openssl"
 chmod 755 "$work/shim/openssl"
 shim="$work/shim:"
-install "$(mktemp -d "$work/home.XXXXXX")" NUPHOS_VERSION=0.0.0 \
+install "$(mktemp -d "$work/home.XXXXXX")" NUPHOS_VERSION=0.0.1 \
   NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" ||
   fail "install.sh did not check the signature with ssh-keygen: $(cat "$work/out")"
 shim=
@@ -165,7 +165,7 @@ echo "ok: without ed25519 in OpenSSL, ssh-keygen checks the signature"
 # The newest version is read only with a valid signature.
 latest="$work/site/latest"
 mkdir -p "$work/site"
-printf '0.0.0\n' >"$latest"
+printf '0.0.1\n' >"$latest"
 sign "$latest" cli/latest
 install "$(mktemp -d "$work/home.XXXXXX")" NUPHOS_LATEST_URL="file://$latest" \
   NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" ||
@@ -187,20 +187,20 @@ echo "ok: the newest version is read only when signed and of the form X.Y.Z"
 # A checksum without a signature, or one by another key, installs nothing.
 home=$(mktemp -d "$work/home.XXXXXX")
 rm "$work/release-mexerica/$asset.sha256.sig" "$work/release-mexerica/$asset.sha256.sshsig"
-install "$home" NUPHOS_VERSION=0.0.0 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" &&
+install "$home" NUPHOS_VERSION=0.0.1 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" &&
   fail "install.sh installed a release whose checksum is unsigned"
 ssh-keygen -q -t ed25519 -N '' -C other -f "$work/other"
 [ -z "$openssl_ed25519" ] || openssl genpkey -algorithm ed25519 -out "$work/other.pem" 2>/dev/null
-sign "$work/release-mexerica/$asset.sha256" "cli/v0.0.0/$asset.sha256" "$work/other"
-install "$home" NUPHOS_VERSION=0.0.0 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" &&
+sign "$work/release-mexerica/$asset.sha256" "cli/v0.0.1/$asset.sha256" "$work/other"
+install "$home" NUPHOS_VERSION=0.0.1 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" &&
   fail "install.sh installed a release signed by another key"
 grep -q "checksum of $asset is not signed by Mexerica" "$work/out" ||
   fail "unexpected refusal: $(cat "$work/out")"
 [ ! -e "$home/.local/share/mexerica/bin/mexerica" ] || fail "a refused release left a CLI behind"
 # An authentic checksum of another release, served as this one's, installs nothing:
 # the signature names the release it was made for.
-sign "$work/release-mexerica/$asset.sha256" "cli/v0.0.1/$asset.sha256"
-install "$home" NUPHOS_VERSION=0.0.0 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" &&
+sign "$work/release-mexerica/$asset.sha256" "cli/v0.0.2/$asset.sha256"
+install "$home" NUPHOS_VERSION=0.0.1 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" &&
   fail "install.sh installed a checksum signed for another release"
 grep -q "checksum of $asset is not signed by Mexerica" "$work/out" ||
   fail "unexpected refusal: $(cat "$work/out")"
@@ -256,3 +256,27 @@ install "$home" NUPHOS_VERSION=0.0.2 NUPHOS_ARCHIVE="$work/broken.tar.gz" &&
   fail "a CLI that does not run replaced the working one"
 [ -z "$(find "$home/.local/share/mexerica/bin" -name '.*' -type f)" ] || fail "a staged file was left behind"
 echo "ok: a CLI that does not run replaces nothing"
+
+# An update (MEXERICA_ONLY_NEWER=1) never steps a newer CLI back, even with a version
+# named, and a released CLI of another version than announced is not installed.
+home=$(mktemp -d "$work/home.XXXXXX")
+install "$home" NUPHOS_VERSION=0.0.1 NUPHOS_ARCHIVE="$work/release-mexerica/$asset" ||
+  fail "install.sh did not install a local archive: $(cat "$work/out")"
+install "$home" NUPHOS_VERSION=0.0.0 MEXERICA_ONLY_NEWER=1 NUPHOS_ARCHIVE="$release_old/$asset" ||
+  fail "an update failed on an older version: $(cat "$work/out")"
+[ "$("$home/.local/share/mexerica/bin/mexerica")" = "mexerica 0.0.1" ] ||
+  fail "an update stepped the CLI back"
+install "$home" NUPHOS_VERSION=0.0.2 NUPHOS_ARCHIVE="$work/release-mexerica/$asset" &&
+  fail "install.sh installed a CLI of another version than announced"
+grep -q "is version 0.0.1, not 0.0.2" "$work/out" || fail "unexpected answer: $(cat "$work/out")"
+echo "ok: an update never steps back, and the CLI must be the version announced"
+
+# Two installs into one directory take turns.
+home=$(mktemp -d "$work/home.XXXXXX")
+mkdir -p "$home/.local/share/mexerica/bin/.mexerica-install.lock"
+( sleep 2; rmdir "$home/.local/share/mexerica/bin/.mexerica-install.lock" ) &
+install "$home" NUPHOS_VERSION=0.0.1 NUPHOS_ARCHIVE="$work/release-mexerica/$asset" ||
+  fail "install.sh did not wait for the other install: $(cat "$work/out")"
+wait
+[ ! -e "$home/.local/share/mexerica/bin/.mexerica-install.lock" ] || fail "install.sh left its lock"
+echo "ok: installs into one directory take turns"

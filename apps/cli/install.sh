@@ -113,7 +113,8 @@ target="$arch-$os"
 downloads=https://download.mexerica.app/cli
 tmp=$(mktemp -d)
 staged=
-trap 'rm -rf "$tmp"; if [ -n "$staged" ]; then rm -f "$staged"; fi' EXIT
+locked=
+trap 'rm -rf "$tmp"; if [ -n "$staged" ]; then rm -f "$staged"; fi; if [ -n "$locked" ]; then rmdir "$locked"; fi' EXIT
 
 asset="nuphos-$target.tar.gz"
 if [ -n "${NUPHOS_ARCHIVE:-}" ]; then
@@ -177,10 +178,23 @@ if [ "$private" = 1 ] || [ "${MEXERICA_INSTALL_ALIAS:-}" = 1 ] || [ ! -e "$DIR/n
   { [ -f "$DIR/mexerica" ] && cmp -s "$DIR/mexerica" "$DIR/nuphos"; }; then
   alias=1
 fi
-# The newest version announced never replaces a newer CLI already here: an older
-# announcement served again must not step it back. NUPHOS_VERSION asks for one.
+# One install at a time in a directory, so two updates that overlap cannot finish
+# in the wrong order. A lock left by an install killed ten minutes ago is taken over.
+lock="$DIR/.mexerica-install.lock"
+tries=0
+until mkdir "$lock" 2>/dev/null; do
+  [ -z "$(find "$lock" -maxdepth 0 -mmin +10 2>/dev/null)" ] || rmdir "$lock" 2>/dev/null || true
+  tries=$((tries + 1))
+  [ "$tries" -lt 120 ] || fail "another install into $DIR is still running ($lock)"
+  sleep 1
+done
+locked=$lock
+
+# The newest version announced, or an update (MEXERICA_ONLY_NEWER=1, as `mexerica
+# update` runs it), never replaces a newer CLI already here: an older announcement
+# served again must not step it back. NUPHOS_VERSION alone asks for any version.
 current=
-if [ -n "$from_latest" ] && [ -f "$DIR/mexerica" ]; then
+if { [ -n "$from_latest" ] || [ "${MEXERICA_ONLY_NEWER:-}" = 1 ]; } && [ -f "$DIR/mexerica" ]; then
   current=$("$DIR/mexerica" --version 2>/dev/null | awk '{ print $NF }') || current=
 fi
 if [ -n "$current" ] && stable_version "$current" && newer "$current" "$VERSION"; then
@@ -191,7 +205,10 @@ else
   # only once it runs here.
   cat "$cli" >"$staged"
   chmod 700 "$staged"
-  "$staged" --version >/dev/null 2>&1 || fail "the downloaded CLI does not run on this computer"
+  staged_version=$("$staged" --version 2>/dev/null | awk '{ print $NF }') ||
+    fail "the downloaded CLI does not run on this computer"
+  [ "$staged_version" = "$VERSION" ] ||
+    fail "the downloaded CLI is version ${staged_version:-unknown}, not $VERSION"
   mv -f "$staged" "$DIR/mexerica"
   if [ -n "$alias" ]; then
     staged=$(mktemp "$DIR/.nuphos.XXXXXX")

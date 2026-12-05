@@ -144,7 +144,7 @@ test(
       }
       writeFileSync(
         path.join(home, 'nuphos'),
-        '#!/bin/sh\ncase "$1" in --version) echo fixture;; agent) printf "%s|%s|%s\\n" "$NUPHOS_JOIN_TOKEN" "$NUPHOS_API_URL" "$PATH";; esac\n',
+        '#!/bin/sh\ncase "$1" in --version) echo fixture 0.0.1;; agent) printf "%s|%s|%s\\n" "$NUPHOS_JOIN_TOKEN" "$NUPHOS_API_URL" "$PATH";; esac\n',
       )
       const asset = path.join(home, 'asset')
       const tar = spawnSync('/usr/bin/tar', ['-czf', asset, '-C', home, 'nuphos'])
