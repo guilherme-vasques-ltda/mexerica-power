@@ -140,8 +140,8 @@ enum SkillPacks {
     /// Whether the person may act on packs in a scope: a team viewer only reads, whatever an older server says about removing.
     static func canManage(_ scope: SkillPackScope, canEditTeam: Bool) -> Bool { scope == .personal || canEditTeam }
 
-    /// Conflicts that mean the reviewed version or the review itself is gone: the app reviews the pack again.
-    static let reviewAgainCodes: Set<String> = ["skill_pack_unknown_commit", "skill_pack_review_required"]
+    /// Conflicts that mean the review is stale or a chosen skill can no longer be written: the app reviews the pack again.
+    static let reviewAgainCodes: Set<String> = ["skill_pack_unknown_commit", "skill_pack_review_required", "skill_not_installable"]
     /// Another change to these skills is under way: the app goes back to the list and the person tries again later.
     static let busyCode = "skill_pack_busy"
 

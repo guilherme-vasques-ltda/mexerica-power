@@ -111,7 +111,8 @@ enum SkillPacksContractTests {
         check(big?.defaultSelection.count == SkillPacks.maxNames, "at most 50 are picked")
         check(SkillPacks.installRequest(big!, selected: Set(big!.skills.map(\.name)))?.names.count == SkillPacks.maxNames, "at most 50 are sent")
         check(SkillPacks.preview(data(#"{"id":"p"}"#)) == nil, "a preview without commit or license is not read")
-        check(SkillPacks.reviewAgainCodes == ["skill_pack_unknown_commit", "skill_pack_review_required"], "both conflicts send the person back to review")
+        check(SkillPacks.reviewAgainCodes == ["skill_pack_unknown_commit", "skill_pack_review_required", "skill_not_installable"],
+              "a stale review, or a chosen skill that can no longer be written, sends the person back to review")
         check(SkillPacks.busyCode == "skill_pack_busy" && !SkillPacks.reviewAgainCodes.contains(SkillPacks.busyCode),
               "a busy pack sends the person back to the list, not to review")
     }

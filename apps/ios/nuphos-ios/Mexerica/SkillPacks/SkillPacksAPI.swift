@@ -3,7 +3,7 @@ import Foundation
 /// `/teams/:teamId/mexerica-skill-packs` with the session's token, as `ConnectorsAPI` calls the server.
 enum SkillPacksAPI {
     enum Failure: LocalizedError {
-        /// 409 `skill_pack_unknown_commit` or `skill_pack_review_required`: the review is gone or stale; review the pack again.
+        /// 409 `skill_pack_unknown_commit`, `skill_pack_review_required` or `skill_not_installable`: the review is gone or stale, or a chosen skill can no longer be written; review the pack again.
         case reviewAgain
         /// 409 `skill_pack_busy`: these skills are being changed elsewhere right now.
         case busy
