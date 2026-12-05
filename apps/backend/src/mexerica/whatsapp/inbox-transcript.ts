@@ -1,27 +1,17 @@
 // The transcript of a received audio or video, kept on the message itself as optional fields that
 // an older server ignores. Written only here, by one update, sealed to the message.
 import { liveInbox, transcriptContext } from './inbox-life'
-import { contactKey, inboxContacts, inboxMessages, open } from './inbox-docs'
+import { contactKey, cursorOf, inboxContacts, inboxMessages, open, PAGE_LIMIT } from './inbox-docs'
 import { sealSessionValue } from './session-crypto'
+import { TRANSCRIPT_STATES } from './transcript-field'
 
-import type { SealedValue, SessionSealKeys } from './session-crypto'
+import type { Cursor, MessageDoc, MessageView } from './inbox-docs'
+import type { SessionSealKeys } from './session-crypto'
+import type { MessageMedia, TranscriptField, TranscriptState } from './transcript-field'
 import type { ObjectId } from 'mongodb'
 
-export const TRANSCRIPT_STATES = ['pending', 'done', 'too_long', 'failed', 'off'] as const
-export type TranscriptState = (typeof TRANSCRIPT_STATES)[number]
-
-/** The media of a message, without its bytes: what the bot is told even with no transcript. */
-export type MessageMedia = { type: 'audio' | 'video'; seconds: number }
-
-/** Stored beside `sealed`; the text opens only as the transcript of this very message. */
-export type TranscriptField = {
-  state: TranscriptState
-  language?: string
-  sealed?: SealedValue
-  /** The claim of the queue record that wrote it; a worker with an older claim cannot overwrite. */
-  fence?: number
-  at: Date
-}
+export { TRANSCRIPT_STATES }
+export type { MessageMedia, TranscriptField, TranscriptState } from './transcript-field'
 
 /** A received message, found again by its chat and id in the bot's live inbox. */
 export type TranscriptTarget = {
@@ -125,4 +115,91 @@ export function openTranscript(
     open<{ text?: string }>(keys, transcriptContext(botId, contactId, waId), field?.sealed ?? null)
       ?.text ?? null
   )
+}
+
+/** What a message shows of its media and transcript; nothing for a message without media. */
+export function transcriptView(
+  keys: SessionSealKeys,
+  botId: string,
+  contactId: ObjectId,
+  doc: Pick<MessageDoc, 'waId' | 'media' | 'transcript'>,
+): Pick<MessageView, 'media' | 'transcript'> {
+  if (!doc.media) return {}
+  const media = { type: doc.media.type, seconds: doc.media.seconds }
+  const field = doc.transcript
+
+  if (!field) return { media }
+  const language = field.language ?? null
+
+  if (field.state !== 'done') return { media, transcript: { state: field.state, language } }
+  const text = openTranscript(keys, botId, contactId, doc.waId, field)
+
+  // A text that no longer opens shows as failed, never as an empty transcript.
+  return {
+    media,
+    transcript:
+      text === null ? { state: 'failed', language: null } : { state: 'done', language, text },
+  }
+}
+
+/** The most transcript text one page carries; the rest comes with `next`. */
+export const PAGE_TRANSCRIPT_CHARS = 60_000
+
+/** Messages read from the database at a time, so a page full early leaves the rest unread. */
+export const PAGE_READ_BATCH = 10
+
+type PageDoc = Pick<MessageDoc, '_id' | 'at' | 'waId' | 'media' | 'transcript'>
+
+/**
+ * A page of messages, newest first, with their media and transcripts, holding at most
+ * `PAGE_TRANSCRIPT_CHARS` of transcript text. Messages are read only until the page is full, and
+ * a transcript is opened only while it has room; one too long goes on in the next page from where
+ * this one stopped, then the older messages, so following `next` gives every text once, whole.
+ */
+export async function transcriptPage<T extends PageDoc>(
+  keys: SessionSealKeys,
+  botId: string,
+  contactId: ObjectId,
+  docs: AsyncIterable<T>,
+  cursor: Cursor | undefined,
+  base: (doc: T) => MessageView,
+): Promise<{ messages: MessageView[]; next: string | null }> {
+  const page: MessageView[] = []
+  let left = PAGE_TRANSCRIPT_CHARS
+  let previous: T | undefined
+  let read = 0
+
+  // Leaving the loop early closes the database cursor.
+  for await (const doc of docs) {
+    const first = read++ === 0
+    const media = doc.media ? transcriptView(keys, botId, contactId, doc) : {}
+    const view: MessageView = { ...base(doc), ...media }
+    const { transcript } = view
+    const text = transcript?.text
+
+    if (transcript && text !== undefined) {
+      // Out of room: stop before this text; the first message always has room.
+      if (left === 0) return { messages: page, next: cursorOf(previous!.at, previous!._id) }
+      const from = first && cursor?.offset && doc._id.equals(cursor.id) ? cursor.offset : 0
+      const part = text.slice(from, from + left)
+      const more = from + part.length < text.length
+
+      left -= part.length
+      view.transcript = {
+        ...transcript,
+        text: part,
+        ...(from ? { from } : {}),
+        ...(more ? { more } : {}),
+      }
+      if (more)
+        return { messages: [...page, view], next: cursorOf(doc.at, doc._id, from + part.length) }
+    }
+    page.push(view)
+    previous = doc
+  }
+
+  return {
+    messages: page,
+    next: read === PAGE_LIMIT && previous ? cursorOf(previous.at, previous._id) : null,
+  }
 }

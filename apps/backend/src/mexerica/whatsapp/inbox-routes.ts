@@ -4,6 +4,7 @@ import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import { parseCursor } from './inbox'
+import { CURSOR_PATTERN } from './inbox-docs'
 
 import type { Inbox } from './inbox'
 import type { ReplyList } from './reply-list'
@@ -17,10 +18,7 @@ export type InboxRoutesStore = Pick<
 >
 
 const page = z.object({
-  cursor: z
-    .string()
-    .regex(/^\d{1,15}\.[a-f0-9]{24}$/)
-    .optional(),
+  cursor: z.string().regex(CURSOR_PATTERN).optional(),
 })
 const contactPatch = z
   .object({ marked: z.boolean().optional(), read: z.literal(true).optional() })

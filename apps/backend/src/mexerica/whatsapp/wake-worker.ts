@@ -34,12 +34,16 @@ export type WakeDeps = {
   liveInboxId: (botId: string) => Promise<ObjectId | null>
   /** Runs the bot for a recorded wake, under the wake's lease; absent, a wake is only recorded. */
   runTurn?: (batch: WakeBatch, leaseId: string) => Promise<unknown>
+  /** True while the bot should not be woken yet: a transcript it would read is on its way. */
+  holdFor?: (botId: string, now: Date) => Promise<boolean>
   now?: () => Date
   log?: (event: string) => void
 }
 
 export const WAKE_TICK_MS = 15_000
 export const WAKE_BATCH_LIMIT = 50
+/** The longest the oldest waiting message waits for a transcript before the bot is woken. */
+export const MAX_HOLD_MS = 60_000
 
 /** Contacts of these messages the bot may answer now: marked in the inbox and on the number. */
 export async function eligibleContacts(
@@ -121,6 +125,10 @@ export async function wakeBot(deps: WakeDeps, number: WhatsappNumber): Promise<W
 
     reserved = taken.map((m) => m._id)
     if (!taken.length) return null
+    // A transcript on its way is waited for, at most a minute from the oldest message waiting.
+    const waited = now.getTime() - taken[0]!.receivedAt.getTime()
+
+    if (waited < MAX_HOLD_MS && (await deps.holdFor?.(number.botId, now))) return null
     const batch = await batchOf(fresh, inboxId, taken)
     const inBatch = new Set(batch?.messageIds ?? [])
     const [wakes, dropped] = [

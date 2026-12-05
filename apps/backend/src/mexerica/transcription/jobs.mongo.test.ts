@@ -5,10 +5,13 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { closeDb, connectDb } from '@/lib/db'
 import { inboxContacts, inboxes, inboxMessages, mongoInbox } from '@/mexerica/whatsapp/inbox'
 import { FEATURE_TEAM_DATA } from '@/mexerica/team-data/feature-data'
+import { parseCursor } from '@/mexerica/whatsapp/inbox-docs'
 import { rekeyInbox } from '@/mexerica/whatsapp/inbox-life'
 import {
   findTranscriptTarget,
   openTranscript,
+  PAGE_TRANSCRIPT_CHARS,
+  transcriptView,
   writeTranscript,
 } from '@/mexerica/whatsapp/inbox-transcript'
 import { whatsappNumberCollection } from '@/mexerica/whatsapp/numbers'
@@ -33,6 +36,7 @@ import {
   openJob,
   releaseJob,
   transcriptionJobs,
+  transcriptJustAsked,
 } from './jobs'
 
 import type { NewJob } from './jobs'
@@ -179,6 +183,31 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
       'texto da Maria',
     )
     expect(openTranscript(keys, bot, target!.contactId, 'other', field.transcript)).toBeNull()
+    // The bot's tool and the owner's app read it with the message, the text only once done.
+    const read = async () =>
+      (await inbox.messages(bot, target!.contactId.toHexString()))?.messages.find(
+        (m) => m.text === null && m.media,
+      )
+
+    expect(await read()).toMatchObject({
+      kind: 'other',
+      media: { type: 'audio', seconds: 42 },
+      transcript: { state: 'done', language: 'pt', text: 'texto da Maria' },
+    })
+    const view = (k: typeof keys, doc: Parameters<typeof transcriptView>[3]) =>
+      transcriptView(k, bot, target!.contactId, doc)
+
+    expect(view(sessionSealKeys(NEXT_KEY), stored!)).toEqual({
+      media: { type: 'audio', seconds: 42 },
+      transcript: { state: 'failed', language: null },
+    })
+    expect(
+      view(keys, { waId, media: stored!.media, transcript: { state: 'pending', at: now } }),
+    ).toEqual({
+      media: { type: 'audio', seconds: 42 },
+      transcript: { state: 'pending', language: null },
+    })
+    expect(view(keys, { waId })).toEqual({})
     expect(
       await writeTranscript(
         keys,
@@ -314,6 +343,102 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
       await entry!.eraseTeam!(`team_${run}`)
       expect(await transcriptionJobs().countDocuments({ teamId: `Team_${run}` })).toBe(0)
       expect(await transcriptionJobs().countDocuments({ teamId: kept.teamId })).toBe(1)
+    },
+  )
+
+  test.if(mongoEnabled)('a wake waits only for a transcript asked under a minute ago', async () => {
+    const asked = newJob({ botId: `${bot}_wait` })
+
+    expect(await transcriptJustAsked(asked.botId, now)).toBe(false)
+    await enqueueJob(keys, asked, now)
+    expect(await transcriptJustAsked(asked.botId, new Date(now.getTime() + 30_000))).toBe(true)
+    expect(await transcriptJustAsked(asked.botId, new Date(now.getTime() + 61_000))).toBe(false)
+    expect(await transcriptJustAsked(`${bot}_other`, now)).toBe(false)
+    await endBotJobs(asked.botId, ['audio'], 1)
+    expect(await transcriptJustAsked(asked.botId, now)).toBe(false)
+    await transcriptionJobs().deleteMany({ botId: asked.botId })
+  })
+
+  test.if(mongoEnabled)(
+    'long transcripts come in pages within the budget, each text whole once',
+    async () => {
+      const pageBot = `${bot}_page`
+      const inbox = mongoInbox(() => keys)
+      const textOf = (n: number, seed: number) =>
+        Array.from({ length: n }, (_, i) => String.fromCharCode(97 + ((i * 7 + seed) % 26))).join(
+          '',
+        )
+      const sizes = [150_000, 30_000, 0, 70_000, 10]
+      const written = new Map<string, string>()
+
+      for (const [index, size] of sizes.entries()) {
+        const waId = `PG${index}${run}`
+        const sent = new Date(now.getTime() - index * 60_000)
+
+        await inbox.receive(
+          pageBot,
+          {
+            id: waId,
+            chat: CHAT,
+            sender: CHAT,
+            fromMe: false,
+            group: false,
+            kind: 'other',
+            timestamp: Math.floor(sent.getTime() / 1000),
+          },
+          sent,
+          { generation: 3 },
+        )
+        const target = await findTranscriptTarget(keys, pageBot, CHAT, waId)
+        const text = textOf(size, index)
+
+        await writeTranscript(
+          keys,
+          target!,
+          { type: 'audio', seconds: 60 },
+          size ? { state: 'done', language: 'pt', text } : { state: 'pending' },
+          now,
+        )
+        if (size) written.set(waId, text)
+      }
+      const contactId = (await findTranscriptTarget(keys, pageBot, CHAT, `PG0${run}`))!.contactId
+      const read = new Map<string, string>()
+      const order: string[] = []
+      let cursor: string | null | undefined
+      let pages = 0
+
+      do {
+        const page = await inbox.messages(
+          pageBot,
+          contactId.toHexString(),
+          parseCursor(cursor ?? undefined),
+        )
+        let used = 0
+
+        for (const m of page!.messages) {
+          const t = m.transcript
+
+          used += t?.text?.length ?? 0
+          if (t?.text === undefined) continue
+          expect(t.from ?? 0).toBe(read.get(m.id)?.length ?? 0)
+          read.set(m.id, (read.get(m.id) ?? '') + t.text)
+          if (!t.from) order.push(m.id)
+        }
+        expect(used).toBeLessThanOrEqual(PAGE_TRANSCRIPT_CHARS)
+        cursor = page!.next
+        pages++
+      } while (cursor && pages < 20)
+      const stored = await inboxMessages()
+        .find({ botId: pageBot }, { projection: { _id: 1, waId: 1 } })
+        .toArray()
+      const idOf = new Map(stored.map((m) => [m.waId, m._id.toHexString()]))
+
+      expect(pages).toBe(5)
+      expect(order).toHaveLength(written.size)
+      for (const [waId, text] of written) expect(read.get(idOf.get(waId)!)).toBe(text)
+      await inboxMessages().deleteMany({ botId: pageBot })
+      await inboxContacts().deleteMany({ botId: pageBot })
+      await inboxes().deleteMany({ botId: pageBot })
     },
   )
 })

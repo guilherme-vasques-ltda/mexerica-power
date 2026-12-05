@@ -133,9 +133,7 @@ describe('the device_app tool', () => {
       { app: 'calendar', operation: 'delete_event', arguments: { id: 'e' } },
       deps,
     )
-    expect(cards).toEqual([
-      { app: 'calendar', operation: 'delete_event', device: 'Mac da Ana', arguments: { id: 'e' } },
-    ])
+    expect(cards).toEqual([{ app: 'calendar', operation: 'delete_event', device: 'Mac da Ana' }])
     expect(calls.map((c) => c.op)).toEqual(['create_event', 'delete_event'])
   })
 
