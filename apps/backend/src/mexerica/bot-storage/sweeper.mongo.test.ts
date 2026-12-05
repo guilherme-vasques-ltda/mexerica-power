@@ -17,6 +17,7 @@ import {
   storageTransferSweeps,
   storageUsage,
 } from './store'
+import { createPendingFile, receiveFile } from './files'
 import { finishUpload } from './quota'
 import { dropStaleUploads, sweepTransfers } from './sweeper'
 
@@ -376,5 +377,38 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect(await storageFiles().findOne({ _id: late })).toBeNull()
     expect((await storageFiles().findOne({ _id: stuck }))?.state).toBe('discarding')
     await storageFiles().deleteOne({ _id: stuck })
+  })
+
+  test('bytes that land after their upload was dropped do not stay behind', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const disk = new LocalDiskProvider(root)
+    let open = () => {}
+    const gate = new Promise<void>((resolve) => {
+      open = resolve
+    })
+    const slow = Object.assign(Object.create(disk) as LocalDiskProvider, {
+      write: async (...args: Parameters<LocalDiskProvider['write']>) => {
+        await gate
+
+        return await disk.write(...args)
+      },
+    })
+    const ctx = { ...deps().context, provider: slow }
+    const file = await createPendingFile(ctx, space!, {
+      folder: 'gerados',
+      name: 'lento.txt',
+      size: 5,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+    const upload = receiveFile(ctx, file._id, new Blob(['lento']).stream())
+
+    await Bun.sleep(20)
+    await dropStaleUploads({ ...ctx, now: () => new Date(Date.now() + 2 * 3_600_000) })
+    open()
+    await expect(upload).rejects.toMatchObject({ status: 409 })
+    expect(await disk.read(file.objectKey)).toBeNull()
+    expect(await storageFiles().findOne({ _id: file._id })).toBeNull()
   })
 })

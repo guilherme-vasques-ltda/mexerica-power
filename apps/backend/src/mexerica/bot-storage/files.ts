@@ -6,7 +6,7 @@ import { MongoServerError } from 'mongodb'
 import { BotStorageError } from './errors'
 import { storageObjectKey } from './object-key'
 import { StorageSizeError } from './provider'
-import { counts, finishUpload, insertPending } from './quota'
+import { counts, dropLateBytes, finishUpload, insertPending } from './quota'
 import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
 
 import type { BotStorageProvider } from './provider'
@@ -236,8 +236,10 @@ export async function receiveFile(
     const { sha256 } = await provider.write(claimed.objectKey, body, claimed.size)
     const ready = await finishUpload(fileId, space.payerUserId, sha256, now(ctx))
 
-    if (!ready)
+    if (!ready) {
+      await dropLateBytes(provider, claimed)
       throw new BotStorageError(409, 'storage_upload_used', 'This upload link was already used')
+    }
 
     return ready
   } catch (error) {

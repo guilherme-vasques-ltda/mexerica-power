@@ -1,8 +1,11 @@
+import { randomUUID } from 'node:crypto'
+
 import { withTransaction } from '@/lib/db'
 
 import { BotStorageError } from './errors'
 import { storageFiles, storageQuotas, storageSpaces, storageUsage } from './store'
 
+import type { BotStorageProvider } from './provider'
 import type { StorageFile, StorageLocation } from './types'
 import type { ClientSession, Filter } from 'mongodb'
 
@@ -143,5 +146,25 @@ export async function userUsage(userId: string, limitBytes: number | null) {
     bytes,
     limitBytes,
     freeBytes: limitBytes === null ? null : Math.max(0, limitBytes - bytes - held),
+  }
+}
+
+/**
+ * Bytes that landed after the clean-up dropped their upload: they go now, or a record the clean-up
+ * picks up on its next pass keeps them from being left behind.
+ */
+export async function dropLateBytes(provider: BotStorageProvider, file: StorageFile) {
+  try {
+    await provider.remove(file.objectKey)
+  } catch {
+    const { reserved: _held, ...rest } = file
+
+    await storageFiles().insertOne({
+      ...rest,
+      _id: randomUUID(),
+      origin: { kind: 'upload' },
+      state: 'discarding',
+      updatedAt: new Date(0),
+    })
   }
 }
