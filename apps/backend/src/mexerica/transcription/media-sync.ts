@@ -24,8 +24,8 @@ type Bridge = Pick<BridgeClient, 'request' | 'features'>
 
 export type MediaSyncDeps = {
   settings: () => MexericaTranscriptionSettings
-  /** Whether the owner saved a provider key of their own. */
-  hasKey(userId: string): Promise<boolean>
+  /** Whether someone pays for the owner's files: their own provider key, or the operator's. */
+  canPay(userId: string): Promise<boolean>
   botSettings?: (botId: string) => Promise<BotTranscriptionSettings>
 }
 
@@ -40,6 +40,12 @@ export type OpenSyncDeps = BotSyncDeps & {
   delay?: (ms: number) => Promise<void>
 }
 
+/** Someone pays for the owner's files: the operator's key where there is one, else their own. */
+export const someonePays =
+  (settings: () => MexericaTranscriptionSettings, ownKey: (userId: string) => Promise<boolean>) =>
+  async (userId: string) =>
+    Boolean(settings().managedKey) || (await ownKey(userId))
+
 /** The kinds this number's media may be kept for; none unless everything needed is there. */
 export async function bridgeMediaTypes(
   deps: MediaSyncDeps,
@@ -49,7 +55,7 @@ export async function bridgeMediaTypes(
   const server = deps.settings()
 
   if (!server.enabled || server.uploadHosts.length === 0) return []
-  if (!(await deps.hasKey(number.ownerId))) return []
+  if (!(await deps.canPay(number.ownerId))) return []
 
   return mediaTurnedOn(
     settings ?? (await (deps.botSettings ?? botTranscriptionSettings)(number.botId)),

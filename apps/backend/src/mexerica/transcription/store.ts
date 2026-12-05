@@ -33,7 +33,7 @@ export function ensureTranscriptionIndexes(): Promise<unknown> {
     transcriptionUsage().createIndex({ userId: 1, month: 1 }),
     transcriptionUsage().createIndex({ month: 1 }),
     transcriptionUsage().createIndex({ reserved: 1 }),
-    transcriptionLedger().createIndex({ month: 1, _id: 1 }),
+    transcriptionLedger().createIndex({ readAt: 1, at: 1, _id: 1 }),
     transcriptionLedger().createIndex({ userId: 1 }),
   ]).catch((error: unknown) => {
     indexes = undefined

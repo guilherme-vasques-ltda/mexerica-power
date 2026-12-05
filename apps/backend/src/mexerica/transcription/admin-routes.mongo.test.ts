@@ -7,7 +7,7 @@ import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 
 import { registerTranscriptionAdminRoutes } from './admin-routes'
-import { transcriptionLedger, transcriptionQuotas } from './store'
+import { transcriptionQuotas } from './store'
 
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 import type { AdminVars } from '@/routes/admin/auth'
@@ -40,7 +40,6 @@ describe.skipIf(!mongoEnabled)('the admin route for transcription limits', () =>
 
   afterAll(async () => {
     await transcriptionQuotas().deleteMany({ _id: person })
-    await transcriptionLedger().deleteMany({ userId: person })
     await closeDb()
   })
 
@@ -65,46 +64,5 @@ describe.skipIf(!mongoEnabled)('the admin route for transcription limits', () =>
     enabled = false
     expect((await call('GET', person)).status).toBe(404)
     enabled = true
-  })
-
-  test('the commercial server reads the minutes past the free ones, a page at a time', async () => {
-    const month = '2099-01'
-    const at = new Date('2099-01-02T00:00:00Z')
-
-    await transcriptionLedger().insertMany(
-      ['a', 'b', 'c'].map((id) => ({
-        _id: `${person}${id}`,
-        userId: person,
-        month,
-        minutes: 3,
-        at,
-      })),
-    )
-    const read = async (query: string) => {
-      const response = await admin.request(`/mexerica-transcription/ledger?${query}`)
-
-      return { status: response.status, body: (await response.json()) as Record<string, unknown> }
-    }
-    const first = await read(`month=${month}&limit=2`)
-
-    expect(first.body).toEqual({
-      entries: [
-        { id: `${person}a`, userId: person, month, minutes: 3, at: at.toISOString() },
-        { id: `${person}b`, userId: person, month, minutes: 3, at: at.toISOString() },
-      ],
-      next: `${person}b`,
-    })
-    expect((await read(`month=${month}&limit=2&after=${person}b`)).body).toMatchObject({
-      entries: [{ id: `${person}c` }],
-      next: null,
-    })
-    for (const bad of [
-      'month=2099-13',
-      'limit=5',
-      `month=${month}&limit=0`,
-      `month=${month}&x=1`,
-    ]) {
-      expect((await read(bad)).status).toBe(400)
-    }
   })
 })

@@ -9,7 +9,7 @@ import { botChoice, botTranscriptionSettings } from './bot-settings'
 import { transcriptJustAsked } from './jobs'
 import { mongoTranscriptionKeyStore } from './key-store'
 import { TRANSCRIPTION_KEY_PROVIDER } from './keys'
-import { mediaOnOpen, resyncBridgeMedia, transcriptionIntake } from './media-sync'
+import { mediaOnOpen, resyncBridgeMedia, someonePays, transcriptionIntake } from './media-sync'
 import { mongoJobQueue, mongoMinuteBook, startTranscriptionWorker } from './worker'
 
 import type { MediaSyncDeps } from './media-sync'
@@ -40,7 +40,10 @@ async function ownerKey(userId: string): Promise<OwnerKey | null> {
 
 const syncDeps: MediaSyncDeps = {
   settings,
-  hasKey: async (userId) => Boolean(await keyStore().get(userId, TRANSCRIPTION_KEY_PROVIDER)),
+  // Whether a month's minutes are left is the worker's to check, before anything is downloaded.
+  canPay: someonePays(settings, async (userId) =>
+    Boolean(await keyStore().get(userId, TRANSCRIPTION_KEY_PROVIDER)),
+  ),
   botSettings: botTranscriptionSettings,
 }
 

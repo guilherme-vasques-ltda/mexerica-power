@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto'
 
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
+import { Collection } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
 
@@ -70,6 +71,7 @@ describe.skipIf(!mongoEnabled)('managed transcription minutes with MongoDB', () 
     const person = `p1_${run}`
     const first = job(300, person)
     const second = job(300, person)
+    const third = job(240, person)
 
     await transcriptionQuotas().insertOne({
       _id: person,
@@ -80,20 +82,63 @@ describe.skipIf(!mongoEnabled)('managed transcription minutes with MongoDB', () 
     expect(await reserveMinutes(first, settings, now)).toBe(true)
     expect(await reserveMinutes(second, settings, now)).toBe(true)
     expect(await reserveMinutes(job(700, person), settings, now)).toBe(false)
+    // Billed past what it held: the person pays what was held, the rest is the operator's.
     await settleMinutes(first, 361, settings, now)
     await settleMinutes(first, 361, settings, now)
-    expect(await usage(person)).toMatchObject({ minutes: 7, reserved: 5 })
+    expect(await usage(person)).toMatchObject({ minutes: 5, reserved: 5, absorbed: 2 })
     await settleMinutes(second, 300, settings, now)
-    expect(await usage(person)).toMatchObject({ minutes: 12, reserved: 0 })
+    expect(await reserveMinutes(third, settings, now)).toBe(true)
+    await settleMinutes(third, 200, settings, now)
+    expect(await usage(person)).toMatchObject({ minutes: 14, reserved: 0, billed: {} })
     const ledger = await transcriptionLedger().find({ userId: person }).toArray()
 
-    expect(ledger.map((entry) => entry.minutes)).toEqual([2])
+    expect(ledger.map((entry) => entry.minutes)).toEqual([4])
     expect(await monthUsage(person, settings, now)).toEqual({
       month: '2026-12',
-      usedMinutes: 12,
+      usedMinutes: 14,
       reservedMinutes: 0,
       limitMinutes: 20,
     })
+  })
+
+  test('minutes settled by a server that stopped before the ledger reach it once', async () => {
+    const person = `p3_${run}`
+    const file = job(120, person)
+    const later = job(60, person)
+
+    await transcriptionQuotas().insertOne({
+      _id: person,
+      limitMinutes: 10,
+      source: 'admin',
+      updatedAt: now,
+    })
+    expect(await reserveMinutes(file, { ...settings, freeMinutes: 0 }, now)).toBe(true)
+    // As if the ledger write failed: the hold is gone and only the note is left.
+    // Only the ledger inserts while the minutes are settled.
+    const down = spyOn(Collection.prototype, 'insertOne').mockImplementation(() =>
+      Promise.reject(new Error('down')),
+    )
+
+    await expect(settleMinutes(file, 120, { ...settings, freeMinutes: 0 }, now)).rejects.toThrow()
+    down.mockRestore()
+    expect(await usage(person)).toMatchObject({ minutes: 2, reserved: 0 })
+    expect(await transcriptionLedger().countDocuments({ userId: person })).toBe(0)
+
+    await settleMinutes(file, 120, { ...settings, freeMinutes: 0 }, now)
+    await settleMinutes(file, 120, { ...settings, freeMinutes: 0 }, now)
+    expect(await usage(person)).toMatchObject({ minutes: 2, billed: {} })
+    expect(await transcriptionLedger().countDocuments({ userId: person })).toBe(1)
+
+    // A note no retry comes back for is written by the sweep.
+    await transcriptionUsage().updateOne(
+      { _id: usageId(person, now) },
+      { $set: { [`billed.${later._id}`]: { entry: `${later._id}:1`, past: 1, at: now } } },
+    )
+    await releaseStaleHolds(now)
+    await releaseStaleHolds(now)
+    expect(
+      (await transcriptionLedger().find({ userId: person }).toArray()).map((e) => e.minutes),
+    ).toEqual([2, 1])
   })
 
   test('a hold whose record is gone is given back, but not one still running', async () => {

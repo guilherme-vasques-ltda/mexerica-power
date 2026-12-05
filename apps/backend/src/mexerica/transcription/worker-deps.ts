@@ -3,7 +3,13 @@
 import { fileByteLimit } from './bridge-media'
 import { checkpointJob, claimJob, finishJob, releaseJob } from './jobs'
 import { transcribes } from './settings'
-import { MANAGED_REVISION, releaseStaleHolds, reserveMinutes, settleMinutes } from './usage'
+import {
+  isManaged,
+  managedRevision,
+  releaseStaleHolds,
+  reserveMinutes,
+  settleMinutes,
+} from './usage'
 
 import type { TranscriptionJob } from './jobs'
 import type { BotChoice } from './bot-settings'
@@ -114,11 +120,11 @@ export async function allowed(
   // Past the first step, the record goes on only with the key that started it. The owner's own
   // key pays first; without it, the operator's, where the operator offers it.
   const started = job.step === 'queued' ? sameKey?.revision : job.keyRevision
-  const own = started === MANAGED_REVISION ? null : await deps.ownerKey(job.ownerId)
+  const own = isManaged(started) ? null : await deps.ownerKey(job.ownerId)
   const managed = settings.managedKey
-    ? { key: settings.managedKey, revision: MANAGED_REVISION }
+    ? { key: settings.managedKey, revision: managedRevision(settings.managedKey) }
     : null
-  const key = started === MANAGED_REVISION ? managed : (own ?? (started ? null : managed))
+  const key = isManaged(started) ? managed : (own ?? (started ? null : managed))
 
   if (!key || (job.step !== 'queued' && !job.keyRevision)) return { ok: false, state: 'off' }
   if (started !== undefined && key.revision !== started) return { ok: false, state: 'off' }

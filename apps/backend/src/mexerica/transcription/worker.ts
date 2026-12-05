@@ -3,12 +3,14 @@
 // saved before it starts, so one with an unknown outcome is never repeated, and only the worker
 // that still holds a record may write its result.
 import { fileByteLimit, uploadThroughBridge } from './bridge-media'
-import { openJob, openJobResult, sealJobResult } from './jobs'
+import { openJobResult, sealJobResult } from './job-result'
+import { openJob } from './jobs'
 import { createTranscript, readTranscript, requestUpload } from './mamute'
-import { MANAGED_REVISION } from './usage'
+import { isManaged } from './usage'
 import { allowed } from './worker-deps'
 
-import type { JobResult, TranscriptionJob } from './jobs'
+import type { JobResult } from './job-result'
+import type { TranscriptionJob } from './jobs'
 import type { TranscriptState as ProviderState } from './mamute'
 import type { JobQueue, WorkerDeps } from './worker-deps'
 import type { MessageMedia, TranscriptState } from '@/mexerica/whatsapp/inbox-transcript'
@@ -54,25 +56,21 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
     return
   }
   const fence = job.claims ?? 0
-  // Whether this record holds managed minutes, given back or used once it ends.
-  let held = job.keyRevision === MANAGED_REVISION
   // The result is saved on the record first, under the lease, so a worker that lost the record
-  // writes nothing and a crash before the message write is repaired by the next run.
-  const write = async (result: JobResult, billedSeconds: number | null = null) => {
+  // writes nothing and a crash before the message write is repaired by the next run. Managed
+  // minutes are settled before the record goes, so a delivered file is always counted, once.
+  const write = async ({ billedSeconds, ...result }: JobResult) => {
     try {
       await deps.write(target, media, result, { fence })
+      await deps.usage.settle(
+        job,
+        result.state === 'done' ? (billedSeconds ?? job.seconds) : null,
+        settings,
+        now(),
+      )
       // A text whose kind was turned off meanwhile stays only until the next run writes off.
       if (!(await deps.queue.finish(job, now(), result.state))) {
         await deps.queue.release(job, {}, now(), now())
-
-        return
-      }
-      if (held) {
-        const billed = result.state === 'done' ? (billedSeconds ?? job.seconds) : null
-
-        await deps.usage
-          .settle(job, billed, settings, now())
-          .catch(() => deps.log?.('transcription.usage_not_settled'))
       }
     } catch {
       deps.log?.('transcription.result_not_written')
@@ -87,6 +85,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
     const result: JobResult = {
       state,
       ...(done ? { language: done.language, text: done.text } : {}),
+      ...(done?.seconds != null ? { billedSeconds: done.seconds } : {}),
     }
     const sealed = sealJobResult(deps.keys(), job._id, result)
     const saved = await deps.queue.checkpoint(
@@ -101,7 +100,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
 
       return
     }
-    await write(result, done?.seconds ?? null)
+    await write(result)
   }
   const retry = async (change: Parameters<JobQueue['release']>[1] = {}) => {
     if (job.attempts + 1 >= MAX_ATTEMPTS) return end('failed')
@@ -159,9 +158,8 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
       const bridge = deps.bridge()
 
       if (!bridge) return await retry()
-      if (first.key.revision === MANAGED_REVISION) {
-        if (!(await deps.usage.reserve(job, settings, now()))) return await end('quota')
-        held = true
+      if (isManaged(first.key.revision) && !(await deps.usage.reserve(job, settings, now()))) {
+        return await end('quota')
       }
       const upload = await requestUpload(
         settings.apiUrl,
