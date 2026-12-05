@@ -91,6 +91,7 @@ export class LiveCall {
 
       this.pc = pc
       for (const track of this.stream.getAudioTracks()) pc.addTrack(track, this.stream)
+      this.setMuted(this.state.muted)
       const audio = new Audio()
 
       audio.autoplay = true

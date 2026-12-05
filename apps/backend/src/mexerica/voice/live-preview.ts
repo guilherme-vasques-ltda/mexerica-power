@@ -138,7 +138,17 @@ export function speakWithLiveModel(
     })
     socket.addEventListener('message', ({ data }) => {
       if (typeof data !== 'string') return
-      let event: { type?: unknown; delta?: unknown; error?: { code?: unknown; type?: unknown } }
+      if (data.length > maxBytes) {
+        finish(failed())
+
+        return
+      }
+      let event: {
+        type?: unknown
+        delta?: unknown
+        response?: { status?: unknown }
+        error?: { code?: unknown; type?: unknown }
+      }
 
       try {
         event = JSON.parse(data) as typeof event
@@ -154,20 +164,20 @@ export function speakWithLiveModel(
         (event.type === 'response.output_audio.delta' || event.type === 'response.audio.delta') &&
         typeof event.delta === 'string'
       ) {
-        const chunk = Uint8Array.from(Buffer.from(event.delta, 'base64'))
-
-        size += chunk.byteLength
-        if (size + 44 > maxBytes) {
+        if (size + 44 + Math.floor((event.delta.length * 3) / 4) > maxBytes) {
           finish(failed())
 
           return
         }
+        const chunk = Uint8Array.from(Buffer.from(event.delta, 'base64'))
+
+        size += chunk.byteLength
         parts.push(chunk)
 
         return
       }
       if (event.type === 'response.done') {
-        if (size === 0) {
+        if (event.response?.status !== 'completed' || size === 0) {
           finish(failed())
 
           return

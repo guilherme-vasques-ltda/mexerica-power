@@ -72,7 +72,14 @@ function harness(
       body: body === undefined ? undefined : JSON.stringify(body),
     })
 
-  return { calls, deps, send }
+  const raw = (method: string, path: string, body: string) =>
+    app.request(path, {
+      method,
+      headers: { Authorization: 'Bearer fixture-person', 'Content-Type': 'application/json' },
+      body,
+    })
+
+  return { calls, deps, send, raw }
 }
 
 test('the offer lists live calls with OpenAI only while the live switch is on', async () => {
@@ -263,7 +270,7 @@ test('a preview with a model is spoken by that live model and comes back as WAV'
       ? [
           { type: 'response.output_audio.delta', delta: pcm.subarray(0, 2).toString('base64') },
           { type: 'response.output_audio.delta', delta: pcm.subarray(2).toString('base64') },
-          { type: 'response.done' },
+          { type: 'response.done', response: { status: 'completed' } },
         ]
       : [],
   )
@@ -319,6 +326,49 @@ test('a live preview the provider refuses marks the key and says only the catego
     (await send('POST', '/realtime/openai/preview', { model: 'bad model!', voice: 'marin' }))
       .status,
   ).toBe(422)
+})
+
+test('a cut-short live preview or a broken request never comes back as a sample', async () => {
+  const { send, deps } = harness()
+  const delta = Buffer.from([1, 2]).toString('base64')
+
+  deps.openPreviewSocket = fakeSocket((sent) =>
+    sent.type === 'response.create'
+      ? [
+          { type: 'response.output_audio.delta', delta },
+          { type: 'response.done', response: { status: 'incomplete' } },
+        ]
+      : [],
+  ).open
+  await send('PUT', '/keys/openai', { key: KEY })
+  const cut = await send('POST', '/realtime/openai/preview', {
+    model: 'gpt-realtime',
+    voice: 'marin',
+  })
+
+  expect(await cut.text()).toContain('voice_provider_unreachable')
+  deps.openPreviewSocket = fakeSocket((sent) =>
+    sent.type === 'response.create'
+      ? [{ type: 'response.output_audio.delta', delta: 'A'.repeat(3 * 1024 * 1024) }]
+      : [],
+  ).open
+  const huge = await send('POST', '/realtime/openai/preview', {
+    model: 'gpt-realtime',
+    voice: 'marin',
+  })
+
+  expect(await huge.text()).toContain('voice_provider_unreachable')
+  const calls = harness()
+
+  await calls.send('PUT', '/keys/openai', { key: KEY })
+  const before = calls.calls.length
+
+  for (const path of ['/realtime/openai/session', '/realtime/openai/preview']) {
+    const res = await calls.raw('POST', path, '{"voice": ')
+
+    expect(res.status).toBe(400)
+  }
+  expect(calls.calls).toHaveLength(before)
 })
 
 test('only live models are offered and the language tag is checked', () => {

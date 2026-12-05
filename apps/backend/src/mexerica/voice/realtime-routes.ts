@@ -28,6 +28,28 @@ export const VOICE_CALLS_PER_HOUR = 60
 export const VOICE_REALTIME_READS_PER_HOUR = 60
 const HOUR_MS = 60 * 60 * 1000
 
+/**
+ * The request's choices. An empty body means the defaults; a body that is not a JSON object is
+ * refused, so a broken request never reaches the provider or the person's bill.
+ */
+async function choices(req: { text: () => Promise<string> }): Promise<Record<string, unknown>> {
+  const text = await req.text()
+
+  if (!text.trim()) return {}
+  let value: unknown
+
+  try {
+    value = JSON.parse(text)
+  } catch {
+    value = undefined
+  }
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new AppError(400, 'invalid_request', 'The request body is not a JSON object')
+  }
+
+  return value as Record<string, unknown>
+}
+
 const providerOf = (value: string): VoiceProvider => {
   if (!voiceProvider(value)) throw new AppError(404, 'not_found', 'Unknown voice provider')
 
@@ -94,14 +116,10 @@ export function mountRealtimeRoutes(
 
   /** A short credential for one live call; the key stays sealed here. */
   app.post('/realtime/:provider/session', requireEnabled, async (c) => {
-    const body = (await c.req.json().catch(() => null)) as {
-      model?: unknown
-      voice?: unknown
-      language?: unknown
-    } | null
+    const body = await choices(c.req)
     const providerName = c.req.param('provider')
-    const picked = realtimeModelText(body?.model)
-    const voice = realtimeVoiceText(providerOf(providerName), body?.voice)
+    const picked = realtimeModelText(body.model)
+    const voice = realtimeVoiceText(providerOf(providerName), body.voice)
     const { provider, key, markInvalid } = await realtimeKey(
       c.get('userId'),
       providerName,
@@ -114,7 +132,7 @@ export function mountRealtimeRoutes(
     const session = await mintRealtimeSession(
       provider,
       key,
-      { model, voice, language: callLanguage(body?.language) },
+      { model, voice, language: callLanguage(body.language) },
       deps.upstream,
       deps.now,
     ).catch(markInvalid)
@@ -135,15 +153,11 @@ export function mountRealtimeRoutes(
    * spoken by that live model, as on a call; an app that sends none gets the speech model's sample.
    */
   app.post('/realtime/:provider/preview', requireEnabled, async (c) => {
-    const body = (await c.req.json().catch(() => null)) as {
-      model?: unknown
-      voice?: unknown
-      language?: unknown
-    } | null
+    const body = await choices(c.req)
     const providerName = c.req.param('provider')
-    const model = realtimeModelText(body?.model)
-    const voice = realtimeVoiceText(providerOf(providerName), body?.voice)
-    const language = callLanguage(body?.language)
+    const model = realtimeModelText(body.model)
+    const voice = realtimeVoiceText(providerOf(providerName), body.voice)
+    const language = callLanguage(body.language)
     const { provider, key, markInvalid } = await realtimeKey(
       c.get('userId'),
       providerName,

@@ -71,12 +71,15 @@ test('recent messages come oldest first, clipped, without empty ones', () => {
   assert.equal(recentMessages(messages, 1).messages.length, 1)
 })
 
-test('only a simple one-time card can be allowed by voice; sensitive ones go to the app', () => {
-  assert.equal(waitingCard([card('c1', 'bash', { command: 'ls -la' })])?.voiceCanAllow, true)
+test('voice may allow only a known reading tool; anything else, known or not, goes to the app', () => {
+  assert.equal(waitingCard([card('c1', 'Read', { file_path: 'src/a.ts' })])?.voiceCanAllow, true)
+  assert.equal(waitingCard([card('c1', 'grep', { pattern: 'todo' })])?.voiceCanAllow, true)
+  assert.equal(waitingCard([card('c1', 'bash', { command: 'ls -la' })])?.voiceCanAllow, false)
   assert.equal(waitingCard([card('c2', 'bash', { command: 'rm -rf build' })])?.voiceCanAllow, false)
   assert.equal(waitingCard([card('c3', 'save_secret', {})])?.voiceCanAllow, false)
+  assert.equal(waitingCard([card('c3', 'mcp__x__wipe', {})])?.voiceCanAllow, false)
   assert.equal(
-    waitingCard([card('c4', 'bash', { command: 'cat token.txt' })])?.voiceCanAllow,
+    waitingCard([card('c4', 'Read', { file_path: '~/.ssh/id_ed25519' })])?.voiceCanAllow,
     false,
   )
   // A newer message without a card means nothing waits.
@@ -86,11 +89,11 @@ test('only a simple one-time card can be allowed by voice; sensitive ones go to 
 test('a card is allowed once only after the person spoke following its announcement', () => {
   const { operator, conversation, allowed } = harness()
 
-  conversation.messages = [card('c1', 'bash', { command: 'npm test' })]
+  conversation.messages = [card('c1', 'grep', { description: 'find todo' })]
   assert.equal(operator.updates().length, 1)
   assert.deepEqual(botStatus(conversation), {
     state: 'waiting_approval',
-    approval: { card: 'c1', what: 'bash: npm test', voice_can_allow: true },
+    approval: { card: 'c1', what: 'grep: find todo', voice_can_allow: true },
   })
   assert.deepEqual(operator.run('answer_approval', { card: 'c1' }), { error: 'not_asked' })
   operator.heard()
@@ -99,6 +102,30 @@ test('a card is allowed once only after the person spoke following its announcem
   assert.deepEqual(allowed, ['c1'])
   // One spoken turn allows one card.
   assert.deepEqual(operator.run('answer_approval', { card: 'c1' }), { error: 'not_asked' })
+})
+
+test('with two cards waiting, voice allows neither', () => {
+  const { operator, conversation, allowed } = harness()
+  const two = card('c2', 'grep', {})
+
+  conversation.messages = [card('c1', 'grep', {}), say('u', 'user', 'ok'), two]
+  operator.updates()
+  operator.heard()
+  assert.equal(waitingCard(conversation.messages)?.card, 'c2')
+  assert.deepEqual(operator.run('answer_approval', { card: 'c2' }), { app_only: true })
+  assert.deepEqual(allowed, [])
+})
+
+test('speech from before a card appeared never allows it', () => {
+  const { operator, conversation, allowed } = harness()
+
+  operator.heard()
+  conversation.messages = [card('c1', 'grep', {})]
+  assert.deepEqual(operator.run('answer_approval', { card: 'c1' }), { error: 'not_asked' })
+  operator.heard()
+  conversation.messages = [card('c2', 'grep', {})]
+  assert.deepEqual(operator.run('answer_approval', { card: 'c2' }), { error: 'not_asked' })
+  assert.deepEqual(allowed, [])
 })
 
 test('a sensitive card is never allowed by voice, even when asked', () => {

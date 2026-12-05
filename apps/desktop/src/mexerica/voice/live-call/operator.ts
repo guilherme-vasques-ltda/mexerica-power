@@ -1,5 +1,6 @@
+import { waitingCard } from './approval.ts'
+
 import type { Message } from '../../../components/agent/panel/model'
-import type { ToolPart } from '../../../components/agent/panel/parts'
 
 /**
  * The live call's operator, on this computer: the voice model carries what the person asks to the
@@ -17,14 +18,15 @@ export type CallConversation = {
   canWrite: boolean
 }
 
+export { waitingCard, voiceMayAllow, VOICE_ALLOWED_TOOLS } from './approval.ts'
+export type { WaitingCard } from './approval.ts'
+
 export type CallBridge = {
   conversation(): CallConversation
   send(text: string): void
   /** Allows the waiting card once; the same as the card's own button. */
   allowOnce(card: string): void
 }
-
-export type WaitingCard = { card: string; what: string; voiceCanAllow: boolean }
 
 export const RECENT_DEFAULT = 6
 export const RECENT_MAX = 20
@@ -41,61 +43,6 @@ export function messageText(message: Message): string {
     .flatMap((part) => (part.type === 'text' ? [part.text] : []))
     .join('\n')
     .trim()
-}
-
-/**
- * Cards voice never allows: anything about secrets, credentials, permissions, accounts, settings
- * or deleting. Unknown and permanent decisions are already outside: only one-time tool cards reach
- * this check.
- */
-const SENSITIVE = [
-  /secret|credential|password|passwd|token|api[_-]?key|vault|ssh/iu,
-  /permission|grant|sudo|setting|connect|oauth|login|sign[_-]?in/iu,
-  /\brm\s|delete|destroy|drop\s+(?:table|database)|payment|billing/iu,
-]
-const sensitive = (text: string) => SENSITIVE.some((pattern) => pattern.test(text))
-
-function cardWhat(part: ToolPart): string {
-  const input = part.input as { command?: unknown; description?: unknown } | undefined
-  const detail =
-    typeof input?.description === 'string'
-      ? input.description
-      : typeof input?.command === 'string'
-        ? input.command
-        : ''
-
-  return clip(detail ? `${part.toolName}: ${detail}` : part.toolName, 300)
-}
-
-/** The card waiting for the person now, if any: the last one-time tool card without an answer. */
-export function waitingCard(messages: Message[]): WaitingCard | undefined {
-  for (let i = messages.length - 1; i >= 0; i--) {
-    const message = messages[i]
-
-    if (message?.role !== 'assistant') continue
-    for (let j = message.parts.length - 1; j >= 0; j--) {
-      const part = message.parts[j]
-
-      if (
-        part?.type === 'tool' &&
-        part.state === 'approval-requested' &&
-        part.approval &&
-        part.approval.approved === undefined
-      ) {
-        const what = cardWhat(part)
-
-        return {
-          card: part.toolCallId,
-          what,
-          voiceCanAllow: !sensitive(`${part.toolName} ${JSON.stringify(part.input ?? '')}`),
-        }
-      }
-    }
-
-    return undefined
-  }
-
-  return undefined
 }
 
 export function botStatus(conversation: CallConversation) {
@@ -161,6 +108,8 @@ export class CallOperator {
   private announcedCard: string | undefined
   /** The person spoke after the last Bot update and the last card: only then may voice allow. */
   private heardPerson = false
+  /** The card that was waiting when the person spoke; voice may allow only that one. */
+  private heardOn: string | undefined
   endRequested = false
 
   private bridge: CallBridge
@@ -175,6 +124,7 @@ export class CallOperator {
   /** The provider confirmed a turn of the person speaking. */
   heard() {
     this.heardPerson = true
+    this.heardOn = waitingCard(this.bridge.conversation().messages)?.card
   }
 
   /** What the Bot said or asked since the last look, for the call to hear; nothing while it works. */
@@ -228,8 +178,12 @@ export class CallOperator {
 
         if (!card || card.card !== args.card) return { error: 'no_such_card' }
         if (!card.voiceCanAllow || !conversation.canWrite) return { app_only: true }
-        if (!this.heardPerson) return { error: 'not_asked' }
+        if (!this.heardPerson || this.heardOn !== card.card) return { error: 'not_asked' }
         this.heardPerson = false
+        this.heardOn = undefined
+        if (waitingCard(this.bridge.conversation().messages)?.card !== card.card) {
+          return { error: 'no_such_card' }
+        }
         this.bridge.allowOnce(card.card)
 
         return { allowed_once: true }
