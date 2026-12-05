@@ -166,6 +166,27 @@ export const VOICE_TOOLS = new Map<string, readonly string[]>(
   }),
 )
 
+/** The input fields of each tool that name a path: only a plain relative path may be allowed by voice. */
+export const VOICE_PATHS = new Map<string, readonly string[]>(
+  Object.entries({
+    read: ['file_path', 'path'],
+    read_file: ['file_path', 'path'],
+    glob: ['pattern', 'path'],
+    ls: ['path'],
+    list_files: ['path'],
+    list_directory: ['path'],
+    grep: ['path'],
+    search_files: ['path'],
+  }),
+)
+
+const unsafePath = (value: unknown) => {
+  if (typeof value !== 'string') return true
+  const path = voiceNormalize(value).replace(/^ +| +$/gu, '')
+
+  return /^[/\\~]|^[a-z]:/u.test(path) || path.split(/[/\\]/u).some((part) => part.startsWith('.'))
+}
+
 /**
  * Whether voice may allow this card once: a reading tool with the input it is known to take, and
  * nothing sensitive in it. Anything else, or anything unclear, is approved in the app.
@@ -180,6 +201,10 @@ export function voiceMayAllow(part: Pick<ToolPart, 'toolName' | 'input'>): boole
 
     return typeof value === 'string' && voiceNormalize(value).trim() !== ''
   })
+
+  const paths = VOICE_PATHS.get(part.toolName.toLowerCase()) ?? []
+
+  if (paths.some((field) => field in input && unsafePath(input[field]))) return false
 
   return named && !sensitive(part.toolName, input)
 }
