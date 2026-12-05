@@ -10,6 +10,7 @@ import {
 } from '@/lib/agent/devices/store'
 import { logError } from '@/lib/observability'
 import { keepBoxDeparture } from '@/mexerica/team-data/origin/box-departures'
+import { keepOrphanKey } from '@/mexerica/team-data/origin/box-keys'
 
 import type { AgentDevice } from '@/lib/agent/devices/store'
 
@@ -20,13 +21,15 @@ import type { AgentDevice } from '@/lib/agent/devices/store'
  * the machine may still run at the provider.
  */
 export async function deleteBox(userId: string, deviceId: string): Promise<boolean> {
-  const keyHash = (await getAgentDevice(userId, deviceId))?.box?.openRouterKeyHash
+  const box = (await getAgentDevice(userId, deviceId))?.box
+  const keyHash = box?.openRouterKeyHash
   const killed = await destroyBox(userId, deviceId)
 
   if (await revokeAgentDeviceCredential(userId, deviceId))
     await tunnelBus().publish(holderChannel(userId, deviceId), JSON.stringify({ t: 'revoke' }))
   await deleteAgentDevice(userId, deviceId)
-  if (keyHash) await revokeOpenRouterKey(keyHash)
+  if (keyHash && !(await revokeOpenRouterKey(keyHash)))
+    await keepOrphanKey(keyHash, box!.teamId, userId, deviceId)
 
   return killed
 }

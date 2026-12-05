@@ -8,7 +8,8 @@ import { agentDevices } from '@/lib/agent/devices/store'
 import { revokePairedBinding } from '@/lib/claude-code-preview/runtime-pairing-client'
 import { invalidateRuntimeSecretCache } from '@/lib/claude-code-preview/runtime-registry-credentials'
 
-import { boxDepartures, departureId, killDepartedBox, orphanKeys } from './box-departures'
+import { boxDepartures, departureId, killDepartedBox } from './box-departures'
+import { owedKeys } from './box-keys'
 
 import { collection, countSteps, runSteps, sameId } from './steps'
 
@@ -105,7 +106,7 @@ const refKey = (userId: string, deviceId: string, keyHash?: string) =>
   `${departureId(userId, deviceId)}#${keyHash ?? ''}`
 
 const boxRefs = (manifest: Manifest) => manifest.refs?.boxes ?? []
-const orphanRefs = (manifest: Manifest) => (manifest.refs?.keys ?? []).map((ref) => ref.keyHash!)
+const owedRefs = (manifest: Manifest) => manifest.refs?.keys ?? []
 
 /** The Box's runtime tunnel closes, as deleting a Box closes it; true once the message went out. */
 const closeHolder = (userId: string, deviceId: string) =>
@@ -139,8 +140,8 @@ export const boxesDomain = (
     const gone = await boxDepartures()
       .find({ teamId: sameId(target.id) })
       .toArray()
-    const orphans = await orphanKeys()
-      .find({ teamId: sameId(target.id) }, { projection: { _id: 1 } })
+    const owed = await owedKeys()
+      .find({ teamId: sameId(target.id) })
       .toArray()
     const refs = new Map<string, Ref>()
 
@@ -156,10 +157,13 @@ export const boxesDomain = (
       counts: {
         agent_devices: boxes.length,
         mexerica_box_departures: gone.length,
-        mexerica_box_orphan_keys: orphans.length,
+        mexerica_box_orphan_keys: owed.length,
         ...(await countSteps(usage(target))),
       },
-      refs: { boxes: [...refs.values()], keys: orphans.map((key) => ({ keyHash: key._id })) },
+      refs: {
+        boxes: [...refs.values()],
+        keys: owed.map((key) => ({ id: key._id, ...(key.hash ? { keyHash: key.hash } : {}) })),
+      },
     }
   },
   // With the lease and the parent's fence: the rows leave, each with the Box it carried kept in the
@@ -204,12 +208,19 @@ export const boxesDomain = (
         },
       ]),
     ).values(),
-    ...[
-      ...new Set([
-        ...boxRefs(manifest).flatMap((ref) => (ref.keyHash ? [ref.keyHash] : [])),
-        ...orphanRefs(manifest),
-      ]),
-    ].map((keyHash) => ({ key: `openrouter:${keyHash}`, run: () => key(keyHash) })),
+    ...[...new Set(boxRefs(manifest).flatMap((ref) => (ref.keyHash ? [ref.keyHash] : [])))].map(
+      (keyHash) => ({ key: `openrouter:${keyHash}`, run: () => key(keyHash) }),
+    ),
+    // A key owed: one still being given is confirmed only once its giver settled it, or its hash
+    // is known and OpenRouter confirms the revocation.
+    ...owedRefs(manifest).map(({ id }) => ({
+      key: `owed:${id!}`,
+      run: async () => {
+        const owed = await owedKeys().findOne({ _id: id! })
+
+        return !owed || (owed.hash !== undefined && (await key(owed.hash)))
+      },
+    })),
   ],
   // A reference goes only as the manifest names it, key included: its kill and key are confirmed.
   // Any other, or a key the Box got since, is new.
@@ -222,8 +233,12 @@ export const boxesDomain = (
 
     if (named.length)
       await boxDepartures().deleteMany({ $or: named, teamId: sameId(target.id) }, { session })
-    await orphanKeys().deleteMany(
-      { _id: { $in: orphanRefs(manifest) }, teamId: sameId(target.id) },
+    await owedKeys().deleteMany(
+      {
+        _id: { $in: owedRefs(manifest).map((ref) => ref.id!) },
+        hash: { $exists: true },
+        teamId: sameId(target.id),
+      },
       { session },
     )
   },
@@ -238,8 +253,8 @@ export const boxesDomain = (
       .find({ teamId: sameId(target.id) })
       .toArray()
 
-    const owed = new Set(orphanRefs(manifest))
-    const orphans = await orphanKeys()
+    const owed = new Set(owedRefs(manifest).map((ref) => ref.id))
+    const orphans = await owedKeys()
       .find({ teamId: sameId(target.id) }, { projection: { _id: 1 } })
       .toArray()
 
@@ -252,7 +267,7 @@ export const boxesDomain = (
   residue: async (target) => ({
     agent_devices: await agentDevices().countDocuments(teamBox(target)),
     mexerica_box_departures: await boxDepartures().countDocuments({ teamId: sameId(target.id) }),
-    mexerica_box_orphan_keys: await orphanKeys().countDocuments({ teamId: sameId(target.id) }),
+    mexerica_box_orphan_keys: await owedKeys().countDocuments({ teamId: sameId(target.id) }),
     ...(await countSteps(usage(target))),
   }),
 })

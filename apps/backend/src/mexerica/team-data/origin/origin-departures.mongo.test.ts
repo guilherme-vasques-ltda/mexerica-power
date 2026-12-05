@@ -110,7 +110,8 @@ if (process.env.TEST_MONGODB_URI) {
       const { owner, hex, id } = await teamJob()
 
       await col('mexerica_box_orphan_keys').insertOne({
-        _id: `h-${hex}` as never,
+        _id: `key:h-${hex}` as never,
+        hash: `h-${hex}`,
         teamId: hex,
         userId: owner.hex,
         deviceId: `b-${hex}`,

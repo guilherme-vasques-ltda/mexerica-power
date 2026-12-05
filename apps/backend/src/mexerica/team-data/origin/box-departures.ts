@@ -50,39 +50,3 @@ export async function killDepartedBox(departure: BoxDeparture): Promise<boolean>
 
   return true
 }
-
-/** A key OpenRouter kept when its Box was already gone: its revocation is still owed. */
-export type OrphanKey = {
-  _id: string
-  teamId: string
-  userId: string
-  deviceId: string
-  recordedAt: Date
-}
-
-export const orphanKeys = () => db().collection<OrphanKey>('mexerica_box_orphan_keys')
-
-/**
- * Keeps the hash of a key given to a Box that was deleted meanwhile, when its revocation was not
- * confirmed, so the team's erasure revokes it. Never throws: a write that fails is logged.
- */
-export async function keepOrphanKey(
-  hash: string,
-  teamId: string,
-  userId: string,
-  deviceId: string,
-) {
-  await orphanKeys()
-    .updateOne(
-      { _id: hash },
-      { $setOnInsert: { teamId, userId, deviceId, recordedAt: new Date() } },
-      { upsert: true },
-    )
-    .catch((error: unknown) => {
-      logError('mexerica.box_departure.orphan_key_failed', error, {
-        user_id: userId,
-        device_id: deviceId,
-        openrouter_key_hash: hash,
-      })
-    })
-}
