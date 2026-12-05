@@ -7,7 +7,7 @@ import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { chatSettingsReady } from './contract'
-import { useChatSettingsCapabilities, useSettingProposal } from './use-chat-settings'
+import { proposalKey, useChatSettingsCapabilities, useSettingProposal } from './use-chat-settings'
 
 import type { SettingProposal } from './contract'
 import type { ReactNode } from 'react'
@@ -60,8 +60,9 @@ function outcome(proposal: SettingProposal): string | null {
       return t('This proposal expired. Nothing changed.|chat settings')
     case 'failed':
       return t('The change was not made.|chat settings')
-    case 'open':
     case 'executing':
+      return t('Making the change…|chat settings')
+    case 'open':
       return null
   }
 }
@@ -72,7 +73,7 @@ function outcome(proposal: SettingProposal): string | null {
  * with words.
  */
 export function ChatSettingsCard({
-  proposal: initial,
+  proposal,
   requestId,
   question,
   sessionId,
@@ -82,7 +83,6 @@ export function ChatSettingsCard({
   question: string
   sessionId: string
 }) {
-  const [proposal, setProposal] = useState(initial)
   const [busy, setBusy] = useState(false)
   const expired = proposal.status === 'open' && new Date(proposal.expiresAt) <= new Date()
   const shown = expired ? { ...proposal, status: 'expired' as const } : proposal
@@ -96,10 +96,11 @@ export function ChatSettingsCard({
         requestId,
       })
 
-      setProposal(next)
-      queryClient.setQueryData(['mexerica', 'chat-settings', 'proposal', next.id], next)
+      queryClient.setQueryData(proposalKey(next.id), next)
     } catch (err) {
       toast.apiError(t('Could not save your decision|chat settings'), err)
+      // Decided elsewhere meanwhile: show what the server now says.
+      void queryClient.invalidateQueries({ queryKey: proposalKey(proposal.id) })
     } finally {
       setBusy(false)
     }

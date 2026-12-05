@@ -172,3 +172,25 @@ test('a decision that fails to save says so and leaves the card open', async () 
   assert.ok(calls.some((c) => c.name === 'apiError'))
   assert.match(card.text(), /Authorize/)
 })
+
+test('a change already running elsewhere shows no buttons', async () => {
+  proposal = { ...proposal, status: 'executing' }
+  const card = await render()
+
+  assert.match(card.text(), /Making the change/)
+  assert.doesNotMatch(card.text(), /Authorize|Keep as it is/)
+})
+
+test('the card follows what the server says, not what it first drew', async () => {
+  const card = await render()
+
+  await act(async () => {
+    queryClient.setQueryData(['mexerica', 'chat-settings', 'proposal', ID], {
+      ...proposal,
+      status: 'done',
+    })
+    await new Promise((resolve) => setTimeout(resolve, 10))
+  })
+  assert.match(card.text(), /Done\. The setting was changed\./)
+  assert.doesNotMatch(card.text(), /Authorize/)
+})

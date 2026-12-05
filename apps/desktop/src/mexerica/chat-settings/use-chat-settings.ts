@@ -2,6 +2,8 @@ import { useQuery } from '@tanstack/react-query'
 
 import { queryClient } from '../../lib/query/client'
 
+export const proposalKey = (id: string) => ['mexerica', 'chat-settings', 'proposal', id]
+
 export function useChatSettingsCapabilities() {
   return useQuery(
     {
@@ -16,7 +18,7 @@ export function useChatSettingsCapabilities() {
 export function useSettingProposal(id: string, enabled: boolean) {
   return useQuery(
     {
-      queryKey: ['mexerica', 'chat-settings', 'proposal', id],
+      queryKey: proposalKey(id),
       queryFn: () => window.api.mexericaSettingProposal(id),
       enabled,
     },
