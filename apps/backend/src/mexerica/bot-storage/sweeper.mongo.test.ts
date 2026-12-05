@@ -622,7 +622,9 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     const left = await storageFiles().findOne({ objectKey: file.objectKey })
 
     expect(left?.state).toBe('discarding')
-    expect(await dropStaleUploads(deps().context)).toBeGreaterThanOrEqual(1)
+    const pastWriter = { ...deps().context, now: () => new Date(Date.now() + 8 * 3_600_000) }
+
+    expect(await dropStaleUploads(pastWriter)).toBeGreaterThanOrEqual(1)
     expect(await disk.read(file.objectKey)).toBeNull()
     expect(await storageFiles().findOne({ objectKey: file.objectKey })).toBeNull()
   })
@@ -759,6 +761,8 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
   test('a late upload cannot finish once claimed, and one stuck file holds back no other', async () => {
     const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
     const old = new Date(Date.now() - 2 * 3_600_000)
+    // Made long enough ago that no writer of theirs can still publish.
+    const made = new Date(Date.now() - 7 * 3_600_000)
     const stale = (id: string, state: 'pending' | 'uploading') => ({
       _id: id,
       spaceId: space?._id ?? '',
@@ -772,7 +776,7 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       location: { provider: 'local' as const },
       objectKey: `mexerica/v1/t/bot/s/${id}`,
       state,
-      createdAt: old,
+      createdAt: made,
       updatedAt: old,
     })
     const late = `late-${crypto.randomUUID()}`
@@ -831,6 +835,77 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     open()
     await expect(upload).rejects.toMatchObject({ status: 409 })
     expect(await disk.read(file.objectKey)).toBeNull()
+    // The record, and the receipt with it, waits for a last removal past the writer's deadline.
+    expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('discarding')
+    await dropStaleUploads({ ...ctx, now: () => new Date(Date.now() + 8 * 3_600_000) })
     expect(await storageFiles().findOne({ _id: file._id })).toBeNull()
+  })
+
+  test('a writer that publishes late and dies leaves nothing once the receipt is given', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const disk = new LocalDiskProvider(root)
+    const file = await createPendingFile(deps().context, space!, {
+      folder: 'gerados',
+      name: 'morto.txt',
+      size: 5,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+    const at = (hours: number) => ({
+      ...deps().context,
+      now: () => new Date(file.createdAt.getTime() + hours * 3_600_000),
+    })
+
+    // Its writer took the upload and then stopped beating, as a paused process does.
+    await storageFiles().updateOne({ _id: file._id }, { $set: { state: 'uploading' } })
+    await dropStaleUploads(at(2))
+    expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('discarding')
+    // It wakes, publishes after the clean-up removed its bytes, and dies.
+    await disk.write(file.objectKey, new Blob(['morto']).stream(), 5)
+    await dropStaleUploads(at(4))
+    expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('discarding')
+    await disk.write(file.objectKey, new Blob(['morto']).stream(), 5)
+    // Past the writer's deadline, the last removal takes the bytes and only then the record.
+    await dropStaleUploads(at(7))
+    expect(await disk.read(file.objectKey)).toBeNull()
+    expect(await storageFiles().findOne({ _id: file._id })).toBeNull()
+  })
+
+  test('a writer past its deadline publishes nothing, even when its process wakes late', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const disk = new LocalDiskProvider(root)
+    const file = await createPendingFile(deps().context, space!, {
+      folder: 'gerados',
+      name: 'acordou.txt',
+      size: 7,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+    let clock = file.createdAt.getTime()
+    const ctx = { ...deps().context, provider: disk, now: () => new Date(clock) }
+    let send = (_: string) => {}
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        send = (text) => {
+          controller.enqueue(new TextEncoder().encode(text))
+          if (text.endsWith('u')) controller.close()
+        }
+      },
+    })
+    const upload = receiveFile(ctx, file._id, body).then(
+      () => null,
+      (error: unknown) => error,
+    )
+
+    send('acor')
+    await Bun.sleep(30)
+    // The process sleeps past the deadline, with no beat in between, then sends the rest.
+    clock += 6 * 3_600_000 + 1
+    send('dou')
+    expect(await upload).toBeInstanceOf(Error)
+    expect(await disk.read(file.objectKey)).toBeNull()
+    await storageFiles().deleteOne({ _id: file._id })
   })
 })

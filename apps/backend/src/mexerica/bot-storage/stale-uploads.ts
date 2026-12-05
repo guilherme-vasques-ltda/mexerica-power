@@ -4,7 +4,7 @@ import { providerFor } from './files'
 import { discardUpload } from './quota'
 import { storageFiles } from './store'
 import { TICKET_TTL_MS } from './ticket'
-import { UPLOAD_BEAT_MS } from './upload-beat'
+import { UPLOAD_BEAT_MS, writerDeadline } from './upload-beat'
 
 import type { BotStorageContext } from './files'
 
@@ -13,8 +13,8 @@ const STALE_UPLOAD_MS = Math.max(TICKET_TTL_MS, 12 * UPLOAD_BEAT_MS)
 
 /**
  * Drops uploads that never arrived. The record is claimed as 'discarding' first, so a late finish
- * loses the race, and it only goes, with its held room, once its bytes are gone: a failed remove is
- * retried next sweep.
+ * loses the race, and it only goes, with its held room, once its bytes are gone and no writer can
+ * still publish them: a failed remove, or one before the writer's deadline, is tried next sweep.
  */
 export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Promise<number> {
   const at = (ctx.now ?? (() => new Date()))()
@@ -36,6 +36,9 @@ export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Pro
     if (!claimed) continue
     try {
       await (await providerFor(ctx, claimed.location)).remove(claimed.objectKey)
+      // A writer that was running may still publish until its deadline: the record, and with it
+      // the receipt, waits for one more removal past it.
+      if (file.state !== 'pending' && at.getTime() < writerDeadline(claimed)) continue
       if (await discardUpload(claimed, { state: 'discarding', updatedAt: at })) dropped++
     } catch {
       logEvent('warn', 'mexerica.bot_storage.stale_upload_kept', {})

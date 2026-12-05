@@ -3,16 +3,34 @@ import { storageFiles } from './store'
 /** How often a running upload says it is alive; the clean-up waits many beats before dropping it. */
 export const UPLOAD_BEAT_MS = 5 * 60 * 1000
 
+/** No upload publishes later than this after its file was created, however its process paused. */
+export const UPLOAD_MAX_MS = 6 * 60 * 60 * 1000
+
+/** Past this, no writer of the file can still publish: the clean-up's last look waits for it. */
+export const writerDeadline = (file: { createdAt: Date }) =>
+  file.createdAt.getTime() + UPLOAD_MAX_MS + UPLOAD_BEAT_MS
+
 /**
  * Keeps an upload's record fresh while its writer runs, so the clean-up never drops one whose
  * bytes can still be published. A beat that cannot reach the record, or finds it no longer
- * uploading, stops the body: a writer that cannot say it is alive publishes nothing.
+ * uploading, stops the body: a writer that cannot say it is alive publishes nothing. Neither does
+ * one past its time, read on the wall clock at every chunk, so a paused process sees it on waking.
  */
-export function keepAlive(fileId: string, clock: () => Date, every = UPLOAD_BEAT_MS) {
+export function keepAlive(
+  file: { _id: string; createdAt: Date },
+  clock: () => Date,
+  every = UPLOAD_BEAT_MS,
+) {
   const lost = new AbortController()
+  const deadline = file.createdAt.getTime() + UPLOAD_MAX_MS
+  const inTime = () => {
+    if (clock().getTime() >= deadline) lost.abort(new Error('The upload ran out of time'))
+    lost.signal.throwIfAborted()
+  }
   const timer = setInterval(() => {
+    if (clock().getTime() >= deadline) return lost.abort(new Error('The upload ran out of time'))
     storageFiles()
-      .updateOne({ _id: fileId, state: 'uploading' }, { $set: { updatedAt: clock() } })
+      .updateOne({ _id: file._id, state: 'uploading' }, { $set: { updatedAt: clock() } })
       .then(
         (beat) => {
           if (beat.matchedCount !== 1) lost.abort(new Error('The upload lost its record'))
@@ -42,10 +60,10 @@ export function keepAlive(fileId: string, clock: () => Date, every = UPLOAD_BEAT
       return new ReadableStream<Uint8Array>({
         async pull(controller) {
           try {
-            lost.signal.throwIfAborted()
+            inTime()
             const { done, value } = await Promise.race([reader.read(), gone])
 
-            lost.signal.throwIfAborted()
+            inTime()
 
             if (done) controller.close()
             else controller.enqueue(value)

@@ -226,7 +226,7 @@ export async function receiveFile(
   if (!claimed)
     throw new BotStorageError(409, 'storage_upload_used', 'This upload link was already used')
   const space = await storageSpaces().findOne({ _id: claimed.spaceId })
-  const alive = keepAlive(fileId, () => now(ctx), ctx.uploadBeatMs)
+  const alive = keepAlive(claimed, () => now(ctx), ctx.uploadBeatMs)
   let sent = false
 
   try {
