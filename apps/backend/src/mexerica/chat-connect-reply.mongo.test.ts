@@ -1,6 +1,7 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import * as db from '@/lib/agent/db'
 import { agentConversations } from '@/lib/agent/db/shared'
 import {
   buildPendingUserMessage,
@@ -177,6 +178,21 @@ describe.skipIf(!mongoEnabled)('replies to a Mexerica Plugins card with MongoDB'
     expect(await openIds()).toEqual(['plain', 'card', 'card-2'])
     expect(await take(reply([said('Not now')]))).toEqual([])
     expect(await openIds()).toEqual(['plain', 'card-2'])
+  })
+
+  test('once the queue is taken, a failing card read neither loses the queue nor fails the turn', async () => {
+    const read = spyOn(db, 'getConversationBySessionId').mockRejectedValue(new Error('db down'))
+    const taken = [{ id: 'mcp-1' }] as PendingUserMessage[]
+
+    try {
+      expect(await takenWithReply('turn', reply([said('Not now')]))(taken)).toBe(taken)
+      expect(read).not.toHaveBeenCalled()
+      expect(await takenWithReply('turn', reply([said('Not now')]))([])).toEqual([])
+      expect(read).toHaveBeenCalledTimes(1)
+    } finally {
+      read.mockRestore()
+    }
+    expect(await openIds()).toEqual(['plain', 'card', 'card-2'])
   })
 
   test('exactly one of its options closes a connect card, from an app that drew it plainly', async () => {

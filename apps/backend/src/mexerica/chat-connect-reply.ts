@@ -1,6 +1,7 @@
 import { getConversationBySessionId, resolveInputRequest } from '@/lib/agent/db'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { markCarried } from '@/lib/agent/retract-marks'
+import { logEvent } from '@/lib/observability'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { UIMessage } from 'ai'
@@ -103,6 +104,9 @@ export function resolveTurnReply(
     messages.at(-1)?.role === 'user' &&
     messages.at(-2)?.role !== 'user'
 
+  // After the queue is taken, a turn that cannot answer reads nothing: no failure may lose what it took.
+  if (drained && !single) return Promise.resolve(false)
+
   return resolveByReply(
     turn.sessionId,
     turn.userId,
@@ -112,13 +116,21 @@ export function resolveTurnReply(
   )
 }
 
-/** `markCarried` for a turn, then its reply to a Mexerica Plugins card, once the queue is taken. */
+/**
+ * `markCarried` for a turn, then its reply to a Mexerica Plugins card, once the queue is taken. A
+ * reply that cannot be recorded leaves the card open and never fails the turn that took the queue.
+ */
 export function takenWithReply(turnKey: string, turn: TurnReply) {
   const mark = markCarried(turnKey)
 
   return async (drained: PendingUserMessage[]) => {
     await mark(drained)
-    await resolveTurnReply(turn, drained)
+    await resolveTurnReply(turn, drained).catch((error: unknown) => {
+      logEvent('warn', 'mexerica.chat_connect.reply_failed', {
+        session_id: turn.sessionId,
+        error_message: error instanceof Error ? error.message : String(error),
+      })
+    })
 
     return drained
   }
