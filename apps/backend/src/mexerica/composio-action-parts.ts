@@ -134,7 +134,8 @@ export function boundedResult(result: { successful?: boolean; data?: unknown; er
 }
 
 /**
- * Read again after the action's record is saved and once more as the call is sent: the
+ * Read after the action's record is saved, before the connection is read again and the
+ * permission last; nothing is awaited between that read and the call. Checks that the
  * token, the membership and the connection's own entry in the team still hold, so a change
  * made meanwhile wins. A connection of an entry that ended is refused even before a
  * departure or the sweep removes it.

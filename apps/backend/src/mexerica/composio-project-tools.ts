@@ -204,9 +204,10 @@ export async function bindComposioProject(
 
   if (
     !connection ||
-    !(await currentMembership(args.teamId, args.userId))(connection) ||
     !hasCurrentProjectConfig(connection) ||
-    !(await verifyProjectAccount(request, connection, args.project))
+    !(await verifyProjectAccount(request, connection, args.project)) ||
+    // Read last, right before the query: a departure during the check above still stops it.
+    !(await currentMembership(args.teamId, args.userId))(connection)
   ) {
     throw projectActionDenied()
   }

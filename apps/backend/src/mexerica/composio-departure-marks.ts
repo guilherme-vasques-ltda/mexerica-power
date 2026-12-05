@@ -85,15 +85,14 @@ export async function teamMembers(teamId: string, session?: ClientSession) {
 
 /**
  * Whether a row may be used now: it belongs to the member's current entry in the team,
- * read fresh from the team's record. A team this server has no record of is left to the
- * membership check the caller already makes.
+ * read fresh from the team's record. Without that record nothing is usable, as the token
+ * check already refuses every catalog action of a team this server has no record of.
  */
 export async function currentMembership(teamId: string, userId: string) {
   const membership = membershipIn(await teamMembers(teamId), userId)
 
   return (row: { membership?: number }) =>
-    membership.state === 'unknown' ||
-    (membership.state === 'active' && inMembership(row, membership))
+    membership.state === 'active' && inMembership(row, membership)
 }
 
 /** Only a team this server has no record of falls back to the mark a departure left. */
