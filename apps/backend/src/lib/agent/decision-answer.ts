@@ -7,10 +7,10 @@ import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
-import { chatConnectAnswerRefused } from '@/mexerica/chat-connect-publisher'
+import * as chatConnect from '@/mexerica/chat-connect-publisher'
 
 import { answered, ownerBotChat, recordInChannel } from './decision-channel-reply'
-import { reopenInputRequest, resolveInputRequest } from './db/pending-decision'
+import { resolveInputRequest } from './db/pending-decision'
 import { systemSender } from './message-metadata'
 import { COMPUTER_OPTIONS, ownBody } from './tools-skilled/decision-tools'
 
@@ -120,8 +120,8 @@ export async function answerDecision(args: {
   answer: DecisionAnswer
   actor: Actor
   teamId: string
-  /** Given only by the server once it checked a Mexerica Plugins card: the answer, once closed. */
-  verifiedChatConnect?: () => Promise<DecisionAnswer>
+  /** Given only by the server once it checked a Mexerica Plugins card: it closes it, or null. */
+  verifiedChatConnect?: () => Promise<DecisionAnswer | null>
 }): Promise<void> {
   const { conversation, requestId, actor, teamId } = args
   const request = conversation.inputRequests?.find((entry) => entry.id === requestId)
@@ -134,15 +134,13 @@ export async function answerDecision(args: {
     (request.category === 'integration' &&
       (Boolean(request.providers?.length) || Boolean(request.credentials?.length))) ||
     (request.category === 'credential' && !credentialChoice(request, args.answer)) ||
-    chatConnectAnswerRefused(request, args.answer, args.verifiedChatConnect)
+    chatConnect.chatConnectAnswerRefused(request, args.answer, args.verifiedChatConnect)
   )
     throw new AppError(400, 'decision_not_answerable', 'Answer this question in its own card')
   const asked = await placed(conversation, request)
 
-  if (!(await resolveInputRequest(conversation.sessionId, conversation.userId, requestId)))
-    throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
+  const answer = withHandBack(request, await chatConnect.closeAnswer(args, resolveInputRequest))
   const who = { displayName: actor.displayName, owner: actor.id === conversation.userId }
-  const answer = withHandBack(request, (await args.verifiedChatConnect?.()) ?? args.answer)
 
   await wakeAsker(conversation, asked, teamId, answerNotice(asked, answer, who))
   if (asked.channelId) await recordInChannel(conversation, asked, answer, actor, teamId)
@@ -226,7 +224,9 @@ async function wakeAsker(
     'agent.resource',
     systemSender(SENDER, 'Nuphos'),
   ).catch(async (error: unknown) => {
-    await reopenInputRequest(conversation.sessionId, conversation.userId, request)
+    const kept = await chatConnect.keptForNextTurn(conversation, request, notice, error)
+
+    if (kept) return kept
     throw error
   })
 

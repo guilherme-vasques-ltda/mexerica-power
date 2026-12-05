@@ -118,17 +118,12 @@ function setup(
     wakeFails?: boolean
     /** The card closes on its first answer, as the real one does; others reuse it. */
     closesOnce?: boolean
-    /** The first conclusion is kept, as the real store does; others reuse the card freely. */
-    keepsConclusion?: boolean
   } = {},
 ) {
   const answered: { text: string; requestId: string }[] = []
   const selected: string[] = []
   const events: string[] = []
   let closed = false
-  const pins = new Map<string, string>()
-  const pinOf = (args: { requestId: string; connection: string; botIds: string[] }) =>
-    `${args.connection}|${[...new Set(args.botIds)].sort((a, b) => a.localeCompare(b)).join(',')}`
   const policies = opts.policies ?? {
     [`${thisBot}|${notion}`]: 'all',
     [`${thisBot}|${mcp}`]: 'all',
@@ -167,32 +162,26 @@ function setup(
               : null,
           ),
         botOf: () => Promise.resolve(thisBot),
-        selectMcpServer: ({ botId, serverId, userId, teamId: team }) => {
+        conclude: ({ serverId, botIds, userId, teamId: team }) => {
           if (userId !== owner.id || team !== teamId) return Promise.reject(new Error('wrong'))
-          if (opts.gone?.includes(botId)) return Promise.resolve(false)
-          selected.push(`${botId}|${serverId}`)
-          events.push(`select ${botId}`)
+          if (closed) return Promise.resolve(null)
+          closed = opts.closesOnce ?? false
+          events.push('closed')
+          const done = serverId === null ? [] : botIds.filter((id) => !opts.gone?.includes(id))
 
-          return Promise.resolve(true)
-        },
-        concludedOtherwise: (args) =>
-          Promise.resolve(pins.has(args.requestId) && pins.get(args.requestId) !== pinOf(args)),
-        conclude: (args) => {
-          if (opts.keepsConclusion && !pins.has(args.requestId))
-            pins.set(args.requestId, pinOf(args))
+          for (const botId of done) {
+            selected.push(`${botId}|${serverId}`)
+            events.push(`select ${botId}`)
+          }
 
-          return Promise.resolve(
-            !pins.has(args.requestId) || pins.get(args.requestId) === pinOf(args),
-          )
+          return Promise.resolve(done)
         },
         mcpServerSelected: ({ botId }) => Promise.resolve(opts.hasServer?.includes(botId) ?? false),
         publish: async ({ requestId, answer, userId, teamId: team }) => {
           if (userId !== owner.id || team !== teamId) throw new Error('wrong')
-          if (closed) throw new AppError(409, 'decision_already_answered', 'No longer open')
-          closed = opts.closesOnce ?? false
-          events.push('closed')
           const text = await answer()
 
+          if (text === null) throw new AppError(409, 'decision_already_answered', 'No longer open')
           if (opts.wakeFails) throw new Error('the bot could not be woken')
           answered.push({ text, requestId })
         },
@@ -429,22 +418,6 @@ test('a failure once the card closed keeps the selection the bot is told about',
 
   expect((await post({ connection: mcp, botIds: [thisBot, otherBot] })).status).toBe(500)
   expect(events).toEqual(['closed', `select ${thisBot}`, `select ${otherBot}`])
-})
-
-test('a card reopened because its bot could not be woken takes only the answer it closed with', async () => {
-  const policies = { [`${thisBot}|${mcp}`]: 'all', [`${otherBot}|${mcp}`]: 'all' } as const
-  const opts = { conv: conversation({}), policies, wakeFails: true, keepsConclusion: true }
-  const { post, answered, events } = setup(opts)
-
-  expect((await post({ connection: mcp, botIds: [thisBot] })).status).toBe(500)
-  opts.wakeFails = false
-  const other = await post({ connection: mcp, botIds: [otherBot] })
-
-  expect(other.status).toBe(409)
-  expect(await other.json()).toMatchObject({ error: { code: 'chat_connect_concluded' } })
-  expect(events).toEqual(['closed', `select ${thisBot}`])
-  expect((await post({ connection: mcp, botIds: [thisBot] })).status).toBe(200)
-  expect(answered).toHaveLength(1)
 })
 
 test('a refused MCP answer, or a Plugins connection, selects no MCP server', async () => {

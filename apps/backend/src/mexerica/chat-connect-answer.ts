@@ -6,11 +6,9 @@ import { AppError } from '@/lib/errors'
 
 import { PLUGINS_BRAND_NAME } from './brand'
 import { chatConnectOf } from './chat-connect'
-import { conclude, concludedOtherwise } from './chat-connect-conclusion'
-import { mcpServerSelectedForBot, selectMcpServerForBot } from './chat-connect-mcp-select'
+import { concludeChatConnect, mcpServerSelectedForBot } from './chat-connect-mcp-select'
 import { policyGrantsAny } from './connection-policy'
 
-import type { CardAnswer } from './chat-connect-conclusion'
 import type { ManagedConnection } from './connection-policy-routes'
 import type { ConnectionPolicyStore } from './connection-policy-store'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -34,16 +32,15 @@ export type ChatAnswerDeps = {
   store: Pick<ConnectionPolicyStore, 'read'>
   /** The Bot whose permissions this conversation runs with. */
   botOf(conversation: AgentConversation): Promise<string>
-  /** Adds a team MCP server to the selection of a Bot the person enabled it for. */
-  selectMcpServer(args: {
-    botId: string
-    serverId: string
+  /** Closes the card and writes the MCP selection with it; null when it was no longer open. */
+  conclude(args: {
+    sessionId: string
+    requestId: string
+    serverId: string | null
+    botIds: string[]
     userId: string
     teamId: string
-  }): Promise<boolean>
-  /** Whether the card was already concluded with another answer, and keeping the first one. */
-  concludedOtherwise(args: CardAnswer): Promise<boolean>
-  conclude(args: CardAnswer): Promise<boolean>
+  }): Promise<string[] | null>
   /** Whether a Bot's selection already has this team MCP server. */
   mcpServerSelected(args: {
     botId: string
@@ -52,13 +49,13 @@ export type ChatAnswerDeps = {
     teamId: string
   }): Promise<boolean>
   /**
-   * Closes the card, then runs `answer` for the verified text, then wakes the bot that asked with
-   * it. Refused once the card closed: `answer` then never runs.
+   * Answers the card: `answer` closes it, with what it grants, and gives the verified text the bot
+   * that asked then wakes with; null when the card was no longer open, which is refused.
    */
   publish(args: {
     conversation: AgentConversation
     requestId: string
-    answer: () => Promise<string>
+    answer: () => Promise<string | null>
     userId: string
     teamId: string
   }): Promise<void>
@@ -132,17 +129,6 @@ export async function answerChatConnect(
         botId,
       })
   }
-  const concluded = {
-    teamId,
-    sessionId: input.sessionId,
-    requestId: input.requestId,
-    connection: connection.connection,
-    botIds: named,
-  }
-
-  // A card reopened because its bot could not be woken only delivers the answer it closed with.
-  if (await deps.concludedOtherwise(concluded))
-    throw new AppError(409, 'chat_connect_concluded', 'This card was already answered otherwise')
   const thisBot = await deps.botOf(conversation)
   const serverId = connection.source === 'mcp' ? connection.connection.split(':')[1]! : null
   // A Bot left out is only reported, never changed: an MCP server also takes its current selection.
@@ -153,23 +139,22 @@ export async function answerChatConnect(
   let forThisBot = named.includes(thisBot) || (await usesAlready())
   let bots = forThisBot && !named.includes(thisBot) ? [...named, thisBot] : named
 
-  // Only the answer that closed the card writes a selection, so one that fails or loses the race
-  // grants nothing and nothing is ever taken back. A Bot whose selection cannot be written is
-  // left out of what the bot is told.
+  // The card closes and the selection is written in one step: an answer that finds the card
+  // closed writes nothing, and a concluded card never opens again. A Bot gone meanwhile is left out
+  // of what the bot is told.
   const answer = async () => {
-    if (!(await deps.conclude(concluded)))
-      throw new AppError(409, 'chat_connect_concluded', 'This card was already answered otherwise')
+    const done = await deps.conclude({
+      sessionId: conversation.sessionId,
+      requestId: input.requestId,
+      serverId,
+      botIds: named,
+      userId,
+      teamId,
+    })
+
+    if (done === null) return null
     if (serverId !== null) {
-      const missed: string[] = []
-
-      for (const botId of named) {
-        const selected = await deps
-          .selectMcpServer({ botId, serverId, userId, teamId })
-          .catch(() => false)
-
-        if (!selected) missed.push(botId)
-      }
-      bots = bots.filter((botId) => !missed.includes(botId))
+      bots = bots.filter((botId) => !named.includes(botId) || done.includes(botId))
       forThisBot = bots.includes(thisBot)
     }
 
@@ -187,8 +172,6 @@ export type ChatAnswerRouteDeps = Omit<ChatAnswerDeps, 'managedConnections' | 'o
 export const defaultChatAnswerDeps: Omit<ChatAnswerRouteDeps, 'publish'> = {
   conversation: (sessionId, userId, teamId) => getConversation(sessionId, userId, teamId),
   botOf: async (conversation) => (await credentialSource(conversation)).sessionId,
-  selectMcpServer: selectMcpServerForBot,
+  conclude: concludeChatConnect,
   mcpServerSelected: mcpServerSelectedForBot,
-  concludedOtherwise,
-  conclude,
 }

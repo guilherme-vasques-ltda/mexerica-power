@@ -1,39 +1,67 @@
 import { recordAgentEvent } from '@/lib/agent/db/events'
 import { agentConversations, withTeamScope } from '@/lib/agent/db/shared'
+import { withTransaction } from '@/lib/db'
 
 /**
- * Adds a team MCP server to a Bot's selection, alone: a concurrent edit to the rest of the
- * selection survives, and the server stays opt-in for every Bot the person did not enable.
+ * Closes a Mexerica Plugins card and, for a team MCP server, adds it to the selection of each Bot
+ * the person enabled it for, in one transaction: the card closes only while it is still open, and
+ * the selection is written only with it. Null when the card was no longer open: nothing is written.
+ * Returns the Bots whose selection now has the server; one gone meanwhile is left out.
  */
-export async function selectMcpServerForBot(args: {
-  botId: string
-  serverId: string
+export async function concludeChatConnect(args: {
+  sessionId: string
+  requestId: string
+  serverId: string | null
+  botIds: string[]
   userId: string
   teamId: string
-}): Promise<boolean> {
+}): Promise<string[] | null> {
+  let selected: string[] | null = null
   const now = new Date()
-  const updated = await agentConversations().findOneAndUpdate(
-    withTeamScope({ sessionId: args.botId, userId: args.userId }, args.teamId),
-    {
-      $addToSet: { 'credentialAccess.mcpServerIds': args.serverId },
-      $set: {
-        'credentialAccess.updatedAt': now,
-        'credentialAccess.updatedBy': args.userId,
-        lastActiveAt: now,
+
+  await withTransaction(async (session) => {
+    selected = null
+    const closed = await agentConversations().updateOne(
+      {
+        sessionId: args.sessionId,
+        userId: args.userId,
+        inputRequests: { $elemMatch: { id: args.requestId, status: 'open' } },
       },
-    },
-    { returnDocument: 'after' },
-  )
+      { $pull: { inputRequests: { id: args.requestId } } },
+      { session },
+    )
 
-  if (!updated) return false
-  recordAgentEvent({
-    conversationId: args.botId,
-    event: 'credentials.updated',
-    userId: args.userId,
-    data: { mcpServerIds: updated.credentialAccess?.mcpServerIds ?? [args.serverId] },
+    if (!closed.modifiedCount) return
+    const done: string[] = []
+
+    for (const botId of args.serverId === null ? [] : args.botIds) {
+      // Alone, so a concurrent edit to the rest of the selection survives.
+      const updated = await agentConversations().findOneAndUpdate(
+        withTeamScope({ sessionId: botId, userId: args.userId }, args.teamId),
+        {
+          $addToSet: { 'credentialAccess.mcpServerIds': args.serverId! },
+          $set: {
+            'credentialAccess.updatedAt': now,
+            'credentialAccess.updatedBy': args.userId,
+            lastActiveAt: now,
+          },
+        },
+        { returnDocument: 'after', session },
+      )
+
+      if (updated) done.push(botId)
+    }
+    selected = done
   })
+  for (const botId of args.serverId === null ? [] : (selected ?? []))
+    recordAgentEvent({
+      conversationId: botId,
+      event: 'credentials.updated',
+      userId: args.userId,
+      data: { mcpServerIds: [args.serverId!] },
+    })
 
-  return true
+  return selected
 }
 
 export async function mcpServerSelectedForBot(args: {

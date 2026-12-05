@@ -32,6 +32,8 @@ const others: Record<string, Record<string, unknown>> = {
 // The conversations whose turn cannot start.
 const unreachable = new Set<string>()
 let reopened = 0
+// The lists each write pushed to: a reopened question, or an answer kept for the next turn.
+const pushed: string[] = []
 // The owner's private chats with the Bot, as find returns them.
 let ownerChats: Record<string, unknown>[] = [{ sessionId: 'chan-1', userId: 'owner' }]
 
@@ -41,6 +43,7 @@ useDb({
       updateOne: async (filter: Record<string, unknown>, update: Record<string, unknown>) => {
         if (JSON.stringify(filter).includes('"answered"')) reopened++
         if ('$pull' in update) resolved++
+        if ('$push' in update) pushed.push(...Object.keys(update.$push as object))
 
         return { matchedCount }
       },
@@ -115,6 +118,7 @@ beforeEach(() => {
   channelRecords.length = 0
   unreachable.clear()
   reopened = 0
+  pushed.length = 0
   ownerChats = [{ sessionId: 'chan-1', userId: 'owner' }]
 })
 
@@ -359,38 +363,45 @@ test('an answered question, or one that lost the race, is refused and wakes no o
   expect(turns).toEqual([])
 })
 
-test('what runs once the question closes runs only for the answer that closed it, and is what the agent is told', async () => {
-  const ran: string[] = []
-  const whenClosed = () => {
-    ran.push('closed')
+test('a checked Mexerica Plugins card is closed by its own conclusion, and one found closed wakes no one', async () => {
+  const card = ask({ mexericaConnect: {} })
+  const answer = { text: 'concluded with what it grants' }
+  const args = { conversation: card, requestId: 'q1', answer: {}, actor, teamId: 't1' }
 
-    return Promise.resolve({ text: 'written once closed' })
-  }
-
-  matchedCount = 0
   await expect(
-    answerDecision({
-      conversation: ask(),
-      requestId: 'q1',
-      answer: {},
-      actor,
-      teamId: 't1',
-      verifiedChatConnect: whenClosed,
-    }),
+    answerDecision({ ...args, verifiedChatConnect: () => Promise.resolve(null) }),
   ).rejects.toThrow('no longer open')
-  expect(ran).toEqual([])
   expect(turns).toEqual([])
-  matchedCount = 1
+  await answerDecision({ ...args, verifiedChatConnect: () => Promise.resolve(answer) })
+  expect(turns[0]!.text).toContain('concluded with what it grants')
+  // Its conclusion closed it: the plain close never ran.
+  expect(resolved).toBe(0)
+})
+
+test('a Mexerica Plugins card whose bot cannot be woken never opens again: the answer waits', async () => {
+  unreachable.add('bot')
   await answerDecision({
-    conversation: ask(),
+    conversation: ask({ mexericaConnect: {} }),
     requestId: 'q1',
     answer: {},
     actor,
     teamId: 't1',
-    verifiedChatConnect: whenClosed,
+    verifiedChatConnect: () => Promise.resolve({ text: 'concluded' }),
   })
-  expect(ran).toEqual(['closed'])
-  expect(turns[0]!.text).toContain('written once closed')
+
+  expect(pushed).toEqual(['waitingAnswers'])
+  pushed.length = 0
+  await expect(
+    answerDecision({
+      conversation: ask(),
+      requestId: 'q1',
+      answer: { choices: ['us-east'] },
+      actor,
+      teamId: 't1',
+    }),
+  ).rejects.toThrow('runtime offline')
+  // Any other question opens again, as before.
+  expect(pushed).toEqual(['inputRequests'])
 })
 
 test('a dismissal closes the question and wakes the asking agent to carry on without it', async () => {
