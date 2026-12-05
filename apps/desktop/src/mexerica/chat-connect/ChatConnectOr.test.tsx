@@ -59,13 +59,18 @@ mock.module('../../components/ui/toast', () => ({
     success: () => {},
   },
 }))
+
+let noBots = false
 mock.module('../../components/sidebar/agentSessions', () => ({
   agentSessionsQuery: () => ({
-    queryKey: ['bots'],
-    queryFn: async () => [
-      { sessionId: 'chat', title: 'Writer', avatar: 'a' },
-      { sessionId: 'other', title: 'Reviewer', avatar: 'b' },
-    ],
+    queryKey: ['bots', noBots],
+    queryFn: async () =>
+      noBots
+        ? []
+        : [
+            { sessionId: 'chat', title: 'Writer', avatar: 'a' },
+            { sessionId: 'other', title: 'Reviewer', avatar: 'b' },
+          ],
   }),
 }))
 let role: string | undefined = 'ADMINISTRATOR'
@@ -543,4 +548,25 @@ test('more Bots than one answer may name are refused before any is read or enabl
 
   assert.deepEqual(result, { tooManyBots: 20 })
   assert.equal(calls.length, 0)
+})
+
+test('without a Bot to read the permissions, a server is not offered: its key is never guessed', async () => {
+  resetMcp()
+  noBots = true
+  mcpKey = `mcp:${server.id}:${'b'.repeat(64)}`
+  const { container, click } = await render([nothingFound])
+
+  await click('Add an MCP server')
+  await click('Save server')
+  noBots = false
+  capabilities = { catalog: true, connections: true, chatConnect: 2 }
+  assert.match(container.textContent ?? '', /This server cannot be enabled for Bots from the chat/)
+  assert.equal(
+    [...container.querySelectorAll('button')].some((b) => b.textContent === 'Done'),
+    false,
+  )
+  assert.deepEqual(
+    calls.map(({ name }) => name),
+    ['create'],
+  )
 })

@@ -58,8 +58,9 @@ export function ChatConnectMcpCard({
     setAllActions(false)
     const reader = thisBot ?? bots[0]?.id
 
+    // Only a Bot's permissions name the server as the answer must: without one, it is not offered.
     if (!reader) {
-      setChosen({ server, key: `mcp:${server.id}`, unclassified: false })
+      setBlocked(true)
 
       return
     }
