@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // #5817: Desktop asks for a step-up code from inside the Delete team confirm, which stays open
 // until the delete settles. The prompt opened under that dialog, out of reach, and the app froze.
 import { backendLog } from './backend-log.ts'
@@ -22,7 +23,7 @@ export const deleteTeamStepUpScenario: Scenario = {
 
     const reload = page.getByRole('button', { name: 'Reload teams' })
 
-    await desktop.openDeepLink(`nuphos://open?path=/teams/${teamId}`)
+    await desktop.openDeepLink(`mexerica://open?path=/teams/${teamId}`)
     // The app has not listed the new team yet: it says so and offers to reload.
     await switcher.or(reload).first().waitFor()
     if (await reload.isVisible()) await reload.click()
@@ -80,7 +81,7 @@ export const deleteTeamStepUpScenario: Scenario = {
 
     must(off.status === 204, `two-factor authentication off, got ${off.text}`)
     // Back in E2E, where the scenarios after this one expect the app.
-    await desktop.openDeepLink(`nuphos://open?path=/teams/${stack.teamId}`)
+    await desktop.openDeepLink(`mexerica://open?path=/teams/${stack.teamId}`)
     await page
       .getByRole('button', { name: /^\S*\s*E2E$/ })
       .first()
