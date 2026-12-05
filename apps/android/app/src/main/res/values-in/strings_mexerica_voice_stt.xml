@@ -3,8 +3,8 @@
     <string name="mexerica_voice_stt_title">Suara ke teks</string>
     <string name="mexerica_voice_stt_server">Dikte standar</string>
     <string name="mexerica_voice_stt_help">Dipakai oleh mikrofon di kotak pesan. Penyedia ditagihkan ke kunci Anda dan menerima rekaman melalui server ini, yang tidak menyimpan apa pun.</string>
-    <string name="mexerica_voice_stt_needs_key">Tambahkan kunci suara di Pengaturan &gt; Suara untuk memakai mikrofon.</string>
-    <string name="mexerica_voice_stt_key_broken">Kunci suara Anda berhenti berfungsi. Periksa di Pengaturan &gt; Suara.</string>
+    <string name="mexerica_voice_stt_needs_key">Tambahkan kunci suara di Akun &gt; Suara untuk memakai mikrofon.</string>
+    <string name="mexerica_voice_stt_key_broken">Kunci suara Anda berhenti berfungsi. Periksa di Akun &gt; Suara.</string>
     <string name="mexerica_voice_stt_limited">Terlalu banyak permintaan suara ke teks. Coba lagi nanti.</string>
     <string name="mexerica_voice_stt_audio_invalid">Format rekaman ini tidak didukung.</string>
     <string name="mexerica_voice_stt_too_large">Rekaman terlalu panjang untuk ditranskripsi.</string>

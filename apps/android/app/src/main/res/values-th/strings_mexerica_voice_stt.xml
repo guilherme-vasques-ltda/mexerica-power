@@ -3,8 +3,8 @@
     <string name="mexerica_voice_stt_title">เสียงเป็นข้อความ</string>
     <string name="mexerica_voice_stt_server">การพิมพ์ด้วยเสียงมาตรฐาน</string>
     <string name="mexerica_voice_stt_help">ใช้กับไมโครโฟนในช่องข้อความ ผู้ให้บริการจะเรียกเก็บเงินกับคีย์ของคุณ และรับไฟล์บันทึกเสียงผ่านเซิร์ฟเวอร์นี้ ซึ่งไม่เก็บอะไรไว้</string>
-    <string name="mexerica_voice_stt_needs_key">เพิ่มคีย์เสียงใน การตั้งค่า &gt; เสียง เพื่อใช้ไมโครโฟน</string>
-    <string name="mexerica_voice_stt_key_broken">คีย์เสียงของคุณใช้งานไม่ได้แล้ว ตรวจสอบใน การตั้งค่า &gt; เสียง</string>
+    <string name="mexerica_voice_stt_needs_key">เพิ่มคีย์เสียงใน บัญชี &gt; เสียง เพื่อใช้ไมโครโฟน</string>
+    <string name="mexerica_voice_stt_key_broken">คีย์เสียงของคุณใช้งานไม่ได้แล้ว ตรวจสอบใน บัญชี &gt; เสียง</string>
     <string name="mexerica_voice_stt_limited">มีคำขอแปลงเสียงเป็นข้อความมากเกินไป ลองอีกครั้งภายหลัง</string>
     <string name="mexerica_voice_stt_audio_invalid">ไม่รองรับรูปแบบไฟล์บันทึกเสียงนี้</string>
     <string name="mexerica_voice_stt_too_large">ไฟล์บันทึกเสียงยาวเกินกว่าจะถอดความได้</string>
