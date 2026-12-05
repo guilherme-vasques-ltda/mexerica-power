@@ -4,7 +4,6 @@ import {
   mexericaToolLabel,
   shownToolLabel,
   stepTitle,
-  toolDisplayName,
   toolErrorText,
 } from '../../../mexerica/tool-labels.ts'
 
@@ -15,7 +14,11 @@ import type { ToolPart } from './parts'
 export function getToolLabel(part: ToolPart): string {
   const description = getToolInputDescription(part.input)
 
-  if (description) return shownToolLabel(stepTitle(toolDisplayName(description)), part.toolName)
+  if (description) {
+    const shown = shownToolLabel(description, part.toolName)
+
+    return shown === description ? stepTitle(description) : shown
+  }
   if (part.state === 'input-streaming') {
     if (part.toolName === 'bash' || part.toolName === 'local_exec') {
       return t('Preparing command…')

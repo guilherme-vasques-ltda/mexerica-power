@@ -5,8 +5,30 @@ import { t } from '../i18n/index.ts'
 import { brandText } from './brand.ts'
 import { chatSettingsToolLabel } from './chat-settings/tool-labels.ts'
 
-// `mcp__<server>__<tool>`, or `<server>: <tool>` as the server titles a call of its own server.
-const MCP_TOOL = /^(?:select:)?(?:mcp__.+?__|nuphos-[\w-]+: )(.+)$/u
+const SERVER = /^[\w-]+$/u
+
+/**
+ * The tool in `mcp__<server>__<tool>`, or in `nuphos-<server>: <tool>` as the server titles a call
+ * of its own server; null for any other name. Read by position, so no input makes it backtrack.
+ */
+function mcpTool(name: string): string | null {
+  const part = name.startsWith('select:') ? name.slice('select:'.length) : name
+
+  if (part.startsWith('mcp__')) {
+    const end = part.indexOf('__', 'mcp__'.length + 1)
+    const tool = end === -1 ? '' : part.slice(end + 2)
+
+    return tool === '' || tool.includes('\n') ? null : tool
+  }
+  const colon = part.indexOf(': ')
+
+  if (!part.startsWith('nuphos-') || colon === -1) return null
+  const tool = part.slice(colon + 2)
+
+  return SERVER.test(part.slice('nuphos-'.length, colon)) && tool !== '' && !tool.includes('\n')
+    ? tool
+    : null
+}
 const INTERNAL = /^(?:select:)?(?:mcp__nuphos-|nuphos-[\w-]+: )/u
 
 function known(tool: string): string | null {
@@ -35,19 +57,31 @@ function plain(tool: string): string {
   return words.charAt(0).toUpperCase() + words.slice(1)
 }
 
+/** The tools a name stands for: `select:a,b` lists several, any other name is one. */
+function toolList(name: string): string[] {
+  if (!name.startsWith('select:')) return [name]
+
+  return name
+    .slice('select:'.length)
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+}
+
 /** A tool name as people read it. Anything that is not an internal tool name is returned as is. */
 export function toolDisplayName(name: string): string {
   const parts = name
     .replace(/^select:/u, '')
     .split(',')
     .map((part) => part.trim())
-  const tools = parts.map((part) => MCP_TOOL.exec(part)?.[1] ?? null)
+  const tools = parts.map(mcpTool)
 
   if (tools.every((tool) => tool === null)) return name
 
   return parts
     .map((part, i) => {
       const tool = tools[i]
+
       return tool === null ? part : (known(tool) ?? plain(tool))
     })
     .join(', ')
@@ -55,17 +89,31 @@ export function toolDisplayName(name: string): string {
 
 /** Step titles the agent writes in English for its own tools, shown in the person's language. */
 export function stepTitle(title: string): string {
-  switch (title) {
-    case 'Naming this task':
-      return t('Naming this task')
-    default:
-      return brandText(title)
-  }
+  return title === 'Naming this task' ? t('Naming this task') : brandText(title)
+}
+
+/** Any `mcp__` name inside a tool's own text, named as the app names that tool instead. */
+function withoutMcpNames(text: string): string {
+  return text
+    .split(/(\s+)/u)
+    .map((word) => {
+      const at = word.indexOf('mcp__')
+
+      if (at === -1) return word
+      let end = word.length
+
+      while (end > at && !/[\w-]/u.test(word.charAt(end - 1))) end -= 1
+
+      return word.slice(0, at) + mexericaToolNoun(word.slice(at, end)) + word.slice(end)
+    })
+    .join('')
 }
 
 /** The error a call shows: the tool's own text, or for an internal tool its label and "failed". */
 export function toolErrorText(toolName: string, errorText: string, label: string): string {
-  return INTERNAL.test(toolName) ? t('{label} failed', { label }) : brandText(errorText)
+  return INTERNAL.test(toolName)
+    ? t('{label} failed', { label })
+    : brandText(withoutMcpNames(errorText))
 }
 
 const READ = new Set(['read', 'read_file', 'view', 'notebookread'])
@@ -98,12 +146,17 @@ const TODOS = new Set(['todowrite', 'todos'])
  * own, in the app's language: never the raw tool name nor the `mcp__` prefix a runtime gives it.
  */
 export function mexericaToolLabel(toolName: string): string {
-  const settings = chatSettingsToolLabel(toolName)
+  const names = toolList(toolName)
+
+  if (names.length > 1) return [...new Set(names.map(mexericaToolLabel))].join(', ')
+  const name = names[0] ?? ''
+  const settings = chatSettingsToolLabel(name)
 
   if (settings) return settings
-  const lower = toolName.toLowerCase()
+  const lower = name.toLowerCase()
+  const internal = INTERNAL.test(name) ? mcpTool(name) : null
 
-  if (INTERNAL.test(toolName)) return toolDisplayName(toolName)
+  if (internal) return known(internal) ?? plain(internal)
   if (lower.startsWith('mcp__'))
     return lower.includes('composio')
       ? t('Using Mexerica Plugins|tool')
@@ -166,12 +219,17 @@ export function shownToolLabel(label: string | null | undefined, toolName: unkno
   if (label == null) return null
   const text = label.trim()
   const lower = text.toLowerCase()
-  const name = typeof toolName === 'string' ? toolName.toLowerCase() : ''
-  const identifier =
-    text === toolName ||
-    lower.includes('mcp__') ||
-    (IDENTIFIER.test(text) && text.includes('_')) ||
-    (name !== '' && containsWord(lower, name))
+  const tool = typeof toolName === 'string' ? toolName : ''
+  const name = tool.toLowerCase()
+  const isName =
+    text === tool ||
+    text.startsWith('select:') ||
+    mcpTool(text) !== null ||
+    (IDENTIFIER.test(text) && text.includes('_'))
 
-  return identifier ? mexericaToolLabel(typeof toolName === 'string' ? toolName : '') : label
+  if (isName) return mexericaToolLabel(text)
+  if (lower.includes('mcp__') || (name !== '' && containsWord(lower, name)))
+    return mexericaToolLabel(tool)
+
+  return label
 }

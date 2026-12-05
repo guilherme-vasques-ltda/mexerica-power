@@ -23,6 +23,22 @@ test('an internal tool is shown by a plain label, never its server and tool name
   )
 })
 
+test('an internal tool name is read the same way as before, and no input makes it slow', () => {
+  assert.equal(toolDisplayName('mcp__linear__create_issue'), 'Create issue')
+  assert.equal(toolDisplayName('mcp__a__b__c'), 'B c')
+  assert.equal(toolDisplayName('nuphos-tools: rename_conversation'), 'Rename conversation')
+  assert.equal(toolDisplayName('mcp____x'), 'mcp____x')
+  assert.equal(toolDisplayName('mcp__server__'), 'mcp__server__')
+  assert.equal(toolDisplayName('nuphos-a b: x'), 'nuphos-a b: x')
+  assert.equal(toolDisplayName('nuphos-: x'), 'nuphos-: x')
+
+  const started = performance.now()
+
+  toolDisplayName(`mcp__${'_'.repeat(50_000)}x`)
+  toolDisplayName(`nuphos-${'-'.repeat(50_000)}`)
+  assert.ok(performance.now() - started < 200)
+})
+
 test('a name that is not an internal tool is left as it is', () => {
   assert.equal(toolDisplayName('bash'), 'bash')
   assert.equal(toolDisplayName('select:something'), 'select:something')
@@ -116,4 +132,31 @@ test('a label that is only an identifier is replaced, a real sentence is kept', 
     shownToolLabel('Executando mcp__linear__create_issue', 'mcp__linear__create_issue'),
     'Using a connected app',
   )
+})
+
+test('a label that is a tool name is named as the app names that tool', () => {
+  const composio = 'mcp__composio__GMAIL_SEND_EMAIL'
+
+  assert.equal(shownToolLabel(composio, composio), 'Using Mexerica Plugins')
+  assert.equal(
+    shownToolLabel('mcp__other__WebFetch', 'mcp__other__WebFetch'),
+    'Using a connected app',
+  )
+  assert.equal(
+    shownToolLabel('select:Read,mcp__nuphos-tools__rename_conversation', 'ToolSearch'),
+    'Reading a file, Rename conversation',
+  )
+  assert.equal(
+    shownToolLabel('select:mcp__nuphos-tools__read_conversation,render_chart', 'ToolSearch'),
+    'Read conversation, Using a tool',
+  )
+  assert.equal(mexericaToolLabel('mcp__nuphos-tools__create_bot'), 'Create a Bot')
+})
+
+test("a tool's own error never shows an mcp__ name", () => {
+  assert.equal(
+    toolErrorText('WebFetch', 'Unknown tool: mcp__other__WebFetch.', 'Opening a web page'),
+    'Unknown tool: Connected app.',
+  )
+  assert.equal(toolErrorText('WebFetch', 'Timed out', 'x'), 'Timed out')
 })
