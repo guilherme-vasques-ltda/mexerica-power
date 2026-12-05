@@ -265,6 +265,13 @@ export class S3BucketProvider implements BotStorageProvider {
       }
     } catch (error) {
       if (error instanceof S3ServiceException && error.$metadata.httpStatusCode === 501) return null
+      // A person's bucket its owner deleted keeps nothing of ours: a bucket goes only once empty.
+      if (
+        this.kind !== 'managed' &&
+        error instanceof S3ServiceException &&
+        error.name === 'NoSuchBucket'
+      )
+        return []
       throw error
     }
   }

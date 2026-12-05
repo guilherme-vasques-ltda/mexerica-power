@@ -20,12 +20,13 @@ import {
   storageUsage,
 } from './store'
 import { createPendingFile, ensureSpace, receiveFile } from './files'
-import { discardUpload, finishUpload, removeTrashed } from './quota'
+import { discardUpload, failUpload, finishUpload, removeTrashed } from './quota'
 import { deleteForever, restoreFile } from './trash'
 import { dropAbandonedPartials, dropStaleUploads } from './stale-uploads'
 import { sweepTransfers } from './sweeper'
 
 import type { WriteStream } from 'node:fs'
+import type { BotStorageProvider } from './provider'
 import type { SweepDeps } from './sweeper'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { StorageProvider } from '@/lib/storage'
@@ -1001,13 +1002,18 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
   test('a server that got the whole body and may still store it keeps the record and the receipt', async () => {
     const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
     const disk = new LocalDiskProvider(root)
-    // Reads the whole body, as a server that took it all, and never answers: its writer dies.
-    const swallowed = Object.assign(Object.create(disk) as LocalDiskProvider, {
+    // A bucket that reads the whole body, as a server that took it all, and never answers: its
+    // writer dies.
+    const swallowed: BotStorageProvider = {
+      kind: 's3',
       write: async (_key: string, body: ReadableStream<Uint8Array>) => {
         await new Response(body).arrayBuffer()
-        await new Promise(() => {})
+
+        return new Promise(() => {})
       },
-    })
+      read: (key) => disk.read(key),
+      remove: (key) => disk.remove(key),
+    }
     const file = await createPendingFile(deps().context, space!, {
       folder: 'gerados',
       name: 'engolido.txt',
@@ -1018,6 +1024,7 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     })
     const at = (hours: number) => ({
       ...deps().context,
+      provider: swallowed,
       now: () => new Date(file.createdAt.getTime() + hours * 3_600_000),
     })
 
@@ -1039,6 +1046,68 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect(await disk.read(file.objectKey)).toBeNull()
     expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('discarding')
     await storageFiles().deleteOne({ _id: file._id })
+  })
+
+  test('on the server’s own disk, a writer that died after sending its last bytes holds the receipt only until its deadline', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const disk = new LocalDiskProvider(root)
+    const file = await createPendingFile(deps().context, space!, {
+      folder: 'gerados',
+      name: 'enviado.txt',
+      size: 7,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+    const at = (hours: number) => ({
+      ...deps().context,
+      now: () => new Date(file.createdAt.getTime() + hours * 3_600_000),
+    })
+
+    await storageFiles().updateOne(
+      { _id: file._id },
+      { $set: { state: 'uploading', guarded: true, sending: true } },
+    )
+    await disk.write(file.objectKey, new Blob(['enviado']).stream(), 7)
+    await dropStaleUploads(at(2))
+    expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('discarding')
+    await dropStaleUploads(at(7))
+    expect(await disk.read(file.objectKey)).toBeNull()
+    expect(await storageFiles().findOne({ _id: file._id })).toBeNull()
+    await expect(disk.write(file.objectKey, new Blob(['enviado']).stream(), 7)).rejects.toThrow()
+    expect(await disk.read(file.objectKey)).toBeNull()
+  })
+
+  test('an upload whose bytes were seen stored waits only for their removal, however its record failed', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const steps = ['before', 'sent', 'stored'] as const
+    const files = await Promise.all(
+      steps.map((step) =>
+        createPendingFile(deps().context, space!, {
+          folder: 'gerados',
+          name: `${step}.txt`,
+          size: 1,
+          contentType: 'text/plain',
+          origin: { kind: 'upload' },
+          createdBy: { userId: OWNER },
+        }),
+      ),
+    )
+    const ids = files.map((file) => file._id)
+
+    await storageFiles().updateMany(
+      { _id: { $in: ids } },
+      { $set: { state: 'uploading', guarded: true, sending: true } },
+    )
+    for (const [index, step] of steps.entries()) await failUpload(ids[index]!, new Date(), step)
+    const after = await Promise.all(ids.map((id) => storageFiles().findOne({ _id: id })))
+
+    expect(after.map((file) => [file?.state, file?.sending])).toEqual([
+      ['pending', true],
+      ['discarding', true],
+      ['discarding', undefined],
+    ])
+    await storageFiles().deleteMany({ _id: { $in: ids } })
   })
 
   test('an upload whose writer predates the mark is of unknown outcome and holds the receipt', async () => {

@@ -160,6 +160,13 @@ describe.skipIf(!endpoint)('a bucket on an S3-compatible server', () => {
     }
   })
 
+  test('a person’s bucket its owner deleted holds nothing of ours, the operator’s still holds the record', async () => {
+    const gone = { ...options, bucket: `mexerica-gone-${crypto.randomUUID().slice(0, 8)}` }
+
+    await new S3BucketProvider(gone).remove(key)
+    await expect(new S3BucketProvider({ ...gone, kind: 'managed' }).remove(key)).rejects.toThrow()
+  })
+
   test('refuses any key that is not made of ids', async () => {
     for (const bad of ['../x', 'mexerica/v1/a/b/c/../d', 'other/file'])
       await expect(bucketProvider.write(bad, stream('x'), 1)).rejects.toThrow('invalid storage key')

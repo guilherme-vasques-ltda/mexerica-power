@@ -142,6 +142,21 @@ export async function finishUpload(fileId: string, sha256: string, at: Date) {
   return ready as StorageFile | null
 }
 
+/**
+ * Settles an upload whose writer failed. Before any byte went out it can be tried again; after,
+ * the clean-up removes what may have landed, and once the bytes were seen stored, nothing more of
+ * the writer can land, so the record waits only for that removal.
+ */
+export async function failUpload(fileId: string, at: Date, step: 'before' | 'sent' | 'stored') {
+  await storageFiles().updateOne(
+    { _id: fileId, state: 'uploading' },
+    {
+      $set: { state: step === 'before' ? 'pending' : 'discarding', updatedAt: at },
+      ...(step === 'stored' && { $unset: { sending: '' } }),
+    },
+  )
+}
+
 /** Drops an upload that never finished and gives its room back, in one go. */
 export async function discardUpload(file: StorageFile, filter: Filter<StorageFile>) {
   let gone = 0

@@ -6,7 +6,7 @@ import { MongoServerError } from 'mongodb'
 import { BotStorageError } from './errors'
 import { storageObjectKey } from './object-key'
 import { StorageSizeError } from './provider'
-import { dropLateBytes, finishUpload, insertPending, movePayer } from './quota'
+import { dropLateBytes, failUpload, finishUpload, insertPending, movePayer } from './quota'
 import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
 import { keepAlive } from './upload-beat'
 
@@ -227,19 +227,21 @@ export async function receiveFile(
     throw new BotStorageError(409, 'storage_upload_used', 'This upload link was already used')
   const space = await storageSpaces().findOne({ _id: claimed.spaceId })
   const alive = keepAlive(claimed, () => now(ctx), ctx.uploadBeatMs)
-  let sent = false
+  let step: 'before' | 'sent' | 'stored' = 'before'
 
   try {
     if (!space) throw new BotStorageError(404, 'not_found', 'File not found')
     const provider = await providerFor(ctx, claimed.location)
 
-    sent = true
+    step = 'sent'
     const { sha256 } = await provider.write(
       claimed.objectKey,
       alive.guard(body),
       claimed.size,
       alive.signal,
     )
+
+    step = 'stored'
     const ready = await finishUpload(fileId, sha256, now(ctx))
 
     if (!ready) {
@@ -249,12 +251,7 @@ export async function receiveFile(
 
     return ready
   } catch (error) {
-    const unsure = sent && !(error instanceof StorageSizeError)
-
-    await storageFiles().updateOne(
-      { _id: fileId, state: 'uploading' },
-      { $set: { state: unsure ? 'discarding' : 'pending', updatedAt: now(ctx) } },
-    )
+    await failUpload(fileId, now(ctx), error instanceof StorageSizeError ? 'before' : step)
     if (error instanceof StorageSizeError)
       throw new BotStorageError(
         400,
