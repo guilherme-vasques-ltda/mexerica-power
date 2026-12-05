@@ -11,10 +11,11 @@ import { logEvent } from '@/lib/observability'
 import { approveDeviceAppCall, DEVICE_APP_TOOL } from './approval'
 import { deviceAppHosts } from './devices'
 import { mongoDeviceAppGrantStore } from './grants'
+import { iphoneTransport } from './iphone-transport'
 import { authorizedTurn } from './live-turn'
 import { decideAccess, operationKind } from './policy'
 import { READY_DEVICE_APPS } from './routes'
-import { unavailableTransport } from './transport'
+import { platformTransport } from './transport'
 
 import type { DeviceAppCard } from './approval'
 import type { DeviceAppHost } from './devices'
@@ -53,7 +54,7 @@ const defaults = (): DeviceAppToolDeps => ({
   liveTurn: (ctx) => authorizedTurn(ctx),
   member: async (ctx) => Boolean(await getTeamMembership(ctx.userId, ctx.teamId)),
   approve: (ctx, target, card) => approveDeviceAppCall(ctx, target, card),
-  transport: unavailableTransport,
+  transport: platformTransport({ ios: iphoneTransport() }),
 })
 
 const ALLOW_HINT =
@@ -163,7 +164,7 @@ export async function runDeviceApp(
       return toolError('The grant was taken away meanwhile. Nothing was changed.')
   }
   const result = await deps.transport.call(
-    { userId: ctx.userId, deviceId: host.deviceId },
+    { userId: ctx.userId, deviceId: host.deviceId, platform: host.platform },
     {
       id: randomUUID(),
       session: ctx.sessionId,

@@ -1,7 +1,7 @@
 // How one call reaches a device and its single answer comes back (protocol v1, see the plan's
-// protocolo.md). The Mac answers through its tunnel and the iPhone through its own route, each
-// in the change that brings it; until then a call answers `unsupported`.
-import type { DeviceAppId } from './types'
+// protocolo.md). The Mac answers through its tunnel, in the change that brings it; until then it
+// answers `unsupported`. The iPhone answers through pending calls (iphone-transport.ts).
+import type { DeviceAppId, DeviceAppPlatform } from './types'
 
 export type DeviceAppCall = {
   id: string
@@ -27,11 +27,10 @@ export type DeviceAppErrorCode =
 export type DeviceAppResult =
   { ok: true; data: unknown } | { ok: false; error: { code: DeviceAppErrorCode; message: string } }
 
+export type DeviceAppTarget = { userId: string; deviceId: string; platform: DeviceAppPlatform }
+
 export type DeviceAppsTransport = {
-  call: (
-    target: { userId: string; deviceId: string },
-    call: DeviceAppCall,
-  ) => Promise<DeviceAppResult>
+  call: (target: DeviceAppTarget, call: DeviceAppCall) => Promise<DeviceAppResult>
 }
 
 export const unavailableTransport: DeviceAppsTransport = {
@@ -40,6 +39,15 @@ export const unavailableTransport: DeviceAppsTransport = {
       ok: false,
       error: { code: 'unsupported', message: 'This device does not answer device apps yet.' },
     }),
+}
+
+/** Each call goes the way its device's platform answers; a platform without one is unsupported. */
+export function platformTransport(
+  by: Partial<Record<DeviceAppPlatform, DeviceAppsTransport>>,
+): DeviceAppsTransport {
+  return {
+    call: (target, call) => (by[target.platform] ?? unavailableTransport).call(target, call),
+  }
 }
 
 const CODES: readonly DeviceAppErrorCode[] = [

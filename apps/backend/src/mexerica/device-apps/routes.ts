@@ -13,11 +13,15 @@ import { logEvent } from '@/lib/observability'
 import { mongoDeviceAppCardStore } from './cards'
 import { deviceAppHosts } from './devices'
 import { mongoDeviceAppGrantStore } from './grants'
-import { DEVICE_APP_IDS, DEVICE_APPS_VERSION } from './types'
+import { mountInstallationRoutes } from './installation-routes'
+import { mongoDeviceAppInstallationStore } from './installations'
+import { mongoPendingCallStore } from './pending'
+import { DEVICE_APP_IDS, DEVICE_APP_INSTALLATIONS_VERSION, DEVICE_APPS_VERSION } from './types'
 
 import type { DeviceAppCardStore } from './cards'
 import type { DeviceAppHost } from './devices'
 import type { DeviceAppGrantStore } from './grants'
+import type { InstallationRouteDeps } from './installation-routes'
 import type { DeviceAppOffer, DeviceAppsAnnouncement } from './types'
 import type { MexericaDeviceAppsSettings } from '@/config/mexerica-device-apps'
 import type { AuthVariables } from '@/middleware/auth'
@@ -38,12 +42,13 @@ export function deviceAppsCapabilities(
   return {
     deviceApps: {
       version: DEVICE_APPS_VERSION,
+      installations: DEVICE_APP_INSTALLATIONS_VERSION,
       apps: ready.map((offer) => ({ ...offer, platforms: [...offer.platforms] })),
     },
   }
 }
 
-export type DeviceAppsRouteDeps = {
+export type DeviceAppsRouteDeps = InstallationRouteDeps & {
   settings: () => MexericaDeviceAppsSettings
   ready: readonly DeviceAppOffer[]
   store: () => DeviceAppGrantStore
@@ -66,6 +71,10 @@ const liveDeps: DeviceAppsRouteDeps = {
   },
   cards: mongoDeviceAppCardStore,
   now: () => new Date(),
+  installations: mongoDeviceAppInstallationStore,
+  pending: mongoPendingCallStore,
+  sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  pollMs: 1000,
 }
 
 const requireSignedInPerson = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
@@ -165,6 +174,8 @@ export function createDeviceAppsRoutes(overrides: Partial<DeviceAppsRouteDeps> =
 
     return c.json({ ok: true })
   })
+
+  mountInstallationRoutes(app, requireSignedInPerson, available, deps)
 
   return app
 }
