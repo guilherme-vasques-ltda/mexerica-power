@@ -137,6 +137,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the social reaction on MongoDB',
       id,
       text: words,
       metadata: sender('user', OWNER) as never,
+      signedIn: true,
     })
 
     await store(CHAT, 'c1', 'user', 'Pronto, publiquei.', sender('agent', BOT))
@@ -185,6 +186,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the social reaction on MongoDB',
       id,
       text: words,
       metadata: sender('user', OWNER) as never,
+      signedIn: true,
     })
 
     await store(CHAT, 'd1', 'user', 'Pronto, publiquei.', sender('agent', BOT))
@@ -209,5 +211,32 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the social reaction on MongoDB',
 
     await store(BOT, 'reply-late', 'assistant', 'Pronto, publiquei.')
     expect(await reactInsteadOfTurn(turn, deps(0))).toBe(false)
+  })
+
+  test('a reaction that does not land puts the chat’s places back', async () => {
+    const post = (id: string, words: string) => ({
+      id,
+      text: words,
+      metadata: sender('user', OWNER) as never,
+      signedIn: true,
+    })
+
+    await store(CHAT, 'e1', 'user', 'Pronto, publiquei.', sender('agent', BOT))
+    await agentConversations().updateOne(
+      { sessionId: CHAT },
+      { $set: { [`agentReadIndex.${BOT}`]: index - 1, [`agentRemindedIndex.${BOT}`]: index - 1 } },
+    )
+    const before = index - 1
+
+    await store(CHAT, 'e2', 'user', 'valeu', sender('user', OWNER))
+    const chat = { ...(await agentConversations().findOne({ sessionId: CHAT }))!, teamId: TEAM }
+    const refused = { ...deps(0), react: () => Promise.resolve({ ok: false, reason: 'not_found' }) }
+
+    expect(await reactInChannelInstead(chat, post('e2', 'valeu'), refused as never)).toBe(false)
+    const after = await agentConversations().findOne({ sessionId: CHAT })
+
+    expect(after?.agentReadIndex?.[BOT]).toBe(before)
+    expect(after?.agentRemindedIndex?.[BOT]).toBe(before)
+    expect(await reactionsOf(CHAT, 'e2')).toBeUndefined()
   })
 })

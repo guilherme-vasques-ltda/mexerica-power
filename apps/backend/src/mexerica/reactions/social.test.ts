@@ -267,6 +267,7 @@ const post = (text: string, metadata: object = {}, extra: object = {}): ChannelP
     sentAt: NOW.toISOString(),
     ...metadata,
   } as never,
+  signedIn: true,
   ...extra,
 })
 
@@ -283,7 +284,12 @@ const channelSetup = (over: Over = {}) =>
     previous: () => Promise.resolve(botPost('Pronto, publiquei.')),
     caughtUp: () => Promise.resolve(7),
     markRead: (...args) => {
-      marks.push(args)
+      marks.push(['read', ...args])
+
+      return Promise.resolve()
+    },
+    unmarkRead: (...args) => {
+      marks.push(['unread', ...args])
 
       return Promise.resolve()
     },
@@ -309,7 +315,46 @@ describe('in a person’s one-to-one chat with a bot, the bot reacts instead of 
         action: 'add',
       },
     ])
-    expect(marks).toEqual([['chat', 'bot', 7]])
+    expect(marks).toEqual([['read', 'chat', 'bot', 7]])
+  })
+
+  test('the post is read before the reaction shows, and put back when it does not land', async () => {
+    marks.length = 0
+    const order: string[] = []
+    const { deps } = channelSetup({
+      react: () => {
+        order.push(`react after ${marks.length} mark`)
+
+        return Promise.resolve({ ok: false, reason: 'not_found' } as never)
+      },
+    })
+
+    expect(await reactInChannelInstead(chat(), post('valeu'), deps)).toBe(false)
+    expect(order).toEqual(['react after 1 mark'])
+    expect(marks).toEqual([
+      ['read', 'chat', 'bot', 7],
+      ['unread', 'chat', 'bot', 7, { read: undefined, reminded: undefined }],
+    ])
+
+    marks.length = 0
+    const failing = channelSetup({ react: () => Promise.reject(new Error('down')) }).deps
+
+    await expect(reactInChannelInstead(chat(), post('valeu'), failing)).rejects.toThrow('down')
+    expect(marks.map((m) => (m as string[])[0])).toEqual(['read', 'unread'])
+  })
+
+  test('a post sent with a CLI or agent-run token wakes the bot as before', async () => {
+    marks.length = 0
+    const { deps, reactions } = channelSetup()
+
+    expect(await reactInChannelInstead(chat(), post('valeu', {}, { signedIn: false }), deps)).toBe(
+      false,
+    )
+    expect(
+      await reactInChannelInstead(chat(), post('valeu', {}, { signedIn: undefined }), deps),
+    ).toBe(false)
+    expect(reactions).toEqual([])
+    expect(marks).toEqual([])
   })
 
   test('a post with something unread before it wakes the bot, which reads both', async () => {

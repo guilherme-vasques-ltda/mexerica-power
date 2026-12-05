@@ -9,7 +9,7 @@ import { BRAND_NAME } from '@/mexerica/brand'
 import { noteIndex, reactToNote, withLive } from './social'
 import { socialReaction } from './social-phrases'
 
-import type { SocialDeps } from './social'
+import type { Places, SocialDeps } from './social'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { MessageMetadata } from '@/lib/agent/message-metadata'
 
@@ -48,7 +48,25 @@ export async function answered(channelId: string, botId: string, index: number) 
   )
 }
 
-export type ChannelPost = { id: string; text: string; metadata: MessageMetadata; files?: object[] }
+/** Puts the places back for a reaction that did not land, unless something moved them since. */
+export async function unanswered(channelId: string, botId: string, index: number, before: Places) {
+  for (const [field, value] of [
+    [`agentReadIndex.${botId}`, before.read],
+    [`agentRemindedIndex.${botId}`, before.reminded],
+  ] as const)
+    await agentConversations().updateOne(
+      { sessionId: channelId, [field]: index },
+      value === undefined ? { $unset: { [field]: '' } } : { $set: { [field]: value } },
+    )
+}
+
+export type ChannelPost = {
+  id: string
+  text: string
+  metadata: MessageMetadata
+  files?: object[]
+  signedIn?: boolean
+}
 
 /** A person's chat with one bot: a channel of theirs with that bot only and no one else. */
 function oneToOneBot(channel: AgentConversation): string | null {
@@ -59,6 +77,7 @@ function oneToOneBot(channel: AgentConversation): string | null {
 
 /** A social post typed in the app by the chat's own person: nothing attached, quoted or mentioned. */
 const plainNote = (channel: AgentConversation, post: ChannelPost) =>
+  post.signedIn === true &&
   post.metadata.source === 'nuphos' &&
   post.metadata.sender.type === 'user' &&
   post.metadata.sender.id === channel.userId &&
@@ -107,6 +126,15 @@ export async function reactInChannelInstead(
   const index = await (given?.caughtUp ?? caughtUp)(channel, bot.sessionId, post.id)
 
   if (index === null) return false
+  const before = {
+    read: channel.agentReadIndex?.[bot.sessionId],
+    reminded: channel.agentRemindedIndex?.[bot.sessionId],
+  }
+  const undo = () =>
+    (given?.unmarkRead ?? unanswered)(channel.sessionId, bot.sessionId, index, before)
+
+  // Read first: once the reaction shows, nothing may wake the bot for the post.
+  await (given?.markRead ?? answered)(channel.sessionId, bot.sessionId, index)
   const reacted = await reactToNote(
     { sessionId: channel.sessionId, ownerUserId: channel.userId },
     { sessionId: bot.sessionId, ownerUserId: bot.userId, name: bot.title || BRAND_NAME },
@@ -114,9 +142,12 @@ export async function reactInChannelInstead(
     (before) =>
       before.metadata?.sender.type === 'agent' && before.metadata.sender.id === bot.sessionId,
     given,
-  )
+  ).catch(async (error: unknown) => {
+    await undo()
+    throw error
+  })
 
-  if (reacted) await (given?.markRead ?? answered)(channel.sessionId, bot.sessionId, index)
+  if (!reacted) await undo()
 
   return reacted
 }

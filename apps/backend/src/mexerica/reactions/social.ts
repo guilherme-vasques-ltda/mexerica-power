@@ -92,11 +92,15 @@ export type Place = { sessionId: string; ownerUserId: string }
 type Bot = { sessionId: string; ownerUserId: string; name: string }
 type Note = { id: string; text: string; actorUserId: string }
 
+/** A bot's read and reminded places in a chat, before a reaction moved them. */
+export type Places = { read?: number; reminded?: number }
+
 export type SocialDeps = ReactionSettingsDeps & {
   conversation?: (sessionId: string) => Promise<AgentConversation | null>
   previous?: (place: Place, noteId: string) => Promise<Stored | null>
   caughtUp?: (channel: AgentConversation, botId: string, noteId: string) => Promise<number | null>
   markRead?: (channelId: string, botId: string, index: number) => Promise<void>
+  unmarkRead?: (channelId: string, botId: string, index: number, before: Places) => Promise<void>
   greetedSince?: (place: Place, bot: Bot, actorUserId: string, since: Date) => Promise<boolean>
   onTeam?: (userId: string, teamId: string) => Promise<boolean>
   react?: typeof setMessageReaction
