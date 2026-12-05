@@ -12,7 +12,7 @@ import { requireAuth } from '@/middleware/auth/core'
 import { skillPacksEnabled } from './flag'
 import { fromPack, SKILL_PACK_SOURCES } from './sources'
 import { storedScopeOrigins } from './stored-origins'
-import { scopeUpdates } from './watch'
+import { scopeUpdates, startSkillPackWatch } from './watch'
 
 import type { PackOrigin } from './provenance'
 import type { ScopeUpdate } from './watch'
@@ -135,3 +135,7 @@ export function createSkillPackNoticeRoutes(
 
   return app
 }
+
+// The watch starts with the server, as the other Mexerica sweeps do: its timers
+// never hold the process open and each round does nothing while the flag is off.
+startSkillPackWatch(skillPacksEnabled)

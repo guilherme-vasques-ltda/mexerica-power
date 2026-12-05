@@ -1146,7 +1146,6 @@ where Desktop updates and CLI releases are published:
 
 Modified paths for skill packs from official sources:
 
-- apps/backend/src/index.ts
 - apps/desktop/src/views/skills/GithubSkillActions.tsx
 - apps/backend/src/routes/team-skills.ts
 - apps/backend/src/lib/agent/skill-store/github/updates.test.ts
