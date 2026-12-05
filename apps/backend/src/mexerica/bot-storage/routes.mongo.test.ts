@@ -16,6 +16,8 @@ import { requireAuth } from '@/middleware/auth'
 import { LocalDiskProvider } from './providers/local'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from './routes'
 import { storageFiles, storageSpaces, storageUsage } from './store'
+import { requestDeletion } from './deletions'
+import { botSpace } from './files'
 import { purgeExpiredTrash } from './trash'
 
 import type { BotStorageRouteDeps } from './routes'
@@ -233,6 +235,31 @@ describe.skipIf(!mongoEnabled)('a bot’s private storage on disk', () => {
     expect((await call(`${BOT}/mexerica-storage/files/${id}/trash`, 'POST')).status).toBe(200)
     expect((await call(`${BOT}/mexerica-storage/files/${id}`, 'DELETE')).status).toBe(403)
     expect(await storageFiles().findOne({ _id: id })).not.toBeNull()
+  })
+
+  test('only the person confirms a bot’s request to delete for good', async () => {
+    const { id } = await upload('pedido.txt', 'x')
+    const space = await botSpace({ teamId: TEAM, sessionId: BOT, userId: OWNER })
+    const asked = await requestDeletion(space, [id], 'espaço')
+    const listed = (await (await call(`${BOT}/mexerica-storage/deletions`)).json()) as {
+      deletions: { id: string }[]
+    }
+
+    expect(listed.deletions.map((d) => d.id)).toContain(asked._id)
+    agentRun = true
+    expect(
+      (await call(`${BOT}/mexerica-storage/deletions/${asked._id}/confirm`, 'POST')).status,
+    ).toBe(403)
+    agentRun = false
+    caller = TEAMMATE
+    expect(
+      (await call(`${BOT}/mexerica-storage/deletions/${asked._id}/confirm`, 'POST')).status,
+    ).toBe(404)
+    caller = OWNER
+    expect(
+      await (await call(`${BOT}/mexerica-storage/deletions/${asked._id}/confirm`, 'POST')).json(),
+    ).toEqual({ deleted: 1 })
+    expect(await storageFiles().findOne({ _id: id })).toBeNull()
   })
 
   test('nobody else reaches the private space, a teammate included', async () => {
