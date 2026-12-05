@@ -123,8 +123,9 @@ export async function startCatalogConnection(
 }
 
 /**
- * Starts a flow and runs it in a window over the app, which `open` closes on the return link; the
- * flow then finishes here, as from the browser. Closing the window first cancels the flow.
+ * Starts a flow and runs it in a window over the app, which `open` closes on this flow's own return
+ * link (its state); the flow then finishes here, as from the browser. Closing the window first, or a
+ * window that fails, ends the flow.
  */
 export async function connectCatalogInWindow(
   teamId: string,
@@ -132,12 +133,18 @@ export async function connectCatalogInWindow(
   open: (url: string, isReturn: (url: string) => boolean) => Promise<string | null>,
 ): Promise<CatalogConnectionResult> {
   const { state, url } = await begin(teamId, toolkit)
-  const returned = await open(url, isCatalogConnectionUrl)
-  const result = returned ? await completeCatalogConnectionUrl(returned) : null
+  const isReturn = (next: string) => parse(next)?.searchParams.get('state') === state
+  let returned: string | null = null
 
-  if (!returned) pending.delete(state)
+  try {
+    returned = await open(url, isReturn)
+  } finally {
+    if (!returned || !isReturn(returned)) pending.delete(state)
+  }
+  const own = returned !== null && isReturn(returned) ? returned : null
+  const result = own ? await completeCatalogConnectionUrl(own) : null
 
-  return result ?? { state, teamId, error: returned ? 'complete_failed' : 'access_denied' }
+  return result ?? { state, teamId, error: own ? 'complete_failed' : 'access_denied' }
 }
 
 export function removeCatalogConnection(teamId: string, id: string): Promise<void> {

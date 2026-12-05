@@ -2569,6 +2569,7 @@
   "It may be installed by a package manager that updates it separately.": "パッケージマネージャーでインストールされており、別途更新される可能性があります。",
   "It may be private, or it may have been deleted. If someone shared it with you, ask them to invite you.": "非公開か、削除された可能性があります。共有された場合は、共有した人に招待を依頼してください。",
   "It starts once Bots and tasks on this runtime finish replying.": "このランタイム上のボットやタスクの返信が完了すると開始されます。",
+  "It was enabled for {count} of the Bots before it failed. Check them in Bot details.": "失敗する前に{count}個のBotで許可されました。Botの詳細で確認してください。",
   "It works for the invited address only.": "招待されたアドレスでのみ使えます。",
   "Item values are encrypted on your enrolled devices, and the Nuphos server never holds a key that can decrypt them. Item names are not encrypted.": "アイテムの値は登録済みのデバイス上で暗号化され、Nuphos のサーバーが復号できる鍵を持つことはありません。アイテム名は暗号化されません。",
   "Items": "項目",

@@ -275,10 +275,13 @@ export function DecisionToolPart({
 
     return (
       <ChatConnectOr
-        input={part.input}
+        card={{
+          toolCallId: part.toolCallId,
+          requestId,
+          question: choice.question,
+          options: choice.options,
+        }}
         teamId={teamId}
-        requestId={requestId ?? part.toolCallId}
-        question={choice.question}
         open={answer === 'open'}
         fallback={plain}
       />

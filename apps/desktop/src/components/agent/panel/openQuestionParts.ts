@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   decisionRequestId,
   parseChoiceRequest,
@@ -47,6 +48,9 @@ export function questionPart(question: ReplyQuestion): ToolPart {
       ...(question.secretName ? { secretName: question.secretName } : {}),
       ...(question.fields ? { fields: question.fields, site: question.site } : {}),
       ...(question.desktop ? { category: 'computer' } : {}),
+      ...(question.mexericaConnect
+        ? { category: 'preference', mexericaConnect: question.mexericaConnect }
+        : {}),
     },
     // A computer card's desktop is in its result, as the tool returned it.
     ...(question.desktop

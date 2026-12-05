@@ -214,3 +214,33 @@ test('closing the app window cancels the flow and forgets it', async () => {
     { state: null, error: 'composio_connection_not_found' },
   )
 })
+
+test('each window finishes only its own flow: the return of another flow closes nothing', async () => {
+  startReply = { state: 's9', authorizeUrl: 'https://connect.composio.dev/link/s9' }
+  completeReply = () => connection
+  const first = flow.connectCatalogInWindow('team1', 'notes_app', async (_url, isReturn) => {
+    assert.equal(isReturn('mexerica://composio-connection?state=s10&code=c'), false)
+    assert.equal(isReturn('mexerica://composio-connection?state=s9&code=c-9'), true)
+
+    return 'mexerica://composio-connection?state=s10&code=c'
+  })
+
+  assert.deepEqual(await first, { state: 's9', teamId: 'team1', error: 'access_denied' })
+  assert.deepEqual(
+    await flow.completeCatalogConnectionUrl('mexerica://composio-connection?state=s9&code=c-9'),
+    { state: null, error: 'composio_connection_not_found' },
+  )
+})
+
+test('a window that fails to open ends its flow', async () => {
+  startReply = { state: 's11', authorizeUrl: 'https://connect.composio.dev/link/s11' }
+  await assert.rejects(
+    flow.connectCatalogInWindow('team1', 'notes_app', async () => {
+      throw new Error('no window')
+    }),
+  )
+  assert.deepEqual(
+    await flow.completeCatalogConnectionUrl('mexerica://composio-connection?state=s11&code=x'),
+    { state: null, error: 'composio_connection_not_found' },
+  )
+})

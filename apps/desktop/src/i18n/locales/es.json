@@ -2569,6 +2569,7 @@
   "It may be installed by a package manager that updates it separately.": "Puede que lo haya instalado un administrador de paquetes que lo actualiza por separado.",
   "It may be private, or it may have been deleted. If someone shared it with you, ask them to invite you.": "Puede que sea privado o que se haya eliminado. Si alguien lo compartió contigo, pídele que te invite.",
   "It starts once Bots and tasks on this runtime finish replying.": "Se iniciará cuando los Bots y las tareas de este entorno de ejecución terminen de responder.",
+  "It was enabled for {count} of the Bots before it failed. Check them in Bot details.": "Se habilitó para {count} de los Bots antes de fallar. Revísalos en los detalles del Bot.",
   "It works for the invited address only.": "Solo funciona para la dirección invitada.",
   "Item values are encrypted on your enrolled devices, and the Nuphos server never holds a key that can decrypt them. Item names are not encrypted.": "Los valores de los elementos se cifran en tus dispositivos registrados y el servidor de Nuphos nunca tiene una clave que pueda descifrarlos. Los nombres de los elementos no se cifran.",
   "Items": "Elementos",

@@ -2569,6 +2569,7 @@
   "It may be installed by a package manager that updates it separately.": "它可能是由套件管理工具安裝，並由其另行更新。",
   "It may be private, or it may have been deleted. If someone shared it with you, ask them to invite you.": "此對話可能是私人的，也可能已被刪除。如果是別人分享給你的，請對方邀請你。",
   "It starts once Bots and tasks on this runtime finish replying.": "待此執行環境上的 Bot 與任務回覆完畢後便會開始。",
+  "It was enabled for {count} of the Bots before it failed. Check them in Bot details.": "失敗前已為 {count} 個 Bot 啟用。請在 Bot 詳細資料中檢查。",
   "It works for the invited address only.": "僅對受邀地址有效。",
   "Item values are encrypted on your enrolled devices, and the Nuphos server never holds a key that can decrypt them. Item names are not encrypted.": "項目的值會在你已加入的裝置上加密，Nuphos 伺服器從不持有能解密它們的金鑰。項目名稱不加密。",
   "Items": "項目",
