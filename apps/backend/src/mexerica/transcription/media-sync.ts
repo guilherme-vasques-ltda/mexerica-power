@@ -7,6 +7,7 @@ import {
   markSynced,
   mediaTurnedOn,
   unconfirmBot,
+  UNSYNCED_PAGE,
   unsyncedBots,
 } from './bot-settings'
 import { enqueueJob } from './jobs'
@@ -102,11 +103,16 @@ export function syncBotMedia(
 
 /** Retries every linked number whose last choice the bridge has not confirmed. */
 export async function resyncBridgeMedia(
-  deps: BotSyncDeps & { unsynced?: () => Promise<string[]> },
+  deps: BotSyncDeps & { unsynced?: (after?: string) => Promise<string[]> },
   bridge: Bridge,
 ): Promise<void> {
-  for (const botId of await (deps.unsynced ?? unsyncedBots)()) {
-    await syncBotMedia(deps, bridge, botId).catch(() => undefined)
+  // Page by id, so numbers that keep failing never hide the ones after them.
+  for (let after: string | undefined; ;) {
+    const page = await (deps.unsynced ?? unsyncedBots)(after)
+
+    for (const botId of page) await syncBotMedia(deps, bridge, botId).catch(() => undefined)
+    if (page.length < UNSYNCED_PAGE) return
+    after = page.at(-1)
   }
 }
 

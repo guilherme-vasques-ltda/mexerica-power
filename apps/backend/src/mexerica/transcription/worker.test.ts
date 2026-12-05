@@ -368,7 +368,9 @@ describe('the transcription worker', () => {
     const first = harness({ answers: [UPLOAD, [202, { data: { id: 't-1', status: 'queued' } }]] })
 
     await workJob(first.deps, job())
-    expect(first.releases).toEqual([{ step: 'transcribing', transcriptId: 't-1' }])
+    expect(first.releases).toEqual([
+      { step: 'transcribing', transcriptId: 't-1', transcriptAt: now },
+    ])
     expect(first.finished).toEqual([])
 
     const later = harness({ answers: [DONE('pronto', null)] })
@@ -377,6 +379,22 @@ describe('the transcription worker', () => {
     expect(later.provider).toEqual(['/v1/transcripts/t-1'])
     expect(later.bridgeCalls).toEqual([])
     expect(later.writes).toEqual([{ state: 'done', language: null, text: 'pronto' }])
+  })
+
+  test('the wait for the text counts from the transcript, not from a long queue', async () => {
+    const queued = { data: { id: 't-1', status: 'queued' } }
+    const longAgo = new Date(now.getTime() - 40 * 60_000)
+    const slow = harness({ answers: [UPLOAD, [202, queued]] })
+
+    await workJob(slow.deps, job({ createdAt: longAgo }))
+    expect(slow.releases.at(-1)).toMatchObject({ step: 'transcribing', transcriptAt: now })
+    expect(slow.writes.at(-1)).toEqual({ state: 'pending' })
+
+    const late = harness({ answers: [[200, queued]] })
+    const started = { step: 'transcribing', transcriptId: 't-1', keyRevision: 'r1' } as const
+
+    await workJob(late.deps, job({ ...started, createdAt: longAgo, transcriptAt: longAgo }))
+    expect(late.writes).toEqual([{ state: 'failed' }])
   })
 
   test('after a crash during the PUT or the create, nothing is repeated', async () => {

@@ -4,7 +4,13 @@ import { Hono } from 'hono'
 import { errorHandler } from '@/lib/errors'
 
 import { addTranscriptionBotRoutes } from './bot-routes'
-import { bridgeMediaTypes, mediaOnOpen, syncBotMedia, transcriptionIntake } from './media-sync'
+import {
+  bridgeMediaTypes,
+  mediaOnOpen,
+  resyncBridgeMedia,
+  syncBotMedia,
+  transcriptionIntake,
+} from './media-sync'
 
 import type { BotTranscriptionSettings } from './settings'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
@@ -244,6 +250,34 @@ describe('which media the bridge may keep', () => {
 
 describe('queueing received media', () => {
   const keys = {} as SessionSealKeys
+
+  test('numbers that keep failing never hide the ones after them from the sweep', async () => {
+    const ids = Array.from({ length: 203 }, (_, i) => `bot_${String(i).padStart(3, '0')}`)
+    const asked: (string | undefined)[] = []
+    const tried: string[] = []
+
+    await resyncBridgeMedia(
+      {
+        ...sync(),
+        numbers: {
+          get: (botId) => {
+            tried.push(botId)
+
+            return Promise.reject(new Error('down'))
+          },
+        },
+        unsynced: (after) => {
+          asked.push(after)
+          const from = after === undefined ? 0 : ids.indexOf(after) + 1
+
+          return Promise.resolve(ids.slice(from, from + 200))
+        },
+      },
+      bridge(),
+    )
+    expect(asked).toEqual([undefined, 'bot_199'])
+    expect(tried).toEqual(ids)
+  })
 
   test('only a kind turned on, from someone else, with plausible sizes, is queued', async () => {
     const queued: unknown[] = []

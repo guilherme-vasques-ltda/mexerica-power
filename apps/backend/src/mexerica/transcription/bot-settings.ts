@@ -130,18 +130,22 @@ export async function unconfirmOwnerBots(ownerId: string): Promise<void> {
   )
 }
 
-/** Linked numbers whose last choice the bridge has not confirmed yet. */
-export async function unsyncedBots(): Promise<string[]> {
+/** One page of linked numbers whose choice the bridge has not confirmed, by id after `after`. */
+export const UNSYNCED_PAGE = 200
+
+export async function unsyncedBots(after?: string): Promise<string[]> {
   const docs = await whatsappNumberCollection()
     .find(
       {
         ...ACTIVE,
+        ...(after === undefined ? {} : { _id: { $gt: after } }),
         state: { $in: ['connected', 'reconnecting'] },
         $expr: { $gt: ['$transcriptionRev', { $ifNull: ['$transcriptionSynced', 0] }] },
       },
       { projection: { _id: 1 } },
     )
-    .limit(200)
+    .sort({ _id: 1 })
+    .limit(UNSYNCED_PAGE)
     .toArray()
 
   return docs.map((doc) => doc._id)

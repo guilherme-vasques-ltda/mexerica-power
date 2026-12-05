@@ -101,14 +101,15 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
   const settle = async (state: ProviderState) => {
     if (state.status === 'done') return end('done', state)
     if (state.status === 'failed') return end('failed')
-    const waited = now().getTime() - job.createdAt.getTime()
+    const since = job.transcriptAt ?? (job.transcriptId ? job.createdAt : now())
+    const waited = now().getTime() - since.getTime()
 
     if (waited > MAX_WAIT_MS) return end('failed')
     const wait = waited < 60_000 ? 3_000 : waited < 5 * 60_000 ? 10_000 : 30_000
 
     await deps.queue.release(
       job,
-      { step: 'transcribing', transcriptId: state.id },
+      { step: 'transcribing', transcriptId: state.id, transcriptAt: since },
       new Date(now().getTime() + wait),
       now(),
     )
@@ -220,7 +221,11 @@ export function startTranscriptionWorker(deps: WorkerDeps): () => void {
     while (!state.stopped && state.running < PARALLEL) {
       const job = await deps.queue
         .claim((deps.now ?? (() => new Date()))(), LEASE_MS, { onlyCancelled })
-        .catch(() => null)
+        .catch(() => {
+          deps.log?.('transcription.claim_failed')
+
+          return null
+        })
 
       if (!job) return
       state.running++

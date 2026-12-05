@@ -299,6 +299,8 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
     expect((await saveBotTranscriptionSettings(bot, { audio: false }))?.off).toEqual({ audio: 4 })
     await saveBotTranscriptionSettings(bot, { audio: true })
     expect(await botChoice(bot)).toMatchObject({ rev: 5, off: { audio: 4 } })
+    // The sweep pages by id: a page after this number leaves it out.
+    expect(await unsyncedBots(bot)).not.toContain(bot)
   })
 
   test.if(mongoEnabled)(

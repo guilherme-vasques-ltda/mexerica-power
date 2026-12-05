@@ -40,6 +40,8 @@ export type TranscriptionJob = {
   step: JobStep
   uploadKey?: string
   transcriptId?: string
+  /** When the provider was asked to transcribe; the wait for the text is measured from it. */
+  transcriptAt?: Date
   /** The revision of the owner's key that started the upload; the record goes on only with it. */
   keyRevision?: string
   /** Set when its kind was turned off: the record only ends, as `off`, and sends nothing more. */
@@ -165,7 +167,14 @@ export async function claimJob(
 type JobChange = Partial<
   Pick<
     TranscriptionJob,
-    'step' | 'uploadKey' | 'transcriptId' | 'keyRevision' | 'result' | 'ending' | 'attempts'
+    | 'step'
+    | 'uploadKey'
+    | 'transcriptId'
+    | 'transcriptAt'
+    | 'keyRevision'
+    | 'result'
+    | 'ending'
+    | 'attempts'
   >
 >
 
