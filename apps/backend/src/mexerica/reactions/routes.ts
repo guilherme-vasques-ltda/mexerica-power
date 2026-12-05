@@ -40,7 +40,7 @@ function unavailable(): never {
 
 /**
  * Keeps the Nuphos reaction routes closed while MEXERICA_REACTIONS is off. A bot's agent
- * token reacts as the bot, so it may not while its owner has the bot's reactions off.
+ * token or run may not react while its owner has the bot's reactions off.
  */
 export function reactionRoutesGate(
   enabled: () => boolean = liveDeps.enabled,
@@ -49,7 +49,9 @@ export function reactionRoutesGate(
 ): MiddlewareHandler<{ Variables: AuthVariables }> {
   return async (c, next) => {
     if (!enabled()) unavailable()
-    if (c.get('cliToken')?.kind === 'agent' && !(await botReactionsOn(c.get('userId'))))
+    const bot = c.get('cliToken')?.kind === 'agent' || c.get('agentRun')
+
+    if (bot && !(await botReactionsOn(c.get('userId'))))
       throw new AppError(403, 'bot_reactions_off', 'The bot’s reactions are turned off')
     await next()
   }
