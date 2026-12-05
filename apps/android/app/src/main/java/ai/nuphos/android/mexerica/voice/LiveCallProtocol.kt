@@ -300,14 +300,19 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
 
         private val STRING_LITERAL = Regex("\"(?:[^\"\\\\]|\\\\.)*\"")
         private val TRAILING_COMMA = Regex(",\\s*[}\\]]")
+        private val JSON_WORDS = Regex("true|false|null")
+        private val NOT_JSON = Regex("[^\\s{}\\[\\]:,0-9eE.+\\-\"]")
 
         /**
          * Every string written in raw JSON text, each decoded on its own, so neither an escape nor a
-         * repeated key hides a word. Null when a string does not decode or a comma comes before a
-         * closing bracket.
+         * repeated key hides a word. Null when a string does not decode, a comma comes before a
+         * closing bracket, or anything outside the strings is not JSON punctuation, a number, true,
+         * false or null.
          */
         internal fun rawStrings(text: String): List<String>? {
-            if (TRAILING_COMMA.containsMatchIn(STRING_LITERAL.replace(text, "\"\""))) return null
+            val skeleton = STRING_LITERAL.replace(text, "\"\"")
+            if (TRAILING_COMMA.containsMatchIn(skeleton)) return null
+            if (NOT_JSON.containsMatchIn(JSON_WORDS.replace(skeleton, ""))) return null
             val found = mutableListOf<String>()
             for (match in STRING_LITERAL.findAll(text)) {
                 found += (JsonValue.parse(match.value) as? JsonValue.Str)?.value ?: return null

@@ -325,7 +325,8 @@ nonisolated struct LiveCallCard: Equatable, Sendable {
     private static let stringLiteral = try? NSRegularExpression(pattern: #""(?:[^"\\]|\\.)*""#)
 
     /// Every string written in raw JSON text, each decoded on its own, so neither an escape nor a repeated key hides a
-    /// word. Nil when the text has a string that does not decode or a comma before a closing bracket.
+    /// word. Nil when a string does not decode, a comma comes before a closing bracket, or anything outside the strings
+    /// is not JSON punctuation, a number, true, false or null.
     static func rawStrings(_ text: String) -> [String]? {
         guard let stringLiteral else { return nil }
         let whole = text as NSString
@@ -341,7 +342,11 @@ nonisolated struct LiveCallCard: Equatable, Sendable {
             last = match.range.location + match.range.length
         }
         skeleton += whole.substring(from: last)
-        return skeleton.range(of: #",\s*[}\]]"#, options: .regularExpression) == nil ? found : nil
+        let bare = skeleton.replacingOccurrences(of: #"true|false|null"#, with: "", options: .regularExpression)
+        guard skeleton.range(of: #",\s*[}\]]"#, options: .regularExpression) == nil,
+              bare.range(of: #"[^\s{}\[\]:,0-9eE.+\-"]"#, options: .regularExpression) == nil
+        else { return nil }
+        return found
     }
 
     /// Byte by byte, so a mark after a word never hides it the way a whole-character match would.
@@ -371,14 +376,17 @@ nonisolated struct LiveCallCard: Equatable, Sendable {
         return !isSensitive(toolName: toolName, input: input)
     }
 
+    /// One JSON object written with sorted keys, so true and 1 never compare equal.
+    private static func canonical(_ text: String) -> Data? {
+        guard let object = (try? JSONSerialization.jsonObject(with: Data(text.utf8))) as? [String: Any] else { return nil }
+        return try? JSONSerialization.data(withJSONObject: object, options: [.sortedKeys, .withoutEscapingSlashes])
+    }
+
     /// The same, for a card that also carries its raw input text: that text must be the same object, and is checked too.
     static func voiceCanAllow(toolName: String, input: String, rawText: String, oneTime: Bool) -> Bool {
         guard voiceCanAllow(toolName: toolName, input: input, oneTime: oneTime) else { return false }
         if rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
-        guard let parsed = (try? JSONSerialization.jsonObject(with: Data(input.utf8))) as? [String: Any],
-              let raw = (try? JSONSerialization.jsonObject(with: Data(rawText.utf8))) as? [String: Any],
-              NSDictionary(dictionary: parsed).isEqual(to: raw)
-        else { return false }
+        guard let parsed = canonical(input), parsed == canonical(rawText) else { return false }
         return !isSensitive(toolName: toolName, input: rawText)
     }
 }

@@ -243,6 +243,10 @@ enum LiveCallModelTests {
               "raw text with a trailing comma goes to the app")
         check(!LiveCallCard.voiceCanAllow(toolName: "Read", input: #"{"file_path":"src/a.ts",}"#, oneTime: true),
               "input with a trailing comma goes to the app")
+        check(!LiveCallCard.voiceCanAllow(toolName: "Read", input: #"{"file_path":"src/a.ts","x":1}"#,
+                                          rawText: #"{"file_path":"src/a.ts","x":true}"#, oneTime: true), "true is not 1")
+        check(!LiveCallCard.voiceCanAllow(toolName: "Read", input: readA, rawText: #"{"file_path":src/a.ts}"#, oneTime: true),
+              "a value without quotes goes to the app")
 
         // Shared cases every platform must pass.
         let shared: [(String, String, Bool)] = [
