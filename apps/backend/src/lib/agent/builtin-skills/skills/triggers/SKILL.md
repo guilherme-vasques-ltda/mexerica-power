@@ -1,4 +1,5 @@
 ---
+# Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 name: triggers
 description: "Manage Nuphos cron, webhook, and email or calendar event Triggers."
 ---
@@ -120,7 +121,7 @@ old one.
 
 ## Email and calendar Triggers
 
-A `composio` Trigger wakes a Bot when its owner's own Gmail or Google Calendar
+A Mexerica Plugins trigger wakes a Bot when its owner's own Gmail or Google Calendar
 has an event, so the Bot need not poll. It is available only when the server
 has email and calendar Triggers set up (otherwise create answers `503
 composio_triggers_unavailable`).

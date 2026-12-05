@@ -31,6 +31,7 @@ import { NAMES } from '@/lib/personal-credentials/exchange'
 import { isGoogleProvider, teamGoogleClient } from '@/lib/personal-credentials/google'
 import { zv } from '@/lib/validate'
 import { appLink } from '@/mexerica/app-link'
+import { pluginsBrandText } from '@/mexerica/brand'
 import { personalConnectionNameRoutes } from '@/mexerica/connection-name-routes'
 import { enforcePersonalConnectionPolicy } from '@/mexerica/connection-policy-store'
 import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
@@ -328,12 +329,15 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
   }
   await enforcePersonalConnectionPolicy(claims, credential)
 
-  return c.json(
-    await executeComposioTool({
-      tool,
-      connectedAccountId: credential.composioAccountId,
-      composioUserId: composioUserId(claims.tid, claims.own),
-      arguments: args,
-    }),
-  )
+  const result = await executeComposioTool({
+    tool,
+    connectedAccountId: credential.composioAccountId,
+    composioUserId: composioUserId(claims.tid, claims.own),
+    arguments: args,
+  })
+
+  return c.json({
+    ...result,
+    error: typeof result.error === 'string' ? pluginsBrandText(result.error) : result.error,
+  })
 })

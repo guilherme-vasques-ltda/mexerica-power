@@ -1,5 +1,7 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
+import ai.nuphos.android.mexerica.PluginsCopy
 import ai.nuphos.android.model.ChatMessage
 import ai.nuphos.android.model.Plan
 import ai.nuphos.android.model.Words
@@ -298,7 +300,7 @@ object AgentChatApi {
         body?.let { JsonValue.parse(it) }?.let { json ->
             val error = json["error"] ?: json
             code = error["code"]?.stringValue
-            message = error["message"]?.stringValue ?: message
+            message = error["message"]?.stringValue?.let(PluginsCopy::errorMessage) ?: message
             stored = error["details"]?.get("storedMessageCount")?.numberValue?.toInt()
         }
         return when (code) {
