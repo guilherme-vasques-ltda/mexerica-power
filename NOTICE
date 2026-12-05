@@ -1094,6 +1094,7 @@ files modified for them:
 - apps/backend/src/routes/agent.ts
 - apps/backend/src/routes/agent/chat-post-run.ts
 - apps/backend/src/routes/agent/chat-preview-prepare.ts
+- apps/backend/src/routes/agent/routes-channels.ts
 - apps/backend/src/routes/agent/routes-chat-post.ts
 - apps/backend/src/routes/agent/routes-message-reactions.test.ts
 - apps/backend/src/routes/agent/routes-message-reactions.ts
@@ -1179,6 +1180,10 @@ Inherited files modified for emoji reactions on the phones:
 - apps/ios/nuphos-ios/Views/Chat/ConversationView.swift
 - apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift
 - apps/ios/tests/run.sh
+
+Inherited file modified so the team deletion text says what goes right away:
+
+- apps/desktop/src/views/settings/DangerZone.tsx
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

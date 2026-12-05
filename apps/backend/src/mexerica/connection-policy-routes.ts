@@ -17,7 +17,8 @@ import { answerChatConnect, chatAnswerBody, defaultChatAnswerDeps } from './chat
 import { chatConnectPublisher } from './chat-connect-publisher'
 import { catalogConnectionKey } from './composio-action-parts'
 import { namedViews } from './composio-connection-routes'
-import { composioConnections } from './composio-connections'
+import { closingMigratedStore } from './composio-google-migrated'
+import { visibleCatalogRows } from './composio-google-migration'
 import { reachableCatalogConnection } from './composio-restricted-tools'
 import {
   applicableEffects,
@@ -25,7 +26,6 @@ import {
   connectionRef,
   policyFromWrite,
 } from './connection-policy'
-import { mongoConnectionPolicyStore } from './connection-policy-store'
 import { gmailDisplayNames, gmailGenericEnabled } from './gmail-generic'
 import { migrateGmailBotOf } from './gmail-migration'
 import { queryServerBoundary } from './mcp-query-profile'
@@ -81,11 +81,7 @@ export async function managedConnections(
   const catalog = config.byos.mexericaComposioCatalog
     ? await namedViews(
         userId,
-        await composioConnections()
-          .find({ userId, teamId })
-          .sort({ createdAt: 1, _id: 1 })
-          .toArray()
-          .then((rows) => rows.filter((row) => reachableCatalogConnection(row))),
+        (await visibleCatalogRows(teamId, userId)).filter((row) => reachableCatalogConnection(row)),
         config.byos.mexericaConnectionNames,
       )
     : []
@@ -136,7 +132,7 @@ export async function managedConnections(
 }
 
 export const defaultConnectionPolicyDeps: ConnectionPolicyDeps = {
-  store: mongoConnectionPolicyStore,
+  store: closingMigratedStore,
   role: async (userId, teamId) => (await getTeamMembership(userId, teamId))?.role ?? null,
   ownBot: async (userId, teamId, botId) =>
     isLiveBotOf(await getConversation(botId, userId, teamId), userId, teamId),

@@ -5,9 +5,22 @@ import { mexericaBotStorageConfig } from './mexerica-bot-storage'
 const keys = [
   'MEXERICA_BOT_STORAGE',
   'MEXERICA_BOT_STORAGE_DIR',
+  'MEXERICA_BOT_STORAGE_SHARED',
   'MEXERICA_BOT_STORAGE_MAX_FILE_MB',
   'MEXERICA_BOT_STORAGE_TRASH_DAYS',
   'MEXERICA_BOT_STORAGE_CONCURRENT_UPLOADS',
+  'MEXERICA_BOT_STORAGE_S3',
+  'MEXERICA_BOT_STORAGE_S3_ENDPOINTS',
+  'MEXERICA_BOT_STORAGE_ENCRYPTION_KEY_ID',
+  'MEXERICA_BOT_STORAGE_ENCRYPTION_KEY',
+  'MEXERICA_BOT_STORAGE_MANAGED',
+  'MEXERICA_BOT_STORAGE_MANAGED_ENDPOINT',
+  'MEXERICA_BOT_STORAGE_MANAGED_BUCKET',
+  'MEXERICA_BOT_STORAGE_MANAGED_REGION',
+  'MEXERICA_BOT_STORAGE_MANAGED_ACCESS_KEY_ID',
+  'MEXERICA_BOT_STORAGE_MANAGED_SECRET_ACCESS_KEY',
+  'MEXERICA_BOT_STORAGE_FREE_MB',
+  'MEXERICA_BOT_STORAGE_ALERT_GB',
 ] as const
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 const MiB = 1024 * 1024
@@ -24,10 +37,17 @@ test('bot storage is off and has no folder of its own unless the operator sets o
 
   expect(mexericaBotStorageConfig()).toEqual({
     enabled: false,
+    shared: false,
     dir: '',
     maxFileBytes: 100 * MiB,
     trashDays: 30,
     concurrentUploads: 4,
+    s3: false,
+    s3Endpoints: [],
+    encryptionKeyId: 'v1',
+    managed: null,
+    freeBytes: 1024 * MiB,
+    alertBytes: null,
   })
 })
 
@@ -43,16 +63,64 @@ test('while it is off, a bad value elsewhere never stops the server from startin
 
 test('the operator turns it on, points it at a folder and sets the limits', () => {
   process.env.MEXERICA_BOT_STORAGE = 'true'
+  process.env.MEXERICA_BOT_STORAGE_SHARED = 'true'
   process.env.MEXERICA_BOT_STORAGE_DIR = '/srv/mexerica/storage'
   process.env.MEXERICA_BOT_STORAGE_MAX_FILE_MB = '20'
   process.env.MEXERICA_BOT_STORAGE_TRASH_DAYS = '7'
   process.env.MEXERICA_BOT_STORAGE_CONCURRENT_UPLOADS = '2'
+  process.env.MEXERICA_BOT_STORAGE_S3 = 'true'
+  process.env.MEXERICA_BOT_STORAGE_ENCRYPTION_KEY = 'ab'.repeat(32)
+  process.env.MEXERICA_BOT_STORAGE_S3_ENDPOINTS = 'https://minio.example.test, http://10.0.0.5:9000'
+  process.env.MEXERICA_BOT_STORAGE_ENCRYPTION_KEY_ID = 'k2'
+  process.env.MEXERICA_BOT_STORAGE_FREE_MB = '0'
+  process.env.MEXERICA_BOT_STORAGE_ALERT_GB = '50'
 
   expect(mexericaBotStorageConfig()).toEqual({
     enabled: true,
+    shared: true,
     dir: '/srv/mexerica/storage',
     maxFileBytes: 20 * MiB,
     trashDays: 7,
     concurrentUploads: 2,
+    s3: true,
+    s3Endpoints: ['https://minio.example.test', 'http://10.0.0.5:9000'],
+    encryptionKeyId: 'k2',
+    managed: null,
+    freeBytes: 0,
+    alertBytes: 50 * 1024 * MiB,
+  })
+})
+
+test('a bucket of their own needs the storage itself on and a key to seal the keys', () => {
+  for (const key of keys) delete process.env[key]
+  process.env.MEXERICA_BOT_STORAGE_S3 = 'true'
+  process.env.MEXERICA_BOT_STORAGE_ENCRYPTION_KEY = 'ab'.repeat(32)
+
+  expect(mexericaBotStorageConfig().s3).toBe(false)
+  process.env.MEXERICA_BOT_STORAGE = 'true'
+  delete process.env.MEXERICA_BOT_STORAGE_ENCRYPTION_KEY
+
+  expect(mexericaBotStorageConfig().s3).toBe(false)
+})
+
+test('the operator bucket needs the storage on and every part of its address and keys', () => {
+  for (const key of keys) delete process.env[key]
+  process.env.MEXERICA_BOT_STORAGE_MANAGED = 'true'
+  process.env.MEXERICA_BOT_STORAGE_MANAGED_ENDPOINT = 'https://example.r2.test/ignored'
+  process.env.MEXERICA_BOT_STORAGE_MANAGED_BUCKET = 'arquivos'
+  process.env.MEXERICA_BOT_STORAGE_MANAGED_ACCESS_KEY_ID = 'id'
+
+  expect(mexericaBotStorageConfig().managed).toBeNull()
+  process.env.MEXERICA_BOT_STORAGE = 'true'
+  expect(mexericaBotStorageConfig().managed).toBeNull()
+  process.env.MEXERICA_BOT_STORAGE_MANAGED_SECRET_ACCESS_KEY = 'segredo'
+  expect(mexericaBotStorageConfig().managed).toBeNull()
+  process.env.MEXERICA_BOT_STORAGE_MANAGED_REGION = 'auto'
+  expect(mexericaBotStorageConfig().managed).toEqual({
+    endpoint: 'https://example.r2.test',
+    bucket: 'arquivos',
+    region: 'auto',
+    accessKeyId: 'id',
+    secretAccessKey: 'segredo',
   })
 })

@@ -243,18 +243,20 @@ describe('skill pack notices', () => {
     expect(marked).toEqual([{ id: 'u1', latestCommit: NEW }])
   })
 
-  test('the phone alert goes to iOS devices only, and not without APNs', async () => {
+  test('the phone alert goes to iOS over APNs and to Android over FCM, each only when set up', async () => {
     const sent: string[] = []
     const devices = {
       listForUser: async () => [
         { platform: 'ios', token: 't1', environment: 'production' },
-        { platform: 'android', token: 't2' },
+        { platform: 'android', token: 't2', projectId: 'p1' },
+        { platform: 'android', token: 't3', projectId: 'other' },
       ],
       removeToken: async () => {},
     }
-    const make = (configured: boolean) =>
+    const messages: unknown[] = []
+    const make = (apns: boolean, project: string | null) =>
       createSkillPackPush({
-        credentials: () => (configured ? ({} as never) : null),
+        credentials: () => (apns ? ({} as never) : null),
         send: async (_c, request) => {
           sent.push(request.deviceToken)
 
@@ -262,12 +264,33 @@ describe('skill pack notices', () => {
         },
         devices: devices as never,
         now: () => 0,
+        fcmProject: () => project,
+        sendFcm: async (_project, message) => {
+          messages.push(message)
+          sent.push((message as { message: { token: string } }).message.token)
+
+          return { status: 200, deadToken: false }
+        },
       })
 
-    await make(false)(ALICE, { teamId: TEAM, title: 'Pack', count: 2 })
+    await make(false, null)(ALICE, { teamId: TEAM, title: 'Pack', count: 2 })
     expect(sent).toEqual([])
-    await make(true)(ALICE, { teamId: TEAM, title: 'Pack', count: 2 })
+    await make(true, null)(ALICE, { teamId: TEAM, title: 'Pack', count: 2 })
     expect(sent).toEqual(['t1'])
+    sent.length = 0
+    await make(false, 'p1')(ALICE, { teamId: TEAM, title: 'Pack', count: 2 })
+    expect(sent).toEqual(['t2'])
+    expect(messages[0]).toMatchObject({
+      message: {
+        data: {
+          kind: 'mexerica-skill-pack',
+          teamId: TEAM,
+          accountId: ALICE,
+          pack: 'Pack',
+          count: '2',
+        },
+      },
+    })
     expect(skillPackAlert({ teamId: TEAM, title: 'Pack', count: 1 }).body).toContain('1 skill can')
   })
 })

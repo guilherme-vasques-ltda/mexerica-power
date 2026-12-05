@@ -1,66 +1,45 @@
 // Per-bot storage (MEP-180), announced on /agent/mexerica-storage/capabilities; an old server answers
 // 404. A bot's private space is its owner's alone: nobody else, a team admin included, opens it.
 import { Hono } from 'hono'
-import { z } from 'zod'
 
 import { config } from '@/config'
-import { AppError } from '@/lib/errors'
 
+import { botAccess, groupAccess, teamAccess } from './access'
+import { registerConnectionRoutes } from './connection-routes'
 import { storageContext } from './context'
 import { confirmDeletion, dismissDeletion, openDeletions } from './deletions'
-import {
-  botSpace,
-  createPendingFile,
-  fileInSpace,
-  listFiles,
-  moveFile,
-  publicFile,
-  receiveFile,
-} from './files'
-import {
-  failed,
-  folderOf,
-  json,
-  nameOf,
-  objectUrl,
-  ownBot,
-  parsed,
-  personOnly,
-  unavailable,
-} from './http'
-import { Semaphore } from './semaphore'
-import { storageFiles } from './store'
+import { failed, personOnly, unavailable } from './http'
+import { createBotStorageObjectRoutes as objectRoutes } from './objects'
+import { userUsage } from './quota'
+import { registerSpaceRoutes } from './space-routes'
 import { startBotStorageSweep } from './sweeper'
-import { signStorageTicket, verifyStorageTicket } from './ticket'
-import { deleteForever, restoreFile, trashFile } from './trash'
-import { spaceUsage } from './usage'
 
-import type { BotStorageContext } from './files'
+import type { BotStorageRouteDeps } from './space-routes'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
 import type { AuthVariables } from '@/middleware/auth'
-import type { Context } from 'hono'
+
+export type { BotStorageRouteDeps } from './space-routes'
 
 /** What this server supports, each key present only when on: an old app reads none of them. */
-export function botStorageCapabilities(settings: Pick<MexericaBotStorageSettings, 'enabled'>) {
-  return settings.enabled ? { botStorage: true } : {}
+export function botStorageCapabilities(
+  settings: Pick<MexericaBotStorageSettings, 'enabled'> & {
+    shared?: boolean
+    s3?: boolean
+    managed?: MexericaBotStorageSettings['managed']
+  },
+) {
+  if (!settings.enabled) return {}
+
+  return {
+    botStorage: true,
+    ...(settings.shared ? { botStorageShared: true } : {}),
+    ...(settings.s3 ? { botStorageS3: true } : {}),
+    botStorageQuota: true,
+    // Only a server whose operator set up their own bucket offers the free space in it; a server
+    // run by anyone else never gets those keys, so the apps never show the option there.
+    ...(settings.managed ? { botStorageManaged: true } : {}),
+  }
 }
-
-const uploadBody = z.object({
-  folder: z.string().max(1024),
-  name: z.string().max(1024),
-  size: z.number().int().min(0),
-  contentType: z.string().max(255).optional(),
-})
-const moveBody = z
-  .object({ folder: z.string().max(1024).optional(), name: z.string().max(1024).optional() })
-  .refine((body) => body.folder !== undefined || body.name !== undefined)
-
-export type BotStorageRouteDeps = {
-  settings: () => MexericaBotStorageSettings
-  context: (settings: MexericaBotStorageSettings) => BotStorageContext
-}
-
-const uploads = new Map<number, Semaphore>()
 
 const liveDeps: BotStorageRouteDeps = {
   settings: () => config.mexericaBotStorage,
@@ -69,124 +48,65 @@ const liveDeps: BotStorageRouteDeps = {
 
 /** The signed-in routes, mounted under /agent. */
 export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) {
-  const { settings, context } = { ...liveDeps, ...deps }
+  const { settings, context, connections } = { ...liveDeps, ...deps }
   const app = new Hono<{ Variables: AuthVariables }>()
-  const enabled = () => {
+  const ready = () => {
     const current = settings()
 
     if (!current.enabled) unavailable()
 
     return context(current)
   }
-  const space = async (c: Context<{ Variables: AuthVariables }>) => {
-    const ctx = enabled()
-    const { userId, bot } = await ownBot(c)
+  const shared = () => {
+    if (!settings().shared) unavailable()
 
-    return { ctx, userId, bot, space: await botSpace(bot) }
+    return ready()
   }
 
   app.get('/mexerica-storage/capabilities', (c) => c.json(botStorageCapabilities(settings())))
 
-  app.get('/bots/:sessionId/mexerica-storage/files', async (c) => {
-    const { space: own } = await space(c)
-    const trash = c.req.query('trash') === 'true'
-    const folder = trash ? '' : folderOf(c.req.query('folder') ?? 'recebidos')
+  app.get('/mexerica-storage/usage', async (c) => {
+    const ctx = ready()
+    const userId = c.get('userId')
 
-    return c.json(await listFiles(own, folder, trash))
+    return c.json(await userUsage(userId, (await ctx.limit?.(userId)) ?? null))
   })
 
-  app.get('/bots/:sessionId/mexerica-storage/usage', async (c) => {
-    const { space: own } = await space(c)
+  registerSpaceRoutes(app, '/bots/:sessionId', botAccess, ready)
+  registerSpaceRoutes(app, '/channels/:sessionId', groupAccess, shared)
+  registerSpaceRoutes(app, '/teams/:teamId', teamAccess, shared)
+  registerConnectionRoutes(
+    app,
+    () => {
+      const current = settings()
 
-    return c.json(await spaceUsage(own))
-  })
+      if (!current.s3) unavailable()
 
-  app.post('/bots/:sessionId/mexerica-storage/files', async (c) => {
-    const { ctx, userId, space: own } = await space(c)
-    const body = parsed(uploadBody, await json(c))
-    const file = await createPendingFile(ctx, own, {
-      folder: folderOf(body.folder),
-      name: nameOf(body.name),
-      size: body.size,
-      contentType: body.contentType ?? 'application/octet-stream',
-      origin: { kind: 'upload' },
-      createdBy: { userId },
-    }).catch(failed)
-    const { ticket, expiresAt } = signStorageTicket(file._id, 'put')
-
-    return c.json(
-      {
-        file: publicFile(file),
-        upload: { method: 'PUT', url: objectUrl(ticket), expiresAt: expiresAt.toISOString() },
-      },
-      201,
-    )
-  })
-
-  app.get('/bots/:sessionId/mexerica-storage/files/:fileId/download', async (c) => {
-    const { space: own } = await space(c)
-    const file = await fileInSpace(own, c.req.param('fileId')).catch(failed)
-
-    if (file.state !== 'ready')
-      throw new AppError(409, 'storage_file_unavailable', 'This file is not available')
-    const { ticket, expiresAt } = signStorageTicket(file._id, 'get')
-
-    return c.json({ url: objectUrl(ticket), expiresAt: expiresAt.toISOString() })
-  })
-
-  app.patch('/bots/:sessionId/mexerica-storage/files/:fileId', async (c) => {
-    const { ctx, space: own } = await space(c)
-    const body = parsed(moveBody, await json(c))
-    const file = await fileInSpace(own, c.req.param('fileId')).catch(failed)
-    const moved = await moveFile(ctx, file, {
-      ...(body.folder === undefined ? {} : { folder: folderOf(body.folder) }),
-      ...(body.name === undefined ? {} : { name: nameOf(body.name) }),
-    }).catch(failed)
-
-    return c.json({ file: publicFile(moved) })
-  })
-
-  app.post('/bots/:sessionId/mexerica-storage/files/:fileId/trash', async (c) => {
-    const { ctx, space: own } = await space(c)
-    const file = await fileInSpace(own, c.req.param('fileId')).catch(failed)
-
-    return c.json({ file: publicFile(await trashFile(ctx, file)) })
-  })
-
-  app.post('/bots/:sessionId/mexerica-storage/files/:fileId/restore', async (c) => {
-    const { ctx, space: own } = await space(c)
-    const file = await fileInSpace(own, c.req.param('fileId')).catch(failed)
-
-    return c.json({ file: publicFile(await restoreFile(ctx, file).catch(failed)) })
-  })
-
-  app.delete('/bots/:sessionId/mexerica-storage/files/:fileId', async (c) => {
-    personOnly(c)
-    const { ctx, space: own } = await space(c)
-    const file = await fileInSpace(own, c.req.param('fileId')).catch(failed)
-
-    await deleteForever(ctx, file).catch(failed)
-
-    return c.json({ ok: true })
-  })
+      return current
+    },
+    connections,
+  )
 
   app.get('/bots/:sessionId/mexerica-storage/deletions', async (c) => {
-    const { space: own } = await space(c)
+    ready()
+    const { space } = await botAccess(c)
 
-    return c.json({ deletions: await openDeletions(own) })
+    return c.json({ deletions: await openDeletions(space) })
   })
 
   app.post('/bots/:sessionId/mexerica-storage/deletions/:requestId/confirm', async (c) => {
     personOnly(c)
-    const { ctx, space: own } = await space(c)
+    const ctx = ready()
+    const { space } = await botAccess(c)
 
-    return c.json(await confirmDeletion(ctx, own, c.req.param('requestId')).catch(failed))
+    return c.json(await confirmDeletion(ctx, space, c.req.param('requestId')).catch(failed))
   })
 
   app.post('/bots/:sessionId/mexerica-storage/deletions/:requestId/dismiss', async (c) => {
-    const { space: own } = await space(c)
+    ready()
+    const { space } = await botAccess(c)
 
-    await dismissDeletion(own, c.req.param('requestId')).catch(failed)
+    await dismissDeletion(space, c.req.param('requestId')).catch(failed)
 
     return c.json({ ok: true })
   })
@@ -196,66 +116,10 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
 
 /**
  * The bytes themselves, for the disk provider only: a short signed ticket stands in for the
- * sign-in, so an app or the runtime can put or get one file without a bearer token. Mounted at
- * the root as /mexerica-storage.
+ * sign-in. Mounted at the root as /mexerica-storage.
  */
 export function createBotStorageObjectRoutes(deps: Partial<BotStorageRouteDeps> = {}) {
-  const { settings, context } = { ...liveDeps, ...deps }
-  const app = new Hono()
-
-  app.put('/objects/:ticket', async (c) => {
-    const current = settings()
-
-    if (!current.enabled) unavailable()
-    const ticket = verifyStorageTicket(c.req.param('ticket'), 'put')
-
-    if (!ticket) throw new AppError(403, 'storage_ticket_invalid', 'This link has expired')
-    const body = c.req.raw.body
-
-    if (!body) throw new AppError(400, 'invalid_request', 'Invalid request')
-    let slots = uploads.get(current.concurrentUploads)
-
-    if (!slots) {
-      slots = new Semaphore(current.concurrentUploads)
-      uploads.set(current.concurrentUploads, slots)
-    }
-    const release = slots.tryAcquire()
-
-    if (!release) throw new AppError(503, 'storage_busy', 'Too many uploads at once. Try again.')
-    try {
-      const file = await receiveFile(context(current), ticket.f, body).catch(failed)
-
-      return c.json({ file: publicFile(file) })
-    } finally {
-      release()
-    }
-  })
-
-  app.get('/objects/:ticket', async (c) => {
-    const current = settings()
-
-    if (!current.enabled) unavailable()
-    const ticket = verifyStorageTicket(c.req.param('ticket'), 'get')
-
-    if (!ticket) throw new AppError(403, 'storage_ticket_invalid', 'This link has expired')
-    const file = await storageFiles().findOne({ _id: ticket.f, state: 'ready' })
-    const stored = file && (await context(current).provider.read(file.objectKey))
-
-    if (!file || !stored) throw new AppError(404, 'not_found', 'File not found')
-
-    return new Response(stored.body, {
-      headers: {
-        'Content-Type': 'application/octet-stream',
-        'Content-Length': String(stored.size),
-        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`,
-        'X-Content-Type-Options': 'nosniff',
-        'Content-Security-Policy': "default-src 'none'; sandbox",
-        'Cache-Control': 'private, no-store',
-      },
-    })
-  })
-
-  return app
+  return objectRoutes({ ...liveDeps, ...deps })
 }
 
 startBotStorageSweep()

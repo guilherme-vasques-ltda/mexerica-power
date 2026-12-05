@@ -11,7 +11,8 @@ type Revocation = {
   _id: string
   teamId: string
   userId: string
-  via: DepartureVia
+  /** `migrated_disconnect`: an older Google record whose catalog copy was removed with it. */
+  via: DepartureVia | 'migrated_disconnect'
   attempts: number
   nextAttemptAt: Date
   createdAt: Date

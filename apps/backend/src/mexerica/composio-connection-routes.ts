@@ -20,6 +20,7 @@ import {
 } from './composio-connections'
 import { sweepComposioDepartures } from './composio-departures'
 import { genericKeysEnabled } from './composio-generic-keys'
+import { visibleCatalogRows } from './composio-google-migration'
 import { canonicalPair } from './composio-id-case'
 import { composioNameSource, removeNamed } from './composio-name-source'
 import { bindComposioProject, composioProject } from './composio-project-tools'
@@ -145,10 +146,7 @@ export function createComposioConnectionRoutes(
 
   team.get('/', async (c) => {
     const userId = c.get('userId')
-    const rows = await composioConnections()
-      .find({ teamId: c.get('teamId'), userId })
-      .sort({ createdAt: 1, _id: 1 })
-      .toArray()
+    const rows = await visibleCatalogRows(c.get('teamId'), userId)
 
     return c.json({
       version: 1 as const,

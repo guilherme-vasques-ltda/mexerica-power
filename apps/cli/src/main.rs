@@ -11,6 +11,7 @@ mod config;
 #[path = "../../../brand/local-paths.rs"]
 mod local_paths;
 mod login;
+mod mexerica;
 #[path = "../../../brand/protected-paths.rs"]
 mod protected_paths;
 mod render;
@@ -184,6 +185,35 @@ enum Command {
         #[command(subcommand)]
         command: Option<VoiceCommand>,
     },
+    /// A Bot's files, on servers that offer them: list, space used, download and trash.
+    Files {
+        #[command(subcommand)]
+        command: FilesCommand,
+    },
+}
+
+#[derive(Subcommand)]
+enum FilesCommand {
+    /// List one of BOT's folders (recebidos unless --folder): name, size, date and id.
+    List {
+        bot: String,
+        /// recebidos, gerados (and its subfolders, like gerados/reports), whatsapp, conversas, backups or exportacoes.
+        #[arg(long)]
+        folder: Option<String>,
+    },
+    /// How much space BOT's files take, by folder and trash, and your limit when there is one.
+    Usage { bot: String },
+    /// Save one of BOT's files (its id or name) here, or at --out; never over an existing file.
+    Download {
+        bot: String,
+        file: String,
+        #[arg(long)]
+        out: Option<std::path::PathBuf>,
+    },
+    /// List BOT's trash, or move FILE (its id or name) to it.
+    Trash { bot: String, file: Option<String> },
+    /// Take FILE (its id or name) back out of BOT's trash.
+    Restore { bot: String, file: String },
 }
 
 #[derive(Subcommand)]
@@ -437,6 +467,17 @@ async fn run(args: Args) -> Result<i32> {
             cli::model(&mut ctx, value, effort, session).await.map(|_| 0)
         }
         Some(Command::Stop { session }) => cli::stop(&ctx, &session).await.map(|_| 0),
+        Some(Command::Files { command }) => {
+            use mexerica::files::Op;
+            let (bot, op) = match command {
+                FilesCommand::List { bot, folder } => (bot, Op::List { folder }),
+                FilesCommand::Usage { bot } => (bot, Op::Usage),
+                FilesCommand::Download { bot, file, out } => (bot, Op::Download { file, out }),
+                FilesCommand::Trash { bot, file } => (bot, Op::Trash { file }),
+                FilesCommand::Restore { bot, file } => (bot, Op::Restore { file }),
+            };
+            mexerica::files::command(&ctx, &bot, op).await
+        }
         Some(
             Command::Agent { .. }
             | Command::Login { .. }

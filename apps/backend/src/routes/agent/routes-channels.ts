@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { Hono } from 'hono'
@@ -258,7 +259,13 @@ channelRoutes.post('/conversations/:sessionId/channel-messages', async (c) => {
   const replyTo = await replyQuote(channel, body.replyTo)
 
   if (replyTo) metadata.replyTo = replyTo
-  await postChannelMessage(channel, { id, text, metadata, files: upload ? [upload] : [] })
+  await postChannelMessage(channel, {
+    id,
+    text,
+    metadata,
+    files: upload ? [upload] : [],
+    signedIn: Boolean(c.get('sessionId')),
+  })
   // Speaking in a channel is joining it, as it is anywhere else.
   if (userId !== channel.userId) await addConversationParticipants(channel.sessionId, [userId])
 
