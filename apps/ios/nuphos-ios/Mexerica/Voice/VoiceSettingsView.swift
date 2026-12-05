@@ -42,17 +42,18 @@ struct VoiceSettingsView: View {
             }
 
             if !voice.keys.isEmpty {
-                if let keys {
-                    ForEach(voice.keys, id: \.self) { provider in
-                        keySection(provider, saved: keys.first { $0.provider == provider })
-                    }
-                } else if keysFailed {
+                if keysFailed {
                     Section {
                         Text("Could not load your saved keys.").foregroundStyle(Theme.attention)
                         Button("Try again") { Task { await reload() } }
                     }
                     .listRowBackground(Theme.surface)
-                } else {
+                }
+                if let keys {
+                    ForEach(voice.keys, id: \.self) { provider in
+                        keySection(provider, saved: keys.first { $0.provider == provider })
+                    }
+                } else if !keysFailed {
                     Text("Loading your saved keys…")
                         .foregroundStyle(.secondary)
                         .listRowBackground(Theme.surface)
@@ -78,9 +79,9 @@ struct VoiceSettingsView: View {
                 Text(saved.working ? "Key ending in \(saved.last4)" : "Key ending in \(saved.last4) stopped working")
                     .foregroundStyle(saved.working ? Theme.body : Theme.attention)
                 HStack {
-                    Button("Test") { run { try await VoiceAPI.testKey(provider: provider, token: $0) } }
+                    Button("Test") { run(provider) { try await VoiceAPI.testKey(provider: provider, token: $0) } }
                     Spacer()
-                    Button("Remove", role: .destructive) { run { try await VoiceAPI.removeKey(provider: provider, token: $0) } }
+                    Button("Remove", role: .destructive) { run(provider) { try await VoiceAPI.removeKey(provider: provider, token: $0); return nil } }
                 }
                 .buttonStyle(.borderless)
             } else {
@@ -96,7 +97,7 @@ struct VoiceSettingsView: View {
             Button("Save") {
                 let key = (drafts[provider] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
                 drafts[provider] = nil
-                run { _ = try await VoiceAPI.saveKey(key, provider: provider, token: $0) }
+                run(provider) { try await VoiceAPI.saveKey(key, provider: provider, token: $0) }
             }
             .disabled(busy || (drafts[provider] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             if let page = VoiceKey.keyPages[provider] {
@@ -112,12 +113,16 @@ struct VoiceSettingsView: View {
         .listRowBackground(Theme.surface)
     }
 
-    private func run(_ action: @escaping (String) async throws -> Void) {
+    /// The confirmed answer shows at once, even if reading the list again fails.
+    private func run(_ provider: String, _ action: @escaping (String) async throws -> VoiceKey?) {
         guard let token = session.token, !busy else { return }
         busy = true
         Task {
             defer { busy = false }
-            do { try await action(token) } catch { failure = error.localizedDescription }
+            do {
+                let confirmed = try await action(token)
+                keys = keys.map { $0.filter { $0.provider != provider } + (confirmed.map { [$0] } ?? []) }
+            } catch { failure = error.localizedDescription }
             await reload()
         }
     }
@@ -128,7 +133,7 @@ struct VoiceSettingsView: View {
             keys = fresh
             keysFailed = false
         } else {
-            keysFailed = keys == nil
+            keysFailed = true
         }
         await VoiceOffer.shared.refresh(token: token, consent: session.aiConsentAccepted, force: true)
     }
