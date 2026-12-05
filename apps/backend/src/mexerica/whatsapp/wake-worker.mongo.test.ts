@@ -378,6 +378,23 @@ describe.skipIf(!hasMongo)('WhatsApp wakes with MongoDB', () => {
     expect((await wakeStates().findOne({ _id: bot }))?.lease?.id).toBe('other')
   })
 
+  test('a transcript on its way holds the wake; the messages wait for the next look', async () => {
+    const maria = await contact()
+    const asked: string[] = []
+    let holding = true
+    const holdFor: WakeDeps['holdFor'] = (botId) => {
+      asked.push(botId)
+
+      return Promise.resolve(holding)
+    }
+
+    await message(maria, at(1))
+    expect(await look(2, { holdFor })).toBeNull()
+    expect(asked).toEqual([bot])
+    holding = false
+    expect((await look(3, { holdFor }))?.contactIds).toEqual([maria.toHexString()])
+  })
+
   test('a turn gets the wake and its lease, and the lease is freed only when the turn ends', async () => {
     const maria = await contact()
     let finish = () => {}

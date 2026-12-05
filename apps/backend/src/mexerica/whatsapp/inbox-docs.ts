@@ -8,6 +8,22 @@ import { openSessionValue, SessionKeyError, sealSessionValue } from './session-c
 
 import type { SealedValue, SessionSealKeys } from './session-crypto'
 
+export const TRANSCRIPT_STATES = ['pending', 'done', 'too_long', 'failed', 'off'] as const
+export type TranscriptState = (typeof TRANSCRIPT_STATES)[number]
+
+/** The media of a message, without its bytes: what the bot is told even with no transcript. */
+export type MessageMedia = { type: 'audio' | 'video'; seconds: number }
+
+/** Stored beside `sealed`; the text opens only as the transcript of this very message. */
+export type TranscriptField = {
+  state: TranscriptState
+  language?: string
+  sealed?: SealedValue
+  /** The claim of the queue record that wrote it; a worker with an older claim cannot overwrite. */
+  fence?: number
+  at: Date
+}
+
 /** The inbox's stored shapes and helpers; the reads and writes are in `inbox.ts`. */
 export type InboxIncoming = {
   id: string
@@ -38,6 +54,9 @@ export type MessageView = {
   text: string | null
   senderName: string | null
   at: string
+  /** An audio or video; with its transcript when the owner turned transcription on. */
+  media?: MessageMedia
+  transcript?: { state: TranscriptState; language: string | null; text?: string }
 }
 
 /**
@@ -121,6 +140,8 @@ export type MessageDoc = {
   at: Date
   receivedAt: Date
   wake?: WakeIntent
+  media?: MessageMedia
+  transcript?: TranscriptField
 }
 
 /** Longest text kept from one message; WhatsApp allows more, the bot never needs it. */

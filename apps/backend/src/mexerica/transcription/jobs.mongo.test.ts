@@ -9,6 +9,7 @@ import { rekeyInbox } from '@/mexerica/whatsapp/inbox-life'
 import {
   findTranscriptTarget,
   openTranscript,
+  transcriptView,
   writeTranscript,
 } from '@/mexerica/whatsapp/inbox-transcript'
 import { whatsappNumberCollection } from '@/mexerica/whatsapp/numbers'
@@ -33,6 +34,7 @@ import {
   openJob,
   releaseJob,
   transcriptionJobs,
+  transcriptJustAsked,
 } from './jobs'
 
 import type { NewJob } from './jobs'
@@ -179,6 +181,31 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
       'texto da Maria',
     )
     expect(openTranscript(keys, bot, target!.contactId, 'other', field.transcript)).toBeNull()
+    // The bot's tool and the owner's app read it with the message, the text only once done.
+    const read = async () =>
+      (await inbox.messages(bot, target!.contactId.toHexString()))?.messages.find(
+        (m) => m.text === null && m.media,
+      )
+
+    expect(await read()).toMatchObject({
+      kind: 'other',
+      media: { type: 'audio', seconds: 42 },
+      transcript: { state: 'done', language: 'pt', text: 'texto da Maria' },
+    })
+    const view = (k: typeof keys, doc: Parameters<typeof transcriptView>[3]) =>
+      transcriptView(k, bot, target!.contactId, doc)
+
+    expect(view(sessionSealKeys(NEXT_KEY), stored!)).toEqual({
+      media: { type: 'audio', seconds: 42 },
+      transcript: { state: 'failed', language: null },
+    })
+    expect(
+      view(keys, { waId, media: stored!.media, transcript: { state: 'pending', at: now } }),
+    ).toEqual({
+      media: { type: 'audio', seconds: 42 },
+      transcript: { state: 'pending', language: null },
+    })
+    expect(view(keys, { waId })).toEqual({})
     expect(
       await writeTranscript(
         keys,
@@ -316,4 +343,17 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
       expect(await transcriptionJobs().countDocuments({ teamId: kept.teamId })).toBe(1)
     },
   )
+
+  test.if(mongoEnabled)('a wake waits only for a transcript asked under a minute ago', async () => {
+    const asked = newJob({ botId: `${bot}_wait` })
+
+    expect(await transcriptJustAsked(asked.botId, now)).toBe(false)
+    await enqueueJob(keys, asked, now)
+    expect(await transcriptJustAsked(asked.botId, new Date(now.getTime() + 30_000))).toBe(true)
+    expect(await transcriptJustAsked(asked.botId, new Date(now.getTime() + 61_000))).toBe(false)
+    expect(await transcriptJustAsked(`${bot}_other`, now)).toBe(false)
+    await endBotJobs(asked.botId, ['audio'], 1)
+    expect(await transcriptJustAsked(asked.botId, now)).toBe(false)
+    await transcriptionJobs().deleteMany({ botId: asked.botId })
+  })
 })

@@ -6,6 +6,7 @@ import { findTranscriptTarget, writeTranscript } from '@/mexerica/whatsapp/inbox
 
 import { addTranscriptionBotRoutes } from './bot-routes'
 import { botChoice, botTranscriptionSettings } from './bot-settings'
+import { transcriptJustAsked } from './jobs'
 import { mongoTranscriptionKeyStore } from './key-store'
 import { TRANSCRIPTION_KEY_PROVIDER } from './keys'
 import { mediaOnOpen, resyncBridgeMedia, transcriptionIntake } from './media-sync'
@@ -63,6 +64,16 @@ const RESYNC_MS = 60_000
 let stop: (() => void) | undefined
 
 /** Starts the queue's worker and the bridge resync once; both stay idle while it is off. */
+/**
+ * Whether the bot's wake should wait for a transcript asked for moments ago, so the bot reads the
+ * text and not "pending". A failure never stops the wake.
+ */
+export function transcriptionWakeHold(botId: string, now: Date): Promise<boolean> {
+  if (!settings().enabled) return Promise.resolve(false)
+
+  return transcriptJustAsked(botId, now).catch(() => false)
+}
+
 export function startWhatsappTranscription(wiring: Wiring): void {
   if (stop) return
   const resync = setInterval(() => {

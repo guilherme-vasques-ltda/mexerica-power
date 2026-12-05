@@ -1,27 +1,21 @@
 // The transcript of a received audio or video, kept on the message itself as optional fields that
 // an older server ignores. Written only here, by one update, sealed to the message.
 import { liveInbox, transcriptContext } from './inbox-life'
-import { contactKey, inboxContacts, inboxMessages, open } from './inbox-docs'
+import { contactKey, inboxContacts, inboxMessages, open, TRANSCRIPT_STATES } from './inbox-docs'
 import { sealSessionValue } from './session-crypto'
 
-import type { SealedValue, SessionSealKeys } from './session-crypto'
+import type {
+  MessageDoc,
+  MessageMedia,
+  MessageView,
+  TranscriptField,
+  TranscriptState,
+} from './inbox-docs'
+import type { SessionSealKeys } from './session-crypto'
 import type { ObjectId } from 'mongodb'
 
-export const TRANSCRIPT_STATES = ['pending', 'done', 'too_long', 'failed', 'off'] as const
-export type TranscriptState = (typeof TRANSCRIPT_STATES)[number]
-
-/** The media of a message, without its bytes: what the bot is told even with no transcript. */
-export type MessageMedia = { type: 'audio' | 'video'; seconds: number }
-
-/** Stored beside `sealed`; the text opens only as the transcript of this very message. */
-export type TranscriptField = {
-  state: TranscriptState
-  language?: string
-  sealed?: SealedValue
-  /** The claim of the queue record that wrote it; a worker with an older claim cannot overwrite. */
-  fence?: number
-  at: Date
-}
+export { TRANSCRIPT_STATES }
+export type { MessageMedia, TranscriptField, TranscriptState } from './inbox-docs'
 
 /** A received message, found again by its chat and id in the bot's live inbox. */
 export type TranscriptTarget = {
@@ -125,4 +119,29 @@ export function openTranscript(
     open<{ text?: string }>(keys, transcriptContext(botId, contactId, waId), field?.sealed ?? null)
       ?.text ?? null
   )
+}
+
+/** What a message shows of its media and transcript; nothing for a message without media. */
+export function transcriptView(
+  keys: SessionSealKeys,
+  botId: string,
+  contactId: ObjectId,
+  doc: Pick<MessageDoc, 'waId' | 'media' | 'transcript'>,
+): Pick<MessageView, 'media' | 'transcript'> {
+  if (!doc.media) return {}
+  const media = { type: doc.media.type, seconds: doc.media.seconds }
+  const field = doc.transcript
+
+  if (!field) return { media }
+  const language = field.language ?? null
+
+  if (field.state !== 'done') return { media, transcript: { state: field.state, language } }
+  const text = openTranscript(keys, botId, contactId, doc.waId, field)
+
+  // A text that no longer opens shows as failed, never as an empty transcript.
+  return {
+    media,
+    transcript:
+      text === null ? { state: 'failed', language: null } : { state: 'done', language, text },
+  }
 }

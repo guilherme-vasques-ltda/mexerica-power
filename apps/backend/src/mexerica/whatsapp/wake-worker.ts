@@ -34,6 +34,8 @@ export type WakeDeps = {
   liveInboxId: (botId: string) => Promise<ObjectId | null>
   /** Runs the bot for a recorded wake, under the wake's lease; absent, a wake is only recorded. */
   runTurn?: (batch: WakeBatch, leaseId: string) => Promise<unknown>
+  /** True while the bot should not be woken yet: a transcript it would read is on its way. */
+  holdFor?: (botId: string, now: Date) => Promise<boolean>
   now?: () => Date
   log?: (event: string) => void
 }
@@ -117,6 +119,7 @@ export async function wakeBot(deps: WakeDeps, number: WhatsappNumber): Promise<W
     const { wake, intervalMinutes } = readSettings(fresh.settings)
 
     if (wake === 'interval' && claim.nextWakeAt && claim.nextWakeAt > now) return null
+    if (await deps.holdFor?.(number.botId, now)) return null
     const taken = await reserveWakes(inboxId, claim.leaseId, WAKE_BATCH_LIMIT, now)
 
     reserved = taken.map((m) => m._id)

@@ -6,6 +6,7 @@ import {
   addWhatsappTranscriptionRoutes,
   startWhatsappTranscription,
   transcriptionServiceHooks,
+  transcriptionWakeHold,
 } from '@/mexerica/transcription/whatsapp-wiring'
 
 import { dialBridge } from './bridge-client'
@@ -113,6 +114,7 @@ function wakeWorker(settings: MexericaWhatsappSettings) {
   stopWakes ??= startWakeWorker({
     numbers: mongoNumberStore(),
     liveInboxId: async (botId) => (await liveInbox(keys, botId, false))?.id ?? null,
+    holdFor: transcriptionWakeHold,
     log: (event) => {
       console.info(`[mexerica-whatsapp] ${event}`)
     },

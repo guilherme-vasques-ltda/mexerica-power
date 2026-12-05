@@ -17,6 +17,7 @@ import {
   wakeFields,
 } from './inbox-docs'
 import { cleanRetired, inboxIsLive, liveInbox, rekeyInbox, retireInbox } from './inbox-life'
+import { transcriptView } from './inbox-transcript'
 import { sealSessionValue } from './session-crypto'
 import { maskNumber } from './settings'
 
@@ -224,6 +225,7 @@ export function mongoInbox(keys: () => SessionSealKeys) {
           text: secret?.text ?? null,
           senderName: secret?.senderName ?? null,
           at: doc.at.toISOString(),
+          ...transcriptView(keys(), botId, contact._id, doc),
         }
       })
 
