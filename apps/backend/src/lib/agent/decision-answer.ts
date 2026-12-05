@@ -7,7 +7,7 @@ import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
-import { chatConnectAnswerRefused } from '@/mexerica/chat-connect-publisher'
+import { chatConnectAnswerRefused, releaseSettingsCard } from '@/mexerica/chat-connect-publisher'
 
 import { answered, ownerBotChat, recordInChannel } from './decision-channel-reply'
 import { reopenInputRequest, resolveInputRequest } from './db/pending-decision'
@@ -179,7 +179,7 @@ export async function dismissDecision(args: {
   const { conversation, requestId, actor, teamId, reason } = args
   const request = conversation.inputRequests?.find((entry) => entry.id === requestId)
 
-  if (request?.status !== 'open')
+  if (request?.status !== 'open' || !(await releaseSettingsCard(request)))
     throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
   const asked = await placed(conversation, request)
 

@@ -47,7 +47,9 @@ export type NewProposal = Omit<
 >
 
 /** How long a run may hold its setting before another proposal may take it over. */
-export const RUN_LEASE_MS = 2 * 60 * 1000
+export const RUN_LEASE_MS = 15 * 60 * 1000
+/** How long a decided card stays the server's to close, while its result is told to the Bot. */
+export const PUBLISH_GRACE_MS = 60 * 1000
 
 export type ProposalStore = {
   create(proposal: NewProposal, now: Date, ttlMs: number): Promise<SettingProposal>
@@ -105,6 +107,12 @@ function ensureIndexes() {
 
   return indexes
 }
+
+/** A run in progress, or one just finished whose result the server is still telling the Bot. */
+export const held = (row: Pick<SettingProposal, 'status' | 'finishedAt'> | null, now: Date) =>
+  row?.status === 'executing' ||
+  ((row?.status === 'done' || row?.status === 'failed') &&
+    (row.finishedAt?.getTime() ?? 0) > now.getTime() - PUBLISH_GRACE_MS)
 
 const objectId = (id: string) =>
   ObjectId.isValid(id) && /^[0-9a-f]{24}$/u.test(id) ? new ObjectId(id) : null
@@ -201,7 +209,7 @@ export const mongoProposalStore: ProposalStore = {
 
     if (closed.modifiedCount === 1) return true
 
-    return (await collection().findOne({ _id }))?.status !== 'executing'
+    return !held(await collection().findOne({ _id }), now)
   },
   async finish(id, status, result, now) {
     const _id = objectId(id)

@@ -5,7 +5,7 @@ import { config } from '@/config'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb, db } from '@/lib/db'
 
-import { releaseSettingsCard } from './release'
+import { releaseSettingsCard, releaseSettingsCardById } from './release'
 import { mongoProposalStore as store } from './store'
 
 import type { NuphosTeam } from '@/lib/identity'
@@ -183,6 +183,7 @@ describe.skipIf(!mongoEnabled)('settings changed from the chat, through the real
 
     await store.claim(second, { userId: alice, requestId: 'card-7' }, 'executing', new Date())
     expect(await releaseSettingsCard({ mexericaSettings: { proposalId: second } })).toBe(false)
+    expect(await releaseSettingsCardById(alice, 'card-7')).toBe(false)
     await store.finish(second, 'failed', { status: 0 }, new Date())
   })
 })

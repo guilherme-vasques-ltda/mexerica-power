@@ -58,3 +58,15 @@ test('any other card closes as before', async () => {
   expect(await releaseSettingsCard({ id: 'card-2', options: ['a'] }, store, now)).toBe(true)
   expect(await releaseSettingsCard(card('6b140ad20bb2753991bd2a6e'), store, now)).toBe(true)
 })
+
+test('a decided card stays the server’s while its result is told to the Bot', async () => {
+  const store = memoryProposalStore()
+  const id = await proposal(store)
+
+  await store.claim(id, by, 'executing', now)
+  await store.finish(id, 'done', { status: 200 }, now)
+
+  expect(await releaseSettingsCard(card(id), store, new Date(now.getTime() + 1000))).toBe(false)
+  expect(await releaseSettingsCard(card(id), store, new Date(now.getTime() + 61_000))).toBe(true)
+  expect(store.rows.get(id)?.status).toBe('done')
+})

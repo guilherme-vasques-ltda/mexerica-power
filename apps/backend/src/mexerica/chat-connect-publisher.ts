@@ -1,5 +1,7 @@
 import { releaseSettingsCard } from './chat-settings/release'
 
+export { releaseSettingsCard }
+
 import type { ChatAnswerDeps } from './chat-connect-answer'
 import type { DecisionAnswer } from '@/lib/agent/decision-channel-reply'
 

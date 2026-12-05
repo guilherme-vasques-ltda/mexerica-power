@@ -1,3 +1,5 @@
+import { agentConversations } from '@/lib/agent/db/shared'
+
 import { mongoProposalStore } from './store'
 
 import type { ProposalStore } from './store'
@@ -15,4 +17,15 @@ export async function releaseSettingsCard(
   const proposalId = (card.mexericaSettings as { proposalId?: unknown } | undefined)?.proposalId
 
   return typeof proposalId === 'string' ? await store.release(proposalId, now) : true
+}
+
+/** The same, for a card closed by its id alone: a Bot withdrawing the question it asked. */
+export async function releaseSettingsCardById(userId: string, requestId: string): Promise<boolean> {
+  const conversation = await agentConversations().findOne(
+    { userId, 'inputRequests.id': requestId },
+    { projection: { 'inputRequests.$': 1 } },
+  )
+  const card = conversation?.inputRequests?.[0]
+
+  return card ? await releaseSettingsCard(card) : true
 }

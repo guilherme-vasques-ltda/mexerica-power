@@ -1,6 +1,8 @@
 import { ObjectId } from 'mongodb'
 
 import type { Editable, ResolvedSetting } from './catalog'
+import { held } from './store'
+
 import type { ProposalStore, SettingProposal } from './store'
 
 /** An in-memory proposal store with the Mongo store's single-use rules. */
@@ -75,7 +77,7 @@ export function memoryProposalStore(): ProposalStore & { rows: Map<string, Setti
           finishedAt: now,
         })
 
-      return Promise.resolve(row?.status !== 'executing')
+      return Promise.resolve(!held(row ?? null, now))
     },
     finish: (id, status, result, now) => {
       const row = rows.get(id)

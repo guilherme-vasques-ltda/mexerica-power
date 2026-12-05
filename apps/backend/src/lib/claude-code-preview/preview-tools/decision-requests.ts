@@ -12,6 +12,7 @@ import { queuedAnswers } from '@/lib/agent/pending-queue'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { notifyNudge } from '@/lib/push/notify'
 import { plainText, truncate } from '@/lib/push/turn-outcome'
+import { releaseSettingsCardById } from '@/mexerica/chat-settings/release'
 
 import type { PreviewToolContext } from '../preview-tool-context'
 import type { AiSdkToolLike } from './ai-sdk-adapter'
@@ -70,7 +71,8 @@ const requestFollowUps = {
   },
   withdraw_user_decision: async (ctx: PreviewToolContext, { requestId }: RequestFollowUp) =>
     (await closedNotice(ctx, requestId)) ??
-    ((await withdrawInputRequest(ctx.sessionId, requestOwner(ctx), requestId))
+    ((await releaseSettingsCardById(requestOwner(ctx), requestId)) &&
+    (await withdrawInputRequest(ctx.sessionId, requestOwner(ctx), requestId))
       ? toolResult({ ok: true, requestId, status: 'withdrawn' })
       : toolError(NOT_OPEN)),
   list_user_decisions: async (ctx: PreviewToolContext) => {
