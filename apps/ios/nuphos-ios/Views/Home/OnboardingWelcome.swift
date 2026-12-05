@@ -67,10 +67,13 @@ struct OnboardingWelcome: View {
     let signIn: () -> Void
     let useOwnServer: () -> Void
 
-    /// The mist at the bottom edge of the artwork, so the page continues it.
-    private static let mist = Color(red: 242 / 255, green: 236 / 255, blue: 230 / 255)
+    /// The mist at the bottom edge of the artwork, so the page continues it: warm paper by day, the
+    /// scene's dark brown by night.
+    private static let mist = Color(light: Color(red: 242 / 255, green: 236 / 255, blue: 230 / 255),
+                                    dark: Color(red: 42 / 255, green: 28 / 255, blue: 20 / 255))
     private static let sky = Color(red: 172 / 255, green: 189 / 255, blue: 224 / 255)
-    private static let ink = Color(red: 0.16, green: 0.13, blue: 0.11)
+    private static let ink = Color(light: Color(red: 0.16, green: 0.13, blue: 0.11),
+                                   dark: Color(red: 255 / 255, green: 248 / 255, blue: 238 / 255))
 
     var body: some View {
         GeometryReader { geometry in
@@ -154,8 +157,8 @@ struct OnboardingWelcome: View {
 
     private var actions: some View {
         VStack(spacing: 2) {
-            // The design system's primary button, in this page's fixed ink and paper, as the art
-            // stays light in Dark Mode.
+            // The design system's primary button, in this page's ink and paper, which follow the art
+            // into Dark Mode.
             Button(action: signIn) {
                 Text("Sign in or create an account").frame(maxWidth: .infinity)
             }
@@ -226,7 +229,7 @@ private struct OnboardingLongTable: View {
         }
         .clipped()
         .accessibilityElement()
-        .accessibilityLabel("Mexerica Bots working together along a long stone table")
+        .accessibilityLabel("Mexerica Bots working together along a long wooden table")
         .accessibilityAddTraits(.isImage)
     }
 
@@ -306,15 +309,14 @@ private struct OnboardingLongTable: View {
                      in: CGRect(x: -w / 2, y: -h * seat.rest, width: w, height: h))
         }
 
-        // The table: a smooth pale stone top, then cut stone blocks on the front face.
+        // The table: the felt scene's wooden top, then the planks of the front face.
         let faceTop = tableTop + surface
         let faceHeight = max(40, size.height - faceTop)
         let top = Path(CGRect(x: 0, y: tableTop, width: width, height: surface))
         let face = Path(CGRect(x: 0, y: faceTop, width: width, height: faceHeight))
         var table = canvas
-        table.fill(top, with: .linearGradient(
-            Gradient(colors: [Color(red: 0.93, green: 0.88, blue: 0.81), Color(red: 0.97, green: 0.94, blue: 0.89)]),
-            startPoint: CGPoint(x: 0, y: tableTop), endPoint: CGPoint(x: 0, y: faceTop)))
+        table.fill(top, with: .tiledImage(stone, origin: CGPoint(x: -travel, y: tableTop),
+                                          scale: surface / canvas.resolve(stone).size.height))
         let blocks = canvas.resolve(Image("LongTableFace"))
         table.fill(face, with: .tiledImage(Image("LongTableFace"), origin: CGPoint(x: -travel, y: faceTop),
                                            scale: faceHeight / blocks.size.height))
@@ -323,6 +325,12 @@ private struct OnboardingLongTable: View {
         table.fill(Path(CGRect(x: 0, y: faceTop + 1.5, width: width, height: 10)),
                    with: .linearGradient(Gradient(colors: [.black.opacity(0.12), .black.opacity(0)]),
                                          startPoint: CGPoint(x: 0, y: faceTop + 1.5), endPoint: CGPoint(x: 0, y: faceTop + 11.5)))
+    }
+}
+
+private extension Color {
+    init(light: Color, dark: Color) {
+        self.init(UIColor { $0.userInterfaceStyle == .dark ? UIColor(dark) : UIColor(light) })
     }
 }
 #endif

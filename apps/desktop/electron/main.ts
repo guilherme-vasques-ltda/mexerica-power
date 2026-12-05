@@ -76,6 +76,7 @@ import { initBrowserSessions } from './main/browser-sessions'
 import { initWindowChannels } from './main/window-channels'
 import { installTray } from './main/mexerica/tray.ts'
 import { mexericaAgentChannels } from './mexerica/agent-channels'
+import { mexericaChannels, startSkillPackNotices } from './mexerica/main-channels'
 import { markAppQuitting } from './main/window-session'
 import { focusedAppWindow, restoreWindows, showMainWindow } from './main/windows'
 import * as podExec from './pod-exec'
@@ -223,6 +224,7 @@ app
     nativeTheme.themeSource = readPersistedThemeSource()
     applyAppIcon(readAppIcon())
     void installTray(showMainWindow)
+    startSkillPackNotices()
     // When the OS appearance changes while themeSource follows it ('system'), the
     // renderer's own `matchMedia('prefers-color-scheme')` change event is
     // unreliable in Electron, so forward the native signal to every window. The
@@ -270,6 +272,7 @@ app.on('window-all-closed', () => {
 const channels = {
   ...k8sChannels,
   ...appChannels,
+  ...mexericaChannels,
   ...mexericaAgentChannels,
   ...localTerminalChannels,
   ...teamChannels,

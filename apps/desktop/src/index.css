@@ -1252,6 +1252,16 @@
     background-color: rgb(var(--color-appBg));
   }
 
+  /* Mexerica: the felt illustration beside the sign-in form (its left edge sits 240px right of centre; a percentage offset counts from the free space, hence 390px), only where the window has room for it. */
+  @media (min-width: 1100px) {
+    .login-surface {
+      background-image: url('/mexerica/login/ilustracao-entrada.png');
+      background-repeat: no-repeat;
+      background-size: 300px auto;
+      background-position: left calc(50% + 390px) top 14vh;
+    }
+  }
+
   /* Dark mode stays opaque: the window's vibrancy blurs whatever sits behind
      it, so a light window there (a browser, say) bled through the 25% gap as a
      white glow that came and went with window order. */
