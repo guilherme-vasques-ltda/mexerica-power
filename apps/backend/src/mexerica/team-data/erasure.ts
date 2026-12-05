@@ -36,7 +36,8 @@ async function erase(
   const errors: unknown[] = []
 
   // Two entries can share one eraser (one store over two collections): it runs once.
-  for (const eraser of new Set(erasers)) await eraser(id).catch((error: unknown) => errors.push(error))
+  for (const eraser of new Set(erasers))
+    await eraser(id).catch((error: unknown) => errors.push(error))
   if (errors.length) {
     const row = await receipts().findOneAndUpdate(
       { _id: key },
