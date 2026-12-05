@@ -1,14 +1,16 @@
-; Atualização automática com o instalador assistido: quem já instalou (só para o usuário ou para todos)
-; não escolhe de novo, a janela mostra só o progresso e fecha sozinha, e o app volta a abrir.
+; Atualização automática com o instalador assistido: quem tem uma só instalação (só para o usuário ou para todos)
+; não escolhe de novo (com as duas instaladas ao mesmo tempo, a página de escolha continua aparecendo), a janela mostra só o progresso e fecha sozinha, e o app volta a abrir.
 
 !macro customInstallMode
   ${if} ${isUpdated}
     ${if} $hasPerMachineInstallation == "1"
+    ${andIf} $hasPerUserInstallation == "0"
       StrCpy $isForceMachineInstall "1"
-    ${else}
+    ${elseIf} $hasPerUserInstallation == "1"
+    ${andIf} $hasPerMachineInstallation == "0"
       StrCpy $isForceCurrentInstall "1"
-    ${endif}
-  ${endif}
+    ${endIf}
+  ${endIf}
 !macroend
 
 !macro customInstall
