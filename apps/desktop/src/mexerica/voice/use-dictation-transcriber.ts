@@ -52,27 +52,31 @@ function explained(err: unknown, voice: VoiceCapabilities | null): unknown {
 export function useDictationTranscriber() {
   const user = useCurrentUser()
   const userId = useRef(user?.id)
+  // The account this window was opened for, `<user>@<server>`: a take is sent under it or not at all.
+  const account = useRef<Promise<string | null> | null>(null)
 
   useEffect(() => {
     userId.current = user?.id
+    account.current = user?.id ? window.api.mexericaDictationAccount().catch(() => null) : null
   }, [user?.id])
 
   return useCallback(async (teamId: string, file: Recording, prompt?: string) => {
     const at = userId.current
-    const { voice, keys } = at ? await voiceOffer(at) : { voice: null, keys: undefined }
+    const as = await account.current
+
+    if (!at) return api.voiceTranscribe(teamId, file, prompt)
+    if (!as) throw new Error('Not signed in')
+    const { voice, keys } = await voiceOffer(at)
 
     if (at !== userId.current) throw new Error('The account changed while the take was sent')
-    const id = at
-    const provider = id ? voiceToTextProvider(savedVoiceToText(id), voice, keys) : null
+    const provider = voiceToTextProvider(savedVoiceToText(at), voice, keys)
 
     try {
-      if (provider && id) return await window.api.mexericaTranscribe(id, provider, file, prompt)
-
       // The server's dictation goes out like the person's own: same account, AI sharing notice,
       // no redirect, so a withdrawn consent or a switched account sends nothing.
-      return await (id
-        ? window.api.mexericaTranscribeOnServer(id, teamId, file, prompt)
-        : api.voiceTranscribe(teamId, file, prompt))
+      return await (provider
+        ? window.api.mexericaTranscribe(as, provider, file, prompt)
+        : window.api.mexericaTranscribeOnServer(as, teamId, file, prompt))
     } catch (err) {
       throw explained(err, voice)
     }

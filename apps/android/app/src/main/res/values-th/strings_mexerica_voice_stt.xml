@@ -9,5 +9,5 @@
     <string name="mexerica_voice_stt_audio_invalid">ไม่รองรับรูปแบบไฟล์บันทึกเสียงนี้</string>
     <string name="mexerica_voice_stt_too_large">ไฟล์บันทึกเสียงยาวเกินกว่าจะถอดความได้</string>
     <string name="mexerica_voice_stt_refused">คีย์นี้แปลงเสียงเป็นข้อความกับผู้ให้บริการไม่ได้ เลือกคีย์อื่นใน บัญชี &gt; เสียง</string>
-    <string name="mexerica_voice_stt_dictation_note">เมื่อมีคีย์เสียงที่ใช้งานได้ใน บัญชี &gt; เสียง ไฟล์บันทึกเสียงจะส่งไปยังผู้ให้บริการของคีย์นั้นผ่านเซิร์ฟเวอร์นี้ ซึ่งไม่เก็บอะไรไว้</string>
+    <string name="mexerica_voice_stt_dictation_note">เมื่อการพิมพ์ด้วยเสียงใช้คีย์เสียงจาก บัญชี &gt; เสียง ไฟล์บันทึกเสียงจะส่งไปยังผู้ให้บริการของคีย์นั้นผ่านเซิร์ฟเวอร์นี้ ซึ่งไม่เก็บอะไรไว้</string>
 </resources>

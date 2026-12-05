@@ -9,5 +9,5 @@
     <string name="mexerica_voice_stt_audio_invalid">Ce format d’enregistrement n’est pas pris en charge.</string>
     <string name="mexerica_voice_stt_too_large">L’enregistrement est trop long pour être transcrit.</string>
     <string name="mexerica_voice_stt_refused">Cette clé ne peut pas transcrire la voix chez son fournisseur. Choisissez-en une autre dans Compte &gt; Voix.</string>
-    <string name="mexerica_voice_stt_dictation_note">Avec une clé vocale valide dans Compte &gt; Voix, les enregistrements vont plutôt au fournisseur de cette clé, via ce serveur, qui ne conserve rien.</string>
+    <string name="mexerica_voice_stt_dictation_note">Quand la dictée utilise une clé vocale de Compte &gt; Voix, les enregistrements vont au fournisseur de cette clé, via ce serveur, qui ne conserve rien.</string>
 </resources>

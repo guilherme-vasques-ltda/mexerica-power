@@ -6,7 +6,10 @@ import {
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
+import type { SignedIn } from '../account-request.ts'
+import { voiceTranscribe } from '../atlas/voice.ts'
 import { AccountChangedError } from '../auth-session.ts'
+import { accountOf } from '../main/account-leave-core.ts'
 import { buildAtlasError } from '../atlas/error.ts'
 import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
@@ -22,12 +25,12 @@ type Recording = { filename: string; bytes: Uint8Array; contentType?: string }
  * The recording goes to this server only, never to where it redirects, and is not kept.
  */
 export async function transcribeWithProvider(
-  userId: string,
+  account: string,
   provider: VoiceProvider,
   file: Recording,
   prompt?: string,
 ): Promise<{ text: string; language: string | null }> {
-  return dictate(userId, '/mexerica-voice/transcription', { provider }, file, prompt, true)
+  return dictate(account, '/mexerica-voice/transcription', { provider }, file, prompt, true)
 }
 
 /**
@@ -36,13 +39,24 @@ export async function transcribeWithProvider(
  * Nuphos route reports it.
  */
 export async function transcribeOnServer(
-  userId: string,
+  account: string,
   teamId: string,
   file: Recording,
   prompt?: string,
 ): Promise<{ text: string; language: string | null }> {
+  const current = await signedIn()
+
+  // A plain-HTTP server without voice keeps the Nuphos request as it was; one that offers voice
+  // never gets a recording in the clear, whichever route would carry it.
+  if (!voiceOriginIsSafe(current.api)) {
+    if (accountOf(current) !== account) throw new AccountChangedError()
+    if (await offersVoice(current)) throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
+
+    return voiceTranscribe(teamId, file, prompt)
+  }
+
   return dictate(
-    userId,
+    account,
     `/teams/${encodeURIComponent(teamId)}/voice-transcriptions`,
     {},
     file,
@@ -52,18 +66,18 @@ export async function transcribeOnServer(
 }
 
 async function dictate(
-  userId: string,
+  account: string,
   path: string,
   fields: Record<string, string>,
   file: Recording,
   prompt: string | undefined,
   personal: boolean,
 ): Promise<{ text: string; language: string | null }> {
-  const account = await signedIn()
+  const current = await signedIn()
 
-  // The take was recorded under one account: it never goes out under another.
-  if (!userId || account.userId !== userId) throw new AccountChangedError()
-  if (personal && !voiceOriginIsSafe(account.api))
+  // The take was recorded under one account, user and server: it never goes out under another.
+  if (accountOf(current) !== account) throw new AccountChangedError()
+  if (!voiceOriginIsSafe(current.api))
     throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
   const form = new FormData()
 
@@ -77,23 +91,23 @@ async function dictate(
   let res: Response
 
   try {
-    res = await fetch(`${account.api}${path}`, {
+    res = await fetch(`${current.api}${path}`, {
       method: 'POST',
       headers: {
-        authorization: `Bearer ${account.token}`,
+        authorization: `Bearer ${current.token}`,
         [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
         'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
       },
       body: form,
       redirect: 'error',
       cache: 'no-store',
-      signal: accountSignal(account, 90_000),
+      signal: accountSignal(current, 90_000),
     })
   } catch {
-    stillCurrent(account)
+    stillCurrent(current)
     throw buildAtlasError('Could not reach the server; try again', VOICE_OFFLINE)
   }
-  stillCurrent(account)
+  stillCurrent(current)
   const answer = await readJsonUpTo(res)
 
   if (!res.ok) {
@@ -114,4 +128,30 @@ async function dictate(
     throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
 
   return transcript
+}
+
+/** The account a take is recorded under, `<user>@<server>`, checked again when it is sent. */
+export async function dictationAccount(): Promise<string | null> {
+  return accountOf(await signedIn())
+}
+
+/** Anything but a 404 is a server with voice, including one refusing for consent. */
+async function offersVoice(account: SignedIn): Promise<boolean> {
+  try {
+    const res = await fetch(`${account.api}/mexerica-voice/capabilities`, {
+      headers: {
+        authorization: `Bearer ${account.token}`,
+        [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+      },
+      redirect: 'error',
+      cache: 'no-store',
+      signal: accountSignal(account, 15_000),
+    })
+
+    await res.body?.cancel().catch(() => undefined)
+
+    return res.status !== 404
+  } catch {
+    return true
+  }
 }

@@ -50,17 +50,18 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaSpeak: (requestId: string, provider: string, text: string) =>
       ipcRenderer.invoke('mexerica:speak', requestId, provider, text),
     mexericaTranscribe: (
-      userId: string,
+      account: string,
       provider: string,
       file: { filename: string; bytes: Uint8Array; contentType?: string },
       prompt?: string,
-    ) => ipcRenderer.invoke('mexerica:transcribe', userId, provider, file, prompt),
+    ) => ipcRenderer.invoke('mexerica:transcribe', account, provider, file, prompt),
     mexericaTranscribeOnServer: (
-      userId: string,
+      account: string,
       teamId: string,
       file: { filename: string; bytes: Uint8Array; contentType?: string },
       prompt?: string,
-    ) => ipcRenderer.invoke('mexerica:transcribeOnServer', userId, teamId, file, prompt),
+    ) => ipcRenderer.invoke('mexerica:transcribeOnServer', account, teamId, file, prompt),
+    mexericaDictationAccount: () => ipcRenderer.invoke('mexerica:dictationAccount'),
     mexericaStopSpeaking: (requestId: string) =>
       ipcRenderer.invoke('mexerica:stopSpeaking', requestId),
     mexericaReadingStarted: () => ipcRenderer.invoke('mexerica:readingStarted'),

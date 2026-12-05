@@ -9,5 +9,5 @@
     <string name="mexerica_voice_stt_audio_invalid">この録音形式には対応していません。</string>
     <string name="mexerica_voice_stt_too_large">録音が長すぎて文字起こしできません。</string>
     <string name="mexerica_voice_stt_refused">このキーはプロバイダーで音声をテキストにできません。アカウント &gt; 音声 で別のキーを選んでください。</string>
-    <string name="mexerica_voice_stt_dictation_note">アカウント &gt; 音声 に使える音声キーがあると、録音はこのサーバー経由でそのキーのプロバイダーに送られます。サーバーには何も保存されません。</string>
+    <string name="mexerica_voice_stt_dictation_note">音声入力が アカウント &gt; 音声 の音声キーを使うときは、録音はこのサーバー経由でそのキーのプロバイダーに送られます。サーバーには何も保存されません。</string>
 </resources>

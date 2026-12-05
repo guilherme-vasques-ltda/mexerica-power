@@ -62,7 +62,7 @@ struct DictationProviderNote: View {
 
     var body: some View {
         if VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted)?.stt.isEmpty == false {
-            Text("With a working voice key in Account > Voice, recordings go to that key's provider instead, through this server, which keeps nothing.")
+            Text("When dictation uses a voice key from Account > Voice, recordings go to that key's provider, through this server, which keeps nothing.")
         }
     }
 }

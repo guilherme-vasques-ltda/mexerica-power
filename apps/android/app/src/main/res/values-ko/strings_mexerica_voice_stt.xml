@@ -9,5 +9,5 @@
     <string name="mexerica_voice_stt_audio_invalid">이 녹음 형식은 지원되지 않습니다.</string>
     <string name="mexerica_voice_stt_too_large">녹음이 너무 길어 텍스트로 바꿀 수 없습니다.</string>
     <string name="mexerica_voice_stt_refused">이 키는 제공업체에서 음성을 텍스트로 바꿀 수 없습니다. 계정 &gt; 음성에서 다른 키를 선택하세요.</string>
-    <string name="mexerica_voice_stt_dictation_note">계정 &gt; 음성에 작동하는 음성 키가 있으면 녹음은 이 서버를 거쳐 그 키의 제공업체로 전달되며, 서버에는 아무것도 저장되지 않습니다.</string>
+    <string name="mexerica_voice_stt_dictation_note">받아쓰기가 계정 &gt; 음성의 음성 키를 사용할 때는 녹음이 이 서버를 거쳐 그 키의 제공업체로 전달되며, 서버에는 아무것도 저장되지 않습니다.</string>
 </resources>

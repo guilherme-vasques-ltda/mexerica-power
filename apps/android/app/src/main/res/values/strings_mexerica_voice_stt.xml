@@ -9,5 +9,5 @@
     <string name="mexerica_voice_stt_audio_invalid">This recording format is not supported.</string>
     <string name="mexerica_voice_stt_too_large">The recording is too long to transcribe.</string>
     <string name="mexerica_voice_stt_refused">This key cannot turn voice into text at its provider. Pick another in Account &gt; Voice.</string>
-    <string name="mexerica_voice_stt_dictation_note">With a working voice key in Account &gt; Voice, recordings go to that key\'s provider instead, through this server, which keeps nothing.</string>
+    <string name="mexerica_voice_stt_dictation_note">When dictation uses a voice key from Account &gt; Voice, recordings go to that key\'s provider, through this server, which keeps nothing.</string>
 </resources>
