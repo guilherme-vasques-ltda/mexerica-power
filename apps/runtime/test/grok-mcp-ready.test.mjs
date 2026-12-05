@@ -272,3 +272,17 @@ test('two reopenings in flight hold the prompt until the last is answered', asyn
     { loadDelay: '175' },
   )
 })
+
+test('a reopening without MCP servers holds earlier prompts until it is answered', async () => {
+  await withGrok(
+    undefined,
+    async ({ call }) => {
+      await call('session/new', { cwd: '/workspace', mcpServers: servers })
+      const reply = call('session/prompt', say('one'))
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      await call('session/load', { sessionId: 's1', cwd: '/workspace', mcpServers: [] })
+      assert((await reply).result.after >= 170, `after ${(await reply).result.after} ms`)
+    },
+    { mcpReadyMs: 100, loadDelay: '175' },
+  )
+})

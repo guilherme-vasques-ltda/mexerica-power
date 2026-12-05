@@ -375,11 +375,11 @@ export function runShim({
     const owed = (mcpOwed.get(sessionId) ?? 0) + change
     if (owed) mcpOwed.set(sessionId, owed)
     else mcpOwed.delete(sessionId)
-    if (owed <= 0 && !mcpOpening.has(sessionId)) mcpReleased(sessionId)
+    if (owed <= 0) mcpReleased(sessionId)
   }
   const mcpReleased = (sessionId, opened) => {
     const waiting = mcpWaiting.get(sessionId)
-    if (!waiting || (opened && waiting !== opened)) return
+    if (!waiting || (opened && waiting !== opened) || mcpOpening.has(sessionId)) return
     clearTimeout(waiting.timer)
     mcpWaiting.delete(sessionId)
     for (const prompt of waiting.prompts.splice(0))
@@ -773,8 +773,9 @@ export function runShim({
     if (params.sessionId)
       mcpOpening.set(params.sessionId, (mcpOpening.get(params.sessionId) ?? 0) + 1)
     // Opened again: its prompts wait, with no deadline until the agent answers this opening.
-    if (connects && params.sessionId) {
+    if (connects && params.sessionId)
       mcpOwed.set(params.sessionId, (mcpOwed.get(params.sessionId) ?? 0) + 1)
+    if (params.sessionId && (connects || mcpWaiting.has(params.sessionId))) {
       const waiting = mcpWaiting.get(params.sessionId) ?? { prompts: [] }
       clearTimeout(waiting.timer)
       mcpWaiting.set(params.sessionId, waiting)
