@@ -3,10 +3,11 @@ import { useState } from 'react'
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
 import { InputGroup, InputGroupInput } from '../../components/ui/input-group'
+import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
 import { isQueryCatalogCard } from './contract'
-import { useCatalogServices, useStartCatalogConnection } from './use-catalog'
+import { useCatalogServicePages, useStartCatalogConnection } from './use-catalog'
 
 import type { CatalogAuthState, CatalogService } from './contract'
 
@@ -47,12 +48,12 @@ export function CatalogPicker({
   onClose: () => void
 }) {
   const [search, setSearch] = useState('')
-  const [cursors, setCursors] = useState<string[]>([])
-  const cursor = cursors.at(-1)
-  const services = useCatalogServices(teamId, search.trim(), cursor)
+  const services = useCatalogServicePages(teamId, search.trim())
   const start = useStartCatalogConnection(teamId)
-  const page = services.data
-  const visible = page?.items.filter((service) => !isQueryCatalogCard(service.slug))
+  const visible = services.data?.pages
+    .flatMap((page) => page.items)
+    .filter((service) => !isQueryCatalogCard(service.slug))
+  const needsPreparation = visible?.some((service) => service.authState !== 'composio_managed')
 
   return (
     <Modal open={open} title={t('Add from the catalog')} onClose={onClose}>
@@ -63,10 +64,7 @@ export function CatalogPicker({
             placeholder={t('Search services')}
             maxLength={120}
             value={search}
-            onChange={(event) => {
-              setSearch(event.target.value)
-              setCursors([])
-            }}
+            onChange={(event) => setSearch(event.target.value)}
           />
         </InputGroup>
         <p className="text-[12px] text-secondary">
@@ -104,26 +102,30 @@ export function CatalogPicker({
             </div>
           ))}
         </div>
-        <div className="flex justify-between gap-2">
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={cursors.length === 0}
-            onClick={() => setCursors(cursors.slice(0, -1))}
-          >
-            {t('Previous')}
-          </Button>
-          <Button
-            type="button"
-            variant="secondary"
-            size="sm"
-            disabled={!page?.nextCursor}
-            onClick={() => page?.nextCursor && setCursors([...cursors, page.nextCursor])}
-          >
-            {t('Next')}
-          </Button>
-        </div>
+        {needsPreparation && (
+          <p className="text-[12px] text-secondary">
+            {t(
+              'Services that need your own key or a one-time setup by whoever runs this server cannot be connected yet.',
+            )}
+          </p>
+        )}
+        {services.hasNextPage && (
+          <div className="flex justify-center">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={services.isFetchingNextPage}
+              onClick={() =>
+                void services.fetchNextPage().then(({ error }) => {
+                  if (error) toast.apiError(t('Could not load more services'), error)
+                })
+              }
+            >
+              {t('Show more')}
+            </Button>
+          </div>
+        )}
       </div>
     </Modal>
   )
