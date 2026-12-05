@@ -1,6 +1,204 @@
 {
   "sourceLanguage" : "en",
   "strings" : {
+    "NSCalendarsFullAccessUsageDescription" : {
+      "comment" : "Permission prompt for device apps (Mexerica)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mexerica lets the bots you allow read your calendar and add or change events, while the app is open."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica permite que los bots que autorices lean tu calendario y creen o cambien eventos mientras la app está abierta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica permet aux bots que vous autorisez de lire votre calendrier et d’ajouter ou modifier des événements, tant que l’app est ouverte."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica mengizinkan bot yang Anda setujui membaca kalender serta menambah atau mengubah acara selama aplikasi terbuka."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica は、アプリが開いている間、許可したボットにカレンダーの読み取りと予定の追加・変更を許可します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica는 앱이 열려 있는 동안 허용한 봇이 캘린더를 읽고 일정을 추가하거나 변경할 수 있게 합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica deixa os bots que você autorizar lerem sua agenda e criarem ou mudarem eventos, enquanto o app está aberto."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica ให้บอทที่คุณอนุญาตอ่านปฏิทินและเพิ่มหรือแก้ไขกิจกรรมได้ขณะที่แอปเปิดอยู่"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在应用打开时，Mexerica 让你允许的机器人读取你的日历并添加或更改日程。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 App 開啟時，Mexerica 讓你允許的機器人讀取你的行事曆並新增或更改行程。"
+          }
+        }
+      }
+    },
+    "NSContactsUsageDescription" : {
+      "comment" : "Permission prompt for device apps (Mexerica)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mexerica lets the bots you allow look up a contact you ask about. Your contacts are never changed."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica permite que los bots que autorices busquen un contacto que pidas. Tus contactos nunca se cambian."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica permet aux bots que vous autorisez de rechercher un contact que vous demandez. Vos contacts ne sont jamais modifiés."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica mengizinkan bot yang Anda setujui mencari kontak yang Anda minta. Kontak Anda tidak pernah diubah."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica は、許可したボットが依頼された連絡先を検索できるようにします。連絡先が変更されることはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica는 허용한 봇이 요청한 연락처를 찾을 수 있게 합니다. 연락처는 절대 변경되지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica deixa os bots que você autorizar procurarem um contato que você pedir. Seus contatos nunca são alterados."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica ให้บอทที่คุณอนุญาตค้นหารายชื่อที่คุณขอได้ รายชื่อของคุณจะไม่ถูกแก้ไข"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica 让你允许的机器人查找你要求的联系人。你的联系人永远不会被更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica 讓你允許的機器人查找你要求的聯絡人。你的聯絡人永遠不會被更改。"
+          }
+        }
+      }
+    },
+    "NSLocationWhenInUseUsageDescription" : {
+      "comment" : "Permission prompt for device apps (Mexerica)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "When you approve a bot’s request, Mexerica reads your approximate location once. It never tracks you."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando apruebas la solicitud de un bot, Mexerica lee tu ubicación aproximada una vez. Nunca te rastrea."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand vous approuvez la demande d’un bot, Mexerica lit votre position approximative une fois. Il ne vous suit jamais."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saat Anda menyetujui permintaan bot, Mexerica membaca perkiraan lokasi Anda sekali. Mexerica tidak pernah melacak Anda."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ボットの依頼を承認すると、Mexerica はおおよその現在地を一度だけ読み取ります。追跡することはありません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "봇의 요청을 승인하면 Mexerica가 대략적인 위치를 한 번 읽습니다. 위치를 추적하지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando você aprova o pedido de um bot, o Mexerica lê sua localização aproximada uma vez. Ele nunca rastreia você."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อคุณอนุมัติคำขอของบอท Mexerica จะอ่านตำแหน่งโดยประมาณของคุณหนึ่งครั้ง และจะไม่ติดตามคุณ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当你批准机器人的请求时，Mexerica 会读取一次你的大致位置。它从不追踪你。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當你核准機器人的請求時，Mexerica 會讀取一次你的大概位置。它從不追蹤你。"
+          }
+        }
+      }
+    },
     "NSMicrophoneUsageDescription" : {
       "comment" : "Legal text",
       "extractionState" : "extracted_with_value",
@@ -45,6 +243,72 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mexerica 會將你選擇從 Agent 分享的圖片與影片儲存到你的照片圖庫。"
+          }
+        }
+      }
+    },
+    "NSRemindersFullAccessUsageDescription" : {
+      "comment" : "Permission prompt for device apps (Mexerica)",
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "new",
+            "value" : "Mexerica lets the bots you allow read your reminders and add or change them, while the app is open."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica permite que los bots que autorices lean tus recordatorios y los creen o cambien mientras la app está abierta."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica permet aux bots que vous autorisez de lire vos rappels et d’en ajouter ou modifier, tant que l’app est ouverte."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica mengizinkan bot yang Anda setujui membaca pengingat serta menambah atau mengubahnya selama aplikasi terbuka."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica は、アプリが開いている間、許可したボットにリマインダーの読み取りと追加・変更を許可します。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica는 앱이 열려 있는 동안 허용한 봇이 미리 알림을 읽고 추가하거나 변경할 수 있게 합니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O Mexerica deixa os bots que você autorizar lerem seus lembretes e criarem ou mudarem lembretes, enquanto o app está aberto."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mexerica ให้บอทที่คุณอนุญาตอ่านการเตือนความจำและเพิ่มหรือแก้ไขได้ขณะที่แอปเปิดอยู่"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在应用打开时，Mexerica 让你允许的机器人读取你的提醒事项并添加或更改。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 App 開啟時，Mexerica 讓你允許的機器人讀取你的提醒事項並新增或更改。"
           }
         }
       }

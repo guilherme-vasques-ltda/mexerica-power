@@ -4,6 +4,10 @@
 // the turn runs too long, the turn is cancelled and its credential stops working. A runtime that
 // does not say it is that image, with permission relay, gets no credential and no prompt.
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
+import {
+  isAllowedRemoteOpenAbUrl,
+  isClusterInternalUrl,
+} from '@/lib/claude-code-preview/runtime-backend-url'
 
 import { WHATSAPP_TOOLS } from './bot-tools'
 import { mintTurnCredential } from './turn-credential'
@@ -28,6 +32,23 @@ type TurnClient = Pick<
 
 /** The mark the claude-code-whatsapp image adds to the adapter version openab reports. */
 export const WHATSAPP_RUNTIME_MARK = '+mexerica-whatsapp'
+
+/**
+ * The turn's two hops carry its keys: the runtime's over wss://, or ws:// on a cluster-internal
+ * host; the turn MCP's over https://, or http:// on a cluster-internal host.
+ */
+export function turnTransportOk(runtimeUrl: string, mcpUrl: string): boolean {
+  try {
+    const { protocol } = new URL(mcpUrl)
+
+    return (
+      isAllowedRemoteOpenAbUrl(runtimeUrl) &&
+      (protocol === 'https:' || (protocol === 'http:' && isClusterInternalUrl(mcpUrl)))
+    )
+  } catch {
+    return false
+  }
+}
 
 /** The runtime said, on initialize, that it is the restricted image and relays permissions. */
 export function restrictedRuntime(init: Record<string, unknown>): boolean {

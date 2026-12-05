@@ -1,0 +1,49 @@
+version: 2.0
+
+automatedReviewActive: true
+reviewCadence:
+  type: 'automatic'
+runOnDraft: false
+pullRequestApprovalActive: false
+isRequestChangesActive: false
+showStatusFeedback: true
+
+ignorePaths:
+  - '**/*.lock'
+  - 'bun.lock'
+  - 'pnpm-lock.yaml'
+  - 'package-lock.json'
+  - 'yarn.lock'
+  - 'openwiki/**'
+  - '**/locales/**'
+  - '**/*.min.*'
+  - '**/dist/**'
+  - '**/build/**'
+  - '**/node_modules/**'
+  - 'assets/**'
+  - 'brand/assets/**'
+  - '**/*.json'
+  - '**/*.png'
+  - '**/*.jpg'
+  - '**/*.jpeg'
+  - '**/*.gif'
+  - '**/*.webp'
+  - '**/*.ico'
+  - '**/*.svg'
+  - '**/*.woff'
+  - '**/*.woff2'
+  - '**/*.ttf'
+  - '**/*.otf'
+  - '**/*.zip'
+  - '**/*.tar'
+  - '**/*.tgz'
+  - '**/*.gz'
+
+reviewOptions:
+  bug: true
+  performance: true
+  security: true
+  business_logic: true
+  repoInstructionsEnabled: true
+suggestionControl:
+  severityLevelFilter: 'medium'

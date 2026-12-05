@@ -34,10 +34,10 @@ channel (see [Electron architecture](electron-architecture.md#ipc)).
 
 Two main-process families back them:
 
-| Family | Where | Talks to |
-| --- | --- | --- |
-| Kubernetes | `electron/k8s/`, `electron/pod-exec/`, `channels-k8s.ts` | the cluster API directly, with kubeconfigs from disk or fetched from Nuphos |
-| Backend-mediated ("atlas") | `electron/atlas/*.ts` | the Nuphos backend's per-provider routes, which hold the team's bindings and credentials |
+| Family                     | Where                                                    | Talks to                                                                                 |
+| -------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Kubernetes                 | `electron/k8s/`, `electron/pod-exec/`, `channels-k8s.ts` | the cluster API directly, with kubeconfigs from disk or fetched from Nuphos              |
+| Backend-mediated ("atlas") | `electron/atlas/*.ts`                                    | the Nuphos backend's per-provider routes, which hold the team's bindings and credentials |
 
 ## Kubernetes
 

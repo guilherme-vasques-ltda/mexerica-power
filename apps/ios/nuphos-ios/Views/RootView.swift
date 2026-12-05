@@ -58,6 +58,8 @@ struct RootView: View {
         #if os(iOS) && !NUPHOS_SHARE_EXTENSION
         // A request that needs a recent code waits on this sheet (StepUp.swift).
         .onAppear { stepUp.present = presentStepUp }
+        // Mexerica: answers device app calls while open (Mexerica/DeviceApps).
+        .mexericaDeviceApps()
         #endif
     }
 

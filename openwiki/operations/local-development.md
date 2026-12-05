@@ -44,6 +44,7 @@ build installs the pinned toolchain).
 ## What it starts
 
 <!-- openwiki: mermaid parse failed and this diagram was converted to a text fence so it does not break rendering. Fix the diagram source and restore the mermaid fence. Parser error: Heuristic: an unescaped angle bracket inside a label breaks rendering; rephrase the label. -->
+
 ```text
 flowchart TB
   subgraph Shared["Shared by every checkout (docker compose project nuphos-dev)"]
@@ -122,16 +123,16 @@ uncommitted changes alone. An e2e harness must attach to the CDP port
 
 From the root `package.json` (`scripts/dev-stack-cli.ts`):
 
-| Command | Purpose |
-| --- | --- |
-| `bun run dev` | start everything for this checkout |
-| `bun run dev:stop` | stop the shared stack (volumes kept) |
-| `bun run dev:reset` | wipe the shared stack and its volumes |
-| `bun run dev:logs [service]` | follow compose logs |
-| `bun run dev:ps` | list stack containers |
-| `bun run dev:login` | sign the dev runtime in |
-| `bun run dev:runtime-password` | print the dev runtime's console password |
-| `bun run dev:instances [rm <name>]` | list or remove instances |
+| Command                             | Purpose                                  |
+| ----------------------------------- | ---------------------------------------- |
+| `bun run dev`                       | start everything for this checkout       |
+| `bun run dev:stop`                  | stop the shared stack (volumes kept)     |
+| `bun run dev:reset`                 | wipe the shared stack and its volumes    |
+| `bun run dev:logs [service]`        | follow compose logs                      |
+| `bun run dev:ps`                    | list stack containers                    |
+| `bun run dev:login`                 | sign the dev runtime in                  |
+| `bun run dev:runtime-password`      | print the dev runtime's console password |
+| `bun run dev:instances [rm <name>]` | list or remove instances                 |
 
 The launcher scripts have their own tests (`scripts/dev-*.test.ts`) run by the
 root `bun run test` and a dedicated CI job. For the scripted end-to-end suite
