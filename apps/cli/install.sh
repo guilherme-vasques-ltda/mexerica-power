@@ -12,8 +12,15 @@
 # and `v<version>/` holds its files. NUPHOS_DOWNLOAD_URL points at a mirror of one
 # release's files instead, NUPHOS_VERSION=X.Y.Z pins a version, NUPHOS_INSTALL_DIR
 # changes where it goes (default ~/.local/share/mexerica/bin), and
-# NUPHOS_LATEST_URL names another place that answers the newest version, such as
-# a backend's /cli/latest. The installer does not modify PATH.
+# NUPHOS_LATEST_URL names another place that answers the newest version. The
+# installer does not modify PATH.
+#
+# Wherever the files come from, the newest version and each archive's checksum
+# must carry a valid signature by the Mexerica release key built in below
+# (`<file>.sig`, checked with OpenSSL 1.1.1 or later, or `<file>.sshsig`, checked
+# with ssh-keygen where OpenSSL lacks ed25519). Nothing unsigned is installed.
+# NUPHOS_ARCHIVE installs a local release archive the caller has already checked,
+# as `mexerica update` does after checking it the same way.
 # `nuphos`, the command's old name, is installed beside it as the same file
 # and keeps working for now.
 set -eu
@@ -26,6 +33,45 @@ JOIN=${NUPHOS_JOIN_TOKEN:-}
 fail() {
   echo "mexerica install: $*" >&2
   exit 1
+}
+
+# The public half of the Mexerica release key.
+RELEASE_KEY_PEM='-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAiN5D/AbC+Naup838PgMN0bnkoY038wXjff6fi+89zxw=
+-----END PUBLIC KEY-----'
+RELEASE_KEY_SSH='ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIjeQ/wGwvjWrqfN/D4DDdG55KGNN/MF433+n4vvPc8c'
+
+# Only HTTPS (or a local file:// mirror), and no redirects: every file is read
+# from exactly the address named.
+fetch() {
+  curl -fsS --proto '=https,file' --max-redirs 0 "$@"
+}
+
+# The same versions `mexerica update` accepts: three numeric parts.
+stable_version() {
+  case "$1" in
+    '' | *[!0-9.]* | .* | *. | *..*) return 1 ;;
+  esac
+  [ "$(printf '%s' "$1" | tr -cd . | wc -c | tr -d ' ')" = 2 ]
+}
+
+# verified FILE URL: whether FILE, read from URL, carries the release signature.
+verified() {
+  if openssl version 2>/dev/null | grep -Eq '^OpenSSL (1\.1\.1|[3-9])'; then
+    fetch "$2.sig" -o "$1.sig" 2>/dev/null || return 1
+    printf '%s\n' "$RELEASE_KEY_PEM" >"$tmp/release.pem"
+    openssl base64 -d -A -in "$1.sig" -out "$1.sig.bin" 2>/dev/null &&
+      openssl pkeyutl -verify -pubin -inkey "$tmp/release.pem" -rawin -in "$1" \
+        -sigfile "$1.sig.bin" >/dev/null 2>&1
+  elif command -v ssh-keygen >/dev/null 2>&1 &&
+    ! ssh-keygen -Y verify 2>&1 | grep -Eqi 'illegal|unknown|invalid'; then
+    fetch "$2.sshsig" -o "$1.sshsig" 2>/dev/null || return 1
+    printf 'mexerica-release %s\n' "$RELEASE_KEY_SSH" >"$tmp/release.allowed"
+    ssh-keygen -Y verify -f "$tmp/release.allowed" -I mexerica-release -n mexerica-release \
+      -s "$1.sshsig" <"$1" >/dev/null 2>&1
+  else
+    fail "checking the release signature needs OpenSSL 1.1.1 or later, or OpenSSH 8.1 or later"
+  fi
 }
 
 # The usage message names no argument, so a misplaced token is never printed.
@@ -55,29 +101,35 @@ tmp=$(mktemp -d)
 staged=
 trap 'rm -rf "$tmp"; if [ -n "$staged" ]; then rm -f "$staged"; fi' EXIT
 
-if [ -z "$VERSION" ]; then
-  latest=${NUPHOS_LATEST_URL:-$downloads/latest}
-  VERSION=$(curl -fsS "$latest" 2>"$tmp/latest.err") ||
-    fail "could not look up the newest version at $latest: $(cat "$tmp/latest.err")
-Set NUPHOS_VERSION=X.Y.Z to install a known version."
-  case "$VERSION" in
-    [0-9]*.[0-9]*.[0-9]*) ;;
-    *) fail "unexpected answer from $latest: $VERSION" ;;
-  esac
-fi
-
-base=${NUPHOS_DOWNLOAD_URL:-$downloads/v$VERSION}
 asset="nuphos-$target.tar.gz"
-echo "Installing mexerica $VERSION ($target) into $DIR"
-curl -fsSL "$base/$asset" -o "$tmp/$asset" || fail "could not download $base/$asset"
-curl -fsSL "$base/$asset.sha256" -o "$tmp/$asset.sha256" || fail "could not download the checksum"
-expected=$(cut -d ' ' -f 1 "$tmp/$asset.sha256")
-if command -v sha256sum >/dev/null 2>&1; then
-  actual=$(sha256sum "$tmp/$asset" | cut -d ' ' -f 1)
+if [ -n "${NUPHOS_ARCHIVE:-}" ]; then
+  stable_version "$VERSION" || fail "set NUPHOS_VERSION=X.Y.Z to install a local archive"
+  cp "$NUPHOS_ARCHIVE" "$tmp/$asset" || fail "could not read $NUPHOS_ARCHIVE"
 else
-  actual=$(shasum -a 256 "$tmp/$asset" | cut -d ' ' -f 1)
+  if [ -z "$VERSION" ]; then
+    latest=${NUPHOS_LATEST_URL:-$downloads/latest}
+    fetch "$latest" -o "$tmp/latest" 2>"$tmp/latest.err" ||
+      fail "could not look up the newest version at $latest: $(cat "$tmp/latest.err")
+Set NUPHOS_VERSION=X.Y.Z to install a known version."
+    verified "$tmp/latest" "$latest" || fail "the newest version at $latest is not signed by Mexerica"
+    VERSION=$(tr -d '\n' <"$tmp/latest")
+  fi
+  stable_version "$VERSION" || fail "unexpected version: $VERSION"
+  base=${NUPHOS_DOWNLOAD_URL:-$downloads/v$VERSION}
+  echo "Downloading mexerica $VERSION ($target)"
+  fetch "$base/$asset.sha256" -o "$tmp/$asset.sha256" || fail "could not download the checksum"
+  verified "$tmp/$asset.sha256" "$base/$asset.sha256" ||
+    fail "the checksum of $asset is not signed by Mexerica"
+  fetch "$base/$asset" -o "$tmp/$asset" || fail "could not download $base/$asset"
+  expected=$(cut -d ' ' -f 1 "$tmp/$asset.sha256")
+  if command -v sha256sum >/dev/null 2>&1; then
+    actual=$(sha256sum "$tmp/$asset" | cut -d ' ' -f 1)
+  else
+    actual=$(shasum -a 256 "$tmp/$asset" | cut -d ' ' -f 1)
+  fi
+  [ "$expected" = "$actual" ] || fail "checksum mismatch for $asset"
 fi
-[ "$expected" = "$actual" ] || fail "checksum mismatch for $asset"
+echo "Installing mexerica $VERSION ($target) into $DIR"
 
 # A release carries the CLI as `mexerica`; older ones only as `nuphos`.
 tar -xzf "$tmp/$asset" -C "$tmp" mexerica 2>/dev/null || tar -xzf "$tmp/$asset" -C "$tmp" nuphos ||

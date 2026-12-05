@@ -35,14 +35,18 @@ pub fn join_token(arg: Option<&str>) -> Result<Option<String>> {
 
 /// Where the host keeps this computer's identity and credential; the host gets it as `NUPHOS_AGENT_HOME`.
 pub(crate) fn agent_home() -> Result<PathBuf> {
-    let dir = std::env::var_os("NUPHOS_AGENT_HOME").filter(|path| !path.is_empty())
-        .map(PathBuf::from).unwrap_or_else(|| crate::local_paths::data_root().join("agent"));
+    let dir = std::env::var_os("NUPHOS_AGENT_HOME")
+        .filter(|path| !path.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| crate::local_paths::data_root().join("agent"));
     mexerica_path(&dir, "NUPHOS_AGENT_HOME")
 }
 
 fn runtime_override() -> Result<Option<PathBuf>> {
-    std::env::var_os("NUPHOS_LOCAL_RUNTIME_DIR").filter(|path| !path.is_empty())
-        .map(|path| mexerica_path(Path::new(&path), "NUPHOS_LOCAL_RUNTIME_DIR")).transpose()
+    std::env::var_os("NUPHOS_LOCAL_RUNTIME_DIR")
+        .filter(|path| !path.is_empty())
+        .map(|path| mexerica_path(Path::new(&path), "NUPHOS_LOCAL_RUNTIME_DIR"))
+        .transpose()
 }
 
 fn runtime_host(runtime: &Path) -> Result<PathBuf> {
@@ -63,7 +67,8 @@ pub fn validate_paths() -> Result<()> {
 /// Whether an earlier `--join` left this computer a credential. The host checks
 /// it is still valid; this only decides whether to sign in first.
 pub fn joined() -> bool {
-    agent_home().and_then(|dir| mexerica_path(&dir.join("device-credential.json"), "NUPHOS_AGENT_HOME"))
+    agent_home()
+        .and_then(|dir| mexerica_path(&dir.join("device-credential.json"), "NUPHOS_AGENT_HOME"))
         .is_ok_and(|file| file.is_file())
 }
 

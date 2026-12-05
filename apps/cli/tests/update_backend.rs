@@ -19,7 +19,9 @@ fn update_asks_the_download_site_for_the_release_not_the_backend() {
                 let len = stream.read(&mut bytes).unwrap();
                 let request = String::from_utf8_lossy(&bytes[..len]).to_string();
                 // Refuse the tunnel: nothing leaves this machine and no installer runs.
-                stream.write_all(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").unwrap();
+                stream
+                    .write_all(b"HTTP/1.1 502 Bad Gateway\r\nContent-Length: 0\r\nConnection: close\r\n\r\n")
+                    .unwrap();
                 return request;
             }
             assert!(Instant::now() < deadline, "update made no request");

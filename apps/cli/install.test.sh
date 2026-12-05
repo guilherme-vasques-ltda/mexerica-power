@@ -3,7 +3,9 @@
 # Runs install.sh against fake local releases: a new one that carries `mexerica`
 # and an old one that only carries `nuphos`. Either way the private directory
 # gets both names as regular files, the profile is left alone, and running it
-# again updates in place.
+# again updates in place. The releases are signed with a test key, built into a
+# copy of install.sh in place of the release key; unsigned or altered ones are
+# refused.
 set -eu
 
 here=$(cd "$(dirname "$0")" && pwd)
@@ -25,6 +27,47 @@ fail() {
   exit 1
 }
 
+# The test key, in both forms install.sh checks: OpenSSL (.sig) and ssh-keygen (.sshsig).
+openssl_ed25519=
+if openssl version 2>/dev/null | grep -Eq '^OpenSSL (1\.1\.1|[3-9])'; then
+  openssl_ed25519=1
+  openssl genpkey -algorithm ed25519 -out "$work/key.pem" 2>/dev/null
+  pem=$(openssl pkey -in "$work/key.pem" -pubout)
+else
+  pem=unused
+fi
+ssh-keygen -q -t ed25519 -N '' -C test -f "$work/sshkey"
+ssh_line=$(cut -d ' ' -f 1,2 "$work/sshkey.pub")
+awk -v pem="$pem" -v ssh="$ssh_line" '
+  /^RELEASE_KEY_PEM=/ { print "RELEASE_KEY_PEM=\047" pem "\047"; skip = 1; next }
+  skip && /^-----END PUBLIC KEY-----/ { skip = 0; next }
+  skip { next }
+  /^RELEASE_KEY_SSH=/ { print "RELEASE_KEY_SSH=\047" ssh "\047"; next }
+  { print }
+' "$here/install.sh" >"$work/install.sh"
+grep -q "$ssh_line" "$work/install.sh" || fail "the test key did not replace the release key"
+install_sh="$work/install.sh"
+
+# sign FILE: writes FILE.sig and FILE.sshsig with the test key.
+sign() {
+  if [ -n "$openssl_ed25519" ]; then
+    openssl pkeyutl -sign -inkey "$work/key.pem" -rawin -in "$1" -out "$1.bin"
+    openssl base64 -A -in "$1.bin" >"$1.sig"
+    rm -f "$1.bin"
+  fi
+  ssh-keygen -q -Y sign -f "$work/sshkey" -n mexerica-release <"$1" >"$1.sshsig" 2>/dev/null
+  [ -s "$1.sshsig" ] || fail "could not sign $1"
+}
+
+checksum() {
+  if command -v sha256sum >/dev/null 2>&1; then
+    sha256sum "$1/$asset" >"$1/$asset.sha256"
+  else
+    shasum -a 256 "$1/$asset" >"$1/$asset.sha256"
+  fi
+  sign "$1/$asset.sha256"
+}
+
 # release NAME: a release whose archive carries the CLI under NAME.
 release() {
   dir="$work/release-$1"
@@ -32,11 +75,7 @@ release() {
   printf '#!/bin/sh\necho "%s 0.0.0"\n' "$1" >"$work/src-$1/$1"
   chmod 755 "$work/src-$1/$1"
   tar -czf "$dir/$asset" -C "$work/src-$1" "$1"
-  if command -v sha256sum >/dev/null 2>&1; then
-    sha256sum "$dir/$asset" >"$dir/$asset.sha256"
-  else
-    shasum -a 256 "$dir/$asset" >"$dir/$asset.sha256"
-  fi
+  checksum "$dir"
 }
 
 # check NAME: installs the release carrying NAME twice into a fresh home.
@@ -46,7 +85,7 @@ check() {
   for _ in 1 2; do
     env -i HOME="$home" PATH=/usr/bin:/bin SHELL="$(command -v bash)" \
       NUPHOS_VERSION=0.0.0 NUPHOS_DOWNLOAD_URL="file://$work/release-$1" \
-      sh "$here/install.sh" >/dev/null 2>&1 || fail "install.sh failed for a release with $1"
+      sh "$install_sh" >/dev/null 2>&1 || fail "install.sh failed for a release with $1"
   done
   bin="$home/.local/share/mexerica/bin"
   for name in mexerica nuphos; do
@@ -73,7 +112,7 @@ printf '#!/bin/sh\necho "other 9.9.9"\n' >"$dir/nuphos"
 chmod 755 "$dir/nuphos"
 env -i HOME="$home" PATH=/usr/bin:/bin NUPHOS_INSTALL_DIR="$dir" \
   NUPHOS_VERSION=0.0.0 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" \
-  sh "$here/install.sh" >/dev/null 2>&1 || fail "install.sh failed for an explicit directory"
+  sh "$install_sh" >/dev/null 2>&1 || fail "install.sh failed for an explicit directory"
 [ "$("$dir/nuphos")" = "other 9.9.9" ] || fail "install.sh replaced another product's nuphos"
 [ "$("$dir/mexerica")" = "mexerica 0.0.0" ] || fail "install.sh did not install mexerica beside it"
 echo "ok: an explicit directory keeps another product's nuphos"
@@ -81,14 +120,10 @@ echo "ok: an explicit directory keeps another product's nuphos"
 cp "$dir/mexerica" "$dir/nuphos"
 printf '#!/bin/sh\necho "mexerica 0.0.1"\n' >"$work/src-mexerica/mexerica"
 tar -czf "$work/release-mexerica/$asset" -C "$work/src-mexerica" mexerica
-if command -v sha256sum >/dev/null 2>&1; then
-  sha256sum "$work/release-mexerica/$asset" >"$work/release-mexerica/$asset.sha256"
-else
-  shasum -a 256 "$work/release-mexerica/$asset" >"$work/release-mexerica/$asset.sha256"
-fi
+checksum "$work/release-mexerica"
 env -i HOME="$home" PATH=/usr/bin:/bin NUPHOS_INSTALL_DIR="$dir" \
   NUPHOS_VERSION=0.0.0 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" \
-  sh "$here/install.sh" >/dev/null 2>&1 || fail "install.sh failed to update an explicit directory"
+  sh "$install_sh" >/dev/null 2>&1 || fail "install.sh failed to update an explicit directory"
 [ "$("$dir/nuphos")" = "mexerica 0.0.1" ] || fail "install.sh did not update its own nuphos copy"
 echo "ok: an explicit directory updates the nuphos copy it installed"
 
@@ -101,7 +136,83 @@ printf '#!/bin/sh\necho "nuphos 0.0.0-old"\n' >"$dir/nuphos"
 chmod 755 "$dir/nuphos"
 env -i HOME="$home" PATH=/usr/bin:/bin NUPHOS_INSTALL_DIR="$dir" MEXERICA_INSTALL_ALIAS=1 \
   NUPHOS_VERSION=0.0.0 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" \
-  sh "$here/install.sh" >/dev/null 2>&1 || fail "install.sh failed to update a Box"
+  sh "$install_sh" >/dev/null 2>&1 || fail "install.sh failed to update a Box"
 [ "$("$dir/nuphos")" = "mexerica 0.0.1" ] || fail "a Box kept starting its old nuphos"
 [ "$("$dir/mexerica")" = "mexerica 0.0.1" ] || fail "a Box did not get mexerica"
 echo "ok: a Box updates the nuphos its host starts"
+
+# install HOME [VAR=VALUE...]: runs the test install.sh into HOME's private directory.
+install() {
+  target_home=$1
+  shift
+  env -i HOME="$target_home" PATH="${shim:-}/usr/bin:/bin" "$@" sh "$install_sh" >"$work/out" 2>&1
+}
+
+# Where OpenSSL lacks ed25519 (macOS ships LibreSSL), ssh-keygen checks the signature.
+mkdir -p "$work/shim"
+printf '#!/bin/sh\necho "LibreSSL 3.3.6"\nexit 1\n' >"$work/shim/openssl"
+chmod 755 "$work/shim/openssl"
+shim="$work/shim:"
+install "$(mktemp -d "$work/home.XXXXXX")" NUPHOS_VERSION=0.0.0 \
+  NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" ||
+  fail "install.sh did not check the signature with ssh-keygen: $(cat "$work/out")"
+shim=
+echo "ok: without ed25519 in OpenSSL, ssh-keygen checks the signature"
+
+# The newest version is read only with a valid signature.
+latest="$work/site/latest"
+mkdir -p "$work/site"
+printf '0.0.0\n' >"$latest"
+sign "$latest"
+install "$(mktemp -d "$work/home.XXXXXX")" NUPHOS_LATEST_URL="file://$latest" \
+  NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" ||
+  fail "install.sh refused a signed newest version: $(cat "$work/out")"
+printf '0.0.9\n' >"$latest"
+install "$(mktemp -d "$work/home.XXXXXX")" NUPHOS_LATEST_URL="file://$latest" \
+  NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" &&
+  fail "install.sh accepted a newest version changed after signing"
+grep -q "not signed by Mexerica" "$work/out" || fail "unexpected refusal: $(cat "$work/out")"
+for version in '0.0.0.1' '0.0.0; echo' '1..2' '0.0.0suffix'; do
+  printf '%s\n' "$version" >"$latest"
+  sign "$latest"
+  install "$(mktemp -d "$work/home.XXXXXX")" NUPHOS_LATEST_URL="file://$latest" \
+    NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" &&
+    fail "install.sh accepted the version $version"
+done
+echo "ok: the newest version is read only when signed and of the form X.Y.Z"
+
+# A checksum without a signature, or one by another key, installs nothing.
+home=$(mktemp -d "$work/home.XXXXXX")
+rm "$work/release-mexerica/$asset.sha256.sig" "$work/release-mexerica/$asset.sha256.sshsig"
+install "$home" NUPHOS_VERSION=0.0.0 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" &&
+  fail "install.sh installed a release whose checksum is unsigned"
+ssh-keygen -q -t ed25519 -N '' -C other -f "$work/other"
+ssh-keygen -q -Y sign -f "$work/other" -n mexerica-release <"$work/release-mexerica/$asset.sha256" \
+  >"$work/release-mexerica/$asset.sha256.sshsig" 2>/dev/null
+if [ -n "$openssl_ed25519" ]; then
+  openssl genpkey -algorithm ed25519 -out "$work/other.pem" 2>/dev/null
+  openssl pkeyutl -sign -inkey "$work/other.pem" -rawin \
+    -in "$work/release-mexerica/$asset.sha256" -out "$work/other.bin"
+  openssl base64 -A -in "$work/other.bin" >"$work/release-mexerica/$asset.sha256.sig"
+fi
+install "$home" NUPHOS_VERSION=0.0.0 NUPHOS_DOWNLOAD_URL="file://$work/release-mexerica" &&
+  fail "install.sh installed a release signed by another key"
+grep -q "checksum of $asset is not signed by Mexerica" "$work/out" ||
+  fail "unexpected refusal: $(cat "$work/out")"
+[ ! -e "$home/.local/share/mexerica/bin/mexerica" ] || fail "a refused release left a CLI behind"
+echo "ok: a checksum unsigned or signed by another key installs nothing"
+
+# A local archive the caller has already checked, as `mexerica update` passes it.
+home=$(mktemp -d "$work/home.XXXXXX")
+install "$home" NUPHOS_VERSION=0.0.1 NUPHOS_ARCHIVE="$work/release-mexerica/$asset" ||
+  fail "install.sh did not install a local archive: $(cat "$work/out")"
+[ "$("$home/.local/share/mexerica/bin/mexerica")" = "mexerica 0.0.1" ] ||
+  fail "the local archive was not installed"
+echo "ok: a local archive installs without a download"
+
+# Plain HTTP is refused before anything is read.
+install "$(mktemp -d "$work/home.XXXXXX")" NUPHOS_VERSION=0.0.0 \
+  NUPHOS_DOWNLOAD_URL="http://127.0.0.1:9/release" &&
+  fail "install.sh read a release over plain HTTP"
+grep -q "could not download" "$work/out" || fail "unexpected answer: $(cat "$work/out")"
+echo "ok: plain HTTP is refused"
