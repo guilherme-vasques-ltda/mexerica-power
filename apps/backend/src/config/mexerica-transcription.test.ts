@@ -11,6 +11,7 @@ const keys = [
   'MEXERICA_TRANSCRIPTION_MAX_FILE_MB',
   'MEXERICA_TRANSCRIPTION_ALERT_HOURS',
   'MEXERICA_TRANSCRIPTION_API_URL',
+  'NODE_ENV',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
 
@@ -85,14 +86,35 @@ describe('mexericaTranscriptionConfig', () => {
     })
   })
 
-  test('a malformed price fails at boot', () => {
+  test('production always talks to the provider over TLS, whatever the override says', () => {
     clear()
-    process.env.MEXERICA_TRANSCRIPTION = 'true'
-    process.env.MEXERICA_TRANSCRIPTION_MANAGED_KEY = 'key'
-    process.env.MEXERICA_TRANSCRIPTION_OVERAGE_USD_PER_HOUR = 'cheap'
+    process.env.NODE_ENV = 'production'
+    process.env.MEXERICA_TRANSCRIPTION_API_URL = 'http://127.0.0.1:9'
 
-    expect(() => mexericaTranscriptionConfig()).toThrow(
+    expect(mexericaTranscriptionConfig().apiUrl).toBe('https://api.mamutecloud.com')
+  })
+
+  test('a malformed value fails at boot naming the setting, never echoing what was typed', () => {
+    const pasted = 'mamute-secret-pasted-in-the-wrong-field'
+
+    for (const key of [
       'MEXERICA_TRANSCRIPTION_OVERAGE_USD_PER_HOUR',
-    )
+      'MEXERICA_TRANSCRIPTION_FREE_MINUTES',
+      'MEXERICA_TRANSCRIPTION_ALERT_HOURS',
+    ]) {
+      clear()
+      process.env.MEXERICA_TRANSCRIPTION = 'true'
+      process.env.MEXERICA_TRANSCRIPTION_MANAGED_KEY = 'key'
+      process.env[key] = pasted
+      let message = ''
+
+      try {
+        mexericaTranscriptionConfig()
+      } catch (error) {
+        message = (error as Error).message
+      }
+      expect(message).toContain(key)
+      expect(message).not.toContain(pasted)
+    }
   })
 })
