@@ -90,7 +90,7 @@ function containsWord(text: string, word: string): boolean {
 
 /**
  * A label the call brought with it, unless it shows an identifier (the tool's own name, an
- * `mcp__` name, a word joined by underscores, or the tool's underscored name inside a sentence):
+ * `mcp__` name, a word joined by underscores, or the tool's name as a whole word in a sentence):
  * then the app's own label for the tool.
  */
 export function shownToolLabel(label: string, toolName: string): string
@@ -104,7 +104,7 @@ export function shownToolLabel(label: string | null | undefined, toolName: unkno
     text === toolName ||
     lower.includes('mcp__') ||
     (IDENTIFIER.test(text) && text.includes('_')) ||
-    (name.includes('_') && containsWord(lower, name))
+    (name !== '' && containsWord(lower, name))
 
   return identifier ? mexericaToolLabel(typeof toolName === 'string' ? toolName : '') : label
 }

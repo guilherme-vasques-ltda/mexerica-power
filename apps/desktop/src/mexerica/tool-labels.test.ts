@@ -50,6 +50,9 @@ test('a label that is only an identifier is replaced, a real sentence is kept', 
   assert.equal(shownToolLabel('render_chart', 'something'), 'Using a tool')
   assert.equal(shownToolLabel('Restarting the deployment', 'bash'), 'Restarting the deployment')
   assert.equal(shownToolLabel('Executando local_exec', 'local_exec'), 'Running a command')
+  for (const name of ['WebFetch', 'TodoWrite', 'MultiEdit']) {
+    assert.doesNotMatch(shownToolLabel(`Executando ${name}`, name), new RegExp(name, 'u'), name)
+  }
   assert.equal(shownToolLabel('Abrindo Render_Chart.', 'render_chart'), 'Using a tool')
   assert.equal(shownToolLabel('Editing config_file.ts', 'Edit'), 'Editing config_file.ts')
   assert.equal(
