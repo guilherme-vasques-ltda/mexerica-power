@@ -84,6 +84,7 @@ enum SkillPacksContractTests {
         guard let preview = SkillPacks.preview(data(json)) else { return check(false, "a preview is read") }
         check(preview.commitSha == commitA && preview.reviewId == "r1", "commit and review are read")
         check(!preview.licenseMatches && preview.licenseSpdx == "MIT", "a license that no longer matches is flagged")
+        check(preview.licenseText == "…", "the source's license text is kept to show next to the warning")
         check(preview.truncated, "a truncated list is flagged")
         check(preview.skills[1].problem == "too_large", "a problem is read as the code of { code, message }, for the app to word")
         check(preview.skills[0].executables == ["run.sh"], "executables are read")
@@ -98,6 +99,8 @@ enum SkillPacksContractTests {
 
         let old = SkillPacks.preview(data(json.replacingOccurrences(of: #""reviewId":"r1","#, with: "")))
         check(old?.reviewId == nil, "an older server sends no review")
+        let bare = SkillPacks.preview(data(json.replacingOccurrences(of: #""text":"…","#, with: "")))
+        check(bare?.licenseText == nil, "a server that sends no license text leaves it out")
         check(encoded(SkillPacks.installRequest(old!, selected: ["one"])!)["reviewId"] == nil, "without a review the body leaves it out")
 
         let many = (0..<60).map { #"{"name":"s\#($0)","path":"skills/eng/s\#($0)","problem":null}"# }.joined(separator: ",")

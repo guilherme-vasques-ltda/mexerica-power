@@ -21,6 +21,15 @@ struct SkillPackInstallStep: View {
                     Text("The license in the source no longer matches \(preview.licenseSpdx). Review it before installing.")
                         .font(.system(size: 13))
                         .foregroundStyle(Theme.attention)
+                    if let text = preview.licenseText, !text.isEmpty {
+                        DisclosureGroup("License text") {
+                            Text(verbatim: text)
+                                .font(.system(size: 11).monospaced())
+                                .foregroundStyle(Theme.body)
+                                .textSelection(.enabled)
+                        }
+                        .font(.system(size: 13))
+                    }
                 }
                 if preview.truncated {
                     Text("This pack has more skills than can be shown here.")

@@ -60,6 +60,8 @@ struct SkillPackPreview: Equatable, Sendable {
     /// The review this preview stands for; the install must name it. An older server sends none.
     let reviewId: String?
     let licenseSpdx: String
+    /// The license file at this commit, as the server read it; shown when it no longer matches.
+    let licenseText: String?
     let licenseMatches: Bool
     let skills: [SkillPackCandidate]
     let truncated: Bool
@@ -167,6 +169,7 @@ enum SkillPacks {
                 executables: strings(skill["executables"]))
         }
         return SkillPackPreview(pack: pack, commitSha: commit, reviewId: json["reviewId"] as? String, licenseSpdx: spdx,
+                                licenseText: licenseJSON["text"] as? String,
                                 licenseMatches: licenseJSON["matches"] as? Bool ?? true,
                                 skills: skills, truncated: json["truncated"] as? Bool ?? false)
     }

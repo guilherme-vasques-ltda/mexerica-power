@@ -25,7 +25,7 @@ struct SkillPacksSheet: View {
         self.token = token
         self.teamId = teamId
         self.canEditTeam = canEditTeam
-        _scope = State(initialValue: canEditTeam ? .team : .personal)
+        _scope = State(initialValue: .team)
     }
 
     private static var locale: String { Bundle.main.preferredLocalizations.first ?? "en" }
@@ -89,13 +89,11 @@ struct SkillPacksSheet: View {
     private var list: some View {
         List {
             Section {
-                if canEditTeam {
-                    Picker("Skills for", selection: $scope) {
-                        Text("Team").tag(SkillPackScope.team)
-                        Text("Personal").tag(SkillPackScope.personal)
-                    }
-                    .pickerStyle(.segmented)
+                Picker("Skills for", selection: $scope) {
+                    Text("Team").tag(SkillPackScope.team)
+                    Text("Personal").tag(SkillPackScope.personal)
                 }
+                .pickerStyle(.segmented)
                 Text("Skills are downloaded from the official repository when you install them, at the version shown. Nothing runs during the install.")
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.muted)
@@ -151,12 +149,13 @@ struct SkillPacksSheet: View {
                     .foregroundStyle(Theme.attention)
             }
             HStack(spacing: 8) {
-                Button("Choose skills") { preview(pack) }
-                if !pack.installed.isEmpty {
-                    Button("Check for updates") { checkUpdates(pack) }
-                    if pack.canRemove {
-                        Button("Remove", role: .destructive) { removing = pack }
-                    }
+                // A team viewer sees the team's packs; installing and updating them is for editors.
+                if scope == .personal || canEditTeam {
+                    Button("Choose skills") { preview(pack) }
+                    if !pack.installed.isEmpty { Button("Check for updates") { checkUpdates(pack) } }
+                }
+                if !pack.installed.isEmpty, pack.canRemove {
+                    Button("Remove", role: .destructive) { removing = pack }
                 }
             }
             .buttonStyle(.bordered)
