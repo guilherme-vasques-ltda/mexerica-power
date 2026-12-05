@@ -43,7 +43,8 @@ export function UpdatesSection() {
   const state = useUpdaterState()
   const [version, setVersion] = useState('')
   const progress = state.kind === 'downloading' ? updateProgress(state) : null
-  const installerUrl = state.kind === 'ready' ? state.installerUrl : null
+  const installerUrl =
+    state.kind === 'ready' || state.kind === 'error' ? (state.installerUrl ?? null) : null
   const [autoInstall, setAutoInstall] = useState<boolean | null>(null)
   // A restart stops Bots and tasks on this computer, so ask first, as the sidebar does.
   const [asking, setAsking] = useState(false)
@@ -89,13 +90,23 @@ export function UpdatesSection() {
             </div>
           ) : (
             state.kind !== 'downloading' && (
-              <Button
-                variant="secondary"
-                disabled={state.kind === 'checking'}
-                onClick={() => void api.updaterCheck()}
-              >
-                {t('Check for updates')}
-              </Button>
+              <div className="flex shrink-0 gap-2">
+                {installerUrl && (
+                  <Button
+                    variant="secondary"
+                    onClick={() => void api.appOpenExternal(installerUrl)}
+                  >
+                    {t('Download installer')}
+                  </Button>
+                )}
+                <Button
+                  variant="secondary"
+                  disabled={state.kind === 'checking'}
+                  onClick={() => void api.updaterCheck()}
+                >
+                  {t('Check for updates')}
+                </Button>
+              </div>
             )
           )}
         </div>
