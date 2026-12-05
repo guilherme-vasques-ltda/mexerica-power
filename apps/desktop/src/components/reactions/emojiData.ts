@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { Locale } from '../../i18n'
 import type { EmojiData, EmojiDataResolver } from 'frimousse'
 
@@ -52,6 +53,14 @@ const LOADERS: Record<Locale, { locale: string; load: Loader }> = {
       Promise.all([
         import('emojibase-data/fr/data.json'),
         import('emojibase-data/fr/messages.json'),
+      ]),
+  },
+  'pt-BR': {
+    locale: 'pt',
+    load: () =>
+      Promise.all([
+        import('emojibase-data/pt/data.json'),
+        import('emojibase-data/pt/messages.json'),
       ]),
   },
   ja: {
