@@ -118,17 +118,32 @@ export async function credentialInTime(
 }
 
 /**
- * For an install registering again with its own secret: near or past the deadline it gets a new
- * one and the old one stops working; `lost` when another registration changed it first. Null keeps
- * the secret, giving it a deadline if it had none.
+ * Whether the secret that made a request is still the install's and still within its deadline:
+ * a rotation or the deadline passing while a request waits ends it.
+ */
+export function sameCredential(
+  install: DeviceAppInstallation | null,
+  credentialHash: string,
+  now: Date,
+): boolean {
+  return install?.credentialHash === credentialHash && credentialState(install, now) !== 'expired'
+}
+
+/**
+ * For an install registering again with its own secret: near the deadline, while it still works,
+ * it gets a new one and the old one stops working; `lost` when another registration changed it
+ * first. Past the deadline it is never renewed (`expired`): the iPhone must register as a new
+ * install, with none of the old one's grants. Null keeps the secret, giving it a deadline if it
+ * had none.
  */
 export async function renewCredential(
   store: DeviceAppInstallationStore,
   install: DeviceAppInstallation,
   now: Date,
-): Promise<RegisteredInstallation | 'lost' | null> {
+): Promise<RegisteredInstallation | 'lost' | 'expired' | null> {
   const state = credentialState(install, now)
 
+  if (state === 'expired') return 'expired'
   if (state === 'unset' || state === 'valid') {
     await credentialInTime(store, install, now)
 

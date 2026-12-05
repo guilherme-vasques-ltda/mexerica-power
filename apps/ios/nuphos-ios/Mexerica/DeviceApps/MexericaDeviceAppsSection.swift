@@ -23,14 +23,25 @@ final class MexericaDeviceAppsScreen {
 
     private var token: String?
 
+    /// Reads what the server offers, on opening and each time the app comes back to the front. When
+    /// the server stops offering device apps, the rows, their state and iOS's button all go away.
     func load(token: String?, teamId: String) async {
         self.token = token
-        guard let token, !teamId.isEmpty,
-              let data = try? await AgentChatAPI.send(
-                  "GET", MexericaDeviceAppsWire.capabilitiesPath, token: token, body: Optional<Int>.none, timeout: 15)
-        else { offers = []; return }
-        offers = Model.offers(data)
-        guard !offers.isEmpty else { return }
+        let data: Data?
+        if let token, !teamId.isEmpty {
+            data = try? await AgentChatAPI.send(
+                "GET", MexericaDeviceAppsWire.capabilitiesPath, token: token, body: Optional<Int>.none, timeout: 15)
+        } else {
+            data = nil
+        }
+        offers = data.map(Model.offers) ?? []
+        guard let token, !offers.isEmpty else {
+            bots = []
+            grants = []
+            system = [:]
+            busy = nil
+            return
+        }
         let page = try? await NuphosAPI.conversations(token: token, teamId: teamId, limit: 100, bots: true)
         bots = (page?.conversations ?? []).filter { $0.isBot && $0.isOwner != false }
         if !bots.contains(where: { $0.sessionId == botId }) { botId = bots.first?.sessionId ?? "" }
@@ -74,6 +85,7 @@ final class MexericaDeviceAppsScreen {
 
     /// iOS's prompt, only from the button and only with the app active.
     func ask(_ app: String, active: Bool) async {
+        guard offers.contains(where: { $0.app == app }) else { return }
         guard active, UIApplication.shared.applicationState == .active else {
             failure = String(localized: "Open Mexerica and try again")
             return
@@ -165,7 +177,8 @@ struct MexericaDeviceAppsSection: View {
     }
 }
 
-/// Loads the section, and reads it again each time the app comes back to the front.
+/// Loads the section, and reads it all again, what the server offers included, each time the app
+/// comes back to the front.
 private struct MexericaDeviceAppsScreenLink: ViewModifier {
     let screen: MexericaDeviceAppsScreen
     let teamId: String
@@ -177,7 +190,7 @@ private struct MexericaDeviceAppsScreenLink: ViewModifier {
         content
             .task(id: teamId) { await screen.load(token: auth.token, teamId: teamId) }
             .onChange(of: phase) { _, now in
-                if now == .active { Task { await screen.revalidate() } }
+                if now == .active { Task { await screen.load(token: auth.token, teamId: teamId) } }
             }
             .alert(
                 screen.failure ?? "",

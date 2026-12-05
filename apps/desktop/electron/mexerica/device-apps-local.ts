@@ -3,17 +3,28 @@
 // None of it is reachable from a bot's call, which goes through the tunnel's stream.
 import { BrowserWindow, shell } from 'electron'
 
+import { showAppDialog } from '../app-dialog.ts'
+import { readDeviceIdentity } from '../main/device-identity.ts'
+import { t } from '../main/i18n.ts'
 import {
   deviceAppsBundleRoot,
   readDeviceAppsAccess,
   requestDeviceAppAccess,
 } from '../main/mexerica/device-apps/index.ts'
-import { readDeviceIdentity } from '../main/device-identity.ts'
 
-import type { AccessApp } from '../main/mexerica/device-apps/index.ts'
+import { readDeviceAppsCapabilities } from './device-apps.ts'
+
 import type { ThisMac } from '../../src/mexerica/device-apps/contract.ts'
+import type { AccessApp } from '../main/mexerica/device-apps/index.ts'
 
 const ASKABLE: ReadonlySet<string> = new Set(['calendar', 'reminders', 'contacts', 'notes'])
+
+const APP_NAMES: Record<AccessApp, () => string> = {
+  calendar: () => t('Calendar|deviceApp'),
+  reminders: () => t('Reminders|deviceApp'),
+  contacts: () => t('Contacts|deviceApp'),
+  notes: () => t('Notes|deviceApp'),
+}
 
 /** macOS's privacy panes, one per app; Notes is an Automation permission. */
 export const SETTINGS_PANES: Record<AccessApp, string> = {
@@ -30,6 +41,10 @@ export type LocalDeps = {
   requestAccess: typeof requestDeviceAppAccess
   /** Whether the window that asked is the one in front. */
   inFront: (sender: unknown) => boolean
+  /** The apps the server offers on a Mac right now. */
+  offered: () => Promise<readonly string[]>
+  /** The main process's own question, which no page or renderer can answer. */
+  confirm: (sender: unknown, app: AccessApp) => Promise<boolean>
   openExternal: (url: string) => Promise<void>
   platform: () => NodeJS.Platform
 }
@@ -43,6 +58,23 @@ const liveDeps: LocalDeps = {
     const win = BrowserWindow.fromWebContents(sender as Electron.WebContents)
 
     return Boolean(win?.isFocused() && win.isVisible())
+  },
+  offered: async () =>
+    (await readDeviceAppsCapabilities()).apps
+      .filter((offer) => offer.platforms.includes('macos'))
+      .map((offer) => offer.app),
+  confirm: (sender, app) => {
+    const name = APP_NAMES[app]()
+
+    return showAppDialog(BrowserWindow.fromWebContents(sender as Electron.WebContents), {
+      title: t('Allow in macOS'),
+      message: t('Ask macOS to let Mexerica use {app}?', { app: name }),
+      detail: t(
+        'macOS asks you once. Bots use {app} only as you allow each one on the Device apps screen.',
+        { app: name },
+      ),
+      confirmLabel: t('Ask for access'),
+    })
   },
   openExternal: (url) => shell.openExternal(url),
   platform: () => process.platform,
@@ -61,7 +93,11 @@ export function deviceAppsLocalChannels(deps: LocalDeps = liveDeps) {
 
       return apps ? { deviceId: deps.deviceId(), apps } : null
     },
-    /** The system prompt, only for a click in the window in front; anything else is refused. */
+    /**
+     * The system prompt, only for a window in front, an app the server offers that macOS has not
+     * been asked about, and only once the person says yes to the main process's own question: a
+     * renderer calling this alone never reaches the helper.
+     */
     'agent:mexericaDeviceAppsRequestAccess': async (
       event: { sender?: unknown } | undefined,
       app: unknown,
@@ -69,6 +105,12 @@ export function deviceAppsLocalChannels(deps: LocalDeps = liveDeps) {
       const root = deps.bundleRoot()
 
       if (deps.platform() !== 'darwin' || !root || !askable(app)) return 'unsupported'
+      if (!deps.inFront(event?.sender)) return 'not_in_front'
+      if (!(await deps.offered()).includes(app)) return 'unsupported'
+      const before = (await deps.readAccess(root))?.[app]
+
+      if (before !== 'not_determined') return before ?? 'unsupported'
+      if (!(await deps.confirm(event?.sender, app))) return 'cancelled'
       if (!deps.inFront(event?.sender)) return 'not_in_front'
 
       return await deps.requestAccess(root, app)

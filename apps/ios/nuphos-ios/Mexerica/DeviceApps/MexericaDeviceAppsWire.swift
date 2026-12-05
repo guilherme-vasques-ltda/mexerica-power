@@ -104,7 +104,7 @@ enum MexericaDeviceAppsWire {
     /// What the server answers on a wait or an answer once this install's secret is past its deadline.
     static let credentialExpiredCode = "device_credential_expired"
 
-    /// True when the secret is past its deadline: registering again with it gets a new one.
+    /// True when the secret is past its deadline: the install is gone and the iPhone registers anew.
     static func credentialExpired(status: Int, _ data: Data) -> Bool {
         guard status == 401,
               let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],

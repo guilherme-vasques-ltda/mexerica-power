@@ -4,6 +4,10 @@ import { mock, test } from 'node:test'
 mock.module('electron', {
   namedExports: { BrowserWindow: { fromWebContents: () => null }, shell: {}, app: {} },
 })
+mock.module('../app-dialog.ts', { namedExports: { showAppDialog: async () => false } })
+mock.module('./device-apps.ts', {
+  namedExports: { readDeviceAppsCapabilities: async () => ({ apps: [] }) },
+})
 mock.module('../main/device-identity.ts', {
   namedExports: { readDeviceIdentity: () => ({ deviceId: 'mac-1' }) },
 })
@@ -15,16 +19,28 @@ type Deps = Parameters<typeof deviceAppsLocalChannels>[0] & object
 function world(over: Partial<Deps> = {}) {
   const asked: string[] = []
   const opened: string[] = []
+  const confirmed: string[] = []
   const deps: Deps = {
     bundleRoot: () => '/bundle',
     deviceId: () => 'mac-1',
-    readAccess: async () => ({ calendar: 'not_determined', notes: 'denied' }),
+    readAccess: async () => ({
+      calendar: 'not_determined',
+      notes: 'denied',
+      contacts: 'not_determined',
+      reminders: 'authorized',
+    }),
     requestAccess: async (_root, app) => {
       asked.push(app)
 
       return 'authorized'
     },
     inFront: () => true,
+    offered: async () => ['calendar', 'notes', 'contacts', 'reminders'],
+    confirm: async (_sender, app) => {
+      confirmed.push(app)
+
+      return true
+    },
     openExternal: async (url) => {
       opened.push(url)
     },
@@ -32,7 +48,7 @@ function world(over: Partial<Deps> = {}) {
     ...over,
   }
 
-  return { channels: deviceAppsLocalChannels(deps), asked, opened }
+  return { channels: deviceAppsLocalChannels(deps), asked, opened, confirmed }
 }
 
 test('this Mac: its device id and what macOS says, read without asking', async () => {
@@ -40,7 +56,12 @@ test('this Mac: its device id and what macOS says, read without asking', async (
 
   assert.deepEqual(await channels['agent:mexericaDeviceAppsThisMac'](), {
     deviceId: 'mac-1',
-    apps: { calendar: 'not_determined', notes: 'denied' },
+    apps: {
+      calendar: 'not_determined',
+      notes: 'denied',
+      contacts: 'not_determined',
+      reminders: 'authorized',
+    },
   })
   assert.deepEqual(asked, [])
 })
@@ -94,4 +115,66 @@ test("Open Settings goes to that app's privacy pane", async () => {
   assert.equal(await channels['agent:mexericaDeviceAppsOpenSettings'](null, 'mail'), false)
   assert.deepEqual(opened, [SETTINGS_PANES.notes])
   assert.ok(opened[0]?.startsWith('x-apple.systempreferences:'))
+})
+
+test('a renderer calling alone never reaches the helper: the main process asks first', async () => {
+  const refused = world({ confirm: async () => false })
+
+  assert.equal(
+    await refused.channels['agent:mexericaDeviceAppsRequestAccess']({ sender: {} }, 'calendar'),
+    'cancelled',
+  )
+  assert.deepEqual(refused.asked, [])
+
+  const yes = world()
+
+  assert.equal(
+    await yes.channels['agent:mexericaDeviceAppsRequestAccess']({ sender: {} }, 'calendar'),
+    'authorized',
+  )
+  assert.deepEqual(yes.confirmed, ['calendar'])
+  assert.deepEqual(yes.asked, ['calendar'])
+})
+
+test('no question and no prompt once macOS answered, or for an app the server does not offer', async () => {
+  const { channels, asked, confirmed } = world({ offered: async () => ['calendar', 'notes'] })
+
+  for (const app of ['notes', 'contacts', 'reminders']) {
+    assert.notEqual(
+      await channels['agent:mexericaDeviceAppsRequestAccess']({ sender: {} }, app),
+      'authorized',
+    )
+  }
+  assert.equal(
+    await channels['agent:mexericaDeviceAppsRequestAccess']({ sender: {} }, 'notes'),
+    'denied',
+  )
+  assert.deepEqual(confirmed, [])
+  assert.deepEqual(asked, [])
+
+  const off = world({ offered: async () => [] })
+
+  assert.equal(
+    await off.channels['agent:mexericaDeviceAppsRequestAccess']({ sender: {} }, 'calendar'),
+    'unsupported',
+  )
+  assert.deepEqual(off.asked, [])
+})
+
+test('the window must still be in front after the question', async () => {
+  let front = true
+  const later = world({
+    inFront: () => front,
+    confirm: async () => {
+      front = false
+
+      return true
+    },
+  })
+
+  assert.equal(
+    await later.channels['agent:mexericaDeviceAppsRequestAccess']({ sender: {} }, 'calendar'),
+    'not_in_front',
+  )
+  assert.deepEqual(later.asked, [])
 })

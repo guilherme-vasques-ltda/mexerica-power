@@ -59,8 +59,8 @@ final class MexericaDeviceAppsClient {
                     "GET", "\(Wire.installationsPath)/\(install.id)/next",
                     query: [URLQueryItem(name: "wait", value: String(Wire.waitSeconds))],
                     token: person.token, install: install, timeout: Wire.requestTimeout)
-                // The secret is past its deadline: registering again with it hands back a new one
-                // and the old one stops working. Once per lapse, so a refusal never loops.
+                // The secret is past its deadline: registering again starts a new install, with no
+                // grants. Once per lapse, so a refusal never loops.
                 if Wire.credentialExpired(status: status, data), !renewed {
                     renewed = true
                     guard let again = await register(person) else { return }
@@ -95,7 +95,9 @@ final class MexericaDeviceAppsClient {
 
     /// Keeps the id and secret in the Keychain, under this server and account; a new install's
     /// secret is given only this once, and a saved one goes back only to the server that gave it.
-    private func register(_ person: Running) async -> Install? {
+    /// A saved secret past its deadline is refused and its install removed: the saved pair is
+    /// forgotten and the iPhone registers once more as a new install.
+    private func register(_ person: Running, again: Bool = true) async -> Install? {
         let server = NuphosAPI.baseURL(for: person.token)
         guard let keys = Wire.keychainKeys(server: server, userId: person.userId) else { return nil }
         let saved = Keychain.read(keys.installation)
@@ -105,7 +107,14 @@ final class MexericaDeviceAppsClient {
               let response = try? await send(
                   "POST", Wire.installationsPath, server: server, token: person.token, credential: nil,
                   body: payload, timeout: 15),
-              (200..<300).contains(response.1), !Task.isCancelled,
+              !Task.isCancelled
+        else { return nil }
+        if saved != nil, again, Wire.credentialExpired(status: response.1, response.0) {
+            Keychain.delete(keys.installation)
+            Keychain.delete(keys.credential)
+            return await register(person, again: false)
+        }
+        guard (200..<300).contains(response.1),
               let enrolled = Wire.enrolled(response.0)
         else { return nil }
         if let fresh = enrolled.credential {

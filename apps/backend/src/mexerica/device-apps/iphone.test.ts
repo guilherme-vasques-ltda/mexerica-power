@@ -403,27 +403,43 @@ describe("an install's secret has a deadline and the open app renews it", () => 
     expect(await code(answered)).toBe('device_credential_expired')
   })
 
-  test('registering with the expired secret keeps the install and rotates the secret', async () => {
+  test('registering with the expired secret is refused; a new install starts without grants', async () => {
     const w = world()
     const root = w.server()
     const phone = await enroll(w, root)
     const oldHash = w.installations.rows[0]?.credentialHash
 
-    w.advance(CREDENTIAL_TTL_MS + 1)
-    const renewed = await register(root, { installationId: phone.id, credential: phone.credential })
-    const fresh = { id: phone.id, credential: String(renewed.body.credential) }
-    const [row] = w.installations.rows
+    w.advance(CREDENTIAL_TTL_MS)
+    const late = await root.request(
+      '/mexerica-device-apps/installations',
+      json('POST', {
+        label: 'iPhone',
+        platform: 'ios',
+        operations: OPS,
+        installationId: phone.id,
+        credential: phone.credential,
+      }),
+    )
 
-    expect(renewed.status).toBe(200)
-    expect(renewed.body.installationId).toBe(phone.id)
-    expect(fresh.credential).toMatch(/^idc_[\w-]{43}$/)
-    expect(fresh.credential).not.toBe(phone.credential)
+    expect(late.status).toBe(401)
+    expect(await code(late)).toBe('device_credential_expired')
+    expect(JSON.stringify(w.installations.rows)).not.toContain(oldHash)
+    expect(w.installations.rows).toEqual([])
+    expect(w.grants.rows).toEqual([])
+    expect((await next(root, phone)).status).toBe(404)
+
+    const fresh = await register(root)
+    const again = {
+      id: String(fresh.body.installationId),
+      credential: String(fresh.body.credential),
+    }
+
+    expect(fresh.status).toBe(200)
+    expect(again.id).not.toBe(phone.id)
+    expect(again.credential).toMatch(/^idc_[\w-]{43}$/)
     expect(w.installations.rows).toHaveLength(1)
-    expect(row?.credentialHash).not.toBe(oldHash)
-    expect(row?.credentialHash).toBe(hashInstallationCredential(fresh.credential))
-    expect(row?.credentialExpiresAt?.getTime()).toBe(w.now().getTime() + CREDENTIAL_TTL_MS)
-    expect((await next(root, phone)).status).toBe(403)
-    expect((await next(root, fresh)).status).toBe(204)
+    expect(w.grants.rows).toEqual([])
+    expect((await next(root, again)).status).toBe(204)
     expect(
       (await register(root, { installationId: phone.id, credential: phone.credential })).body
         .installationId,
@@ -1033,6 +1049,48 @@ describe('two answers at once', () => {
   })
 })
 
+/** Another registration gives the install a new secret; the one the test holds stops. */
+const rotate = async (w: World) => {
+  const row = w.installations.rows[0]
+
+  if (row) await w.installations.rotate(row.userId, row._id, row.credentialHash, w.now())
+}
+
+/** The install's secret reaches its deadline now, leaving leases and turns untouched. */
+const expire = (w: World) => {
+  const row = w.installations.rows[0]
+
+  if (row) row.credentialExpiresAt = w.now()
+}
+
+describe('the secret that made the request is checked again before handing out or accepting', () => {
+  for (const lost of ['rotation', 'deadline'] as const)
+    test(`a ${lost} while the answer is on its way: refused, never reaching the tool`, async () => {
+      const w = world()
+      const root = w.server()
+      const phone = await enroll(w, root)
+      const reserve = w.pending.reserve.bind(w.pending)
+      let status = 0
+
+      w.pending.reserve = async (...args) => {
+        if (lost === 'rotation') await rotate(w)
+        else expire(w)
+
+        return reserve(...args)
+      }
+      const result = await tool(w, async (tick) => {
+        if (tick !== 1) return
+        status = (await answer(root, phone, (await take(root, phone)).id)).status
+      }).call(target(phone.id), call())
+
+      expect(status).toBe(409)
+      expect(result).toMatchObject({ ok: false })
+      expect(JSON.stringify(result)).not.toContain(PRIVATE)
+      expect(w.pending.docs).toEqual([])
+      expect(w.held()).toBe(0)
+    })
+})
+
 describe('the call is offered only once its body can be asked for', () => {
   test('nothing can be taken before the body is held', async () => {
     const w = world()
@@ -1069,7 +1127,7 @@ describe('the call is offered only once its body can be asked for', () => {
     expect(result).toEqual(ok)
   })
 
-  for (const lost of ['grant', 'device', 'team', 'turn'] as const)
+  for (const lost of ['grant', 'device', 'team', 'turn', 'rotation', 'deadline'] as const)
     test(`the ${lost} ends while the body is on its way: never handed out, the call is closed`, async () => {
       const w = world()
       const root = w.server()
@@ -1083,6 +1141,8 @@ describe('the call is offered only once its body can be asked for', () => {
         if (lost === 'device') await remove(root, phone.id)
         if (lost === 'team') w.left.add(ANA)
         if (lost === 'turn') w.ended.add('turn-1')
+        if (lost === 'rotation') await rotate(w)
+        if (lost === 'deadline') expire(w)
       }
       const result = await tool(w, async (tick) => {
         if (tick !== 1) return

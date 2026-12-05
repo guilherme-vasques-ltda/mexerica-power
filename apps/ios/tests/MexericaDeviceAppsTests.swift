@@ -52,9 +52,9 @@ struct MexericaDeviceAppsTests {
         check(Wire.enrolled(Data(#"{"credential":"idc_s"}"#.utf8)) == nil, "no id, no install")
         check(Wire.credentialHeader == "x-mexerica-device-credential", "the header the server reads")
 
-        // Past its deadline the server answers 401 with its own code; registering again renews it.
+        // Past its deadline the server answers 401 with its own code; the iPhone registers anew.
         let lapsed = Data(#"{"error":{"code":"device_credential_expired","message":"Register this iPhone again"}}"#.utf8)
-        check(Wire.credentialExpired(status: 401, lapsed), "an expired secret is renewed")
+        check(Wire.credentialExpired(status: 401, lapsed), "an expired secret makes the iPhone register anew")
         check(!Wire.credentialExpired(status: 403, Data(#"{"error":{"code":"device_credential_invalid"}}"#.utf8)), "a wrong secret is not renewed")
         check(!Wire.credentialExpired(status: 401, Data(#"{"error":{"code":"unauthorized"}}"#.utf8)), "an ended session is not renewed")
         check(!Wire.credentialExpired(status: 401, Data()), "a bare 401 is not renewed")
