@@ -6,7 +6,16 @@ import { logEvent } from '@/lib/observability'
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { UIMessage } from 'ai'
 
-type Card = { id: string; mexericaConnect?: unknown; options?: string[] }
+type Card = {
+  id: string
+  mexericaConnect?: unknown
+  mexericaSettings?: unknown
+  options?: string[]
+}
+
+/** A Mexerica Plugins card or a settings authorization card: only its own answer closes it. */
+const guarded = (card: Card) =>
+  card.mexericaConnect !== undefined || card.mexericaSettings !== undefined
 
 /**
  * The newest message the person sent, when it is nothing but one piece of text: what a card's option
@@ -37,12 +46,12 @@ export function steeredReply(
 async function openCards(sessionId: string, userId: string): Promise<Card[]> {
   const conversation = await getConversationBySessionId(sessionId)
 
-  return conversation?.userId === userId ? ((conversation.inputRequests ?? []) as Card[]) : []
+  return conversation?.userId === userId ? (conversation.inputRequests ?? []) : []
 }
 
 /** A Mexerica Plugins card is answered by a reply only when it is exactly one of its options. */
 const repliesTo = (card: Card, text: string | undefined) =>
-  card.mexericaConnect === undefined || Boolean(text && card.options?.includes(text))
+  !guarded(card) || Boolean(text && card.options?.includes(text))
 
 /**
  * A chat message that replies to a card takes it off the list, as the Nuphos reply does, except a
@@ -60,14 +69,18 @@ export async function resolveByReply(
   const card = (await openCards(sessionId, userId)).find((each) => each.id === id)
 
   if (!card || !repliesTo(card, text)) return false
-  if (only && only !== (card.mexericaConnect === undefined ? 'plain' : 'connect')) return false
-  if (card.mexericaConnect === undefined) return resolveInputRequest(sessionId, userId, id)
+  if (only && only !== (guarded(card) ? 'connect' : 'plain')) return false
+  if (!guarded(card)) return resolveInputRequest(sessionId, userId, id)
   const result = await agentConversations().updateOne(
     {
       sessionId,
       userId,
       inputRequests: {
-        $elemMatch: { id, mexericaConnect: { $exists: true }, options: text },
+        $elemMatch: {
+          id,
+          options: text,
+          $or: [{ mexericaConnect: { $exists: true } }, { mexericaSettings: { $exists: true } }],
+        },
       },
     },
     { $pull: { inputRequests: { id } } },

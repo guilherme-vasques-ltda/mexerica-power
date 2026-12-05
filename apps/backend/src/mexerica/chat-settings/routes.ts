@@ -1,0 +1,260 @@
+import { Hono } from 'hono'
+import { createMiddleware } from 'hono/factory'
+import { z } from 'zod'
+
+import { getConversation } from '@/lib/agent/db'
+import { AppError } from '@/lib/errors'
+import { logEvent } from '@/lib/observability'
+import { zv } from '@/lib/validate'
+import { requireAuth } from '@/middleware/auth/core'
+
+import { chatConnectPublisher } from '../chat-connect-publisher'
+
+import { chatSettingsOf } from './card'
+import { chatSettingsAvailable, editableById } from './catalog'
+import { decisionText, runOnScreen, view } from './outcome'
+import { mongoProposalStore } from './store'
+
+import type { Editable } from './catalog'
+import type { Dispatch } from './outcome'
+import type { SettingProposal, ProposalStore } from './store'
+import type { AgentConversation } from '@/lib/agent/db'
+import type { AuthVariables } from '@/middleware/auth'
+
+export type ChatSettingsRouteDeps = {
+  store: ProposalStore
+  editable: (id: string) => Editable | undefined
+  now: () => Date
+  available: () => boolean
+  conversation(sessionId: string, userId: string, teamId: string): Promise<AgentConversation | null>
+  /** Answers the card with the server's text and wakes the Bot; refused once it closed. */
+  publish(args: {
+    conversation: AgentConversation
+    requestId: string
+    text: string
+    userId: string
+    teamId: string
+  }): Promise<void>
+}
+
+export const defaultChatSettingsRouteDeps: ChatSettingsRouteDeps = {
+  store: mongoProposalStore,
+  editable: editableById,
+  now: () => new Date(),
+  available: () => chatSettingsAvailable(),
+  conversation: (sessionId, userId, teamId) => getConversation(sessionId, userId, teamId),
+  publish: async (args) => {
+    const publish = chatConnectPublisher()
+
+    if (!publish)
+      throw new AppError(
+        404,
+        'chat_settings_disabled',
+        'Changing settings from the chat is not available',
+      )
+    await publish(args)
+  },
+}
+
+export const decisionBody = z.strictObject({
+  sessionId: z.string().min(1).max(200),
+  requestId: z.string().min(1).max(200),
+})
+
+const proposalId = z.string().regex(/^[0-9a-f]{24}$/u)
+
+/**
+ * Where a person decides a settings change a Bot proposed. Only a signed-in app session reaches
+ * these: a CLI token, an agent's run token or a conversation token is refused, so a Bot can never
+ * authorize its own proposal. An authorized change runs through the same route the app's settings
+ * screen uses, with the person's own session: its access checks are the screen's.
+ */
+export function createChatSettingsRoutes(
+  dispatch: Dispatch,
+  deps: ChatSettingsRouteDeps = defaultChatSettingsRouteDeps,
+) {
+  const app = new Hono<{ Variables: AuthVariables }>()
+
+  const requireSession = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
+    if (
+      !c.get('sessionId') ||
+      c.get('cliToken') ||
+      c.get('agentRun') ||
+      c.get('previewConversationOwnerUserId')
+    )
+      throw new AppError(403, 'session_required', 'Sign in to the app to decide settings changes')
+    await next()
+  })
+
+  app.use('*', async (c, next) => {
+    c.header('Cache-Control', 'no-store')
+    await next()
+  })
+  app.use('*', requireAuth, requireSession)
+  app.use('*', async (_c, next) => {
+    if (!deps.available())
+      throw new AppError(
+        404,
+        'chat_settings_disabled',
+        'Changing settings from the chat is not available',
+      )
+    await next()
+  })
+
+  app.get('/capabilities', (c) => c.json({ chatSettings: 1 }))
+
+  async function mine(c: { get(key: 'userId'): string }, id: string): Promise<SettingProposal> {
+    const proposal = proposalId.safeParse(id).success ? await deps.store.get(id) : null
+
+    if (!proposal || proposal.forUserId !== c.get('userId'))
+      throw new AppError(404, 'not_found', 'Proposal not found')
+
+    return proposal
+  }
+
+  app.get('/proposals/:id', async (c) => {
+    const proposal = await mine(c, c.req.param('id'))
+
+    return c.json(view(proposal, c.req.header('X-Atlas-Locale'), deps.now()))
+  })
+
+  async function openCard(
+    proposal: SettingProposal,
+    userId: string,
+    body: z.infer<typeof decisionBody>,
+  ) {
+    const conversation =
+      body.sessionId === proposal.sessionId
+        ? await deps.conversation(proposal.sessionId, userId, proposal.teamId)
+        : null
+    const request = conversation?.inputRequests?.find((entry) => entry.id === body.requestId)
+    const card = request?.status === 'open' ? chatSettingsOf(request).mexericaSettings : undefined
+
+    if (
+      !conversation ||
+      conversation.userId !== userId ||
+      card?.proposalId !== proposal._id.toHexString()
+    )
+      throw new AppError(409, 'chat_settings_not_open', 'This settings card is no longer open')
+
+    return conversation
+  }
+
+  async function answer(
+    conversation: AgentConversation,
+    proposal: SettingProposal,
+    requestId: string,
+    text: string,
+  ) {
+    await deps
+      .publish({
+        conversation,
+        requestId,
+        text,
+        userId: proposal.forUserId,
+        teamId: proposal.teamId,
+      })
+      .catch((error: unknown) => {
+        logEvent('warn', 'mexerica.chat_settings.answer_failed', {
+          proposal_id: proposal._id.toHexString(),
+          error: error instanceof Error ? error.message : String(error),
+        })
+      })
+  }
+
+  app.post('/proposals/:id/refuse', zv('json', decisionBody), async (c) => {
+    const userId = c.get('userId')
+    const body = c.req.valid('json')
+    const proposal = await mine(c, c.req.param('id'))
+    const conversation = await openCard(proposal, userId, body)
+    const now = deps.now()
+    const refused = await deps.store.claim(
+      proposal._id.toHexString(),
+      { userId, requestId: body.requestId, client: c.req.header('X-Atlas-Client') },
+      'refused',
+      now,
+    )
+
+    if (!refused)
+      throw new AppError(409, 'chat_settings_decided', 'This proposal was already decided')
+    await answer(conversation, refused, body.requestId, decisionText(refused, 'refused'))
+    logEvent('info', 'mexerica.chat_settings.refused', { proposal_id: c.req.param('id') })
+
+    return c.json(view(refused, c.req.header('X-Atlas-Locale'), now))
+  })
+
+  app.post('/proposals/:id/approve', zv('json', decisionBody), async (c) => {
+    const userId = c.get('userId')
+    const body = c.req.valid('json')
+    const locale = c.req.header('X-Atlas-Locale')
+    const proposal = await mine(c, c.req.param('id'))
+    const conversation = await openCard(proposal, userId, body)
+    const now = deps.now()
+    const id = proposal._id.toHexString()
+
+    if (proposal.status === 'open' && proposal.expiresAt <= now) {
+      await answer(conversation, proposal, body.requestId, decisionText(proposal, 'expired'))
+      throw new AppError(410, 'chat_settings_expired', 'This proposal expired: nothing changed')
+    }
+    const claimed = await deps.store.claim(
+      id,
+      { userId, requestId: body.requestId, client: c.req.header('X-Atlas-Client') },
+      'executing',
+      now,
+    )
+
+    if (!claimed)
+      throw new AppError(409, 'chat_settings_decided', 'This proposal was already decided')
+    const setting = deps.editable(claimed.setting)
+    const scope = { userId, teamId: claimed.teamId, sessionId: claimed.sessionId }
+    const current = setting
+      ? await setting.resolve(scope, claimed.key).catch(() => 'unreadable')
+      : 'unknown'
+
+    if (
+      !setting ||
+      typeof current === 'string' ||
+      current.value !== claimed.before ||
+      current.botId !== claimed.botId
+    ) {
+      await deps.store.finish(
+        id,
+        'failed',
+        { status: 409, code: 'changed_since_proposed' },
+        deps.now(),
+      )
+      await answer(conversation, claimed, body.requestId, decisionText(claimed, 'changed'))
+      throw new AppError(
+        409,
+        'chat_settings_changed',
+        'This setting changed since it was proposed: nothing changed',
+      )
+    }
+    const { status, code } = await runOnScreen(
+      dispatch,
+      setting.request(scope, current, claimed.after, claimed.key),
+      (name) => c.req.header(name),
+    )
+    const ok = status >= 200 && status < 300
+    const result = { status, ...(code ? { code } : {}) }
+
+    await deps.store.finish(id, ok ? 'done' : 'failed', result, deps.now())
+    await answer(
+      conversation,
+      claimed,
+      body.requestId,
+      decisionText(claimed, ok ? 'done' : 'failed'),
+    )
+    logEvent('info', 'mexerica.chat_settings.decided', {
+      proposal_id: id,
+      setting: claimed.setting,
+      outcome: ok ? 'done' : 'failed',
+      status,
+    })
+    const final = { ...claimed, status: ok ? ('done' as const) : ('failed' as const), result }
+
+    return c.json({ ...view(final, locale, deps.now()), result }, ok ? 200 : 422)
+  })
+
+  return app
+}

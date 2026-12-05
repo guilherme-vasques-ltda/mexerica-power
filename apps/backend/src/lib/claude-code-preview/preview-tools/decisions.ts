@@ -9,13 +9,13 @@
 import { randomUUID } from 'node:crypto'
 
 import { addInputRequest } from '@/lib/agent/db/pending-decision'
+import { secretFieldsOf, withoutSecretCard } from '@/lib/agent/tools-skilled/decision-secrets'
 import {
   createUserDecisionTools,
   withQuestionsInBody,
   isConnectableProvider,
   cardProblem,
 } from '@/lib/agent/tools-skilled/decision-tools'
-import { secretFieldsOf, withoutSecretCard } from '@/lib/agent/tools-skilled/decision-secrets'
 import { createLocalTools } from '@/lib/agent/tools-skilled/local-tools'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logError, logEvent } from '@/lib/observability'
@@ -25,13 +25,18 @@ import {
   chatConnectReply,
   withChatConnect,
 } from '@/mexerica/chat-connect'
+import {
+  chatSettingsOf,
+  chatSettingsProblem,
+  chatSettingsReply,
+  withChatSettings,
+} from '@/mexerica/chat-settings/card'
 
 import { computerDesktop } from '../computer-desktop'
 import { registerPreviewWait } from '../decision-waiter'
 import { previewRunStreamId, publishPreviewFrame } from '../run-frame-bridge'
 
 import { presentedByRuntime, toolInputJsonSchema } from './ai-sdk-adapter'
-import { CLIENT_TOOL_INSTRUCTION, CLIENT_TOOL_UNREACHABLE_INSTRUCTION } from './decision-specs'
 import {
   aboutRefs,
   askInChannel,
@@ -40,6 +45,7 @@ import {
   isRequestFollowUp,
   requestOwner,
 } from './decision-requests'
+import { CLIENT_TOOL_INSTRUCTION, CLIENT_TOOL_UNREACHABLE_INSTRUCTION } from './decision-specs'
 import { awaitDecisionOnce } from './decision-wait'
 
 import type { PreviewClientToolCall, PreviewWaitKind } from '../decision-waiter'
@@ -58,8 +64,10 @@ type ClassicTools = Record<string, unknown>
 const REQUEST = 'request_user_decision'
 
 function classicDecisionTools(): ClassicTools {
-  return withChatConnect(
-    createUserDecisionTools({ agentOrigin: 'user', onExplicitUserDecision: () => {} }),
+  return withChatSettings(
+    withChatConnect(
+      createUserDecisionTools({ agentOrigin: 'user', onExplicitUserDecision: () => {} }),
+    ),
   )
 }
 
@@ -157,7 +165,8 @@ function requestHandler(
     const { providers: _providers, credentials: _credentials, ...phone } = args
     const shown =
       ctx.localTools === true ? args : ctx.secretCard === true ? phone : withoutSecretCard(phone)
-    const target = cardProblem(args) ?? chatConnectProblem(args)
+    const target =
+      cardProblem(args) ?? chatConnectProblem(args) ?? (await chatSettingsProblem(ctx, args))
 
     if (target) return toolError(target)
     const about = await aboutRefs(ctx, args.about)
@@ -201,6 +210,7 @@ function requestHandler(
           ? { credentials: args.credentials as PersonalCredentialRef[] }
           : {}),
         ...chatConnectOf(args),
+        ...chatSettingsOf(args),
         ...(about.length ? { about } : {}),
         ...(desktop ? { desktop } : {}),
         askedAt: new Date(),
@@ -213,6 +223,7 @@ function requestHandler(
         ...output,
         ...(desktop ? { desktop } : {}),
         ...chatConnectReply(args),
+        ...chatSettingsReply(args),
         requestId: toolCallId,
       }
     })

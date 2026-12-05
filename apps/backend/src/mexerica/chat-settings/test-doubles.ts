@@ -1,0 +1,84 @@
+import { ObjectId } from 'mongodb'
+
+import type { Editable, ResolvedSetting } from './catalog'
+import type { ProposalStore, SettingProposal } from './store'
+
+/** An in-memory proposal store with the Mongo store's single-use rules. */
+export function memoryProposalStore(): ProposalStore & { rows: Map<string, SettingProposal> } {
+  const rows = new Map<string, SettingProposal>()
+
+  return {
+    rows,
+    create: (proposal, now, ttlMs) => {
+      const doc: SettingProposal = {
+        ...proposal,
+        _id: new ObjectId(),
+        status: 'open',
+        createdAt: now,
+        expiresAt: new Date(now.getTime() + ttlMs),
+      }
+
+      rows.set(doc._id.toHexString(), doc)
+
+      return Promise.resolve(doc)
+    },
+    get: (id) => Promise.resolve(rows.get(id) ?? null),
+    openCount: (sessionId, now) =>
+      Promise.resolve(
+        [...rows.values()].filter(
+          (row) => row.sessionId === sessionId && row.status === 'open' && row.expiresAt > now,
+        ).length,
+      ),
+    claim: (id, by, to, now) => {
+      const row = rows.get(id)
+
+      if (!row || row.forUserId !== by.userId || row.status !== 'open' || row.expiresAt <= now)
+        return Promise.resolve(null)
+      const next: SettingProposal = {
+        ...row,
+        status: to,
+        requestId: by.requestId,
+        decidedBy: by.userId,
+        decidedAt: now,
+        ...(by.client ? { client: by.client } : {}),
+      }
+
+      rows.set(id, next)
+
+      return Promise.resolve(next)
+    },
+    finish: (id, status, result, now) => {
+      const row = rows.get(id)
+
+      if (row?.status === 'executing') rows.set(id, { ...row, status, result, finishedAt: now })
+
+      return Promise.resolve()
+    },
+  }
+}
+
+/** A Bot name setting over a value the test controls. */
+export function fakeName(state: { value: string; botId?: string }): Editable {
+  const current = (): ResolvedSetting => ({
+    targetName: state.value,
+    value: state.value,
+    display: state.value,
+    botId: state.botId ?? 'bot-1',
+  })
+
+  return {
+    id: 'bot.name',
+    kind: 'propose',
+    label: { en: 'Bot name', pt: 'Nome do Bot', es: 'Nombre del Bot' },
+    about: 'name',
+    read: () => Promise.resolve({ current: state.value }),
+    resolve: () => Promise.resolve(current()),
+    check: (next, now) => (next === now.value ? 'That is already its name.' : null),
+    request: (scope, now, next) => ({
+      method: 'PATCH',
+      path: `/agent/conversations/${now.botId}/title?teamId=${scope.teamId}`,
+      body: { title: next },
+    }),
+    displayOf: (next) => next,
+  }
+}

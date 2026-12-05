@@ -1,0 +1,313 @@
+import { beforeEach, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+
+import { errorHandler, notFoundHandler } from '@/lib/errors'
+import { useDb } from '@/lib/test/doubles/db'
+import { useIdentity } from '@/lib/test/doubles/identity'
+
+import { chatConnectAnswerRefused } from '../chat-connect-publisher'
+
+import { decisionText } from './outcome'
+import { createChatSettingsRoutes } from './routes'
+import { fakeName, memoryProposalStore } from './test-doubles'
+
+import type { ChatSettingsRouteDeps } from './routes'
+import type { AgentConversation } from '@/lib/agent/db'
+
+const owner = { id: '64b5f1c2e4b0a1d2c3e4f5aa' }
+const other = { id: '64b5f1c2e4b0a1d2c3e4f5ab' }
+const teamId = '64b5f1c2e4b0a1d2c3e4f5bb'
+const sessionId = 'conv-1'
+
+useDb({ db: () => ({ collection: () => ({ findOne: () => Promise.resolve(null) }) }) })
+useIdentity({
+  authenticateToken: (token) => {
+    if (token === 'owner-session') return Promise.resolve({ user: owner, sessionId: 'sign-in' })
+    if (token === 'other-session') return Promise.resolve({ user: other, sessionId: 'sign-in-2' })
+    if (token === 'owner-run') return Promise.resolve({ user: owner, agentRun: true })
+
+    return Promise.resolve(null)
+  },
+  getNuphosUserForCredential: () => Promise.resolve(owner),
+})
+
+let now = new Date('2026-12-05T12:00:00Z')
+let state = { value: 'Old name' }
+let store = memoryProposalStore()
+let cards: Record<string, unknown>[] = []
+let answers: { requestId: string; text: string }[] = []
+let dispatched: { path: string; method?: string; auth: string | null; body: unknown }[] = []
+let screenStatus = 200
+
+function setup(overrides: Partial<ChatSettingsRouteDeps> = {}) {
+  const deps: ChatSettingsRouteDeps = {
+    store,
+    editable: (id) => (id === 'bot.name' ? fakeName(state) : undefined),
+    now: () => now,
+    available: () => true,
+    conversation: (session, userId) =>
+      Promise.resolve(
+        session === sessionId && userId === owner.id
+          ? ({
+              sessionId,
+              userId: owner.id,
+              teamId,
+              inputRequests: cards,
+            } as unknown as AgentConversation)
+          : null,
+      ),
+    publish: (args) => {
+      answers.push({ requestId: args.requestId, text: args.text })
+      cards = cards.filter((card) => card.id !== args.requestId)
+
+      return Promise.resolve()
+    },
+    ...overrides,
+  }
+  const app = new Hono()
+
+  app.onError(errorHandler)
+  app.notFound(notFoundHandler)
+  app.route(
+    '/mexerica-settings',
+    createChatSettingsRoutes(async (path, init) => {
+      const headers = new Headers(init.headers)
+
+      dispatched.push({
+        path,
+        method: init.method,
+        auth: headers.get('Authorization'),
+        body: JSON.parse(init.body as string) as unknown,
+      })
+      if (screenStatus === 200) state = { value: 'New name' }
+
+      return new Response(
+        JSON.stringify(
+          screenStatus === 200 ? { title: 'New name' } : { error: { code: 'forbidden' } },
+        ),
+        { status: screenStatus },
+      )
+    }, deps),
+  )
+
+  return (path: string, body?: object, token = 'owner-session') =>
+    app.request(`/mexerica-settings${path}`, {
+      method: body ? 'POST' : 'GET',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    })
+}
+
+async function proposal() {
+  const created = await store.create(
+    {
+      teamId,
+      sessionId,
+      forUserId: owner.id,
+      setting: 'bot.name',
+      botId: 'bot-1',
+      targetName: 'Old name',
+      before: 'Old name',
+      beforeDisplay: 'Old name',
+      after: 'New name',
+      afterDisplay: 'New name',
+    },
+    now,
+    10 * 60 * 1000,
+  )
+  const id = created._id.toHexString()
+
+  cards.push({ id: 'card-1', status: 'open', mexericaSettings: { proposalId: id } })
+
+  return id
+}
+
+const decide = { sessionId, requestId: 'card-1' }
+
+beforeEach(() => {
+  now = new Date('2026-12-05T12:00:00Z')
+  state = { value: 'Old name' }
+  store = memoryProposalStore()
+  cards = []
+  answers = []
+  dispatched = []
+  screenStatus = 200
+})
+
+test("authorizing runs the screen route once, with the person's own session, and tells the Bot", async () => {
+  const call = setup()
+  const id = await proposal()
+  const res = await call(`/proposals/${id}/approve`, decide)
+
+  expect(res.status).toBe(200)
+  expect(await res.json()).toMatchObject({ status: 'done', before: 'Old name', after: 'New name' })
+  expect(dispatched).toEqual([
+    {
+      path: `/agent/conversations/bot-1/title?teamId=${teamId}`,
+      method: 'PATCH',
+      auth: 'Bearer owner-session',
+      body: { title: 'New name' },
+    },
+  ])
+  expect(answers).toEqual([{ requestId: 'card-1', text: expect.stringContaining('it is done') }])
+  expect(store.rows.get(id)).toMatchObject({
+    status: 'done',
+    decidedBy: owner.id,
+    requestId: 'card-1',
+    result: { status: 200 },
+  })
+})
+
+test('a proposal runs only once', async () => {
+  const call = setup()
+  const id = await proposal()
+
+  expect((await call(`/proposals/${id}/approve`, decide)).status).toBe(200)
+  cards.push({ id: 'card-1', status: 'open', mexericaSettings: { proposalId: id } })
+  const again = await call(`/proposals/${id}/approve`, decide)
+
+  expect(again.status).toBe(409)
+  expect(dispatched).toHaveLength(1)
+})
+
+test('two approvals at once run the change once', async () => {
+  const call = setup()
+  const id = await proposal()
+  const results = await Promise.all([
+    call(`/proposals/${id}/approve`, decide),
+    call(`/proposals/${id}/approve`, decide),
+  ])
+
+  expect(results.map((res) => res.status).sort((a, b) => a - b)).toEqual([200, 409])
+  expect(dispatched).toHaveLength(1)
+})
+
+test('an agent run token, a CLI-like token or another person cannot authorize', async () => {
+  const call = setup()
+  const id = await proposal()
+
+  expect((await call(`/proposals/${id}/approve`, decide, 'owner-run')).status).toBe(403)
+  expect((await call(`/proposals/${id}/approve`, decide, 'nobody')).status).toBe(401)
+  expect((await call(`/proposals/${id}/approve`, decide, 'other-session')).status).toBe(404)
+  expect((await call(`/proposals/${id}`, undefined, 'other-session')).status).toBe(404)
+  expect(dispatched).toHaveLength(0)
+  expect(store.rows.get(id)?.status).toBe('open')
+})
+
+test('the card must be open in the same conversation', async () => {
+  const call = setup()
+  const id = await proposal()
+
+  expect(
+    (await call(`/proposals/${id}/approve`, { sessionId: 'conv-2', requestId: 'card-1' })).status,
+  ).toBe(409)
+  expect((await call(`/proposals/${id}/approve`, { sessionId, requestId: 'card-x' })).status).toBe(
+    409,
+  )
+  cards = [
+    { id: 'card-1', status: 'open', mexericaSettings: { proposalId: '64b5f1c2e4b0a1d2c3e4f5ff' } },
+  ]
+  expect((await call(`/proposals/${id}/approve`, decide)).status).toBe(409)
+  expect(dispatched).toHaveLength(0)
+})
+
+test('an expired proposal changes nothing and closes its card', async () => {
+  const call = setup()
+  const id = await proposal()
+
+  now = new Date(now.getTime() + 10 * 60 * 1000 + 1)
+  const view = await call(`/proposals/${id}`)
+
+  expect(await view.json()).toMatchObject({ status: 'expired' })
+  const res = await call(`/proposals/${id}/approve`, decide)
+
+  expect(res.status).toBe(410)
+  expect(dispatched).toHaveLength(0)
+  expect(answers).toEqual([{ requestId: 'card-1', text: expect.stringContaining('expired') }])
+})
+
+test('a value that changed since the proposal is not overwritten', async () => {
+  const call = setup()
+  const id = await proposal()
+
+  state = { value: 'Renamed elsewhere' }
+  const res = await call(`/proposals/${id}/approve`, decide)
+
+  expect(res.status).toBe(409)
+  expect(dispatched).toHaveLength(0)
+  expect(store.rows.get(id)).toMatchObject({
+    status: 'failed',
+    result: { code: 'changed_since_proposed' },
+  })
+  expect(answers[0]?.text).toContain('changed since you proposed it')
+})
+
+test('when the screen route refuses, nothing is reported as done', async () => {
+  screenStatus = 403
+  const call = setup()
+  const id = await proposal()
+  const res = await call(`/proposals/${id}/approve`, decide)
+
+  expect(res.status).toBe(422)
+  expect(store.rows.get(id)).toMatchObject({
+    status: 'failed',
+    result: { status: 403, code: 'forbidden' },
+  })
+  expect(answers[0]?.text).toContain('refused the change')
+})
+
+test('keeping it as is changes nothing and tells the Bot', async () => {
+  const call = setup()
+  const id = await proposal()
+  const res = await call(`/proposals/${id}/refuse`, decide)
+
+  expect(res.status).toBe(200)
+  expect(dispatched).toHaveLength(0)
+  expect(store.rows.get(id)?.status).toBe('refused')
+  expect(answers[0]?.text).toContain('nothing changed')
+  expect((await call(`/proposals/${id}/approve`, decide)).status).toBe(409)
+})
+
+test('with the flag off every route is gone', async () => {
+  const call = setup({ available: () => false })
+  const id = await proposal()
+
+  expect((await call('/capabilities')).status).toBe(404)
+  expect((await call(`/proposals/${id}/approve`, decide)).status).toBe(404)
+})
+
+test('the server announces the card to apps that ask', async () => {
+  const call = setup()
+
+  expect(await (await call('/capabilities')).json()).toEqual({ chatSettings: 1 })
+})
+
+test('the proposal view is localized for the card', async () => {
+  const call = setup()
+  const id = await proposal()
+  const res = await call(`/proposals/${id}`)
+
+  expect(await res.json()).toMatchObject({
+    id,
+    setting: 'bot.name',
+    label: 'Bot name',
+    status: 'open',
+  })
+})
+
+test('an older app answering the plain question never authorizes', () => {
+  const card = { mexericaSettings: { proposalId: 'x' }, options: ['Autorizar', 'Manter'] }
+
+  expect(chatConnectAnswerRefused(card, { text: 'Autorizar' })).toBe(true)
+  expect(chatConnectAnswerRefused(card, { choices: ['Autorizar'] })).toBe(false)
+  expect(chatConnectAnswerRefused(card, { text: 'done' }, true)).toBe(false)
+})
+
+test('the Bot is told what happened in words the server wrote', async () => {
+  const id = await proposal()
+  const row = store.rows.get(id)!
+
+  expect(decisionText(row, 'done')).toBe(
+    'The person authorized changing bot.name (Old name) from "Old name" to "New name" in the card, and it is done.',
+  )
+})

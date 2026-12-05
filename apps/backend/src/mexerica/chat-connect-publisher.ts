@@ -22,11 +22,12 @@ export function chatConnectPublisher(): Publish | null {
  * still answers it by picking one of its options.
  */
 export function chatConnectAnswerRefused(
-  request: { mexericaConnect?: unknown; options?: string[] },
+  request: { mexericaConnect?: unknown; mexericaSettings?: unknown; options?: string[] },
   answer: DecisionAnswer,
   verified?: true,
 ): boolean {
-  if (request.mexericaConnect === undefined || verified) return false
+  if ((request.mexericaConnect === undefined && request.mexericaSettings === undefined) || verified)
+    return false
   const picked = answer.choices ?? []
 
   return (
