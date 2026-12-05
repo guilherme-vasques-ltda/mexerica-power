@@ -9,13 +9,16 @@ import { AppError } from '@/lib/errors'
 
 import { executablesIn } from './executables'
 import { stillBehind } from './notices'
+import { locks } from './locks'
 import { offered } from './offered'
+import { writeAsPack } from './pack-writes'
 import { provenance } from './provenance'
 import { reviewedCommits, reviews } from './reviews'
 import { fromPack, packRepo, SKILL_PACK_SOURCES, skillPackSource } from './sources'
 import { storedScopeOrigins } from './stored-origins'
 import { scopeUpdateId, scopeUpdates } from './watch'
 
+import type { Locks } from './locks'
 import type { PackOrigin, Provenance } from './provenance'
 import type { Reviews } from './reviews'
 import type { SkillPackSource } from './sources'
@@ -40,6 +43,7 @@ export type SkillPackDeps = {
   offered: typeof offered
   reviews: Reviews
   provenance: Provenance
+  locks: Locks
   /** What the last background check found for this pack in this scope. */
   pendingUpdate: (scope: string, packId: string) => Promise<ScopeUpdate | null>
 }
@@ -56,6 +60,7 @@ export const defaultSkillPackDeps: SkillPackDeps = {
   offered,
   reviews,
   provenance,
+  locks,
   pendingUpdate: (scope, packId) => scopeUpdates().findOne({ _id: scopeUpdateId(scope, packId) }),
 }
 
@@ -246,7 +251,7 @@ export async function installSkillPack(
   if (input.names.some((name) => reviewed[name] !== input.commitSha)) throw reviewAgain()
   const commits = Object.fromEntries(input.names.map((name) => [name, input.commitSha]))
 
-  return writeAsPack(scope, pack, commits, deps, () =>
+  return writeAsPack(scope, pack.id, commits, deps, () =>
     deps.install(
       scope,
       { source: packRepo(pack), commitSha: input.commitSha, names: input.names },
@@ -258,40 +263,3 @@ export async function installSkillPack(
 
 export const reviewAgain = () =>
   new AppError(409, 'skill_pack_review_required', 'Review the skill pack again before confirming')
-
-/**
- * Writes the named skills as the pack's: reserved first, so the Skills page
- * cannot touch them meanwhile, then marked from what was stored, even when the
- * write fails half way: a skill written now at its reviewed commit is the
- * pack's, any other keeps the mark it had.
- */
-export async function writeAsPack<T>(
-  scope: string,
-  pack: SkillPackSource,
-  commits: Record<string, string>,
-  deps: SkillPackDeps,
-  write: () => Promise<T>,
-): Promise<T> {
-  const names = Object.keys(commits)
-  const startedAt = new Date()
-
-  await deps.provenance.reserve(scope, pack.id, names)
-  try {
-    return await write()
-  } finally {
-    const landed = (await deps.origins(scope)).filter(
-      (o) =>
-        o.repo === packRepo(pack) &&
-        o.ref === null &&
-        commits[o.name] === o.commitSha &&
-        o.installedAt >= startedAt,
-    )
-
-    await deps.provenance.settle(
-      scope,
-      pack.id,
-      names,
-      landed.map((o) => ({ name: o.name, commitSha: o.commitSha, installedAt: o.installedAt })),
-    )
-  }
-}

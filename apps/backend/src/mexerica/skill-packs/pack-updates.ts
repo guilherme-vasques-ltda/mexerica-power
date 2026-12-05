@@ -3,7 +3,8 @@
 import { AppError } from '@/lib/errors'
 
 import { executablesAmong } from './executables'
-import { defaultSkillPackDeps, packDownload, packOrigins, reviewAgain, writeAsPack } from './packs'
+import { defaultSkillPackDeps, packDownload, packOrigins, reviewAgain } from './packs'
+import { withSkillLocks, writeAsPack } from './pack-writes'
 import { reviewedCommits } from './reviews'
 import { packRepo, skillPackSource } from './sources'
 
@@ -97,7 +98,7 @@ export async function updateSkillPack(
   const { reviewId: _reviewId, ...update } = input
   const commits = Object.fromEntries(input.names.map((n) => [n, input.commits[n] ?? '']))
 
-  return writeAsPack(scope, pack, commits, deps, () =>
+  return writeAsPack(scope, pack.id, commits, deps, () =>
     deps.update(scope, update, context, packDownload(pack, deps)),
   )
 }
@@ -113,14 +114,16 @@ export async function removeSkillPack(
   const pack = skillPackSource(id, deps.sources)
   const names = input.names ?? (await packOrigins(scope, pack, deps)).map((origin) => origin.name)
 
-  await assertPackSkills(scope, pack, names, deps)
-  for (const name of names)
-    await deps.remove(scope, name, {
-      ...context,
-      mutationId: context.mutationId && `${context.mutationId}:${name}`,
-    })
+  return withSkillLocks(scope, names, deps, async () => {
+    await assertPackSkills(scope, pack, names, deps)
+    for (const name of names)
+      await deps.remove(scope, name, {
+        ...context,
+        mutationId: context.mutationId && `${context.mutationId}:${name}`,
+      })
 
-  await deps.provenance.forget(scope, names)
+    await deps.provenance.forget(scope, names)
 
-  return { removed: names }
+    return { removed: names }
+  })
 }

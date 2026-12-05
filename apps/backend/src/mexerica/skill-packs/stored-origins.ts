@@ -3,6 +3,7 @@ import { getSkillRecord } from '@/lib/agent/skill-store/metadata'
 import { skillPackageExists } from '@/lib/agent/skill-store/service'
 import { db } from '@/lib/db'
 
+import { locks, PLAIN_LOCK_MS } from './locks'
 import { provenance, refusePackSkills } from './provenance'
 
 import type { PackOrigin } from './provenance'
@@ -39,5 +40,6 @@ export async function storedScopeOrigins(scope: string): Promise<PackOrigin[]> {
 export const refuseSkillPackSkills = (scope: string, names: string[]) =>
   refusePackSkills(scope, names, {
     origins: storedScopeOrigins,
-    reserved: provenance.reserved,
+    locks,
+    lockMs: PLAIN_LOCK_MS,
   })

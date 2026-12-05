@@ -5346,6 +5346,7 @@
   "Therapist": "Thérapeute",
   "These files will be uploaded from this computer:": "Ces fichiers seront envoyés depuis cet ordinateur :",
   "These let Nuphos reply as the bot, list the groups it’s in, and read a sender’s display name. Members link their own account by DMing the bot a pairing code.": "Ces autorisations permettent à Nuphos de répondre en tant que bot, de lister les groupes dont il fait partie et de lire le nom affiché d’un expéditeur. Les membres associent leur propre compte en envoyant un code d’appairage au bot en message privé.",
+  "These skills are being changed. Try again in a few minutes.": "Ces skills sont en cours de modification. Réessayez dans quelques minutes.",
   "These skills link to files outside their own folder:": "Ces compétences renvoient à des fichiers situés hors de leur dossier :",
   "They can reply once they can use the computer this task runs on.": "Cette personne pourra répondre dès qu’elle aura accès à l’ordinateur sur lequel s’exécute cette tâche.",
   "They can view and reply": "Peut consulter et répondre",

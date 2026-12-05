@@ -5346,6 +5346,7 @@
   "Therapist": "นักบำบัด",
   "These files will be uploaded from this computer:": "จะอัปโหลดไฟล์เหล่านี้จากคอมพิวเตอร์เครื่องนี้:",
   "These let Nuphos reply as the bot, list the groups it’s in, and read a sender’s display name. Members link their own account by DMing the bot a pairing code.": "สิทธิ์เหล่านี้ให้ Nuphos ตอบกลับในนามบอต แสดงรายการกลุ่มที่บอตอยู่ และอ่านชื่อที่แสดงของผู้ส่ง สมาชิกเชื่อมโยงบัญชีของตนเองได้โดยส่งรหัสจับคู่ให้บอตทาง DM",
+  "These skills are being changed. Try again in a few minutes.": "สกิลเหล่านี้กำลังถูกเปลี่ยนแปลง โปรดลองอีกครั้งในอีกไม่กี่นาที",
   "These skills link to files outside their own folder:": "สกิลเหล่านี้ลิงก์ไปยังไฟล์นอกโฟลเดอร์ของตัวเอง:",
   "They can reply once they can use the computer this task runs on.": "พวกเขาจะตอบกลับได้เมื่อใช้คอมพิวเตอร์ที่งานนี้ทำงานอยู่ได้",
   "They can view and reply": "ดูและตอบกลับได้",

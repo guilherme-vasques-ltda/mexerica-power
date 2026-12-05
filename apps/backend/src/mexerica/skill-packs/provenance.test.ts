@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { readLimited } from './github'
-import { installId, refusePackSkills, settlement, withPackIds } from './provenance'
+import { installId, packInstallOf, refusePackSkills, withPackIds } from './provenance'
 
 import type { PackInstall, PackOrigin } from './provenance'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
@@ -34,7 +34,7 @@ function mark(name: string, commitSha: string | null = SHA): PackInstall {
     packId: 'mattpocock-skills',
     commitSha,
     installedAt: commitSha ? INSTALLED : null,
-    pendingUntil: null,
+    write: null,
     recordedAt: INSTALLED,
   }
 }
@@ -62,32 +62,45 @@ describe('skill pack provenance', () => {
     expect(again?.packId).toBeUndefined()
   })
 
-  test('after a write, only skills stored at their target are marked; the rest keep or lose the mark', () => {
-    const landed = [{ name: 'written', commitSha: SHA, installedAt: INSTALLED }]
-    const existing = [mark('written', null), mark('kept', 'b'.repeat(40)), mark('new', null)]
+  test('a write the server stopped before settling still counts, while its lock lasted', () => {
+    const since = new Date('2026-12-05T01:00:00Z')
+    const until = new Date('2026-12-05T01:15:00Z')
+    const pending = { ...mark('tdd', null), write: { opId: 'op', commitSha: SHA, since, until } }
+    const at = (time: string) => ({ ...origin('tdd'), installedAt: new Date(time) })
 
-    expect(settlement(['written', 'kept', 'new'], landed, existing)).toEqual({
-      mark: landed,
-      release: ['kept'],
-      drop: ['new'],
+    expect(packInstallOf(pending, at('2026-12-05T01:05:00Z'))).toEqual({
+      commitSha: SHA,
+      installedAt: new Date('2026-12-05T01:05:00Z'),
+    })
+    expect(packInstallOf(pending, at('2026-12-05T02:00:00Z'))).toBeNull()
+    expect(packInstallOf(pending, origin('tdd'))).toBeNull()
+    expect(packInstallOf({ ...mark('tdd'), write: pending.write }, origin('tdd'))).toEqual({
+      commitSha: SHA,
+      installedAt: INSTALLED,
     })
   })
 
-  test('the plain GitHub install and update refuse a pack skill, or one being written', async () => {
+  test('the plain GitHub install and update refuse a pack skill, or one held by a write', async () => {
     const origins = async (): Promise<PackOrigin[]> => [
       { ...origin('tdd'), packId: 'mattpocock-skills' },
       origin('mine'),
     ]
-    const sources = { origins, reserved: async () => [] }
+    const held = new Set<string>()
+    const locks = {
+      acquire: async (_scope: string, names: string[]) => !names.some((name) => held.has(name)),
+      release: async () => {},
+    }
+    const sources = { origins, locks, lockMs: 1000 }
 
     await expect(
       refusePackSkills(SCOPE, ['mine', 'tdd'], sources, () => true),
     ).rejects.toMatchObject({ status: 409, code: 'skill_pack_managed' })
     await refusePackSkills(SCOPE, ['mine', 'new'], sources, () => true)
     await refusePackSkills(SCOPE, ['tdd'], sources, () => false)
-    await expect(
-      refusePackSkills(SCOPE, ['mine'], { origins, reserved: async () => ['mine'] }, () => true),
-    ).rejects.toMatchObject({ code: 'skill_pack_managed' })
+    held.add('mine')
+    await expect(refusePackSkills(SCOPE, ['mine'], sources, () => true)).rejects.toMatchObject({
+      code: 'skill_pack_managed',
+    })
   })
 })
 

@@ -76,6 +76,11 @@ export function SkillPacks({
 
         return
       }
+      if (parseAtlasError(err).code === 'skill_pack_busy') {
+        toast.error(title, t('These skills are being changed. Try again in a few minutes.'))
+
+        return
+      }
       toast.apiError(title, err)
     } finally {
       setPending(false)

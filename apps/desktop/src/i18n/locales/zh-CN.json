@@ -5346,6 +5346,7 @@
   "Therapist": "治疗师",
   "These files will be uploaded from this computer:": "将从这台电脑上传以下文件：",
   "These let Nuphos reply as the bot, list the groups it’s in, and read a sender’s display name. Members link their own account by DMing the bot a pairing code.": "这些权限使 Nuphos 能以机器人身份回复、列出其所在的群组并读取发送者的显示名称。成员通过向机器人私信配对码来关联自己的账号。",
+  "These skills are being changed. Try again in a few minutes.": "这些技能正在更改中。请几分钟后再试。",
   "These skills link to files outside their own folder:": "这些技能链接到其文件夹之外的文件：",
   "They can reply once they can use the computer this task runs on.": "能使用这个任务所在的电脑后，对方就能回复。",
   "They can view and reply": "对方可以查看和回复",

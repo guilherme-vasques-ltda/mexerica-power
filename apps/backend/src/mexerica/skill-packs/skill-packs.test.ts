@@ -7,12 +7,12 @@ import { AppError, errorHandler } from '@/lib/errors'
 
 import { checkSkillPackUpdates, removeSkillPack, updateSkillPack } from './pack-updates'
 import { installSkillPack, listSkillPacks, previewSkillPack } from './packs'
-import { installId, settlement, withPackIds } from './provenance'
+import { installId, packInstallOf, refusePackSkills, withPackIds } from './provenance'
 import { createSkillPackRoutes, skillPackCapabilities } from './routes'
 import { SKILL_PACK_SOURCES } from './sources'
 
 import type { SkillPackDeps } from './packs'
-import type { LandedSkill, PackInstall } from './provenance'
+import type { PackInstall, PackWrite } from './provenance'
 import type { PackReview, Reviews } from './reviews'
 import type { SkillPackSource } from './sources'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
@@ -68,61 +68,83 @@ function memoryReviews(seed: PackReview[] = []): Reviews & { all: PackReview[] }
   }
 }
 
+function memoryLocks() {
+  const held = new Map<string, { owner: string; until: number }>()
+
+  return {
+    held,
+    acquire: async (scope: string, names: string[], owner: string, ms: number) => {
+      const ids = names.map((name) => installId(scope, name))
+      const busy = ids.some((id) => {
+        const lock = held.get(id)
+
+        return lock && lock.owner !== owner && lock.until > Date.now()
+      })
+
+      if (busy) return false
+      for (const id of ids) held.set(id, { owner, until: Date.now() + ms })
+
+      return true
+    },
+    release: async (scope: string, names: string[], owner: string) => {
+      for (const name of names) {
+        const id = installId(scope, name)
+
+        if (held.get(id)?.owner === owner) held.delete(id)
+      }
+    },
+  }
+}
+
 function memoryProvenance() {
   const installs = new Map<string, PackInstall>()
   const forgotten: string[] = []
+  const stored = (origins: SkillOrigin[], name: string) => origins.find((o) => o.name === name)
 
   return {
     installs,
     forgotten,
-    reserve: async (scope: string, packId: string, names: string[]) => {
-      for (const name of names) {
+    begin: async (
+      scope: string,
+      packId: string,
+      op: Omit<PackWrite, 'commitSha'>,
+      commits: Record<string, string>,
+      origins: SkillOrigin[],
+    ) => {
+      for (const [name, commitSha] of Object.entries(commits)) {
         const id = installId(scope, name)
+        const had = installs.get(id)
+        const kept = had ? packInstallOf(had, stored(origins, name)) : null
 
         installs.set(id, {
           _id: id,
           scope,
           name,
           packId,
-          commitSha: installs.get(id)?.commitSha ?? null,
-          installedAt: installs.get(id)?.installedAt ?? null,
-          pendingUntil: new Date(Date.now() + 60_000),
+          commitSha: kept?.commitSha ?? null,
+          installedAt: kept?.installedAt ?? null,
+          write: { ...op, commitSha },
           recordedAt: new Date(),
         })
       }
     },
-    settle: async (scope: string, packId: string, names: string[], landed: LandedSkill[]) => {
-      const existing = names.flatMap((name) => installs.get(installId(scope, name)) ?? [])
-      const { mark, release, drop } = settlement(names, landed, existing)
-
-      for (const { name, commitSha, installedAt } of mark) {
+    finish: async (scope: string, opId: string, names: string[], origins: SkillOrigin[]) => {
+      for (const name of names) {
         const id = installId(scope, name)
+        const install = installs.get(id)
 
-        installs.set(id, {
-          _id: id,
-          scope,
-          name,
-          packId,
-          commitSha,
-          installedAt,
-          pendingUntil: null,
-          recordedAt: new Date(),
-        })
+        if (install?.write?.opId !== opId) continue
+        const settled = packInstallOf(install, stored(origins, name))
+
+        if (settled) installs.set(id, { ...install, ...settled, write: null })
+        else installs.delete(id)
       }
-      for (const name of release) installs.get(installId(scope, name))!.pendingUntil = null
-      for (const name of drop) installs.delete(installId(scope, name))
     },
     forget: async (scope: string, names: string[]) => {
       forgotten.push(...names)
       for (const name of names) installs.delete(installId(scope, name))
     },
     attach: async (origins: SkillOrigin[]) => withPackIds(origins, installs),
-    reserved: async (scope: string, names: string[]) =>
-      names.filter((name) => {
-        const until = installs.get(installId(scope, name))?.pendingUntil
-
-        return until !== null && until !== undefined && until > new Date()
-      }),
   }
 }
 
@@ -155,13 +177,14 @@ function offeredStub(known: string[]) {
 }
 
 function deps(
-  overrides: Partial<Omit<SkillPackDeps, 'reviews' | 'provenance'>> & {
+  overrides: Partial<Omit<SkillPackDeps, 'reviews' | 'provenance' | 'locks'>> & {
     reviews?: ReturnType<typeof memoryReviews>
   } = {},
 ) {
   const downloads: string[] = []
   const reviews = memoryReviews()
   const provenance = memoryProvenance()
+  const locks = memoryLocks()
   const stored = new Map<string, SkillOrigin & { packId?: string }>(
     [
       origin('tdd'),
@@ -175,6 +198,7 @@ function deps(
     downloads,
     reviews,
     provenance,
+    locks,
     sources: [pack],
     download: async (source) => {
       downloads.push(`${source.owner}/${source.repo}`)
@@ -409,7 +433,7 @@ describe('skill packs', () => {
     expect(d.provenance.installs.get(installId('scope', 'tdd'))).toMatchObject({
       packId: 'test-pack',
       commitSha: SHA,
-      pendingUntil: null,
+      write: null,
     })
   })
 
@@ -434,13 +458,85 @@ describe('skill packs', () => {
     ).rejects.toMatchObject({ code: 'source_unavailable' })
     expect(d.provenance.installs.get(installId('scope', 'tdd'))).toMatchObject({
       commitSha: SHA,
-      pendingUntil: null,
+      write: null,
     })
     expect(d.provenance.installs.has(installId('scope', 'broken'))).toBe(false)
-    expect(await d.provenance.reserved('scope', ['tdd', 'broken'])).toEqual([])
+    expect(d.locks.held.size).toBe(0)
     const tdd = (await d.origins('scope')).find((o) => o.name === 'tdd')
 
     expect(tdd?.packId).toBe('test-pack')
+  })
+
+  test('two writes of one skill do not overlap, and the one that fails leaves the other alone', async () => {
+    let finish = () => {}
+    let reached = () => {}
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    const atGate = new Promise<void>((resolve) => {
+      reached = resolve
+    })
+    const d = deps()
+    const base = d.install
+    let calls = 0
+
+    d.install = async (...args) => {
+      calls++
+      if (calls === 1) {
+        reached()
+        await gate
+      } else throw new AppError(502, 'source_unavailable', 'Download failed')
+
+      return base(...args)
+    }
+    const install = async () =>
+      installSkillPack(
+        'scope',
+        'test-pack',
+        { commitSha: SHA, names: ['tdd'], reviewId: await reviewed(d) },
+        context,
+        d,
+      )
+    const first = install()
+
+    await atGate
+    await expect(install()).rejects.toMatchObject({ code: 'skill_pack_busy' })
+    const plain = { origins: d.origins, locks: d.locks, lockMs: 60_000 }
+
+    await expect(refusePackSkills('scope', ['tdd'], plain, () => true)).rejects.toMatchObject({
+      code: 'skill_pack_managed',
+    })
+    finish()
+    await first
+    expect(d.provenance.installs.get(installId('scope', 'tdd'))).toMatchObject({
+      commitSha: SHA,
+      write: null,
+    })
+    expect(d.locks.held.size).toBe(0)
+  })
+
+  test('a plain GitHub write holds the skill, so a pack cannot write it meanwhile', async () => {
+    const d = deps()
+    const plain = { origins: d.origins, locks: d.locks, lockMs: 60_000 }
+
+    await refusePackSkills('scope', ['fresh'], plain, () => true)
+    const reviewId = await d.reviews.issue({
+      userId: USER,
+      scope: 'scope',
+      packId: 'test-pack',
+      kind: 'install',
+      commits: { fresh: SHA },
+    })
+
+    await expect(
+      installSkillPack(
+        'scope',
+        'test-pack',
+        { commitSha: SHA, names: ['fresh'], reviewId },
+        context,
+        d,
+      ),
+    ).rejects.toMatchObject({ code: 'skill_pack_busy' })
   })
 
   test('an expired preview no longer installs', async () => {

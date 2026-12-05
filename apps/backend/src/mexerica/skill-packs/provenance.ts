@@ -1,141 +1,157 @@
-// Which skills a skill pack installed. Only the pack routes write it: the names
-// are reserved before the install or update writes anything, and settled after
-// it from what was actually stored, so a batch that fails half way leaves every
-// skill either marked at the install it has or unmarked. A mark names one
-// install (commit and install time); deleting the skill and adding it again on
-// the Skills page is another install and is not the pack's. The plain GitHub
-// routes on the Skills page refuse a pack's skill, and one being written.
+// Which skills a skill pack installed. Only the pack routes write it, holding
+// the skill's lock (locks.ts): before writing, the record takes the operation
+// and the commit it writes; after, it is settled from what was stored. A skill
+// is the pack's while its stored origin is the install the pack recorded, or
+// the one an operation wrote at its target commit even if the server stopped
+// before settling. Deleting a skill and adding it again on the Skills page is
+// another install, and is not the pack's.
 import { normalizeSkillScope } from '@/lib/agent/skill-store/scope'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
 import { skillPacksEnabled } from './flag'
 
+import type { Locks } from './locks'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 
-/** How long a reservation holds if the server stops before settling it. */
-export const RESERVATION_MS = 15 * 60 * 1000
+/** An operation writing this skill: the commit it moves to, and while it holds the lock. */
+export type PackWrite = { opId: string; commitSha: string; since: Date; until: Date }
 
 export type PackInstall = {
   _id: string
   scope: string
   name: string
   packId: string
-  /** The install the pack made; null while its first install is being written. */
+  /** The install the pack made; null before its first one is settled. */
   commitSha: string | null
   installedAt: Date | null
-  /** Set while a pack install or update of this skill is being written. */
-  pendingUntil: Date | null
+  write: PackWrite | null
   recordedAt: Date
 }
 
+type Mark = Pick<PackInstall, 'commitSha' | 'installedAt' | 'write'>
+
 /** An origin, with the pack that installed it when that install is still what is stored. */
 export type PackOrigin = SkillOrigin & { packId?: string }
-
-export type LandedSkill = { name: string; commitSha: string; installedAt: Date }
 
 const packInstalls = () => db().collection<PackInstall>('mexerica_skill_pack_installs')
 
 export const installId = (scope: string, name: string) => `${normalizeSkillScope(scope)}|${name}`
 
-export type Provenance = {
-  reserve: (scope: string, packId: string, names: string[]) => Promise<void>
-  settle: (scope: string, packId: string, names: string[], landed: LandedSkill[]) => Promise<void>
-  forget: (scope: string, names: string[]) => Promise<void>
-  attach: (origins: SkillOrigin[]) => Promise<PackOrigin[]>
-  /** Names of `scope` a pack install or update is writing now. */
-  reserved: (scope: string, names: string[]) => Promise<string[]>
+/** The install of `origin` the pack can stand behind, or null. */
+export function packInstallOf(mark: Mark, origin: SkillOrigin | undefined) {
+  if (!origin) return null
+  const { write } = mark
+
+  if (
+    write &&
+    origin.commitSha === write.commitSha &&
+    origin.installedAt >= write.since &&
+    origin.installedAt <= write.until
+  )
+    return { commitSha: origin.commitSha, installedAt: origin.installedAt }
+  if (
+    mark.commitSha === origin.commitSha &&
+    mark.installedAt?.getTime() === origin.installedAt.getTime()
+  )
+    return { commitSha: mark.commitSha, installedAt: mark.installedAt }
+
+  return null
 }
 
-/**
- * After a write: a skill stored at its target is the pack's at that install; any
- * other keeps the install it had, and one the pack never had a mark for is dropped.
- */
-export function settlement(names: string[], landed: LandedSkill[], existing: PackInstall[]) {
-  const done = new Set(landed.map((skill) => skill.name))
-  const had = new Map(existing.map((install) => [install.name, install]))
-  const failed = names.filter((name) => !done.has(name))
-
-  return {
-    mark: landed,
-    release: failed.filter((name) => had.get(name)?.commitSha),
-    drop: failed.filter((name) => !had.get(name)?.commitSha),
-  }
-}
-
-/** Marks an origin as the pack's only while it is still the install the pack recorded. */
 export function withPackIds(
   origins: SkillOrigin[],
-  installs: Map<string, Pick<PackInstall, 'packId' | 'commitSha' | 'installedAt'>>,
+  installs: Map<string, Pick<PackInstall, 'packId'> & Mark>,
 ): PackOrigin[] {
   return origins.map((origin) => {
     const install = installs.get(installId(origin.scope, origin.name))
 
-    return install &&
-      install.commitSha === origin.commitSha &&
-      install.installedAt?.getTime() === origin.installedAt.getTime()
+    return install && packInstallOf(install, origin)
       ? { ...origin, packId: install.packId }
       : origin
   })
 }
 
+export type Provenance = {
+  /** Records that `op` writes each named skill at its commit; call holding the locks. */
+  begin: (
+    scope: string,
+    packId: string,
+    op: Omit<PackWrite, 'commitSha'>,
+    commits: Record<string, string>,
+    origins: SkillOrigin[],
+  ) => Promise<void>
+  /** Settles what `opId` wrote; records another operation took are left alone. */
+  finish: (scope: string, opId: string, names: string[], origins: SkillOrigin[]) => Promise<void>
+  forget: (scope: string, names: string[]) => Promise<void>
+  attach: (origins: SkillOrigin[]) => Promise<PackOrigin[]>
+}
+
+const byName = (origins: SkillOrigin[], scope: string) =>
+  new Map(
+    origins
+      .filter((o) => normalizeSkillScope(o.scope) === normalizeSkillScope(scope))
+      .map((o) => [o.name, o]),
+  )
+
+const findInstalls = (scope: string, names: string[]) =>
+  packInstalls()
+    .find({ _id: { $in: names.map((name) => installId(scope, name)) } })
+    .toArray()
+
 export const provenance: Provenance = {
-  reserve: async (scope, packId, names) => {
+  begin: async (scope, packId, op, commits, origins) => {
+    const names = Object.keys(commits)
+
     if (names.length === 0) return
+    const stored = byName(origins, scope)
+    const existing = new Map((await findInstalls(scope, names)).map((i) => [i.name, i]))
     const now = new Date()
 
     await packInstalls().bulkWrite(
-      names.map((name) => ({
-        updateOne: {
-          filter: { _id: installId(scope, name) },
-          update: {
-            $set: {
-              packId,
-              pendingUntil: new Date(now.getTime() + RESERVATION_MS),
-              recordedAt: now,
-            },
-            $setOnInsert: {
+      names.map((name) => {
+        const had = existing.get(name)
+        const kept = had ? packInstallOf(had, stored.get(name)) : null
+
+        return {
+          replaceOne: {
+            filter: { _id: installId(scope, name) },
+            replacement: {
               scope: normalizeSkillScope(scope),
               name,
-              commitSha: null,
-              installedAt: null,
+              packId: kept && had ? had.packId : packId,
+              commitSha: kept?.commitSha ?? null,
+              installedAt: kept?.installedAt ?? null,
+              write: { ...op, commitSha: commits[name] ?? '' },
+              recordedAt: now,
             },
+            upsert: true,
           },
-          upsert: true,
-        },
-      })),
+        }
+      }),
     )
   },
-  settle: async (scope, packId, names, landed) => {
+  finish: async (scope, opId, names, origins) => {
     if (names.length === 0) return
-    const existing = await packInstalls()
-      .find({ _id: { $in: names.map((name) => installId(scope, name)) } })
-      .toArray()
-    const { mark, release, drop } = settlement(names, landed, existing)
-    const now = new Date()
-    const id = (name: string) => installId(scope, name)
+    const stored = byName(origins, scope)
+    const mine = (await findInstalls(scope, names)).filter((i) => i.write?.opId === opId)
 
-    await packInstalls().bulkWrite([
-      ...mark.map(({ name, commitSha, installedAt }) => ({
-        replaceOne: {
-          filter: { _id: id(name) },
-          replacement: {
-            scope: normalizeSkillScope(scope),
-            name,
-            packId,
-            commitSha,
-            installedAt,
-            pendingUntil: null,
-            recordedAt: now,
-          },
-          upsert: true,
-        },
-      })),
-      ...release.map((name) => ({
-        updateOne: { filter: { _id: id(name) }, update: { $set: { pendingUntil: null } } },
-      })),
-      ...drop.map((name) => ({ deleteOne: { filter: { _id: id(name) } } })),
-    ])
+    if (mine.length === 0) return
+    await packInstalls().bulkWrite(
+      mine.map((install) => {
+        const settled = packInstallOf(install, stored.get(install.name))
+        const filter = { _id: install._id, 'write.opId': opId }
+
+        return settled
+          ? {
+              updateOne: {
+                filter,
+                update: { $set: { ...settled, packId: install.packId, write: null } },
+              },
+            }
+          : { deleteOne: { filter } }
+      }),
+    )
   },
   forget: async (scope, names) => {
     if (names.length === 0) return
@@ -143,53 +159,38 @@ export const provenance: Provenance = {
   },
   attach: async (origins) => {
     if (origins.length === 0) return []
-    const ids = origins.map((o) => installId(o.scope, o.name))
-    const found = new Map(
-      (
-        await packInstalls()
-          .find({ _id: { $in: ids } })
-          .toArray()
-      ).map((r) => [r._id, r]),
-    )
-
-    return withPackIds(origins, found)
-  },
-  reserved: async (scope, names) => {
-    if (names.length === 0) return []
-    const live = await packInstalls()
-      .find({
-        _id: { $in: names.map((name) => installId(scope, name)) },
-        pendingUntil: { $gt: new Date() },
-      })
+    const found = await packInstalls()
+      .find({ _id: { $in: origins.map((o) => installId(o.scope, o.name)) } })
       .toArray()
 
-    return live.map((install) => install.name)
+    return withPackIds(origins, new Map(found.map((r) => [r._id, r])))
   },
 }
 
 /**
- * The plain GitHub install and update on the Skills page leave a pack's skills
- * alone, and one a pack is writing, so none moves to a commit the pack did not
- * offer and review.
+ * The plain GitHub install and update on the Skills page take the skills' locks,
+ * then leave a pack's skills alone, so none moves to a commit the pack did not
+ * offer and review, and none is written while a pack writes it.
  */
 export async function refusePackSkills(
   scope: string,
   names: string[],
-  sources: {
-    origins: (scope: string) => Promise<PackOrigin[]>
-    reserved: (scope: string, names: string[]) => Promise<string[]>
-  },
+  sources: { origins: (scope: string) => Promise<PackOrigin[]>; locks: Locks; lockMs: number },
   enabled: () => boolean = skillPacksEnabled,
 ): Promise<void> {
   if (!enabled() || names.length === 0) return
-  const managed =
-    (await sources.origins(scope)).find((o) => o.packId && names.includes(o.name))?.name ??
-    (await sources.reserved(scope, names))[0]
+  const owner = `plain:${crypto.randomUUID()}`
 
-  if (managed)
+  if (!(await sources.locks.acquire(scope, names, owner, sources.lockMs)))
+    throw new AppError(409, 'skill_pack_managed', 'A skill pack is changing these skills')
+  const managed = (await sources.origins(scope)).find((o) => o.packId && names.includes(o.name))
+
+  if (managed) {
+    await sources.locks.release(scope, names, owner)
     throw new AppError(
       409,
       'skill_pack_managed',
-      `${managed} came from a skill pack; update or remove it from Skill packs`,
+      `${managed.name} came from a skill pack; update or remove it from Skill packs`,
     )
+  }
 }

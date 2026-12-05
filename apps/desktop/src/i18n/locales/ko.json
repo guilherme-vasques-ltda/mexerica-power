@@ -5346,6 +5346,7 @@
   "Therapist": "테라피스트",
   "These files will be uploaded from this computer:": "이 컴퓨터에서 다음 파일을 업로드합니다:",
   "These let Nuphos reply as the bot, list the groups it’s in, and read a sender’s display name. Members link their own account by DMing the bot a pairing code.": "이 권한으로 Nuphos가 봇으로 답장하고, 봇이 속한 그룹을 나열하고, 발신자의 표시 이름을 읽을 수 있습니다. 멤버는 봇에게 페어링 코드를 DM으로 보내 자신의 계정을 연결합니다.",
+  "These skills are being changed. Try again in a few minutes.": "이 스킬은 변경 중입니다. 몇 분 후에 다시 시도하세요.",
   "These skills link to files outside their own folder:": "이 스킬들은 자체 폴더 밖의 파일을 가리킵니다:",
   "They can reply once they can use the computer this task runs on.": "이 작업이 실행되는 컴퓨터를 사용할 수 있게 되면 답장할 수 있습니다.",
   "They can view and reply": "보기 및 답장이 가능합니다",
