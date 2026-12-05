@@ -110,6 +110,40 @@ class ChatConnectTest {
         assertEquals("b", row.credentialSource)
     }
 
+    // A lookup that fails on the way (offline) shows the plain question on this screen only; reopening online asks again.
+    @Test fun aFailedLookupIsNotKeptSoReopeningOnlineAsksAgain() = runTest {
+        ChatConnectGates.clear()
+        var online = false
+        var asked = 0
+        val api = ChatConnectApi { _, path, _, _ ->
+            assertEquals("composio-catalog/capabilities", path)
+            asked++
+            if (!online) throw java.io.IOException("offline")
+            """{"composioCatalog":true,"composioConnections":true,"chatConnect":2}"""
+        }
+        val gate = ChatConnectGate("t1", CatalogService("github", "GitHub", "ready"), "b1")
+        val load: suspend () -> ChatConnectGate? = { if (ChatConnectContract.ready(api.capabilities())) gate else null }
+        assertNull(ChatConnectGates.decide("t1|q1", load).gate)
+        assertNull(ChatConnectGates["t1|q1"])
+        online = true
+        assertEquals(gate, ChatConnectGates.decide("t1|q1", load).gate)
+        assertEquals(gate, ChatConnectGates["t1|q1"]?.gate)
+        assertEquals(2, asked)
+        ChatConnectGates.clear()
+    }
+
+    // An older server without the catalog is a lasting answer: the plain question stays and is kept.
+    @Test fun aServerWithoutTheCatalogIsKeptAsPlain() = runTest {
+        ChatConnectGates.clear()
+        val api = ChatConnectApi { _, _, _, _ -> throw AgentChatApi.Conflict.Other("route_not_found", "", 404) }
+        assertEquals(CatalogCapabilities(), api.capabilities())
+        val gate = ChatConnectGate("t1", CatalogService("github", "GitHub", "ready"), "b1")
+        assertNull(ChatConnectGates.decide("t1|q1") { if (ChatConnectContract.ready(api.capabilities())) gate else null }.gate)
+        assertNotNull(ChatConnectGates["t1|q1"])
+        assertNull(ChatConnectGates["t1|q1"]!!.gate)
+        ChatConnectGates.clear()
+    }
+
     private class Server(val policies: Map<String, String>, val failWriteAfter: Int = Int.MAX_VALUE, val names: String? = null) {
         val calls = mutableListOf<String>()
         var writes = 0

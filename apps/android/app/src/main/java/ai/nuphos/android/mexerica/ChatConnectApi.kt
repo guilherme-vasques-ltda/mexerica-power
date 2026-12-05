@@ -26,7 +26,9 @@ class ChatConnectApi(
     /** Any failure, or an older server, is "nothing announced": the plain question stays. */
     suspend fun capabilities(): CatalogCapabilities = try {
         ChatConnectContract.parseCapabilities(json("GET", "composio-catalog/capabilities"))
-    } catch (e: CancellationException) { throw e } catch (_: Exception) { CatalogCapabilities() }
+    } catch (e: CancellationException) { throw e } catch (e: Exception) {
+        if (code(e) in UNAVAILABLE) CatalogCapabilities() else throw e
+    }
 
     suspend fun service(slug: String): CatalogService? =
         ChatConnectContract.parseServices(json("GET", "composio-catalog/services", listOf("q" to slug))).firstOrNull { it.slug == slug }
