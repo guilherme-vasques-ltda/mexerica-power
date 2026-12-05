@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
+import { MongoServerError } from 'mongodb'
+
 import { createSealer } from '@/lib/byos/secrets/shared'
 
 import { testBucket } from './bucket-test'
@@ -86,20 +88,15 @@ export async function saveConnection(
   const keys = { accessKeyId: input.accessKeyId, secretAccessKey: input.secretAccessKey }
   const options = bucketOptions(settings, input, keys)
   const existing = await findConnection(owner.teamId, owner.userId)
-
-  if (
-    existing &&
+  const moved =
+    existing !== null &&
     (existing.service !== input.service ||
       existing.bucket !== input.bucket ||
       existing.region !== options.region ||
-      existing.endpoint !== options.endpoint) &&
-    (await filesIn(existing._id))
-  )
-    throw new BotStorageError(
-      409,
-      'storage_connection_in_use',
-      'Move the files out of this bucket first',
-    )
+      existing.endpoint !== options.endpoint)
+
+  if (existing?.state === 'removing') throw busy()
+  if (moved && (await filesIn(existing._id))) throw inUse()
   const secret = sealer(settings).seal(JSON.stringify(keys))
 
   await testBucket((deps.open ?? openBucket)(options))
@@ -119,23 +116,67 @@ export async function saveConnection(
     updatedAt: at,
   }
 
-  await storageConnections().replaceOne({ _id: connection._id }, connection, { upsert: true })
+  try {
+    const saved = existing
+      ? await storageConnections().replaceOne(
+          { _id: existing._id, updatedAt: existing.updatedAt },
+          connection,
+        )
+      : await storageConnections().insertOne(connection)
+
+    if ('matchedCount' in saved && saved.matchedCount === 0) throw busy()
+  } catch (error) {
+    if (error instanceof MongoServerError && error.code === 11000) throw busy()
+    throw error
+  }
   cache.delete(connection._id)
+  // A file placed while the bucket was being changed keeps the old one, as it was.
+  if (moved && (await filesIn(existing._id))) {
+    await storageConnections().replaceOne({ _id: existing._id }, existing)
+    throw inUse()
+  }
 
   return connection
 }
 
-/** Disconnects the bucket, only once no file lives there. */
-export async function removeConnection(owner: { teamId: string; userId: string }) {
-  const existing = await findConnection(owner.teamId, owner.userId)
+function inUse() {
+  return new BotStorageError(
+    409,
+    'storage_connection_in_use',
+    'Move the files out of this bucket first',
+  )
+}
 
-  if (!existing) return
-  if (await filesIn(existing._id))
-    throw new BotStorageError(
-      409,
-      'storage_connection_in_use',
-      'Move the files out of this bucket first',
+function busy() {
+  return new BotStorageError(
+    409,
+    'storage_connection_busy',
+    'This bucket is being changed; try again',
+  )
+}
+
+/**
+ * Disconnects the bucket, only once no file lives there. It stops taking new files first, so one
+ * placed meanwhile is seen and the bucket stays.
+ */
+export async function removeConnection(owner: { teamId: string; userId: string }) {
+  const existing = await storageConnections().findOneAndUpdate(
+    { teamId: owner.teamId, userId: owner.userId, state: { $ne: 'removing' } },
+    { $set: { state: 'removing' } },
+  )
+
+  if (!existing) {
+    if (await findConnection(owner.teamId, owner.userId)) throw busy()
+
+    return
+  }
+  if (await filesIn(existing._id)) {
+    await storageConnections().updateOne(
+      { _id: existing._id, state: 'removing' },
+      { $set: { state: existing.state } },
     )
+    throw inUse()
+  }
   await storageConnections().deleteOne({ _id: existing._id })
   cache.delete(existing._id)
 }
@@ -151,7 +192,13 @@ export async function connectionProvider(
   const id = location.provider === 's3' ? location.connectionId : undefined
   const connection = id ? await storageConnections().findOne({ _id: id }) : null
 
-  if (!connection)
+  // A file only lives in the bucket it was placed in, never in the one the connection points to now.
+  if (
+    !connection ||
+    location.provider !== 's3' ||
+    connection.bucket !== location.bucket ||
+    connection.region !== location.region
+  )
     throw new BotStorageError(
       503,
       'storage_provider_unavailable',

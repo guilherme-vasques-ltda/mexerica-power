@@ -14,6 +14,7 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { requireAuth } from '@/middleware/auth'
 
+import { connectionProvider } from './connections'
 import { storageContext } from './context'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from './routes'
 import { storageConnections, storageFiles, storageSpaces, storageUsage } from './store'
@@ -45,9 +46,7 @@ useIdentity({
 })
 useAgentDb({
   getReadableConversation: async (sessionId: string) =>
-    sessionId === BOT
-      ? ({ sessionId: BOT, userId: OWNER, teamId: TEAM, avatar: 'a' })
-      : null,
+    sessionId === BOT ? { sessionId: BOT, userId: OWNER, teamId: TEAM, avatar: 'a' } : null,
 })
 
 const settings = (): MexericaBotStorageSettings => ({
@@ -179,5 +178,46 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
     ).rejects.toThrow()
     expect((await call(connection, 'DELETE')).status).toBe(200)
     expect(await (await call(connection)).json()).toMatchObject({ connection: null })
+  })
+  test('a file is only read from the bucket it was placed in, and a bucket in use stays', async () => {
+    expect((await call(connection, 'PUT', keys)).status).toBe(200)
+    const saved = await storageConnections().findOne({ teamId: TEAM })
+    const location = {
+      provider: 's3' as const,
+      connectionId: saved!._id,
+      bucket,
+      region: saved!.region,
+    }
+
+    expect(await connectionProvider(settings(), location)).toBeDefined()
+    await expect(
+      connectionProvider(settings(), { ...location, bucket: `${bucket}-other` }),
+    ).rejects.toMatchObject({ status: 503 })
+    const at = new Date()
+
+    await storageFiles().insertOne({
+      _id: crypto.randomUUID(),
+      spaceId: 'space',
+      teamId: TEAM,
+      folder: 'gerados',
+      name: 'fica.txt',
+      size: 1,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+      location,
+      objectKey: 'mexerica/v1/a/b/c/d',
+      state: 'ready',
+      createdAt: at,
+      updatedAt: at,
+    })
+    const moved = await call(connection, 'PUT', { ...keys, bucket: `${bucket}-new` })
+
+    expect(await moved.json()).toMatchObject({ error: { code: 'storage_connection_in_use' } })
+    expect((await call(connection, 'DELETE')).status).toBe(409)
+    expect(await storageConnections().findOne({ _id: saved!._id })).toMatchObject({
+      bucket,
+      state: 'ok',
+    })
   })
 })

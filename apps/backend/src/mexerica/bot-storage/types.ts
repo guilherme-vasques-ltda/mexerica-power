@@ -89,7 +89,8 @@ export type StorageConnection = {
   /** The last characters of the access key id, the only part an API ever shows. */
   accessKeyIdTail: string
   secret: EncryptedEnvelope
-  state: 'ok' | 'reconnect'
+  /** 'removing' while a disconnection checks that no file lives there; new files skip it. */
+  state: 'ok' | 'reconnect' | 'removing'
   createdAt: Date
   updatedAt: Date
 }

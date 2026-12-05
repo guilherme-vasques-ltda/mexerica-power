@@ -19,6 +19,27 @@ function refusal(error: unknown): string {
   return 'Could not reach this address'
 }
 
+/** At most `limit` bytes of a body, as text; the rest is never read. */
+async function head(body: ReadableStream<Uint8Array>, limit: number): Promise<string> {
+  const reader = body.getReader()
+  const chunks: Uint8Array[] = []
+  let size = 0
+
+  try {
+    while (size < limit) {
+      const { done, value } = await reader.read()
+
+      if (done) break
+      chunks.push(value.subarray(0, limit - size))
+      size += value.byteLength
+    }
+  } finally {
+    await reader.cancel().catch(() => {})
+  }
+
+  return Buffer.concat(chunks).toString('utf8')
+}
+
 /** Writes, reads back and deletes a small object, as the server will do with real files. */
 export async function testBucket(provider: BotStorageProvider): Promise<void> {
   const key = `mexerica/v1/probe/connection/check/${randomUUID()}`
@@ -27,7 +48,7 @@ export async function testBucket(provider: BotStorageProvider): Promise<void> {
   try {
     await provider.write(key, new Blob([text]).stream(), Buffer.byteLength(text))
     const stored = await provider.read(key)
-    const back = stored && (await new Response(stored.body).text())
+    const back = stored && (await head(stored.body, Buffer.byteLength(text) + 1))
 
     await provider.remove(key)
     if (back !== text) throw new Error('mismatch')
