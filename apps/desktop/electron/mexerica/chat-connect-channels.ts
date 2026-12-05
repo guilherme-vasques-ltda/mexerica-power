@@ -4,7 +4,7 @@ import { openExternal } from '../main/open-external'
 
 import { connectCatalogInWindow } from './catalog-in-window'
 import { chatSettingsChannels } from './chat-settings'
-import { catalogProjectChannels } from './composio-connections'
+import { catalogProjectChannels, startCatalogConnection } from './composio-connections'
 import { openConnectWindow } from './connect-window'
 import { answerChatConnect } from './connection-policies'
 
@@ -25,6 +25,12 @@ export const chatConnectChannels = {
       (url, isReturn) => openConnectWindow(BrowserWindow.fromWebContents(e.sender), url, isReturn),
       openExternal,
     ),
+  'atlas:startCatalogKeyConnection': (
+    _e: unknown,
+    teamId: string,
+    toolkit: string,
+    again?: string,
+  ) => startCatalogConnection(teamId, toolkit, again, 'key').then(openExternal),
   'atlas:chatConnectAnswer': (_e: unknown, teamId: string, answer: ChatConnectAnswer) =>
     answerChatConnect(teamId, answer),
 }

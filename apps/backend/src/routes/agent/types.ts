@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentCredentialSelection } from './types-credentials'
 import type { AgentSessionOrigin } from '@/lib/agent/message-origin'
 import type { SpanLike } from '@/lib/agent/tracing'
@@ -87,6 +88,7 @@ export type InternalChatCtx = {
   // rendered message, for the same reason isInApp exists: an inference buried
   // in the user's text loses to the explicit instructions around it.
   chatSurface?: string
+  signedIn?: boolean
 }
 
 export type AgentRunSubscriber = {

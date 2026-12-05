@@ -1,4 +1,4 @@
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import { useEffect } from 'react'
 
 import { api } from '../../api'
@@ -9,9 +9,14 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { refreshConnectionNames } from '../use-connection-names'
 
-import { catalogConnectError } from './contract'
+import { catalogConnectError, setupRequestError } from './contract'
 
-import type { CatalogConnectError, CatalogConnectionResult, CatalogProject } from './contract'
+import type {
+  CatalogConnectError,
+  CatalogConnectionResult,
+  CatalogProject,
+  SetupRequestError,
+} from './contract'
 
 const catalogKey = (teamId: string) => [...queryKeys.team(teamId), 'composio-catalog'] as const
 
@@ -48,7 +53,20 @@ export function useCatalogServices(
     {
       enabled,
       queryKey: [...catalogKey(teamId), 'services', q, cursor ?? ''],
-      queryFn: () => api.atlasCatalogServices({ q, cursor }),
+      queryFn: () => api.atlasCatalogServices({ q, cursor, team: teamId }),
+      staleTime: 60 * 1000,
+    },
+    queryClient,
+  )
+}
+
+export function useCatalogServicePages(teamId: string, q: string) {
+  return useInfiniteQuery(
+    {
+      queryKey: [...catalogKey(teamId), 'service-pages', q],
+      queryFn: ({ pageParam }) => api.atlasCatalogServices({ q, cursor: pageParam, team: teamId }),
+      initialPageParam: undefined as string | undefined,
+      getNextPageParam: (last) => last.nextCursor ?? undefined,
       staleTime: 60 * 1000,
     },
     queryClient,
@@ -85,12 +103,57 @@ export function showConnectError(reason: Exclude<CatalogConnectError, 'other_acc
 export function useStartCatalogConnection(teamId: string) {
   return useMutation(
     {
-      mutationFn: ({ toolkit, reconnect }: { toolkit: string; reconnect?: string }) =>
-        api.atlasStartCatalogConnection(teamId, toolkit, reconnect),
+      mutationFn: ({
+        toolkit,
+        reconnect,
+        key,
+      }: {
+        toolkit: string
+        reconnect?: string
+        key?: true
+      }) =>
+        key
+          ? api.atlasStartCatalogKeyConnection(teamId, toolkit, reconnect)
+          : api.atlasStartCatalogConnection(teamId, toolkit, reconnect),
       onError: (err) => {
         const reason = catalogConnectError(parseAtlasError(err).code)
 
         showConnectError(reason === 'other_account' ? 'failed' : reason)
+      },
+    },
+    queryClient,
+  )
+}
+
+function setupRequestMessage(reason: SetupRequestError) {
+  switch (reason) {
+    case 'limit':
+      return t('You reached the limit of setup requests.')
+    case 'not_needed':
+      return t('This service no longer needs setup. Refresh the list.')
+    case 'unavailable':
+      return t('Setup requests are not available on this server.')
+    case 'failed':
+      return t('The request could not be sent. Try again.')
+  }
+}
+
+function showSetupRequestError(reason: SetupRequestError) {
+  toast.error(t('Could not send the request'), setupRequestMessage(reason))
+}
+
+export function useRequestCatalogSetup(teamId: string) {
+  return useMutation(
+    {
+      mutationFn: ({ toolkit }: { toolkit: string; name: string }) =>
+        api.atlasRequestCatalogSetup(teamId, toolkit),
+      onSuccess: (_result, { name }) => {
+        toast.success(t('Setup requested for {name}', { name }))
+
+        return refreshCatalog(teamId)
+      },
+      onError: (err) => {
+        showSetupRequestError(setupRequestError(parseAtlasError(err).code))
       },
     },
     queryClient,
