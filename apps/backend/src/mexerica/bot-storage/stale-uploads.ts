@@ -4,12 +4,12 @@ import { providerFor } from './files'
 import { discardUpload } from './quota'
 import { storageFiles } from './store'
 import { TICKET_TTL_MS } from './ticket'
-import { UPLOAD_DEADLINE_MS } from './upload-deadline'
+import { UPLOAD_BEAT_MS } from './upload-beat'
 
 import type { BotStorageContext } from './files'
 
-// An upload still sending past this has already failed at its deadline, so none publishes later.
-const STALE_UPLOAD_MS = Math.max(TICKET_TTL_MS, 2 * UPLOAD_DEADLINE_MS)
+// A running upload refreshes its record every beat, so one this old has no writer left.
+const STALE_UPLOAD_MS = Math.max(TICKET_TTL_MS, 12 * UPLOAD_BEAT_MS)
 
 /**
  * Drops uploads that never arrived. The record is claimed as 'discarding' first, so a late finish

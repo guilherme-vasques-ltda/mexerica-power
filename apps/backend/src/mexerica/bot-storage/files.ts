@@ -8,7 +8,7 @@ import { storageObjectKey } from './object-key'
 import { StorageSizeError } from './provider'
 import { dropLateBytes, finishUpload, insertPending, movePayer } from './quota'
 import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
-import { withDeadline } from './upload-deadline'
+import { keepAlive } from './upload-beat'
 
 import type { BotStorageProvider } from './provider'
 import type { StorageFile, StorageFileOrigin, StorageLocation, StorageSpace } from './types'
@@ -26,6 +26,8 @@ export type BotStorageContext = {
   maxFileBytes: number
   trashDays: number
   now?: () => Date
+  /** How often a running upload refreshes its record; tests shorten it. */
+  uploadBeatMs?: number
 }
 
 export { BotStorageError } from './errors'
@@ -224,11 +226,12 @@ export async function receiveFile(
   if (!claimed)
     throw new BotStorageError(409, 'storage_upload_used', 'This upload link was already used')
   const space = await storageSpaces().findOne({ _id: claimed.spaceId })
+  const stop = keepAlive(fileId, () => now(ctx), ctx.uploadBeatMs)
 
   try {
     if (!space) throw new BotStorageError(404, 'not_found', 'File not found')
     const provider = await providerFor(ctx, claimed.location)
-    const { sha256 } = await provider.write(claimed.objectKey, withDeadline(body), claimed.size)
+    const { sha256 } = await provider.write(claimed.objectKey, body, claimed.size)
     const ready = await finishUpload(fileId, sha256, now(ctx))
 
     if (!ready) {
@@ -249,6 +252,8 @@ export async function receiveFile(
         'The file does not match its declared size',
       )
     throw error
+  } finally {
+    stop()
   }
 }
 

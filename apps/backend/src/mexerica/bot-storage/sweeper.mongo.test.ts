@@ -602,6 +602,46 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect(await storageFiles().findOne({ objectKey: file.objectKey })).toBeNull()
   })
 
+  test('an upload whose writer still runs is not dropped, however long it takes', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const disk = new LocalDiskProvider(root)
+    let open = () => {}
+    let entered = () => {}
+    const gate = new Promise<void>((resolve) => {
+      open = resolve
+    })
+    const writing = new Promise<void>((resolve) => {
+      entered = resolve
+    })
+    const slow = Object.assign(Object.create(disk) as LocalDiskProvider, {
+      write: async (...args: Parameters<LocalDiskProvider['write']>) => {
+        entered()
+        await gate
+
+        return disk.write(...args)
+      },
+    })
+    let clock = Date.now()
+    const ctx = { ...deps().context, provider: slow, now: () => new Date(clock), uploadBeatMs: 10 }
+    const file = await createPendingFile(ctx, space!, {
+      folder: 'gerados',
+      name: 'demorado.txt',
+      size: 8,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+    const upload = receiveFile(ctx, file._id, new Blob(['demorado']).stream())
+
+    await writing
+    clock += 2 * 3_600_000
+    await Bun.sleep(60)
+    await dropStaleUploads(ctx)
+    expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('uploading')
+    open()
+    expect((await upload).state).toBe('ready')
+  })
+
   test('a copy that fails or finds no room keeps no room held and stops no other batch', async () => {
     const held = async () => (await storageUsage().findOne({ _id: OWNER }))?.reserved ?? 0
     const before = await held()
