@@ -18,11 +18,18 @@ export function replyText(messages: readonly Pick<UIMessage, 'role' | 'parts'>[]
   return parts.length === 1 && only?.type === 'text' ? only.text : ''
 }
 
-/** A steered text as the card's reply: only when the queued message it came from was that same text. */
-export function steeredReply(message: PendingUserMessage, text: string): string | undefined {
+/**
+ * A steered text as the card's reply: only text alone, with no files sent beside it, from a queued
+ * message that was that same text.
+ */
+export function steeredReply(
+  message: PendingUserMessage,
+  text: string,
+  groupId: string,
+): string | undefined {
   const sent = message.chat?.message
 
-  return sent && replyText([sent]) === text ? text : undefined
+  return !groupId && sent && replyText([sent]) === text ? text : undefined
 }
 
 async function openCards(sessionId: string, userId: string): Promise<Card[]> {
@@ -64,16 +71,28 @@ export async function resolveByReply(
   return result.matchedCount > 0
 }
 
-/** The reply a person's turn gives to the card it names, as `resolveByReply` takes it. */
+/**
+ * The reply a person's turn gives to the card it names, as `resolveByReply` takes it: a new turn, not
+ * a resume, whose input is one message. A resume or a batch of messages replies with no words.
+ */
 export function resolveTurnReply(turn: {
   sessionId: string
   userId: string
   decisionReplyTo?: string
+  resume?: unknown
   messages: readonly Pick<UIMessage, 'role' | 'parts'>[]
 }): Promise<boolean> {
-  return turn.decisionReplyTo
-    ? resolveByReply(turn.sessionId, turn.userId, turn.decisionReplyTo, replyText(turn.messages))
-    : Promise.resolve(false)
+  if (!turn.decisionReplyTo) return Promise.resolve(false)
+  const { messages } = turn
+  const single =
+    !turn.resume && messages.at(-1)?.role === 'user' && messages.at(-2)?.role !== 'user'
+
+  return resolveByReply(
+    turn.sessionId,
+    turn.userId,
+    turn.decisionReplyTo,
+    single ? replyText(messages) : undefined,
+  )
 }
 
 /**

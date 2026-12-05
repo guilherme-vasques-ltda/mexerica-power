@@ -129,7 +129,12 @@ agent.post('/conversations/:sessionId/steer', async (c) => {
 
   // A waiting answer steered in has reached the agent: no turn of its own will resolve it.
   if (claimed && answers)
-    await resolveByReply(sessionId, conversation.userId, answers, steeredReply(claimed, text))
+    await resolveByReply(
+      sessionId,
+      conversation.userId,
+      answers,
+      steeredReply(claimed, text, groupId),
+    )
 
   return c.json({
     ok: true,

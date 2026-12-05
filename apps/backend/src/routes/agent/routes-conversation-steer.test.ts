@@ -107,6 +107,10 @@ test('a Mexerica Plugins card steered a free reply stays open; only its option, 
   expect((await steer({ text: 'Not now', queuedId: 'q1' })).status).toBe(200)
   waiting = [queued([{ type: 'text', text: 'I connected it' }])]
   expect((await steer({ text: 'Not now', queuedId: 'q1' })).status).toBe(200)
+  waiting = [queued([{ type: 'text', text: 'Not now' }])]
+  expect(
+    (await steer({ text: 'Not now', groupId: '64b5f1c2e4b0a1d2c3e4f5c9', queuedId: 'q1' })).status,
+  ).toBe(200)
   expect(pulled).toEqual([])
   waiting = [queued([{ type: 'text', text: 'Not now' }])]
   expect((await steer({ text: 'Not now', queuedId: 'q1' })).status).toBe(200)

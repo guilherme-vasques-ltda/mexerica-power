@@ -10,7 +10,7 @@ import {
 import { queuedAnswers } from '@/lib/agent/pending-queue'
 import { closeDb, connectDb } from '@/lib/db'
 
-import { replyText, resolveByReply, steeredReply } from './chat-connect-reply'
+import { replyText, resolveByReply, resolveTurnReply, steeredReply } from './chat-connect-reply'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { UIMessage } from 'ai'
@@ -108,6 +108,32 @@ describe.skipIf(!mongoEnabled)('replies to a Mexerica Plugins card with MongoDB'
     await clearPendingUserMessages(userId, sessionId)
   })
 
+  test('a turn replies only when new and of one message: a resume or a batch closes no connect card', async () => {
+    const said = (text: string) => ({
+      role: 'user' as const,
+      parts: [{ type: 'text' as const, text }],
+    })
+    const file = {
+      role: 'user' as const,
+      parts: [{ type: 'file' as const, mediaType: 'image/png', url: 'data:,' }],
+    }
+    const turn = (messages: Pick<UIMessage, 'role' | 'parts'>[], resume?: unknown) =>
+      resolveTurnReply({ sessionId, userId, decisionReplyTo: 'card', resume, messages })
+
+    expect(await turn([said('Not now')], { reason: 'client-tool' })).toBe(false)
+    expect(await turn([file, said('Not now')])).toBe(false)
+    expect(await turn([said('I connected it'), said('Not now')])).toBe(false)
+    expect(await openIds()).toEqual(['plain', 'card', 'card-2'])
+    expect(
+      await turn([
+        said('old'),
+        { role: 'assistant', parts: [{ type: 'text', text: 'asked' }] },
+        said('Not now'),
+      ]),
+    ).toBe(true)
+    expect(await openIds()).toEqual(['plain', 'card-2'])
+  })
+
   test('exactly one of its options closes a connect card, from an app that drew it plainly', async () => {
     expect(await resolveByReply(sessionId, userId, 'card', ' Not now ')).toBe(false)
     expect(await resolveByReply(sessionId, userId, 'card', 'Not now')).toBe(true)
@@ -156,7 +182,14 @@ test('a steered text replies to a card only when its queued message was that sam
   const queued = (parts: UIMessage['parts']) =>
     ({ chat: { message: { id: 'm', role: 'user', parts } } }) as unknown as PendingUserMessage
 
-  expect(steeredReply(queued([{ type: 'text', text: 'Not now' }]), 'Not now')).toBe('Not now')
+  expect(steeredReply(queued([{ type: 'text', text: 'Not now' }]), 'Not now', '')).toBe('Not now')
+  expect(
+    steeredReply(
+      queued([{ type: 'text', text: 'Not now' }]),
+      'Not now',
+      '64b5f1c2e4b0a1d2c3e4f5c9',
+    ),
+  ).toBeUndefined()
   expect(
     steeredReply(
       queued([
@@ -164,10 +197,11 @@ test('a steered text replies to a card only when its queued message was that sam
         { type: 'file', mediaType: 'image/png', url: 'data:,' },
       ]),
       'Not now',
+      '',
     ),
   ).toBeUndefined()
   expect(
-    steeredReply(queued([{ type: 'text', text: 'Not now, and more' }]), 'Not now'),
+    steeredReply(queued([{ type: 'text', text: 'Not now, and more' }]), 'Not now', ''),
   ).toBeUndefined()
-  expect(steeredReply({} as PendingUserMessage, 'Not now')).toBeUndefined()
+  expect(steeredReply({} as PendingUserMessage, 'Not now', '')).toBeUndefined()
 })
