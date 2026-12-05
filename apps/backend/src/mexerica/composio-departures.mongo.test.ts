@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -7,7 +7,9 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { revokeDepartedMember } from '@/lib/byos/departing-member'
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
 import { deleteTeamForAdmin } from '@/lib/identity/directory-admin'
+import * as identity from '@/lib/identity/shared'
 import { teams } from '@/lib/identity/shared'
+import * as observability from '@/lib/observability'
 import { deleteTeam } from '@/lib/identity/team-removal'
 
 import { createComposioConnectionStore } from './composio-connection-flow'
@@ -19,7 +21,11 @@ import { withMemberLock } from './composio-connection-slots'
 import { composioConnections, pendingConnections } from './composio-connections'
 import { departures, normalizeId } from './composio-departure-marks'
 import { createComposioDepartures, departPair } from './composio-departures'
-import { canonicalizeSetupRequest, canonicalizeStoredIds } from './composio-id-case'
+import {
+  canonicalizeSetupRequest,
+  canonicalizeStoredIds,
+  forgetCanonicalIds,
+} from './composio-id-case'
 import {
   departureRevoker,
   MAX_REVOCATION_ATTEMPTS,
@@ -932,6 +938,92 @@ describe.skipIf(!mongoEnabled)('catalog revocation when a membership ends (MEP-1
       { _id: insertedId, teamId: team, userId: carol, toolkit: 'notion' },
     ])
     await setup.deleteMany({ userId: carol })
+  })
+
+  test('moving a setup request never deletes one that collides only with another team under the first index', async () => {
+    const setup = db().collection<{ teamId: string; userId: string; toolkit: string }>(
+      'mexerica_composio_setup_requests',
+    )
+    const toolkit = `legacy${run}`
+    const legacyIndex = () =>
+      setup.createIndex(
+        { userId: 1, toolkit: 1 },
+        { unique: true, partialFilterExpression: { toolkit } },
+      )
+    const mine = () => setup.find({ toolkit }).sort({ teamId: 1 }).toArray()
+
+    try {
+      await legacyIndex()
+      await setup.insertOne({ teamId: otherTeam, userId: carol, toolkit })
+      const { insertedId } = await setup.insertOne({
+        teamId: team.toUpperCase(),
+        userId: carol.toUpperCase(),
+        toolkit,
+      })
+      const stale = (await setup.findOne({ _id: insertedId }))!
+
+      // A replica still on the first index: the clash is with another team, not a twin.
+      await expect(canonicalizeSetupRequest(stale)).rejects.toMatchObject({ code: 11000 })
+      expect(await mine()).toHaveLength(2)
+
+      await canonicalizeStoredIds()
+      expect((await mine()).map((row) => [row.teamId, row.userId])).toEqual(
+        [
+          [otherTeam, carol],
+          [team, carol],
+        ].toSorted((a, b) => a[0]!.localeCompare(b[0]!)),
+      )
+    } finally {
+      await setup.dropIndex('userId_1_toolkit_1').catch(() => undefined)
+      await setup.deleteMany({ toolkit })
+    }
+  })
+
+  test('the first listing after a start finds rows an earlier build stored in another case', async () => {
+    const accountId = await connected(alice)
+
+    await composioConnections().updateOne(
+      { composioAccountId: accountId },
+      { $set: { teamId: team.toUpperCase(), userId: alice.toUpperCase() } },
+    )
+    forgetCanonicalIds()
+    const list = (await (await appFor(alice).request('/c')).json()) as { connections: unknown[] }
+
+    expect(list.connections).toHaveLength(1)
+  })
+
+  test('a failed reconcile is logged without data and the queued revocations still go out', async () => {
+    const accountId = await connected(alice)
+    const events: unknown[][] = []
+    const failing = spyOn(identity, 'teams').mockImplementation(
+      () => ({ findOne: () => Promise.reject(new Error('down')) }) as never,
+    )
+    const logs = spyOn(observability, 'logEvent').mockImplementation((...args: unknown[]) => {
+      events.push(args)
+    })
+
+    await revocations().insertOne({
+      _id: accountId,
+      teamId: team,
+      userId: alice,
+      via: 'team_leave',
+      attempts: 0,
+      nextAttemptAt: new Date(0),
+      createdAt: new Date(),
+    })
+    try {
+      await hooks.sweep()
+    } finally {
+      failing.mockRestore()
+      logs.mockRestore()
+    }
+
+    expect(deleted).toContain(accountId)
+    const failed = events.filter((event) => event[1] === 'composio.departure.sweep_failed')
+
+    expect(failed).toEqual([
+      ['warn', 'composio.departure.sweep_failed', { step: 'reconcile', errorName: 'Error' }],
+    ])
   })
 
   test('an attempt an earlier build stored with ids in another case can still be completed', async () => {

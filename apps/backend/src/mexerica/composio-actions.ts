@@ -5,8 +5,8 @@ import { AppError } from '@/lib/errors'
 
 import { catalogConnectionKey, classifyTool, recheck, toolSchema } from './composio-action-parts'
 import { composioConnections, ownedComposioConnection } from './composio-connections'
-import { currentMembership } from './composio-departure-marks'
 import { isLiveConnection, liveStatusOf, redactGenericKeyResult } from './composio-generic-keys'
+import { catalogOwner } from './composio-id-case'
 import { redactPersonalKeyError } from './composio-personal-key'
 import { executeProjectAction } from './composio-project-tools'
 import {
@@ -106,8 +106,8 @@ export function createCatalogActions(
 
   /** The member's own connection, when this bot holds a choice for it other than none. */
   async function reachable(bot: CatalogBot, id: string): Promise<ComposioConnection> {
-    const connection = await ownedComposioConnection(bot.teamId, bot.ownerUserId, id)
-    const owns = await currentMembership(bot.teamId, bot.ownerUserId)
+    const { teamId, userId, owns } = await catalogOwner(bot.teamId, bot.ownerUserId)
+    const connection = await ownedComposioConnection(teamId, userId, id)
     const policy =
       connection && owns(connection) && reachableToolkit(connection)
         ? await store.read({
@@ -130,15 +130,11 @@ export function createCatalogActions(
 
   /** Every connection this bot may use now, optionally of one service. */
   async function granted(bot: Omit<CatalogBot, 'stillAllowed'>, toolkit?: string) {
+    const { teamId, userId, owns } = await catalogOwner(bot.teamId, bot.ownerUserId)
     const rows = await composioConnections()
-      .find({
-        teamId: bot.teamId,
-        userId: bot.ownerUserId,
-        ...(toolkit ? { toolkit } : {}),
-      })
+      .find({ teamId, userId, ...(toolkit ? { toolkit } : {}) })
       .sort({ createdAt: 1, _id: 1 })
       .toArray()
-    const owns = await currentMembership(bot.teamId, bot.ownerUserId)
     const usable = (row: ComposioConnection) => owns(row) && reachableToolkit(row)
     const open = await Promise.all(
       rows.filter(usable).map(async (row) => {
@@ -229,8 +225,8 @@ export function createCatalogActions(
       await recheck(bot, connection)
       const current = await composioConnections().countDocuments({
         _id: connection._id,
-        teamId: bot.teamId,
-        userId: bot.ownerUserId,
+        teamId: connection.teamId,
+        userId: connection.userId,
         composioAccountId: connection.composioAccountId,
         status: liveStatusOf(connection),
         ...(connection.projectBinding

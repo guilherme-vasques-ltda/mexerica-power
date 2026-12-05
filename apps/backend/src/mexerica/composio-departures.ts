@@ -233,6 +233,17 @@ export function createComposioDepartures(
   const { processRevocations } = departureRevoker(deleteAccount)
   const { revokePending } = composioRevoker(deleteAccount, request)
 
+  const logged = (step: 'reconcile' | 'revoke', run: () => Promise<unknown>) =>
+    run().then(
+      () => undefined,
+      (error: unknown) => {
+        logEvent('warn', 'composio.departure.sweep_failed', {
+          step,
+          errorName: error instanceof Error ? error.name : 'unknown',
+        })
+      },
+    )
+
   async function settle(via: DepartureVia, run: () => Promise<Departed>) {
     try {
       const { accounts, attempts } = await run()
@@ -252,11 +263,14 @@ export function createComposioDepartures(
     memberLeft: (teamId: string, userId: string, via: 'team_leave' | 'team_removal') =>
       settle(via, () => departPair(teamId, userId, via)),
     teamDeleted: (teamId: string) => settle('team_deleted', () => departTeam(teamId)),
+    // Each part fails alone and says so: a failed reconcile never holds back the queue.
     sweep: async () => {
-      await reconcileDepartures()
+      await logged('reconcile', reconcileDepartures)
       if (!available()) return
-      await processRevocations()
-      await revokePending({ cancelled: true }, EXPIRED_SWEEP_BATCH)
+      await logged('revoke', async () => {
+        await processRevocations()
+        await revokePending({ cancelled: true }, EXPIRED_SWEEP_BATCH)
+      })
     },
   }
 }

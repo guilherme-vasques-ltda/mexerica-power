@@ -19,9 +19,9 @@ import {
   composioNameSource,
   ready,
 } from './composio-connections'
-import { normalizeId } from './composio-departure-marks'
 import { sweepComposioDepartures } from './composio-departures'
 import { genericKeysEnabled } from './composio-generic-keys'
+import { canonicalPair } from './composio-id-case'
 import { bindComposioProject, composioProject } from './composio-project-tools'
 import { createSetupRequestRoutes } from './composio-setup-requests'
 import { connectionNames } from './connection-names'
@@ -131,9 +131,10 @@ export function createComposioConnectionRoutes(
     if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun')) {
       throw new AppError(403, 'session_required', 'Only signed-in members can manage connections')
     }
-    // One form for every lookup and write, so an id in another case finds the same rows.
-    c.set('teamId', normalizeId(c.get('teamId')))
-    c.set('userId', normalizeId(c.get('userId')))
+    const owner = await canonicalPair(c.get('teamId'), c.get('userId'))
+
+    c.set('teamId', owner.teamId)
+    c.set('userId', owner.userId)
     c.header('Cache-Control', 'no-store')
     await next()
   })
@@ -264,9 +265,9 @@ export function createComposioConnectionRoutes(
 const SWEEP_EVERY_MS = 5 * 60 * 1000
 
 /**
- * Brings the attempt indexes up to date soon after the server starts, whether or not
- * the catalog is on, and revokes attempts that expired or were stopped even when
- * nobody connects anything. Departures are finished on every tick, catalog on or off.
+ * Brings the attempt indexes up to date soon after the server starts, whether or not the
+ * catalog is on, revokes attempts that expired or were stopped even when nobody connects
+ * anything, and finishes departures on every tick, catalog on or off.
  */
 export function startComposioPendingSweep(
   deps: Sweeps & { ready?: () => Promise<unknown>; flags?: Flags },
@@ -280,7 +281,6 @@ export function startComposioPendingSweep(
       .then(() => (composioConnectionsAvailable(flags) ? sweep() : undefined))
       .catch(() => undefined)
       .then(departures)
-      .catch(() => undefined)
   const first = setTimeout(() => void tick(), firstAfterMs)
   const timer = setInterval(() => void tick(), SWEEP_EVERY_MS)
 

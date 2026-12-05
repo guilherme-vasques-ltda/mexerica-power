@@ -15,6 +15,7 @@ import {
 } from './composio-actions'
 import { composioConnections } from './composio-connections'
 import * as marks from './composio-departure-marks'
+import { forgetCanonicalIds } from './composio-id-case'
 import { bindComposioProject } from './composio-project-tools'
 import { managedConnections } from './connection-policy-routes'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
@@ -1112,6 +1113,59 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     } finally {
       configs.posthog = originalConfig
     }
+  })
+
+  test('a connection of an ended entry reaches no provider request when a project is bound', async () => {
+    await seedMembers([{ userId: alice, ended: true }, { userId: alice }])
+    const row = await connection(alice, 'posthog', { projectCandidate: true, membership: 0 })
+    const configs = config.byos.mexericaComposioPersonalKeyConfigs
+    const originalConfig = configs.posthog
+    const sent: string[] = []
+
+    accounts.get(row.composioAccountId)!.state = { val: { region: 'eu' } }
+    configs.posthog = row.authConfigId
+    try {
+      const recording = <T>(method: string, path: string, body?: unknown) => {
+        sent.push(`${method} ${path}`)
+
+        return request<T>(method, path, body)
+      }
+
+      await expect(
+        bindComposioProject(recording, {
+          teamId: team,
+          userId: alice,
+          id: row._id.toHexString(),
+          project: { toolkit: 'posthog', region: 'eu', projectId: '2' },
+        }),
+      ).rejects.toMatchObject({ code: 'connection_policy_denied' })
+    } finally {
+      configs.posthog = originalConfig
+    }
+    expect(sent).toEqual([])
+  })
+
+  test('the Bot finds rows an earlier build stored in another case, before any other read moved them', async () => {
+    const row = await connection(alice, 'notion')
+
+    await grant(row, 'all')
+    await composioConnections().updateOne(
+      { _id: row._id },
+      { $set: { teamId: team.toUpperCase(), userId: alice.toUpperCase() } },
+    )
+    forgetCanonicalIds()
+    expect((await actions.granted(bot)).map((each) => each._id)).toEqual([row._id])
+
+    const shouting: CatalogBot = { ...bot, ownerUserId: alice.toUpperCase() }
+
+    expect((await actions.granted(shouting)).map((each) => each._id)).toEqual([row._id])
+    expect(
+      await actions.execute(shouting, {
+        connection: row._id.toHexString(),
+        action: 'NOTION_SEARCH',
+        arguments: {},
+      }),
+    ).toMatchObject({ result: { successful: true } })
   })
 
   test('the Bot sees no catalog connection of a team this server has no record of', async () => {
