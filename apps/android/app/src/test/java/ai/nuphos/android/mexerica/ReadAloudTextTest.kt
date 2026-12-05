@@ -4,6 +4,7 @@ import ai.nuphos.android.mexerica.voice.ReadAloudText
 import ai.nuphos.android.mexerica.voice.VoiceCapabilities
 import ai.nuphos.android.mexerica.voice.VoiceKey
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -25,6 +26,14 @@ class ReadAloudTextTest {
         val ended = offered.copy(tts = listOf("google"))
         assertEquals("openai", ReadAloudText.voice("openai", offered, listOf(openai)))
         assertEquals("device", ReadAloudText.voice("openai", ended, listOf(openai)))
+    }
+
+    @Test
+    fun aReplyRefusedByTheServerGoesOnWithThePhoneButAPreviewDoesNot() {
+        assertTrue(ReadAloudText.goesOnWithDevice("not_found", preview = false))
+        assertFalse(ReadAloudText.goesOnWithDevice("not_found", preview = true))
+        assertFalse(ReadAloudText.goesOnWithDevice("voice_key_invalid", preview = false))
+        assertFalse(ReadAloudText.goesOnWithDevice(null, preview = false))
     }
 
     @Test

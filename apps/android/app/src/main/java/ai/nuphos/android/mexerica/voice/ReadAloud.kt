@@ -148,11 +148,23 @@ object ReadAloud {
                 .build()
             try {
                 if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return@launch
-                for (part in parts) {
+                var reader = voice
+                var index = 0
+                while (index < parts.size) {
+                    val part = parts[index]
                     ensureActive()
                     if (session.token != token) return@launch
-                    if (voice == ReadAloudText.DEVICE) speak(app, part)
-                    else play(VoiceApi(token ?: return@launch).speech(voice, part, preview?.second))
+                    if (reader == ReadAloudText.DEVICE) speak(app, part)
+                    else try {
+                        play(VoiceApi(token ?: return@launch).speech(reader, part, preview?.second))
+                    } catch (e: VoiceApi.Refused) {
+                        if (!ReadAloudText.goesOnWithDevice(e.code, preview != null)) throw e
+                        // The server stopped reading with this provider: the reply goes on with the phone from this part.
+                        reader = ReadAloudText.DEVICE
+                        scope.launch { VoiceOffer.refresh(token, force = true) }
+                        continue
+                    }
+                    index++
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e

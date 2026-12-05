@@ -247,6 +247,79 @@ test('the computer voice interrupted from outside ends the reading', async () =>
   assert.equal(spoken.length, 1)
 })
 
+test('a reply the server stopped reading with goes on with this computer, from the refused part', async () => {
+  const sent: string[] = []
+  const heard: string[] = []
+  let withdrawn = 0
+
+  Object.assign(globalThis, {
+    SpeechSynthesisUtterance: class {
+      onend: (() => void) | null = null
+      onerror: ((event: { error: string }) => void) | null = null
+      text: string
+      constructor(text: string) {
+        this.text = text
+      }
+    },
+    window: {
+      api: {
+        mexericaSpeak: (_request: string, provider: string) => {
+          sent.push(provider)
+
+          return Promise.reject(
+            new Error(
+              `__ATLAS_API_ERROR__${JSON.stringify({ message: 'Voice is not available on this server', code: 'not_found' })}`,
+            ),
+          )
+        },
+        mexericaReadingStarted: () => Promise.resolve(),
+        onMexericaStopReading: () => () => undefined,
+        mexericaStopSpeaking: () => Promise.resolve(),
+      },
+      speechSynthesis: {
+        getVoices: () => [{ lang: 'en-US', localService: true, default: true }],
+        speak: (utterance: { text: string; onend: (() => void) | null }) => {
+          heard.push(utterance.text)
+          setTimeout(() => utterance.onend?.(), 0)
+        },
+        cancel: () => undefined,
+      },
+    },
+  })
+  const chunks = speechChunks(speakableText(long))
+
+  await readAloud('reply', long, 'openai', undefined, () => withdrawn++)
+  assert.deepEqual(sent, ['openai'])
+  assert.deepEqual(heard, chunks)
+  assert.equal(withdrawn, 1)
+})
+
+test('a preview the server refuses fails instead of playing another voice', async () => {
+  const heard: string[] = []
+
+  Object.assign(globalThis, {
+    window: {
+      api: {
+        mexericaSpeak: () =>
+          Promise.reject(
+            new Error(`__ATLAS_API_ERROR__${JSON.stringify({ message: 'x', code: 'not_found' })}`),
+          ),
+        mexericaReadingStarted: () => Promise.resolve(),
+        onMexericaStopReading: () => () => undefined,
+      },
+      speechSynthesis: {
+        getVoices: () => [],
+        speak: (u: { text: string }) => heard.push(u.text),
+        cancel: () => undefined,
+      },
+    },
+  })
+  await assert.rejects(
+    readAloud('preview', 'Oi', 'openai', { model: 'gpt-4o-mini-tts', voice: 'cedar' }),
+  )
+  assert.deepEqual(heard, [])
+})
+
 test('a reply with nothing to hear leaves the current reading alone', async () => {
   const fake = fakeWindow()
   const reading = readAloud('reply', long, 'openai')
