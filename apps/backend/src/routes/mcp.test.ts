@@ -9,7 +9,7 @@ import { useDb } from '@/lib/test/doubles/db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { FakeCoordinationStore } from '@/lib/test/fake-coordination-store'
 
-const TEMP_ID = '507f1f77bcf86cd799439012'
+const REFUSED_ID = '507f1f77bcf86cd799439012'
 const USER = { id: '507f1f77bcf86cd799439011', email: 'ada@example.com', name: 'Ada' }
 const BOT = 'nup_bot-token'
 const PERSONAL = 'nup_personal-token'
@@ -19,8 +19,6 @@ const store = new FakeCoordinationStore()
 useDb({ db: () => ({ collection: store.collection }) })
 useIdentity({
   getNuphosUserForCredential: async (id) => (id === USER.id ? USER : null) as never,
-  getNuphosUserById: async (id) =>
-    (id === TEMP_ID ? { id, email: 'ana@mailinator.com' } : { ...USER, id }) as never,
   // The real list drops teams outside an agent token's scope the same way.
   getMyTeams: async () =>
     [
@@ -123,11 +121,14 @@ const oauthToken = (userId: string) =>
 
 describe('an MCP OAuth token already issued', () => {
   test('still works for a personal address', async () => {
-    expect((await listTeams(oauthToken(USER.id))).status).toBe(200)
+    const response = await listTeams(oauthToken(USER.id))
+
+    expect(response.status).toBe(200)
+    expect(await teamIds(response)).toEqual(['t1', 't2'])
   })
 
-  test('is refused once the account is on a temporary address', async () => {
-    const response = await listTeams(oauthToken(TEMP_ID))
+  test('is refused once the account fails the same check as a session token', async () => {
+    const response = await listTeams(oauthToken(REFUSED_ID))
 
     expect(response.status).toBe(401)
     expect(response.headers.get('WWW-Authenticate')).toContain('error="invalid_token"')
