@@ -53,24 +53,34 @@ describe('capabilities', () => {
     expect(await mounted.json()).toEqual({})
   })
 
-  test("on without the operator key: only a person's own key, never the managed service", async () => {
+  test('on with nothing to pay for a transcription: no offer at all', async () => {
     current = { ...off, enabled: true, overageUsdPerHour: 1 }
-    const response = await capabilities()
+    expect(await (await capabilities()).json()).toEqual({})
+  })
 
-    expect(response.headers.get('Cache-Control')).toBe('no-store')
-    expect(await response.json()).toEqual({
+  test("a server that can keep a person's own key offers only that, never the managed service", () => {
+    expect(
+      transcriptionCapabilities(
+        { enabled: true, managedKey: undefined, overageUsdPerHour: 1 },
+        true,
+      ),
+    ).toEqual({
       transcription: {
         version: 1,
         media: ['audio', 'video'],
         contacts: ['marked', 'all'],
         defaults: DEFAULT_TRANSCRIPTION_SETTINGS,
+        personalKey: true,
       },
     })
   })
 
   test('the managed service and buying more appear only where the operator set them', async () => {
     current = { ...off, enabled: true, managedKey: 'operator-key' }
-    const managedOnly = (await (await capabilities()).json()) as TranscriptionCapabilities
+    const response = await capabilities()
+
+    expect(response.headers.get('Cache-Control')).toBe('no-store')
+    const managedOnly = (await response.json()) as TranscriptionCapabilities
 
     expect(managedOnly.transcription).toMatchObject({ managed: true })
     expect(managedOnly.transcription?.overage).toBeUndefined()
