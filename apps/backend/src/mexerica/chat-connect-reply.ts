@@ -1,5 +1,6 @@
 import { getConversationBySessionId, resolveInputRequest } from '@/lib/agent/db'
 import { agentConversations } from '@/lib/agent/db/shared'
+import { markCarried } from '@/lib/agent/retract-marks'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { UIMessage } from 'ai'
@@ -45,17 +46,20 @@ const repliesTo = (card: Card, text: string | undefined) =>
 /**
  * A chat message that replies to a card takes it off the list, as the Nuphos reply does, except a
  * Mexerica Plugins card: only the server's checked answer closes it, or a reply that is exactly one
- * of its options, exactly and alone, from an app that draws it as a plain question. False when nothing was closed.
+ * of its options, exactly and alone, from an app that draws it as a plain question. `only` limits it
+ * to one kind of card. False when nothing was closed.
  */
 export async function resolveByReply(
   sessionId: string,
   userId: string,
   id: string,
   text?: string,
+  only?: 'plain' | 'connect',
 ): Promise<boolean> {
   const card = (await openCards(sessionId, userId)).find((each) => each.id === id)
 
   if (!card || !repliesTo(card, text)) return false
+  if (only && only !== (card.mexericaConnect === undefined ? 'plain' : 'connect')) return false
   if (card.mexericaConnect === undefined) return resolveInputRequest(sessionId, userId, id)
   const result = await agentConversations().updateOne(
     {
@@ -71,28 +75,53 @@ export async function resolveByReply(
   return result.matchedCount > 0
 }
 
+type TurnReply = {
+  sessionId: string
+  userId: string
+  humanTurn?: boolean
+  decisionReplyTo?: string
+  resume?: unknown
+  messages: readonly Pick<UIMessage, 'id' | 'role' | 'parts'>[]
+}
+
 /**
  * The reply a person's turn gives to the card it names, as `resolveByReply` takes it: a new turn, not
  * a resume, whose input is one message. A resume or a batch of messages replies with no words.
+ * Before the queue is taken (`drained` absent) only a plain card closes, as in Nuphos; a Mexerica
+ * Plugins card waits for the queue, and closes only when no queued message joins the turn.
  */
-export function resolveTurnReply(turn: {
-  sessionId: string
-  userId: string
-  decisionReplyTo?: string
-  resume?: unknown
-  messages: readonly Pick<UIMessage, 'role' | 'parts'>[]
-}): Promise<boolean> {
-  if (!turn.decisionReplyTo) return Promise.resolve(false)
+export function resolveTurnReply(
+  turn: TurnReply,
+  drained?: readonly Pick<PendingUserMessage, 'id'>[],
+): Promise<boolean> {
+  if (!turn.humanTurn || !turn.decisionReplyTo) return Promise.resolve(false)
   const { messages } = turn
+  const carried = drained?.filter((entry) => !messages.some((m) => m.id === entry.id)) ?? []
   const single =
-    !turn.resume && messages.at(-1)?.role === 'user' && messages.at(-2)?.role !== 'user'
+    !turn.resume &&
+    carried.length === 0 &&
+    messages.at(-1)?.role === 'user' &&
+    messages.at(-2)?.role !== 'user'
 
   return resolveByReply(
     turn.sessionId,
     turn.userId,
     turn.decisionReplyTo,
     single ? replyText(messages) : undefined,
+    drained ? 'connect' : 'plain',
   )
+}
+
+/** `markCarried` for a turn, then its reply to a Mexerica Plugins card, once the queue is taken. */
+export function takenWithReply(turnKey: string, turn: TurnReply) {
+  const mark = markCarried(turnKey)
+
+  return async (drained: PendingUserMessage[]) => {
+    await mark(drained)
+    await resolveTurnReply(turn, drained)
+
+    return drained
+  }
 }
 
 /**

@@ -7,10 +7,16 @@ import {
   clearPendingUserMessages,
   enqueuePendingUserMessage,
 } from '@/lib/agent/pending-messages'
-import { queuedAnswers } from '@/lib/agent/pending-queue'
+import { queuedAnswers, takeTurnQueue } from '@/lib/agent/pending-queue'
 import { closeDb, connectDb } from '@/lib/db'
 
-import { replyText, resolveByReply, resolveTurnReply, steeredReply } from './chat-connect-reply'
+import {
+  replyText,
+  resolveByReply,
+  resolveTurnReply,
+  steeredReply,
+  takenWithReply,
+} from './chat-connect-reply'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 import type { UIMessage } from 'ai'
@@ -108,17 +114,28 @@ describe.skipIf(!mongoEnabled)('replies to a Mexerica Plugins card with MongoDB'
     await clearPendingUserMessages(userId, sessionId)
   })
 
+  const said = (text: string, id = text) => ({
+    id,
+    role: 'user' as const,
+    parts: [{ type: 'text' as const, text }],
+  })
+  const reply = (messages: Pick<UIMessage, 'id' | 'role' | 'parts'>[], resume?: unknown) => ({
+    sessionId,
+    userId,
+    humanTurn: true,
+    decisionReplyTo: 'card',
+    resume,
+    messages,
+  })
+
   test('a turn replies only when new and of one message: a resume or a batch closes no connect card', async () => {
-    const said = (text: string) => ({
-      role: 'user' as const,
-      parts: [{ type: 'text' as const, text }],
-    })
     const file = {
+      id: 'file',
       role: 'user' as const,
       parts: [{ type: 'file' as const, mediaType: 'image/png', url: 'data:,' }],
     }
-    const turn = (messages: Pick<UIMessage, 'role' | 'parts'>[], resume?: unknown) =>
-      resolveTurnReply({ sessionId, userId, decisionReplyTo: 'card', resume, messages })
+    const turn = (messages: Pick<UIMessage, 'id' | 'role' | 'parts'>[], resume?: unknown) =>
+      resolveTurnReply(reply(messages, resume), [])
 
     expect(await turn([said('Not now')], { reason: 'client-tool' })).toBe(false)
     expect(await turn([file, said('Not now')])).toBe(false)
@@ -127,10 +144,38 @@ describe.skipIf(!mongoEnabled)('replies to a Mexerica Plugins card with MongoDB'
     expect(
       await turn([
         said('old'),
-        { role: 'assistant', parts: [{ type: 'text', text: 'asked' }] },
+        { id: 'a', role: 'assistant', parts: [{ type: 'text', text: 'asked' }] },
         said('Not now'),
       ]),
     ).toBe(true)
+    expect(await openIds()).toEqual(['plain', 'card-2'])
+  })
+
+  test('before the queue is taken only a plain card closes; a connect card waits for the queue', async () => {
+    expect(await resolveTurnReply(reply([said('Not now')]))).toBe(false)
+    expect(await resolveTurnReply({ ...reply([said('anything')]), decisionReplyTo: 'plain' })).toBe(
+      true,
+    )
+    expect(await resolveTurnReply({ ...reply([said('Not now')]), humanTurn: false }, [])).toBe(
+      false,
+    )
+    expect(await openIds()).toEqual(['card', 'card-2'])
+  })
+
+  test('a queued message taken into the turn keeps the connect card open; alone, the option closes it', async () => {
+    const take = (turn: ReturnType<typeof reply>) =>
+      takeTurnQueue(userId, sessionId, userId).then(takenWithReply('turn', turn))
+    const extra = buildPendingUserMessage({
+      renderedText: 'and also delete everything',
+      source: 'mcp',
+      actorUserId: userId,
+    })
+
+    await clearPendingUserMessages(userId, sessionId)
+    expect(await enqueuePendingUserMessage(userId, sessionId, extra)).toBe(true)
+    expect((await take(reply([said('Not now')]))).map(({ id }) => id)).toEqual([extra.id])
+    expect(await openIds()).toEqual(['plain', 'card', 'card-2'])
+    expect(await take(reply([said('Not now')]))).toEqual([])
     expect(await openIds()).toEqual(['plain', 'card-2'])
   })
 
