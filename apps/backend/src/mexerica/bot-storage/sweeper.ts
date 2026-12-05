@@ -8,8 +8,8 @@ import { MongoServerError } from 'mongodb'
 
 import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { conversationAccess } from '@/lib/agent/db/access'
 import { isBotChat } from '@/lib/agent/db/archive'
+import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { logEvent } from '@/lib/observability'
 import { getStorageProvider } from '@/lib/storage'
 import { fileTransferGroups, fileTransferItems } from '@/models'
@@ -50,7 +50,7 @@ type Target = { space: () => Promise<StorageSpace>; author: StorageFile['created
 
 /**
  * A batch's target: the bot's private space when its owner made it in the bot's chat, or the
- * group's space when one of the group's people made it there; else none.
+ * group's space when someone who may post in the group made it there; else none.
  */
 async function targetOf(deps: SweepDeps, group: FileTransferGroup): Promise<Target | null> {
   if (!group.sessionId) return null
@@ -74,7 +74,7 @@ async function targetOf(deps: SweepDeps, group: FileTransferGroup): Promise<Targ
     channel?.teamId !== teamId ||
     channel.kind !== 'channel' ||
     isBotChat(channel) ||
-    conversationAccess(channel, group.userId, false) === null
+    !(await canReplyIn(channel, group.userId))
   )
     return null
 

@@ -34,6 +34,8 @@ const CHAT = `chat-${crypto.randomUUID()}`
 const PLAIN = `plain-${crypto.randomUUID()}`
 const GROUP = `group-${crypto.randomUUID()}`
 const MEMBER = `member-${crypto.randomUUID()}`
+const READER = `reader-${crypto.randomUUID()}`
+const READONLY = `readonly-${crypto.randomUUID()}`
 const conversations: Record<string, AgentConversation> = {
   [BOT]: { sessionId: BOT, userId: OWNER, teamId: TEAM, avatar: 'a' } as AgentConversation,
   [CHAT]: {
@@ -53,6 +55,16 @@ const conversations: Record<string, AgentConversation> = {
     title: 'Equipe',
     agentSessionIds: [BOT],
     participantIds: [OWNER, MEMBER],
+  } as AgentConversation,
+  [READONLY]: {
+    sessionId: READONLY,
+    userId: OWNER,
+    teamId: TEAM,
+    kind: 'channel',
+    title: 'Avisos',
+    generalAccess: 'view',
+    agentSessionIds: [BOT],
+    participantIds: [OWNER],
   } as AgentConversation,
 }
 const objects = new Map<string, string>()
@@ -271,6 +283,10 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       { userId: MEMBER },
     ])
     expect(await copies(stranger)).toHaveLength(0)
+    const read = await batch(READONLY, 'upload', { 'r.txt': 'r' }, READER)
+
+    await sweepTransfers({ ...deps(), shared: true })
+    expect(await copies(read)).toHaveLength(0)
   })
 
   test('an upload that never arrived is dropped after an hour', async () => {
