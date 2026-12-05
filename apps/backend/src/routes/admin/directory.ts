@@ -13,6 +13,7 @@ import {
 } from '@/lib/identity'
 import { resetMfaForSupport } from '@/lib/identity/mfa'
 import { logEvent } from '@/lib/observability'
+import { deleteComposioConnectionsOfTeam } from '@/mexerica/composio-connection-flow'
 import { cleanQuery, parseLimit, splitIdList } from '@/routes/admin/helpers'
 
 import type { AdminVars } from '@/routes/admin/auth'
@@ -79,6 +80,7 @@ export function registerAdminDirectoryRoutes(adminRoutes: Hono<{ Variables: Admi
     if (result === 'team_not_found') {
       throw new AppError(404, 'not_found', 'Team not found')
     }
+    await deleteComposioConnectionsOfTeam(teamId)
     logEvent('warn', 'admin.team.delete', {
       team_id: teamId,
       admin_user_id: c.get('adminUserId'),

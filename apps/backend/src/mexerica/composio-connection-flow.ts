@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { composioAuthConfigId, composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
+import { logError } from '@/lib/observability'
 
 import { createComposioCatalog } from './composio-catalog'
 import { composioRevoker } from './composio-connection-revoke'
@@ -34,7 +35,7 @@ import {
   genericKeysEnabled,
   isGenericKeyPending,
 } from './composio-generic-keys'
-import { deleteSetupRequestsOf } from './composio-setup-requests'
+import { deleteSetupRequests, deleteSetupRequestsOf } from './composio-setup-requests'
 import {
   canCompletePersonalKey,
   definitivePersonalKeyRefusal,
@@ -73,7 +74,7 @@ export function createComposioConnectionStore(
       throw redactPersonalKeyError(error)
     })
 
-  const { revokePending, retire, recordAccount, removeAll } = composioRevoker(
+  const { revokePending, retire, recordAccount, removeAll, removeMatching } = composioRevoker(
     deleteAccount,
     request,
   )
@@ -315,12 +316,24 @@ export function createComposioConnectionStore(
     await deleteSetupRequestsOf(userId)
   }
 
+  async function removeFromTeam(teamId: string, userId: string) {
+    await removeMatching({ teamId, userId })
+    await deleteSetupRequests({ teamId, userId })
+  }
+
+  async function removeTeam(teamId: string) {
+    await removeMatching({ teamId })
+    await deleteSetupRequests({ teamId })
+  }
+
   return {
     start,
     callback: mintCompletionCode,
     complete,
     remove,
     removeAll: removeEverythingOf,
+    removeFromTeam,
+    removeTeam,
     sweep,
     catalog,
   }
@@ -332,4 +345,31 @@ export function deleteAllComposioConnections(userId: string) {
   defaultStore ??= createComposioConnectionStore()
 
   return defaultStore.removeAll(userId)
+}
+
+/** A provider outage never blocks leaving or deleting a team: it is logged, and the sweep retries what it can. */
+async function quietly(event: string, teamId: string, removal: () => Promise<void>) {
+  try {
+    await removal()
+  } catch (error) {
+    logError(event, error, { teamId }, 'warn')
+  }
+}
+
+export function deleteComposioConnectionsOfMember(teamId: string, userId: string) {
+  defaultStore ??= createComposioConnectionStore()
+  const store = defaultStore
+
+  return quietly('composio.connections.member_departure_failed', teamId, () =>
+    store.removeFromTeam(teamId, userId),
+  )
+}
+
+export function deleteComposioConnectionsOfTeam(teamId: string) {
+  defaultStore ??= createComposioConnectionStore()
+  const store = defaultStore
+
+  return quietly('composio.connections.team_deletion_failed', teamId, () =>
+    store.removeTeam(teamId),
+  )
 }

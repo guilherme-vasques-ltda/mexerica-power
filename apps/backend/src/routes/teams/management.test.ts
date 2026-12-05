@@ -1,10 +1,11 @@
-import { describe, expect, test } from 'bun:test'
+import { describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { errorHandler } from '@/lib/errors'
 import { useAgentDeviceStore } from '@/lib/test/doubles/agent-devices-store'
 import { useBoxInstabox } from '@/lib/test/doubles/box-instabox'
 import { useIdentity } from '@/lib/test/doubles/identity'
+import * as composioFlow from '@/mexerica/composio-connection-flow'
 
 import type { AgentDevice } from '@/lib/agent/devices/store'
 import type { TransferTeamOwnershipResult } from '@/lib/identity/team-roles'
@@ -217,6 +218,22 @@ describe('DELETE /', () => {
     expect(response.status).toBe(204)
     expect(killed).toEqual(['owner-1/box-a', 'member-2/box-b'])
     expect(removed).toEqual(['owner-1/box-a', 'member-2/box-b'])
+  })
+
+  test('deleting a team also removes its catalog connections; a refused delete does not', async () => {
+    const spy = spyOn(composioFlow, 'deleteComposioConnectionsOfTeam').mockResolvedValue(undefined)
+
+    try {
+      expect((await createApp('team-with-boxes').request('/', { method: 'DELETE' })).status).toBe(
+        204,
+      )
+      expect((await createApp('team-other-owner').request('/', { method: 'DELETE' })).status).toBe(
+        403,
+      )
+      expect(spy.mock.calls).toEqual([['team-with-boxes']])
+    } finally {
+      spy.mockRestore()
+    }
   })
 
   test('a refused delete leaves the team’s Boxes alone', async () => {

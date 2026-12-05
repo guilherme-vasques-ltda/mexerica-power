@@ -2,6 +2,7 @@ import { ObjectId } from 'mongodb'
 
 import { revokeTeamMemberAccess } from '@/lib/agent/devices/local-share-revoke'
 import { bindingOwner, isPrivateAccess } from '@/lib/byos/access'
+import { deleteComposioConnectionsOfMember } from '@/mexerica/composio-connection-flow'
 import { logEvent } from '@/lib/observability'
 import { teamByosBindings } from '@/models'
 
@@ -14,6 +15,7 @@ type Departure = { actorUserId: string; via: 'team_removal' | 'team_leave' }
 export async function revokeDepartedMember(teamId: string, userId: string, by: Departure) {
   await revokeTeamMemberAccess(teamId, userId, by)
   await disconnectDepartedMemberBindings(new ObjectId(teamId), userId, by)
+  await deleteComposioConnectionsOfMember(teamId, userId)
 }
 
 /**

@@ -17,6 +17,10 @@ Esta etapa estende o [fluxo de chave pessoal](composio-personal-key.md) aos dema
 
 Duas situações deixam uma configuração de autenticação sem uso no fornecedor: a perdedora de uma disputa (`composio.generic_key.orphan_config`) e uma resposta de criação que não confere (`composio.generic_key.unexpected_auth_config`). O log traz o serviço e o id. Confira no painel do fornecedor que a configuração não é a armazenada em `mexerica_composio_generic_key_configs` nem tem contas conectadas, e só então apague à mão.
 
+## Saída da equipe
+
+Ao sair da equipe, ser removida ou ter a equipe excluída (inclusive pelo painel administrativo), as conexões e tentativas do catálogo da pessoa naquela equipe, ou de toda a equipe, são removidas, e as contas são revogadas no fornecedor, junto com os pedidos de preparo. Uma falha do fornecedor é registrada (`composio.connections.member_departure_failed` ou `composio.connections.team_deletion_failed`) e não impede a saída; a conta que falhou fica registrada para revogação manual.
+
 ## Pedido de preparo
 
 `POST /composio-connections/setup-requests` (qualquer membro logado, só para serviço `needs_setup`) registra o pedido; há no máximo 20 por pessoa e um por pessoa, equipe e serviço. `GET` da mesma rota exige administrador da equipe e lista só os pedidos dela, 100 por página, com `nextCursor` (passe-o em `?cursor=`). Remover todas as conexões da pessoa também apaga os pedidos dela. O catálogo devolve `setupRequested: true` nos serviços já pedidos pela pessoa na equipe informada em `?team=` (sem `team` não há marca).
@@ -30,7 +34,7 @@ Duas situações deixam uma configuração de autenticação sem uso no forneced
 
 ## Réplica antiga
 
-Uma réplica de versão anterior não adota uma tentativa de chave própria desta versão: o hash do código fica vazio nos campos que ela lê, então ela não conclui a conexão. A conexão já concluída fica com o status `active_key`: a réplica antiga a exibe fora da lista do app e recusa executar (e a marca para reconexão), pois só executa status `active`. Ainda assim, não ligue a flag com réplicas antigas no ar e, antes de voltar de versão, siga o passo a passo em `deploy/mexerica/README.md`.
+Uma réplica de versão anterior não adota uma tentativa de chave própria desta versão: o hash do código fica vazio nos campos que ela lê, então ela não conclui a conexão. A conexão já concluída fica com o status `active_key`: a réplica antiga a lista no prompt do bot, não a executa (só executa status `active`) e pode marcá-la como `needs_reconnect`. O app antigo descarta a linha na lista. Ainda assim, não ligue a flag com réplicas antigas no ar e, antes de voltar de versão, siga o passo a passo em `deploy/mexerica/README.md`.
 
 ## Para reverter
 

@@ -8,6 +8,7 @@ import { requireTeamRole } from '@/middleware/auth/core'
 import { zv } from '@/lib/validate'
 
 import { toolkitSlug } from './composio-catalog'
+import { withMemberLock } from './composio-connection-slots'
 
 import type { Catalog } from './composio-connections'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -50,37 +51,42 @@ function ready() {
   return indexes
 }
 
-const isDuplicateKey = (error: unknown) => (error as { code?: unknown } | null)?.code === 11000
-
 const limitReached = () =>
   new AppError(409, 'composio_setup_request_limit', 'Too many setup requests')
 
-/** One request per person, team and service; a fixed number per person; no free text. */
+/**
+ * One request per person, team and service; a fixed number per person; no free text. Counted and
+ * written under the member's lock, so parallel asks cannot pass the ceiling and a removed person
+ * gets nothing new.
+ */
 export async function requestSetup(args: { teamId: string; userId: string; toolkit: string }) {
   await ready()
   const { teamId, userId, toolkit } = args
+  let created = false
 
-  if (await requests().findOne({ userId, teamId, toolkit }, { projection: { _id: 1 } })) {
-    return { created: false }
-  }
-  if ((await requests().countDocuments({ userId })) >= MAX_SETUP_REQUESTS_PER_MEMBER) {
-    throw limitReached()
-  }
-  let inserted: ObjectId
-  try {
-    inserted = (await requests().insertOne({ teamId, userId, toolkit, requestedAt: new Date() }))
-      .insertedId
-  } catch (error) {
-    if (isDuplicateKey(error)) return { created: false }
+  await withMemberLock(userId, async (session) => {
+    if (
+      await requests().findOne({ userId, teamId, toolkit }, { projection: { _id: 1 }, session })
+    ) {
+      created = false
+
+      return
+    }
+    if (
+      (await requests().countDocuments({ userId }, { session })) >= MAX_SETUP_REQUESTS_PER_MEMBER
+    ) {
+      throw limitReached()
+    }
+    await requests().insertOne({ teamId, userId, toolkit, requestedAt: new Date() }, { session })
+    created = true
+  }).catch((error: unknown) => {
+    if (error instanceof AppError && error.code === 'composio_connection_not_found') {
+      throw new AppError(404, 'composio_setup_member_removed', 'This account was removed')
+    }
     throw error
-  }
-  // Parallel requests can all pass the count above: the last ones back out.
-  if ((await requests().countDocuments({ userId })) > MAX_SETUP_REQUESTS_PER_MEMBER) {
-    await requests().deleteOne({ _id: inserted })
-    throw limitReached()
-  }
+  })
 
-  return { created: true }
+  return { created }
 }
 
 export async function listSetupRequests(teamId: string, after?: string) {
@@ -113,6 +119,9 @@ export async function requestedToolkits(userId: string, teamId: string, toolkits
 }
 
 export const deleteSetupRequestsOf = (userId: string) => requests().deleteMany({ userId })
+
+export const deleteSetupRequests = (filter: { teamId: string; userId?: string }) =>
+  requests().deleteMany(filter)
 
 const body = z.strictObject({ toolkit: toolkitSlug })
 const listQuery = z.strictObject({

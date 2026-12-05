@@ -104,14 +104,21 @@ export async function genericKeyConfigFor(request: Request, toolkit: string) {
 
     return id
   } catch (error) {
-    if (!isDuplicateKey(error)) throw error
-    const winner = await storedGenericKeyConfigId(toolkit)
+    // Nothing is ever deleted automatically: a config that may be left over is only logged.
+    const orphan = (certain: boolean) =>
+      logEvent('warn', 'composio.generic_key.orphan_config', { toolkit, authConfigId: id, certain })
 
-    if (!winner) throw personalKeyNeedsSetup()
-    // Nothing is ever deleted automatically: the loser's copy is left for a manual cleanup.
-    if (winner !== id) {
-      logEvent('warn', 'composio.generic_key.orphan_config', { toolkit, authConfigId: id })
+    if (!isDuplicateKey(error)) {
+      orphan(false)
+      throw error
     }
+    const winner = await storedGenericKeyConfigId(toolkit).catch(() => undefined)
+
+    if (!winner) {
+      orphan(false)
+      throw personalKeyNeedsSetup()
+    }
+    if (winner !== id) orphan(true)
 
     return winner
   }

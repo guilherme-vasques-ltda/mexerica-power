@@ -511,15 +511,54 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
               .map((c) => (c.body as { auth_config_id: string }).auth_config_id),
           ).toEqual(['ac_winner'])
           expect(warn.mock.calls.map(([line]) => String(line)).join('\n')).toContain(
-            '"event":"composio.generic_key.orphan_config","toolkit":"tavily","authConfigId":"ac_gen1"',
+            '"event":"composio.generic_key.orphan_config","toolkit":"tavily","authConfigId":"ac_gen1","certain":true',
           )
         } finally {
           warn.mockRestore()
         }
       })
 
+      test('a winner that cannot be read back leaves the created config logged as possibly orphaned', async () => {
+        const h = harness()
+        const warn = spyOn(console, 'warn').mockImplementation(() => undefined)
+        let logged = ''
+        const original = Collection.prototype.findOne
+
+        await genericKeyConfigs().insertOne({
+          _id: 'tavily',
+          authConfigId: 'ac_winner',
+          createdAt: new Date(),
+        })
+        const spy = spyOn(Collection.prototype, 'findOne').mockImplementation(async function (
+          this: Collection,
+          ...args: Parameters<Collection['findOne']>
+        ) {
+          if (this.collectionName === 'mexerica_composio_generic_key_configs') return null
+
+          return original.apply(this, args as never)
+        } as never)
+
+        try {
+          const response = await h
+            .app()
+            .request('/connections/start-personal-key', post({ toolkit: 'tavily' }))
+
+          expect(response.status).toBe(409)
+        } finally {
+          logged = warn.mock.calls.map(([line]) => String(line)).join('\n')
+          spy.mockRestore()
+          warn.mockRestore()
+        }
+        expect(h.deletedConfigs).toEqual([])
+        expect(logged).toContain(
+          '"event":"composio.generic_key.orphan_config","toolkit":"tavily","authConfigId":"ac_gen1","certain":false',
+        )
+      })
+
       test('an uncertain write of the stored config never deletes the config it may have stored', async () => {
         const h = harness()
+        const warn = spyOn(console, 'warn').mockImplementation(() => undefined)
+        let logged = ''
         const original = Collection.prototype.insertOne
         const spy = spyOn(Collection.prototype, 'insertOne').mockImplementation(async function (
           this: Collection,
@@ -541,10 +580,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
           expect(response.status).toBeGreaterThanOrEqual(500)
         } finally {
+          logged = warn.mock.calls.map(([line]) => String(line)).join('\n')
           spy.mockRestore()
+          warn.mockRestore()
         }
         expect(h.deletedConfigs).toEqual([])
         expect((await genericKeyConfigs().findOne({ _id: 'tavily' }))?.authConfigId).toBe('ac_gen1')
+        expect(logged).toContain(
+          '"event":"composio.generic_key.orphan_config","toolkit":"tavily","authConfigId":"ac_gen1","certain":false',
+        )
       })
 
       test('an attempt started by the first key build (no generic mark) is refused, flag on or off', async () => {
@@ -576,18 +620,54 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         }
       })
 
-      test('a finished key connection is stored under a status no earlier build reads as active', async () => {
+      test('what the build before this one does with a finished key connection: lists it, never runs it, may mark it', async () => {
         const h = harness()
         const row = await connect(h)
 
         expect(row.status).toBe('active_key')
-        const queries = {
-          earlierDispatch: { _id: row._id, teamId: team, userId: owner, status: 'active' as const },
-          later: { _id: row._id, teamId: team, userId: owner, status: 'active_key' as const },
+        const earlierSelection = await composioConnections()
+          .find({ teamId: team, userId: owner })
+          .sort({ createdAt: 1, _id: 1 })
+          .toArray()
+
+        expect(earlierSelection.map((r) => r._id)).toEqual([row._id])
+        const earlierGate = (connection: ComposioConnection) => connection.status !== 'active'
+
+        expect(earlierGate(earlierSelection[0]!)).toBe(true)
+        expect(
+          await composioConnections().countDocuments({
+            _id: row._id,
+            teamId: team,
+            userId: owner,
+            composioAccountId: row.composioAccountId,
+            status: 'active',
+          }),
+        ).toBe(0)
+        await composioConnections().updateOne(
+          { _id: row._id, composioAccountId: row.composioAccountId },
+          { $set: { status: 'needs_reconnect', updatedAt: new Date() } },
+        )
+        const listed = (await (await h.app().request('/connections')).json()) as {
+          connections: { status: string; key?: boolean }[]
         }
 
-        expect(await composioConnections().countDocuments(queries.earlierDispatch)).toBe(0)
-        expect(await composioConnections().countDocuments(queries.later)).toBe(1)
+        expect(listed.connections.map((c) => [c.status, c.key])).toEqual([
+          ['needs_reconnect', true],
+        ])
+        await grant(row)
+        await expect(
+          h.actions().execute(bot, {
+            connection: row._id.toHexString(),
+            action: 'TAVILY_SEARCH',
+            arguments: { query: 'x' },
+          }),
+        ).rejects.toMatchObject({ code: 'composio_reconnect_required' })
+      })
+
+      test('a finished key connection is listed as active with its key mark', async () => {
+        const h = harness()
+
+        await connect(h)
         const listed = (await (await h.app().request('/connections')).json()) as {
           connections: { status: string; key?: boolean }[]
         }
@@ -1049,6 +1129,121 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
             requestedAt: new Date(),
           }),
         ).rejects.toMatchObject({ code: 11000 })
+      })
+
+      test('two asks at once with 19 already made leave at most the ceiling', async () => {
+        const h = harness()
+
+        await requestsOf().insertMany(
+          Array.from({ length: MAX_SETUP_REQUESTS_PER_MEMBER - 1 }, (_, i) => ({
+            teamId: team,
+            userId: owner,
+            toolkit: `old${String(i)}`,
+            requestedAt: new Date(),
+          })),
+        )
+        const statuses = (await Promise.all([ask(h, 'zoho'), ask(h, 'acmetwo')])).map(
+          (r) => r.status,
+        )
+
+        expect(statuses.sort()).toEqual([200, 409])
+        expect(await requestsOf().countDocuments({ userId: owner })).toBe(
+          MAX_SETUP_REQUESTS_PER_MEMBER,
+        )
+      })
+
+      test('a person removed from the service gets no new request', async () => {
+        const h = harness()
+        const { markMemberRemoved } = await import('./composio-connection-slots')
+        const members = db().collection('mexerica_composio_members')
+
+        try {
+          await markMemberRemoved(owner)
+          const response = await ask(h, 'zoho')
+
+          expect(response.status).toBe(404)
+          expect(await error(response)).toBe('composio_setup_member_removed')
+          expect(await requestsOf().countDocuments({ userId: owner })).toBe(0)
+        } finally {
+          await members.deleteOne({ _id: owner as never })
+        }
+      })
+
+      test('leaving a team removes that team’s catalog connections and requests, not the other team’s', async () => {
+        const h = harness()
+        const store = createComposioConnectionStore({ request: h.request, genericKeys: true })
+        const here = await connect(h)
+        const elsewhere = {
+          ...here,
+          _id: new ObjectId(),
+          teamId: otherTeam,
+          composioAccountId: 'ca_other',
+        }
+
+        await composioConnections().insertOne(elsewhere)
+        await ask(h, 'zoho')
+        await requestsOf().insertOne({
+          teamId: otherTeam,
+          userId: owner,
+          toolkit: 'zoho',
+          requestedAt: new Date(),
+        })
+        await store.removeFromTeam(team, owner)
+        expect(await composioConnections().countDocuments({ teamId: team, userId: owner })).toBe(0)
+        expect(h.deletedAccounts).toEqual([here.composioAccountId])
+        expect(await composioConnections().countDocuments({ _id: elsewhere._id })).toBe(1)
+        expect(await requestsOf().countDocuments({ userId: owner })).toBe(1)
+        expect(await requestsOf().countDocuments({ teamId: otherTeam })).toBe(1)
+        expect((await ask(h, 'acmeone')).status).toBe(200)
+        await composioConnections().deleteMany({ teamId: otherTeam })
+        await requestsOf().deleteMany({})
+      })
+
+      test('deleting a team removes every connection and request of that team only', async () => {
+        const h = harness()
+        const store = createComposioConnectionStore({ request: h.request, genericKeys: true })
+        const mine = await connect(h)
+        const outsider = {
+          ...mine,
+          _id: new ObjectId(),
+          teamId: otherTeam,
+          composioAccountId: 'ca_x',
+        }
+
+        await composioConnections().insertOne(outsider)
+        await ask(h, 'zoho')
+        await ask(h, 'zoho', other)
+        await store.removeTeam(team)
+        expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+        expect(await requestsOf().countDocuments({ teamId: team })).toBe(0)
+        expect(await composioConnections().countDocuments({ _id: outsider._id })).toBe(1)
+        await composioConnections().deleteMany({ teamId: otherTeam })
+      })
+
+      test('the leave and removal path of a member asks for that team’s connections to go', async () => {
+        const flow = await import('./composio-connection-flow')
+        const { revokeDepartedMember } = await import('@/lib/byos/departing-member')
+        const spy = spyOn(flow, 'deleteComposioConnectionsOfMember').mockResolvedValue(undefined)
+
+        try {
+          await revokeDepartedMember(team, owner, { actorUserId: other, via: 'team_leave' })
+          expect(spy.mock.calls).toEqual([[team, owner]])
+        } finally {
+          spy.mockRestore()
+        }
+      })
+
+      test('a provider that fails does not stop a member from leaving', async () => {
+        const { deleteComposioConnectionsOfMember } = await import('./composio-connection-flow')
+        const warn = spyOn(console, 'warn').mockImplementation(() => undefined)
+        const h = harness()
+
+        try {
+          await connect(h)
+          await expect(deleteComposioConnectionsOfMember(team, owner)).resolves.toBeUndefined()
+        } finally {
+          warn.mockRestore()
+        }
       })
 
       test('the administrator pages through every request of the team, none is cut off', async () => {
