@@ -23,8 +23,11 @@ services:
       context: ../..
       dockerfile: apps/whatsapp-bridge/Dockerfile
     image: mexerica-whatsapp-bridge:local
-    restart: always
+    # Com MEXERICA_WHATSAPP diferente de true a ponte sai na hora (codigo 0),
+    # sem abrir o socket, e on-failure nao a sobe de novo.
+    restart: on-failure
     environment:
+      MEXERICA_WHATSAPP: ${MEXERICA_WHATSAPP:-false}
       MEXERICA_WHATSAPP_BRIDGE_TOKEN: ${MEXERICA_WHATSAPP_BRIDGE_TOKEN:?defina MEXERICA_WHATSAPP_BRIDGE_TOKEN no .env}
     volumes:
       - whatsapp-socket:/run/mexerica-whatsapp

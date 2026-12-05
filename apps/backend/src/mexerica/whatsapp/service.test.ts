@@ -54,7 +54,7 @@ const tick = () => new Promise((resolve) => setTimeout(resolve, 10))
 
 async function setup(
   rows: (Partial<WhatsappNumber> & { botId: string })[] = [],
-  options: { liveFailsOnce?: boolean } = {},
+  options: { liveFailsOnce?: boolean; dead?: string[] } = {},
 ) {
   const bridge = fakeBridge()
   const numbers = memoryNumberStore()
@@ -76,7 +76,7 @@ async function setup(
   for (const row of rows) {
     await numbers.ensure({ botId: row.botId, teamId: 'team', ownerId: 'owner' })
     await numbers.update(row.botId, row)
-    alive.add(row.botId)
+    if (!options.dead?.includes(row.botId)) alive.add(row.botId)
   }
   const service = new WhatsappService({
     dial: bridge.dial,
@@ -115,6 +115,25 @@ describe('WhatsApp service', () => {
 
     expect(starts).toEqual(['bot_a'])
     expect((await numbers.get('bot_b'))?.state).toBe('off')
+    service.stop()
+  })
+
+  test('a resume re-checks the bot and its owner: a gone one is unlinked and removed, not restarted', async () => {
+    const { bridge, numbers, vault, service } = await setup(
+      [
+        { botId: 'bot_a', state: 'connected' },
+        { botId: 'bot_b', state: 'connected' },
+      ],
+      { dead: ['bot_b'] },
+    )
+
+    await tick()
+    const starts = bridge.sent.filter((f) => f.m === 'account.start').map((f) => f.p.account)
+
+    expect(starts).toEqual(['bot_a'])
+    expect(bridge.sent.find((f) => f.m === 'account.logout')?.p.account).toBe('bot_b')
+    expect(await numbers.get('bot_b')).toBeNull()
+    expect(await vault.read('bot_b', ['creds'])).toEqual({ creds: null })
     service.stop()
   })
 

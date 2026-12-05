@@ -7,6 +7,7 @@ import { config } from '@/config'
 import { getConversation } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
+import { authenticateToken, getTeamMembership } from '@/lib/identity'
 import { zv } from '@/lib/validate'
 import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
 
@@ -25,6 +26,7 @@ export type WhatsappLink = {
   startPairing(number: WhatsappNumber): Promise<WhatsappNumber>
   pairingCode(botId: string, generation: number, phone: string): Promise<string>
   disconnect(number: WhatsappNumber, wipe: boolean): Promise<{ unlinked: boolean }>
+  forget(number: WhatsappNumber): Promise<void>
   subscribe(botId: string, generation: number, listener: (event: PairingEvent) => void): () => void
 }
 
@@ -32,11 +34,28 @@ export type WhatsappRouteDeps = {
   numbers: NumberStore
   link: () => WhatsappLink
   ownBot: (userId: string, teamId: string, botId: string) => Promise<boolean>
+  /** Rechecked while a pairing stream is open: the same app session, still a member, still owner. */
+  stillAllowed?: (access: StreamAccess) => Promise<boolean>
   now?: () => Date
+}
+
+export type StreamAccess = {
+  token: string
+  sessionId: string
+  userId: string
+  teamId: string
+  botId: string
 }
 
 const riskBody = z.object({ version: z.number().int().positive() }).strict()
 const codeBody = z.object({ phone: z.string().regex(/^\d{8,15}$/) }).strict()
+const disconnectQuery = z.object({ local: z.enum(['true', 'false']).optional() })
+
+/**
+ * How a disconnect ended: `unlinked` when WhatsApp confirmed the logout; otherwise the number is
+ * off here but the phone may still list the device, which the person removes on the phone.
+ */
+export type DisconnectResult = 'unlinked' | 'stopped' | 'forgotten' | 'already-off'
 
 /** What the app sees of a number: never the session, the QR history or the full number. */
 export function numberView(number: WhatsappNumber | null) {
@@ -179,9 +198,18 @@ export function createMexericaWhatsappRoutes(
 
   // The QR and state changes while linking; the QR never leaves this stream.
   app.get('/:teamId/bots/:botId/pair/events', async (c) => {
-    const { botId } = await owned(c)
+    const { teamId, botId, userId } = await owned(c)
     const link = linked()
     const number = await openPairing(botId)
+    const access: StreamAccess = {
+      token: c.get('authToken'),
+      sessionId: c.get('sessionId') ?? '',
+      userId,
+      teamId,
+      botId,
+    }
+    const allowed = () =>
+      (deps.stillAllowed ?? stillAllowedOf(deps.ownBot))(access).catch(() => false)
     const closesIn = Math.max(0, (number.pairingUntil?.getTime() ?? 0) - now().getTime())
 
     return streamSSE(c, async (stream) => {
@@ -203,6 +231,10 @@ export function createMexericaWhatsappRoutes(
       })
       try {
         while (!done) {
+          if (!(await allowed())) {
+            await stream.writeSSE({ event: 'closed', data: '{"reason":"access"}' })
+            break
+          }
           for (const event of queue.splice(0)) {
             await stream.writeSSE({ event: event.type, data: JSON.stringify(event) })
             if (event.type === 'state' && event.state !== 'pairing') done = true
@@ -221,14 +253,24 @@ export function createMexericaWhatsappRoutes(
     })
   })
 
-  app.delete('/:teamId/bots/:botId', async (c) => {
+  // Without the bridge, `?local=true` turns the number off here only; the answer says so.
+  app.delete('/:teamId/bots/:botId', zv('query', disconnectQuery), async (c) => {
     const { botId } = await owned(c)
     const number = await deps.numbers.get(botId)
+    const answer = async (result: DisconnectResult) =>
+      c.json({ ...numberView(await deps.numbers.get(botId)), result })
 
-    if (!number || number.state === 'off') return c.json(numberView(number))
-    await linked().disconnect(number, false).catch(bridgeFailure)
+    if (!number || number.state === 'off') return answer('already-off')
+    const link = deps.link()
 
-    return c.json(numberView(await deps.numbers.get(botId)))
+    if (!link.connected() && c.req.valid('query').local === 'true') {
+      await link.forget(number)
+
+      return answer('forgotten')
+    }
+    const { unlinked } = await linked().disconnect(number, false).catch(bridgeFailure)
+
+    return answer(unlinked ? 'unlinked' : 'stopped')
   })
 
   return app
@@ -236,5 +278,20 @@ export function createMexericaWhatsappRoutes(
 
 export const ownBotOf: WhatsappRouteDeps['ownBot'] = async (userId, teamId, botId) =>
   isLiveBotOf(await getConversation(botId, userId, teamId), userId, teamId)
+
+/** The default recheck: the same live app session, team membership and bot ownership. */
+export const stillAllowedOf =
+  (ownBot: WhatsappRouteDeps['ownBot']) =>
+  async ({ token, sessionId, userId, teamId, botId }: StreamAccess): Promise<boolean> => {
+    const identity = await authenticateToken(token)
+
+    return (
+      identity?.user.id === userId &&
+      'sessionId' in identity &&
+      identity.sessionId === sessionId &&
+      Boolean(await getTeamMembership(userId, teamId)) &&
+      (await ownBot(userId, teamId, botId))
+    )
+  }
 
 export const defaultWhatsappSettings = () => config.mexericaWhatsapp

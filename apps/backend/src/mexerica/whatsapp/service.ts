@@ -1,6 +1,5 @@
 import { BridgeClient, BridgeError } from './bridge-client'
-import { NUMBER_STATES } from './numbers'
-import { applyBridgeState, PAIRING_WINDOW_MS, PairingFeed } from './service-types'
+import { applyBridgeState, PAIRING_WINDOW_MS, PairingFeed, turnOff } from './service-types'
 import { sessionAccount } from './session-vault'
 
 import type { BridgeEvents } from './bridge-client'
@@ -103,30 +102,24 @@ export class WhatsappService {
       .catch(() => false)
 
     if (!unlinked) await client.request('account.stop', target)
-    await this.deps.vault.clear(sessionAccount(number.botId, number.generation))
+    await this.forget(number, wipe)
+
+    return { unlinked }
+  }
+
+  /**
+   * Turns the number off here without the bridge: the session of this generation is deleted and
+   * the device may stay listed on the phone until the person removes it there.
+   */
+  async forget(number: WhatsappNumber, wipe = false): Promise<void> {
+    await turnOff(this.deps, number, wipe)
     this.feed.forget(number.botId)
-    if (wipe) await this.deps.numbers.remove(number.botId, number.generation)
-    else {
-      await this.deps.numbers.updateIf(
-        number.botId,
-        { states: NUMBER_STATES, generation: number.generation },
-        {
-          state: 'off',
-          maskedNumber: null,
-          pairedAt: null,
-          pairingUntil: null,
-          generation: number.generation + 1,
-        },
-      )
-    }
     this.feed.publish(number.botId, {
       type: 'state',
       generation: number.generation,
       state: 'off',
       maskedNumber: null,
     })
-
-    return { unlinked }
   }
 
   /** Live pairing events for one bot; the last QR (under a minute old) is replayed first. */
@@ -144,8 +137,7 @@ export class WhatsappService {
       try {
         if (!(await this.deps.botAlive(number))) {
           if (number.state === 'off' || number.state === 'needs-reconnect') {
-            await this.deps.vault.clear(sessionAccount(number.botId, number.generation))
-            await this.deps.numbers.remove(number.botId, number.generation)
+            await turnOff(this.deps, number, true)
           } else await this.disconnect(number, true)
           this.log('whatsapp.number_removed_with_bot')
           continue
@@ -235,7 +227,10 @@ export class WhatsappService {
 
     for (const number of await this.deps.numbers.live()) {
       try {
-        if (number.state === 'pairing' && this.pairingExpired(number)) {
+        if (!(await this.deps.botAlive(number))) {
+          await this.disconnect(number, true)
+          this.log('whatsapp.number_removed_with_bot')
+        } else if (number.state === 'pairing' && this.pairingExpired(number)) {
           await this.disconnect(number, false)
         } else {
           await client.request('account.start', {

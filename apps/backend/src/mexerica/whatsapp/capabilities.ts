@@ -19,6 +19,8 @@ export type WhatsappCapabilities = {
   sendModes: readonly string[]
   intervalMinutes: { min: number; max: number }
   defaults: typeof DEFAULT_SETTINGS
+  /** DELETE answers with `result`, and takes `?local=true` to turn a number off without the bridge. */
+  disconnect: { result: true; local: true }
 }
 
 /** Whether this server can hold WhatsApp numbers: on, with a bridge token and a session key. */
@@ -45,5 +47,6 @@ export function whatsappCapabilities(
     sendModes: SEND_MODES,
     intervalMinutes: { min: INTERVAL_MINUTES.min, max: INTERVAL_MINUTES.max },
     defaults: DEFAULT_SETTINGS,
+    disconnect: { result: true, local: true },
   }
 }

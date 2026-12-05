@@ -1,3 +1,4 @@
+import { NUMBER_STATES } from './numbers'
 import { sessionAccount } from './session-vault'
 import { maskNumber } from './settings'
 
@@ -101,4 +102,28 @@ export async function applyBridgeState(
   if (next) await deps.vault.clear(sessionAccount(number.botId, number.generation))
 
   return next
+}
+
+/**
+ * Deletes this generation's session and turns the number off on the next generation, or removes
+ * it (`wipe`); a record already past this generation is left alone.
+ */
+export async function turnOff(
+  deps: Pick<ServiceDeps, 'numbers' | 'vault'>,
+  number: WhatsappNumber,
+  wipe: boolean,
+): Promise<void> {
+  await deps.vault.clear(sessionAccount(number.botId, number.generation))
+  if (wipe) return deps.numbers.remove(number.botId, number.generation)
+  await deps.numbers.updateIf(
+    number.botId,
+    { states: NUMBER_STATES, generation: number.generation },
+    {
+      state: 'off',
+      maskedNumber: null,
+      pairedAt: null,
+      pairingUntil: null,
+      generation: number.generation + 1,
+    },
+  )
 }

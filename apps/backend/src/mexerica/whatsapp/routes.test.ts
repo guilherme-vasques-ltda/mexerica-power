@@ -5,7 +5,7 @@ import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { memoryNumberStore } from './numbers'
-import { createMexericaWhatsappRoutes } from './routes'
+import { createMexericaWhatsappRoutes, stillAllowedOf } from './routes'
 import { DEFAULT_SETTINGS, RISK_NOTICE_VERSION } from './settings'
 
 import type { WhatsappLink } from './routes'
@@ -49,8 +49,9 @@ function setup(settings = on, clock = { now: new Date('2026-12-05T12:00:00Z') })
   const numbers = memoryNumberStore()
   const calls: string[] = []
   const listeners = new Set<(event: PairingEvent) => void>()
+  const bridge = { connected: true, unlinked: true, owns: true }
   const link: WhatsappLink = {
-    connected: () => true,
+    connected: () => bridge.connected,
     async startPairing(number) {
       calls.push('pair')
 
@@ -68,7 +69,11 @@ function setup(settings = on, clock = { now: new Date('2026-12-05T12:00:00Z') })
       calls.push('disconnect')
       await numbers.update(number.botId, { state: 'off', maskedNumber: null })
 
-      return { unlinked: true }
+      return { unlinked: bridge.unlinked }
+    },
+    async forget(number) {
+      calls.push('forget')
+      await numbers.update(number.botId, { state: 'off', maskedNumber: null })
     },
     subscribe(_bot, _generation, listener) {
       listeners.add(listener)
@@ -79,7 +84,8 @@ function setup(settings = on, clock = { now: new Date('2026-12-05T12:00:00Z') })
   const app = createMexericaWhatsappRoutes(settings, {
     numbers,
     link: () => link,
-    ownBot: async (userId, teamId, botId) => userId === owner && teamId === team && botId === bot,
+    ownBot: async (userId, teamId, botId) =>
+      bridge.owns && userId === owner && teamId === team && botId === bot,
     now: () => clock.now,
   }).onError(errorHandler)
   const call = async (method: string, path: string, token = 'owner', body?: unknown) => {
@@ -96,7 +102,7 @@ function setup(settings = on, clock = { now: new Date('2026-12-05T12:00:00Z') })
     return { status: response.status, body: text ? JSON.parse(text) : null, response }
   }
 
-  return { app, numbers, calls, call, listeners, clock }
+  return { app, numbers, calls, call, listeners, clock, bridge }
 }
 
 describe('WhatsApp routes', () => {
@@ -217,9 +223,36 @@ describe('WhatsApp routes', () => {
     await call('POST', `${base}/pair`)
     await numbers.update(bot, { state: 'connected', maskedNumber: '+55 •• ••••-••50' })
     expect((await call('POST', `${base}/pair`)).body.error.code).toBe('already_linked')
-    expect((await call('DELETE', base)).body).toMatchObject({ state: 'off', maskedNumber: null })
-    expect((await call('DELETE', base)).body.state).toBe('off')
+    expect((await call('DELETE', base)).body).toMatchObject({
+      state: 'off',
+      maskedNumber: null,
+      result: 'unlinked',
+    })
+    expect((await call('DELETE', base)).body).toMatchObject({ state: 'off', result: 'already-off' })
     expect(calls).toEqual(['pair', 'disconnect'])
+  })
+
+  test('a disconnect that only stopped the socket says so, and without the bridge it is explicit', async () => {
+    const { call, calls, numbers, bridge } = setup()
+
+    await numbers.ensure({ botId: bot, teamId: team, ownerId: owner })
+    await numbers.update(bot, { state: 'connected' })
+    bridge.unlinked = false
+    expect((await call('DELETE', base)).body).toMatchObject({ state: 'off', result: 'stopped' })
+
+    await numbers.update(bot, { state: 'connected' })
+    bridge.connected = false
+    expect((await call('DELETE', base)).body.error.code).toBe('whatsapp_unavailable')
+    expect((await numbers.get(bot))?.state).toBe('connected')
+    expect((await call('DELETE', `${base}?local=true`)).body).toMatchObject({
+      state: 'off',
+      result: 'forgotten',
+    })
+    expect(calls).toEqual(['disconnect', 'forget'])
+    expect((await call('GET', '/capabilities')).body.disconnect).toEqual({
+      result: true,
+      local: true,
+    })
   })
 
   test('the pairing stream carries the QR and ends when linking ends', async () => {
@@ -249,5 +282,54 @@ describe('WhatsApp routes', () => {
     expect(text).toContain('QR-DATA')
     expect(text).toContain('"state":"connected"')
     expect(listeners.size).toBe(0)
+  })
+
+  const revocations: [string, (ctx: ReturnType<typeof setup>) => void][] = [
+    ['the app session ends', () => delete tokens.owner],
+    ['the owner leaves the team', () => members.delete(owner)],
+    [
+      'the bot changes hands',
+      (ctx) => {
+        ctx.bridge.owns = false
+      },
+    ],
+  ]
+
+  for (const [name, revoke] of revocations) {
+    test(`the pairing stream closes before the next QR when ${name}, and cannot be resumed`, async () => {
+      const ctx = setup()
+      const saved = tokens.owner!
+
+      try {
+        await ctx.call('POST', `${base}/risk`, 'owner', { version: RISK_NOTICE_VERSION })
+        await ctx.call('POST', `${base}/pair`)
+        const response = await ctx.app.request(`${base}/pair/events`, {
+          headers: { Authorization: 'Bearer owner' },
+        })
+
+        expect(response.status).toBe(200)
+        await new Promise((resolve) => setTimeout(resolve, 10))
+        revoke(ctx)
+        for (const listener of ctx.listeners) listener({ type: 'qr', generation: 0, qr: 'QR-LATE' })
+        const text = await response.text()
+
+        expect(text).toContain('event: closed')
+        expect(text).not.toContain('QR-LATE')
+        expect(ctx.listeners.size).toBe(0)
+        const again = await ctx.call('GET', `${base}/pair/events`)
+
+        expect(again.status).toBeGreaterThanOrEqual(400)
+      } finally {
+        tokens.owner = saved
+      }
+    })
+  }
+
+  test('the recheck wants the same app session, not just the same person', async () => {
+    const access = { token: 'owner', sessionId: 'app', userId: owner, teamId: team, botId: bot }
+
+    members.add(owner)
+    expect(await stillAllowedOf(async () => true)(access)).toBe(true)
+    expect(await stillAllowedOf(async () => true)({ ...access, sessionId: 'other' })).toBe(false)
   })
 })

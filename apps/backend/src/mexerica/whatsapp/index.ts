@@ -21,7 +21,8 @@ const offline: WhatsappLink = {
   connected: () => false,
   startPairing: () => Promise.reject(new Error('WhatsApp is off')),
   pairingCode: () => Promise.reject(new Error('WhatsApp is off')),
-  disconnect: () => Promise.resolve({ unlinked: false }),
+  disconnect: () => Promise.reject(new Error('WhatsApp is off')),
+  forget: () => Promise.reject(new Error('WhatsApp is off')),
   subscribe: () => () => {},
 }
 

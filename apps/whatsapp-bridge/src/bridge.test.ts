@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright 2026 Guilherme Vasques Ltda. Part of the Mexerica WhatsApp bridge (see ../LICENSE).
 
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 import { describe, expect, test } from 'bun:test'
 
 import { Accounts, toIncoming, type SocketLike } from './accounts'
@@ -712,5 +716,36 @@ describe('listen address', () => {
     expect(whatsappEnabled({ MEXERICA_WHATSAPP: 'true' })).toBe(true)
     expect(whatsappEnabled({ MEXERICA_WHATSAPP: 'false' })).toBe(false)
     expect(whatsappEnabled({})).toBe(false)
+  })
+})
+
+describe('switched off', () => {
+  test('with MEXERICA_WHATSAPP not true the bridge exits at once without listening', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wa-off-'))
+    const socket = `${dir}/run/bridge.sock`
+    const run = Bun.spawn(['bun', 'run', `${import.meta.dir}/index.ts`], {
+      env: {
+        PATH: process.env.PATH ?? '',
+        MEXERICA_WHATSAPP: 'false',
+        MEXERICA_WHATSAPP_BRIDGE_TOKEN: TOKEN,
+        MEXERICA_WHATSAPP_BRIDGE_LISTEN: `unix:${socket}`,
+      },
+      stdout: 'ignore',
+      stderr: 'ignore',
+    })
+
+    expect(await run.exited).toBe(0)
+    expect(await Bun.file(socket).exists()).toBe(false)
+  })
+
+  test('the compose overlay passes the switch to the bridge and restarts it only on failure', async () => {
+    const compose = await Bun.file(
+      `${import.meta.dir}/../../../deploy/mexerica/whatsapp.compose.yml`,
+    ).text()
+    const bridge = compose.slice(compose.indexOf('whatsapp-bridge:'), compose.indexOf('  backend:'))
+
+    expect(bridge).toContain('restart: on-failure')
+    expect(bridge).toContain('MEXERICA_WHATSAPP: ${MEXERICA_WHATSAPP:-false}')
+    expect(compose).not.toMatch(/ports:/)
   })
 })
