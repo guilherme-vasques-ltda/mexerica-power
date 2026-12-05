@@ -235,6 +235,7 @@
   "GET /agent/memories/attribution/:sessionId": "user",
   "GET /agent/memories/ingest/:sessionId": "user",
   "GET /agent/memories/scorecard": "user",
+  "GET /agent/mexerica-queue/capabilities": "user",
   "GET /agent/plans": "user",
   "GET /agent/plans/:planId": "user",
   "GET /agent/reminders": "user",
@@ -755,6 +756,7 @@
   "POST /agent/conversations/:sessionId/runtime": "user",
   "POST /agent/conversations/:sessionId/secrets": "user",
   "POST /agent/conversations/:sessionId/slack-pickup": "user",
+  "POST /agent/conversations/:sessionId/mexerica-queue/order": "user",
   "POST /agent/conversations/:sessionId/steer": "user",
   "POST /agent/conversations/:sessionId/tool-approvals/:toolCallId": "user",
   "POST /agent/devices/:deviceId/agents": "user",
@@ -980,6 +982,7 @@
   "PUT /auth/cli-tokens/:id/avatar": "user",
   "PUT /auth/me/avatar": "user",
   "PUT /lark/mappings": "user",
+  "POST /connection-policies/:teamId/chat-answer": "user",
   "PUT /connection-policies/:teamId/bots/:botId/connections/:connection": "user",
   "PUT /personal-credentials/gmail-accounts/:teamId/bots/:sessionId": "user",
   "PUT /push/computer-subscriptions/:deviceId": "user",
@@ -1111,6 +1114,7 @@
   "DELETE /teams/:teamId/composio-connections/:id": "member",
   "GET /teams/:teamId/composio-catalog-actions/connections": "member",
   "GET /teams/:teamId/composio-catalog-actions/actions/:action": "member",
+  "GET /teams/:teamId/composio-catalog-actions/services": "member",
   "POST /teams/:teamId/composio-catalog-actions/search": "member",
   "POST /teams/:teamId/composio-catalog-actions/execute": "member"
 }

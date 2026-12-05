@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Ban, CornerDownRight, Hourglass, ListPlus, LoaderCircle, X } from 'lucide-react'
 
 import { t } from '../../../i18n'
@@ -5,6 +6,7 @@ import { t } from '../../../i18n'
 import { fileNameFromPath } from './textUtils'
 
 import type { QueuedMessage } from './model'
+import type { HTMLAttributes } from 'react'
 
 // This person's messages waiting in the session queue, in the order they run.
 // Rendered between the conversation and the composer so the user can see what
@@ -15,16 +17,22 @@ export function QueuedStrip({
   onRemove,
   onSteer,
   canSteer = false,
+  canSteerItem,
   approval,
+  steerLabel = t('Send into the running turn'),
+  itemProps,
 }: {
   items: QueuedMessage[]
   onRemove: (queuedId: string) => void
   onSteer: (queuedId: string) => void
   canSteer?: boolean
+  canSteerItem?: (queuedId: string) => boolean
   /** On a teammate's computer shared at "Ask me first": these wait for its owner, or were
    *  declined; or they wait for someone this person asked to sign the agent in. Said here,
    *  beside what waits, not in the banner above the composer. */
   approval?: { status: 'pending' | 'denied'; text: string } | null
+  steerLabel?: string
+  itemProps?: (queuedId: string) => HTMLAttributes<HTMLDivElement>
 }) {
   if (items.length === 0 && !approval) return null
 
@@ -55,6 +63,7 @@ export function QueuedStrip({
               key={item.id}
               className="group flex items-center gap-2 rounded-lg border border-line-control/80 bg-state-selected px-2.5 py-1.5"
               title={label}
+              {...itemProps?.(item.id)}
             >
               <ListPlus className="h-3.5 w-3.5 flex-shrink-0 text-tertiary" strokeWidth={2} />
               <span className="flex-shrink-0 text-[11px] tabular-nums text-tertiary">
@@ -78,10 +87,10 @@ export function QueuedStrip({
               <button
                 type="button"
                 onClick={() => onSteer(item.id)}
-                disabled={item.steering || !canSteer}
+                disabled={item.steering || !canSteer || canSteerItem?.(item.id) === false}
                 className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded text-tertiary transition-colors enabled:hover:bg-state-hover enabled:hover:text-main disabled:opacity-40"
-                title={t('Send into the running turn')}
-                aria-label={t('Send into the running turn')}
+                title={steerLabel}
+                aria-label={steerLabel}
               >
                 {item.steering ? (
                   <LoaderCircle className="h-3 w-3 animate-spin" strokeWidth={2.2} />

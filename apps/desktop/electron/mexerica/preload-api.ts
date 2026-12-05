@@ -42,5 +42,8 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:testVoiceKey', provider),
     mexericaRemoveVoiceKey: (provider: string) =>
       ipcRenderer.invoke('mexerica:removeVoiceKey', provider),
+    mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
+    mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
+      ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
   }
 }

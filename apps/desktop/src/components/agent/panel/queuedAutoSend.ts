@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
 import { failureOf, runtimeAllows, runtimeStateLabel } from '../../../lib/runtimeExecution.ts'
 import { formatResetsDuration } from '../../../lib/runtimeQuota.ts'
+import { fromServerPreview } from '../../../mexerica/queue/held.ts'
 
 import type { Message, QueuedMessage, Tab } from './model.ts'
 import type { RuntimeExecution } from '../../../lib/runtimeExecution.ts'
@@ -80,7 +82,10 @@ export function syncQueued(
   const local = new Map((tab.queued ?? []).map((item) => [item.id, item]))
   const waiting = server
     .filter((item) => item.mine && !takenBack.has(item.id))
-    .map((item) => local.get(item.id) ?? { id: item.id, text: item.text, filePaths: [] })
+    .map(
+      (item) =>
+        local.get(item.id) ?? fromServerPreview({ id: item.id, text: item.text, filePaths: [] }),
+    )
   const known = new Set(waiting.map((item) => item.id))
   // What still waits did not run, so it is not in the transcript (#5430). A turn
   // that took the head keeps it listed until the agent answers, unless the usage
