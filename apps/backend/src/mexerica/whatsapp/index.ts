@@ -14,12 +14,15 @@ import { createMexericaWhatsappRoutes, ownBotOf } from './routes'
 import { WhatsappService } from './service'
 import { sessionSealKeys } from './session-crypto'
 import { mongoReplyList } from './reply-list'
+import { createTurnMcpRoutes } from './turn-mcp'
 import { startWakeWorker } from './wake-worker'
+import { runWakeTurn } from './wake-turn'
 import { reserveReply } from './reply-pace'
 import { mongoSealedRows } from './session-rows'
 import { sealedSessionVault } from './session-vault'
 
 import type { Inbox } from './inbox'
+import type { BotToolDeps } from './reply-send'
 import type { WhatsappLink } from './routes'
 import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
 import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
@@ -87,7 +90,30 @@ function wakeWorker(settings: MexericaWhatsappSettings) {
     log: (event) => {
       console.info(`[mexerica-whatsapp] ${event}`)
     },
+    runTurn: turnsOn(settings)
+      ? (batch, leaseId) =>
+          runWakeTurn(
+            {
+              runtimeUrl: settings.turnRuntimeUrl ?? '',
+              runtimeKey: settings.turnRuntimeKey ?? '',
+              mcpUrl: settings.turnMcpUrl ?? '',
+              keys: () => keys,
+              log: (event) => console.info(`[mexerica-whatsapp] ${event}`),
+            },
+            batch,
+            leaseId,
+          )
+      : undefined,
   })
+}
+
+/** Turns run only when asked for and the restricted runtime and its MCP address are set. */
+function turnsOn(settings: MexericaWhatsappSettings): boolean {
+  return (
+    whatsappReady(settings) &&
+    settings.runTurns === true &&
+    Boolean(settings.turnRuntimeUrl && settings.turnRuntimeKey && settings.turnMcpUrl)
+  )
 }
 
 /**
@@ -107,25 +133,39 @@ export function createWhatsappRoutes(settings = config.mexericaWhatsapp) {
   })
 }
 
-/** The bot's tools for its own WhatsApp; none while the area is off or the bot has no number. */
-export function whatsappBotTools(ctx: PreviewToolContext, settings = config.mexericaWhatsapp) {
+function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
   const keys = () => sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
 
-  return whatsappToolModule(
-    {
-      ready: () => whatsappReady(settings),
-      numbers: mongoNumberStore(),
-      inbox: () => whatsappInbox(settings),
-      target: (botId, contactId, inReplyTo) => replyTarget(keys(), botId, contactId, inReplyTo),
-      reserve: reserveReply,
-      send: async (params) => {
-        const link = whatsappService(settings)
+  return {
+    ready: () => whatsappReady(settings),
+    numbers: mongoNumberStore(),
+    inbox: () => whatsappInbox(settings),
+    target: (botId, contactId, inReplyTo) => replyTarget(keys(), botId, contactId, inReplyTo),
+    reserve: reserveReply,
+    send: async (params) => {
+      const link = whatsappService(settings)
 
-        if (!link) throw Object.assign(new Error('WhatsApp is off'), { code: 'bridge_unavailable' })
+      if (!link) throw Object.assign(new Error('WhatsApp is off'), { code: 'bridge_unavailable' })
 
-        return link.bridge().request('message.reply', params)
-      },
+      return link.bridge().request('message.reply', params)
     },
-    ctx,
+  }
+}
+
+/** The bot's tools for its own WhatsApp; none while the area is off or the bot has no number. */
+export function whatsappBotTools(ctx: PreviewToolContext, settings = config.mexericaWhatsapp) {
+  return whatsappToolModule(botToolDeps(settings), ctx)
+}
+
+/** The turn's MCP for the restricted runtime; it answers only while turns are on. */
+export function createWhatsappTurnRoutes(settings = config.mexericaWhatsapp) {
+  return createTurnMcpRoutes(() =>
+    turnsOn(settings)
+      ? {
+          ...botToolDeps(settings),
+          inbox: () => whatsappInbox(settings),
+          keys: () => sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious),
+        }
+      : undefined,
   )
 }

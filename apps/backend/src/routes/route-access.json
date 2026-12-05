@@ -309,6 +309,7 @@
   "POST /mexerica-settings/proposals/:id/approve": "user",
   "POST /mexerica-settings/proposals/:id/refuse": "user",
   "GET /mexerica-whatsapp/capabilities": "user",
+  "POST /mexerica-whatsapp-turn/mcp": "public",
   "GET /mexerica-whatsapp/:teamId/bots/:botId": "member",
   "POST /mexerica-whatsapp/:teamId/bots/:botId/risk": "member",
   "PATCH /mexerica-whatsapp/:teamId/bots/:botId/settings": "member",
