@@ -45,6 +45,8 @@ class LiveCallOperator(
     var lastActivity = now()
         private set
 
+    /** The single card waiting when the person began to speak, while the waiting cards stay the same. */
+    private var captured: String? = null
     /** The card the person's last spoken turn was heard with, while it is still the one waiting. */
     private var heard: String? = null
     private var watchedCards: List<String> = emptyList()
@@ -61,6 +63,10 @@ class LiveCallOperator(
             LiveCallEvent.Ready -> { ready = true; flush() }
             LiveCallEvent.SpeechStarted -> {
                 personSpeaking = true
+                val waiting = chat.approvals.map { it.card }
+                watchedCards = waiting
+                captured = waiting.singleOrNull()
+                heard = null
                 lastActivity = now()
                 silence()
                 activeResponse?.takeIf { it !in cancelled }?.let { cancelled += it; send(LiveCallEvents.cancelResponse()) }
@@ -68,9 +74,8 @@ class LiveCallOperator(
             LiveCallEvent.SpeechStopped -> { personSpeaking = false; lastActivity = now() }
             LiveCallEvent.Committed -> {
                 personSpeaking = false
-                val waiting = chat.approvals.map { it.card }
-                watchedCards = waiting
-                heard = waiting.singleOrNull()
+                heard = captured?.takeIf { chat.approvals.map { it.card } == listOf(it) }
+                captured = null
                 awaitingResponse = true
                 lastActivity = now()
             }
@@ -99,6 +104,7 @@ class LiveCallOperator(
     fun cardsChanged(cards: List<String>) {
         if (cards == watchedCards) return
         watchedCards = cards
+        captured = null
         heard = null
     }
 

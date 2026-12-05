@@ -209,14 +209,19 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
 
     companion object {
         /** The only tools voice may allow, by their exact name: reading and searching, nothing that changes anything. */
-        private val VOICE_TOOLS = setOf(
-            "read", "glob", "grep", "ls", "websearch", "webfetch", "web_search", "web_fetch",
-            "read_file", "list_files", "list_directory", "search_files",
+        private val VOICE_TOOLS: Map<String, List<String>> = mapOf(
+            "read" to listOf("file_path", "path"), "read_file" to listOf("file_path", "path"),
+            "glob" to listOf("pattern"),
+            "ls" to listOf("path"), "list_files" to listOf("path"), "list_directory" to listOf("path"),
+            "grep" to listOf("pattern"), "search_files" to listOf("pattern"),
+            "websearch" to listOf("query"), "web_search" to listOf("query"),
+            "webfetch" to listOf("url"), "web_fetch" to listOf("url"),
         )
         private val SENSITIVE = listOf(
             "permission", "policy", "rule", "secret", "credential", "password", "passwd", "token", "apikey", "api_key",
             "api key", "oauth", "auth", "login", "connect", "integration", "setting", "config", "keychain", "ssh",
             "gpg", "sudo", "chmod", "chown", ".env", "always", "grant",
+            ".ssh", "id_rsa", "id_ed25519", ".aws", ".npmrc", ".netrc", ".pem", ".p12", "credentials",
         )
 
         /** Every card still waiting for an answer in the conversation, oldest first. */
@@ -231,13 +236,14 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
                 .toList()
 
         /**
-         * Only a one-time card for a tool on the allowlist, by its exact name, whose name and raw
-         * input carry no sensitive word. Display titles are never read; anything else stays in the app.
+         * Only a one-time card for a tool on the allowlist, by its exact name, whose expected input
+         * field is a non-empty string and whose name and raw input carry no sensitive word. Display titles are never read; anything else stays in the app.
          */
         fun voiceCanAllow(part: ChatPart.Tool): Boolean {
             if (part.state != ChatPart.Tool.State.ApprovalRequested) return false
             if (part.secretRequest != null || part.isQuestionCard) return false
-            if (part.toolName.lowercase() !in VOICE_TOOLS) return false
+            val fields = VOICE_TOOLS[part.toolName.lowercase()] ?: return false
+            if (fields.none { part.input?.get(it)?.stringValue?.isNotBlank() == true }) return false
             val words = (part.toolName + " " + (part.input?.compact ?: "") + " " + part.inputText).lowercase()
             return SENSITIVE.none(words::contains)
         }
@@ -264,10 +270,11 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
          * very card waiting.
          */
         fun answer(card: String, waiting: List<LiveCallApproval>, heard: String?): Answer {
-            val target = waiting.firstOrNull { it.card == card }
+            if (waiting.isEmpty()) return Answer.NoSuchCard
+            if (waiting.size > 1) return Answer.AppOnly
+            val target = waiting.single()
             return when {
-                waiting.isEmpty() || target == null -> Answer.NoSuchCard
-                waiting.size > 1 -> Answer.AppOnly
+                target.card != card -> Answer.NoSuchCard
                 !target.voiceCanAllow -> Answer.AppOnly
                 heard != card -> Answer.NotAsked
                 else -> Answer.Allow

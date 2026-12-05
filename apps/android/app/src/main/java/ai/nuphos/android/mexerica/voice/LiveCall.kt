@@ -43,7 +43,9 @@ class LiveCall(context: Context, private val chat: LiveCallChat, private val api
 
     private val app = context.applicationContext
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val events = Channel<Any>(Channel.UNLIMITED)
+    /** Events read but not yet handled. Bounded: past it, voice is dropped and anything else ends the call. */
+    private val events = Channel<Any>(MAX_PENDING_EVENTS)
+    @Volatile private var overflowed = false
     private var socket: WebSocket? = null
     private var audio: LiveCallAudio? = null
 
@@ -80,7 +82,11 @@ class LiveCall(context: Context, private val chat: LiveCallChat, private val api
             override fun onMessage(webSocket: WebSocket, text: String) {
                 // A frame far larger than any real event ends the call instead of being held in memory.
                 if (text.length > LiveCallEvent.MAX_FRAME_CHARS) { events.trySend(SocketLost(null)); webSocket.cancel(); return }
-                events.trySend(LiveCallEvent.parse(text))
+                val event = LiveCallEvent.parse(text)
+                if (events.trySend(event).isSuccess || event is LiveCallEvent.Audio) return
+                overflowed = true
+                webSocket.cancel()
+                events.close()
             }
             override fun onMessage(webSocket: WebSocket, bytes: okio.ByteString) { events.trySend(SocketLost(null)); webSocket.cancel() }
             override fun onClosing(webSocket: WebSocket, code: Int, reason: String) { events.trySend(SocketLost(null)); webSocket.close(1000, null) }
@@ -118,6 +124,7 @@ class LiveCall(context: Context, private val chat: LiveCallChat, private val api
                 }
             }
         }
+        if (overflowed) fail(LiveCallProblem.ConnectionLost)
     }
 
     /** "End the call" waits for the goodbye to be heard, three seconds at most. */
@@ -173,6 +180,7 @@ class LiveCall(context: Context, private val chat: LiveCallChat, private val api
     }
 
     companion object {
+        private const val MAX_PENDING_EVENTS = 64
         /** A plain client for the provider: none of this app's headers, no redirects. */
         private val PROVIDER: OkHttpClient = OkHttpClient.Builder()
             .followRedirects(false)

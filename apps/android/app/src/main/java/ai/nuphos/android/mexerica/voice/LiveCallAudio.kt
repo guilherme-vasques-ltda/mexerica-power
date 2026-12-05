@@ -13,8 +13,9 @@ import android.media.MediaRecorder
 import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.NoiseSuppressor
 import android.os.SystemClock
-import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 /**
  * The call's sound: the microphone in 24 kHz 16-bit mono with the system's echo canceller, and the
@@ -42,9 +43,12 @@ class LiveCallAudio(context: Context, private val muted: () -> Boolean, private 
     private var echo: AcousticEchoCanceler? = null
     private var noise: NoiseSuppressor? = null
     private var track: AudioTrack? = null
-    private val queue = LinkedBlockingQueue<ByteArray>()
+    /** The voice waiting to be played and its size, changed together under one lock. */
+    private val queueLock = ReentrantLock()
+    private val queued = queueLock.newCondition()
+    private val queue = ArrayDeque<ByteArray>()
+    private var queuedBytes = 0
     @Volatile private var running = false
-    private val queuedBytes = java.util.concurrent.atomic.AtomicInteger()
     @Volatile private var playingUntil = 0L
     private var reader: Thread? = null
     private var writer: Thread? = null
@@ -98,8 +102,7 @@ class LiveCallAudio(context: Context, private val muted: () -> Boolean, private 
         }, "live-call-mic").apply { start() }
         writer = Thread({
             while (running) {
-                val pcm = runCatching { queue.poll(200, TimeUnit.MILLISECONDS) }.getOrNull() ?: continue
-                queuedBytes.addAndGet(-pcm.size)
+                val pcm = runCatching { take() }.getOrNull() ?: continue
                 var offset = 0
                 while (running && offset < pcm.size) {
                     val written = speaker.write(pcm, offset, pcm.size - offset)
@@ -113,24 +116,36 @@ class LiveCallAudio(context: Context, private val muted: () -> Boolean, private 
 
     fun play(pcm: ByteArray) {
         if (!running || pcm.isEmpty()) return
-        if (queuedBytes.addAndGet(pcm.size) > MAX_QUEUED_BYTES) { queuedBytes.addAndGet(-pcm.size); return }
-        val now = SystemClock.elapsedRealtime()
-        playingUntil = maxOf(now, playingUntil) + pcm.size / 2 * 1000L / RATE
-        queue.offer(pcm)
+        queueLock.withLock {
+            if (queuedBytes + pcm.size > MAX_QUEUED_BYTES) return
+            queue.addLast(pcm)
+            queuedBytes += pcm.size
+            val now = SystemClock.elapsedRealtime()
+            playingUntil = maxOf(now, playingUntil) + pcm.size / 2 * 1000L / RATE
+            queued.signal()
+        }
+    }
+
+    private fun take(): ByteArray? = queueLock.withLock {
+        if (queue.isEmpty()) queued.await(200, TimeUnit.MILLISECONDS)
+        queue.removeFirstOrNull()?.also { queuedBytes -= it.size }
+    }
+
+    private fun clearQueue() = queueLock.withLock {
+        queue.clear()
+        queuedBytes = 0
     }
 
     /** Stops the voice at once, as when the person starts talking over it. */
     fun silence() {
-        queue.clear()
-        queuedBytes.set(0)
+        clearQueue()
         playingUntil = SystemClock.elapsedRealtime()
         track?.let { runCatching { it.pause(); it.flush(); it.play() } }
     }
 
     fun stop() {
         running = false
-        queue.clear()
-        queuedBytes.set(0)
+        clearQueue()
         playingUntil = 0L
         record?.let { runCatching { it.stop() } }
         track?.let { runCatching { it.pause(); it.flush() } }

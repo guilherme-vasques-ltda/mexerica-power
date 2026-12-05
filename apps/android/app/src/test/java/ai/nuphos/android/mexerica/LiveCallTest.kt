@@ -183,6 +183,36 @@ class LiveCallTest {
     private fun tool(name: String, input: Map<String, String>, id: String = "card1", state: ChatPart.Tool.State = ChatPart.Tool.State.ApprovalRequested) =
         ChatPart.Tool(toolCallId = id, toolName = name, isDynamic = false, state = state, input = JsonValue.Obj(input.mapValues { JsonValue.Str(it.value) }))
 
+    private fun raw(name: String, input: Map<String, JsonValue>) = ChatPart.Tool(toolCallId = "card1", toolName = name,
+        isDynamic = false, state = ChatPart.Tool.State.ApprovalRequested, input = JsonValue.Obj(input))
+
+    @Test fun theSharedVoiceCasesAreAllowedOrLeftToTheApp() {
+        assertTrue(LiveCallApproval.voiceCanAllow(raw("Read", mapOf("file_path" to JsonValue.Str("src/a.ts")))))
+        assertFalse(LiveCallApproval.voiceCanAllow(raw("Read", mapOf("file_path" to JsonValue.Str(".env")))))
+        assertFalse(LiveCallApproval.voiceCanAllow(raw("Read", mapOf("file_path" to JsonValue.Str("~/.ssh/id_ed25519")))))
+        assertFalse(LiveCallApproval.voiceCanAllow(raw("Read", emptyMap())))
+        assertFalse(LiveCallApproval.voiceCanAllow(raw("Read", mapOf("file_path" to JsonValue.Number(5.0)))))
+        assertTrue(LiveCallApproval.voiceCanAllow(raw("grep", mapOf("pattern" to JsonValue.Str("todo")))))
+        assertFalse(LiveCallApproval.voiceCanAllow(raw("bash", mapOf("command" to JsonValue.Str("ls")))))
+        assertFalse(LiveCallApproval.voiceCanAllow(raw("mcp__x__wipe", emptyMap())))
+    }
+
+    @Test fun eachAllowedToolNeedsItsOwnInputFieldAsANonEmptyString() {
+        assertTrue(LiveCallApproval.voiceCanAllow(raw("read_file", mapOf("path" to JsonValue.Str("a.kt")))))
+        assertTrue(LiveCallApproval.voiceCanAllow(raw("glob", mapOf("pattern" to JsonValue.Str("**/*.kt")))))
+        assertTrue(LiveCallApproval.voiceCanAllow(raw("LS", mapOf("path" to JsonValue.Str("src")))))
+        assertTrue(LiveCallApproval.voiceCanAllow(raw("search_files", mapOf("pattern" to JsonValue.Str("x")))))
+        assertTrue(LiveCallApproval.voiceCanAllow(raw("WebSearch", mapOf("query" to JsonValue.Str("kotlin")))))
+        assertTrue(LiveCallApproval.voiceCanAllow(raw("web_fetch", mapOf("url" to JsonValue.Str("https://example.com")))))
+        assertFalse(LiveCallApproval.voiceCanAllow(raw("glob", mapOf("path" to JsonValue.Str("src")))))
+        assertFalse(LiveCallApproval.voiceCanAllow(raw("ls", mapOf("path" to JsonValue.Str("")))))
+        assertFalse(LiveCallApproval.voiceCanAllow(raw("webfetch", mapOf("query" to JsonValue.Str("x")))))
+        assertFalse(LiveCallApproval.voiceCanAllow(raw("websearch", mapOf("query" to JsonValue.Arr(listOf(JsonValue.Str("x")))))))
+        for (target in listOf(".aws/config", "~/.npmrc", ".netrc", "key.pem", "cert.p12", "id_rsa", "credentials.json", "login.keychain"))
+            assertFalse(target, LiveCallApproval.voiceCanAllow(raw("Read", mapOf("file_path" to JsonValue.Str(target)))))
+        assertFalse(LiveCallApproval.voiceCanAllow(raw("Read", mapOf("file_path" to JsonValue.Str("a.kt"), "extra" to JsonValue.Str("ID_RSA")))))
+    }
+
     @Test fun voiceMayAllowOnlyAllowlistedToolsByNameAndRawInput() {
         assertTrue(LiveCallApproval.voiceCanAllow(tool("Read", mapOf("file_path" to "src/a.kt"))))
         assertTrue(LiveCallApproval.voiceCanAllow(tool("grep", mapOf("pattern" to "TODO"))))
@@ -208,7 +238,10 @@ class LiveCallTest {
         assertEquals(LiveCallApproval.Answer.NoSuchCard, LiveCallApproval.answer("c2", listOf(card), heard = "c2"))
         assertEquals(LiveCallApproval.Answer.NoSuchCard, LiveCallApproval.answer("c1", emptyList(), heard = "c1"))
         assertEquals(LiveCallApproval.Answer.AppOnly, LiveCallApproval.answer("c1", listOf(card.copy(voiceCanAllow = false)), heard = "c1"))
-        assertEquals(LiveCallApproval.Answer.AppOnly, LiveCallApproval.answer("c1", listOf(card, LiveCallApproval("c2", "read", true)), heard = "c1"))
+        val two = listOf(card, LiveCallApproval("c2", "read", true))
+        assertEquals(LiveCallApproval.Answer.AppOnly, LiveCallApproval.answer("c1", two, heard = "c1"))
+        assertEquals(LiveCallApproval.Answer.AppOnly, LiveCallApproval.answer("c2", two, heard = "c2"))
+        assertEquals(LiveCallApproval.Answer.AppOnly, LiveCallApproval.answer("zz", two, heard = "zz"))
         val messages = listOf(ChatMessage(role = ChatMessage.Role.Assistant, parts = listOf(
             tool("Read", mapOf("file_path" to "a"), "old", ChatPart.Tool.State.OutputAvailable),
             tool("Read", mapOf("file_path" to "a")), tool("Bash", mapOf("command" to "ls"), "card2"))))
@@ -297,6 +330,7 @@ class LiveCallTest {
     }
 
     private fun Harness.speak() {
+        operator.handle(LiveCallEvent.SpeechStarted)
         operator.handle(LiveCallEvent.Committed)
         operator.handle(LiveCallEvent.ResponseCreated("r"))
     }
@@ -316,10 +350,65 @@ class LiveCallTest {
     @Test fun speechBeforeTheCardShowedNeverAllowsIt() {
         val h = Harness()
         h.operator.handle(LiveCallEvent.Ready)
+        h.operator.handle(LiveCallEvent.SpeechStarted)
         h.operator.handle(LiveCallEvent.Committed)
         h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
         h.operator.cardsChanged(listOf("card1"))
         h.operator.handle(LiveCallEvent.ResponseCreated("r"))
+        assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
+        assertTrue(h.chat.allowed.isEmpty())
+    }
+
+    @Test fun aCardThatShowsBetweenSpeechStartAndCommitIsNotAllowed() {
+        val h = Harness()
+        h.operator.handle(LiveCallEvent.Ready)
+        h.operator.handle(LiveCallEvent.SpeechStarted)
+        h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
+        h.operator.cardsChanged(listOf("card1"))
+        h.operator.handle(LiveCallEvent.Committed)
+        h.operator.handle(LiveCallEvent.ResponseCreated("r"))
+        assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
+        assertTrue(h.chat.allowed.isEmpty())
+    }
+
+    @Test fun aCardThatChangesBetweenSpeechStartAndCommitIsNotAllowedEvenBeforeTheAppNotices() {
+        val h = Harness()
+        h.operator.handle(LiveCallEvent.Ready)
+        h.chat.approvals = listOf(LiveCallApproval("card0", "read a file", true))
+        h.operator.cardsChanged(listOf("card0"))
+        h.operator.handle(LiveCallEvent.SpeechStarted)
+        h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
+        h.operator.handle(LiveCallEvent.Committed)
+        h.operator.handle(LiveCallEvent.ResponseCreated("r"))
+        assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
+        assertTrue(h.chat.allowed.isEmpty())
+    }
+
+    @Test fun twoCardsAtSpeechStartNeverAllowEvenWhenOneIsAnsweredBeforeTheCommit() {
+        val h = Harness()
+        h.operator.handle(LiveCallEvent.Ready)
+        h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true), LiveCallApproval("card2", "read a file", true))
+        h.operator.cardsChanged(listOf("card1", "card2"))
+        h.operator.handle(LiveCallEvent.SpeechStarted)
+        h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
+        h.operator.cardsChanged(listOf("card1"))
+        h.operator.handle(LiveCallEvent.Committed)
+        h.operator.handle(LiveCallEvent.ResponseCreated("r"))
+        assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
+        assertTrue(h.chat.allowed.isEmpty())
+    }
+
+    @Test fun aBotUpdateClearsWhatWasHeard() {
+        val h = Harness()
+        h.operator.handle(LiveCallEvent.Ready)
+        h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
+        h.operator.cardsChanged(listOf("card1"))
+        h.operator.handle(LiveCallEvent.SpeechStarted)
+        h.operator.handle(LiveCallEvent.Committed)
+        h.operator.handle(LiveCallEvent.ResponseCreated("r"))
+        h.operator.handle(LiveCallEvent.ResponseDone("r"))
+        h.operator.botUpdate("done")
+        h.operator.handle(LiveCallEvent.ResponseCreated("r2"))
         assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
         assertTrue(h.chat.allowed.isEmpty())
     }
