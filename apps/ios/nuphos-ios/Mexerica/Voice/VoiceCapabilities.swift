@@ -19,12 +19,12 @@ struct VoiceCapabilities: Equatable, Sendable {
     static func parse(_ data: Data) -> VoiceCapabilities? {
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
               let voice = root["voice"] as? [String: Any],
-              (voice["version"] as? NSNumber)?.intValue == 1,
+              seconds(voice["version"]) == 1,
               let limits = voice["limits"] as? [String: Any],
               let maxCall = seconds(limits["maxCallSeconds"]),
               let silence = seconds(limits["silenceSeconds"]) else { return nil }
         func known(_ key: String, _ values: [String]) -> [String] {
-            let offered = voice[key] as? [String] ?? []
+            let offered = (voice[key] as? [Any] ?? []).compactMap { $0 as? String }
             return values.filter(offered.contains)
         }
         return VoiceCapabilities(

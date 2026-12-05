@@ -11,7 +11,7 @@ import { mongoVoiceKeyStore } from './key-store'
 import { checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
 
 import type { VoiceProvider } from './capabilities'
-import type { VoiceKeySealer, VoiceKeyStore } from './keys'
+import type { Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -29,7 +29,7 @@ export type VoiceRouteDeps = {
   store: VoiceKeyStore
   /** The same sealer and key as the personal Google and Linear credentials. */
   sealer: VoiceKeySealer
-  upstream: typeof fetch
+  upstream: Upstream
   now: () => Date
 }
 

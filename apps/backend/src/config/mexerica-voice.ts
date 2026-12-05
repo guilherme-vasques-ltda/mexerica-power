@@ -21,7 +21,9 @@ export function mexericaVoiceConfig(): MexericaVoiceSettings {
     realtime: enabled && bool('MEXERICA_VOICE_REALTIME', false),
     tts: enabled && bool('MEXERICA_VOICE_TTS', false),
     stt: enabled && bool('MEXERICA_VOICE_STT', false),
-    maxCallSeconds: boundedInt('MEXERICA_VOICE_MAX_CALL_SECONDS', 1800, { min: 60, max: 7200 }),
+    maxCallSeconds:
+      Math.floor(boundedInt('MEXERICA_VOICE_MAX_CALL_SECONDS', 1800, { min: 60, max: 7200 }) / 60) *
+      60,
     silenceSeconds: boundedInt('MEXERICA_VOICE_SILENCE_SECONDS', 60, { min: 10, max: 900 }),
   }
 }

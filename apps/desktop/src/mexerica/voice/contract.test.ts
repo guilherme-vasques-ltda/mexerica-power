@@ -2,14 +2,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  capabilitiesFromResponse,
   parseVoiceCapabilities,
   parseVoiceKey,
   parseVoiceKeys,
-  voiceUnavailable,
 } from './contract.ts'
-
-const atlasError = (code: string) =>
-  new Error(`__ATLAS_API_ERROR__${JSON.stringify({ code, message: code })}`)
 
 const offer = {
   version: 1,
@@ -59,9 +56,14 @@ test('an offer without its limits is refused instead of being guessed', () => {
   }
 })
 
-test('an old server answers 404 and voice stays hidden', () => {
-  assert.equal(voiceUnavailable(atlasError('route_not_found')), true)
-  assert.equal(voiceUnavailable(atlasError('internal_error')), false)
+test('an old server or a refused sign-in leaves voice hidden, whatever the body', () => {
+  assert.equal(capabilitiesFromResponse(404, '<html>Not Found</html>'), null)
+  assert.equal(capabilitiesFromResponse(404, ''), null)
+  assert.equal(capabilitiesFromResponse(403, '{"error":{"code":"session_required"}}'), null)
+  assert.equal(capabilitiesFromResponse(200, '{}'), null)
+  assert.equal(capabilitiesFromResponse(200, 'not json'), null)
+  assert.deepEqual(capabilitiesFromResponse(200, JSON.stringify({ voice: offer })), offer)
+  assert.throws(() => capabilitiesFromResponse(502, '<html>Bad Gateway</html>'), /HTTP 502/)
 })
 
 test('saved keys show only what the server shows, and an unknown provider is left out', () => {
