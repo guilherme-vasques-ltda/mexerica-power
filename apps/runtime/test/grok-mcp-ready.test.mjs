@@ -10,7 +10,7 @@ import { test } from 'node:test'
 import { runShim } from '../image/acp-shim.mjs'
 
 // Grok stand-in: answers session/new, load and resume at once and reports the session's MCP
-// servers connected MCP_DELAY ms later (never, when it is unset). A prompt answers with how
+// servers connected MCP_DELAY ms later (before it answers, when 0; never, when it is unset). A prompt answers with how
 // long after the session last opened it arrived and the texts of every prompt so far.
 const FAKE_GROK = `
 const rl = require('node:readline').createInterface({ input: process.stdin })
@@ -22,8 +22,10 @@ rl.on('line', (line) => {
   if (m.id === undefined) return
   if (['session/new', 'session/load', 'session/resume'].includes(m.method)) {
     opened = Date.now()
+    const ready = { method: '_x.ai/mcp_initialized', params: { sessionId: 's1' } }
+    if (process.env.MCP_DELAY === '0') out(ready)
     out({ id: m.id, result: { sessionId: 's1', configOptions: [] } })
-    if (process.env.MCP_DELAY)
+    if (process.env.MCP_DELAY && process.env.MCP_DELAY !== '0')
       setTimeout(() => out({ method: '_x.ai/mcp_initialized', params: { sessionId: 's1' } }), Number(process.env.MCP_DELAY))
     return
   }
@@ -142,4 +144,31 @@ test('a stop while the first prompt waits for MCP servers cancels it', async () 
     notify('session/cancel', { sessionId: 's1' })
     assert.deepEqual((await waiting).result, { stopReason: 'cancelled' })
   })
+})
+
+test('a late notice for an opening that timed out does not release the next one early', async () => {
+  await withGrok(
+    '300',
+    async ({ call }) => {
+      await call('session/new', { cwd: '/workspace', mcpServers: servers })
+      await call('session/prompt', say('one'))
+      await call('session/load', { sessionId: 's1', cwd: '/workspace', mcpServers: servers })
+      const reply = await call('session/prompt', say('two'))
+      assert(reply.result.after >= 190, `after ${reply.result.after} ms`)
+    },
+    { mcpReadyMs: 200 },
+  )
+})
+
+test('notices that arrive before the session is answered leave nothing to wait for', async () => {
+  await withGrok(
+    '0',
+    async ({ call }) => {
+      await call('session/new', { cwd: '/workspace', mcpServers: servers })
+      await call('session/load', { sessionId: 's1', cwd: '/workspace', mcpServers: servers })
+      const reply = await call('session/prompt', say('one'))
+      assert(reply.result.after < 150, `after ${reply.result.after} ms`)
+    },
+    { mcpReadyMs: 350 },
+  )
 })
