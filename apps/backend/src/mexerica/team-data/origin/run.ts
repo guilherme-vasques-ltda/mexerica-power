@@ -7,7 +7,7 @@ import { config } from '@/config'
 import { teams } from '@/lib/identity/shared'
 import { logError, logEvent } from '@/lib/observability'
 
-import { TEAM_RETENTION_MS } from '../erasure'
+import { TEAM_RETENTION_MS } from '../retention'
 
 import { accountIdentity, accountPersonal, accountVault } from './account-domains'
 import { accountTeams, deletionRequests } from './account-teams'

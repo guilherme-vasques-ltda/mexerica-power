@@ -3,7 +3,7 @@
 // another job, and this one stops without erasing anything.
 import { teams, users } from '@/lib/identity/shared'
 
-import { TEAM_RETENTION_MS } from '../erasure'
+import { TEAM_RETENTION_MS } from '../retention'
 
 import { deletionRequests } from './account-teams'
 
