@@ -216,6 +216,12 @@ describe('the bot’s WhatsApp tools', () => {
 
     expect((await lost.call('whatsapp_reply', reply)).body.status).toBe('delivery_unknown')
     expect(lost.sent).toHaveLength(1)
+    const dropped = setup({
+      send: () => Promise.reject(Object.assign(new Error('closed'), { code: 'closed' })),
+    })
+
+    expect((await dropped.call('whatsapp_reply', reply)).body.status).toBe('delivery_unknown')
+    expect(dropped.sent).toHaveLength(1)
     const refused = setup({
       send: () => Promise.reject(Object.assign(new Error('x'), { code: 'not_connected' })),
     })

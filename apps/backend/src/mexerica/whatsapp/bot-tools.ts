@@ -129,7 +129,6 @@ async function allowedReply(deps: BotToolDeps, ctx: PreviewToolContext, input: R
 /** Codes the bridge answers before anything left the phone. */
 const NOT_SENT = new Set([
   'bridge_unavailable',
-  'closed',
   'not_connected',
   'bad_request',
   'stale_generation',
