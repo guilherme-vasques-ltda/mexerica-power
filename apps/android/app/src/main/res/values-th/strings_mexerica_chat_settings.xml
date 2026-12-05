@@ -26,5 +26,6 @@
     <string name="mexerica_chat_settings_tool_read">กำลังอ่านการตั้งค่า</string>
     <string name="mexerica_chat_settings_tool_propose">กำลังเสนอการเปลี่ยนการตั้งค่า</string>
     <string name="mexerica_chat_settings_unknown">ไม่สามารถยืนยันได้ว่าการเปลี่ยนแปลงนี้เป็นอย่างไร</string>
+    <string name="mexerica_chat_settings_other_team">เปิดทีมของการสนทนานี้เพื่อดูการเปลี่ยนแปลงนี้</string>
     <string name="mexerica_chat_settings_check_again">ตรวจสอบอีกครั้ง</string>
 </resources>

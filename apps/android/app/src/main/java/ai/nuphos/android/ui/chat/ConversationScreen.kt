@@ -836,7 +836,7 @@ private fun ToolCallRow(
                     val duration = part.startedAt?.let { start -> part.completedAt?.let { end -> (end - start) / 1000 } }
                     duration?.takeIf { it >= 0 }?.let { Text(stringResource(R.string.chat_duration_seconds, it.toInt()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                part.input?.get("command")?.stringValue?.takeIf { it.isNotBlank() && it != part.displayLabel && it != label }?.let {
+                part.input?.get("command")?.stringValue?.takeIf { it.isNotBlank() && it != part.displayLabel && it != label }?.let(ai.nuphos.android.mexerica.MexericaToolLabels::shownValue)?.let {
                     Text(it, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                 }

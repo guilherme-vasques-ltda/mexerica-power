@@ -26,5 +26,6 @@
     <string name="mexerica_chat_settings_tool_read">Membaca pengaturan</string>
     <string name="mexerica_chat_settings_tool_propose">Mengusulkan perubahan pengaturan</string>
     <string name="mexerica_chat_settings_unknown">Kami tidak dapat memastikan apa yang terjadi pada perubahan ini.</string>
+    <string name="mexerica_chat_settings_other_team">Buka tim percakapan ini untuk melihat perubahan ini.</string>
     <string name="mexerica_chat_settings_check_again">Periksa lagi</string>
 </resources>

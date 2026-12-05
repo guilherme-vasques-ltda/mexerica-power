@@ -36,9 +36,16 @@ internal object ToolLabels {
         return words.replaceFirstChar { it.uppercase() }
     }
 
-    /** The translated label of a single known tool behind [name] (`mcp__<server>__<tool>` or `<server>: <tool>`), else null. */
-    @StringRes
-    fun knownResource(name: String): Int? = tools(name)?.singleOrNull()?.let(::resource)
+    /** The calls behind [name]: each item of a `select:` list, or [name] itself. */
+    fun items(name: String): List<String> =
+        if (name.startsWith("select:")) name.removePrefix("select:").split(",").map { it.trim() }.filter { it.isNotEmpty() } else listOf(name)
+
+    /**
+     * The translated labels of the known tools behind [name] (`mcp__<server>__<tool>`, `<server>: <tool>` or a `select:`
+     * list of them), one per item in order and without repeats; null when any item is not a tool known here.
+     */
+    fun knownResources(name: String): List<Int>? =
+        tools(name)?.map { resource(it) ?: return null }?.distinct()
 
     fun isInternal(name: String): Boolean = internal.containsMatchIn(name)
 

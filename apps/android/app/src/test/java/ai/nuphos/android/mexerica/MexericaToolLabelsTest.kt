@@ -96,6 +96,25 @@ class MexericaToolLabelsTest {
         assertEquals(R.string.mexerica_tool_using_connected_app, MexericaToolLabels.labelRes("mcp__linear__create_issue"))
     }
 
+    // Round 3, item 3: the command line under a tool's label passes the same brand filter.
+    @Test fun theCommandLineHidesAVendorName() {
+        assertEquals("bash x.sh", MexericaToolLabels.shownValue("bash x.sh"))
+        for (raw in listOf("nuphos login", "call mcp__x__y", "Composio run", "NUPHOS_TOKEN=1 x")) assertNull(raw, MexericaToolLabels.shownValue(raw))
+    }
+
+    // Round 3, item 4: `server: tool` and `select:` lists name every call, one label per item, never twice.
+    @Test fun everyFormNamesItsTools() {
+        for (name in listOf("mexerica: mexerica_settings_read", "nuphos-settings: mexerica_settings_read", "select:mcp__mexerica__mexerica_settings_read"))
+            assertEquals(name, R.string.mexerica_chat_settings_tool_read, MexericaToolLabels.labelRes(name))
+        assertEquals(R.string.mexerica_chat_settings_tool_propose, MexericaToolLabels.labelRes("mexerica-settings: mexerica_settings_propose"))
+        assertEquals(listOf(R.string.mx_tool_rename_conversation, R.string.mx_tool_read_conversation),
+            ToolLabels.knownResources("select:mcp__nuphos-tools__rename_conversation,mcp__nuphos-tools__read_conversation,mcp__nuphos-tools__rename_conversation"))
+        assertNull(ToolLabels.knownResources("select:mcp__nuphos-tools__rename_conversation,mcp__linear__create_issue"))
+        assertEquals(listOf(R.string.mx_tool_rename_conversation, R.string.mexerica_chat_settings_tool_read, R.string.mexerica_tool_reading_file),
+            MexericaToolLabels.labelsRes("select:mcp__nuphos-tools__rename_conversation,mcp__mexerica__mexerica_settings_read,Read,mcp__nuphos-tools__rename_conversation"))
+        assertEquals("Rename conversation, Reading a file", tool("select:mcp__nuphos-tools__rename_conversation,Read,read").displayLabel)
+    }
+
     @Test fun everyTextIsTranslated() {
         val res = java.io.File(System.getProperty("nuphos.strings")!!).parentFile
         val names = Regex("""<string name="(\w+)"""")

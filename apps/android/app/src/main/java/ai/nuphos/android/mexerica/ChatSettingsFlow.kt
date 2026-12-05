@@ -37,6 +37,11 @@ internal class ChatSettingsFlow(
     private val api: ChatSettingsApi,
     /** Asked at the moment of a decision, before anything is sent. */
     private val allowed: () -> Boolean,
+    /**
+     * Whether the screen still shows the question's own team, account and sign-in. Asked before every read and every
+     * decision, and before the proposal is shown: outside it, the card reads nothing and shows no target.
+     */
+    private val inContext: () -> Boolean,
     private val clock: () -> Instant = Instant::now,
     private val pause: suspend (Long) -> Unit = { delay(it) },
 ) {
@@ -75,17 +80,20 @@ internal class ChatSettingsFlow(
         running.clear()
     }
 
+    /** Whether the proposal may be shown now: an open card in its own team, account and sign-in. */
+    fun shown(): Boolean = !closed && inContext()
+
     fun decidable(now: Instant = clock()): Boolean =
-        busy == null && !checking && !stalled && proposal?.let { ChatSettingsContract.view(it, now).decidable } == true
+        shown() && busy == null && !checking && !stalled && proposal?.let { ChatSettingsContract.view(it, now).decidable } == true
 
     suspend fun open() {
-        if (closed) return
+        if (!shown()) return
         if (load == ChatSettingsLoad.Loading) load = loadSettingProposal(api, identity.proposalId, identity.sessionId)
         follow()
     }
 
     suspend fun decide(approve: Boolean) {
-        if (closed || !decidable() || !allowed()) return
+        if (!decidable() || !allowed()) return
         busy = approve
         problem = null
         try {
@@ -104,7 +112,7 @@ internal class ChatSettingsFlow(
 
     /** Reads the proposal again after a stall or a failed read, and follows it if the change still runs. */
     suspend fun checkAgain() {
-        if (closed || busy != null || checking) return
+        if (!shown() || busy != null || checking) return
         checking = true
         try {
             val again = read()
@@ -144,15 +152,16 @@ internal class ChatSettingsFlow(
     /** While the change runs, reads it every 3 s; after a failed read or a minute without an end, offers to check again. */
     private suspend fun follow() {
         var reads = 0
-        while (proposal?.status == ProposalStatus.Executing && !stalled) {
+        while (proposal?.status == ProposalStatus.Executing && !stalled && shown()) {
             if (reads++ == FOLLOW_READS) { stalled = true; problem = R.string.mexerica_chat_settings_unknown; return }
             pause(3_000)
+            if (!shown()) return
             val next = read() ?: run { stalled = true; problem = R.string.mexerica_chat_settings_unknown; return }
             load = ChatSettingsLoad.Ready(next)
         }
     }
 
-    private suspend fun read(): SettingProposal? = if (closed) null else
+    private suspend fun read(): SettingProposal? = if (!shown()) null else
         (loadSettingProposal(api, identity.proposalId, identity.sessionId) as? ChatSettingsLoad.Ready)?.proposal
 
     companion object {

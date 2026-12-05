@@ -26,5 +26,6 @@
     <string name="mexerica_chat_settings_tool_read">Reading settings</string>
     <string name="mexerica_chat_settings_tool_propose">Proposing a settings change</string>
     <string name="mexerica_chat_settings_unknown">We could not confirm what happened to this change.</string>
+    <string name="mexerica_chat_settings_other_team">Open this conversation\'s team to see this change.</string>
     <string name="mexerica_chat_settings_check_again">Check again</string>
 </resources>

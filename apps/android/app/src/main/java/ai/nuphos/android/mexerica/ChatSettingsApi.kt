@@ -5,10 +5,13 @@ import ai.nuphos.android.data.Http
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.data.NuphosApi
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.suspendCancellableCoroutine
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.Request
+import okhttp3.Response
+import java.io.IOException
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.util.Locale
 
@@ -73,7 +76,21 @@ class ChatSettingsApi(
             else -> throw AgentChatApi.conflict(status, text)
         }
 
-        private suspend fun send(token: String, method: String, path: String, body: JsonValue?): String = withContext(Dispatchers.IO) {
+        /** Runs [call] and answers as [accept]; the coroutine cancelled cancels the call, so a left card holds no request. */
+        internal suspend fun await(call: Call): String = suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) {
+                    continuation.resumeWith(Result.failure(e))
+                }
+
+                override fun onResponse(call: Call, response: Response) {
+                    continuation.resumeWith(runCatching { response.use { accept(it.code, it.body.string()) } })
+                }
+            })
+        }
+
+        private suspend fun send(token: String, method: String, path: String, body: JsonValue?): String {
             val url = NuphosApi.baseUrl(token).toHttpUrl().newBuilder().addPathSegments(path).build()
             val payload = body?.let { Http.json.encodeToString(JsonValue.serializer(), it).toRequestBody(Http.jsonMedia) }
             val request = Request.Builder().url(url)
@@ -83,7 +100,7 @@ class ChatSettingsApi(
                 .header("x-atlas-locale", Locale.getDefault().toLanguageTag())
                 .method(method, if (method == "GET") null else (payload ?: "".toRequestBody(null)))
                 .build()
-            Http.client.newCall(request).execute().use { response -> accept(response.code, response.body.string()) }
+            return await(Http.client.newCall(request))
         }
     }
 }

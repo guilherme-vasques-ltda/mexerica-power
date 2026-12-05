@@ -26,5 +26,6 @@
     <string name="mexerica_chat_settings_tool_read">正在讀取設定</string>
     <string name="mexerica_chat_settings_tool_propose">正在提議設定變更</string>
     <string name="mexerica_chat_settings_unknown">無法確認此變更的結果。</string>
+    <string name="mexerica_chat_settings_other_team">開啟此對話所在的團隊以查看此變更。</string>
     <string name="mexerica_chat_settings_check_again">再次檢查</string>
 </resources>

@@ -18,9 +18,12 @@ object MexericaToolLabels {
     private val SUBTASK = setOf("task", "agent")
     private val TODOS = setOf("todowrite", "todos")
 
+    /** One label per call behind [toolName] (each item of a `select:` list), in order and without repeats. */
+    fun labelsRes(toolName: String): List<Int> = ToolLabels.items(toolName).ifEmpty { listOf(toolName) }.map(::labelRes).distinct()
+
     fun labelRes(toolName: String): Int {
         ChatSettingsContract.toolLabel(toolName)?.let { return it }
-        ToolLabels.knownResource(toolName)?.let { return it }
+        ToolLabels.knownResources(toolName)?.singleOrNull()?.let { return it }
         val lower = toolName.lowercase()
         return when {
             lower.startsWith("mcp__") ->
@@ -37,7 +40,7 @@ object MexericaToolLabels {
         }
     }
 
-    fun label(toolName: String): String = Words(labelRes(toolName))
+    fun label(toolName: String): String = labelsRes(toolName).joinToString(", ") { Words(it) }
 
     private val IDENTIFIER = Regex("""^[\w.-]+$""")
     private val VENDORS = listOf("mcp__", "composio", "nuphos")
@@ -60,7 +63,10 @@ object MexericaToolLabels {
         return if (raw) null else text
     }
 
-    /** An input field: a naming one follows [shown]; a value is shown as it is, unless it holds a vendor's name. */
+    /** A value a call brought (a command, a path, a URL, a query): shown as it is, unless it holds a vendor's name. */
+    fun shownValue(value: String): String? = value.takeUnless(::vendor)
+
+    /** An input field: a naming one follows [shown]; a value follows [shownValue]. */
     fun shownInput(key: String, value: String, toolName: String): String? =
-        if (key in NAMING) shown(value, toolName) else value.takeUnless(::vendor)
+        if (key in NAMING) shown(value, toolName) else shownValue(value)
 }

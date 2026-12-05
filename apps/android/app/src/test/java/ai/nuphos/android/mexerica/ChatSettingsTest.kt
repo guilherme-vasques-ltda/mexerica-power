@@ -4,6 +4,7 @@ import ai.nuphos.android.R
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.data.NuphosApi
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.*
@@ -239,8 +240,9 @@ class ChatSettingsTest {
         val decisions get() = sent.count { it.startsWith("POST") }
     }
 
-    private fun flow(server: Server, at: Instant = now, allowed: () -> Boolean = { true }, identity: ChatSettingsIdentity = identity()) =
-        ChatSettingsFlow(identity, server.api, allowed, clock = { at }, pause = {})
+    private fun flow(server: Server, at: Instant = now, allowed: () -> Boolean = { true }, identity: ChatSettingsIdentity = identity(),
+        inContext: () -> Boolean = { true }) =
+        ChatSettingsFlow(identity, server.api, allowed, inContext, clock = { at }, pause = {})
 
     // Review 2: the card decides only for the team, consent and account it opened with, as ChannelScreen checks.
     @Test fun aDecisionNeedsTheSameTeamConsentAndAccount() = runTest {
@@ -255,13 +257,17 @@ class ChatSettingsTest {
         assertFalse(identity(team = null).current("t1", null, 1, aiAllowed = true))
         assertFalse(identity(team = null).current("t1", "team1", 1, aiAllowed = true))
         var team = "team2"
+        var consent = 2L
         val server = Server(listOf({ proposalJson() }), decision = { proposalJson("done") })
-        val card = flow(server, allowed = { opened.current("t1", team, 1, true) })
+        val card = flow(server, allowed = { opened.current("t1", team, consent, true) }, inContext = { team == "team1" })
+        card.open()
+        assertEquals(emptyList<String>(), server.sent)
+        team = "team1"
         card.open()
         card.decide(true)
         assertEquals(0, server.decisions)
         assertEquals(ProposalStatus.Open, card.proposal?.status)
-        team = "team1"
+        consent = 1
         card.decide(true)
         assertEquals(1, server.decisions)
         assertEquals(ProposalStatus.Done, card.proposal?.status)
@@ -429,7 +435,7 @@ class ChatSettingsTest {
         val answer = kotlinx.coroutines.CompletableDeferred<String>()
         val sent = mutableListOf<String>()
         val api = ChatSettingsApi { method, _, _ -> sent += method; if (method == "GET") proposalJson() else answer.await() }
-        val card = ChatSettingsFlow(identity(), api, { true }, clock = { now }, pause = {})
+        val card = ChatSettingsFlow(identity(), api, { true }, { true }, clock = { now }, pause = {})
         card.open()
         val job = card.start(this) { decide(true) }!!
         kotlinx.coroutines.yield()
@@ -443,6 +449,58 @@ class ChatSettingsTest {
         card.decide(true)
         assertEquals(listOf("GET", "POST"), sent)
         assertEquals(ProposalStatus.Open, card.proposal?.status)
+    }
+
+    // Round 3, item 1: outside the question's own team the card reads nothing and shows no target, before and after.
+    @Test fun outsideItsTeamTheCardReadsAndShowsNothing() = runTest {
+        var team: String? = null
+        val server = Server(listOf({ proposalJson("executing") }, { proposalJson("executing") }), decision = { proposalJson("done") })
+        val card = flow(server, inContext = { team == "team1" })
+        card.open()
+        card.checkAgain()
+        card.decide(true)
+        assertFalse(card.shown())
+        assertEquals(emptyList<String>(), server.sent)
+        team = "team2"
+        card.open()
+        assertEquals(emptyList<String>(), server.sent)
+        team = "team1"
+        var reads = 0
+        val following = flow(server, inContext = { team == "team1" && reads++ < 2 })
+        following.open()
+        assertTrue(following.proposal != null)
+        assertFalse(following.shown())
+        assertFalse(following.decidable())
+        val before = server.sent.size
+        following.checkAgain()
+        following.decide(true)
+        assertEquals(before, server.sent.size)
+        assertEquals(0, server.decisions)
+    }
+
+    // Round 3, item 2: a cancelled read or decision cancels its HTTP call.
+    @Test fun aCancelledRequestCancelsItsCall() = runTest {
+        var cancelled = false
+        var enqueued = false
+        val call = java.lang.reflect.Proxy.newProxyInstance(okhttp3.Call::class.java.classLoader, arrayOf(okhttp3.Call::class.java)) { _, method, _ ->
+            when (method.name) {
+                "enqueue" -> { enqueued = true; null }
+                "cancel" -> { cancelled = true; null }
+                "isCanceled" -> cancelled
+                "isExecuted" -> enqueued
+                "hashCode" -> 0
+                "equals" -> false
+                "toString" -> "FakeCall"
+                else -> throw UnsupportedOperationException(method.name)
+            }
+        } as okhttp3.Call
+        val job = launch { ChatSettingsApi.await(call) }
+        kotlinx.coroutines.yield()
+        assertTrue(enqueued)
+        assertFalse(cancelled)
+        job.cancel()
+        job.join()
+        assertTrue(cancelled)
     }
 
     // Every text the card shows exists in every language the app has.

@@ -144,8 +144,13 @@ object ChatSettingsContract {
         else -> null
     }
 
-    /** What the chat shows while a Bot uses a settings tool: never the raw name, whatever prefix the runtime gives it. */
-    fun toolLabel(toolName: String): Int? = when (toolName.substringAfterLast("__").lowercase()) {
+    /**
+     * What the chat shows while a Bot uses a settings tool: never the raw name, whatever prefix the runtime gives it
+     * (`mcp__<server>__<tool>`, `<server>: <tool>`, `select:` with this one tool).
+     */
+    fun toolLabel(toolName: String): Int? = when (
+        toolName.trim().removePrefix("select:").substringAfterLast("__").substringAfterLast(": ").trim().lowercase()
+    ) {
         "mexerica_settings_read" -> R.string.mexerica_chat_settings_tool_read
         "mexerica_settings_propose" -> R.string.mexerica_chat_settings_tool_propose
         else -> null
