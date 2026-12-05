@@ -1063,6 +1063,12 @@ Modified paths for the connector category and GitHub account names on the phones
 - apps/android/app/src/main/java/ai/nuphos/android/ui/connectors/ConnectorsPage.kt
 - apps/ios/nuphos-ios/Views/Connectors/ConnectorsPage.swift
 
+Modified paths for the runtime 0.1.91 update (share suggestions kept in the
+Mexerica app group, and Bot widgets that show a Bot's state, never its posts):
+
+- apps/android/app/src/main/java/ai/nuphos/android/widget/BotWidgetViews.kt
+- apps/ios/nuphos-ios/Services/BotShareSuggestions.swift
+
 Modified paths for skill packs from official sources:
 
 - apps/backend/src/index.ts
