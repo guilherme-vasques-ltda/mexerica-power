@@ -7,6 +7,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
 import { composioConnections } from './composio-connections'
+import { currentMembership } from './composio-departure-marks'
 import {
   configuredPersonalKeyId,
   redactPersonalKeyError,
@@ -203,6 +204,7 @@ export async function bindComposioProject(
 
   if (
     !connection ||
+    !(await currentMembership(args.teamId, args.userId))(connection) ||
     !hasCurrentProjectConfig(connection) ||
     !(await verifyProjectAccount(request, connection, args.project))
   ) {

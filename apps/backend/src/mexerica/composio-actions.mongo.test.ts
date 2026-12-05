@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
+import { teams } from '@/lib/identity/shared'
 
 import { createComposioActionRoutes } from './composio-action-routes'
 import {
@@ -195,6 +196,26 @@ async function grant(
 const code = async (response: Response) =>
   ((await response.json()) as { error: { code: string; details?: unknown } }).error
 
+/** The team's own record: each of a member's joins is an entry, one that ended has deletedAt. */
+async function seedMembers(entries: { userId: string; ended?: boolean }[]) {
+  await teams().deleteOne({ _id: new ObjectId(team) })
+  await teams().insertOne({
+    _id: new ObjectId(team),
+    name: 'Team',
+    avatarUrl: '',
+    ownerID: new ObjectId(),
+    contactEmails: [],
+    members: entries.map((entry) => ({
+      userId: new ObjectId(entry.userId),
+      role: 'MEMBER' as const,
+      joinedAt: new Date(0),
+      ...(entry.ended ? { deletedAt: new Date() } : {}),
+    })),
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  } as never)
+}
+
 describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
   beforeAll(async () => {
     await connectDb()
@@ -221,6 +242,7 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     result = { successful: true, data: { ok: true }, error: null }
     resolved = bot
     clock += 120_000
+    await teams().deleteOne({ _id: new ObjectId(team) })
     await composioConnections().deleteMany({ teamId: team })
     await db().collection('mexerica_connection_policies').deleteMany({ teamId: team })
     await db().collection('mexerica_composio_action_log').deleteMany({ teamId: team })
@@ -230,6 +252,7 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
   })
 
   afterAll(async () => {
+    await teams().deleteOne({ _id: new ObjectId(team) })
     await composioConnections().deleteMany({ teamId: team })
     await db().collection('mexerica_connection_policies').deleteMany({ teamId: team })
     await db().collection('mexerica_composio_action_log').deleteMany({ teamId: team })
@@ -880,5 +903,59 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     expect(
       await db().collection('mexerica_composio_action_log').find({ teamId: team }).toArray(),
     ).toMatchObject([{ outcome: 'started' }, { outcome: 'started' }])
+  })
+
+  test('left, joined again, and the Bot reaches for the old connection before any cleanup: refused', async () => {
+    await seedMembers([{ userId: alice, ended: true }, { userId: alice }, { userId: bob }])
+    const old = await connection(alice, 'notion', { membership: 0 })
+    const ambiguous = await connection(alice, 'notion')
+    const fresh = await connection(alice, 'notion', { membership: 1 })
+    const stayed = await connection(bob, 'notion')
+    const bobs: CatalogBot = { ...bot, ownerUserId: bob }
+
+    for (const row of [old, ambiguous, fresh]) await grant(row, 'all')
+    await grant(stayed, 'all', [], bobs.botId)
+    const run = (as: CatalogBot, row: ComposioConnection) =>
+      actions
+        .execute(as, { connection: row._id.toHexString(), action: 'NOTION_SEARCH', arguments: {} })
+        .catch((error: unknown) => error)
+
+    expect(await run(bot, old)).toMatchObject({ status: 403, code: 'connection_policy_denied' })
+    expect(await run(bot, ambiguous)).toMatchObject({
+      status: 403,
+      code: 'connection_policy_denied',
+    })
+    expect(executed).toHaveLength(0)
+    expect((await actions.granted(bot)).map((row) => row._id)).toEqual([fresh._id])
+
+    expect(await run(bot, fresh)).toMatchObject({ result: { successful: true } })
+    expect(await run(bobs, stayed)).toMatchObject({ result: { successful: true } })
+    expect(executed).toHaveLength(2)
+  })
+
+  test('a departure and a new join saved after the connection was chosen stop the call before it is sent', async () => {
+    await seedMembers([{ userId: alice }])
+    const row = await connection(alice, 'notion', { membership: 0 })
+
+    await grant(row, 'all')
+    const log = db().collection('mexerica_composio_action_log')
+    const rejoining = {
+      ...store,
+      read: async (pair: Parameters<typeof store.read>[0]) => {
+        if (await log.countDocuments({ teamId: team, outcome: 'started' })) {
+          await seedMembers([{ userId: alice, ended: true }, { userId: alice }])
+        }
+
+        return store.read(pair)
+      },
+    }
+    const racing = createCatalogActions({ request, store: rejoining, now: () => clock })
+    const refused = await racing
+      .execute(bot, { connection: row._id.toHexString(), action: 'NOTION_SEARCH', arguments: {} })
+      .catch((error: unknown) => error)
+
+    expect(refused).toMatchObject({ status: 403, code: 'forbidden' })
+    expect(executed).toHaveLength(0)
+    expect(await log.find({ teamId: team }).toArray()).toMatchObject([{ outcome: 'denied' }])
   })
 })
