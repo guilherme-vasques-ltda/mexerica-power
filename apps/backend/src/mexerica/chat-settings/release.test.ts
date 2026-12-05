@@ -80,3 +80,15 @@ test('a card the person refused stays the server’s while that is told to the B
   expect(await releaseSettingsCard(card(id), store, new Date(now.getTime() + 1000))).toBe(false)
   expect(await releaseSettingsCard(card(id), store, new Date(now.getTime() + 61_000))).toBe(true)
 })
+
+test('a run its server never finished gives the card back after the lease', async () => {
+  const store = memoryProposalStore()
+  const id = await proposal(store)
+
+  await store.claim(id, by, 'executing', now)
+
+  expect(await releaseSettingsCard(card(id), store, new Date(now.getTime() + 60_000))).toBe(false)
+  expect(await releaseSettingsCard(card(id), store, new Date(now.getTime() + 16 * 60_000))).toBe(
+    true,
+  )
+})

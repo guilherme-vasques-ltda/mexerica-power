@@ -110,13 +110,14 @@ function ensureIndexes() {
 
 /** A run in progress, or a decision just made whose result the server is still telling the Bot. */
 export const held = (
-  row: Pick<SettingProposal, 'status' | 'finishedAt' | 'decidedBy'> | null,
+  row: Pick<SettingProposal, 'status' | 'finishedAt' | 'decidedBy' | 'decidedAt' | 'result'> | null,
   now: Date,
 ) =>
-  row?.status === 'executing' ||
-  ((row?.status === 'done' ||
-    row?.status === 'failed' ||
-    (row?.status === 'refused' && row.decidedBy !== undefined)) &&
+  (row?.status === 'executing' && (row.decidedAt?.getTime() ?? 0) > now.getTime() - RUN_LEASE_MS) ||
+  (row?.result?.code !== 'abandoned' &&
+    (row?.status === 'done' ||
+      row?.status === 'failed' ||
+      (row?.status === 'refused' && row.decidedBy !== undefined)) &&
     (row.finishedAt?.getTime() ?? 0) > now.getTime() - PUBLISH_GRACE_MS)
 
 const objectId = (id: string) =>
@@ -213,6 +214,18 @@ export const mongoProposalStore: ProposalStore = {
     )
 
     if (closed.modifiedCount === 1) return true
+    // A run its server never finished gives the card back after the lease, as it gives the setting.
+    await collection().updateOne(
+      {
+        _id,
+        status: 'executing',
+        decidedAt: { $lte: new Date(now.getTime() - RUN_LEASE_MS) },
+      },
+      {
+        $set: { status: 'failed', result: { status: 0, code: 'abandoned' }, finishedAt: now },
+        $unset: { running: '' },
+      },
+    )
 
     return !held(await collection().findOne({ _id }), now)
   },
