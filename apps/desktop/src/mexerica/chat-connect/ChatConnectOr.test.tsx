@@ -61,6 +61,7 @@ mock.module('../../components/ui/toast', () => ({
 }))
 
 let noBots = false
+
 mock.module('../../components/sidebar/agentSessions', () => ({
   agentSessionsQuery: () => ({
     queryKey: ['bots', noBots],
