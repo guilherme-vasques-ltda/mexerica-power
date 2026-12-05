@@ -973,4 +973,32 @@ describe('the call is offered only once its body can be asked for', () => {
 
     expect(result).toEqual(ok)
   })
+
+  for (const lost of ['grant', 'device', 'team', 'turn'] as const)
+    test(`the ${lost} ends while the body is on its way: never handed out, the call is closed`, async () => {
+      const w = world()
+      const root = w.server()
+      const phone = await enroll(w, root)
+      const taken: { status: number; text: string }[] = []
+      const { hooks } = w
+
+      hooks.beforePublish = async (channel) => {
+        if (!channel.startsWith('mexerica:device-app:body:')) return
+        if (lost === 'grant') await w.allow(phone.id, null)
+        if (lost === 'device') await remove(root, phone.id)
+        if (lost === 'team') w.left.add(ANA)
+        if (lost === 'turn') w.ended.add('turn-1')
+      }
+      const result = await tool(w, async (tick) => {
+        if (tick !== 1) return
+        const res = await next(root, phone)
+
+        taken.push({ status: res.status, text: await res.text() })
+      }).call(target(phone.id), call())
+
+      expect(taken).toEqual([{ status: 204, text: '' }])
+      expect(result).toMatchObject({ ok: false, error: { code: 'failed' } })
+      expect(w.pending.docs).toEqual([])
+      expect(w.held()).toBe(0)
+    })
 })

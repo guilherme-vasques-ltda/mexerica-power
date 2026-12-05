@@ -62,6 +62,27 @@ const view = ({ _id, label, platform, operations, lastSeenAt }: DeviceAppInstall
   lastSeenAt: lastSeenAt.toISOString(),
 })
 
+/** The call, read again: still taken by this install, within its lease, and still allowed. */
+async function stillTaken(
+  deps: InstallationRouteDeps,
+  { userId, id, callId }: { userId: string; id: string; callId: string },
+  allowed: (doc: PendingDeviceAppCall) => Promise<boolean>,
+): Promise<PendingDeviceAppCall | null> {
+  const doc = await deps.pending().get(callId)
+
+  if (
+    doc?.userId !== userId ||
+    doc.installationId !== id ||
+    doc.status !== 'claimed' ||
+    !doc.leaseUntil ||
+    doc.leaseUntil <= deps.now() ||
+    !(await deps.installations().get(userId, id))
+  )
+    return null
+
+  return (await allowed(doc)) ? doc : null
+}
+
 export function mountInstallationRoutes(
   app: Hono<{ Variables: AuthVariables }>,
   guard: MiddlewareHandler<{ Variables: AuthVariables }>,
@@ -186,9 +207,17 @@ export function mountInstallationRoutes(
         // The replica that sent the call keeps its body; gone, the call cannot run.
         const call = (await stillAllowed(doc)) ? await deps.bodies().fetch(doc._id) : null
 
-        if (call) return c.json({ call: { t: 'call', v: 1, ...call } })
+        if (!call) {
+          await closeCall(doc)
+          continue
+        }
+        // Anything may have ended while the body was on its way: check it all again first.
+        const fresh = await stillTaken(deps, { userId, id, callId: doc._id }, stillAllowed)
+
+        if (fresh) return c.json({ call: { t: 'call', v: 1, ...call } })
         await closeCall(doc)
-        continue
+
+        return c.body(null, 204)
       }
       if (signal.aborted || deps.now().getTime() >= until) return c.body(null, 204)
       await deps.sleep(deps.pollMs)
