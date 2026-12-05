@@ -136,6 +136,9 @@ async function rewrapCollection(
   return total
 }
 
+/** The saved transcription key and a candidate waiting to replace it share the same sealer. */
+export const transcriptionKeySealer = sealerForFields('linear', ['secret', 'candidate'])
+
 function sealerForFields(name: SealerName, fields: readonly string[]) {
   return () => (field: string) => (fields.includes(field) ? name : undefined)
 }
@@ -184,7 +187,7 @@ export async function rewrapByokSecrets(options: {
     ),
     mexerica_transcription_keys: await rewrapCollection(
       transcriptionKeyCollection() as unknown as Collection,
-      sealerForFields('linear', ['secret']),
+      transcriptionKeySealer,
       options.dryRun,
     ),
   }
