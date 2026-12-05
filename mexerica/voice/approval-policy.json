@@ -62,7 +62,12 @@
     "allowlist",
     "trust",
     "policy",
-    "mcp"
+    "mcp",
+    "auth",
+    "integration",
+    "gpg",
+    "chmod",
+    "chown"
   ],
   "cases": [
     {

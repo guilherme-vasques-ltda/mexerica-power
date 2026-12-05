@@ -300,7 +300,7 @@ nonisolated struct LiveCallCard: Equatable, Sendable {
                             "signin", "sign_in", "sign-in", "rm ", "delete", "destroy", "drop table", "drop database",
                             "payment", "billing", ".env", "id_rsa", "id_ed25519", ".aws", ".npmrc", ".netrc", ".pem",
                             ".p12", "keychain", "passkey", "api key", "log in", "sign in", "account", "always", "rule",
-                            "allowlist", "trust", "policy", "mcp"]
+                            "allowlist", "trust", "policy", "mcp", "auth", "integration", "gpg", "chmod", "chown"]
 
     /// Whether the tool name or its whole raw input mentions anything sensitive, case-insensitive.
     static func isSensitive(toolName: String, input: String) -> Bool {

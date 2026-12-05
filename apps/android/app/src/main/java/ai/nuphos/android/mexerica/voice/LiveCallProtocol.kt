@@ -231,7 +231,8 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
             "permission", "grant", "sudo", "setting", "config", "connect", "oauth", "login", "signin", "sign_in",
             "sign-in", "rm ", "delete", "destroy", "drop table", "drop database", "payment", "billing", ".env",
             "id_rsa", "id_ed25519", ".aws", ".npmrc", ".netrc", ".pem", ".p12", "keychain", "passkey", "api key",
-            "log in", "sign in", "account", "always", "rule", "allowlist", "trust", "policy", "mcp",
+            "log in", "sign in", "account", "always", "rule", "allowlist", "trust", "policy", "mcp", "auth",
+            "integration", "gpg", "chmod", "chown",
         )
 
         /** Every card still waiting for an answer in the conversation, oldest first. */

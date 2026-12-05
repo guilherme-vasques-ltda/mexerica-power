@@ -71,6 +71,11 @@ export const VOICE_SENSITIVE: readonly string[] = [
   'trust',
   'policy',
   'mcp',
+  'auth',
+  'integration',
+  'gpg',
+  'chmod',
+  'chown',
 ]
 const sensitive = (text: string) => {
   const lower = text.toLowerCase()
