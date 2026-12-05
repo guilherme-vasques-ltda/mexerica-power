@@ -3,12 +3,12 @@
 import SwiftUI
 import UIKit
 
-/// The Home Screen icon. The icons are rendered by apps/desktop/scripts/render-app-icons.mjs;
-/// B2 is the primary AppIcon, every other one (A is the original mark) is the alternate
+/// The Home Screen icon. The icons are rendered from brand/ by apps/ios/mexerica/render-app-icons.py;
+/// B2 is the primary AppIcon, every other one (A is the app icon too) is the alternate
 /// icon set `AppIcon-<id>`.
 struct AppIconPicker: View {
-    private static let characters = ["Napoleon", "Pearl Earring", "Van Gogh", "The Scream", "Son of Man"]
-    private static let layouts = ["Classic", "Bleed", "Peek"]
+    private static let characters = ["Mexerica 1", "Mexerica 2", "Mexerica 3", "Mexerica 4", "Mexerica 5"]
+    private static let layouts = (1...3).map { String(localized: "variant \($0)") }
     static let icons: [(id: String, name: String)] = [("A", "Mexerica")]
         + zip("BCDEF", characters).flatMap { letter, character in
             layouts.enumerated().map { ("\(letter)\($0.offset + 1)", "\(character), \($0.element)") }
