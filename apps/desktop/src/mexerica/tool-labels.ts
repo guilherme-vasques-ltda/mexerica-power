@@ -2,6 +2,7 @@
 // person sees a plain label, in their language, never `mcp__<server>__<tool>`.
 
 import { t } from '../i18n/index.ts'
+import { brandText } from './brand.ts'
 
 // `mcp__<server>__<tool>`, or `<server>: <tool>` as the server titles a call of its own server.
 const MCP_TOOL = /^(?:select:)?(?:mcp__.+?__|nuphos-[\w-]+: )(.+)$/u
@@ -51,7 +52,7 @@ export function stepTitle(title: string): string {
     case 'Naming this task':
       return t('Naming this task')
     default:
-      return title
+      return brandText(title)
   }
 }
 

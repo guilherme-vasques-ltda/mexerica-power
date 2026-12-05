@@ -20,6 +20,7 @@ test('a name that is not an internal tool is left as it is', () => {
   assert.equal(toolDisplayName('bash'), 'bash')
   assert.equal(toolDisplayName('select:something'), 'select:something')
   assert.equal(stepTitle('Run the build'), 'Run the build')
+  assert.equal(stepTitle('Search via Composio'), 'Search via Mexerica Plugins')
 })
 
 test('the labels are translated in every language', () => {
