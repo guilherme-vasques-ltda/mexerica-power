@@ -15,6 +15,9 @@
     <string name="mexerica_catalog_remove_failed">연결을 제거할 수 없습니다</string>
     <string name="mexerica_catalog_rename_title">연결 이름 변경</string>
     <string name="mexerica_catalog_rename_hint">비워 두면 번호가 붙은 자동 이름을 사용합니다.</string>
+    <string name="mexerica_catalog_rename_taken">이미 사용 중인 이름입니다.</string>
+    <string name="mexerica_catalog_rename_invalid">1~64자의 이름을 사용하세요.</string>
+    <string name="mexerica_catalog_rename_stale">그사이 연결이 변경되었습니다. 다시 시도하세요.</string>
     <string name="mexerica_catalog_connected">%1$s 연결됨</string>
     <string name="mexerica_catalog_cancelled">연결이 취소되었습니다.</string>
     <string name="mexerica_catalog_search">서비스 검색</string>

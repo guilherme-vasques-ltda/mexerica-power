@@ -23,19 +23,33 @@ internal class CatalogModel(private val api: ChatConnectApi, private val teamId:
 
     val visible: Boolean get() = CatalogScreenContract.available(capabilities) && connections != null || loadFailed
 
+    /** True while a sign-in start, a removal or a rename is running: no other change begins meanwhile. */
+    var busy by mutableStateOf(false)
+        private set
+
     /** Reads the capabilities first and asks for nothing else on a server that does not announce the catalog. */
     suspend fun load() {
         loadFailed = false
         val announced = try {
             api.capabilities()
-        } catch (e: CancellationException) { throw e } catch (_: Exception) { return }
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
         capabilities = announced
-        if (!CatalogScreenContract.available(announced)) { connections = null; names = emptyMap(); return }
+        if (!CatalogScreenContract.available(announced)) { clear(); return }
         try {
             val rows = api.connections(teamId)
             connections = rows
             names = if (rows == null) emptyMap() else readNames(rows)
-        } catch (e: CancellationException) { throw e } catch (_: Exception) { loadFailed = true }
+        } catch (e: CancellationException) { throw e } catch (_: Exception) {
+            connections = null
+            names = emptyMap()
+            loadFailed = true
+        }
+    }
+
+    /** What the server stopped announcing (an older one after a rollback, a failed read) leaves no action on screen. */
+    private fun clear() {
+        connections = null
+        names = emptyMap()
     }
 
     private suspend fun readNames(rows: List<CatalogConnection>): Map<String, NamedConnection> = buildMap {
@@ -51,18 +65,32 @@ internal class CatalogModel(private val api: ChatConnectApi, private val teamId:
 
     fun renamable(connection: CatalogConnection): NamedConnection? = names[connection.id]?.takeIf { it.editable }
 
-    suspend fun rename(connection: CatalogConnection, name: String) {
-        val named = renamable(connection) ?: return
-        api.rename(connection.toolkit, named.id, name.trim(), named.revision)
+    private suspend fun <T> exclusive(block: suspend () -> T): T? {
+        if (busy) return null
+        busy = true
+        try { return block() } finally { busy = false }
     }
 
-    suspend fun remove(connection: CatalogConnection) = api.remove(teamId, connection.id)
+    /** Starts a sign-in; null when another change is running, so a second start never replaces the first one's state. */
+    suspend fun start(toolkit: String, reconnect: String? = null): Pair<String, String>? =
+        exclusive { api.start(teamId, toolkit, reconnect) }
 
-    companion object {
-        /** The server's own words for a refusal, when it gave some. */
-        fun reason(error: Throwable): String? = (error as? AgentChatApi.Conflict.Other)?.message?.takeIf { it.isNotBlank() }
-            ?.let(PluginsCopy::errorMessage)
+    /** Answers how the rename ended; a refusal is told by its code, never by the server's words. */
+    suspend fun rename(connection: CatalogConnection, name: String): CatalogRename {
+        if (busy) return CatalogRename.Busy
+        val named = renamable(connection) ?: return CatalogRename.Failed
+        return exclusive {
+            try {
+                api.rename(connection.toolkit, named.id, name.trim(), named.revision)
+                CatalogRename.Done
+            } catch (e: CancellationException) { throw e } catch (e: Exception) {
+                CatalogScreenContract.renameResult((e as? AgentChatApi.Conflict.Other)?.code)
+            }
+        } ?: CatalogRename.Busy
     }
+
+    /** False when another change is running and nothing was removed; a refusal is thrown. */
+    suspend fun remove(connection: CatalogConnection): Boolean = exclusive { api.remove(teamId, connection.id); true } ?: false
 }
 
 /** The pages of the catalog list: a search starts a new list, "Show more" adds the next page to it. */
@@ -83,6 +111,8 @@ internal class CatalogPickerModel(private val api: ChatConnectApi) {
     suspend fun search(q: String) {
         val mine = ++generation
         query = q
+        items = emptyList()
+        nextCursor = null
         loading = true
         failed = false
         loadingMore = false
@@ -92,7 +122,7 @@ internal class CatalogPickerModel(private val api: ChatConnectApi) {
             items = CatalogScreenContract.append(emptyList(), page)
             nextCursor = page.nextCursor
         } catch (e: CancellationException) { throw e } catch (_: Exception) {
-            if (mine == generation) { items = emptyList(); nextCursor = null; failed = true }
+            if (mine == generation) failed = true
         } finally {
             if (mine == generation) loading = false
         }

@@ -15,6 +15,9 @@ data class CatalogEntry(
 /** A page of the catalog: its services and the cursor of the next page, null on the last one. */
 data class CatalogPage(val items: List<CatalogEntry>, val nextCursor: String?)
 
+/** How a rename ended, as Desktop's `connectionRenameError` names it; [Busy] is another change still running. */
+enum class CatalogRename { Done, Unavailable, Invalid, Stale, Failed, Busy }
+
 /** The rules Desktop's `composio/contract.ts` and `CatalogPicker.tsx` apply to the catalog list, for the Connectors screen. */
 object CatalogScreenContract {
     const val MANAGED = "composio_managed"
@@ -52,6 +55,14 @@ object CatalogScreenContract {
     fun append(shown: List<CatalogEntry>, page: CatalogPage): List<CatalogEntry> {
         val seen = shown.mapTo(HashSet()) { it.slug }
         return shown + page.items.filter { seen.add(it.slug) }
+    }
+
+    /** The code a refused rename carries, as the names API writes it. */
+    fun renameResult(code: String?): CatalogRename = when (code) {
+        "connection_name_unavailable" -> CatalogRename.Unavailable
+        "invalid_connection_name" -> CatalogRename.Invalid
+        "connection_name_changed", "connection_identity_changed", "connection_names_changed" -> CatalogRename.Stale
+        else -> CatalogRename.Failed
     }
 
     /** Reconnect is drawn only on a connection that needs it, and only for a service the plain sign-in reconnects. */

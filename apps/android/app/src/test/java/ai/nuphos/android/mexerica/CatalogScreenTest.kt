@@ -2,6 +2,9 @@ package ai.nuphos.android.mexerica
 
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,8 +25,11 @@ class CatalogScreenTest {
     private fun connectionJson(extra: String = "", status: String = "active", toolkit: String = "gmail") =
         """{"id":"$id","toolkit":"$toolkit","serviceName":"Gmail","identity":"a@b.c","status":"$status","displayName":"Gmail 1","name":null,"number":1$extra}"""
 
-    private fun api(calls: MutableList<Call> = mutableListOf(), answer: (Call) -> String) =
-        ChatConnectApi { method, path, query, body -> Call(method, path, query, body).also(calls::add).let(answer) }
+    private val started = """{"state":"s1","authorizeUrl":"https://connect.composio.dev/link/x"}"""
+    private val connectionRow = ChatConnectContract.parseConnection(json(connectionJson()))!!
+
+    private fun api(calls: MutableList<Call> = mutableListOf(), answer: suspend (Call) -> String) =
+        ChatConnectApi { method, path, query, body -> Call(method, path, query, body).also(calls::add).let { answer(it) } }
 
     // Server one version behind (no catalog, or catalog without connections): the screen asks for nothing more and shows nothing.
     @Test fun anOlderServerShowsNothingAndAsksForNothingElse() = runTest {
@@ -317,6 +323,165 @@ class CatalogScreenTest {
         model.rename(model.connections!!.single(), "x")
         assertEquals(before, calls.size)
         assertNotNull(model.connections)
+    }
+
+    // Review (MEP-79): one change at a time, so a second sign-in never replaces the first one's state.
+    @Test fun aSecondStartWhileTheFirstRunsAsksForNothing() = runTest {
+        val calls = mutableListOf<Call>()
+        val gate = CompletableDeferred<String>()
+        val model = CatalogModel(api(calls) { gate.await() }, "t1")
+        var first: Pair<String, String>? = null
+        launch { first = model.start("gmail") }
+        runCurrent()
+        assertTrue(model.busy)
+        assertNull(model.start("gmail", id))
+        assertFalse(model.remove(connectionRow))
+        assertEquals(CatalogRename.Busy, model.rename(connectionRow, "x"))
+        assertEquals(1, calls.size)
+        gate.complete(started)
+        runCurrent()
+        assertEquals("s1", first?.first)
+        assertFalse(model.busy)
+    }
+
+    @Test fun aStartWhileARemovalRunsIsRefused() = runTest {
+        val calls = mutableListOf<Call>()
+        val gate = CompletableDeferred<String>()
+        val model = CatalogModel(api(calls) { gate.await() }, "t1")
+        var removed: Boolean? = null
+        launch { removed = model.remove(connectionRow) }
+        runCurrent()
+        assertTrue(model.busy)
+        assertNull(model.start("gmail"))
+        assertEquals(listOf("DELETE"), calls.map { it.method })
+        gate.complete("")
+        runCurrent()
+        assertEquals(true, removed)
+        assertFalse(model.busy)
+    }
+
+    @Test fun aFailedChangeFreesTheNextOne() = runTest {
+        val model = CatalogModel(api { throw AgentChatApi.Conflict.Other("composio_connection_pending_limit", "x", 429) }, "t1")
+        assertTrue(runCatching { model.start("gmail") }.isFailure)
+        assertFalse(model.busy)
+        assertTrue(runCatching { model.remove(connectionRow) }.isFailure)
+        assertFalse(model.busy)
+    }
+
+    // Review (MEP-79): a refused rename is told by its code, never by the server's words.
+    private suspend fun renameWith(code: String?): CatalogRename {
+        val model = CatalogModel(api { call ->
+            when {
+                call.path == "composio-catalog/capabilities" -> """{"composioCatalog":true,"composioConnections":true}"""
+                call.path == "teams/t1/composio-connections" -> """{"version":1,"connections":[${connectionJson()}]}"""
+                call.method == "GET" -> """{"version":1,"connections":[{"id":"$id","displayName":"Gmail 1","name":null,"revision":7,"editable":true}]}"""
+                else -> throw AgentChatApi.Conflict.Other(code, "That name is taken", 409)
+            }
+        }, "t1")
+        model.load()
+        return model.rename(model.connections!!.single(), "Work")
+    }
+
+    @Test fun aRefusedRenameIsToldByItsCode() = runTest {
+        assertEquals(CatalogRename.Unavailable, renameWith("connection_name_unavailable"))
+        assertEquals(CatalogRename.Invalid, renameWith("invalid_connection_name"))
+        for (code in listOf("connection_name_changed", "connection_identity_changed", "connection_names_changed")) {
+            assertEquals(code, CatalogRename.Stale, renameWith(code))
+        }
+        assertEquals(CatalogRename.Failed, renameWith("other"))
+        assertEquals(CatalogRename.Failed, renameWith(null))
+    }
+
+    @Test fun aRenameThatWorksIsDone() = runTest {
+        val model = CatalogModel(api { call ->
+            when {
+                call.path == "composio-catalog/capabilities" -> """{"composioCatalog":true,"composioConnections":true}"""
+                call.path == "teams/t1/composio-connections" -> """{"version":1,"connections":[${connectionJson()}]}"""
+                call.method == "GET" -> """{"version":1,"connections":[{"id":"$id","displayName":"Gmail 1","name":null,"revision":7,"editable":true}]}"""
+                else -> ""
+            }
+        }, "t1")
+        model.load()
+        assertEquals(CatalogRename.Done, model.rename(model.connections!!.single(), "Work"))
+        assertFalse(model.busy)
+    }
+
+    // Review (MEP-79): what the server stops announcing leaves no action on screen.
+    private fun announcedThen(second: suspend (Call) -> String): CatalogModel {
+        var round = 0
+        return CatalogModel(api { call ->
+            if (call.path == "composio-catalog/capabilities") round += 1
+            if (round == 1) when {
+                call.path == "composio-catalog/capabilities" -> """{"composioCatalog":true,"composioConnections":true}"""
+                call.path == "teams/t1/composio-connections" -> """{"version":1,"connections":[${connectionJson()}]}"""
+                else -> """{"version":1,"connections":[{"id":"$id","displayName":"Gmail 1","name":null,"revision":7,"editable":true}]}"""
+            } else second(call)
+        }, "t1")
+    }
+
+    @Test fun aFailedCapabilitiesReadAfterAGoodLoadClearsEverything() = runTest {
+        val model = announcedThen { throw java.io.IOException("offline") }
+        model.load()
+        assertTrue(model.visible)
+        assertNotNull(model.renamable(model.connections!!.single()))
+        model.load()
+        assertFalse(model.visible)
+        assertNull(model.capabilities?.takeIf { CatalogScreenContract.available(it) })
+        assertNull(model.connections)
+        assertEquals(emptyMap<String, NamedConnection>(), model.names)
+    }
+
+    @Test fun anOlderServerAfterARollbackClearsEverything() = runTest {
+        for (second in listOf<(Call) -> String>({ throw AgentChatApi.Conflict.Other("route_not_found", "", 404) }, { "{}" }, { "not json at all" })) {
+            val model = announcedThen(second)
+            model.load()
+            assertTrue(model.visible)
+            model.load()
+            assertFalse(model.visible)
+            assertNull(model.connections)
+            assertEquals(emptyMap<String, NamedConnection>(), model.names)
+        }
+    }
+
+    @Test fun aFailedConnectionsReadAfterAGoodLoadKeepsNoStaleRows() = runTest {
+        val model = announcedThen { call ->
+            if (call.path == "composio-catalog/capabilities") """{"composioCatalog":true,"composioConnections":true}"""
+            else throw java.io.IOException("offline")
+        }
+        model.load()
+        model.load()
+        assertTrue(model.loadFailed)
+        assertNull(model.connections)
+        assertEquals(emptyMap<String, NamedConnection>(), model.names)
+    }
+
+    // Review (MEP-79): the rows of an earlier search are not actionable while the new one loads.
+    @Test fun aNewSearchClearsTheRowsOfTheEarlierOneAtOnce() = runTest {
+        val gate = CompletableDeferred<String>()
+        val picker = CatalogPickerModel(api { call -> if (call.query.contains("q" to "slack")) gate.await() else page })
+        picker.search("")
+        assertEquals(4, picker.items.size)
+        launch { picker.search("slack") }
+        runCurrent()
+        assertTrue(picker.loading)
+        assertEquals(emptyList<CatalogEntry>(), picker.items)
+        assertNull(picker.nextCursor)
+        gate.complete("""{"items":[{"slug":"slack","name":"Slack","description":"","authState":"composio_managed"}],"nextCursor":null}""")
+        runCurrent()
+        assertEquals(listOf("slack"), picker.items.map { it.slug })
+        assertFalse(picker.loading)
+    }
+
+    @Test fun aSlowOlderSearchNeverFillsTheNewerOne() = runTest {
+        val gate = CompletableDeferred<String>()
+        val picker = CatalogPickerModel(api { call -> if (call.query.contains("q" to "old")) gate.await() else page })
+        launch { picker.search("old") }
+        runCurrent()
+        picker.search("")
+        assertEquals(4, picker.items.size)
+        gate.complete("""{"items":[{"slug":"slack","name":"Slack","description":"","authState":"composio_managed"}],"nextCursor":null}""")
+        runCurrent()
+        assertEquals(listOf("gmail", "stripe", "acme", "sentry"), picker.items.map { it.slug })
     }
 
     // What the chat card relies on does not change.

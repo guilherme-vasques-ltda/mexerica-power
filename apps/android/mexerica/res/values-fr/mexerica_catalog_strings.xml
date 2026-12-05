@@ -15,6 +15,9 @@
     <string name="mexerica_catalog_remove_failed">Impossible de supprimer la connexion</string>
     <string name="mexerica_catalog_rename_title">Renommer la connexion</string>
     <string name="mexerica_catalog_rename_hint">Laissez vide pour utiliser le nom automatique avec un numéro.</string>
+    <string name="mexerica_catalog_rename_taken">Ce nom est déjà utilisé.</string>
+    <string name="mexerica_catalog_rename_invalid">Utilisez un nom de 1 à 64 caractères.</string>
+    <string name="mexerica_catalog_rename_stale">Cette connexion a changé entre-temps. Réessayez.</string>
     <string name="mexerica_catalog_connected">%1$s connecté</string>
     <string name="mexerica_catalog_cancelled">La connexion a été annulée.</string>
     <string name="mexerica_catalog_search">Rechercher des services</string>

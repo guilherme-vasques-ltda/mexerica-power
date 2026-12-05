@@ -15,6 +15,9 @@
     <string name="mexerica_catalog_remove_failed">無法移除連線</string>
     <string name="mexerica_catalog_rename_title">重新命名連線</string>
     <string name="mexerica_catalog_rename_hint">留空則使用帶編號的自動名稱。</string>
+    <string name="mexerica_catalog_rename_taken">此名稱已被使用。</string>
+    <string name="mexerica_catalog_rename_invalid">請使用 1 到 64 個字元的名稱。</string>
+    <string name="mexerica_catalog_rename_stale">此連線在這段期間已變更。請再試一次。</string>
     <string name="mexerica_catalog_connected">已連線 %1$s</string>
     <string name="mexerica_catalog_cancelled">連線已取消。</string>
     <string name="mexerica_catalog_search">搜尋服務</string>

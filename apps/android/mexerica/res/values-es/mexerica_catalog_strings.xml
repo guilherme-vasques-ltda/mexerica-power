@@ -15,6 +15,9 @@
     <string name="mexerica_catalog_remove_failed">No se pudo quitar la conexión</string>
     <string name="mexerica_catalog_rename_title">Cambiar el nombre de la conexión</string>
     <string name="mexerica_catalog_rename_hint">Déjalo vacío para usar el nombre automático con número.</string>
+    <string name="mexerica_catalog_rename_taken">Este nombre ya está en uso.</string>
+    <string name="mexerica_catalog_rename_invalid">Usa un nombre de 1 a 64 caracteres.</string>
+    <string name="mexerica_catalog_rename_stale">Esta conexión cambió mientras tanto. Inténtalo de nuevo.</string>
     <string name="mexerica_catalog_connected">%1$s conectado</string>
     <string name="mexerica_catalog_cancelled">La conexión se canceló.</string>
     <string name="mexerica_catalog_search">Buscar servicios</string>

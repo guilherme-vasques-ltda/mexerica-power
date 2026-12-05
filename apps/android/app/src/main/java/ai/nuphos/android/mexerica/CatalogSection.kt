@@ -88,7 +88,7 @@ fun MexericaCatalogSection(teamId: String?) {
     var removing by remember(model) { mutableStateOf<CatalogConnection?>(null) }
     var renaming by remember(model) { mutableStateOf<CatalogConnection?>(null) }
     var connected by remember(model) { mutableStateOf<String?>(null) }
-    var working by remember(model) { mutableStateOf(false) }
+    var renameError by remember(model) { mutableStateOf<Int?>(null) }
 
     LaunchedEffect(model) { model.load() }
     DisposableEffect(activity) {
@@ -121,13 +121,14 @@ fun MexericaCatalogSection(teamId: String?) {
     LaunchedEffect(progress) { ChatConnectReturns.deliver(progress) { complete(it, asNew = false) } }
 
     fun connect(toolkit: String, reconnect: String? = null) {
+        if (model.busy || progress.busy != null) return
         progress.problem = null
         connected = null
         progress.busy = ChatConnectProgress.Busy.Connect
         scope.launch {
             var started = false
             try {
-                val (state, url) = api.start(teamId, toolkit, reconnect)
+                val (state, url) = model.start(toolkit, reconnect) ?: return@launch
                 ChatConnectReturns.begin(progress, state)
                 started = true
                 CustomTabsIntent.Builder().setShareState(CustomTabsIntent.SHARE_STATE_OFF).build().launchUrl(context, url.toUri())
@@ -181,14 +182,14 @@ fun MexericaCatalogSection(teamId: String?) {
                     }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (CatalogScreenContract.canReconnect(connection, model.capabilities)) {
-                            TextButton({ connect(connection.toolkit, connection.id) }, enabled = progress.busy == null && !working,
+                            TextButton({ connect(connection.toolkit, connection.id) }, enabled = progress.busy == null && !model.busy,
                                 modifier = Modifier.testTag("mexerica-catalog-reconnect-${connection.id}")) { Text(stringResource(R.string.mexerica_catalog_reconnect)) }
                         }
                         if (model.renamable(connection) != null) {
-                            TextButton({ renaming = connection }, enabled = !working,
+                            TextButton({ renameError = null; renaming = connection }, enabled = progress.busy == null && !model.busy,
                                 modifier = Modifier.testTag("mexerica-catalog-rename-${connection.id}")) { Text(stringResource(R.string.mexerica_catalog_rename)) }
                         }
-                        TextButton({ removing = connection }, enabled = !working,
+                        TextButton({ removing = connection }, enabled = progress.busy == null && !model.busy,
                             modifier = Modifier.testTag("mexerica-catalog-remove-${connection.id}")) { Text(stringResource(R.string.mexerica_catalog_remove)) }
                     }
                 }
@@ -207,7 +208,7 @@ fun MexericaCatalogSection(teamId: String?) {
         }
     }
 
-    if (picking) CatalogPicker(api, onDismiss = { picking = false }, onConnect = { entry -> picking = false; connect(entry.slug) })
+    if (picking) CatalogPicker(api, busy = model.busy || progress.busy != null, onDismiss = { picking = false }, onConnect = { entry -> picking = false; connect(entry.slug) })
 
     removing?.let { target ->
         AlertDialog(onDismissRequest = { removing = null },
@@ -216,24 +217,22 @@ fun MexericaCatalogSection(teamId: String?) {
             confirmButton = {
                 TextButton({
                     removing = null
-                    working = true
                     connected = null
                     scope.launch {
-                        try { model.remove(target) } catch (e: CancellationException) { throw e } catch (e: Exception) {
-                            progress.problem = ChatConnectProblem(R.string.mexerica_catalog_remove_failed, text = CatalogModel.reason(e))
+                        try { model.remove(target) } catch (e: CancellationException) { throw e } catch (_: Exception) {
+                            progress.problem = ChatConnectProblem(R.string.mexerica_catalog_remove_failed)
                         } finally {
-                            working = false
                             model.load()
                         }
                     }
-                }, modifier = Modifier.testTag("mexerica-catalog-remove-confirm")) { Text(stringResource(R.string.mexerica_catalog_remove)) }
+                }, enabled = !model.busy, modifier = Modifier.testTag("mexerica-catalog-remove-confirm")) { Text(stringResource(R.string.mexerica_catalog_remove)) }
             },
             dismissButton = { TextButton({ removing = null }) { Text(stringResource(R.string.mexerica_chat_connect_cancel)) } })
     }
 
     renaming?.let { target ->
         var name by remember(target.id) { mutableStateOf(model.renamable(target)?.name.orEmpty()) }
-        AlertDialog(onDismissRequest = { if (!working) renaming = null },
+        AlertDialog(onDismissRequest = { if (!model.busy) renaming = null },
             title = { Text(stringResource(R.string.mexerica_catalog_rename_title)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -243,25 +242,34 @@ fun MexericaCatalogSection(teamId: String?) {
                         modifier = Modifier.fillMaxWidth().testTag("mexerica-catalog-rename-field"))
                     Text(stringResource(R.string.mexerica_catalog_rename_hint), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    renameError?.let {
+                        Text(stringResource(it), Modifier.testTag("mexerica-catalog-rename-error"), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error)
+                    }
                 }
             },
             confirmButton = {
                 TextButton({
-                    working = true
+                    renameError = null
                     connected = null
                     scope.launch {
-                        try { model.rename(target, name) } catch (e: CancellationException) { throw e } catch (e: Exception) {
-                            val stale = (e as? AgentChatApi.Conflict.Other)?.code in STALE_NAMES
-                            if (!stale) progress.problem = ChatConnectProblem(R.string.mexerica_catalog_rename_failed, text = CatalogModel.reason(e))
-                        } finally {
-                            working = false
-                            renaming = null
-                            model.load()
+                        val result = model.rename(target, name)
+                        if (result != CatalogRename.Busy) model.load()
+                        when (result) {
+                            CatalogRename.Done -> renaming = null
+                            CatalogRename.Unavailable -> renameError = R.string.mexerica_catalog_rename_taken
+                            CatalogRename.Invalid -> renameError = R.string.mexerica_catalog_rename_invalid
+                            CatalogRename.Failed -> renameError = R.string.mexerica_catalog_rename_failed
+                            CatalogRename.Busy -> Unit
+                            CatalogRename.Stale -> {
+                                renaming = null
+                                progress.problem = ChatConnectProblem(R.string.mexerica_catalog_rename_failed, R.string.mexerica_catalog_rename_stale)
+                            }
                         }
                     }
-                }, enabled = !working, modifier = Modifier.testTag("mexerica-catalog-rename-save")) { Text(stringResource(R.string.mexerica_catalog_save)) }
+                }, enabled = !model.busy, modifier = Modifier.testTag("mexerica-catalog-rename-save")) { Text(stringResource(R.string.mexerica_catalog_save)) }
             },
-            dismissButton = { TextButton({ renaming = null }, enabled = !working) { Text(stringResource(R.string.mexerica_chat_connect_cancel)) } })
+            dismissButton = { TextButton({ renaming = null }, enabled = !model.busy) { Text(stringResource(R.string.mexerica_chat_connect_cancel)) } })
     }
 
     progress.otherAccount?.let { other ->
@@ -300,7 +308,7 @@ private fun CatalogInitial(name: String) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun CatalogPicker(api: ChatConnectApi, onDismiss: () -> Unit, onConnect: (CatalogEntry) -> Unit) {
+private fun CatalogPicker(api: ChatConnectApi, busy: Boolean, onDismiss: () -> Unit, onConnect: (CatalogEntry) -> Unit) {
     val picker = remember(api) { CatalogPickerModel(api) }
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
@@ -342,7 +350,7 @@ private fun CatalogPicker(api: ChatConnectApi, onDismiss: () -> Unit, onConnect:
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
-                        OutlinedButton({ onConnect(entry) }, enabled = CatalogScreenContract.canConnect(entry),
+                        OutlinedButton({ onConnect(entry) }, enabled = CatalogScreenContract.canConnect(entry) && !busy && !picker.loading,
                             modifier = Modifier.testTag("mexerica-catalog-connect-${entry.slug}")) {
                             Text(stringResource(R.string.mexerica_catalog_connect))
                         }

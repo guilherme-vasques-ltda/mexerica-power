@@ -15,6 +15,9 @@
     <string name="mexerica_catalog_remove_failed">ไม่สามารถนำการเชื่อมต่อออกได้</string>
     <string name="mexerica_catalog_rename_title">เปลี่ยนชื่อการเชื่อมต่อ</string>
     <string name="mexerica_catalog_rename_hint">เว้นว่างไว้เพื่อใช้ชื่ออัตโนมัติพร้อมหมายเลข</string>
+    <string name="mexerica_catalog_rename_taken">ชื่อนี้ถูกใช้แล้ว</string>
+    <string name="mexerica_catalog_rename_invalid">ใช้ชื่อที่มี 1 ถึง 64 อักขระ</string>
+    <string name="mexerica_catalog_rename_stale">การเชื่อมต่อนี้เปลี่ยนไประหว่างนั้น ลองอีกครั้ง</string>
     <string name="mexerica_catalog_connected">เชื่อมต่อ %1$s แล้ว</string>
     <string name="mexerica_catalog_cancelled">การเชื่อมต่อถูกยกเลิก</string>
     <string name="mexerica_catalog_search">ค้นหาบริการ</string>

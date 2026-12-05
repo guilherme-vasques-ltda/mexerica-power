@@ -15,6 +15,9 @@
     <string name="mexerica_catalog_remove_failed">Tidak dapat menghapus koneksi</string>
     <string name="mexerica_catalog_rename_title">Ganti nama koneksi</string>
     <string name="mexerica_catalog_rename_hint">Kosongkan untuk memakai nama otomatis dengan nomor.</string>
+    <string name="mexerica_catalog_rename_taken">Nama ini sudah digunakan.</string>
+    <string name="mexerica_catalog_rename_invalid">Gunakan nama 1 sampai 64 karakter.</string>
+    <string name="mexerica_catalog_rename_stale">Koneksi ini berubah sementara itu. Coba lagi.</string>
     <string name="mexerica_catalog_connected">%1$s terhubung</string>
     <string name="mexerica_catalog_cancelled">Koneksi dibatalkan.</string>
     <string name="mexerica_catalog_search">Cari layanan</string>

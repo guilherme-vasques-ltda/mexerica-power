@@ -15,6 +15,9 @@
     <string name="mexerica_catalog_remove_failed">无法移除连接</string>
     <string name="mexerica_catalog_rename_title">重命名连接</string>
     <string name="mexerica_catalog_rename_hint">留空则使用带编号的自动名称。</string>
+    <string name="mexerica_catalog_rename_taken">此名称已被使用。</string>
+    <string name="mexerica_catalog_rename_invalid">请使用 1 到 64 个字符的名称。</string>
+    <string name="mexerica_catalog_rename_stale">此连接在此期间已更改。请重试。</string>
     <string name="mexerica_catalog_connected">已连接 %1$s</string>
     <string name="mexerica_catalog_cancelled">连接已取消。</string>
     <string name="mexerica_catalog_search">搜索服务</string>
