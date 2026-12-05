@@ -4748,6 +4748,7 @@
   "Service port": "Service ポート",
   "Service role": "サービスロール",
   "Services": "Services",
+  "Services that need your own key or a one-time setup by whoever runs this server cannot be connected yet.": "独自のキー、またはこのサーバーの管理者による一度きりの設定が必要なサービスは、まだ接続できません。",
   "Set as team default": "チームのデフォルトに設定",
   "Set as team default?": "チームのデフォルトに設定しますか？",
   "Set current range as default": "現在の範囲をデフォルトに設定",

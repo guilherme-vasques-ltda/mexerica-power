@@ -20,6 +20,7 @@ const ttlMs = 60_000
 const maxCachedPages = 100
 const maxInFlight = 8
 const pageSize = 25
+const maxFillPages = 4
 const lookupSize = 1000
 
 export const toolkitSlug = z
@@ -166,7 +167,7 @@ export function createComposioCatalog(request = composioRequest<unknown>) {
     }
   }
 
-  function listServices({ q, cursor }: Query, limit = pageSize) {
+  function listServicesPage({ q, cursor }: Query, limit = pageSize) {
     const params = new URLSearchParams({ type: 'native', limit: String(limit) })
 
     if (q) params.set('search', q)
@@ -184,9 +185,22 @@ export function createComposioCatalog(request = composioRequest<unknown>) {
     )
   }
 
+  /** Hidden services leave a short page: keep reading until it is full or the catalog ends. */
+  async function listServices(query: Query) {
+    let page = await listServicesPage(query)
+    const items = [...page.items]
+
+    for (let read = 1; items.length < pageSize && page.nextCursor && read < maxFillPages; read++) {
+      page = await listServicesPage({ q: query.q, cursor: page.nextCursor })
+      items.push(...page.items)
+    }
+
+    return { items, nextCursor: page.nextCursor }
+  }
+
   async function findService(slug: string) {
     if (excluded.has(slug) || isMcpOnlyCatalogToolkit(slug)) throw serviceNotFound()
-    const page = await listServices({ q: slug }, lookupSize)
+    const page = await listServicesPage({ q: slug }, lookupSize)
     const found = page.items.find((row) => row.slug === slug)
 
     if (!found) {
@@ -198,7 +212,7 @@ export function createComposioCatalog(request = composioRequest<unknown>) {
   }
 
   return {
-    listServices: (query: Query) => listServices(query),
+    listServices,
     findService,
     async listActions(slug: string, { q, cursor }: Query) {
       await findService(slug)

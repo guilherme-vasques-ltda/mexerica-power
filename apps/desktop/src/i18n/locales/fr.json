@@ -4748,6 +4748,7 @@
   "Service port": "Port du Service",
   "Service role": "Rôle de service",
   "Services": "Services",
+  "Services that need your own key or a one-time setup by whoever runs this server cannot be connected yet.": "Les services qui exigent votre propre clé ou une configuration unique par la personne qui gère ce serveur ne peuvent pas encore être connectés.",
   "Set as team default": "Définir par défaut pour l’équipe",
   "Set as team default?": "Définir par défaut pour l’équipe ?",
   "Set current range as default": "Définir la plage actuelle par défaut",

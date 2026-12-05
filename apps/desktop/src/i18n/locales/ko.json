@@ -4748,6 +4748,7 @@
   "Service port": "Service 포트",
   "Service role": "서비스 역할",
   "Services": "Services",
+  "Services that need your own key or a one-time setup by whoever runs this server cannot be connected yet.": "직접 만든 키나 이 서버 관리자의 일회성 설정이 필요한 서비스는 아직 연결할 수 없습니다.",
   "Set as team default": "팀 기본값으로 설정",
   "Set as team default?": "팀 기본값으로 설정할까요?",
   "Set current range as default": "현재 범위를 기본값으로 설정",
