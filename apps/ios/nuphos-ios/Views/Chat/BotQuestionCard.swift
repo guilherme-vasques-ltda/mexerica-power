@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// An open question in a Bot's chat, laid out as the Inbox lays one out: who asked, when another
@@ -47,7 +48,7 @@ struct BotQuestionCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            if let part = question.secretPart { secret(part, teamId) } else { card }
+            if let part = question.secretPart { secret(part, teamId) } else { MexericaChatConnectOr(question: question, teamId: teamId, questions: questions, onDismiss: onDismiss) { card } }
             // Read here, not passed in: the transcript redraws a row only when the row itself changes.
             if let failure = questions.failures[question.id] {
                 Label("Couldn't send the message · \(failure)", systemImage: "exclamationmark.circle")

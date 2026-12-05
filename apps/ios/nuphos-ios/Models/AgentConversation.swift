@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import os
 
@@ -92,6 +93,8 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         var snoozedUntil: String? = nil
         /// The desktop a `computer` question hands over: answered with I'm done or Skip, beside it live.
         var desktop: ComputerDesktop? = nil
+        /// The Mexerica Plugins card a `preference` question asks to draw (MEP-159).
+        var mexericaConnect: JSONValue? = nil
     }
 
     /// The Box display a `computer` question hands over, and the title its card shows.

@@ -1063,11 +1063,57 @@ Modified paths for the connector category and GitHub account names on the phones
 - apps/android/app/src/main/java/ai/nuphos/android/ui/connectors/ConnectorsPage.kt
 - apps/ios/nuphos-ios/Views/Connectors/ConnectorsPage.swift
 
+Modified inherited paths so a Mexerica Plugins connect card is closed together
+with what it grants and never opens again, and an MCP server is saved without
+following a redirect:
+
+- apps/backend/src/lib/agent/decision-answer.ts
+- apps/backend/src/lib/agent/decision-answer.test.ts
+- apps/backend/src/routes/agent/routes-conversation-decisions.ts
+- apps/desktop/electron/atlas/mcp-servers.ts
+
 Modified paths for the runtime 0.1.91 update (share suggestions kept in the
 Mexerica app group, and Bot widgets that show a Bot's state, never its posts):
 
 - apps/android/app/src/main/java/ai/nuphos/android/widget/BotWidgetViews.kt
 - apps/ios/nuphos-ios/Services/BotShareSuggestions.swift
+
+Emoji reactions on messages (backend). The reaction routes, the reactions
+field, the message_react tool and their tests come from the Nuphos pull request
+nuphos/nuphos#5989 at commit 9d7b7cf5819549e1ccbdecb4e912148eb8f58379,
+Copyright 2026 Zeabur Inc., under the Apache License, Version 2.0, taken as
+proposed before its release. The MEXERICA_REACTIONS switch, the per-person
+choice for the bot's reactions and emoji, and the note that shows the bot new
+reactions to its replies are in apps/backend/src/mexerica/reactions/. Inherited
+files modified for them:
+
+- apps/backend/.env.example
+- apps/backend/src/config.ts
+- apps/backend/src/lib/claude-code-preview/preview-tools/index.ts
+- apps/backend/src/routes/agent.ts
+- apps/backend/src/routes/agent/chat-preview-prepare.ts
+- apps/backend/src/routes/agent/routes-message-reactions.test.ts
+- apps/backend/src/routes/agent/routes-message-reactions.ts
+- apps/backend/src/routes/route-access.json
+- apps/backend/src/test-preload.ts
+
+Emoji reactions on messages (Desktop). The reaction chips, the emoji picker,
+who reacted and their tests come from the Nuphos pull request nuphos/nuphos#5990
+at commit 83da2a6ddcf1ce8567edbd3c59aee2b4d7f9b5a3, Copyright 2026 Zeabur Inc.,
+under the Apache License, Version 2.0, taken as proposed before its release. The
+picker is frimousse (MIT License) with emoji names bundled from emojibase-data
+(MIT License). Asking the server
+before showing reactions and the Settings switch for the bot's reactions and
+emoji are in apps/desktop/src/mexerica/reactions/ and
+apps/desktop/electron/mexerica/. Inherited files modified for them:
+
+- apps/desktop/electron/main.ts
+- apps/desktop/src/components/agent/panel/messageActions.tsx
+- apps/desktop/src/components/reactions/emojiData.ts
+- apps/desktop/src/components/reactions/useReactionTarget.ts
+- apps/desktop/src/i18n/locales/ (es, fr, id, ja, ko, pt-BR, th, zh-CN, zh-TW)
+- apps/desktop/src/views/SettingsPage.tsx
+- apps/desktop/src/views/settings/SettingsSectionBody.tsx
 
 Modified inherited paths for the Mexerica download site (download.mexerica.app),
 where Desktop updates and CLI releases are published:
