@@ -976,6 +976,9 @@ the phone sign-in to the member's own account, translations and moved tests):
 - apps/ios/nuphos-iosTests/TransferFilesTests.swift
 - scripts/e2e/delete-team-step-up-scenario.ts
 - apps/android/app/src/test/java/ai/nuphos/android/OnboardingConnectorsTest.kt
+- apps/android/app/src/androidTest/java/ai/nuphos/android/BotWidgetFixtureDeviceTest.kt
+- apps/desktop/src/components/channels/useBotCredentials.ts
+- apps/desktop/src/components/channels/useBotCredentials.test.ts
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

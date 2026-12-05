@@ -52,12 +52,14 @@ chat_sources=(
   nuphos-ios/Views/Home/ComposerAttachment.swift \
   nuphos-ios/Views/Chat/VideoFrame.swift \
   nuphos-ios/Services/Chat/TransferFiles.swift \
+  nuphos-ios/Mexerica/RemoteImages.swift \
   nuphos-ios/Services/AccountAPI.swift \
   nuphos-ios/Models/TeamMember.swift \
   nuphos-ios/Services/StepUp.swift \
   nuphos-ios/Views/Home/LucideIcon.swift \
   Shared/Theme.swift \
   nuphos-ios/Services/Passkeys.swift \
+  nuphos-ios/Mexerica/MexericaPasskeys.swift \
   nuphos-ios/Services/Chat/SSEClient.swift \
   ShareSupport/SubmissionAdmission.swift \
   ShareSupport/SharedShareSession.swift \

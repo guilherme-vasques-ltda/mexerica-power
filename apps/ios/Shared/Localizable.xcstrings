@@ -3895,7 +3895,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Un ordinateur gratuit fourni par Nuphos, ou votre propre Mac ou PC. Dans les deux cas, ils continuent de travailler quand votre téléphone est verrouillé, et vous pouvez ouvrir le Dock à tout moment pour voir ce qu’ils font."
+            "value" : "Un ordinateur gratuit de notre part, ou votre propre Mac ou PC. Dans les deux cas, ils continuent de travailler quand votre téléphone est verrouillé, et vous pouvez ouvrir le Dock à tout moment pour voir ce qu’ils font."
           }
         },
         "id" : {
@@ -57750,7 +57750,7 @@
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Connexion web (nuphos.ai)"
+            "value" : "Connexion web (mexerica.app)"
           }
         },
         "id" : {

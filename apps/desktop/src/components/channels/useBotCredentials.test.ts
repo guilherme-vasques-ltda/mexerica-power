@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
@@ -8,6 +9,7 @@ const saved: { sessionId: string; teamId?: string; credentialAccess: AgentCreden
 let refreshes = 0
 const announced: { sessionId: string; credentialAccess: AgentCredentialSelection }[] = []
 let options: unknown = {}
+let optionsLoad: (() => Promise<unknown>) | undefined
 let conversation: unknown = { credentialAccess: {} }
 const slots: unknown[] = []
 let cursor = 0
@@ -15,7 +17,7 @@ let cursor = 0
 mock.module('../../api.ts', {
   namedExports: {
     api: {
-      agentGetCredentialOptions: async () => options,
+      agentGetCredentialOptions: async () => (optionsLoad ? optionsLoad() : options),
       agentGetConversation: async () => conversation,
       agentUpdateConversationCredentials: async (args: (typeof saved)[number]) => {
         saved.push(args)
@@ -147,4 +149,32 @@ test('a Bot with nothing stored shows no computers selected, and is asked to cho
 
   assert.deepEqual(control?.value.deviceIds, [])
   assert.equal(control?.unset, true)
+})
+
+// Two reloads of the options (the Connect card reloads when a sign-in lands): the
+// older answer arriving last must not undo the newer one.
+test('an older options load that answers last does not undo a newer one', async () => {
+  options = { personalCredentials: [] }
+  conversation = { credentialAccess: {} }
+  render('slow-chat')
+  await settle()
+  let answerFirst: ((value: unknown) => void) | undefined
+
+  optionsLoad = () =>
+    new Promise((resolve) => {
+      answerFirst = resolve
+    })
+  render('slow-chat')?.onOpen()
+  optionsLoad = undefined
+
+  options = { personalCredentials: [{ id: 'gmail-1', provider: 'gmail', login: 'member' }] }
+  render('slow-chat')?.onOpen()
+  await settle()
+  answerFirst?.({ personalCredentials: [] })
+  await settle()
+
+  assert.deepEqual(
+    render('slow-chat')?.options.personalCredentials.map(({ provider }) => provider),
+    ['gmail'],
+  )
 })

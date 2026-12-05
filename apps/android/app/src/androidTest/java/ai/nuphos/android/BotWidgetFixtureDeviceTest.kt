@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.app.Activity
@@ -23,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import ai.nuphos.android.data.NuphosWeb
 import ai.nuphos.android.widget.BotWidgetEntry
 import ai.nuphos.android.widget.BotWidgetFiles
 import ai.nuphos.android.widget.BotWidgetPicks
@@ -100,7 +102,7 @@ class BotWidgetFixtureDeviceTest {
             // MainActivity takes the link off its intent and hands it to the pending conversation link.
             val deadline = System.currentTimeMillis() + 10_000
             while (app.conversationLinks.value.value == null && System.currentTimeMillis() < deadline) Thread.sleep(100)
-            assertEquals("https://nuphos.ai/teams/$team/agent/${captain.sessionId}", app.conversationLinks.value.value?.destination?.url)
+            assertEquals("${NuphosWeb.SITE_URL}/teams/$team/agent/${captain.sessionId}", app.conversationLinks.value.value?.destination?.url)
             opened.finish()
         } finally {
             instrument.removeMonitor(monitor)
