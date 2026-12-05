@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Settings -> Voice, shown only when the server offers voice. */
@@ -192,6 +193,9 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
     val drafts = remember(api) { mutableStateMapOf<String, String>() }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    // The outcome of the last test of each key, shown under it, and the key being tested.
+    val tested = remember(api) { mutableStateMapOf<String, Pair<Boolean, Int>>() }
+    var testing by remember { mutableStateOf<String?>(null) }
     val refusals = mapOf(
         "voice_key_invalid" to stringResource(R.string.mexerica_voice_key_invalid),
         "voice_key_malformed" to stringResource(R.string.mexerica_voice_key_malformed),
@@ -210,6 +214,7 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
         if (busy) return
         busy = true
         error = null
+        tested.remove(provider)
         scope.launch {
             runCatching { action() }
                 .onSuccess { confirmed -> keys = keys?.let { list -> list.filter { it.provider != provider } + listOfNotNull(confirmed) } }
@@ -219,6 +224,26 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
             failed = fresh == null
             onChanged()
             busy = false
+        }
+    }
+    /** "Testing…" while the provider is asked, then whether the key works or why it could not be told. */
+    fun test(provider: String) {
+        if (busy) return
+        busy = true
+        testing = provider
+        error = null
+        tested.remove(provider)
+        scope.launch {
+            val result = runCatching { api.testKey(provider) }
+            (result.exceptionOrNull() as? CancellationException)?.let { throw it }
+            result.onSuccess { confirmed -> keys = keys?.let { list -> list.filter { it.provider != provider } + confirmed } }
+            tested[provider] = VoiceKeyTest.outcome(result)
+            val fresh = runCatching { api.keys() }.getOrNull()
+            if (fresh != null) keys = fresh
+            failed = fresh == null
+            onChanged()
+            busy = false
+            testing = null
         }
     }
     val uri = LocalUriHandler.current
@@ -243,6 +268,14 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
                 color = if (saved?.working == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
+            if (saved != null) tested[provider]?.let { (works, text) ->
+                Text(
+                    stringResource(text),
+                    color = if (works) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.testTag("mexerica-voice-key-tested-$provider"),
+                )
+            }
             OutlinedTextField(
                 value = drafts[provider].orEmpty(),
                 onValueChange = { drafts[provider] = it },
@@ -258,12 +291,14 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
                     run(provider) { api.saveKey(provider, key) }
                 }) { Text(stringResource(R.string.mexerica_voice_key_save)) }
                 if (saved != null) {
-                    TextButton(enabled = !busy, onClick = { run(provider) { api.testKey(provider) } }) { Text(stringResource(R.string.mexerica_voice_key_test)) }
+                    TextButton(enabled = !busy, onClick = { test(provider) }) {
+                        Text(stringResource(if (testing == provider) R.string.mexerica_voice_key_testing else R.string.mexerica_voice_key_test))
+                    }
                     TextButton(enabled = !busy, onClick = { run(provider) { api.removeKey(provider); null } }) { Text(stringResource(R.string.mexerica_voice_key_remove)) }
                 }
             }
             VoiceKey.KEY_PAGES[provider]?.let { page ->
-                TextButton(onClick = { uri.openUri(page) }) { Text(stringResource(R.string.mexerica_voice_key_get, name)) }
+                TextButton(onClick = { uri.openUri(page) }) { Text(stringResource(VoiceKeyTest.pageLabel(provider))) }
             }
         }
     }

@@ -10,9 +10,14 @@
     <string name="mexerica_voice_key_save">Simpan</string>
     <string name="mexerica_voice_key_test">Uji</string>
     <string name="mexerica_voice_key_remove">Hapus</string>
-    <string name="mexerica_voice_key_get">Dapatkan kunci %1$s</string>
     <string name="mexerica_voice_key_invalid">Penyedia tidak menerima kunci ini.</string>
     <string name="mexerica_voice_key_malformed">Ini tidak terlihat seperti kunci API.</string>
     <string name="mexerica_voice_key_limited">Terlalu banyak pemeriksaan kunci. Coba lagi nanti.</string>
     <string name="mexerica_voice_key_unreachable">Tidak dapat menghubungi penyedia suara. Coba lagi.</string>
+    <string name="mexerica_voice_key_testing">Menguji…</string>
+    <string name="mexerica_voice_key_works">Kunci ini berfungsi.</string>
+    <string name="mexerica_voice_key_test_failed">Tidak dapat menguji kunci. Coba lagi.</string>
+    <string name="mexerica_voice_key_get_openai">Dapatkan kunci OpenAI</string>
+    <string name="mexerica_voice_key_get_google">Dapatkan kunci Google</string>
+    <string name="mexerica_voice_key_get_xai">Dapatkan kunci Grok (xAI)</string>
 </resources>
