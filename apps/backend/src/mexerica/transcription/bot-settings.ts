@@ -68,28 +68,35 @@ export async function saveBotTranscriptionSettings(
   patch: Partial<BotTranscriptionSettings>,
 ): Promise<BotChoice | null> {
   const paths: Record<string, unknown> = {}
+  const off: Record<string, unknown> = {}
 
   for (const [name, value] of Object.entries(patch) as [string, unknown][]) {
-    if (value !== undefined) paths[`transcription.${name}`] = value
+    if (value !== undefined) paths[`transcription.${name}`] = { $literal: value }
   }
+  for (const media of TRANSCRIPTION_MEDIA) {
+    if (patch[media] === false) {
+      off[`transcriptionOff.${media}`] = {
+        $max: [{ $ifNull: [`$transcriptionOff.${media}`, 0] }, '$transcriptionRev'],
+      }
+    }
+  }
+  // One write: the choice, its new revision and the revision that turned each kind off land
+  // together, so no reader sees a kind off without the mark that stops what came before.
   const doc = (await whatsappNumberCollection().findOneAndUpdate(
     { _id: botId, ...ACTIVE },
-    { $set: { ...paths, updatedAt: new Date() }, $inc: { transcriptionRev: 1 } },
+    [
+      {
+        $set: {
+          transcriptionRev: { $add: [{ $ifNull: ['$transcriptionRev', 0] }, 1] },
+          updatedAt: '$$NOW',
+        },
+      },
+      { $set: { ...paths, ...off } },
+    ],
     { returnDocument: 'after', projection: PROJECTION },
   )) as Stored | null
 
-  if (!doc) return null
-  const choice = choiceOf(doc)
-  const off = TRANSCRIPTION_MEDIA.filter((media) => patch[media] === false)
-
-  if (off.length) {
-    await whatsappNumberCollection().updateOne({ _id: botId }, {
-      $max: Object.fromEntries(off.map((media) => [`transcriptionOff.${media}`, choice.rev])),
-    } as never)
-    for (const media of off) choice.off[media] = Math.max(choice.off[media] ?? 0, choice.rev)
-  }
-
-  return choice
+  return doc ? choiceOf(doc) : null
 }
 
 /** Records that the bridge holds this revision, unless a newer one was saved meanwhile. */
