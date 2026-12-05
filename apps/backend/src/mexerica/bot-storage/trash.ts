@@ -1,0 +1,100 @@
+import { BotStorageError, addUsage, freeName, now } from './files'
+import { storageFiles, storageSpaces } from './store'
+
+import type { BotStorageContext } from './files'
+import type { StorageFile } from './types'
+
+export async function trashFile(ctx: BotStorageContext, file: StorageFile) {
+  const at = now(ctx)
+  const trashed = await storageFiles().findOneAndUpdate(
+    { _id: file._id, trashedAt: { $exists: false } },
+    {
+      $set: {
+        trashedAt: at,
+        purgeAfter: new Date(at.getTime() + ctx.trashDays * 86_400_000),
+        updatedAt: at,
+      },
+    },
+    { returnDocument: 'after' },
+  )
+
+  return trashed ?? file
+}
+
+export async function restoreFile(ctx: BotStorageContext, file: StorageFile) {
+  if (!file.trashedAt) return file
+  const name = await freeName(file.spaceId, file.folder, file.name)
+  const restored = await storageFiles().findOneAndUpdate(
+    { _id: file._id, trashedAt: { $exists: true }, purgingAt: { $exists: false } },
+    { $set: { name, updatedAt: now(ctx) }, $unset: { trashedAt: '', purgeAfter: '' } },
+    { returnDocument: 'after' },
+  )
+
+  if (restored) return restored
+  // Someone else got there first: answer with what the file is now.
+  const current = await storageFiles().findOne({ _id: file._id })
+
+  if (!current) throw new BotStorageError(404, 'not_found', 'File not found')
+  if (current.purgingAt)
+    throw new BotStorageError(409, 'storage_being_deleted', 'This file is already being deleted')
+
+  return current
+}
+
+/** A deletion that stopped half way is taken up again after this long. */
+const PURGE_RETRY_MS = 10 * 60_000
+
+/**
+ * Deletes a file in the trash for good. The record is claimed first, so a restore that races it
+ * either wins (and nothing is deleted) or is refused; then the bytes go, then the record.
+ */
+export async function deleteForever(ctx: BotStorageContext, file: StorageFile) {
+  if (!file.trashedAt)
+    throw new BotStorageError(409, 'storage_not_in_trash', 'Move the file to the trash first')
+  const at = now(ctx)
+  const claimed = await storageFiles().findOneAndUpdate(
+    {
+      _id: file._id,
+      trashedAt: { $exists: true },
+      $or: [
+        { purgingAt: { $exists: false } },
+        { purgingAt: { $lte: new Date(at.getTime() - PURGE_RETRY_MS) } },
+      ],
+    },
+    { $set: { purgingAt: at } },
+  )
+
+  if (!claimed) {
+    if (await storageFiles().countDocuments({ _id: file._id }, { limit: 1 }))
+      throw new BotStorageError(409, 'storage_being_deleted', 'This file is already being deleted')
+
+    return
+  }
+  try {
+    await ctx.provider.remove(file.objectKey)
+  } catch (error) {
+    await storageFiles().updateOne({ _id: file._id, purgingAt: at }, { $unset: { purgingAt: '' } })
+    throw error
+  }
+  const removed = await storageFiles().findOneAndDelete({
+    _id: file._id,
+    trashedAt: { $exists: true },
+  })
+
+  if (removed?.state !== 'ready') return
+  const space = await storageSpaces().findOne({ _id: removed.spaceId })
+
+  if (space) await addUsage(space.payerUserId, -removed.size, now(ctx))
+}
+
+/** Deletes every trashed file whose time is up; returns how many went. */
+export async function purgeExpiredTrash(ctx: BotStorageContext, limit = 200): Promise<number> {
+  const due = await storageFiles()
+    .find({ purgeAfter: { $lte: now(ctx) }, trashedAt: { $exists: true } })
+    .limit(limit)
+    .toArray()
+
+  for (const file of due) await deleteForever(ctx, file).catch(() => undefined)
+
+  return due.length
+}
