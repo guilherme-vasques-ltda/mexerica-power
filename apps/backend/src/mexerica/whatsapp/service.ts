@@ -1,4 +1,5 @@
 import { BridgeClient, BridgeError } from './bridge-client'
+import { intakeOf, sweepInbox } from './inbox-intake'
 import {
   applyBridgeState,
   liveAttempt,
@@ -138,6 +139,7 @@ export class WhatsappService {
   /** Closes expired pairings, drops numbers of gone bots or owners, re-holds linked numbers. */
   async sweep(): Promise<void> {
     if (this.client) await stopPending(this.deps.numbers, this.client)
+    await sweepInbox(this.deps, this.now())
     for await (const number of this.deps.numbers.all()) {
       try {
         if (!(await this.deps.botAlive(number))) {
@@ -182,6 +184,7 @@ export class WhatsappService {
 
     client.on('account.qr', (event) => void this.onQr(event))
     client.on('account.state', (event) => void this.onState(event).catch(() => {}))
+    client.on('message.received', intakeOf(this.deps))
     client.onClose = () => {
       if (this.client !== client) return
       this.client = undefined
