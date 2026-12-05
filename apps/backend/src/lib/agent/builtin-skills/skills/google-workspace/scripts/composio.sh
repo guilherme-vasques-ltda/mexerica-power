@@ -17,7 +17,7 @@ if [[ -n "${OPENAB_CREDENTIALS_DIR:-}" ]]; then
   export NUPHOS_TOKEN
 fi
 if [ -z "${NUPHOS_TOKEN:-}" ]; then
-  echo "NUPHOS_TOKEN is not set; this only works inside a Nuphos agent conversation" >&2
+  echo "NUPHOS_TOKEN is not set; this only works inside a Mexerica agent conversation" >&2
   exit 1
 fi
 
