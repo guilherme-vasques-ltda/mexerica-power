@@ -1,0 +1,48 @@
+# WhatsApp por bot (cliente nao oficial). Opcional: so entra quando voce
+# acrescenta este arquivo ao compose, depois do override da Mexerica:
+#
+#   cd deploy/compose
+#   docker compose -f docker-compose.yml -f docker-compose.override.yml \
+#     -f ../mexerica/whatsapp.compose.yml up -d
+#
+# A ponte (apps/whatsapp-bridge) e um programa separado, com licenca GPL-3.0 e
+# imagem propria; o servidor continua Apache-2.0 e nunca importa a ponte. Os
+# dois conversam so pelo socket Unix no volume whatsapp-socket (pasta 0700,
+# socket 0600, os dois como o usuario bun). A ponte nao grava nada em disco: a
+# sessao de cada numero fica cifrada no Mongo pelo servidor.
+#
+# No .env (veja env.exemplo):
+# - MEXERICA_WHATSAPP=true liga a area no servidor;
+# - MEXERICA_WHATSAPP_BRIDGE_TOKEN: segredo aleatorio de 32 caracteres ou mais,
+#   o mesmo nos dois lados (openssl rand -hex 32);
+# - MEXERICA_WHATSAPP_SESSION_KEY: chave da cifra da sessao (openssl rand -hex 32).
+#   Na troca de chave, a anterior vai em MEXERICA_WHATSAPP_SESSION_KEY_PREVIOUS.
+services:
+  whatsapp-bridge:
+    build:
+      context: ../..
+      dockerfile: apps/whatsapp-bridge/Dockerfile
+    image: mexerica-whatsapp-bridge:local
+    # Com MEXERICA_WHATSAPP diferente de true a ponte sai na hora (codigo 0),
+    # sem abrir o socket, e on-failure nao a sobe de novo.
+    restart: on-failure
+    environment:
+      MEXERICA_WHATSAPP: ${MEXERICA_WHATSAPP:-false}
+      MEXERICA_WHATSAPP_BRIDGE_TOKEN: ${MEXERICA_WHATSAPP_BRIDGE_TOKEN:?defina MEXERICA_WHATSAPP_BRIDGE_TOKEN no .env}
+    volumes:
+      - whatsapp-socket:/run/mexerica-whatsapp
+  backend:
+    depends_on:
+      whatsapp-bridge:
+        condition: service_started
+    environment:
+      MEXERICA_WHATSAPP: ${MEXERICA_WHATSAPP:-false}
+      MEXERICA_WHATSAPP_BRIDGE_URL: unix:/run/mexerica-whatsapp/bridge.sock
+      MEXERICA_WHATSAPP_BRIDGE_TOKEN: ${MEXERICA_WHATSAPP_BRIDGE_TOKEN:?defina MEXERICA_WHATSAPP_BRIDGE_TOKEN no .env}
+      MEXERICA_WHATSAPP_SESSION_KEY: ${MEXERICA_WHATSAPP_SESSION_KEY:?defina MEXERICA_WHATSAPP_SESSION_KEY no .env}
+      MEXERICA_WHATSAPP_SESSION_KEY_PREVIOUS: ${MEXERICA_WHATSAPP_SESSION_KEY_PREVIOUS:-}
+    volumes:
+      - whatsapp-socket:/run/mexerica-whatsapp
+
+volumes:
+  whatsapp-socket:

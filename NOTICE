@@ -1089,11 +1089,15 @@ files modified for them:
 
 - apps/backend/.env.example
 - apps/backend/src/config.ts
+- apps/backend/src/lib/agent/channel-chat.ts
 - apps/backend/src/lib/claude-code-preview/preview-tools/index.ts
 - apps/backend/src/routes/agent.ts
+- apps/backend/src/routes/agent/chat-post-run.ts
 - apps/backend/src/routes/agent/chat-preview-prepare.ts
+- apps/backend/src/routes/agent/routes-chat-post.ts
 - apps/backend/src/routes/agent/routes-message-reactions.test.ts
 - apps/backend/src/routes/agent/routes-message-reactions.ts
+- apps/backend/src/routes/agent/types.ts
 - apps/backend/src/routes/route-access.json
 - apps/backend/src/test-preload.ts
 
@@ -1114,6 +1118,31 @@ apps/desktop/electron/mexerica/. Inherited files modified for them:
 - apps/desktop/src/i18n/locales/ (es, fr, id, ja, ko, pt-BR, th, zh-CN, zh-TW)
 - apps/desktop/src/views/SettingsPage.tsx
 - apps/desktop/src/views/settings/SettingsSectionBody.tsx
+
+Inherited files modified for WhatsApp by bot (off unless MEXERICA_WHATSAPP is
+true; the backend package files cannot carry a notice):
+
+- README.md
+- apps/backend/.env.example
+- apps/backend/bun.lock
+- apps/backend/package.json
+- apps/backend/src/config.ts
+- apps/backend/src/index-app.ts
+- apps/backend/src/routes/route-access.json
+
+apps/whatsapp-bridge is a separate program under the GNU General Public License,
+version 3 only (apps/whatsapp-bridge/LICENSE), Copyright 2026 Guilherme Vasques
+Ltda. It is the only part of this repository that uses the Baileys library (MIT,
+WhiskeySockets/Baileys), which depends on libsignal (GPL-3.0,
+WhiskeySockets/libsignal-node). It runs as its own process and talks to the
+server over a local socket; the server and the rest of this repository stay
+under the Apache License, Version 2.0 and never import the bridge.
+
+Modified inherited paths for the Mexerica download site (download.mexerica.app),
+where Desktop updates and CLI releases are published:
+
+- apps/backend/src/routes/cli.ts
+- apps/cli/tests/update_backend.rs
 
 Inherited files modified for emoji reactions on the phones:
 
