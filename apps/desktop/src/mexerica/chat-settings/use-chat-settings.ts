@@ -1,0 +1,24 @@
+import { useQuery } from '@tanstack/react-query'
+
+import { queryClient } from '../../lib/query/client'
+
+export function useChatSettingsCapabilities() {
+  return useQuery(
+    {
+      queryKey: ['mexerica', 'chat-settings', 'capabilities'],
+      queryFn: () => window.api.mexericaChatSettingsCapabilities(),
+      staleTime: 5 * 60 * 1000,
+    },
+    queryClient,
+  ).data
+}
+
+export function useSettingProposal(id: string) {
+  return useQuery(
+    {
+      queryKey: ['mexerica', 'chat-settings', 'proposal', id],
+      queryFn: () => window.api.mexericaSettingProposal(id),
+    },
+    queryClient,
+  )
+}

@@ -1,6 +1,7 @@
 import { ipcRenderer } from 'electron'
 
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
+import type { ChatSettingsDecision } from '../../src/mexerica/chat-settings/contract'
 import type { CatalogProject } from '../../src/mexerica/composio/contract'
 import type {
   ConnectionNameTarget,
@@ -23,6 +24,13 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:connectCatalogInWindow', teamId, toolkit),
     atlasChatConnectAnswer: (teamId: string, answer: ChatConnectAnswer) =>
       ipcRenderer.invoke('atlas:chatConnectAnswer', teamId, answer),
+    mexericaChatSettingsCapabilities: () => ipcRenderer.invoke('mexerica:chatSettingsCapabilities'),
+    mexericaSettingProposal: (id: string) => ipcRenderer.invoke('mexerica:settingProposal', id),
+    mexericaDecideSettingProposal: (
+      id: string,
+      decision: 'approve' | 'refuse',
+      card: ChatSettingsDecision,
+    ) => ipcRenderer.invoke('mexerica:decideSettingProposal', id, decision, card),
     atlasBindCatalogProject: (teamId: string, id: string, project: CatalogProject) =>
       ipcRenderer.invoke('atlas:bindCatalogProject', teamId, id, project),
     atlasCatalogConnectionAsNew: (state: string) =>
