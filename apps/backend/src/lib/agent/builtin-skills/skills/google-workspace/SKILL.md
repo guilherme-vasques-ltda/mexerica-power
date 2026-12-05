@@ -28,7 +28,7 @@ conversation and again on a 401 (tokens last about an hour).
 
 Several Google accounts: `list_credentials` shows each account with its `connectionId`. When more
 than one is authorized and the request does not say which, ask the user; never pick one yourself.
-Pass the chosen id as `GOOGLE_CONNECTION_ID=<id>` before `setup-credentials.sh` or `composio.sh`.
+Pass the chosen id as `GOOGLE_CONNECTION_ID=<id>` before the setup or Mexerica Plugins command shown below.
 A 409 `personal_credential_account_required` can list choices for legacy connections. If it
 does not, ask the owner to choose in Bot details. Do not try another identity.
 
@@ -63,12 +63,9 @@ them to reconnect a connected one. If the backend reports
 suggest configuring a Google OAuth client. Ask the user to connect through
 Mexerica Plugins in Connectors. There is no team credential fallback.
 
-A 409 `personal_credential_via_composio` means the member connected through
-Mexerica Plugins instead: there is no token, so skip the curl recipes below and run
-the Mexerica Plugins tools for Gmail, Google Drive, and Google Calendar
-(https://docs.composio.dev/toolkits/gmail,
-https://docs.composio.dev/toolkits/googledrive,
-https://docs.composio.dev/toolkits/googlecalendar) through Nuphos:
+If setup returns 409 and says the account is connected through Mexerica Plugins,
+no token is available. Skip the curl recipes and use the Mexerica Plugins
+commands in Mexerica for Gmail, Google Drive, and Google Calendar:
 
 ```bash
 bash skills/google-workspace/scripts/composio.sh <teamId> GMAIL_FETCH_EMAILS '{"query":"is:unread newer_than:2d","max_results":20}'
@@ -82,9 +79,10 @@ bash skills/google-workspace/scripts/composio.sh <teamId> GOOGLECALENDAR_EVENTS_
 
 `GOOGLEDRIVE_DOWNLOAD_FILE` also exports Google Docs and Sheets; `mime_type`
 (`text/plain`, `text/csv`, `text/markdown`, …) picks the format and is ignored
-for regular files. The Mexerica Plugins tool names and arguments do not match the REST
-paths below, so take any other tool's exact slug and arguments from the toolkit
-pages above rather than guessing; an unknown one fails with `Tool … not found`.
+for regular files. Mexerica Plugins commands use different names and arguments
+from the REST recipes below. For any action not shown here, use its exact name
+and arguments only if its tool schema is available in this conversation. Otherwise,
+say that the action is not available here rather than guessing.
 
 Each prints `{"successful":…,"data":…,"error":…}`. Only `GMAIL_*`,
 `GOOGLEDRIVE_*` and Google Calendar event tools run. Permanent mail deletion is refused (trash
