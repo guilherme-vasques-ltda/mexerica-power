@@ -10,9 +10,14 @@ private func json(_ data: Data) -> [String: Any] {
     (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
 }
 
+private final class ServeLog {
+    var ran = 0
+    var sent: [Data] = []
+}
+
 @main
 struct MexericaDeviceAppsTests {
-    static func main() {
+    static func main() async {
         typealias Wire = MexericaDeviceAppsWire
 
         // A new server announces installations; an old one, or one with the feature off, does not.
@@ -38,22 +43,70 @@ struct MexericaDeviceAppsTests {
         check(Wire.installationId(Data(#"{"installationId":"ios_abc","label":"iPhone"}"#.utf8)) == "ios_abc", "id read")
         check(Wire.installationId(Data(#"{"error":{"code":"device_app_installation_limit"}}"#.utf8)) == nil, "no id")
 
-        // A call as the server sends it; an empty answer (204) or anything else is no call.
-        let call = Wire.call(Data(#"{"call":{"t":"call","v":1,"id":"c1","session":"s","turn":"t","app":"calendar","op":"list_events","args":{"from":"2026-12-01T00:00:00Z","limit":5}}}"#.utf8))
-        check(call?.id == "c1" && call?.app == "calendar" && call?.op == "list_events", "call read")
-        check(call?.args["limit"] as? Int == 5, "args kept")
-        check(Wire.call(Data()) == nil, "204")
-        check(Wire.call(Data(#"{"call":{"t":"call","v":2,"id":"c1","app":"calendar","op":"x"}}"#.utf8)) == nil, "another version")
+        // The install's secret: given once by the server, sent back only with its own id.
+        check(first["credential"] == nil, "a first registration sends no secret")
+        let kept = json(try! encoder.encode(Wire.Registration(installationId: "ios_abc", credential: "idc_s", label: "iPhone")))
+        check(kept["credential"] as? String == "idc_s" && kept["installationId"] as? String == "ios_abc", "id and secret go back")
+        check(Wire.enrolled(Data(#"{"installationId":"ios_abc","credential":"idc_s"}"#.utf8)) == .init(id: "ios_abc", credential: "idc_s"), "a new install's secret")
+        check(Wire.enrolled(Data(#"{"installationId":"ios_abc"}"#.utf8)) == .init(id: "ios_abc", credential: nil), "a kept install gets no secret")
+        check(Wire.enrolled(Data(#"{"credential":"idc_s"}"#.utf8)) == nil, "no id, no install")
+        check(Wire.credentialHeader == "x-mexerica-device-credential", "the header the server reads")
 
-        // The answer the server's parseDeviceAppResult reads, once, for this call.
-        let ok = json(Wire.result("c1", .success(["events": [], "truncated": false])))
-        check(ok["t"] as? String == "result" && ok["v"] as? Int == 1 && ok["id"] as? String == "c1", "frame header")
-        check(ok["ok"] as? Bool == true && (ok["data"] as? [String: Any])?["truncated"] as? Bool == false, "data")
-        let refused = json(Wire.result("c1", .failure(.init(code: "not_authorized", message: "no access"))))
-        check(refused["ok"] as? Bool == false, "refused")
-        check((refused["error"] as? [String: String]) == ["code": "not_authorized", "message": "no access"], "error")
-        let huge = json(Wire.result("c1", .success(["text": String(repeating: "a", count: Wire.maxResultBytes)])))
-        check((huge["error"] as? [String: String])?["code"] == "failed" && huge["data"] == nil, "too large fails, nothing sent")
+        // A change or removal needs the id and the whole expected set, the same as the Mac's helper.
+        func code(_ op: String, _ args: [String: Any]) -> String? {
+            do { _ = try Wire.expected(op, args); return nil } catch let failure as Wire.Failure { return failure.code } catch { return "?" }
+        }
+        let event: [String: Any] = ["start": "2026-12-01T10:00:00Z", "title": "Dentist"]
+        for op in ["update_event", "delete_event"] {
+            check(code(op, ["id": "e1", "expected": event]) == nil, "\(op) with all of expected")
+            check(code(op, ["id": "e1", "expected": ["start": "2026-12-01T10:00:00Z"]]) == "invalid", "\(op) without expected.title")
+            check(code(op, ["id": "e1", "expected": ["title": "Dentist"]]) == "invalid", "\(op) without expected.start")
+            check(code(op, ["id": "e1"]) == "invalid", "\(op) without expected")
+            check(code(op, ["id": "e1", "expected": "x"]) == "invalid", "\(op) with expected not an object")
+            check(code(op, ["id": "e1", "expected": ["start": "2026-12-01T10:00:00Z", "title": NSNull()]]) == "invalid", "\(op) with a null title")
+            check(code(op, ["expected": event]) == "invalid", "\(op) without id")
+        }
+        for op in ["update_reminder", "delete_reminder"] {
+            check(code(op, ["id": "r1", "expected": ["title": ""]]) == nil, "\(op) with all of expected, an empty title is a title")
+            check(code(op, ["id": "r1", "expected": [String: Any]()]) == "invalid", "\(op) without expected.title")
+            check(code(op, ["id": "r1", "expected": ["title": 3]]) == "invalid", "\(op) with a title not a string")
+        }
+        check(code("create_event", [:]) == nil, "a creation needs no expected")
+        check(Wire.expectedFields == ["update_event": ["start", "title"], "delete_event": ["start", "title"],
+                                      "update_reminder": ["title"], "delete_reminder": ["title"]], "the Mac's sets")
+
+        // list_events reads at most 92 days, in order, the same as the Mac's helper.
+        func rangeCode(_ days: Double) -> String? {
+            let from = Date(timeIntervalSince1970: 1_800_000_000)
+            do { try Wire.checkRange(from: from, to: from.addingTimeInterval(days * 86_400)); return nil }
+            catch let failure as Wire.Failure { return failure.code } catch { return "?" }
+        }
+        check(rangeCode(92) == nil, "92 days")
+        check(rangeCode(92.01) == "invalid", "longer than 92 days")
+        check(rangeCode(-1) == "invalid", "to before from")
+
+        // A cancelled wait (background, another account) runs nothing and answers nothing.
+        let sample = Wire.Call(id: "c9", app: "calendar", op: "list_events", args: [:])
+        let log = ServeLog()
+        let served = try! await Wire.serve(sample, run: { _ in log.ran += 1; return .success([:]) }) { log.sent.append($0) }
+        check(served && log.ran == 1 && log.sent.count == 1, "a live wait runs and answers once")
+        log.ran = 0
+        log.sent = []
+        let before = Task {
+            try await Wire.serve(sample, run: { _ in log.ran += 1; return .success([:]) }) { log.sent.append($0) }
+        }
+        before.cancel()
+        let ranBefore = try! await before.value
+        check(!ranBefore && log.ran == 0 && log.sent.isEmpty, "cancelled before running: nothing runs or answers")
+        let during = Task {
+            try await Wire.serve(sample, run: { _ in
+                log.ran += 1
+                withUnsafeCurrentTask { $0?.cancel() }
+                return .success(["latitude": 1])
+            }) { log.sent.append($0) }
+        }
+        let ranDuring = try! await during.value
+        check(!ranDuring && log.ran == 1 && log.sent.isEmpty, "cancelled while running: no answer is sent")
         print("Mexerica device apps contract passed")
     }
 }

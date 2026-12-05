@@ -8,8 +8,10 @@ import { z } from 'zod'
 import { config } from '@/config'
 import { getConversation } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
+import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 
+import { redisDeviceAppBodyStore } from './bodies'
 import { mongoDeviceAppCardStore } from './cards'
 import { deviceAppHosts } from './devices'
 import { mongoDeviceAppGrantStore } from './grants'
@@ -73,6 +75,8 @@ const liveDeps: DeviceAppsRouteDeps = {
   now: () => new Date(),
   installations: mongoDeviceAppInstallationStore,
   pending: mongoPendingCallStore,
+  bodies: redisDeviceAppBodyStore,
+  member: async (userId, teamId) => Boolean(await getTeamMembership(userId, teamId)),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   pollMs: 1000,
 }

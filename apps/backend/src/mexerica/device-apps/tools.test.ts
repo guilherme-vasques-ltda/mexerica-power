@@ -313,4 +313,42 @@ describe('the device_app tool', () => {
       expect(calls).toEqual([])
     }
   })
+
+  test('the device hears the team and a check that fails once the grant, team or turn ends', async () => {
+    let live = true
+    let member = true
+    const seen: { teamId?: string; checks: boolean[] } = { checks: [] }
+    const { deps, grants } = setup({
+      liveTurn: () => Promise.resolve(live),
+      member: () => Promise.resolve(member),
+      transport: {
+        call: async (target, _call, still) => {
+          seen.teamId = target.teamId
+          seen.checks.push((await still?.()) ?? false)
+          await grants.set(key, null)
+          seen.checks.push((await still?.()) ?? true)
+          await grants.set(key, 'read')
+          member = false
+          seen.checks.push((await still?.()) ?? true)
+          member = true
+          live = false
+          seen.checks.push((await still?.()) ?? true)
+
+          return { ok: true, data: null }
+        },
+      },
+    })
+    const key = {
+      userId: ANA,
+      teamId: 'team-1',
+      botId: BOT,
+      deviceId: MAC.deviceId,
+      app: 'calendar' as const,
+    }
+
+    await grants.set(key, 'read')
+    await runDeviceApp(ctx, { app: 'calendar', operation: 'list_events' }, deps)
+
+    expect(seen).toEqual({ teamId: 'team-1', checks: [true, false, false, false] })
+  })
 })

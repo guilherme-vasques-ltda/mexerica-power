@@ -13,6 +13,17 @@ enum MexericaDeviceAppsWire {
     static let requestTimeout: TimeInterval = 40
     /// The largest answer the server takes; a bigger one goes back as a failure.
     static let maxResultBytes = 1_048_576
+    /// The header that carries this install's secret on every wait and answer.
+    static let credentialHeader = "x-mexerica-device-credential"
+    /// The longest window `list_events` reads, the same as the Mac's helper.
+    static let maxRangeDays = 92
+    /// What a change or removal must say it read, all of it, the same set as the Mac's helper.
+    static let expectedFields: [String: [String]] = [
+        "update_event": ["start", "title"],
+        "delete_event": ["start", "title"],
+        "update_reminder": ["title"],
+        "delete_reminder": ["title"],
+    ]
 
     /// The operations an iPhone answers. Notes are never searched or changed on the iPhone.
     static let operations: [String: [String]] = [
@@ -33,6 +44,8 @@ enum MexericaDeviceAppsWire {
 
     struct Registration: Encodable {
         var installationId: String?
+        /// The install's secret, sent back only with its own id.
+        var credential: String?
         var label: String
         var platform = "ios"
         var operations: [String: [String]] = MexericaDeviceAppsWire.operations
@@ -44,6 +57,20 @@ enum MexericaDeviceAppsWire {
               let id = json["installationId"] as? String, !id.isEmpty, id.count <= 100
         else { return nil }
         return id
+    }
+
+    /// What a registration answers: the install's id and, the first time only, its secret.
+    struct Enrolled: Equatable {
+        let id: String
+        let credential: String?
+    }
+
+    static func enrolled(_ data: Data) -> Enrolled? {
+        guard let id = installationId(data),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return nil }
+        let credential = (json["credential"] as? String).flatMap { $0.isEmpty || $0.count > 200 ? nil : $0 }
+        return Enrolled(id: id, credential: credential)
     }
 
     struct Call {
@@ -68,6 +95,44 @@ enum MexericaDeviceAppsWire {
     struct Failure: Error, Equatable {
         let code: String
         let message: String
+    }
+
+    private static func invalid(_ message: String) -> Failure { Failure(code: "invalid", message: message) }
+
+    /// The id and the whole `expected` a change or removal needs; anything missing is `invalid`.
+    static func expected(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
+        guard let fields = expectedFields[op] else { return [:] }
+        guard let id = args["id"] as? String, !id.isEmpty else { throw invalid("id is required") }
+        guard let value = args["expected"], !(value is NSNull) else { throw invalid("expected is required") }
+        guard let expected = value as? [String: Any] else { throw invalid("expected must be an object") }
+        for name in fields {
+            guard let field = expected[name], !(field is NSNull) else { throw invalid("expected.\(name) is required") }
+            guard field is String else { throw invalid("expected.\(name) must be a string") }
+        }
+        return expected
+    }
+
+    /// A window `list_events` may read: in order, and no longer than the Mac's helper allows.
+    static func checkRange(from: Date, to: Date) throws {
+        if to < from { throw invalid("to is before from") }
+        if to.timeIntervalSince(from) > Double(maxRangeDays) * 86_400 {
+            throw invalid("the range is longer than \(maxRangeDays) days")
+        }
+    }
+
+    /// Runs one call and sends its answer, unless the wait was cancelled (the app went to the
+    /// background or the account changed): then nothing runs, or its outcome is never sent.
+    /// True when the answer went out.
+    static func serve(
+        _ call: Call,
+        run: (Call) async -> Result<[String: Any], Failure>,
+        answer: (Data) async throws -> Void
+    ) async throws -> Bool {
+        guard !Task.isCancelled else { return false }
+        let outcome = await run(call)
+        guard !Task.isCancelled else { return false }
+        try await answer(result(call.id, outcome))
+        return true
     }
 
     /// The one answer to a call, as the server reads it.

@@ -1,9 +1,17 @@
-import { newInstallationId } from './installations'
+import {
+  credentialMatches,
+  hashInstallationCredential,
+  newInstallationCredential,
+  newInstallationId,
+  placeInFreeSlot,
+} from './installations'
 
+import type { DeviceAppBodyStore } from './bodies'
 import type { DeviceAppCardDoc, DeviceAppCardStore } from './cards'
 import type { DeviceAppGrant, DeviceAppGrantKey, DeviceAppGrantStore } from './grants'
 import type { DeviceAppInstallation, DeviceAppInstallationStore } from './installations'
 import type { PendingCallStore, PendingDeviceAppCall } from './pending'
+import type { DeviceAppCall, DeviceAppResult } from './transport'
 
 const same = (a: DeviceAppGrantKey, b: DeviceAppGrantKey) =>
   a.userId === b.userId &&
@@ -80,6 +88,12 @@ export function memoryCardStore(): DeviceAppCardStore & { docs: DeviceAppCardDoc
   }
 }
 
+// Each step yields, so registrations at once interleave the way they do against the database.
+const tick = () =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, 0)
+  })
+
 export function memoryInstallationStore(
   initial: DeviceAppInstallation[] = [],
 ): DeviceAppInstallationStore & { rows: DeviceAppInstallation[] } {
@@ -91,26 +105,43 @@ export function memoryInstallationStore(
     rows,
     get: (userId, id) => Promise.resolve(find(userId, id)),
     list: (userId) => Promise.resolve(rows.filter((row) => row.userId === userId)),
-    register: (userId, wanted, fields, now) => {
-      const kept = wanted ? find(userId, wanted) : null
+    register: async (userId, wanted, fields, now) => {
+      const found = wanted ? find(userId, wanted.id) : null
 
-      if (kept) {
-        Object.assign(kept, fields, { lastSeenAt: now })
+      if (found && credentialMatches(found, wanted?.credential)) {
+        Object.assign(found, fields, { lastSeenAt: now })
 
-        return Promise.resolve(kept)
+        return { install: found }
       }
-      const row: DeviceAppInstallation = {
+      const credential = newInstallationCredential()
+      const base = {
         _id: newInstallationId(),
         userId,
-        platform: 'ios',
+        platform: 'ios' as const,
         ...fields,
+        credentialHash: hashInstallationCredential(credential),
         createdAt: now,
         lastSeenAt: now,
       }
+      const slot = await placeInFreeSlot(
+        async () => {
+          await tick()
 
-      rows.push(row)
+          return rows.filter((row) => row.userId === userId).map((row) => row.slot)
+        },
+        async (free) => {
+          await tick()
+          // The unique index on person and slot.
+          if (rows.some((row) => row.userId === userId && row.slot === free)) return false
+          rows.push({ ...base, slot: free })
 
-      return Promise.resolve(row)
+          return true
+        },
+      )
+
+      return slot === null
+        ? null
+        : { install: find(userId, base._id) ?? { ...base, slot }, credential }
     },
     touch: (userId, id, now) => {
       const row = find(userId, id)
@@ -153,20 +184,18 @@ export function memoryPendingStore(): PendingCallStore & { docs: PendingDeviceAp
             d.userId === userId &&
             d.installationId === installationId &&
             d.status === 'pending' &&
-            d.expiresAt > now,
+            d.expiresAt > now &&
+            d.aliveUntil > now,
         )
         .sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime())[0]
 
-      if (!doc?.call) return Promise.resolve(null)
-      const { call } = doc
-
+      if (!doc) return Promise.resolve(null)
       doc.status = 'claimed'
       doc.leaseUntil = new Date(now.getTime() + leaseMs)
-      delete doc.call
 
-      return Promise.resolve(call)
+      return Promise.resolve({ ...doc })
     },
-    answer: (userId, installationId, id, result, now) => {
+    answer: (userId, installationId, id, now) => {
       const doc = docs.find(
         (d) =>
           d._id === id &&
@@ -178,9 +207,15 @@ export function memoryPendingStore(): PendingCallStore & { docs: PendingDeviceAp
 
       if (!doc) return Promise.resolve(false)
       doc.status = 'answered'
-      doc.result = result
 
       return Promise.resolve(true)
+    },
+    alive: (id, until) => {
+      const doc = docs.find((d) => d._id === id)
+
+      if (doc) doc.aliveUntil = until
+
+      return Promise.resolve()
     },
     drop: (id, status) => {
       const doc = docs.find((d) => d._id === id && d.status === status)
@@ -194,6 +229,43 @@ export function memoryPendingStore(): PendingCallStore & { docs: PendingDeviceAp
         (d) => d.userId === userId && d.installationId === installationId,
       ))
         remove(doc)
+
+      return Promise.resolve()
+    },
+  }
+}
+
+/** Redis in memory: each body kept as the JSON Redis would hold, until it is taken or expires. */
+export function memoryBodyStore(
+  now: () => Date = () => new Date(),
+  available = true,
+): DeviceAppBodyStore & { keys: () => string[] } {
+  const kept = new Map<string, { raw: string; until: number }>()
+  const put = (key: string, value: unknown, ttlMs: number) => {
+    kept.set(key, { raw: JSON.stringify(value), until: now().getTime() + ttlMs })
+
+    return Promise.resolve(true)
+  }
+  const take = <T>(key: string): Promise<T | null> => {
+    const entry = kept.get(key)
+
+    kept.delete(key)
+
+    return Promise.resolve(
+      entry && entry.until > now().getTime() ? (JSON.parse(entry.raw) as T) : null,
+    )
+  }
+
+  return {
+    keys: () => [...kept.entries()].filter(([, e]) => e.until > now().getTime()).map(([k]) => k),
+    available: () => available,
+    putCall: (call, ttlMs) => put(`call:${call.id}`, call, ttlMs),
+    takeCall: (id) => take<DeviceAppCall>(`call:${id}`),
+    putResult: (id, result, ttlMs) => put(`result:${id}`, result, ttlMs),
+    takeResult: (id) => take<DeviceAppResult>(`result:${id}`),
+    drop: (id) => {
+      kept.delete(`call:${id}`)
+      kept.delete(`result:${id}`)
 
       return Promise.resolve()
     },

@@ -70,8 +70,6 @@ final class MexericaDeviceAppsRunner {
 
     private func string(_ args: Args, _ key: String) -> String? { args[key] as? String }
 
-    private func object(_ args: Args, _ key: String) -> Args { args[key] as? Args ?? [:] }
-
     private func limitOf(_ args: Args) -> Int { min(max(args["limit"] as? Int ?? 20, 1), 100) }
 
     // MARK: Status
@@ -183,16 +181,18 @@ final class MexericaDeviceAppsRunner {
     }
 
     /// The one occurrence the caller read: same id and start, and the title it saw.
-    private func occurrence(_ id: String, _ expected: Args) throws -> EKEvent {
-        guard let any = store.event(withIdentifier: id) else { throw fail("not_found", "no such event") }
+    private func occurrence(_ op: String, _ args: Args) throws -> EKEvent {
+        let expected = try MexericaDeviceAppsWire.expected(op, args)
+        let id = string(args, "id") ?? ""
         guard let start = try date(expected["start"]) else { throw fail("invalid", "expected.start is required") }
+        guard let any = store.event(withIdentifier: id) else { throw fail("not_found", "no such event") }
         let predicate = store.predicateForEvents(
             withStart: start.addingTimeInterval(-1), end: start.addingTimeInterval(1),
             calendars: any.calendar.map { [$0] })
         guard let event = store.events(matching: predicate).first(where: {
             $0.eventIdentifier == id && abs($0.startDate.timeIntervalSince(start)) < 1
         }) else { throw fail("conflict", "the event changed since it was read") }
-        if let title = expected["title"] as? String, cut(event.title ?? "") != title {
+        if cut(event.title ?? "") != expected["title"] as? String {
             throw fail("conflict", "the event changed since it was read")
         }
         return event
@@ -219,6 +219,7 @@ final class MexericaDeviceAppsRunner {
             guard let from = try date(args["from"]), let to = try date(args["to"]) else {
                 throw fail("invalid", "from and to are required")
             }
+            try MexericaDeviceAppsWire.checkRange(from: from, to: to)
             let query = string(args, "query")
             let predicate = store.predicateForEvents(withStart: from, end: to, calendars: calendars(args["calendarIds"], .event))
             let found = store.events(matching: predicate)
@@ -241,7 +242,7 @@ final class MexericaDeviceAppsRunner {
             return ["event": eventJSON(event)]
         case "update_event", "delete_event":
             try requireFull(.event)
-            let event = try occurrence(string(args, "id") ?? "", object(args, "expected"))
+            let event = try occurrence(op, args)
             if let calendar = event.calendar, !writable(calendar) { throw fail("read_only", "the calendar cannot be changed") }
             if op == "delete_event" {
                 do { try store.remove(event, span: .thisEvent, commit: true) } catch { throw saveError(error) }
@@ -273,11 +274,12 @@ final class MexericaDeviceAppsRunner {
         return out
     }
 
-    private func reminder(_ id: String, _ expected: Args) throws -> EKReminder {
-        guard let found = store.calendarItem(withIdentifier: id) as? EKReminder else {
+    private func reminder(_ op: String, _ args: Args) throws -> EKReminder {
+        let expected = try MexericaDeviceAppsWire.expected(op, args)
+        guard let found = store.calendarItem(withIdentifier: string(args, "id") ?? "") as? EKReminder else {
             throw fail("not_found", "no such reminder")
         }
-        if let title = expected["title"] as? String, cut(found.title ?? "") != title {
+        if cut(found.title ?? "") != expected["title"] as? String {
             throw fail("conflict", "the reminder changed since it was read")
         }
         return found
@@ -340,7 +342,7 @@ final class MexericaDeviceAppsRunner {
             return ["reminder": reminderJSON(item)]
         case "update_reminder", "delete_reminder":
             try requireFull(.reminder)
-            let item = try reminder(string(args, "id") ?? "", object(args, "expected"))
+            let item = try reminder(op, args)
             if let list = item.calendar, !writable(list) { throw fail("read_only", "the list cannot be changed") }
             if op == "delete_reminder" {
                 do { try store.remove(item, commit: true) } catch { throw saveError(error) }
@@ -435,13 +437,14 @@ final class MexericaDeviceAppsRunner {
 @MainActor
 private final class MexericaOneLocation: NSObject, CLLocationManagerDelegate {
     static let coarsestMeters: CLLocationDistance = 1000
-    static let maxAge: TimeInterval = 60
+    nonisolated static let maxAge: TimeInterval = 60
     static let timeout: Duration = .seconds(20)
 
     private let manager = CLLocationManager()
     private var waiting: CheckedContinuation<CLLocation, Error>?
 
     func read() async throws -> CLLocation {
+        try Task.checkCancellation()
         let status = manager.authorizationStatus
         guard status == .authorizedWhenInUse || status == .authorizedAlways else {
             throw MexericaDeviceAppsWire.Failure(code: "not_authorized", message: "iOS has not given Mexerica access")
@@ -453,9 +456,18 @@ private final class MexericaOneLocation: NSObject, CLLocationManagerDelegate {
             self?.finish(.failure(MexericaDeviceAppsWire.Failure(code: "busy", message: "no location in time")))
         }
         defer { timer.cancel() }
-        return try await withCheckedThrowingContinuation { continuation in
-            waiting = continuation
-            manager.requestLocation()
+        // The wait cancelled (background, another account): the reading stops and nothing comes back.
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                waiting = continuation
+                if Task.isCancelled {
+                    finish(.failure(CancellationError()))
+                } else {
+                    manager.requestLocation()
+                }
+            }
+        } onCancel: {
+            Task { @MainActor [weak self] in self?.finish(.failure(CancellationError())) }
         }
     }
 

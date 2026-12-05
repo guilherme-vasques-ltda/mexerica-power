@@ -56,7 +56,8 @@ export const DEVICE_APPS_TEAM_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_device_app_installations',
-    holds: 'A person’s iPhones that answer device apps: an opaque id, a label and its operations',
+    holds:
+      'A person’s iPhones that answer device apps: an opaque id, the hash of its secret, a label and its operations',
     exported: false,
     why: PERSONAL,
     eraseAccount: (userId) =>
@@ -64,7 +65,8 @@ export const DEVICE_APPS_TEAM_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_device_app_calls',
-    holds: 'Calls waiting for a person’s iPhone, and its answer until the bot reads it',
+    holds:
+      'Calls waiting for a person’s iPhone: references and state only; arguments and answers stay in Redis',
     exported: false,
     why: 'Work in progress on a device',
     eraseAccount: (userId) => collection('mexerica_device_app_calls').deleteMany({ userId }),

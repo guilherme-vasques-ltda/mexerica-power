@@ -163,8 +163,14 @@ export async function runDeviceApp(
     if (decideAccess(kind, await deps.grants.access(key)).decision === 'deny')
       return toolError('The grant was taken away meanwhile. Nothing was changed.')
   }
+  // Asked again while the device is on its way: an answer after any of them ends is never used.
+  const stillValid = async () =>
+    (await deps.hosts(ctx.userId)).some((h) => h.deviceId === host.deviceId) &&
+    (await deps.liveTurn(ctx)) &&
+    (await deps.member(ctx)) &&
+    decideAccess(kind, await deps.grants.access(key)).decision !== 'deny'
   const result = await deps.transport.call(
-    { userId: ctx.userId, deviceId: host.deviceId, platform: host.platform },
+    { userId: ctx.userId, teamId: ctx.teamId, deviceId: host.deviceId, platform: host.platform },
     {
       id: randomUUID(),
       session: ctx.sessionId,
@@ -173,6 +179,7 @@ export async function runDeviceApp(
       op: operation,
       args,
     },
+    stillValid,
   )
 
   logEvent('info', 'mexerica.device_app.call', {

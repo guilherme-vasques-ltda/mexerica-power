@@ -4,7 +4,8 @@ import UIKit
 
 /// Keeps this iPhone answering device app calls while the app is open (MEP-194). Once signed in and
 /// in the foreground, it asks whether the server takes iPhones, registers this install under an
-/// id kept in the Keychain, and waits for one call at a time; in the background it stops, and the
+/// id and a secret kept in the Keychain, and waits for one call at a time; in the background, or
+/// for another account, it stops, a reading under way included, and nothing is answered; the
 /// bot hears that Mexerica may need to be open. An older server, or one with the feature off,
 /// never gets a request past the capabilities.
 @MainActor
@@ -32,25 +33,35 @@ final class MexericaDeviceAppsClient {
     }
 
     private func keychainKey(_ userId: String) -> String { "mexerica.device-apps.installation.\(userId)" }
+    private func credentialKey(_ userId: String) -> String { "mexerica.device-apps.credential.\(userId)" }
+
+    private struct Install {
+        let id: String
+        let credential: String
+    }
+
+    private struct Refused: Error {
+        let status: Int
+    }
 
     private func serve(_ person: Running) async {
-        guard await supported(person.token), let id = await register(person) else { return }
+        guard await supported(person.token), !Task.isCancelled, let install = await register(person) else { return }
         var pause: Duration = .seconds(2)
         while !Task.isCancelled {
             do {
-                let data = try await AgentChatAPI.send(
-                    "GET", "\(Wire.installationsPath)/\(id)/next",
+                let (data, status) = try await send(
+                    "GET", "\(Wire.installationsPath)/\(install.id)/next",
                     query: [URLQueryItem(name: "wait", value: String(Wire.waitSeconds))],
-                    token: person.token, body: Optional<Int>.none, timeout: Wire.requestTimeout)
+                    token: person.token, credential: install.credential, timeout: Wire.requestTimeout)
+                // Removed, the feature went off, the session ended or the secret is no longer this
+                // install's: the next time the app opens it asks and registers again.
+                if [401, 403, 404].contains(status) { return }
+                guard (200..<300).contains(status) else { throw Refused(status: status) }
                 pause = .seconds(2)
                 guard let call = Wire.call(data) else { continue }
-                let outcome = await runner.run(app: call.app, op: call.op, args: call.args)
-                try await answer(person.token, id, call.id, Wire.result(call.id, outcome))
-            } catch AgentChatAPI.Conflict.other(_, _, let status) where status == 404 {
-                // Removed, or the feature went off: the next time the app opens it asks again.
-                return
-            } catch NuphosAPI.Failure.unauthorized {
-                return
+                _ = try await Wire.serve(call, run: { await self.runner.run(app: $0.app, op: $0.op, args: $0.args) }) {
+                    try await self.answer(person.token, install, call.id, $0)
+                }
             } catch {
                 if Task.isCancelled { return }
                 try? await Task.sleep(for: pause)
@@ -66,37 +77,65 @@ final class MexericaDeviceAppsClient {
         return Wire.supportsInstallations(data)
     }
 
-    private func register(_ person: Running) async -> String? {
-        let key = keychainKey(person.userId)
-        let saved = Keychain.read(key)
-        let body = Wire.Registration(installationId: saved, label: UIDevice.current.name)
-        guard let data = try? await AgentChatAPI.send(
-            "POST", Wire.installationsPath, token: person.token, body: body, timeout: 15),
-            let id = Wire.installationId(data)
+    /// Keeps the id and secret in the Keychain; a new install's secret is given only this once.
+    private func register(_ person: Running) async -> Install? {
+        let idKey = keychainKey(person.userId)
+        let secretKey = credentialKey(person.userId)
+        let saved = Keychain.read(idKey)
+        let savedSecret = saved == nil ? nil : Keychain.read(secretKey)
+        let body = Wire.Registration(installationId: saved, credential: savedSecret, label: UIDevice.current.name)
+        guard let payload = try? JSONEncoder().encode(body),
+              let response = try? await send(
+                  "POST", Wire.installationsPath, token: person.token, credential: nil, body: payload, timeout: 15),
+              (200..<300).contains(response.1), !Task.isCancelled,
+              let enrolled = Wire.enrolled(response.0)
         else { return nil }
-        if id != saved { try? Keychain.write(id, for: key) }
-        return id
+        if let fresh = enrolled.credential {
+            do {
+                try Keychain.write(enrolled.id, for: idKey)
+                try Keychain.write(fresh, for: secretKey)
+            } catch {
+                return nil
+            }
+            return Install(id: enrolled.id, credential: fresh)
+        }
+        guard enrolled.id == saved, let savedSecret else { return nil }
+        return Install(id: enrolled.id, credential: savedSecret)
     }
 
     /// The frame goes as it was encoded: numbers stay numbers and nothing is read twice.
-    private func answer(_ token: String, _ id: String, _ callId: String, _ frame: Data) async throws {
-        let path = "\(Wire.installationsPath)/\(id)/results/\(callId)"
-        var request = URLRequest(url: NuphosAPI.baseURL(for: token).appending(path: path))
-        request.httpMethod = "POST"
+    private func answer(_ token: String, _ install: Install, _ callId: String, _ frame: Data) async throws {
+        let (_, status) = try await send(
+            "POST", "\(Wire.installationsPath)/\(install.id)/results/\(callId)",
+            token: token, credential: install.credential, body: frame, timeout: 30)
+        if status == 401 { throw NuphosAPI.Failure.unauthorized }
+        // 409: the call closed before this answer; the bot already heard it timed out or ended.
+        guard (200..<300).contains(status) || status == 409 else { throw Refused(status: status) }
+    }
+
+    /// A request that carries the install's secret, and so never follows a redirect.
+    private func send(
+        _ method: String, _ path: String, query: [URLQueryItem] = [], token: String, credential: String?,
+        body: Data? = nil, timeout: TimeInterval
+    ) async throws -> (Data, Int) {
+        var components = URLComponents(
+            url: NuphosAPI.baseURL(for: token).appending(path: path), resolvingAgainstBaseURL: false)
+        if !query.isEmpty { components?.queryItems = query }
+        guard let url = components?.url else { throw URLError(.badURL) }
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.timeoutInterval = timeout
         request.setValue("Bearer \(token)", forHTTPHeaderField: "authorization")
         request.setValue("application/json", forHTTPHeaderField: "accept")
-        request.setValue("application/json", forHTTPHeaderField: "content-type")
         request.setValue(AgentChatAPI.clientVersion, forHTTPHeaderField: "x-atlas-client")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
-        request.timeoutInterval = 30
-        request.httpBody = frame
-        let (_, response) = try await URLSession.shared.data(for: request)
-        let status = (response as? HTTPURLResponse)?.statusCode ?? 0
-        if status == 401 { throw NuphosAPI.Failure.unauthorized }
-        // 409: the call closed before this answer; the bot already heard it timed out.
-        guard (200..<300).contains(status) || status == 409 else {
-            throw AgentChatAPI.Conflict.other(code: nil, message: "", status: status)
+        if let credential { request.setValue(credential, forHTTPHeaderField: Wire.credentialHeader) }
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "content-type")
+            request.httpBody = body
         }
+        let (data, response) = try await MexericaNoRedirect.data(for: request)
+        return (data, response.statusCode)
     }
 }
 

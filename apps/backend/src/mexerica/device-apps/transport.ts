@@ -27,10 +27,22 @@ export type DeviceAppErrorCode =
 export type DeviceAppResult =
   { ok: true; data: unknown } | { ok: false; error: { code: DeviceAppErrorCode; message: string } }
 
-export type DeviceAppTarget = { userId: string; deviceId: string; platform: DeviceAppPlatform }
+export type DeviceAppTarget = {
+  userId: string
+  teamId: string
+  deviceId: string
+  platform: DeviceAppPlatform
+}
+
+/** Whether the turn, the person's team and the grant still hold; asked again while waiting. */
+export type DeviceAppStillValid = () => Promise<boolean>
 
 export type DeviceAppsTransport = {
-  call: (target: DeviceAppTarget, call: DeviceAppCall) => Promise<DeviceAppResult>
+  call: (
+    target: DeviceAppTarget,
+    call: DeviceAppCall,
+    still?: DeviceAppStillValid,
+  ) => Promise<DeviceAppResult>
 }
 
 export const unavailableTransport: DeviceAppsTransport = {
@@ -46,7 +58,8 @@ export function platformTransport(
   by: Partial<Record<DeviceAppPlatform, DeviceAppsTransport>>,
 ): DeviceAppsTransport {
   return {
-    call: (target, call) => (by[target.platform] ?? unavailableTransport).call(target, call),
+    call: (target, call, still) =>
+      (by[target.platform] ?? unavailableTransport).call(target, call, still),
   }
 }
 
