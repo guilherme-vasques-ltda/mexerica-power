@@ -1,0 +1,379 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright 2026 Guilherme Vasques Ltda. Part of the Mexerica WhatsApp bridge (see ../LICENSE).
+
+import { describe, expect, test } from 'bun:test'
+
+import { Accounts, toIncoming, type SocketLike } from './accounts'
+import { parseListen } from './index'
+import { Peer } from './peer'
+import { encodeFrame, FrameReader, MAX_FRAME_BYTES, type Frame } from './protocol'
+import { Bridge, type Connection } from './server'
+import { SessionKeys } from './session'
+import { codec } from './whatsapp'
+
+const TOKEN = 'x'.repeat(40)
+const bytes = (text: string) => new TextEncoder().encode(text)
+const tick = () => new Promise((resolve) => setTimeout(resolve, 5))
+
+class FakeSocket implements SocketLike {
+  listeners = new Map<string, Array<(payload: any) => void>>()
+  sent: Array<{ jid: string; text: string; quoted?: unknown }> = []
+  loggedOut = false
+  ended = false
+  ev = {
+    on: (event: string, listener: (payload: any) => void) => {
+      this.listeners.set(event, [...(this.listeners.get(event) ?? []), listener])
+    },
+  }
+  fire(event: string, payload: unknown) {
+    for (const listener of this.listeners.get(event) ?? []) listener(payload)
+  }
+  async requestPairingCode() {
+    return 'ABCD1234'
+  }
+  async logout() {
+    this.loggedOut = true
+  }
+  end() {
+    this.ended = true
+  }
+  async sendMessage(jid: string, content: { text: string }, options?: { quoted?: unknown }) {
+    this.sent.push({ jid, text: content.text, quoted: options?.quoted })
+
+    return { key: { id: 'SENT1' } }
+  }
+}
+
+function memoryRpc() {
+  const store = new Map<string, string>()
+  const calls: string[] = []
+  const rpc = async (method: string, params: any) => {
+    calls.push(method)
+    if (method === 'auth.read') {
+      return {
+        values: Object.fromEntries(params.keys.map((k: string) => [k, store.get(k) ?? null])),
+      }
+    }
+    if (method === 'auth.write') {
+      for (const [k, v] of Object.entries(params.values)) {
+        if (v === null) store.delete(k)
+        else store.set(k, v as string)
+      }
+
+      return {}
+    }
+    if (method === 'auth.clear') store.clear()
+
+    return {}
+  }
+
+  return { store, calls, rpc }
+}
+
+function harness() {
+  const sockets: FakeSocket[] = []
+  const events: Array<[string, any]> = []
+  const memory = memoryRpc()
+  const accounts = new Accounts(
+    async (_account, keys) => {
+      await keys.loadCreds()
+      const socket = new FakeSocket()
+
+      sockets.push(socket)
+
+      return socket
+    },
+    (account) => new SessionKeys(account, memory.rpc, codec),
+    (event, payload) => events.push([event, payload]),
+  )
+
+  return { accounts, sockets, events, memory }
+}
+
+describe('frames', () => {
+  test('splits lines across chunks and rejects junk', () => {
+    const reader = new FrameReader()
+    const line = encodeFrame({ t: 'evt', e: 'x', p: { a: 1 } })
+
+    expect(reader.push(bytes(line.slice(0, 5)))).toEqual([])
+    expect(reader.push(bytes(line.slice(5) + line))).toHaveLength(2)
+    expect(() => new FrameReader().push(bytes('nope\n'))).toThrow()
+    expect(() => new FrameReader().push(bytes('{"t":"zzz"}\n'))).toThrow()
+  })
+
+  test('an endless line is refused before it fills memory', () => {
+    expect(() => new FrameReader().push(bytes('a'.repeat(MAX_FRAME_BYTES + 1)))).toThrow()
+  })
+})
+
+describe('peer', () => {
+  test('answers requests, routes replies and fails unknown methods', async () => {
+    const outA: string[] = []
+    const outB: string[] = []
+    const a = new Peer((d) => outA.push(d), {})
+    const b = new Peer((d) => outB.push(d), { echo: (p) => p })
+    const pending = a.request('echo', { v: 1 })
+
+    await b.receive(JSON.parse(outA.shift()!) as Frame)
+    await a.receive(JSON.parse(outB.shift()!) as Frame)
+    expect(await pending).toEqual({ v: 1 })
+
+    const missing = a.request('nope')
+
+    await b.receive(JSON.parse(outA.shift()!) as Frame)
+    await a.receive(JSON.parse(outB.shift()!) as Frame)
+    await expect(missing).rejects.toThrow('unknown method')
+  })
+
+  test('a prototype name is not a method', async () => {
+    const out: string[] = []
+    const peer = new Peer((d) => out.push(d), {})
+
+    await peer.receive({ t: 'req', id: 1, m: 'constructor' })
+    expect(JSON.parse(out[0]!).e.code).toBe('unknown_method')
+  })
+
+  test('internal errors do not leak their message', async () => {
+    const out: string[] = []
+    const peer = new Peer((d) => out.push(d), {
+      boom: () => {
+        throw new Error('secret detail')
+      },
+    })
+
+    await peer.receive({ t: 'req', id: 1, m: 'boom' })
+    expect(out[0]).not.toContain('secret detail')
+  })
+})
+
+describe('hello', () => {
+  function connect(bridge: Bridge) {
+    const out: string[] = []
+    const state = { closed: false }
+    const connection: Connection = {
+      write: (d) => out.push(d),
+      close: () => {
+        state.closed = true
+      },
+    }
+
+    return { feed: bridge.open(connection), out, state }
+  }
+
+  test('a wrong token is refused and the socket closed', () => {
+    const bridge = new Bridge(TOKEN, harness().accounts['connect' as never], codec)
+    const client = connect(bridge)
+
+    client.feed(
+      bytes(
+        encodeFrame({ t: 'req', id: 1, m: 'hello', p: { token: 'y'.repeat(40), protocol: 1 } }),
+      ),
+    )
+    expect(JSON.parse(client.out[0]!).ok).toBe(false)
+    expect(client.state.closed).toBe(true)
+  })
+
+  test('anything before hello closes the socket', () => {
+    const client = connect(new Bridge(TOKEN, async () => new FakeSocket(), codec))
+
+    client.feed(bytes(encodeFrame({ t: 'req', id: 1, m: 'stats' })))
+    expect(client.out).toEqual([])
+    expect(client.state.closed).toBe(true)
+  })
+
+  test('the right token is served, and a newer client replaces the older', async () => {
+    const bridge = new Bridge(TOKEN, async () => new FakeSocket(), codec)
+    const first = connect(bridge)
+    const hello = encodeFrame({ t: 'req', id: 1, m: 'hello', p: { token: TOKEN, protocol: 1 } })
+
+    first.feed(bytes(hello))
+    expect(JSON.parse(first.out[0]!).r).toEqual({ protocol: 1, bridge: '0.1.0' })
+    first.feed(bytes(encodeFrame({ t: 'req', id: 2, m: 'stats' })))
+    await tick()
+    expect(JSON.parse(first.out[1]!).r.accounts).toEqual([])
+
+    const second = connect(bridge)
+
+    second.feed(bytes(hello))
+    expect(first.state.closed).toBe(true)
+    expect(second.state.closed).toBe(false)
+  })
+})
+
+describe('accounts', () => {
+  test('start, QR, pairing code, open and a text message', async () => {
+    const { accounts, sockets, events } = harness()
+
+    await accounts.start('bot_1')
+    const socket = sockets[0]!
+    const code = accounts.pairingCode('bot_1', '5511999990000')
+
+    socket.fire('connection.update', { qr: 'QR-DATA' })
+    expect(await code).toEqual({ code: 'ABCD1234' })
+    socket.fire('connection.update', { connection: 'open' })
+    socket.fire('messages.upsert', {
+      type: 'notify',
+      messages: [
+        {
+          key: { remoteJid: '5511888880000@s.whatsapp.net', id: 'M1', fromMe: false },
+          pushName: 'Maria',
+          messageTimestamp: 1764936000,
+          message: { conversation: 'oi' },
+        },
+        { key: { remoteJid: 'status@broadcast', id: 'S1' }, message: { conversation: 'x' } },
+      ],
+    })
+    expect(events).toEqual([
+      ['account.qr', { account: 'bot_1', qr: 'QR-DATA' }],
+      ['account.state', { account: 'bot_1', state: 'open' }],
+      [
+        'message.received',
+        {
+          account: 'bot_1',
+          id: 'M1',
+          chat: '5511888880000@s.whatsapp.net',
+          sender: '5511888880000@s.whatsapp.net',
+          fromMe: false,
+          group: false,
+          pushName: 'Maria',
+          kind: 'text',
+          text: 'oi',
+          timestamp: 1764936000,
+        },
+      ],
+    ])
+  })
+
+  test('sending checks the recipient and the size, and quotes the message', async () => {
+    const { accounts, sockets } = harness()
+
+    await accounts.start('bot_1')
+    await expect(
+      accounts.send({ account: 'bot_1', to: '5511888880000@s.whatsapp.net', text: 'oi' }),
+    ).rejects.toThrow('not connected')
+    sockets[0]!.fire('connection.update', { connection: 'open' })
+    await expect(accounts.send({ account: 'bot_1', to: 'everyone', text: 'oi' })).rejects.toThrow()
+    await expect(
+      accounts.send({
+        account: 'bot_1',
+        to: '5511888880000@s.whatsapp.net',
+        text: 'a'.repeat(4097),
+      }),
+    ).rejects.toThrow()
+    expect(
+      await accounts.send({
+        account: 'bot_1',
+        to: '5511888880000@s.whatsapp.net',
+        text: 'resposta',
+        quote: { id: 'M1', text: 'oi' },
+      }),
+    ).toEqual({ id: 'SENT1' })
+    expect(sockets[0]!.sent[0]).toMatchObject({
+      text: 'resposta',
+      quoted: { key: { id: 'M1', fromMe: false, remoteJid: '5511888880000@s.whatsapp.net' } },
+    })
+  })
+
+  test('a dropped connection reconnects with the saved session', async () => {
+    const { accounts, sockets } = harness()
+
+    await accounts.start('bot_1')
+    sockets[0]!.fire('connection.update', {
+      connection: 'close',
+      lastDisconnect: { error: { output: { statusCode: 515 } } },
+    })
+    await tick()
+    expect(sockets).toHaveLength(2)
+    expect(accounts.list()).toEqual([{ account: 'bot_1', state: 'connecting' }])
+  })
+
+  test('unlinked from the phone: the session is wiped and nothing reconnects', async () => {
+    const { accounts, sockets, events, memory } = harness()
+
+    await accounts.start('bot_1')
+    memory.store.set('creds', 'x')
+    sockets[0]!.fire('connection.update', {
+      connection: 'close',
+      lastDisconnect: { error: { output: { statusCode: 401 } } },
+    })
+    await tick()
+    expect(sockets).toHaveLength(1)
+    expect(memory.store.size).toBe(0)
+    expect(events.at(-1)).toEqual([
+      'account.state',
+      { account: 'bot_1', state: 'logged-out', reason: 401 },
+    ])
+  })
+
+  test('logout unlinks the device and clears the session', async () => {
+    const { accounts, sockets, memory } = harness()
+
+    await accounts.start('bot_1')
+    memory.store.set('creds', 'x')
+    await accounts.logout('bot_1')
+    expect(sockets[0]!.loggedOut).toBe(true)
+    expect(memory.store.size).toBe(0)
+    expect(accounts.list()).toEqual([])
+  })
+
+  test('stopAll ends sockets without unlinking', async () => {
+    const { accounts, sockets } = harness()
+
+    await accounts.start('bot_1')
+    await accounts.stopAll()
+    expect(sockets[0]!.ended).toBe(true)
+    expect(sockets[0]!.loggedOut).toBe(false)
+  })
+
+  test('invalid account ids are refused', async () => {
+    const { accounts } = harness()
+
+    await expect(accounts.start('../x')).rejects.toThrow('invalid account')
+  })
+
+  test('group messages carry the sender; media is marked as other', () => {
+    expect(
+      toIncoming('a', {
+        key: { remoteJid: '1203@g.us', id: 'G1', participant: '5511@s.whatsapp.net' },
+        message: { imageMessage: {} },
+      }),
+    ).toMatchObject({ group: true, sender: '5511@s.whatsapp.net', kind: 'other' })
+  })
+})
+
+describe('session', () => {
+  test('creds and keys round-trip through the server with their bytes intact', async () => {
+    const memory = memoryRpc()
+    const keys = new SessionKeys('bot_1', memory.rpc, codec)
+    const creds = await keys.loadCreds()
+
+    expect(keys.registered()).toBe(false)
+    await keys.saveCreds()
+    await keys.set({ 'pre-key': { '1': { public: Buffer.from([1, 2, 3]) }, '2': null } })
+
+    const again = new SessionKeys('bot_1', memory.rpc, codec)
+    const loaded = await again.loadCreds()
+
+    expect(Buffer.from(loaded.noiseKey.private).equals(Buffer.from(creds.noiseKey.private))).toBe(
+      true,
+    )
+    const got = await again.get('pre-key', ['1', '2'])
+
+    expect(Buffer.from(got['1'].public)).toEqual(Buffer.from([1, 2, 3]))
+    expect(got['2']).toBeUndefined()
+    expect([...memory.store.keys()].sort()).toEqual(['creds', 'pre-key:1'])
+  })
+})
+
+describe('listen address', () => {
+  test('unix sockets need an absolute path; tcp stays on loopback unless allowed', () => {
+    expect(parseListen('unix:/run/x.sock', false)).toEqual({ unix: '/run/x.sock' })
+    expect(() => parseListen('unix:x.sock', false)).toThrow()
+    expect(parseListen('tcp://127.0.0.1:7471', false)).toEqual({
+      hostname: '127.0.0.1',
+      port: 7471,
+    })
+    expect(() => parseListen('tcp://0.0.0.0:7471', false)).toThrow()
+    expect(parseListen('tcp://bridge:7471', true)).toEqual({ hostname: 'bridge', port: 7471 })
+  })
+})

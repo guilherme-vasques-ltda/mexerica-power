@@ -1,0 +1,121 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright 2026 Guilherme Vasques Ltda. Part of the Mexerica WhatsApp bridge (see ../LICENSE).
+
+import { MAX_AUTH_KEYS_PER_CALL, ProtocolError } from './protocol'
+
+export type Rpc = (method: string, params: unknown) => Promise<unknown>
+
+export type Codec = {
+  encode(value: unknown): string
+  decode(text: string): any
+  initCreds(): any
+}
+
+const CREDS = 'creds'
+// eslint-disable-next-line no-control-regex
+const KEY_NAME = /^[^\u0000-\u001f]{1,512}$/
+
+function chunks<T>(items: T[], size: number): T[][] {
+  const out: T[][] = []
+
+  for (let index = 0; index < items.length; index += size)
+    out.push(items.slice(index, index + size))
+
+  return out
+}
+
+/**
+ * The session of one WhatsApp number, kept only on the server. Every read and write is a request
+ * over the authenticated socket; the server seals the values before they reach the database, so
+ * nothing of the session is written to the bridge's disk.
+ */
+export class SessionKeys {
+  private current: any
+
+  constructor(
+    readonly account: string,
+    private readonly rpc: Rpc,
+    private readonly codec: Codec,
+  ) {}
+
+  async loadCreds(): Promise<any> {
+    const values = await this.read([CREDS])
+    const stored = values[CREDS]
+
+    this.current = stored ? this.codec.decode(stored) : this.codec.initCreds()
+
+    return this.current
+  }
+
+  registered(): boolean {
+    return this.current?.registered === true || Boolean(this.current?.me?.id)
+  }
+
+  async saveCreds(): Promise<void> {
+    if (this.current) await this.write({ [CREDS]: this.codec.encode(this.current) })
+  }
+
+  async get(type: string, ids: string[]): Promise<Record<string, any>> {
+    const names = ids.map((id) => keyName(type, id))
+    const values = await this.read(names)
+    const result: Record<string, any> = {}
+
+    ids.forEach((id, index) => {
+      const stored = values[names[index] as string]
+
+      if (stored) result[id] = this.codec.decode(stored)
+    })
+
+    return result
+  }
+
+  async set(data: Record<string, Record<string, unknown> | undefined>): Promise<void> {
+    const values: Record<string, string | null> = {}
+
+    for (const [type, entries] of Object.entries(data)) {
+      for (const [id, value] of Object.entries(entries ?? {})) {
+        values[keyName(type, id)] = value == null ? null : this.codec.encode(value)
+      }
+    }
+    await this.write(values)
+  }
+
+  async clear(): Promise<void> {
+    this.current = undefined
+    await this.rpc('auth.clear', { account: this.account })
+  }
+
+  private async read(keys: string[]): Promise<Record<string, string | null>> {
+    const merged: Record<string, string | null> = {}
+
+    for (const part of chunks(keys, MAX_AUTH_KEYS_PER_CALL)) {
+      const answer = (await this.rpc('auth.read', { account: this.account, keys: part })) as {
+        values?: Record<string, unknown>
+      }
+
+      for (const key of part) {
+        const value = answer?.values?.[key]
+
+        merged[key] = typeof value === 'string' ? value : null
+      }
+    }
+
+    return merged
+  }
+
+  private async write(values: Record<string, string | null>): Promise<void> {
+    const entries = Object.entries(values)
+
+    for (const part of chunks(entries, MAX_AUTH_KEYS_PER_CALL)) {
+      await this.rpc('auth.write', { account: this.account, values: Object.fromEntries(part) })
+    }
+  }
+}
+
+function keyName(type: string, id: string): string {
+  const name = `${type}:${id}`
+
+  if (!KEY_NAME.test(name)) throw new ProtocolError('bad_key', 'unexpected session key name')
+
+  return name
+}

@@ -1,0 +1,139 @@
+import { randomBytes } from 'node:crypto'
+
+import { describe, expect, test } from 'bun:test'
+
+import { bridgeAddress, BridgeClient } from './bridge-client'
+import { sessionSealKeys } from './session-crypto'
+import { memorySealedRows, sealedSessionVault } from './session-vault'
+
+import type { BridgeDial } from './bridge-client'
+
+type Sent = { t: string; id?: number; m?: string; p?: any; ok?: boolean; r?: any; e?: any }
+
+/** A scripted bridge on the other end of an in-memory pipe. */
+function fakeBridge(answer: (frame: Sent) => unknown) {
+  const sent: Sent[] = []
+  let push: ((chunk: Uint8Array) => void) | undefined
+  let closed: (() => void) | undefined
+  const send = (frame: unknown) => push?.(new TextEncoder().encode(`${JSON.stringify(frame)}\n`))
+  const dial: BridgeDial = async (handlers) => {
+    push = (chunk) => {
+      handlers.data(chunk)
+    }
+    closed = () => {
+      handlers.close()
+    }
+
+    return {
+      write(data) {
+        for (const line of data.split('\n').filter(Boolean)) {
+          const frame = JSON.parse(line) as Sent
+
+          sent.push(frame)
+          if (frame.t === 'req') queueMicrotask(() => send(answer(frame)))
+        }
+      },
+      close: () => closed?.(),
+    }
+  }
+
+  return { dial, sent, send, drop: () => closed?.() }
+}
+
+const ok = (frame: Sent, r: unknown = {}) => ({ t: 'res', id: frame.id, ok: true, r })
+const hello = (frame: Sent) => ok(frame, { protocol: 1, bridge: '0.1.0' })
+const tick = () => new Promise((resolve) => setTimeout(resolve, 5))
+
+function client(dial: BridgeDial) {
+  const rows = memorySealedRows()
+  const keys = sessionSealKeys(randomBytes(32).toString('hex'))
+  const vault = sealedSessionVault(rows, () => keys)
+
+  return { rows, client: new BridgeClient({ dial, token: 't'.repeat(40), vault, timeoutMs: 200 }) }
+}
+
+describe('bridge client', () => {
+  test('sends the token first and refuses another protocol version', async () => {
+    const good = fakeBridge(hello)
+
+    await client(good.dial).client.connect()
+    expect(good.sent[0]).toMatchObject({ m: 'hello', p: { token: 't'.repeat(40), protocol: 1 } })
+
+    const bad = fakeBridge((frame) => ok(frame, { protocol: 2 }))
+
+    await expect(client(bad.dial).client.connect()).rejects.toThrow('protocol')
+  })
+
+  test('answers session requests from the sealed vault', async () => {
+    const bridge = fakeBridge(hello)
+    const { client: c, rows } = client(bridge.dial)
+
+    await c.connect()
+    bridge.send({
+      t: 'req',
+      id: 1,
+      m: 'auth.write',
+      p: { account: 'bot_1', values: { creds: 'C' } },
+    })
+    await tick()
+    bridge.send({ t: 'req', id: 2, m: 'auth.read', p: { account: 'bot_1', keys: ['creds', 'x'] } })
+    await tick()
+    const replies = bridge.sent.filter((frame) => frame.t === 'res')
+
+    expect(replies).toEqual([
+      { t: 'res', id: 1, ok: true, r: {} },
+      { t: 'res', id: 2, ok: true, r: { values: { creds: 'C', x: null } } },
+    ])
+    expect(JSON.stringify([...rows.rows.values()])).not.toContain('"C"')
+  })
+
+  test('refuses bad accounts, unknown methods and oversized values without detail', async () => {
+    const bridge = fakeBridge(hello)
+    const { client: c } = client(bridge.dial)
+
+    await c.connect()
+    bridge.send({ t: 'req', id: 1, m: 'auth.read', p: { account: '../x', keys: ['creds'] } })
+    bridge.send({ t: 'req', id: 2, m: 'message.send', p: { account: 'bot_1' } })
+    bridge.send({
+      t: 'req',
+      id: 3,
+      m: 'auth.write',
+      p: { account: 'bot_1', values: { creds: 'x'.repeat(300 * 1024) } },
+    })
+    await tick()
+    expect(bridge.sent.filter((frame) => frame.t === 'res').map((frame) => frame.e.code)).toEqual([
+      'bad_request',
+      'unknown_method',
+      'bad_request',
+    ])
+  })
+
+  test('delivers events and fails pending requests when the bridge goes away', async () => {
+    const bridge = fakeBridge((frame) => (frame.m === 'hello' ? hello(frame) : undefined))
+    const { client: c } = client(bridge.dial)
+    const qrs: string[] = []
+    let closed = 0
+
+    c.onClose = () => closed++
+    await c.connect()
+    c.on('account.qr', (payload) => qrs.push(payload.qr))
+    bridge.send({ t: 'evt', e: 'account.qr', p: { account: 'bot_1', qr: 'Q' } })
+    const pending = c.request('stats')
+
+    bridge.drop()
+    await expect(pending).rejects.toThrow('closed')
+    expect(qrs).toEqual(['Q'])
+    expect(closed).toBe(1)
+    await expect(c.request('stats')).rejects.toThrow('not connected')
+  })
+
+  test('addresses: absolute unix paths or tcp with a port', () => {
+    expect(bridgeAddress('unix:/run/a.sock')).toEqual({ unix: '/run/a.sock' })
+    expect(bridgeAddress('tcp://whatsapp-bridge:7471')).toEqual({
+      hostname: 'whatsapp-bridge',
+      port: 7471,
+    })
+    expect(() => bridgeAddress('unix:a.sock')).toThrow()
+    expect(() => bridgeAddress('http://x:1')).toThrow()
+  })
+})

@@ -1,0 +1,75 @@
+import { BridgeError } from './bridge-wire'
+
+import type { SessionVault } from './session-vault'
+
+const MAX_AUTH_KEYS = 512
+const MAX_AUTH_VALUE_BYTES = 256 * 1024
+const ACCOUNT_ID = /^[A-Za-z0-9_-]{1,64}$/
+
+function isKeyName(value: unknown): value is string {
+  // eslint-disable-next-line no-control-regex
+  return typeof value === 'string' && /^[^\u0000-\u001f]{1,512}$/.test(value)
+}
+
+function validValues(values: unknown): Record<string, string | null> | undefined {
+  if (!values || typeof values !== 'object' || Array.isArray(values)) return undefined
+  const entries = Object.entries(values as Record<string, unknown>)
+  const valid = entries.every(
+    ([key, value]) =>
+      isKeyName(key) &&
+      (value === null || (typeof value === 'string' && value.length <= MAX_AUTH_VALUE_BYTES)),
+  )
+
+  return entries.length <= MAX_AUTH_KEYS && valid
+    ? (Object.fromEntries(entries) as Record<string, string | null>)
+    : undefined
+}
+
+/** Checks one `auth.*` request from the bridge and returns the vault call it maps to. */
+export function sessionRequest(
+  vault: SessionVault,
+  method: string,
+  params: unknown,
+): { account: string; run: () => Promise<unknown> } | BridgeError {
+  const p = (params ?? {}) as Record<string, unknown>
+  const account = p.account
+
+  if (typeof account !== 'string' || !ACCOUNT_ID.test(account)) {
+    return new BridgeError('bad_request', 'invalid account')
+  }
+  if (method === 'auth.read') {
+    const keys = p.keys
+
+    if (!Array.isArray(keys) || keys.length > MAX_AUTH_KEYS || !keys.every(isKeyName)) {
+      return new BridgeError('bad_request', 'invalid keys')
+    }
+
+    return { account, run: async () => ({ values: await vault.read(account, keys) }) }
+  }
+  if (method === 'auth.write') {
+    const values = validValues(p.values)
+
+    if (!values) return new BridgeError('bad_request', 'invalid values')
+
+    return {
+      account,
+      run: async () => {
+        await vault.write(account, values)
+
+        return {}
+      },
+    }
+  }
+  if (method === 'auth.clear') {
+    return {
+      account,
+      run: async () => {
+        await vault.clear(account)
+
+        return {}
+      },
+    }
+  }
+
+  return new BridgeError('unknown_method', 'unknown method')
+}

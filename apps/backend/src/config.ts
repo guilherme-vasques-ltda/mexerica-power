@@ -19,6 +19,7 @@ import { mexericaAiGatewayConfig } from './config/mexerica-ai-gateway'
 import { mexericaMessageQueueConfig } from './config/mexerica-message-queue'
 import { mexericaRuntimeReleasesConfig } from './config/mexerica-runtime-releases'
 import { mexericaVoiceConfig } from './config/mexerica-voice'
+import { mexericaWhatsappConfig } from './config/mexerica-whatsapp'
 import { otelConfig } from './config/otel'
 import { platformConfig } from './config/platform'
 import { storageConfig } from './config/storage'
@@ -47,5 +48,6 @@ export const config = {
   mexericaMessageQueue: mexericaMessageQueueConfig(),
   mexericaRuntimeReleases: mexericaRuntimeReleasesConfig(),
   mexericaVoice: mexericaVoiceConfig(),
+  mexericaWhatsapp: mexericaWhatsappConfig(),
   webhooks: webhooksConfig(),
 }

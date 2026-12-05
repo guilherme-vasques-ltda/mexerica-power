@@ -1,0 +1,111 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright 2026 Guilherme Vasques Ltda. Part of the Mexerica WhatsApp bridge (see ../LICENSE).
+
+/**
+ * The wire between the bridge and the Mexerica server: one JSON object per line over a local
+ * stream socket. The server opens the connection and must send `hello` with the shared token
+ * first. Requests flow both ways; the bridge asks the server for the session keys it needs and
+ * never keeps them on disk.
+ */
+export const PROTOCOL_VERSION = 1
+export const MAX_FRAME_BYTES = 1024 * 1024
+export const MAX_TEXT_LENGTH = 4096
+export const MAX_AUTH_KEYS_PER_CALL = 512
+
+export type Request = { t: 'req'; id: number; m: string; p?: unknown }
+export type Response =
+  | { t: 'res'; id: number; ok: true; r?: unknown }
+  | { t: 'res'; id: number; ok: false; e: { code: string; message: string } }
+export type Event = { t: 'evt'; e: string; p: unknown }
+export type Frame = Request | Response | Event
+
+export type AccountState = 'connecting' | 'open' | 'closed' | 'logged-out'
+
+export type IncomingMessage = {
+  account: string
+  id: string
+  chat: string
+  sender: string
+  fromMe: boolean
+  group: boolean
+  pushName?: string
+  kind: 'text' | 'other'
+  text?: string
+  timestamp: number
+}
+
+const ACCOUNT_ID = /^[A-Za-z0-9_-]{1,64}$/
+const JID = /^[0-9A-Za-z.:_-]{1,96}@(s\.whatsapp\.net|g\.us|lid)$/
+
+export function isAccountId(value: unknown): value is string {
+  return typeof value === 'string' && ACCOUNT_ID.test(value)
+}
+
+export function isJid(value: unknown): value is string {
+  return typeof value === 'string' && JID.test(value)
+}
+
+export class ProtocolError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message)
+  }
+}
+
+export function encodeFrame(frame: Frame): string {
+  return `${JSON.stringify(frame)}\n`
+}
+
+function isFrame(value: unknown): value is Frame {
+  if (!value || typeof value !== 'object') return false
+  const frame = value as Record<string, unknown>
+
+  if (frame.t === 'req') return Number.isSafeInteger(frame.id) && typeof frame.m === 'string'
+  if (frame.t === 'res') return Number.isSafeInteger(frame.id) && typeof frame.ok === 'boolean'
+  if (frame.t === 'evt') return typeof frame.e === 'string'
+
+  return false
+}
+
+/** Splits a byte stream into frames; a line over the size limit or not a frame is fatal. */
+export class FrameReader {
+  private buffer = ''
+  private readonly decoder = new TextDecoder()
+
+  push(chunk: Uint8Array): Frame[] {
+    this.buffer += this.decoder.decode(chunk, { stream: true })
+    const frames: Frame[] = []
+    let newline = this.buffer.indexOf('\n')
+
+    while (newline !== -1) {
+      const line = this.buffer.slice(0, newline)
+
+      this.buffer = this.buffer.slice(newline + 1)
+      if (line.trim()) frames.push(parseFrame(line))
+      newline = this.buffer.indexOf('\n')
+    }
+    if (this.buffer.length > MAX_FRAME_BYTES) {
+      throw new ProtocolError('frame_too_large', 'frame exceeds the size limit')
+    }
+
+    return frames
+  }
+}
+
+function parseFrame(line: string): Frame {
+  if (line.length > MAX_FRAME_BYTES) {
+    throw new ProtocolError('frame_too_large', 'frame exceeds the size limit')
+  }
+  let value: unknown
+
+  try {
+    value = JSON.parse(line)
+  } catch {
+    throw new ProtocolError('bad_frame', 'frame is not JSON')
+  }
+  if (!isFrame(value)) throw new ProtocolError('bad_frame', 'frame has an unknown shape')
+
+  return value
+}

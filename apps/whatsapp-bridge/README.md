@@ -1,0 +1,60 @@
+# Mexerica WhatsApp bridge
+
+**License: GPL-3.0-only** ([LICENSE](LICENSE)). This folder is the only part of the
+repository under the GPL; everything else is Apache-2.0.
+
+WhatsApp by bot links a bot's own WhatsApp number to Mexerica as a linked device
+(the same way WhatsApp Web does). This is **not** an official WhatsApp or Meta
+integration: WhatsApp may block the number. Use a number dedicated to the bot.
+
+The bridge is a small separate program. It holds the WhatsApp Web sockets through
+the [Baileys](https://github.com/WhiskeySockets/Baileys) library (MIT), which
+depends on [libsignal-node](https://github.com/WhiskeySockets/libsignal-node)
+(GPL-3.0). The Mexerica server never imports it: the two talk over a local socket.
+
+## What stays on the server
+
+The bridge keeps nothing on disk. The server answers its `auth.*` requests from
+MongoDB, sealing every session value with AES-256-GCM under
+`MEXERICA_WHATSAPP_SESSION_KEY` (bound to the number and key name). Rules, limits,
+queues and routes live on the server too. When the server disconnects, the bridge
+drops every WhatsApp socket without unlinking the devices.
+
+## Wire
+
+One JSON object per line over a stream socket:
+
+- request `{"t":"req","id":1,"m":"account.start","p":{...}}`, answered by
+  `{"t":"res","id":1,"ok":true,"r":{...}}` or `{"t":"res","id":1,"ok":false,"e":{"code":"…","message":"…"}}`
+- event `{"t":"evt","e":"message.received","p":{...}}`
+
+The server connects and must send `hello` with `{token, protocol: 1}` first;
+anything else, or a wrong token, closes the socket. A newer authenticated
+connection replaces the older one.
+
+| Direction       | Method / event                                    | Purpose                                                 |
+| --------------- | ------------------------------------------------- | ------------------------------------------------------- |
+| server → bridge | `account.start`, `account.stop`                   | open or drop a number's socket                          |
+| server → bridge | `account.pairingCode`                             | 8-character code for a phone number                     |
+| server → bridge | `account.logout`                                  | unlink the device and clear the session                 |
+| server → bridge | `message.send`                                    | one text (≤ 4096 chars) to one chat, optionally quoting |
+| server → bridge | `stats`                                           | memory and account states                               |
+| bridge → server | `auth.read`, `auth.write`, `auth.clear`           | session values                                          |
+| bridge → server | `account.qr`, `account.state`, `message.received` | events                                                  |
+
+## Run
+
+```sh
+bun install
+MEXERICA_WHATSAPP_BRIDGE_TOKEN=… bun run start   # at least 32 characters
+bun test && bun run typecheck
+```
+
+| Variable                                 | Default                                   | Meaning                                                           |
+| ---------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------- |
+| `MEXERICA_WHATSAPP_BRIDGE_TOKEN`         | —                                         | shared secret, same value as the server's                         |
+| `MEXERICA_WHATSAPP_BRIDGE_LISTEN`        | `unix:/run/mexerica-whatsapp/bridge.sock` | `unix:/abs/path` (created `0600`) or `tcp://127.0.0.1:port`       |
+| `MEXERICA_WHATSAPP_BRIDGE_ALLOW_NETWORK` | `false`                                   | allow a non-loopback TCP address (private container network only) |
+
+The image (`Dockerfile`) runs the bridge as its own process. Share the socket
+folder with the server container as a volume; both run as the same user.

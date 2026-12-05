@@ -1,0 +1,217 @@
+import { sessionRequest } from './bridge-session'
+import { BridgeError, MAX_FRAME_BYTES, parseFrame } from './bridge-wire'
+
+import type { BridgeDial, BridgeTransport, Frame } from './bridge-wire'
+import type { SessionVault } from './session-vault'
+
+export { BridgeError, bridgeAddress, dialBridge } from './bridge-wire'
+export type { BridgeDial, BridgeTransport } from './bridge-wire'
+
+/**
+ * The server's side of the local socket to the WhatsApp bridge (apps/whatsapp-bridge, a separate
+ * GPL-3.0 program). This file only speaks the wire: one JSON object per line, `hello` with the
+ * shared token first, requests both ways. The bridge reads and writes the session through
+ * `auth.*` requests answered from the sealed vault here.
+ */
+export const BRIDGE_PROTOCOL_VERSION = 1
+
+export type BridgeAccountState = 'connecting' | 'open' | 'closed' | 'logged-out'
+
+export type BridgeEvents = {
+  'account.qr': { account: string; qr: string }
+  'account.state': { account: string; state: BridgeAccountState; reason?: number }
+  'message.received': {
+    account: string
+    id: string
+    chat: string
+    sender: string
+    fromMe: boolean
+    group: boolean
+    pushName?: string
+    kind: 'text' | 'other'
+    text?: string
+    timestamp: number
+  }
+}
+
+type Listener<K extends keyof BridgeEvents> = (payload: BridgeEvents[K]) => void
+
+/**
+ * One authenticated connection to the bridge. `connect` resolves after the bridge accepted the
+ * token; a closed connection rejects every pending request and calls `onClose` once.
+ */
+export class BridgeClient {
+  private transport?: BridgeTransport
+  private buffer = ''
+  private readonly decoder = new TextDecoder()
+  private nextId = 1
+  private readonly pending = new Map<
+    number,
+    { resolve(v: unknown): void; reject(e: Error): void; timer: ReturnType<typeof setTimeout> }
+  >()
+  private readonly listeners = new Map<string, Set<(payload: never) => void>>()
+  private readonly queues = new Map<string, Promise<unknown>>()
+  private closed = false
+  onClose?: () => void
+
+  constructor(
+    private readonly options: {
+      dial: BridgeDial
+      token: string
+      vault: SessionVault
+      timeoutMs?: number
+    },
+  ) {}
+
+  async connect(): Promise<{ bridge: string }> {
+    this.transport = await this.options.dial({
+      data: (chunk) => {
+        this.onData(chunk)
+      },
+      close: () => {
+        this.shutdown()
+      },
+    })
+    const hello = (await this.request('hello', {
+      token: this.options.token,
+      protocol: BRIDGE_PROTOCOL_VERSION,
+    })) as { protocol?: unknown; bridge?: unknown }
+
+    if (hello?.protocol !== BRIDGE_PROTOCOL_VERSION) {
+      this.close()
+      throw new BridgeError('protocol_mismatch', 'bridge speaks another protocol version')
+    }
+
+    return { bridge: typeof hello.bridge === 'string' ? hello.bridge : '' }
+  }
+
+  on<K extends keyof BridgeEvents>(event: K, listener: Listener<K>): () => void {
+    const set = this.listeners.get(event) ?? new Set()
+
+    set.add(listener)
+    this.listeners.set(event, set)
+
+    return () => set.delete(listener)
+  }
+
+  request(method: string, params?: unknown): Promise<unknown> {
+    if (this.closed || !this.transport) {
+      return Promise.reject(new BridgeError('closed', 'bridge not connected'))
+    }
+    const id = this.nextId++
+    const transport = this.transport
+
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        this.pending.delete(id)
+        reject(new BridgeError('timeout', `${method} timed out`))
+      }, this.options.timeoutMs ?? 30_000)
+
+      this.pending.set(id, { resolve, reject, timer })
+      transport.write(`${JSON.stringify({ t: 'req', id, m: method, p: params })}\n`)
+    })
+  }
+
+  close(): void {
+    this.transport?.close()
+    this.shutdown()
+  }
+
+  private shutdown(): void {
+    if (this.closed) return
+    this.closed = true
+    for (const [id, waiting] of this.pending) {
+      clearTimeout(waiting.timer)
+      waiting.reject(new BridgeError('closed', 'bridge connection closed'))
+      this.pending.delete(id)
+    }
+    this.onClose?.()
+  }
+
+  private onData(chunk: Uint8Array): void {
+    if (this.closed) return
+    this.buffer += this.decoder.decode(chunk, { stream: true })
+    let newline = this.buffer.indexOf('\n')
+
+    while (newline !== -1) {
+      const line = this.buffer.slice(0, newline)
+
+      this.buffer = this.buffer.slice(newline + 1)
+      if (line.trim()) {
+        const frame = parseFrame(line)
+
+        if (!frame) {
+          this.close()
+
+          return
+        }
+        this.receive(frame)
+      }
+      newline = this.buffer.indexOf('\n')
+    }
+    if (this.buffer.length > MAX_FRAME_BYTES) this.close()
+  }
+
+  private receive(frame: Frame): void {
+    if (frame.t === 'res') {
+      const waiting = this.pending.get(frame.id)
+
+      if (!waiting) return
+      this.pending.delete(frame.id)
+      clearTimeout(waiting.timer)
+      if (frame.ok) waiting.resolve(frame.r)
+      else {
+        const code = typeof frame.e?.code === 'string' ? frame.e.code : 'failed'
+        const message = typeof frame.e?.message === 'string' ? frame.e.message : 'bridge error'
+
+        waiting.reject(new BridgeError(code, message))
+      }
+
+      return
+    }
+    if (frame.t === 'evt') {
+      for (const listener of this.listeners.get(frame.e) ?? []) {
+        try {
+          ;(listener as (payload: unknown) => void)(frame.p)
+        } catch {
+          // A listener's failure must not break the connection.
+        }
+      }
+
+      return
+    }
+    void this.answer(frame)
+  }
+
+  private async answer(frame: { id: number; m: string; p?: unknown }): Promise<void> {
+    let reply: string
+
+    try {
+      const result = await this.handle(frame.m, frame.p)
+
+      reply = JSON.stringify({ t: 'res', id: frame.id, ok: true, r: result })
+    } catch (error) {
+      const code = error instanceof BridgeError ? error.code : 'internal'
+
+      reply = JSON.stringify({ t: 'res', id: frame.id, ok: false, e: { code, message: code } })
+    }
+    if (!this.closed) this.transport?.write(`${reply}\n`)
+  }
+
+  /** Session requests from the bridge run one at a time per account, in arrival order. */
+  private handle(method: string, params: unknown): Promise<unknown> {
+    const request = sessionRequest(this.options.vault, method, params)
+
+    if (request instanceof BridgeError) return Promise.reject(request)
+    const previous = this.queues.get(request.account) ?? Promise.resolve()
+    const next = previous.then(request.run, request.run)
+    const settled = next.catch(() => {})
+
+    this.queues.set(request.account, settled)
+    void settled.then(() => {
+      if (this.queues.get(request.account) === settled) this.queues.delete(request.account)
+    })
+
+    return next
+  }
+}
