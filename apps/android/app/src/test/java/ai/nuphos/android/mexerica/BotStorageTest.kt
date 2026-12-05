@@ -148,6 +148,23 @@ class BotStorageTest {
         assertNull(downloadUrl("not json", server))
     }
 
+    @Test fun emptyingTheTrashDeletesOnlyWhatThePersonSaw() {
+        val late = file.replace("\"f1\"", "\"f2\"")
+        val asked = Collections.synchronizedList(mutableListOf<String>())
+        val srv = server(mapOf("/files/f1" to (200 to "{}"), "/files/f2" to (200 to "{}"),
+            "/files" to (200 to "{\"files\":[$file,$late],\"folders\":[],\"canWrite\":true}")), asked)
+        try {
+            val seen = FileListing.parse("{\"files\":[$file],\"folders\":[],\"canWrite\":true}").trashSnapshot()
+            assertEquals(listOf("f1"), seen.fileIds)
+            assertEquals(2048L, seen.bytes)
+            val api = BotStorageApi("token", "team", "bot1", OkHttpClient(), "http://127.0.0.1:${srv.address.port}")
+            runBlocking { api.emptyTrash(seen) }
+            assertEquals(listOf("DELETE"), asked.map { it.substringBefore(' ') }.distinct())
+            assertTrue(asked.single().contains("/files/f1"))
+            assertFalse(asked.any { it.contains("/files/f2") })
+        } finally { srv.stop(0) }
+    }
+
     @Test fun aRedirectIsNeverFollowedAndTheTicketGoesWithoutTheSignIn() {
         val asked = Collections.synchronizedList(mutableListOf<String>())
         var auth: String? = "unset"

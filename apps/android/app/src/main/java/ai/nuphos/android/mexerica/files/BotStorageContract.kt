@@ -40,6 +40,9 @@ data class StoredFile(
 )
 
 data class FileListing(val files: List<StoredFile>, val folders: List<String>, val canWrite: Boolean) {
+    /** The files shown in the trash when the person is asked, frozen: only these are deleted. */
+    fun trashSnapshot() = TrashSnapshot(files.map { it.id }, files.sumOf { it.size })
+
     companion object {
         val EMPTY = FileListing(emptyList(), emptyList(), false)
 
@@ -194,3 +197,6 @@ private fun fileOf(raw: JsonElement): StoredFile? {
     if (o["updatedAt"].text() == null) return null
     return StoredFile(id, folder, name, size, o["state"].text() == "ready", created, o["purgeAfter"].text())
 }
+
+/** The trash the person agreed to empty: these ids and nothing that arrived after. */
+data class TrashSnapshot(val fileIds: List<String>, val bytes: Long)

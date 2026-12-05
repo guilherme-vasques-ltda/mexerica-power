@@ -78,8 +78,8 @@ class BotStorageApi(
     suspend fun confirmDeletion(requestId: String) { send("POST", at(BotStoragePaths.deletion(requestId) + "/confirm")) }
     suspend fun dismissDeletion(requestId: String) { send("POST", at(BotStoragePaths.deletion(requestId) + "/dismiss")) }
 
-    /** Empties the trash one file at a time, as the server deletes; stops at the first refusal. */
-    suspend fun emptyTrash() { trashList().files.forEach { delete(it.id) } }
+    /** Deletes the trash the person saw, one file at a time, never a file that arrived after; stops at the first refusal. */
+    suspend fun emptyTrash(snapshot: TrashSnapshot) { snapshot.fileIds.forEach { delete(it) } }
 
     /** Writes the file's bytes to [out], from the server's own short-lived ticket link only. */
     suspend fun download(fileId: String, out: OutputStream) {

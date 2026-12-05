@@ -107,7 +107,7 @@ private class Loaded(
 private sealed interface Confirm {
     data class File(val file: StoredFile) : Confirm
     data class Deletion(val request: DeletionRequest) : Confirm
-    data class Trash(val count: Int, val bytes: Long) : Confirm
+    data class Trash(val snapshot: TrashSnapshot) : Confirm
 }
 
 @Composable
@@ -185,7 +185,7 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
         if (inTrash) {
             Text(stringResource(R.string.mexerica_files_trash_note), style = MaterialTheme.typography.bodySmall)
             if (data.listing.files.isNotEmpty()) OutlinedButton(
-                onClick = { confirm = Confirm.Trash(data.usage.trash.files.toInt().coerceAtLeast(data.listing.files.size), data.usage.trash.bytes) },
+                onClick = { confirm = Confirm.Trash(data.listing.trashSnapshot()) },
                 enabled = !busy, modifier = Modifier.testTag("mexerica-files-empty-trash"),
             ) { Text(stringResource(R.string.mexerica_files_empty_trash)) }
         }
@@ -216,7 +216,7 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
             is Confirm.Deletion -> stringResource(R.string.mexerica_files_delete_many_title) to
                 stringResource(R.string.mexerica_files_delete_many_body, fileCount(context, asked.request.fileIds.size), size(context, asked.request.bytes))
             is Confirm.Trash -> stringResource(R.string.mexerica_files_empty_trash_title) to
-                stringResource(R.string.mexerica_files_delete_many_body, fileCount(context, asked.count), size(context, asked.bytes))
+                stringResource(R.string.mexerica_files_delete_many_body, fileCount(context, asked.snapshot.fileIds.size), size(context, asked.snapshot.bytes))
         }
         AlertDialog(
             onDismissRequest = { confirm = null },
@@ -230,7 +230,7 @@ private fun BotFilesView(api: BotStorageApi, token: String, capabilities: Storag
                             when (asked) {
                                 is Confirm.File -> api.delete(asked.file.id)
                                 is Confirm.Deletion -> api.confirmDeletion(asked.request.id)
-                                is Confirm.Trash -> api.emptyTrash()
+                                is Confirm.Trash -> api.emptyTrash(asked.snapshot)
                             }
                         }
                     },
