@@ -1,0 +1,46 @@
+import { t } from '../../i18n/index.ts'
+
+/** The live voice refusals the window shows by their own text; any other code reads as a failed request. */
+export const LIVE_CALL_ERROR_CODES = [
+  'voice_key_missing',
+  'voice_key_invalid',
+  'voice_no_realtime_model',
+  'voice_model_unavailable',
+  'voice_voice_unavailable',
+  'voice_provider_limited',
+  'voice_calls_limited',
+  'not_found',
+  'ai_consent_required',
+  'voice_insecure_server',
+] as const
+
+/** A live voice refusal in the language of the app, by its code only. */
+export function liveCallErrorText(code: string | undefined): string {
+  switch (code) {
+    case 'voice_key_missing':
+      return t('Save a key for this provider first.')
+    case 'voice_key_invalid':
+      return t('The provider did not accept this key.')
+    case 'voice_no_realtime_model':
+      return t('Your key has no model for live calls.')
+    case 'voice_model_unavailable':
+      return t('This model is no longer available. Pick another one.')
+    case 'voice_voice_unavailable':
+      return t('This voice is no longer available. Pick another one.')
+    case 'voice_provider_limited':
+      return t('The provider is limiting requests. Wait a few minutes and try again.')
+    case 'voice_calls_limited':
+      return t('Too many previews in a short time. Try again later.')
+    case 'not_found':
+      return t('Live voice is not available on this server.')
+    case 'ai_consent_required':
+      return t('Accept AI sharing in Settings to use voice.')
+    case 'voice_insecure_server':
+      return t(
+        'Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.',
+      )
+    case undefined:
+    default:
+      return t('Could not reach the voice provider. Try again.')
+  }
+}

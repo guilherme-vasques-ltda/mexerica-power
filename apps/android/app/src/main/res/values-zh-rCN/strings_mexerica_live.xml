@@ -10,6 +10,7 @@
     <string name="mexerica_live_error_no_model">你的账户没有可用于实时通话的模型。</string>
     <string name="mexerica_live_error_not_available">此服务器不支持实时通话。</string>
     <string name="mexerica_live_error_consent">请在设置中允许与 AI 共享后再通话。</string>
+    <string name="mexerica_live_error_preview">无法播放声音试听。</string>
     <string name="mexerica_live_error_failed">无法开始通话。请重试。</string>
     <string name="mexerica_live_title">实时</string>
     <string name="mexerica_live_help">通过通话与你的机器人交谈。语音会把你的请求转给机器人，并告诉你它的回答。</string>

@@ -1,11 +1,14 @@
 package ai.nuphos.android.mexerica
 
+import ai.nuphos.android.R
 import ai.nuphos.android.mexerica.voice.LiveCallChoice
 import ai.nuphos.android.mexerica.voice.LiveCallOptions
 import ai.nuphos.android.mexerica.voice.LiveCallProblem
+import ai.nuphos.android.mexerica.voice.PreviewPlaybackFailed
 import ai.nuphos.android.mexerica.voice.VoiceApi
 import ai.nuphos.android.mexerica.voice.VoiceCapabilities
 import ai.nuphos.android.mexerica.voice.VoiceKey
+import ai.nuphos.android.mexerica.voice.problemText
 import com.sun.net.httpserver.HttpServer
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -50,6 +53,11 @@ class LiveCallOptionsTest {
         ).forEach { (code, problem) -> assertEquals(code.toString(), problem, LiveCallProblem.of(code)) }
         assertEquals(LiveCallProblem.CallsLimited, LiveCallProblem.of(VoiceApi.Refused("voice_calls_limited", 429)))
         assertEquals(LiveCallProblem.ProviderUnreachable, LiveCallProblem.of(java.io.IOException("x")))
+    }
+
+    @Test fun aSampleThePhoneCannotPlayIsAFailureWithItsOwnText() {
+        assertEquals(LiveCallProblem.PreviewNotPlayed, LiveCallProblem.of(PreviewPlaybackFailed()))
+        assertEquals(R.string.mexerica_live_error_preview, problemText(LiveCallProblem.PreviewNotPlayed))
     }
 
     @Test fun theRoutesReadOnlyTheErrorCodeAndNeverAskForAProviderTheAppCannotUse() {

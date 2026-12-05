@@ -461,3 +461,65 @@ test('only live models are offered and the language tag is checked', () => {
   expect(callLanguage('pt-BR')).toBe('pt-BR')
   expect(callLanguage('x"; ignore')).toBe('en')
 })
+
+test('a socket that cannot be created asks the provider and marks the key only on a 401', async () => {
+  for (const [status, code, kept] of [
+    [401, 'voice_key_invalid', 'invalid'],
+    [403, 'voice_no_realtime_model', 'ok'],
+    [500, 'voice_provider_unreachable', 'ok'],
+    [200, 'voice_provider_unreachable', 'ok'],
+  ] as const) {
+    const { send, deps } = harness()
+
+    await send('PUT', '/keys/openai', { key: KEY })
+    deps.openProviderSocket = () => {
+      throw new Error('refused')
+    }
+    deps.upstream = () =>
+      Promise.resolve(status === 200 ? Response.json(MODELS) : new Response('', { status }))
+    const res = await send('POST', '/realtime/openai/preview', {
+      model: 'gpt-realtime',
+      voice: 'marin',
+    })
+
+    expect(await res.text()).toContain(code)
+    expect(deps.keys.values().next().value?.status).toBe(kept)
+  }
+})
+
+test('a voice sample that is not audio never reaches the person', async () => {
+  const sentinel = 'sentinel-provider-text'
+  const { send } = harness(() => Response.json({ note: sentinel }))
+
+  await send('PUT', '/keys/openai', { key: KEY })
+  const res = await send('POST', '/realtime/openai/preview', { voice: 'coral' })
+
+  const text = await res.text()
+
+  expect(res.status).toBe(503)
+  expect(text).toContain('voice_provider_unreachable')
+  expect(text).not.toContain(sentinel)
+})
+
+test('a null event on the live socket is skipped and the preview still plays', async () => {
+  const { send, deps } = harness()
+  const socket = fakeSocket((sent) =>
+    sent.type === 'response.create'
+      ? [
+          null as unknown as object,
+          { type: 'response.output_audio.delta', delta: Buffer.from([7, 8]).toString('base64') },
+          { type: 'response.done', response: { status: 'completed' } },
+        ]
+      : [],
+  )
+
+  deps.openProviderSocket = socket.open
+  await send('PUT', '/keys/openai', { key: KEY })
+  const res = await send('POST', '/realtime/openai/preview', {
+    model: 'gpt-realtime',
+    voice: 'cedar',
+  })
+
+  expect(res.status).toBe(200)
+  expect([...new Uint8Array(await res.arrayBuffer()).subarray(44)]).toEqual([7, 8])
+})

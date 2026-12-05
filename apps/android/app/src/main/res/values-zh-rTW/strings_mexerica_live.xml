@@ -10,6 +10,7 @@
     <string name="mexerica_live_error_no_model">你的帳戶沒有可用於即時通話的模型。</string>
     <string name="mexerica_live_error_not_available">此伺服器不支援即時通話。</string>
     <string name="mexerica_live_error_consent">請在設定中允許與 AI 分享後再通話。</string>
+    <string name="mexerica_live_error_preview">無法播放聲音試聽。</string>
     <string name="mexerica_live_error_failed">無法開始通話。請再試一次。</string>
     <string name="mexerica_live_title">即時</string>
     <string name="mexerica_live_help">透過通話與你的機器人交談。語音會把你的請求轉給機器人，並告訴你它的回答。</string>

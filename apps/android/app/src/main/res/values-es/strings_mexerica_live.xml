@@ -10,6 +10,7 @@
     <string name="mexerica_live_error_no_model">Tu cuenta no tiene un modelo para llamadas en vivo.</string>
     <string name="mexerica_live_error_not_available">Las llamadas en vivo no están disponibles en este servidor.</string>
     <string name="mexerica_live_error_consent">Permite compartir con IA en Ajustes para llamar.</string>
+    <string name="mexerica_live_error_preview">No se pudo reproducir la muestra de voz.</string>
     <string name="mexerica_live_error_failed">No se pudo iniciar la llamada. Inténtalo de nuevo.</string>
     <string name="mexerica_live_title">En vivo</string>
     <string name="mexerica_live_help">Habla con tu bot en una llamada. La voz lleva tus pedidos al bot y te cuenta sus respuestas.</string>

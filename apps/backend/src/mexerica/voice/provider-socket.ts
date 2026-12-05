@@ -73,8 +73,9 @@ export function providerSocketError(event: {
 
 /**
  * Opens the provider's live socket for one model with the person's key and waits until it is open.
- * The handshake hides the provider's HTTP answer: an error or close before `open` may be a key it
- * refused (401), a model it does not give (403) or the network, so it leaves the key in doubt.
+ * The handshake hides the provider's HTTP answer: an error, a close, a timeout or a throw before
+ * `open` may be a key it refused (401), a model it does not give (403) or the network, so it leaves
+ * the key in doubt.
  */
 export function connectProviderSocket(
   open: OpenProviderSocket,
@@ -96,14 +97,14 @@ export function connectProviderSocket(
       }
       reject(error)
     }
-    const timer = setTimeout(() => fail(providerFailed()), timeoutMs)
+    const timer = setTimeout(() => fail(doubtedFailure()), timeoutMs)
 
     try {
       socket = open(`wss://api.openai.com/v1/realtime?model=${encodeURIComponent(model)}`, {
         Authorization: `Bearer ${key}`,
       })
     } catch {
-      fail(providerFailed())
+      fail(doubtedFailure())
 
       return
     }

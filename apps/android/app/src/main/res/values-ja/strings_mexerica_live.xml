@@ -10,6 +10,7 @@
     <string name="mexerica_live_error_no_model">お使いのアカウントにはライブ通話用のモデルがありません。</string>
     <string name="mexerica_live_error_not_available">このサーバーではライブ通話を利用できません。</string>
     <string name="mexerica_live_error_consent">通話するには、設定で AI との共有を許可してください。</string>
+    <string name="mexerica_live_error_preview">音声のプレビューを再生できませんでした。</string>
     <string name="mexerica_live_error_failed">通話を開始できませんでした。もう一度お試しください。</string>
     <string name="mexerica_live_title">ライブ</string>
     <string name="mexerica_live_help">通話でBotと話せます。音声があなたの依頼をBotに伝え、その回答を教えてくれます。</string>

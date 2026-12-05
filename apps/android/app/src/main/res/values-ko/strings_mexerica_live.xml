@@ -10,6 +10,7 @@
     <string name="mexerica_live_error_no_model">내 계정에 실시간 통화용 모델이 없습니다.</string>
     <string name="mexerica_live_error_not_available">이 서버에서는 실시간 통화를 사용할 수 없습니다.</string>
     <string name="mexerica_live_error_consent">전화하려면 설정에서 AI 공유를 허용하세요.</string>
+    <string name="mexerica_live_error_preview">음성 미리 듣기를 재생할 수 없습니다.</string>
     <string name="mexerica_live_error_failed">통화를 시작할 수 없습니다. 다시 시도하세요.</string>
     <string name="mexerica_live_title">실시간</string>
     <string name="mexerica_live_help">통화로 봇과 이야기하세요. 음성이 요청을 봇에게 전하고 답을 알려 줍니다.</string>

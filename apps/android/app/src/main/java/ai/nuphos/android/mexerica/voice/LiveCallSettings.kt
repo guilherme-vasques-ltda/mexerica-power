@@ -38,6 +38,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /** Settings > Voice > Live: the provider, model and voice of calls with the Bot, saved per account. */
 @Composable
@@ -162,7 +163,7 @@ private suspend fun playFromMemory(audio: ByteArray) {
                 override fun close() {}
             })
             media.setOnCompletionListener { if (done.isActive) done.resume(Unit) }
-            media.setOnErrorListener { _, _, _ -> if (done.isActive) done.resume(Unit); true }
+            media.setOnErrorListener { _, _, _ -> if (done.isActive) done.resumeWithException(PreviewPlaybackFailed()); true }
             media.setOnPreparedListener { it.start() }
             media.prepareAsync()
         }

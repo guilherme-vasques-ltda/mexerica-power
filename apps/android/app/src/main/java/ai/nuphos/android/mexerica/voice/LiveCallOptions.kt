@@ -47,7 +47,7 @@ data class LiveCallOptions(
 /** Why live options or a preview could not be had, as the app says it; never what a provider said. */
 enum class LiveCallProblem {
     KeyMissing, KeyInvalid, ModelUnavailable, VoiceUnavailable, CallsLimited, ProviderLimited,
-    ProviderUnreachable, NoRealtimeModel, NotAvailable, ConsentRequired, Failed;
+    ProviderUnreachable, NoRealtimeModel, NotAvailable, ConsentRequired, PreviewNotPlayed, Failed;
 
     companion object {
         fun of(code: String?): LiveCallProblem = when (code) {
@@ -64,8 +64,12 @@ enum class LiveCallProblem {
             else -> Failed
         }
 
-        fun of(error: Throwable): LiveCallProblem =
-            (error as? VoiceApi.Refused)?.let { of(it.code) } ?: if (error is java.io.IOException) ProviderUnreachable else Failed
+        fun of(error: Throwable): LiveCallProblem = when (error) {
+            is VoiceApi.Refused -> of(error.code)
+            is PreviewPlaybackFailed -> PreviewNotPlayed
+            is java.io.IOException -> ProviderUnreachable
+            else -> Failed
+        }
     }
 }
 
@@ -80,5 +84,9 @@ internal fun problemText(problem: LiveCallProblem): Int = when (problem) {
     LiveCallProblem.NoRealtimeModel -> R.string.mexerica_live_error_no_model
     LiveCallProblem.NotAvailable -> R.string.mexerica_live_error_not_available
     LiveCallProblem.ConsentRequired -> R.string.mexerica_live_error_consent
+    LiveCallProblem.PreviewNotPlayed -> R.string.mexerica_live_error_preview
     LiveCallProblem.Failed -> R.string.mexerica_live_error_failed
 }
+
+/** The phone could not play a voice sample the server sent. */
+class PreviewPlaybackFailed : Exception("The voice sample could not be played")

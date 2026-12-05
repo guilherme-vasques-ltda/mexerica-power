@@ -81,7 +81,10 @@ export async function speakWithLiveModel(
       }
 
       try {
-        event = JSON.parse(data) as typeof event
+        const parsed: unknown = JSON.parse(data)
+
+        if (typeof parsed !== 'object' || parsed === null) return
+        event = parsed as typeof event
       } catch {
         return
       }

@@ -216,6 +216,10 @@ export async function previewVoice(
       ? unreachable()
       : refusal(response.status)
   }
+  if (!response.headers.get('content-type')?.toLowerCase().startsWith('audio/')) {
+    await response.body?.cancel().catch(() => undefined)
+    throw unreachable()
+  }
   const audio = await readCapped(response, PREVIEW_MAX_BYTES)
 
   if (audio.byteLength === 0) throw unreachable()

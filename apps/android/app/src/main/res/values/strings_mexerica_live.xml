@@ -10,6 +10,7 @@
     <string name="mexerica_live_error_no_model">Your account has no model for live calls.</string>
     <string name="mexerica_live_error_not_available">Live calls are not available on this server.</string>
     <string name="mexerica_live_error_consent">Allow AI sharing in Settings to make calls.</string>
+    <string name="mexerica_live_error_preview">Could not play the voice preview.</string>
     <string name="mexerica_live_error_failed">The call could not start. Try again.</string>
     <string name="mexerica_live_title">Live</string>
     <string name="mexerica_live_help">Talk to your Bot in a call. The voice takes your requests to the Bot and tells you its answers.</string>

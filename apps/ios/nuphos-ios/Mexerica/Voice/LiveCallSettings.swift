@@ -1,4 +1,3 @@
-import AVFoundation
 import SwiftUI
 
 /// Settings -> Voice -> Live calls: the provider, model and voice of a call with a Bot, saved on this phone
@@ -15,7 +14,8 @@ struct LiveCallSettingsSection: View {
     @State private var failure: String?
     @State private var loading = false
     @State private var previewing = false
-    @State private var player: AVAudioPlayer?
+    @State private var player = LivePreviewPlayer()
+    @State private var previewTask: Task<Void, Never>?
 
     private var userID: String? { session.user?.id }
 
@@ -66,7 +66,7 @@ struct LiveCallSettingsSection: View {
             }
             .listRowBackground(Theme.surface)
             .task(id: current) { await load(current) }
-            .onDisappear { player?.stop(); player = nil }
+            .onDisappear { stopPreview() }
         }
     }
 
@@ -92,18 +92,27 @@ struct LiveCallSettingsSection: View {
         guard let token = session.token, let voice = chosenVoice ?? options?.defaultVoice else { return }
         previewing = true
         failure = nil
-        Task {
-            defer { previewing = false }
+        previewTask?.cancel()
+        previewTask = Task {
+            defer { if !Task.isCancelled { previewing = false } }
             do {
                 let audio = try await LiveCallAPI.preview(provider: provider, model: model ?? options?.defaultModel, voice: voice, language: LiveCallAPI.language, token: token)
-                try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
-                try AVAudioSession.sharedInstance().setActive(true)
-                let player = try AVAudioPlayer(data: audio)
-                self.player = player
-                player.play()
+                guard !Task.isCancelled else { return }
+                if try await !player.play(audio), !Task.isCancelled {
+                    failure = String(localized: "Could not play the voice preview.")
+                }
             } catch {
+                guard !Task.isCancelled else { return }
                 failure = (error as? LiveCallRefusal)?.errorDescription ?? String(localized: "Could not play the voice preview.")
             }
         }
+    }
+
+    /// Leaving the screen cancels a sample still loading and stops one playing, so nothing plays after.
+    private func stopPreview() {
+        previewTask?.cancel()
+        previewTask = nil
+        player.stop()
+        previewing = false
     }
 }

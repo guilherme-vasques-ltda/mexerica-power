@@ -10,6 +10,7 @@
     <string name="mexerica_live_error_no_model">บัญชีของคุณไม่มีโมเดลสำหรับการโทรสด</string>
     <string name="mexerica_live_error_not_available">เซิร์ฟเวอร์นี้ไม่รองรับการโทรสด</string>
     <string name="mexerica_live_error_consent">อนุญาตการแชร์กับ AI ในการตั้งค่าเพื่อโทร</string>
+    <string name="mexerica_live_error_preview">เล่นตัวอย่างเสียงไม่ได้</string>
     <string name="mexerica_live_error_failed">เริ่มการโทรไม่ได้ ลองอีกครั้ง</string>
     <string name="mexerica_live_title">สด</string>
     <string name="mexerica_live_help">คุยกับบอตผ่านการโทร เสียงจะส่งคำขอของคุณไปให้บอตและบอกคำตอบให้คุณฟัง</string>

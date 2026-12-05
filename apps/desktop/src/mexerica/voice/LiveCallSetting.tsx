@@ -2,12 +2,14 @@ import { useQuery } from '@tanstack/react-query'
 import { Loader2, Volume2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
+import { parseAtlasError } from '../../api/errors'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 import { SubHeader } from '../../views/settings/shared'
 
+import { liveCallErrorText } from './live-call-errors'
 import { previewPlayer } from './preview-player'
 import { VOICE_PROVIDER_INFO } from './providers'
 import {
@@ -77,9 +79,9 @@ export function LiveCallSetting({
 
       await player.current?.play(audio, type)
     } catch (error) {
-      toast.apiError(t('Could not play the preview'), error, {
-        fallback: t('Something went wrong'),
-      })
+      const { code } = parseAtlasError(error)
+
+      toast.error(t('Could not play the preview'), code ? liveCallErrorText(code) : undefined)
     } finally {
       setPreviewing(false)
     }
