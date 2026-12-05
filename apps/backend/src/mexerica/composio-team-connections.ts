@@ -1,6 +1,7 @@
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { db } from '@/lib/db'
 
 import { COMPOSIO_NAME_PREFIX, composioConnections } from './composio-connections'
 import { inMembership, membershipIn, normalizeId, teamMembers } from './composio-departure-marks'
@@ -34,9 +35,32 @@ function usableIn(doc: TeamDoc, ownerUserId: string, row: Partial<TeamFields>) {
   return member.state === 'active' && authorizer.state === 'active' && inMembership(row, authorizer)
 }
 
+/**
+ * An administrator who asked to delete their account is out at once: the rows they authorized
+ * stop even while their removal, or the provider, still has to finish.
+ */
+async function withoutRemovedAuthorizers<T extends Partial<TeamFields>>(rows: T[]) {
+  const ids = [
+    ...new Set(rows.flatMap((row) => (row.authorizedBy ? [normalizeId(row.authorizedBy)] : []))),
+  ]
+
+  if (!ids.length) return rows
+  const removed = await db()
+    .collection<{ _id: string; removedAt?: Date }>('mexerica_composio_members')
+    .find({ _id: { $in: ids }, removedAt: { $exists: true } }, { projection: { _id: 1 } })
+    .toArray()
+  const gone = new Set(removed.map((member) => member._id))
+
+  return rows.filter((row) => !gone.has(normalizeId(row.authorizedBy ?? '')))
+}
+
 /** Read fresh on every call, the switch included: off never widens what a bot reaches. */
 export async function teamRowUsable(teamId: string, ownerUserId: string, row: Partial<TeamFields>) {
-  return teamConnectionsOn() && usableIn(await teamMembers(teamId), ownerUserId, row)
+  return (
+    teamConnectionsOn() &&
+    usableIn(await teamMembers(teamId), ownerUserId, row) &&
+    (await withoutRemovedAuthorizers([row])).length === 1
+  )
 }
 
 const listedRows = (teamId: string, userId: string) => ({
@@ -57,7 +81,7 @@ export async function listedTeamConnections(teamId: string, userId: string, tool
   if (!rows.length) return []
   const doc = await teamMembers(teamId)
 
-  return rows.filter((row) => usableIn(doc, userId, row))
+  return withoutRemovedAuthorizers(rows.filter((row) => usableIn(doc, userId, row)))
 }
 
 /** One team connection this member's bots may use now, or null. */

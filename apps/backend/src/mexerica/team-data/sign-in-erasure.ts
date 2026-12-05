@@ -5,7 +5,10 @@ import { db } from '@/lib/db'
 import { teams, users } from '@/lib/identity/shared'
 
 import { PLUGINS_BRAND_NAME } from '../brand'
+import { markMemberRemoved, withMemberRow } from '../composio-connection-slots'
 import { composioConnections, pendingConnections } from '../composio-connections'
+import { normalizeId } from '../composio-departure-marks'
+import { queueRevocation } from '../composio-revocation-queue'
 
 export const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 export const prefix = (value: string) => new RegExp(`^${escape(value)}`)
@@ -141,18 +144,19 @@ export const signInErasers = (
     await removeAll(userId)
     await revoked({ userId })
   },
+  sweep: closeRequestedDeletions,
 })
 
-/**
- * A team's departure marks, and the sign-in counter of each person in them whose account is gone:
- * deleting a team marks every member it ever had, even one whose own erasure was already final.
- */
 /** The team's own row next to its members', the lock its team connections take (MEP-96). */
 export const eraseTeamLock = (teamId: string) =>
   db()
     .collection<{ _id: string }>('mexerica_composio_members')
     .deleteOne({ _id: `team:${teamId.trim().toLowerCase()}` })
 
+/**
+ * A team's departure marks, and the sign-in counter of each person in them whose account is gone:
+ * deleting a team marks every member it ever had, even one whose own erasure was already final.
+ */
 export async function eraseDepartureMarks(teamId: string) {
   const marks = db().collection('mexerica_composio_departures')
   const named = (await marks.distinct('userId', { teamId: sameTeam(teamId) })).map(String)
@@ -207,4 +211,60 @@ export async function sweepErasedAccounts() {
     if (erased.length === 1000) await takeBack()
   }
   if (erased.length) await takeBack()
+}
+
+/**
+ * Closes the team connections a person authorized and takes them off every team list, with no
+ * call to the provider (MEP-96): in one transaction each row goes and its account is queued, so
+ * a provider that fails leaves no bot a way in and the queue revokes it later. Account deletion
+ * runs it when asked, and the erasure sweep again while the request is open.
+ */
+export async function closeAuthorizedBy(userId: string) {
+  const id = normalizeId(userId)
+  const authorized = { authorizedBy: id }
+  const ids = (
+    await composioConnections()
+      .find(authorized, { projection: { _id: 1 } })
+      .toArray()
+  ).map((row) => row._id.toHexString())
+  const listed = await composioConnections()
+    .find({ memberAllowList: id }, { projection: { _id: 1 } })
+    .toArray()
+  const queued: string[] = []
+
+  if (!ids.length && !listed.length) return queued
+  await withMemberRow(id, async (session) => {
+    queued.length = 0
+    for (const row of await composioConnections()
+      .find(authorized, { session, projection: { teamId: 1, composioAccountId: 1 } })
+      .toArray()) {
+      await queueRevocation(
+        row.composioAccountId,
+        { teamId: row.teamId, userId: id },
+        'account_deleted',
+        session,
+      )
+      await composioConnections().deleteOne({ _id: row._id }, { session })
+      queued.push(row.composioAccountId)
+    }
+    await composioConnections().updateMany(
+      { memberAllowList: id },
+      { $pull: { memberAllowList: id } },
+      { session },
+    )
+  })
+  // The names they gave in the team's space go by connection, as one removed by hand.
+  if (ids.length) await pullNames(ids)
+
+  return queued
+}
+
+/** Account deletions still open: what their first pass may not have closed is closed again. */
+export async function closeRequestedDeletions() {
+  for await (const { _id } of db()
+    .collection<{ _id: string }>('account_deletion_requests')
+    .find({ status: { $ne: 'completed' } }, { projection: { _id: 1 } })) {
+    await markMemberRemoved(_id)
+    await closeAuthorizedBy(_id)
+  }
 }

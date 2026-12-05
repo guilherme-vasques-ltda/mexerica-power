@@ -10,11 +10,12 @@ import { teams } from '@/lib/identity/shared'
 import { catalogConnectionKey, createCatalogActions } from './composio-actions'
 import { createComposioConnectionStore } from './composio-connection-flow'
 import { createComposioConnectionRoutes } from './composio-connection-routes'
+import { markMemberRemoved } from './composio-connection-slots'
 import { MAX_CONNECTIONS_PER_TEAM, composioConnections } from './composio-connections'
 import { departPair, reconcileDepartures } from './composio-departures'
 import { assertCurrentConnection } from './composio-google-migrated'
 import { revocations } from './composio-revocation-queue'
-import { teamRowUsable } from './composio-team-connections'
+import { listedTeamConnections, teamRowUsable } from './composio-team-connections'
 import { teamConnectionNameRoutes } from './connection-name-routes'
 import { managedConnections } from './connection-policy-routes'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
@@ -754,6 +755,71 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
 
     expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
     expect(new Set(deleted)).toEqual(new Set([accountId, other.accountId]))
+  })
+
+  test('an administrator deleting their account closes and queues first, the provider after', async () => {
+    config.byos.mexericaConnectionNames = true
+    const { id, accountId } = await teamConnection()
+
+    await listMembers(id, [member])
+    const named = new Hono<{ Variables: TeamAuthVariables }>()
+
+    named.onError(errorHandler)
+    named.use('*', async (c, next) => {
+      c.set('userId', admin)
+      c.set('teamId', team)
+      c.set('teamRole', 'ADMINISTRATOR')
+      await next()
+    })
+    named.route('/n', teamConnectionNameRoutes)
+    expect(
+      (await named.request('/n/composio-notion', json({ id, name: 'Ops', revision: 0 }, 'PATCH')))
+        .status,
+    ).toBe(204)
+    const names = db().collection('mexerica_connection_names')
+
+    expect(await names.countDocuments({ 'entries.id': id })).toBe(1)
+    let rowAtCall: number | undefined
+    let queuedAtCall: number | undefined
+
+    onAccountDelete = async () => {
+      rowAtCall ??= await composioConnections().countDocuments({ _id: new ObjectId(id) })
+      queuedAtCall ??= await revocations().countDocuments({ _id: accountId } as never)
+      throw new Error('provider down')
+    }
+    await store.removeAll(admin)
+
+    expect([rowAtCall, queuedAtCall]).toEqual([0, 1])
+    expect(await composioConnections().countDocuments({ _id: new ObjectId(id) })).toBe(0)
+    expect(await revocations().findOne({ _id: accountId } as never)).toEqual(
+      expect.objectContaining({ via: 'account_deleted', teamId: team, userId: admin }),
+    )
+    expect(await names.countDocuments({ 'entries.id': id })).toBe(0)
+  })
+
+  test('a deletion request whose first pass stopped is out at once and closed by the sweep', async () => {
+    const { id, accountId } = await teamConnection()
+    const requests = db().collection('account_deletion_requests')
+
+    await listMembers(id, [member])
+    const row = await composioConnections().findOne({ _id: new ObjectId(id) })
+
+    expect(await teamRowUsable(team, member, row!)).toBe(true)
+    // The request was saved and the member marked; closing the rows never ran.
+    await markMemberRemoved(admin)
+    expect(await teamRowUsable(team, member, row!)).toBe(false)
+    expect(await listedTeamConnections(team, member)).toEqual([])
+    await requests.insertOne({ _id: admin, status: 'requested' } as never)
+    try {
+      const entry = MEXERICA_TEAM_DATA.find((e) => e.collection === 'mexerica_composio_connections')
+
+      await entry!.sweep!(new Date(0))
+      expect(await composioConnections().countDocuments({ _id: new ObjectId(id) })).toBe(0)
+      expect(await revocations().countDocuments({ _id: accountId } as never)).toBe(1)
+      expect(deleted).toEqual([])
+    } finally {
+      await requests.deleteOne({ _id: admin } as never)
+    }
   })
 
   test('an erased team leaves no lock row of its own', async () => {

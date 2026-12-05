@@ -357,8 +357,11 @@ export function createComposioConnectionStore(
   }
 
   async function removeEverythingOf(userId: string) {
-    await removeAll(userId)
+    const queued = await removeAll(userId)
+
     await deleteSetupRequestsOf(userId)
+    // Already closed and queued: a provider that fails now leaves them to the queue.
+    if (queued.length) await revokeQueued(queued).catch(() => undefined)
   }
 
   return {
