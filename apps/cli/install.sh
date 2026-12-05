@@ -179,13 +179,14 @@ if [ "$private" = 1 ] || [ "${MEXERICA_INSTALL_ALIAS:-}" = 1 ] || [ ! -e "$DIR/n
   alias=1
 fi
 # One install at a time in a directory, so two updates that overlap cannot finish
-# in the wrong order. A lock left by an install killed ten minutes ago is taken over.
+# in the wrong order. The lock is never taken from another install: one that was
+# killed outright leaves it, and it is removed by hand.
 lock="$DIR/.mexerica-install.lock"
 tries=0
 until mkdir "$lock" 2>/dev/null; do
-  [ -z "$(find "$lock" -maxdepth 0 -mmin +10 2>/dev/null)" ] || rmdir "$lock" 2>/dev/null || true
   tries=$((tries + 1))
-  [ "$tries" -lt 120 ] || fail "another install into $DIR is still running ($lock)"
+  [ "$tries" -lt 120 ] || fail "another install into $DIR is still running.
+If none is, remove $lock and run this again."
   sleep 1
 done
 locked=$lock
@@ -195,9 +196,14 @@ locked=$lock
 # served again must not step it back. NUPHOS_VERSION alone asks for any version.
 current=
 if { [ -n "$from_latest" ] || [ "${MEXERICA_ONLY_NEWER:-}" = 1 ]; } && [ -f "$DIR/mexerica" ]; then
-  current=$("$DIR/mexerica" --version 2>/dev/null | awk '{ print $NF }') || current=
+  # A CLI here whose version cannot be read is not replaced by an update.
+  output=$("$DIR/mexerica" --version 2>/dev/null) ||
+    fail "could not read the version of $DIR/mexerica; set NUPHOS_VERSION=X.Y.Z to replace it"
+  current=$(printf '%s\n' "$output" | awk '{ print $NF }')
+  stable_version "$current" ||
+    fail "could not read the version of $DIR/mexerica; set NUPHOS_VERSION=X.Y.Z to replace it"
 fi
-if [ -n "$current" ] && stable_version "$current" && newer "$current" "$VERSION"; then
+if [ -n "$current" ] && newer "$current" "$VERSION"; then
   echo "Left mexerica $current as it was: it is newer than the published $VERSION."
 else
   staged=$(mktemp "$DIR/.mexerica.XXXXXX")
@@ -205,8 +211,8 @@ else
   # only once it runs here.
   cat "$cli" >"$staged"
   chmod 700 "$staged"
-  staged_version=$("$staged" --version 2>/dev/null | awk '{ print $NF }') ||
-    fail "the downloaded CLI does not run on this computer"
+  output=$("$staged" --version 2>/dev/null) || fail "the downloaded CLI does not run on this computer"
+  staged_version=$(printf '%s\n' "$output" | awk '{ print $NF }')
   [ "$staged_version" = "$VERSION" ] ||
     fail "the downloaded CLI is version ${staged_version:-unknown}, not $VERSION"
   mv -f "$staged" "$DIR/mexerica"
@@ -223,6 +229,9 @@ fi
 
 installed=$("$DIR/mexerica" --version) || fail "the installed CLI does not run"
 echo "Installed $installed"
+# The lock is released here: exec below replaces this shell, so its EXIT trap never runs.
+rmdir "$locked"
+locked=
 if [ -n "$JOIN" ]; then
   rm -rf "$tmp"
   NUPHOS_JOIN_TOKEN=$JOIN exec "$DIR/mexerica" agent

@@ -280,3 +280,24 @@ install "$home" NUPHOS_VERSION=0.0.1 NUPHOS_ARCHIVE="$work/release-mexerica/$ass
 wait
 [ ! -e "$home/.local/share/mexerica/bin/.mexerica-install.lock" ] || fail "install.sh left its lock"
 echo "ok: installs into one directory take turns"
+
+# A lock is never taken from another install; a CLI that exits with an error after
+# printing its version replaces nothing; and a join leaves no lock behind.
+home=$(mktemp -d "$work/home.XXXXXX")
+bin="$home/.local/share/mexerica/bin"
+install "$home" NUPHOS_VERSION=0.0.1 NUPHOS_ARCHIVE="$work/release-mexerica/$asset" ||
+  fail "install.sh did not install a local archive: $(cat "$work/out")"
+printf '#!/bin/sh\necho "mexerica 0.0.2"\nexit 4\n' >"$work/src-old/mexerica"
+tar -czf "$work/failing.tar.gz" -C "$work/src-old" mexerica
+install "$home" NUPHOS_VERSION=0.0.2 NUPHOS_ARCHIVE="$work/failing.tar.gz" &&
+  fail "install.sh installed a CLI that fails after printing its version"
+[ "$("$bin/mexerica")" = "mexerica 0.0.1" ] || fail "a failing CLI replaced the working one"
+printf '#!/bin/sh\ncase "$1" in --version) echo "mexerica 0.0.3";; agent) echo "joined $NUPHOS_JOIN_TOKEN";; esac\n' \
+  >"$work/src-old/mexerica"
+tar -czf "$work/join.tar.gz" -C "$work/src-old" mexerica
+install "$home" NUPHOS_VERSION=0.0.3 NUPHOS_ARCHIVE="$work/join.tar.gz" NUPHOS_JOIN_TOKEN=t0k ||
+  fail "install.sh did not join: $(cat "$work/out")"
+grep -q "joined t0k" "$work/out" || fail "the join did not run: $(cat "$work/out")"
+[ ! -e "$bin/.mexerica-install.lock" ] || fail "a join left the install lock behind"
+echo "ok: a CLI failing after its version replaces nothing, and a join leaves no lock"
+
