@@ -9,6 +9,9 @@ import java.nio.charset.StandardCharsets
 /** The Mexerica Plugins card a question asks for: a service slug from the search, or none. */
 data class ChatConnectAsk(val service: String? = null)
 
+/** What the question shows while and after the card is decided. */
+enum class ChatConnectDisplay { Loading, Plain, Card }
+
 /** What `/composio-catalog/capabilities` announces; all off on an older server. */
 data class CatalogCapabilities(
     val catalog: Boolean = false,
@@ -109,6 +112,17 @@ object ChatConnectContract {
             personalKeys = personalKeys,
             braveQuery = "brave_search" in personalKeys && json["composioBraveQuery"]?.boolValue == true,
         )
+    }
+
+    /**
+     * iOS's `MexericaChatConnect.display`: a question that asks for a service's card shows loading, never
+     * the plain answers, until it is known whether the card is drawn ([decided] true) or the plain question
+     * stays ([decided] false); [decided] null is not known yet. Any other question is plain at once.
+     */
+    fun display(category: String?, mexericaConnect: JsonValue?, decided: Boolean?): ChatConnectDisplay = when (decided) {
+        true -> ChatConnectDisplay.Card
+        false -> ChatConnectDisplay.Plain
+        null -> if (parseCard(category, mexericaConnect)?.service != null) ChatConnectDisplay.Loading else ChatConnectDisplay.Plain
     }
 
     fun ready(capabilities: CatalogCapabilities?): Boolean = (capabilities?.chatConnect ?: 0) >= VERSION

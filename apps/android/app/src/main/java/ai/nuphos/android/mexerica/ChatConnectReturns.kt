@@ -66,12 +66,16 @@ object ChatConnectReturns {
         return cards.getOrPut(key) { ChatConnectProgress(key) }.also { it.touchedAt = now }
     }
 
-    /** A new sign-in for this card: any earlier one of the card no longer finishes it. */
+    /**
+     * A new sign-in for this card: any earlier one of the card no longer finishes it. The card is kept
+     * again, so a card still shown after it was dropped for being idle gets its return.
+     */
     @Synchronized
     fun begin(progress: ChatConnectProgress, state: String, now: Long = System.currentTimeMillis()) {
         progress.flow = state
         progress.flowStartedAt = now
         progress.touchedAt = now
+        cards[progress.key] = progress
         progress.returned = null
     }
 

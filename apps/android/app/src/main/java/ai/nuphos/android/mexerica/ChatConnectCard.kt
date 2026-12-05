@@ -11,15 +11,18 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.LocalActivity
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -72,7 +75,10 @@ private object ChatConnectCapabilities {
     }
 }
 
-private val gates = mutableMapOf<String, ChatConnectGate>()
+/** A decided question: its card, or null when the plain question stays. */
+private class ChatConnectDecided(val gate: ChatConnectGate?)
+
+private val gates = mutableMapOf<String, ChatConnectDecided>()
 
 /** What the cards keep belongs to the signed-in account: signing out, or in as someone else, drops it. */
 private object ChatConnectSession {
@@ -97,7 +103,8 @@ private fun AuthSession.signedInId() = (state as? AuthSession.State.SignedIn)?.u
  * Draws the Mexerica Plugins card in place of [question] and answers true when the open request is one
  * (`preference` with `mexericaConnect`, as the server keeps it), the server answers it (version 2), the
  * service starts on the plain sign-in and is in the catalog, and the conversation is this team's. Any other
- * case, or until all of that is known, answers false: the plain question an older app draws stays.
+ * case answers false: the plain question an older app draws stays. Until that is known, a question that
+ * asks for a card shows loading, so none of its plain answers can be picked meanwhile.
  */
 @Composable
 internal fun mexericaChatConnectCard(question: BotQuestion): Boolean {
@@ -108,15 +115,20 @@ internal fun mexericaChatConnectCard(question: BotQuestion): Boolean {
     ChatConnectSession.account(auth.signedInId() ?: return false)
     val teamId = LocalAgentStore.current.selectedTeam?.id ?: return false
     val key = "$teamId|${question.id}"
-    val gate by produceState(gates[key], key, token) {
+    val decided by produceState(gates[key], key, token) {
         if (value != null) return@produceState
-        value = try {
+        value = ChatConnectDecided(try {
             loadGate(ChatConnectApi(token), "$teamId|${token.hashCode()}", teamId, question)
-        } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
+        } catch (e: CancellationException) { throw e } catch (_: Exception) { null })
         value?.let { gates[key] = it }
     }
-    val ready = gate ?: return false
-    ChatConnectCard(question, ready, ChatConnectApi(token))
+    val display = ChatConnectContract.display(question.request.category, question.request.mexericaConnect, decided?.let { it.gate != null })
+    when (display) {
+        ChatConnectDisplay.Plain -> return false
+        ChatConnectDisplay.Loading -> Box(Modifier.fillMaxWidth().padding(vertical = 12.dp).testTag("mexerica-chat-connect-loading"),
+            contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(24.dp)) }
+        ChatConnectDisplay.Card -> ChatConnectCard(question, decided!!.gate!!, ChatConnectApi(token))
+    }
     return true
 }
 
