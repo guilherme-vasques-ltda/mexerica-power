@@ -1,6 +1,11 @@
+import { INVALID_SPAN_CONTEXT, trace } from '@opentelemetry/api'
 import { expect, test } from 'bun:test'
+import { Hono } from 'hono'
 
 import { sanitizeProperties } from '@/lib/observability-sanitize'
+import { otelHono } from '@/otel/hono'
+
+import type { Attributes, Span, Tracer } from '@opentelemetry/api'
 
 import { maskStorageTickets } from './ticket-mask'
 
@@ -18,6 +23,46 @@ test('a storage ticket never reaches a log line, in the path or in any other tex
 
   expect(JSON.stringify(logged)).not.toContain(ticket)
   expect(logged.path).toBe('/mexerica-storage/objects/[ticket]')
+})
+
+test('a trace keeps no storage ticket, in the span name or in its path', async () => {
+  const seen: { name: string; attributes?: Attributes }[] = []
+  const span = {
+    setAttribute: () => span,
+    setAttributes: () => span,
+    addEvent: () => span,
+    setStatus: () => span,
+    recordException: () => undefined,
+    updateName: (name: string) => {
+      seen.push({ name })
+
+      return span
+    },
+    end: () => undefined,
+    isRecording: () => true,
+    spanContext: () => INVALID_SPAN_CONTEXT,
+  } as unknown as Span
+  const tracer = {
+    startSpan: (name: string, options?: { attributes?: Attributes }) => {
+      seen.push({ name, attributes: options?.attributes })
+
+      return span
+    },
+  } as unknown as Tracer
+
+  trace.disable()
+  trace.setGlobalTracerProvider({ getTracer: () => tracer })
+  try {
+    const app = new Hono()
+      .use('*', otelHono())
+      .get('/mexerica-storage/objects/:ticket', (c) => c.text('ok'))
+
+    await app.request(`/mexerica-storage/objects/${ticket}`)
+  } finally {
+    trace.disable()
+  }
+  expect(seen[0]?.attributes?.['url.path']).toBe('/mexerica-storage/objects/[ticket]')
+  expect(JSON.stringify(seen)).not.toContain(ticket)
 })
 
 test('other paths are left as they are', () => {

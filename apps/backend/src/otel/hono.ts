@@ -21,6 +21,7 @@ import {
 
 import { getTracer, cleanAttrs } from '@/otel/api'
 import { metricsRegistry } from '@/otel/metrics'
+import { maskStorageTickets } from '@/mexerica/bot-storage/ticket-mask'
 
 import type { MiddlewareHandler } from 'hono'
 
@@ -95,14 +96,15 @@ export const otelHono = (): MiddlewareHandler => {
     // We don't know the route pattern until Hono has matched — start with the
     // raw path and rename later. This is the recommended pattern for low-
     // cardinality `http.route` attributes.
-    const initialName = `${method} ${url?.pathname ?? c.req.path}`
+    const path = maskStorageTickets(url?.pathname ?? c.req.path)
+    const initialName = `${method} ${path}`
     const span = tracer.startSpan(
       initialName,
       {
         kind: SpanKind.SERVER,
         attributes: cleanAttrs({
           [ATTR_HTTP_REQUEST_METHOD]: method,
-          [ATTR_URL_PATH]: url?.pathname ?? c.req.path,
+          [ATTR_URL_PATH]: path,
           [ATTR_URL_QUERY]: redactedQuery(url),
           [ATTR_URL_SCHEME]: url?.protocol?.replace(':', '') ?? undefined,
           [ATTR_USER_AGENT_ORIGINAL]: userAgent,

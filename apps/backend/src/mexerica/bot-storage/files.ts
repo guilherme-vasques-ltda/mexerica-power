@@ -169,7 +169,7 @@ export function publicFile(file: StorageFile) {
     name: file.name,
     size: file.size,
     contentType: file.contentType,
-    state: file.state === 'uploading' ? 'pending' : file.state,
+    state: file.state === 'uploading' || file.state === 'discarding' ? 'pending' : file.state,
     ...(file.sha256 ? { sha256: file.sha256 } : {}),
     origin: file.origin.kind,
     createdAt: file.createdAt.toISOString(),
@@ -280,7 +280,7 @@ export async function addUsage(userId: string, bytes: number, at: Date) {
 export async function fileInSpace(space: StorageSpace, fileId: string): Promise<StorageFile> {
   const file = await storageFiles().findOne({ _id: fileId, spaceId: space._id })
 
-  if (!file || file.state === 'pending' || file.state === 'uploading')
+  if (!file || (file.state !== 'ready' && file.state !== 'unavailable'))
     throw new BotStorageError(404, 'not_found', 'File not found')
 
   return file
