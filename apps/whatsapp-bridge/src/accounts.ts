@@ -1,0 +1,381 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright 2026 Guilherme Vasques Ltda. Part of the Mexerica WhatsApp bridge (see ../LICENSE).
+
+import {
+  isAccountId,
+  isJid,
+  MAX_TEXT_LENGTH,
+  ProtocolError,
+  type AccountState,
+  type IncomingMessage,
+} from './protocol'
+import type { SessionKeys } from './session'
+
+/** The part of a WhatsApp Web socket the bridge drives; the real one comes from `whatsapp.ts`. */
+export type SocketLike = {
+  ev: { on(event: string, listener: (payload: any) => void): void }
+  requestPairingCode(phone: string): Promise<string>
+  logout(): Promise<void>
+  end(error: Error | undefined): void | Promise<void>
+  sendMessage(jid: string, content: { text: string }, options?: { quoted?: unknown }): Promise<any>
+}
+
+export type Connect = (account: string, keys: SessionKeys) => Promise<SocketLike>
+
+export type Emit = (event: string, payload: unknown) => void
+
+const LOGGED_OUT = 401
+const REPLACED = 440
+const RESTART_REQUIRED = 515
+const MAX_BACKOFF_MS = 60_000
+const PAIRING_READY_MS = 20_000
+
+type Account = {
+  id: string
+  socket?: SocketLike
+  state: AccountState
+  stopped: boolean
+  attempts: number
+  timer?: ReturnType<typeof setTimeout>
+  awaitingQr: Array<() => void>
+  qrReady: boolean
+  registered: boolean
+}
+
+function statusCode(update: any): number | undefined {
+  const code = update?.lastDisconnect?.error?.output?.statusCode
+
+  return typeof code === 'number' ? code : undefined
+}
+
+function toSeconds(value: unknown): number {
+  if (typeof value === 'number') return value
+  if (value && typeof (value as { toNumber?: unknown }).toNumber === 'function') {
+    return (value as { toNumber(): number }).toNumber()
+  }
+
+  return Math.floor(Date.now() / 1000)
+}
+
+function unwrap(message: any): any {
+  let content = message
+
+  for (let depth = 0; depth < 4 && content; depth++) {
+    const inner =
+      content.ephemeralMessage?.message ??
+      content.viewOnceMessage?.message ??
+      content.viewOnceMessageV2?.message ??
+      content.documentWithCaptionMessage?.message ??
+      content.editedMessage?.message
+
+    if (!inner) break
+    content = inner
+  }
+
+  return content
+}
+
+/** Maps a WhatsApp Web message to what the server needs; status updates are dropped. */
+export function toIncoming(account: string, message: any): IncomingMessage | undefined {
+  const key = message?.key
+  const chat = key?.remoteJid
+
+  if (typeof chat !== 'string' || typeof key?.id !== 'string') return undefined
+  if (chat === 'status@broadcast' || chat.endsWith('@broadcast') || chat.endsWith('@newsletter')) {
+    return undefined
+  }
+  const content = unwrap(message.message)
+
+  if (!content || content.protocolMessage || content.reactionMessage) return undefined
+  const text: unknown = content.conversation ?? content.extendedTextMessage?.text
+  const group = chat.endsWith('@g.us')
+  const sender = group ? key.participant : chat
+
+  return {
+    account,
+    id: key.id,
+    chat,
+    sender: typeof sender === 'string' ? sender : chat,
+    fromMe: key.fromMe === true,
+    group,
+    ...(typeof message.pushName === 'string' ? { pushName: message.pushName } : {}),
+    ...(typeof text === 'string' ? { kind: 'text' as const, text } : { kind: 'other' as const }),
+    timestamp: toSeconds(message.messageTimestamp),
+  }
+}
+
+/** Every WhatsApp number the server asked the bridge to hold, one socket each. */
+export class Accounts {
+  private readonly accounts = new Map<string, Account>()
+  /** Numbers unlinked by the phone whose session the server has not yet confirmed deleted. */
+  private readonly pendingClear = new Set<string>()
+
+  constructor(
+    private readonly connect: Connect,
+    private readonly keysFor: (account: string) => SessionKeys,
+    private readonly emit: Emit,
+  ) {}
+
+  async start(id: unknown): Promise<{ state: AccountState }> {
+    if (!isAccountId(id)) throw new ProtocolError('bad_request', 'invalid account')
+    const existing = this.accounts.get(id)
+
+    if (existing && !existing.stopped) return { state: existing.state }
+    const account: Account = {
+      id,
+      state: 'connecting',
+      stopped: false,
+      attempts: 0,
+      awaitingQr: [],
+      qrReady: false,
+      registered: false,
+    }
+
+    this.accounts.set(id, account)
+    try {
+      if (this.pendingClear.has(id)) {
+        await this.keysFor(id).clear()
+        this.pendingClear.delete(id)
+      }
+      await this.open(account)
+    } catch (error) {
+      this.halt(account)
+      if (this.accounts.get(id) === account) this.accounts.delete(id)
+      throw error
+    }
+
+    return { state: account.state }
+  }
+
+  async pairingCode(id: unknown, phone: unknown): Promise<{ code: string }> {
+    const account = this.running(id)
+
+    if (typeof phone !== 'string' || !/^\d{8,15}$/.test(phone)) {
+      throw new ProtocolError('bad_request', 'invalid phone number')
+    }
+    if (account.registered) throw new ProtocolError('already_paired', 'account is already paired')
+    await this.waitForQr(account)
+    const socket = account.socket
+
+    if (!socket) throw new ProtocolError('not_connected', 'account is not connected')
+
+    return { code: await socket.requestPairingCode(phone) }
+  }
+
+  async stop(id: unknown): Promise<void> {
+    if (!isAccountId(id)) throw new ProtocolError('bad_request', 'invalid account')
+    const account = this.accounts.get(id)
+
+    if (!account) return
+    this.halt(account)
+    this.accounts.delete(id)
+    await account.socket?.end(undefined)
+  }
+
+  /**
+   * Unlinks the device from the phone, then forgets the session on the server. Only an open
+   * connection can ask WhatsApp to unlink; otherwise the session stays and the caller may retry.
+   * Once unlinked, the session is forgotten the same way as a revoked one: retried until the
+   * server confirms, and a start of the same number waits for it. `cleared` says whether the
+   * server already confirmed; when it did not, the server must delete the session itself.
+   */
+  async logout(id: unknown): Promise<{ cleared: boolean }> {
+    const account = this.running(id)
+    const socket = account.socket
+
+    if (account.state !== 'open' || !socket) {
+      throw new ProtocolError('not_connected', 'account is not connected')
+    }
+    await socket.logout()
+    this.halt(account)
+    this.accounts.delete(account.id)
+    account.socket = undefined
+    this.pendingClear.add(account.id)
+    await socket.end(undefined)
+    const cleared = await this.clearRevoked(account.id)
+
+    this.setState(account, 'logged-out')
+
+    return { cleared }
+  }
+
+  async send(params: unknown): Promise<{ id: string }> {
+    const { account: id, to, text, quote } = (params ?? {}) as Record<string, unknown>
+    const account = this.running(id)
+
+    if (!isJid(to)) throw new ProtocolError('bad_request', 'invalid recipient')
+    if (typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT_LENGTH) {
+      throw new ProtocolError('bad_request', 'invalid text')
+    }
+    if (account.state !== 'open' || !account.socket) {
+      throw new ProtocolError('not_connected', 'account is not connected')
+    }
+    const quoted = quoteOf(to, quote)
+    const sent = await account.socket.sendMessage(to, { text }, quoted ? { quoted } : undefined)
+    const sentId = sent?.key?.id
+
+    if (typeof sentId !== 'string') throw new ProtocolError('send_unconfirmed', 'no message id')
+
+    return { id: sentId }
+  }
+
+  list(): Array<{ account: string; state: AccountState }> {
+    return [...this.accounts.values()].map((account) => ({
+      account: account.id,
+      state: account.state,
+    }))
+  }
+
+  /** The server went away: drop every socket without unlinking any device. */
+  async stopAll(): Promise<void> {
+    await Promise.all([...this.accounts.keys()].map((id) => this.stop(id)))
+  }
+
+  private running(id: unknown): Account {
+    if (!isAccountId(id)) throw new ProtocolError('bad_request', 'invalid account')
+    const account = this.accounts.get(id)
+
+    if (!account || account.stopped) throw new ProtocolError('not_started', 'account not started')
+
+    return account
+  }
+
+  private halt(account: Account): void {
+    account.stopped = true
+    if (account.timer) clearTimeout(account.timer)
+    for (const resolve of account.awaitingQr.splice(0)) resolve()
+  }
+
+  private waitForQr(account: Account): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        account.awaitingQr = account.awaitingQr.filter((entry) => entry !== done)
+        reject(new ProtocolError('not_ready', 'connection not ready for pairing'))
+      }, PAIRING_READY_MS)
+      const done = () => {
+        clearTimeout(timer)
+        resolve()
+      }
+
+      if (account.qrReady && account.socket) done()
+      else account.awaitingQr.push(done)
+    })
+  }
+
+  private async open(account: Account): Promise<void> {
+    const keys = this.keysFor(account.id)
+    const socket = await this.connect(account.id, keys)
+
+    if (account.stopped) {
+      await socket.end(undefined)
+
+      return
+    }
+    account.socket = socket
+    account.qrReady = false
+    account.registered = keys.registered()
+    socket.ev.on('connection.update', (update) => this.onConnection(account, socket, update))
+    socket.ev.on('messages.upsert', (upsert) => {
+      if (account.socket !== socket || upsert?.type !== 'notify') return
+      for (const message of upsert.messages ?? []) {
+        const incoming = toIncoming(account.id, message)
+
+        if (incoming) this.emit('message.received', incoming)
+      }
+    })
+  }
+
+  private onConnection(account: Account, socket: SocketLike, update: any): void {
+    if (account.socket !== socket || account.stopped) return
+    if (typeof update?.qr === 'string') {
+      account.qrReady = true
+      this.emit('account.qr', { account: account.id, qr: update.qr })
+      for (const resolve of account.awaitingQr.splice(0)) resolve()
+    }
+    if (update?.connection === 'open') {
+      account.attempts = 0
+      account.registered = true
+      this.setState(account, 'open')
+    }
+    if (update?.connection !== 'close') return
+    const code = statusCode(update)
+
+    account.socket = undefined
+    if (code === LOGGED_OUT) {
+      this.halt(account)
+      this.accounts.delete(account.id)
+      this.pendingClear.add(account.id)
+      void this.clearRevoked(account.id)
+      this.setState(account, 'logged-out', code)
+
+      return
+    }
+    if (code === REPLACED) {
+      this.halt(account)
+      this.accounts.delete(account.id)
+      this.setState(account, 'closed', code)
+
+      return
+    }
+    this.setState(account, 'connecting', code)
+    this.reconnect(account, code === RESTART_REQUIRED)
+  }
+
+  /** Deletes a revoked session, retrying until the server confirms; a start waits for it. */
+  private async clearRevoked(id: string, attempt = 0): Promise<boolean> {
+    if (!this.pendingClear.has(id)) return true
+    try {
+      await this.keysFor(id).clear()
+      this.pendingClear.delete(id)
+
+      return true
+    } catch {
+      const delay = Math.min(MAX_BACKOFF_MS, 1000 * 2 ** attempt)
+
+      setTimeout(() => void this.clearRevoked(id, attempt + 1), delay)
+
+      return false
+    }
+  }
+
+  /** Reopens with a growing wait; a failed reopen (the server's vault, the network) waits longer. */
+  private reconnect(account: Account, now: boolean): void {
+    const attempt = account.attempts + 1
+    const delay = now ? 0 : Math.min(MAX_BACKOFF_MS, 1000 * 2 ** (attempt - 1))
+
+    account.attempts = attempt
+    account.timer = setTimeout(() => {
+      account.timer = undefined
+      if (account.stopped) return
+      this.open(account).catch(() => {
+        if (!account.stopped) this.reconnect(account, false)
+      })
+    }, delay)
+  }
+
+  private setState(account: Account, state: AccountState, reason?: number): void {
+    account.state = state
+    this.emit('account.state', {
+      account: account.id,
+      state,
+      ...(reason === undefined ? {} : { reason }),
+    })
+  }
+}
+
+function quoteOf(to: string, quote: unknown): unknown {
+  if (!quote || typeof quote !== 'object') return undefined
+  const { id, fromMe, participant, text } = quote as Record<string, unknown>
+
+  if (typeof id !== 'string' || !/^[A-Za-z0-9]{1,64}$/.test(id)) {
+    throw new ProtocolError('bad_request', 'invalid quote')
+  }
+  if (participant !== undefined && !isJid(participant)) {
+    throw new ProtocolError('bad_request', 'invalid quote')
+  }
+
+  return {
+    key: { remoteJid: to, id, fromMe: fromMe === true, ...(participant ? { participant } : {}) },
+    message: { conversation: typeof text === 'string' ? text.slice(0, MAX_TEXT_LENGTH) : '' },
+  }
+}

@@ -1,0 +1,25 @@
+import { bool, optional } from './env'
+
+/**
+ * Mexerica WhatsApp by bot. Off until the area is tested for real. The WhatsApp Web client runs
+ * in the separate bridge process (apps/whatsapp-bridge, GPL-3.0); this server reaches it over a
+ * local socket and keeps the sealed sessions.
+ */
+export type MexericaWhatsappSettings = {
+  enabled: boolean
+  bridgeUrl: string
+  bridgeToken: string | undefined
+  sessionKey: string | undefined
+  sessionKeyPrevious: string | undefined
+}
+
+export function mexericaWhatsappConfig(): MexericaWhatsappSettings {
+  return {
+    enabled: bool('MEXERICA_WHATSAPP', false),
+    bridgeUrl:
+      optional('MEXERICA_WHATSAPP_BRIDGE_URL') ?? 'unix:/run/mexerica-whatsapp/bridge.sock',
+    bridgeToken: optional('MEXERICA_WHATSAPP_BRIDGE_TOKEN'),
+    sessionKey: optional('MEXERICA_WHATSAPP_SESSION_KEY'),
+    sessionKeyPrevious: optional('MEXERICA_WHATSAPP_SESSION_KEY_PREVIOUS'),
+  }
+}
