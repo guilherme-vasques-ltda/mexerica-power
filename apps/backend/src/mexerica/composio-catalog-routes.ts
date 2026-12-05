@@ -5,6 +5,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 import { requireAuth } from '@/middleware/auth/core'
 
+import { chatConnectAvailable } from './chat-connect'
 import { catalogQuery, createComposioCatalog, toolkitSlug } from './composio-catalog'
 import { composioConnectionCallbackUrl } from './composio-connections'
 import { configuredPersonalKeyToolkits } from './composio-personal-key'
@@ -25,6 +26,7 @@ export function createComposioCatalogRoutes(
     mexericaComposioCatalog: boolean
     mexericaComposioProjectConnectors?: boolean
     mexericaComposioBraveQuery?: boolean
+    mexericaChatConnect?: boolean
     mexericaComposioPersonalKeyConfigs?: PersonalKeyConfigs
     mexericaMcpContext7Query?: boolean
     mexericaMcpFirecrawlQuery?: boolean
@@ -66,6 +68,7 @@ export function createComposioCatalogRoutes(
             ...(flags.mexericaComposioBraveQuery && personalKey.includes('brave_search')
               ? { composioBraveQuery: true }
               : {}),
+            ...(connections && chatConnectAvailable(flags) ? { chatConnect: 2 } : {}),
           }
         : {}),
       ...(mcpQueryProfiles.length ? { mcpQueryProfiles } : {}),

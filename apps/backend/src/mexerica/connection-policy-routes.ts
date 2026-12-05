@@ -12,6 +12,9 @@ import { zv } from '@/lib/validate'
 import { requireAuth } from '@/middleware/auth/core'
 import { personalCredentials } from '@/models'
 
+import { chatConnectAvailable } from './chat-connect'
+import { answerChatConnect, chatAnswerBody, defaultChatAnswerDeps } from './chat-connect-answer'
+import { chatConnectPublisher } from './chat-connect-publisher'
 import { catalogConnectionKey } from './composio-action-parts'
 import { namedViews } from './composio-connection-routes'
 import { composioConnections } from './composio-connections'
@@ -27,6 +30,7 @@ import { gmailDisplayNames, gmailGenericEnabled } from './gmail-generic'
 import { migrateGmailBotOf } from './gmail-migration'
 import { queryServerBoundary } from './mcp-query-profile'
 
+import type { ChatAnswerDeps } from './chat-connect-answer'
 import type { ConnectionEffect, ConnectionPolicyMode, ConnectionReach } from './connection-policy'
 import type { ConnectionPolicyStore } from './connection-policy-store'
 import type { AuthVariables } from '@/middleware/auth'
@@ -42,6 +46,8 @@ export type ManagedConnection = {
   /** Whether the server classifies this connection's actions, so categories apply. */
   classified?: boolean
   readOnly?: boolean
+  /** False while a catalog connection waits to be reconnected. */
+  active?: boolean
 }
 
 export type ConnectionPolicyDeps = {
@@ -53,6 +59,9 @@ export type ConnectionPolicyDeps = {
   managedConnections(userId: string, teamId: string, role: string): Promise<ManagedConnection[]>
   /** Brings older per bot choices over before this bot's permissions are read or saved. */
   prepareBot?(userId: string, teamId: string, botId: string): Promise<void>
+  /** How a Mexerica Plugins card's answer reads the conversation and answers it; none, no answers. */
+  chatAnswer?: Pick<ChatAnswerDeps, 'conversation' | 'botOf' | 'publish'>
+  chatConnect?: () => boolean
 }
 
 const objectId = z.string().regex(/^[0-9a-f]{24}$/u)
@@ -103,6 +112,7 @@ export async function managedConnections(
       account: row.identity,
       reach: 'dispatch',
       classified: true,
+      active: row.status === 'active',
     })),
     ...servers.flatMap((server): ManagedConnection[] => {
       const boundary = queryServerBoundary(server)
@@ -132,6 +142,20 @@ export const defaultConnectionPolicyDeps: ConnectionPolicyDeps = {
     isLiveBotOf(await getConversation(botId, userId, teamId), userId, teamId),
   managedConnections,
   prepareBot: migrateGmailBotOf,
+  chatAnswer: {
+    ...defaultChatAnswerDeps,
+    publish: async (args) => {
+      const publish = chatConnectPublisher()
+
+      if (!publish)
+        throw new AppError(
+          404,
+          'chat_connect_disabled',
+          'Connecting from the chat is not available',
+        )
+      await publish(args)
+    },
+  },
 }
 
 type PolicyView = {
@@ -163,6 +187,33 @@ export function createConnectionPolicyRoutes(
   app.use('*', requireAuth, requireSession)
 
   app.get('/capabilities', (c) => c.json({ connectionPolicies: 1 }))
+
+  // The answer the app sends to a Mexerica Plugins card once it connected, named and enabled it.
+  app.post('/:teamId/chat-answer', zv('json', chatAnswerBody), async (c) => {
+    const chatAnswer = deps.chatAnswer
+
+    if (!chatAnswer || !(deps.chatConnect ?? chatConnectAvailable)()) {
+      throw new AppError(404, 'chat_connect_disabled', 'Connecting from the chat is not available')
+    }
+    const teamId = c.req.param('teamId')
+    const userId = c.get('userId')
+    const role = objectId.safeParse(teamId).success ? await deps.role(userId, teamId) : null
+
+    if (!role) throw new AppError(404, 'not_found', 'Conversation not found')
+
+    return c.json(
+      await answerChatConnect(
+        { ...c.req.valid('json'), userId, teamId, role },
+        {
+          ...chatAnswer,
+          managedConnections: (user, team, teamRole) =>
+            deps.managedConnections(user, team, teamRole),
+          ownBot: (user, team, bot) => deps.ownBot(user, team, bot),
+          store: deps.store,
+        },
+      ),
+    )
+  })
 
   app.use('/:teamId/bots/:botId/*', async (c, next) => {
     const { teamId, botId } = c.req.param()

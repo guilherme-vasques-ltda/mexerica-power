@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import './agent/routes-chat'
 import './agent/routes-chat-post'
 import './agent/routes-memories'
@@ -21,6 +22,8 @@ import './agent/routes-auto-mode'
 import './agent/routes-devices'
 import './agent/routes-device-runtime'
 
+import { createMessageQueueRoutes } from '@/mexerica/message-queue-routes'
+
 import { agent } from './agent/router'
 import { channelRoutes } from './agent/routes-channels'
 import { conversationParticipantsRoutes } from './agent/routes-conversation-participants'
@@ -33,6 +36,7 @@ agent.route('/', sessionConfigRoutes)
 agent.route('/', createDeviceShareRoutes())
 agent.route('/', createDeviceAccessAuditRoutes())
 agent.route('/', channelRoutes)
+agent.route('/', createMessageQueueRoutes())
 
 export { chatSurfaceMessage } from './agent/chat-surface'
 export { launchQueuedChatTurn } from './agent/session-queue-turn'

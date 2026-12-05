@@ -423,6 +423,7 @@ struct ConversationView: View {
                     onSteer: { id in Task { await session.steerQueued(id) } },
                     onRemove: { id in Task { _ = await takeBack(id) } }
                 )
+                .mexericaQueue(session, draft: $draft, takeBack: takeBack)
             }
             ChatComposerBar(
                 text: $draft,
@@ -430,9 +431,9 @@ struct ConversationView: View {
                 canSend: session.canSubmit,
                 canStop: session.canCancel,
                 // While the agent cannot take a message, the button queues it.
-                sendsDuringTurn: session.isNativeRuntime && !session.sendQueues,
-                canSteer: session.canSteer,
-                allowsAttachments: !session.canSteer,
+                sendsDuringTurn: session.isNativeRuntime && !session.sendQueues && !session.mexericaQueue.queueFirst,
+                canSteer: session.steersOnSend,
+                allowsAttachments: !session.steersOnSend,
                 editRequest: $session.editingSubmission,
                 mentions: MentionSource(
                     teamId: session.teamId,

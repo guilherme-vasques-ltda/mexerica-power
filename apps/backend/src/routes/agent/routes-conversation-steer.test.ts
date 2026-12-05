@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import '@/routes/agent'
 
 import { beforeEach, expect, test } from 'bun:test'
@@ -20,13 +21,17 @@ const teamId = 'aaaaaaaaaaaaaaaaaaaaaaaa'
 const userId = 'bbbbbbbbbbbbbbbbbbbbbbbb'
 const conversation = { sessionId: 'steer-1', userId, teamId, title: 'Chat' }
 let waiting: Record<string, unknown>[] = []
+let asked: Record<string, unknown>[] = []
 const pulled: unknown[] = []
 
 useIdentity({
   authenticateToken: async () => ({ user: { id: userId } }),
   getTeamMembership: async () => ({ role: 'MEMBER' }),
 })
-useAgentDb({ getReadableConversation: async () => conversation })
+useAgentDb({
+  getReadableConversation: async () => conversation,
+  getConversationBySessionId: async () => ({ ...conversation, inputRequests: asked }) as never,
+})
 useConversationComputer({ canReplyIn: async () => true })
 useAgentRunStore({ getActiveAgentRunForSession: async () => null })
 useSessionExecutionState({
@@ -57,6 +62,7 @@ const steer = (body: Record<string, unknown>) =>
 
 beforeEach(() => {
   waiting = []
+  asked = [{ id: 'decision-1' }]
   pulled.length = 0
 })
 
@@ -83,4 +89,30 @@ test('a steer typed straight in, not taken from the queue, resolves no request',
 
   expect(res.status).toBe(200)
   expect(pulled).toEqual([])
+})
+
+test('a Mexerica Plugins card steered a free reply stays open; only its option, alone, closes it', async () => {
+  asked = [{ id: 'decision-1', options: ['Not now'], mexericaConnect: {} }]
+  const queued = (parts: unknown[]) => ({
+    id: 'q1',
+    source: 'app',
+    actorUserId: userId,
+    chat: { decisionReplyTo: 'decision-1', message: { id: 'm', role: 'user', parts } },
+  })
+  const file = { type: 'file', mediaType: 'image/png', url: 'data:,' }
+
+  waiting = [queued([{ type: 'text', text: 'I connected it' }])]
+  expect((await steer({ text: 'I connected it', queuedId: 'q1' })).status).toBe(200)
+  waiting = [queued([{ type: 'text', text: 'Not now' }, file])]
+  expect((await steer({ text: 'Not now', queuedId: 'q1' })).status).toBe(200)
+  waiting = [queued([{ type: 'text', text: 'I connected it' }])]
+  expect((await steer({ text: 'Not now', queuedId: 'q1' })).status).toBe(200)
+  waiting = [queued([{ type: 'text', text: 'Not now' }])]
+  expect(
+    (await steer({ text: 'Not now', groupId: '64b5f1c2e4b0a1d2c3e4f5c9', queuedId: 'q1' })).status,
+  ).toBe(200)
+  expect(pulled).toEqual([])
+  waiting = [queued([{ type: 'text', text: 'Not now' }])]
+  expect((await steer({ text: 'Not now', queuedId: 'q1' })).status).toBe(200)
+  expect(pulled).toEqual([{ id: 'decision-1' }])
 })

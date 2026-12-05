@@ -53,6 +53,30 @@ export type ConnectionDecision =
   | { allowed: true; revision: number }
   | { allowed: false; reason: ConnectionDenial; revision: number }
 
+/** Why a saved policy lets no action run at all, or null when it may let some run. */
+function policyDenial(policy: ConnectionPolicy | null): ConnectionDenial | null {
+  const revision = policy?.revision ?? 0
+
+  if (!policy || policy.mode === 'none') return 'not_granted'
+  if (
+    !(policy.mode === 'selected' || policy.mode === 'all') ||
+    !Number.isSafeInteger(revision) ||
+    revision < 1 ||
+    !Array.isArray(policy.effects) ||
+    !policy.effects.every((effect) => CONNECTION_EFFECTS.includes(effect))
+  ) {
+    return 'unverifiable'
+  }
+  if (policy.mode === 'selected' && !policy.effects.length) return 'empty_selection'
+
+  return null
+}
+
+/** Whether a saved policy lets the bot run any action: what "enabled for this Bot" means. */
+export function policyGrantsAny(policy: ConnectionPolicy | null): boolean {
+  return policyDenial(policy) === null
+}
+
 export function decideConnectionAction(
   policy: ConnectionPolicy | null,
   action: ClassifiedAction,
@@ -63,18 +87,10 @@ export function decideConnectionAction(
     reason,
     revision,
   })
+  const denial = policyDenial(policy)
 
-  if (!policy || policy.mode === 'none') return deny('not_granted')
-  if (
-    !(policy.mode === 'selected' || policy.mode === 'all') ||
-    !Number.isSafeInteger(revision) ||
-    revision < 1 ||
-    !Array.isArray(policy.effects) ||
-    !policy.effects.every((effect) => CONNECTION_EFFECTS.includes(effect))
-  ) {
-    return deny('unverifiable')
-  }
-  if (policy.mode === 'selected' && !policy.effects.length) return deny('empty_selection')
+  if (denial) return deny(denial)
+  if (!policy) return deny('not_granted')
   if (!action.verified) return deny('unverifiable')
   if (policy.mode === 'all') return { allowed: true, revision }
   const effects = action.effects?.length ? action.effects : null

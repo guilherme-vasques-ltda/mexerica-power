@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A session's one message queue, read in arrival order. Human sends and agent
 // messages wait in the same list; the turn that starts next takes its head.
 
 import { config } from '@/config'
 import { withRedis } from '@/lib/redis'
+import { answeringMessages } from '@/mexerica/chat-connect-reply'
 
 import { TRANSCRIPT_SOURCES } from './pending-message-types'
 import { localQueues, pendingKey, QUEUED_SESSIONS_KEY, queuedSession } from './pending-messages'
@@ -51,7 +53,7 @@ export async function queuedAnswers(
 ): Promise<Map<string, PendingUserMessage>> {
   const answers = new Map<string, PendingUserMessage>()
 
-  for (const message of await listPendingUserMessages(userId, sessionId)) {
+  for (const message of await answeringMessages(userId, sessionId, listPendingUserMessages)) {
     const id = message.answers?.id ?? message.chat?.decisionReplyTo
 
     if (id && !answers.has(id)) answers.set(id, message)
