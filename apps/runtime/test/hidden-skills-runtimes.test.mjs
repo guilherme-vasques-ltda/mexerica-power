@@ -42,23 +42,56 @@ test('OpenCode denies the hidden skills and keeps its own skill rules', () => {
   )
   assert.deepEqual(
     config({ OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission: 'allow' }) }, 'aws').permission,
-    { '*': 'allow', skill: { aws: 'deny' } },
+    { '*': 'allow', skill: { '*': 'allow', aws: 'deny' } },
   )
   assert.equal(config({}, '').permission, undefined)
-  // OpenCode applies the last matching rule: the denials come after the rules they override.
-  const ordered = config(
-    {
-      OPENCODE_CONFIG_CONTENT: JSON.stringify({
-        permission: { skill: { aws: 'allow', '*': 'allow' }, '*': 'allow' },
-      }),
-    },
-    'aws',
-  ).permission
-  assert.deepEqual(Object.entries(ordered), [
-    ['*', 'allow'],
-    ['skill', { '*': 'allow', aws: 'deny' }],
-  ])
-  assert.deepEqual(Object.keys(ordered.skill), ['*', 'aws'])
+})
+
+// OpenCode's own decision for a skill: its config flattened in order, the last matching rule
+// winning (permission/index.ts fromConfig and evaluate), `ask` when none matches.
+function decide(permission, name) {
+  const match = (text, pattern) =>
+    new RegExp('^' + pattern.replace(/[.+^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*') + '$').test(
+      text,
+    )
+  const rules = Object.entries(
+    typeof permission === 'string' ? { '*': permission } : permission,
+  ).flatMap(([key, value]) =>
+    Object.entries(typeof value === 'string' ? { '*': value } : value).map(([pattern, action]) => ({
+      key,
+      pattern,
+      action,
+    })),
+  )
+  return (
+    rules.findLast((rule) => match('skill', rule.key) && match(name, rule.pattern))?.action ?? 'ask'
+  )
+}
+
+test('OpenCode decides every other skill as before and the hidden ones as denied', () => {
+  const configs = [
+    { skill: 'allow', '*': 'deny' },
+    { skill: { aws: 'allow', '*': 'allow' }, '*': 'allow' },
+    { '*': 'ask', skill: { 'k*': 'allow', jira: 'deny' } },
+    { skill: { 'a*': 'allow' }, 's*': { '*': 'ask' } },
+    'allow',
+    {},
+  ]
+  const names = ['aws', 'aliyun', 'jira', 'kubectl', 'github']
+  for (const permission of configs) {
+    const after = JSON.parse(
+      openCodeSessionConfig(
+        { OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission }) },
+        'aws,kubectl',
+      ).OPENCODE_CONFIG_CONTENT,
+    ).permission
+    for (const name of names)
+      assert.equal(
+        decide(after, name),
+        ['aws', 'kubectl'].includes(name) ? 'deny' : decide(permission, name),
+        `${JSON.stringify(permission)}: ${name}`,
+      )
+  }
 })
 
 test("the OpenCode agent starts with the session's hidden skills denied", () => {

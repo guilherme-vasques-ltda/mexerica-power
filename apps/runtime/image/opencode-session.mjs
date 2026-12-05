@@ -37,14 +37,22 @@ export function openCodeSessionConfig(env, hiddenSkills = '') {
   }
   const agent = config.agent ?? {}
   const hidden = String(hiddenSkills).split(',').filter(Boolean)
-  // OpenCode applies the last rule that matches, so the denials go after every other rule.
-  const { skill: skillRules, ...permission } =
+  const rules =
     typeof config.permission === 'string' ? { '*': config.permission } : (config.permission ?? {})
-  const skill = Object.fromEntries(
-    Object.entries(
-      typeof skillRules === 'string' ? { '*': skillRules } : (skillRules ?? {}),
-    ).filter(([name]) => !hidden.includes(name)),
-  )
+  const { skill: _, ...permission } = rules
+  // OpenCode applies the last rule that matches. Every rule it weighs for a skill (`skill` and
+  // wildcards such as `*`) is copied, in order, to a `skill` entry placed last, which keeps
+  // each skill's decision; the denials then go after them.
+  const skill = {}
+  for (const [key, value] of Object.entries(rules))
+    if (openCodePattern(key).test('skill'))
+      for (const [pattern, action] of Object.entries(
+        typeof value === 'string' ? { '*': value } : value,
+      )) {
+        delete skill[pattern]
+        skill[pattern] = action
+      }
+  for (const name of hidden) delete skill[name]
 
   return {
     OPENCODE_CONFIG_CONTENT: JSON.stringify({
@@ -61,6 +69,18 @@ export function openCodeSessionConfig(env, hiddenSkills = '') {
     }),
   }
 }
+
+// OpenCode's wildcard: `*` is any run of characters and `?` one.
+const openCodePattern = (pattern) =>
+  new RegExp(
+    '^' +
+      pattern
+        .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+        .replace(/\*/g, '.*')
+        .replace(/\?/g, '.') +
+      '$',
+    's',
+  )
 
 /** Choose a loopback port and a fresh password for one OpenCode process. */
 export async function openCodeEndpoint() {
