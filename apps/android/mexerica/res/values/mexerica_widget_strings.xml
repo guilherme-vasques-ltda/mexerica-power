@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Bot widgets show each Bot's state, never its posts (MEP-165). Over app/src/main/res/values/strings_widget.xml. -->
+<resources>
+    <string name="widget_bot_description">A Bot\'s state. Shows the Bot that needs you, or pick one.</string>
+    <string name="widget_bots_description">Your Bots\' states, the ones that need you first.</string>
+    <string name="widget_signed_out_message">Your Bots and their states show up here.</string>
+</resources>

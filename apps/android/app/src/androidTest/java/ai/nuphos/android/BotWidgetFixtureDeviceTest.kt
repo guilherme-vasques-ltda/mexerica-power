@@ -69,6 +69,7 @@ class BotWidgetFixtureDeviceTest {
     private val ops = BotWidgetSnapshot.Bot(team, "bbbbbbbbbbbbbbbbbbbbbb05", "cccccccccccccccccccccc05", "Ops Sage",
         "08-socrates", "sand", null, now - 10_800_000, "Nightly backups finished without errors.", State.Read)
     private val ship = captain.lastMessage!!
+    private val needsYou get() = context.getString(R.string.pins_needs_input)
 
     @Before fun setUp() {
         BotWidgetsFiles.reset(context)
@@ -91,7 +92,9 @@ class BotWidgetFixtureDeviceTest {
         BotWidgets.publish(context, listOf(research, captain, scout)) { true }
         val small = place(BotWidgetReceiver::class.java, 170, 170)
         show(listOf(small to (170 to 170)))
-        awaitText(small, ship)
+        awaitText(small, needsYou)
+        assertTrue("The widget showed a post", small.texts().none { it.contains("Ship 2.4") })
+        assertTrue("TalkBack reads a post", small.descriptions().none { it.contains("Ship 2.4") })
         assertTrue("Automatic showed another Bot", small.texts().none { it.startsWith("Q4 pricing") })
 
         val monitor = instrument.addMonitor(MainActivity::class.java.name, null, false)
@@ -133,7 +136,7 @@ class BotWidgetFixtureDeviceTest {
         val small = place(BotWidgetReceiver::class.java, 170, 170)
         val medium = place(BotsWidgetReceiver::class.java, 300, 170)
         show(listOf(small to (170 to 170), medium to (300 to 170)))
-        awaitText(small, ship)
+        awaitText(small, needsYou)
 
         instrument.runOnMainSync { app.authSession.onIdentityReset() }
         assertFalse(BotWidgets.file(context).exists())

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.widget
 
 import android.content.Context
@@ -187,12 +188,11 @@ internal object WidgetText {
 
     /** A running Bot shows that it works rather than a post it may be replacing. */
     fun post(context: Context, bot: BotWidgetSnapshot.Bot): String =
-        if (bot.state == BotWidgetSnapshot.State.Running) status(context, bot)
-        else bot.lastMessage ?: context.getString(R.string.widget_no_posts_yet)
+        ai.nuphos.android.mexerica.MexericaWidgetText.post(status(context, bot))
 
     /** What TalkBack reads. */
     fun label(context: Context, bot: BotWidgetSnapshot.Bot): String =
-        listOfNotNull(bot.name, status(context, bot), bot.lastMessage).joinToString(", ")
+        ai.nuphos.android.mexerica.MexericaWidgetText.label(bot.name, status(context, bot))
 }
 
 /** The Bot's chat, through the same link a shared or notified chat opens. */
