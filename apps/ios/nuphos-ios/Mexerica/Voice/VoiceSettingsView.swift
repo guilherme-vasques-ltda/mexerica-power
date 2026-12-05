@@ -58,7 +58,7 @@ struct VoiceSettingsView: View {
         .scrollContentBackground(.hidden)
         .background(Theme.canvas)
         .navigationTitle("Voice")
-        .task { await reload() }
+        .task { if !voice.keys.isEmpty { await reload() } }
         .alert("Could not update the voice key", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {

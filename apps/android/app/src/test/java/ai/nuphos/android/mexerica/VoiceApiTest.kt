@@ -31,4 +31,22 @@ class VoiceApiTest {
             server.stop(0)
         }
     }
+
+    @Test fun aRemovalCountsOnlyWhenTheServerConfirmsIt() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/mexerica-voice/keys/openai") { exchange ->
+                val page = "<html>maintenance</html>".toByteArray()
+                exchange.responseHeaders.add("Content-Type", "text/html")
+                exchange.sendResponseHeaders(200, page.size.toLong())
+                exchange.responseBody.use { it.write(page) }
+            }
+            start()
+        }
+        try {
+            val api = VoiceApi("token", OkHttpClient(), "http://127.0.0.1:${server.address.port}")
+            assertThrows(java.io.IOException::class.java) { runBlocking { api.removeKey("openai") } }
+        } finally {
+            server.stop(0)
+        }
+    }
 }
