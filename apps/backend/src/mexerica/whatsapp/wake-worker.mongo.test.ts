@@ -7,7 +7,7 @@ import { closeDb, connectDb } from '@/lib/db'
 
 import { inboxContacts, inboxMessages, wakeFields } from './inbox-docs'
 import { readSettings, DEFAULT_SETTINGS } from './settings'
-import { reserveWakes, settleWakes, WAKE_LEASE_MS, wakeStates } from './wake-queue'
+import { batchIds, reserveWakes, settleWakes, WAKE_LEASE_MS, wakeStates } from './wake-queue'
 import { WAKE_BATCH_LIMIT, wakeBot } from './wake-worker'
 
 import type { ContactDoc } from './inbox-docs'
@@ -261,9 +261,29 @@ describe.skipIf(!hasMongo)('WhatsApp wakes with MongoDB', () => {
     expect(
       (await reserveWakes(inboxId, 'next', WAKE_BATCH_LIMIT, later)).map((m) => m._id),
     ).toEqual([id])
-    expect(await settleWakes([id], 'slow', at(4))).toEqual([])
-    expect(await settleWakes([id], 'next', later)).toEqual([id])
+    expect(await settleWakes([id], [], 'slow', () => at(4))).toEqual([])
+    expect(await settleWakes([id], [], 'next', () => later)).toEqual([id])
+    // The decision stays on the messages: the batch can be read back even if this answer is lost.
+    expect(await batchIds('next')).toEqual([id])
     expect(await reserveWakes(inboxId, 'third', WAKE_BATCH_LIMIT, later)).toEqual([])
+  })
+
+  test('a look so slow that its reservation ran out settles nothing, even with nobody else', async () => {
+    const maria = await contact()
+
+    await message(maria, at(1))
+    let reads = 0
+    const slow = deps({
+      numbers: {
+        ...deps().numbers,
+        get: async () => number,
+      },
+      now: () => (reads++ < 1 ? at(30) : new Date(at(31).getTime() + WAKE_LEASE_MS)),
+    })
+
+    expect(await wakeBot(slow, number)).toBeNull()
+    await wakeStates().updateOne({ _id: bot }, { $set: { lease: null } })
+    expect((await look(32 + WAKE_LEASE_MS / 1000))?.contactIds).toEqual([maria.toHexString()])
   })
 
   test('an interval look that lost its lease before starting the period gives everything back', async () => {

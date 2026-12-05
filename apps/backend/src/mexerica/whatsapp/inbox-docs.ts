@@ -85,6 +85,9 @@ export type WakeIntent = {
   takenBy?: string
   takenUntil?: Date
   done?: true
+  /** The look that settled it, and whether it was in that look's batch. */
+  batch?: string
+  wakes?: boolean
 }
 
 /** What the intake knows as a message arrives; `replyTo` is the number's list at that moment. */
@@ -147,6 +150,10 @@ export function readyInbox(): Promise<unknown> {
     inboxMessages().createIndex(
       { inboxId: 1, receivedAt: 1, _id: 1 },
       { partialFilterExpression: { wake: { $exists: true } }, name: 'wake_pending' },
+    ),
+    inboxMessages().createIndex(
+      { 'wake.batch': 1 },
+      { partialFilterExpression: { 'wake.batch': { $exists: true } }, name: 'wake_batch' },
     ),
     inboxMessages().createIndex(
       { receivedAt: 1 },

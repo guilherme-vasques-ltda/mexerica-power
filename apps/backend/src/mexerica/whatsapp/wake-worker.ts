@@ -90,7 +90,8 @@ async function batchOf(
 
 /** One look at one bot: the wake it records, or null. Each message is decided once. */
 export async function wakeBot(deps: WakeDeps, number: WhatsappNumber): Promise<WakeBatch | null> {
-  const now = (deps.now ?? (() => new Date()))()
+  const clock = deps.now ?? (() => new Date())
+  const now = clock()
 
   if (number.state !== 'connected') return null
   const inboxId = await deps.liveInboxId(number.botId)
@@ -111,17 +112,26 @@ export async function wakeBot(deps: WakeDeps, number: WhatsappNumber): Promise<W
     reserved = taken.map((m) => m._id)
     if (!taken.length) return null
     const batch = await batchOf(fresh, inboxId, taken)
-    const period = new Date(now.getTime() + intervalMinutes * 60_000)
+    const inBatch = new Set(batch?.messageIds ?? [])
+    const [wakes, dropped] = [
+      reserved.filter((id) => inBatch.has(id.toHexString())),
+      reserved.filter((id) => !inBatch.has(id.toHexString())),
+    ]
 
     // The period starts before the messages are settled: a failure in between delays them, never
     // loses them. A look that lost its lease stops here and gives its reservation back.
     if (
       batch &&
       wake === 'interval' &&
-      !(await setNextWake(number.botId, claim.leaseId, period, now))
+      !(await setNextWake(
+        number.botId,
+        claim.leaseId,
+        new Date(clock().getTime() + intervalMinutes * 60_000),
+        clock(),
+      ))
     )
       return null
-    const settled = new Set((await settleWakes(reserved, claim.leaseId, now)).map(String))
+    const settled = new Set((await settleWakes(wakes, dropped, claim.leaseId, clock)).map(String))
 
     reserved = []
     const kept = taken.filter((m) => settled.has(String(m._id)))

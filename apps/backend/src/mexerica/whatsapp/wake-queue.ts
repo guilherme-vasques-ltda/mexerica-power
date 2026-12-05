@@ -109,31 +109,40 @@ export async function reserveWakes(
 }
 
 /**
- * Settles what this look still holds: those never wake the bot again. Returns the ids it settled;
- * a reservation that ran out and went to another look is not among them.
+ * Settles what this look still holds, with its decision kept on each message: `wakes` true for
+ * those in the batch, false for those dropped, and `batch` naming this look. They never wake the
+ * bot again, and the batch can always be read back from them. Returns the ids settled into it;
+ * a reservation that ran out, or went to another look, is not settled.
  */
 export async function settleWakes(
-  ids: ObjectId[],
+  wakes: ObjectId[],
+  dropped: ObjectId[],
   leaseId: string,
-  now: Date,
+  now: () => Date,
 ): Promise<ObjectId[]> {
-  const held = {
+  const held = (ids: ObjectId[]) => ({
     _id: { $in: ids },
     'wake.takenBy': leaseId,
-    'wake.takenUntil': { $gt: now },
+    'wake.takenUntil': { $gt: now() },
     'wake.done': { $exists: false },
-  }
+  })
+  const settle = (wakes: boolean) => ({
+    $set: { 'wake.done': true as const, 'wake.batch': leaseId, 'wake.wakes': wakes },
+  })
 
-  await inboxMessages().updateMany(held, { $set: { 'wake.done': true, 'wake.takenUntil': now } })
+  if (dropped.length) await inboxMessages().updateMany(held(dropped), settle(false))
+  if (wakes.length) await inboxMessages().updateMany(held(wakes), settle(true))
 
-  return (
-    await inboxMessages()
-      .find(
-        { _id: { $in: ids }, 'wake.takenBy': leaseId, 'wake.done': true, 'wake.takenUntil': now },
-        { projection: { _id: 1 } },
-      )
-      .toArray()
-  ).map((m) => m._id)
+  return batchIds(leaseId)
+}
+
+/** The messages a look settled into its batch. */
+export async function batchIds(leaseId: string): Promise<ObjectId[]> {
+  const docs = await inboxMessages()
+    .find({ 'wake.batch': leaseId, 'wake.wakes': true }, { projection: { _id: 1 } })
+    .toArray()
+
+  return docs.map((m) => m._id)
 }
 
 /** Gives back what a failed look reserved, for the next look. */
