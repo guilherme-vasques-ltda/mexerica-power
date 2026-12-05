@@ -14,7 +14,8 @@ export type ConnectionSettings = Pick<
 /**
  * The services a person can pick. Each known one pins the host it may call, so a connection can
  * never point the server at another address; "s3" is any other server, and only the ones the
- * operator listed. Bunny's S3 API is still in preview, so it is shown as being tested.
+ * operator listed. Bunny's S3 API is still in preview, so it is shown as being tested. Mamute Cloud
+ * names its region in the host, like Backblaze.
  */
 export const STORAGE_SERVICES: Record<
   StorageConnectionService,
@@ -24,6 +25,7 @@ export const STORAGE_SERVICES: Record<
   aws: { label: 'Amazon S3', endpoint: 'none' },
   b2: { label: 'Backblaze B2', endpoint: 'required' },
   bunny: { label: 'Bunny Storage', endpoint: 'required', testing: true },
+  mamute: { label: 'Mamute Cloud', endpoint: 'required' },
   s3: { label: 'S3', endpoint: 'required' },
 }
 
@@ -31,10 +33,11 @@ const HOSTS: Partial<Record<StorageConnectionService, RegExp>> = {
   r2: /^[a-f0-9]{32}(?:\.(?:eu|fedramp))?\.r2\.cloudflarestorage\.com$/u,
   b2: /^s3\.[a-z0-9-]{1,40}\.backblazeb2\.com$/u,
   bunny: /^(?:[a-z0-9-]{1,40}\.)?storage\.bunnycdn\.com$/u,
+  mamute: /^s3-[a-z]{2}(?:-[a-z]+)+-\d\.mamutecloud\.com$/u,
 }
 
 export const connectionBody = z.object({
-  service: z.enum(['r2', 'aws', 'b2', 'bunny', 's3']),
+  service: z.enum(['r2', 'aws', 'b2', 'bunny', 'mamute', 's3']),
   bucket: z.string().regex(/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/u),
   region: z
     .string()
@@ -70,7 +73,10 @@ export function connectionTarget(
   settings: ConnectionSettings,
   input: Pick<ConnectionInput, 'service' | 'region' | 'endpoint'>,
 ): Pick<S3BucketOptions, 'endpoint' | 'region' | 'lookup'> {
-  const service = STORAGE_SERVICES[input.service]
+  const service = STORAGE_SERVICES[input.service] as
+    (typeof STORAGE_SERVICES)[StorageConnectionService] | undefined
+
+  if (!service) invalid('This server does not know that service')
 
   if (service.endpoint === 'none') {
     if (input.endpoint) invalid('Amazon S3 needs only the region')
@@ -96,7 +102,12 @@ export function connectionTarget(
   }
   if (url.protocol !== 'https:' || url.port) invalid('The address must use https')
   if (!HOSTS[input.service]?.test(url.hostname)) invalid(`This is not a ${service.label} address`)
-  const region = input.service === 'b2' ? url.hostname.split('.')[1]! : (input.region ?? 'auto')
+  const region =
+    input.service === 'b2'
+      ? url.hostname.split('.')[1]!
+      : input.service === 'mamute'
+        ? url.hostname.split('.')[0]!.slice(3)
+        : (input.region ?? 'auto')
 
   return { endpoint: url.origin, region }
 }
