@@ -9,24 +9,29 @@ import { test } from 'node:test'
 
 import { runShim } from '../image/acp-shim.mjs'
 
-// Grok stand-in: answers session/new, load and resume at once and reports the session's MCP
-// servers connected MCP_DELAY ms later (before it answers, when 0; never, when it is unset). A prompt answers with how
-// long after the session last opened it arrived and the texts of every prompt so far.
+// Grok stand-in. Each opening (new, load, resume) reports the session's MCP servers connected
+// after the next delay in MCP_DELAY, a comma list whose last entry repeats: 0 is before it
+// answers, an empty entry never. LOAD_DELAY holds the answer to load and resume. A prompt
+// answers with how long after the session last opened it arrived and every prompt's text so far.
 const FAKE_GROK = `
 const rl = require('node:readline').createInterface({ input: process.stdin })
 const out = (m) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...m }) + '\\n')
+const delays = (process.env.MCP_DELAY ?? '').split(',')
 let opened = 0
+let openings = 0
 const texts = []
 rl.on('line', (line) => {
   const m = JSON.parse(line)
   if (m.id === undefined) return
   if (['session/new', 'session/load', 'session/resume'].includes(m.method)) {
     opened = Date.now()
-    const ready = { method: '_x.ai/mcp_initialized', params: { sessionId: 's1' } }
-    if (process.env.MCP_DELAY === '0') out(ready)
-    out({ id: m.id, result: { sessionId: 's1', configOptions: [] } })
-    if (process.env.MCP_DELAY && process.env.MCP_DELAY !== '0')
-      setTimeout(() => out({ method: '_x.ai/mcp_initialized', params: { sessionId: 's1' } }), Number(process.env.MCP_DELAY))
+    const delay = delays[Math.min(openings++, delays.length - 1)]
+    const ready = () => out({ method: '_x.ai/mcp_initialized', params: { sessionId: 's1' } })
+    if (delay === '0') ready()
+    else if (delay) setTimeout(ready, Number(delay))
+    const answer = () => out({ id: m.id, result: { sessionId: 's1', configOptions: [] } })
+    if (m.method === 'session/new' || !process.env.LOAD_DELAY) answer()
+    else setTimeout(answer, Number(process.env.LOAD_DELAY))
     return
   }
   if (m.method !== 'session/prompt') return out({ id: m.id, result: {} })
@@ -36,6 +41,7 @@ rl.on('line', (line) => {
 `
 
 async function withGrok(mcpDelay, run, options = {}) {
+  const { loadDelay: _, ...shimOptions } = options
   const home = await mkdtemp(join(tmpdir(), 'nuphos-grok-mcp-test-'))
   const input = new PassThrough()
   const output = new PassThrough()
@@ -52,7 +58,7 @@ async function withGrok(mcpDelay, run, options = {}) {
     runtimeEnv: { HOME: home, PATH: process.env.PATH },
     spawnAgent: (command, env) => {
       const child = spawn(process.execPath, ['-e', FAKE_GROK], {
-        env: { ...env, MCP_DELAY: mcpDelay ?? '' },
+        env: { ...env, MCP_DELAY: mcpDelay ?? '', LOAD_DELAY: options.loadDelay ?? '' },
         stdio: ['pipe', 'pipe', 'inherit'],
       })
       children.push(child)
@@ -61,7 +67,7 @@ async function withGrok(mcpDelay, run, options = {}) {
     onExit: () => {},
     settleMs: 20,
     log: () => {},
-    ...options,
+    ...shimOptions,
   })
   let id = 0
   const call = (method, params) =>
@@ -171,4 +177,48 @@ test('notices that arrive before the session is answered leave nothing to wait f
     },
     { mcpReadyMs: 350 },
   )
+})
+
+test('a slow reopening keeps its prompts waiting until the agent answers it', async () => {
+  await withGrok(
+    '300',
+    async ({ call }) => {
+      await call('session/new', { cwd: '/workspace', mcpServers: servers })
+      const first = call('session/prompt', say('one'))
+      await new Promise((resolve) => setTimeout(resolve, 125))
+      const loading = call('session/load', {
+        sessionId: 's1',
+        cwd: '/workspace',
+        mcpServers: servers,
+      })
+      const second = call('session/prompt', say('two'))
+      await loading
+      for (const reply of [await first, await second])
+        assert(reply.result.after >= 250, `after ${reply.result.after} ms`)
+    },
+    { mcpReadyMs: 200, loadDelay: '175' },
+  )
+})
+
+test('a reopening without MCP servers does not wait for an earlier one', async () => {
+  await withGrok(
+    undefined,
+    async ({ call }) => {
+      await call('session/new', { cwd: '/workspace', mcpServers: servers })
+      await call('session/prompt', say('one'))
+      await call('session/load', { sessionId: 's1', cwd: '/workspace', mcpServers: [] })
+      const reply = await call('session/prompt', say('two'))
+      assert(reply.result.after < 100, `after ${reply.result.after} ms`)
+    },
+    { mcpReadyMs: 200 },
+  )
+})
+
+test('a notice for an opening without MCP servers is not credited to the next one', async () => {
+  await withGrok('0,150', async ({ call }) => {
+    await call('session/new', { cwd: '/workspace', mcpServers: [] })
+    await call('session/load', { sessionId: 's1', cwd: '/workspace', mcpServers: servers })
+    const reply = await call('session/prompt', say('one'))
+    assert(reply.result.after >= 140 && reply.result.after < 2000, `after ${reply.result.after} ms`)
+  })
 })

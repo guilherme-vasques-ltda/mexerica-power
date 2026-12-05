@@ -384,6 +384,12 @@ export function runShim({
         write({ jsonrpc: '2.0', id: prompt.id, error: { code: -32603, message: error.message } }),
       )
   }
+  // An opening without MCP servers waits for nothing, and a notice it got early is no one's.
+  const mcpOpened = (sessionId, connects) => {
+    if (!connects && mcpOwed.get(sessionId) < 0) mcpOwed.delete(sessionId)
+    if (connects && mcpOwed.get(sessionId) > 0) mcpWait(sessionId)
+    else mcpReleased(sessionId)
+  }
   const mcpWait = (sessionId) => {
     const waiting = mcpWaiting.get(sessionId) ?? { prompts: [] }
     clearTimeout(waiting.timer)
@@ -761,19 +767,26 @@ export function runShim({
     spec.mcpServers?.(agentEnvironment, params.mcpServers)
     if (params.sessionId) opening.add(params.sessionId)
     const connects = Boolean(spec.mcpReady) && params.mcpServers.length > 0
-    if (connects && params.sessionId)
+    // Opened again: its prompts wait, with no deadline until the agent answers this opening.
+    if (connects && params.sessionId) {
       mcpOwed.set(params.sessionId, (mcpOwed.get(params.sessionId) ?? 0) + 1)
+      const waiting = mcpWaiting.get(params.sessionId) ?? { prompts: [] }
+      clearTimeout(waiting.timer)
+      mcpWaiting.set(params.sessionId, waiting)
+    }
     transforms.set(message.id, async (reply) => {
       opening.delete(params.sessionId)
-      if (reply.error && connects && params.sessionId) mcpOwe(params.sessionId, -1)
+      if (reply.error && connects && params.sessionId) {
+        mcpOwe(params.sessionId, -1)
+        mcpOpened(params.sessionId, true)
+      }
       if (reply.error) return reply
       // A loaded or resumed session gets the current instructions too.
       const sessionId = reply.result?.sessionId ?? params.sessionId
       if (sessionId && typeof params.cwd === 'string') sessionDirectories.set(sessionId, params.cwd)
       // A session opened again keeps the prompts still waiting for it, in order.
       if (connects && !params.sessionId) mcpOwe(sessionId, 1)
-      if (mcpOwed.get(sessionId) > 0) mcpWait(sessionId)
-      else mcpReleased(sessionId)
+      mcpOpened(sessionId, connects)
       if (text && !spec.instruct) pendingInstructions.set(sessionId, text)
       const agentApi = {
         setSessionConfigOption: (options) => request('session/set_config_option', options),
