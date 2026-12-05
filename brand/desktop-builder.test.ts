@@ -67,6 +67,11 @@ test('the disk image background has a 660x400 image and a 1320x800 retina twin',
   assert.deepEqual(pngSize(background), [660, 400])
   assert.deepEqual(pngSize(background.replace(/\.png$/u, '@2x.png')), [1320, 800])
   assert.deepEqual(desktop.dmg.window, { width: 660, height: 400 })
+  assert.deepEqual(
+    desktop.dmg.contents.map((item) => item.type),
+    ['file', 'link'],
+  )
+  assert.equal(desktop.dmg.contents[1].path, '/Applications')
   for (const item of desktop.dmg.contents) {
     assert.ok(item.x > 0 && item.x < 660 && item.y > 0 && item.y < 400)
   }

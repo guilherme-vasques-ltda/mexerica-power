@@ -61,4 +61,4 @@ Cinco arquivos, todos pela **regra B** (direitos reservados, uso só dentro da M
 
 ## Procedência
 
-`brand/ARTE-HASHES.tsv` lista cada arquivo com o grupo, a regra de uso, se o original trazia credenciais C2PA, e o SHA-256 e o tamanho da origem e do arquivo atual. São as linhas do arquivo de mesmo nome do repositório de origem, filtradas para o que foi copiado. Os 685 arquivos conferem com o SHA-256 registrado.
+`brand/ARTE-HASHES.tsv` lista cada arquivo com o grupo, a regra de uso, se o original trazia credenciais C2PA, e o SHA-256 e o tamanho da origem e do arquivo atual. São as linhas do arquivo de mesmo nome do repositório de origem, filtradas para o que foi copiado. Os 711 arquivos conferem com o SHA-256 registrado.
