@@ -1,4 +1,5 @@
 import { BridgeError } from './bridge-wire'
+import { sessionAccount } from './session-vault'
 
 import type { SessionVault } from './session-vault'
 
@@ -33,11 +34,18 @@ export function sessionRequest(
   params: unknown,
 ): { account: string; run: () => Promise<unknown> } | BridgeError {
   const p = (params ?? {}) as Record<string, unknown>
-  const account = p.account
+  const bot = p.account
 
-  if (typeof account !== 'string' || !ACCOUNT_ID.test(account)) {
+  if (typeof bot !== 'string' || !ACCOUNT_ID.test(bot)) {
     return new BridgeError('bad_request', 'invalid account')
   }
+  const generation = p.generation ?? 0
+
+  if (!Number.isSafeInteger(generation) || (generation as number) < 0) {
+    return new BridgeError('bad_request', 'invalid generation')
+  }
+  const account = sessionAccount(bot, generation as number)
+
   if (method === 'auth.read') {
     const keys = p.keys
 

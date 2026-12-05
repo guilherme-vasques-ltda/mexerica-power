@@ -1,3 +1,4 @@
+import { sessionAccount } from './session-vault'
 import { maskNumber } from './settings'
 
 import type { BridgeDial, BridgeEvents } from './bridge-client'
@@ -97,7 +98,7 @@ export async function applyBridgeState(
     pairingUntil: null,
   })
 
-  if (next) await deps.vault.clear(number.botId)
+  if (next) await deps.vault.clear(sessionAccount(number.botId, number.generation))
 
   return next
 }

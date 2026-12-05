@@ -59,7 +59,7 @@ function setup(settings = on, clock = { now: new Date('2026-12-05T12:00:00Z') })
         pairingUntil: new Date(clock.now.getTime() + 5 * 60_000),
       }))!
     },
-    async pairingCode(_bot, phone) {
+    async pairingCode(_bot, _generation, phone) {
       calls.push(`code:${phone.length}`)
 
       return 'ABCD1234'

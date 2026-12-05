@@ -31,6 +31,14 @@ export type SealedRows = {
   clearedSeq(account: string): Promise<number>
 }
 
+/**
+ * The vault account of one pairing attempt of a number. Each attempt keeps its own rows, so
+ * deleting a revoked or abandoned session can never touch the next one. Attempt 0 is the number.
+ */
+export function sessionAccount(botId: string, generation: number): string {
+  return generation > 0 ? `${botId}#${generation}` : botId
+}
+
 let last = 0
 
 /** A sequence number for writers on this host: increasing, and ahead of any earlier process. */

@@ -1,7 +1,7 @@
 import { BridgeClient, BridgeError } from './bridge-client'
-import { applyBridgeState, PAIRING_WINDOW_MS, PairingFeed } from './service-types'
-
 import { NUMBER_STATES } from './numbers'
+import { applyBridgeState, PAIRING_WINDOW_MS, PairingFeed } from './service-types'
+import { sessionAccount } from './session-vault'
 
 import type { BridgeEvents } from './bridge-client'
 import type { WhatsappNumber } from './numbers'
@@ -71,15 +71,16 @@ export class WhatsappService {
 
     if (!updated) throw new BridgeError('changed', 'the number changed meanwhile')
     this.feed.forget(number.botId)
-    await this.deps.vault.clear(number.botId)
+    await this.deps.vault.clear(sessionAccount(number.botId, number.generation))
     await client.request('account.start', { account: number.botId, generation })
 
     return updated
   }
 
-  async pairingCode(botId: string, phone: string): Promise<string> {
+  async pairingCode(botId: string, generation: number, phone: string): Promise<string> {
     const answer = (await this.bridge().request('account.pairingCode', {
       account: botId,
+      generation,
       phone,
     })) as { code?: unknown }
 
@@ -89,20 +90,20 @@ export class WhatsappService {
   }
 
   /**
-   * Unlinks the device, or else stops the socket, fencing older generations in the bridge so a
-   * late start from another server copy is refused. Only after the bridge confirmed are the
+   * Unlinks the device of this generation, or else stops its socket; the bridge leaves a newer
+   * attempt alone and refuses any later start of this one. Only after the bridge confirmed are the
    * session deleted and the number off; without the bridge this throws and changes nothing.
    */
   async disconnect(number: WhatsappNumber, wipe: boolean): Promise<{ unlinked: boolean }> {
     const client = this.bridge()
-    const target = { account: number.botId, generation: number.generation + 1 }
+    const target = { account: number.botId, generation: number.generation }
     const unlinked = await client
       .request('account.logout', target)
       .then(() => true)
       .catch(() => false)
 
     if (!unlinked) await client.request('account.stop', target)
-    await this.deps.vault.clear(number.botId)
+    await this.deps.vault.clear(sessionAccount(number.botId, number.generation))
     this.feed.forget(number.botId)
     if (wipe) await this.deps.numbers.remove(number.botId)
     else {
@@ -114,7 +115,7 @@ export class WhatsappService {
           maskedNumber: null,
           pairedAt: null,
           pairingUntil: null,
-          generation: target.generation,
+          generation: number.generation + 1,
         },
       )
     }
@@ -143,7 +144,7 @@ export class WhatsappService {
       try {
         if (!(await this.deps.botAlive(number))) {
           if (number.state === 'off' || number.state === 'needs-reconnect') {
-            await this.deps.vault.clear(number.botId)
+            await this.deps.vault.clear(sessionAccount(number.botId, number.generation))
             await this.deps.numbers.remove(number.botId)
           } else await this.disconnect(number, true)
           this.log('whatsapp.number_removed_with_bot')

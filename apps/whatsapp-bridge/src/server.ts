@@ -38,7 +38,8 @@ export class Bridge {
   ) {
     this.accounts = new Accounts(
       connect,
-      (account) => new SessionKeys(account, (method, params) => this.call(method, params), codec),
+      (account, generation) =>
+        new SessionKeys(account, (method, params) => this.call(method, params), codec, generation),
       (event, payload) => {
         for (const client of this.clients) client.peer.event(event, payload)
       },
@@ -140,7 +141,7 @@ export class Bridge {
       'account.start': (p: unknown) =>
         this.accounts.start(field(p, 'account'), field(p, 'generation')),
       'account.pairingCode': (p: unknown) =>
-        this.accounts.pairingCode(field(p, 'account'), field(p, 'phone')),
+        this.accounts.pairingCode(field(p, 'account'), field(p, 'phone'), field(p, 'generation')),
       'account.stop': (p: unknown) =>
         this.accounts.stop(field(p, 'account'), field(p, 'generation')),
       'account.logout': (p: unknown) =>

@@ -5,7 +5,7 @@ import { describe, expect, test } from 'bun:test'
 import { memoryNumberStore } from './numbers'
 import { WhatsappService } from './service'
 import { sessionSealKeys } from './session-crypto'
-import { memorySealedRows, sealedSessionVault, sessionSeq } from './session-vault'
+import { memorySealedRows, sealedSessionVault, sessionAccount, sessionSeq } from './session-vault'
 
 import type { BridgeDial } from './bridge-client'
 import type { WhatsappNumber } from './numbers'
@@ -244,7 +244,7 @@ describe('WhatsApp service', () => {
     expect((await numbers.get('bot_a'))?.state).toBe('off')
     expect(bridge.sent.find((f) => f.m === 'account.logout')?.p).toEqual({
       account: 'bot_a',
-      generation: 1,
+      generation: 0,
     })
     service.stop()
   })
@@ -273,12 +273,12 @@ describe('WhatsApp service', () => {
     })
     bridge.event('account.state', { account: 'bot_a', generation: 3, state: 'open' })
     await tick()
-    await vault.write('bot_a', { creds: 'new' }, sessionSeq())
+    await vault.write(sessionAccount('bot_a', 3), { creds: 'new' }, sessionSeq())
     bridge.event('account.state', { account: 'bot_a', generation: 2, state: 'logged-out' })
     bridge.event('account.state', { account: 'bot_a', state: 'open' })
     await tick()
     expect(await numbers.get('bot_a')).toMatchObject({ state: 'connected', generation: 3 })
-    expect(await vault.read('bot_a', ['creds'])).toEqual({ creds: 'new' })
+    expect(await vault.read(sessionAccount('bot_a', 3), ['creds'])).toEqual({ creds: 'new' })
     service.stop()
   })
 
@@ -290,7 +290,7 @@ describe('WhatsApp service', () => {
     await service.disconnect((await numbers.get('bot_a'))!, false)
     expect(bridge.sent.find((f) => f.m === 'account.logout')?.p).toEqual({
       account: 'bot_a',
-      generation: 5,
+      generation: 4,
     })
     expect(await numbers.get('bot_a')).toMatchObject({ state: 'off', generation: 5 })
     service.stop()
@@ -312,6 +312,23 @@ describe('WhatsApp service', () => {
     bridge.event('account.qr', { account: 'bot_a', generation: 2, qr: 'NEXT-ATTEMPT' })
     await tick()
     expect(seen).toEqual([])
+    service.stop()
+  })
+
+  test('a revocation that finishes late deletes only its own attempt', async () => {
+    const { numbers, vault, service } = await setup([
+      { botId: 'bot_a', state: 'connected', generation: 2 },
+    ])
+
+    await vault.write(sessionAccount('bot_a', 2), { creds: 'revoked' }, sessionSeq())
+    const revoked = (await numbers.get('bot_a'))!
+
+    await numbers.update('bot_a', { state: 'needs-reconnect' })
+    await service.startPairing((await numbers.get('bot_a'))!)
+    await vault.write(sessionAccount('bot_a', 3), { creds: 'new' }, sessionSeq())
+    await vault.clear(sessionAccount(revoked.botId, revoked.generation))
+    expect(await vault.read(sessionAccount('bot_a', 3), ['creds'])).toEqual({ creds: 'new' })
+    expect(await vault.read(sessionAccount('bot_a', 2), ['creds'])).toEqual({ creds: null })
     service.stop()
   })
 })

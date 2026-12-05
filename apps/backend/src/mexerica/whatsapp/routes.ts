@@ -23,7 +23,7 @@ import type { AuthVariables } from '@/middleware/auth'
 export type WhatsappLink = {
   connected(): boolean
   startPairing(number: WhatsappNumber): Promise<WhatsappNumber>
-  pairingCode(botId: string, phone: string): Promise<string>
+  pairingCode(botId: string, generation: number, phone: string): Promise<string>
   disconnect(number: WhatsappNumber, wipe: boolean): Promise<{ unlinked: boolean }>
   subscribe(botId: string, generation: number, listener: (event: PairingEvent) => void): () => void
 }
@@ -169,8 +169,10 @@ export function createMexericaWhatsappRoutes(
   app.post('/:teamId/bots/:botId/pair/code', zv('json', codeBody), async (c) => {
     const { botId } = await owned(c)
 
-    await openPairing(botId)
-    const code = await linked().pairingCode(botId, c.req.valid('json').phone).catch(bridgeFailure)
+    const { generation } = await openPairing(botId)
+    const code = await linked()
+      .pairingCode(botId, generation, c.req.valid('json').phone)
+      .catch(bridgeFailure)
 
     return c.json({ code })
   })

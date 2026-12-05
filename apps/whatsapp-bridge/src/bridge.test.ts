@@ -473,6 +473,62 @@ describe('accounts', () => {
     await accounts.stopAll()
   })
 
+  test('a stop that arrives while a start replaces a socket still wins', async () => {
+    const { accounts, sockets } = harness()
+
+    await accounts.start('bot_1', 1)
+    let release: () => void = () => {}
+
+    ;(sockets[0] as any).end = () =>
+      new Promise<void>((resolve) => {
+        release = resolve
+      })
+    const starting = accounts.start('bot_1', 2)
+    const stopping = accounts.stop('bot_1', 2)
+
+    await tick()
+    release()
+    await starting
+    await stopping
+    expect(accounts.list()).toEqual([])
+    await expect(accounts.start('bot_1', 2)).rejects.toThrow('already stopped')
+  })
+
+  test('stop, logout and the pairing code only act on their own generation', async () => {
+    const { accounts, sockets } = harness()
+
+    await accounts.start('bot_1', 7)
+    sockets[0]!.fire('connection.update', { connection: 'open' })
+    await accounts.stop('bot_1', 6)
+    expect(accounts.list()).toHaveLength(1)
+    await expect(accounts.logout('bot_1', 6)).rejects.toThrow('another attempt')
+    await expect(accounts.pairingCode('bot_1', '5511999990000', 6)).rejects.toThrow(
+      'another attempt',
+    )
+    expect(sockets[0]!.loggedOut).toBe(false)
+    await accounts.logout('bot_1', 7)
+    expect(sockets[0]!.loggedOut).toBe(true)
+    await expect(accounts.start('bot_1', 7)).rejects.toThrow('already stopped')
+  })
+
+  test('each generation reads and clears its own session on the server', async () => {
+    const seen: any[] = []
+    const keys = new SessionKeys(
+      'bot_1',
+      async (method, params) => {
+        seen.push({ method, ...(params as object) })
+
+        return { values: {} }
+      },
+      codec,
+      4,
+    )
+
+    await keys.loadCreds()
+    await keys.clear()
+    expect(seen.map((call) => call.generation)).toEqual([4, 4])
+  })
+
   test('writes and clears carry growing sequence numbers', async () => {
     const seen: any[] = []
     const keys = new SessionKeys(
