@@ -352,6 +352,7 @@ describe('accounts', () => {
         'message.received',
         {
           account: 'bot_1',
+          generation: 0,
           id: 'M1',
           chat: '5511888880000@s.whatsapp.net',
           sender: '5511888880000@s.whatsapp.net',
