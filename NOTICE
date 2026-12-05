@@ -756,6 +756,14 @@ call reaches it, and to edit those permissions in the Bot's details:
 - apps/desktop/src/components/channels/BotAccessSection.tsx
 - apps/desktop/src/i18n/locales/*.json
 
+Inherited files modified to route official query-only MCP connectors through
+the backend proxy and bind their grants to the registered revision:
+
+- apps/backend/src/lib/mcp/session-servers.ts
+- apps/backend/src/lib/mcp/team-servers.ts
+- apps/backend/src/routes/agent/credential-options-extra.ts
+- apps/backend/src/routes/team-mcp-servers.ts
+
 Modified paths for the Mexerica phone app ids in push registration:
 
 - apps/backend/src/config/messaging.ts
@@ -929,6 +937,39 @@ Modified paths for the phone file citations, sign-in text and passkey change:
 - apps/android/app/src/main/java/ai/nuphos/android/ui/login/LoginScreen.kt
 - apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
 - apps/ios/tests/MarkdownImagesTests.swift
+
+Inherited files modified to show the Mexerica Plugins brand in connector copy:
+
+- apps/android/app/src/main/java/ai/nuphos/android/data/AgentChatApi.kt
+- apps/backend/src/lib/agent/builtin-skills/skills/figma/SKILL.md
+- apps/backend/src/lib/agent/builtin-skills/skills/supabase/SKILL.md
+- apps/backend/src/lib/agent/builtin-skills/skills/trello/SKILL.md
+- apps/backend/src/lib/agent/builtin-skills/skills/triggers/SKILL.md
+- apps/backend/src/lib/agent/builtin-skills/skills/vercel/SKILL.md
+- apps/backend/src/lib/errors.ts
+- apps/desktop/electron/atlas/error.ts
+- apps/desktop/src/views/connector-info/trelloLoader.ts
+
+Modified paths for the Mexeriquinha Bot faces on the phones:
+
+- apps/android/app/src/androidTest/java/ai/nuphos/android/BotsPageFixtureDeviceTest.kt
+- apps/android/app/src/main/java/ai/nuphos/android/model/BotAvatars.kt
+- apps/android/app/src/main/java/ai/nuphos/android/notifications/NotificationSender.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chats/NewBotSheet.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/onboarding/ClaimPage.kt
+- apps/android/app/src/test/java/ai/nuphos/android/AgentIdentityParityTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/BotsTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/ClaimPageTest.kt
+- apps/android/app/src/test/java/ai/nuphos/android/notifications/NotificationSenderTest.kt
+- apps/backend/src/lib/push/fcm.test.ts
+- apps/backend/src/lib/push/fcm.ts
+- apps/backend/src/lib/push/notification-identity.test.ts
+- apps/backend/src/lib/push/notification-identity.ts
+- apps/ios/NuphosWidgets/BotWidgets.swift
+- apps/ios/UITests/NotificationAvatarUITests.swift
+- apps/ios/nuphos-ios/Views/Home/NewBotSheet.swift
+- apps/ios/nuphos-ios/Views/Home/OnboardingBoxModel.swift
+- apps/ios/tests/BotAvatarTests.swift
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

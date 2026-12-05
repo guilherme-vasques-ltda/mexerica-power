@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.content.ContextWrapper
@@ -550,11 +551,11 @@ class BotsPageFixtureDeviceTest {
         render()
         openSheet()
         nameField().performTextInput("  Grace  ")
-        compose.onNodeWithTag("new-bot-face:07-ada").performScrollTo().performClick()
+        compose.onNodeWithTag("new-bot-face:berga").performScrollTo().performClick()
         create().performClick()
         waitText("Opened chat-new")
         assertEquals(1, posts("/agent/bots"))
-        assertEquals(listOf("Grace" to "07-ada"), created.toList())
+        assertEquals(listOf("Grace" to "berga"), created.toList())
         assertEquals(listOf("bot-new"), added.toList())
         compose.onNodeWithTag("new-bot-sheet").assertDoesNotExist()
     }
@@ -563,17 +564,17 @@ class BotsPageFixtureDeviceTest {
         render()
         openSheet()
         nameField().performTextInput("Grace")
-        compose.onNodeWithTag("new-bot-face:07-ada").performScrollTo().performClick()
+        compose.onNodeWithTag("new-bot-face:berga").performScrollTo().performClick()
         failCreatingBot = true
         create().performClick()
         waitText("Couldn't create this Bot. Try again.")
         // What was picked is still there, and the list didn't change underneath.
         nameField().assertTextContains("Grace")
-        compose.onNodeWithTag("new-bot-face:07-ada").assertIsSelected()
+        compose.onNodeWithTag("new-bot-face:berga").assertIsSelected()
         failCreatingBot = false
         create().performClick()
         waitText("Opened chat-new")
-        assertEquals(listOf("Grace" to "07-ada"), created.toList())
+        assertEquals(listOf("Grace" to "berga"), created.toList())
     }
 
     @Test fun aChatThatFailsAfterTheBotExistsDoesNotMakeASecondBot() {

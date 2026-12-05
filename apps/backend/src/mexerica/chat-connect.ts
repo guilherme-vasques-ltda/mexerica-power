@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { config } from '@/config'
 
+import { PLUGINS_BRAND_NAME } from './brand'
 import { composioConnectionCallbackUrl } from './composio-connections'
 
 type Flags = {
@@ -9,9 +10,6 @@ type Flags = {
   mexericaComposioCatalog: boolean
   composio: { apiKey?: string }
 }
-
-/** What the person sees: the catalog is always "Mexerica Plugins", never the provider's name. */
-export const PLUGINS_NAME = 'Mexerica Plugins'
 
 /** Whether the chat may ask to connect a service: the catalog and its sign-in return must work too. */
 export function chatConnectAvailable(flags: Flags = config.byos): boolean {
@@ -39,11 +37,11 @@ export const chatConnectRequest = z
       .regex(/^[a-z0-9_-]+$/u)
       .optional()
       .describe(
-        `The service's slug from the ${PLUGINS_NAME} search, e.g. notion. Omit it when the search found nothing: the card then offers only the person's own MCP server.`,
+        `The service's slug from the ${PLUGINS_BRAND_NAME} search, e.g. notion. Omit it when the search found nothing: the card then offers only the person's own MCP server.`,
       ),
   })
   .describe(
-    `With category \`preference\`: draw the ${PLUGINS_NAME} card, where the person connects a service (or their own MCP server), names it and picks which Bots use it, all inside the chat. ` +
+    `With category \`preference\`: draw the ${PLUGINS_BRAND_NAME} card, where the person connects a service (or their own MCP server), names it and picks which Bots use it, all inside the chat. ` +
       'Still write `body` and two or three `options` in their language: an app that cannot draw this card asks them as a plain question.',
   )
 
@@ -73,7 +71,7 @@ export function chatConnectProblem(
   flags: Flags = config.byos,
 ): string | null {
   if (input.mexericaConnect === undefined) return null
-  if (!chatConnectAvailable(flags)) return `${PLUGINS_NAME} cannot be connected from the chat here.`
+  if (!chatConnectAvailable(flags)) return `${PLUGINS_BRAND_NAME} cannot be connected from the chat here.`
   if (!chatConnectRequest.safeParse(input.mexericaConnect).success)
     return '`mexericaConnect` takes only `service`, a slug from the search.'
   if (input.category !== 'preference') return '`mexericaConnect` belongs to category `preference`.'
@@ -98,8 +96,8 @@ export function chatConnectOf(input: Record<string, unknown>): {
 }
 
 export const CHAT_CONNECT_INSTRUCTION =
-  `The user sees a ${PLUGINS_NAME} card below your message: point to it in one short sentence that refers to "the card below" (never "above"). ` +
-  `Call the catalog "${PLUGINS_NAME}" and never name the company behind it. ` +
+  `The user sees a ${PLUGINS_BRAND_NAME} card below your message: point to it in one short sentence that refers to "the card below" (never "above"). ` +
+  `Call the catalog "${PLUGINS_BRAND_NAME}" and never name the company behind it. ` +
   'They connect, name the connection and choose which Bots may use it in the card; you are told in a new message, with its name and id, and continue the original request then. ' +
   'If instead the answer is one of your options as text, their app cannot draw the card: tell them to open the Mexerica app (Desktop, iPhone or Android) to connect there. Never ask for a key, token or password in the chat.'
 
@@ -136,11 +134,11 @@ export function renderChatConnectPrompt(teamId: string, flags: Flags = config.by
   if (!chatConnectAvailable(flags)) return ''
 
   return [
-    `## Connecting a service with ${PLUGINS_NAME}`,
+    `## Connecting a service with ${PLUGINS_BRAND_NAME}`,
     '',
-    `When the person asks to connect a service (Notion, Linear, …) or their own MCP server, first search ${PLUGINS_NAME}: \`bash skills/composio-catalog/scripts/catalog.sh ${teamId} services "NAME"\`. ` +
+    `When the person asks to connect a service (Notion, Linear, …) or their own MCP server, first search ${PLUGINS_BRAND_NAME}: \`bash skills/composio-catalog/scripts/catalog.sh ${teamId} services "NAME"\`. ` +
       'Then call request_user_decision with category `preference` and `mexericaConnect`: `{service}` with the slug found, or `{}` when nothing matched (the card then offers their own MCP server). ' +
       'When a connection of that service is already enabled for you, offer to use it instead of connecting another.',
-    `Always call it "${PLUGINS_NAME}", never by the provider's name. Never ask for a key, token or password in the chat: the card collects it securely.`,
+    `Always call it "${PLUGINS_BRAND_NAME}", never by the provider's name. Never ask for a key, token or password in the chat: the card collects it securely.`,
   ].join('\n')
 }

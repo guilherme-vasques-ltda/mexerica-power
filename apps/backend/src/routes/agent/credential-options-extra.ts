@@ -3,6 +3,7 @@ import { isDevicePresent } from '@/lib/agent/devices/presence'
 import { isActiveTeamMember } from '@/lib/agent/devices/store'
 import { getTeamMembership } from '@/lib/identity'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
+import { queryServerBoundary } from '@/mexerica/mcp-query-profile'
 
 import type { AgentCredentialOptions } from './types'
 
@@ -40,13 +41,28 @@ export async function resolveMcpServerOptions(
 
   if (membership?.role !== 'ADMINISTRATOR') return []
   const servers = await teamMcpServers()
-    .find({ teamId }, { projection: { _id: 1, name: 1, url: 1 } })
+    .find(
+      {
+        teamId,
+      },
+      {
+        projection: { name: 1, url: 1, 'headers.name': 1, updatedAt: 1, mexericaQueryRevision: 1 },
+      },
+    )
     .sort({ createdAt: 1 })
     .toArray()
 
-  return servers.map((server) => ({
-    id: server._id.toHexString(),
-    name: server.name,
-    url: server.url,
-  }))
+  return servers.flatMap((server) => {
+    const boundary = queryServerBoundary(server)
+
+    if (boundary.kind === 'blocked') return []
+
+    return [
+      {
+        id: server._id.toHexString(),
+        name: server.name,
+        url: boundary.kind === 'query' ? '' : server.url,
+      },
+    ]
+  })
 }

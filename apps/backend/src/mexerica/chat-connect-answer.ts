@@ -4,7 +4,8 @@ import { credentialSource, getConversation } from '@/lib/agent/db'
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 import { AppError } from '@/lib/errors'
 
-import { PLUGINS_NAME, chatConnectOf } from './chat-connect'
+import { PLUGINS_BRAND_NAME } from './brand'
+import { chatConnectOf } from './chat-connect'
 
 import type { ManagedConnection } from './connection-policy-routes'
 import type { ConnectionPolicyStore } from './connection-policy-store'
@@ -44,7 +45,7 @@ export function chatAnswerText(args: {
   const what =
     kind === 'mcp'
       ? `their own MCP server "${field(connection.name)}" (server ${id})`
-      : `${field(connection.service)} with ${PLUGINS_NAME} as "${field(connection.name)}" (connection ${id})`
+      : `${field(connection.service)} with ${PLUGINS_BRAND_NAME} as "${field(connection.name)}" (connection ${id})`
 
   return [
     `The person connected ${what} in the card.`,
