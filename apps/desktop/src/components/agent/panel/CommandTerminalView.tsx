@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Check, Terminal, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
@@ -18,7 +19,8 @@ export function CommandTerminalView({ part }: { part: ToolPart }) {
   const stderr = trimDisplayBlock(output.stderr)
   const errorText = part.errorText ? trimDisplayBlock(part.errorText) : ''
   const { exitCode } = output
-  const labelTool = part.toolName === 'local_exec' ? 'local' : 'bash'
+  const labelTool =
+    part.toolName === 'local_exec' ? t('This computer|terminal') : t('Terminal|terminal')
   const failed = errored || (exitCode !== null && exitCode !== 0)
   const scrollRef = useRef<HTMLDivElement>(null)
 

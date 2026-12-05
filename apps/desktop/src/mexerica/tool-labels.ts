@@ -52,3 +52,43 @@ export function mexericaToolLabel(toolName: string): string {
 
   return t('Using a tool|tool')
 }
+
+/** The same tool named as a thing, for sentences such as "{toolName} call" in the audit timeline. */
+export function mexericaToolNoun(toolName: string): string {
+  const lower = toolName.toLowerCase()
+  const name = lower.includes('__') ? lower.slice(lower.lastIndexOf('__') + 2) : lower
+
+  if (name === 'mexerica_settings_read' || name === 'mexerica_settings_propose')
+    return t('Mexerica settings|noun')
+  if (lower.startsWith('mcp__'))
+    return lower.includes('composio') ? t('Mexerica Plugins|noun') : t('Connected app|noun')
+  if (READ.has(lower)) return t('File read|noun')
+  if (EDIT.has(lower)) return t('File edit|noun')
+  if (RUN.has(lower)) return t('Command|noun')
+  if (FIND.has(lower)) return t('File search|noun')
+  if (FETCH.has(lower)) return t('Web page|noun')
+  if (SEARCH.has(lower)) return t('Web search|noun')
+  if (SUBTASK.has(lower)) return t('Subtask|noun')
+  if (TODOS.has(lower)) return t('To-do list|noun')
+
+  return t('Tool|noun')
+}
+
+const IDENTIFIER = /^[\w.-]+$/u
+
+/**
+ * A label the call brought with it, unless it is only an identifier (the tool's own name, an
+ * `mcp__` name or any word joined by underscores): then the app's own label for the tool.
+ */
+export function shownToolLabel(label: string, toolName: string): string
+export function shownToolLabel(label: string | null | undefined, toolName: unknown): string | null
+export function shownToolLabel(label: string | null | undefined, toolName: unknown): string | null {
+  if (label == null) return null
+  const text = label.trim()
+  const identifier =
+    text === toolName ||
+    text.toLowerCase().startsWith('mcp__') ||
+    (IDENTIFIER.test(text) && text.includes('_'))
+
+  return identifier ? mexericaToolLabel(typeof toolName === 'string' ? toolName : '') : label
+}

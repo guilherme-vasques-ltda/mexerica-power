@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Shared narrative rendering for audit journal events — used by the in-chat
 // journal side panel and the standalone Audit log page. Pure display;
 // helpers live in src/lib/journalEvent.ts.
@@ -28,6 +29,7 @@ import {
   ToolOutputBody,
 } from './JournalEventDetail'
 import { toolNameOf, toolResultFailed } from './journalEventTool'
+import { shownToolLabel } from '../../mexerica/tool-labels.ts'
 
 import type { AgentJournalEvent } from '../../api'
 
@@ -82,7 +84,7 @@ export function PairedToolBody({
   // An orphan client result never had an intent — "X call" would send an
   // auditor hunting for a phantom intent event.
   const title =
-    parsed?.label ??
+    shownToolLabel(parsed?.label, intentPayload.toolName) ??
     (isClientReported && !intent
       ? t('{toolName} result reported by desktop', { toolName })
       : t('{toolName} call', { toolName }))

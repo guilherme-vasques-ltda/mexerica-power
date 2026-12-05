@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -94,7 +95,7 @@ test('a turn parked on an approval gate leads with what it is waiting for', () =
         assistant(text('I need to restart the deployment.'), tool('bash', 'approval-requested')),
       ],
     }).body,
-    'Waiting for your approval: bash\nI need to restart the deployment.',
+    'Waiting for your approval: Running a command\nI need to restart the deployment.',
   )
 })
 
@@ -104,7 +105,7 @@ test('an approval gate with no preamble still says why it stopped', () => {
       outcome: { kind: 'finished' },
       messages: [assistant(tool('local_exec', 'approval-requested'))],
     }).body,
-    'Waiting for your approval: local_exec',
+    'Waiting for your approval: Running a command',
   )
 })
 

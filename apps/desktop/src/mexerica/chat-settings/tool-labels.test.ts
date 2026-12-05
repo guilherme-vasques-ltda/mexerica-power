@@ -21,7 +21,7 @@ test('the audit journal names the settings tools by their label too', async () =
 
   assert.match(
     toolNameOf({ toolName: 'mcp__nuphos-tools__mexerica_settings_propose' }, 'tool'),
-    /Preparing a settings change/,
+    /Mexerica settings/,
   )
-  assert.match(toolNameOf({ toolName: 'bash' }, 'tool'), /Running a command/)
+  assert.match(toolNameOf({ toolName: 'bash' }, 'tool'), /Command/)
 })

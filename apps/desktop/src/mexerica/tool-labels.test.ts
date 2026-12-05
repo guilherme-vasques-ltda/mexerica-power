@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { mexericaToolLabel } from './tool-labels.ts'
+import { mexericaToolLabel, mexericaToolNoun, shownToolLabel } from './tool-labels.ts'
 
 const raw = /mcp__|__|[a-z]_[a-z]/u
 
@@ -29,4 +29,24 @@ test('any other tool gets a plain label, never its raw name', () => {
     assert.ok(!label.includes(name), name)
   }
   assert.match(mexericaToolLabel('mexerica_settings_read'), /Reading the Mexerica settings/)
+})
+
+test('the noun form names the tool without its raw name', () => {
+  assert.equal(mexericaToolNoun('local_exec'), 'Command')
+  assert.equal(mexericaToolNoun('mcp__composio__GMAIL_SEND_EMAIL'), 'Mexerica Plugins')
+  assert.equal(mexericaToolNoun('mcp__linear__create_issue'), 'Connected app')
+  assert.equal(mexericaToolNoun('mexerica_settings_propose'), 'Mexerica settings')
+  for (const name of ['render_chart', 'delete_file', 'SomethingNew']) {
+    assert.doesNotMatch(mexericaToolNoun(name), raw, name)
+  }
+})
+
+test('a label that is only an identifier is replaced, a real sentence is kept', () => {
+  assert.equal(shownToolLabel('bash', 'bash'), 'Running a command')
+  assert.equal(
+    shownToolLabel('mcp__composio__GMAIL_SEND_EMAIL', 'mcp__composio__GMAIL_SEND_EMAIL'),
+    'Using Mexerica Plugins',
+  )
+  assert.equal(shownToolLabel('render_chart', 'something'), 'Using a tool')
+  assert.equal(shownToolLabel('Restarting the deployment', 'bash'), 'Restarting the deployment')
 })

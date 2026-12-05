@@ -1,6 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { t } from '../../../i18n/index.ts'
-import { mexericaToolLabel } from '../../../mexerica/tool-labels.ts'
+import { mexericaToolLabel, shownToolLabel } from '../../../mexerica/tool-labels.ts'
 
 import { getToolInputDescription } from './model'
 
@@ -9,7 +9,7 @@ import type { ToolPart } from './parts'
 export function getToolLabel(part: ToolPart): string {
   const description = getToolInputDescription(part.input)
 
-  if (description) return description
+  if (description) return shownToolLabel(description, part.toolName)
   if (part.state === 'input-streaming') {
     if (part.toolName === 'bash' || part.toolName === 'local_exec') {
       return t('Preparing command…')

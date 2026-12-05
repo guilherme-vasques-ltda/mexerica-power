@@ -9,6 +9,7 @@
 // carries the answer; an approval gate and a failure carry their reason.
 
 import { t } from '../i18n/index.ts'
+import { mexericaToolLabel } from '../mexerica/tool-labels.ts'
 
 import { toGraphemes } from './graphemes.ts'
 
@@ -167,7 +168,7 @@ export function describeStoppedTurn(messages: readonly StopNotificationMessage[]
   const approval = pendingApproval(messages)
 
   if (approval) {
-    const reason = `Waiting for your approval: ${approval.toolName}`
+    const reason = `Waiting for your approval: ${mexericaToolLabel(approval.toolName)}`
 
     return approval.text ? `${reason}\n${approval.text}` : reason
   }
