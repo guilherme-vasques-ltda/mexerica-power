@@ -2,11 +2,13 @@ import { config } from '@/config'
 import { credentialSource, getConversation } from '@/lib/agent/db'
 import { stripPromptControlChars } from '@/lib/agent/prompt-text'
 
+import type { Words } from './words'
 import type { AgentConversation } from '@/lib/agent/db'
+
+/** Whether a Bot may read settings and propose changes from the chat. */
 
 type Flags = { mexericaChatSettings?: boolean }
 
-/** Whether a Bot may read settings and propose changes from the chat. */
 export function chatSettingsAvailable(flags: Flags = config.byos): boolean {
   return flags.mexericaChatSettings === true
 }
@@ -33,7 +35,7 @@ export type ScreenRequest = { method: 'PATCH' | 'PUT'; path: string; body: Recor
 export type Editable = {
   id: string
   kind: 'propose'
-  label: { en: string; pt: string; es: string }
+  label: Words
   /** What the model is told the setting is and which values it takes. */
   about: string
   /** Extra target the model passes, e.g. which model option. */

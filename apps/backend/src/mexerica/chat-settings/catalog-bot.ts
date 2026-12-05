@@ -8,7 +8,18 @@ import type { Editable } from './catalog-base'
 export const botName: Editable = {
   id: 'bot.name',
   kind: 'propose',
-  label: { en: 'Bot name', pt: 'Nome do Bot', es: 'Nombre del Bot' },
+  label: {
+    en: 'Bot name',
+    pt: 'Nome do Bot',
+    es: 'Nombre del Bot',
+    fr: 'Nom du Bot',
+    id: 'Nama Bot',
+    ja: 'Bot の名前',
+    ko: 'Bot 이름',
+    th: 'ชื่อ Bot',
+    zhCN: 'Bot 名称',
+    zhTW: 'Bot 名稱',
+  },
   about: "This Bot's name, 1 to 120 characters.",
   async read(scope) {
     const current = await botName.resolve(scope)
@@ -53,7 +64,18 @@ const faceName = (id: string) => clean(mexeriquinhaRole(id)?.name ?? id, 100)
 export const botAvatar: Editable = {
   id: 'bot.avatar',
   kind: 'propose',
-  label: { en: 'Bot face', pt: 'Rosto do Bot', es: 'Cara del Bot' },
+  label: {
+    en: 'Bot face',
+    pt: 'Rosto do Bot',
+    es: 'Cara del Bot',
+    fr: 'Visage du Bot',
+    id: 'Wajah Bot',
+    ja: 'Bot の顔',
+    ko: 'Bot 얼굴',
+    th: 'หน้าตาของ Bot',
+    zhCN: 'Bot 头像',
+    zhTW: 'Bot 頭像',
+  },
   about: "This Bot's face, by role id: the same ids listed for create_bot's avatar.",
   async read(scope) {
     const current = await botAvatar.resolve(scope)
@@ -94,7 +116,18 @@ const INSTRUCTIONS_MAX = 500
 export const botInstructionsSetting: Editable = {
   id: 'bot.instructions',
   kind: 'propose',
-  label: { en: 'Bot instructions', pt: 'Instruções do Bot', es: 'Instrucciones del Bot' },
+  label: {
+    en: 'Bot instructions',
+    pt: 'Instruções do Bot',
+    es: 'Instrucciones del Bot',
+    fr: 'Instructions du Bot',
+    id: 'Instruksi Bot',
+    ja: 'Bot の指示',
+    ko: 'Bot 지침',
+    th: 'คำสั่งของ Bot',
+    zhCN: 'Bot 指令',
+    zhTW: 'Bot 指示',
+  },
   about: `This Bot's standing instructions, complete, up to ${String(INSTRUCTIONS_MAX)} characters: the new text replaces the old one.`,
   async read(scope) {
     const current = await botInstructionsSetting.resolve(scope)

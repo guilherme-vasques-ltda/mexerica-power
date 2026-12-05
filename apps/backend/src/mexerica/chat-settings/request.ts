@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { AppError } from '@/lib/errors'
+
 export const chatSettingsRequest = z
   .strictObject({
     proposalId: z
@@ -32,3 +34,6 @@ export const decisionBody = z.strictObject({
 })
 
 export const proposalId = z.string().regex(/^[0-9a-f]{24}$/u)
+
+export const notMember = () =>
+  new AppError(403, 'chat_settings_not_member', 'You are no longer in this team')

@@ -3,6 +3,7 @@ import { conversationSessionConfig } from '@/lib/claude-code-preview/session-con
 import { clean, ownConversation } from './catalog-base'
 import { botAvatar, botInstructionsSetting, botName } from './catalog-bot'
 import { automationEnabled, teamName } from './catalog-team'
+import { say } from './words'
 
 import type { Editable, ScreenOnly, SettingDefinition } from './catalog-base'
 import type { SessionConfigOption } from '@/lib/claude-code-preview/session-config-options'
@@ -23,7 +24,18 @@ function pickOf(option: SessionConfigOption, value: string): string {
 const modelConfig: Editable = {
   id: 'bot.model_config',
   kind: 'propose',
-  label: { en: 'Model settings', pt: 'Configuração do modelo', es: 'Configuración del modelo' },
+  label: {
+    en: 'Model settings',
+    pt: 'Configuração do modelo',
+    es: 'Configuración del modelo',
+    fr: 'Réglages du modèle',
+    id: 'Pengaturan model',
+    ja: 'モデル設定',
+    ko: '모델 설정',
+    th: 'การตั้งค่าโมเดล',
+    zhCN: '模型设置',
+    zhTW: '模型設定',
+  },
   about:
     "This conversation's model, effort or fast mode. Read it first: pass `key` with the option's `configId` and `value` with one of its `choices`.",
   key: { name: 'configId', about: 'The model option to change, as `configId` from the read.' },
@@ -129,11 +141,6 @@ export function labelOf(id: string, locale: string | undefined): string {
   const setting = editableById(id)
 
   if (!setting) return id
-  const lang = (locale ?? '').toLowerCase()
 
-  return lang.startsWith('pt')
-    ? setting.label.pt
-    : lang.startsWith('es')
-      ? setting.label.es
-      : setting.label.en
+  return say(setting.label, locale)
 }

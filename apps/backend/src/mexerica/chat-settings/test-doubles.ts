@@ -1,8 +1,9 @@
 import { ObjectId } from 'mongodb'
 
-import type { Editable, ResolvedSetting } from './catalog'
+import { botName } from './catalog-bot'
 import { held } from './store'
 
+import type { Editable, ResolvedSetting } from './catalog'
 import type { ProposalStore, SettingProposal } from './store'
 
 /** An in-memory proposal store with the Mongo store's single-use rules. */
@@ -105,7 +106,7 @@ export function fakeName(state: { value: string; botId?: string }): Editable {
   return {
     id: 'bot.name',
     kind: 'propose',
-    label: { en: 'Bot name', pt: 'Nome do Bot', es: 'Nombre del Bot' },
+    label: botName.label,
     about: 'name',
     read: () => Promise.resolve({ current: state.value }),
     resolve: () => Promise.resolve(current()),

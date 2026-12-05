@@ -25,7 +25,7 @@ function proposal(setting: string, before: string, after: string): SettingPropos
     status: 'open',
     createdAt: now,
     expiresAt: new Date(now.getTime() + 60_000),
-  } as SettingProposal
+  }
 }
 
 test('the instructions, the team name and an automation switch are proposed, not screen-only', () => {

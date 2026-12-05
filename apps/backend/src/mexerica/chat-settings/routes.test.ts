@@ -422,3 +422,24 @@ test('without the app saying its language, the card and its answer use the chat 
   expect((await call(`/proposals/${id}/refuse`, decide)).status).toBe(200)
   expect(answers[0]?.text).toBe('Mantido como está: nada mudou em Nome do Bot.')
 })
+
+test('someone who left the team cannot close the card either, and nothing is told', async () => {
+  const id = await proposal()
+  const call = setup({ member: () => Promise.resolve(false) })
+
+  expect((await call(`/proposals/${id}/refuse`, decide)).status).toBe(403)
+  now = new Date(now.getTime() + 24 * 60 * 60 * 1000)
+  expect((await call(`/proposals/${id}/approve`, decide)).status).toBe(403)
+  expect(answers).toHaveLength(0)
+  expect(store.rows.get(id)?.status).toBe('open')
+})
+
+test("the card's answer reads in every language the apps offer", async () => {
+  const row = store.rows.get(await proposal())!
+
+  expect(decisionText(row, 'refused', 'fr-FR')).toBe(
+    'Conservé tel quel : rien n’a changé dans Nom du Bot.',
+  )
+  expect(decisionText(row, 'done', 'zh-TW')).toBe('已在卡片中授權：Bot 名稱已變更。')
+  expect(decisionText(row, 'done', 'ja')).toContain('Bot の名前')
+})

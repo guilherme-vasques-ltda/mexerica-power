@@ -1,6 +1,5 @@
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
-import type { z } from 'zod'
 
 import { getConversation } from '@/lib/agent/db'
 import { withdrawInputRequest } from '@/lib/agent/db/pending-decision'
@@ -10,11 +9,10 @@ import { logEvent } from '@/lib/observability'
 import { zv } from '@/lib/validate'
 import { requireAuth } from '@/middleware/auth/core'
 
-import { publishSettingsAnswer } from './conclude'
-import { chatSettingsOf } from './request'
 import { chatSettingsAvailable, editableById } from './catalog'
+import { publishSettingsAnswer } from './conclude'
 import { decisionText, localeOf, runOnScreen, view } from './outcome'
-import { decisionBody, proposalId } from './request'
+import { chatSettingsOf, decisionBody, notMember, proposalId } from './request'
 import { mongoProposalStore } from './store'
 
 import type { Editable } from './catalog'
@@ -22,6 +20,7 @@ import type { Dispatch } from './outcome'
 import type { SettingProposal, ProposalStore } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { AuthVariables } from '@/middleware/auth'
+import type { z } from 'zod'
 
 export type ChatSettingsRouteDeps = {
   store: ProposalStore
@@ -103,13 +102,14 @@ export function createChatSettingsRoutes(
     return proposal
   }
 
+  const member = (userId: string, teamId: string) => deps.member(userId, teamId).catch(() => false)
+
   app.get('/proposals/:id', async (c) => {
     const proposal = await mine(c, c.req.param('id'))
     const { forUserId: userId, sessionId, teamId } = proposal
-    const member = await deps.member(userId, teamId).catch(() => false)
 
-    // Someone who left the team no longer reads what the card holds.
-    if (!member) throw new AppError(404, 'not_found', 'Proposal not found')
+    // Someone who left the team no longer reads what the card holds, nor decides it.
+    if (!(await member(userId, teamId))) throw new AppError(404, 'not_found', 'Proposal not found')
     const chat = await deps.conversation(sessionId, userId, teamId).catch(() => null)
 
     return c.json(view(proposal, localeOf(c, chat), deps.now()))
@@ -184,6 +184,8 @@ export function createChatSettingsRoutes(
     const userId = c.get('userId')
     const body = c.req.valid('json')
     const proposal = await mine(c, c.req.param('id'))
+
+    if (!(await member(userId, proposal.teamId))) throw notMember()
     const conversation = await openCard(proposal, userId, body)
     const locale = localeOf(c, conversation)
     const now = deps.now()
@@ -212,6 +214,7 @@ export function createChatSettingsRoutes(
     const id = proposal._id.toHexString()
 
     if (proposal.status === 'open' && proposal.expiresAt <= now) {
+      if (!(await member(userId, proposal.teamId))) throw notMember()
       await answer(conversation, proposal, body.requestId, 'expired', locale)
       throw new AppError(410, 'chat_settings_expired', 'This proposal expired: nothing changed')
     }
@@ -230,12 +233,12 @@ export function createChatSettingsRoutes(
       )
     if (!claimed)
       throw new AppError(409, 'chat_settings_decided', 'This proposal was already decided')
-    if (!(await deps.member(userId, claimed.teamId).catch(() => false))) {
+    if (!(await member(userId, claimed.teamId))) {
       await settle(id, 'failed', { status: 403, code: 'not_team_member' })
       await deps
         .withdraw(conversation.sessionId, conversation.userId, body.requestId)
         .catch(() => false)
-      throw new AppError(403, 'chat_settings_not_member', 'You are no longer in this team')
+      throw notMember()
     }
     // The card is read again once the proposal is held: one closed meanwhile runs nothing.
     const stillOpen = await openCard(claimed, userId, body).catch(() => null)

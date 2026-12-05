@@ -6,6 +6,7 @@ import { triggerListFilter } from '@/lib/agent/trigger-service/list-filter'
 import { getTeamMembership } from '@/lib/identity/teams'
 
 import { clean } from './catalog-base'
+import { say, SWITCH_WORDS } from './words'
 
 import type { Editable, SettingScope } from './catalog-base'
 
@@ -14,7 +15,18 @@ const MANAGERS = new Set(['ADMINISTRATOR', 'EDITOR'])
 export const teamName: Editable = {
   id: 'team.name',
   kind: 'propose',
-  label: { en: 'Team name', pt: 'Nome do time', es: 'Nombre del equipo' },
+  label: {
+    en: 'Team name',
+    pt: 'Nome do time',
+    es: 'Nombre del equipo',
+    fr: 'Nom de l’équipe',
+    id: 'Nama tim',
+    ja: 'チーム名',
+    ko: '팀 이름',
+    th: 'ชื่อทีม',
+    zhCN: '团队名称',
+    zhTW: '團隊名稱',
+  },
   about:
     "This team's name, 1 to 80 characters. Only the team's administrators and editors change it.",
   async read(scope) {
@@ -53,11 +65,6 @@ export const teamName: Editable = {
   displayOf: (next) => next,
 }
 
-const SWITCH_WORDS: Record<string, Record<'en' | 'pt' | 'es', string>> = {
-  on: { en: 'On', pt: 'Ligada', es: 'Activada' },
-  off: { en: 'Off', pt: 'Desligada', es: 'Desactivada' },
-}
-
 const SWITCH = [
   { value: 'on', name: 'On' },
   { value: 'off', name: 'Off' },
@@ -92,6 +99,13 @@ export const automationEnabled: Editable = {
     en: 'Automation on or off',
     pt: 'Automação ligada ou desligada',
     es: 'Automatización activada o desactivada',
+    fr: 'Automatisation activée ou désactivée',
+    id: 'Otomatisasi aktif atau nonaktif',
+    ja: '自動化のオン／オフ',
+    ko: '자동화 켜기 또는 끄기',
+    th: 'เปิดหรือปิดระบบอัตโนมัติ',
+    zhCN: '自动化开启或关闭',
+    zhTW: '自動化開啟或關閉',
   },
   about:
     'Turns one of your automations on or off. Read it first: pass `key` with the automation `triggerId` and `value` `on` or `off`.',
@@ -118,7 +132,7 @@ export const automationEnabled: Editable = {
     const value = trigger.enabled ? 'on' : 'off'
 
     return {
-      targetName: clean(trigger.name ?? '', 100) || 'Automation',
+      targetName: clean(trigger.name ?? '', 100) || '—',
       value,
       display: value,
       choices: SWITCH,
@@ -136,11 +150,6 @@ export const automationEnabled: Editable = {
   },
   displayOf: (next) => next,
   shownIn(display, locale) {
-    const words = SWITCH_WORDS[display]
-    const lang = (locale ?? '').toLowerCase()
-
-    if (!words) return display
-
-    return lang.startsWith('pt') ? words.pt : lang.startsWith('es') ? words.es : words.en
+    return display === 'on' || display === 'off' ? say(SWITCH_WORDS[display], locale) : display
   },
 }

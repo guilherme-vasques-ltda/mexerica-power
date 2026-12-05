@@ -7,7 +7,6 @@ import { editableById } from './catalog'
 import { renameUnderCard, selfEditUnderCard } from './self-edit'
 
 import type { SelfEditDeps } from './self-edit'
-
 import type { AgentConversation } from '@/lib/agent/db'
 
 const face = MEXERIQUINHA_ROLE_IDS[0]
