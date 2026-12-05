@@ -16,9 +16,10 @@ struct VoiceKey: Equatable, Sendable, Identifiable {
         return VoiceKey(provider: provider, last4: last4, working: status == "ok")
     }
 
-    static func parseList(_ data: Data) -> [VoiceKey] {
+    /// Nil for a broken answer, which is never shown as "no key".
+    static func parseList(_ data: Data) -> [VoiceKey]? {
         let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-        return (root?["keys"] as? [Any] ?? []).compactMap(parse)
+        return (root?["keys"] as? [Any])?.compactMap(parse)
     }
 
     static func parseOne(_ data: Data) -> VoiceKey? {

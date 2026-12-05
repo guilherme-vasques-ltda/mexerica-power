@@ -2,4 +2,5 @@
 <resources>
     <string name="mexerica_voice_keys_loading">Cargando tus claves guardadas…</string>
     <string name="mexerica_voice_provider_limited">El proveedor está limitando las solicitudes. Espera unos minutos e inténtalo de nuevo.</string>
+    <string name="mexerica_voice_keys_failed">No se pudieron cargar tus claves guardadas.</string>
 </resources>

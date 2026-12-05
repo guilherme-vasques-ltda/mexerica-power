@@ -34,6 +34,7 @@ enum VoiceCapabilitiesTests {
         check(VoiceKey.parseOne(Data((#"{"key":"# + key.replacingOccurrences(of: "\"ok\"", with: "\"invalid\"") + "}").utf8))?.working == false,
               "a key that stopped working is shown as such")
         check(VoiceKey.parseOne(Data("{}".utf8)) == nil, "a broken answer is refused")
+        check(VoiceKey.parseList(Data("{}".utf8)) == nil, "a broken list is an error, not \"no key\"")
         print("VoiceCapabilitiesTests passed")
     }
 }

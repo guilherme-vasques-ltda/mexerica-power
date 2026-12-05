@@ -1300,6 +1300,7 @@
   "Could not load this template.": "Tidak dapat memuat templat ini.",
   "Could not load two-factor authentication": "Tidak dapat memuat autentikasi dua faktor",
   "Could not load your Slack identity": "Tidak dapat memuat identitas Slack Anda",
+  "Could not load your saved keys.": "Tidak dapat memuat kunci tersimpan Anda.",
   "Could not load your signed-in devices": "Tidak dapat memuat perangkat yang masuk",
   "Could not load {name} setup details": "Tidak dapat memuat detail penyiapan {name}",
   "Could not log out": "Tidak dapat keluar",

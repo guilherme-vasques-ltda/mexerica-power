@@ -19,6 +19,11 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
     override init() {
         super.init()
         synthesizer.delegate = self
+        // A call or another app taking the audio ends the reading instead of leaving it waiting.
+        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { note in
+            let began = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue
+            if began { Task { @MainActor in ReadAloud.shared.stop() } }
+        }
     }
 
     /// Saved per account, so a paid voice one person picked is never used for another.
@@ -32,14 +37,19 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
         UserDefaults.standard.set(voice, forKey: "\(savedKey).\(userID)")
     }
 
-    func toggle(id: String, text: String, token: String?, userID: String?, onError: @escaping (String) -> Void) {
+    func toggle(id: String, text: String, session: AuthSession, onError: @escaping (String) -> Void) {
         if readingID == id { stop(); return }
         stop()
+        let token = session.token
+        let userID = session.user?.id
         let offer = VoiceOffer.shared
-        let voice = ReadAloudText.voice(chosen: Self.chosen(for: userID), offered: offer.capabilities, keys: offer.keys)
+        let consent = session.aiConsentAccepted
+        let voice = ReadAloudText.voice(chosen: Self.chosen(for: userID), offered: offer.capabilities(for: token, consent: consent),
+                                        keys: offer.keys(for: token, consent: consent))
         let parts = ReadAloudText.chunks(ReadAloudText.speakable(text))
         guard !parts.isEmpty else { return }
         readingID = id
+        watch(session, token: token, userID: userID, id: id)
         task = Task {
             defer { if readingID == id { readingID = nil; deactivate() } }
             do {
@@ -47,6 +57,7 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
                 try AVAudioSession.sharedInstance().setActive(true)
                 for part in parts {
                     try Task.checkCancellation()
+                    guard session.token == token else { throw CancellationError() }
                     if voice == ReadAloudText.device {
                         await speak(part)
                     } else {
@@ -59,6 +70,19 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
             } catch is CancellationError {
             } catch {
                 onError(error.localizedDescription)
+            }
+        }
+    }
+
+    /// Signing out or switching accounts stops the reading, so the next person never hears it.
+    private func watch(_ session: AuthSession, token: String?, userID: String?, id: String) {
+        withObservationTracking {
+            _ = session.user?.id
+            _ = session.token
+        } onChange: {
+            Task { @MainActor in
+                guard self.readingID == id else { return }
+                if session.token != token || session.user?.id != userID { self.stop() } else { self.watch(session, token: token, userID: userID, id: id) }
             }
         }
     }
@@ -138,10 +162,10 @@ struct ReadAloudButton: View {
 
     var body: some View {
         Group {
-            if VoiceOffer.shared.capabilities != nil {
+            if VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted) != nil {
                 let reading = reader.readingID == id
                 Button {
-                    reader.toggle(id: id, text: text, token: session.token, userID: session.user?.id) { failure = $0 }
+                    reader.toggle(id: id, text: text, session: session) { failure = $0 }
                 } label: {
                     Image(systemName: reading ? "stop.fill" : "speaker.wave.2")
                         .font(.footnote)

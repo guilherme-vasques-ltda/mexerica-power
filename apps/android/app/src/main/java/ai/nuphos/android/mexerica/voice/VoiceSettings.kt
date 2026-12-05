@@ -88,6 +88,8 @@ private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?) {
 private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend () -> Unit) {
     val scope = rememberCoroutineScope()
     var keys by remember(api) { mutableStateOf<List<VoiceKey>?>(null) }
+    var failed by remember(api) { mutableStateOf(false) }
+    var attempt by remember(api) { mutableStateOf(0) }
     val drafts = remember(api) { mutableStateMapOf<String, String>() }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -98,7 +100,11 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
         "voice_provider_limited" to stringResource(R.string.mexerica_voice_provider_limited),
     )
     val unreachable = stringResource(R.string.mexerica_voice_key_unreachable)
-    LaunchedEffect(api) { keys = runCatching { api.keys() }.getOrNull() }
+    LaunchedEffect(api, attempt) {
+        failed = false
+        keys = runCatching { api.keys() }.getOrNull()
+        failed = keys == null
+    }
     fun run(action: suspend () -> Unit) {
         if (busy) return
         busy = true
@@ -114,7 +120,10 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend
     Text(stringResource(R.string.mexerica_voice_keys_title), style = MaterialTheme.typography.titleSmall)
     Text(stringResource(R.string.mexerica_voice_keys_help), style = MaterialTheme.typography.bodySmall)
     val loaded = keys
-    if (loaded == null) Text(stringResource(R.string.mexerica_voice_keys_loading), style = MaterialTheme.typography.bodySmall)
+    if (loaded == null && failed) {
+        Text(stringResource(R.string.mexerica_voice_keys_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.try_again)) }
+    } else if (loaded == null) Text(stringResource(R.string.mexerica_voice_keys_loading), style = MaterialTheme.typography.bodySmall)
     if (loaded != null) providers.forEach { provider ->
         val saved = loaded.firstOrNull { it.provider == provider }
         val name = VoiceKey.NAMES[provider] ?: provider

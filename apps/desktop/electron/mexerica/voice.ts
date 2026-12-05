@@ -61,7 +61,9 @@ async function guarded<T>(work: () => Promise<T>): Promise<T> {
     const { code } = atlasErrorInfo(error)
     const known = code === undefined ? undefined : VOICE_ERRORS[code]
 
-    throw known ? buildAtlasError(known, code) : new Error('Could not reach the server; try again')
+    throw known
+      ? buildAtlasError(known, code)
+      : buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
   }
 }
 

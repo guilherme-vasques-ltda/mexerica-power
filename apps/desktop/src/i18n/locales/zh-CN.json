@@ -1300,6 +1300,7 @@
   "Could not load this template.": "无法加载这个模板。",
   "Could not load two-factor authentication": "无法加载双重验证",
   "Could not load your Slack identity": "无法加载你的 Slack 身份",
+  "Could not load your saved keys.": "无法加载已保存的密钥。",
   "Could not load your signed-in devices": "无法加载你的已登录设备",
   "Could not load {name} setup details": "无法加载 {name} 的设置信息",
   "Could not log out": "无法退出登录",

@@ -44,5 +44,6 @@ class VoiceCapabilitiesTest {
         assertEquals(listOf(VoiceKey("openai", "WXYZ", true)), list)
         assertEquals(false, VoiceKey.parseOne("{\"key\":${key.replace("\"ok\"", "\"invalid\"")}}")?.working)
         assertNull(VoiceKey.parseOne("{}"))
+        assertNull(VoiceKey.parseList("{}"))
     }
 }
