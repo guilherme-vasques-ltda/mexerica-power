@@ -61,7 +61,7 @@ internal fun ChatConnectMcpCard(question: BotQuestion, gate: ChatConnectGate, ap
     fun take(choice: ChatConnectMcp.Choice) {
         when (choice) {
             is ChatConnectMcp.Choice.Chosen -> { progress.mcp = choice.chosen; progress.allActions = false }
-            ChatConnectMcp.Choice.Blocked -> progress.mcpBlocked = true
+            ChatConnectMcp.Choice.Blocked -> { progress.mcp = null; progress.mcpBlocked = true }
         }
     }
     fun run(title: Int, block: suspend () -> Unit) {

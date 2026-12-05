@@ -143,7 +143,17 @@ class ChatConnectMcpTest {
         val fake = Server(row = false, connection = "mcp:$id")
         assertEquals(ChatConnectMcp.Choice.Blocked, ChatConnectMcp.choose(fake.api, "t1", server, "b1"))
         assertTrue(fake.calls.none { it.startsWith("PUT") || it.startsWith("POST") })
-        assertEquals(ChatConnectMcp.Choice.Chosen(McpChosen(server, "mcp:$id", false)), ChatConnectMcp.choose(fake.api, "t1", server, null))
+    }
+
+    // With no Bot to read the permissions from, the key is never made up: the server is blocked and nothing is asked or written.
+    @Test fun withoutABotTheServerCannotBeEnabled() = runTest {
+        val fake = Server(connection = "mcp:$id")
+        assertEquals(ChatConnectMcp.Choice.Blocked, ChatConnectMcp.choose(fake.api, "t1", server, null))
+        assertTrue(fake.calls.isEmpty())
+        val typed = draft()
+        assertEquals(ChatConnectMcp.Choice.Blocked, ChatConnectMcp.add(fake.api, "t1", typed, null))
+        assertEquals(listOf("POST teams/t1/mcp-servers"), fake.calls.map { it.substringBefore("  ").trim() })
+        assertEquals("", typed.headers.single().value)
     }
 
     @Test fun moreThanTwentyBotsWriteNothing() = runTest {

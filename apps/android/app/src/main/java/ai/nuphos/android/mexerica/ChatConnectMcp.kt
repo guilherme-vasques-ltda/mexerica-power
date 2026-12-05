@@ -50,9 +50,12 @@ object ChatConnectMcp {
     suspend fun servers(api: ChatConnectApi, teamId: String, isAdmin: Boolean): List<McpServer> =
         if (isAdmin) api.mcpServers(teamId) else emptyList()
 
-    /** Reads [reader]'s permissions (this chat's Bot, or the first one) for the row that is this server. */
+    /**
+     * Reads [reader]'s permissions (this chat's Bot, or the first one) for the row that is this server.
+     * With no Bot to read, the key is unknown, so the server cannot be enabled from the chat.
+     */
     suspend fun choose(api: ChatConnectApi, teamId: String, server: McpServer, reader: String?): Choice {
-        reader ?: return Choice.Chosen(McpChosen(server, "mcp:${server.id}", unclassified = false))
+        reader ?: return Choice.Blocked
         val entry = api.policies(teamId, reader)?.firstOrNull { ChatConnectContract.isMcpConnectionOf(server.id, it.connection) }
             ?: return Choice.Blocked
         return Choice.Chosen(McpChosen(server, entry.connection, unclassified = entry.applicableEffects.isEmpty()))
