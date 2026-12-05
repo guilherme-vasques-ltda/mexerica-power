@@ -20,6 +20,7 @@ import { composioRevoker } from '../composio-connection-revoke'
 import { createComposioConnectionRoutes } from '../composio-connection-routes'
 import { composioNameSource } from '../composio-name-source'
 import { connectionNames } from '../connection-names'
+import { onlyLiveSkillNotices } from '../live-teams'
 import { defaultWatchDeps } from '../skill-packs/watch'
 
 import { TEAM_RETENTION_MS, eraseDueMexericaData } from './erasure'
@@ -734,6 +735,40 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       ).map((row) => row.account),
     ).toEqual([])
     expect(await receipt(`account:${owner}`)).toMatchObject({ erasedAt: expect.any(Date) })
+  })
+
+  test('a pack notice written while its person is erased is taken back', async () => {
+    const { owner, teamId } = await ownedTeam()
+    const other = await person()
+    const scope = `teams/${teamId}`
+    const notices = named('mexerica_skill_pack_updates')
+    const notice = (id: string, at: string, userIds: string[]) => ({
+      _id: id,
+      scope: at,
+      teamId,
+      packId: 'p',
+      latestCommit: 'c',
+      names: ['a'],
+      userIds,
+      seenBy: [] as string[],
+      pushedFor: null,
+      checkedAt: new Date(),
+    })
+
+    await teams().updateOne({ _id: new ObjectId(teamId) }, {
+      $push: { members: { userId: new ObjectId(other), role: 'member', joinedAt: new Date() } },
+    } as never)
+    // The person and their erasure both happen between the check and the write.
+    const lateWrite = onlyLiveSkillNotices(async (row: ReturnType<typeof notice>) => {
+      await users().deleteOne({ _id: new ObjectId(other) })
+      await notices.replaceOne({ _id: row._id }, row, { upsert: true })
+    })
+
+    await lateWrite(notice(`${scope}|p`, scope, [owner, other]))
+    expect(await notices.findOne({ _id: `${scope}|p` })).toMatchObject({ userIds: [owner] })
+    await users().insertOne({ _id: new ObjectId(other), email: `${other}@example.com` } as never)
+    await lateWrite(notice(`${scope}/users/${other}|p`, `${scope}/users/${other}`, [other]))
+    expect(await notices.countDocuments({ _id: `${scope}/users/${other}|p` })).toBe(0)
   })
 
   test("a big team's orphan names go in bounded batches", async () => {

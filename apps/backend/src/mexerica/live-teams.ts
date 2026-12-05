@@ -1,5 +1,6 @@
 import { ObjectId } from 'mongodb'
 
+import { db } from '@/lib/db'
 import { teams, users } from '@/lib/identity/shared'
 import { getTeamMembership } from '@/lib/identity/teams'
 
@@ -59,13 +60,33 @@ export async function deletedTeams(teamIds: string[]) {
   return new Set(ids.filter((id) => deleted.has(id.toLowerCase())))
 }
 
-/** Wraps a notice write so it only ever writes what `liveSkillNotice` still allows. */
+/**
+ * Wraps a notice write so it only ever keeps what `liveSkillNotice` still allows. The check runs
+ * again after the write and takes back what a deletion made meanwhile: a write that lands after an
+ * erasure always sees that the team or the person is gone, since both are gone before it runs.
+ */
 export const onlyLiveSkillNotices =
-  <T extends { teamId: string; scope: string; userIds: string[] }>(
+  <T extends { _id: string; teamId: string; scope: string; userIds: string[] }>(
     write: (notice: T) => Promise<void>,
   ) =>
   async (notice: T) => {
     const live = await liveSkillNotice(notice)
 
-    if (live) await write(live)
+    if (!live) return
+    await write(live)
+    const still = await liveSkillNotice(live)
+    const notices = db().collection<{ _id: string }>('mexerica_skill_pack_updates')
+
+    if (!still) {
+      await notices.deleteOne({ _id: live._id })
+
+      return
+    }
+    const gone = live.userIds.filter((userId) => !still.userIds.includes(userId))
+
+    if (gone.length) {
+      await notices.updateOne({ _id: live._id }, {
+        $pull: { userIds: { $in: gone }, seenBy: { $in: gone } },
+      } as never)
+    }
   }
