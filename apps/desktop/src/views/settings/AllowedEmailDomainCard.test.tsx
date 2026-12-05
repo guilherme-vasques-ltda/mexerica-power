@@ -59,14 +59,13 @@ const admin = (over: Partial<AtlasTeam>): AtlasTeam => ({
   ...over,
 })
 
-test('an admin on a public provider gets no usable switch and is told why', async () => {
+test('an admin on a public provider sees no switch and is told why', async () => {
   const { container, toggle, calls, unmount } = await render(
     admin({ viewerEmailDomainPublic: true }),
     'bryan@gmail.com',
   )
 
-  assert.equal(toggle?.disabled, true)
-  await act(() => toggle?.click())
+  assert.equal(toggle, null)
   assert.deepEqual(calls, [])
   assert.match(container.textContent, /gmail\.com is a public email provider, so it can't be used/)
   await unmount()
