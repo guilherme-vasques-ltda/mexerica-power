@@ -8,6 +8,7 @@ import {
   pendingConnections,
 } from './composio-connections'
 import { normalizeId, pairDeparted } from './composio-departure-marks'
+import { canonicalIds } from './composio-id-case'
 
 import type { ComposioConnection, PendingConnection } from './composio-connections'
 import type { ClientSession } from 'mongodb'
@@ -26,6 +27,7 @@ export async function withMemberRow(
 ) {
   const id = normalizeId(userId)
 
+  await canonicalIds()
   await members().updateOne({ _id: id }, { $setOnInsert: { revision: 0 } }, { upsert: true })
   await withTransaction(async (session) => {
     const row = await members().findOneAndUpdate(

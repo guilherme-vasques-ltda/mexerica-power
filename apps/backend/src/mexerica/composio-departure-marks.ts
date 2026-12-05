@@ -3,6 +3,7 @@ import { ObjectId } from 'mongodb'
 import { db } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 
+import type { NuphosTeamDoc } from '@/lib/identity/shared'
 import type { ClientSession, CollationOptions } from 'mongodb'
 
 export type DepartureVia = 'team_leave' | 'team_removal' | 'team_deleted' | 'reconcile'
@@ -36,15 +37,46 @@ export function markDeparted(
   return departures().updateOne(
     { _id: departureKey(teamId, userId) },
     {
-      $set: {
-        teamId: normalizeId(teamId),
-        userId: normalizeId(userId),
-        departedAt: new Date(),
-        via,
-      },
+      $set: { teamId: normalizeId(teamId), userId: normalizeId(userId), via },
+      $max: { departedAt: new Date() },
     },
     { upsert: true, session },
   )
+}
+
+type TeamMembers = Pick<NuphosTeamDoc, 'members' | 'deletedAt'>
+
+/**
+ * The membership a departure ends, read from the team's own record, where every join is
+ * its own entry and leaving dates it. Everything the pair created up to `at` belongs to a
+ * membership that is over. A member who is out, or a team that is gone or unknown, ends
+ * all of it now; a member who has already joined again keeps what the current membership
+ * created and loses only what came before it, so a late hook never touches the new one.
+ */
+export function departureCutoff(
+  doc: TeamMembers | null,
+  userId: string,
+  now = new Date(),
+): { at: Date; ended: boolean } {
+  const user = normalizeId(userId)
+  const current = doc?.deletedAt
+    ? undefined
+    : doc?.members.find((member) => !member.deletedAt && member.userId.toHexString() === user)
+
+  return current
+    ? { at: new Date(current.joinedAt.getTime() - 1), ended: false }
+    : { at: now, ended: true }
+}
+
+export async function teamMembers(teamId: string, session?: ClientSession) {
+  const team = normalizeId(teamId)
+
+  return ObjectId.isValid(team)
+    ? teams().findOne(
+        { _id: new ObjectId(team) },
+        { projection: { members: 1, deletedAt: 1 }, ...(session ? { session } : {}) },
+      )
+    : null
 }
 
 /**

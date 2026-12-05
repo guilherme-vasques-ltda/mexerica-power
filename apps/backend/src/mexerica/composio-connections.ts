@@ -6,6 +6,7 @@ import { publicBackendUrl } from '@/lib/claude-code-preview/runtime-backend-url'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { canonicalIds } from './composio-id-case'
 import { requirePersonalKeyMasking } from './composio-personal-key'
 
 import type { createComposioCatalog } from './composio-catalog'
@@ -148,6 +149,7 @@ export function ready() {
     migratePendingIndexes(),
     pendingConnections().createIndex({ teamId: 1, userId: 1 }),
     pendingConnections().createIndex({ nextAttemptAt: 1, expiresAt: 1 }),
+    canonicalIds(),
   ]).catch((error: unknown) => {
     indexes = undefined
     throw error

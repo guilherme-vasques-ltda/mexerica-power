@@ -9,6 +9,8 @@ import { zv } from '@/lib/validate'
 
 import { toolkitSlug } from './composio-catalog'
 import { withMemberLock } from './composio-connection-slots'
+import { normalizeId } from './composio-departure-marks'
+import { canonicalIds } from './composio-id-case'
 
 import type { Catalog } from './composio-connections'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -43,7 +45,7 @@ export async function ensureSetupRequestIndexes() {
 }
 
 function ready() {
-  indexes ??= ensureSetupRequestIndexes().catch((error: unknown) => {
+  indexes ??= Promise.all([ensureSetupRequestIndexes(), canonicalIds()]).catch((error: unknown) => {
     indexes = undefined
     throw error
   })
@@ -118,7 +120,8 @@ export async function requestedToolkits(userId: string, teamId: string, toolkits
   return new Set(rows.map((row) => row.toolkit))
 }
 
-export const deleteSetupRequestsOf = (userId: string) => requests().deleteMany({ userId })
+export const deleteSetupRequestsOf = (userId: string) =>
+  requests().deleteMany({ userId: normalizeId(userId) })
 
 const body = z.strictObject({ toolkit: toolkitSlug })
 const listQuery = z.strictObject({

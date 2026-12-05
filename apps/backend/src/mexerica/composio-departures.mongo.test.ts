@@ -1,22 +1,27 @@
-import { readFileSync } from 'node:fs'
-import { join } from 'node:path'
-
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
+import { revokeDepartedMember } from '@/lib/byos/departing-member'
 import { AppError, errorHandler, notFoundHandler } from '@/lib/errors'
+import { deleteTeamForAdmin } from '@/lib/identity/directory-admin'
 import { teams } from '@/lib/identity/shared'
+import { deleteTeam } from '@/lib/identity/team-removal'
 
 import { createComposioConnectionStore } from './composio-connection-flow'
-import { createComposioConnectionRoutes } from './composio-connection-routes'
+import {
+  createComposioConnectionRoutes,
+  startComposioPendingSweep,
+} from './composio-connection-routes'
 import { withMemberLock } from './composio-connection-slots'
 import { composioConnections, pendingConnections } from './composio-connections'
 import { departures, normalizeId } from './composio-departure-marks'
 import { createComposioDepartures, departPair } from './composio-departures'
+import { canonicalizeStoredIds } from './composio-id-case'
 import {
+  departureRevoker,
   MAX_REVOCATION_ATTEMPTS,
   revocationBackoff,
   revocations,
@@ -37,7 +42,14 @@ const run = new ObjectId().toHexString().slice(-8)
 
 let accounts = new Map<
   string,
-  { status: string; user_id: string; toolkit: { slug: string }; auth_config: { id: string } }
+  {
+    status: string
+    user_id: string
+    toolkit: { slug: string }
+    auth_config: { id: string }
+    id?: string
+    alias?: string
+  }
 >()
 let deleted: string[] = []
 let failDeletes = false
@@ -46,6 +58,9 @@ let duringLink: (() => Promise<void>) | undefined
 let duringGet: (() => Promise<void>) | undefined
 
 const request = <T>(method: string, path: string, body?: unknown): Promise<T> => {
+  if (method === 'GET' && path === '/org/project/config') {
+    return Promise.resolve({ mask_secret_keys_in_connected_account: true } as T)
+  }
   if (method === 'POST' && path === '/connected_accounts/link') {
     const { user_id, auth_config_id } = body as { user_id: string; auth_config_id: string }
     const id = `ca_dep${run}_${String(++nextAccount)}`
@@ -178,13 +193,14 @@ async function seedTeam(
   id: string,
   members: { userId: string; deletedAt?: Date; joinedAt?: Date }[],
   deletedAt?: Date,
+  owner = new ObjectId().toHexString(),
 ) {
   await teams().deleteOne({ _id: new ObjectId(id) })
   await teams().insertOne({
     _id: new ObjectId(id),
     name: 'Team',
     avatarUrl: '',
-    ownerID: new ObjectId(),
+    ownerID: new ObjectId(owner),
     contactEmails: [],
     members: members.map((member) => ({
       userId: new ObjectId(member.userId),
@@ -202,6 +218,9 @@ describe.skipIf(!mongoEnabled)('catalog revocation when a membership ends (MEP-1
   beforeAll(async () => {
     await connectDb()
     config.agent.publicBackendUrl = 'https://api.example.test'
+    // The sweep works on the whole queue: what earlier runs left must not reach this one.
+    await pendingConnections().deleteMany({ cancelled: true })
+    await revocations().deleteMany({})
   })
 
   beforeEach(async () => {
@@ -214,7 +233,7 @@ describe.skipIf(!mongoEnabled)('catalog revocation when a membership ends (MEP-1
 
     await db()
       .collection('mexerica_composio_members')
-      .deleteMany({ _id: { $in: [alice, bob, carol] } } as never)
+      .deleteMany({ _id: { $in: [alice, bob, carol, carol.toUpperCase()] } } as never)
     await composioConnections().deleteMany({ teamId: { $in: teamIds } })
     await pendingConnections().deleteMany({ teamId: { $in: teamIds } })
     await revocations().deleteMany({ teamId: { $in: [team, otherTeam] } })
@@ -294,11 +313,11 @@ describe.skipIf(!mongoEnabled)('catalog revocation when a membership ends (MEP-1
 
     // Not due yet: the sweep leaves it alone.
     failDeletes = false
-    await store.sweep()
+    await hooks.sweep()
     expect(deleted).toEqual([])
 
     await revocations().updateOne({ _id: account }, { $set: { nextAttemptAt: new Date(0) } })
-    await store.sweep()
+    await hooks.sweep()
     expect(deleted).toEqual([account])
     expect(await revocations().countDocuments({ _id: account })).toBe(0)
   })
@@ -310,7 +329,7 @@ describe.skipIf(!mongoEnabled)('catalog revocation when a membership ends (MEP-1
     await hooks.memberLeft(team, alice, 'team_leave')
     for (let i = 1; i < MAX_REVOCATION_ATTEMPTS; i++) {
       await revocations().updateOne({ _id: account }, { $set: { nextAttemptAt: new Date(0) } })
-      await store.sweep()
+      await hooks.sweep()
     }
     const failed = await revocations().findOne({ _id: account })
 
@@ -319,7 +338,7 @@ describe.skipIf(!mongoEnabled)('catalog revocation when a membership ends (MEP-1
     expect(JSON.stringify(failed)).not.toContain('secret upstream text')
     failDeletes = false
     await revocations().updateOne({ _id: account }, { $set: { nextAttemptAt: new Date(0) } })
-    await store.sweep()
+    await hooks.sweep()
     expect(deleted).toEqual([])
   })
 
@@ -336,7 +355,7 @@ describe.skipIf(!mongoEnabled)('catalog revocation when a membership ends (MEP-1
     failDeletes = false
     await revocations().updateOne({ _id: account }, { $set: { nextAttemptAt: new Date(0) } })
     await hooks.memberLeft(team, alice, 'team_leave')
-    await store.sweep()
+    await hooks.sweep()
     expect(deleted).toEqual([account])
   })
 
@@ -395,7 +414,7 @@ describe.skipIf(!mongoEnabled)('catalog revocation when a membership ends (MEP-1
 
     expect(late.status).toBeGreaterThanOrEqual(400)
     expect(await composioConnections().countDocuments({ teamId: team, userId: alice })).toBe(0)
-    await store.sweep()
+    await hooks.sweep()
     expect(deleted).toContain(flow.accountId)
     expect(await pendingConnections().countDocuments({ _id: flow.state })).toBe(0)
   })
@@ -500,7 +519,7 @@ describe.skipIf(!mongoEnabled)('catalog revocation when a membership ends (MEP-1
     const unknown = await connected(carol, otherTeam)
 
     await seedTeam(team, [{ userId: alice, deletedAt: new Date() }, { userId: bob }])
-    await store.sweep()
+    await hooks.sweep()
 
     expect(deleted).toEqual([gone])
     expect(
@@ -511,7 +530,7 @@ describe.skipIf(!mongoEnabled)('catalog revocation when a membership ends (MEP-1
     })
 
     await seedTeam(team, [{ userId: bob }], new Date())
-    await store.sweep()
+    await hooks.sweep()
     expect(sorted(deleted)).toEqual(sorted([gone, stays]))
   })
 
@@ -526,26 +545,258 @@ describe.skipIf(!mongoEnabled)('catalog revocation when a membership ends (MEP-1
     await expect(broken.memberLeft(team, alice, 'team_leave')).resolves.toBeUndefined()
     expect(await revocations().countDocuments({ teamId: team, userId: alice })).toBe(1)
   })
-})
 
-describe('the Nuphos code calls the revocation hooks', () => {
-  const root = join(import.meta.dir, '..')
-  const source = (path: string) => readFileSync(join(root, path), 'utf8')
+  test('a hook that arrives after the member joined again ends only the old membership', async () => {
+    const first = new Date(Date.now() - 120_000)
 
-  test('leaving and removal by an administrator go through the departing member', () => {
-    expect(source('lib/byos/departing-member.ts')).toContain(
-      'await revokeComposioOnDeparture(teamId, userId, by.via)',
-    )
-    expect(
-      source('routes/teams/management.ts').match(/await revokeDepartedMember\(/gu),
-    ).toHaveLength(2)
+    await seedTeam(team, [{ userId: alice, joinedAt: first }])
+    const old = await connected(alice)
+
+    await Bun.sleep(5)
+    const rejoined = new Date()
+
+    await seedTeam(team, [
+      { userId: alice, joinedAt: first, deletedAt: new Date(rejoined.getTime() - 1) },
+      { userId: alice, joinedAt: rejoined },
+    ])
+    await Bun.sleep(5)
+    const fresh = await connected(alice)
+
+    await hooks.memberLeft(team, alice, 'team_leave')
+
+    expect(deleted).toEqual([old])
+    expect(await composioConnections().countDocuments({ composioAccountId: fresh })).toBe(1)
+    expect((await appFor(alice).request('/c/start', json({ toolkit: 'notion' }))).status).toBe(200)
   })
 
-  test('deleting the team, by its owner or by an operator, calls the team hook', () => {
-    for (const path of ['lib/identity/team-removal.ts', 'lib/identity/directory-admin.ts']) {
-      expect(source(path)).toContain(
-        'if (result.modifiedCount > 0) await revokeComposioOnTeamDeletion(teamId)',
-      )
+  test('a server stopped before the hook, with the member back before the sweep, still revokes the old credential', async () => {
+    const first = new Date(Date.now() - 120_000)
+
+    await seedTeam(team, [{ userId: alice, joinedAt: first }])
+    const old = await connected(alice)
+    const waiting = await begin(alice)
+
+    await Bun.sleep(5)
+    const rejoined = new Date()
+
+    await seedTeam(team, [
+      { userId: alice, joinedAt: first, deletedAt: new Date(rejoined.getTime() - 1) },
+      { userId: alice, joinedAt: rejoined },
+    ])
+    await Bun.sleep(5)
+    const fresh = await connected(alice)
+
+    await hooks.sweep()
+
+    expect(sorted(deleted)).toEqual(sorted([old, waiting.accountId]))
+    expect(await composioConnections().countDocuments({ composioAccountId: fresh })).toBe(1)
+    expect(await revocations().countDocuments({ teamId: team })).toBe(0)
+    await hooks.sweep()
+    expect(sorted(deleted)).toEqual(sorted([old, waiting.accountId]))
+  })
+
+  test('an attempt stored with ids in another case is found at the provider under them and revoked', async () => {
+    const TEAM = team.toUpperCase()
+    const ALICE = alice.toUpperCase()
+    const accountId = `ca_dep${run}_upper_attempt`
+    const state = `state-upper-${run}`
+
+    accounts.set(accountId, {
+      status: 'ACTIVE',
+      user_id: `${TEAM}:${ALICE}`,
+      toolkit: { slug: 'notion' },
+      auth_config: { id: 'ac_notion' },
+      id: accountId,
+      alias: 'mx-upper',
+    })
+    await pendingConnections().insertOne({
+      _id: state,
+      teamId: TEAM,
+      userId: ALICE,
+      toolkit: 'notion',
+      serviceName: 'Notion',
+      composioAccountId: accountId,
+      authConfigId: 'ac_notion',
+      personalKey: true,
+      personalKeyAlias: 'mx-upper',
+      personalKeyCodeHash: 'hash',
+      expiresAt: new Date(Date.now() + 60_000),
+      openedAt: new Date(),
+    })
+    await canonicalizeStoredIds()
+    expect(await pendingConnections().findOne({ _id: state })).toMatchObject({
+      teamId: TEAM,
+      userId: ALICE,
+    })
+
+    await hooks.memberLeft(team, alice, 'team_leave')
+
+    expect(deleted).toEqual([accountId])
+    expect(await pendingConnections().countDocuments({ _id: state })).toBe(0)
+  })
+
+  test('with the catalog off, the periodic sweep still finishes departures', async () => {
+    const account = await connected(alice)
+
+    await seedTeam(team, [{ userId: alice, deletedAt: new Date() }])
+    const catalog: string[] = []
+    const stop = startComposioPendingSweep(
+      {
+        sweep: () => {
+          catalog.push('sweep')
+
+          return Promise.resolve()
+        },
+        departures: hooks.sweep,
+        ready: () => Promise.resolve(),
+        flags: { ...flags, mexericaComposioCatalog: false },
+      },
+      0,
+    )
+
+    for (let i = 0; i < 100 && !deleted.length; i++) await Bun.sleep(20)
+    stop()
+    expect(catalog).toEqual([])
+    expect(deleted).toEqual([account])
+    expect(await composioConnections().countDocuments({ teamId: team, userId: alice })).toBe(0)
+  })
+
+  test('each request is leased when it is taken, and only the holder of its lease finishes it', async () => {
+    const LEASE_MS = 5 * 60 * 1000
+    const [first, second] = [`ca_dep${run}_lease_a`, `ca_dep${run}_lease_b`]
+
+    for (const [i, id] of [first, second].entries()) {
+      await revocations().insertOne({
+        _id: id,
+        teamId: team,
+        userId: alice,
+        via: 'team_leave',
+        attempts: 0,
+        nextAttemptAt: new Date(i),
+        createdAt: new Date(),
+      })
+    }
+    const calls: string[] = []
+    let secondLease = 0
+    const started = Date.now()
+    const revoker = departureRevoker(async (id) => {
+      calls.push(id)
+      if (id === first) {
+        expect((await revocations().findOne({ _id: second }))?.leaseId).toBeUndefined()
+        await Bun.sleep(300)
+        // Another replica took it over meanwhile.
+        await revocations().updateOne({ _id: id }, { $set: { leaseId: 'another-replica' } })
+      } else {
+        secondLease = (await revocations().findOne({ _id: id }))!.nextAttemptAt.getTime()
+      }
+    })
+
+    await revoker.processRevocations([first, second], 2)
+
+    expect(calls).toEqual([first, second])
+    expect(secondLease).toBeGreaterThanOrEqual(started + 300 + LEASE_MS)
+    expect(await revocations().findOne({ _id: first })).toMatchObject({
+      leaseId: 'another-replica',
+    })
+    expect(await revocations().countDocuments({ _id: second })).toBe(0)
+  })
+
+  test('ids stored in another case are rewritten, keeping a removed member blocked and one setup request', async () => {
+    const members = db().collection<{ _id: string; revision: number; removedAt?: Date }>(
+      'mexerica_composio_members',
+    )
+    const setup = db().collection('mexerica_composio_setup_requests')
+    const CAROL = carol.toUpperCase()
+    const TEAM = team.toUpperCase()
+
+    await members.insertOne({ _id: CAROL, revision: 3, removedAt: new Date() })
+    await setup.deleteMany({ userId: { $in: [carol, CAROL] } })
+    await setup.insertMany([
+      { teamId: TEAM, userId: CAROL, toolkit: 'notion', requestedAt: new Date() },
+      { teamId: team, userId: carol, toolkit: 'notion', requestedAt: new Date() },
+      { teamId: TEAM, userId: CAROL, toolkit: 'slack', requestedAt: new Date() },
+    ])
+
+    await canonicalizeStoredIds()
+
+    expect(await members.findOne({ _id: CAROL })).toBeNull()
+    expect((await members.findOne({ _id: carol }))?.removedAt).toBeInstanceOf(Date)
+    const rows = await setup.find({ userId: { $in: [carol, CAROL] } }).toArray()
+
+    expect(
+      sorted(
+        rows.map((row) => `${String(row.teamId)}:${String(row.userId)}:${String(row.toolkit)}`),
+      ),
+    ).toEqual(sorted([`${team}:${carol}:notion`, `${team}:${carol}:slack`]))
+    expect((await appFor(carol).request('/c/start', json({ toolkit: 'notion' }))).status).toBe(404)
+    await setup.deleteMany({ userId: carol })
+  })
+
+  test('leaving and removal by an administrator, through the departing member, queue that team only', async () => {
+    const apiKey = config.byos.composio.apiKey
+
+    Object.assign(config.byos.composio, { apiKey: '' })
+    try {
+      const leaving = await connected(alice)
+      const removed = await connected(bob)
+      const elsewhere = await connected(alice, otherTeam)
+
+      await seedTeam(team, [
+        { userId: alice, deletedAt: new Date() },
+        { userId: bob, deletedAt: new Date() },
+      ])
+      await revokeDepartedMember(team, alice, { actorUserId: alice, via: 'team_leave' })
+      await revokeDepartedMember(team, bob, { actorUserId: carol, via: 'team_removal' })
+
+      expect(await revocations().findOne({ _id: leaving })).toMatchObject({
+        teamId: team,
+        userId: alice,
+        via: 'team_leave',
+      })
+      expect(await revocations().findOne({ _id: removed })).toMatchObject({
+        teamId: team,
+        userId: bob,
+        via: 'team_removal',
+      })
+      expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+      expect(await composioConnections().countDocuments({ composioAccountId: elsewhere })).toBe(1)
+      expect(await revocations().countDocuments({ _id: elsewhere })).toBe(0)
+      await hooks.sweep()
+      expect(sorted(deleted)).toEqual(sorted([leaving, removed]))
+    } finally {
+      Object.assign(config.byos.composio, { apiKey })
+    }
+  })
+
+  test('deleting the team, by its owner or by an operator, queues every member of that team only', async () => {
+    const apiKey = config.byos.composio.apiKey
+    const owner = new ObjectId().toHexString()
+
+    Object.assign(config.byos.composio, { apiKey: '' })
+    try {
+      const a = await connected(alice)
+      const b = await connected(bob)
+      const kept = await connected(alice, otherTeam)
+
+      await seedTeam(team, [{ userId: alice }, { userId: bob }], undefined, owner)
+      expect(await deleteTeam(team, owner)).toBe('deleted')
+
+      expect(
+        sorted((await revocations().find({ teamId: team }).toArray()).map((row) => row._id)),
+      ).toEqual(sorted([a, b]))
+      expect(await revocations().countDocuments({ teamId: team, via: 'team_deleted' })).toBe(2)
+      expect(await composioConnections().countDocuments({ composioAccountId: kept })).toBe(1)
+
+      const c = await connected(carol, otherTeam)
+
+      await seedTeam(otherTeam, [{ userId: alice }, { userId: carol }])
+      expect(await deleteTeamForAdmin(otherTeam)).toBe('deleted')
+      expect(
+        sorted((await revocations().find({ teamId: otherTeam }).toArray()).map((row) => row._id)),
+      ).toEqual(sorted([kept, c]))
+      expect(await composioConnections().countDocuments({ teamId: otherTeam })).toBe(0)
+    } finally {
+      Object.assign(config.byos.composio, { apiKey })
     }
   })
 })

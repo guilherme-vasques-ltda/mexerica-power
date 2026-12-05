@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto'
+
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
@@ -15,6 +17,8 @@ type Revocation = {
   createdAt: Date
   /** Set after the last attempt; only an operator puts it back in the queue. */
   failedAt?: Date
+  /** The replica working on it; only that one may finish it. */
+  leaseId?: string
 }
 
 export const MAX_REVOCATION_ATTEMPTS = 12
@@ -32,51 +36,53 @@ const upstreamStatus = (error: unknown) =>
     ? (error.details as { upstreamStatus?: number } | undefined)?.upstreamStatus
     : undefined
 
+const due = (now: Date) => ({ failedAt: { $exists: false }, nextAttemptAt: { $lte: now } })
+
 /**
- * Deletes due accounts at Composio, oldest first. A row is leased before the call, so two
- * replicas never work on it together; it leaves the queue only once Composio confirms
- * (404 counts as gone). A failure waits longer each time and stops after the last attempt.
+ * Deletes due accounts at Composio, oldest first. Each row is leased when it is taken, with
+ * its own lease time and id, so two replicas never work on it together however long the
+ * batch before it took; it leaves the queue only once Composio confirms (404 counts as
+ * gone), and only by the replica holding the lease. A failure waits longer each time and
+ * stops after the last attempt.
  */
 export function departureRevoker(deleteAccount: (accountId: string) => Promise<void>) {
   async function processRevocations(accountIds?: string[], limit = BATCH) {
-    const now = new Date()
-    const due = await revocations()
-      .find({
-        failedAt: { $exists: false },
-        nextAttemptAt: { $lte: now },
-        ...(accountIds ? { _id: { $in: accountIds } } : {}),
-      })
+    const rows = await revocations()
+      .find({ ...due(new Date()), ...(accountIds ? { _id: { $in: accountIds } } : {}) })
       .sort({ nextAttemptAt: 1 })
       .limit(limit)
+      .project<{ _id: string }>({ _id: 1 })
       .toArray()
     let revoked = 0
 
-    for (const row of due) {
+    for (const row of rows) {
+      const leaseId = randomUUID()
+      const now = new Date()
       const claimed = await revocations().findOneAndUpdate(
-        { _id: row._id, attempts: row.attempts, nextAttemptAt: row.nextAttemptAt },
-        { $set: { nextAttemptAt: new Date(now.getTime() + LEASE_MS) } },
+        { _id: row._id, ...due(now) },
+        { $set: { nextAttemptAt: new Date(now.getTime() + LEASE_MS), leaseId } },
         { returnDocument: 'after' },
       )
 
       if (!claimed) continue
+      const held = { _id: claimed._id, leaseId }
+
       try {
         await deleteAccount(claimed._id)
-        await revocations().deleteOne({ _id: claimed._id, attempts: claimed.attempts })
+        await revocations().deleteOne(held)
         revoked++
       } catch (error) {
         const attempts = claimed.attempts + 1
         const gaveUp = attempts >= MAX_REVOCATION_ATTEMPTS
 
-        await revocations().updateOne(
-          { _id: claimed._id, attempts: claimed.attempts },
-          {
-            $set: {
-              attempts,
-              nextAttemptAt: new Date(Date.now() + revocationBackoff(attempts)),
-              ...(gaveUp ? { failedAt: new Date() } : {}),
-            },
+        await revocations().updateOne(held, {
+          $set: {
+            attempts,
+            nextAttemptAt: new Date(Date.now() + revocationBackoff(attempts)),
+            ...(gaveUp ? { failedAt: new Date() } : {}),
           },
-        )
+          $unset: { leaseId: '' },
+        })
         // Neither the account nor the provider's text: only what an operator needs to look.
         logEvent(
           gaveUp ? 'error' : 'warn',

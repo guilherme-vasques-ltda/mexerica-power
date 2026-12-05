@@ -20,6 +20,7 @@ import {
   ready,
 } from './composio-connections'
 import { normalizeId } from './composio-departure-marks'
+import { sweepComposioDepartures } from './composio-departures'
 import { genericKeysEnabled } from './composio-generic-keys'
 import { bindComposioProject, composioProject } from './composio-project-tools'
 import { createSetupRequestRoutes } from './composio-setup-requests'
@@ -35,6 +36,7 @@ type Flags = {
   mexericaComposioGenericKeys?: boolean
   composio: { apiKey?: string }
 }
+type Sweeps = { sweep: () => Promise<void>; departures?: () => Promise<void> }
 
 const DESKTOP_RETURN = appLink('composio-connection')
 
@@ -264,18 +266,20 @@ const SWEEP_EVERY_MS = 5 * 60 * 1000
 /**
  * Brings the attempt indexes up to date soon after the server starts, whether or not
  * the catalog is on, and revokes attempts that expired or were stopped even when
- * nobody connects anything.
+ * nobody connects anything. Departures are finished on every tick, catalog on or off.
  */
 export function startComposioPendingSweep(
-  deps: { sweep: () => Promise<void>; ready?: () => Promise<unknown>; flags?: Flags },
+  deps: Sweeps & { ready?: () => Promise<unknown>; flags?: Flags },
   firstAfterMs = 30_000,
 ) {
-  const { sweep, flags = config.byos } = deps
+  const { sweep, departures = sweepComposioDepartures, flags = config.byos } = deps
   const indexes = deps.ready ?? ready
   const tick = () =>
     Promise.resolve()
       .then(indexes)
       .then(() => (composioConnectionsAvailable(flags) ? sweep() : undefined))
+      .catch(() => undefined)
+      .then(departures)
       .catch(() => undefined)
   const first = setTimeout(() => void tick(), firstAfterMs)
   const timer = setInterval(() => void tick(), SWEEP_EVERY_MS)

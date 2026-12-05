@@ -27,7 +27,6 @@ import {
   validComposioAccountId,
   verifiedComposioAccount,
 } from './composio-connections'
-import { createComposioDepartures } from './composio-departures'
 import {
   canCompleteGenericKey,
   genericKeyConfigFor,
@@ -82,7 +81,6 @@ export function createComposioConnectionStore(
     deleteAccount,
     request,
   )
-  const departures = createComposioDepartures({ request })
 
   async function start(args: {
     teamId: string
@@ -314,7 +312,6 @@ export function createComposioConnectionStore(
   async function sweep() {
     await ready()
     await revokePending({}, EXPIRED_SWEEP_BATCH)
-    await departures.sweep()
   }
 
   async function removeEverythingOf(userId: string) {
