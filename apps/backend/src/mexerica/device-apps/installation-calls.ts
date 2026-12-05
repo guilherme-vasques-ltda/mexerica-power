@@ -55,8 +55,9 @@ export function sameCredential(
  * For an install registering again with its own secret: near the deadline, while it still works,
  * it gets a new one and the old one stops working; `lost` when another registration changed it
  * first. Past the deadline it is never renewed (`expired`): the iPhone must register as a new
- * install, with none of the old one's grants. Null keeps the secret, giving it a deadline if it
- * had none.
+ * install, with none of the old one's grants; that holds too when the deadline passes between
+ * reading the install and writing the new secret. Null keeps the secret, giving it a deadline if
+ * it had none.
  */
 export async function renewCredential(
   store: DeviceAppInstallationStore,
@@ -72,7 +73,12 @@ export async function renewCredential(
     return null
   }
 
-  return (await store.rotate(install.userId, install._id, install.credentialHash, now)) ?? 'lost'
+  const rotated = await store.rotate(install.userId, install._id, install.credentialHash, now)
+
+  if (rotated) return rotated
+  const current = await store.get(install.userId, install._id)
+
+  return current?.credentialHash === install.credentialHash ? 'expired' : 'lost'
 }
 
 /** The tool still waits, its turn still holds, the person is in the team and the grant allows it. */

@@ -154,7 +154,8 @@ export function memoryInstallationStore(
     rotate: (userId, id, oldHash, now) => {
       const row = find(userId, id)
 
-      if (row?.credentialHash !== oldHash) return Promise.resolve(null)
+      if (row?.credentialHash !== oldHash || (row.credentialExpiresAt ?? now) <= now)
+        return Promise.resolve(null)
       const credential = newInstallationCredential()
 
       row.credentialHash = hashInstallationCredential(credential)

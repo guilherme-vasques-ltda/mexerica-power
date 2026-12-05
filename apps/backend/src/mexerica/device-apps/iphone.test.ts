@@ -457,8 +457,11 @@ describe("an install's secret has a deadline and the open app renews it", () => 
     w.installations.revokeExpired = async (...args) => {
       const row = w.installations.rows[0]
 
+      // Another registration, made a moment before the deadline, writes its new secret now.
+      const before = new Date(w.now().getTime() - 1)
+
       if (row)
-        renewed = (await w.installations.rotate(row.userId, row._id, row.credentialHash, w.now()))
+        renewed = (await w.installations.rotate(row.userId, row._id, row.credentialHash, before))
           ?.credential
 
       return revokeExpired(...args)
@@ -482,6 +485,39 @@ describe("an install's secret has a deadline and the open app renews it", () => 
     expect(row?.credentialHash).toBe(hashInstallationCredential(String(renewed)))
     expect(w.grants.rows).toHaveLength(1)
     expect((await next(root, { id: phone.id, credential: String(renewed) })).status).toBe(204)
+  })
+
+  test('the deadline passing between reading the secret and renewing it: nothing is renewed', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    const rotate = w.installations.rotate.bind(w.installations)
+    const deadline = w.installations.rows[0]?.credentialExpiresAt?.getTime() ?? 0
+
+    w.advance(CREDENTIAL_TTL_MS - 1)
+    w.installations.rotate = (userId, id, oldHash) => {
+      w.advance(1)
+
+      return rotate(userId, id, oldHash, w.now())
+    }
+    const late = await root.request(
+      '/mexerica-device-apps/installations',
+      json('POST', {
+        label: 'iPhone',
+        platform: 'ios',
+        operations: OPS,
+        installationId: phone.id,
+        credential: phone.credential,
+      }),
+    )
+    const body = await late.text()
+
+    expect(w.now().getTime()).toBe(deadline)
+    expect(late.status).toBe(401)
+    expect(body).toContain('device_credential_expired')
+    expect(body).not.toContain('idc_')
+    expect(w.installations.rows).toEqual([])
+    expect(w.grants.rows).toEqual([])
   })
 
   test('near the deadline the open app gets a new secret; before that it keeps its own', async () => {
