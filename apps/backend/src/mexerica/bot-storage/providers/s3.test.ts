@@ -3,6 +3,7 @@ import {
   ListObjectVersionsCommand,
   PutBucketVersioningCommand,
   S3Client,
+  S3ServiceException,
 } from '@aws-sdk/client-s3'
 import { beforeAll, describe, expect, test } from 'bun:test'
 
@@ -117,6 +118,40 @@ describe.skipIf(!endpoint)('a bucket on an S3-compatible server', () => {
     await provider.remove(mine)
     expect(await left(mine)).toEqual([neighbour])
     expect(await provider.read(mine)).toBeNull()
+  })
+
+  test('where versions cannot be listed, only the operator’s bucket takes a delete as final', async () => {
+    const mine = `mexerica/v1/team/bot/space/${crypto.randomUUID()}`
+    const noVersions = (kind: 's3' | 'managed') => {
+      const client = new S3Client({
+        region: 'us-east-1',
+        endpoint,
+        forcePathStyle: true,
+        credentials: { accessKeyId, secretAccessKey },
+      })
+      const send = client.send.bind(client) as (command: unknown) => Promise<unknown>
+
+      Object.assign(client, {
+        send: (command: unknown) =>
+          command instanceof ListObjectVersionsCommand
+            ? Promise.reject(
+                new S3ServiceException({
+                  name: 'NotImplemented',
+                  $fault: 'server',
+                  $metadata: { httpStatusCode: 501 },
+                }),
+              )
+            : send(command),
+      })
+
+      return new S3BucketProvider({ ...options, kind }, client)
+    }
+
+    await bucketProvider.write(mine, stream('fica'), 4)
+    await expect(noVersions('s3').remove(mine)).rejects.toThrow('cannot list object versions')
+    expect(await bucketProvider.read(mine)).not.toBeNull()
+    await noVersions('managed').remove(mine)
+    expect(await bucketProvider.read(mine)).toBeNull()
   })
 
   test('refuses any key that is not made of ids', async () => {

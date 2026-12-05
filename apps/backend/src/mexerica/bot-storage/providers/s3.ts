@@ -190,14 +190,17 @@ export class S3BucketProvider implements BotStorageProvider {
 
   /**
    * Resolves only once no version of the key is left. A versioned bucket keeps the old bytes
-   * behind a plain delete, so every version of this exact key goes; a server without a versions
-   * API keeps none. Anything else (no permission, a version that stays) throws and holds the record.
+   * behind a plain delete, so every version of this exact key goes. A server without a versions
+   * API counts as keeping none only for the operator's own bucket, which must keep none. Anything
+   * else (no permission, a version that stays, a person's bucket that cannot list) throws and
+   * holds the record.
    */
   async remove(key: string) {
     const target = this.key(key)
     const versions = await this.versions(target)
 
     if (versions === null) {
+      if (this.kind !== 'managed') throw new Error('storage bucket cannot list object versions')
       try {
         await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: target }))
       } catch (error) {
@@ -215,7 +218,8 @@ export class S3BucketProvider implements BotStorageProvider {
       await this.client.send(
         new DeleteObjectCommand({ Bucket: this.bucket, Key: target, VersionId }),
       )
-    if ((await this.versions(target))?.length) throw new Error('storage object version still kept')
+    if ((await this.versions(target))?.length !== 0)
+      throw new Error('storage object version still kept')
   }
 
   /** Every version and delete marker of exactly this key, or null where the server has no versions. */
