@@ -73,9 +73,9 @@ nonisolated struct BotStorageAPI: Sendable {
     func confirmDeletion(_ id: String) async throws { _ = try await call("POST", try BotStoragePaths.deletion(id) + "/confirm") }
     func dismissDeletion(_ id: String) async throws { _ = try await call("POST", try BotStoragePaths.deletion(id) + "/dismiss") }
 
-    /// Empties the trash one file at a time, as the server deletes; stops at the first refusal.
-    func emptyTrash() async throws {
-        for file in try await trashList().files { try await delete(file.id) }
+    /// Deletes the trash the person saw, one file at a time, never a file that arrived after; stops at the first refusal.
+    func emptyTrash(_ snapshot: TrashSnapshot) async throws {
+        for id in snapshot.fileIds { try await delete(id) }
     }
 
     /// The file's bytes, from the server's own short-lived ticket link only, without the sign-in.
@@ -85,11 +85,10 @@ nonisolated struct BotStorageAPI: Sendable {
         guard let link = botDownloadURL(answer, server: base) else { throw RefusedLink() }
         var request = URLRequest(url: link)
         request.timeoutInterval = 600
-        let (data, response) = try await MexericaNoRedirect.data(for: request, session: session)
-        guard (200..<300).contains(response.statusCode) else { throw Failed(status: response.statusCode) }
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let target = directory.appendingPathComponent(botSavedName(name))
-        try data.write(to: target, options: .atomic)
+        let response = try await MexericaNoRedirect.download(for: request, to: target, session: session)
+        guard (200..<300).contains(response.statusCode) else { throw Failed(status: response.statusCode) }
         return target
     }
 }

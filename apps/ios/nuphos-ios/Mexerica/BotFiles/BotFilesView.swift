@@ -95,7 +95,7 @@ private struct SavedFile: Identifiable {
 private enum Ask: Identifiable {
     case file(StoredFile)
     case deletion(DeletionRequest)
-    case trash(count: Int, bytes: Int64)
+    case trash(TrashSnapshot)
 
     var id: String {
         switch self {
@@ -243,7 +243,7 @@ struct MexericaBotFilesView: View {
                 Text("Files in the trash still take up space. Restore them or delete them for good.").font(.caption).foregroundStyle(.secondary)
                 if let files = listing?.files, !files.isEmpty {
                     Button("Empty trash", role: .destructive) {
-                        ask = .trash(count: max(files.count, Int(usage?.trash.files ?? 0)), bytes: usage?.trash.bytes ?? 0)
+                        if let snapshot = listing?.trashSnapshot { ask = .trash(snapshot) }
                     }
                     .disabled(busy)
                     .accessibilityIdentifier("mexerica-files-empty-trash")
@@ -352,10 +352,10 @@ struct MexericaBotFilesView: View {
             title = String(localized: "Delete these files for good?")
             message = String(localized: "This cannot be undone. \(BotFilesFormat.count(request.fileIds.count)) (\(BotFilesFormat.size(request.bytes))) will be deleted for good and cannot be recovered.")
             action = { try await api.confirmDeletion(request.id) }
-        case .trash(let count, let bytes):
+        case .trash(let snapshot):
             title = String(localized: "Empty the trash?")
-            message = String(localized: "This cannot be undone. \(BotFilesFormat.count(count)) (\(BotFilesFormat.size(bytes))) will be deleted for good and cannot be recovered.")
-            action = { try await api.emptyTrash() }
+            message = String(localized: "This cannot be undone. \(BotFilesFormat.count(snapshot.fileIds.count)) (\(BotFilesFormat.size(snapshot.bytes))) will be deleted for good and cannot be recovered.")
+            action = { try await api.emptyTrash(snapshot) }
         }
         return Alert(title: Text(title), message: Text(message),
                      primaryButton: .destructive(Text("Delete for good")) { change(action) },

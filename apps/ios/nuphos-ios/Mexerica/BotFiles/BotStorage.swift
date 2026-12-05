@@ -36,6 +36,9 @@ nonisolated struct FileListing: Equatable, Sendable {
 
     static let empty = FileListing(files: [], folders: [], canWrite: false)
 
+    /// The files shown in the trash when the person is asked, frozen: only these are deleted.
+    var trashSnapshot: TrashSnapshot { TrashSnapshot(fileIds: files.map(\.id), bytes: files.reduce(0) { $0 + $1.size }) }
+
     static func parse(_ data: Data?) -> FileListing {
         guard let root = BotStorageJSON.object(data) else { return .empty }
         return FileListing(files: (root["files"] as? [Any] ?? []).compactMap(BotStorageJSON.file),
@@ -212,4 +215,10 @@ nonisolated enum BotStorageJSON {
         return StoredFile(id: id, folder: folder, name: name, size: size, ready: o["state"] as? String == "ready",
                           createdAt: created, purgeAfter: o["purgeAfter"] as? String)
     }
+}
+
+/// The trash the person agreed to empty: these ids and nothing that arrived after.
+nonisolated struct TrashSnapshot: Equatable, Sendable {
+    let fileIds: [String]
+    let bytes: Int64
 }

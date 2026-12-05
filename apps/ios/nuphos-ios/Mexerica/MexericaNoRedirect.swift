@@ -33,6 +33,32 @@ nonisolated enum MexericaNoRedirect {
         return request
     }
 
+    /// Streams the answer to `request` into a temporary file and moves it to `target` only on a 2xx, so a
+    /// large body never sits in memory; a redirect throws `Redirected` and is never followed.
+    static func download(for request: URLRequest, to target: URL, session: URLSession = session) async throws -> HTTPURLResponse {
+        try await withCheckedThrowingContinuation { continuation in
+            session.downloadTask(with: request) { file, response, error in
+                if let error {
+                    continuation.resume(throwing: error)
+                } else if let http = response as? HTTPURLResponse, let file {
+                    if (300..<400).contains(http.statusCode) {
+                        continuation.resume(throwing: Redirected(status: http.statusCode))
+                    } else if (200..<300).contains(http.statusCode) {
+                        do {
+                            if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
+                            try FileManager.default.moveItem(at: file, to: target)
+                            continuation.resume(returning: http)
+                        } catch { continuation.resume(throwing: error) }
+                    } else {
+                        continuation.resume(returning: http)
+                    }
+                } else {
+                    continuation.resume(throwing: URLError(.badServerResponse))
+                }
+            }.resume()
+        }
+    }
+
     /// The answer to `request`; a redirect throws `Redirected` and is never followed.
     static func data(for request: URLRequest, session: URLSession = session) async throws -> (Data, HTTPURLResponse) {
         try await withCheckedThrowingContinuation { continuation in

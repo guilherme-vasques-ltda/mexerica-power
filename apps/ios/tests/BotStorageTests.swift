@@ -124,6 +124,10 @@ enum BotStorageTests {
             "/files/far/download": (200, #"{"url":"https://elsewhere.example.test/x"}"#, [:]),
             "/mexerica-storage/objects/t1": (200, "bytes", [:]),
             "/mexerica-storage/objects/t2": (302, "", ["Location": "https://elsewhere.example.test/stolen"]),
+            "/files/big/download": (200, #"{"url":"https://files.example.test/mexerica-storage/objects/t3"}"#, [:]),
+            "/mexerica-storage/objects/t3": (200, String(repeating: "x", count: 3_000_000), [:]),
+            "/files/gone/download": (200, #"{"url":"https://files.example.test/mexerica-storage/objects/t4"}"#, [:]),
+            "/mexerica-storage/objects/t4": (500, "nope", [:]),
         ]
         let api = BotStorageAPI(token: "tok", teamId: "team", bot: "bot1", base: base, clientHeader: "test", consentVersion: "v1",
                                 session: session)
@@ -142,7 +146,32 @@ enum BotStorageTests {
         StubServer.seen = []
         let far = try? await api.download("far", name: "c", into: folder)
         check(far == nil && StubServer.seen.count == 1, "a link elsewhere is never fetched")
+        check(!FileManager.default.fileExists(atPath: folder.appendingPathComponent("b").path), "a refused redirect leaves no file")
+        let big = try? await api.download("big", name: "big.bin", into: folder)
+        let bigSize = big.flatMap { try? FileManager.default.attributesOfItem(atPath: $0.path)[.size] as? Int }
+        check(bigSize == 3_000_000, "a large file is streamed to disk whole")
+        StubServer.seen = []
+        let gone = try? await api.download("gone", name: "gone.bin", into: folder)
+        check(gone == nil && !FileManager.default.fileExists(atPath: folder.appendingPathComponent("gone.bin").path), "a failed ticket leaves no file")
+        check(StubServer.seen.last?.value(forHTTPHeaderField: "Authorization") == nil, "the streamed ticket goes without the sign-in")
         try? FileManager.default.removeItem(at: folder)
+
+        // Emptying the trash deletes only what the person saw, never a file that arrived after.
+        let shown = #"{"id":"f1","folder":"gerados","name":"a.pdf","size":2048,"state":"ready","origin":"bot","createdAt":"2026-12-01T10:00:00.000Z","updatedAt":"2026-12-01T10:00:00.000Z"}"#
+        let late = shown.replacingOccurrences(of: #""f1""#, with: #""f2""#)
+        let snapshot = FileListing.parse(data(#"{"files":["# + shown + #"],"folders":[],"canWrite":true}"#)).trashSnapshot
+        check(snapshot == TrashSnapshot(fileIds: ["f1"], bytes: 2048), "the trash is frozen when the person is asked")
+        StubServer.answers = [
+            "/files": (200, #"{"files":["# + shown + "," + late + #"],"folders":[],"canWrite":true}"#, [:]),
+            "/files/f1": (200, "{}", [:]),
+            "/files/f2": (200, "{}", [:]),
+        ]
+        StubServer.seen = []
+        let emptied: Void? = try? await api.emptyTrash(snapshot)
+        check(emptied != nil, "the frozen trash is emptied")
+        check(StubServer.seen.map(\.httpMethod) == ["DELETE"] && StubServer.seen.first?.url?.path.hasSuffix("/files/f1") == true,
+              "only the file the person saw is deleted")
+        check(!StubServer.seen.contains { $0.url?.path.hasSuffix("/files/f2") == true }, "a file that arrived after is never deleted")
 
         // Ids and names.
         check((try? BotStoragePaths.at(bot: "b-1", teamId: "t1", "files", [("folder", "gerados/rel")]))?.path == "agent/bots/b-1/mexerica-storage/files", "the path")
