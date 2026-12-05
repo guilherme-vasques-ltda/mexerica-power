@@ -9164,6 +9164,12 @@
             "value" : "Las llamadas terminan tras %lld min o tras %lld s de silencio."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les appels se terminent après %lld min, ou après %lld s de silence."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -48456,6 +48462,12 @@
             "value" : "Habla con tus Bots y escucha sus respuestas. El audio va directo de este dispositivo al proveedor de voz y Mexerica nunca lo guarda; solo el texto entra en la conversación."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Parlez avec vos Bots et écoutez leurs réponses. L’audio va directement de cet appareil au fournisseur de voix et n’est jamais stocké par Mexerica ; seul le texte rejoint la conversation."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -56772,6 +56784,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Voz"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voix"
           }
         },
         "id" : {
