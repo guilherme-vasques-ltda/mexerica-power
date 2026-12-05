@@ -1,4 +1,4 @@
-import { waitingCard } from './approval.ts'
+import { waitingCard, waitingSet } from './approval.ts'
 
 import type { Message } from '../../../components/agent/panel/model'
 
@@ -18,7 +18,7 @@ export type CallConversation = {
   canWrite: boolean
 }
 
-export { waitingCard, voiceMayAllow, VOICE_ALLOWED_TOOLS } from './approval.ts'
+export { waitingCard, voiceMayAllow } from './approval.ts'
 export type { WaitingCard } from './approval.ts'
 
 export type CallBridge = {
@@ -108,7 +108,10 @@ export class CallOperator {
   private announcedCard: string | undefined
   /** The person spoke after the last Bot update and the last card: only then may voice allow. */
   private heardPerson = false
-  /** The card that was waiting when the person spoke; voice may allow only that one. */
+  /** The one card waiting when the person started to speak, and every card waiting then. */
+  private speechOn: string | undefined
+  private speechSet = ''
+  /** The card the person's finished turn may answer, while the waiting cards stay the same. */
   private heardOn: string | undefined
   endRequested = false
 
@@ -121,10 +124,22 @@ export class CallOperator {
     for (const message of messages) this.seen.add(message.id)
   }
 
+  /** The person started to speak: the turn can only be about the one card waiting now. */
+  speaking() {
+    const { messages } = this.bridge.conversation()
+    const card = waitingCard(messages)
+
+    this.speechSet = waitingSet(messages)
+    this.speechOn = card?.count === 1 ? card.card : undefined
+  }
+
   /** The provider confirmed a turn of the person speaking. */
   heard() {
+    const unchanged = waitingSet(this.bridge.conversation().messages) === this.speechSet
+
     this.heardPerson = true
-    this.heardOn = waitingCard(this.bridge.conversation().messages)?.card
+    this.heardOn = unchanged ? this.speechOn : undefined
+    this.speechOn = undefined
   }
 
   /** What the Bot said or asked since the last look, for the call to hear; nothing while it works. */
@@ -176,11 +191,17 @@ export class CallOperator {
       case 'answer_approval': {
         const card = waitingCard(conversation.messages)
 
-        if (!card || card.card !== args.card) return { error: 'no_such_card' }
+        if (!card) return { error: 'no_such_card' }
+        if (card.count > 1) return { app_only: true }
+        if (card.card !== args.card) return { error: 'no_such_card' }
         if (!card.voiceCanAllow || !conversation.canWrite) return { app_only: true }
-        if (!this.heardPerson || this.heardOn !== card.card) return { error: 'not_asked' }
+        const heardOn = this.heardPerson ? this.heardOn : undefined
+
         this.heardPerson = false
         this.heardOn = undefined
+        if (heardOn !== card.card || waitingSet(conversation.messages) !== this.speechSet) {
+          return { error: 'not_asked' }
+        }
         if (waitingCard(this.bridge.conversation().messages)?.card !== card.card) {
           return { error: 'no_such_card' }
         }

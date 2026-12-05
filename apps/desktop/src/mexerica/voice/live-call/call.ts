@@ -27,17 +27,15 @@ export type CallOptions = {
   onChange: (state: CallState) => void
 }
 
-/** How long a goodbye may play before the call hangs up anyway. */
+/** How long a goodbye may play, and a broken connection may last, before the call ends anyway. */
 const GOODBYE_MS = 4000
-/** How long the connection may stay broken before the call gives up. */
 const DROP_MS = 5000
 
 type ProviderEvent = { type?: string; response?: unknown }
 
 /**
- * A live call with OpenAI over WebRTC: the microphone and the model's voice flow straight between
- * this window and the provider; events and the operator's tools go over the data channel. The
- * person's key never reaches this window: the main process opens the call with a short credential.
+ * A live call with OpenAI over WebRTC, its events and the operator's tools on the data channel.
+ * The person's key never reaches this window: the main process opens it with a short credential.
  */
 export class LiveCall {
   private pc: RTCPeerConnection | null = null
@@ -90,8 +88,10 @@ export class LiveCall {
       const pc = new RTCPeerConnection()
 
       this.pc = pc
-      for (const track of this.stream.getAudioTracks()) pc.addTrack(track, this.stream)
-      this.setMuted(this.state.muted)
+      for (const track of this.stream.getAudioTracks()) {
+        track.enabled = !this.state.muted
+        pc.addTrack(track, this.stream)
+      }
       const audio = new Audio()
 
       audio.autoplay = true
@@ -241,6 +241,7 @@ export class LiveCall {
     }
     switch (event.type) {
       case 'input_audio_buffer.speech_started':
+        this.operator.speaking()
         this.personSpeaking = true
         this.lastActivity = Date.now()
         if (this.state.phase === 'speaking') this.set({ phase: 'listening' })

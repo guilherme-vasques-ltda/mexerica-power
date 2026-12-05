@@ -29,13 +29,13 @@ export const VOICE_REALTIME_READS_PER_HOUR = 60
 const HOUR_MS = 60 * 60 * 1000
 
 /**
- * The request's choices. An empty body means the defaults; a body that is not a JSON object is
- * refused, so a broken request never reaches the provider or the person's bill.
+ * The request's choices. Only a body with nothing in it means the defaults; anything that is not
+ * a JSON object is refused, so a broken request never reaches the provider or the person's bill.
  */
 async function choices(req: { text: () => Promise<string> }): Promise<Record<string, unknown>> {
   const text = await req.text()
 
-  if (!text.trim()) return {}
+  if (text === '') return {}
   let value: unknown
 
   try {

@@ -34,6 +34,11 @@ const card = (id: string, toolName: string, input: unknown): Message => ({
   ],
 })
 
+const turn = (operator: CallOperator) => {
+  operator.speaking()
+  operator.heard()
+}
+
 function harness(start: Message[] = []) {
   const conversation: CallConversation = { messages: start, working: false, canWrite: true }
   const sent: string[] = []
@@ -89,14 +94,14 @@ test('voice may allow only a known reading tool; anything else, known or not, go
 test('a card is allowed once only after the person spoke following its announcement', () => {
   const { operator, conversation, allowed } = harness()
 
-  conversation.messages = [card('c1', 'grep', { description: 'find todo' })]
+  conversation.messages = [card('c1', 'grep', { pattern: 'todo', description: 'find todo' })]
   assert.equal(operator.updates().length, 1)
   assert.deepEqual(botStatus(conversation), {
     state: 'waiting_approval',
     approval: { card: 'c1', what: 'grep: find todo', voice_can_allow: true },
   })
   assert.deepEqual(operator.run('answer_approval', { card: 'c1' }), { error: 'not_asked' })
-  operator.heard()
+  turn(operator)
   assert.deepEqual(operator.run('answer_approval', { card: 'other' }), { error: 'no_such_card' })
   assert.deepEqual(operator.run('answer_approval', { card: 'c1' }), { allowed_once: true })
   assert.deepEqual(allowed, ['c1'])
@@ -104,26 +109,61 @@ test('a card is allowed once only after the person spoke following its announcem
   assert.deepEqual(operator.run('answer_approval', { card: 'c1' }), { error: 'not_asked' })
 })
 
+test('the shared voice cases: only a reading tool with its input and nothing sensitive', () => {
+  const allows = (toolName: string, input: unknown) =>
+    waitingCard([card('c', toolName, input)])?.voiceCanAllow
+
+  assert.equal(allows('Read', { file_path: 'src/a.ts' }), true)
+  assert.equal(allows('Read', { file_path: '.env' }), false)
+  assert.equal(allows('Read', { file_path: '~/.ssh/id_ed25519' }), false)
+  assert.equal(allows('Read', {}), false)
+  assert.equal(allows('Read', { file_path: 5 }), false)
+  assert.equal(allows('grep', { pattern: 'todo' }), true)
+  assert.equal(allows('bash', { command: 'ls' }), false)
+  assert.equal(allows('mcp__x__wipe', {}), false)
+})
+
+test('a card that changes between the start of speech and its end is never allowed', () => {
+  const { operator, conversation, allowed } = harness([card('c1', 'grep', { pattern: 'a' })])
+
+  operator.speaking()
+  conversation.messages = [card('c2', 'grep', { pattern: 'b' })]
+  operator.heard()
+  assert.deepEqual(operator.run('answer_approval', { card: 'c2' }), { error: 'not_asked' })
+  operator.speaking()
+  conversation.messages = [
+    card('c2', 'grep', { pattern: 'b' }),
+    card('c3', 'grep', { pattern: 'c' }),
+  ]
+  conversation.messages = [card('c2', 'grep', { pattern: 'b' })]
+  operator.heard()
+  assert.deepEqual(operator.run('answer_approval', { card: 'c2' }), { allowed_once: true })
+  assert.deepEqual(allowed, ['c2'])
+})
+
 test('with two cards waiting, voice allows neither', () => {
   const { operator, conversation, allowed } = harness()
-  const two = card('c2', 'grep', {})
+  const two = card('c2', 'grep', { pattern: 'b' })
 
-  conversation.messages = [card('c1', 'grep', {}), say('u', 'user', 'ok'), two]
+  conversation.messages = [card('c1', 'grep', { pattern: 'a' }), say('u', 'user', 'ok'), two]
   operator.updates()
-  operator.heard()
+  turn(operator)
   assert.equal(waitingCard(conversation.messages)?.card, 'c2')
   assert.deepEqual(operator.run('answer_approval', { card: 'c2' }), { app_only: true })
+  assert.deepEqual(operator.run('answer_approval', { card: 'c1' }), { app_only: true })
+  conversation.messages = [two]
+  assert.deepEqual(operator.run('answer_approval', { card: 'c2' }), { error: 'not_asked' })
   assert.deepEqual(allowed, [])
 })
 
 test('speech from before a card appeared never allows it', () => {
   const { operator, conversation, allowed } = harness()
 
-  operator.heard()
-  conversation.messages = [card('c1', 'grep', {})]
+  turn(operator)
+  conversation.messages = [card('c1', 'grep', { pattern: 'a' })]
   assert.deepEqual(operator.run('answer_approval', { card: 'c1' }), { error: 'not_asked' })
-  operator.heard()
-  conversation.messages = [card('c2', 'grep', {})]
+  turn(operator)
+  conversation.messages = [card('c2', 'grep', { pattern: 'b' })]
   assert.deepEqual(operator.run('answer_approval', { card: 'c2' }), { error: 'not_asked' })
   assert.deepEqual(allowed, [])
 })
@@ -133,7 +173,7 @@ test('a sensitive card is never allowed by voice, even when asked', () => {
 
   conversation.messages = [card('c1', 'bash', { command: 'sudo reboot' })]
   operator.updates()
-  operator.heard()
+  turn(operator)
   assert.deepEqual(operator.run('answer_approval', { card: 'c1' }), { app_only: true })
   assert.deepEqual(allowed, [])
 })
@@ -141,7 +181,7 @@ test('a sensitive card is never allowed by voice, even when asked', () => {
 test('a Bot answer reaches the call once the turn ends, and resets what the person said', () => {
   const { operator, conversation } = harness([say('0', 'assistant', 'old answer')])
 
-  operator.heard()
+  turn(operator)
   conversation.working = true
   conversation.messages = [
     ...conversation.messages,
@@ -153,7 +193,7 @@ test('a Bot answer reaches the call once the turn ends, and resets what the pers
   assert.deepEqual(operator.updates(), ['The Bot answered: parcial'])
   assert.deepEqual(operator.updates(), [])
   assert.deepEqual(operator.run('end_call', {}), { error: 'not_asked' })
-  operator.heard()
+  turn(operator)
   assert.deepEqual(operator.run('end_call', {}), { ending: true })
   assert.equal(operator.endRequested, true)
 })
