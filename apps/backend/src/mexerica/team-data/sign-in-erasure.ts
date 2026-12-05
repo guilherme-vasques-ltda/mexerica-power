@@ -75,25 +75,36 @@ async function memberIds(teamId: string) {
  * team's 30 days, and no one else's list is read.
  */
 async function pullOrphanNames(userIds: string[]) {
-  if (!userIds.length) return
   const lists = db().collection<NameLists>('mexerica_connection_names')
-  const owners = userIds.map((userId) => escape(userId)).join('|')
 
-  for await (const { entries } of lists.find(
-    { _id: new RegExp(`^personal:(${owners}):composio-`) },
-    { projection: { entries: 1 } },
-  )) {
-    const ids = entries.map(({ id }) => id).filter((id) => ObjectId.isValid(id))
-    const live = new Set(
-      (
-        await composioConnections()
-          .find({ _id: { $in: ids.map((id) => new ObjectId(id)) } }, { projection: { _id: 1 } })
-          .toArray()
-      ).map(({ _id }) => _id.toHexString()),
-    )
-    const gone = ids.filter((id) => !live.has(id))
+  // A bounded pattern per batch: a team of thousands would make one pattern too long.
+  for (let at = 0; at < userIds.length; at += 100) {
+    const owners = userIds
+      .slice(at, at + 100)
+      .map((userId) => escape(userId))
+      .join('|')
 
-    if (gone.length) await pullNames(gone)
+    for await (const { _id, entries } of lists.find(
+      { _id: new RegExp(`^personal:(${owners}):composio-`) },
+      { projection: { entries: 1 } },
+    )) {
+      const ids = entries.map(({ id }) => id).filter((id) => ObjectId.isValid(id))
+      const live = new Set(
+        (
+          await composioConnections()
+            .find({ _id: { $in: ids.map((id) => new ObjectId(id)) } }, { projection: { _id: 1 } })
+            .toArray()
+        ).map((row) => row._id.toHexString()),
+      )
+      const gone = ids.filter((id) => !live.has(id))
+
+      // Only in the list just read.
+      if (gone.length)
+        await lists.updateOne(
+          { _id },
+          { $pull: { entries: { id: { $in: gone } } }, $inc: { revision: 1 } },
+        )
+    }
   }
 }
 

@@ -10,7 +10,7 @@ import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { createTeamForUser } from '@/lib/identity'
-import { users } from '@/lib/identity/shared'
+import { teams, users } from '@/lib/identity/shared'
 import { deleteTeam } from '@/lib/identity/team-removal'
 import { exportTeam } from '@/lib/team-migration/export'
 import { importTeam } from '@/lib/team-migration/import'
@@ -630,66 +630,87 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
   })
 
-  test("a team's WhatsApp numbers and setup requests go with it, and a person's with the account", async () => {
+  test("a team's WhatsApp sign-ins wait for their sign-out, then every attempt goes", async () => {
     const { owner, teamId } = await ownedTeam()
     const other = await ownedTeam()
-    const number = (bot: string, team: string, ownerId: string) => ({
-      _id: bot,
-      teamId: team,
-      ownerId,
-      state: 'paired',
-      maskedNumber: '+55 •••• 0000',
-    })
-    const bots = [`bot-${teamId}`, `bot-${other.teamId}`, `own-${other.owner}`]
+    const bot = `bot-${teamId}`
+    const near = `${bot}x`
 
-    await named('mexerica_whatsapp_numbers').insertMany([
-      number(bots[0]!, teamId.toUpperCase(), owner),
-      number(bots[1]!, other.teamId, owner),
-      number(bots[2]!, other.teamId, other.owner),
+    await named('agent_conversations').insertMany([
+      { sessionId: bot, teamId, userId: owner },
+      { sessionId: near, teamId: other.teamId, userId: other.owner },
     ])
-    for (const bot of bots) {
-      await named('mexerica_whatsapp_sessions').insertOne({
-        _id: `${bot}-creds`,
-        account: bot,
-        key: 'creds',
-      })
-      await named('mexerica_whatsapp_session_clears').insertOne({ _id: bot, seq: 1 })
-    }
+    await named('mexerica_whatsapp_numbers').insertMany([
+      { _id: bot, teamId: teamId.toUpperCase(), ownerId: owner, state: 'connected', generation: 2 },
+      { _id: near, teamId: other.teamId, ownerId: other.owner, state: 'connected', generation: 1 },
+    ])
+    for (const account of [bot, `${bot}#1`, `${bot}#2`, near, `${near}#1`])
+      await named('mexerica_whatsapp_sessions').insertOne({ _id: account, account, key: 'creds' })
     await named('mexerica_composio_setup_requests').insertMany([
       { _id: `${teamId}-req`, teamId, userId: other.owner, toolkit: 'notion' },
       { _id: `${other.teamId}-req`, teamId: other.teamId, userId: other.owner, toolkit: 'notion' },
     ])
-    const left = async (name: string, field: string) =>
+    const sessions = async () =>
       (
-        await named(name)
-          .find({}, { projection: { [field]: 1 } })
+        await named('mexerica_whatsapp_sessions')
+          .find({ account: { $regex: `^bot-(${teamId}|${other.teamId})` } })
           .toArray()
       )
-        .map((row) => String(row[field]))
-        .filter((id) => bots.includes(id) || id.endsWith('-req'))
+        .map((row) => String(row.account))
         .sort((a, b) => a.localeCompare(b))
 
     expect(await deleteTeam(teamId, owner)).toBe('deleted')
-    await eraseDueMexericaData(new Date(Date.now() + TEAM_RETENTION_MS + DAY), entries)
-    expect(await left('mexerica_whatsapp_numbers', '_id')).toEqual(bots.slice(1))
-    expect(await left('mexerica_whatsapp_sessions', 'account')).toEqual(bots.slice(1))
-    expect(await left('mexerica_whatsapp_session_clears', '_id')).toEqual(bots.slice(1))
-    expect(await left('mexerica_composio_setup_requests', '_id')).toEqual([`${other.teamId}-req`])
+    const due = new Date(Date.now() + TEAM_RETENTION_MS + DAY)
 
-    // The number the other person paired goes with their account; the team keeps the rest.
-    const due = new Date(Date.now() + DAY)
+    // Still signed in: nothing of it goes, and the team has no receipt.
+    expect((await eraseDueMexericaData(due, entries)).failed).toBe(1)
+    expect(await sessions()).toHaveLength(5)
+    expect(await receipt(`team:${teamId}`)).not.toMatchObject({ erasedAt: expect.anything() })
 
-    await named('account_deletion_requests').insertOne({
-      _id: other.owner,
-      email: '',
-      requestedAt: new Date(),
-      dueAt: due,
-      status: 'requested',
-      updatedAt: new Date(),
+    // WhatsApp's sweep signs it out at the bridge and leaves only its retired mark.
+    await named('mexerica_whatsapp_numbers').replaceOne(
+      { _id: bot },
+      { retired: true, generation: 3 },
+    )
+    expect((await eraseDueMexericaData(new Date(due.getTime() + 30 * DAY), entries)).failed).toBe(0)
+    expect(await sessions()).toEqual([near, `${near}#1`])
+    expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    expect(
+      await named('mexerica_composio_setup_requests').countDocuments({
+        _id: { $in: [`${teamId}-req`, `${other.teamId}-req`] },
+      }),
+    ).toBe(1)
+    expect(await named('mexerica_whatsapp_numbers').findOne({ _id: near })).toMatchObject({
+      state: 'connected',
     })
-    await eraseDueMexericaData(new Date(due.getTime() + DAY), entries)
-    expect(await left('mexerica_whatsapp_numbers', '_id')).toEqual(bots.slice(1, 2))
-    expect(await left('mexerica_whatsapp_sessions', 'account')).toEqual(bots.slice(1, 2))
-    expect(await left('mexerica_composio_setup_requests', '_id')).toEqual([])
+  })
+
+  test("a big team's orphan names go in bounded batches", async () => {
+    const { owner, teamId } = await ownedTeam()
+    const orphan = new ObjectId().toHexString()
+    const scope = `personal:${owner}:composio-notion`
+
+    await teams().updateOne({ _id: new ObjectId(teamId) }, {
+      $push: {
+        members: {
+          $each: Array.from({ length: 1600 }, () => ({
+            userId: new ObjectId(),
+            role: 'member',
+            joinedAt: new Date(),
+          })),
+        },
+      },
+    } as never)
+    await named('mexerica_connection_names').insertOne({
+      _id: scope,
+      revision: 1,
+      nextNumber: 2,
+      entries: [{ id: orphan, number: 1, name: 'Velho', revision: 1 }],
+    })
+    expect(await deleteTeam(teamId, owner)).toBe('deleted')
+    expect(
+      (await eraseDueMexericaData(new Date(Date.now() + TEAM_RETENTION_MS + DAY), entries)).failed,
+    ).toBe(0)
+    expect((await named('mexerica_connection_names').findOne({ _id: scope }))?.entries).toEqual([])
   })
 })
