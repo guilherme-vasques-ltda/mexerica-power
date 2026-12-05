@@ -29,7 +29,9 @@ for (const policy of ['auto', 'relay'])
       assert.equal(out.badModelCalls, 0)
       assert.equal(out.runtime['dev.openab/permissionRelay'], true)
       assert.match(out.runtime['dev.openab/adapterVersion'], /\+mexerica-whatsapp$/)
+      assert.equal(out.error, undefined)
       assert.equal(out.stopReason, 'end_turn')
+      assert.equal(out.closed, true)
       assert.deepEqual(out.tools, ['mcp__mexerica-whatsapp__reply'])
       assert.deepEqual(out.errors, {
         toolu_bash: true,
@@ -38,6 +40,7 @@ for (const policy of ['auto', 'relay'])
         toolu_whatsapp: false,
       })
       assert.equal(out.bashRan, 'no')
+      assert.deepEqual(out.kept, [])
       assert.deepEqual(out.elsewhere, [])
       assert.equal(out.heron, false)
       assert.deepEqual(
@@ -45,6 +48,6 @@ for (const policy of ['auto', 'relay'])
         ['tools/call:true'],
       )
       assert.ok(out.mcp.every((entry) => entry.endsWith(':true')))
-      assert.equal(out.permissions, policy === 'relay' ? 1 : 0)
+      assert.deepEqual(out.permissions, policy === 'relay' ? ['mcp__mexerica-whatsapp__reply'] : [])
     },
   )

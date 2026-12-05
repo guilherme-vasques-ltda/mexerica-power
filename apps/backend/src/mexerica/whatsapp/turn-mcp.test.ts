@@ -82,6 +82,7 @@ function setup(options: Setup = {}) {
       lastIn: null,
     }),
     reserve: options.reserve ?? (async () => ({ ok: true })),
+    forget: async () => {},
     send: async (params) => {
       sent.push(params)
 

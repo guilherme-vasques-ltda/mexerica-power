@@ -27,7 +27,14 @@ export type DeviceAppOffer = {
   write: boolean
 }
 
+/**
+ * The iPhone's own routes (register, wait for a call, answer it), version 1. An app that does not
+ * read it registers nothing, and a server without it never lists an iPhone.
+ */
+export const DEVICE_APP_INSTALLATIONS_VERSION = 1
+
 export type DeviceAppsAnnouncement = {
   version: typeof DEVICE_APPS_VERSION
+  installations: typeof DEVICE_APP_INSTALLATIONS_VERSION
   apps: DeviceAppOffer[]
 }

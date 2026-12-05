@@ -59,7 +59,8 @@ and each attempt keeps its own session.
 Only for the types the server set with `account.media` does the bridge keep the
 message key and media part (no caption or quoted text), in memory, per chat and
 message id, for 15 minutes and at most 500 of them; expired ones are dropped on
-time. On `media.upload {account, generation, chat, id, uploadUrl, maxBytes}` it
+time; `account.media` and `media.upload` are refused without the `generation`. On
+`media.upload {account, generation, chat, id, uploadUrl, maxBytes}` it
 fetches that one media itself, only over https from a WhatsApp media host
 and with no redirect, decrypts it in memory checking its MAC, refuses more
 than `maxBytes` (100 MiB at most), answers `media_expired` when WhatsApp no

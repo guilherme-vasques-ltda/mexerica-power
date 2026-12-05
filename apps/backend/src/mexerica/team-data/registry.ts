@@ -13,6 +13,7 @@ import {
 } from '../composio-connection-flow'
 import { composioConnections } from '../composio-connections'
 
+import { DEVICE_APPS_TEAM_DATA } from './device-apps-data'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import {
   eraseDepartureMarks,
@@ -257,6 +258,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   ...VOICE_TEAM_DATA,
   ...WHATSAPP_TEAM_DATA,
   ...FEATURE_TEAM_DATA,
+  ...DEVICE_APPS_TEAM_DATA,
   {
     collection: 'mexerica_data_erasures',
     holds: 'Which deleted team or account already had this data erased, and when',

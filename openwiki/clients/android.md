@@ -34,15 +34,15 @@ toolchain, Android SDK 37):
 
 Under `app/src/main/java/ai/nuphos/android/`:
 
-| Package | Contents |
-| --- | --- |
-| `data/` | HTTP clients per area (`AccountApi`, `AgentChatApi`, `AgentRuntimeApi`, `BoxApi`, `ConnectorApi`, …), `BackendOrigin`, attachment transfers, draft preferences |
-| `model/` | wire and UI models (conversations, chat rows, channels, connectors, Bot faces) |
-| `session/` | state holders: `AuthSession`, `AgentStore`, `ChatSession`, `ChannelSession`, composer drafts, connector flow, Bot pins and questions |
-| `ui/` | Compose screens: login, home, chats, chat, agent, inbox, connectors, monitoring |
-| `notifications/` | local notifications, FCM `NuphosMessagingService`, reply-from-notification, push binding policy |
-| `voice/` | microphone capture and Whisper transcription transport |
-| `desktop/` | a VNC/RFB viewer (`RfbProtocol`, `DesktopSession`, trackpad) for remote computer desktops |
+| Package          | Contents                                                                                                                                                       |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `data/`          | HTTP clients per area (`AccountApi`, `AgentChatApi`, `AgentRuntimeApi`, `BoxApi`, `ConnectorApi`, …), `BackendOrigin`, attachment transfers, draft preferences |
+| `model/`         | wire and UI models (conversations, chat rows, channels, connectors, Bot faces)                                                                                 |
+| `session/`       | state holders: `AuthSession`, `AgentStore`, `ChatSession`, `ChannelSession`, composer drafts, connector flow, Bot pins and questions                           |
+| `ui/`            | Compose screens: login, home, chats, chat, agent, inbox, connectors, monitoring                                                                                |
+| `notifications/` | local notifications, FCM `NuphosMessagingService`, reply-from-notification, push binding policy                                                                |
+| `voice/`         | microphone capture and Whisper transcription transport                                                                                                         |
+| `desktop/`       | a VNC/RFB viewer (`RfbProtocol`, `DesktopSession`, trackpad) for remote computer desktops                                                                      |
 
 `share-sender/` is a separate module used for Sharesheet fixtures.
 

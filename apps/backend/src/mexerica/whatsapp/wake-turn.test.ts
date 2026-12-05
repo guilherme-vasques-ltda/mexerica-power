@@ -5,7 +5,7 @@ import { describe, expect, test } from 'bun:test'
 import { answerPermissionRequest } from '@/lib/claude-code-preview/openab-acp-permission'
 
 import { readTurnCredential } from './turn-credential'
-import { runWakeTurn, turnPermission } from './wake-turn'
+import { runWakeTurn, turnPermission, turnTransportOk } from './wake-turn'
 
 import type { TurnDeps } from './wake-turn'
 import type { WakeBatch } from './wake-worker'
@@ -126,6 +126,19 @@ describe('wake turn', () => {
       { outcome: { outcome: 'selected', optionId: 'no' } },
       { outcome: { outcome: 'selected', optionId: 'no' } },
     ])
+  })
+
+  test('both hops of the turn are encrypted or stay inside the cluster', () => {
+    const svc = 'http://backend.mexerica.svc:3000/mexerica-whatsapp-turn/mcp'
+
+    expect(turnTransportOk('ws://whatsapp-runtime.mexerica.svc:8080/acp', svc)).toBe(true)
+    expect(turnTransportOk('wss://runtime.example/acp', 'https://api.example/mcp')).toBe(true)
+    expect(turnTransportOk('ws://runtime.example/acp', svc)).toBe(false)
+    expect(
+      turnTransportOk('ws://whatsapp-runtime.mexerica.svc:8080/acp', 'http://api.example/mcp'),
+    ).toBe(false)
+    expect(turnTransportOk('ws://whatsapp-runtime.mexerica.svc:8080/acp', 'nope')).toBe(false)
+    expect(turnTransportOk('http://runtime.example/acp', svc)).toBe(false)
   })
 
   test('opens a new session with only the turn MCP and a credential for this batch', async () => {

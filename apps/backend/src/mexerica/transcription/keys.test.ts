@@ -43,6 +43,7 @@ const off: MexericaTranscriptionSettings = {
   maxFileBytes: 1024,
   alertMinutes: null,
   apiUrl: 'https://transcription.test',
+  uploadHosts: [],
 }
 const on = { ...off, enabled: true }
 const KEY = 'mamute-0123456789abcdefWXYZ'

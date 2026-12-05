@@ -95,6 +95,8 @@ struct AgentConversation: Codable, Identifiable, Equatable, Hashable, Sendable {
         var desktop: ComputerDesktop? = nil
         /// The Mexerica Plugins card a `preference` question asks to draw (MEP-159).
         var mexericaConnect: JSONValue? = nil
+        /// The settings change a `preference` question asks to authorize (MEP-141).
+        var mexericaSettings: JSONValue? = nil
     }
 
     /// The Box display a `computer` question hands over, and the title its card shows.
