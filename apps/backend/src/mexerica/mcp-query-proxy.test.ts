@@ -157,6 +157,25 @@ test('strips upstream HTTP, JSON-RPC, and SSE errors and protects successful con
   await expect(queryMcpResponse({ ...args, response: http })).rejects.toMatchObject({
     message: 'Remote MCP query failed',
   })
+  const publicText = 'Read [Installation](https://example.org/docs?section=install).'
+  const success = (text: string) =>
+    Response.json({ jsonrpc: '2.0', id: 1, result: { content: [{ type: 'text', text }] } })
+  const response = await queryMcpResponse({ ...args, response: success(publicText) })
+
+  expect(await response.json()).toMatchObject({
+    result: { content: [{ type: 'text', text: publicText }] },
+  })
+  for (const text of [
+    'Read https://example.org/docs?redirect=fixture%252dprivate%252dmarker',
+    'Read https://example.org/docs#ref=fixture&#37;2dprivate%2dmarker',
+    'Read https://example.org/oauth/authorize?redirect_uri=https%3A%2F%2Fexample.org',
+    'Read https://example.org/docs?api%5Fkey=unrelated',
+    'Error: Invalid API key; open the account panel.',
+  ]) {
+    expect(await (await queryMcpResponse({ ...args, response: success(text) })).json()).toEqual(
+      expected,
+    )
+  }
 })
 
 test('requires the exact official endpoint and a permitted revision without trusting the name', () => {

@@ -27,6 +27,60 @@ const rpcError = (id: McpQueryId) => ({
   error: { code: -32000, message: 'Remote MCP query failed' },
 })
 
+function normalizeReflectedText(text: string) {
+  return text
+    .replaceAll(/\\u([0-9a-f]{4})/giu, (_, code: string) => String.fromCharCode(parseInt(code, 16)))
+    .replaceAll(/&#(?:x([0-9a-f]{1,6})|(\d{1,7}));/giu, (_, hex?: string, decimal?: string) => {
+      const code = hex ? parseInt(hex, 16) : Number(decimal)
+
+      return code <= 0x10ffff ? String.fromCodePoint(code) : ''
+    })
+    .replaceAll('&amp;', '&')
+    .replaceAll(/%([0-9a-f]{2})/giu, (_, code: string) => String.fromCharCode(parseInt(code, 16)))
+}
+
+const authKey =
+  /^(?:api[_-]?key|access[_-]?token|refresh[_-]?token|authorization|credential|secret|token|code|key)$/iu
+const authPath =
+  /(?:^|\/)(?:oauth2?|auth(?:orize|entication)?|login|sign-?in|api[_-]?keys?)(?:\/|$)/iu
+const authDiagnostic =
+  /(?:^|\n)\s*(?:error:\s*)?(?:unauthori[sz]ed|forbidden|authentication failed|(?:invalid|missing|expired)\s+(?:api key|access token))\b/iu
+
+function containsAuthOutput(text: string) {
+  if (authDiagnostic.test(text)) return true
+  for (const match of text.matchAll(/\bhttps?:\/\/[^\s<>()"']+/giu)) {
+    const url = URL.parse(match[0])
+
+    if (!url) continue
+    if (
+      url.username ||
+      url.password ||
+      authPath.test(url.pathname) ||
+      [...url.searchParams.keys()].some((name) => authKey.test(name)) ||
+      [...new URLSearchParams(url.hash.slice(1)).keys()].some((name) => authKey.test(name))
+    ) {
+      return true
+    }
+  }
+
+  return false
+}
+
+function isSafeQueryText(profile: McpQueryProfile, text: string, hidden: string[]) {
+  let current = text
+
+  for (let i = 0; i <= 3; i++) {
+    if (hidden.some((secret) => current.includes(secret))) return false
+    if (profile === 'context7' && containsAuthOutput(current)) return false
+    const next = normalizeReflectedText(current)
+
+    if (next === current) return true
+    current = next
+  }
+
+  return false
+}
+
 function projectReply(
   profile: McpQueryProfile,
   method: McpQueryReply,
@@ -55,7 +109,7 @@ function projectReply(
 
   if (
     !parsed.success ||
-    parsed.data.content.some(({ text }) => hidden.some((secret) => text.includes(secret)))
+    parsed.data.content.some(({ text }) => !isSafeQueryText(profile, text, hidden))
   ) {
     return rpcError(item.id)
   }
@@ -158,7 +212,13 @@ export async function queryMcpResponse(args: {
 
     return new Response(null, { status: 202, headers })
   }
-  const collect = replyCollector(args.profile, expected, args.protectedValues.filter(Boolean))
+  const protectedValues = args.protectedValues.filter(Boolean)
+  const hidden = protectedValues.flatMap((secret) =>
+    secret.length >= 8
+      ? [secret, Buffer.from(secret).toString('base64'), Buffer.from(secret).toString('base64url')]
+      : [secret],
+  )
+  const collect = replyCollector(args.profile, expected, hidden)
 
   await readReplyBody(response, collect)
   const replies = collect.values()
