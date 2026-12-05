@@ -9,7 +9,7 @@ import { AuthorizationApprovalActions } from './AuthorizationActions'
 import { CodeSection, CommandTerminalView } from './CommandTerminalView'
 import { disclosureControlClass, LoadingText, ToolElapsedBadge } from './partChrome'
 import { describeAutoAuthorization } from './parts'
-import { getToolLabel, isCommandTool } from './toolPartUtils'
+import { getToolErrorText, getToolLabel, isCommandTool } from './toolPartUtils'
 
 import type { ToolPart } from './parts'
 
@@ -128,7 +128,9 @@ export function ToolPartView({
                 {part.output !== undefined && (
                   <CodeSection label={t('Output')} value={part.output} />
                 )}
-                {part.errorText && <CodeSection label={t('Error')} value={part.errorText} />}
+                {part.errorText && (
+                  <CodeSection label={t('Error')} value={getToolErrorText(part)} />
+                )}
               </>
             )}
           </div>

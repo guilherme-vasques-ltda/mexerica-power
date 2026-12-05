@@ -190,7 +190,7 @@ export async function executeFigmaTool(
       502,
       'figma_tool_failed',
       // The upstream error text can echo request URLs, so only Composio's log id goes out.
-      `Figma denied or could not complete this read (Composio log ${typeof result.log_id === 'string' ? result.log_id : 'unavailable'}).`,
+      `Figma denied or could not complete this read (Mexerica Plugins log ${typeof result.log_id === 'string' ? result.log_id : 'unavailable'}).`,
     )
 
   return { successful: true, data: result.data }

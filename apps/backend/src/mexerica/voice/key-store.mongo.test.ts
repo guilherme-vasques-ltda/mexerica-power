@@ -3,7 +3,7 @@ import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb, db } from '@/lib/db'
 
-import { mongoVoiceKeyStore } from './key-store'
+import { deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const person = new ObjectId().toHexString()
@@ -17,6 +17,9 @@ describe.skipIf(!mongoEnabled)('voice keys with MongoDB', () => {
   afterAll(async () => {
     await db()
       .collection('mexerica_voice_keys')
+      .deleteMany({ userId: new ObjectId(person) })
+    await db()
+      .collection('mexerica_transcription_keys')
       .deleteMany({ userId: new ObjectId(person) })
     await db()
       .collection('mexerica_voice_counters')
@@ -56,5 +59,22 @@ describe.skipIf(!mongoEnabled)('voice keys with MongoDB', () => {
     )
 
     expect(results.filter(Boolean)).toHaveLength(5)
+  })
+
+  test('deleting an account removes its transcription keys too, even ones a newer server saved', async () => {
+    const owner = new ObjectId(person)
+    const doc = { userId: owner, secret, revision: 'r', last4: 'WXYZ', status: 'ok' }
+
+    await db()
+      .collection('mexerica_voice_keys')
+      .insertOne({ ...doc, provider: 'openai' })
+    await db()
+      .collection('mexerica_transcription_keys')
+      .insertOne({ ...doc, provider: 'mamute' })
+    await deleteAllVoiceKeys(person)
+    expect(await db().collection('mexerica_voice_keys').countDocuments({ userId: owner })).toBe(0)
+    expect(
+      await db().collection('mexerica_transcription_keys').countDocuments({ userId: owner }),
+    ).toBe(0)
   })
 })
