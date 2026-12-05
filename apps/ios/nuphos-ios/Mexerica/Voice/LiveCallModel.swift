@@ -294,11 +294,13 @@ nonisolated struct LiveCallCard: Equatable, Sendable {
         "websearch": ["query"], "web_search": ["query"],
         "webfetch": ["url"], "web_fetch": ["url"],
     ]
-    static let sensitive = ["permission", "always", "rule", "secret", "credential", "password", "passkey", "token", "oauth",
-                            "connect", "login", "log in", "sign in", "signin", "account", "setting", "config", "api key", "apikey",
-                            "grant", "allowlist", "trust", "policy", "mcp", "billing", "payment", "delete",
-                            ".env", ".ssh", "id_rsa", "id_ed25519", ".aws", ".npmrc", ".netrc", ".pem", ".p12", "keychain",
-                            "credentials"]
+    /// The same words as mexerica/voice/approval-policy.json, which the tests of every app check against.
+    static let sensitive = ["secret", "credential", "password", "passwd", "token", "api_key", "apikey", "api-key", "vault",
+                            "ssh", "permission", "grant", "sudo", "setting", "config", "connect", "oauth", "login",
+                            "signin", "sign_in", "sign-in", "rm ", "delete", "destroy", "drop table", "drop database",
+                            "payment", "billing", ".env", "id_rsa", "id_ed25519", ".aws", ".npmrc", ".netrc", ".pem",
+                            ".p12", "keychain", "passkey", "api key", "log in", "sign in", "account", "always", "rule",
+                            "allowlist", "trust", "policy", "mcp"]
 
     /// Whether the tool name or its whole raw input mentions anything sensitive, case-insensitive.
     static func isSensitive(toolName: String, input: String) -> Bool {

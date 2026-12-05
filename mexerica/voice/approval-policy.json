@@ -51,29 +51,160 @@
     ".netrc",
     ".pem",
     ".p12",
-    "keychain"
+    "keychain",
+    "passkey",
+    "api key",
+    "log in",
+    "sign in",
+    "account",
+    "always",
+    "rule",
+    "allowlist",
+    "trust",
+    "policy",
+    "mcp"
   ],
   "cases": [
-    { "tool": "Read", "input": { "file_path": "src/a.ts" }, "allowed": true },
-    { "tool": "Read", "input": { "file_path": ".env" }, "allowed": false },
-    { "tool": "Read", "input": { "file_path": "~/.ssh/id_ed25519" }, "allowed": false },
-    { "tool": "Read", "input": {}, "allowed": false },
-    { "tool": "Read", "input": { "file_path": 5 }, "allowed": false },
-    { "tool": "Read", "input": { "file_path": "   " }, "allowed": false },
-    { "tool": "Read", "input": { "file_path": "app.config.ts" }, "allowed": false },
-    { "tool": "Read", "input": { "file_path": "docs/Payment.md" }, "allowed": false },
-    { "tool": "grep", "input": { "pattern": "todo" }, "allowed": true },
-    { "tool": "grep", "input": { "pattern": "billing" }, "allowed": false },
-    { "tool": "Glob", "input": { "pattern": "**/*.ts" }, "allowed": true },
-    { "tool": "glob", "input": { "path": "src" }, "allowed": false },
-    { "tool": "LS", "input": { "path": "src" }, "allowed": true },
-    { "tool": "WebSearch", "input": { "query": "weather in Lisbon" }, "allowed": true },
-    { "tool": "WebFetch", "input": { "url": "https://example.com/news" }, "allowed": true },
-    { "tool": "WebFetch", "input": { "query": "news" }, "allowed": false },
-    { "tool": "WebFetch", "input": { "url": "https://example.com/oauth/token" }, "allowed": false },
-    { "tool": "bash", "input": { "command": "ls" }, "allowed": false },
-    { "tool": "mcp__x__wipe", "input": {}, "allowed": false },
-    { "tool": "constructor", "input": { "path": "a" }, "allowed": false },
-    { "tool": "Read", "input": "src/a.ts", "allowed": false }
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "src/a.ts"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": ".env"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "~/.ssh/id_ed25519"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {},
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": 5
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "   "
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "app.config.ts"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "docs/Payment.md"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "todo"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "billing"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Glob",
+      "input": {
+        "pattern": "**/*.ts"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "glob",
+      "input": {
+        "path": "src"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "LS",
+      "input": {
+        "path": "src"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "WebSearch",
+      "input": {
+        "query": "weather in Lisbon"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "WebFetch",
+      "input": {
+        "url": "https://example.com/news"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "WebFetch",
+      "input": {
+        "query": "news"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "WebFetch",
+      "input": {
+        "url": "https://example.com/oauth/token"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "bash",
+      "input": {
+        "command": "ls"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "mcp__x__wipe",
+      "input": {},
+      "allowed": false
+    },
+    {
+      "tool": "constructor",
+      "input": {
+        "path": "a"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": "src/a.ts",
+      "allowed": false
+    }
   ]
 }

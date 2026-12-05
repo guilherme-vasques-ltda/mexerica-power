@@ -207,6 +207,24 @@ enum LiveCallModelTests {
         check(!LiveCallCard.voiceCanAllow(toolName: "Read", input: #"{"file_path":"  "}"#, oneTime: true), "a blank field goes to the app")
         check(!LiveCallCard.voiceCanAllow(toolName: "Read", input: "not json", oneTime: true), "input not understood goes to the app")
 
+        // The one policy every app shares: the same lists and the same answers.
+        var root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
+        while !FileManager.default.fileExists(atPath: root.appendingPathComponent("mexerica/voice/approval-policy.json").path),
+              root.path != "/" { root.deleteLastPathComponent() }
+        let policyData = (try? Data(contentsOf: root.appendingPathComponent("mexerica/voice/approval-policy.json"))) ?? Data()
+        let policy = object(String(decoding: policyData, as: UTF8.self))
+        check(policy["tools"] as? [String: [String]] == LiveCallCard.voiceTools, "the tool list matches the shared policy")
+        check(policy["sensitive"] as? [String] == LiveCallCard.sensitive, "the sensitive words match the shared policy")
+        let cases = policy["cases"] as? [[String: Any]] ?? []
+        check(!cases.isEmpty, "the shared policy has cases")
+        for item in cases {
+            let tool = item["tool"] as? String ?? ""
+            let encoded = try? JSONSerialization.data(withJSONObject: item["input"] ?? NSNull(), options: [.fragmentsAllowed, .withoutEscapingSlashes])
+            let raw = String(decoding: encoded ?? Data(), as: UTF8.self)
+            check(LiveCallCard.voiceCanAllow(toolName: tool, input: raw, oneTime: true) == item["allowed"] as? Bool,
+                  "shared policy case \(tool) \(raw)")
+        }
+
         // Shared cases every platform must pass.
         let shared: [(String, String, Bool)] = [
             ("Read", #"{"file_path":"src/a.ts"}"#, true),
