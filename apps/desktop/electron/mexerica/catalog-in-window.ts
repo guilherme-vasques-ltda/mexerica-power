@@ -9,11 +9,14 @@ import {
 import type { ConnectWindowOutcome } from './connect-window.ts'
 import type { CatalogConnectionResult } from '../../src/mexerica/composio/contract.ts'
 
+const BROWSER_WAIT_MS = 10 * 60 * 1000
+
 /**
  * Runs a Mexerica Plugins flow in a window over the app. Only the window's own return link (this
  * flow's state) finishes it; the same link from the browser does nothing while the window is open.
  * Closing the window, or one that fails, ends the flow. "Open in browser" hands the flow's first
- * link to the browser and lets its return finish the flow there (`in_browser`).
+ * link to the browser and waits, here in main, for that flow's own return (any other flow's result
+ * is not its), so each card gets its own; a browser that never comes back ends it in ten minutes.
  */
 export async function connectCatalogInWindow(
   teamId: string,
@@ -30,10 +33,25 @@ export async function connectCatalogInWindow(
   try {
     outcome = await open(url, isReturn)
     if (outcome && 'browser' in outcome) {
-      catalogFlowInWindow(state, false)
+      let settle: (result: CatalogConnectionResult) => void = () => {}
+      const returned = new Promise<CatalogConnectionResult>((resolve) => {
+        const timer = setTimeout(() => {
+          forgetCatalogConnection(state)
+          resolve({ state, teamId, error: 'access_denied' })
+        }, BROWSER_WAIT_MS)
+
+        timer.unref?.()
+
+        settle = (result) => {
+          clearTimeout(timer)
+          resolve(result)
+        }
+      })
+
+      catalogFlowInWindow(state, false, (result) => settle(result))
       await openBrowser(url)
 
-      return { state, teamId, error: 'in_browser' }
+      return await returned
     }
   } catch (err) {
     outcome = null

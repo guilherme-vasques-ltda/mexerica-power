@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 
 import { BaseWindow, WebContentsView } from 'electron'
+import { getDomain } from 'tldts'
 
 import { PLUGINS_BRAND_NAME } from '../../../backend/src/mexerica/brand.ts'
 import { t } from '../main/i18n.ts'
@@ -29,36 +30,65 @@ export function frameNavigation(url: string): 'allow' | 'block' {
     : 'block'
 }
 
+/** What the app's bar shows: the page being loaded, or the host of the page on screen. */
+export type BarState =
+  { loading: true } | { loading: false; sub: string; domain: string; secure: boolean }
+
 /**
- * What the app's bar says about a page: its host (in punycode, so a look-alike name shows as one)
- * and a lock only on https.
+ * The bar's text for a page on screen: its host in punycode (a look-alike name shows as one), split
+ * so the registrable domain (eTLD+1, with private suffixes such as github.io) is always shown whole
+ * and in bold, and a lock only on https.
  */
-export function barOrigin(url: string): { host: string; secure: boolean } {
+export function barState(url: string): BarState {
   const parsed = URL.parse(url)
 
-  return parsed?.host
-    ? { host: parsed.host, secure: parsed.protocol === 'https:' }
-    : { host: '', secure: false }
+  if (!parsed?.hostname) return { loading: false, sub: '', domain: '', secure: false }
+  const { hostname } = parsed
+  const domain = getDomain(hostname, { allowPrivateDomains: true }) ?? hostname
+  const port = parsed.port ? `:${parsed.port}` : ''
+
+  return {
+    loading: false,
+    sub: hostname.slice(0, hostname.length - domain.length),
+    domain: domain + port,
+    secure: parsed.protocol === 'https:',
+  }
 }
 
 const escape = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`)
 
+// The subdomain gives way first and is cut on its left, never the registrable domain; one too long
+// for the bar wraps onto a second line instead of being cut.
 const barPage = () => {
   const html = `<!doctype html><meta charset="utf-8"><style>
 body{margin:0;height:${BAR_HEIGHT}px;display:flex;align-items:center;gap:8px;padding:0 12px;
 font:13px system-ui,sans-serif;background:#f3f3f3;color:#222;border-bottom:1px solid #d6d6d6;
-box-sizing:border-box;user-select:none}
+box-sizing:border-box;user-select:none;overflow:hidden}
 @media (prefers-color-scheme:dark){body{background:#2a2a2a;color:#eee;border-color:#444}}
-#lock{width:14px;height:14px;flex:none}#lock[hidden]{display:none}#host{font-weight:600;flex:1;overflow:hidden;
-text-overflow:ellipsis;white-space:nowrap}button{font:inherit;padding:4px 10px;border-radius:6px;
-border:1px solid #bbb;background:transparent;color:inherit;cursor:pointer}</style>
+#lock{width:14px;height:14px;flex:none}[hidden]{display:none!important}
+#where{flex:1;min-width:0;display:flex;align-items:center}
+#sub{flex:0 1 auto;min-width:0;overflow:hidden;display:flex;justify-content:flex-end;white-space:nowrap}
+#domain{flex:0 0 auto;max-width:100%;font-weight:700;overflow-wrap:anywhere;line-height:15px}
+#loading{color:#777}
+button{flex:none;font:inherit;padding:4px 10px;border-radius:6px;border:1px solid #bbb;
+background:transparent;color:inherit;cursor:pointer}</style>
 <span id="lock" hidden><svg viewBox="0 0 16 16" width="14" height="14" role="img"
 aria-label="${escape(t('Secure connection'))}"><path fill="currentColor"
 d="M4 7V5a4 4 0 0 1 8 0v2h1v8H3V7zm2 0h4V5a2 2 0 0 0-4 0z"/></svg></span>
-<span id="host"></span><button>${escape(t('Open in browser'))}</button>
+<span id="where"><span id="cut" hidden>…</span><span id="sub"><span id="subText"></span></span><span
+id="domain"></span>
+<span id="loading">${escape(t('Loading…'))}</span></span><button>${escape(t('Open in browser'))}</button>
 <script>
+const $=(id)=>document.getElementById(id)
+const fit=()=>{$('cut').hidden=$('sub').hidden||$('subText').offsetWidth<=$('sub').clientWidth}
 document.querySelector('button').onclick=()=>{document.title='${BROWSER_SIGNAL}'}
-window.show=(o)=>{document.getElementById('host').textContent=o.host;document.getElementById('lock').hidden=!o.secure}
+window.show=(o)=>{
+  $('loading').hidden=!o.loading;$('sub').hidden=o.loading;$('domain').hidden=o.loading
+  $('lock').hidden=o.loading||!o.secure
+  $('subText').textContent=o.loading?'':o.sub;$('domain').textContent=o.loading?'':o.domain
+  $('where').title=o.loading?'':o.sub+o.domain;fit()
+}
+addEventListener('resize',fit)
 </script>`
 
   return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`
@@ -102,19 +132,23 @@ export function openConnectWindow(
     ...(parent ? { parent, modal: true } : {}),
     width: 520,
     height: 720 + BAR_HEIGHT,
+    minWidth: 420,
     autoHideMenuBar: true,
     title: PLUGINS_BRAND_NAME,
   })
   const bar = new WebContentsView(viewOptions('bar'))
   const page = new WebContentsView(viewOptions('connect'))
   const sessions = [closedSession(bar), closedSession(page)]
-  let shown = barOrigin('')
+  let shown: BarState = { loading: true }
   let barReady = false
-  const show = (next: string) => {
-    shown = barOrigin(next)
+  const render = (next: BarState) => {
+    shown = next
     if (barReady)
       void bar.webContents.executeJavaScript(`show(${JSON.stringify(shown)})`).catch(() => {})
   }
+  // Only a page already on screen names itself: a navigation or redirect still pending says
+  // "Loading…", and one that fails or stops leaves the page that stayed.
+  const show = (next: string) => render(barState(next))
   const layout = () => {
     const { width, height } = win.getContentBounds()
 
@@ -151,14 +185,22 @@ export function openConnectWindow(
     contents.on('will-navigate', guard)
     contents.on('will-frame-navigate', guard)
     contents.on('will-redirect', guard)
+    contents.on('did-start-navigation', (event) => {
+      if (event.isMainFrame && !event.isSameDocument) render({ loading: true })
+    })
     contents.on('did-navigate', (_event, next) => show(next))
+    contents.on('did-frame-navigate', (_event, next, _code, _status, isMainFrame) => {
+      if (isMainFrame) show(next)
+    })
     contents.on('did-navigate-in-page', (_event, next, isMainFrame) => {
       if (isMainFrame) show(next)
     })
-    contents.on('did-redirect-navigation', (event) => {
-      if (event.isMainFrame) show(event.url)
+    contents.on('did-fail-load', (_event, _code, _description, _url, isMainFrame) => {
+      if (isMainFrame) show(contents.getURL())
     })
-    contents.on('did-fail-load', () => show(contents.getURL()))
+    contents.on('did-stop-loading', () => {
+      if (shown.loading) show(contents.getURL())
+    })
     contents.setWindowOpenHandler(() => ({ action: 'deny' }))
 
     bar.webContents.on('will-navigate', (event) => event.preventDefault())
@@ -170,7 +212,7 @@ export function openConnectWindow(
     })
     bar.webContents.on('did-finish-load', () => {
       barReady = true
-      show(contents.getURL() || url)
+      render(shown)
     })
 
     win.on('closed', () => {

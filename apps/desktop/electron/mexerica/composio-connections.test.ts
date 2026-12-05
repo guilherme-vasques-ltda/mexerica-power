@@ -331,19 +331,31 @@ test('while its window is open, the same return from the browser finishes nothin
   )
 })
 
-test('"Open in browser" hands the first link to the browser, whose return then finishes the flow', async () => {
-  startReply = { state: 's13', authorizeUrl: 'https://connect.composio.dev/link/s13' }
+test('"Open in browser" hands the first link to the browser and waits for that flow alone', async () => {
   completeReply = () => connection
   browser.length = 0
+  startReply = { state: 's13', authorizeUrl: 'https://connect.composio.dev/link/s13' }
+  const first = inWindow(async () => ({ browser: true }))
 
-  assert.deepEqual(await inWindow(async () => ({ browser: true })), {
-    state: 's13',
-    teamId: 'team1',
-    error: 'in_browser',
-  })
-  assert.deepEqual(browser, ['https://connect.composio.dev/link/s13'])
-  assert.deepEqual(
-    await flow.completeCatalogConnectionUrl('mexerica://composio-connection?state=s13&code=c-13'),
-    { state: 's13', teamId: 'team1', connection },
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  startReply = { state: 's14', authorizeUrl: 'https://connect.composio.dev/link/s14' }
+  const second = inWindow(async () => ({ browser: true }))
+
+  await new Promise((resolve) => setTimeout(resolve, 0))
+  assert.deepEqual(browser, [
+    'https://connect.composio.dev/link/s13',
+    'https://connect.composio.dev/link/s14',
+  ])
+  // Two flows wait in the browser at once; each return reaches only its own.
+  const settled: string[] = []
+
+  void first.then(() => settled.push('s13'))
+  void second.then(() => settled.push('s14'))
+  await flow.completeCatalogConnectionUrl('mexerica://composio-connection?state=s14&code=c-14')
+  assert.deepEqual(await second, { state: 's14', teamId: 'team1', connection })
+  assert.deepEqual(settled, ['s14'])
+  await flow.completeCatalogConnectionUrl(
+    'mexerica://composio-connection?state=s13&error=access_denied',
   )
+  assert.deepEqual(await first, { state: 's13', teamId: 'team1', error: 'access_denied' })
 })

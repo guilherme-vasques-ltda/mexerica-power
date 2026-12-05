@@ -68,7 +68,7 @@ mock.module('../../components/sidebar/agentSessions', () => ({
     ],
   }),
 }))
-const deepLinks: ((result: unknown) => void)[] = []
+let signedIn: (result: unknown) => void = () => {}
 let otherCanUse = false
 let failing: 'write' | 'answer' | null = null
 let writes = 0
@@ -106,15 +106,12 @@ const windowApi = {
 
     return { connection: `composio:${notion.id}`, bots: ['chat'], forThisBot: true }
   },
-  atlasConnectCatalogInWindow: record('window', {
-    state: 'flow-1',
-    teamId: 'team',
-    error: 'in_browser',
-  }),
-  onCatalogConnectionDeepLink: (cb: (result: unknown) => void) => {
-    deepLinks.push(cb)
+  atlasConnectCatalogInWindow: (...args: unknown[]) => {
+    calls.push({ name: 'window', args })
 
-    return () => deepLinks.splice(deepLinks.indexOf(cb), 1)
+    return new Promise((resolve) => {
+      signedIn = resolve
+    })
   },
 }
 
@@ -348,23 +345,18 @@ for (const step of ['write', 'answer'] as const) {
   })
 }
 
-test('"Open in browser" leaves the card waiting; its own return picks the connection', async () => {
+test('signing in waits for the window or the browser, then names the connection that came back', async () => {
   calls.length = 0
   const { container, click } = await render([asked])
 
   await click('Sign in to Notion')
-  assert.match(container.textContent ?? '', /Finish in your browser/)
+  assert.match(container.textContent ?? '', /Finish signing in/)
   const fresh = { ...notion, id: '64b5f1c2e4b0a1d2c3e4f5c2', displayName: 'Notion 2', number: 2 }
 
   await act(async () => {
-    for (const cb of [...deepLinks]) cb({ state: 'other-flow', teamId: 'team', connection: notion })
+    signedIn({ state: 'flow-1', teamId: 'team', connection: fresh })
+    await new Promise((resolve) => setTimeout(resolve, 10))
   })
-  assert.match(container.textContent ?? '', /Finish in your browser/)
-  await act(async () => {
-    for (const cb of [...deepLinks]) cb({ state: 'flow-1', teamId: 'team', connection: fresh })
-  })
-  assert.doesNotMatch(container.textContent ?? '', /Finish in your browser/)
-  assert.equal(deepLinks.length, 0)
-  // The card moves on to naming the connection that came back.
+  assert.doesNotMatch(container.textContent ?? '', /Finish signing in/)
   assert.equal(container.querySelector('input')?.value, 'Notion 2')
 })

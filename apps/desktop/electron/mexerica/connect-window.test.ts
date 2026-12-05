@@ -82,7 +82,7 @@ class FakeWindow extends EventEmitter {
 
 mock.module('electron', { namedExports: { BaseWindow: FakeWindow, WebContentsView: FakeView } })
 
-const { barOrigin, connectNavigation, frameNavigation, openConnectWindow } =
+const { barState, connectNavigation, frameNavigation, openConnectWindow } =
   await import('./connect-window.ts')
 
 const isReturn = (url: string) => url.startsWith('mexerica://composio-connection?state=s')
@@ -153,18 +153,42 @@ test('a frame inside the page loads https or starts empty, nothing inline, and n
     assert.equal(frameNavigation(url), 'block', url)
 })
 
-test('the bar shows the host in punycode, and a lock only on https', () => {
-  assert.deepEqual(barOrigin('https://accounts.google.com/o/oauth2?x=1'), {
-    host: 'accounts.google.com',
+const domainOf = (url: string) => {
+  const state = barState(url)
+
+  return state.loading ? '' : state.domain
+}
+
+test('the bar keeps the registrable domain whole and apart, in punycode, with a lock only on https', () => {
+  assert.deepEqual(barState('https://accounts.google.com/o/oauth2?x=1'), {
+    loading: false,
+    sub: 'accounts.',
+    domain: 'google.com',
     secure: true,
   })
+  assert.deepEqual(barState('https://login.a.very.long.chain.of.names.example.co.uk/'), {
+    loading: false,
+    sub: 'login.a.very.long.chain.of.names.',
+    domain: 'example.co.uk',
+    secure: true,
+  })
+  // A private suffix (anyone can own a name under it) counts as one: the owner's name is the domain.
+  assert.equal(domainOf('https://evil.github.io/'), 'evil.github.io')
   // A Cyrillic "а" posing as "a" shows as punycode, never as the real name.
-  assert.match(barOrigin('https://аccounts.google.com/').host, /^xn--/)
-  assert.deepEqual(barOrigin('http://a.example:8080/'), { host: 'a.example:8080', secure: false })
-  assert.deepEqual(barOrigin('about:blank'), { host: '', secure: false })
+  assert.match(domainOf('https://аccounts-google.com/'), /^xn--/)
+  assert.deepEqual(barState('http://127.0.0.1:8080/'), {
+    loading: false,
+    sub: '',
+    domain: '127.0.0.1:8080',
+    secure: false,
+  })
+  assert.deepEqual(barState('about:blank'), { loading: false, sub: '', domain: '', secure: false })
 })
 
-test('the bar is a view of its own above the page, updated on every navigation and redirect', async () => {
+const shownOn = (bar: FakeContents) =>
+  bar.scripts.map((code) => JSON.parse(code.slice('show('.length, -1)) as Record<string, unknown>)
+
+test('the bar names only a page on screen: while a navigation or redirect is pending it says loading', async () => {
   const {
     win,
     bar,
@@ -183,22 +207,46 @@ test('the bar is a view of its own above the page, updated on every navigation a
     pageView!.options.webPreferences.partition,
   )
   bar.emit('did-finish-load')
-  page.url = 'https://connect.composio.dev/link/x'
+  page.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false })
+  page.emit('did-navigate', {}, 'https://connect.composio.dev/link/x')
+  // A redirect while the next page loads names nothing until a page is on screen.
+  page.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false })
   page.emit('did-redirect-navigation', nav('https://accounts.google.com/o/oauth2'))
-  page.emit('did-navigate', {}, 'https://accounts.google.com/signin')
-  page.emit('did-redirect-navigation', nav('https://frame.example/', false))
+  page.emit('did-start-navigation', { isMainFrame: false, isSameDocument: false })
+  page.emit('did-frame-navigate', {}, 'https://accounts.google.com/signin', 200, 'OK', true)
+  page.emit('did-frame-navigate', {}, 'https://frame.example/', 200, 'OK', false)
   page.emit('did-navigate-in-page', {}, 'https://accounts.google.com/signin#step2', true)
-  page.emit('did-fail-load')
-  assert.deepEqual(
-    bar.scripts.map((code) => JSON.parse(code.slice('show('.length, -1))),
-    [
-      { host: 'connect.composio.dev', secure: true },
-      { host: 'accounts.google.com', secure: true },
-      { host: 'accounts.google.com', secure: true },
-      { host: 'accounts.google.com', secure: true },
-      { host: 'connect.composio.dev', secure: true },
-    ],
-  )
+  assert.deepEqual(shownOn(bar), [
+    { loading: true },
+    { loading: true },
+    { loading: false, sub: 'connect.', domain: 'composio.dev', secure: true },
+    { loading: true },
+    { loading: false, sub: 'accounts.', domain: 'google.com', secure: true },
+    { loading: false, sub: 'accounts.', domain: 'google.com', secure: true },
+  ])
+  win.close()
+})
+
+test('a navigation that fails or stops leaves the bar on the page that stayed', async () => {
+  const { win, bar, page } = open()
+
+  bar.emit('did-finish-load')
+  page.url = 'https://connect.composio.dev/link/x'
+  page.emit('did-navigate', {}, page.url)
+  page.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false })
+  page.emit('did-fail-load', {}, -3, 'ERR_ABORTED', 'https://slow.example/', true)
+  page.emit('did-start-navigation', { isMainFrame: true, isSameDocument: false })
+  page.emit('did-fail-load', {}, -3, 'ERR_ABORTED', 'https://frame.example/', false)
+  page.emit('did-stop-loading')
+  const committed = { loading: false, sub: 'connect.', domain: 'composio.dev', secure: true }
+
+  assert.deepEqual(shownOn(bar).slice(-5), [
+    committed,
+    { loading: true },
+    committed,
+    { loading: true },
+    committed,
+  ])
   win.close()
 })
 

@@ -40,6 +40,7 @@ const pending = new Map<
     busy?: boolean
     mismatch?: boolean
     inWindow?: boolean
+    onResult?: (result: CatalogConnectionResult) => void
   }
 >()
 
@@ -225,10 +226,16 @@ async function complete(state: string, asNew: boolean): Promise<CatalogConnectio
  * Finishes the flow the browser returned from. Unknown or expired states do nothing, and neither
  * does a flow running in an app window unless that window brought its return.
  */
-export async function completeCatalogConnectionUrl(
-  rawUrl: string,
-  fromWindow = false,
-): Promise<CatalogConnectionResult | null> {
+export async function completeCatalogConnectionUrl(rawUrl: string, fromWindow = false) {
+  const entry = pending.get(parse(rawUrl)?.searchParams.get('state') ?? '')
+  const result = await finishReturn(rawUrl, fromWindow)
+
+  if (result) entry?.onResult?.(result)
+
+  return result
+}
+
+async function finishReturn(rawUrl: string, fromWindow: boolean) {
   const params = parse(rawUrl)?.searchParams
 
   if (!params) return null
@@ -277,11 +284,13 @@ export function waitingCatalogConnections(teamId: string): CatalogWaitingChoice[
   )
 }
 
-/** A flow now runs in an app window, whose return alone finishes it, or moved to the browser. */
-export function catalogFlowInWindow(state: string, inWindow: boolean): void {
-  const entry = pending.get(state)
-
-  if (entry) entry.inWindow = inWindow
+/** Where a flow's return may finish it: its app window only, or the browser (then `onResult`). */
+export function catalogFlowInWindow(
+  state: string,
+  inWindow: boolean,
+  onResult?: (result: CatalogConnectionResult) => void,
+): void {
+  Object.assign(pending.get(state) ?? {}, { inWindow, onResult })
 }
 
 /** The member gave up on a pending flow: forget its code. */

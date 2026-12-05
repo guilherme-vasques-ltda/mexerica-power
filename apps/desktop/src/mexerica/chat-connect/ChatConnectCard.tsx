@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useContext, useEffect, useState } from 'react'
+import { useContext, useState } from 'react'
 
 import { api } from '../../api'
 import { CardConversationContext } from '../../components/agent/panel/connectCardContext'
@@ -63,7 +63,6 @@ export function ChatConnectCard({
   const [effects, setEffects] = useState<ConnectionEffect[]>(['read', 'create', 'edit'])
   const [busy, setBusy] = useState<'connect' | 'finish' | null>(null)
   const [otherAccount, setOtherAccount] = useState<string | null>(null)
-  const [inBrowser, setInBrowser] = useState<string | null>(null)
   const [done, setDone] = useState<{ bots: number; forThisBot: boolean } | null>(null)
   const botIds = chosen ?? (thisBot ? [thisBot] : [])
   const existing = (connections ?? []).filter(
@@ -78,11 +77,6 @@ export function ChatConnectCard({
     void refreshCatalog(teamId)
     if ('connection' in result) {
       pick(result.connection)
-
-      return
-    }
-    if (result.error === 'in_browser' && result.state) {
-      setInBrowser(result.state)
 
       return
     }
@@ -103,16 +97,6 @@ export function ChatConnectCard({
     }
   }
 
-  // A flow moved to the browser comes back through the app's link; this card picks up its own.
-  useEffect(() => {
-    if (!inBrowser) return
-
-    return api.onCatalogConnectionDeepLink((result) => {
-      if (result.state !== inBrowser) return
-      setInBrowser(null)
-      settle(result)
-    })
-  })
   const keepAsNew = async (state: string) => {
     setOtherAccount(null)
     const result = await api.atlasCatalogConnectionAsNew(state)
@@ -265,11 +249,9 @@ export function ChatConnectCard({
               ? t('Enter the key for {service}', { service: service.name })
               : t('Sign in to {service}', { service: service.name })}
           </Button>
-          {(busy === 'connect' || inBrowser) && (
+          {busy === 'connect' && (
             <span className="self-center text-[12px] text-tertiary">
-              {inBrowser
-                ? t('Finish in your browser. This card continues when you come back.')
-                : t('Finish in the window that opened.')}
+              {t('Finish signing in. This card continues when you are done.')}
             </span>
           )}
         </div>
