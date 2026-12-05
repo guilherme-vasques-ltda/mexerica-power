@@ -1076,6 +1076,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       { retired: true, generation: 2 },
     )
     await named('mexerica_storage_files').deleteOne({ _id: `${teamId}-f` })
+    // The bucket's row may go before the next pass (a retired one is cleaned up): the note stays.
+    await named('mexerica_storage_connection_heads').deleteOne({ _id: `${teamId}:${other.owner}` })
+    await named('mexerica_storage_connections').deleteOne({ _id: `${teamId}-c` })
     expect((await eraseDueMexericaData(new Date(due.getTime() + 30 * DAY), entries)).failed).toBe(0)
     // The team kept files in a bucket of its own: what is left there stays with its owner.
     expect(await receipt(`team:${teamId}`)).toMatchObject({

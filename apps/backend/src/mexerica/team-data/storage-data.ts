@@ -17,15 +17,20 @@ const STORAGE_FIRST = 'Bot storage removes these bytes, or hands them over, firs
  * secret the bytes need. The spaces and the team's buckets go once no file is left.
  */
 export async function eraseTeamStorage(teamId: string) {
-  if (await storage('files').findOne({ teamId: sameTeam(teamId) }, { projection: { _id: 1 } })) {
-    throw new Error(`A team's stored files are left. ${STORAGE_FIRST}`)
-  }
   const buckets = (
     await storage('connections')
       .find({ teamId: sameTeam(teamId) }, { projection: { _id: 1 } })
       .toArray()
   ).map((row) => row._id)
+  const inBuckets = await storage('files').distinct('location.connectionId', {
+    teamId: sameTeam(teamId),
+  })
 
+  // Noted as soon as a bucket is seen, before anything that defers the erasure.
+  await noteOwnBuckets(`team:${teamId}`, [...buckets, ...inBuckets])
+  if (await storage('files').findOne({ teamId: sameTeam(teamId) }, { projection: { _id: 1 } })) {
+    throw new Error(`A team's stored files are left. ${STORAGE_FIRST}`)
+  }
   if (
     await storage('connection_heads').findOne(
       { connectionId: { $in: buckets }, teamId: { $not: sameTeam(teamId) } },
@@ -33,7 +38,6 @@ export async function eraseTeamStorage(teamId: string) {
     )
   )
     throw new Error(`Another team still points at this team's bucket. ${STORAGE_FIRST}`)
-  await noteOwnBuckets(`team:${teamId}`, buckets)
   await storage('spaces').deleteMany({ teamId: sameTeam(teamId) })
   await storage('connection_heads').deleteMany({ teamId: sameTeam(teamId) })
   await storage('connections').deleteMany({ teamId: sameTeam(teamId) })
@@ -49,6 +53,8 @@ export async function eraseAccountStorage(userId: string) {
       .find({ userId }, { projection: { _id: 1 } })
       .toArray()
   ).map((row) => row._id)
+
+  await noteOwnBuckets(`account:${userId}`, buckets)
   const left =
     (await storage('spaces').findOne(
       { $or: [{ payerUserId: userId }, { 'location.connectionId': { $in: buckets } }] },
@@ -64,7 +70,6 @@ export async function eraseAccountStorage(userId: string) {
     ))
 
   if (left) throw new Error(`A team's storage still holds this person's data. ${STORAGE_FIRST}`)
-  await noteOwnBuckets(`account:${userId}`, buckets)
   await storage('connection_heads').deleteMany({ userId })
   await storage('connections').deleteMany({ userId })
 }
