@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { logError } from '@/lib/observability'
+import { normalizeOpenCodeUsage } from '@/mexerica/opencode-quota'
 
 import { runtimeLabel } from './runtime-provider'
 import { normalizeGrokUsage } from './runtime-quota-grok'
@@ -146,6 +148,7 @@ const NORMALIZE = {
   'claude-code': normalizeClaudeUsage,
   codex: normalizeCodexUsage,
   grok: normalizeGrokUsage,
+  opencode: normalizeOpenCodeUsage,
 } as const
 
 export type RuntimeQuotaDeps = {

@@ -1,7 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { spawn } from 'node:child_process'
 import path from 'node:path'
 
 import { GROK_BILLING } from '../../../../backend/src/lib/claude-code-preview/runtime-quota-grok-billing.ts'
+
+import { readOpenCodeUsage } from '../mexerica/opencode-usage.ts'
 
 import { homeOf } from './agent-cli-apps.ts'
 import { readClaudeCredential, readJson } from './agent-cli.ts'
@@ -105,6 +108,7 @@ export async function readAgentUsage(
   env: NodeJS.ProcessEnv,
 ): Promise<unknown> {
   if (provider === 'grok') return readGrokUsage(env)
+  if (provider === 'opencode') return readOpenCodeUsage(env)
   const request = await usageRequest(provider, env)
 
   if (!request) return

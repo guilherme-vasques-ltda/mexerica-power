@@ -930,6 +930,17 @@ Modified paths for the phone file citations, sign-in text and passkey change:
 - apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
 - apps/ios/tests/MarkdownImagesTests.swift
 
+Modified inherited paths for OpenCode usage in the usage meter:
+
+- apps/backend/src/lib/claude-code-preview/runtime-quota-probe.ts
+- apps/backend/src/lib/claude-code-preview/runtime-quota.ts
+- apps/desktop/electron/main/local-runtime/agent-cli-usage.ts
+
+apps/backend/src/mexerica/opencode-quota.ts and
+apps/backend/src/mexerica/opencode-usage-program.ts adapt the opencodeQuota
+function of Tucano (github.com/eduwxyz/tucano, src/core/engines/opencode-v2.ts,
+release 0.3.3), used under the Apache License, Version 2.0.
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

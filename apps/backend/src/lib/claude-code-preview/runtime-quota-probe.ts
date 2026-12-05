@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 
 import { parseLocalRuntimeUrl } from '@/lib/agent/devices/local-runtime/address'
 import { runtimePresenceStore } from '@/lib/agent/devices/local-runtime/presence'
+import { OPENCODE_USAGE } from '@/mexerica/opencode-usage-program'
 
 import { controlRegistry } from './agent-chat-registry'
 import { reportedLocalAgent } from './local-runtime-catalog'
@@ -34,6 +35,7 @@ const { readFile } = await import('node:fs/promises');
 const { homedir } = await import('node:os');
 const { join } = await import('node:path');
 ${GROK_BILLING}
+${OPENCODE_USAGE}
 const SENTINEL = '__NUPHOS_QUOTA__';
 const MAX_BODY_CHARS = 200000;
 let token = '';
@@ -70,6 +72,8 @@ async function lookup() {
     asked = true;
     return { usage: billing, ...(typeof billing.subscription_tier === 'string' ? { plan: billing.subscription_tier } : {}) };
   }
+  // OpenCode reads its OpenCode Go allowance itself, so its credential stays inside OpenCode.
+  if (params && params.provider === 'opencode') return opencodeUsage('opencode');
   if (params && params.provider === 'codex') {
     const auth = await read(join(homedir(), '.codex', 'auth.json'));
     const tokens = auth && auth.tokens;
