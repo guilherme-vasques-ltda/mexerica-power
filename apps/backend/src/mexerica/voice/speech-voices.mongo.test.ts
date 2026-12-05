@@ -3,8 +3,9 @@ import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb, db } from '@/lib/db'
 
-import { VOICE_TEAM_DATA } from '../team-data/voice-data'
+import { sweepErasedVoicePreferences, VOICE_TEAM_DATA } from '../team-data/voice-data'
 
+import { accountDeletionRequested } from './key-store'
 import { mongoSpeechChoiceStore, voicePreferenceCollection } from './speech-voices'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
@@ -12,6 +13,8 @@ const person = new ObjectId().toHexString()
 const other = new ObjectId().toHexString()
 const leaving = new ObjectId().toHexString()
 const gone = new ObjectId().toHexString()
+const stopped = new ObjectId().toHexString()
+const receipts = () => db().collection<{ _id: string; erasedAt: Date }>('mexerica_data_erasures')
 const requests = () =>
   db().collection<{ _id: string; status: string; dueAt: Date }>('account_deletion_requests')
 const erase = (userId: string) =>
@@ -25,8 +28,11 @@ describe.skipIf(!mongoEnabled)('read-aloud choices with MongoDB', () => {
   })
 
   afterAll(async () => {
-    await voicePreferenceCollection().deleteMany({ _id: { $in: [person, other, leaving, gone] } })
-    await requests().deleteMany({ _id: { $in: [leaving, gone] } })
+    await voicePreferenceCollection().deleteMany({
+      _id: { $in: [person, other, leaving, gone, stopped] },
+    })
+    await requests().deleteMany({ _id: { $in: [leaving, gone, stopped] } })
+    await receipts().deleteOne({ _id: `account:${stopped}` })
     await closeDb()
   })
 
@@ -48,20 +54,47 @@ describe.skipIf(!mongoEnabled)('read-aloud choices with MongoDB', () => {
     expect(await store.saved(other)).toEqual({ xai: { model: null, voice: 'rex' } })
   })
 
-  test('a save already under way when the account is erased never outlives the receipt', async () => {
-    const store = mongoSpeechChoiceStore()
+  test('a save the erasure overtakes, pending or completed, never outlives the receipt', async () => {
+    for (const [userId, status] of [
+      [leaving, 'pending'],
+      [gone, 'completed'],
+    ] as const) {
+      // The account's deletion is asked for, erased and closed while the save is between its
+      // write and its check, the window a check made only before writing would miss.
+      const writtenAtCheck: number[] = []
+      const store = mongoSpeechChoiceStore(async (id) => {
+        writtenAtCheck.push(await voicePreferenceCollection().countDocuments({ _id: id }))
+        await requests().insertOne({ _id: id, status, dueAt: new Date() })
+        await erase(id)
 
-    await requests().insertOne({ _id: leaving, status: 'pending', dueAt: new Date() })
-    await requests().insertOne({ _id: gone, status: 'pending', dueAt: new Date() })
-    await erase(leaving)
-    await erase(gone)
-    await requests().updateOne({ _id: gone }, { $set: { status: 'completed' } })
+        return accountDeletionRequested(id)
+      })
 
-    for (const userId of [leaving, gone]) {
       await expect(
         store.save(userId, 'openai', { model: 'gpt-4o-mini-tts', voice: 'cedar' }),
       ).rejects.toMatchObject({ status: 409, code: 'account_deletion_pending' })
+      expect(writtenAtCheck).toEqual([1])
       expect(await voicePreferenceCollection().countDocuments({ _id: userId })).toBe(0)
     }
+  })
+
+  test('a save that stops after its write is taken back once the receipt is final', async () => {
+    // The erasure finished before the late write landed, and the save stopped before its check.
+    await requests().insertOne({ _id: stopped, status: 'completed', dueAt: new Date() })
+    await erase(stopped)
+    const store = mongoSpeechChoiceStore(() => Promise.reject(new Error('stopped')))
+
+    await expect(store.save(stopped, 'xai', { model: null, voice: 'ara' })).rejects.toThrow(
+      'stopped',
+    )
+    expect(await voicePreferenceCollection().countDocuments({ _id: stopped })).toBe(1)
+    await receipts().insertOne({ _id: `account:${stopped}`, erasedAt: new Date() })
+    await mongoSpeechChoiceStore().save(other, 'google', {
+      model: 'gemini-3.8-flash-tts',
+      voice: 'Kore',
+    })
+    await sweepErasedVoicePreferences()
+    expect(await voicePreferenceCollection().countDocuments({ _id: stopped })).toBe(0)
+    expect(await store.saved(other)).toMatchObject({ google: { voice: 'Kore' } })
   })
 })
