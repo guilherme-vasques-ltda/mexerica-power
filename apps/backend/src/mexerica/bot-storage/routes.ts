@@ -26,6 +26,7 @@ import { Semaphore } from './semaphore'
 import { storageFiles } from './store'
 import { signStorageTicket, verifyStorageTicket } from './ticket'
 import { deleteForever, restoreFile, trashFile } from './trash'
+import { objectUrl, personOnly } from './http'
 import { spaceUsage } from './usage'
 
 import type { BotStorageContext } from './files'
@@ -99,26 +100,6 @@ async function ownBot(c: Context<{ Variables: AuthVariables }>) {
     throw new AppError(404, 'not_found', 'Bot not found')
 
   return { userId, bot: { teamId: bot.teamId, sessionId: bot.sessionId, userId: bot.userId } }
-}
-
-/**
- * Deleting for good is the person's alone, signed in to the app: any CLI token, an agent run or a
- * preview is refused, since a bot may hold any of them.
- */
-export function personOnly(c: Context<{ Variables: AuthVariables }>) {
-  if (
-    !c.get('sessionId') ||
-    c.get('cliToken') ||
-    c.get('agentRun') ||
-    c.get('previewConversationOwnerUserId')
-  )
-    throw new AppError(403, 'storage_person_only', 'Only the person can do this')
-}
-
-function objectUrl(ticket: string): string {
-  const base = config.agent.publicBackendUrl ?? config.auth.publicBaseUrl
-
-  return `${base.replace(/\/$/u, '')}/mexerica-storage/objects/${ticket}`
 }
 
 export type BotStorageRouteDeps = {
