@@ -13,7 +13,8 @@ struct VoiceSettingsLink: View {
             } label: {
                 Label { Text("Voice") } icon: { Image(systemName: "waveform") }
             }
-        } else if !VoiceKey.onlyToRemove(offer: nil, saved: VoiceOffer.shared.savedKeys(for: session.token)).isEmpty {
+        } else if !VoiceKey.onlyToRemove(offer: nil, saved: VoiceOffer.shared.savedKeys(for: session.token)).isEmpty
+                    || VoiceOffer.shared.savedKeysOffline(for: session.token) {
             NavigationLink {
                 List { SavedVoiceKeysSection() }
                     .scrollContentBackground(.hidden)
@@ -168,8 +169,14 @@ struct SavedVoiceKeysSection: View {
     var body: some View {
         let keys = VoiceKey.onlyToRemove(offer: VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted),
                                          saved: VoiceOffer.shared.savedKeys(for: session.token))
-        if !keys.isEmpty {
+        let offline = VoiceOffer.shared.savedKeysOffline(for: session.token)
+        if !keys.isEmpty || offline {
             Section {
+                if offline {
+                    Text("Could not load your saved keys.").foregroundStyle(Theme.attention)
+                    Button("Try again") { Task { await VoiceOffer.shared.refreshSaved(token: session.token) } }
+                        .disabled(busy)
+                }
                 ForEach(keys) { saved in
                     HStack {
                         VStack(alignment: .leading) {

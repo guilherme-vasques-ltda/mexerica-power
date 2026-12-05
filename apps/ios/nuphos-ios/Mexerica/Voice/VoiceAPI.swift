@@ -4,6 +4,7 @@ import Foundation
 enum VoiceAPI {
     struct Refused: LocalizedError {
         let code: String?
+        var status = 400
         var errorDescription: String? {
             switch code {
             case "voice_key_invalid": String(localized: "The provider did not accept this key.")
@@ -65,7 +66,7 @@ enum VoiceAPI {
         let (data, status) = try await send(method, path, token: token, body: body, timeout: timeout, audio: audio)
         guard (200..<300).contains(status) else {
             let error = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? [String: Any]
-            throw Refused(code: error?["code"] as? String)
+            throw Refused(code: error?["code"] as? String, status: status)
         }
         // A proxy page answering 200 is not the server's answer: only the status it promises counts.
         if let expect, status != expect { throw NuphosAPI.Failure.invalidResponse }
@@ -83,7 +84,9 @@ enum VoiceAPI {
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(AgentChatAPI.clientVersion, forHTTPHeaderField: "x-atlas-client")
-        request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
+        if !VoiceKey.isOwnerRequest(method: method, path: path) {
+            request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
+        }
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = body

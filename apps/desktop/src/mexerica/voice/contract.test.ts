@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import {
   capabilitiesFromResponse,
+  isVoiceKeyOwnerRequest,
   keysOnlyToRemove,
   offerForOrigin,
   parseVoiceCapabilities,
@@ -10,7 +11,10 @@ import {
   parseVoiceKeys,
   readJsonUpTo,
   readUpTo,
+  savedKeysAfterRead,
   speechAudioType,
+  unknownVoiceFailure,
+  VOICE_OFFLINE,
   VOICE_SPEECH_MAX_BYTES,
   VoiceAnswerTooLarge,
   voiceOriginIsSafe,
@@ -187,4 +191,43 @@ test('with voice off, AI sharing withdrawn or a plain HTTP server, saved keys ca
     saved,
   )
   assert.deepEqual(keysOnlyToRemove(managed, saved), [])
+})
+
+test('a server error or a lost connection keeps the saved keys and offers a retry; a refusal has none', () => {
+  const saved = parseVoiceKeys({
+    keys: [{ provider: 'openai', last4: 'WXYZ', status: 'ok', checkedAt: '2026-12-05T12:00:00Z' }],
+  })
+
+  assert.equal(unknownVoiceFailure(503), VOICE_OFFLINE)
+  assert.equal(unknownVoiceFailure(500), VOICE_OFFLINE)
+  assert.equal(unknownVoiceFailure(404), 'voice_unreachable')
+
+  const first = savedKeysAfterRead([], saved)
+  const failed = savedKeysAfterRead(first.keys, { code: unknownVoiceFailure(503) })
+
+  assert.deepEqual(failed, { keys: saved, offline: true })
+  assert.deepEqual(savedKeysAfterRead([], { code: unknownVoiceFailure(503) }), {
+    keys: [],
+    offline: true,
+  })
+  assert.deepEqual(savedKeysAfterRead(failed.keys, saved), { keys: saved, offline: false })
+  assert.deepEqual(savedKeysAfterRead(saved, { code: 'not_found' }), { keys: [], offline: false })
+  assert.deepEqual(savedKeysAfterRead(saved, { code: unknownVoiceFailure(404) }), {
+    keys: [],
+    offline: false,
+  })
+})
+
+test('seeing and removing saved keys carry no AI sharing notice; every other voice call does', () => {
+  assert.equal(isVoiceKeyOwnerRequest('GET', '/mexerica-voice/keys'), true)
+  assert.equal(isVoiceKeyOwnerRequest('DELETE', '/mexerica-voice/keys/openai'), true)
+  for (const [method, path] of [
+    ['PUT', '/mexerica-voice/keys/openai'],
+    ['POST', '/mexerica-voice/keys/openai/test'],
+    ['GET', '/mexerica-voice/capabilities'],
+    ['POST', '/mexerica-voice/speech'],
+    ['DELETE', '/mexerica-voice/keys/elevenlabs'],
+    ['DELETE', '/mexerica-voice/keys/openai/extra'],
+  ])
+    assert.equal(isVoiceKeyOwnerRequest(method, path), false, `${method} ${path}`)
 })

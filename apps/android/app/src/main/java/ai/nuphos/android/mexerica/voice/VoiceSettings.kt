@@ -99,12 +99,21 @@ private fun SavedVoiceKeys(api: VoiceApi, offer: VoiceCapabilities?) {
     var keys by remember(api) { mutableStateOf<List<VoiceKey>>(emptyList()) }
     var busy by remember(api) { mutableStateOf(false) }
     var failed by remember(api) { mutableStateOf(false) }
-    LaunchedEffect(api) { keys = runCatching { api.keys() }.getOrDefault(emptyList()) }
+    var unreachable by remember(api) { mutableStateOf(false) }
+    var attempt by remember(api) { mutableStateOf(0) }
+    // A server that refuses, like one without voice, has none; a server error or a lost connection keeps the last list.
+    LaunchedEffect(api, attempt) {
+        VoiceKey.afterRead(keys, runCatching { api.keys() }).let { (read, offline) -> keys = read; unreachable = offline }
+    }
     val shown = VoiceKey.onlyToRemove(offer, keys)
-    if (shown.isEmpty()) return
+    if (shown.isEmpty() && !unreachable) return
     Text(stringResource(R.string.mexerica_voice_keys_title), style = MaterialTheme.typography.titleSmall,
         modifier = Modifier.testTag("mexerica-voice-saved-keys"))
     Text(stringResource(R.string.mexerica_voice_keys_off), style = MaterialTheme.typography.bodySmall)
+    if (unreachable) {
+        Text(stringResource(R.string.mexerica_voice_keys_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+        TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.try_again)) }
+    }
     shown.forEach { saved ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Column(Modifier.weight(1f)) {

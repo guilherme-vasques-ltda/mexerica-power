@@ -32,20 +32,30 @@ final class VoiceOffer {
     /// Keys saved on this sign-in, read with the session alone so they can be removed even where voice
     /// is off or AI sharing was withdrawn. A server without voice answers with an error, read as none.
     private var saved: [VoiceKey] = []
+    private var savedOffline = false
     private var savedSession: String?
 
+    /// A server that refuses, like one without voice, has no keys to show; a server error or a read that
+    /// never reached it keeps the last list of this sign-in and offers a retry.
     func refreshSaved(token: String?) async {
-        guard let token else { saved = []; savedSession = nil; return }
-        if savedSession != token { saved = [] }
+        guard let token else { saved = []; savedOffline = false; savedSession = nil; return }
+        if savedSession != token { saved = []; savedOffline = false }
         savedSession = token
-        let fresh = (try? await VoiceAPI.keys(token: token)) ?? []
+        var fresh: [VoiceKey]?
+        var refusedStatus: Int?
+        do { fresh = try await VoiceAPI.keys(token: token) } catch let refused as VoiceAPI.Refused { refusedStatus = refused.status } catch {}
         guard savedSession == token else { return }
-        saved = fresh
+        (saved, savedOffline) = VoiceKey.afterRead(previous: saved, read: fresh, refusedStatus: refusedStatus)
     }
 
     func savedKeys(for token: String?) -> [VoiceKey] {
         guard let token, savedSession == token else { return [] }
         return saved
+    }
+
+    func savedKeysOffline(for token: String?) -> Bool {
+        guard let token, savedSession == token else { return false }
+        return savedOffline
     }
 
     /// The offer for this sign-in only; another account's offer is never shown while this one loads.

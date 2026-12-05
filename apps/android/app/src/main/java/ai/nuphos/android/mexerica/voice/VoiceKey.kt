@@ -16,6 +16,16 @@ data class VoiceKey(val provider: String, val last4: String, val working: Boolea
         fun onlyToRemove(offer: VoiceCapabilities?, saved: List<VoiceKey>): List<VoiceKey> =
             if (offer?.keys?.isNotEmpty() == true) emptyList() else saved
 
+        /**
+         * The saved keys after reading them again, and whether to offer a retry. A list or a refusal,
+         * like a server without voice, is an answer; a server error (5xx) or a lost connection says
+         * nothing about the keys, so the last list stays.
+         */
+        fun afterRead(previous: List<VoiceKey>, read: Result<List<VoiceKey>>): Pair<List<VoiceKey>, Boolean> {
+            val error = read.exceptionOrNull() ?: return read.getOrThrow() to false
+            return if (error is VoiceApi.Refused && error.status < 500) emptyList<VoiceKey>() to false else previous to true
+        }
+
         /** How each provider is named and where a person gets a key. ElevenLabs fits as a fourth. */
         val NAMES = mapOf("openai" to "OpenAI", "google" to "Google", "xai" to "Grok (xAI)")
         val KEY_PAGES = mapOf(
@@ -52,3 +62,12 @@ data class VoiceKey(val provider: String, val last4: String, val working: Boolea
         }
     }
 }
+
+/**
+ * Seeing or removing one's own saved voice keys is an account action, like signing out: it needs no
+ * AI sharing consent. Only these two; every other voice route stays consent-gated.
+ */
+fun isVoiceKeyOwnerRequest(method: String, segments: List<String>): Boolean =
+    (method == "GET" && segments == listOf("mexerica-voice", "keys")) ||
+        (method == "DELETE" && segments.size == 3 && segments.take(2) == listOf("mexerica-voice", "keys") &&
+            segments[2] in VoiceCapabilities.PROVIDERS)

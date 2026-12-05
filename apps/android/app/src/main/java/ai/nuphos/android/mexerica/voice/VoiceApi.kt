@@ -30,8 +30,8 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
         const val MAX_ANSWER_BYTES = 256L * 1024
     }
 
-    /** Why the server refused; only its code, never what a provider said. */
-    class Refused(val code: String?) : IOException("voice: ${code ?: "failed"}")
+    /** Why the server refused; only its code and HTTP status, never what a provider said. */
+    class Refused(val code: String?, val status: Int = 400) : IOException("voice: ${code ?: "failed"}")
 
     /** Null on a server without voice (404) or where it is off; throws only on real failures. */
     suspend fun capabilities(): VoiceCapabilities? = withContext(Dispatchers.IO) {
@@ -121,7 +121,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             .build()
         client.newCall(request).execute().use { response ->
             val text = response.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString()
-            if (!response.isSuccessful) throw Refused(refusal(text))
+            if (!response.isSuccessful) throw Refused(refusal(text), response.code)
             // A proxy page answering 200 is not the server's answer: only the status it promises counts.
             if (expect != null && response.code != expect) throw IOException("voice: unexpected HTTP ${response.code}")
             text
