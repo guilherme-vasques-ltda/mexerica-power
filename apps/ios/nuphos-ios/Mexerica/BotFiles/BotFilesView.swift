@@ -87,11 +87,6 @@ enum BotFilesFormat {
     }
 }
 
-private struct SavedFile: Identifiable {
-    let url: URL
-    var id: URL { url }
-}
-
 private enum Ask: Identifiable {
     case file(StoredFile)
     case deletion(DeletionRequest)
@@ -123,8 +118,8 @@ struct MexericaBotFilesView: View {
     @State private var busy = false
     @State private var version = 0
     @State private var ask: Ask?
-    @State private var saved: SavedFile?
-    @State private var exported: URL?
+    @State private var running: [BotExport] = []
+    @State private var ready: [BotExport] = []
 
     var body: some View {
         List {
@@ -153,10 +148,14 @@ struct MexericaBotFilesView: View {
         .task(id: "\(place ?? "trash")-\(version)") { await load() }
         .refreshable { await load() }
         .alert(item: $ask) { asked in alert(asked) }
-        .sheet(item: $saved, onDismiss: {
-            if let exported { BotStorageAPI.discardExport(exported) }
-            exported = nil
-        }) { file in ShareFile(url: file.url) }
+        .sheet(item: Binding(get: { ready.first }, set: { if $0 == nil, !ready.isEmpty { ready.removeFirst().discard() } })) { export in
+            if let file = export.file { ShareFile(url: file).onDisappear { export.discard() } }
+        }
+        .onDisappear {
+            (running + ready).forEach { $0.discard() }
+            running = []
+            ready = []
+        }
     }
 
     private func load() async {
@@ -305,16 +304,11 @@ struct MexericaBotFilesView: View {
     }
 
     private func download(_ file: StoredFile) {
-        Task {
-            let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
-            do {
-                let url = try await api.download(file.id, name: file.name, into: folder)
-                exported = url
-                saved = SavedFile(url: url)
-            } catch {
-                try? FileManager.default.removeItem(at: folder)
-                failure = String(localized: "Could not download the file")
-            }
+        let export = BotExport()
+        running.append(export)
+        export.start({ [api] folder in try await api.download(file.id, name: file.name, into: folder) }) { shared in
+            running.removeAll { $0 === export }
+            if shared { ready.append(export) } else { failure = String(localized: "Could not download the file") }
         }
     }
 

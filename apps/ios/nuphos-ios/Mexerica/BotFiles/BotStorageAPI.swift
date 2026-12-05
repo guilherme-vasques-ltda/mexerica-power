@@ -92,11 +92,40 @@ nonisolated struct BotStorageAPI: Sendable {
         return target
     }
 
-    /// Removes a download's own folder in the temporary directory once the share sheet closes; never anything outside it.
-    static func discardExport(_ file: URL) {
-        let folder = file.deletingLastPathComponent().resolvingSymlinksInPath()
-        let temporary = FileManager.default.temporaryDirectory.resolvingSymlinksInPath()
-        guard folder.path.hasPrefix(temporary.path + "/"), folder.path != temporary.path else { return }
-        try? FileManager.default.removeItem(at: folder)
+}
+
+/// One download for the share sheet, with its own temporary folder and its own cleanup: the folder goes when its sheet
+/// closes, when the download fails, or when it is discarded before it ends (the screen left), even if the bytes land after.
+@MainActor final class BotExport: Identifiable {
+    let id = UUID()
+    let folder: URL
+    private(set) var file: URL?
+    private var task: Task<Void, Never>?
+    private var discarded = false
+
+    init(in temporary: URL = FileManager.default.temporaryDirectory) {
+        folder = temporary.appendingPathComponent(id.uuidString, isDirectory: true)
     }
+
+    /// Runs `fetch` into this export's folder; `done` says whether a file is ready to share, never after a discard.
+    func start(_ fetch: @escaping @MainActor (URL) async throws -> URL, done: @escaping @MainActor (Bool) -> Void) {
+        task = Task { [folder] in
+            let landed = try? await fetch(folder)
+            if discarded || landed == nil {
+                remove()
+                if !discarded { done(false) }
+                return
+            }
+            file = landed
+            done(true)
+        }
+    }
+
+    func discard() {
+        discarded = true
+        task?.cancel()
+        remove()
+    }
+
+    private func remove() { try? FileManager.default.removeItem(at: folder) }
 }

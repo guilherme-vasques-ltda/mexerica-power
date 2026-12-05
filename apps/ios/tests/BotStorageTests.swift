@@ -155,12 +155,49 @@ enum BotStorageTests {
         check(gone == nil && !FileManager.default.fileExists(atPath: folder.appendingPathComponent("gone.bin").path), "a failed ticket leaves no file")
         check(StubServer.seen.last?.value(forHTTPHeaderField: "Authorization") == nil, "the streamed ticket goes without the sign-in")
 
-        // Closing the share sheet removes the download's own folder, and never the temporary directory itself.
-        if let big { BotStorageAPI.discardExport(big) }
-        check(!FileManager.default.fileExists(atPath: folder.path), "the export folder is gone when the share sheet closes")
-        BotStorageAPI.discardExport(FileManager.default.temporaryDirectory.appendingPathComponent("loose.bin"))
-        check(FileManager.default.fileExists(atPath: FileManager.default.temporaryDirectory.path), "the temporary directory itself stays")
         try? FileManager.default.removeItem(at: folder)
+
+        // Each export has its own folder and its own cleanup: two at once never share one.
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        func landing(after delay: UInt64) -> @MainActor (URL) async throws -> URL {
+            { folder in
+                try? await Task.sleep(nanoseconds: delay)
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let target = folder.appendingPathComponent("a.bin")
+                try Data("bytes".utf8).write(to: target)
+                return target
+            }
+        }
+        func settle() async { try? await Task.sleep(nanoseconds: 500_000_000) }
+        final class Answers { var all: [String] = [] }
+        let answers = Answers()
+        let first = BotExport(in: root), second = BotExport(in: root)
+        first.start(landing(after: 100_000_000)) { answers.all.append("first \($0)") }
+        second.start(landing(after: 150_000_000)) { answers.all.append("second \($0)") }
+        await settle()
+        check(first.folder != second.folder && Set(answers.all) == ["first true", "second true"], "two exports at once each get their own file")
+        first.discard()
+        check(!FileManager.default.fileExists(atPath: first.folder.path) && second.file.map { FileManager.default.fileExists(atPath: $0.path) } == true,
+              "closing one sheet removes only its own export")
+        second.discard()
+        check(!FileManager.default.fileExists(atPath: second.folder.path), "closing the other removes its own")
+
+        // Leaving before the download ends cancels it and leaves nothing, even when the bytes land after the cancel.
+        answers.all = []
+        let left = BotExport(in: root)
+        left.start(landing(after: 200_000_000)) { answers.all.append("left \($0)") }
+        left.discard()
+        await settle()
+        check(!FileManager.default.fileExists(atPath: left.folder.path) && answers.all.isEmpty, "leaving before the end leaves nothing behind")
+        let refused = BotExport(in: root)
+        refused.start({ folder in
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+            throw URLError(.badServerResponse)
+        }) { answers.all.append("refused \($0)") }
+        await settle()
+        check(!FileManager.default.fileExists(atPath: refused.folder.path) && answers.all == ["refused false"], "a failed download leaves nothing")
+        check(((try? FileManager.default.contentsOfDirectory(atPath: root.path)) ?? []).isEmpty, "nothing is left in the temporary folder")
+        try? FileManager.default.removeItem(at: root)
 
         // Emptying the trash deletes only what the person saw, never a file that arrived after.
         let shown = #"{"id":"f1","folder":"gerados","name":"a.pdf","size":2048,"state":"ready","origin":"bot","createdAt":"2026-12-01T10:00:00.000Z","updatedAt":"2026-12-01T10:00:00.000Z"}"#
