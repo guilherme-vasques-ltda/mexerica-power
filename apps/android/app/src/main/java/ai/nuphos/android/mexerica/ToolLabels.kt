@@ -41,7 +41,7 @@ internal object ToolLabels {
 @Composable
 internal fun toolLabelText(raw: String): String {
     ToolLabels.stepResource(raw)?.let { return stringResource(it) }
-    val tools = ToolLabels.resources(raw) ?: return raw
+    val tools = ToolLabels.resources(raw) ?: return PluginsCopy.errorMessage(raw)
     val labels = mutableListOf<String>()
     for ((id, fallback) in tools) labels += if (id != null) stringResource(id) else fallback
     return labels.joinToString(", ")

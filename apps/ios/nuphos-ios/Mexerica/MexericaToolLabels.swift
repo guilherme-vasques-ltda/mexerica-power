@@ -5,7 +5,7 @@ import Foundation
 enum MexericaToolLabels {
     static func text(_ raw: String) -> String {
         if raw == "Naming this task" { return String(localized: "Naming this task") }
-        guard let tools = tools(raw) else { return raw }
+        guard let tools = tools(raw) else { return PluginsCopy.errorMessage(raw) }
         return tools.map { known($0) ?? plain($0) }.joined(separator: ", ")
     }
 
