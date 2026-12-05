@@ -40,6 +40,16 @@ enum LiveCallModelTests {
               "a broken list is refused")
         check(LiveCallOptions.parse(Data("{}".utf8)) == nil, "an empty answer is refused")
 
+        // A saved or removed key reads the options again, even for the same provider.
+        let oldKey = VoiceKey(provider: "openai", last4: "AAAA", working: true)
+        let newKey = VoiceKey(provider: "openai", last4: "BBBB", working: true)
+        check(LiveCallModel.optionsLoad(provider: "openai", keys: [oldKey]) != LiveCallModel.optionsLoad(provider: "openai", keys: [newKey]),
+              "another key for the same provider reads its own models")
+        check(LiveCallModel.optionsLoad(provider: "openai", keys: [oldKey]) != LiveCallModel.optionsLoad(provider: "openai", keys: []),
+              "a removed key reads the options again")
+        check(LiveCallModel.optionsLoad(provider: "openai", keys: [oldKey, VoiceKey(provider: "google", last4: "CCCC", working: true)])
+              == LiveCallModel.optionsLoad(provider: "openai", keys: [oldKey]), "another provider's key changes nothing")
+
         // Request bodies.
         check(LiveCallModel.previewBody(model: "gpt-realtime-2", voice: "cedar", language: "pt-BR")
               == ["model": "gpt-realtime-2", "voice": "cedar", "language": "pt-BR"], "the preview carries the model picked in Settings")

@@ -1,8 +1,6 @@
 package ai.nuphos.android.mexerica.voice
 
 import ai.nuphos.android.R
-import android.media.AudioAttributes
-import android.media.MediaDataSource
 import android.media.MediaPlayer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -74,10 +72,11 @@ internal fun LiveCallSettings(api: VoiceApi, offer: VoiceCapabilities, userId: S
             }
         }
     }
-    var options by remember(provider) { mutableStateOf<LiveCallOptions?>(null) }
-    var problem by remember(provider) { mutableStateOf<LiveCallProblem?>(null) }
-    var attempt by remember(provider) { mutableStateOf(0) }
-    LaunchedEffect(provider, attempt) {
+    val savedKey = LiveCallChoice.optionsLoad(provider, VoiceOffer.keys)
+    var options by remember(provider, savedKey) { mutableStateOf<LiveCallOptions?>(null) }
+    var problem by remember(provider, savedKey) { mutableStateOf<LiveCallProblem?>(null) }
+    var attempt by remember(provider, savedKey) { mutableStateOf(0) }
+    LaunchedEffect(provider, attempt, savedKey) {
         problem = null
         runCatching { api.liveOptions(provider) }
             .onSuccess { options = it }
@@ -150,18 +149,8 @@ private suspend fun playFromMemory(audio: ByteArray) {
     val media = MediaPlayer()
     try {
         suspendCancellableCoroutine { done ->
-            media.setAudioAttributes(AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-            media.setDataSource(object : MediaDataSource() {
-                override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
-                    if (position >= audio.size) return -1
-                    val count = minOf(size, audio.size - position.toInt())
-                    System.arraycopy(audio, position.toInt(), buffer, offset, count)
-                    return count
-                }
-                override fun getSize(): Long = audio.size.toLong()
-                override fun close() {}
-            })
+            media.setAudioAttributes(ReadAloud.SPEECH)
+            media.setDataSource(ReadAloud.MemoryAudio(audio))
             media.setOnCompletionListener { if (done.isActive) done.resume(Unit) }
             media.setOnErrorListener { _, _, _ -> if (done.isActive) done.resumeWithException(PreviewPlaybackFailed()); true }
             media.setOnPreparedListener { it.start() }

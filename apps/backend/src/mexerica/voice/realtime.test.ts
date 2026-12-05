@@ -523,3 +523,114 @@ test('a null event on the live socket is skipped and the preview still plays', a
   expect(res.status).toBe(200)
   expect([...new Uint8Array(await res.arrayBuffer()).subarray(44)]).toEqual([7, 8])
 })
+
+test('a live model whose name says whisper is never offered for calls', () => {
+  expect(isOpenAIRealtimeModel('gpt-realtime-whisper')).toBe(false)
+})
+
+test('a model list that is not one is a provider failure, and a real empty list means no models', async () => {
+  for (const [answer, code] of [
+    [{}, 'voice_provider_unreachable'],
+    [{ data: null }, 'voice_provider_unreachable'],
+    [{ data: [null] }, 'voice_provider_unreachable'],
+    [{ data: [{ id: 3 }] }, 'voice_provider_unreachable'],
+    [null, 'voice_provider_unreachable'],
+    [{ data: [] }, 'voice_no_realtime_model'],
+  ] as const) {
+    const { send, deps } = harness()
+
+    await send('PUT', '/keys/openai', { key: KEY })
+    deps.upstream = () => Promise.resolve(Response.json(answer))
+    const res = await send('GET', '/realtime/openai/options')
+
+    expect(await res.text()).toContain(code)
+    expect(deps.keys.values().next().value?.status).toBe('ok')
+  }
+})
+
+function pendingSocket(openNow: boolean) {
+  const state = { closed: false, sent: 0 }
+  const open: OpenProviderSocket = () => {
+    const listeners = new Map<string, ((event: { data?: unknown }) => void)[]>()
+
+    if (openNow) {
+      queueMicrotask(() => listeners.get('open')?.forEach((listener) => listener({})))
+    }
+
+    return {
+      addEventListener: (type, listener) =>
+        listeners.set(type, [...(listeners.get(type) ?? []), listener]),
+      send: () => {
+        state.sent += 1
+      },
+      close: () => {
+        state.closed = true
+      },
+    }
+  }
+
+  return { open, state }
+}
+
+test('a person who stops a live preview closes the socket and never checks the key', async () => {
+  for (const openNow of [false, true]) {
+    const { deps, send } = harness()
+    const asked: string[] = []
+    const socket = pendingSocket(openNow)
+    const stop = new AbortController()
+
+    await send('PUT', '/keys/openai', { key: KEY })
+    deps.openProviderSocket = socket.open
+    deps.upstream = (url) => {
+      asked.push(url)
+
+      return Promise.resolve(new Response('', { status: 401 }))
+    }
+    const app = createMexericaVoiceRoutes(on, deps).onError(errorHandler)
+    const answer = app.request('/realtime/openai/preview', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer fixture-person', 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model: 'gpt-realtime', voice: 'marin' }),
+      signal: stop.signal,
+    })
+
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    stop.abort()
+    const res = await answer
+
+    expect(res.status).not.toBe(200)
+    expect(socket.state.closed).toBe(true)
+    expect(asked).toEqual([])
+    expect(deps.keys.values().next().value?.status).toBe('ok')
+  }
+})
+
+test('a person who stops a speech preview aborts the request to the provider', async () => {
+  const stop = new AbortController()
+  let seen: AbortSignal | null | undefined
+  const { deps, send } = harness()
+
+  await send('PUT', '/keys/openai', { key: KEY })
+  deps.upstream = (_url, init) => {
+    seen = init?.signal
+
+    return new Promise((_resolve, reject) => {
+      init?.signal?.addEventListener('abort', () => reject(new Error('aborted')))
+    })
+  }
+  const app = createMexericaVoiceRoutes(on, deps).onError(errorHandler)
+  const answer = app.request('/realtime/openai/preview', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer fixture-person', 'Content-Type': 'application/json' },
+    body: JSON.stringify({ voice: 'marin' }),
+    signal: stop.signal,
+  })
+
+  await new Promise((resolve) => setTimeout(resolve, 5))
+  stop.abort()
+  const res = await answer
+
+  expect(res.status).not.toBe(200)
+  expect(seen?.aborted).toBe(true)
+  expect(deps.keys.values().next().value?.status).toBe('ok')
+})

@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
+import { QueryClient } from '@tanstack/react-query'
+
 import {
   LIVE_CALL_PROVIDERS,
+  liveCallOptionsKey,
+  liveCallOptionsRoot,
   liveCallProviders,
   parseRealtimeOptions,
   pickedChoice,
@@ -86,4 +90,23 @@ test('a saved model or voice the account no longer lists gives way to the defaul
   })
   assert.equal(pickedProvider(['openai'], { provider: 'google' }), 'openai')
   assert.equal(pickedProvider([], {}), undefined)
+})
+
+test('a key saved or removed reads the live call models again, even for the same provider', async () => {
+  const client = new QueryClient()
+  const root = ['user', 'u1', 'mexerica-voice'] as const
+  let models = ['gpt-realtime-old-key']
+  const read = () =>
+    client.fetchQuery({
+      queryKey: liveCallOptionsKey(root, 'openai'),
+      queryFn: () => [...models],
+      staleTime: 24 * 60 * 60 * 1000,
+    })
+
+  assert.deepEqual(await read(), ['gpt-realtime-old-key'])
+  models = ['gpt-realtime-new-key']
+  assert.deepEqual(await read(), ['gpt-realtime-old-key'])
+  await client.invalidateQueries({ queryKey: liveCallOptionsRoot(root) })
+  assert.deepEqual(await read(), ['gpt-realtime-new-key'])
+  client.clear()
 })

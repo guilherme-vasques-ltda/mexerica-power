@@ -102,3 +102,10 @@ export function pickedChoice(options: RealtimeOptions | undefined, picks: LiveCa
     voice: picks.voice && options.voices.includes(picks.voice) ? picks.voice : options.defaultVoice,
   }
 }
+
+/** The cached live call options of an account; a saved or removed key reads them all again. */
+export const liveCallOptionsRoot = (voiceRoot: readonly unknown[]) =>
+  [...voiceRoot, 'live-call-options'] as const
+
+export const liveCallOptionsKey = (voiceRoot: readonly unknown[], provider?: VoiceProvider) =>
+  [...liveCallOptionsRoot(voiceRoot), provider] as const

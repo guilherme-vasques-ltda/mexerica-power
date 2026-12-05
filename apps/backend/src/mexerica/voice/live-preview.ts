@@ -43,8 +43,9 @@ export async function speakWithLiveModel(
   key: string,
   choice: { model: string; voice: string; sentence: string },
   maxBytes: number,
+  signal?: AbortSignal,
 ): Promise<Uint8Array> {
-  const socket = await connectProviderSocket(open, key, choice.model)
+  const socket = await connectProviderSocket(open, key, choice.model, undefined, signal)
 
   return new Promise((resolve, reject) => {
     const parts: Uint8Array[] = []
@@ -54,6 +55,7 @@ export async function speakWithLiveModel(
       if (settled) return
       settled = true
       clearTimeout(timer)
+      signal?.removeEventListener('abort', cancelled)
       try {
         socket.close()
       } catch {
@@ -65,6 +67,14 @@ export async function speakWithLiveModel(
     const timer = setTimeout(() => {
       finish(providerFailed())
     }, LIVE_PREVIEW_TIMEOUT_MS)
+    const cancelled = () => finish(providerFailed())
+
+    if (signal?.aborted) {
+      cancelled()
+
+      return
+    }
+    signal?.addEventListener('abort', cancelled, { once: true })
 
     socket.addEventListener('message', ({ data }) => {
       if (typeof data !== 'string') return

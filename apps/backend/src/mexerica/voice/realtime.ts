@@ -133,7 +133,7 @@ async function askProvider(
 
 /** Whether an OpenAI model id is a live (speech to speech) model. */
 export const isOpenAIRealtimeModel = (id: string) =>
-  id.includes('realtime') && !/transcri|tts|search/u.test(id)
+  id.includes('realtime') && !/transcri|tts|search|whisper/u.test(id)
 
 /** The live models of the account, newest first. */
 export async function listRealtimeModels(
@@ -142,16 +142,26 @@ export async function listRealtimeModels(
   upstream: Upstream,
 ): Promise<string[]> {
   if (provider !== 'openai') throw new AppError(404, 'not_found', 'Unknown voice provider')
-  const answer = (await askProvider(upstream, 'https://api.openai.com/v1/models', {
+  const answer = await askProvider(upstream, 'https://api.openai.com/v1/models', {
     headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
-  })) as { data?: unknown } | null
-  const data = Array.isArray(answer?.data) ? (answer.data as unknown[]) : []
-  const models = data
-    .map((entry) => entry as { id?: unknown; created?: unknown })
-    .filter(
-      (entry): entry is { id: string; created?: unknown } =>
-        typeof entry.id === 'string' && MODEL_ID.test(entry.id) && isOpenAIRealtimeModel(entry.id),
+  })
+  const data =
+    typeof answer === 'object' && answer !== null && 'data' in answer ? answer.data : undefined
+
+  // A body that is not the provider's model list says nothing about the key: a provider failure.
+  if (
+    !Array.isArray(data) ||
+    !data.every(
+      (entry: unknown) =>
+        typeof entry === 'object' &&
+        entry !== null &&
+        typeof (entry as { id?: unknown }).id === 'string',
     )
+  ) {
+    throw unreachable()
+  }
+  const models = (data as { id: string; created?: unknown }[])
+    .filter((entry) => MODEL_ID.test(entry.id) && isOpenAIRealtimeModel(entry.id))
     .map((entry) => ({
       id: entry.id,
       created: typeof entry.created === 'number' ? entry.created : 0,
@@ -190,6 +200,7 @@ export async function previewVoice(
   voice: string,
   language: string,
   upstream: Upstream,
+  signal?: AbortSignal,
 ): Promise<Uint8Array> {
   if (provider !== 'openai') throw new AppError(404, 'not_found', 'Unknown voice provider')
   let response: Response
@@ -205,7 +216,9 @@ export async function previewVoice(
         response_format: 'mp3',
       }),
       redirect: 'error',
-      signal: AbortSignal.timeout(30_000),
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(30_000)])
+        : AbortSignal.timeout(30_000),
     })
   } catch {
     throw unreachable()

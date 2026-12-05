@@ -65,7 +65,7 @@ struct LiveCallSettingsSection: View {
                 Text("Call the Bot of a chat with the phone button beside the microphone. Calls and voice samples are billed by the provider to your own key.")
             }
             .listRowBackground(Theme.surface)
-            .task(id: current) { await load(current) }
+            .task(id: LiveCallModel.optionsLoad(provider: current, keys: keys)) { await load(current) }
             .onDisappear { stopPreview() }
         }
     }
@@ -74,6 +74,7 @@ struct LiveCallSettingsSection: View {
         guard let provider, let token = session.token else { return }
         loading = true
         failure = nil
+        options = nil
         defer { loading = false }
         do {
             let fresh = try await LiveCallAPI.options(provider: provider, token: token)

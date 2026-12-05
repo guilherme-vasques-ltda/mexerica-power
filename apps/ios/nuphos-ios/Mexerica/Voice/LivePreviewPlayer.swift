@@ -1,18 +1,36 @@
 import AVFoundation
 
 /// Plays one voice sample from memory for the live call settings and hands the audio back to other apps
-/// when it ends, fails or the screen closes.
+/// when it ends, fails, is interrupted (a phone call) or the screen closes.
 @MainActor
 final class LivePreviewPlayer: NSObject, AVAudioPlayerDelegate {
     private var player: AVAudioPlayer?
     private var continuation: CheckedContinuation<Bool, Never>?
+    /// Only a session this player turned on is turned off again.
+    private var activated = false
+    nonisolated(unsafe) private var interruptions: NSObjectProtocol?
 
-    /// Plays `audio` to the end; false when it could not be decoded or was stopped.
+    override init() {
+        super.init()
+        // An interruption may end playback without the delegate hearing of it: the sample ends there.
+        interruptions = NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification, object: nil,
+                                                               queue: .main) { [weak self] note in
+            let began = (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue
+            if began { Task { @MainActor in self?.stop() } }
+        }
+    }
+
+    deinit {
+        if let interruptions { NotificationCenter.default.removeObserver(interruptions) }
+    }
+
+    /// Plays `audio` to the end; false when it could not be decoded, was interrupted or was stopped.
     func play(_ audio: Data) async throws -> Bool {
         stop()
         let session = AVAudioSession.sharedInstance()
         try session.setCategory(.playback, mode: .spokenAudio)
         try session.setActive(true)
+        activated = true
         let player: AVAudioPlayer
         do {
             player = try AVAudioPlayer(data: audio)
@@ -22,27 +40,34 @@ final class LivePreviewPlayer: NSObject, AVAudioPlayerDelegate {
         }
         player.delegate = self
         self.player = player
-        let played = await withCheckedContinuation { continuation in
+        return await withCheckedContinuation { continuation in
             self.continuation = continuation
             if !player.play() { finish(player, played: false) }
         }
-        return played
     }
 
     func stop() {
-        player?.stop()
-        if let player { finish(player, played: false) } else { deactivate() }
+        if let player {
+            player.stop()
+            finish(player, played: false)
+        } else {
+            deactivate()
+        }
     }
 
+    /// Ends the current sample once: later callbacks from the same player find nothing to resume.
     private func finish(_ ended: AVAudioPlayer, played: Bool) {
         guard ended === player else { return }
         player = nil
         deactivate()
-        continuation?.resume(returning: played)
+        let waiting = continuation
         continuation = nil
+        waiting?.resume(returning: played)
     }
 
     private func deactivate() {
+        guard activated else { return }
+        activated = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
 

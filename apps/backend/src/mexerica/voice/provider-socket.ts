@@ -82,6 +82,7 @@ export function connectProviderSocket(
   key: string,
   model: string,
   timeoutMs = CONNECT_TIMEOUT_MS,
+  signal?: AbortSignal,
 ): Promise<ProviderSocket> {
   return new Promise((resolve, reject) => {
     let socket: ProviderSocket | undefined
@@ -90,6 +91,7 @@ export function connectProviderSocket(
       if (settled) return
       settled = true
       clearTimeout(timer)
+      signal?.removeEventListener('abort', cancelled)
       try {
         socket?.close()
       } catch {
@@ -97,7 +99,16 @@ export function connectProviderSocket(
       }
       reject(error)
     }
+    // The person gave up: a plain failure, so the key is never checked for it.
+    const cancelled = () => fail(providerFailed())
     const timer = setTimeout(() => fail(doubtedFailure()), timeoutMs)
+
+    if (signal?.aborted) {
+      cancelled()
+
+      return
+    }
+    signal?.addEventListener('abort', cancelled, { once: true })
 
     try {
       socket = open(`wss://api.openai.com/v1/realtime?model=${encodeURIComponent(model)}`, {
@@ -114,6 +125,7 @@ export function connectProviderSocket(
       if (settled) return
       settled = true
       clearTimeout(timer)
+      signal?.removeEventListener('abort', cancelled)
       resolve(opened)
     })
     opened.addEventListener('error', () => fail(doubtedFailure()))

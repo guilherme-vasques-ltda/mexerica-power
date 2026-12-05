@@ -137,6 +137,7 @@ export function mountRealtimeRoutes(
         key,
         { model, voice, sentence: previewSentence(language) },
         PREVIEW_MAX_BYTES,
+        c.req.raw.signal,
       ).catch((error: unknown) =>
         // A socket failure is not a 401: the key changes state only if the provider's HTTP API,
         // asked now, answers 401 for it. Anything else leaves the key as it is.
@@ -150,9 +151,14 @@ export function mountRealtimeRoutes(
         'Cache-Control': 'no-store',
       })
     }
-    const audio = await previewVoice(provider, key, voice, language, deps.upstream).catch(
-      markInvalid,
-    )
+    const audio = await previewVoice(
+      provider,
+      key,
+      voice,
+      language,
+      deps.upstream,
+      c.req.raw.signal,
+    ).catch(markInvalid)
 
     return c.body(Uint8Array.from(audio), 200, {
       'Content-Type': 'audio/mpeg',

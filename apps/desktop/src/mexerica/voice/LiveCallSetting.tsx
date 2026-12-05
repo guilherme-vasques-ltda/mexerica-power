@@ -13,6 +13,7 @@ import { liveCallErrorText } from './live-call-errors'
 import { previewPlayer } from './preview-player'
 import { VOICE_PROVIDER_INFO } from './providers'
 import {
+  liveCallOptionsKey,
   liveCallProviders,
   pickedChoice,
   pickedProvider,
@@ -49,7 +50,7 @@ export function LiveCallSetting({
   }, [])
   const options = useQuery(
     {
-      queryKey: [...voiceKey(userId), 'live-call-options', provider],
+      queryKey: liveCallOptionsKey(voiceKey(userId), provider),
       queryFn: () => (provider ? window.api.mexericaLiveCallOptions(provider) : undefined),
       enabled: Boolean(provider),
       staleTime: 24 * 60 * 60 * 1000,

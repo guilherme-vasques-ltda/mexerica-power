@@ -18,6 +18,7 @@ import okhttp3.OkHttpClient
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Test
@@ -53,6 +54,15 @@ class LiveCallOptionsTest {
         ).forEach { (code, problem) -> assertEquals(code.toString(), problem, LiveCallProblem.of(code)) }
         assertEquals(LiveCallProblem.CallsLimited, LiveCallProblem.of(VoiceApi.Refused("voice_calls_limited", 429)))
         assertEquals(LiveCallProblem.ProviderUnreachable, LiveCallProblem.of(java.io.IOException("x")))
+    }
+
+    @Test fun aSavedOrRemovedKeyReadsTheModelsAgainForTheSameProvider() {
+        val old = VoiceKey("openai", "AAAA", true)
+        val new = VoiceKey("openai", "BBBB", true)
+        assertNotEquals(LiveCallChoice.optionsLoad("openai", listOf(old)), LiveCallChoice.optionsLoad("openai", listOf(new)))
+        assertNotEquals(LiveCallChoice.optionsLoad("openai", listOf(old)), LiveCallChoice.optionsLoad("openai", emptyList()))
+        assertEquals(LiveCallChoice.optionsLoad("openai", listOf(old)),
+            LiveCallChoice.optionsLoad("openai", listOf(old, VoiceKey("google", "CCCC", true))))
     }
 
     @Test fun aSampleThePhoneCannotPlayIsAFailureWithItsOwnText() {

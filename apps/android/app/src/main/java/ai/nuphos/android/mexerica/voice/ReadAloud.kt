@@ -87,7 +87,7 @@ object ReadAloud {
     private var job: Job? = null
     private var tts: TextToSpeech? = null
     private var player: MediaPlayer? = null
-    private val SPEECH = AudioAttributes.Builder()
+    internal val SPEECH = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
     var readingId by mutableStateOf<String?>(null)
         private set
@@ -233,7 +233,8 @@ object ReadAloud {
         }
     }
 
-    private class MemoryAudio(private val bytes: ByteArray) : MediaDataSource() {
+    /** Audio held in memory for MediaPlayer; it is never written to disk. */
+    internal class MemoryAudio(private val bytes: ByteArray) : MediaDataSource() {
         override fun readAt(position: Long, buffer: ByteArray, offset: Int, size: Int): Int {
             if (position >= bytes.size) return -1
             val count = minOf(size, bytes.size - position.toInt())
