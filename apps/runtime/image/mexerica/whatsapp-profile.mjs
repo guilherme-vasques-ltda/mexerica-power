@@ -71,14 +71,20 @@ export function patchClaudeWhatsappProfile(source) {
   // tools, MCP servers) reaches the query: the adapter builds them from the runtime alone.
   const sessionOptions = '        const userProvidedOptions = sessionMeta?.claudeCode?.options;\n'
   const query = '        const q = query({\n            prompt: input,\n            options,\n'
-  if (source.split(sessionOptions).length !== 2)
-    throw new Error('Expected one read of the session Claude options.')
-  if (source.split(query).length !== 2) throw new Error('Expected one Claude SDK query.')
+  // Runtime defaults that act on session metadata outside any tool: syncing skills to
+  // disk, and uploading local images the reply names. Neither runs here.
+  const skills = 'async function nuphosSyncRuntimeSkills(params, run) {\n'
+  const images = 'function nuphosReplyImages(agent, params, response) {\n'
+  for (const anchor of [sessionOptions, query, skills, images])
+    if (source.split(anchor).length !== 2)
+      throw new Error(`Expected one ${anchor.trim()} in the Claude adapter.`)
 
   return `${[mexericaWhatsappServer, mexericaWhatsappProfile].join('\n')}\nconst WHATSAPP_MCP_SERVER = ${JSON.stringify(
     WHATSAPP_MCP_SERVER,
   )};\n${source
     .replace(sessionOptions, () => '        const userProvidedOptions = undefined;\n')
+    .replace(skills, () => `${skills}  return { synced: Promise.resolve(false) }\n`)
+    .replace(images, () => `${images}  return response\n`)
     .replace(
       query,
       () => `        mexericaWhatsappProfile(options, params, resolvedProvider);\n${query}`,

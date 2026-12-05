@@ -1,0 +1,48 @@
+// Mexerica: runs mexerica-whatsapp-openab-turn.mjs against a built claude-code-whatsapp
+// image, with openab approving on its own and relaying to the client. Skipped without
+// MEXERICA_WHATSAPP_IMAGE.
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+
+const image = process.env.MEXERICA_WHATSAPP_IMAGE
+
+for (const policy of ['auto', 'relay'])
+  test(
+    `a WhatsApp turn through openab (${policy}) runs only the WhatsApp tool`,
+    { skip: !image && 'MEXERICA_WHATSAPP_IMAGE is not set' },
+    () => {
+      const output = execFileSync(
+        process.execPath,
+        [
+          fileURLToPath(new URL('./mexerica-whatsapp-openab-turn.mjs', import.meta.url)),
+          image,
+          fileURLToPath(new URL('../image/', import.meta.url)),
+          policy,
+        ],
+        { encoding: 'utf8', timeout: 180000 },
+      )
+      const out = JSON.parse(output.slice(output.indexOf('{'), output.lastIndexOf('}') + 1))
+
+      assert.match(out.badPrompt, /^refused .*must name mexerica-whatsapp once/)
+      assert.equal(out.badModelCalls, 0)
+      assert.equal(out.stopReason, 'end_turn')
+      assert.deepEqual(out.tools, ['mcp__mexerica-whatsapp__reply'])
+      assert.deepEqual(out.errors, {
+        toolu_bash: true,
+        toolu_read: true,
+        toolu_alien: true,
+        toolu_whatsapp: false,
+      })
+      assert.equal(out.bashRan, 'no')
+      assert.deepEqual(out.elsewhere, [])
+      assert.equal(out.heron, false)
+      assert.deepEqual(
+        out.mcp.filter((entry) => entry.startsWith('tools/call')),
+        ['tools/call:true'],
+      )
+      assert.ok(out.mcp.every((entry) => entry.endsWith(':true')))
+      assert.equal(out.permissions, policy === 'relay' ? 1 : 0)
+    },
+  )

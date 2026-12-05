@@ -285,9 +285,9 @@ ENV OPENAB_RUNTIME_LABEL="${RUNTIME_LABEL}" \
 # replaces this file; openab reads that single path and merges nothing.
 COPY openab-config.claude-code.toml openab-config.codex.toml openab-config.grok.toml \
      openab-config.antigravity.toml openab-config.opencode.toml openab-config.hermes.toml \
-     openab-config.dsh.toml /tmp/nuphos-config/
+     openab-config.dsh.toml mexerica/openab-config.claude-code-whatsapp.toml /tmp/nuphos-config/
 RUN install -d -m 755 /etc/openab \
- && install -m 644 "/tmp/nuphos-config/openab-config.${RUNTIME_PROVIDER%-whatsapp}.toml" \
+ && install -m 644 "/tmp/nuphos-config/openab-config.${RUNTIME_PROVIDER}.toml" \
       /etc/openab/config.toml \
  && rm -rf /tmp/nuphos-config
 
