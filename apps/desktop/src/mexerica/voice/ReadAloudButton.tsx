@@ -12,17 +12,23 @@ import { useVoiceCapabilities, useVoiceKeys } from './use-voice'
 export function ReadAloudButton({ text }: { text: string }) {
   const user = useCurrentUser()
   const voice = useVoiceCapabilities(user?.id ?? '')
+  const [, changed] = useState(0)
   const chosen = savedReadAloudVoice(user?.id ?? '')
   const keys = useVoiceKeys(user?.id ?? '', Boolean(voice) && chosen !== 'device')
   const [reading, setReading] = useState(false)
   const run = useRef(0)
 
-  useEffect(
-    () => () => {
+  useEffect(() => {
+    // A choice made in another window applies here too.
+    const refresh = () => changed((count) => count + 1)
+
+    window.addEventListener('storage', refresh)
+
+    return () => {
+      window.removeEventListener('storage', refresh)
       run.current += 1
-    },
-    [],
-  )
+    }
+  }, [])
 
   if (!user || !voice || !text.trim()) return null
   const label = reading ? t('Stop reading') : t('Read aloud')
@@ -38,7 +44,8 @@ export function ReadAloudButton({ text }: { text: string }) {
     const mine = run.current
 
     setReading(true)
-    readAloud(text, readAloudVoice(chosen, voice, keys))
+    // Read at the click, so a voice changed since this button rendered is never billed.
+    readAloud(text, readAloudVoice(savedReadAloudVoice(user.id), voice, keys))
       .catch((err: unknown) => toast.apiError(t('Could not read the reply aloud'), err))
       .finally(() => {
         if (run.current === mine) setReading(false)

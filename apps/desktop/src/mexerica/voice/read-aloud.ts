@@ -138,14 +138,18 @@ export async function readAloud(text: string, voice: ReadAloudVoice): Promise<vo
         const lang = locale === 'en' ? 'en-US' : locale
         const own = localVoice(await installedVoices(), lang)
 
+        if (state.stopped) return
         if (!own) throw new Error('This computer has no voice of its own installed')
-        await new Promise<void>((resolve) => {
+        await new Promise<void>((resolve, reject) => {
           const utterance = new SpeechSynthesisUtterance(chunk)
 
           utterance.voice = own
           utterance.lang = own.lang
           utterance.onend = () => resolve()
-          utterance.onerror = () => resolve()
+          utterance.onerror = (event) => {
+            if (state.stopped || event.error === 'interrupted' || event.error === 'canceled') resolve()
+            else reject(new Error('speech failed'))
+          }
           window.speechSynthesis.speak(utterance)
         })
         continue

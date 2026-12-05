@@ -46,7 +46,19 @@ enum ReadAloudText {
                 if units > size { break }
                 fit = rest.index(after: index)
             }
-            if fit == rest.startIndex { fit = rest.index(after: rest.startIndex) }
+            if fit == rest.startIndex {
+                // One character longer than a whole part: cut it by its scalars instead.
+                var piece = String.UnicodeScalarView()
+                var used = 0
+                for scalar in rest[rest.startIndex].unicodeScalars {
+                    if used + scalar.utf16.count > size { parts.append(String(piece)); piece = .init(); used = 0 }
+                    piece.append(scalar)
+                    used += scalar.utf16.count
+                }
+                if !piece.isEmpty { parts.append(String(piece)) }
+                rest = rest.dropFirst()
+                continue
+            }
             let window = rest[..<fit]
             let length = window.count
             let marks = [". ", "\n", "? ", "! "].compactMap { window.range(of: $0, options: .backwards)?.lowerBound }

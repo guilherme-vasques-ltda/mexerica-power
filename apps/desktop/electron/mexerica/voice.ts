@@ -70,8 +70,11 @@ export async function speakWithProvider(provider: VoiceProvider, text: string) {
       authorization: `Bearer ${account.token}`,
       'content-type': 'application/json',
       [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+      'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
     },
     body: JSON.stringify({ provider, text }),
+    // The text of the conversation goes to this server only, never to where it redirects.
+    redirect: 'error',
     signal: accountSignal(account, 90_000),
   })
 

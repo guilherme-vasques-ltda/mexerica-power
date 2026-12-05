@@ -86,7 +86,7 @@ export function speechText(value: unknown): string {
 }
 
 /** A 16-bit mono PCM buffer with the WAV header players need. */
-export function pcmToWav(pcm: Uint8Array, sampleRate = 24_000): Uint8Array {
+export function pcmToWav(pcm: Uint8Array, sampleRate = 24_000): Uint8Array<ArrayBuffer> {
   const header = new DataView(new ArrayBuffer(44))
   const ascii = (offset: number, text: string) =>
     [...text].forEach((char, i) => header.setUint8(offset + i, char.charCodeAt(0)))
@@ -125,7 +125,7 @@ export async function synthesize(
   text: string,
   upstream: Upstream,
   signal?: AbortSignal,
-): Promise<{ body: ReadableStream<Uint8Array> | Uint8Array; type: string }> {
+): Promise<{ body: ReadableStream<Uint8Array<ArrayBuffer>> | Uint8Array<ArrayBuffer>; type: string }> {
   const { url, init } = SPEECH[provider].request(key, text)
   let response: Response
 

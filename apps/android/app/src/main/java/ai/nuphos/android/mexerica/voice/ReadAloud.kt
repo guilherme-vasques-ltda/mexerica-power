@@ -144,7 +144,8 @@ object ReadAloud {
     private suspend fun speak(context: Context, text: String) {
         val engine = engine(context)
         val own = localVoice(engine) ?: throw IllegalStateException("this phone has no voice of its own installed")
-        engine.voice = own
+        // If the engine cannot load it, it would speak with whatever voice it had, maybe a network one.
+        if (engine.setVoice(own) != TextToSpeech.SUCCESS) throw IllegalStateException("the phone could not load its own voice")
         suspendCancellableCoroutine { continuation ->
             val utterance = java.util.UUID.randomUUID().toString()
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -168,17 +169,23 @@ object ReadAloud {
     private suspend fun play(audio: ByteArray) {
         val media = MediaPlayer()
         player = media
-        suspendCancellableCoroutine { continuation ->
-            media.setAudioAttributes(AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-            media.setDataSource(MemoryAudio(audio))
-            media.setOnCompletionListener { if (continuation.isActive) continuation.resume(Unit) }
-            media.setOnErrorListener { _, _, _ -> if (continuation.isActive) continuation.resume(Unit); true }
-            media.setOnPreparedListener { it.start() }
-            continuation.invokeOnCancellation { media.release() }
-            media.prepareAsync()
+        try {
+            suspendCancellableCoroutine { continuation ->
+                media.setAudioAttributes(AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                media.setDataSource(MemoryAudio(audio))
+                media.setOnCompletionListener { if (continuation.isActive) continuation.resume(Unit) }
+                media.setOnErrorListener { _, _, _ ->
+                    if (continuation.isActive) continuation.resumeWithException(IllegalStateException("audio playback failed"))
+                    true
+                }
+                media.setOnPreparedListener { it.start() }
+                continuation.invokeOnCancellation { media.release() }
+                media.prepareAsync()
+            }
+        } finally {
+            if (player === media) { media.release(); player = null }
         }
-        if (player === media) { media.release(); player = null }
     }
 
     private class MemoryAudio(private val bytes: ByteArray) : MediaDataSource() {

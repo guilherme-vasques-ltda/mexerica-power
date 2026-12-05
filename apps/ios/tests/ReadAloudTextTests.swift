@@ -28,6 +28,10 @@ enum ReadAloudTextTests {
         let emoji = ReadAloudText.chunks(String(repeating: "😀", count: 2001), size: 2000)
         check(emoji.allSatisfy { $0.utf16.count <= 2000 } && emoji.joined() == String(repeating: "😀", count: 2001),
               "parts fit the server's UTF-16 limit without splitting a character")
+        let marks = "e" + String(repeating: "\u{301}", count: 30)
+        let cut = ReadAloudText.chunks(marks, size: 10)
+        check(cut.allSatisfy { $0.utf16.count <= 10 } && cut.joined().unicodeScalars.count == marks.unicodeScalars.count,
+              "a character longer than a part is cut by its scalars, losing nothing")
         print("read-aloud text tests passed")
     }
 }

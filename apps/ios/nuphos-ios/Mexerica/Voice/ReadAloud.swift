@@ -12,7 +12,8 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
     private(set) var readingID: String?
     private let synthesizer = AVSpeechSynthesizer()
     private var player: AVAudioPlayer?
-    private var finished: CheckedContinuation<Void, Never>?
+    /// The utterance or player being waited on, so a late callback from an earlier one is ignored.
+    private var finished: (owner: ObjectIdentifier, held: AnyObject, continuation: CheckedContinuation<Bool, Never>)?
     private var task: Task<Void, Never>?
 
     override init() {
@@ -69,32 +70,37 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
         synthesizer.stopSpeaking(at: .immediate)
         player?.stop()
         player = nil
-        resume()
+        finished?.continuation.resume(returning: false)
+        finished = nil
         deactivate()
     }
 
     private func speak(_ text: String) async {
-        await withCheckedContinuation { continuation in
-            finished = continuation
-            let utterance = AVSpeechUtterance(string: text)
-            utterance.voice = AVSpeechSynthesisVoice(language: Locale.preferredLanguages.first)
+        let utterance = AVSpeechUtterance(string: text)
+        utterance.voice = AVSpeechSynthesisVoice(language: Locale.preferredLanguages.first)
+        _ = await withCheckedContinuation { continuation in
+            finished = (ObjectIdentifier(utterance), utterance, continuation)
             synthesizer.speak(utterance)
         }
     }
 
+    /// Throws when the audio cannot be played, so the next part is not paid for in vain.
     private func play(_ audio: Data) async throws {
         let player = try AVAudioPlayer(data: audio)
         player.delegate = self
         self.player = player
-        await withCheckedContinuation { continuation in
-            finished = continuation
-            if !player.play() { resume() }
+        let played = await withCheckedContinuation { continuation in
+            finished = (ObjectIdentifier(player), player, continuation)
+            if !player.play() { resume(ObjectIdentifier(player), played: false) }
         }
+        try Task.checkCancellation()
+        if !played { throw CocoaError(.fileReadCorruptFile) }
     }
 
-    private func resume() {
-        finished?.resume()
+    private func resume(_ owner: ObjectIdentifier, played: Bool) {
+        guard let current = finished, current.owner == owner else { return }
         finished = nil
+        current.continuation.resume(returning: played)
     }
 
     private func deactivate() {
@@ -102,19 +108,23 @@ final class ReadAloud: NSObject, AVSpeechSynthesizerDelegate, AVAudioPlayerDeleg
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.resume() }
+        let owner = ObjectIdentifier(utterance)
+        Task { @MainActor in self.resume(owner, played: true) }
     }
 
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
-        Task { @MainActor in self.resume() }
+        let owner = ObjectIdentifier(utterance)
+        Task { @MainActor in self.resume(owner, played: false) }
     }
 
     nonisolated func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
-        Task { @MainActor in self.resume() }
+        let owner = ObjectIdentifier(player)
+        Task { @MainActor in self.resume(owner, played: flag) }
     }
 
     nonisolated func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
-        Task { @MainActor in self.resume() }
+        let owner = ObjectIdentifier(player)
+        Task { @MainActor in self.resume(owner, played: false) }
     }
 }
 
