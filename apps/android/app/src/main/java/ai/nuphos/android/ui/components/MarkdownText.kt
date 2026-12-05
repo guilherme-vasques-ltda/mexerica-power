@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.components
 
 import androidx.compose.foundation.horizontalScroll
@@ -70,6 +71,7 @@ import java.net.URI
 import androidx.compose.ui.res.stringResource
 import ai.nuphos.android.R
 import org.intellij.markdown.MarkdownElementTypes
+import org.intellij.markdown.ast.ASTNode
 import org.intellij.markdown.ast.findChildOfType
 import org.intellij.markdown.flavours.gfm.GFMElementTypes.HEADER
 import org.intellij.markdown.flavours.gfm.GFMTokenTypes
@@ -90,6 +92,7 @@ fun MarkdownText(
     val uriHandler = remember(onLink, fallbackHandler) {
         object : UriHandler {
             override fun openUri(uri: String) {
+                if (ai.nuphos.android.model.ReplyFiles.isMarker(uri)) return
                 if (onLink != null) onLink(uri) else fallbackHandler.openUri(uri)
             }
         }
@@ -219,8 +222,13 @@ private fun NuphosMarkdown(compact: Boolean, bodyStyle: TextStyle?, content: @Co
         else markdownPadding()
     // Markdown joins a single newline into a space; a chat post keeps the line the person typed.
     // A bare URL ends where bareUrlEnd says, not at the next ASCII space.
-    val annotator = remember(compact, linkStyles) {
+    val unavailable = stringResource(R.string.mexerica_reply_file_unavailable)
+    val annotator = remember(compact, linkStyles, unavailable) {
         markdownAnnotator(config = markdownAnnotatorConfig(eolAsNewLine = compact)) { content, child ->
+            replyMarkerLabel(content, child)?.let { label ->
+                append(label.ifBlank { unavailable })
+                return@markdownAnnotator true
+            }
             if (child.type != GFMTokenTypes.GFM_AUTOLINK || child.parent?.type == MarkdownElementTypes.LINK_TEXT) {
                 return@markdownAnnotator false
             }
@@ -313,3 +321,43 @@ internal fun markdownStreamUpdate(applied: String, latest: String): MarkdownStre
 }
 
 fun looksLikeUri(value: String): Boolean = runCatching { URI(value).scheme != null }.getOrDefault(false)
+
+/**
+ * A file citation (`![caption](https://nuphos.ai/_reply-images/<id>)`), a link to one (inline or by
+ * reference) or the bare address, in the middle of the text: its caption as plain text (empty when it
+ * has none), with no link to the marker's host. Null for anything else.
+ */
+internal fun replyMarkerLabel(content: String, node: ASTNode): String? {
+    fun text(n: ASTNode) = content.substring(n.startOffset, n.endOffset)
+    fun marker(raw: String?) = raw != null && ai.nuphos.android.model.ReplyFiles.isMarker(raw.trim().removePrefix("<").removeSuffix(">"))
+    fun caption(n: ASTNode?) = n?.let(::text)?.removePrefix("[")?.removeSuffix("]")?.trim().orEmpty()
+    if (node.type == MarkdownElementTypes.AUTOLINK || node.type == GFMTokenTypes.GFM_AUTOLINK) {
+        val inLink = node.parent?.type in setOf(MarkdownElementTypes.LINK_TEXT, MarkdownElementTypes.LINK_DESTINATION,
+            MarkdownElementTypes.LINK_LABEL, MarkdownElementTypes.INLINE_LINK, MarkdownElementTypes.AUTOLINK)
+        return if (!inLink && marker(text(node))) "" else null
+    }
+    val linkTypes = setOf(MarkdownElementTypes.INLINE_LINK, MarkdownElementTypes.FULL_REFERENCE_LINK, MarkdownElementTypes.SHORT_REFERENCE_LINK)
+    val link = when (node.type) {
+        MarkdownElementTypes.IMAGE -> node.children.firstOrNull { it.type in linkTypes }
+        in linkTypes -> node
+        else -> null
+    } ?: return null
+    fun destinationOf(n: ASTNode) = n.children.firstOrNull {
+        it.type == MarkdownElementTypes.LINK_DESTINATION || it.type == MarkdownElementTypes.AUTOLINK
+    }?.let(::text)
+    if (link.type == MarkdownElementTypes.INLINE_LINK) {
+        return if (marker(destinationOf(link))) caption(link.children.firstOrNull { it.type == MarkdownElementTypes.LINK_TEXT }) else null
+    }
+    val label = link.children.firstOrNull { it.type == MarkdownElementTypes.LINK_LABEL } ?: return null
+    fun key(n: ASTNode) = caption(n).lowercase().replace(Regex("""\s+"""), " ")
+    var root = node
+    while (true) root = root.parent ?: break
+    fun definitions(n: ASTNode): Sequence<ASTNode> =
+        if (n.type == MarkdownElementTypes.LINK_DEFINITION) sequenceOf(n) else n.children.asSequence().flatMap(::definitions)
+    // The renderer keeps the last definition of a label, so this does too.
+    val definition = definitions(root).lastOrNull { d ->
+        d.children.firstOrNull { it.type == MarkdownElementTypes.LINK_LABEL }?.let(::key) == key(label)
+    } ?: return null
+    if (!marker(destinationOf(definition))) return null
+    return caption(link.children.firstOrNull { it.type == MarkdownElementTypes.LINK_TEXT } ?: label)
+}

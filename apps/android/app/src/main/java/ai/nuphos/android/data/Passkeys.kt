@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
 import android.app.Activity
@@ -20,6 +21,7 @@ import kotlinx.serialization.json.JsonObject
 object Passkeys {
     /** A passkey's answer to `options`, as `AuthenticationResponseJSON`. */
     suspend fun answer(activity: Activity, options: JsonObject): JsonElement {
+        check(ai.nuphos.android.mexerica.MexericaPasskeys.ENABLED) { "Passkeys are not available" }
         val request = GetCredentialRequest(listOf(GetPublicKeyCredentialOption(requestJson = options.toString())))
         val credential = CredentialManager.create(activity).getCredential(activity, request).credential
         val answer = (credential as? PublicKeyCredential)?.authenticationResponseJson
@@ -29,6 +31,7 @@ object Passkeys {
 
     /** A new passkey for `options`, as `RegistrationResponseJSON`. */
     suspend fun create(activity: Activity, options: JsonObject): JsonElement {
+        check(ai.nuphos.android.mexerica.MexericaPasskeys.ENABLED) { "Passkeys are not available" }
         val response = CredentialManager.create(activity)
             .createCredential(activity, CreatePublicKeyCredentialRequest(options.toString()))
         val created = (response as? CreatePublicKeyCredentialResponse)?.registrationResponseJson

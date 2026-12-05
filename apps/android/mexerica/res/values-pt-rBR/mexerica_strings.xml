@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_reply_file_unavailable">Arquivo indisponível</string>
+    <string name="mexerica_mfa_verifying">Verificando…</string>
+    <string name="mexerica_mfa_use_authenticator">Usar o app autenticador</string>
+    <string name="mexerica_mfa_use_recovery">Usar um código de recuperação</string>
+    <string name="mexerica_mfa_confirm_title">Confirme que é você</string>
+    <string name="mexerica_mfa_confirm_body">Digite um código do seu app autenticador para continuar.</string>
+    <string name="mexerica_mfa_continue">Continuar</string>
+</resources>

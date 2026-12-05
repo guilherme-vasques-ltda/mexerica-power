@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="mexerica_reply_file_unavailable" tools:ignore="MissingTranslation">File unavailable</string>
+    <string name="mexerica_mfa_verifying" tools:ignore="MissingTranslation">Verifying…</string>
+    <string name="mexerica_mfa_use_authenticator" tools:ignore="MissingTranslation">Use your authenticator app</string>
+    <string name="mexerica_mfa_use_recovery" tools:ignore="MissingTranslation">Use a recovery code</string>
+    <string name="mexerica_mfa_confirm_title" tools:ignore="MissingTranslation">Confirm it’s you</string>
+    <string name="mexerica_mfa_confirm_body" tools:ignore="MissingTranslation">Enter a code from your authenticator app to continue.</string>
+    <string name="mexerica_mfa_continue" tools:ignore="MissingTranslation">Continue</string>
+</resources>

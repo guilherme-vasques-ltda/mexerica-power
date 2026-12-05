@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
 enum MarkdownImagesTests {
@@ -58,6 +59,11 @@ enum MarkdownImagesTests {
         precondition(MarkdownImages.replyGroupId(URL(string: "https://nuphos.ai/_reply-images/\(id)")!) == id)
         precondition(MarkdownImages.replyGroupId(shot) == nil)
         precondition(MarkdownImages.replyGroupId(URL(string: "https://example.com/_reply-images/\(id)")!) == nil)
+        precondition(MarkdownImages.isReplyMarker(URL(string: "https://nuphos.ai/_reply-images/\(id)")!))
+        precondition(MarkdownImages.isReplyMarker(URL(string: "https://NUPHOS.AI/_reply-images/short")!))
+        precondition(MarkdownImages.isReplyMarker(URL(string: "https://NUPHOS.AI./_reply-images/abc")!))
+        precondition(!MarkdownImages.isReplyMarker(URL(string: "https://nuphos.ai/docs")!))
+        precondition(!MarkdownImages.isReplyMarker(URL(string: "https://example.com/_reply-images/\(id)")!))
         precondition(MarkdownImages.replyGroupId(URL(string: "https://nuphos.ai/_reply-images/abc")!) == nil)
         precondition(MarkdownImages.replyGroupId(URL(string: "https://nuphos.ai/_reply-images/\(id)/x")!) == nil)
         precondition(MarkdownImages.cites("See ![shot](https://nuphos.ai/_reply-images/\(id))", groupId: id))

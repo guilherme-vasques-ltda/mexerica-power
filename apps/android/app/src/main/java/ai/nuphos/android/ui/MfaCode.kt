@@ -1,6 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui
 
+import ai.nuphos.android.R
 import ai.nuphos.android.data.StepUp
+import ai.nuphos.android.mexerica.MexericaPasskeys
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -80,9 +84,9 @@ fun MfaCodeForm(
         )
         Button(onClick = { send(code) }, enabled = complete && !busy, modifier = Modifier.fillMaxWidth()) {
             if (busy) CircularProgressIndicator(strokeWidth = 2.dp, modifier = Modifier.padding(end = 8.dp))
-            Text(if (busy) "Verifying…" else submitLabel)
+            Text(if (busy) stringResource(R.string.mexerica_mfa_verifying) else submitLabel)
         }
-        if (passkey != null) {
+        if (passkey != null && MexericaPasskeys.ENABLED) {
             TextButton(enabled = !busy, onClick = {
                 busy = true
                 scope.launch {
@@ -96,7 +100,7 @@ fun MfaCodeForm(
             }) { Text("Use a passkey") }
         }
         TextButton(onClick = { recovery = !recovery; code = ""; error = null }) {
-            Text(if (recovery) "Use your authenticator app" else "Use a recovery code")
+            Text(stringResource(if (recovery) R.string.mexerica_mfa_use_authenticator else R.string.mexerica_mfa_use_recovery))
         }
     }
     DisposableEffect(Unit) { runCatching { focus.requestFocus() }; onDispose {} }
@@ -122,7 +126,7 @@ fun MfaCodeDialog(
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
     )
 }
 
@@ -136,12 +140,12 @@ fun StepUpDialogHost() {
     val activity = androidx.activity.compose.LocalActivity.current
     if (StepUp.token != null) {
         MfaCodeDialog(
-            title = "Confirm it’s you",
-            text = "Enter a code from your authenticator app to continue.",
-            submitLabel = "Continue",
+            title = stringResource(R.string.mexerica_mfa_confirm_title),
+            text = stringResource(R.string.mexerica_mfa_confirm_body),
+            submitLabel = stringResource(R.string.mexerica_mfa_continue),
             onSubmit = { StepUp.submit(it) },
             onDismiss = { StepUp.cancel() },
-            passkey = if (activity != null) ({ StepUp.submitPasskey(activity) }) else null,
+            passkey = if (activity != null && MexericaPasskeys.ENABLED) ({ StepUp.submitPasskey(activity) }) else null,
         )
     }
 }
