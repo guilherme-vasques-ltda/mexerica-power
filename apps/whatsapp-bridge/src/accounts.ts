@@ -176,9 +176,10 @@ export class Accounts {
    * Unlinks the device from the phone, then forgets the session on the server. Only an open
    * connection can ask WhatsApp to unlink; otherwise the session stays and the caller may retry.
    * Once unlinked, the session is forgotten the same way as a revoked one: retried until the
-   * server confirms, and a start of the same number waits for it.
+   * server confirms, and a start of the same number waits for it. `cleared` says whether the
+   * server already confirmed; when it did not, the server must delete the session itself.
    */
-  async logout(id: unknown): Promise<void> {
+  async logout(id: unknown): Promise<{ cleared: boolean }> {
     const account = this.running(id)
     const socket = account.socket
 
@@ -191,8 +192,11 @@ export class Accounts {
     account.socket = undefined
     this.pendingClear.add(account.id)
     await socket.end(undefined)
-    await this.clearRevoked(account.id)
+    const cleared = await this.clearRevoked(account.id)
+
     this.setState(account, 'logged-out')
+
+    return { cleared }
   }
 
   async send(params: unknown): Promise<{ id: string }> {
@@ -318,15 +322,19 @@ export class Accounts {
   }
 
   /** Deletes a revoked session, retrying until the server confirms; a start waits for it. */
-  private async clearRevoked(id: string, attempt = 0): Promise<void> {
-    if (!this.pendingClear.has(id)) return
+  private async clearRevoked(id: string, attempt = 0): Promise<boolean> {
+    if (!this.pendingClear.has(id)) return true
     try {
       await this.keysFor(id).clear()
       this.pendingClear.delete(id)
+
+      return true
     } catch {
       const delay = Math.min(MAX_BACKOFF_MS, 1000 * 2 ** attempt)
 
       setTimeout(() => void this.clearRevoked(id, attempt + 1), delay)
+
+      return false
     }
   }
 

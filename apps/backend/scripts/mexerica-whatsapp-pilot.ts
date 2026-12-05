@@ -153,12 +153,31 @@ async function runCommands(bridge: BridgeClient, attempt: number): Promise<void>
   }
 }
 
+/** The vault is the server's: when the bridge could not confirm, delete it here until it holds. */
+async function deleteSession(attempt = 0): Promise<void> {
+  try {
+    await vault.clear(account)
+  } catch {
+    const delay = Math.min(60_000, 1000 * 2 ** attempt)
+
+    console.log(`session not deleted yet; retrying in ${delay / 1000} s`)
+    await new Promise((resolve) => setTimeout(resolve, delay))
+
+    return deleteSession(attempt + 1)
+  }
+}
+
 async function commands(bridge: BridgeClient): Promise<void> {
   if (options.has('logout')) {
     await bridge.request('account.start', { account })
     await new Promise((resolve) => setTimeout(resolve, 5000))
-    await bridge.request('account.logout', { account })
-    console.log('device unlinked and session deleted')
+    const { cleared } = (await bridge.request('account.logout', { account })) as {
+      cleared?: boolean
+    }
+
+    console.log('device unlinked')
+    if (!cleared) await deleteSession()
+    console.log('session deleted')
     await closeDb()
     process.exit(0)
   }

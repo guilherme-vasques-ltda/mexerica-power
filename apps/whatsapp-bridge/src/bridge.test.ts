@@ -402,7 +402,7 @@ describe('accounts', () => {
       sockets[0]!.loggedOut = true
       memory.fail = true
     }
-    await accounts.logout('bot_1')
+    expect(await accounts.logout('bot_1')).toEqual({ cleared: false })
     expect(sockets[0]!.loggedOut).toBe(true)
     expect(memory.store.get('creds')).toBe('unlinked')
     await expect(accounts.start('bot_1')).rejects.toThrow('vault down')
@@ -410,6 +410,22 @@ describe('accounts', () => {
     await accounts.start('bot_1')
     expect(memory.store.has('creds')).toBe(false)
     await accounts.stopAll()
+  })
+
+  test('an unlink whose clear failed keeps retrying until the server confirms', async () => {
+    const { accounts, sockets, memory } = harness()
+
+    await accounts.start('bot_1')
+    sockets[0]!.fire('connection.update', { connection: 'open' })
+    memory.store.set('creds', 'unlinked')
+    sockets[0]!.logout = async () => {
+      memory.fail = true
+    }
+    expect(await accounts.logout('bot_1')).toEqual({ cleared: false })
+    memory.fail = false
+    await new Promise((resolve) => setTimeout(resolve, 1100))
+    expect(memory.store.has('creds')).toBe(false)
+    expect(sockets).toHaveLength(1)
   })
 
   test('writes and clears carry growing sequence numbers', async () => {
@@ -461,7 +477,7 @@ describe('accounts', () => {
     await accounts.start('bot_1')
     sockets[0]!.fire('connection.update', { connection: 'open' })
     memory.store.set('creds', 'x')
-    await accounts.logout('bot_1')
+    expect(await accounts.logout('bot_1')).toEqual({ cleared: true })
     expect(sockets[0]!.loggedOut).toBe(true)
     expect(memory.store.size).toBe(0)
     expect(accounts.list()).toEqual([])
