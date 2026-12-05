@@ -226,7 +226,7 @@ private final class ShareModel {
     }
 
     func send() {
-        guard let store, let bot, sending == nil, !sent else { return }
+        guard let store, let bot, !picking, sending == nil, !sent else { return }
         failed = false
         let body = [note.trimmingCharacters(in: .whitespacesAndNewlines), text].filter { !$0.isEmpty }.joined(separator: "\n\n")
         let submission = ComposerSubmission(text: body, attachments: attachments)
@@ -416,7 +416,7 @@ private struct ShareSheet: View {
     /// What is shared, the note and Send, in one card above the keyboard.
     private var card: some View {
         let shape = RoundedRectangle(cornerRadius: 24)
-        let canSend = model.bot != nil && model.sending == nil
+        let canSend = model.bot != nil && !model.picking && model.sending == nil
         return VStack(spacing: 6) {
             HStack(spacing: 12) {
                 thumbnail

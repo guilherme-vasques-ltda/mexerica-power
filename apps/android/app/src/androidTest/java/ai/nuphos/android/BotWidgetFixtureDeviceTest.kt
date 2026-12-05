@@ -126,7 +126,8 @@ class BotWidgetFixtureDeviceTest {
 
         BotWidgetPicks.set(context, placed.last(), listOf(docs.id))
         BotWidgets.changed(context)
-        awaitText(medium, "The 0.26 release notes are ready for review.")
+        awaitText(medium, context.getString(R.string.widget_no_new_posts))
+        assertTrue("A read Bot showed its post", medium.texts().none { it.contains("0.26 release notes") })
         assertEquals(listOf("Docs Keeper", "Release Captain", "Lead Scout"),
             medium.descriptions().map { it.substringBefore(",") })
     }
@@ -164,7 +165,9 @@ class BotWidgetFixtureDeviceTest {
         screenshot("caught-up")
 
         BotWidgets.received(context, team, scout.botId, "**Three** demos booked for Friday.")
-        awaitText(small, "Three demos booked for Friday.")
+        awaitText(small, context.getString(R.string.widget_new_post))
+        assertTrue("A push showed its post", small.texts().none { it.contains("demos booked") })
+        assertTrue("TalkBack reads a pushed post", small.descriptions().none { it.contains("demos booked") })
     }
 
     private fun place(receiver: Class<*>, width: Int, height: Int): AppWidgetHostView {
