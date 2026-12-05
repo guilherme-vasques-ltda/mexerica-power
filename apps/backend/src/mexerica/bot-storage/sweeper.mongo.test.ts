@@ -20,6 +20,7 @@ import {
 } from './store'
 import { createPendingFile, ensureSpace, receiveFile } from './files'
 import { finishUpload, removeTrashed } from './quota'
+import { deleteForever } from './trash'
 import { dropStaleUploads } from './stale-uploads'
 import { sweepTransfers } from './sweeper'
 
@@ -505,6 +506,30 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     await removeTrashed(file._id, new Date())
     expect(await storageFiles().countDocuments({ _id: file._id })).toBe(0)
     expect(await storageUsage().findOne({ _id: payer })).toMatchObject({ bytes: 0, reserved: 0 })
+  })
+
+  test('an upload on its way in is not deleted from the trash until it settles', async () => {
+    const payer = `chegando-${crypto.randomUUID()}`
+    const key = { teamId: TEAM, kind: 'group' as const, ref: `chegando-${crypto.randomUUID()}` }
+    const space = await ensureSpace({ ...key, payerUserId: payer })
+    const file = await createPendingFile(deps().context, space, {
+      folder: 'gerados',
+      name: 'chegando.txt',
+      size: 5,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: payer },
+    })
+
+    await storageFiles().updateOne(
+      { _id: file._id },
+      { $set: { state: 'uploading', trashedAt: new Date() } },
+    )
+    const trashed = (await storageFiles().findOne({ _id: file._id }))!
+
+    await expect(deleteForever(deps().context, trashed)).rejects.toMatchObject({ status: 409 })
+    await removeTrashed(file._id, new Date())
+    expect(await storageFiles().countDocuments({ _id: file._id })).toBe(1)
   })
 
   test('bytes that land after their upload was dropped and will not go leave a record to retry', async () => {

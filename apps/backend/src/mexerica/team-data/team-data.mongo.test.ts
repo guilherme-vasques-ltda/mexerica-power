@@ -1123,6 +1123,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
           location: { provider: 's3', connectionId: `${owner}-c` },
         },
       ],
+      [
+        'connection_heads',
+        {
+          _id: `${other.teamId}:${other.owner}-x`,
+          teamId: other.teamId,
+          userId: other.owner,
+          connectionId: `${owner}-c`,
+        },
+      ],
     ]
 
     for (const [at, [name, row]] of rows.entries()) {
@@ -1141,6 +1150,30 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_storage_connection_heads', { userId: owner })).toBe(0)
     expect(await count('mexerica_storage_usage', { _id: owner })).toBe(0)
     expect(await count('mexerica_storage_usage', { _id: other.owner })).toBe(1)
+    // A storage write already running when the receipt was given leaves rows; the next pass takes them.
+    await named('mexerica_storage_connections').insertOne({
+      _id: `${owner}-late`,
+      teamId: other.teamId,
+      userId: owner,
+    })
+    await named('mexerica_storage_connection_heads').insertOne({
+      _id: `${other.teamId}:${owner}`,
+      teamId: other.teamId,
+      userId: owner,
+      connectionId: `${owner}-late`,
+    })
+    await named('mexerica_storage_spaces').insertOne({
+      _id: `${owner}-late-s`,
+      teamId: other.teamId,
+      payerUserId: owner,
+    })
+    await named('mexerica_storage_usage').insertOne({ _id: owner, bytes: 0, reserved: 3 })
+    await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + 31 * DAY), entries)
+    expect(await count('mexerica_storage_connections', { userId: owner })).toBe(0)
+    expect(await count('mexerica_storage_connection_heads', { userId: owner })).toBe(0)
+    expect(await count('mexerica_storage_spaces', { payerUserId: owner })).toBe(0)
+    expect(await count('mexerica_storage_usage', { _id: owner })).toBe(0)
+    expect(await count('mexerica_storage_connections', { userId: other.owner })).toBe(1)
     // A pack round begun before writes neither the person's notice nor their id in a shared one.
     const late = {
       packId: 'late',
