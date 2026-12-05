@@ -220,4 +220,23 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
       state: 'ok',
     })
   })
+
+  test('a bucket an upload is choosing can be neither changed nor removed until it is recorded', async () => {
+    await storageFiles().deleteMany({ teamId: TEAM })
+    const saved = await storageConnections().findOne({ teamId: TEAM })
+
+    await storageConnections().updateOne(
+      { _id: saved!._id },
+      { $push: { holds: { id: 'h1', at: new Date() } } },
+    )
+    const removing = await call(connection, 'DELETE')
+
+    expect(await removing.json()).toMatchObject({ error: { code: 'storage_connection_busy' } })
+    expect((await call(connection, 'PUT', { ...keys, bucket: `${bucket}-new` })).status).toBe(409)
+    await storageConnections().updateOne(
+      { _id: saved!._id },
+      { $set: { holds: [{ id: 'h1', at: new Date(Date.now() - 6 * 60_000) }] } },
+    )
+    expect((await call(connection, 'DELETE')).status).toBe(200)
+  })
 })

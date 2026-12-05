@@ -16,7 +16,9 @@ export type BotStorageContext = {
   /** A bucket's provider, for files that live in one. */
   providers?: (location: StorageLocation) => Promise<BotStorageProvider>
   /** Where a new file of the space goes: its payer's bucket when they connected one. */
-  place?: (space: StorageSpace) => Promise<StorageLocation>
+  place?: (
+    space: StorageSpace,
+  ) => Promise<{ location: StorageLocation; release?: () => Promise<void> }>
   maxFileBytes: number
   trashDays: number
   now?: () => Date
@@ -187,26 +189,32 @@ export async function createPendingFile(
     throw new BotStorageError(413, 'storage_file_too_large', 'This file is too large')
   const at = now(ctx)
   const id = randomUUID()
+  const name = await freeName(space._id, input.folder, input.name)
+  const placed = ctx.place ? await ctx.place(space) : { location: space.location }
   const file: StorageFile = {
     _id: id,
     spaceId: space._id,
     teamId: space.teamId,
     folder: input.folder,
-    name: await freeName(space._id, input.folder, input.name),
+    name,
     size: input.size,
     contentType: CONTENT_TYPE.test(input.contentType)
       ? input.contentType
       : 'application/octet-stream',
     origin: input.origin,
     createdBy: input.createdBy,
-    location: ctx.place ? await ctx.place(space) : space.location,
+    location: placed.location,
     objectKey: storageObjectKey(space.teamId, space.kind, space._id, id),
     state: 'pending',
     createdAt: at,
     updatedAt: at,
   }
 
-  await storageFiles().insertOne(file)
+  try {
+    await storageFiles().insertOne(file)
+  } finally {
+    await placed.release?.()
+  }
 
   return file
 }
