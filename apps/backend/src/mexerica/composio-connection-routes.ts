@@ -3,6 +3,7 @@ import { createMiddleware } from 'hono/factory'
 import { z } from 'zod'
 
 import { config } from '@/config'
+import { composioRequest } from '@/lib/composio'
 import { desktopCallbackResponse } from '@/lib/desktop-callback-page'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
@@ -17,6 +18,7 @@ import {
   composioNameSource,
   ready,
 } from './composio-connections'
+import { bindComposioProject, composioProject } from './composio-project-tools'
 import { connectionNames } from './connection-names'
 
 import type { ComposioConnection } from './composio-connections'
@@ -25,6 +27,7 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 type Flags = {
   mexericaComposioCatalog: boolean
   mexericaConnectionNames: boolean
+  mexericaComposioProjectConnectors?: boolean
   composio: { apiKey?: string }
 }
 
@@ -154,6 +157,35 @@ export function createComposioConnectionRoutes(
         personalKey: true,
       }),
     )
+  })
+
+  team.post(
+    '/start-project',
+    zv('json', z.strictObject({ toolkit: z.literal('sentry') })),
+    async (c) => {
+      if (!flags.mexericaComposioProjectConnectors) return c.notFound()
+
+      return c.json(
+        await store.start({
+          teamId: c.get('teamId'),
+          userId: c.get('userId'),
+          toolkit: c.req.valid('json').toolkit,
+          projectCandidate: true,
+        }),
+      )
+    },
+  )
+
+  team.post('/:id/project', zv('json', composioProject), async (c) => {
+    if (!flags.mexericaComposioProjectConnectors) return c.notFound()
+    const bound = await bindComposioProject(composioRequest, {
+      teamId: c.get('teamId'),
+      userId: c.get('userId'),
+      id: c.req.param('id'),
+      project: c.req.valid('json'),
+    })
+
+    return c.json({ id: bound._id.toHexString(), project: bound.projectBinding?.project })
   })
 
   team.post('/complete', zv('json', completeBody), async (c) => {

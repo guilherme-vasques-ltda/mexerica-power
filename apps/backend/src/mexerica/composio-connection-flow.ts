@@ -17,10 +17,14 @@ import {
   composioUserIdFor,
   connectLink,
   deleteComposioAccountWith,
+  discardReservation,
   mintCompletionCode,
+  ownedComposioConnection,
   pendingConnections,
   ready,
+  reconnectComposioId,
   sha256,
+  validComposioAccountId,
   verifiedComposioAccount,
 } from './composio-connections'
 import {
@@ -30,8 +34,8 @@ import {
   preparedPersonalKeyConfig,
   redactPersonalKeyError,
   requirePersonalKeyConfig,
-  waitsForRestrictedDispatch,
 } from './composio-personal-key'
+import { isRestrictedCatalogToolkit } from './composio-project-tools'
 
 import type {
   Catalog,
@@ -59,7 +63,10 @@ export function createComposioConnectionStore(
       throw redactPersonalKeyError(error)
     })
 
-  const { revokePending, retire, recordAccount, removeAll } = composioRevoker(deleteAccount)
+  const { revokePending, retire, recordAccount, removeAll } = composioRevoker(
+    deleteAccount,
+    request,
+  )
 
   async function start(args: {
     teamId: string
@@ -67,6 +74,7 @@ export function createComposioConnectionStore(
     toolkit: string
     reconnect?: string
     personalKey?: true
+    projectCandidate?: true
   }) {
     const callbackUrl = composioConnectionCallbackUrl()
 
@@ -77,29 +85,16 @@ export function createComposioConnectionStore(
         'Connecting catalog services is not configured on this server',
       )
     }
-    const { teamId, userId, toolkit, personalKey } = args
+    const { teamId, userId, toolkit, personalKey, projectCandidate } = args
     const prepared = personalKey && requirePersonalKeyConfig(keyConfigs, toolkit)
 
-    if (!prepared && waitsForRestrictedDispatch(toolkit)) {
+    if (!prepared && !projectCandidate && isRestrictedCatalogToolkit(toolkit)) {
       throw personalKeyNeedsSetup()
     }
     await ready()
-    let reconnectOf: ObjectId | undefined
 
-    if (args.reconnect !== undefined) {
-      const existing = ObjectId.isValid(args.reconnect)
-        ? await composioConnections().findOne({
-            _id: new ObjectId(args.reconnect),
-            teamId,
-            userId,
-          })
-        : null
+    const reconnectOf = await reconnectComposioId(args)
 
-      if (!existing || existing.toolkit !== toolkit) {
-        throw new AppError(404, 'composio_connection_not_found', 'Connection not found')
-      }
-      reconnectOf = existing._id
-    }
     await revokePending({}, EXPIRED_SWEEP_BATCH)
     const service = await catalog.findService(toolkit)
 
@@ -121,7 +116,11 @@ export function createComposioConnectionStore(
       serviceName: service.name,
       composioAccountId: '',
       authConfigId,
+      ...(projectCandidate ? { projectCandidate } : {}),
       ...(personalKey ? { personalKey, codeHash: '' } : {}),
+      ...(personalKey || projectCandidate
+        ? { personalKeyAlias: `mx-${randomBytes(16).toString('hex')}` }
+        : {}),
       ...(reconnectOf ? { reconnectOf } : {}),
       openedAt,
       expiresAt,
@@ -135,30 +134,30 @@ export function createComposioConnectionStore(
         auth_config_id: authConfigId,
         user_id: composioUserIdFor(teamId, userId),
         callback_url: `${callbackUrl}?state=${state}`,
+        ...(reserved.personalKeyAlias ? { alias: reserved.personalKeyAlias } : {}),
       },
     ).catch(async (error: unknown) => {
-      if (!personalKey || definitivePersonalKeyRefusal(error)) {
-        await pendingConnections().deleteOne({ _id: state, composioAccountId: '' })
-      }
-      throw personalKey ? redactPersonalKeyError(error) : error
+      if (!reserved.personalKeyAlias || definitivePersonalKeyRefusal(error))
+        await discardReservation(state)
+      throw reserved.personalKeyAlias ? redactPersonalKeyError(error) : error
     })
-    const created = link.connected_account_id
+    const created = link?.connected_account_id
     let opened: ReturnType<typeof connectLink> | undefined
     let invalid: AppError | undefined
 
     try {
-      opened = connectLink(link)
+      opened = connectLink(link ?? {})
     } catch (error) {
       if (!(error instanceof AppError)) throw error
       invalid = error
     }
-    const accountId = opened?.accountId ?? (typeof created === 'string' ? created : '')
+    const accountId = opened?.accountId ?? (validComposioAccountId(created) ? created : '')
 
     const slot = accountId ? await recordAccount(reserved, accountId) : null
 
     if (!opened || !slot) {
       if (slot) await retire(slot)
-      if (!accountId) await pendingConnections().deleteOne({ _id: state, composioAccountId: '' })
+      if (!accountId && !reserved.personalKeyAlias) await discardReservation(state)
       throw (
         invalid ?? new AppError(404, 'composio_connection_not_found', 'No connection is waiting')
       )
@@ -248,6 +247,7 @@ export function createComposioConnectionStore(
       composioUserId: composioUserIdFor(pending.teamId, pending.userId),
       composioAccountId: pending.composioAccountId,
       authConfigId: pending.authConfigId,
+      ...(pending.projectCandidate || pending.personalKey ? { projectCandidate: true } : {}),
       identity: verified.identity,
       status: 'active',
       createdAt: now,
@@ -268,9 +268,7 @@ export function createComposioConnectionStore(
   }
 
   async function remove(teamId: string, userId: string, id: string) {
-    const connection = ObjectId.isValid(id)
-      ? await composioConnections().findOne({ _id: new ObjectId(id), teamId, userId })
-      : null
+    const connection = await ownedComposioConnection(teamId, userId, id)
 
     if (!connection) {
       throw new AppError(404, 'composio_connection_not_found', 'Connection not found')
@@ -279,7 +277,6 @@ export function createComposioConnectionStore(
     await composioConnections().deleteOne({ _id: connection._id })
   }
 
-  /** Revokes attempts that expired or were stopped; runs on a timer and on each request. */
   async function sweep() {
     await ready()
     await revokePending({}, EXPIRED_SWEEP_BATCH)
@@ -290,7 +287,6 @@ export function createComposioConnectionStore(
 
 let defaultStore: ReturnType<typeof createComposioConnectionStore> | undefined
 
-/** Account deletion: every catalog connection of the member goes, here and at Composio. */
 export function deleteAllComposioConnections(userId: string) {
   defaultStore ??= createComposioConnectionStore()
 

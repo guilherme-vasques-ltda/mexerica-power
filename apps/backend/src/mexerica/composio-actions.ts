@@ -1,18 +1,28 @@
-import { ObjectId } from 'mongodb'
-
+import { config } from '@/config'
 import { composioRequest } from '@/lib/composio'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
 import { catalogConnectionKey, classifyTool, toolSchema } from './composio-action-parts'
-import { composioConnections } from './composio-connections'
-import { waitsForRestrictedDispatch } from './composio-personal-key'
+import {
+  activeComposioAccount,
+  composioConnections,
+  ownedComposioConnection,
+} from './composio-connections'
+import {
+  canDispatchCatalogConnection,
+  executeProjectAction,
+  projectAction,
+  trustedProject,
+  verifyProjectAccount,
+} from './composio-project-tools'
 import { authorizeConnectionDispatch, mongoConnectionPolicyStore } from './connection-policy-store'
 
 import type { CatalogBot, CatalogTool } from './composio-action-parts'
 import type { ComposioConnection, Request } from './composio-connections'
 import type { ClassifiedAction, ConnectionEffect } from './connection-policy'
 import type { ConnectionPolicyStore } from './connection-policy-store'
+import type { ObjectId } from 'mongodb'
 
 export {
   actionSlug,
@@ -61,11 +71,15 @@ export function createCatalogActions(
     request?: Request
     store?: ConnectionPolicyStore
     now?: () => number
+    projectConnectors?: boolean
   } = {},
 ) {
   const request: Request = deps.request ?? composioRequest
   const store = deps.store ?? mongoConnectionPolicyStore
   const now = deps.now ?? Date.now
+  const projectConnectors = deps.projectConnectors ?? config.byos.mexericaComposioProjectConnectors
+  const reachableToolkit = (row: ComposioConnection) =>
+    canDispatchCatalogConnection(row, projectConnectors)
 
   /**
    * Every attempt takes a slot first, refused ones too, in one atomic counter that every
@@ -92,15 +106,9 @@ export function createCatalogActions(
 
   /** The member's own connection, when this bot holds a choice for it other than none. */
   async function reachable(bot: CatalogBot, id: string): Promise<ComposioConnection> {
-    const connection = ObjectId.isValid(id)
-      ? await composioConnections().findOne({
-          _id: new ObjectId(id),
-          teamId: bot.teamId,
-          userId: bot.ownerUserId,
-        })
-      : null
+    const connection = await ownedComposioConnection(bot.teamId, bot.ownerUserId, id)
     const policy =
-      connection && !waitsForRestrictedDispatch(connection.toolkit)
+      connection && reachableToolkit(connection)
         ? await store.read({
             teamId: bot.teamId,
             botId: bot.botId,
@@ -130,17 +138,15 @@ export function createCatalogActions(
       .sort({ createdAt: 1, _id: 1 })
       .toArray()
     const open = await Promise.all(
-      rows
-        .filter((row) => !waitsForRestrictedDispatch(row.toolkit))
-        .map(async (row) => {
-          const policy = await store.read({
-            teamId: bot.teamId,
-            botId: bot.botId,
-            connection: catalogConnectionKey(row._id),
-          })
+      rows.filter(reachableToolkit).map(async (row) => {
+        const policy = await store.read({
+          teamId: bot.teamId,
+          botId: bot.botId,
+          connection: catalogConnectionKey(row._id),
+        })
 
-          return policy && policy.mode !== 'none' ? row : null
-        }),
+        return policy && policy.mode !== 'none' ? row : null
+      }),
     )
 
     return open.filter((row) => row !== null)
@@ -158,29 +164,21 @@ export function createCatalogActions(
     return parsed.data
   }
 
-  async function activeAccount(connection: ComposioConnection) {
-    const account = await request<{
-      status?: string
-      user_id?: string
-      toolkit?: { slug?: string }
-      auth_config?: { id?: string }
-    }>('GET', `/connected_accounts/${encodeURIComponent(connection.composioAccountId)}`)
-
-    return (
-      account.status === 'ACTIVE' &&
-      account.user_id === connection.composioUserId &&
-      account.toolkit?.slug === connection.toolkit &&
-      account.auth_config?.id === connection.authConfigId
-    )
-  }
-
   async function execute(
     bot: CatalogBot,
     args: { connection: string; action: string; arguments: Record<string, unknown> },
   ) {
     await rateLimit(bot)
     const connection = await reachable(bot, args.connection)
-    const action = await tool(args.action)
+    const project = trustedProject(connection)
+    const restricted = project && projectAction(project, args.action, args.arguments)
+    const action: CatalogTool = restricted
+      ? {
+          slug: restricted.slug,
+          version: restricted.version,
+          toolkit: { slug: connection.toolkit },
+        }
+      : await tool(args.action)
 
     if (action.toolkit.slug !== connection.toolkit) {
       throw new AppError(
@@ -196,7 +194,12 @@ export function createCatalogActions(
         'Actions without an account do not run here',
       )
     }
-    if (connection.status !== 'active' || !(await activeAccount(connection))) {
+    if (
+      connection.status !== 'active' ||
+      !(project
+        ? await verifyProjectAccount(request, connection, project)
+        : await activeComposioAccount(request, connection))
+    ) {
       await composioConnections().updateOne(
         { _id: connection._id, composioAccountId: connection.composioAccountId },
         { $set: { status: 'needs_reconnect', updatedAt: new Date() } },
@@ -207,7 +210,10 @@ export function createCatalogActions(
         'This connection must be reconnected by its owner',
       )
     }
-    const classified: ClassifiedAction = { effects: classifyTool(action.tags), verified: true }
+    const classified: ClassifiedAction = {
+      effects: restricted ? ['read'] : classifyTool(action.tags),
+      verified: true,
+    }
 
     const entry = await actionLog().insertOne({
       teamId: bot.teamId,
@@ -235,6 +241,7 @@ export function createCatalogActions(
         userId: bot.ownerUserId,
         composioAccountId: connection.composioAccountId,
         status: 'active',
+        ...(restricted ? { 'projectBinding.revision': connection.projectBinding?.revision } : {}),
       })
 
       if (!current) {
@@ -251,16 +258,18 @@ export function createCatalogActions(
         async () => {
           // Until Composio answers, whether the action ran is unknown.
           outcome = 'started'
-          const result = await request<{ successful?: boolean; data?: unknown; error?: unknown }>(
-            'POST',
-            `/tools/execute/${encodeURIComponent(action.slug)}`,
-            {
-              connected_account_id: connection.composioAccountId,
-              user_id: connection.composioUserId,
-              arguments: args.arguments,
-              ...(action.version ? { version: action.version } : {}),
-            },
-          )
+          const result = restricted
+            ? await executeProjectAction(request, connection, restricted)
+            : await request<{ successful?: boolean; data?: unknown; error?: unknown }>(
+                'POST',
+                `/tools/execute/${encodeURIComponent(action.slug)}`,
+                {
+                  connected_account_id: connection.composioAccountId,
+                  user_id: connection.composioUserId,
+                  arguments: args.arguments,
+                  ...(action.version ? { version: action.version } : {}),
+                },
+              )
 
           // A cut or malformed answer does not say whether the action ran.
           if (typeof result.successful !== 'boolean') {

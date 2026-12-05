@@ -22,6 +22,7 @@ const requireCatalogSession = createMiddleware<{ Variables: AuthVariables }>(asy
 export function createComposioCatalogRoutes(
   flags: {
     mexericaComposioCatalog: boolean
+    mexericaComposioProjectConnectors?: boolean
     mexericaComposioPersonalKeyConfigs?: PersonalKeyConfigs
     composio: { apiKey?: string }
   } = config.byos,
@@ -46,6 +47,9 @@ export function createComposioCatalogRoutes(
         ? {
             composioCatalog: true,
             ...(connections ? { composioConnections: true } : {}),
+            ...(connections && flags.mexericaComposioProjectConnectors
+              ? { composioProjectConnectors: true }
+              : {}),
             ...(personalKey.length ? { composioHostedPersonalKey: personalKey } : {}),
           }
         : {},

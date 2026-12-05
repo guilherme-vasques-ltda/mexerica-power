@@ -15,7 +15,7 @@ import { personalCredentials } from '@/models'
 import { catalogConnectionKey } from './composio-action-parts'
 import { namedViews } from './composio-connection-routes'
 import { composioConnections } from './composio-connections'
-import { waitsForRestrictedDispatch } from './composio-personal-key'
+import { canDispatchCatalogConnection } from './composio-project-tools'
 import {
   applicableEffects,
   connectionPolicyWrite,
@@ -73,7 +73,12 @@ export async function managedConnections(
         await composioConnections()
           .find({ userId, teamId })
           .sort({ createdAt: 1, _id: 1 })
-          .toArray(),
+          .toArray()
+          .then((rows) =>
+            rows.filter((row) =>
+              canDispatchCatalogConnection(row, config.byos.mexericaComposioProjectConnectors),
+            ),
+          ),
         config.byos.mexericaConnectionNames,
       )
     : []
@@ -97,17 +102,15 @@ export async function managedConnections(
       account: doc.login || null,
       reach: doc.composioAccountId ? 'dispatch' : 'handout',
     })),
-    ...catalog
-      .filter((row) => !waitsForRestrictedDispatch(row.toolkit))
-      .map((row): ManagedConnection => ({
-        connection: catalogConnectionKey(row.id),
-        source: 'composio',
-        service: row.toolkit,
-        name: row.displayName,
-        account: row.identity,
-        reach: 'dispatch',
-        classified: true,
-      })),
+    ...catalog.map((row): ManagedConnection => ({
+      connection: catalogConnectionKey(row.id),
+      source: 'composio',
+      service: row.toolkit,
+      name: row.displayName,
+      account: row.identity,
+      reach: 'dispatch',
+      classified: true,
+    })),
     ...servers.map((server): ManagedConnection => ({
       connection: `mcp:${server._id.toHexString()}`,
       source: 'mcp',

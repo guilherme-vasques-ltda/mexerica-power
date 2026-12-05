@@ -30,16 +30,31 @@ function harness(configs: PersonalKeyConfigs = {}) {
   const calls: { method: string; path: string; body: unknown }[] = []
   let scheme = 'API_KEY'
   let accountConfig = 'ac_posthog'
+  let accountOwner = owner
+  let accountAlias: unknown
   let returnError = false
+  let nullAccount = false
+  let onAccountRead: (() => Promise<unknown>) | undefined
   let linkStatus = 200
   let masking: unknown = true
   let deleted = false
+  let accountsForReconciliation: unknown[] = []
+  let nextPage: unknown[] | undefined
+  let unexpectedLink: object | undefined
   const request = <T>(method: string, path: string, body?: unknown): Promise<T> => {
     calls.push({ method, path, body })
     if (method === 'GET' && path === '/org/project/config') {
       return masking instanceof Error
         ? Promise.reject(masking)
         : Promise.resolve({ mask_secret_keys_in_connected_account: masking } as T)
+    }
+    if (method === 'GET' && path.startsWith('/connected_accounts?')) {
+      const cursor = new URLSearchParams(path.split('?')[1]).get('cursor')
+
+      return Promise.resolve({
+        items: cursor ? nextPage : accountsForReconciliation,
+        next_cursor: !cursor && nextPage ? 'fixture-next' : null,
+      } as T)
     }
     if (path.startsWith('/auth_configs/')) {
       const id = path.slice('/auth_configs/'.length)
@@ -53,11 +68,13 @@ function harness(configs: PersonalKeyConfigs = {}) {
       } as T)
     }
     if (method === 'POST' && path === '/connected_accounts/link') {
+      accountAlias = (body as { alias?: unknown }).alias
       if (linkStatus !== 200) {
         return Promise.reject(
           new AppError(502, 'composio_request_failed', marker, { upstreamStatus: linkStatus }),
         )
       }
+      if (unexpectedLink) return Promise.resolve(unexpectedLink as T)
 
       return Promise.resolve({
         connected_account_id: 'ca_fixture',
@@ -75,18 +92,24 @@ function harness(configs: PersonalKeyConfigs = {}) {
     if (returnError) {
       return Promise.reject(new AppError(400, 'composio_request_failed', marker))
     }
+    if (nullAccount) return Promise.resolve(null as T)
 
-    return Promise.resolve({
+    const account = {
+      id: 'ca_fixture',
+      alias: accountAlias,
       status: 'ACTIVE',
-      user_id: `${team}:${owner}`,
+      user_id: `${team}:${accountOwner}`,
       toolkit: { slug: accountConfig.slice(3) },
       auth_config: { id: accountConfig },
       state: { val: { displayName: marker, api_key: 'sk-f...' } },
-    } as T)
+    } as T
+
+    return onAccountRead ? onAccountRead().then(() => account) : Promise.resolve(account)
   }
   const store = createComposioConnectionStore({
     request,
     personalKeyConfigs: configs,
+    authConfigId: (slug) => Promise.resolve(`ac_${slug}`),
     catalog: {
       findService: (slug) =>
         Promise.resolve({
@@ -94,11 +117,14 @@ function harness(configs: PersonalKeyConfigs = {}) {
           name: slug,
           description: '',
           logoUrl: null,
-          authState: 'personal_key',
+          authState: slug === 'sentry' ? 'composio_managed' : 'personal_key',
         }),
     },
   })
-  const routes = createComposioConnectionRoutes(flags, store)
+  const routes = createComposioConnectionRoutes(
+    { ...flags, mexericaComposioProjectConnectors: true },
+    store,
+  )
   const app = (user = owner, token: 'session' | 'none' = 'session') => {
     const server = new Hono<{ Variables: TeamAuthVariables }>()
 
@@ -119,20 +145,40 @@ function harness(configs: PersonalKeyConfigs = {}) {
     app,
     calls,
     request,
+    sweep: store.sweep,
     setScheme: (value: string) => {
       scheme = value
     },
     setAccountConfig: (value: string) => {
       accountConfig = value
     },
+    setAccountOwner: (value: string) => {
+      accountOwner = value
+    },
     failAccountRead: () => {
       returnError = true
+    },
+    restoreAccountRead: () => {
+      returnError = false
+    },
+    setNullAccount: () => {
+      nullAccount = true
+    },
+    onAccountRead: (callback: () => Promise<unknown>) => {
+      onAccountRead = callback
     },
     failLink: (status: number) => {
       linkStatus = status
     },
+    setUnexpectedLink: (value: object) => {
+      unexpectedLink = value
+    },
     setMasking: (value: unknown) => {
       masking = value
+    },
+    setAccountsForReconciliation: (rows: unknown[], subsequent?: unknown[]) => {
+      accountsForReconciliation = rows
+      nextPage = subsequent
     },
     wasDeleted: () => deleted,
   }
@@ -258,11 +304,74 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Composio hosted personal key', (
 
     expect(failed.status).toBe(503)
     expect(await failed.text()).not.toContain(marker)
+    h.restoreAccountRead()
     delete configs.posthog
     expect((await h.app().request('/connections/complete', body)).status).toBe(409)
     expect(h.wasDeleted()).toBe(true)
     expect(await pendingConnections().countDocuments({ teamId: team })).toBe(0)
     expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('refuses another account on completion and never deletes it', async () => {
+    const h = harness({ posthog: 'ac_posthog' })
+    const body = post(await begin(h))
+
+    h.setAccountOwner(other)
+    expect((await h.app().request('/connections/complete', body)).status).toBe(400)
+    expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+    expect(await pendingConnections().countDocuments({ teamId: team })).toBe(1)
+    expect(h.wasDeleted()).toBe(false)
+  })
+
+  test('does not revoke an adopted account even when an invalid link returns its ID', async () => {
+    const h = harness({ posthog: 'ac_posthog' })
+
+    expect((await h.app().request('/connections/complete', post(await begin(h)))).status).toBe(200)
+    h.setUnexpectedLink({
+      connected_account_id: 'ca_fixture',
+      redirect_url: 'https://example.test/invalid',
+    })
+    const refused = await h
+      .app()
+      .request('/connections/start-personal-key', post({ toolkit: 'posthog' }))
+
+    expect(refused.status).toBe(503)
+    expect(h.wasDeleted()).toBe(false)
+    expect(await composioConnections().countDocuments({ teamId: team })).toBe(1)
+  })
+
+  test('a null account or legacy reservation without alias is not proof of absence', async () => {
+    const h = harness({ posthog: 'ac_posthog' })
+    const { state } = await begin(h)
+
+    h.setNullAccount()
+    await pendingConnections().updateOne({ _id: state }, { $set: { expiresAt: new Date(0) } })
+    await h.sweep()
+    expect(await pendingConnections().findOne({ _id: state })).not.toBeNull()
+    const before = h.calls.length
+
+    await pendingConnections().updateOne(
+      { _id: state },
+      { $unset: { personalKeyAlias: '' }, $set: { nextAttemptAt: new Date(0) } },
+    )
+    await h.sweep()
+    expect(await pendingConnections().findOne({ _id: state })).not.toBeNull()
+    expect(h.calls).toHaveLength(before)
+    expect(h.wasDeleted()).toBe(false)
+  })
+
+  test('a stale sweeper cannot clear a newer claim or revoke the account', async () => {
+    const h = harness({ posthog: 'ac_posthog' })
+    const { state } = await begin(h)
+    const newerClaim = new Date(Date.now() + 300_001)
+
+    h.onAccountRead(() =>
+      pendingConnections().updateOne({ _id: state }, { $set: { revokingAt: newerClaim } }),
+    )
+    await pendingConnections().updateOne({ _id: state }, { $set: { expiresAt: new Date(0) } })
+    await h.sweep()
+    expect((await pendingConnections().findOne({ _id: state }))?.revokingAt).toEqual(newerClaim)
+    expect(h.wasDeleted()).toBe(false)
   })
 
   test('the old callback and completion filters cannot claim a hosted key attempt', async () => {
@@ -325,4 +434,85 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('Composio hosted personal key', (
       '/connected_accounts/ca_fixture',
     ])
   })
+
+  test('retains an ambiguous attempt until its exact account can be safely revoked', async () => {
+    const h = harness({ posthog: 'ac_posthog' })
+
+    h.failLink(503)
+    expect(
+      (await h.app().request('/connections/start-personal-key', post({ toolkit: 'posthog' })))
+        .status,
+    ).toBe(503)
+    const pending = (await pendingConnections().findOne({ teamId: team }))!
+    const link = h.calls.find(({ path }) => path === '/connected_accounts/link')
+
+    expect(link?.body).toMatchObject({ alias: pending.personalKeyAlias })
+    const retriable = () =>
+      pendingConnections().updateOne(
+        { _id: pending._id },
+        { $set: { expiresAt: new Date(0), nextAttemptAt: new Date(0) } },
+      )
+    const account = {
+      id: 'ca_fixture',
+      user_id: `${team}:${owner}`,
+      toolkit: { slug: 'posthog' },
+      auth_config: { id: 'ac_posthog' },
+    }
+
+    for (const row of [
+      { ...account, alias: 'other-attempt' },
+      { ...account, alias: pending.personalKeyAlias, user_id: `${team}:${other}` },
+    ]) {
+      h.setAccountsForReconciliation([row])
+      await retriable()
+      await h.sweep()
+      expect(await pendingConnections().countDocuments({ teamId: team })).toBe(1)
+      expect(h.wasDeleted()).toBe(false)
+    }
+    const exact = { ...account, alias: pending.personalKeyAlias }
+
+    h.setAccountsForReconciliation([exact], [exact])
+    await retriable()
+    await h.sweep()
+    expect(h.wasDeleted()).toBe(false)
+    h.setAccountsForReconciliation([], [exact])
+    await retriable()
+    await h.sweep()
+    expect(h.wasDeleted()).toBe(true)
+    expect(await pendingConnections().countDocuments({ teamId: team })).toBe(0)
+  })
+
+  test('retains an ambiguous project OAuth start with a unique remote alias', async () => {
+    const h = harness()
+    const body = post({ toolkit: 'sentry' })
+
+    h.failLink(503)
+    expect((await h.app().request('/connections/start', body)).status).toBe(409)
+    expect((await h.app().request('/connections/start-project', body)).status).toBe(503)
+    const pending = await pendingConnections().findOne({ teamId: team })
+
+    expect(pending).toMatchObject({ toolkit: 'sentry', projectCandidate: true })
+    expect(pending?.personalKeyAlias).toMatch(/^mx-[a-f0-9]{32}$/u)
+    expect(h.calls.find(({ path }) => path === '/connected_accounts/link')?.body).toMatchObject({
+      alias: pending?.personalKeyAlias,
+    })
+  })
+
+  test.each([{}, { connected_account_id: 'invalid-id' }])(
+    'retains missing or invalid provider IDs without attempting DELETE',
+    async (providerReply) => {
+      const h = harness({ posthog: 'ac_posthog' })
+
+      h.setUnexpectedLink(providerReply)
+      const response = await h
+        .app()
+        .request('/connections/start-personal-key', post({ toolkit: 'posthog' }))
+      const pending = await pendingConnections().findOne({ teamId: team })
+
+      expect(response.status).toBe(503)
+      expect(pending?.composioAccountId).toBe('')
+      expect(pending?.personalKeyAlias).toBeString()
+      expect(h.calls.some(({ method }) => method === 'DELETE')).toBe(false)
+    },
+  )
 })
