@@ -1,3 +1,5 @@
+import { domainToASCII } from 'node:url'
+
 import { AppError } from '@/lib/errors'
 
 import disposable from './disposable-email-domains.json' with { type: 'json' }
@@ -9,7 +11,8 @@ const DISPOSABLE_DOMAINS = new Set<string>([...disposable.domains, ...EXTRA_DISP
 
 /** True when the domain, or any parent domain of it, is a temporary-mail service. */
 export function isMexericaDisposableEmailDomain(domain: string): boolean {
-  const labels = domain.trim().toLowerCase().replace(/\.$/, '').split('.')
+  const name = domain.trim().toLowerCase().replace(/\.$/, '')
+  const labels = (domainToASCII(name) || name).split('.')
 
   for (let i = 0; i < labels.length - 1; i += 1) {
     if (DISPOSABLE_DOMAINS.has(labels.slice(i).join('.'))) return true

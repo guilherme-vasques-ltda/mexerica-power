@@ -42,6 +42,11 @@ describe('disposable email domains', () => {
     expect(isMexericaDisposableEmail('sem-arroba')).toBe(false)
   })
 
+  test('recognizes an internationalized domain written in Unicode', () => {
+    expect(isMexericaDisposableEmail('ana@yahóo.com')).toBe(true)
+    expect(isMexericaDisposableEmail('ana@xn--yaho-sqa.com')).toBe(true)
+  })
+
   test('the refusal carries a stable code the apps translate', () => {
     expect(() => assertEmailNotDisposable(DISPOSABLE)).toThrow(expect.objectContaining(REFUSED))
     expect(() => assertEmailNotDisposable('ana@gmail.com')).not.toThrow()
@@ -51,6 +56,14 @@ describe('disposable email domains', () => {
 describe('temporary email on every way in', () => {
   test('email sign-up and sign-in are refused before anything is stored', async () => {
     await expect(signInWithVerifiedEmail(DISPOSABLE)).rejects.toMatchObject(REFUSED)
+  })
+
+  test('a session is never issued for a temporary address, even an old account', async () => {
+    const { issueSession } = await import('@/lib/identity/start-session')
+
+    await expect(issueSession({} as never, { email: DISPOSABLE } as never)).rejects.toMatchObject(
+      REFUSED,
+    )
   })
 
   test('password sign-in is refused', async () => {
