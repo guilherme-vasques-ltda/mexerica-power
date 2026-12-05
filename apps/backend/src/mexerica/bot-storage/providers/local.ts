@@ -1,7 +1,7 @@
-import { createHash, randomUUID } from 'node:crypto'
+import { createHash } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
 import { mkdir, rename, rm, stat } from 'node:fs/promises'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 
@@ -26,7 +26,7 @@ export class LocalDiskProvider implements BotStorageProvider {
   async write(key: string, body: ReadableStream<Uint8Array>, size: number) {
     const target = this.path(key)
     const folder = join(target, '..')
-    const partial = join(folder, `.${randomUUID()}.partial`)
+    const partial = this.partial(target)
     const hash = createHash('sha256')
     let received = 0
 
@@ -40,7 +40,7 @@ export class LocalDiskProvider implements BotStorageProvider {
     })
 
     try {
-      await pipeline(counted, createWriteStream(partial, { flags: 'wx', mode: 0o600 }))
+      await pipeline(counted, createWriteStream(partial, { flags: 'w', mode: 0o600 }))
       if (received !== size) throw new StorageSizeError()
       await rename(partial, target)
     } catch (error) {
@@ -60,7 +60,15 @@ export class LocalDiskProvider implements BotStorageProvider {
     return { body: Bun.file(path).stream(), size: info.size }
   }
 
+  /** Bytes still on their way in, named after the file so a writer that died leaves them findable. */
+  private partial(target: string): string {
+    return join(target, '..', `.${basename(target)}.partial`)
+  }
+
   async remove(key: string) {
-    await rm(this.path(key), { force: true })
+    const target = this.path(key)
+
+    await rm(target, { force: true })
+    await rm(this.partial(target), { force: true })
   }
 }

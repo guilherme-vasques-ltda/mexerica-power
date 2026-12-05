@@ -226,12 +226,12 @@ export async function receiveFile(
   if (!claimed)
     throw new BotStorageError(409, 'storage_upload_used', 'This upload link was already used')
   const space = await storageSpaces().findOne({ _id: claimed.spaceId })
-  const stop = keepAlive(fileId, () => now(ctx), ctx.uploadBeatMs)
+  const alive = keepAlive(fileId, () => now(ctx), ctx.uploadBeatMs)
 
   try {
     if (!space) throw new BotStorageError(404, 'not_found', 'File not found')
     const provider = await providerFor(ctx, claimed.location)
-    const { sha256 } = await provider.write(claimed.objectKey, body, claimed.size)
+    const { sha256 } = await provider.write(claimed.objectKey, alive.guard(body), claimed.size)
     const ready = await finishUpload(fileId, sha256, now(ctx))
 
     if (!ready) {
@@ -253,7 +253,7 @@ export async function receiveFile(
       )
     throw error
   } finally {
-    stop()
+    alive.stop()
   }
 }
 

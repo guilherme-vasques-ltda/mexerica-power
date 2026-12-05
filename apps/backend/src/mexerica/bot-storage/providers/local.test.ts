@@ -40,6 +40,27 @@ test('keeps nothing when the body is longer or shorter than declared', async () 
   expect(await readdir(join(root, 'mexerica/v1/team/bot/space'))).toEqual([])
 })
 
+test('removing a file also removes the bytes a writer that died left on their way in', async () => {
+  let entered = () => {}
+  const writing = new Promise<void>((resolve) => {
+    entered = resolve
+  })
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      controller.enqueue(new TextEncoder().encode('meio'))
+      entered()
+    },
+  })
+  const crashed = 'mexerica/v1/team/bot/space/caiu'
+
+  void disk.write(crashed, body, 10).catch(() => {})
+  await writing
+  await Bun.sleep(20)
+  expect(await readdir(join(root, 'mexerica/v1/team/bot/space'))).toContain('.caiu.partial')
+  await disk.remove(crashed)
+  expect(await readdir(join(root, 'mexerica/v1/team/bot/space'))).not.toContain('.caiu.partial')
+})
+
 test('refuses any key that is not made of ids', async () => {
   for (const bad of ['../x', 'mexerica/v1/a/b/c/../d', 'mexerica/v1/a/b/c', '/etc/passwd'])
     await expect(disk.write(bad, stream('x'), 1)).rejects.toThrow('invalid storage key')

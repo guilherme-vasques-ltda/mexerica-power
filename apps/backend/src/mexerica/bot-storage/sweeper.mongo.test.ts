@@ -603,7 +603,12 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
   })
 
   test('an upload whose writer still runs is not dropped, however long it takes', async () => {
-    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const space = await ensureSpace({
+      teamId: TEAM,
+      kind: 'group',
+      ref: `demorado-${crypto.randomUUID()}`,
+      payerUserId: OWNER,
+    })
     const disk = new LocalDiskProvider(root)
     let open = () => {}
     let entered = () => {}
@@ -640,6 +645,42 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('uploading')
     open()
     expect((await upload).state).toBe('ready')
+  })
+
+  test('an upload that can no longer say it is alive stops before its bytes are published', async () => {
+    const space = await ensureSpace({
+      teamId: TEAM,
+      kind: 'group',
+      ref: `perdido-${crypto.randomUUID()}`,
+      payerUserId: OWNER,
+    })
+    const file = await createPendingFile(deps().context, space!, {
+      folder: 'gerados',
+      name: 'perdido.txt',
+      size: 8,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+    let send = (_: Uint8Array) => {}
+    const body = new ReadableStream<Uint8Array>({
+      start(controller) {
+        send = (chunk) => controller.enqueue(chunk)
+      },
+    })
+    const failed = receiveFile({ ...deps().context, uploadBeatMs: 10 }, file._id, body).then(
+      () => null,
+      (error: unknown) => error,
+    )
+
+    send(new TextEncoder().encode('perd'))
+    await Bun.sleep(30)
+    // The clean-up took the record while this writer could not reach it.
+    await storageFiles().updateOne({ _id: file._id }, { $set: { state: 'discarding' } })
+    await Bun.sleep(60)
+    expect(await failed).toBeInstanceOf(Error)
+    expect(await new LocalDiskProvider(root).read(file.objectKey)).toBeNull()
+    await storageFiles().deleteOne({ _id: file._id })
   })
 
   test('a copy that fails or finds no room keeps no room held and stops no other batch', async () => {
