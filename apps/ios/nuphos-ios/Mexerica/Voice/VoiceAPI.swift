@@ -59,9 +59,27 @@ enum VoiceAPI {
         _ = try await checked("DELETE", "mexerica-voice/keys/\(provider)", token: token, expect: 204)
     }
 
+    /// The models and voices each provider offers to read aloud, and the one the person picked.
+    static func speechVoices(token: String) async throws -> [String: SpeechVoiceOffer] {
+        guard let offers = SpeechVoices.parse(try await checked("GET", "mexerica-voice/speech/voices", token: token, expect: 200)) else {
+            throw NuphosAPI.Failure.invalidResponse
+        }
+        return offers
+    }
+
+    static func saveSpeechVoice(_ choice: SpeechChoice, provider: String, token: String) async throws -> SpeechChoice {
+        let body = try JSONSerialization.data(withJSONObject: choice.json)
+        let answer = try await checked("PUT", "mexerica-voice/speech/voices/\(provider)", token: token, body: body, expect: 200)
+        guard let chosen = SpeechVoices.parseChoice(answer) else { throw NuphosAPI.Failure.invalidResponse }
+        return chosen
+    }
+
     /// The audio of `text` in the provider's voice, made with the person's own key. Kept in memory only.
-    static func speech(text: String, provider: String, token: String) async throws -> Data {
-        let body = try JSONSerialization.data(withJSONObject: ["provider": provider, "text": text])
+    /// With a `choice`, reads in that model and voice without saving it, as the preview does.
+    static func speech(text: String, provider: String, token: String, choice: SpeechChoice? = nil) async throws -> Data {
+        var fields: [String: Any] = ["provider": provider, "text": text]
+        if let choice { fields.merge(choice.json) { _, new in new } }
+        let body = try JSONSerialization.data(withJSONObject: fields)
         return try await checked("POST", "mexerica-voice/speech", token: token, body: body, timeout: 90, audio: true)
     }
 

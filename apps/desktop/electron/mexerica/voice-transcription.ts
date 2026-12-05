@@ -1,10 +1,10 @@
 import {
-  parseTranscript,
   readJsonUpTo,
   unknownVoiceFailure,
   VOICE_OFFLINE,
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
+import { parseTranscript } from '../../src/mexerica/voice/transcript.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { AccountChangedError } from '../auth-session.ts'
 import { accountOf } from '../main/account-leave-core.ts'

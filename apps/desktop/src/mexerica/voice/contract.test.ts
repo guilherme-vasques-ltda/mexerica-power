@@ -8,7 +8,6 @@ import {
   offerForOrigin,
   parseVoiceCapabilities,
   parseVoiceKey,
-  parseTranscript,
   parseVoiceKeys,
   readJsonUpTo,
   readUpTo,
@@ -20,6 +19,7 @@ import {
   VoiceAnswerTooLarge,
   voiceOriginIsSafe,
 } from './contract.ts'
+import { parseTranscript } from './transcript.ts'
 
 const offer = {
   version: 1,
@@ -28,11 +28,26 @@ const offer = {
   realtime: [],
   tts: [],
   stt: [],
+  speechVoices: [],
   limits: { maxCallSeconds: 1800, silenceSeconds: 60 },
 }
 
 test('reads the version 1 offer of a server with voice on', () => {
   assert.deepEqual(parseVoiceCapabilities({ voice: offer }), offer)
+})
+
+test('the read-aloud voice choice is offered only where the server says, never on an older one', () => {
+  const { speechVoices: _, ...older } = offer
+
+  assert.deepEqual(parseVoiceCapabilities({ voice: older })?.speechVoices, [])
+  assert.deepEqual(
+    parseVoiceCapabilities({ voice: { ...offer, speechVoices: ['xai', 'elevenlabs'] } })
+      ?.speechVoices,
+    ['xai'],
+  )
+  assert.throws(() =>
+    capabilitiesFromResponse(200, JSON.stringify({ voice: { ...offer, speechVoices: 'xai' } })),
+  )
 })
 
 test('a server with voice off or without voice leaves it hidden', () => {
@@ -149,7 +164,14 @@ test('voice keys and text go only to an HTTPS server or to this computer', () =>
 
 test('on a plain HTTP server the offer only says why voice is off, with nothing to use', () => {
   const full = parseVoiceCapabilities({
-    voice: { ...offer, call: ['speech'], keys: ['openai'], tts: ['openai'], stt: ['openai'] },
+    voice: {
+      ...offer,
+      call: ['speech'],
+      keys: ['openai'],
+      tts: ['openai'],
+      stt: ['openai'],
+      speechVoices: ['openai'],
+    },
   })
 
   assert.deepEqual(offerForOrigin('https://api.example.test', full), full)

@@ -76,6 +76,7 @@ test('the version 1 offer carries the limits and only the parts that are on', as
       realtime: [],
       tts: [],
       stt: [],
+      speechVoices: [],
       limits: { maxCallSeconds: 1800, silenceSeconds: 60 },
     },
   })
@@ -88,6 +89,7 @@ test('a part switch announces only what this build implements', () => {
     realtime: ['openai'] as const,
     tts: ['openai', 'google'] as const,
     stt: ['xai'] as const,
+    speechVoices: VOICE_PROVIDERS,
   }
 
   expect(voiceCapabilities(on, implemented)).toMatchObject({
@@ -96,6 +98,7 @@ test('a part switch announces only what this build implements', () => {
     realtime: [],
     tts: [],
     stt: [],
+    speechVoices: [],
   })
   expect(
     voiceCapabilities({ ...on, realtime: true, tts: true, stt: true }, implemented),
@@ -103,6 +106,7 @@ test('a part switch announces only what this build implements', () => {
     call: ['speech', 'realtime'],
     realtime: ['openai'],
     tts: ['openai', 'google'],
+    speechVoices: ['openai', 'google'],
     stt: ['xai'],
   })
 })

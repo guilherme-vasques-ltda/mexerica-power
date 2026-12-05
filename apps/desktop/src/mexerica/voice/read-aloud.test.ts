@@ -19,6 +19,7 @@ const voice: VoiceCapabilities = {
   realtime: [],
   tts: ['openai', 'google'],
   stt: [],
+  speechVoices: [],
   limits: { maxCallSeconds: 1800, silenceSeconds: 60 },
 }
 const key = (provider: VoiceKey['provider'], status: VoiceKey['status'] = 'ok'): VoiceKey => ({
@@ -120,6 +121,7 @@ class FakeAudio {
 
 function fakeWindow() {
   const asked: string[] = []
+  const choices: unknown[] = []
   const stopped: string[] = []
   const pending: { resolve: (value: unknown) => void; reject: (error: Error) => void }[] = []
   const audio = { type: 'audio/mpeg', audio: new Uint8Array(1) }
@@ -128,8 +130,9 @@ function fakeWindow() {
     Audio: FakeAudio,
     window: {
       api: {
-        mexericaSpeak: (request: string) => {
+        mexericaSpeak: (request: string, _provider: string, _text: string, choice?: unknown) => {
           asked.push(request)
+          choices.push(choice)
 
           return new Promise((resolve, reject) => pending.push({ resolve, reject }))
         },
@@ -147,7 +150,7 @@ function fakeWindow() {
   URL.createObjectURL = () => 'blob:voice'
   URL.revokeObjectURL = () => undefined
 
-  return { asked, stopped, answer: () => pending.at(-1)?.resolve(audio) }
+  return { asked, choices, stopped, answer: () => pending.at(-1)?.resolve(audio) }
 }
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
@@ -166,6 +169,21 @@ test('a pause from outside ends the reading and never asks for the next part', a
   lastAudio?.pause()
   await reading
   assert.equal(fake.asked.length, 1)
+})
+
+test('a preview reads with the choice it shows, and a reply with the saved one', async () => {
+  const fake = fakeWindow()
+  const preview = readAloud('preview', 'Oi', 'xai', { model: null, voice: 'leo' })
+
+  await tick()
+  stopReading()
+  await preview
+  const reply = readAloud('reply', 'Oi', 'xai')
+
+  await tick()
+  stopReading()
+  await reply
+  assert.deepEqual(fake.choices, [{ model: null, voice: 'leo' }, undefined])
 })
 
 test('stop while the audio is being made cancels that request', async () => {

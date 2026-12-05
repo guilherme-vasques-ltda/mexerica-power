@@ -1,6 +1,7 @@
 import { locale } from '../../i18n/index.ts'
 
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
+import type { SpeechChoice } from './speech-voices'
 
 /** Who reads replies aloud on this computer: its own voice, or a provider with the person's key. */
 export type ReadAloudVoice = 'device' | VoiceProvider
@@ -149,8 +150,16 @@ export function stopReading() {
   changed()
 }
 
-/** Reads text aloud, stopping whatever was being read. Resolves when it ends or is stopped. */
-export async function readAloud(id: string, text: string, voice: ReadAloudVoice): Promise<void> {
+/**
+ * Reads text aloud, stopping whatever was being read. Resolves when it ends or is stopped. A
+ * choice reads with that model and voice instead of the saved one, as the preview does.
+ */
+export async function readAloud(
+  id: string,
+  text: string,
+  voice: ReadAloudVoice,
+  choice?: SpeechChoice,
+): Promise<void> {
   const speakable = speakableText(text)
 
   // Nothing to hear leaves whatever is playing alone.
@@ -208,7 +217,7 @@ export async function readAloud(id: string, text: string, voice: ReadAloudVoice)
       let spoken: Awaited<ReturnType<typeof window.api.mexericaSpeak>>
 
       try {
-        spoken = await window.api.mexericaSpeak(request, voice, chunk)
+        spoken = await window.api.mexericaSpeak(request, voice, chunk, choice)
       } catch (error) {
         if (state.stopped) return
         throw error
