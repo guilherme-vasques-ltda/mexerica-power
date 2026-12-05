@@ -13,7 +13,7 @@ type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
     atlasCatalogCapabilities: () => ipcRenderer.invoke('atlas:catalogCapabilities'),
-    atlasCatalogServices: (query: { q?: string; cursor?: string }) =>
+    atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string }) =>
       ipcRenderer.invoke('atlas:catalogServices', query),
     atlasCatalogConnections: (teamId: string) =>
       ipcRenderer.invoke('atlas:catalogConnections', teamId),
@@ -21,6 +21,10 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:startCatalogConnection', teamId, toolkit, again),
     atlasConnectCatalogInWindow: (teamId: string, toolkit: string) =>
       ipcRenderer.invoke('atlas:connectCatalogInWindow', teamId, toolkit),
+    atlasStartCatalogKeyConnection: (teamId: string, toolkit: string, again?: string) =>
+      ipcRenderer.invoke('atlas:startCatalogKeyConnection', teamId, toolkit, again),
+    atlasRequestCatalogSetup: (teamId: string, toolkit: string) =>
+      ipcRenderer.invoke('atlas:requestCatalogSetup', teamId, toolkit),
     atlasChatConnectAnswer: (teamId: string, answer: ChatConnectAnswer) =>
       ipcRenderer.invoke('atlas:chatConnectAnswer', teamId, answer),
     atlasBindCatalogProject: (teamId: string, id: string, project: CatalogProject) =>
@@ -64,5 +68,9 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
+    mexericaReactionCapabilities: () => ipcRenderer.invoke('agent:mexericaReactionCapabilities'),
+    mexericaBotReactions: () => ipcRenderer.invoke('agent:mexericaBotReactions'),
+    mexericaSetBotReactions: (on: boolean) =>
+      ipcRenderer.invoke('agent:mexericaSetBotReactions', on),
   }
 }

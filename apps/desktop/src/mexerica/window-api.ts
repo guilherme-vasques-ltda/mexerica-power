@@ -13,15 +13,18 @@ import type {
   NamedConnection,
 } from './connection-names'
 import type { QueueCapabilities } from './queue/contract'
+import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = {
   atlasCatalogCapabilities(): Promise<CatalogCapabilities>
-  atlasCatalogServices(query: { q?: string; cursor?: string }): Promise<CatalogPage>
+  atlasCatalogServices(query: { q?: string; cursor?: string; team?: string }): Promise<CatalogPage>
   atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>
   atlasStartCatalogConnection(teamId: string, toolkit: string, again?: string): Promise<void>
   atlasConnectCatalogInWindow(teamId: string, toolkit: string): Promise<CatalogConnectionResult>
+  atlasStartCatalogKeyConnection(teamId: string, toolkit: string, again?: string): Promise<void>
+  atlasRequestCatalogSetup(teamId: string, toolkit: string): Promise<void>
   atlasChatConnectAnswer(teamId: string, answer: ChatConnectAnswer): Promise<ChatConnectAnswered>
   atlasBindCatalogProject(teamId: string, id: string, project: CatalogProject): Promise<void>
   atlasCatalogConnectionAsNew(state: string): Promise<CatalogConnectionResult>
@@ -50,4 +53,7 @@ export type MexericaWindowApi = {
     ids: string[],
     teamId?: string,
   ): Promise<{ ok: boolean; ids: string[] }>
+  mexericaReactionCapabilities(): Promise<ReactionCapabilities>
+  mexericaBotReactions(): Promise<BotReactionsPreference>
+  mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
 }
