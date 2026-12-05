@@ -147,7 +147,8 @@ export async function readAloud(text: string, voice: ReadAloudVoice): Promise<vo
           utterance.lang = own.lang
           utterance.onend = () => resolve()
           utterance.onerror = (event) => {
-            if (state.stopped || event.error === 'interrupted' || event.error === 'canceled') resolve()
+            if (state.stopped || event.error === 'interrupted' || event.error === 'canceled')
+              resolve()
             else reject(new Error('speech failed'))
           }
           window.speechSynthesis.speak(utterance)

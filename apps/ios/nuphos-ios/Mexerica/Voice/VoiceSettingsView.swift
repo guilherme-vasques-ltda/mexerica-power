@@ -17,7 +17,8 @@ struct VoiceSettingsLink: View {
 struct VoiceSettingsView: View {
     @Environment(AuthSession.self) private var session
     let voice: VoiceCapabilities
-    @State private var keys: [VoiceKey] = []
+    /// Nil until the saved keys are read, so a failed read never looks like "no key".
+    @State private var keys: [VoiceKey]?
     @State private var drafts: [String: String] = [:]
     @State private var busy = false
     @State private var failure: String?
@@ -33,13 +34,19 @@ struct VoiceSettingsView: View {
             .listRowBackground(Theme.surface)
 
             if !voice.tts.isEmpty {
-                ReadAloudPicker(voice: voice, keys: keys, userID: session.user?.id)
+                ReadAloudPicker(voice: voice, keys: keys ?? [], userID: session.user?.id)
                     .listRowBackground(Theme.surface)
             }
 
             if !voice.keys.isEmpty {
-                ForEach(voice.keys, id: \.self) { provider in
-                    keySection(provider)
+                if let keys {
+                    ForEach(voice.keys, id: \.self) { provider in
+                        keySection(provider, saved: keys.first { $0.provider == provider })
+                    }
+                } else {
+                    Text("Loading your saved keys…")
+                        .foregroundStyle(.secondary)
+                        .listRowBackground(Theme.surface)
                 }
             }
         }
@@ -55,8 +62,7 @@ struct VoiceSettingsView: View {
     }
 
     @ViewBuilder
-    private func keySection(_ provider: String) -> some View {
-        let saved = keys.first { $0.provider == provider }
+    private func keySection(_ provider: String, saved: VoiceKey?) -> some View {
         let name = VoiceKey.names[provider] ?? provider
         Section {
             if let saved {

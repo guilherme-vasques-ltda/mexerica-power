@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_loading">กำลังโหลดคีย์ที่บันทึกไว้…</string>
+    <string name="mexerica_voice_provider_limited">ผู้ให้บริการกำลังจำกัดคำขอ โปรดรอสักครู่แล้วลองอีกครั้ง</string>
+</resources>

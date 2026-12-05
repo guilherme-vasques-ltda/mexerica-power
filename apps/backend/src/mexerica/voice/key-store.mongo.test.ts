@@ -31,6 +31,7 @@ describe.skipIf(!mongoEnabled)('voice keys with MongoDB', () => {
       userId: person,
       provider: 'openai' as const,
       secret,
+      revision: 'r1',
       last4: 'WXYZ',
       status: 'ok' as const,
       checkedAt: at,
@@ -40,11 +41,9 @@ describe.skipIf(!mongoEnabled)('voice keys with MongoDB', () => {
     await store.put(entry)
     await store.put({ ...entry, last4: 'ABCD' })
     expect(await store.list(person)).toEqual([{ ...entry, last4: 'ABCD' }])
-    expect(await store.mark(person, 'openai', secret, 'invalid', at)).toBe(true)
+    expect(await store.mark(person, 'openai', 'r1', 'invalid', at)).toBe(true)
     expect((await store.get(person, 'openai'))?.status).toBe('invalid')
-    expect(
-      await store.mark(person, 'openai', { ...secret, ciphertext: 'replaced' }, 'ok', at),
-    ).toBe(false)
+    expect(await store.mark(person, 'openai', 'r0', 'ok', at)).toBe(false)
     expect((await store.get(person, 'openai'))?.status).toBe('invalid')
     expect(await store.remove(person, 'openai')).toBe(true)
     expect(await store.list(person)).toEqual([])

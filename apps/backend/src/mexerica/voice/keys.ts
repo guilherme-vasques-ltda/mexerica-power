@@ -19,6 +19,8 @@ export type StoredVoiceKey = {
   userId: string
   provider: VoiceProvider
   secret: EncryptedSecret
+  /** Made anew on each save and kept when the key rotation re-seals the secret. */
+  revision: string
   last4: string
   status: VoiceKeyStatus
   checkedAt: Date
@@ -30,10 +32,11 @@ export type VoiceKeyStore = {
   get(userId: string, provider: VoiceProvider): Promise<StoredVoiceKey | null>
   put(entry: StoredVoiceKey): Promise<void>
   /** Records a check of the key that was read; false when it was replaced or removed meanwhile. */
+  /** Records a check of the saved key `revision`; false when another key was saved since. */
   mark(
     userId: string,
     provider: VoiceProvider,
-    secret: EncryptedSecret,
+    revision: string,
     status: VoiceKeyStatus,
     at: Date,
   ): Promise<boolean>

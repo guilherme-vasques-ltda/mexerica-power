@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_loading">Memuat kunci tersimpan Anda…</string>
+    <string name="mexerica_voice_provider_limited">Penyedia sedang membatasi permintaan. Tunggu beberapa menit lalu coba lagi.</string>
+</resources>

@@ -26,14 +26,18 @@ export function VoiceKeys({ userId, providers }: { userId: string; providers: Vo
           'Live calls and provider voices use your own key, billed by the provider to you. The key is checked, then stored encrypted on the server; it is never shown again, and never reaches your Bots or the chat.',
         )}
       </p>
-      {providers.map((provider) => (
-        <VoiceKeyRow
-          key={provider}
-          userId={userId}
-          provider={provider}
-          saved={keys?.find((key) => key.provider === provider)}
-        />
-      ))}
+      {keys === undefined ? (
+        <p className="text-[12px] text-tertiary">{t('Loading your saved keys…')}</p>
+      ) : (
+        providers.map((provider) => (
+          <VoiceKeyRow
+            key={provider}
+            userId={userId}
+            provider={provider}
+            saved={keys.find((key) => key.provider === provider)}
+          />
+        ))
+      )}
     </div>
   )
 }

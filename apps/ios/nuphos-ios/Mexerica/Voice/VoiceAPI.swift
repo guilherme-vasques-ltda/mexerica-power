@@ -10,7 +10,8 @@ enum VoiceAPI {
             case "voice_key_malformed": String(localized: "This does not look like an API key.")
             case "voice_key_checks_limited": String(localized: "Too many key checks. Try again later.")
             case "voice_key_missing": String(localized: "Add a working key for this voice in Settings > Voice.")
-            case "voice_provider_limited", "voice_speech_limited": String(localized: "The voice provider is busy. Try again later.")
+            case "voice_provider_limited": String(localized: "The provider is limiting requests. Wait a few minutes and try again.")
+            case "voice_speech_limited": String(localized: "The voice provider is busy. Try again later.")
             default: String(localized: "Could not reach the voice provider. Try again.")
             }
         }

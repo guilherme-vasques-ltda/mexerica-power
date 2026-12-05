@@ -9,18 +9,42 @@ final class VoiceOffer {
     private(set) var capabilities: VoiceCapabilities?
     /// The person's saved keys, read only when the server takes keys.
     private(set) var keys: [VoiceKey] = []
-    private var loadedFor: String?
+    private var session: String?
+    private var loaded = false
     private var loadedAt = Date.distantPast
+    private var loading: Task<Void, Never>?
 
+    /// One request per sign-in at a time. A reply counts only while its sign-in is still the current one,
+    /// and only a definite answer is kept, so a network error is retried on the next refresh.
     func refresh(token: String?, consent: Bool, force: Bool = false) async {
-        guard let token, consent else { capabilities = nil; keys = []; loadedFor = nil; return }
-        if !force, loadedFor == token, Date().timeIntervalSince(loadedAt) < 300 { return }
-        let offered = try? await VoiceAPI.capabilities(token: token)
+        guard let token, consent else { clear(); return }
+        if session != token { clear(); session = token }
+        if !force, loaded, Date().timeIntervalSince(loadedAt) < 300 { return }
+        if !force, let loading { await loading.value; return }
+        let task = Task { await load(token) }
+        loading = task
+        await task.value
+        if loading == task { loading = nil }
+    }
+
+    private func load(_ token: String) async {
+        let offered: VoiceCapabilities?
+        do { offered = try await VoiceAPI.capabilities(token: token) } catch { return }
+        guard session == token else { return }
         let saved = offered?.keys.isEmpty == false ? (try? await VoiceAPI.keys(token: token)) ?? [] : []
-        loadedFor = token
-        loadedAt = Date()
+        guard session == token else { return }
         capabilities = offered
         keys = saved
+        loaded = true
+        loadedAt = Date()
+    }
+
+    private func clear() {
+        capabilities = nil
+        keys = []
+        session = nil
+        loaded = false
+        loading = nil
     }
 }
 
