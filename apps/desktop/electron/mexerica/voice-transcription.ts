@@ -6,8 +6,6 @@ import {
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
-import type { SignedIn } from '../account-request.ts'
-import { voiceTranscribe } from '../atlas/voice.ts'
 import { AccountChangedError } from '../auth-session.ts'
 import { accountOf } from '../main/account-leave-core.ts'
 import { buildAtlasError } from '../atlas/error.ts'
@@ -44,17 +42,6 @@ export async function transcribeOnServer(
   file: Recording,
   prompt?: string,
 ): Promise<{ text: string; language: string | null }> {
-  const current = await signedIn()
-
-  // A plain-HTTP server without voice keeps the Nuphos request as it was; one that offers voice
-  // never gets a recording in the clear, whichever route would carry it.
-  if (!voiceOriginIsSafe(current.api)) {
-    if (accountOf(current) !== account) throw new AccountChangedError()
-    if (await offersVoice(current)) throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
-
-    return voiceTranscribe(teamId, file, prompt)
-  }
-
   return dictate(
     account,
     `/teams/${encodeURIComponent(teamId)}/voice-transcriptions`,
@@ -133,25 +120,4 @@ async function dictate(
 /** The account a take is recorded under, `<user>@<server>`, checked again when it is sent. */
 export async function dictationAccount(): Promise<string | null> {
   return accountOf(await signedIn())
-}
-
-/** Anything but a 404 is a server with voice, including one refusing for consent. */
-async function offersVoice(account: SignedIn): Promise<boolean> {
-  try {
-    const res = await fetch(`${account.api}/mexerica-voice/capabilities`, {
-      headers: {
-        authorization: `Bearer ${account.token}`,
-        [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
-      },
-      redirect: 'error',
-      cache: 'no-store',
-      signal: accountSignal(account, 15_000),
-    })
-
-    await res.body?.cancel().catch(() => undefined)
-
-    return res.status !== 404
-  } catch {
-    return true
-  }
 }

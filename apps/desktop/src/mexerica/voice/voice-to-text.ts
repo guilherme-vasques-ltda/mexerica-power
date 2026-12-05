@@ -61,6 +61,9 @@ export function voiceToTextFailure(
     voice_transcription_limited: t('Too many voice-to-text requests. Try again later.'),
     voice_audio_invalid: t('This recording format is not supported.'),
     recording_too_large: t('The recording is too long to transcribe.'),
+    voice_insecure_server: t(
+      'Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.',
+    ),
   }
 
   if (code === 'voice_unavailable') return voice?.stt.length ? needsKey : null

@@ -10,6 +10,8 @@ import { savedVoiceToText, voiceToTextFailure, voiceToTextProvider } from './voi
 
 import type { VoiceCapabilities, VoiceKey } from './contract'
 
+const INSECURE = `__ATLAS_API_ERROR__${JSON.stringify({ message: 'Voice needs HTTPS', code: 'voice_insecure_server' })}`
+
 type Recording = { filename: string; bytes: Uint8Array; contentType?: string }
 
 /** The offer and the keys, from the cache while fresh; a failed read leaves the server's dictation. */
@@ -74,10 +76,16 @@ export function useDictationTranscriber() {
     try {
       // The server's dictation goes out like the person's own: same account, AI sharing notice,
       // no redirect, so a withdrawn consent or a switched account sends nothing.
-      return await (provider
-        ? window.api.mexericaTranscribe(as, provider, file, prompt)
-        : window.api.mexericaTranscribeOnServer(as, teamId, file, prompt))
+      if (provider) return await window.api.mexericaTranscribe(as, provider, file, prompt)
+      if (voice?.insecureServer) throw new Error(INSECURE)
+
+      return await window.api.mexericaTranscribeOnServer(as, teamId, file, prompt)
     } catch (err) {
+      // A plain-HTTP server that offers no voice keeps the Nuphos request exactly as it was; one
+      // that offers voice never gets a recording in the clear.
+      if (!voice && parseAtlasError(err).code === 'voice_insecure_server')
+        return api.voiceTranscribe(teamId, file, prompt)
+
       throw explained(err, voice)
     }
   }, [])

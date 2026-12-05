@@ -3,22 +3,12 @@ import { mock, test } from 'node:test'
 
 // The take goes out under the account that recorded it, with the AI sharing notice, never redirected.
 const sent: { url: string; init: RequestInit }[] = []
-let legacy = 0
-let offersVoice = true
+let calls = 0
 let account = { api: 'https://api.example.test', token: 'session', userId: 'person-a' }
 
 mock.module('../main/account-leave-core.ts', {
   namedExports: {
     accountOf: (ctx: { userId: string; api: string }) => `${ctx.userId}@${ctx.api}`,
-  },
-})
-mock.module('../atlas/voice.ts', {
-  namedExports: {
-    voiceTranscribe: async () => {
-      legacy += 1
-
-      return { text: 'antigo', language: null }
-    },
   },
 })
 mock.module('../account-request.ts', {
@@ -29,8 +19,7 @@ mock.module('../account-request.ts', {
   },
 })
 globalThis.fetch = (async (url: string, init: RequestInit) => {
-  if (url.endsWith('/mexerica-voice/capabilities'))
-    return new Response('{}', { status: offersVoice ? 200 : 404 })
+  calls += 1
   sent.push({ url, init })
 
   return new Response(JSON.stringify({ text: 'oi', language: 'pt' }), {
@@ -81,17 +70,15 @@ test('the same person on another server is another account', async () => {
   account = { ...account, api: 'https://api.example.test' }
 })
 
-test('plain HTTP: a server with voice gets no recording, one without keeps the Nuphos request', async () => {
+test('plain HTTP: the server dictation sends nothing, not even the session token', async () => {
   sent.length = 0
+  calls = 0
   account = { ...account, api: 'http://api.example.test' }
-  const here = 'person-a@http://api.example.test'
-
-  offersVoice = true
-  await assert.rejects(transcribeOnServer(here, 'team', take), /HTTPS/u)
-  assert.equal(legacy, 0)
-  offersVoice = false
-  assert.equal((await transcribeOnServer(here, 'team', take)).text, 'antigo')
-  assert.equal(legacy, 1)
+  await assert.rejects(
+    transcribeOnServer('person-a@http://api.example.test', 'team', take),
+    /HTTPS/u,
+  )
   assert.equal(sent.length, 0)
+  assert.equal(calls, 0)
   account = { ...account, api: 'https://api.example.test' }
 })
