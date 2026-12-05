@@ -41,6 +41,8 @@ export type TeamDataEntry = {
   expiresWithin?: string
   /** Why rows stay after a deletion, when they must. */
   keptBecause?: string
+  /** Runs on every pass, for rows a stopped writer may leave after a receipt. */
+  sweep?: () => Promise<unknown>
 }
 
 const collection = (name: string) =>

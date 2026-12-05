@@ -155,6 +155,12 @@ export async function eraseDueMexericaData(
       logError('mexerica.data_erasure.account_failed', error)
     }
   }
+  for (const sweep of new Set(entries.flatMap((entry) => entry.sweep ?? []))) {
+    await sweep().catch((error: unknown) => {
+      erased.failed++
+      logError('mexerica.data_erasure.sweep_failed', error)
+    })
+  }
 
   return erased
 }

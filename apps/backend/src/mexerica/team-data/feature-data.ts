@@ -1,6 +1,7 @@
 // What bot storage, transcription, chat settings and skill packs keep, for the registry (MEP-183).
 import { db } from '@/lib/db'
 
+import { sweepSkillNotices } from '../live-teams'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
 import { escape, sameTeam } from './sign-in-erasure'
@@ -157,6 +158,7 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
         { $pull: { userIds: userId, seenBy: userId } } as never,
       )
     },
+    sweep: sweepSkillNotices,
   },
   {
     collection: 'mexerica_skill_pack_reviews',

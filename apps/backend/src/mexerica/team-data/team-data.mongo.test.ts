@@ -769,6 +769,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     await users().insertOne({ _id: new ObjectId(other), email: `${other}@example.com` } as never)
     await lateWrite(notice(`${scope}/users/${other}|p`, `${scope}/users/${other}`, [other]))
     expect(await notices.countDocuments({ _id: `${scope}/users/${other}|p` })).toBe(0)
+
+    // A writer stopped right after its write: the next erasure pass takes it back.
+    await users().insertOne({ _id: new ObjectId(other), email: `${other}@example.com` } as never)
+    const stopped = onlyLiveSkillNotices(async (row: ReturnType<typeof notice>) => {
+      await users().deleteOne({ _id: new ObjectId(other) })
+      await notices.replaceOne({ _id: row._id }, row, { upsert: true })
+      throw new Error('stopped')
+    })
+
+    await expect(
+      stopped(notice(`${scope}/users/${other}|q`, `${scope}/users/${other}`, [other])),
+    ).rejects.toThrow('stopped')
+    await expect(stopped(notice(`${scope}|q`, scope, [owner, other]))).rejects.toThrow('stopped')
+    expect(await notices.countDocuments({ _id: `${scope}/users/${other}|q` })).toBe(1)
+    await eraseDueMexericaData(new Date(), entries)
+    expect(await notices.countDocuments({ _id: `${scope}/users/${other}|q` })).toBe(0)
+    expect(await notices.findOne({ _id: `${scope}|q` })).toMatchObject({ userIds: [owner] })
   })
 
   test("a big team's orphan names go in bounded batches", async () => {

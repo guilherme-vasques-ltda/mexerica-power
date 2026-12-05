@@ -60,33 +60,47 @@ export async function deletedTeams(teamIds: string[]) {
   return new Set(ids.filter((id) => deleted.has(id.toLowerCase())))
 }
 
+type SkillNotice = { _id: string; teamId: string; scope: string; userIds: string[] }
+
+const skillNotices = () => db().collection<SkillNotice>('mexerica_skill_pack_updates')
+
+/** Takes back from a written notice what `liveSkillNotice` no longer allows. */
+async function takeBack(notice: SkillNotice) {
+  const still = await liveSkillNotice(notice)
+
+  if (!still) {
+    await skillNotices().deleteOne({ _id: notice._id })
+
+    return
+  }
+  const gone = notice.userIds.filter((userId) => !still.userIds.includes(userId))
+
+  if (gone.length) {
+    await skillNotices().updateOne({ _id: notice._id }, {
+      $pull: { userIds: { $in: gone }, seenBy: { $in: gone } },
+    } as never)
+  }
+}
+
 /**
  * Wraps a notice write so it only ever keeps what `liveSkillNotice` still allows. The check runs
  * again after the write and takes back what a deletion made meanwhile: a write that lands after an
  * erasure always sees that the team or the person is gone, since both are gone before it runs.
+ * A writer stopped between the two leaves it to `sweepSkillNotices`, on the next erasure pass.
  */
 export const onlyLiveSkillNotices =
-  <T extends { _id: string; teamId: string; scope: string; userIds: string[] }>(
-    write: (notice: T) => Promise<void>,
-  ) =>
+  <T extends SkillNotice>(write: (notice: T) => Promise<void>) =>
   async (notice: T) => {
     const live = await liveSkillNotice(notice)
 
     if (!live) return
     await write(live)
-    const still = await liveSkillNotice(live)
-    const notices = db().collection<{ _id: string }>('mexerica_skill_pack_updates')
-
-    if (!still) {
-      await notices.deleteOne({ _id: live._id })
-
-      return
-    }
-    const gone = live.userIds.filter((userId) => !still.userIds.includes(userId))
-
-    if (gone.length) {
-      await notices.updateOne({ _id: live._id }, {
-        $pull: { userIds: { $in: gone }, seenBy: { $in: gone } },
-      } as never)
-    }
+    await takeBack(live)
   }
+
+/** Takes back every notice a stopped writer left for a deleted team or a person gone. */
+export async function sweepSkillNotices() {
+  const notices = skillNotices().find({}, { projection: { teamId: 1, scope: 1, userIds: 1 } })
+
+  for await (const notice of notices) await takeBack(notice)
+}
