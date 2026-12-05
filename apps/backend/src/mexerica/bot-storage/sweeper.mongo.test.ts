@@ -17,7 +17,8 @@ import {
   storageTransferSweeps,
   storageUsage,
 } from './store'
-import { dropStaleUploads, sweepTransfers } from './sweeper'
+import { dropStaleUploads } from './stale-uploads'
+import { sweepTransfers } from './sweeper'
 
 import type { SweepDeps } from './sweeper'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -170,7 +171,9 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       { $set: { status: 'ready' } },
     )
     await sweepTransfers({ ...deps(), now: () => new Date(Date.now() + 3 * 60_000) })
-    expect((await copies(early)).map((f) => f.name).sort()).toEqual(['a.txt', 'b.txt'])
+    expect((await copies(early)).map((f) => f.name).toSorted((x, y) => x.localeCompare(y))).toEqual(
+      ['a.txt', 'b.txt'],
+    )
   })
 
   test('a batch with no items yet is not done', async () => {
@@ -293,5 +296,44 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     })
     expect(await dropStaleUploads(deps().context)).toBe(1)
     expect(await storageFiles().countDocuments({ teamId: TEAM, state: 'pending' })).toBe(0)
+  })
+
+  test('an upload whose bytes would not go stays claimed and is retried', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const old = new Date(Date.now() - 2 * 3_600_000)
+    const id = `stuck-${crypto.randomUUID()}`
+    const disk = new LocalDiskProvider(root)
+    const down = Object.assign(Object.create(disk) as LocalDiskProvider, {
+      remove: async () => {
+        throw new Error('bucket down')
+      },
+    })
+
+    await storageFiles().insertOne({
+      _id: id,
+      spaceId: space?._id ?? '',
+      teamId: TEAM,
+      folder: 'gerados',
+      name: 'preso.txt',
+      size: 1,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+      location: { provider: 'local' },
+      objectKey: `mexerica/v1/t/bot/s/${id}`,
+      state: 'uploading',
+      createdAt: old,
+      updatedAt: old,
+    })
+    const first = new Date(Date.now() + 2 * 3_600_000)
+
+    expect(await dropStaleUploads({ ...deps().context, provider: down, now: () => first })).toBe(0)
+    expect((await storageFiles().findOne({ _id: id }))?.state).toBe('discarding')
+    const later = new Date(first.getTime() + 2 * 3_600_000)
+
+    expect(await dropStaleUploads({ ...deps().context, now: () => later })).toBeGreaterThanOrEqual(
+      1,
+    )
+    expect(await storageFiles().findOne({ _id: id })).toBeNull()
   })
 })
