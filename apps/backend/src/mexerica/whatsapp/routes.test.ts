@@ -244,7 +244,7 @@ describe('WhatsApp routes', () => {
     ).toEqual({ ...DEFAULT_REPLY_LIMITS, perMinute: 5, delaySeconds: 0 })
     for (const replyLimits of [{ perMinute: 0 }, { anyGapSeconds: 601 }, { other: 1 }])
       expect((await call('PATCH', `${base}/settings`, 'owner', { replyLimits })).status).toBe(400)
-    expect((await numbers.get(bot))?.settings).toEqual(DEFAULT_SETTINGS)
+    expect((await numbers.get(bot))?.settings).toEqual({})
   })
 
   test('the retention lives beside the settings, so a server from before the inbox keeps both', async () => {
@@ -259,7 +259,8 @@ describe('WhatsApp routes', () => {
     )
     const stored = await numbers.get(bot)
 
-    expect(stored?.settings).toEqual({ ...DEFAULT_SETTINGS, power: 'reply-direct' })
+    // Only what was sent is stored; a server of any version reads the rest as its default.
+    expect(stored?.settings).toEqual({ power: 'reply-direct' })
     expect(stored?.retentionDays).toBe(7)
     // What the previous server wrote back on its own PATCH: the settings object only.
     await numbers.update(bot, { settings: { ...DEFAULT_SETTINGS, wake: 'interval' } })

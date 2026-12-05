@@ -163,16 +163,21 @@ async function reply(deps: BotToolDeps, ctx: PreviewToolContext, input: ReplyInp
       }
     }
 
-    return send(deps, number, target, input.text)
+    // The owner may have switched to "ask first" or unmarked the chat while the pace was taken.
+    const last = await allowedReply(deps, ctx, input)
+
+    if (
+      last.number.generation !== number.generation ||
+      last.number.state !== 'connected' ||
+      last.target.chat !== target.chat
+    )
+      return { status: 'unavailable', note: 'The WhatsApp number changed; nothing was sent.' }
+
+    return send(deps, last.number, last.target, input.text)
   }
 }
 
-async function send(deps: BotToolDeps, number: WhatsappNumber, target: ReplyTarget, text: string) {
-  const current = await deps.numbers.get(number.botId)
-
-  if (current?.generation !== number.generation || current.state !== 'connected')
-    return { status: 'unavailable', note: 'The WhatsApp number changed; nothing was sent.' }
-
+function send(deps: BotToolDeps, number: WhatsappNumber, target: ReplyTarget, text: string) {
   return deps
     .send({
       account: number.botId,

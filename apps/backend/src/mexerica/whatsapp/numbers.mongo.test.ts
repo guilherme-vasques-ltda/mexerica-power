@@ -15,8 +15,26 @@ describe.skipIf(!mongoEnabled)('WhatsApp numbers with MongoDB', () => {
   })
 
   afterAll(async () => {
-    await whatsappNumberCollection().deleteMany({ _id: { $in: [bot, `${bot}_b`] } })
+    await whatsappNumberCollection().deleteMany({ _id: { $in: [bot, `${bot}_b`, `${bot}_c`] } })
     await closeDb()
+  })
+
+  test('choices sent at the same time each keep their own path', async () => {
+    const numbers = mongoNumberStore()
+    const id = `${bot}_c`
+
+    await numbers.ensure({ botId: id, teamId: 'team', ownerId: 'owner' })
+    await numbers.setChoices(id, { settings: { sendMode: 'auto', power: 'reply-direct' } })
+    await Promise.all([
+      numbers.setChoices(id, { settings: { sendMode: 'ask' } }),
+      numbers.setChoices(id, { replyLimits: { perMinute: 5 } }),
+      numbers.setChoices(id, { replyLimits: { delaySeconds: 0 }, retentionDays: 7 }),
+    ])
+    expect(await numbers.get(id)).toMatchObject({
+      settings: { sendMode: 'ask', power: 'reply-direct' },
+      replyLimits: { perMinute: 5, delaySeconds: 0 },
+      retentionDays: 7,
+    })
   })
 
   test('created once, updated in place, listed while live, removed by generation and restored after it', async () => {

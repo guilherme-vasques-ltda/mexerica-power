@@ -174,6 +174,25 @@ describe('the bot’s WhatsApp tools', () => {
     expect(viewOnly.sent).toEqual([])
   })
 
+  test('a change made while the pace was taken stops the reply before it leaves', async () => {
+    for (const change of ['ask', 'unmark'] as const) {
+      let settings: WhatsappNumber['settings'] = { power: 'reply-direct', sendMode: 'auto' }
+      let target: ReplyTarget = chat
+      const run = setup()
+
+      run.deps.numbers = { get: async () => number({ settings }) }
+      run.deps.target = async () => target
+      run.deps.reserve = async () => {
+        if (change === 'ask') settings = { power: 'reply-direct', sendMode: 'ask' }
+        else target = { ...chat, marked: false }
+
+        return { ok: true }
+      }
+      expect((await run.call('whatsapp_reply', reply)).error).toBe(true)
+      expect(run.sent).toEqual([])
+    }
+  })
+
   test('a reply goes to the chat of this generation, quoting what it answers', async () => {
     const quote = { id: 'WA1', fromMe: false }
     const { call, sent } = setup({ target: { ...chat, quote } })

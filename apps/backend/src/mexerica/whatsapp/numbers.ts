@@ -37,6 +37,18 @@ export type WhatsappNumber = {
   updatedAt: Date
 }
 
+/** `settings.power`, `replyLimits.perMinute`…: one path per value sent. */
+function choicePaths(choices: { settings?: object; replyLimits?: object; retentionDays?: number }) {
+  const paths: Record<string, unknown> = {}
+
+  for (const group of ['settings', 'replyLimits'] as const)
+    for (const [name, value] of Object.entries(choices[group] ?? {}))
+      if (value !== undefined) paths[`${group}.${name}`] = value
+  if (choices.retentionDays) paths.retentionDays = choices.retentionDays
+
+  return paths
+}
+
 export type NumberStore = {
   get(botId: string): Promise<WhatsappNumber | null>
   /** Creates the record on first use, keeping what exists. */
@@ -44,6 +56,14 @@ export type NumberStore = {
   update(
     botId: string,
     patch: Partial<Omit<WhatsappNumber, 'botId' | 'teamId' | 'ownerId'>>,
+  ): Promise<WhatsappNumber | null>
+  /**
+   * Sets only the named choices, each on its own path, so two people changing different ones at
+   * once never write back each other's old value.
+   */
+  setChoices(
+    botId: string,
+    choices: { settings?: object; replyLimits?: object; retentionDays?: number },
   ): Promise<WhatsappNumber | null>
   /** Updates only while the number is in one of `states` and this generation; else null. */
   updateIf(
@@ -147,6 +167,15 @@ export function mongoNumberStore(): NumberStore {
 
       return doc ? toNumber(doc) : null
     },
+    async setChoices(botId, choices) {
+      const doc = await whatsappNumberCollection().findOneAndUpdate(
+        { _id: botId, ...ACTIVE },
+        { $set: { ...choicePaths(choices), updatedAt: new Date() } },
+        { returnDocument: 'after' },
+      )
+
+      return doc ? toNumber(doc) : null
+    },
     async updateIf(botId, { states, generation }, patch) {
       const doc = await whatsappNumberCollection().findOneAndUpdate(
         {
@@ -216,6 +245,19 @@ export function memoryNumberStore(): NumberStore & { rows: Map<string, WhatsappN
       rows.set(botId, next)
 
       return structuredClone(next)
+    },
+    async setChoices(botId, { settings, replyLimits, retentionDays }) {
+      const existing = rows.get(botId)
+
+      if (!existing) return null
+      Object.assign(existing, {
+        settings: { ...existing.settings, ...settings },
+        ...(replyLimits ? { replyLimits: { ...existing.replyLimits, ...replyLimits } } : {}),
+        ...(retentionDays ? { retentionDays } : {}),
+        updatedAt: new Date(),
+      })
+
+      return structuredClone(existing)
     },
     async updateIf(botId, { states, generation }, patch) {
       const existing = rows.get(botId)
