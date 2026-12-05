@@ -63,11 +63,9 @@ private fun SavedVoiceKeys(api: VoiceApi, offer: VoiceCapabilities?) {
     var failed by remember(api) { mutableStateOf(false) }
     var unreachable by remember(api) { mutableStateOf(false) }
     var attempt by remember(api) { mutableStateOf(0) }
-    // A server that answers without voice keys has none; a read that did not get through keeps the last list.
+    // A server that refuses, like one without voice, has none; a server error or a lost connection keeps the last list.
     LaunchedEffect(api, attempt) {
-        runCatching { api.keys() }
-            .onSuccess { keys = it; unreachable = false }
-            .onFailure { if (it is VoiceApi.Refused) { keys = emptyList(); unreachable = false } else unreachable = true }
+        VoiceKey.afterRead(keys, runCatching { api.keys() }).let { (read, offline) -> keys = read; unreachable = offline }
     }
     val shown = VoiceKey.onlyToRemove(offer, keys)
     if (shown.isEmpty() && !unreachable) return

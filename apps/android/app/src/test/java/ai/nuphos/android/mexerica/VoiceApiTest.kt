@@ -74,6 +74,35 @@ class VoiceApiTest {
         }
     }
 
+    @Test fun aServerErrorKeepsTheSavedKeysAndOffersARetryWhileARefusalHasNone() {
+        val answers = ArrayDeque(listOf(200, 503, 200, 404))
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/mexerica-voice/keys") { exchange ->
+                val status = answers.removeFirst()
+                val page = (if (status == 200) "{\"keys\":[{\"provider\":\"openai\",\"last4\":\"WXYZ\",\"status\":\"ok\",\"checkedAt\":\"2026-12-05T12:00:00.000Z\"}]}" else "{}").toByteArray()
+                exchange.sendResponseHeaders(status, page.size.toLong())
+                exchange.responseBody.use { it.write(page) }
+                exchange.close()
+            }
+            start()
+        }
+        try {
+            val api = VoiceApi("token", OkHttpClient(), "http://127.0.0.1:${server.address.port}")
+            val saved = listOf(VoiceKey("openai", "WXYZ", true))
+            runBlocking {
+                val first = VoiceKey.afterRead(emptyList(), runCatching { api.keys() })
+                assertEquals(saved to false, first)
+                val failed = VoiceKey.afterRead(first.first, runCatching { api.keys() })
+                assertEquals(saved to true, failed)
+                assertEquals(saved to false, VoiceKey.afterRead(failed.first, runCatching { api.keys() }))
+                assertEquals(emptyList<VoiceKey>() to false, VoiceKey.afterRead(saved, runCatching { api.keys() }))
+            }
+            assertEquals(saved to true, VoiceKey.afterRead(saved, Result.failure(java.io.IOException("offline"))))
+        } finally {
+            server.stop(0)
+        }
+    }
+
     @Test fun aKeyIsSentOnceEvenWhenTheServerAsksToRetry() {
         val puts = AtomicInteger()
         val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {

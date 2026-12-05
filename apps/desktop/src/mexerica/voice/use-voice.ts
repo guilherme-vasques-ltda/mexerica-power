@@ -6,7 +6,7 @@ import { queryClient } from '../../lib/query/client'
 
 import { parseAtlasError } from '../../api/errors'
 
-import { VOICE_OFFLINE, keysOnlyToRemove } from './contract'
+import { keysOnlyToRemove, savedKeysAfterRead } from './contract'
 import { withVoiceSettings } from './settings-nav'
 
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
@@ -59,13 +59,9 @@ export function useSavedVoiceKeys(userId: string, enabled: boolean) {
     queryClient,
   )
 
-  // A read that never reached the server keeps the last list and offers a retry; a server
-  // that refused, like one without voice, has no keys to show.
-  return {
-    keys: query.data ?? [],
-    offline: query.isError && parseAtlasError(query.error).code === VOICE_OFFLINE,
-    retry: () => void query.refetch(),
-  }
+  const read = query.isError ? { code: parseAtlasError(query.error).code } : (query.data ?? [])
+
+  return { ...savedKeysAfterRead(query.data ?? [], read), retry: () => void query.refetch() }
 }
 
 /** Settings with Voice listed where the server offers it, or while a saved key remains. */

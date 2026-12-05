@@ -29,6 +29,16 @@ enum VoiceCapabilitiesTests {
         check(VoiceKey.onlyToRemove(offer: full.forOrigin(URL(string: "http://api.example.test")!), saved: [savedKey]) == [savedKey],
               "on a plain HTTP server, a saved key can still be removed")
         check(VoiceKey.onlyToRemove(offer: full, saved: [savedKey]).isEmpty, "where keys are managed, they are not listed twice")
+        let first = VoiceKey.afterRead(previous: [], read: [savedKey], refusedStatus: nil)
+        check(first.keys == [savedKey] && !first.offline, "a list is an answer")
+        let failed = VoiceKey.afterRead(previous: first.keys, read: nil, refusedStatus: 503)
+        check(failed.keys == [savedKey] && failed.offline, "a server error keeps the saved keys and offers a retry")
+        let again = VoiceKey.afterRead(previous: failed.keys, read: [savedKey], refusedStatus: nil)
+        check(again.keys == [savedKey] && !again.offline, "after a server error, the next answer replaces the list")
+        let lost = VoiceKey.afterRead(previous: [savedKey], read: nil, refusedStatus: nil)
+        check(lost.keys == [savedKey] && lost.offline, "a lost connection keeps the saved keys and offers a retry")
+        let none = VoiceKey.afterRead(previous: [savedKey], read: nil, refusedStatus: 404)
+        check(none.keys.isEmpty && !none.offline, "a server without voice has no keys to show")
         check(VoiceKey.isOwnerRequest(method: "GET", path: "mexerica-voice/keys"), "seeing saved keys carries no AI notice")
         check(VoiceKey.isOwnerRequest(method: "DELETE", path: "mexerica-voice/keys/openai"), "removing a saved key carries no AI notice")
         for (method, path) in [("PUT", "mexerica-voice/keys/openai"), ("POST", "mexerica-voice/keys/openai/test"),

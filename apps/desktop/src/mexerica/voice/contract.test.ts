@@ -9,6 +9,9 @@ import {
   parseVoiceCapabilities,
   parseVoiceKey,
   parseVoiceKeys,
+  savedKeysAfterRead,
+  unknownVoiceFailure,
+  VOICE_OFFLINE,
   voiceOriginIsSafe,
 } from './contract.ts'
 
@@ -137,6 +140,31 @@ test('with voice off, AI sharing withdrawn or a plain HTTP server, saved keys ca
     saved,
   )
   assert.deepEqual(keysOnlyToRemove(managed, saved), [])
+})
+
+test('a server error or a lost connection keeps the saved keys and offers a retry; a refusal has none', () => {
+  const saved = parseVoiceKeys({
+    keys: [{ provider: 'openai', last4: 'WXYZ', status: 'ok', checkedAt: '2026-12-05T12:00:00Z' }],
+  })
+
+  assert.equal(unknownVoiceFailure(503), VOICE_OFFLINE)
+  assert.equal(unknownVoiceFailure(500), VOICE_OFFLINE)
+  assert.equal(unknownVoiceFailure(404), 'voice_unreachable')
+
+  const first = savedKeysAfterRead([], saved)
+  const failed = savedKeysAfterRead(first.keys, { code: unknownVoiceFailure(503) })
+
+  assert.deepEqual(failed, { keys: saved, offline: true })
+  assert.deepEqual(savedKeysAfterRead([], { code: unknownVoiceFailure(503) }), {
+    keys: [],
+    offline: true,
+  })
+  assert.deepEqual(savedKeysAfterRead(failed.keys, saved), { keys: saved, offline: false })
+  assert.deepEqual(savedKeysAfterRead(saved, { code: 'not_found' }), { keys: [], offline: false })
+  assert.deepEqual(savedKeysAfterRead(saved, { code: unknownVoiceFailure(404) }), {
+    keys: [],
+    offline: false,
+  })
 })
 
 test('seeing and removing saved keys carry no AI sharing notice; every other voice call does', () => {

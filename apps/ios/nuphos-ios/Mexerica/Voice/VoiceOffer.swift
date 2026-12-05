@@ -33,25 +33,17 @@ final class VoiceOffer {
     private var savedOffline = false
     private var savedSession: String?
 
-    /// A server that refuses, like one without voice, has no keys to show; a read that never reached
-    /// it keeps the last list of this sign-in and offers a retry.
+    /// A server that refuses, like one without voice, has no keys to show; a server error or a read that
+    /// never reached it keeps the last list of this sign-in and offers a retry.
     func refreshSaved(token: String?) async {
         guard let token else { saved = []; savedOffline = false; savedSession = nil; return }
         if savedSession != token { saved = []; savedOffline = false }
         savedSession = token
-        do {
-            let fresh = try await VoiceAPI.keys(token: token)
-            guard savedSession == token else { return }
-            saved = fresh
-            savedOffline = false
-        } catch is VoiceAPI.Refused {
-            guard savedSession == token else { return }
-            saved = []
-            savedOffline = false
-        } catch {
-            guard savedSession == token else { return }
-            savedOffline = true
-        }
+        var fresh: [VoiceKey]?
+        var refusedStatus: Int?
+        do { fresh = try await VoiceAPI.keys(token: token) } catch let refused as VoiceAPI.Refused { refusedStatus = refused.status } catch {}
+        guard savedSession == token else { return }
+        (saved, savedOffline) = VoiceKey.afterRead(previous: saved, read: fresh, refusedStatus: refusedStatus)
     }
 
     func savedKeys(for token: String?) -> [VoiceKey] {

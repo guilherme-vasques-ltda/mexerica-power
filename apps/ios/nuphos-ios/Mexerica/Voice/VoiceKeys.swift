@@ -13,6 +13,15 @@ struct VoiceKey: Equatable, Sendable, Identifiable {
         offer?.keys.isEmpty == false ? [] : saved
     }
 
+    /// The saved keys after reading them again, and whether to offer a retry. A list or a refusal (4xx),
+    /// like a server without voice, is an answer; a server error (5xx) or a lost connection says nothing
+    /// about the keys, so the last list stays. `refusedStatus` is the HTTP status of a refusal, nil otherwise.
+    static func afterRead(previous: [VoiceKey], read: [VoiceKey]?, refusedStatus: Int?) -> (keys: [VoiceKey], offline: Bool) {
+        if let read { return (read, false) }
+        if let refusedStatus, refusedStatus < 500 { return ([], false) }
+        return (previous, true)
+    }
+
     /// Seeing or removing one's own saved keys is an account action: it carries no AI sharing notice,
     /// so the server never refuses it for consent. Every other voice route carries it.
     static func isOwnerRequest(method: String, path: String) -> Bool {

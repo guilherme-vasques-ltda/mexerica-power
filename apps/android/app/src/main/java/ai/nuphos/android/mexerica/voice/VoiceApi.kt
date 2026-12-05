@@ -17,8 +17,8 @@ import java.io.IOException
 
 /** The voice routes of a Mexerica server. Kept apart from the app's other clients. */
 class VoiceApi(private val token: String, private val client: OkHttpClient = Http.client, private val origin: String = BackendOrigin.forToken(token)) {
-    /** Why the server refused; only its code, never what a provider said. */
-    class Refused(val code: String?) : IOException("voice: ${code ?: "failed"}")
+    /** Why the server refused; only its code and HTTP status, never what a provider said. */
+    class Refused(val code: String?, val status: Int = 400) : IOException("voice: ${code ?: "failed"}")
 
     /** Null on a server without voice (404) or where it is off; throws only on real failures. */
     suspend fun capabilities(): VoiceCapabilities? = withContext(Dispatchers.IO) {
@@ -59,7 +59,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             val text = response.body.string()
             if (!response.isSuccessful) {
                 val error = (runCatching { Http.json.parseToJsonElement(text) }.getOrNull() as? JsonObject)?.get("error") as? JsonObject
-                throw Refused((error?.get("code") as? JsonPrimitive)?.content)
+                throw Refused((error?.get("code") as? JsonPrimitive)?.content, response.code)
             }
             // A proxy page answering 200 is not the server's answer: only the status it promises counts.
             if (expect != null && response.code != expect) throw IOException("voice: unexpected HTTP ${response.code}")

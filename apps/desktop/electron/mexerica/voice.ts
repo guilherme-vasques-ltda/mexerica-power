@@ -5,6 +5,7 @@ import {
   isVoiceKeyOwnerRequest,
   parseVoiceKeys,
   VOICE_OFFLINE,
+  unknownVoiceFailure,
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
@@ -107,7 +108,7 @@ async function voiceRequest(
 
     throw known
       ? buildAtlasError(known, code as string)
-      : buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
+      : buildAtlasError('Could not reach the server; try again', unknownVoiceFailure(res.status))
   }
 
   return answer

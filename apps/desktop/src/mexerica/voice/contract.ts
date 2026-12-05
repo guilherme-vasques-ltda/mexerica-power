@@ -40,6 +40,29 @@ export function isVoiceKeyOwnerRequest(method: string, path: string): boolean {
 /** The code of a voice request that never reached the server, as opposed to one it refused. */
 export const VOICE_OFFLINE = 'voice_offline'
 
+/**
+ * The code of an answer without a known error code: a server error (5xx) says nothing about the
+ * request, so it reads like one that never got there and can be tried again.
+ */
+export function unknownVoiceFailure(status: number): string {
+  return status >= 500 ? VOICE_OFFLINE : 'voice_unreachable'
+}
+
+/**
+ * The saved keys after reading them again: a list or a refusal, like a server without voice, is an
+ * answer; a read that got no answer keeps the last list and offers a retry.
+ */
+export function savedKeysAfterRead(
+  previous: VoiceKey[],
+  read: VoiceKey[] | { code: string | undefined },
+): { keys: VoiceKey[]; offline: boolean } {
+  if (Array.isArray(read)) return { keys: read, offline: false }
+
+  return read.code === VOICE_OFFLINE
+    ? { keys: previous, offline: true }
+    : { keys: [], offline: false }
+}
+
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 /**
