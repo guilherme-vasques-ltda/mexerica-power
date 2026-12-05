@@ -1,5 +1,4 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
-import AVFoundation
 import QuickLook
 import SwiftUI
 
@@ -134,7 +133,13 @@ struct TransferCard: View {
             let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
             Group {
                 if file.isVideo {
-                    VideoFrame(file: file)
+                    // A video draws only from its local copy, fetched through the host guard; black until then.
+                    let copy = TransferFiles.path(file)
+                    if FileManager.default.fileExists(atPath: copy.path) {
+                        VideoFrame(url: copy)
+                    } else {
+                        Color.black
+                    }
                 } else {
                     CopiedImage(file: file) { image in
                         image.resizable().scaledToFill()
@@ -154,11 +159,7 @@ struct TransferCard: View {
                 if opening == file.id {
                     ProgressView()
                 } else if file.isVideo {
-                    LucideIcon("play")
-                        .font(.system(size: 12))
-                        .foregroundStyle(.white)
-                        .frame(width: 28, height: 28)
-                        .background(.black.opacity(0.6), in: Circle())
+                    PlayGlyph()
                 }
             }
         } else {
@@ -258,27 +259,5 @@ private struct CopiedImage<Content: View, Placeholder: View>: View {
             if let image = phase.image { content(image) } else { placeholder() }
         }
         .task(id: file.id) { copy = try? await TransferFiles.localCopies(of: [file], tapped: file) { [file] }[file.id] }
-    }
-}
-
-/// A video's first frame, read only from its local copy: nothing is fetched to draw it.
-/// Black until the video has been opened once, or if it can't decode.
-private struct VideoFrame: View {
-    let file: TransferDownloadGroup.File
-    @State private var frame: CGImage?
-
-    var body: some View {
-        ZStack {
-            Color.black
-            if let frame { Image(decorative: frame, scale: 1).resizable().scaledToFill() }
-        }
-        .task(id: file.id) {
-            let local = TransferFiles.path(file)
-            guard frame == nil, FileManager.default.fileExists(atPath: local.path) else { return }
-            let generator = AVAssetImageGenerator(asset: AVURLAsset(url: local))
-            generator.appliesPreferredTrackTransform = true
-            generator.maximumSize = CGSize(width: 252, height: 252)
-            frame = try? await generator.image(at: .zero).image
-        }
     }
 }

@@ -9,6 +9,7 @@ import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
 
 import { appLink } from './app-link'
+import { pluginsBrandText } from './brand'
 import { toolkitSlug } from './composio-catalog'
 import { createComposioConnectionStore } from './composio-connection-flow'
 import {
@@ -69,14 +70,23 @@ export async function namedViews(userId: string, rows: ComposioConnection[], nam
         source.label,
         source.load,
       )) {
-        views.set(view.id, { displayName: view.displayName, name: view.name, number: view.number })
+        const displayName =
+          view.name === null && view.number !== null
+            ? `${pluginsBrandText(source.label)} ${String(view.number)}`
+            : view.displayName
+
+        views.set(view.id, { displayName, name: view.name, number: view.number })
       }
     }
     for (const row of group) {
       const id = row._id.toHexString()
 
       if (!views.has(id)) {
-        views.set(id, { displayName: row.identity ?? row.serviceName, name: null, number: null })
+        views.set(id, {
+          displayName: row.identity ?? pluginsBrandText(row.serviceName),
+          name: null,
+          number: null,
+        })
       }
     }
   }
@@ -87,10 +97,13 @@ export async function namedViews(userId: string, rows: ComposioConnection[], nam
     return {
       id,
       toolkit: row.toolkit,
-      serviceName: row.serviceName,
+      serviceName: pluginsBrandText(row.serviceName),
       identity: row.identity,
       status: row.status,
       createdAt: row.createdAt.toISOString(),
+      ...((row.toolkit === 'sentry' || row.toolkit === 'posthog') && row.projectCandidate
+        ? { project: row.projectBinding ? ('bound' as const) : ('pending' as const) }
+        : {}),
       ...views.get(id)!,
     }
   })

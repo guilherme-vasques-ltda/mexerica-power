@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { pluginsBrandText } from '../../src/mexerica/brand.ts'
+
 // IPC strips custom Error properties when crossing the main/renderer boundary,
 // so encode {code, details} into the message under a sentinel prefix that the
 // renderer recovers with parseAtlasError(). Kept in a leaf module of its own:
@@ -6,9 +9,11 @@
 export const ATLAS_ERROR_SENTINEL = '__ATLAS_API_ERROR__'
 
 export function buildAtlasError(message: string, code?: string, details?: unknown): Error {
-  if (code === undefined && details === undefined) return new Error(message)
+  const text = pluginsBrandText(message)
 
-  return new Error(`${ATLAS_ERROR_SENTINEL}${JSON.stringify({ message, code, details })}`)
+  if (code === undefined && details === undefined) return new Error(text)
+
+  return new Error(`${ATLAS_ERROR_SENTINEL}${JSON.stringify({ message: text, code, details })}`)
 }
 
 /** The message and code of a backend error buildAtlasError made, for main-side callers. */

@@ -15,6 +15,26 @@ useIdentity({
     ),
 })
 
+test('MCP query readiness is additive and independent of the Composio flag', async () => {
+  const flags = {
+    mexericaComposioCatalog: false,
+    composio: {},
+    mexericaMcpContext7Query: true,
+    mexericaMcpFirecrawlQuery: true,
+  }
+  const headers = { Authorization: 'Bearer fixture-session' }
+  const read = async (allowPrivateHosts: boolean) =>
+    (
+      await createComposioCatalogRoutes({ ...flags, outbound: { allowPrivateHosts } }).request(
+        '/capabilities',
+        { headers },
+      )
+    ).json()
+
+  expect(await read(false)).toEqual({ mcpQueryProfiles: ['context7', 'firecrawl'] })
+  expect(await read(true)).toEqual({})
+})
+
 test('personal key capability is additive, omits config IDs and stays absent by default', async () => {
   const previous = config.agent.publicBackendUrl
   const flags = { mexericaComposioCatalog: true, composio: { apiKey: 'fixture' } }

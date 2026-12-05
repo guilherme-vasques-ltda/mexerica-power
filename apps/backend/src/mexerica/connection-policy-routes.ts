@@ -25,6 +25,7 @@ import {
 import { mongoConnectionPolicyStore } from './connection-policy-store'
 import { gmailDisplayNames, gmailGenericEnabled } from './gmail-generic'
 import { migrateGmailBotOf } from './gmail-migration'
+import { queryServerBoundary } from './mcp-query-profile'
 
 import type { ConnectionEffect, ConnectionPolicyMode, ConnectionReach } from './connection-policy'
 import type { ConnectionPolicyStore } from './connection-policy-store'
@@ -40,6 +41,7 @@ export type ManagedConnection = {
   reach: ConnectionReach
   /** Whether the server classifies this connection's actions, so categories apply. */
   classified?: boolean
+  readOnly?: boolean
 }
 
 export type ConnectionPolicyDeps = {
@@ -81,12 +83,7 @@ export async function managedConnections(
   const gmailNames = gmailGenericEnabled()
     ? await gmailDisplayNames(userId)
     : new Map<string, string>()
-  const servers =
-    role === 'ADMINISTRATOR'
-      ? await teamMcpServers()
-          .find({ teamId }, { projection: { name: 1 } })
-          .toArray()
-      : []
+  const servers = role === 'ADMINISTRATOR' ? await teamMcpServers().find({ teamId }).toArray() : []
 
   return [
     ...personal.map((doc): ManagedConnection => ({
@@ -107,14 +104,24 @@ export async function managedConnections(
       reach: 'dispatch',
       classified: true,
     })),
-    ...servers.map((server): ManagedConnection => ({
-      connection: `mcp:${server._id.toHexString()}`,
-      source: 'mcp',
-      service: 'mcp',
-      name: server.name,
-      account: null,
-      reach: 'dispatch',
-    })),
+    ...servers.flatMap((server): ManagedConnection[] => {
+      const boundary = queryServerBoundary(server)
+
+      if (boundary.kind === 'blocked') return []
+
+      return [
+        {
+          connection:
+            boundary.kind === 'query' ? boundary.connection : `mcp:${server._id.toHexString()}`,
+          source: 'mcp',
+          service: boundary.kind === 'query' ? boundary.profile : 'mcp',
+          name: server.name,
+          account: null,
+          reach: 'dispatch',
+          ...(boundary.kind === 'query' ? { classified: true, readOnly: true } : {}),
+        },
+      ]
+    }),
   ]
 }
 

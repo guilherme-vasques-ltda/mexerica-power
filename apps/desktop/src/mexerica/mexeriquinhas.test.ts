@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import test from 'node:test'
 
 import {
@@ -85,4 +86,17 @@ test('only the care roles carry the "not a professional" notice', () => {
   assert.equal(mexeriquinhaNeedsNotice('abracai'), true)
   assert.equal(mexeriquinhaNeedsNotice('codaba'), false)
   assert.equal(mexeriquinhaNeedsNotice('base'), false)
+})
+
+// The phone apps read this same fixture (apps/ios/tests/BotAvatarTests.swift, Android's AgentIdentityParityTest).
+test('Desktop and the phone apps derive the same default role for each id', () => {
+  const fixtures = JSON.parse(
+    readFileSync(
+      new URL('../../../ios/tests/fixtures/mexeriquinhas.json', import.meta.url),
+      'utf8',
+    ),
+  ) as { id: string; role: string }[]
+
+  for (const { id, role } of fixtures) assert.equal(derivedMexeriquinha(id), role, id)
+  assert.equal(new Set(fixtures.map(({ role }) => role)).size, DERIVED_COUNT)
 })
