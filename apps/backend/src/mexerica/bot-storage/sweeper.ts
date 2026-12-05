@@ -7,24 +7,20 @@ import { basename } from 'node:path'
 import { MongoServerError } from 'mongodb'
 
 import { config } from '@/config'
-import { getConversationBySessionId } from '@/lib/agent/db'
-import { isBotChat } from '@/lib/agent/db/archive'
-import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { logEvent } from '@/lib/observability'
 import { getStorageProvider } from '@/lib/storage'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
-import { botOfConversation } from './bots'
 import { storageContext } from './context'
-import { botSpace, createPendingFile, ensureSpace, receiveFile } from './files'
+import { createPendingFile, receiveFile } from './files'
 import { fileName } from './names'
 import { ensureBotStorageIndexes, storageFiles, storageTransferSweeps } from './store'
+import { targetOf } from './sweep-target'
 import { TICKET_TTL_MS } from './ticket'
 import { purgeExpiredTrash } from './trash'
 
-import type { StorageBot } from './bots'
 import type { BotStorageContext } from './files'
-import type { StorageFile, StorageSpace } from './types'
+import type { Target } from './sweep-target'
 import type { StorageProvider } from '@/lib/storage'
 import type { FileTransferGroup, FileTransferItem } from '@/models'
 
@@ -43,46 +39,6 @@ export type SweepDeps = {
   now?: () => Date
   /** Group spaces are on: a group's files go to the group. */
   shared?: boolean
-}
-
-/** Where a batch's files go, and who is named as having made them. */
-type Target = { space: () => Promise<StorageSpace>; author: StorageFile['createdBy'] }
-
-/**
- * A batch's target: the bot's private space when its owner made it in the bot's chat, or the
- * group's space when someone who may post in the group made it there; else none.
- */
-async function targetOf(deps: SweepDeps, group: FileTransferGroup): Promise<Target | null> {
-  if (!group.sessionId) return null
-  const teamId = group.teamId.toHexString()
-  const bot: StorageBot | null = await botOfConversation(group.sessionId, teamId)
-
-  if (bot)
-    return bot.userId === group.userId
-      ? {
-          space: () => botSpace(bot),
-          author:
-            group.direction === 'upload'
-              ? { userId: group.userId }
-              : { botSessionId: bot.sessionId },
-        }
-      : null
-  if (!deps.shared) return null
-  const channel = await getConversationBySessionId(group.sessionId)
-
-  if (
-    channel?.teamId !== teamId ||
-    channel.kind !== 'channel' ||
-    isBotChat(channel) ||
-    !(await canReplyIn(channel, group.userId))
-  )
-    return null
-
-  return {
-    space: () =>
-      ensureSpace({ teamId, kind: 'group', ref: channel.sessionId, payerUserId: channel.userId }),
-    author: { userId: group.userId },
-  }
 }
 
 function nameOf(item: FileTransferItem): string {
@@ -154,7 +110,7 @@ async function sweepGroup(
   at: Date,
   result: { copied: number; retry: number; lagging: number },
 ) {
-  const target = await targetOf(deps, group)
+  const target = await targetOf(deps.shared ?? false, group)
   let complete = true
 
   if (target) {
