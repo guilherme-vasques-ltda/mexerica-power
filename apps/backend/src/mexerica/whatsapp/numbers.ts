@@ -45,6 +45,7 @@ export type NumberStore = {
     where: { states: readonly NumberState[]; generation: number },
     patch: Partial<Omit<WhatsappNumber, 'botId' | 'teamId' | 'ownerId'>>,
   ): Promise<WhatsappNumber | null>
+  /** Deletes the record but keeps its next generation, so a restored bot never reuses one. */
   remove(botId: string): Promise<void>
   /** Numbers the bridge should hold after a restart, or whose pairing must be closed. */
   live(): Promise<WhatsappNumber[]>
@@ -79,6 +80,9 @@ const toNumber = ({ _id, ...rest }: NumberDoc): WhatsappNumber => ({
 export const whatsappNumberCollection = () =>
   db().collection<NumberDoc>('mexerica_whatsapp_numbers')
 
+export const whatsappGenerationCollection = () =>
+  db().collection<{ _id: string; generation: number }>('mexerica_whatsapp_generations')
+
 let indexes: Promise<unknown> | undefined
 
 export function mongoNumberStore(): NumberStore {
@@ -101,7 +105,8 @@ export function mongoNumberStore(): NumberStore {
     },
     async ensure(base) {
       await ready()
-      const { botId, ...fresh } = blank(base)
+      const floor = await whatsappGenerationCollection().findOne({ _id: base.botId })
+      const { botId, ...fresh } = { ...blank(base), generation: floor?.generation ?? 0 }
       const doc = await whatsappNumberCollection().findOneAndUpdate(
         { _id: botId },
         { $setOnInsert: fresh },
@@ -135,6 +140,14 @@ export function mongoNumberStore(): NumberStore {
       return doc ? toNumber(doc) : null
     },
     async remove(botId) {
+      const doc = await whatsappNumberCollection().findOne({ _id: botId })
+
+      if (!doc) return
+      await whatsappGenerationCollection().updateOne(
+        { _id: botId },
+        { $max: { generation: (doc.generation ?? 0) + 1 } },
+        { upsert: true },
+      )
       await whatsappNumberCollection().deleteOne({ _id: botId })
     },
     async live() {
@@ -154,6 +167,7 @@ export function mongoNumberStore(): NumberStore {
 
 export function memoryNumberStore(): NumberStore & { rows: Map<string, WhatsappNumber> } {
   const rows = new Map<string, WhatsappNumber>()
+  const floors = new Map<string, number>()
 
   return {
     rows,
@@ -162,7 +176,7 @@ export function memoryNumberStore(): NumberStore & { rows: Map<string, WhatsappN
       const existing = rows.get(base.botId)
 
       if (existing) return structuredClone(existing)
-      const fresh = blank(base)
+      const fresh = { ...blank(base), generation: floors.get(base.botId) ?? 0 }
 
       rows.set(base.botId, fresh)
 
@@ -191,6 +205,9 @@ export function memoryNumberStore(): NumberStore & { rows: Map<string, WhatsappN
       return structuredClone(next)
     },
     async remove(botId) {
+      const existing = rows.get(botId)
+
+      if (existing) floors.set(botId, Math.max(floors.get(botId) ?? 0, existing.generation + 1))
       rows.delete(botId)
     },
     live: async () => [...rows.values()].filter((row) => LIVE.includes(row.state)),

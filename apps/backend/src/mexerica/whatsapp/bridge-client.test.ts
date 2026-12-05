@@ -41,7 +41,7 @@ function fakeBridge(answer: (frame: Sent) => unknown) {
 }
 
 const ok = (frame: Sent, r: unknown = {}) => ({ t: 'res', id: frame.id, ok: true, r })
-const hello = (frame: Sent) => ok(frame, { protocol: 1, bridge: '0.1.0' })
+const hello = (frame: Sent) => ok(frame, { protocol: 2, bridge: '0.1.0' })
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5))
 
 function client(dial: BridgeDial) {
@@ -57,11 +57,12 @@ describe('bridge client', () => {
     const good = fakeBridge(hello)
 
     await client(good.dial).client.connect()
-    expect(good.sent[0]).toMatchObject({ m: 'hello', p: { token: 't'.repeat(40), protocol: 1 } })
+    expect(good.sent[0]).toMatchObject({ m: 'hello', p: { token: 't'.repeat(40), protocol: 2 } })
 
-    const bad = fakeBridge((frame) => ok(frame, { protocol: 2 }))
+    const bad = fakeBridge((frame) => ok(frame, { protocol: 1 }))
 
     await expect(client(bad.dial).client.connect()).rejects.toThrow('protocol')
+    expect(bad.sent.map((frame) => frame.m)).toEqual(['hello'])
   })
 
   test('answers session requests from the sealed vault', async () => {

@@ -63,14 +63,13 @@ export class Bridge {
       if (frame.t !== 'req' || frame.m !== 'hello') return close()
       const params = (frame.p ?? {}) as { token?: unknown; protocol?: unknown }
 
-      if (!sameToken(this.token, params.token) || params.protocol !== PROTOCOL_VERSION) {
+      const known = sameToken(this.token, params.token)
+
+      if (!known || params.protocol !== PROTOCOL_VERSION) {
+        const code = known ? 'protocol_mismatch' : 'unauthorized'
+
         connection.write(
-          encodeFrame({
-            t: 'res',
-            id: frame.id,
-            ok: false,
-            e: { code: 'unauthorized', message: 'unauthorized' },
-          }),
+          encodeFrame({ t: 'res', id: frame.id, ok: false, e: { code, message: code } }),
         )
 
         return close()

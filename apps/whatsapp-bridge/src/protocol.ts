@@ -7,7 +7,8 @@
  * first. Requests flow both ways; the bridge asks the server for the session keys it needs and
  * never keeps them on disk.
  */
-export const PROTOCOL_VERSION = 1
+/** 2: sockets, `stop`, `logout` and `auth.*` are bound to one pairing attempt (`generation`). */
+export const PROTOCOL_VERSION = 2
 export const MAX_FRAME_BYTES = 16 * 1024 * 1024
 export const MAX_TEXT_LENGTH = 4096
 export const MAX_AUTH_KEYS_PER_CALL = 64

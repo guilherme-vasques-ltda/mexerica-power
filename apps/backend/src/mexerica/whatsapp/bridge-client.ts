@@ -13,7 +13,8 @@ export type { BridgeDial, BridgeTransport } from './bridge-wire'
  * shared token first, requests both ways. The bridge reads and writes the session through
  * `auth.*` requests answered from the sealed vault here.
  */
-export const BRIDGE_PROTOCOL_VERSION = 1
+/** 2: sockets, `stop`, `logout` and `auth.*` are bound to one pairing attempt (`generation`). */
+export const BRIDGE_PROTOCOL_VERSION = 2
 const NEWLINE = 0x0a
 
 export type BridgeAccountState = 'connecting' | 'open' | 'closed' | 'logged-out'

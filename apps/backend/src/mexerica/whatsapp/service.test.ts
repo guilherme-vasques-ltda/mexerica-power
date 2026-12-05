@@ -27,7 +27,7 @@ function fakeBridge() {
 
           sent.push(frame)
           if (frame.t !== 'req') continue
-          const r = frame.m === 'hello' ? { protocol: 1, bridge: '0.1.0' } : {}
+          const r = frame.m === 'hello' ? { protocol: 2, bridge: '0.1.0' } : {}
 
           queueMicrotask(() => send({ t: 'res', id: frame.id, ok: true, r }))
         }
@@ -170,7 +170,7 @@ describe('WhatsApp service', () => {
     service.stop()
   })
 
-  test('the sweep removes the number of a deleted bot and closes expired pairings', async () => {
+  test('the sweep removes the number of a deleted bot, which comes back on a fresh generation, and closes expired pairings', async () => {
     const { numbers, alive, service, later } = await setup([
       { botId: 'bot_a', state: 'connected' },
       { botId: 'bot_b', state: 'pairing', pairingUntil: new Date('2026-12-05T12:05:00Z') },
@@ -181,6 +181,11 @@ describe('WhatsApp service', () => {
     await service.sweep()
     expect(await numbers.get('bot_a')).toBeNull()
     expect((await numbers.get('bot_b'))?.state).toBe('off')
+    alive.add('bot_a')
+    const restored = await numbers.ensure({ botId: 'bot_a', teamId: 'team', ownerId: 'owner' })
+
+    expect(restored).toMatchObject({ state: 'off', risk: null, generation: 1 })
+    expect((await service.startPairing(restored)).generation).toBe(2)
     service.stop()
   })
 

@@ -218,6 +218,16 @@ describe('hello', () => {
     expect(client.state.closed).toBe(true)
   })
 
+  test('a server of protocol 1, which ignores attempts, is refused before any command', () => {
+    const client = connect(new Bridge(TOKEN, async () => new FakeSocket(), codec))
+
+    client.feed(
+      bytes(encodeFrame({ t: 'req', id: 1, m: 'hello', p: { token: TOKEN, protocol: 1 } })),
+    )
+    expect(JSON.parse(client.out[0]!).e.code).toBe('protocol_mismatch')
+    expect(client.state.closed).toBe(true)
+  })
+
   test('anything before hello closes the socket', () => {
     const client = connect(new Bridge(TOKEN, async () => new FakeSocket(), codec))
 
@@ -238,10 +248,10 @@ describe('hello', () => {
       codec,
     )
     const first = connect(bridge)
-    const hello = encodeFrame({ t: 'req', id: 1, m: 'hello', p: { token: TOKEN, protocol: 1 } })
+    const hello = encodeFrame({ t: 'req', id: 1, m: 'hello', p: { token: TOKEN, protocol: 2 } })
 
     first.feed(bytes(hello))
-    expect(JSON.parse(first.out[0]!).r).toEqual({ protocol: 1, bridge: '0.1.0' })
+    expect(JSON.parse(first.out[0]!).r).toEqual({ protocol: 2, bridge: '0.1.0' })
     first.feed(bytes(encodeFrame({ t: 'req', id: 2, m: 'stats' })))
     await tick()
     expect(JSON.parse(first.out[1]!).r.accounts).toEqual([])

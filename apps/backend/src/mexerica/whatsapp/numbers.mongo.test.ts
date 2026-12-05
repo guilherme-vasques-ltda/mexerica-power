@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { closeDb, connectDb } from '@/lib/db'
 
-import { mongoNumberStore, whatsappNumberCollection } from './numbers'
+import { mongoNumberStore, whatsappGenerationCollection, whatsappNumberCollection } from './numbers'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const bot = `test_${randomBytes(6).toString('hex')}`
@@ -16,6 +16,7 @@ describe.skipIf(!mongoEnabled)('WhatsApp numbers with MongoDB', () => {
 
   afterAll(async () => {
     await whatsappNumberCollection().deleteMany({ _id: { $in: [bot, `${bot}_b`] } })
+    await whatsappGenerationCollection().deleteMany({ _id: bot })
     await closeDb()
   })
 
@@ -49,5 +50,11 @@ describe.skipIf(!mongoEnabled)('WhatsApp numbers with MongoDB', () => {
     ).toBe('off')
     await numbers.remove(bot)
     expect(await numbers.get(bot)).toBeNull()
+    expect(await numbers.ensure({ botId: bot, teamId: 'team', ownerId: 'owner' })).toMatchObject({
+      state: 'off',
+      settings: {},
+      risk: null,
+      generation: 1,
+    })
   })
 })
