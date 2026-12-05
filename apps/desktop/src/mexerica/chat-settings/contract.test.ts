@@ -65,5 +65,7 @@ test('a proposal is read as the server shows it, extra fields ignored, anything 
   assert.throws(() => parseSettingProposal(null))
   assert.throws(() => parseSettingProposal({ ...body, id: `${ID}0` }))
   assert.throws(() => parseSettingProposal({ ...body, expiresAt: 'soon' }))
-  assert.throws(() => parseSettingProposal({ ...body, after: 'x'.repeat(501) }))
+  assert.equal(parseSettingProposal({ ...body, after: 'x'.repeat(8000) }).after.length, 8000)
+  assert.throws(() => parseSettingProposal({ ...body, after: 'x'.repeat(8001) }))
+  assert.throws(() => parseSettingProposal({ ...body, target: 'x'.repeat(201) }))
 })
