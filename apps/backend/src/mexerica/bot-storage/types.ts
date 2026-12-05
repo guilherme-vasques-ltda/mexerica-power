@@ -45,7 +45,7 @@ export type StorageFileOrigin =
   | { kind: 'upload' }
   | { kind: 'agent' }
   | { kind: 'transfer'; transferGroupId: string; transferItemId: string }
-  | { kind: 'whatsapp' }
+  | { kind: 'whatsapp'; messageId?: string }
   | { kind: 'export' }
   | { kind: 'backup' }
 
