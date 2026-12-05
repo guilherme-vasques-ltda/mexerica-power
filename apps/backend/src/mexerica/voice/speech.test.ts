@@ -78,34 +78,44 @@ test('OpenAI and xAI audio is handed straight back with the person’s own key',
   }
 })
 
-test('Google PCM comes back as a playable WAV', async () => {
+test('Google audio comes back as a playable WAV, wrapping bare PCM', async () => {
   const pcm = new Uint8Array([1, 0, 2, 0])
+  const wav = pcmToWav(pcm, 24_000)
+  let reply: Uint8Array = wav
   const { calls, send } = harness(() =>
     Response.json({
-      candidates: [
+      steps: [
+        { content: [{ type: 'text', text: 'ignored' }] },
         {
-          content: {
-            parts: [
-              {
-                inlineData: {
-                  mimeType: 'audio/L16;codec=pcm;rate=24000',
-                  data: Buffer.from(pcm).toString('base64'),
-                },
-              },
-            ],
-          },
+          content: [
+            {
+              type: 'audio',
+              mime_type: 'audio/L16;rate=24000',
+              data: Buffer.from(reply).toString('base64'),
+            },
+          ],
         },
       ],
     }),
   )
 
   await send('PUT', '/keys/google', { key: KEY })
-  const spoken = await send('POST', '/speech', { provider: 'google', text: 'Bom dia' })
+  for (const sent of [wav, pcm]) {
+    reply = sent
+    const spoken = await send('POST', '/speech', { provider: 'google', text: 'Bom dia' })
 
-  expect(spoken.headers.get('Content-Type')).toBe('audio/wav')
-  expect(new Uint8Array(await spoken.arrayBuffer())).toEqual(pcmToWav(pcm, 24_000))
-  expect(calls.at(-1)?.url).toContain('generativelanguage.googleapis.com')
-  expect(calls.at(-1)?.url).not.toContain(KEY)
+    expect(spoken.headers.get('Content-Type')).toBe('audio/wav')
+    expect(new Uint8Array(await spoken.arrayBuffer())).toEqual(wav)
+  }
+  const call = calls.at(-1)
+
+  expect(call?.url).toBe('https://generativelanguage.googleapis.com/v1beta/interactions')
+  expect(call?.url).not.toContain(KEY)
+  expect(JSON.parse(String(call?.init?.body))).toMatchObject({
+    model: 'gemini-3.8-flash-tts',
+    response_format: { type: 'audio' },
+    input: [{ type: 'user_input', content: [{ type: 'text', text: 'Bom dia' }] }],
+  })
 })
 
 test('no key, a broken key or text out of bounds never reach the provider', async () => {

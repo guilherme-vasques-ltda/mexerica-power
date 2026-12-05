@@ -38,18 +38,15 @@ export const SPEECH: Record<
     model: 'gemini-3.8-flash-tts',
     voice: 'Kore',
     request: (key, text) => ({
-      url: `https://generativelanguage.googleapis.com/v1beta/models/${SPEECH.google.model}:generateContent`,
+      url: 'https://generativelanguage.googleapis.com/v1beta/interactions',
       init: {
         method: 'POST',
         headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          contents: [{ parts: [{ text }] }],
-          generationConfig: {
-            responseModalities: ['AUDIO'],
-            speechConfig: {
-              voiceConfig: { prebuiltVoiceConfig: { voiceName: SPEECH.google.voice } },
-            },
-          },
+          model: SPEECH.google.model,
+          input: [{ type: 'user_input', content: [{ type: 'text', text }] }],
+          response_format: { type: 'audio' },
+          generation_config: { speech_config: [{ voice: SPEECH.google.voice }] },
         }),
       },
     }),
@@ -157,17 +154,19 @@ export async function synthesize(
     return { body: response.body, type: 'audio/mpeg' }
   }
   const json = (await response.json().catch(() => null)) as {
-    candidates?: { content?: { parts?: { inlineData?: { mimeType?: string; data?: string } }[] } }[]
+    steps?: { content?: { data?: string; mime_type?: string; mimeType?: string }[] }[]
   } | null
-  const inline = json?.candidates?.[0]?.content?.parts?.find((part) => part.inlineData)?.inlineData
+  const audio = json?.steps
+    ?.flatMap((step) => step.content ?? [])
+    .findLast((part) => typeof part.data === 'string' && part.data.length > 0)
 
-  if (!inline?.data) throw unreachable()
-  const bytes = Uint8Array.from(Buffer.from(inline.data, 'base64'))
-  const mime = inline.mimeType?.toLowerCase() ?? ''
+  if (!audio?.data) throw unreachable()
+  const bytes = Uint8Array.from(Buffer.from(audio.data, 'base64'))
 
-  if (mime.startsWith('audio/wav') || mime.startsWith('audio/x-wav')) {
+  if (Buffer.from(bytes.subarray(0, 4)).toString('latin1') === 'RIFF') {
     return { body: bytes, type: 'audio/wav' }
   }
+  const mime = (audio.mime_type ?? audio.mimeType ?? '').toLowerCase()
   const rate = Number(/rate=(\d+)/u.exec(mime)?.[1] ?? 24_000)
 
   return { body: pcmToWav(bytes, rate), type: 'audio/wav' }
