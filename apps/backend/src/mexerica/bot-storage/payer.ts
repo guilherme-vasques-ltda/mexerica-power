@@ -33,7 +33,7 @@ export async function finishReady(
     if (!ready) return
     const space = await storageSpaces().findOneAndUpdate(
       { _id: ready.spaceId },
-      { $set: { updatedAt: at } },
+      { $inc: { revision: 1 } },
       { returnDocument: 'after', session },
     )
 
@@ -53,7 +53,7 @@ export async function movePayer(space: StorageSpace, payerUserId: string, at: Da
   await withTransaction(async (session) => {
     moved = await storageSpaces().findOneAndUpdate(
       { _id: space._id, payerUserId: space.payerUserId },
-      { $set: { payerUserId, updatedAt: at } },
+      { $set: { payerUserId, updatedAt: at }, $inc: { revision: 1 } },
       { returnDocument: 'after', session },
     )
     if (!moved) return

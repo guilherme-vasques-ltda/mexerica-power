@@ -11,6 +11,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
 import { createPendingFile, ensureSpace, receiveFile } from './files'
+import { finishReady } from './payer'
 import { LocalDiskProvider } from './providers/local'
 import {
   ensureBotStorageIndexes,
@@ -397,6 +398,27 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
 
     expect(await bytes(after)).toBe(5)
     expect((await bytes(before)) ?? 0).toBe(0)
+  })
+
+  test('finishing an upload always writes its space, even within the same millisecond', async () => {
+    const key = { teamId: TEAM, kind: 'group' as const, ref: `mesmo-${crypto.randomUUID()}` }
+    const space = await ensureSpace({ ...key, payerUserId: OWNER })
+    const file = await createPendingFile(deps().context, space, {
+      folder: 'gerados',
+      name: 'mesmo.txt',
+      size: 1,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+
+    await storageFiles().updateOne({ _id: file._id }, { $set: { state: 'uploading' } })
+    const before = await storageSpaces().findOne({ _id: space._id })
+
+    expect(await finishReady(file._id, 'abc', before!.updatedAt)).not.toBeNull()
+    const after = await storageSpaces().findOne({ _id: space._id })
+
+    expect(after?.revision ?? 0).toBe((before?.revision ?? 0) + 1)
   })
 
   test('bytes that land after their upload was dropped and will not go leave a record to retry', async () => {
