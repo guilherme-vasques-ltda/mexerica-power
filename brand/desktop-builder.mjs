@@ -3,6 +3,8 @@ import { fileURLToPath } from 'node:url'
 
 import identity from '../apps/backend/src/mexerica/identity.json' with { type: 'json' }
 
+import { macUsageDescriptions } from './mac-usage-descriptions.mjs'
+
 const installerArt = (file) =>
   fileURLToPath(new URL(`./assets/instalador/${file}`, import.meta.url))
 const publisher = { name: identity.profileName, email: 'support@mexerica.app' }
@@ -32,6 +34,25 @@ export default {
     contents: [
       { x: 170, y: 190, type: 'file' },
       { x: 490, y: 190, type: 'link', path: '/Applications' },
+    ],
+  },
+  // Merged into package.json's mac block: the device-apps helper, signed with the app, and why the
+  // app asks for Calendar, Reminders and Contacts. Apple Events keeps its package.json entry.
+  mac: {
+    binaries: ['Contents/Resources/local-runtime/device-apps-helper'],
+    extendInfo: {
+      NSCalendarsFullAccessUsageDescription:
+        macUsageDescriptions.en.NSCalendarsFullAccessUsageDescription,
+      NSRemindersFullAccessUsageDescription:
+        macUsageDescriptions.en.NSRemindersFullAccessUsageDescription,
+      NSContactsUsageDescription: macUsageDescriptions.en.NSContactsUsageDescription,
+    },
+    extraResources: [
+      {
+        from: fileURLToPath(new URL('./mac-info-plist', import.meta.url)),
+        to: '.',
+        filter: ['**/InfoPlist.strings'],
+      },
     ],
   },
   linux: {
