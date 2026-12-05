@@ -5,7 +5,7 @@ import { decryptLinearSecret } from '@/lib/byos/secrets'
 import { findTranscriptTarget, writeTranscript } from '@/mexerica/whatsapp/inbox-transcript'
 
 import { addTranscriptionBotRoutes } from './bot-routes'
-import { botTranscriptionSettings } from './bot-settings'
+import { botChoice, botTranscriptionSettings } from './bot-settings'
 import { mongoTranscriptionKeyStore } from './key-store'
 import { TRANSCRIPTION_KEY_PROVIDER } from './keys'
 import { mediaOnOpen, resyncBridgeMedia, transcriptionIntake } from './media-sync'
@@ -80,7 +80,7 @@ export function startWhatsappTranscription(wiring: Wiring): void {
     settings,
     keys: wiring.keys,
     numbers: wiring.numbers,
-    botSettings: botTranscriptionSettings,
+    choice: botChoice,
     ownerKey,
     bridge: wiring.bridge,
     target: (botId, chat, waId) => findTranscriptTarget(wiring.keys(), botId, chat, waId),

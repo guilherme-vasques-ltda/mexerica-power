@@ -116,11 +116,12 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
   test('turning one kind off makes only that kind due, for the worker to end it', async () => {
     const later = new Date(now.getTime() + 60_000)
 
-    await enqueueJob(keys, newJob(), later)
-    await enqueueJob(keys, newJob({ type: 'video' }), later)
-    // Queued after the kind was turned on again: not cancelled by the older choice.
-    await enqueueJob(keys, newJob({ type: 'video' }), new Date(later.getTime() + 1_000))
-    await endBotJobs(bot, ['video'], later)
+    await enqueueJob(keys, newJob({ choiceRev: 1 }), later)
+    await enqueueJob(keys, newJob({ type: 'video', choiceRev: 1 }), later)
+    // Let in after the kind was turned on again (revision 3, past the off at 2): not cancelled,
+    // whatever the clocks say.
+    await enqueueJob(keys, newJob({ type: 'video', choiceRev: 3 }), later)
+    await endBotJobs(bot, ['video'], 2)
     // Even with no upload host, the cancelled record is taken, to end it.
     const due = await claimJob(now, 60_000, { onlyCancelled: true })
 
@@ -293,5 +294,9 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
     expect(await botChoice(bot)).toMatchObject({ rev: 3 })
     await markSynced(bot, 2)
     expect(await unsyncedBots()).toContain(bot)
+    // Turning a kind off records that revision, kept when it is turned on again.
+    expect((await saveBotTranscriptionSettings(bot, { audio: false }))?.off).toEqual({ audio: 4 })
+    await saveBotTranscriptionSettings(bot, { audio: true })
+    expect(await botChoice(bot)).toMatchObject({ rev: 5, off: { audio: 4 } })
   })
 })

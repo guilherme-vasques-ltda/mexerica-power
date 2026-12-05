@@ -148,6 +148,7 @@ export function transcriptionIntake(
     keys: () => SessionSealKeys
     now?: () => Date
     enqueue?: typeof enqueueJob
+    choice?: (botId: string) => Promise<BotChoice>
   },
 ) {
   return async (number: WhatsappNumber, event: BridgeEvents['message.received']): Promise<void> => {
@@ -159,9 +160,9 @@ export function transcriptionIntake(
 
     if (!type || seconds === null || bytes === null || event.fromMe) return
     if (!settings.enabled || settings.uploadHosts.length === 0) return
-    if (!transcribes(await (deps.botSettings ?? botTranscriptionSettings)(number.botId), type)) {
-      return
-    }
+    const choice = await (deps.choice ?? botChoice)(number.botId)
+
+    if (!transcribes(choice.settings, type)) return
     await (deps.enqueue ?? enqueueJob)(
       deps.keys(),
       {
@@ -169,6 +170,7 @@ export function transcriptionIntake(
         teamId: number.teamId,
         ownerId: number.ownerId,
         generation: number.generation,
+        choiceRev: choice.rev,
         type,
         seconds,
         bytes,

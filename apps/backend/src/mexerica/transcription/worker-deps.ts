@@ -5,7 +5,7 @@ import { checkpointJob, claimJob, finishJob, releaseJob } from './jobs'
 import { transcribes } from './settings'
 
 import type { TranscriptionJob } from './jobs'
-import type { BotTranscriptionSettings } from './settings'
+import type { BotChoice } from './bot-settings'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 import type { Upstream } from '@/mexerica/voice/keys'
 import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
@@ -37,7 +37,7 @@ export type WorkerDeps = {
   settings: () => MexericaTranscriptionSettings
   keys: () => SessionSealKeys
   numbers: { get(botId: string): Promise<WhatsappNumber | null> }
-  botSettings(botId: string): Promise<BotTranscriptionSettings>
+  choice(botId: string): Promise<BotChoice>
   /** The owner's own provider key, opened, with its revision; null when they saved none. */
   ownerKey(userId: string): Promise<OwnerKey | null>
   /** The bridge while it is linked; null otherwise. */
@@ -74,7 +74,7 @@ export async function allowed(
 
   if (!target) return { ok: false, state: 'off' }
   const number = await deps.numbers.get(job.botId)
-  const choice = await deps.botSettings(job.botId)
+  const { settings: choice, off } = await deps.choice(job.botId)
   const linked = number?.state === 'connected' || number?.state === 'reconnecting'
   const contact =
     choice.contacts === 'all' ||
@@ -87,6 +87,8 @@ export async function allowed(
     number.generation !== job.generation ||
     number.ownerId !== job.ownerId ||
     !transcribes(choice, job.type) ||
+    // Let in under a choice that was turned off since: never sent, even if turned on again.
+    (job.choiceRev ?? -1) < (off[job.type] ?? 0) ||
     !contact
   ) {
     return { ok: false, state: 'off' }

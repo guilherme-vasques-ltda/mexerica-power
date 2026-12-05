@@ -51,6 +51,7 @@ function job(over: Partial<TranscriptionJob> = {}): TranscriptionJob {
       `transcription-job:${_id}`,
       JSON.stringify({ chat: CHAT, waId: 'WA1' }),
     ),
+    choiceRev: 1,
     step: 'queued',
     attempts: 0,
     nextAt: now,
@@ -87,6 +88,8 @@ type Live = {
   marked: boolean
   key: OwnerKey | null
   settings: MexericaTranscriptionSettings
+  /** For each kind, the choice revision that last turned it off. */
+  off: Partial<Record<'audio' | 'video', number>>
 }
 
 type Options = {
@@ -113,6 +116,7 @@ function harness(options: Options = {}) {
     marked: options.marked ?? true,
     key: options.key === undefined ? { key: 'mamute-key', revision: 'r1' } : options.key,
     settings: { ...SETTINGS, ...options.settings },
+    off: {},
   }
   const holds = options.holds ?? true
   let cancelled = false
@@ -127,7 +131,7 @@ function harness(options: Options = {}) {
     settings: () => live.settings,
     keys: () => keys,
     numbers: { get: () => Promise.resolve(live.number) },
-    botSettings: () => Promise.resolve(live.choice),
+    choice: () => Promise.resolve({ settings: live.choice, rev: 9, synced: 9, off: live.off }),
     ownerKey: () => Promise.resolve(live.key),
     bridge: () => ({
       features: new Set(['media.upload', 'media.revision']),
@@ -184,7 +188,7 @@ function harness(options: Options = {}) {
     now: () => now,
   }
 
-  return { deps, provider, bridgeCalls, writes, checkpoints, releases, finished }
+  return { deps, live, provider, bridgeCalls, writes, checkpoints, releases, finished }
 }
 
 const UPLOAD: Answer = [200, { data: { uploadUrl: SIGNED, uploadKey: 'in/abc' } }]
@@ -417,6 +421,23 @@ describe('the transcription worker', () => {
     expect(gone.finished).toEqual(['job-1'])
     expect(gone.provider).toEqual([])
   })
+  test('a record let in before its kind was turned off never goes on, even once turned on again', async () => {
+    for (const started of [job(), job({ choiceRev: undefined })]) {
+      const h = harness({ answers: [UPLOAD, DONE('x')] })
+
+      h.live.off = { audio: 2 }
+      await workJob(h.deps, started)
+      expect(h.provider).toEqual([])
+      expect(h.bridgeCalls).toEqual([])
+      expect(h.writes).toEqual([{ state: 'off' }])
+    }
+    const after = harness({ answers: [UPLOAD, DONE('x')] })
+
+    after.live.off = { audio: 2 }
+    await workJob(after.deps, job({ choiceRev: 3 }))
+    expect(after.bridgeCalls).toEqual(['media.upload'])
+  })
+
   test('a cancelled record ends as off even with its kind on again, and sends nothing', async () => {
     for (const step of ['queued', 'uploaded', 'transcribing'] as const) {
       const h = harness({ answers: [UPLOAD, DONE('x')] })

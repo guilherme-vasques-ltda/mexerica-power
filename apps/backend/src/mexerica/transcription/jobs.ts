@@ -30,6 +30,8 @@ export type TranscriptionJob = {
   /** Who pays: the number's owner, with their own key. */
   ownerId: string
   generation: number
+  /** The choice revision that let it in; one turned off at a later revision never goes on. */
+  choiceRev?: number
   type: TranscriptionMedia
   seconds: number
   bytes: number
@@ -87,7 +89,7 @@ export function jobId(botId: string, chat: string, waId: string): string {
 
 export type NewJob = Pick<
   TranscriptionJob,
-  'botId' | 'teamId' | 'ownerId' | 'generation' | 'type' | 'seconds' | 'bytes'
+  'botId' | 'teamId' | 'ownerId' | 'generation' | 'type' | 'seconds' | 'bytes' | 'choiceRev'
 > & { chat: string; waId: string }
 
 /** Queues one message; a second copy of the same message changes nothing. */
@@ -254,18 +256,22 @@ export async function finishJob(
 }
 
 /**
- * Cancels a bot's records of the kinds turned off, queued up to the moment that choice was saved,
- * and makes them due now; one queued after the kind was turned on again is kept. Turning the kind
+ * Cancels a bot's records of the kinds turned off, let in under an earlier choice revision, and
+ * makes them due now; one let in after the kind was turned on again is kept. Turning the kind
  * back on does not revive the cancelled ones: the worker ends each as `off`, even with no upload
  * host, and a record mid-step can no longer save a step that sends anything.
  */
 export async function endBotJobs(
   botId: string,
   types: readonly TranscriptionMedia[],
-  queuedBy: Date,
+  offRev: number,
 ) {
   await transcriptionJobs().updateMany(
-    { botId, type: { $in: [...types] }, createdAt: { $lte: queuedBy } },
+    {
+      botId,
+      type: { $in: [...types] },
+      $or: [{ choiceRev: { $exists: false } }, { choiceRev: { $lt: offRev } }],
+    },
     { $set: { cancelled: true, nextAt: new Date(0) } },
   )
 }

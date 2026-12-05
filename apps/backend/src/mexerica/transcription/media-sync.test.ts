@@ -71,6 +71,7 @@ const choiceAt =
       settings: { audio: false, video: false, contacts: 'marked' as const, ...over },
       rev,
       synced: 0,
+      off: {},
     })
 
 const sync = (over: { settings?: Partial<MexericaTranscriptionSettings>; key?: boolean } = {}) => ({
@@ -249,7 +250,8 @@ describe('queueing received media', () => {
     const intake = (botSettings = choice({ audio: true }), settings = sync()) =>
       transcriptionIntake({
         ...settings,
-        botSettings,
+        choice: () =>
+          botSettings().then((saved) => ({ settings: saved, rev: 5, synced: 0, off: {} })),
         keys: () => keys,
         enqueue: (_keys, job) => {
           queued.push(job)
@@ -265,6 +267,7 @@ describe('queueing received media', () => {
         teamId: 'team_1',
         ownerId: 'owner_1',
         generation: 3,
+        choiceRev: 5,
         type: 'audio',
         seconds: 12,
         bytes: 20_000,
@@ -329,12 +332,12 @@ describe('the owner choice route', () => {
           ? { ...current, request: () => Promise.reject(new Error('no answer')) }
           : current,
       read: () => Promise.resolve(saved),
-      choice: () => Promise.resolve({ settings: saved, rev, synced: 0 }),
+      choice: () => Promise.resolve({ settings: saved, rev, synced: 0, off: {} }),
       save: (_botId, patch) => {
         saved = { ...saved, ...patch }
         rev++
 
-        return Promise.resolve({ settings: saved, rev, synced: 0 })
+        return Promise.resolve({ settings: saved, rev, synced: 0, off: {} })
       },
       markSynced: (_botId, at) => {
         synced.push(at)

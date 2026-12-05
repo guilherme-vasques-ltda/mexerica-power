@@ -7,17 +7,40 @@ import { readTranscriptionSettings, TRANSCRIPTION_MEDIA } from './settings'
 
 import type { BotTranscriptionSettings, TranscriptionMedia } from './settings'
 
-type Stored = { transcription?: unknown; transcriptionRev?: number; transcriptionSynced?: number }
+type Stored = {
+  transcription?: unknown
+  transcriptionRev?: number
+  transcriptionSynced?: number
+  transcriptionOff?: Partial<Record<TranscriptionMedia, unknown>>
+}
 
-export type BotChoice = { settings: BotTranscriptionSettings; rev: number; synced: number }
+/** `off`: for each kind, the revision that last turned it off. */
+export type BotChoice = {
+  settings: BotTranscriptionSettings
+  rev: number
+  synced: number
+  off: Partial<Record<TranscriptionMedia, number>>
+}
 
-const PROJECTION = { transcription: 1, transcriptionRev: 1, transcriptionSynced: 1 }
+const PROJECTION = {
+  transcription: 1,
+  transcriptionRev: 1,
+  transcriptionSynced: 1,
+  transcriptionOff: 1,
+}
 const ACTIVE = { retired: { $ne: true as const } }
 
 const choiceOf = (doc: Stored): BotChoice => ({
   settings: readTranscriptionSettings(doc.transcription),
   rev: doc.transcriptionRev ?? 0,
   synced: doc.transcriptionSynced ?? 0,
+  off: Object.fromEntries(
+    TRANSCRIPTION_MEDIA.flatMap((media) => {
+      const rev = doc.transcriptionOff?.[media]
+
+      return typeof rev === 'number' ? [[media, rev]] : []
+    }),
+  ),
 })
 
 /** The bot's saved choice and its revisions; with no number, everything off. */
@@ -37,7 +60,8 @@ export async function botTranscriptionSettings(botId: string): Promise<BotTransc
 
 /**
  * Sets only the values sent, each on its own path, on the live number, and raises its revision;
- * null when the bot has no number record.
+ * null when the bot has no number record. A kind turned off records that revision, so a record
+ * queued under an earlier one never goes on, even once the kind is turned on again.
  */
 export async function saveBotTranscriptionSettings(
   botId: string,
@@ -54,7 +78,18 @@ export async function saveBotTranscriptionSettings(
     { returnDocument: 'after', projection: PROJECTION },
   )) as Stored | null
 
-  return doc ? choiceOf(doc) : null
+  if (!doc) return null
+  const choice = choiceOf(doc)
+  const off = TRANSCRIPTION_MEDIA.filter((media) => patch[media] === false)
+
+  if (off.length) {
+    await whatsappNumberCollection().updateOne({ _id: botId }, {
+      $max: Object.fromEntries(off.map((media) => [`transcriptionOff.${media}`, choice.rev])),
+    } as never)
+    for (const media of off) choice.off[media] = Math.max(choice.off[media] ?? 0, choice.rev)
+  }
+
+  return choice
 }
 
 /** Records that the bridge holds this revision, unless a newer one was saved meanwhile. */
