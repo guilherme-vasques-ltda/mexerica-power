@@ -1,10 +1,13 @@
 import type { VoiceRouteDeps } from './routes'
-import type { StoredVoiceKey } from './keys'
+import type { StagedKeyStore, StoredVoiceKey } from './keys'
 
 /** Keys kept in memory and a sealer that only marks the text, for route tests. */
-export function memoryDeps(overrides: Partial<VoiceRouteDeps> = {}): VoiceRouteDeps & {
+export function memoryDeps(
+  overrides: Partial<Omit<VoiceRouteDeps, 'store'>> = {},
+): VoiceRouteDeps & {
   keys: Map<string, StoredVoiceKey>
   staged: Map<string, StoredVoiceKey>
+  store: StagedKeyStore
 } {
   const keys = new Map<string, StoredVoiceKey>()
   const staged = new Map<string, StoredVoiceKey>()
@@ -25,7 +28,6 @@ export function memoryDeps(overrides: Partial<VoiceRouteDeps> = {}): VoiceRouteD
         return Promise.resolve()
       },
       stage: (entry) => {
-        keys.delete(id(entry.userId, entry.provider))
         staged.set(id(entry.userId, entry.provider), entry)
 
         return Promise.resolve()

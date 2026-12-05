@@ -8,15 +8,11 @@ import { createMiddleware } from 'hono/factory'
 import { config } from '@/config'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
-import {
-  accountDeletionRequested,
-  deleteAllVoiceKeys,
-  mongoVoiceKeyStore,
-  transcriptionKeyCollection,
-} from '@/mexerica/voice/key-store'
+import { accountDeletionRequested, deleteAllVoiceKeys } from '@/mexerica/voice/key-store'
 import { canSeal, voiceKeyView } from '@/mexerica/voice/keys'
 import { requireKeyOwner } from '@/mexerica/voice/routes'
 
+import { mongoTranscriptionKeyStore } from './key-store'
 import { checkTranscriptionKey, TRANSCRIPTION_KEY_PROVIDER, transcriptionKeyText } from './keys'
 import {
   DEFAULT_TRANSCRIPTION_SETTINGS,
@@ -26,6 +22,7 @@ import {
 
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 import type { AuthVariables } from '@/middleware/auth'
+import type { StagedKeyStore } from '@/mexerica/voice/keys'
 import type { VoiceRouteDeps } from '@/mexerica/voice/routes'
 
 export type TranscriptionCapabilities = {
@@ -72,8 +69,8 @@ export function transcriptionCapabilities(
 /** The vault, its sealer and the provider, shared with the voice keys. */
 export type TranscriptionKeyDeps = Pick<
   VoiceRouteDeps,
-  'store' | 'sealer' | 'upstream' | 'now' | 'deletionPending' | 'removeAll'
->
+  'sealer' | 'upstream' | 'now' | 'deletionPending' | 'removeAll'
+> & { store: StagedKeyStore }
 
 /** Key checks one person may run per hour; each one is a call to the provider. */
 export const TRANSCRIPTION_KEY_CHECKS_PER_HOUR = 30
@@ -82,7 +79,7 @@ const HOUR_MS = 60 * 60 * 1000
 const STAGED_KEY_TTL_MS = 10 * 60 * 1000
 
 const defaultDeps = (): TranscriptionKeyDeps => ({
-  store: mongoVoiceKeyStore(transcriptionKeyCollection),
+  store: mongoTranscriptionKeyStore(),
   sealer: { seal: encryptLinearSecret, open: decryptLinearSecret },
   upstream: fetch,
   now: () => new Date(),

@@ -230,6 +230,22 @@ describe("a person's own transcription key", () => {
     expect(listed.body).toEqual({ keys: [] })
   })
 
+  test('a replacement cut short before its confirmation keeps the previous key', async () => {
+    const { call, deps } = setup()
+
+    expect((await call('PUT', '/keys/mamute', { key: KEY })).status).toBe(200)
+    deps.deletionPending = (() => {
+      let calls = 0
+
+      return () => (++calls > 1 ? Promise.reject(new Error('down')) : Promise.resolve(false))
+    })()
+    expect((await call('PUT', '/keys/mamute', { key: `${KEY.slice(0, -4)}NEW1` })).status).toBe(500)
+    deps.deletionPending = () => Promise.resolve(false)
+    const listed = await call('GET', '/keys')
+
+    expect(listed.body).toMatchObject({ keys: [{ last4: KEY.slice(-4) }] })
+  })
+
   test('a key removed before its confirmation is not saved', async () => {
     const { call, deps } = setup()
     let calls = 0
