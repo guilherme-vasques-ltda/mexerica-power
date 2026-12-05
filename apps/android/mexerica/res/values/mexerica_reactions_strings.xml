@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="mexerica_reactions_chip" tools:ignore="MissingTranslation">Reaction %1$s: %2$s</string>
+    <string name="mexerica_reactions_mine" tools:ignore="MissingTranslation">Includes your reaction</string>
+    <string name="mexerica_reactions_add" tools:ignore="MissingTranslation">Add reaction</string>
+    <string name="mexerica_reactions_add_other" tools:ignore="MissingTranslation">Add</string>
+    <string name="mexerica_reactions_other" tools:ignore="MissingTranslation">Other emoji</string>
+    <string name="mexerica_reactions_someone" tools:ignore="MissingTranslation">Someone</string>
+    <string name="mexerica_reactions_too_many" tools:ignore="MissingTranslation">This message has too many reactions.</string>
+    <string name="mexerica_reactions_failed" tools:ignore="MissingTranslation">Couldn\'t save your reaction.</string>
+    <string name="mexerica_reactions_bot_setting" tools:ignore="MissingTranslation">Bot reactions and emoji</string>
+    <string name="mexerica_reactions_bot_setting_help" tools:ignore="MissingTranslation">Bots react to your messages with emoji, use emoji in their replies and see how you reacted to their messages. Turn off for text-only replies, with no reactions from Bots. You can still react to messages.</string>
+    <string name="mexerica_reactions_setting_failed" tools:ignore="MissingTranslation">Couldn\'t save this setting.</string>
+</resources>

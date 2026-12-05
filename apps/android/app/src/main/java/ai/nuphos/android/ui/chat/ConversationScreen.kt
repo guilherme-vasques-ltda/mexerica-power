@@ -619,10 +619,14 @@ private fun ChatRowView(
             UserAttachments(row.content, session)
         }
         is ChatRow.Answered -> AnsweredLine(row, onLink)
-        is ChatRow.User -> UserMessageContent(row.sender, row.text) { UserAttachments(row, session) }
+        is ChatRow.User -> Column {
+            UserMessageContent(row.sender, row.text) { UserAttachments(row, session) }
+            ai.nuphos.android.mexerica.reactions.MexericaReactionBar(session, row.messageId, alignEnd = true)
+        }
         is ChatRow.AssistantText -> Column {
             MarkdownText(row.text, streaming = row.streaming, onLink = onLink)
             if (!row.streaming) ReadAloudButton(row.id, row.text)
+            if (!row.streaming) ai.nuphos.android.mexerica.reactions.MexericaReactionBar(session, row.messageId, textRow = row.id)
         }
         is ChatRow.Downloads -> {
             val agents = LocalAgentStore.current
