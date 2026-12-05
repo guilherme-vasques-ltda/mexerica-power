@@ -1127,6 +1127,8 @@ true; the backend package files cannot carry a notice):
 - apps/backend/bun.lock
 - apps/backend/package.json
 - apps/backend/src/config.ts
+- apps/backend/src/index-app.ts
+- apps/backend/src/routes/route-access.json
 
 apps/whatsapp-bridge is a separate program under the GNU General Public License,
 version 3 only (apps/whatsapp-bridge/LICENSE), Copyright 2026 Guilherme Vasques

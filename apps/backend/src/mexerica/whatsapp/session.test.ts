@@ -2,13 +2,21 @@ import { randomBytes } from 'node:crypto'
 
 import { describe, expect, test } from 'bun:test'
 
+import { sessionRequest } from './bridge-session'
 import {
   openSessionValue,
   sealSessionValue,
   sessionSealKeys,
   SessionKeyError,
 } from './session-crypto'
-import { memorySealedRows, sealedSessionVault, sessionSeq } from './session-vault'
+import {
+  memorySealedRows,
+  RETIRED_SEQ,
+  retireSession,
+  sealedSessionVault,
+  sessionAccount,
+  sessionSeq,
+} from './session-vault'
 
 const keyA = randomBytes(32).toString('hex')
 const keyB = randomBytes(32).toString('base64')
@@ -125,5 +133,57 @@ describe('session vault', () => {
     expect(
       await sealedSessionVault(rows, () => sessionSealKeys(keyB)).read('bot_a', ['creds']),
     ).toEqual({ creds: 'C' })
+  })
+
+  describe('session requests by attempt', () => {
+    test('each generation reads, writes and clears its own rows', async () => {
+      const rows = memorySealedRows()
+      const vault = sealedSessionVault(rows, () => sessionSealKeys(keyA))
+      const run = async (method: string, params: object) => {
+        const request = sessionRequest(vault, method, params)
+
+        if (request instanceof Error) throw request
+
+        return request.run()
+      }
+
+      await run('auth.write', {
+        account: 'bot_a',
+        generation: 3,
+        values: { creds: 'three' },
+        seq: 5,
+      })
+      await run('auth.write', {
+        account: 'bot_a',
+        generation: 4,
+        values: { creds: 'four' },
+        seq: 6,
+      })
+      await run('auth.clear', { account: 'bot_a', generation: 3, seq: 7 })
+      expect(await run('auth.read', { account: 'bot_a', generation: 4, keys: ['creds'] })).toEqual({
+        values: { creds: 'four' },
+      })
+      expect(await vault.read(sessionAccount('bot_a', 3), ['creds'])).toEqual({ creds: null })
+      expect(
+        sessionRequest(vault, 'auth.read', { account: 'bot_a', generation: -1, keys: [] }),
+      ).toBeInstanceOf(Error)
+      expect(sessionAccount('bot_a', 0)).toBe('bot_a')
+    })
+  })
+
+  test('the retirement mark is reserved: the bridge cannot send it, and nothing writes at it', async () => {
+    const vault = sealedSessionVault(memorySealedRows(), () =>
+      sessionSealKeys(randomBytes(32).toString('hex')),
+    )
+    const values = { creds: 'C' }
+
+    for (const method of ['auth.write', 'auth.clear']) {
+      expect(
+        sessionRequest(vault, method, { account: 'bot_a', values, seq: RETIRED_SEQ }),
+      ).toBeInstanceOf(Error)
+    }
+    await retireSession(vault, 'bot_a', 0)
+    await vault.write('bot_a', values, RETIRED_SEQ)
+    expect(await vault.read('bot_a', ['creds'])).toEqual({ creds: null })
   })
 })

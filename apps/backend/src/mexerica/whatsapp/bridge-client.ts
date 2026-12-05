@@ -16,14 +16,21 @@ export type { BridgeDial, BridgeTransport } from './bridge-wire'
  * reads and writes the session through `auth.*` requests answered from the sealed vault here, and
  * only once it proved the token.
  */
-export const BRIDGE_PROTOCOL_VERSION = 1
+/** 2: sockets, `stop`, `logout` and `auth.*` are bound to one pairing attempt (`generation`). */
+export const BRIDGE_PROTOCOL_VERSION = 2
 const NEWLINE = 0x0a
 
 export type BridgeAccountState = 'connecting' | 'open' | 'closed' | 'logged-out'
 
 export type BridgeEvents = {
-  'account.qr': { account: string; qr: string }
-  'account.state': { account: string; state: BridgeAccountState; reason?: number }
+  'account.qr': { account: string; generation?: number; qr: string }
+  'account.state': {
+    account: string
+    generation?: number
+    state: BridgeAccountState
+    reason?: number
+    me?: string
+  }
   'message.received': {
     account: string
     id: string
@@ -77,6 +84,11 @@ export class BridgeClient {
       dial: BridgeDial
       token: string
       vault: SessionVault
+      /**
+       * Whether reads and writes of this attempt's session are still allowed; a retired attempt
+       * (a number turned off or paired again) is refused, whichever server copy turned it off.
+       */
+      admit?: (bot: string, generation: number) => Promise<boolean>
       timeoutMs?: number
     },
   ) {}
@@ -261,8 +273,19 @@ export class BridgeClient {
     const request = sessionRequest(this.options.vault, method, params)
 
     if (request instanceof BridgeError) return Promise.reject(request)
+    const { admit } = this.options
+    const run =
+      admit && method !== 'auth.clear'
+        ? async () => {
+            if (!(await admit(request.bot, request.generation))) {
+              throw new BridgeError('retired', 'session retired')
+            }
+
+            return request.run()
+          }
+        : request.run
     const previous = this.queues.get(request.account) ?? Promise.resolve()
-    const next = previous.then(request.run, request.run)
+    const next = previous.then(run, run)
     const settled = next.catch(() => {})
 
     this.queues.set(request.account, settled)

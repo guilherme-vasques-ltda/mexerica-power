@@ -46,7 +46,7 @@ const SERVER_NONCE = 'b'.repeat(64)
 const hello = (frame: Sent) =>
   frame.m === 'hello'
     ? ok(frame, {
-        protocol: 1,
+        protocol: 2,
         bridge: '0.1.0',
         server: SERVER_NONCE,
         proof: handshakeProof(TOKEN, 'bridge', frame.p.client, SERVER_NONCE),
@@ -69,7 +69,7 @@ describe('bridge client', () => {
     await client(good.dial).client.connect()
     const client0 = good.sent[0]?.p.client as string
 
-    expect(good.sent[0]).toMatchObject({ m: 'hello', p: { protocol: 1 } })
+    expect(good.sent[0]).toMatchObject({ m: 'hello', p: { protocol: 2 } })
     expect(client0).toMatch(/^[0-9a-f]{64}$/)
     expect(good.sent[1]).toMatchObject({
       m: 'auth',
@@ -77,9 +77,10 @@ describe('bridge client', () => {
     })
     expect(JSON.stringify(good.sent)).not.toContain(TOKEN)
 
-    const bad = fakeBridge((frame) => ok(frame, { protocol: 2 }))
+    const bad = fakeBridge((frame) => ok(frame, { protocol: 1 }))
 
     await expect(client(bad.dial).client.connect()).rejects.toThrow('protocol')
+    expect(bad.sent.map((frame) => frame.m)).toEqual(['hello'])
   })
 
   test('a bridge that cannot prove the token gets no proof and no session', async () => {
@@ -87,7 +88,7 @@ describe('bridge client', () => {
       impostor.send({ t: 'req', id: 9, m: 'auth.read', p: { account: 'bot_1', keys: ['creds'] } })
 
       return ok(frame, {
-        protocol: 1,
+        protocol: 2,
         bridge: '0.1.0',
         server: SERVER_NONCE,
         proof: 'f'.repeat(64),
@@ -107,7 +108,7 @@ describe('bridge client', () => {
   test('a malformed bridge proof is refused, not thrown', async () => {
     for (const proof of ['é'.repeat(64), 'ab']) {
       const odd = fakeBridge((frame) =>
-        ok(frame, { protocol: 1, bridge: '0.1.0', server: SERVER_NONCE, proof }),
+        ok(frame, { protocol: 2, bridge: '0.1.0', server: SERVER_NONCE, proof }),
       )
 
       await expect(client(odd.dial).client.connect()).rejects.toThrow('prove')

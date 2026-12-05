@@ -10,6 +10,7 @@ import { SessionKeys, type Codec } from './session'
 
 export const BRIDGE_VERSION = '0.1.0'
 const HELLO_TIMEOUT_MS = 5_000
+const MAX_CLIENTS = 8
 
 export type Connection = { write(data: string): void; close(): void }
 
@@ -32,14 +33,15 @@ function sameProof(expected: string, given: unknown): boolean {
 }
 
 /**
- * Accepts the server's connection. Both sides prove the shared token before anything else:
+ * Accepts the servers' connections. Both sides prove the shared token before anything else:
  * `hello` carries the server's nonce and is answered with the bridge's nonce and proof; `auth`
- * carries the server's proof. Only then is the server served; a newer authenticated client
- * replaces the older one. When the server goes away the bridge drops every WhatsApp socket, so
- * nothing runs without the server watching.
+ * carries the server's proof. Every authenticated server copy gets every event; session
+ * requests go to the newest copy, and to the next one if it went away mid-request (the server
+ * fences late writes by sequence). When the last server goes away the bridge drops every
+ * WhatsApp socket, so nothing runs unwatched.
  */
 export class Bridge {
-  private active?: { connection: Connection; peer: Peer }
+  private readonly clients: Array<{ connection: Connection; peer: Peer }> = []
   readonly accounts: Accounts
 
   constructor(
@@ -49,8 +51,11 @@ export class Bridge {
   ) {
     this.accounts = new Accounts(
       connect,
-      (account) => new SessionKeys(account, (method, params) => this.call(method, params), codec),
-      (event, payload) => this.active?.peer.event(event, payload),
+      (account, generation) =>
+        new SessionKeys(account, (method, params) => this.call(method, params), codec, generation),
+      (event, payload) => {
+        for (const client of this.clients) client.peer.event(event, payload)
+      },
     )
   }
 
@@ -104,13 +109,13 @@ export class Bridge {
       }
       clearTimeout(helloTimer)
       peer = new Peer((data) => connection.write(data), this.handlers())
-      const previous = this.active
+      if (this.clients.length >= MAX_CLIENTS) {
+        const oldest = this.clients.shift()
 
-      this.active = { connection, peer }
-      if (previous) {
-        previous.peer.close()
-        previous.connection.close()
+        oldest?.peer.close()
+        oldest?.connection.close()
       }
+      this.clients.push({ connection, peer })
       connection.write(encodeFrame({ t: 'res', id: frame.id, ok: true, r: {} }))
     }
 
@@ -135,15 +140,23 @@ export class Bridge {
   /** Called by the listener when the socket ends on its own. */
   closed(connection: Connection, peer?: Peer): void {
     peer?.close()
-    if (this.active?.connection !== connection) return
-    this.active = undefined
-    void this.accounts.stopAll()
+    const index = this.clients.findIndex((client) => client.connection === connection)
+
+    if (index === -1) return
+    this.clients[index]?.peer.close()
+    this.clients.splice(index, 1)
+    if (!this.clients.length) void this.accounts.stopAll()
   }
 
-  private call(method: string, params: unknown): Promise<unknown> {
-    if (!this.active) return Promise.reject(new ProtocolError('closed', 'server not connected'))
-
-    return this.active.peer.request(method, params)
+  private async call(method: string, params: unknown): Promise<unknown> {
+    for (const client of [...this.clients].reverse()) {
+      try {
+        return await client.peer.request(method, params)
+      } catch (error) {
+        if (!(error instanceof ProtocolError && error.code === 'closed')) throw error
+      }
+    }
+    throw new ProtocolError('closed', 'server not connected')
   }
 
   private handlers() {
@@ -151,11 +164,14 @@ export class Bridge {
       params && typeof params === 'object' ? (params as Record<string, unknown>)[name] : undefined
 
     return {
-      'account.start': (p: unknown) => this.accounts.start(field(p, 'account')),
+      'account.start': (p: unknown) =>
+        this.accounts.start(field(p, 'account'), field(p, 'generation')),
       'account.pairingCode': (p: unknown) =>
-        this.accounts.pairingCode(field(p, 'account'), field(p, 'phone')),
-      'account.stop': (p: unknown) => this.accounts.stop(field(p, 'account')),
-      'account.logout': (p: unknown) => this.accounts.logout(field(p, 'account')),
+        this.accounts.pairingCode(field(p, 'account'), field(p, 'phone'), field(p, 'generation')),
+      'account.stop': (p: unknown) =>
+        this.accounts.stop(field(p, 'account'), field(p, 'generation')),
+      'account.logout': (p: unknown) =>
+        this.accounts.logout(field(p, 'account'), field(p, 'generation')),
       'message.send': (p: unknown) => this.accounts.send(p),
       stats: () => ({
         rss: process.memoryUsage().rss,

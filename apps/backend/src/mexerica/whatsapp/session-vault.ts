@@ -31,6 +31,22 @@ export type SealedRows = {
   clearedSeq(account: string): Promise<number>
 }
 
+/**
+ * The vault account of one pairing attempt of a number. Each attempt keeps its own rows, so
+ * deleting a revoked or abandoned session can never touch the next one. Attempt 0 is the number.
+ */
+export function sessionAccount(botId: string, generation: number): string {
+  return generation > 0 ? `${botId}#${generation}` : botId
+}
+
+/** A clear mark no writer's sequence reaches: the attempt's session is gone for good. */
+export const RETIRED_SEQ = Number.MAX_SAFE_INTEGER
+
+/** Deletes one attempt's session and refuses every later write to it, whatever its sequence. */
+export function retireSession(vault: SessionVault, botId: string, generation: number) {
+  return vault.clear(sessionAccount(botId, generation), RETIRED_SEQ)
+}
+
 let last = 0
 
 /** A sequence number for writers on this host: increasing, and ahead of any earlier process. */
@@ -75,7 +91,7 @@ export function sealedSessionVault(rows: SealedRows, keys: () => SessionSealKeys
     async write(account, values, seq) {
       const sealKeys = keys()
 
-      if ((await rows.clearedSeq(account)) > seq) return
+      if (seq >= RETIRED_SEQ || (await rows.clearedSeq(account)) > seq) return
 
       for (const [key, value] of Object.entries(values)) {
         const sealed =

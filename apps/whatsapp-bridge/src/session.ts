@@ -44,6 +44,8 @@ export class SessionKeys {
     readonly account: string,
     private readonly rpc: Rpc,
     private readonly codec: Codec,
+    /** The server keeps each attempt's session apart, so clearing one never touches another. */
+    readonly generation = 0,
   ) {}
 
   async loadCreds(): Promise<any> {
@@ -101,14 +103,22 @@ export class SessionKeys {
 
   async clear(): Promise<void> {
     this.current = undefined
-    await this.rpc('auth.clear', { account: this.account, seq: nextSeq() })
+    await this.rpc('auth.clear', {
+      account: this.account,
+      generation: this.generation,
+      seq: nextSeq(),
+    })
   }
 
   private async read(keys: string[]): Promise<Record<string, string | null>> {
     const merged: Record<string, string | null> = {}
 
     for (const part of chunks(keys, MAX_AUTH_KEYS_PER_CALL)) {
-      const answer = (await this.rpc('auth.read', { account: this.account, keys: part })) as {
+      const answer = (await this.rpc('auth.read', {
+        account: this.account,
+        generation: this.generation,
+        keys: part,
+      })) as {
         values?: Record<string, unknown>
       }
 
@@ -129,6 +139,7 @@ export class SessionKeys {
     for (const part of chunks(entries, MAX_AUTH_KEYS_PER_CALL)) {
       await this.rpc('auth.write', {
         account: this.account,
+        generation: this.generation,
         values: Object.fromEntries(part),
         seq,
       })

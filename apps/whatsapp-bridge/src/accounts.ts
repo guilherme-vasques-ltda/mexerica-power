@@ -18,6 +18,7 @@ export type SocketLike = {
   logout(): Promise<void>
   end(error: Error | undefined): void | Promise<void>
   sendMessage(jid: string, content: { text: string }, options?: { quoted?: unknown }): Promise<any>
+  user?: { id?: string }
 }
 
 export type Connect = (account: string, keys: SessionKeys) => Promise<SocketLike>
@@ -32,6 +33,8 @@ const PAIRING_READY_MS = 20_000
 
 type Account = {
   id: string
+  /** The server's attempt this socket belongs to; events carry it so late ones can be ignored. */
+  generation: number
   socket?: SocketLike
   state: AccountState
   stopped: boolean
@@ -40,6 +43,15 @@ type Account = {
   awaitingQr: Array<() => void>
   qrReady: boolean
   registered: boolean
+}
+
+function generationOf(value: unknown): number {
+  if (value === undefined) return 0
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+    throw new ProtocolError('bad_request', 'invalid generation')
+  }
+
+  return value
 }
 
 function statusCode(update: any): number | undefined {
@@ -107,22 +119,54 @@ export function toIncoming(account: string, message: any): IncomingMessage | und
 /** Every WhatsApp number the server asked the bridge to hold, one socket each. */
 export class Accounts {
   private readonly accounts = new Map<string, Account>()
-  /** Numbers unlinked by the phone whose session the server has not yet confirmed deleted. */
-  private readonly pendingClear = new Set<string>()
+  /** The last generation the server stopped or unlinked; an older or equal start is refused. */
+  private readonly fences = new Map<string, number>()
+  /** Unlinked numbers (by generation) whose session the server has not yet confirmed deleted. */
+  private readonly pendingClear = new Map<string, number>()
+  /** Start, stop and logout of one number run one at a time, in the order they arrived. */
+  private readonly queues = new Map<string, Promise<unknown>>()
 
   constructor(
     private readonly connect: Connect,
-    private readonly keysFor: (account: string) => SessionKeys,
+    private readonly keysFor: (account: string, generation: number) => SessionKeys,
     private readonly emit: Emit,
   ) {}
 
-  async start(id: unknown): Promise<{ state: AccountState }> {
+  private serial<T>(id: string, run: () => Promise<T>): Promise<T> {
+    const previous = this.queues.get(id) ?? Promise.resolve()
+    const next = previous.catch(() => undefined).then(run)
+    const settled = next.catch(() => undefined)
+
+    this.queues.set(id, settled)
+    void settled.then(() => {
+      if (this.queues.get(id) === settled) this.queues.delete(id)
+    })
+
+    return next
+  }
+
+  async start(id: unknown, generation?: unknown): Promise<{ state: AccountState }> {
     if (!isAccountId(id)) throw new ProtocolError('bad_request', 'invalid account')
+    const gen = generationOf(generation)
+
+    return this.serial(id, () => this.startNow(id, gen))
+  }
+
+  private async startNow(id: string, gen: number): Promise<{ state: AccountState }> {
+    if (gen <= (this.fences.get(id) ?? -1)) {
+      throw new ProtocolError('stale', 'this attempt was already stopped')
+    }
     const existing = this.accounts.get(id)
 
-    if (existing && !existing.stopped) return { state: existing.state }
+    if (existing && !existing.stopped) {
+      if (existing.generation >= gen) return { state: existing.state }
+      this.halt(existing)
+      this.accounts.delete(id)
+      await existing.socket?.end(undefined)
+    }
     const account: Account = {
       id,
+      generation: gen,
       state: 'connecting',
       stopped: false,
       attempts: 0,
@@ -133,8 +177,10 @@ export class Accounts {
 
     this.accounts.set(id, account)
     try {
-      if (this.pendingClear.has(id)) {
-        await this.keysFor(id).clear()
+      const pending = this.pendingClear.get(id)
+
+      if (pending !== undefined) {
+        await this.keysFor(id, pending).clear()
         this.pendingClear.delete(id)
       }
       await this.open(account)
@@ -147,8 +193,8 @@ export class Accounts {
     return { state: account.state }
   }
 
-  async pairingCode(id: unknown, phone: unknown): Promise<{ code: string }> {
-    const account = this.running(id)
+  async pairingCode(id: unknown, phone: unknown, generation?: unknown): Promise<{ code: string }> {
+    const account = this.running(id, generation)
 
     if (typeof phone !== 'string' || !/^\d{8,15}$/.test(phone)) {
       throw new ProtocolError('bad_request', 'invalid phone number')
@@ -157,19 +203,27 @@ export class Accounts {
     await this.waitForQr(account)
     const socket = account.socket
 
-    if (!socket) throw new ProtocolError('not_connected', 'account is not connected')
+    if (!socket || account.stopped || this.accounts.get(account.id) !== account) {
+      throw new ProtocolError('not_connected', 'account is not connected')
+    }
 
     return { code: await socket.requestPairingCode(phone) }
   }
 
-  async stop(id: unknown): Promise<void> {
+  /** Stops the socket of this generation or an older one; a newer socket is left alone. */
+  async stop(id: unknown, generation?: unknown): Promise<void> {
     if (!isAccountId(id)) throw new ProtocolError('bad_request', 'invalid account')
-    const account = this.accounts.get(id)
+    const gen = generation === undefined ? undefined : generationOf(generation)
 
-    if (!account) return
-    this.halt(account)
-    this.accounts.delete(id)
-    await account.socket?.end(undefined)
+    return this.serial(id, async () => {
+      if (gen !== undefined) this.fence(id, gen)
+      const account = this.accounts.get(id)
+
+      if (!account || (gen !== undefined && account.generation > gen)) return
+      this.halt(account)
+      this.accounts.delete(id)
+      await account.socket?.end(undefined)
+    })
   }
 
   /**
@@ -179,18 +233,25 @@ export class Accounts {
    * server confirms, and a start of the same number waits for it. `cleared` says whether the
    * server already confirmed; when it did not, the server must delete the session itself.
    */
-  async logout(id: unknown): Promise<{ cleared: boolean }> {
-    const account = this.running(id)
+  async logout(id: unknown, generation?: unknown): Promise<{ cleared: boolean }> {
+    if (!isAccountId(id)) throw new ProtocolError('bad_request', 'invalid account')
+
+    return this.serial(id, () => this.logoutNow(id, generation))
+  }
+
+  private async logoutNow(id: string, generation: unknown): Promise<{ cleared: boolean }> {
+    const account = this.running(id, generation)
     const socket = account.socket
 
     if (account.state !== 'open' || !socket) {
       throw new ProtocolError('not_connected', 'account is not connected')
     }
+    if (generation !== undefined) this.fence(account.id, account.generation)
     await socket.logout()
     this.halt(account)
     this.accounts.delete(account.id)
     account.socket = undefined
-    this.pendingClear.add(account.id)
+    this.pendingClear.set(account.id, account.generation)
     await socket.end(undefined)
     const cleared = await this.clearRevoked(account.id)
 
@@ -231,13 +292,21 @@ export class Accounts {
     await Promise.all([...this.accounts.keys()].map((id) => this.stop(id)))
   }
 
-  private running(id: unknown): Account {
+  /** The running account; with a generation, only when its socket is that generation. */
+  private running(id: unknown, generation?: unknown): Account {
     if (!isAccountId(id)) throw new ProtocolError('bad_request', 'invalid account')
     const account = this.accounts.get(id)
 
     if (!account || account.stopped) throw new ProtocolError('not_started', 'account not started')
+    if (generation !== undefined && account.generation !== generationOf(generation)) {
+      throw new ProtocolError('stale', 'another attempt holds this number')
+    }
 
     return account
+  }
+
+  private fence(id: string, generation: number): void {
+    this.fences.set(id, Math.max(this.fences.get(id) ?? -1, generation))
   }
 
   private halt(account: Account): void {
@@ -263,7 +332,7 @@ export class Accounts {
   }
 
   private async open(account: Account): Promise<void> {
-    const keys = this.keysFor(account.id)
+    const keys = this.keysFor(account.id, account.generation)
     const socket = await this.connect(account.id, keys)
 
     if (account.stopped) {
@@ -289,13 +358,17 @@ export class Accounts {
     if (account.socket !== socket || account.stopped) return
     if (typeof update?.qr === 'string') {
       account.qrReady = true
-      this.emit('account.qr', { account: account.id, qr: update.qr })
+      this.emit('account.qr', {
+        account: account.id,
+        generation: account.generation,
+        qr: update.qr,
+      })
       for (const resolve of account.awaitingQr.splice(0)) resolve()
     }
     if (update?.connection === 'open') {
       account.attempts = 0
       account.registered = true
-      this.setState(account, 'open')
+      this.setState(account, 'open', undefined, socket.user?.id)
     }
     if (update?.connection !== 'close') return
     const code = statusCode(update)
@@ -304,7 +377,7 @@ export class Accounts {
     if (code === LOGGED_OUT) {
       this.halt(account)
       this.accounts.delete(account.id)
-      this.pendingClear.add(account.id)
+      this.pendingClear.set(account.id, account.generation)
       void this.clearRevoked(account.id)
       this.setState(account, 'logged-out', code)
 
@@ -323,10 +396,12 @@ export class Accounts {
 
   /** Deletes a revoked session, retrying until the server confirms; a start waits for it. */
   private async clearRevoked(id: string, attempt = 0): Promise<boolean> {
-    if (!this.pendingClear.has(id)) return true
+    const pending = this.pendingClear.get(id)
+
+    if (pending === undefined) return true
     try {
-      await this.keysFor(id).clear()
-      this.pendingClear.delete(id)
+      await this.keysFor(id, pending).clear()
+      if (this.pendingClear.get(id) === pending) this.pendingClear.delete(id)
 
       return true
     } catch {
@@ -353,12 +428,14 @@ export class Accounts {
     }, delay)
   }
 
-  private setState(account: Account, state: AccountState, reason?: number): void {
+  private setState(account: Account, state: AccountState, reason?: number, me?: string): void {
     account.state = state
     this.emit('account.state', {
       account: account.id,
+      generation: account.generation,
       state,
       ...(reason === undefined ? {} : { reason }),
+      ...(typeof me === 'string' ? { me } : {}),
     })
   }
 }

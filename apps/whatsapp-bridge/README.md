@@ -28,13 +28,17 @@ One JSON object per line over a stream socket:
   `{"t":"res","id":1,"ok":true,"r":{...}}` or `{"t":"res","id":1,"ok":false,"e":{"code":"…","message":"…"}}`
 - event `{"t":"evt","e":"message.received","p":{...}}`
 
-The server connects and sends `hello` with `{client: nonce, protocol: 1}`. The
+The server connects and sends `hello` with `{client: nonce, protocol: 2}`. The
 bridge answers with its own nonce and an HMAC-SHA256 of the shared token over
 both nonces; the server checks it, then sends `auth` with its own HMAC. The
 token never crosses the socket, and neither side serves the other before both
 proofs check out (the server answers no `auth.*` request before that). Anything
-else, a wrong proof or another protocol version closes the socket. A newer
-authenticated connection replaces the older one.
+else, a wrong proof or another protocol version closes the socket. Up to 8
+authenticated server copies stay connected side by side and all get every
+event; past that, the oldest is dropped. In protocol 2 every account command
+and every `auth.*` request carries the pairing attempt (`generation`): a
+command for another attempt is refused as `stale` before it touches the phone,
+and each attempt keeps its own session.
 
 | Direction       | Method / event                                    | Purpose                                                 |
 | --------------- | ------------------------------------------------- | ------------------------------------------------------- |

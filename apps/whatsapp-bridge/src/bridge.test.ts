@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright 2026 Guilherme Vasques Ltda. Part of the Mexerica WhatsApp bridge (see ../LICENSE).
 
+import { mkdtempSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
 import { describe, expect, test } from 'bun:test'
 
 import { Accounts, toIncoming, type SocketLike } from './accounts'
@@ -202,14 +206,24 @@ describe('hello', () => {
       },
     }
 
-    return { feed: bridge.open(connection), out, state }
+    return { feed: bridge.open(connection), out, state, connection }
   }
 
   const CLIENT = 'c'.repeat(64)
-  const helloFrame = (protocol = 1) =>
+  const helloFrame = (protocol = 2) =>
     bytes(encodeFrame({ t: 'req', id: 1, m: 'hello', p: { client: CLIENT, protocol } }))
   const authFrame = (proof: string) =>
     bytes(encodeFrame({ t: 'req', id: 2, m: 'auth', p: { proof } }))
+  const join = (bridge: Bridge) => {
+    const client = connect(bridge)
+
+    client.feed(helloFrame())
+    const { server } = JSON.parse(client.out[0]!).r
+
+    client.feed(authFrame(handshakeProof(TOKEN, 'server', server, CLIENT)))
+
+    return client
+  }
 
   test('the bridge proves the token on hello without sending it', () => {
     const client = connect(new Bridge(TOKEN, async () => new FakeSocket(), codec))
@@ -217,7 +231,7 @@ describe('hello', () => {
     client.feed(helloFrame())
     const r = JSON.parse(client.out[0]!).r
 
-    expect(r).toMatchObject({ protocol: 1, bridge: '0.1.0' })
+    expect(r).toMatchObject({ protocol: 2, bridge: '0.1.0' })
     expect(r.server).toMatch(/^[0-9a-f]{64}$/)
     expect(r.proof).toBe(handshakeProof(TOKEN, 'bridge', CLIENT, r.server))
     expect(client.out[0]).not.toContain(TOKEN)
@@ -246,10 +260,10 @@ describe('hello', () => {
     }
   })
 
-  test('another protocol version is refused', () => {
+  test('a server of protocol 1, which ignores attempts, is refused before any command', () => {
     const client = connect(new Bridge(TOKEN, async () => new FakeSocket(), codec))
 
-    client.feed(helloFrame(2))
+    client.feed(helloFrame(1))
     expect(JSON.parse(client.out[0]!).e.code).toBe('protocol_mismatch')
     expect(client.state.closed).toBe(true)
   })
@@ -269,29 +283,42 @@ describe('hello', () => {
     expect(unproven.state.closed).toBe(true)
   })
 
-  test('a server that proved the token is served, and a newer client replaces the older', async () => {
-    const bridge = new Bridge(TOKEN, async () => new FakeSocket(), codec)
-    const join = () => {
-      const client = connect(bridge)
+  test('a server that proved the token is served, and every server copy side by side', async () => {
+    const sockets: FakeSocket[] = []
+    const bridge = new Bridge(
+      TOKEN,
+      async () => {
+        sockets.push(new FakeSocket())
 
-      client.feed(helloFrame())
-      const { server } = JSON.parse(client.out[0]!).r
-
-      client.feed(authFrame(handshakeProof(TOKEN, 'server', server, CLIENT)))
-
-      return client
-    }
-    const first = join()
+        return sockets.at(-1)!
+      },
+      codec,
+    )
+    const first = join(bridge)
 
     expect(JSON.parse(first.out[1]!).ok).toBe(true)
     first.feed(bytes(encodeFrame({ t: 'req', id: 3, m: 'stats' })))
     await tick()
     expect(JSON.parse(first.out[2]!).r.accounts).toEqual([])
 
-    const second = join()
+    const second = join(bridge)
 
-    expect(first.state.closed).toBe(true)
+    expect(first.state.closed).toBe(false)
     expect(second.state.closed).toBe(false)
+    first.feed(bytes(encodeFrame({ t: 'req', id: 4, m: 'account.start', p: { account: 'bot_1' } })))
+    await tick()
+    const states = (out: string[]) =>
+      out.map((line) => JSON.parse(line)).filter((frame) => frame.e === 'account.state')
+
+    expect(bridge.accounts.list()).toHaveLength(1)
+    sockets[0]!.fire('connection.update', { connection: 'open' })
+    bridge.closed(first.connection)
+    expect(bridge.accounts.list()).toHaveLength(1)
+    bridge.closed(second.connection)
+    await tick()
+    expect(bridge.accounts.list()).toEqual([])
+    expect(states(first.out)).toHaveLength(1)
+    expect(states(second.out)).toEqual(states(first.out))
   })
 })
 
@@ -319,8 +346,8 @@ describe('accounts', () => {
       ],
     })
     expect(events).toEqual([
-      ['account.qr', { account: 'bot_1', qr: 'QR-DATA' }],
-      ['account.state', { account: 'bot_1', state: 'open' }],
+      ['account.qr', { account: 'bot_1', generation: 0, qr: 'QR-DATA' }],
+      ['account.state', { account: 'bot_1', generation: 0, state: 'open' }],
       [
         'message.received',
         {
@@ -401,7 +428,7 @@ describe('accounts', () => {
     expect(memory.store.size).toBe(0)
     expect(events.at(-1)).toEqual([
       'account.state',
-      { account: 'bot_1', state: 'logged-out', reason: 401 },
+      { account: 'bot_1', generation: 0, state: 'logged-out', reason: 401 },
     ])
   })
 
@@ -476,6 +503,84 @@ describe('accounts', () => {
     await new Promise((resolve) => setTimeout(resolve, 1100))
     expect(memory.store.has('creds')).toBe(false)
     expect(sockets).toHaveLength(1)
+  })
+
+  test('a stopped attempt never starts again; a newer one replaces an older socket', async () => {
+    const { accounts, sockets, events } = harness()
+
+    await accounts.start('bot_1', 3)
+    await accounts.stop('bot_1', 4)
+    await expect(accounts.start('bot_1', 3)).rejects.toThrow('already stopped')
+    await expect(accounts.start('bot_1', 4)).rejects.toThrow('already stopped')
+    await accounts.start('bot_1', 5)
+    await accounts.start('bot_1', 6)
+    expect(sockets).toHaveLength(3)
+    expect(sockets[1]!.ended).toBe(true)
+    await accounts.start('bot_1', 6)
+    expect(sockets).toHaveLength(3)
+    sockets[2]!.fire('connection.update', { connection: 'open' })
+    expect(events.at(-1)).toEqual([
+      'account.state',
+      { account: 'bot_1', generation: 6, state: 'open' },
+    ])
+    await expect(accounts.start('bot_1', -1)).rejects.toThrow('invalid generation')
+    await accounts.stopAll()
+  })
+
+  test('a stop that arrives while a start replaces a socket still wins', async () => {
+    const { accounts, sockets } = harness()
+
+    await accounts.start('bot_1', 1)
+    let release: () => void = () => {}
+
+    ;(sockets[0] as any).end = () =>
+      new Promise<void>((resolve) => {
+        release = resolve
+      })
+    const starting = accounts.start('bot_1', 2)
+    const stopping = accounts.stop('bot_1', 2)
+
+    await tick()
+    release()
+    await starting
+    await stopping
+    expect(accounts.list()).toEqual([])
+    await expect(accounts.start('bot_1', 2)).rejects.toThrow('already stopped')
+  })
+
+  test('stop, logout and the pairing code only act on their own generation', async () => {
+    const { accounts, sockets } = harness()
+
+    await accounts.start('bot_1', 7)
+    sockets[0]!.fire('connection.update', { connection: 'open' })
+    await accounts.stop('bot_1', 6)
+    expect(accounts.list()).toHaveLength(1)
+    await expect(accounts.logout('bot_1', 6)).rejects.toThrow('another attempt')
+    await expect(accounts.pairingCode('bot_1', '5511999990000', 6)).rejects.toThrow(
+      'another attempt',
+    )
+    expect(sockets[0]!.loggedOut).toBe(false)
+    await accounts.logout('bot_1', 7)
+    expect(sockets[0]!.loggedOut).toBe(true)
+    await expect(accounts.start('bot_1', 7)).rejects.toThrow('already stopped')
+  })
+
+  test('each generation reads and clears its own session on the server', async () => {
+    const seen: any[] = []
+    const keys = new SessionKeys(
+      'bot_1',
+      async (method, params) => {
+        seen.push({ method, ...(params as object) })
+
+        return { values: {} }
+      },
+      codec,
+      4,
+    )
+
+    await keys.loadCreds()
+    await keys.clear()
+    expect(seen.map((call) => call.generation)).toEqual([4, 4])
   })
 
   test('writes and clears carry growing sequence numbers', async () => {
@@ -622,5 +727,36 @@ describe('listen address', () => {
     expect(whatsappEnabled({ MEXERICA_WHATSAPP: 'true' })).toBe(true)
     expect(whatsappEnabled({ MEXERICA_WHATSAPP: 'false' })).toBe(false)
     expect(whatsappEnabled({})).toBe(false)
+  })
+})
+
+describe('switched off', () => {
+  test('with MEXERICA_WHATSAPP not true the bridge exits at once without listening', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'wa-off-'))
+    const socket = `${dir}/run/bridge.sock`
+    const run = Bun.spawn(['bun', 'run', `${import.meta.dir}/index.ts`], {
+      env: {
+        PATH: process.env.PATH ?? '',
+        MEXERICA_WHATSAPP: 'false',
+        MEXERICA_WHATSAPP_BRIDGE_TOKEN: TOKEN,
+        MEXERICA_WHATSAPP_BRIDGE_LISTEN: `unix:${socket}`,
+      },
+      stdout: 'ignore',
+      stderr: 'ignore',
+    })
+
+    expect(await run.exited).toBe(0)
+    expect(await Bun.file(socket).exists()).toBe(false)
+  })
+
+  test('the compose overlay passes the switch to the bridge and restarts it only on failure', async () => {
+    const compose = await Bun.file(
+      `${import.meta.dir}/../../../deploy/mexerica/whatsapp.compose.yml`,
+    ).text()
+    const bridge = compose.slice(compose.indexOf('whatsapp-bridge:'), compose.indexOf('  backend:'))
+
+    expect(bridge).toContain('restart: on-failure')
+    expect(bridge).toContain('MEXERICA_WHATSAPP: ${MEXERICA_WHATSAPP:-false}')
+    expect(compose).not.toMatch(/ports:/)
   })
 })

@@ -1,4 +1,5 @@
 import { BridgeError } from './bridge-wire'
+import { RETIRED_SEQ, sessionAccount } from './session-vault'
 
 import type { SessionVault } from './session-vault'
 
@@ -26,18 +27,32 @@ function validValues(values: unknown): Record<string, string | null> | undefined
     : undefined
 }
 
+export type SessionRequest = {
+  account: string
+  bot: string
+  generation: number
+  run: () => Promise<unknown>
+}
+
 /** Checks one `auth.*` request from the bridge and returns the vault call it maps to. */
 export function sessionRequest(
   vault: SessionVault,
   method: string,
   params: unknown,
-): { account: string; run: () => Promise<unknown> } | BridgeError {
+): SessionRequest | BridgeError {
   const p = (params ?? {}) as Record<string, unknown>
-  const account = p.account
+  const bot = p.account
 
-  if (typeof account !== 'string' || !ACCOUNT_ID.test(account)) {
+  if (typeof bot !== 'string' || !ACCOUNT_ID.test(bot)) {
     return new BridgeError('bad_request', 'invalid account')
   }
+  const generation = p.generation ?? 0
+
+  if (!Number.isSafeInteger(generation) || (generation as number) < 0) {
+    return new BridgeError('bad_request', 'invalid generation')
+  }
+  const account = sessionAccount(bot, generation as number)
+
   if (method === 'auth.read') {
     const keys = p.keys
 
@@ -45,13 +60,18 @@ export function sessionRequest(
       return new BridgeError('bad_request', 'invalid keys')
     }
 
-    return { account, run: async () => ({ values: await vault.read(account, keys) }) }
+    return {
+      account,
+      bot,
+      generation: generation as number,
+      run: async () => ({ values: await vault.read(account, keys) }),
+    }
   }
   const seq = p.seq
 
   if (
     (method === 'auth.write' || method === 'auth.clear') &&
-    (!Number.isSafeInteger(seq) || (seq as number) <= 0)
+    (!Number.isSafeInteger(seq) || (seq as number) <= 0 || (seq as number) >= RETIRED_SEQ)
   ) {
     return new BridgeError('bad_request', 'invalid sequence')
   }
@@ -62,6 +82,8 @@ export function sessionRequest(
 
     return {
       account,
+      bot,
+      generation: generation as number,
       run: async () => {
         await vault.write(account, values, seq as number)
 
@@ -72,6 +94,8 @@ export function sessionRequest(
   if (method === 'auth.clear') {
     return {
       account,
+      bot,
+      generation: generation as number,
       run: async () => {
         await vault.clear(account, seq as number)
 
