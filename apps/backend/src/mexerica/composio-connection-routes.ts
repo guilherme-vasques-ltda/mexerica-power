@@ -101,6 +101,9 @@ export async function namedViews(userId: string, rows: ComposioConnection[], nam
       identity: row.identity,
       status: row.status,
       createdAt: row.createdAt.toISOString(),
+      ...((row.toolkit === 'sentry' || row.toolkit === 'posthog') && row.projectCandidate
+        ? { project: row.projectBinding ? ('bound' as const) : ('pending' as const) }
+        : {}),
       ...views.get(id)!,
     }
   })

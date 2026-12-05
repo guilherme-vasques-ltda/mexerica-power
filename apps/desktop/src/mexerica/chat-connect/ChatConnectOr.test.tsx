@@ -37,6 +37,13 @@ mock.module('../composio/use-catalog', () => ({
           authState: 'composio_managed',
           logoUrl: null,
         },
+        {
+          slug: 'sentry',
+          name: 'Sentry',
+          description: '',
+          authState: 'composio_managed',
+          logoUrl: null,
+        },
       ],
       nextCursor: null,
     },
@@ -214,6 +221,11 @@ test('an older server, a plain question or a closed card show the plain question
   )
   assert.equal((await render([asked], false)).container.textContent, 'plain question')
   assert.equal((await render([])).container.textContent, 'plain question')
+  // A service with its own steps on its page, like a project to pick, keeps the plain question.
+  assert.equal(
+    (await render([{ ...asked, mexericaConnect: { service: 'sentry' } }])).container.textContent,
+    'plain question',
+  )
 })
 
 test('the card enables the chosen Bot, then the server answers it: the app sends no words', async () => {

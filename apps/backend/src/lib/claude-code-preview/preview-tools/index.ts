@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The Nuphos native tools exposed to the Claude Code runtime, assembled per
 // conversation from the same factories the classic agent uses.
 import { randomUUID } from 'node:crypto'
@@ -13,6 +14,8 @@ import { createSessionTools } from '@/lib/agent/tools-sessions'
 import { createArtifactTool } from '@/lib/agent/tools-skilled/artifact-tool'
 import { createChartTool } from '@/lib/agent/tools-skilled/chart-tool'
 import { createTeamSkillTools } from '@/lib/agent/tools-team-skills'
+import { leanToolModules } from '@/mexerica/lean-tools'
+import { brandModules } from '@/mexerica/model-brand'
 
 import { publishPreviewFrame } from '../run-frame-bridge'
 
@@ -194,7 +197,9 @@ export function toolModulesForRuntime(
   modules: PreviewToolModule[],
   agentRuntime?: string,
 ): PreviewToolModule[] {
-  return agentRuntime === 'antigravity' ? [dispatcherModule(modules)] : modules
+  return agentRuntime === 'antigravity'
+    ? [dispatcherModule(modules)]
+    : leanToolModules(modules, agentRuntime)
 }
 
 export async function previewToolModules(ctx: PreviewToolContext): Promise<PreviewToolModule[]> {
@@ -204,12 +209,12 @@ export async function previewToolModules(ctx: PreviewToolContext): Promise<Previ
   ])
 
   return toolModulesForRuntime(
-    [
+    brandModules([
       ...Object.values(sets)
         .filter((tools) => Object.keys(tools).length > 0)
         .map((tools) => toolModuleFromAiSdkTools(tools)),
       ...extras,
-    ],
+    ]),
     ctx.agentRuntime,
   )
 }

@@ -7,7 +7,6 @@ import { refreshInputRequests } from '../../lib/inputRequestRefresh.ts'
 import { queryClient } from '../../lib/query/client.ts'
 import { queryKeys } from '../../lib/query/keys.ts'
 import { announceSavedSelection } from '../../lib/savedCredentialSelection.ts'
-import { PERSONAL_CREDENTIALS_CHANGED } from '../../views/settings/personalCredentials.ts'
 import { EMPTY_CREDENTIAL_OPTIONS } from '../agent/panel/constants.ts'
 import { storedConversationCredentialAccess } from '../agent/panel/conversationCredentialAccess.ts'
 import {
@@ -98,16 +97,6 @@ export function useBotCredentials(
       alive = false
     }
   }, [teamId, botId, keepOptions])
-
-  // A personal credential connected while this chat stays open, as its Connect card asks.
-  useEffect(() => {
-    if (!botId) return
-    const reload = () => void loadOptions()
-
-    window.addEventListener(PERSONAL_CREDENTIALS_CHANGED, reload)
-
-    return () => window.removeEventListener(PERSONAL_CREDENTIALS_CHANGED, reload)
-  }, [botId, loadOptions])
 
   if (!botId || stored?.botId !== botId) return undefined
 

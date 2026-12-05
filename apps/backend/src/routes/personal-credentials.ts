@@ -121,16 +121,18 @@ personalCredentialRoutes.get('/:provider/callback', async (c) => {
   const error = c.req.query('error') ?? (composio === 'failed' ? 'access_denied' : undefined)
   const back = (params: Record<string, string>) =>
     desktopCallbackResponse(c, DESKTOP_RETURN, params)
+  // An error names the sign-in it ends, so the app can tell it from another return.
+  const failed = (reason: string) => back({ provider, ...(state ? { state } : {}), error: reason })
 
   if (!state || error || (!code && composio !== 'success')) {
-    return back({ provider, error: error ?? 'missing_code' })
+    return failed(error ?? 'missing_code')
   }
   try {
     return back({ provider, ...(await stagePersonalCredentialOAuth(provider, state, code)) })
   } catch (error) {
     logError('personal_credential.callback_failed', error, { provider })
 
-    return back({ provider, error: error instanceof AppError ? error.code : 'exchange_failed' })
+    return failed(error instanceof AppError ? error.code : 'exchange_failed')
   }
 })
 
@@ -221,7 +223,7 @@ const notConnected = (name: string) =>
   new AppError(
     404,
     'personal_credential_not_connected',
-    `This member has not connected ${name}. They can connect it in Connectors.`,
+    `This member has not connected ${name}. Ask for it with request_user_decision \`credentials\`: the card lets them connect it.`,
   )
 
 const handedOut = (personal: { token: string; expiresAt: Date | null; login: string }) => ({

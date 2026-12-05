@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // OpenCode can retry a free-tier refusal inside an open prompt without another ACP update.
 // Its loopback status endpoint gives the session-specific retry reason without parsing logs.
 import { execFile } from 'node:child_process'
@@ -21,6 +22,70 @@ export function openCodeStatusRefusal(status, sessionId) {
     return undefined
   return typeof entry.message === 'string' && entry.message.trim() ? entry.message : undefined
 }
+
+// Mexerica names each task itself and never reads the title OpenCode generates, which costs
+// one more model call carrying the whole first prompt, the session's instructions included.
+// The provider skills the backend names as unselected for this conversation
+// (NUPHOS_HIDDEN_SKILLS) are denied, which also leaves them out of OpenCode's skill list,
+// as the Claude Code session already does.
+export function openCodeSessionConfig(env, hiddenSkills = '') {
+  let config = {}
+  try {
+    config = JSON.parse(env.OPENCODE_CONFIG_CONTENT || '{}')
+  } catch {
+    return {}
+  }
+  const agent = config.agent ?? {}
+  const hidden = String(hiddenSkills).split(',').filter(Boolean)
+  const rules =
+    typeof config.permission === 'string' ? { '*': config.permission } : (config.permission ?? {})
+  const { skill: _, ...permission } = rules
+  // OpenCode applies the last rule that matches. Every rule it weighs for a skill (`skill` and
+  // wildcards such as `*`) is copied, in order, to a `skill` entry placed last, which keeps
+  // each skill's decision; the denials then go after them.
+  const skill = {}
+  for (const [key, value] of Object.entries(rules))
+    if (openCodePattern(key).test('skill'))
+      for (const [pattern, action] of Object.entries(
+        typeof value === 'string' ? { '*': value } : value,
+      )) {
+        delete skill[pattern]
+        skill[pattern] = action
+      }
+  for (const name of hidden) delete skill[name]
+  // A name such as `365` always comes first in a JSON object, before any rule it followed:
+  // then the order cannot be kept, and the policy stays as it was.
+  const hides =
+    hidden.length > 0 &&
+    ![...Object.keys(skill), ...hidden].some((name) => /^(0|[1-9]\d*)$/.test(name))
+
+  return {
+    OPENCODE_CONFIG_CONTENT: JSON.stringify({
+      ...config,
+      agent: { ...agent, title: { ...agent.title, disable: true } },
+      ...(hides
+        ? {
+            permission: {
+              ...permission,
+              skill: { ...skill, ...Object.fromEntries(hidden.map((name) => [name, 'deny'])) },
+            },
+          }
+        : {}),
+    }),
+  }
+}
+
+// OpenCode's wildcard: `*` is any run of characters and `?` one.
+const openCodePattern = (pattern) =>
+  new RegExp(
+    '^' +
+      pattern
+        .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+        .replace(/\*/g, '.*')
+        .replace(/\?/g, '.') +
+      '$',
+    's',
+  )
 
 /** Choose a loopback port and a fresh password for one OpenCode process. */
 export async function openCodeEndpoint() {

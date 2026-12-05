@@ -6,6 +6,7 @@ const followsRedirects: boolean[] = []
 const opened: string[] = []
 let completeReply: () => unknown = () => ({})
 let startReply: unknown = {}
+let capabilitiesReply: unknown
 
 mock.module('../atlas/client.ts', {
   namedExports: {
@@ -17,7 +18,12 @@ mock.module('../atlas/client.ts', {
     ) => {
       calls.push({ method, route, body })
       followsRedirects.push(opts?.noRedirect !== true)
+      if (route.endsWith('/capabilities') && capabilitiesReply !== undefined)
+        return capabilitiesReply
       if (route.endsWith('/start')) return startReply
+      if (route.endsWith('/start-personal-key') || route.endsWith('/start-project'))
+        return startReply
+      if (route.endsWith('/project')) return {}
       if (route.endsWith('/complete')) return completeReply()
       throw new Error(
         `__ATLAS_API_ERROR__${JSON.stringify({ code: 'route_not_found', message: 'x' })}`,
@@ -45,6 +51,56 @@ const connection = {
   name: null,
   number: 1,
 }
+
+test('restricted Desktop cards require live capabilities and use only specialized routes', async () => {
+  session = new AbortController()
+  const before = calls.length
+
+  await assert.rejects(flow.startCatalogConnection('team1', 'brave_search'))
+  assert.deepEqual(
+    calls.slice(before).map(({ method }) => method),
+    ['GET'],
+  )
+  const afterBrave = calls.length
+
+  await assert.rejects(flow.startCatalogConnection('team1', 'posthog_mcp'))
+  assert.ok(calls.slice(afterBrave).every(({ method }) => method === 'GET'))
+  capabilitiesReply = {
+    composioCatalog: true,
+    composioConnections: true,
+    composioProjectConnectors: true,
+    composioHostedPersonalKey: ['brave_search', 'posthog'],
+    composioBraveQuery: true,
+  }
+  startReply = {
+    state: 'fixture-specialized',
+    authorizeUrl: 'https://connect.composio.dev/link/fixture',
+  }
+  try {
+    await flow.startCatalogConnection('team1', 'brave_search')
+    assert.deepEqual(calls.at(-1), {
+      method: 'POST',
+      route: '/teams/team1/composio-connections/start-personal-key',
+      body: { toolkit: 'brave_search' },
+    })
+    await flow.startCatalogConnection('team1', 'sentry')
+    assert.equal(calls.at(-1)?.route, '/teams/team1/composio-connections/start-project')
+    await flow.bindCatalogProject('team1', 'connection-fixture', {
+      toolkit: 'posthog',
+      projectId: '42',
+      region: 'eu',
+    })
+    assert.deepEqual(calls.at(-1), {
+      method: 'POST',
+      route: '/teams/team1/composio-connections/connection-fixture/project',
+      body: { toolkit: 'posthog', projectId: '42', region: 'eu' },
+    })
+    assert.equal(followsRedirects.slice(before).some(Boolean), false)
+  } finally {
+    flow.forgetCatalogConnection('fixture-specialized')
+    capabilitiesReply = undefined
+  }
+})
 
 test('an old server answers 404: no catalog, no connections, no error', async () => {
   assert.deepEqual(await flow.readCatalogCapabilities(), { catalog: false, connections: false })

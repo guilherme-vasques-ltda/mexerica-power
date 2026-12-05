@@ -21,6 +21,7 @@ export type CatalogConnection = {
   displayName: string
   name: string | null
   number: number | null
+  project?: 'pending' | 'bound'
 }
 
 export type CatalogCapabilities = {
@@ -28,7 +29,35 @@ export type CatalogCapabilities = {
   connections: boolean
   /** The chat connect card's version; absent on a server that has none, which gets plain questions. */
   chatConnect?: number
+  projectConnectors?: true
+  personalKeys?: ('posthog' | 'brave_search')[]
+  braveQuery?: true
+  mcpQueryProfiles?: ('context7' | 'firecrawl')[]
 }
+
+export const queryCatalogCards = [
+  { id: 'sentry', name: 'Sentry' },
+  { id: 'posthog', name: 'PostHog' },
+  { id: 'brave_search', name: 'Brave Search' },
+  { id: 'context7', name: 'Context7' },
+  { id: 'firecrawl', name: 'Firecrawl' },
+] as const
+
+const queryMcpSlugs = new Set([
+  'context7',
+  'context7_mcp',
+  'firecrawl',
+  'firecrawl_mcp',
+  'sentry_mcp',
+  'posthog_mcp',
+])
+
+export const isQueryCatalogCard = (slug: string) =>
+  queryMcpSlugs.has(slug) || queryCatalogCards.some(({ id }) => id === slug)
+
+export type CatalogProject =
+  | { toolkit: 'sentry'; organization: string; projectId: string }
+  | { toolkit: 'posthog'; region: 'us' | 'eu'; projectId: string }
 
 /**
  * What the main process reports after the browser returns to the app. `teamId` is the team that
@@ -53,14 +82,62 @@ export function parseCatalogCapabilities(value: unknown): CatalogCapabilities {
   const body = record(value)
   const catalog = body?.composioCatalog === true
   const connections = catalog && body?.composioConnections === true
+  const hosted: unknown = body?.composioHostedPersonalKey
+  const mcp: unknown = body?.mcpQueryProfiles
   const chatConnect = body?.chatConnect
+  const personalKeys = (['posthog', 'brave_search'] as const).filter(
+    (toolkit) => connections && Array.isArray(hosted) && hosted.includes(toolkit),
+  )
+  const mcpQueryProfiles = (['context7', 'firecrawl'] as const).filter(
+    (profile) => Array.isArray(mcp) && mcp.includes(profile),
+  )
 
-  return connections &&
+  return {
+    catalog,
+    connections,
+    ...(connections && body?.composioProjectConnectors === true ? { projectConnectors: true } : {}),
+    ...(personalKeys.length ? { personalKeys } : {}),
+    ...(personalKeys.includes('brave_search') && body?.composioBraveQuery === true
+      ? { braveQuery: true }
+      : {}),
+    ...(mcpQueryProfiles.length ? { mcpQueryProfiles } : {}),
+    ...(connections &&
     typeof chatConnect === 'number' &&
     Number.isSafeInteger(chatConnect) &&
     chatConnect > 0
-    ? { catalog, connections, chatConnect }
-    : { catalog, connections }
+      ? { chatConnect }
+      : {}),
+  }
+}
+
+export function catalogStartRoute(toolkit: string, caps?: CatalogCapabilities, reconnect?: string) {
+  if (!SLUG.test(toolkit) || queryMcpSlugs.has(toolkit)) return null
+  if (toolkit === 'sentry') return caps?.projectConnectors && !reconnect ? 'start-project' : null
+  if (toolkit === 'posthog')
+    return caps?.projectConnectors && caps.personalKeys?.includes('posthog')
+      ? 'start-personal-key'
+      : null
+  if (toolkit === 'brave_search') return caps?.braveQuery ? 'start-personal-key' : null
+
+  return 'start'
+}
+
+export function catalogProject(value: unknown): CatalogProject | null {
+  const input = record(value)
+
+  if (!input || typeof input.projectId !== 'string' || !/^[1-9]\d{0,19}$/u.test(input.projectId))
+    return null
+  if (
+    input.toolkit === 'sentry' &&
+    typeof input.organization === 'string' &&
+    input.organization.length <= 80 &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(input.organization)
+  )
+    return { toolkit: 'sentry', organization: input.organization, projectId: input.projectId }
+  if (input.toolkit === 'posthog' && (input.region === 'us' || input.region === 'eu'))
+    return { toolkit: 'posthog', region: input.region, projectId: input.projectId }
+
+  return null
 }
 
 function catalogService(value: unknown): CatalogService | null {
@@ -138,6 +215,7 @@ function catalogConnection(value: unknown): CatalogConnection | null {
     displayName: isGenerated ? pluginsBrandText(row.displayName) : row.displayName || serviceName,
     name,
     number,
+    ...(row.project === 'pending' || row.project === 'bound' ? { project: row.project } : {}),
   }
 }
 

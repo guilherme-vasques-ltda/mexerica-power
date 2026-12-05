@@ -23,6 +23,7 @@ import { steeringReceipt } from '@/lib/claude-code-preview/steering-receipt'
 import { createTurnDiagnostics } from '@/lib/claude-code-preview/turn-diagnostics'
 import { RunHandoff } from '@/lib/lifecycle'
 import { appendMcpServerNotices } from '@/lib/mcp/declaration-budget'
+import { brandForModel } from '@/mexerica/model-brand'
 
 import { previewTurnAccess, renewPreviewTurnEnv } from './chat-preview-access'
 import {
@@ -127,7 +128,7 @@ export async function runClaudeCodePreviewChatTurn(args: PreviewChatTurnArgs): P
       onDecision: adopt,
       run,
     })
-  const systemPrompt = appendMcpServerNotices(prepared.systemPrompt, access.notices)
+  const systemPrompt = appendMcpServerNotices(brandForModel(prepared.systemPrompt), access.notices)
   const promptOnce = () =>
     runClaudeCodePreviewPrompt({
       teamId,

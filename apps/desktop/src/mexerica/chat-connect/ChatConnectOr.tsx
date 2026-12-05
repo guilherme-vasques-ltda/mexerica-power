@@ -4,6 +4,7 @@ import {
   CardConversationContext,
   ConnectCardContext,
 } from '../../components/agent/panel/connectCardContext'
+import { catalogStartRoute } from '../composio/contract'
 import { useCatalogCapabilities, useCatalogServices } from '../composio/use-catalog'
 
 import { ChatConnectCard } from './ChatConnectCard'
@@ -62,7 +63,9 @@ function CatalogCard({
   slug: string
   fallback: ReactNode
 }) {
-  const ready = chatConnectReady(useCatalogCapabilities(teamId))
+  const capabilities = useCatalogCapabilities(teamId)
+  // A service with its own steps (a project, a personal key) keeps them on its settings page.
+  const ready = chatConnectReady(capabilities) && catalogStartRoute(slug, capabilities) === 'start'
   const conversation = useContext(CardConversationContext)
   const service = useCatalogServices(teamId, slug, undefined).data?.items.find(
     (row) => row.slug === slug,

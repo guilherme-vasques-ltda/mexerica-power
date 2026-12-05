@@ -12,6 +12,7 @@ import { raiseWindow } from '../window-raise'
 import { flushPendingDeepLinks } from './deep-links'
 import { APP_NAME, isDev } from './env'
 import { guardFrames } from './frame-guards'
+import { closeHidesLastWindow } from './mexerica/tray.ts'
 import { openExternal } from './open-external'
 import { initSidebarGestures } from './sidebar-gestures'
 import { sidebarShortcutAction } from './sidebar-shortcuts'
@@ -194,7 +195,7 @@ export function createWindow(
   // A Mac app outlives its last window, so closing that one hides it: the agents' browser tabs in
   // its dock, and their sign-ins, live on, and clicking the app in the Dock shows it again.
   win.on('close', (event) => {
-    if (process.platform !== 'darwin' || isAppQuitting() || appWindows.size > 1) return
+    if (isAppQuitting() || appWindows.size > 1 || !closeHidesLastWindow(win)) return
     event.preventDefault()
     win.hide()
   })

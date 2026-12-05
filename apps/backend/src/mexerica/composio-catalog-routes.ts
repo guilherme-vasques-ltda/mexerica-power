@@ -28,6 +28,9 @@ export function createComposioCatalogRoutes(
     mexericaComposioBraveQuery?: boolean
     mexericaChatConnect?: boolean
     mexericaComposioPersonalKeyConfigs?: PersonalKeyConfigs
+    mexericaMcpContext7Query?: boolean
+    mexericaMcpFirecrawlQuery?: boolean
+    outbound?: { allowPrivateHosts: boolean }
     composio: { apiKey?: string }
   } = config.byos,
   catalog = createComposioCatalog(),
@@ -45,9 +48,16 @@ export function createComposioCatalogRoutes(
     const personalKey = connections
       ? configuredPersonalKeyToolkits(flags.mexericaComposioPersonalKeyConfigs)
       : []
+    const mcpQueryProfiles =
+      flags.outbound?.allowPrivateHosts === false
+        ? [
+            ...(flags.mexericaMcpContext7Query ? ['context7'] : []),
+            ...(flags.mexericaMcpFirecrawlQuery ? ['firecrawl'] : []),
+          ]
+        : []
 
-    return c.json(
-      available()
+    return c.json({
+      ...(available()
         ? {
             composioCatalog: true,
             ...(connections ? { composioConnections: true } : {}),
@@ -60,8 +70,9 @@ export function createComposioCatalogRoutes(
               : {}),
             ...(connections && chatConnectAvailable(flags) ? { chatConnect: 2 } : {}),
           }
-        : {},
-    )
+        : {}),
+      ...(mcpQueryProfiles.length ? { mcpQueryProfiles } : {}),
+    })
   })
 
   app.get('/services', requireAuth, requireCatalogSession, async (c) => {
