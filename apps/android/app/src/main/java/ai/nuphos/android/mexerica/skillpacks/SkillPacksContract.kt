@@ -110,7 +110,7 @@ object SkillPacksContract {
                     name = name,
                     description = skill["description"]?.stringValue,
                     path = skill["path"]?.stringValue.orEmpty(),
-                    problem = skill["problem"]?.stringValue,
+                    problem = problem(skill["problem"]),
                     executables = strings(skill["executables"]),
                 )
             },
@@ -130,7 +130,7 @@ object SkillPacksContract {
             status = update["status"]?.stringValue.orEmpty(),
             latestCommit = update["latestCommit"]?.stringValue,
             edited = update["edited"]?.boolValue == true,
-            problem = update["problem"]?.stringValue,
+            problem = problem(update["problem"]),
             added = strings(changes?.get("added")),
             changed = strings(changes?.get("changed")),
             removed = strings(changes?.get("removed")),
@@ -161,6 +161,12 @@ object SkillPacksContract {
             "commits" to JsonValue.Obj(chosen.associate { it.name to JsonValue.Str(it.latestCommit!!) }),
             "reviewId" to JsonValue.Str(updates.reviewId),
         )
+    }
+
+    /** The server sends `{ code, message }` or null; any other non-null value is a problem too. */
+    private fun problem(value: JsonValue?): String? = when (value) {
+        null, JsonValue.Null -> null
+        else -> value.stringValue ?: value["message"]?.stringValue ?: value["code"]?.stringValue ?: ""
     }
 
     private fun strings(value: JsonValue?) = value?.arrayValue.orEmpty().mapNotNull { it.stringValue }

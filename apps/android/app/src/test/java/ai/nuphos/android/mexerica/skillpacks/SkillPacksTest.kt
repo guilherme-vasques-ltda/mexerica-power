@@ -24,7 +24,8 @@ class SkillPacksTest {
     private val preview = """{"commitSha":"$sha2","reviewId":"r1","license":{"spdx":"MIT","matches":false},"skills":[
         {"name":"tdd","path":"skills/engineering/tdd","problem":null,"executables":["run.sh"]},
         {"name":"wip","path":"skills/in-progress/wip","problem":null,"executables":[]},
-        {"name":"bad","path":"skills/engineering/bad","problem":"too_large","executables":[]}]}"""
+        {"name":"bad","path":"skills/engineering/bad","problem":{"code":"too_large","message":"Too large"},"executables":[]},
+        {"name":"here","path":"skills/engineering/here","problem":{"code":"exists","message":""},"executables":[]}]}"""
     private val updates = """{"reviewId":"u1","updates":[
         {"name":"tdd","status":"update_available","latestCommit":"$sha2","edited":false,"changes":{"added":["a"],"changed":[],"removed":[]},"executables":[]},
         {"name":"grill","status":"update_available","latestCommit":"$sha2","edited":true,"changes":{"added":[],"changed":["b"],"removed":[]},"executables":[]},
@@ -69,6 +70,7 @@ class SkillPacksTest {
         assertEquals("MIT", read.license)
         assertFalse(read.licenseMatches)
         assertEquals(listOf("tdd"), SkillPacksContract.defaultSelection(read))
+        assertEquals(listOf(null, null, "Too large", ""), read.skills.map { it.problem })
         assertEquals(json("""{"commitSha":"$sha2","names":["tdd"],"reviewId":"r1"}"""), SkillPacksContract.installBody(read, listOf("tdd")))
     }
 
@@ -125,6 +127,36 @@ class SkillPacksTest {
         model.confirm()
         assertEquals(SkillPacksModel.Step.List, model.step)
         assertEquals(R.string.mexerica_skill_packs_review_again, model.problem?.second)
+    }
+
+    // A write with no answer (a timeout) may still finish on the server, so the list is read again.
+    @Test fun aWriteWithoutAnAnswerReadsTheListAgain() = runTest {
+        var lists = 0
+        val model = SkillPacksModel(api { call ->
+            when {
+                call.path.endsWith("/capabilities") -> """{"skillPacks":1}"""
+                call.path.endsWith("/remove") -> throw java.net.SocketTimeoutException()
+                else -> { lists++; """{"packs":[$pack]}""" }
+            }
+        }, "t1")
+        model.load()
+        model.remove(model.packs!!.single())
+        assertEquals(2, lists)
+        assertEquals(R.string.mexerica_skill_packs_remove_failed to null, model.problem)
+    }
+
+    @Test fun moreThanTheLimitIsNeverPickedAtOnce() = runTest {
+        val many = (1..60).joinToString(",") { """{"name":"s$it","status":"update_available","latestCommit":"$sha2","edited":false,"problem":null}""" }
+        val model = SkillPacksModel(api { call ->
+            when {
+                call.path.endsWith("/capabilities") -> """{"skillPacks":1}"""
+                call.path.endsWith("/updates") -> """{"reviewId":"u1","updates":[$many]}"""
+                else -> """{"packs":[$pack]}"""
+            }
+        }, "t1")
+        model.load()
+        model.checkUpdates(model.packs!!.single())
+        assertEquals(SkillPacksContract.MAX_NAMES, model.selected.size)
     }
 
     @Test fun thePhoneNoticeNeedsItsKindAPackAndACount() {

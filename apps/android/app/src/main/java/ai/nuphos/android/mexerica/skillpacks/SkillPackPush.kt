@@ -28,6 +28,12 @@ object SkillPackPush {
         return title to count
     }
 
+    /** Removes every skill pack notice, as signing out or withdrawing consent removes the account's other ones. */
+    fun clear(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        manager.activeNotifications.filter { it.tag == TAG }.forEach { manager.cancel(TAG, it.id) }
+    }
+
     fun post(context: Context, data: Map<String, String>) {
         val (title, count) = parse(data) ?: return
         val manager = context.getSystemService(NotificationManager::class.java)

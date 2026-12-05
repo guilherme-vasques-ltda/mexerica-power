@@ -37,7 +37,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Skill packs on the Connectors screen (MEP-172): official sources, downloaded at the version the person reviews. It
- * draws nothing until the server announces `skillPacks`. Only an administrator or editor sees the actions.
+ * draws nothing until the server announces `skillPacks`. Team packs show actions only to an administrator or editor.
  */
 @Composable
 fun MexericaSkillPacksSection(team: Team?) {
@@ -47,7 +47,7 @@ fun MexericaSkillPacksSection(team: Team?) {
     val scope = rememberCoroutineScope()
     LaunchedEffect(model) { model.load() }
     if (!model.offered) return
-    val canChange = team.isAdministrator || team.role == "EDITOR"
+    val canChange = model.personal || team.isAdministrator || team.role == "EDITOR"
     var removing by remember { mutableStateOf<SkillPack?>(null) }
 
     Column(Modifier.fillMaxWidth().padding(top = 20.dp).testTag("mexerica-skill-packs"), verticalArrangement = Arrangement.spacedBy(8.dp)) {

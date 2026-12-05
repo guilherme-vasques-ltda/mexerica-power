@@ -74,6 +74,7 @@ class PushNotifications(private val app: NuphosApplication) : Application.Activi
         }
         app.localNotifications.clear(clearPending)
         app.localNotifications.clearComputerAlerts()
+        ai.nuphos.android.mexerica.skillpacks.SkillPackPush.clear(app)
         if (FirebaseApp.getApps(app).isNotEmpty()) FirebaseMessaging.getInstance().isAutoInitEnabled = false
         if (oldLogin != null && oldRegistration != null) unregistering = scope.launch {
             mutex.withLock {

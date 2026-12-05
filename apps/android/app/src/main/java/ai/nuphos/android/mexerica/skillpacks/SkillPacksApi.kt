@@ -9,7 +9,9 @@ import kotlinx.coroutines.CancellationException
 class SkillPacksApi(
     private val http: suspend (method: String, path: String, query: List<Pair<String, String>>, body: JsonValue?) -> String,
 ) {
-    constructor(token: String) : this({ method, path, query, body -> AgentChatApi.send(method, path, token, query, body) })
+    constructor(token: String) : this({ method, path, query, body ->
+        AgentChatApi.send(method, path, token, query, body, timeoutSeconds = timeoutFor(path))
+    })
 
     private suspend fun json(method: String, path: String, personal: Boolean, body: JsonValue? = null) =
         http(method, path, if (personal) listOf("scope" to "personal") else emptyList(), body)
@@ -58,6 +60,13 @@ class SkillPacksApi(
     }
 
     private companion object {
+        /** Preview and install download from the source; update checks and updates read every skill, as Desktop waits. */
+        fun timeoutFor(path: String): Long? = when (path.substringAfterLast('/')) {
+            "preview", "install" -> 120
+            "updates", "update" -> 180
+            else -> null
+        }
+
         val UNAVAILABLE = setOf("mexerica_skill_packs_disabled", "route_not_found", "not_found")
     }
 }

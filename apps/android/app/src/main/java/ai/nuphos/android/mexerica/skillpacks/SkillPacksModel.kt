@@ -86,7 +86,7 @@ internal class SkillPacksModel(private val api: SkillPacksApi, private val teamI
 
     suspend fun checkUpdates(pack: SkillPack) = run(R.string.mexerica_skill_packs_updates_failed) {
         val updates = api.updates(teamId, pack.id, personal)
-        selected = updates.updates.filter { it.updatable }.map { it.name }.toSet()
+        selected = updates.updates.filter { it.updatable }.map { it.name }.take(SkillPacksContract.MAX_NAMES).toSet()
         step = Step.Updates(pack, updates)
     }
 
@@ -126,10 +126,15 @@ internal class SkillPacksModel(private val api: SkillPacksApi, private val teamI
             val code = (e as? AgentChatApi.Conflict.Other)?.code
             if (code == "skill_pack_review_required") { step = Step.List; selected = emptySet() }
             problem = title to reason(code)
+            if (e !is AgentChatApi.Conflict) uncertain = true
         } finally {
             busy = false
         }
+        if (uncertain) { uncertain = false; load() }
     }
+
+    /** A write that failed without an answer may still finish on the server: the list is read again. */
+    private var uncertain = false
 
     companion object {
         /** Why an action failed, for the codes the pack routes answer; null shows only the title. */
