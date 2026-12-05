@@ -26,6 +26,7 @@ data class ChatMessage(
     val turnOrigin: String? = null,
     val stoppedByUser: Boolean? = null,
     val feedback: String? = null,
+    val reactions: List<ai.nuphos.android.mexerica.reactions.MessageReaction>? = null,
     /** Holds the place of a message that couldn't be read. It's never shown or sent, and never comes from the wire. */
     val isUnreadable: Boolean = false,
 ) {
@@ -129,6 +130,7 @@ object ChatMessageSerializer : KSerializer<ChatMessage> {
             turnOrigin = json["turnOrigin"]?.stringValue,
             stoppedByUser = json["stoppedByUser"]?.boolValue,
             feedback = json["feedback"]?.stringValue,
+            reactions = ai.nuphos.android.mexerica.reactions.MessageReactions.decode(json["reactions"]),
         )
     }
 }
