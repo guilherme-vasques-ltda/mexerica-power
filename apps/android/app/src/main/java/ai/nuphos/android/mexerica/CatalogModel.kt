@@ -75,22 +75,32 @@ internal class CatalogModel(private val api: ChatConnectApi, private val teamId:
     suspend fun start(toolkit: String, reconnect: String? = null): Pair<String, String>? =
         exclusive { api.start(teamId, toolkit, reconnect) }
 
-    /** Answers how the rename ended; a refusal is told by its code, never by the server's words. */
-    suspend fun rename(connection: CatalogConnection, name: String): CatalogRename {
-        if (busy) return CatalogRename.Busy
-        val named = renamable(connection) ?: return CatalogRename.Failed
+    /**
+     * Renames and answers how it ended; a refusal is told by its code, never by the server's words. [onResult] hears
+     * the outcome first, so a refusal shows at once; the list is read again after a rename or a stale one, and the model
+     * stays busy until that read ends, so no second change starts on the old revision.
+     */
+    suspend fun rename(connection: CatalogConnection, name: String, onResult: (CatalogRename) -> Unit = {}): CatalogRename {
+        if (busy) return CatalogRename.Busy.also(onResult)
+        val named = renamable(connection) ?: return CatalogRename.Failed.also(onResult)
         return exclusive {
-            try {
+            val result = try {
                 api.rename(connection.toolkit, named.id, name.trim(), named.revision)
                 CatalogRename.Done
             } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 CatalogScreenContract.renameResult((e as? AgentChatApi.Conflict.Other)?.code)
             }
-        } ?: CatalogRename.Busy
+            onResult(result)
+            if (result == CatalogRename.Done || result == CatalogRename.Stale) load()
+            result
+        } ?: CatalogRename.Busy.also(onResult)
     }
 
-    /** False when another change is running and nothing was removed; a refusal is thrown. */
-    suspend fun remove(connection: CatalogConnection): Boolean = exclusive { api.remove(teamId, connection.id); true } ?: false
+    /** False when another change is running and nothing was removed; a refusal is thrown, after the list is read again. */
+    suspend fun remove(connection: CatalogConnection): Boolean = exclusive {
+        try { api.remove(teamId, connection.id) } finally { load() }
+        true
+    } ?: false
 }
 
 /** The pages of the catalog list: a search starts a new list, "Show more" adds the next page to it. */
@@ -107,6 +117,16 @@ internal class CatalogPickerModel(private val api: ChatConnectApi) {
         private set
     private var query = ""
     private var generation = 0
+
+    /** The text of the search changed: the rows of the earlier one are no longer actionable while the new one waits to be asked. */
+    fun typing() {
+        generation += 1
+        items = emptyList()
+        nextCursor = null
+        loading = true
+        failed = false
+        loadingMore = false
+    }
 
     suspend fun search(q: String) {
         val mine = ++generation

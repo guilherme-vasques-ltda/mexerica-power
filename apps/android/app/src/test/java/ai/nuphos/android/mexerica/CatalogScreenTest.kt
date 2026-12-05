@@ -286,7 +286,7 @@ class CatalogScreenTest {
         val calls = mutableListOf<Call>()
         val model = CatalogModel(api(calls) { "" }, "t1")
         model.remove(ChatConnectContract.parseConnection(json(connectionJson()))!!)
-        assertEquals(Call("DELETE", "teams/t1/composio-connections/$id", emptyList(), null), calls.single())
+        assertEquals(Call("DELETE", "teams/t1/composio-connections/$id", emptyList(), null), calls.first())
     }
 
     @Test fun renameSendsTheRevisionAndAnEmptyNameRestoresTheAutomaticOne() = runTest {
@@ -302,11 +302,11 @@ class CatalogScreenTest {
         model.load()
         val connection = model.connections!!.single()
         model.rename(connection, "  Work  ")
-        assertEquals(JsonValue.parse("""{"id":"$id","name":"Work","revision":7}"""), calls.last().body)
-        assertEquals("PATCH", calls.last().method)
-        assertEquals("personal-credentials/connection-names/composio-gmail", calls.last().path)
+        val sent = calls.last { it.method == "PATCH" }
+        assertEquals(JsonValue.parse("""{"id":"$id","name":"Work","revision":7}"""), sent.body)
+        assertEquals("personal-credentials/connection-names/composio-gmail", sent.path)
         model.rename(connection, "   ")
-        assertEquals(JsonValue.parse("""{"id":"$id","name":null,"revision":7}"""), calls.last().body)
+        assertEquals(JsonValue.parse("""{"id":"$id","name":null,"revision":7}"""), calls.last { it.method == "PATCH" }.body)
     }
 
     @Test fun aConnectionTheNamesApiDoesNotLetRenameIsNotRenamed() = runTest {
@@ -482,6 +482,134 @@ class CatalogScreenTest {
         gate.complete("""{"items":[{"slug":"slack","name":"Slack","description":"","authState":"composio_managed"}],"nextCursor":null}""")
         runCurrent()
         assertEquals(listOf("gmail", "stripe", "acme", "sentry"), picker.items.map { it.slug })
+    }
+
+    // Review (MEP-79), round 2: the rows of the earlier search are not actionable while the new text waits for its request.
+    @Test fun typingClearsTheRowsBeforeTheSearchIsAsked() = runTest {
+        val calls = mutableListOf<Call>()
+        val picker = CatalogPickerModel(api(calls) { page })
+        picker.search("")
+        assertEquals(4, picker.items.size)
+        assertEquals("c2", picker.nextCursor)
+        picker.typing()
+        assertEquals(emptyList<CatalogEntry>(), picker.items)
+        assertNull(picker.nextCursor)
+        assertTrue(picker.loading)
+        picker.more()
+        assertEquals(1, calls.size)
+    }
+
+    @Test fun anAnswerThatArrivesWhileTheNewTextWaitsIsDropped() = runTest {
+        val gate = CompletableDeferred<String>()
+        val picker = CatalogPickerModel(api { call -> if (call.query.contains("q" to "old")) gate.await() else page })
+        launch { picker.search("old") }
+        runCurrent()
+        picker.typing()
+        gate.complete(page)
+        runCurrent()
+        assertEquals(emptyList<CatalogEntry>(), picker.items)
+        assertTrue(picker.loading)
+    }
+
+    // Review (MEP-79), round 2: the model stays busy until the list is read again, and the outcome is told first.
+    private fun renameServer(
+        events: MutableList<String>,
+        patch: () -> String = { "" },
+        capabilitiesFail: () -> Boolean = { false },
+    ) = api { call ->
+        when {
+            call.path == "composio-catalog/capabilities" -> {
+                if (capabilitiesFail()) throw java.io.IOException("offline")
+                """{"composioCatalog":true,"composioConnections":true}"""
+            }
+            call.path == "teams/t1/composio-connections" -> {
+                events += "list"
+                """{"version":1,"connections":[${connectionJson()}]}"""
+            }
+            call.method == "PATCH" -> patch().also { events += "patch" }
+            else -> """{"version":1,"connections":[{"id":"$id","displayName":"Gmail 1","name":null,"revision":7,"editable":true}]}"""
+        }
+    }
+
+    @Test fun aRenameKeepsTheModelBusyUntilTheListIsReadAndTellsTheOutcomeFirst() = runTest {
+        val slow = CompletableDeferred<String>()
+        val calls = mutableListOf<Call>()
+        var round = 0
+        val busyModel = CatalogModel(api(calls) { call ->
+            when {
+                call.path == "composio-catalog/capabilities" -> """{"composioCatalog":true,"composioConnections":true}"""
+                call.path == "teams/t1/composio-connections" -> {
+                    round += 1
+                    if (round > 1) slow.await()
+                    """{"version":1,"connections":[${connectionJson()}]}"""
+                }
+                call.method == "PATCH" -> ""
+                else -> """{"version":1,"connections":[{"id":"$id","displayName":"Gmail 1","name":null,"revision":7,"editable":true}]}"""
+            }
+        }, "t1")
+        busyModel.load()
+        val outcomes = mutableListOf<String>()
+        launch { busyModel.rename(busyModel.connections!!.single(), "Work") { outcomes += "told:${it.name}:patches=${calls.count { c -> c.method == "PATCH" }}:reads=$round" } }
+        runCurrent()
+        assertTrue(busyModel.busy)
+        assertEquals(listOf("told:Done:patches=1:reads=1"), outcomes)
+        assertEquals(CatalogRename.Busy, busyModel.rename(busyModel.connections!!.single(), "Again"))
+        assertEquals(1, calls.count { it.method == "PATCH" })
+        slow.complete("")
+        runCurrent()
+        assertFalse(busyModel.busy)
+        assertEquals(2, round)
+    }
+
+    @Test fun aRefusedRenameIsToldAndDoesNotReadTheCapabilitiesAgain() = runTest {
+        val events = mutableListOf<String>()
+        var offline = false
+        val model = CatalogModel(renameServer(events, patch = { throw AgentChatApi.Conflict.Other("connection_name_unavailable", "taken", 409) },
+            capabilitiesFail = { offline }), "t1")
+        model.load()
+        offline = true
+        val told = mutableListOf<CatalogRename>()
+        assertEquals(CatalogRename.Unavailable, model.rename(model.connections!!.single(), "Work") { told += it })
+        assertEquals(listOf(CatalogRename.Unavailable), told)
+        assertTrue(model.visible)
+        assertNotNull(model.connections)
+        assertFalse(model.busy)
+    }
+
+    @Test fun aStaleRenameIsToldBeforeTheListIsReadAgain() = runTest {
+        val events = mutableListOf<String>()
+        val model = CatalogModel(renameServer(events, patch = { throw AgentChatApi.Conflict.Other("connection_names_changed", "x", 409) }), "t1")
+        model.load()
+        events.clear()
+        val told = mutableListOf<String>()
+        model.rename(model.connections!!.single(), "Work") { told += "told after ${events.joinToString()}" }
+        assertEquals(listOf("told after "), told)
+        assertEquals(listOf("list"), events)
+    }
+
+    @Test fun aRemovalKeepsTheModelBusyUntilTheListIsReadAgain() = runTest {
+        val slow = CompletableDeferred<String>()
+        var round = 0
+        val model = CatalogModel(api { call ->
+            when {
+                call.path == "composio-catalog/capabilities" -> """{"composioCatalog":true,"composioConnections":true}"""
+                call.method == "DELETE" -> ""
+                call.path == "teams/t1/composio-connections" -> {
+                    round += 1
+                    if (round > 1) slow.await()
+                    """{"version":1,"connections":[${connectionJson()}]}"""
+                }
+                else -> """{"version":1,"connections":[]}"""
+            }
+        }, "t1")
+        model.load()
+        launch { model.remove(model.connections!!.single()) }
+        runCurrent()
+        assertTrue(model.busy)
+        assertNull(model.start("gmail"))
+        slow.complete("")
+        runCurrent()
+        assertFalse(model.busy)
     }
 
     // What the chat card relies on does not change.

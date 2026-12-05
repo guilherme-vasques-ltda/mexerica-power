@@ -221,8 +221,6 @@ fun MexericaCatalogSection(teamId: String?) {
                     scope.launch {
                         try { model.remove(target) } catch (e: CancellationException) { throw e } catch (_: Exception) {
                             progress.problem = ChatConnectProblem(R.string.mexerica_catalog_remove_failed)
-                        } finally {
-                            model.load()
                         }
                     }
                 }, enabled = !model.busy, modifier = Modifier.testTag("mexerica-catalog-remove-confirm")) { Text(stringResource(R.string.mexerica_catalog_remove)) }
@@ -253,17 +251,17 @@ fun MexericaCatalogSection(teamId: String?) {
                     renameError = null
                     connected = null
                     scope.launch {
-                        val result = model.rename(target, name)
-                        if (result != CatalogRename.Busy) model.load()
-                        when (result) {
-                            CatalogRename.Done -> renaming = null
-                            CatalogRename.Unavailable -> renameError = R.string.mexerica_catalog_rename_taken
-                            CatalogRename.Invalid -> renameError = R.string.mexerica_catalog_rename_invalid
-                            CatalogRename.Failed -> renameError = R.string.mexerica_catalog_rename_failed
-                            CatalogRename.Busy -> Unit
-                            CatalogRename.Stale -> {
-                                renaming = null
-                                progress.problem = ChatConnectProblem(R.string.mexerica_catalog_rename_failed, R.string.mexerica_catalog_rename_stale)
+                        model.rename(target, name) { result ->
+                            when (result) {
+                                CatalogRename.Done -> renaming = null
+                                CatalogRename.Unavailable -> renameError = R.string.mexerica_catalog_rename_taken
+                                CatalogRename.Invalid -> renameError = R.string.mexerica_catalog_rename_invalid
+                                CatalogRename.Failed -> renameError = R.string.mexerica_catalog_rename_failed
+                                CatalogRename.Busy -> Unit
+                                CatalogRename.Stale -> {
+                                    renaming = null
+                                    progress.problem = ChatConnectProblem(R.string.mexerica_catalog_rename_failed, R.string.mexerica_catalog_rename_stale)
+                                }
                             }
                         }
                     }
@@ -325,7 +323,7 @@ private fun CatalogPicker(api: ChatConnectApi, busy: Boolean, onDismiss: () -> U
                     style = MaterialTheme.typography.titleMedium)
                 TextButton(onDismiss, Modifier.align(Alignment.CenterEnd)) { Text(stringResource(R.string.done)) }
             }
-            OutlinedTextField(query, { query = it.take(120) }, singleLine = true,
+            OutlinedTextField(query, { query = it.take(120); picker.typing() }, singleLine = true,
                 placeholder = { Text(stringResource(R.string.mexerica_catalog_search)) },
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).testTag("mexerica-catalog-search"))
             Text(stringResource(R.string.mexerica_catalog_sign_in_note), Modifier.padding(horizontal = 16.dp), style = MaterialTheme.typography.bodySmall,
