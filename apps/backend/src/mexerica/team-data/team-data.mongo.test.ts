@@ -1260,6 +1260,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_storage_spaces', { payerUserId: owner })).toBe(0)
     expect(await count('mexerica_storage_usage', { _id: owner })).toBe(0)
     expect(await count('mexerica_storage_connections', { userId: other.owner })).toBe(1)
+    // A bot's request read before its space changed hands, and the only row left that names them.
+    await named('mexerica_storage_deletions').insertOne({
+      _id: `${owner}-late-d`,
+      spaceId: `${other.teamId}-handed`,
+      payerUserId: owner,
+      reason: 'tarde',
+    })
+    await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + 32 * DAY), entries)
+    expect(
+      await count('mexerica_storage_deletions', {
+        _id: `${owner}-late-d`,
+        reason: '',
+        payerUserId: { $exists: false },
+      }),
+    ).toBe(1)
     // A pack round begun before writes neither the person's notice nor their id in a shared one.
     const late = {
       packId: 'late',

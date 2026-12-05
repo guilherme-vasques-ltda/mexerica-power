@@ -153,7 +153,8 @@ export async function failUpload(fileId: string, at: Date, step: 'before' | 'sen
     { _id: fileId, state: 'uploading' },
     {
       $set: { state: step === 'before' ? 'pending' : 'discarding', updatedAt: at },
-      ...(step === 'stored' && { $unset: { sending: '' } }),
+      // Only bytes that went out without being seen stored leave their outcome open.
+      ...(step !== 'sent' && { $unset: { sending: '' } }),
     },
   )
   // The clean-up may have taken it first: what it removes from now on is known either way.

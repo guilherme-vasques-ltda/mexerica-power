@@ -30,7 +30,11 @@ export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Pro
   for (const file of stale) {
     const claimed = await storageFiles().findOneAndUpdate(
       { _id: file._id, state: file.state, updatedAt: file.updatedAt },
-      { $set: { state: 'discarding', updatedAt: at } },
+      // A pending one has no writer, and any before it published nothing: its outcome is known,
+      // and stays so when a removal must be retried.
+      file.state === 'pending'
+        ? { $set: { state: 'discarding', updatedAt: at, guarded: true }, $unset: { sending: '' } }
+        : { $set: { state: 'discarding', updatedAt: at } },
       { returnDocument: 'after' },
     )
 

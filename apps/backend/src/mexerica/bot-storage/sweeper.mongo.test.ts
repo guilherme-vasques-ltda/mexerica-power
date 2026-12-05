@@ -366,6 +366,51 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect(await storageFiles().countDocuments({ teamId: TEAM, state: 'pending' })).toBe(0)
   })
 
+  test('an upload that never started is dropped once a removal that failed is retried', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const disk = new LocalDiskProvider(root)
+    const old = new Date(Date.now() - 7 * 3_600_000)
+    const id = `unstarted-${crypto.randomUUID()}`
+    let fails = 1
+    const once = (removal: (key: string) => Promise<void>) => async (key: string) => {
+      if (fails-- > 0) throw new Error('disk busy')
+      await removal(key)
+    }
+    const flaky = Object.assign(Object.create(disk) as LocalDiskProvider, {
+      remove: once((key) => disk.remove(key)),
+      removeFenced: once((key) => disk.removeFenced(key)),
+    })
+
+    await storageFiles().insertOne({
+      _id: id,
+      spaceId: space?._id ?? '',
+      teamId: TEAM,
+      folder: 'gerados',
+      name: 'nunca-comecou.txt',
+      size: 1,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+      location: { provider: 'local' },
+      objectKey: `mexerica/v1/t/bot/s/${id}`,
+      state: 'pending',
+      sending: true,
+      createdAt: old,
+      updatedAt: old,
+    })
+    const pass = (hours: number) =>
+      dropStaleUploads({
+        ...deps().context,
+        provider: flaky,
+        now: () => new Date(Date.now() + hours * 3_600_000),
+      })
+
+    expect(await pass(0)).toBe(0)
+    expect((await storageFiles().findOne({ _id: id }))?.state).toBe('discarding')
+    expect(await pass(2)).toBe(1)
+    expect(await storageFiles().findOne({ _id: id })).toBeNull()
+  })
+
   test('a file that lands while its space changes hands counts for the new payer', async () => {
     const before = `antes-${crypto.randomUUID()}`
     const after = `depois-${crypto.randomUUID()}`
@@ -1103,7 +1148,7 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     const after = await Promise.all(ids.map((id) => storageFiles().findOne({ _id: id })))
 
     expect(after.map((file) => [file?.state, file?.sending])).toEqual([
-      ['pending', true],
+      ['pending', undefined],
       ['discarding', true],
       ['discarding', undefined],
     ])
