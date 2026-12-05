@@ -19,19 +19,12 @@ export function connectNavigation(
   return parsed?.protocol === 'https:' && !parsed.username && !parsed.password ? 'allow' : 'block'
 }
 
-const FRAME_PROTOCOLS = new Set(['https:', 'about:', 'data:', 'blob:'])
-
-/** A frame inside the page may also be blank or inline; it never opens another scheme. */
+/** A frame inside the page loads https too, or starts empty (`about:blank`); nothing else. */
 export function frameNavigation(
   url: string,
   isReturn: (url: string) => boolean,
 ): 'return' | 'allow' | 'block' {
-  if (isReturn(url)) return 'return'
-  const parsed = URL.parse(url)
-
-  return parsed && FRAME_PROTOCOLS.has(parsed.protocol) && !parsed.username && !parsed.password
-    ? 'allow'
-    : 'block'
+  return url === 'about:blank' ? 'allow' : connectNavigation(url, isReturn)
 }
 
 /**

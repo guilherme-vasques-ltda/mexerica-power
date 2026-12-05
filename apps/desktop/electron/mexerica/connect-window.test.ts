@@ -28,15 +28,17 @@ test('any other scheme, or a link carrying a login, never loads there', () => {
     assert.equal(connectNavigation(url, isReturn), 'block', url)
 })
 
-test('a frame inside the page may be blank or inline, never another scheme; a return there ends it', () => {
+test('a frame inside the page loads https or starts empty, nothing inline; a return there ends it', () => {
+  for (const url of ['https://www.google.com/recaptcha', 'about:blank'])
+    assert.equal(frameNavigation(url, isReturn), 'allow', url)
   for (const url of [
-    'https://www.google.com/recaptcha',
-    'about:blank',
+    'about:srcdoc',
     'data:text/html,x',
     'blob:https://a/b',
+    'http://a.example/',
+    'file:///etc/passwd',
+    'mexerica://open?path=/x',
   ])
-    assert.equal(frameNavigation(url, isReturn), 'allow', url)
-  for (const url of ['http://a.example/', 'file:///etc/passwd', 'mexerica://open?path=/x'])
     assert.equal(frameNavigation(url, isReturn), 'block', url)
   assert.equal(frameNavigation('mexerica://composio-connection?state=s', isReturn), 'return')
 })

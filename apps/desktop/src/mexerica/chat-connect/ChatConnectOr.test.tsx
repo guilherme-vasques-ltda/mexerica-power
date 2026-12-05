@@ -45,6 +45,13 @@ mock.module('../composio/use-catalog', () => ({
   refreshCatalog: async () => {},
   showConnectError: () => {},
 }))
+mock.module('../../components/ui/toast', () => ({
+  toast: {
+    error: (...args: unknown[]) => calls.push({ name: 'toast', args }),
+    apiError: (...args: unknown[]) => calls.push({ name: 'apiError', args }),
+    success: () => {},
+  },
+}))
 mock.module('../../components/sidebar/agentSessions', () => ({
   agentSessionsQuery: () => ({
     queryKey: ['bots'],
@@ -54,19 +61,22 @@ mock.module('../../components/sidebar/agentSessions', () => ({
     ],
   }),
 }))
+let otherCanUse = false
+let failing: 'write' | 'answer' | null = null
+let writes = 0
 const windowApi = {
   atlasConnectionNames: record('names', [
     { id: notion.id, displayName: 'Notion 1', name: null, number: 1, revision: 3, editable: true },
   ]),
   atlasRenameConnection: record('rename'),
-  // The other Bot cannot use this connection: no permission row for it.
+  // The other Bot cannot use this connection unless a test says so: no permission row for it.
   atlasConnectionPolicies: async (...args: unknown[]) => {
     calls.push({ name: 'policies', args })
 
     return {
       version: 1,
       connections:
-        args[1] === 'other'
+        args[1] === 'other' && !otherCanUse
           ? []
           : [
               {
@@ -77,12 +87,17 @@ const windowApi = {
             ],
     }
   },
-  atlasWriteConnectionPolicy: record('write'),
-  atlasChatConnectAnswer: record('answer', {
-    connection: `composio:${notion.id}`,
-    bots: ['chat'],
-    forThisBot: true,
-  }),
+  atlasWriteConnectionPolicy: async (...args: unknown[]) => {
+    calls.push({ name: 'write', args })
+    writes += 1
+    if (failing === 'write' && writes === 2) throw new Error('offline')
+  },
+  atlasChatConnectAnswer: async (...args: unknown[]) => {
+    calls.push({ name: 'answer', args })
+    if (failing === 'answer') throw new Error('offline')
+
+    return { connection: `composio:${notion.id}`, bots: ['chat'], forThisBot: true }
+  },
   atlasConnectCatalogInWindow: record('window'),
 }
 
@@ -126,7 +141,12 @@ const asked: Open = {
   mexericaConnect: { service: 'notion' },
 }
 
-async function render(openQuestions: Open[], open = true, toolCallId = 'req-1') {
+async function render(
+  openQuestions: Open[],
+  open = true,
+  toolCallId = 'req-1',
+  requestId?: string,
+) {
   const dom = setUpDom()
   const { createRoot } = await import('react-dom/client')
   const container = dom.document.createElement('div')
@@ -143,7 +163,7 @@ async function render(openQuestions: Open[], open = true, toolCallId = 'req-1') 
           ConnectCardContext.Provider,
           { value: { send: () => true, openQuestions } },
           createElement(ChatConnectOr, {
-            card: { toolCallId, question: 'Connect Notion?', options: ['a', 'b'] },
+            card: { toolCallId, requestId, question: 'Connect Notion?', options: ['a', 'b'] },
             teamId: 'team',
             open,
             fallback: createElement('p', null, 'plain question'),
@@ -167,7 +187,21 @@ async function render(openQuestions: Open[], open = true, toolCallId = 'req-1') 
     })
   }
 
-  return { container, click }
+  const choose = async (bot: string) => {
+    const label = [...container.querySelectorAll('label')].find((row) =>
+      row.textContent?.includes(bot),
+    )
+    // Base UI toggles through its hidden input, as a click on the label does.
+    const box = label?.querySelector('input[type="checkbox"]') as HTMLElement | null
+
+    assert.ok(box, bot)
+    await act(async () => {
+      box.click()
+      await new Promise((resolve) => setTimeout(resolve, 10))
+    })
+  }
+
+  return { container, click, choose }
 }
 
 test('an older server, a plain question or a closed card show the plain question', async () => {
@@ -217,23 +251,53 @@ test('the card enables the chosen Bot, then the server answers it: the app sends
 
 test('a chosen Bot that cannot use the connection stops it before anything is enabled', async () => {
   calls.length = 0
-  const { container, click } = await render([asked])
+  const { click, choose } = await render([asked])
 
   await click('Use Notion 1')
-  const other = [...container.querySelectorAll('label')].find((label) =>
-    label.textContent?.includes('Reviewer'),
-  )
-  // Base UI toggles through its hidden input, as a click on the label does.
-  const box = other?.querySelector('input[type="checkbox"]') as HTMLElement | null
-
-  assert.ok(box)
-  await act(async () => {
-    box.click()
-    await new Promise((resolve) => setTimeout(resolve, 10))
-  })
+  await choose('Reviewer')
   await click('Done')
   assert.deepEqual(
     calls.map(({ name }) => name),
-    ['policies', 'policies'],
+    ['policies', 'policies', 'toast'],
   )
+  assert.equal(calls[2]!.args[1], 'This Bot cannot use what you chose.')
 })
+
+test('a card never stands for another open request: two alike, or its own already answered', async () => {
+  const twin = { ...asked, id: 'req-2' }
+
+  assert.equal(
+    (await render([asked, twin], true, 'runtime-call-7')).container.textContent,
+    'plain question',
+  )
+  assert.equal(
+    (await render([twin], true, 'runtime-call-7', 'req-1')).container.textContent,
+    'plain question',
+  )
+  assert.match((await render([twin], true, 'runtime-call-7')).container.textContent ?? '', /Notion/)
+})
+
+for (const step of ['write', 'answer'] as const) {
+  test(`${step === 'write' ? 'a write' : 'an answer'} that fails after a Bot was enabled tells how many were`, async () => {
+    calls.length = 0
+    writes = 0
+    otherCanUse = true
+    failing = step
+    const { container, click, choose } = await render([asked])
+
+    await click('Use Notion 1')
+    await choose('Reviewer')
+    await click('Done')
+    otherCanUse = false
+    failing = null
+    const toast = calls.find(({ name }) => name === 'toast')
+
+    assert.ok(toast)
+    assert.equal(
+      toast.args[1],
+      `It was enabled for ${step === 'write' ? 1 : 2} of the Bots before it failed. Check them in Bot details.`,
+    )
+    assert.equal(calls.filter(({ name }) => name === 'apiError').length, 0)
+    assert.doesNotMatch(container.textContent ?? '', /Connected/)
+  })
+}

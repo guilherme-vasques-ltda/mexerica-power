@@ -1,5 +1,4 @@
 import { api } from '../../api'
-import { t } from '../../i18n'
 import { catalogNameService } from '../composio/contract'
 
 import { catalogConnectionKey } from './contract'
@@ -8,10 +7,15 @@ import type { CatalogConnection } from '../composio/contract'
 import type { ConnectionEffect } from '../connection-policy-contract'
 
 /**
- * Checks every chosen Bot first, so nothing is enabled when one of them cannot use the connection;
- * then names the connection, enables it for each Bot and has the server answer the card. A write
- * that fails after others were saved says how many were.
+ * Checks every chosen Bot first, so nothing is enabled when one of them cannot use the connection
+ * (the result says so); then names the connection, enables it for each Bot and has the server answer the card. A failure
+ * after a Bot was enabled is not thrown: the result says how many were, for the card to tell.
  */
+export type FinishResult =
+  | { answered: Awaited<ReturnType<typeof api.atlasChatConnectAnswer>> }
+  | { refused: true }
+  | { saved: number }
+
 export async function finish(args: {
   teamId: string
   sessionId: string
@@ -20,7 +24,7 @@ export async function finish(args: {
   name: string
   botIds: string[]
   effects: ConnectionEffect[]
-}) {
+}): Promise<FinishResult> {
   const { teamId, connection } = args
   const key = catalogConnectionKey(connection.id)
   const name = args.name.trim()
@@ -31,7 +35,7 @@ export async function finish(args: {
       )
       const effects = args.effects.filter((effect) => entry?.applicableEffects.includes(effect))
 
-      if (!entry || effects.length === 0) throw new Error(t('This Bot cannot use what you chose.'))
+      if (!entry || effects.length === 0) return null
 
       return {
         botId,
@@ -40,6 +44,8 @@ export async function finish(args: {
       }
     }),
   )
+
+  if (writes.some((write) => write === null)) return { refused: true }
 
   if (name && name !== connection.displayName) {
     const target = { kind: 'personal', service: catalogNameService(connection.toolkit) } as const
@@ -52,24 +58,22 @@ export async function finish(args: {
   let saved = 0
 
   try {
-    for (const change of writes) {
+    for (const change of writes.filter((write) => write !== null)) {
       await api.atlasWriteConnectionPolicy(teamId, change)
       saved += 1
     }
+
+    return {
+      answered: await api.atlasChatConnectAnswer(teamId, {
+        sessionId: args.sessionId,
+        requestId: args.requestId,
+        connection: key,
+        botIds: args.botIds,
+      }),
+    }
   } catch (err) {
     if (saved === 0) throw err
-    throw new Error(
-      t('It was enabled for {count} of the Bots before it failed. Check them in Bot details.', {
-        count: saved,
-      }),
-      { cause: err },
-    )
-  }
 
-  return api.atlasChatConnectAnswer(teamId, {
-    sessionId: args.sessionId,
-    requestId: args.requestId,
-    connection: key,
-    botIds: args.botIds,
-  })
+    return { saved }
+  }
 }

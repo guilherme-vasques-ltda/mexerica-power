@@ -103,7 +103,7 @@ export function ChatConnectCard({
     if (!connection) return
     setBusy('finish')
     try {
-      const answered = await finish({
+      const result = await finish({
         teamId,
         sessionId,
         requestId,
@@ -113,8 +113,19 @@ export function ChatConnectCard({
         effects,
       })
 
-      setDone({ bots: answered.bots.length, forThisBot: answered.forThisBot })
       void refreshCatalog(teamId)
+      if ('refused' in result) {
+        toast.error(t('Could not finish connecting'), t('This Bot cannot use what you chose.'))
+      } else if ('saved' in result) {
+        toast.error(
+          t('Could not finish connecting'),
+          t('It was enabled for {count} of the Bots before it failed. Check them in Bot details.', {
+            count: result.saved,
+          }),
+        )
+      } else {
+        setDone({ bots: result.answered.bots.length, forThisBot: result.answered.forThisBot })
+      }
     } catch (err) {
       toast.apiError(t('Could not finish connecting'), err)
     } finally {

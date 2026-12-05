@@ -4,11 +4,11 @@ import {
   CardConversationContext,
   ConnectCardContext,
 } from '../../components/agent/panel/connectCardContext'
-import { matchInputRequest } from '../../components/agent/panel/replyTarget'
 import { useCatalogCapabilities, useCatalogServices } from '../composio/use-catalog'
 
 import { ChatConnectCard } from './ChatConnectCard'
 import { chatConnectReady, parseChatConnectCard } from './contract'
+import { openRequest } from './open-request'
 
 import type { DecisionCardRef } from '../../components/agent/panel/replyTarget'
 import type { ReactNode } from 'react'
@@ -31,7 +31,7 @@ export function ChatConnectOr({
   fallback: ReactNode
 }) {
   const openQuestions = useContext(ConnectCardContext)?.openQuestions
-  const request = open && openQuestions ? matchInputRequest(card, openQuestions) : undefined
+  const request = open && openQuestions ? openRequest(card, openQuestions) : undefined
   const asked = request
     ? parseChatConnectCard({ category: 'preference', mexericaConnect: request.mexericaConnect })
     : null
