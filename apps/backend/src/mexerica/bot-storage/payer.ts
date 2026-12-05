@@ -44,6 +44,28 @@ export async function finishReady(
 }
 
 /**
+ * Deletes a trashed file's record and takes its bytes off whoever pays for its space now, in one
+ * go; the space's revision makes a payer change running at the same time wait or see it.
+ */
+export async function removeTrashed(fileId: string, at: Date) {
+  await withTransaction(async (session) => {
+    const removed = await storageFiles().findOneAndDelete(
+      { _id: fileId, trashedAt: { $exists: true } },
+      { session },
+    )
+
+    if (removed?.state !== 'ready') return
+    const space = await storageSpaces().findOneAndUpdate(
+      { _id: removed.spaceId },
+      { $inc: { revision: 1 } },
+      { returnDocument: 'after', session },
+    )
+
+    if (space) await addUsage(space.payerUserId, -removed.size, at, session)
+  })
+}
+
+/**
  * The owner changed since the space was made (a group or team handed over): the space and the
  * bytes it holds move to the new one, in one go, by whoever wins the swap.
  */
