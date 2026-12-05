@@ -6,6 +6,7 @@ import {
   botTranscriptionSettings,
   markSynced,
   mediaTurnedOn,
+  unconfirmBot,
   unsyncedBots,
 } from './bot-settings'
 import { enqueueJob } from './jobs'
@@ -31,6 +32,11 @@ export type BotSyncDeps = MediaSyncDeps & {
   numbers: { get(botId: string): Promise<WhatsappNumber | null> }
   choice?: (botId: string) => Promise<BotChoice>
   markSynced?: (botId: string, rev: number) => Promise<void>
+}
+
+export type OpenSyncDeps = BotSyncDeps & {
+  unconfirm?: (botId: string) => Promise<void>
+  delay?: (ms: number) => Promise<void>
 }
 
 /** The kinds this number's media may be kept for; none unless everything needed is there. */
@@ -65,28 +71,30 @@ function serialized<T>(botId: string, run: () => Promise<T>): Promise<T> {
 }
 
 /**
- * Sends the bot's choice, read again under its lock, to the bridge, and records the revision sent
- * once the bridge answered. A number that is not linked keeps nothing on the bridge. Throws when
- * the bridge did not answer; the revision then stays unconfirmed and the sweep tries again.
+ * Sends the bot's choice, read again under its lock, to the bridge with its revision, and records
+ * the revision the bridge says it holds. Returns null when the number is not linked to that
+ * attempt: the bridge keeps nothing for it. Throws when the bridge did not confirm; the revision
+ * then stays unconfirmed and the sweep tries again.
  */
 export function syncBotMedia(
   deps: BotSyncDeps,
   bridge: Bridge,
   botId: string,
-  options: { skipEmpty?: boolean; generation?: number } = {},
-): Promise<TranscriptionMedia[]> {
+  options: { generation?: number } = {},
+): Promise<TranscriptionMedia[] | null> {
   return serialized(botId, async () => {
     const number = await deps.numbers.get(botId)
 
-    if (number?.state !== 'connected' && number?.state !== 'reconnecting') return []
-    if (options.generation !== undefined && number.generation !== options.generation) return []
+    if (number?.state !== 'connected' && number?.state !== 'reconnecting') return null
+    if (options.generation !== undefined && number.generation !== options.generation) return null
     const choice = await (deps.choice ?? botChoice)(botId)
-    const types = await bridgeMediaTypes(deps, number, choice.settings)
 
-    if (types.length || !options.skipEmpty) {
-      await allowBridgeMedia(bridge, botId, number.generation, types)
-    }
-    await (deps.markSynced ?? markSynced)(botId, choice.rev)
+    // Never chosen: the bridge keeps nothing by default, so there is nothing to say.
+    if (choice.rev === 0) return []
+    const types = await bridgeMediaTypes(deps, number, choice.settings)
+    const applied = await allowBridgeMedia(bridge, botId, number.generation, types, choice.rev)
+
+    await (deps.markSynced ?? markSynced)(botId, applied)
 
     return types
   })
@@ -102,17 +110,29 @@ export async function resyncBridgeMedia(
   }
 }
 
+/** How often, and for how long, an opened number is waited for to read as linked. */
+const OPEN_WAIT_MS = 500
+const OPEN_TRIES = 10
+
 /**
- * When a number's socket opens, the bridge keeps no media yet: it learns the kinds again here.
- * A number with nothing turned on is not asked about at all.
+ * When a number's socket opens, the bridge may keep no media yet: it learns the kinds again here.
+ * The confirmation is forgotten first, so if the number is not saved as linked in time the sweep
+ * sends the choice later; meanwhile this waits a few seconds for the WhatsApp service to save it.
  */
-export function mediaOnOpen(deps: BotSyncDeps) {
+export function mediaOnOpen(deps: OpenSyncDeps) {
   return async (bridge: Bridge, event: BridgeEvents['account.state']): Promise<void> => {
     if (event.state !== 'open' || event.generation === undefined) return
-    await syncBotMedia(deps, bridge, event.account, {
-      skipEmpty: true,
-      generation: event.generation,
-    })
+    await (deps.unconfirm ?? unconfirmBot)(event.account)
+    const delay = deps.delay ?? ((ms: number) => new Promise((done) => setTimeout(done, ms)))
+
+    for (let tries = 0; tries < OPEN_TRIES; tries++) {
+      if (tries) await delay(OPEN_WAIT_MS)
+      const sent = await syncBotMedia(deps, bridge, event.account, {
+        generation: event.generation,
+      })
+
+      if (sent) return
+    }
   }
 }
 

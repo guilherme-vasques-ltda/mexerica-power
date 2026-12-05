@@ -224,6 +224,21 @@ describe('media upload', () => {
     await expect(upload('V2')).rejects.toMatchObject({ code: 'media_gone' })
   })
 
+  test('a choice older than the one applied changes nothing', async () => {
+    const { accounts, open, receive, upload } = harness()
+    const socket = await open()
+
+    expect(accounts.media('bot_1', 1, [], 5)).toEqual({ types: [], rev: 5 })
+    expect(accounts.media('bot_1', 1, ['audio'], 4)).toEqual({ types: [], rev: 5 })
+    receive(socket, 'A1', voiceNote)
+    await expect(upload('A1')).rejects.toMatchObject({ code: 'media_gone' })
+    expect(accounts.media('bot_1', 1, ['audio'], 5)).toEqual({ types: ['audio'], rev: 5 })
+    expect(accounts.media('bot_1', 1, ['video'], 3)).toEqual({ types: ['audio'], rev: 5 })
+    expect(accounts.media('bot_1', 1, ['video'], 6)).toEqual({ types: ['video'], rev: 6 })
+    expect(() => accounts.media('bot_1', 1, [], -1)).toThrow('invalid revision')
+    expect(() => accounts.media('bot_1', 1, [], '7')).toThrow('invalid revision')
+  })
+
   test('another attempt, a stop, a declared size over the limit or a bad address is refused', async () => {
     const { accounts, open, receive, upload, puts } = harness()
     const socket = await open()

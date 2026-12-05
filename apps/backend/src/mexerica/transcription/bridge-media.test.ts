@@ -35,7 +35,11 @@ function bridge(features: string[], bytes: unknown = 2048) {
     request: (method: string, params?: unknown, timeoutMs?: number) => {
       calls.push({ method, params, timeoutMs })
 
-      return Promise.resolve(method === 'media.upload' ? { bytes } : { types: [] })
+      return Promise.resolve(
+        method === 'media.upload'
+          ? { bytes }
+          : { types: [], rev: (params as { rev?: number }).rev },
+      )
     },
   }
 }
@@ -45,7 +49,7 @@ describe('the bridge media calls', () => {
     const old = bridge([])
 
     expect(bridgeUploadsMedia(old)).toBe(false)
-    await allowBridgeMedia(old, 'bot_1', 3, ['audio'])
+    expect(await allowBridgeMedia(old, 'bot_1', 3, ['audio'], 4)).toBe(4)
     await expect(
       uploadThroughBridge(old, MEDIA, await providerUpload(), HOSTS),
     ).rejects.toMatchObject({
@@ -67,13 +71,13 @@ describe('the bridge media calls', () => {
   test('the media list and the upload always carry the pairing attempt and the chat', async () => {
     const current = bridge(['media.upload'])
 
-    await allowBridgeMedia(current, 'bot_1', 3, ['audio'])
+    expect(await allowBridgeMedia(current, 'bot_1', 3, ['audio'], 4)).toBe(4)
     const bytes = await uploadThroughBridge(current, MEDIA, await providerUpload(), HOSTS)
 
     expect(bytes).toBe(2048)
     expect(current.calls[0]).toEqual({
       method: 'account.media',
-      params: { account: 'bot_1', generation: 3, types: ['audio'] },
+      params: { account: 'bot_1', generation: 3, types: ['audio'], rev: 4 },
       timeoutMs: undefined,
     })
     expect(current.calls[1]).toMatchObject({

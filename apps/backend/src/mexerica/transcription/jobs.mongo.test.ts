@@ -16,6 +16,7 @@ import {
   botChoice,
   botTranscriptionSettings,
   markSynced,
+  unconfirmBot,
   saveBotTranscriptionSettings,
   unsyncedBots,
 } from './bot-settings'
@@ -218,6 +219,11 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
     expect(await botChoice(bot)).toMatchObject({ rev: 2, synced: 0 })
     await markSynced(bot, 2)
     expect(await botChoice(bot)).toMatchObject({ rev: 2, synced: 2 })
+    expect(await unsyncedBots()).not.toContain(bot)
+    // A reopened socket forgets the confirmation until the bridge confirms again.
+    await unconfirmBot(bot)
+    expect(await unsyncedBots()).toContain(bot)
+    await markSynced(bot, 2)
     expect(await unsyncedBots()).not.toContain(bot)
   })
 })

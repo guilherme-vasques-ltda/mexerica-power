@@ -65,6 +65,17 @@ export async function markSynced(botId: string, rev: number): Promise<void> {
   )
 }
 
+/**
+ * Forgets that the bridge holds the bot's choice, so the sweep sends it again unless a sync
+ * confirms it first. A bot that never chose anything has nothing to send.
+ */
+export async function unconfirmBot(botId: string): Promise<void> {
+  await whatsappNumberCollection().updateOne(
+    { _id: botId, ...ACTIVE, transcriptionRev: { $gt: 0 } },
+    { $set: { transcriptionSynced: -1 } },
+  )
+}
+
 /** Linked numbers whose last choice the bridge has not confirmed yet. */
 export async function unsyncedBots(): Promise<string[]> {
   const docs = await whatsappNumberCollection()

@@ -4,7 +4,7 @@ import { Hono } from 'hono'
 import { errorHandler } from '@/lib/errors'
 
 import { addTranscriptionBotRoutes } from './bot-routes'
-import { bridgeMediaTypes, mediaOnOpen, transcriptionIntake } from './media-sync'
+import { bridgeMediaTypes, mediaOnOpen, syncBotMedia, transcriptionIntake } from './media-sync'
 
 import type { BotTranscriptionSettings } from './settings'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
@@ -49,7 +49,7 @@ function bridge(features = ['media.upload']) {
     request: (method: string, params?: unknown) => {
       calls.push({ method, params })
 
-      return Promise.resolve({ types: [] })
+      return Promise.resolve({ types: [], rev: (params as { rev?: number }).rev })
     },
   }
 }
@@ -111,11 +111,20 @@ describe('which media the bridge may keep', () => {
     }
   })
 
+  const state = (over: Partial<BridgeEvents['account.state']> = {}) => ({
+    account: 'bot_1',
+    generation: 3,
+    state: 'open' as const,
+    ...over,
+  })
+  const quiet = { unconfirm: () => Promise.resolve(), delay: () => Promise.resolve() }
+
   test('an opened socket learns its kinds again with its attempt; others are not asked', async () => {
     const current = bridge()
     const synced: number[] = []
     const onOpen = mediaOnOpen({
       ...sync(),
+      ...quiet,
       choice: choiceAt(7, { audio: true }),
       numbers: { get: () => Promise.resolve(number()) },
       markSynced: (_botId, rev) => {
@@ -124,16 +133,13 @@ describe('which media the bridge may keep', () => {
         return Promise.resolve()
       },
     })
-    const state = (over: Partial<BridgeEvents['account.state']>) => ({
-      account: 'bot_1',
-      generation: 3,
-      state: 'open' as const,
-      ...over,
-    })
 
-    await onOpen(current, state({}))
+    await onOpen(current, state())
     expect(current.calls).toEqual([
-      { method: 'account.media', params: { account: 'bot_1', generation: 3, types: ['audio'] } },
+      {
+        method: 'account.media',
+        params: { account: 'bot_1', generation: 3, types: ['audio'], rev: 7 },
+      },
     ])
     expect(synced).toEqual([7])
     for (const event of [
@@ -146,15 +152,83 @@ describe('which media the bridge may keep', () => {
       await onOpen(other, event)
       expect(other.calls).toEqual([])
     }
-    const nothingOn = bridge()
+    const neverChosen = bridge()
 
     await mediaOnOpen({
       ...sync(),
-      choice: choiceAt(1),
+      ...quiet,
+      choice: choiceAt(0),
       numbers: { get: () => Promise.resolve(number()) },
       markSynced: () => Promise.resolve(),
-    })(nothingOn, state({}))
-    expect(nothingOn.calls).toEqual([])
+    })(neverChosen, state())
+    expect(neverChosen.calls).toEqual([])
+  })
+
+  test('an open seen before the number is saved as linked waits for it, and is swept if not', async () => {
+    const reads = ['pairing', 'pairing', 'connected'] as const
+    const forgotten: string[] = []
+    const current = bridge()
+    let read = 0
+
+    await mediaOnOpen({
+      ...sync(),
+      delay: () => Promise.resolve(),
+      unconfirm: (botId) => {
+        forgotten.push(botId)
+
+        return Promise.resolve()
+      },
+      choice: choiceAt(4, { audio: true }),
+      numbers: { get: () => Promise.resolve(number({ state: reads[read++] ?? 'connected' })) },
+      markSynced: () => Promise.resolve(),
+    })(current, state())
+    expect(forgotten).toEqual(['bot_1'])
+    expect(current.calls).toHaveLength(1)
+    const never = bridge()
+
+    await mediaOnOpen({
+      ...sync(),
+      ...quiet,
+      choice: choiceAt(4, { audio: true }),
+      numbers: { get: () => Promise.resolve(number({ state: 'pairing' })) },
+      markSynced: () => Promise.resolve(),
+    })(never, state())
+    expect(never.calls).toEqual([])
+  })
+
+  test('two servers answering in reverse order leave the newest choice on the bridge', async () => {
+    const held = { types: [] as string[], rev: -1 }
+    const shared = {
+      features: new Set(['media.upload']),
+      request: (_method: string, params?: unknown) => {
+        const { types, rev } = params as { types: string[]; rev: number }
+
+        if (rev >= held.rev) Object.assign(held, { types, rev })
+
+        return Promise.resolve({ types: held.types, rev: held.rev })
+      },
+    }
+    const synced: number[] = []
+    const server = (rev: number, audio: boolean) => ({
+      ...sync(),
+      choice: choiceAt(rev, { audio }),
+      numbers: { get: () => Promise.resolve(number()) },
+      markSynced: (_botId: string, at: number) => {
+        synced.push(at)
+
+        return Promise.resolve()
+      },
+    })
+
+    expect(await syncBotMedia(server(2, false), shared, 'bot_1')).toEqual([])
+    expect(await syncBotMedia(server(1, true), shared, 'bot_1')).toEqual(['audio'])
+    expect(held).toEqual({ types: [], rev: 2 })
+    expect(synced).toEqual([2, 2])
+    const outdated = { ...shared, request: () => Promise.resolve({ types: [] }) }
+
+    await expect(syncBotMedia(server(3, true), outdated, 'bot_1')).rejects.toMatchObject({
+      code: 'transcription_bridge_outdated',
+    })
   })
 })
 
@@ -285,7 +359,10 @@ describe('the owner choice route', () => {
     })
     expect(dropped).toEqual([['video']])
     expect(current.calls).toEqual([
-      { method: 'account.media', params: { account: 'bot_1', generation: 3, types: ['audio'] } },
+      {
+        method: 'account.media',
+        params: { account: 'bot_1', generation: 3, types: ['audio'], rev: 1 },
+      },
     ])
     expect(synced).toEqual([1])
   })
@@ -304,7 +381,12 @@ describe('the owner choice route', () => {
     const { routes, current } = app()
 
     await Promise.all([put(routes, { video: false }), put(routes, { audio: false })])
-    expect(current.calls.at(-1)?.params).toEqual({ account: 'bot_1', generation: 3, types: [] })
+    expect(current.calls.at(-1)?.params).toEqual({
+      account: 'bot_1',
+      generation: 3,
+      types: [],
+      rev: 2,
+    })
   })
 
   test('a number that is not linked is not asked; unknown fields are refused', async () => {

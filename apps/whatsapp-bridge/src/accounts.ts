@@ -152,6 +152,8 @@ export class Accounts {
   private readonly queues = new Map<string, Promise<unknown>>()
   /** The media types the server lets each running number keep for transcription; none by default. */
   private readonly mediaTypes = new Map<string, Set<MediaType>>()
+  /** The newest choice revision each number's attempt applied. */
+  private readonly mediaRevs = new Map<string, { generation: number; rev: number }>()
   /** Downloads and PUTs in flight; revoking a type or stopping the number cancels them. */
   private readonly uploads = new Set<Upload>()
 
@@ -329,12 +331,27 @@ export class Accounts {
 
   /**
    * Which received media of this number the server may later ask for. Until it says so, and after
-   * the number stops, no media reference is kept and nothing can be downloaded.
+   * the number stops, no media reference is kept and nothing can be downloaded. With `rev`, a
+   * choice older than one already applied to this attempt changes nothing, so servers answering out
+   * of order cannot bring back a kind turned off; the answer says which revision holds.
    */
-  media(id: unknown, generation: unknown, types: unknown): { types: MediaType[] } {
+  media(
+    id: unknown,
+    generation: unknown,
+    types: unknown,
+    rev?: unknown,
+  ): { types: MediaType[]; rev?: number } {
     if (typeof generation !== 'number')
       throw new ProtocolError('bad_request', 'generation required')
+    if (rev !== undefined && (!Number.isSafeInteger(rev) || (rev as number) < 0))
+      throw new ProtocolError('bad_request', 'invalid revision')
     const account = this.running(id, generation)
+    const last = this.mediaRevs.get(account.id)
+
+    if (typeof rev === 'number' && last?.generation === generation && rev < last.rev) {
+      return { types: [...(this.mediaTypes.get(account.id) ?? [])], rev: last.rev }
+    }
+    if (typeof rev === 'number') this.mediaRevs.set(account.id, { generation, rev })
     const allowed = mediaTypesOf(types)
 
     if (allowed.size) this.mediaTypes.set(account.id, allowed)
@@ -342,7 +359,7 @@ export class Accounts {
     this.mediaCache.forget(account.id, (media) => allowed.has(media.type))
     this.cancelUploads(account, (upload) => !allowed.has(upload.type))
 
-    return { types: [...allowed] }
+    return { types: [...allowed], ...(typeof rev === 'number' ? { rev } : {}) }
   }
 
   /**

@@ -183,7 +183,12 @@ export class Bridge {
       'message.send': (p: unknown) => this.accounts.send(p),
       'message.reply': (p: unknown) => this.accounts.reply(p),
       'account.media': (p: unknown) =>
-        this.accounts.media(field(p, 'account'), field(p, 'generation'), field(p, 'types')),
+        this.accounts.media(
+          field(p, 'account'),
+          field(p, 'generation'),
+          field(p, 'types'),
+          field(p, 'rev'),
+        ),
       'media.upload': (p: unknown) => this.accounts.uploadMedia(p),
       stats: () => ({
         rss: process.memoryUsage().rss,

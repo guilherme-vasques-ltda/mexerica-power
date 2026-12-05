@@ -3,23 +3,17 @@
 // saved before it starts, so one with an unknown outcome is never repeated, and only the worker
 // that still holds a record may write its result.
 import { uploadThroughBridge } from './bridge-media'
-import { checkpointJob, claimJob, finishJob, openJob, releaseJob } from './jobs'
+import { openJob, openJobResult, sealJobResult } from './jobs'
 import { createTranscript, readTranscript, requestUpload } from './mamute'
-import { transcribes } from './settings'
+import { allowed } from './worker-deps'
 
-import type { TranscriptionJob } from './jobs'
+import type { JobResult, TranscriptionJob } from './jobs'
 import type { TranscriptState as ProviderState } from './mamute'
-import type { BotTranscriptionSettings } from './settings'
-import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
-import type { Upstream } from '@/mexerica/voice/keys'
-import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
-import type {
-  MessageMedia,
-  TranscriptState,
-  TranscriptTarget,
-} from '@/mexerica/whatsapp/inbox-transcript'
-import type { WhatsappNumber } from '@/mexerica/whatsapp/numbers'
-import type { SessionSealKeys } from '@/mexerica/whatsapp/session-crypto'
+import type { JobQueue, WorkerDeps } from './worker-deps'
+import type { MessageMedia, TranscriptState } from '@/mexerica/whatsapp/inbox-transcript'
+
+export { mongoJobQueue } from './worker-deps'
+export type { JobQueue, OwnerKey, WorkerDeps } from './worker-deps'
 
 /** A transcript not ready by then is given up. */
 const MAX_WAIT_MS = 30 * 60_000
@@ -40,92 +34,8 @@ const TRANSIENT = new Set([
 /** Bridge answers that say the PUT never began. */
 const NOT_STARTED = new Set(['bridge_unavailable', 'not_connected', 'not_ready', 'busy'])
 
-export type JobQueue = {
-  claim(now: Date, leaseMs: number): Promise<TranscriptionJob | null>
-  checkpoint: typeof checkpointJob
-  release: typeof releaseJob
-  finish: typeof finishJob
-}
-
-export const mongoJobQueue: JobQueue = {
-  claim: claimJob,
-  checkpoint: checkpointJob,
-  release: releaseJob,
-  finish: finishJob,
-}
-
-export type OwnerKey = { key: string; revision: string }
-
-export type WorkerDeps = {
-  settings: () => MexericaTranscriptionSettings
-  keys: () => SessionSealKeys
-  numbers: { get(botId: string): Promise<WhatsappNumber | null> }
-  botSettings(botId: string): Promise<BotTranscriptionSettings>
-  /** The owner's own provider key, opened, with its revision; null when they saved none. */
-  ownerKey(userId: string): Promise<OwnerKey | null>
-  /** The bridge while it is linked; null otherwise. */
-  bridge(): Pick<BridgeClient, 'request' | 'features'> | null
-  target(botId: string, chat: string, waId: string): Promise<TranscriptTarget | null>
-  write(
-    target: TranscriptTarget,
-    media: MessageMedia,
-    transcript: { state: TranscriptState; language?: string | null; text?: string },
-    options?: { onlyIfAbsent?: boolean },
-  ): Promise<boolean>
-  queue: JobQueue
-  upstream?: Upstream
-  now?: () => Date
-  log?: (event: string) => void
-}
-
 const codeOf = (error: unknown) =>
   typeof (error as { code?: unknown })?.code === 'string' ? (error as { code: string }).code : ''
-
-type Allowed = { ok: true; key: OwnerKey } | { ok: false; state: TranscriptState }
-
-/**
- * Whether the owner still wants this message sent right now: transcription on, the message still
- * there, the same number attempt and owner, the kind on, the contact allowed, the file within
- * limits and the same key.
- */
-async function allowed(
-  deps: WorkerDeps,
-  job: TranscriptionJob,
-  message: { chat: string; waId: string },
-  sameKey?: OwnerKey,
-): Promise<Allowed> {
-  const settings = deps.settings()
-  // Read again each time: the owner may have unmarked the contact or deleted the message.
-  const target = await deps.target(job.botId, message.chat, message.waId)
-
-  if (!target) return { ok: false, state: 'off' }
-  const number = await deps.numbers.get(job.botId)
-  const choice = await deps.botSettings(job.botId)
-  const linked = number?.state === 'connected' || number?.state === 'reconnecting'
-  const contact =
-    choice.contacts === 'all' ||
-    (target.marked && (number?.replyTo ?? []).includes(target.contactId.toHexString()))
-
-  if (
-    !settings.enabled ||
-    settings.uploadHosts.length === 0 ||
-    !linked ||
-    number.generation !== job.generation ||
-    number.ownerId !== job.ownerId ||
-    !transcribes(choice, job.type) ||
-    !contact
-  ) {
-    return { ok: false, state: 'off' }
-  }
-  if (job.seconds > settings.maxFileMinutes * 60 || job.bytes > settings.maxFileBytes) {
-    return { ok: false, state: 'too_long' }
-  }
-  const key = await deps.ownerKey(job.ownerId)
-
-  if (!key || (sameKey && key.revision !== sameKey.revision)) return { ok: false, state: 'off' }
-
-  return { ok: true, key }
-}
 
 /** Runs one step of one record; it never throws. */
 export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<void> {
@@ -140,13 +50,30 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
 
     return
   }
-  // The record goes first; only the worker that removed it writes, so a late one never overwrites.
+  // The result is saved on the record first, under the lease, so a worker that lost the record
+  // writes nothing and a crash before the message write is repaired by the next run.
+  const write = async (result: JobResult) => {
+    try {
+      await deps.write(target, media, result)
+      await deps.queue.finish(job, now())
+    } catch {
+      deps.log?.('transcription.result_not_written')
+      await deps.queue
+        .release(job, {}, new Date(now().getTime() + 5_000), now())
+        .catch(() => undefined)
+    }
+  }
+  let ending = false
   const end = async (state: TranscriptState, done?: Extract<ProviderState, { status: 'done' }>) => {
-    if (!(await deps.queue.finish(job, now()))) return
-    await deps.write(target, media, {
+    ending = true
+    const result: JobResult = {
       state,
       ...(done ? { language: done.language, text: done.text } : {}),
-    })
+    }
+    const sealed = sealJobResult(deps.keys(), job._id, result)
+
+    if (!(await deps.queue.checkpoint(job, { step: 'writing', result: sealed }, now()))) return
+    await write(result)
   }
   const retry = async (change: Parameters<JobQueue['release']>[1] = {}) => {
     if (job.attempts + 1 >= MAX_ATTEMPTS) return end('failed')
@@ -175,6 +102,11 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
   let phase: 'before' | 'put' | 'create' | 'poll' = 'before'
 
   try {
+    if (job.step === 'writing') {
+      ending = true
+
+      return await write(openJobResult(deps.keys(), job) ?? { state: 'failed' })
+    }
     const first = await allowed(deps, job, opened)
 
     if (!first.ok) return await end(first.state)
@@ -208,7 +140,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
       if (
         !(await deps.queue.checkpoint(
           job,
-          { step: 'uploading', uploadKey: upload.uploadKey },
+          { step: 'uploading', uploadKey: upload.uploadKey, keyRevision: first.key.revision },
           now(),
         ))
       ) {
@@ -241,6 +173,8 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
     const code = codeOf(error)
 
     deps.log?.(`transcription.step_failed ${phase} ${code || 'error'}`)
+    // Once ending began, whether its result was saved is unknown: the next run sees the record.
+    if (ending) return
     try {
       // Nothing irreversible began in this run: another try is safe. Otherwise it ends here.
       if (phase === 'put' && NOT_STARTED.has(code)) await retry({ step: 'queued' })

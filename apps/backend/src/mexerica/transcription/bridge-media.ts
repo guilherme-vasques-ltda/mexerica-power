@@ -17,15 +17,33 @@ export function bridgeUploadsMedia(bridge: Pick<BridgeClient, 'features'>): bool
   return bridge.features.has(MEDIA_UPLOAD_FEATURE)
 }
 
-/** Tells the bridge which media of one pairing attempt it may keep; none turns keeping off. */
+/**
+ * Tells the bridge which media of one pairing attempt it may keep, at the choice's revision; none
+ * turns keeping off. The bridge ignores a revision older than one it already applied, so answers
+ * from several servers cannot land out of order. Returns the revision the bridge now holds; a
+ * bridge that keeps no media holds nothing to order.
+ */
 export async function allowBridgeMedia(
   bridge: Bridge,
   account: string,
   generation: number,
   types: readonly TranscriptionMedia[],
-): Promise<void> {
-  if (!bridgeUploadsMedia(bridge)) return
-  await bridge.request('account.media', { account, generation, types: [...types] })
+  rev: number,
+): Promise<number> {
+  if (!bridgeUploadsMedia(bridge)) return rev
+  const answer = (await bridge.request('account.media', {
+    account,
+    generation,
+    types: [...types],
+    rev,
+  })) as { rev?: unknown } | null
+  const applied = answer?.rev
+
+  if (typeof applied !== 'number' || !Number.isSafeInteger(applied) || applied < rev) {
+    throw new AppError(409, 'transcription_bridge_outdated', 'The bridge did not confirm the media')
+  }
+
+  return applied
 }
 
 /**

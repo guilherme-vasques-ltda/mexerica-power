@@ -3,17 +3,24 @@
 import { createHash, randomUUID } from 'node:crypto'
 
 import { db } from '@/lib/db'
+import { TRANSCRIPT_STATES } from '@/mexerica/whatsapp/inbox-transcript'
 import { openSessionValue, sealSessionValue } from '@/mexerica/whatsapp/session-crypto'
 
 import type { TranscriptionMedia } from './settings'
+import type { TranscriptState } from '@/mexerica/whatsapp/inbox-transcript'
 import type { SealedValue, SessionSealKeys } from '@/mexerica/whatsapp/session-crypto'
 
 /**
  * `queued`: nothing sent yet. `uploading` and `creating` are saved before the bridge's PUT and the
  * provider's create start: a record found there after a crash has an unknown outcome and is never
  * repeated. `uploaded`: the media reached the provider. `transcribing`: running at the provider.
+ * `writing`: the result is saved, sealed, on the record; it is written to the message before the
+ * record goes, so a crash in between writes it again instead of losing it.
  */
-export type JobStep = 'queued' | 'uploading' | 'uploaded' | 'creating' | 'transcribing'
+export type JobStep = 'queued' | 'uploading' | 'uploaded' | 'creating' | 'transcribing' | 'writing'
+
+/** What the message gets once the record ends. */
+export type JobResult = { state: TranscriptState; language?: string | null; text?: string }
 
 export type TranscriptionJob = {
   /** A hash of the bot, the chat and the message, so one message is queued once. */
@@ -31,6 +38,9 @@ export type TranscriptionJob = {
   step: JobStep
   uploadKey?: string
   transcriptId?: string
+  /** The revision of the owner's key that started the upload; the record goes on only with it. */
+  keyRevision?: string
+  result?: SealedValue
   attempts: number
   nextAt: Date
   leaseBy?: string
@@ -136,7 +146,40 @@ export async function claimJob(now: Date, leaseMs: number): Promise<Transcriptio
   )
 }
 
-type JobChange = Partial<Pick<TranscriptionJob, 'step' | 'uploadKey' | 'transcriptId' | 'attempts'>>
+type JobChange = Partial<
+  Pick<
+    TranscriptionJob,
+    'step' | 'uploadKey' | 'transcriptId' | 'keyRevision' | 'result' | 'attempts'
+  >
+>
+
+const resultContext = (id: string) => `${jobContext(id)}:result`
+
+/** The result, sealed to this record, to save with the `writing` step. */
+export function sealJobResult(keys: SessionSealKeys, id: string, result: JobResult): SealedValue {
+  return sealSessionValue(keys, resultContext(id), JSON.stringify(result))
+}
+
+/** The saved result of a record, or null when it has none or it does not open with these keys. */
+export function openJobResult(keys: SessionSealKeys, job: TranscriptionJob): JobResult | null {
+  if (!job.result) return null
+  try {
+    const value = JSON.parse(
+      openSessionValue(keys, resultContext(job._id), job.result).plaintext,
+    ) as Partial<JobResult> | undefined
+    const states: readonly string[] = TRANSCRIPT_STATES
+
+    if (typeof value?.state !== 'string' || !states.includes(value.state)) return null
+
+    return {
+      state: value.state,
+      ...(typeof value.language === 'string' ? { language: value.language } : {}),
+      ...(typeof value.text === 'string' ? { text: value.text } : {}),
+    }
+  } catch {
+    return null
+  }
+}
 
 /** Only the holder of the lease, before it ends. */
 const held = (job: TranscriptionJob, now: Date) => ({

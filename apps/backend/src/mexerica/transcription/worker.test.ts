@@ -5,6 +5,7 @@ import { ObjectId } from 'mongodb'
 
 import { sealSessionValue, sessionSealKeys } from '@/mexerica/whatsapp/session-crypto'
 
+import { sealJobResult } from './jobs'
 import { workJob } from './worker'
 
 import type { TranscriptionJob } from './jobs'
@@ -255,7 +256,7 @@ describe('the transcription worker', () => {
       await workJob(h.deps, job())
       expect({ index, calls: h.bridgeCalls }).toEqual({ index, calls: [] })
       expect(h.provider).toEqual(['/v1/transcripts/upload'])
-      expect(h.checkpoints).toEqual([])
+      expect(h.checkpoints.map((change) => change.step)).toEqual(['writing'])
       expect(h.writes.at(-1)).toEqual({ state: 'off' })
     }
   })
@@ -284,11 +285,12 @@ describe('the transcription worker', () => {
     await workJob(h.deps, job())
     expect(h.provider).toEqual(['/v1/transcripts/upload', '/v1/transcripts?wait=false'])
     expect(h.bridgeCalls).toEqual(['media.upload'])
-    expect(h.checkpoints).toEqual([
-      { step: 'uploading', uploadKey: 'in/abc' },
+    expect(h.checkpoints.slice(0, 3)).toEqual([
+      { step: 'uploading', uploadKey: 'in/abc', keyRevision: 'r1' },
       { step: 'uploaded' },
       { step: 'creating' },
     ])
+    expect(h.checkpoints[3]).toMatchObject({ step: 'writing' })
     expect(h.writes).toEqual([
       { state: 'pending' },
       { state: 'done', language: 'pt', text: 'bom dia' },
@@ -305,7 +307,7 @@ describe('the transcription worker', () => {
 
     const later = harness({ answers: [DONE('pronto', null)] })
 
-    await workJob(later.deps, job({ step: 'transcribing', transcriptId: 't-1' }))
+    await workJob(later.deps, job({ step: 'transcribing', transcriptId: 't-1', keyRevision: 'r1' }))
     expect(later.provider).toEqual(['/v1/transcripts/t-1'])
     expect(later.bridgeCalls).toEqual([])
     expect(later.writes).toEqual([{ state: 'done', language: null, text: 'pronto' }])
@@ -315,7 +317,7 @@ describe('the transcription worker', () => {
     for (const step of ['uploading', 'creating'] as const) {
       const h = harness({ answers: [UPLOAD, DONE('x')] })
 
-      await workJob(h.deps, job({ step, uploadKey: 'in/abc' }))
+      await workJob(h.deps, job({ step, uploadKey: 'in/abc', keyRevision: 'r1' }))
       expect(h.provider).toEqual([])
       expect(h.bridgeCalls).toEqual([])
       expect(h.writes).toEqual([{ state: 'failed' }])
@@ -331,10 +333,10 @@ describe('the transcription worker', () => {
 
     const resumed = harness({ answers: [DONE('ok')] })
 
-    await workJob(resumed.deps, job({ step: 'uploaded', uploadKey: 'in/abc' }))
+    await workJob(resumed.deps, job({ step: 'uploaded', uploadKey: 'in/abc', keyRevision: 'r1' }))
     expect(resumed.provider).toEqual(['/v1/transcripts?wait=false'])
     expect(resumed.bridgeCalls).toEqual([])
-    expect(resumed.checkpoints).toEqual([{ step: 'creating' }])
+    expect(resumed.checkpoints[0]).toEqual({ step: 'creating' })
   })
 
   test('a bridge that did not start the PUT puts the record back; one that may have, ends it', async () => {
@@ -392,7 +394,7 @@ describe('the transcription worker', () => {
 
     const late = harness({ answers: [DONE('late')], holds: false })
 
-    await workJob(late.deps, job({ step: 'transcribing', transcriptId: 't-1' }))
+    await workJob(late.deps, job({ step: 'transcribing', transcriptId: 't-1', keyRevision: 'r1' }))
     expect(late.writes).toEqual([])
   })
 
@@ -408,5 +410,56 @@ describe('the transcription worker', () => {
     await workJob({ ...gone.deps, target: () => Promise.resolve(null) }, job())
     expect(gone.finished).toEqual(['job-1'])
     expect(gone.provider).toEqual([])
+  })
+  test('a result saved before a crash is written on the next run, without asking the provider', async () => {
+    const result = { state: 'done' as const, language: 'pt', text: 'salvo' }
+    const saved = job({ step: 'writing', result: sealJobResult(keys, 'job-1', result) })
+    const h = harness({ answers: [DONE('outro')] })
+
+    await workJob(h.deps, saved)
+    expect(h.provider).toEqual([])
+    expect(h.bridgeCalls).toEqual([])
+    expect(h.writes).toEqual([result])
+    expect(h.finished).toEqual(['job-1'])
+
+    const down = harness()
+    const failing = { ...down.deps, write: () => Promise.reject(new Error('db down')) }
+
+    await workJob(failing, saved)
+    expect(down.finished).toEqual([])
+    expect(down.checkpoints).toEqual([])
+    expect(down.releases).toEqual([{}])
+  })
+
+  test('a message write that fails after the result keeps the record, never ends it empty', async () => {
+    const h = harness({ answers: [UPLOAD, DONE('bom dia')] })
+    let calls = 0
+    const deps = {
+      ...h.deps,
+      write: (...args: Parameters<WorkerDeps['write']>) => {
+        calls++
+
+        return calls === 1 ? h.deps.write(...args) : Promise.reject(new Error('db down'))
+      },
+    }
+
+    await workJob(deps, job())
+    expect(h.checkpoints.at(-1)).toMatchObject({ step: 'writing' })
+    expect(h.finished).toEqual([])
+    expect(h.releases).toEqual([{}])
+  })
+
+  test('an upload or transcript started with another key, or with none saved, goes no further', async () => {
+    for (const started of [
+      job({ step: 'transcribing', transcriptId: 't-1', keyRevision: 'r0' }),
+      job({ step: 'uploaded', uploadKey: 'in/abc', keyRevision: 'r0' }),
+      job({ step: 'uploaded', uploadKey: 'in/abc' }),
+    ]) {
+      const h = harness({ answers: [DONE('x'), DONE('x')] })
+
+      await workJob(h.deps, started)
+      expect(h.provider).toEqual([])
+      expect(h.writes).toEqual([{ state: 'off' }])
+    }
   })
 })
