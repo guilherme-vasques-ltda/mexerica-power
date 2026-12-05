@@ -363,7 +363,7 @@ test('connecting from the chat is advertised only with its flag and connections,
     expect(await (await on.request(`${base}/capabilities`, auth)).json()).toEqual({
       composioCatalog: true,
       composioConnections: true,
-      chatConnect: 1,
+      chatConnect: 2,
     })
     expect(await (await off.request(`${base}/capabilities`, auth)).json()).not.toHaveProperty(
       'chatConnect',

@@ -12,6 +12,8 @@ import { zv } from '@/lib/validate'
 import { requireAuth } from '@/middleware/auth/core'
 import { personalCredentials } from '@/models'
 
+import { chatConnectAvailable } from './chat-connect'
+import { answerChatConnect, chatAnswerBody, defaultChatAnswerDeps } from './chat-connect-answer'
 import { catalogConnectionKey } from './composio-action-parts'
 import { namedViews } from './composio-connection-routes'
 import { composioConnections } from './composio-connections'
@@ -26,6 +28,7 @@ import { mongoConnectionPolicyStore } from './connection-policy-store'
 import { gmailDisplayNames, gmailGenericEnabled } from './gmail-generic'
 import { migrateGmailBotOf } from './gmail-migration'
 
+import type { ChatAnswerDeps } from './chat-connect-answer'
 import type { ConnectionEffect, ConnectionPolicyMode, ConnectionReach } from './connection-policy'
 import type { ConnectionPolicyStore } from './connection-policy-store'
 import type { AuthVariables } from '@/middleware/auth'
@@ -51,6 +54,9 @@ export type ConnectionPolicyDeps = {
   managedConnections(userId: string, teamId: string, role: string): Promise<ManagedConnection[]>
   /** Brings older per bot choices over before this bot's permissions are read or saved. */
   prepareBot?(userId: string, teamId: string, botId: string): Promise<void>
+  /** How a Mexerica Plugins card's answer reads the conversation; the defaults read the database. */
+  chatAnswer?: Pick<ChatAnswerDeps, 'conversation' | 'botOf'>
+  chatConnect?: () => boolean
 }
 
 const objectId = z.string().regex(/^[0-9a-f]{24}$/u)
@@ -156,6 +162,31 @@ export function createConnectionPolicyRoutes(
   app.use('*', requireAuth, requireSession)
 
   app.get('/capabilities', (c) => c.json({ connectionPolicies: 1 }))
+
+  // The answer the app sends to a Mexerica Plugins card once it connected, named and enabled it.
+  app.post('/:teamId/chat-answer', zv('json', chatAnswerBody), async (c) => {
+    if (!(deps.chatConnect ?? chatConnectAvailable)()) {
+      throw new AppError(404, 'chat_connect_disabled', 'Connecting from the chat is not available')
+    }
+    const teamId = c.req.param('teamId')
+    const userId = c.get('userId')
+    const role = objectId.safeParse(teamId).success ? await deps.role(userId, teamId) : null
+
+    if (!role) throw new AppError(404, 'not_found', 'Conversation not found')
+
+    return c.json(
+      await answerChatConnect(
+        { ...c.req.valid('json'), userId, teamId, role },
+        {
+          ...(deps.chatAnswer ?? defaultChatAnswerDeps),
+          managedConnections: (user, team, teamRole) =>
+            deps.managedConnections(user, team, teamRole),
+          ownBot: (user, team, bot) => deps.ownBot(user, team, bot),
+          store: deps.store,
+        },
+      ),
+    )
+  })
 
   app.use('/:teamId/bots/:botId/*', async (c, next) => {
     const { teamId, botId } = c.req.param()

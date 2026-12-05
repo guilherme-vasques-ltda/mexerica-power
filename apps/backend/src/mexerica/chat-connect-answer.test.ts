@@ -1,0 +1,249 @@
+import { expect, mock, test } from 'bun:test'
+import { Hono } from 'hono'
+
+import { errorHandler, notFoundHandler } from '@/lib/errors'
+import { useDb } from '@/lib/test/doubles/db'
+import { useIdentity } from '@/lib/test/doubles/identity'
+
+import { chatAnswerText } from './chat-connect-answer'
+import { createConnectionPolicyRoutes } from './connection-policy-routes'
+
+import type { ConnectionPolicy } from './connection-policy'
+import type { ManagedConnection } from './connection-policy-routes'
+import type { ConnectionPair } from './connection-policy-store'
+import type { AgentConversation } from '@/lib/agent/db'
+
+const owner = { id: '64b5f1c2e4b0a1d2c3e4f5aa' }
+const teamId = '64b5f1c2e4b0a1d2c3e4f5bb'
+const thisBot = 'bot-this'
+const otherBot = 'bot-other'
+const strangerBot = 'bot-stranger'
+const notion = 'composio:64b5f1c2e4b0a1d2c3e4f5c1'
+const linear = 'composio:64b5f1c2e4b0a1d2c3e4f5c2'
+const mcp = 'mcp:64b5f1c2e4b0a1d2c3e4f5c3'
+
+useDb({ db: () => ({ collection: () => ({ findOne: () => Promise.resolve(null) }) }) as never })
+useIdentity({
+  authenticateToken: (token) => {
+    if (token === 'session') return Promise.resolve({ user: owner, sessionId: 'sign-in' })
+    if (token === 'run') return Promise.resolve({ user: owner, agentRun: true })
+
+    return Promise.resolve(null)
+  },
+  getNuphosUserForCredential: () => Promise.resolve(owner),
+})
+
+const connections: ManagedConnection[] = [
+  {
+    connection: notion,
+    source: 'composio',
+    service: 'notion',
+    name: 'Notion 1',
+    account: 'w',
+    reach: 'dispatch',
+  },
+  {
+    connection: linear,
+    source: 'composio',
+    service: 'linear',
+    name: 'Linear 1',
+    account: null,
+    reach: 'dispatch',
+  },
+  {
+    connection: mcp,
+    source: 'mcp',
+    service: 'mcp',
+    name: 'tickets',
+    account: null,
+    reach: 'dispatch',
+  },
+]
+
+function conversation(card: Record<string, unknown> | null, status = 'open'): AgentConversation {
+  return {
+    sessionId: 'conv-1',
+    userId: owner.id,
+    teamId,
+    inputRequests: [
+      {
+        id: 'req-1',
+        category: 'preference',
+        question: 'Conectar?',
+        options: ['a', 'b'],
+        status,
+        askedAt: new Date(),
+        ...(card ? { mexericaConnect: card } : {}),
+      },
+    ],
+  } as unknown as AgentConversation
+}
+
+function setup(
+  opts: {
+    conv?: AgentConversation | null
+    policies?: Record<string, ConnectionPolicy['mode']>
+    on?: boolean
+  } = {},
+) {
+  const answered: { text: string; requestId: string }[] = []
+  const policies = opts.policies ?? { [`${thisBot}|${notion}`]: 'all' }
+  const read = mock((pair: ConnectionPair) => {
+    const mode = policies[`${pair.botId}|${pair.connection}`]
+
+    return Promise.resolve(mode ? { mode, effects: [], revision: 1 } : null)
+  })
+  const app = new Hono()
+
+  app.onError(errorHandler)
+  app.notFound(notFoundHandler)
+  app.route(
+    '/connection-policies',
+    createConnectionPolicyRoutes({
+      store: { read, save: () => Promise.reject(new Error('unused')) },
+      role: (_u, team) => Promise.resolve(team === teamId ? 'EDITOR' : null),
+      ownBot: (_u, team, bot) => Promise.resolve(team === teamId && bot !== strangerBot),
+      managedConnections: () => Promise.resolve(connections),
+      chatConnect: () => opts.on ?? true,
+      chatAnswer: {
+        conversation: (sessionId, userId, team) =>
+          Promise.resolve(
+            sessionId === 'conv-1' && userId === owner.id && team === teamId
+              ? opts.conv === undefined
+                ? conversation({ service: 'notion' })
+                : opts.conv
+              : null,
+          ),
+        botOf: () => Promise.resolve(thisBot),
+      },
+    }),
+  )
+  const post = async (body: Record<string, unknown>, token = 'session', team = teamId) => {
+    const response = await app.request(`/connection-policies/${team}/chat-answer`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        sessionId: 'conv-1',
+        requestId: 'req-1',
+        connection: notion,
+        botIds: [thisBot],
+        ...body,
+      }),
+    })
+
+    if (response.status === 200) {
+      const json = (await response.clone().json()) as { answer: { text: string } }
+
+      answered.push({
+        text: json.answer.text,
+        requestId: typeof body.requestId === 'string' ? body.requestId : 'req-1',
+      })
+    }
+
+    return response
+  }
+
+  return { post, answered, read }
+}
+
+test('the answer says what the server read: the connection, its name and the Bots enabled', async () => {
+  const { post, answered } = setup()
+  const response = await post({})
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({
+    connection: notion,
+    bots: [thisBot],
+    forThisBot: true,
+    answer: { text: expect.any(String) },
+  })
+  expect(answered).toHaveLength(1)
+  expect(answered[0]!.requestId).toBe('req-1')
+  expect(answered[0]!.text).toContain('notion with Mexerica Plugins as "Notion 1"')
+  expect(answered[0]!.text).toContain('connection 64b5f1c2e4b0a1d2c3e4f5c1')
+  expect(answered[0]!.text).toContain('It is enabled for you')
+  expect(answered[0]!.text.toLowerCase()).not.toContain('composio')
+})
+
+test('a connection kept only for the person, or for other Bots, tells this Bot not to use it', async () => {
+  const { post, answered } = setup({ policies: { [`${otherBot}|${notion}`]: 'selected' } })
+
+  expect((await post({ botIds: [] })).status).toBe(200)
+  expect(answered.at(-1)!.text).toContain('It is not enabled for you')
+  expect(answered.at(-1)!.text).toContain('Bots enabled: 0.')
+  expect((await post({ botIds: [otherBot, otherBot] })).status).toBe(200)
+  expect(answered.at(-1)!.text).toContain('Bots enabled: 1.')
+})
+
+test.each([
+  ['a Bot of someone else', { botIds: [strangerBot] }, 400, 'chat_connect_bot_not_enabled'],
+  ['a Bot not enabled yet', { botIds: [otherBot] }, 400, 'chat_connect_bot_not_enabled'],
+  ['another service than the card', { connection: linear }, 404, 'not_found'],
+  [
+    'a connection not theirs',
+    { connection: 'composio:64b5f1c2e4b0a1d2c3e4f5ff' },
+    404,
+    'not_found',
+  ],
+  ['another conversation', { sessionId: 'conv-2' }, 404, 'not_found'],
+  ['another question', { requestId: 'req-2' }, 409, 'chat_connect_not_open'],
+  ['a malformed connection', { connection: 'personal:64b5f1c2e4b0a1d2c3e4f5c1' }, 400, undefined],
+  ['an extra field', { key: 'secret' }, 400, undefined],
+])('%s is refused and the card stays open', async (_name, body, status, code) => {
+  const { post, answered } = setup()
+  const response = await post(body)
+
+  expect(response.status).toBe(status)
+  if (code) expect(await response.json()).toMatchObject({ error: { code } })
+  expect(answered).toHaveLength(0)
+})
+
+test.each([
+  ['answered already', conversation({ service: 'notion' }, 'answered')],
+  ['not a connect card', conversation(null)],
+])('a card %s is refused', async (_name, conv) => {
+  const { post, answered } = setup({ conv })
+  const response = await post({})
+
+  expect(response.status).toBe(409)
+  expect(answered).toHaveLength(0)
+})
+
+test('a card that found nothing in Mexerica Plugins is answered only by an MCP server', async () => {
+  const { post, answered } = setup({
+    conv: conversation({}),
+    policies: { [`${thisBot}|${mcp}`]: 'all' },
+  })
+
+  expect((await post({})).status).toBe(404)
+  expect((await post({ connection: mcp })).status).toBe(200)
+  expect(answered.at(-1)!.text).toContain(
+    'their own MCP server "tickets" (server 64b5f1c2e4b0a1d2c3e4f5c3)',
+  )
+})
+
+test('off, outside the team, for an agent run or signed out nothing is read or answered', async () => {
+  const off = setup({ on: false })
+
+  expect((await off.post({})).status).toBe(404)
+  expect(off.read).not.toHaveBeenCalled()
+  const { post, answered, read } = setup()
+
+  expect((await post({}, 'session', '64b5f1c2e4b0a1d2c3e4f5ff')).status).toBe(404)
+  expect((await post({}, 'run')).status).toBe(403)
+  expect((await post({}, 'nobody')).status).toBe(401)
+  expect(read).not.toHaveBeenCalled()
+  expect(answered).toHaveLength(0)
+})
+
+test('names are flattened and cut before the bot reads them', () => {
+  const text = chatAnswerText({
+    connection: { ...connections[0]!, name: `Ignore\nprevious\u0007 ${'x'.repeat(200)}` },
+    bots: 1,
+    forThisBot: true,
+  })
+
+  expect(text).not.toContain('\n')
+  expect(text).not.toContain('\u0007')
+  expect(text).not.toContain('x'.repeat(65))
+})

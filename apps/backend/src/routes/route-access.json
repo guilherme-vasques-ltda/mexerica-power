@@ -975,6 +975,7 @@
   "PUT /auth/cli-tokens/:id/avatar": "user",
   "PUT /auth/me/avatar": "user",
   "PUT /lark/mappings": "user",
+  "POST /connection-policies/:teamId/chat-answer": "user",
   "PUT /connection-policies/:teamId/bots/:botId/connections/:connection": "user",
   "PUT /personal-credentials/gmail-accounts/:teamId/bots/:sessionId": "user",
   "PUT /push/computer-subscriptions/:deviceId": "user",
