@@ -6,6 +6,7 @@ import { SubHeader } from '../../views/settings/shared'
 
 import { VOICE_PROVIDER_INFO } from './providers'
 import { saveReadAloudVoice, savedReadAloudVoice } from './read-aloud'
+import { SpeechVoicePicker } from './SpeechVoicePicker'
 
 import type { VoiceKey, VoiceProvider } from './contract'
 import type { ReadAloudVoice } from './read-aloud'
@@ -14,10 +15,13 @@ import type { ReadAloudVoice } from './read-aloud'
 export function ReadAloudSetting({
   userId,
   providers,
+  choices,
   keys,
 }: {
   userId: string
   providers: VoiceProvider[]
+  /** Providers whose model and voice the server lets the person pick. */
+  choices: VoiceProvider[]
   keys: VoiceKey[] | undefined
 }) {
   const [chosen, setChosen] = useState<ReadAloudVoice>(() => savedReadAloudVoice(userId))
@@ -29,11 +33,13 @@ export function ReadAloudSetting({
     ...usable.map((provider) => ({ value: provider, label: VOICE_PROVIDER_INFO[provider].name })),
   ]
 
+  const shown = options.some((option) => option.value === chosen) ? chosen : 'device'
+
   return (
     <div className="mt-8 space-y-2">
       <SubHeader title={t('Read aloud')} />
       <AppSelect
-        value={options.some((option) => option.value === chosen) ? chosen : 'device'}
+        value={shown}
         options={options}
         onValueChange={(value) => {
           saveReadAloudVoice(userId, value as ReadAloudVoice)
@@ -41,6 +47,9 @@ export function ReadAloudSetting({
         }}
         ariaLabel={t('Read aloud')}
       />
+      {shown !== 'device' && choices.includes(shown) && (
+        <SpeechVoicePicker userId={userId} provider={shown} />
+      )}
       <p className="text-[12px] text-tertiary">
         {t(
           'Used by the listen button under each reply. A provider voice is billed to your key; the computer’s voice is free and stays on this computer.',

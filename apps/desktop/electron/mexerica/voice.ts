@@ -16,6 +16,7 @@ import {
   unknownVoiceFailure,
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
+import { parseSpeechChoice, parseSpeechVoices } from '../../src/mexerica/voice/speech-voices.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
 import { voiceTranscribe } from '../atlas/voice.ts'
@@ -31,6 +32,7 @@ import {
 } from './voice-transcription.ts'
 
 import type { VoiceProvider } from '../../src/mexerica/voice/contract.ts'
+import type { SpeechChoice } from '../../src/mexerica/voice/speech-voices.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 /** Read by status, not by body, so a server without voice behind any proxy leaves it hidden. */
@@ -133,11 +135,33 @@ export const voiceKeys = {
   },
 }
 
+/** The models and voices each provider offers to read aloud, and the one the person picked. */
+export const speechVoices = {
+  list: async () =>
+    parseSpeechVoices(await voiceRequest('GET', '/mexerica-voice/speech/voices', undefined, 200)),
+  save: async (provider: VoiceProvider, choice: SpeechChoice) =>
+    parseSpeechChoice(
+      (
+        (await voiceRequest(
+          'PUT',
+          `/mexerica-voice/speech/voices/${encodeURIComponent(provider)}`,
+          { model: choice.model, voice: choice.voice },
+          200,
+        )) as { chosen?: unknown } | null
+      )?.chosen,
+    ),
+}
+
 /**
  * The audio of `text` in the provider's voice, made with the person's own key on the server and
  * handed straight back. Nothing is kept here either; the window plays it from memory.
  */
-export async function speakWithProvider(provider: VoiceProvider, text: string, stop?: AbortSignal) {
+export async function speakWithProvider(
+  provider: VoiceProvider,
+  text: string,
+  stop?: AbortSignal,
+  choice?: SpeechChoice,
+) {
   const account = await signedIn()
 
   if (!voiceOriginIsSafe(account.api))
@@ -151,7 +175,10 @@ export async function speakWithProvider(provider: VoiceProvider, text: string, s
       [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
       'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
     },
-    body: JSON.stringify({ provider, text }),
+    // A preview sends the choice it plays; a reply is read with the saved one.
+    body: JSON.stringify(
+      choice ? { provider, text, model: choice.model, voice: choice.voice } : { provider, text },
+    ),
     // The text of the conversation goes to this server only, never to where it redirects.
     redirect: 'error',
     signal: stop ? AbortSignal.any([timeout, stop]) : timeout,
@@ -190,12 +217,17 @@ export async function speakWithProvider(provider: VoiceProvider, text: string, s
 /** Readings still waiting for audio, so Stop reaches the request and the server stops asking the provider. */
 const speaking = new Map<string, AbortController>()
 
-async function speakFor(requestId: string, provider: VoiceProvider, text: string) {
+async function speakFor(
+  requestId: string,
+  provider: VoiceProvider,
+  text: string,
+  choice?: SpeechChoice,
+) {
   const stop = new AbortController()
 
   speaking.set(requestId, stop)
   try {
-    return await speakWithProvider(provider, text, stop.signal)
+    return await speakWithProvider(provider, text, stop.signal, choice)
   } finally {
     speaking.delete(requestId)
   }
@@ -209,8 +241,16 @@ export const voiceChannels = {
     voiceKeys.save(provider, key),
   'mexerica:testVoiceKey': (_e: unknown, provider: VoiceProvider) => voiceKeys.test(provider),
   'mexerica:removeVoiceKey': (_e: unknown, provider: VoiceProvider) => voiceKeys.remove(provider),
-  'mexerica:speak': (_e: unknown, requestId: string, provider: VoiceProvider, text: string) =>
-    speakFor(requestId, provider, text),
+  'mexerica:speak': (
+    _e: unknown,
+    requestId: string,
+    provider: VoiceProvider,
+    text: string,
+    choice?: SpeechChoice,
+  ) => speakFor(requestId, provider, text, choice),
+  'mexerica:speechVoices': () => speechVoices.list(),
+  'mexerica:saveSpeechVoice': (_e: unknown, provider: VoiceProvider, choice: SpeechChoice) =>
+    speechVoices.save(provider, choice),
   'mexerica:transcribe': (
     _e: unknown,
     account: string,
