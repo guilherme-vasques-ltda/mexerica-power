@@ -2,6 +2,7 @@
 import { requeueTurnQueue } from '@/lib/agent/session-released'
 import { previewSessionAccess } from '@/lib/claude-code-preview/credentials-mcp'
 import { beginMexericaAiTurn, withMexericaAiTurn } from '@/mexerica/ai-gateway-turn'
+import { bindHumanTurn } from '@/mexerica/device-apps/human-turn'
 
 import type { PreparedPreviewTurn } from './chat-preview-prepare'
 import type { PreviewChatTurnArgs } from './chat-preview-turn'
@@ -28,13 +29,17 @@ export async function previewTurnAccess(
       })
     }
 
-    return await withMexericaAiTurn(
-      await previewSessionAccess(sessionId, teamId, args.actorUserId ?? userId, userId, {
-        ...args.endpoint,
-        ...prepared.accessOptions,
-      }),
-      mexericaAiTurn(args, prepared),
+    const access = await previewSessionAccess(
+      sessionId,
+      teamId,
+      args.actorUserId ?? userId,
+      userId,
+      { ...args.endpoint, ...prepared.accessOptions },
     )
+
+    await bindHumanTurn(args, turnKey, access.mcpServers)
+
+    return await withMexericaAiTurn(access, mexericaAiTurn(args, prepared))
   } catch (err) {
     release()
     await requeueTurnQueue(

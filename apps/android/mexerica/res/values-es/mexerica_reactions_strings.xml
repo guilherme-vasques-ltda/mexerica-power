@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_reactions_chip">Reacción %1$s: %2$s</string>
+    <string name="mexerica_reactions_mine">Incluye tu reacción</string>
+    <string name="mexerica_reactions_add">Reaccionar</string>
+    <string name="mexerica_reactions_add_other">Añadir</string>
+    <string name="mexerica_reactions_other">Otro emoji</string>
+    <string name="mexerica_reactions_someone">Alguien</string>
+    <string name="mexerica_reactions_too_many">Este mensaje tiene demasiadas reacciones.</string>
+    <string name="mexerica_reactions_failed">No se pudo guardar tu reacción.</string>
+    <string name="mexerica_reactions_bot_setting">Reacciones y emojis de los Bots</string>
+    <string name="mexerica_reactions_bot_setting_help">Los Bots reaccionan a tus mensajes con emoji, usan emojis en sus respuestas y ven cómo reaccionaste a sus mensajes. Desactívalo para recibir respuestas solo de texto, sin reacciones de los Bots. Tú puedes seguir reaccionando a los mensajes.</string>
+    <string name="mexerica_reactions_setting_failed">No se pudo guardar este ajuste.</string>
+</resources>

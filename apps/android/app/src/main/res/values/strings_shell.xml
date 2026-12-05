@@ -41,6 +41,7 @@
     <string name="shell_sign_in_expired">This sign-in has expired. Sign in again.</string>
     <string name="shell_back_to_sign_in">Back to sign-in</string>
     <string name="shell_email_invalid">Enter a valid email address.</string>
+    <string name="shell_email_disposable">Temporary email addresses are not accepted. Use another email address.</string>
     <string name="shell_email_too_many_codes">Too many codes requested. Wait and try again later.</string>
     <string name="shell_email_send_failed">Could not send the code. Check your connection and try again.</string>
     <string name="shell_email_delivery_unconfirmed">Could not confirm delivery. Wait before trying again.</string>

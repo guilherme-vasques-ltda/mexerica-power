@@ -40,6 +40,11 @@ export function sessionAccount(botId: string, generation: number): string {
 }
 
 /** A clear mark no writer's sequence reaches: the attempt's session is gone for good. */
+/** A bot id the bridge accepts, and so the only kind that ever had a session in the vault. */
+export function vaultBot(botId: string): boolean {
+  return /^[A-Za-z0-9_-]{1,64}$/.test(botId)
+}
+
 export const RETIRED_SEQ = Number.MAX_SAFE_INTEGER
 
 /** Deletes one attempt's session and refuses every later write to it, whatever its sequence. */

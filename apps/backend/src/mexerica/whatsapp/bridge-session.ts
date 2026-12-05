@@ -1,11 +1,10 @@
 import { BridgeError } from './bridge-wire'
-import { RETIRED_SEQ, sessionAccount } from './session-vault'
+import { RETIRED_SEQ, sessionAccount, vaultBot } from './session-vault'
 
 import type { SessionVault } from './session-vault'
 
 const MAX_AUTH_KEYS = 64
 const MAX_AUTH_VALUE_BYTES = 192 * 1024
-const ACCOUNT_ID = /^[A-Za-z0-9_-]{1,64}$/
 
 function isKeyName(value: unknown): value is string {
   // eslint-disable-next-line no-control-regex
@@ -43,7 +42,7 @@ export function sessionRequest(
   const p = (params ?? {}) as Record<string, unknown>
   const bot = p.account
 
-  if (typeof bot !== 'string' || !ACCOUNT_ID.test(bot)) {
+  if (typeof bot !== 'string' || !vaultBot(bot)) {
     return new BridgeError('bad_request', 'invalid account')
   }
   const generation = p.generation ?? 0

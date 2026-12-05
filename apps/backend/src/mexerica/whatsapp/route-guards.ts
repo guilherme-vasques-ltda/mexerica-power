@@ -4,6 +4,7 @@ import { AppError } from '@/lib/errors'
 import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
 
 import { whatsappReady } from './capabilities'
+import { vaultBot } from './session-vault'
 
 import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
 import type { AuthVariables } from '@/middleware/auth'
@@ -49,7 +50,8 @@ export function ownedBy(ownBot: OwnBot) {
     const botId = c.req.param('botId')
     const userId = c.get('userId')
 
-    if (!(await ownBot(userId, teamId, botId))) {
+    // A session account is `<bot>#<attempt>`: only a bot id the bridge accepts gets a number.
+    if (!vaultBot(botId) || !(await ownBot(userId, teamId, botId))) {
       throw new AppError(404, 'not_found', 'Bot not found')
     }
 
