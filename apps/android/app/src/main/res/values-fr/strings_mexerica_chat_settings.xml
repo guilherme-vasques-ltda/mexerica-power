@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_settings_bot_name">Nom du Bot</string>
+    <string name="mexerica_chat_settings_bot_avatar">Photo du Bot</string>
+    <string name="mexerica_chat_settings_bot_model_config">Réglages du modèle</string>
+    <string name="mexerica_chat_settings_item">%1$s : %2$s</string>
+    <string name="mexerica_chat_settings_before">Avant</string>
+    <string name="mexerica_chat_settings_after">Après</string>
+    <string name="mexerica_chat_settings_empty">(vide)</string>
+    <string name="mexerica_chat_settings_expires">Valable jusqu’au %1$s</string>
+    <string name="mexerica_chat_settings_authorize">Autoriser</string>
+    <string name="mexerica_chat_settings_keep">Laisser tel quel</string>
+    <string name="mexerica_chat_settings_executing">Modification en cours…</string>
+    <string name="mexerica_chat_settings_done">C’est fait. Le réglage a été modifié.</string>
+    <string name="mexerica_chat_settings_failed">La modification n’a pas été faite. Rien n’a changé.</string>
+    <string name="mexerica_chat_settings_refused">Laissé tel quel. Rien n’a changé.</string>
+    <string name="mexerica_chat_settings_expired">Cette proposition a expiré. Rien n’a changé.</string>
+    <string name="mexerica_chat_settings_load_failed">Impossible de charger cette modification de réglage.</string>
+    <string name="mexerica_chat_settings_error_not_allowed">Votre décision n’a pas été enregistrée : seul vous, connecté à l’app, pouvez décider de cette modification.</string>
+    <string name="mexerica_chat_settings_error_not_found">Votre décision n’a pas été enregistrée : cette proposition n’existe plus.</string>
+    <string name="mexerica_chat_settings_error_decided">Votre décision n’a pas été enregistrée : cette proposition a déjà été décidée.</string>
+    <string name="mexerica_chat_settings_error_busy">Votre décision n’a pas été enregistrée : une autre modification de ce réglage est en cours. Réessayez dans un instant.</string>
+    <string name="mexerica_chat_settings_error_not_open">Votre décision n’a pas été enregistrée : cette carte n’est plus ouverte.</string>
+    <string name="mexerica_chat_settings_error_changed">Votre décision n’a pas été enregistrée : le réglage a changé depuis la proposition. Rien n’a changé.</string>
+    <string name="mexerica_chat_settings_error_failed">Votre décision n’a pas été enregistrée. Réessayez dans un instant.</string>
+    <string name="mexerica_chat_settings_tool_read">Lecture des réglages</string>
+    <string name="mexerica_chat_settings_tool_propose">Proposition d’une modification de réglage</string>
+</resources>

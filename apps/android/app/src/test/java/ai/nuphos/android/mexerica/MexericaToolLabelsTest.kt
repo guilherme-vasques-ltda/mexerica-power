@@ -1,0 +1,57 @@
+package ai.nuphos.android.mexerica
+
+import ai.nuphos.android.R
+import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.model.ChatPart
+import org.junit.Assert.assertEquals
+import org.junit.Test
+
+class MexericaToolLabelsTest {
+    private fun tool(name: String, title: String? = null, input: JsonValue? = null) =
+        ChatPart.Tool("c1", name, isDynamic = true, state = ChatPart.Tool.State.InputAvailable, input = input, title = title)
+
+    @Test fun everyNameHasItsLabel() {
+        val cases = mapOf(
+            R.string.mexerica_chat_settings_tool_read to listOf("mexerica_settings_read", "mcp__mexerica__mexerica_settings_read", "MEXERICA_SETTINGS_READ"),
+            R.string.mexerica_chat_settings_tool_propose to listOf("mexerica_settings_propose", "mcp__settings__mexerica_settings_propose"),
+            R.string.mexerica_tool_using_plugins to listOf("mcp__composio__github_create_issue", "MCP__Composio__x"),
+            R.string.mexerica_tool_using_connected_app to listOf("mcp__linear__create_issue", "MCP__x__y"),
+            R.string.mexerica_tool_reading_file to listOf("read", "Read", "read_file", "view", "NotebookRead"),
+            R.string.mexerica_tool_editing_file to listOf("edit", "MultiEdit", "write", "write_file", "str_replace_editor", "apply_patch", "NotebookEdit"),
+            R.string.mexerica_tool_running_command to listOf("bash", "Bash", "shell", "local_exec", "exec", "run_command", "BashOutput", "KillShell"),
+            R.string.mexerica_tool_searching_files to listOf("grep", "Glob", "ls", "find", "list_files", "search_files"),
+            R.string.mexerica_tool_opening_page to listOf("WebFetch", "web_fetch", "fetch"),
+            R.string.mexerica_tool_searching_web to listOf("WebSearch", "web_search"),
+            R.string.mexerica_tool_running_subtask to listOf("Task", "agent"),
+            R.string.mexerica_tool_updating_todos to listOf("TodoWrite", "todos"),
+            R.string.mexerica_tool_using_tool to listOf("tool", "something_new", "mcp_one_underscore", ""),
+        )
+        for ((label, names) in cases) for (name in names) assertEquals(name, label, MexericaToolLabels.labelRes(name))
+    }
+
+    @Test fun theChatNeverShowsARawName() {
+        assertEquals("Using a connected app", tool("mcp__linear__create_issue").displayLabel)
+        assertEquals("Using a connected app", tool("mcp__linear__create_issue", title = "mcp__linear__create_issue").displayLabel)
+        assertEquals("Using Mexerica Plugins", tool("mcp__composio__x", title = "mcp__composio__x").displayLabel)
+        assertEquals("Using a tool", tool("some_tool", title = "some_tool").displayLabel)
+        assertEquals("Running a command", tool("Bash").displayLabel)
+        assertEquals("Reading settings", tool("mcp__mexerica__mexerica_settings_read", title = "Read settings").displayLabel)
+        assertEquals("Proposing a settings change", tool("mexerica_settings_propose", input = JsonValue.obj("label" to JsonValue.Str("x"))).displayLabel)
+    }
+
+    @Test fun aCallsOwnDescriptionStays() {
+        assertEquals("Create the issue", tool("mcp__linear__create_issue", title = "Create the issue").displayLabel)
+        assertEquals("ls -la", tool("Bash", input = JsonValue.obj("command" to JsonValue.Str("ls -la"))).displayLabel)
+        assertEquals("/a.txt", tool("Read", input = JsonValue.obj("file_path" to JsonValue.Str("/a.txt"))).displayLabel)
+    }
+
+    @Test fun everyTextIsTranslated() {
+        val res = java.io.File(System.getProperty("nuphos.strings")!!).parentFile
+        val names = Regex("""<string name="(\w+)"""")
+        fun keys(dir: String) = names.findAll(res.resolve("$dir/strings_mexerica_tool_labels.xml").readText()).map { it.groupValues[1] }.toSet()
+        val english = keys("values")
+        assertEquals(R.string::class.java.fields.map { it.name }.filter { it.startsWith("mexerica_tool_") }.toSet(), english)
+        for (dir in listOf("values-pt-rBR", "values-es", "values-fr", "values-in", "values-ja", "values-ko", "values-th", "values-zh-rCN", "values-zh-rTW"))
+            assertEquals(dir, english, keys(dir))
+    }
+}

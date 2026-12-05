@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_settings_bot_name">Bot name</string>
+    <string name="mexerica_chat_settings_bot_avatar">Bot picture</string>
+    <string name="mexerica_chat_settings_bot_model_config">Model settings</string>
+    <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
+    <string name="mexerica_chat_settings_before">Before</string>
+    <string name="mexerica_chat_settings_after">After</string>
+    <string name="mexerica_chat_settings_empty">(empty)</string>
+    <string name="mexerica_chat_settings_expires">Valid until %1$s</string>
+    <string name="mexerica_chat_settings_authorize">Authorize</string>
+    <string name="mexerica_chat_settings_keep">Keep as it is</string>
+    <string name="mexerica_chat_settings_executing">Making the change…</string>
+    <string name="mexerica_chat_settings_done">Done. The setting was changed.</string>
+    <string name="mexerica_chat_settings_failed">The change was not made. Nothing changed.</string>
+    <string name="mexerica_chat_settings_refused">Kept as it was. Nothing changed.</string>
+    <string name="mexerica_chat_settings_expired">This proposal expired. Nothing changed.</string>
+    <string name="mexerica_chat_settings_load_failed">Could not load this settings change.</string>
+    <string name="mexerica_chat_settings_error_not_allowed">Your decision was not saved: only you, signed in to the app, can decide this change.</string>
+    <string name="mexerica_chat_settings_error_not_found">Your decision was not saved: this proposal no longer exists.</string>
+    <string name="mexerica_chat_settings_error_decided">Your decision was not saved: this proposal was already decided.</string>
+    <string name="mexerica_chat_settings_error_busy">Your decision was not saved: another change to this setting is running. Try again in a moment.</string>
+    <string name="mexerica_chat_settings_error_not_open">Your decision was not saved: this card is no longer open.</string>
+    <string name="mexerica_chat_settings_error_changed">Your decision was not saved: the setting changed since it was proposed. Nothing changed.</string>
+    <string name="mexerica_chat_settings_error_failed">Your decision was not saved. Try again in a moment.</string>
+    <string name="mexerica_chat_settings_tool_read">Reading settings</string>
+    <string name="mexerica_chat_settings_tool_propose">Proposing a settings change</string>
+</resources>

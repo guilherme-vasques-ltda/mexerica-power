@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_settings_bot_name">Nombre del Bot</string>
+    <string name="mexerica_chat_settings_bot_avatar">Foto del Bot</string>
+    <string name="mexerica_chat_settings_bot_model_config">Ajustes del modelo</string>
+    <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
+    <string name="mexerica_chat_settings_before">Antes</string>
+    <string name="mexerica_chat_settings_after">Después</string>
+    <string name="mexerica_chat_settings_empty">(vacío)</string>
+    <string name="mexerica_chat_settings_expires">Válido hasta %1$s</string>
+    <string name="mexerica_chat_settings_authorize">Autorizar</string>
+    <string name="mexerica_chat_settings_keep">Dejar como está</string>
+    <string name="mexerica_chat_settings_executing">Haciendo el cambio…</string>
+    <string name="mexerica_chat_settings_done">Hecho. El ajuste se cambió.</string>
+    <string name="mexerica_chat_settings_failed">El cambio no se hizo. Nada cambió.</string>
+    <string name="mexerica_chat_settings_refused">Se dejó como estaba. Nada cambió.</string>
+    <string name="mexerica_chat_settings_expired">Esta propuesta caducó. Nada cambió.</string>
+    <string name="mexerica_chat_settings_load_failed">No se pudo cargar este cambio de ajustes.</string>
+    <string name="mexerica_chat_settings_error_not_allowed">No se guardó tu decisión: solo tú, con sesión en la app, puedes decidir este cambio.</string>
+    <string name="mexerica_chat_settings_error_not_found">No se guardó tu decisión: esta propuesta ya no existe.</string>
+    <string name="mexerica_chat_settings_error_decided">No se guardó tu decisión: esta propuesta ya se decidió.</string>
+    <string name="mexerica_chat_settings_error_busy">No se guardó tu decisión: hay otro cambio de este ajuste en curso. Inténtalo de nuevo en un momento.</string>
+    <string name="mexerica_chat_settings_error_not_open">No se guardó tu decisión: esta tarjeta ya no está abierta.</string>
+    <string name="mexerica_chat_settings_error_changed">No se guardó tu decisión: el ajuste cambió desde la propuesta. Nada cambió.</string>
+    <string name="mexerica_chat_settings_error_failed">No se guardó tu decisión. Inténtalo de nuevo en un momento.</string>
+    <string name="mexerica_chat_settings_tool_read">Leyendo ajustes</string>
+    <string name="mexerica_chat_settings_tool_propose">Proponiendo un cambio de ajustes</string>
+</resources>

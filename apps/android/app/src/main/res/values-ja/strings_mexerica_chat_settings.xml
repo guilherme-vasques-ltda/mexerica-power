@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_settings_bot_name">Bot の名前</string>
+    <string name="mexerica_chat_settings_bot_avatar">Bot の画像</string>
+    <string name="mexerica_chat_settings_bot_model_config">モデルの設定</string>
+    <string name="mexerica_chat_settings_item">%1$s: %2$s</string>
+    <string name="mexerica_chat_settings_before">変更前</string>
+    <string name="mexerica_chat_settings_after">変更後</string>
+    <string name="mexerica_chat_settings_empty">(空)</string>
+    <string name="mexerica_chat_settings_expires">%1$s まで有効</string>
+    <string name="mexerica_chat_settings_authorize">許可する</string>
+    <string name="mexerica_chat_settings_keep">このままにする</string>
+    <string name="mexerica_chat_settings_executing">変更しています…</string>
+    <string name="mexerica_chat_settings_done">完了しました。設定を変更しました。</string>
+    <string name="mexerica_chat_settings_failed">変更されませんでした。何も変わっていません。</string>
+    <string name="mexerica_chat_settings_refused">そのままにしました。何も変わっていません。</string>
+    <string name="mexerica_chat_settings_expired">この提案は期限切れです。何も変わっていません。</string>
+    <string name="mexerica_chat_settings_load_failed">この設定変更を読み込めませんでした。</string>
+    <string name="mexerica_chat_settings_error_not_allowed">決定を保存できませんでした: この変更を決められるのは、アプリにサインインしているあなただけです。</string>
+    <string name="mexerica_chat_settings_error_not_found">決定を保存できませんでした: この提案はもうありません。</string>
+    <string name="mexerica_chat_settings_error_decided">決定を保存できませんでした: この提案はすでに決定済みです。</string>
+    <string name="mexerica_chat_settings_error_busy">決定を保存できませんでした: この設定の別の変更が進行中です。しばらくしてからもう一度お試しください。</string>
+    <string name="mexerica_chat_settings_error_not_open">決定を保存できませんでした: このカードはもう開いていません。</string>
+    <string name="mexerica_chat_settings_error_changed">決定を保存できませんでした: 提案後に設定が変わりました。何も変わっていません。</string>
+    <string name="mexerica_chat_settings_error_failed">決定を保存できませんでした。しばらくしてからもう一度お試しください。</string>
+    <string name="mexerica_chat_settings_tool_read">設定を読み込み中</string>
+    <string name="mexerica_chat_settings_tool_propose">設定の変更を提案中</string>
+</resources>

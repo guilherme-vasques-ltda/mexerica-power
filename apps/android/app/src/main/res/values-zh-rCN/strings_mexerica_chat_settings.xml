@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_settings_bot_name">Bot 名称</string>
+    <string name="mexerica_chat_settings_bot_avatar">Bot 头像</string>
+    <string name="mexerica_chat_settings_bot_model_config">模型设置</string>
+    <string name="mexerica_chat_settings_item">%1$s：%2$s</string>
+    <string name="mexerica_chat_settings_before">之前</string>
+    <string name="mexerica_chat_settings_after">之后</string>
+    <string name="mexerica_chat_settings_empty">（空）</string>
+    <string name="mexerica_chat_settings_expires">有效期至 %1$s</string>
+    <string name="mexerica_chat_settings_authorize">授权</string>
+    <string name="mexerica_chat_settings_keep">保持不变</string>
+    <string name="mexerica_chat_settings_executing">正在更改…</string>
+    <string name="mexerica_chat_settings_done">完成。设置已更改。</string>
+    <string name="mexerica_chat_settings_failed">未进行更改。没有任何变化。</string>
+    <string name="mexerica_chat_settings_refused">已保持原样。没有任何变化。</string>
+    <string name="mexerica_chat_settings_expired">此提议已过期。没有任何变化。</string>
+    <string name="mexerica_chat_settings_load_failed">无法加载此设置更改。</string>
+    <string name="mexerica_chat_settings_error_not_allowed">未保存你的决定：只有登录了应用的你本人可以决定此更改。</string>
+    <string name="mexerica_chat_settings_error_not_found">未保存你的决定：此提议已不存在。</string>
+    <string name="mexerica_chat_settings_error_decided">未保存你的决定：此提议已被决定。</string>
+    <string name="mexerica_chat_settings_error_busy">未保存你的决定：此设置的另一项更改正在进行。请稍后再试。</string>
+    <string name="mexerica_chat_settings_error_not_open">未保存你的决定：此卡片已不再打开。</string>
+    <string name="mexerica_chat_settings_error_changed">未保存你的决定：提议之后设置已发生变化。没有任何变化。</string>
+    <string name="mexerica_chat_settings_error_failed">未保存你的决定。请稍后再试。</string>
+    <string name="mexerica_chat_settings_tool_read">正在读取设置</string>
+    <string name="mexerica_chat_settings_tool_propose">正在提议设置更改</string>
+</resources>
