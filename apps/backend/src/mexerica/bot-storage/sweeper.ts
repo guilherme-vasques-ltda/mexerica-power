@@ -11,7 +11,7 @@ import { logEvent } from '@/lib/observability'
 import { getStorageProvider } from '@/lib/storage'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
-import { dropRetiredConnections } from './connections'
+import { dropRetiredConnections } from './connection-cleanup'
 import { storageContext } from './context'
 import { createPendingFile, providerFor, receiveFile } from './files'
 import { fileName } from './names'

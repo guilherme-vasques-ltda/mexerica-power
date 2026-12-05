@@ -91,10 +91,18 @@ export type StorageConnection = {
   secret: EncryptedEnvelope
   /** 'retired' once disconnected or replaced: no new file goes there, its files still open. */
   state: 'ok' | 'reconnect' | 'retired'
-  /** Set on the one connection a person's new files go to, per team. */
-  active?: true
+  /** When it stopped taking new files; its keys go once no file uses it. */
   retiredAt?: Date
   createdAt: Date
+  updatedAt: Date
+}
+
+/** Which connection a person's new files go to in a team; the one place that switches. */
+export type StorageConnectionHead = {
+  _id: string
+  teamId: string
+  userId: string
+  connectionId: string
   updatedAt: Date
 }
 

@@ -14,10 +14,17 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { requireAuth } from '@/middleware/auth'
 
-import { connectionProvider, dropRetiredConnections } from './connections'
+import { dropRetiredConnections } from './connection-cleanup'
+import { connectionProvider } from './connections'
 import { storageContext } from './context'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from './routes'
-import { storageConnections, storageFiles, storageSpaces, storageUsage } from './store'
+import {
+  storageConnectionHeads,
+  storageConnections,
+  storageFiles,
+  storageSpaces,
+  storageUsage,
+} from './store'
 
 import type { BotStorageRouteDeps } from './routes'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
@@ -127,6 +134,7 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
     await storageFiles().deleteMany({ teamId: TEAM })
     await storageSpaces().deleteMany({ teamId: TEAM })
     await storageConnections().deleteMany({ teamId: TEAM })
+    await storageConnectionHeads().deleteMany({ teamId: TEAM })
     await storageUsage().deleteOne({ _id: OWNER })
     await closeDb()
     await rm(root, { recursive: true, force: true })
@@ -227,9 +235,51 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
     expect(await download(moved)).toBe('segundo')
     expect(await dropRetiredConnections(new Date(Date.now() + 2 * 86_400_000))).toBe(0)
     const row = await storageFiles().findOne({ _id: first })
+    const before = await storageConnections().findOne({
+      _id: row!.location.provider === 's3' ? row!.location.connectionId : '',
+    })
+
+    expect((await call(connection, 'PUT', keys)).status).toBe(200)
+    const back = await storageConnections().findOne({ _id: before!._id })
+
+    expect(back?.secret).not.toEqual(before?.secret)
+    expect(back?.retiredAt).toBeUndefined()
+    expect(await (await call(connection)).json()).toMatchObject({ connection: { id: before!._id } })
+    expect(await download(first)).toBe('primeiro')
+    expect(
+      (await storageFiles().findOne({ _id: await upload('quatro.txt', 'quarto') }))?.location,
+    ).toMatchObject({ connectionId: before!._id })
 
     await expect(
       connectionProvider(settings(), { ...row!.location, bucket: second } as never),
     ).rejects.toMatchObject({ status: 503 })
+  })
+
+  test('the clean-up looks past connections files still use', async () => {
+    const at = new Date('2020-01-01T00:00:00Z')
+    const left = (id: string) => ({
+      _id: id,
+      teamId: TEAM,
+      userId: OWNER,
+      service: 's3' as const,
+      bucket: id,
+      region: 'us-east-1',
+      accessKeyIdTail: 'abcd',
+      secret: {} as never,
+      state: 'retired' as const,
+      retiredAt: at,
+      createdAt: at,
+      updatedAt: at,
+    })
+
+    await storageConnections().insertMany([left('velha-usada'), left('velha-livre')])
+    await storageFiles().insertOne({
+      _id: 'arquivo-velho',
+      teamId: TEAM,
+      location: { provider: 's3', connectionId: 'velha-usada', bucket: 'velha-usada' },
+    } as never)
+    expect(await dropRetiredConnections(new Date(), 1)).toBe(1)
+    expect(await storageConnections().findOne({ _id: 'velha-livre' })).toBeNull()
+    expect(await storageConnections().findOne({ _id: 'velha-usada' })).not.toBeNull()
   })
 })
