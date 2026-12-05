@@ -322,13 +322,41 @@ nonisolated struct LiveCallCard: Equatable, Sendable {
         return []
     }
 
+    private static let stringLiteral = try? NSRegularExpression(pattern: #""(?:[^"\\]|\\.)*""#)
+
+    /// Every string written in raw JSON text, each decoded on its own, so neither an escape nor a repeated key hides a
+    /// word. Nil when the text has a string that does not decode or a comma before a closing bracket.
+    static func rawStrings(_ text: String) -> [String]? {
+        guard let stringLiteral else { return nil }
+        let whole = text as NSString
+        var skeleton = ""
+        var found: [String] = []
+        var last = 0
+        for match in stringLiteral.matches(in: text, range: NSRange(location: 0, length: whole.length)) {
+            skeleton += whole.substring(with: NSRange(location: last, length: match.range.location - last)) + "\"\""
+            let literal = Data(whole.substring(with: match.range).utf8)
+            guard let decoded = (try? JSONSerialization.jsonObject(with: literal, options: [.fragmentsAllowed])) as? String
+            else { return nil }
+            found.append(decoded)
+            last = match.range.location + match.range.length
+        }
+        skeleton += whole.substring(from: last)
+        return skeleton.range(of: #",\s*[}\]]"#, options: .regularExpression) == nil ? found : nil
+    }
+
+    /// Byte by byte, so a mark after a word never hides it the way a whole-character match would.
+    private static func holds(_ text: String, _ word: String) -> Bool {
+        Data(text.utf8).range(of: Data(word.utf8)) != nil
+    }
+
     /// Whether the tool name, the raw input or any key or text inside the input, each normalized on its own, holds a
-    /// sensitive word.
+    /// sensitive word. Raw input that cannot be read counts as sensitive.
     static func isSensitive(toolName: String, input: String) -> Bool {
+        guard let written = rawStrings(input) else { return true }
         let object = (try? JSONSerialization.jsonObject(with: Data(input.utf8))) ?? [:]
-        return ([toolName, input] + strings(object)).contains { fragment in
+        return ([toolName, input] + strings(object) + written).contains { fragment in
             let text = normalize(fragment)
-            return sensitive.contains { text.contains($0) }
+            return sensitive.contains { holds(text, $0) }
         }
     }
 

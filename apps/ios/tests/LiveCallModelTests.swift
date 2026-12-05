@@ -237,6 +237,12 @@ enum LiveCallModelTests {
               "raw text not understood goes to the app")
         check(!LiveCallCard.voiceCanAllow(toolName: "Read", input: readA, rawText: #"{"file_path":"secret","file_path":"src/a.ts"}"#,
                                           oneTime: true), "a repeated key in the raw text cannot hide a sensitive word")
+        check(!LiveCallCard.voiceCanAllow(toolName: "Read", input: readA, rawText: #"{"file_path":"\u0073ecret","file_path":"src/a.ts"}"#,
+                                          oneTime: true), "an escaped word under a repeated key goes to the app")
+        check(!LiveCallCard.voiceCanAllow(toolName: "Read", input: readA, rawText: #"{"file_path":"src/a.ts",}"#, oneTime: true),
+              "raw text with a trailing comma goes to the app")
+        check(!LiveCallCard.voiceCanAllow(toolName: "Read", input: #"{"file_path":"src/a.ts",}"#, oneTime: true),
+              "input with a trailing comma goes to the app")
 
         // Shared cases every platform must pass.
         let shared: [(String, String, Bool)] = [

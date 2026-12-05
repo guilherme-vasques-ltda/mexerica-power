@@ -282,8 +282,10 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
         fun voiceCanAllow(part: ChatPart.Tool): Boolean {
             if (part.state != ChatPart.Tool.State.ApprovalRequested) return false
             if (part.secretRequest != null || part.isQuestionCard) return false
-            if (part.inputText.isNotBlank() && (JsonValue.parse(part.inputText) != part.input || sensitive(part.inputText))) {
-                return false
+            if (part.inputText.isNotBlank()) {
+                val written = rawStrings(part.inputText) ?: return false
+                if (JsonValue.parse(part.inputText) != part.input) return false
+                if ((listOf(part.inputText) + written).any(::sensitive)) return false
             }
             return voiceCanAllow(part.toolName, part.input)
         }
@@ -294,6 +296,23 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
             if (input !is JsonValue.Obj) return false
             if (fields.none { field -> input[field]?.stringValue?.let { normalize(it).trim(' ').isNotEmpty() } == true }) return false
             return (listOf(toolName, input.compact) + strings(input)).none(::sensitive)
+        }
+
+        private val STRING_LITERAL = Regex("\"(?:[^\"\\\\]|\\\\.)*\"")
+        private val TRAILING_COMMA = Regex(",\\s*[}\\]]")
+
+        /**
+         * Every string written in raw JSON text, each decoded on its own, so neither an escape nor a
+         * repeated key hides a word. Null when a string does not decode or a comma comes before a
+         * closing bracket.
+         */
+        internal fun rawStrings(text: String): List<String>? {
+            if (TRAILING_COMMA.containsMatchIn(STRING_LITERAL.replace(text, "\"\""))) return null
+            val found = mutableListOf<String>()
+            for (match in STRING_LITERAL.findAll(text)) {
+                found += (JsonValue.parse(match.value) as? JsonValue.Str)?.value ?: return null
+            }
+            return found
         }
 
         /** One fragment, normalized on its own, so no word is made across two fields. */
