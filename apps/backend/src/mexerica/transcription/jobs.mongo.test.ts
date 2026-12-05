@@ -118,7 +118,9 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
 
     await enqueueJob(keys, newJob(), later)
     await enqueueJob(keys, newJob({ type: 'video' }), later)
-    await endBotJobs(bot, ['video'])
+    // Queued after the kind was turned on again: not cancelled by the older choice.
+    await enqueueJob(keys, newJob({ type: 'video' }), new Date(later.getTime() + 1_000))
+    await endBotJobs(bot, ['video'], later)
     // Even with no upload host, the cancelled record is taken, to end it.
     const due = await claimJob(now, 60_000, { onlyCancelled: true })
 
@@ -130,6 +132,8 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
     expect(await finishJob(due!, now, 'done')).toBe(false)
     expect(await checkpointJob(due!, { step: 'writing', ending: 'off' }, now)).toBe(true)
     expect(await finishJob(due!, now, 'off')).toBe(true)
+    expect(await transcriptionJobs().countDocuments({ botId: bot, cancelled: true })).toBe(0)
+    expect(await transcriptionJobs().countDocuments({ botId: bot, type: 'video' })).toBe(1)
     await transcriptionJobs().deleteMany({ botId: bot })
   })
 

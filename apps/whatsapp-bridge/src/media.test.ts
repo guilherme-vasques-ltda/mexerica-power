@@ -236,6 +236,8 @@ describe('media upload', () => {
     expect(accounts.media('bot_1', 1, ['video'], 3)).toEqual({ types: ['audio'], rev: 5 })
     expect(accounts.media('bot_1', 1, ['video'], 6)).toEqual({ types: ['video'], rev: 6 })
     expect(() => accounts.media('bot_1', 1, [], -1)).toThrow('invalid revision')
+    expect(() => accounts.media('bot_1', 1, ['image'], 9)).toThrow('invalid media')
+    expect(accounts.media('bot_1', 1, ['video'], 8)).toEqual({ types: ['video'], rev: 8 })
     accounts.media('bot_1', 1, [], 7)
     expect(() => accounts.media('bot_1', 1, ['audio'])).toThrow('revision required')
     receive(socket, 'A2', voiceNote)

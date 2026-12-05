@@ -354,8 +354,9 @@ export class Accounts {
     if (typeof rev === 'number' && last?.generation === generation && rev < last.rev) {
       return { types: [...(this.mediaTypes.get(account.id) ?? [])], rev: last.rev }
     }
-    if (typeof rev === 'number') this.mediaRevs.set(account.id, { generation, rev })
     const allowed = mediaTypesOf(types)
+
+    if (typeof rev === 'number') this.mediaRevs.set(account.id, { generation, rev })
 
     if (allowed.size) this.mediaTypes.set(account.id, allowed)
     else this.mediaTypes.delete(account.id)

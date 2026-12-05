@@ -254,13 +254,18 @@ export async function finishJob(
 }
 
 /**
- * Cancels a bot's records of the kinds turned off and makes them due now. Turning the kind back on
- * does not revive them: the worker ends each one as `off`, even with no upload host, and a record
- * mid-step can no longer save a step that sends anything.
+ * Cancels a bot's records of the kinds turned off, queued up to the moment that choice was saved,
+ * and makes them due now; one queued after the kind was turned on again is kept. Turning the kind
+ * back on does not revive the cancelled ones: the worker ends each as `off`, even with no upload
+ * host, and a record mid-step can no longer save a step that sends anything.
  */
-export async function endBotJobs(botId: string, types: readonly TranscriptionMedia[]) {
+export async function endBotJobs(
+  botId: string,
+  types: readonly TranscriptionMedia[],
+  queuedBy: Date,
+) {
   await transcriptionJobs().updateMany(
-    { botId, type: { $in: [...types] } },
+    { botId, type: { $in: [...types] }, createdAt: { $lte: queuedBy } },
     { $set: { cancelled: true, nextAt: new Date(0) } },
   )
 }

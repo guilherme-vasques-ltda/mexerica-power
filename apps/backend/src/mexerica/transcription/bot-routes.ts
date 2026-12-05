@@ -69,12 +69,13 @@ export function addTranscriptionBotRoutes(
 
     await deps.numbers.ensure({ botId, teamId, ownerId: userId })
     const saved = await save(botId, c.req.valid('json'))
+    const savedAt = new Date()
 
     if (!saved) throw new AppError(404, 'not_found', 'Bot not found')
     const off = TRANSCRIPTION_MEDIA.filter((media) => !saved.settings[media])
 
     // What was turned off stops here first: nothing queued of it is sent, whatever the bridge says.
-    if (off.length) await drop(botId, off)
+    if (off.length) await drop(botId, off, savedAt)
     const number = await deps.numbers.get(botId)
     const linked = number?.state === 'connected' || number?.state === 'reconnecting'
     const bridge = deps.bridge()
