@@ -1022,6 +1022,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       { _id: `${teamId}-c`, teamId, userId: other.owner },
       { _id: `${other.teamId}-c`, teamId: other.teamId, userId: other.owner },
     ])
+    await named('mexerica_storage_connection_heads').insertMany([
+      { _id: `${teamId}:${other.owner}`, teamId, userId: other.owner, connectionId: `${teamId}-c` },
+      {
+        _id: `${other.teamId}:${other.owner}`,
+        teamId: other.teamId,
+        userId: other.owner,
+        connectionId: `${other.teamId}-c`,
+      },
+    ])
     await named('mexerica_transcription_usage').insertMany([
       { _id: `${owner}:2026-12`, userId: owner },
       { _id: `${other.owner}:2026-12`, userId: other.owner },
@@ -1035,6 +1044,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_whatsapp_messages', { botId: bot })).toBe(1)
     expect(await count('mexerica_storage_spaces', { teamId })).toBe(1)
     expect(await count('mexerica_storage_connections', { teamId })).toBe(1)
+    expect(await count('mexerica_storage_connection_heads', { teamId })).toBe(1)
     expect(await count('mexerica_chat_setting_proposals', { teamId })).toBe(0)
     // A pack round begun before the deletion writes nothing for the deleted team.
     await defaultWatchDeps.write({
@@ -1065,6 +1075,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_storage_spaces', { teamId })).toBe(0)
     expect(await count('mexerica_storage_connections', { teamId })).toBe(0)
     expect(await count('mexerica_storage_connections', { userId: other.owner })).toBe(1)
+    expect(await count('mexerica_storage_connection_heads', { teamId })).toBe(0)
+    expect(await count('mexerica_storage_connection_heads', { userId: other.owner })).toBe(1)
     expect(await count('mexerica_skill_pack_installs', { _id: { $regex: `^${ours}` } })).toBe(0)
     expect(await count('mexerica_skill_pack_updates', { teamId })).toBe(0)
 
@@ -1090,6 +1102,16 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       teamId: other.teamId,
       userId: owner,
     })
+    await named('mexerica_storage_connection_heads').insertOne({
+      _id: `${other.teamId}:${owner}`,
+      teamId: other.teamId,
+      userId: owner,
+      connectionId: `${owner}-c`,
+    })
+    await named('mexerica_storage_usage').insertMany([
+      { _id: owner, bytes: 5, reserved: 0 },
+      { _id: other.owner, bytes: 7, reserved: 0 },
+    ])
     const rows: [string, { _id: string } & Record<string, unknown>][] = [
       ['files', { _id: `${other.teamId}-f`, teamId: other.teamId, createdBy: { userId: owner } }],
       [
@@ -1108,11 +1130,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + (1 + at * 9) * DAY), entries)
       expect(await receipt(`account:${owner}`)).not.toMatchObject({ erasedAt: expect.anything() })
       expect(await count('mexerica_storage_connections', { userId: owner })).toBe(1)
+      expect(await count('mexerica_storage_connection_heads', { userId: owner })).toBe(1)
+      // Still counted for the person: a space they pay for would write it back.
+      expect(await count('mexerica_storage_usage', { _id: owner })).toBe(1)
       await named(`mexerica_storage_${name}`).deleteOne({ _id: row._id })
     }
     await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + 30 * DAY), entries)
     expect(await receipt(`account:${owner}`)).toMatchObject({ erasedAt: expect.any(Date) })
     expect(await count('mexerica_storage_connections', { userId: owner })).toBe(0)
+    expect(await count('mexerica_storage_connection_heads', { userId: owner })).toBe(0)
+    expect(await count('mexerica_storage_usage', { _id: owner })).toBe(0)
+    expect(await count('mexerica_storage_usage', { _id: other.owner })).toBe(1)
     // A pack round begun before writes neither the person's notice nor their id in a shared one.
     const late = {
       packId: 'late',

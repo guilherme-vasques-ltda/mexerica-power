@@ -15,7 +15,8 @@ const collection = (name: string) =>
 const teamScope = (teamId: string) => new RegExp(`^teams/${escape(teamId)}[/|]`, 'i')
 const personScope = (userId: string) => new RegExp(`^teams/[^/|]+/users/${escape(userId)}[/|]`)
 
-const storage = (name: 'files' | 'spaces' | 'connections') => collection(`mexerica_storage_${name}`)
+const storage = (name: 'files' | 'spaces' | 'connections' | 'connection_heads') =>
+  collection(`mexerica_storage_${name}`)
 const STORAGE_FIRST = 'Bot storage removes these bytes, or hands them over, first'
 
 /**
@@ -28,6 +29,7 @@ async function eraseTeamStorage(teamId: string) {
     throw new Error(`A team's stored files are left. ${STORAGE_FIRST}`)
   }
   await storage('spaces').deleteMany({ teamId: sameTeam(teamId) })
+  await storage('connection_heads').deleteMany({ teamId: sameTeam(teamId) })
   await storage('connections').deleteMany({ teamId: sameTeam(teamId) })
 }
 
@@ -52,6 +54,7 @@ async function eraseAccountStorage(userId: string) {
     ))
 
   if (left) throw new Error(`A team's storage still holds this person's data. ${STORAGE_FIRST}`)
+  await storage('connection_heads').deleteMany({ userId })
   await storage('connections').deleteMany({ userId })
 }
 
@@ -106,11 +109,30 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     eraseAccount: eraseAccountStorage,
   },
   {
+    collection: 'mexerica_storage_connection_heads',
+    holds: "Which of a person's or team's buckets new files go to",
+    exported: false,
+    why: 'A bucket secret is a credential',
+    eraseTeam: eraseTeamStorage,
+    eraseAccount: eraseAccountStorage,
+  },
+  {
+    collection: 'mexerica_storage_alerts',
+    holds: 'When the operator was last told the shared storage is filling up',
+    exported: false,
+    why: "The operator's own record",
+    keptBecause: 'It holds one time for the whole server, and nothing of a team or a person',
+  },
+  {
     collection: 'mexerica_storage_usage',
     holds: 'Bytes each person pays for',
     exported: false,
     why: PERSONAL,
-    eraseAccount: (userId) => collection('mexerica_storage_usage').deleteOne({ _id: userId }),
+    // A space or file still on the person's count would write it back, so those go first.
+    eraseAccount: async (userId) => {
+      await eraseAccountStorage(userId)
+      await collection('mexerica_storage_usage').deleteOne({ _id: userId })
+    },
   },
   {
     collection: 'mexerica_storage_quotas',
