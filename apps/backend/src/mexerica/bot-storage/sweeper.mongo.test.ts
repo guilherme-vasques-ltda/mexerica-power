@@ -9,6 +9,7 @@ import { closeDb, connectDb } from '@/lib/db'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
+import { createPendingFile, receiveFile } from './files'
 import { LocalDiskProvider } from './providers/local'
 import {
   ensureBotStorageIndexes,
@@ -296,6 +297,56 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     })
     expect(await dropStaleUploads(deps().context)).toBe(1)
     expect(await storageFiles().countDocuments({ teamId: TEAM, state: 'pending' })).toBe(0)
+  })
+
+  test('bytes that land after their upload was dropped and will not go leave a record to retry', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const disk = new LocalDiskProvider(root)
+    let open = () => {}
+    let entered = () => {}
+    let landed = false
+    const gate = new Promise<void>((resolve) => {
+      open = resolve
+    })
+    const writing = new Promise<void>((resolve) => {
+      entered = resolve
+    })
+    const slow = Object.assign(Object.create(disk) as LocalDiskProvider, {
+      write: async (...args: Parameters<LocalDiskProvider['write']>) => {
+        entered()
+        await gate
+        const written = await disk.write(...args)
+
+        landed = true
+
+        return written
+      },
+      remove: async (key: string) => {
+        if (landed) throw new Error('bucket down')
+        await disk.remove(key)
+      },
+    })
+    const ctx = { ...deps().context, provider: slow }
+    const file = await createPendingFile(ctx, space!, {
+      folder: 'gerados',
+      name: 'tardio.txt',
+      size: 6,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+    const upload = receiveFile(ctx, file._id, new Blob(['tardio']).stream())
+
+    await writing
+    await dropStaleUploads({ ...ctx, now: () => new Date(Date.now() + 2 * 3_600_000) })
+    open()
+    await expect(upload).rejects.toMatchObject({ status: 409 })
+    const left = await storageFiles().findOne({ objectKey: file.objectKey })
+
+    expect(left?.state).toBe('discarding')
+    expect(await dropStaleUploads(deps().context)).toBeGreaterThanOrEqual(1)
+    expect(await disk.read(file.objectKey)).toBeNull()
+    expect(await storageFiles().findOne({ objectKey: file.objectKey })).toBeNull()
   })
 
   test('an upload whose bytes would not go stays claimed and is retried', async () => {
