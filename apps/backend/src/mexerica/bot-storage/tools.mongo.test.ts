@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { closeDb, connectDb } from '@/lib/db'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
 
-import { confirmDeletion, openDeletions } from './deletions'
+import { confirmDeletion, dismissDeletion, openDeletions } from './deletions'
 import { botSpace } from './files'
 import { LocalDiskProvider } from './providers/local'
 import { storageDeletions, storageFiles, storageSpaces, storageUsage } from './store'
@@ -148,6 +148,48 @@ describe.skipIf(!mongoEnabled)('the bot’s file tools', () => {
     expect(await confirmDeletion(storage, space, String(asked.requestId))).toEqual({ deleted: 1 })
     expect(await storageFiles().findOne({ _id: id })).toBeNull()
     await expect(confirmDeletion(storage, space, String(asked.requestId))).rejects.toThrow()
+  })
+
+  test('a confirmation cut half way can be sent again', async () => {
+    const { run } = await toolsFor(BOT)
+    const ids = await Promise.all(
+      ['um.txt', 'dois.txt'].map(async (name) => {
+        const saved = data(await run.bot_files_save!({ folder: 'gerados', name, text: 'x' }))
+
+        return (saved.file as { id: string }).id
+      }),
+    )
+    const asked = data(await run.bot_files_request_delete!({ fileIds: ids, reason: 'limpar' }))
+    const space = await botSpace({ teamId: TEAM, sessionId: BOT, userId: OWNER })
+    let fail = true
+    const flaky: BotStorageContext = {
+      ...storage,
+      provider: {
+        ...storage.provider,
+        kind: 'local',
+        write: storage.provider.write.bind(storage.provider),
+        read: storage.provider.read.bind(storage.provider),
+        remove: async (key) => {
+          if (fail) {
+            fail = false
+            throw new Error('disk busy')
+          }
+          await storage.provider.remove(key)
+        },
+      },
+    }
+
+    await expect(confirmDeletion(flaky, space, String(asked.requestId))).rejects.toThrow(
+      'disk busy',
+    )
+    expect(await openDeletions(space)).toContainEqual(
+      expect.objectContaining({ id: asked.requestId, confirmed: true }),
+    )
+    await expect(dismissDeletion(space, String(asked.requestId))).rejects.toMatchObject({
+      code: 'storage_deletion_confirmed',
+    })
+    expect(await confirmDeletion(flaky, space, String(asked.requestId))).toEqual({ deleted: 2 })
+    expect(await storageFiles().countDocuments({ _id: { $in: ids } })).toBe(0)
   })
 
   test('a request names only files of the bot’s own space', async () => {
