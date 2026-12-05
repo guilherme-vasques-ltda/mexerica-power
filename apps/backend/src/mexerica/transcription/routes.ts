@@ -9,9 +9,10 @@ import { config } from '@/config'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
 import {
-  accountDeletionPending,
+  accountDeletionRequested,
   deleteAllVoiceKeys,
   mongoVoiceKeyStore,
+  transcriptionKeyCollection,
 } from '@/mexerica/voice/key-store'
 import { canSeal, voiceKeyView } from '@/mexerica/voice/keys'
 import { requireKeyOwner } from '@/mexerica/voice/routes'
@@ -79,11 +80,11 @@ export const TRANSCRIPTION_KEY_CHECKS_PER_HOUR = 30
 const HOUR_MS = 60 * 60 * 1000
 
 const defaultDeps = (): TranscriptionKeyDeps => ({
-  store: mongoVoiceKeyStore(),
+  store: mongoVoiceKeyStore(transcriptionKeyCollection),
   sealer: { seal: encryptLinearSecret, open: decryptLinearSecret },
   upstream: fetch,
   now: () => new Date(),
-  deletionPending: accountDeletionPending,
+  deletionPending: accountDeletionRequested,
   removeAll: deleteAllVoiceKeys,
 })
 

@@ -7,7 +7,7 @@ import type { KeyProvider, StoredVoiceKey, VoiceKeyStatus, VoiceKeyStore } from 
 type KeyDoc = Omit<StoredVoiceKey, 'userId'> & { userId: ObjectId; createdAt: Date }
 type Counter = { _id: string; count: number; expiresAt: Date }
 
-let indexes: Promise<unknown> | undefined
+const indexes = new Map<string, Promise<unknown>>()
 
 const fromDoc = ({
   userId,
@@ -32,9 +32,17 @@ const fromDoc = ({
 /** The sealed voice keys; the key rotation re-seals them with the personal credentials' key. */
 export const voiceKeyCollection = () => db().collection<KeyDoc>('mexerica_voice_keys')
 
-/** Every voice key of a person, on account deletion. */
+/**
+ * The sealed transcription keys, apart from the voice keys so a server that predates them never
+ * lists one as a voice key; the same sealer, rotation and deletion apply.
+ */
+export const transcriptionKeyCollection = () =>
+  db().collection<KeyDoc>('mexerica_transcription_keys')
+
+/** Every voice and transcription key of a person, on account deletion. */
 export async function deleteAllVoiceKeys(userId: string): Promise<void> {
   await voiceKeyCollection().deleteMany({ userId: new ObjectId(userId) })
+  await transcriptionKeyCollection().deleteMany({ userId: new ObjectId(userId) })
 }
 
 /** Whether the person asked to delete the account; their keys must not outlive the request. */
@@ -46,20 +54,37 @@ export async function accountDeletionPending(userId: string): Promise<boolean> {
   return request !== null
 }
 
+/**
+ * Whether the person ever asked to delete the account, finished or not: a key saved while the
+ * request ran must never outlive it.
+ */
+export async function accountDeletionRequested(userId: string): Promise<boolean> {
+  const request = await db()
+    .collection<{ _id: string }>('account_deletion_requests')
+    .findOne({ _id: userId }, { projection: { _id: 1 } })
+
+  return request !== null
+}
+
 /** One sealed key per person and provider, in a collection of Mexerica's own. */
-export function mongoVoiceKeyStore(): VoiceKeyStore {
-  const keys = voiceKeyCollection
+export function mongoVoiceKeyStore(keys = voiceKeyCollection): VoiceKeyStore {
   const counters = () => db().collection<Counter>('mexerica_voice_counters')
   const ready = () => {
-    indexes ??= Promise.all([
-      keys().createIndex({ userId: 1, provider: 1 }, { unique: true }),
-      counters().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-    ]).catch((error: unknown) => {
-      indexes = undefined
-      throw error
-    })
+    const name = keys().collectionName
+    let built = indexes.get(name)
 
-    return indexes
+    if (!built) {
+      built = Promise.all([
+        keys().createIndex({ userId: 1, provider: 1 }, { unique: true }),
+        counters().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+      ]).catch((error: unknown) => {
+        indexes.delete(name)
+        throw error
+      })
+      indexes.set(name, built)
+    }
+
+    return built
   }
   const owner = (userId: string, provider: KeyProvider) => ({
     userId: new ObjectId(userId),

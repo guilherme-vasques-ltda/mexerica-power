@@ -176,6 +176,28 @@ describe("a person's own transcription key", () => {
     expect((await call('GET', '/keys', undefined, 'fixture-cli-personal')).status).toBe(200)
   })
 
+  test('a deletion that lands while the provider checks the key leaves no key behind', async () => {
+    const { call, deps } = setup()
+    let requested = false
+    let removed = false
+
+    deps.upstream = () => {
+      requested = true
+
+      return Promise.resolve(new Response('{}', { status: 200 }))
+    }
+    deps.deletionPending = () => Promise.resolve(requested)
+    deps.removeAll = () => {
+      removed = true
+      deps.keys.clear()
+
+      return Promise.resolve()
+    }
+    expect((await call('PUT', '/keys/mamute', { key: KEY })).status).toBe(409)
+    expect(removed).toBe(true)
+    expect(deps.keys.size).toBe(0)
+  })
+
   test('an account being deleted keeps no key', async () => {
     const { call, deps } = setup()
     let removed = false
