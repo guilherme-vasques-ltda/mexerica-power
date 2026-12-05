@@ -7,7 +7,7 @@ import { getGoogleAccessToken, getGoogleProfile } from '@/lib/identity/google'
 import { findLiveSession, isSessionToken } from '@/lib/identity/sessions'
 import { mapUser, teams, users } from '@/lib/identity/shared'
 import { verifyNuphosToken } from '@/lib/identity/token'
-import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
+import { assertEmailNotDisposable, isMexericaDisposableEmail } from '@/mexerica/disposable-email'
 
 import type { NuphosUserDoc } from '@/lib/identity/shared'
 import type { AuthenticatedIdentity, NuphosUser } from '@/lib/identity/types'
@@ -187,6 +187,7 @@ export async function getNuphosUserForCredential(
 
   if (
     !user ||
+    isMexericaDisposableEmail(user.email) ||
     (user.sessionsInvalidBefore !== undefined &&
       (!Number.isFinite(issued) || issued < user.sessionsInvalidBefore))
   )
