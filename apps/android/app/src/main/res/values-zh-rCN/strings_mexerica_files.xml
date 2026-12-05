@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_files_title">文件</string>
+    <string name="mexerica_files_open">文件和媒体</string>
+    <string name="mexerica_files_takes_up">占用 %1$s</string>
+    <string name="mexerica_files_usage">已用 %1$d%% · %2$s / %3$s · 剩余 %4$s</string>
+    <string name="mexerica_files_usage_near">空间快用完了。删除文件或清空回收站以释放空间。</string>
+    <string name="mexerica_files_usage_full">空间已用完。在你释放空间之前，Bot 无法保存新文件。</string>
+    <string name="mexerica_files_usage_zero">此账户没有文件空间。Bot 无法保存新文件。</string>
+    <string name="mexerica_files_biggest">占用空间最多的内容</string>
+    <string name="mexerica_files_folder_received">已接收</string>
+    <string name="mexerica_files_folder_generated">已生成</string>
+    <string name="mexerica_files_folder_whatsapp">WhatsApp</string>
+    <string name="mexerica_files_folder_conversations">对话</string>
+    <string name="mexerica_files_folder_backups">备份</string>
+    <string name="mexerica_files_folder_exports">导出</string>
+    <string name="mexerica_files_trash">回收站</string>
+    <string name="mexerica_files_trash_note">回收站中的文件仍占用空间。请恢复或永久删除。</string>
+    <string name="mexerica_files_empty_trash">清空回收站</string>
+    <string name="mexerica_files_empty_trash_title">要清空回收站吗？</string>
+    <string name="mexerica_files_delete_many_title">要永久删除这些文件吗？</string>
+    <string name="mexerica_files_delete_many_body">此操作无法撤销。%1$s（%2$s）将被永久删除，无法恢复。</string>
+    <string name="mexerica_files_delete_one_title">要永久删除“%1$s”吗？</string>
+    <string name="mexerica_files_delete_one_body">此操作无法撤销。文件将被永久删除，无法恢复。</string>
+    <string name="mexerica_files_delete_for_good">永久删除</string>
+    <string name="mexerica_files_cancel">取消</string>
+    <string name="mexerica_files_move_to_trash">移到回收站</string>
+    <string name="mexerica_files_restore">恢复</string>
+    <string name="mexerica_files_download">下载</string>
+    <string name="mexerica_files_deletion_title">Bot 请求永久删除文件</string>
+    <string name="mexerica_files_deletion_lost">将丢失：%1$s，%2$s。此操作无法撤销。</string>
+    <string name="mexerica_files_and_more">还有 %1$d 个</string>
+    <string name="mexerica_files_already_confirmed">你已确认。删除在完成前停止了。</string>
+    <string name="mexerica_files_decline">拒绝</string>
+    <string name="mexerica_files_confirm">确认</string>
+    <string name="mexerica_files_finish_deleting">完成删除</string>
+    <string name="mexerica_files_trash_empty">回收站是空的</string>
+    <string name="mexerica_files_folder_empty">此文件夹中没有内容</string>
+    <string name="mexerica_files_failed_load">无法加载文件</string>
+    <string name="mexerica_files_failed_change">无法更改文件</string>
+    <string name="mexerica_files_failed_download">无法下载文件</string>
+    <string name="mexerica_files_saved">文件已保存</string>
+    <string name="mexerica_files_not_available">不可用</string>
+    <string name="mexerica_files_purge_on">将于 %1$s 永久删除</string>
+    <string name="mexerica_files_back">返回</string>
+    <string name="mexerica_files_retry">重试</string>
+    <plurals name="mexerica_files_count">
+        <item quantity="other">%1$d 个文件</item>
+    </plurals>
+</resources>

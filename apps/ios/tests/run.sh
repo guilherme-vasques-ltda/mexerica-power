@@ -25,6 +25,10 @@ swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/J
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift tests/MexericaNoRedirectTests.swift \
   -o "$test_dir/mexerica-no-redirect-tests"
 "$test_dir/mexerica-no-redirect-tests"
+# A Bot's files: what the app reads of the server and what it refuses (MEP-180).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift nuphos-ios/Mexerica/BotFiles/BotStorage.swift \
+  nuphos-ios/Mexerica/BotFiles/BotStorageAPI.swift tests/BotStorageTests.swift -o "$test_dir/bot-storage-tests"
+"$test_dir/bot-storage-tests" nuphos-ios/Mexerica/BotFiles/*.swift
 swiftc tests/StringCatalogTests.swift -o "$test_dir/string-catalog-tests"
 "$test_dir/string-catalog-tests" Shared/Localizable.xcstrings
 "$test_dir/string-catalog-tests" nuphos-ios/InfoPlist.xcstrings

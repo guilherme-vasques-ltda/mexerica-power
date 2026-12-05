@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_files_title">File</string>
+    <string name="mexerica_files_open">File dan media</string>
+    <string name="mexerica_files_takes_up">Memakai %1$s</string>
+    <string name="mexerica_files_usage">%1$d%% terpakai · %2$s dari %3$s · %4$s tersisa</string>
+    <string name="mexerica_files_usage_near">Ruang hampir habis. Hapus file atau kosongkan sampah untuk mengosongkan ruang.</string>
+    <string name="mexerica_files_usage_full">Ruang habis. Bot tidak bisa menyimpan file baru sampai Anda mengosongkan ruang.</string>
+    <string name="mexerica_files_usage_zero">Akun ini tidak punya ruang untuk file. Bot tidak bisa menyimpan file baru.</string>
+    <string name="mexerica_files_biggest">Yang paling banyak memakai ruang</string>
+    <string name="mexerica_files_folder_received">Diterima</string>
+    <string name="mexerica_files_folder_generated">Dibuat</string>
+    <string name="mexerica_files_folder_whatsapp">WhatsApp</string>
+    <string name="mexerica_files_folder_conversations">Percakapan</string>
+    <string name="mexerica_files_folder_backups">Cadangan</string>
+    <string name="mexerica_files_folder_exports">Ekspor</string>
+    <string name="mexerica_files_trash">Sampah</string>
+    <string name="mexerica_files_trash_note">File di sampah tetap memakai ruang. Pulihkan atau hapus permanen.</string>
+    <string name="mexerica_files_empty_trash">Kosongkan sampah</string>
+    <string name="mexerica_files_empty_trash_title">Kosongkan sampah?</string>
+    <string name="mexerica_files_delete_many_title">Hapus file ini secara permanen?</string>
+    <string name="mexerica_files_delete_many_body">Tidak dapat dibatalkan. %1$s (%2$s) akan dihapus permanen dan tidak bisa dipulihkan.</string>
+    <string name="mexerica_files_delete_one_title">Hapus “%1$s” secara permanen?</string>
+    <string name="mexerica_files_delete_one_body">Tidak dapat dibatalkan. File dihapus permanen dan tidak bisa dipulihkan.</string>
+    <string name="mexerica_files_delete_for_good">Hapus permanen</string>
+    <string name="mexerica_files_cancel">Batal</string>
+    <string name="mexerica_files_move_to_trash">Pindahkan ke sampah</string>
+    <string name="mexerica_files_restore">Pulihkan</string>
+    <string name="mexerica_files_download">Unduh</string>
+    <string name="mexerica_files_deletion_title">Bot meminta menghapus file secara permanen</string>
+    <string name="mexerica_files_deletion_lost">Yang akan hilang: %1$s, %2$s. Tidak dapat dibatalkan.</string>
+    <string name="mexerica_files_and_more">dan %1$d lainnya</string>
+    <string name="mexerica_files_already_confirmed">Anda sudah mengonfirmasi. Penghapusan berhenti sebelum selesai.</string>
+    <string name="mexerica_files_decline">Tolak</string>
+    <string name="mexerica_files_confirm">Konfirmasi</string>
+    <string name="mexerica_files_finish_deleting">Selesaikan penghapusan</string>
+    <string name="mexerica_files_trash_empty">Sampah kosong</string>
+    <string name="mexerica_files_folder_empty">Folder ini kosong</string>
+    <string name="mexerica_files_failed_load">Tidak dapat memuat file</string>
+    <string name="mexerica_files_failed_change">Tidak dapat mengubah file</string>
+    <string name="mexerica_files_failed_download">Tidak dapat mengunduh file</string>
+    <string name="mexerica_files_saved">File disimpan</string>
+    <string name="mexerica_files_not_available">Tidak tersedia</string>
+    <string name="mexerica_files_purge_on">Dihapus permanen pada %1$s</string>
+    <string name="mexerica_files_back">Kembali</string>
+    <string name="mexerica_files_retry">Coba lagi</string>
+    <plurals name="mexerica_files_count">
+        <item quantity="other">%1$d file</item>
+    </plurals>
+</resources>

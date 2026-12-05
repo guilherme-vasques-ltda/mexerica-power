@@ -1,0 +1,199 @@
+package ai.nuphos.android.mexerica
+
+import ai.nuphos.android.mexerica.files.BotStorageApi
+import ai.nuphos.android.mexerica.files.BotStoragePaths
+import ai.nuphos.android.mexerica.files.DeletionRequest
+import ai.nuphos.android.mexerica.files.FileListing
+import ai.nuphos.android.mexerica.files.SpaceUsage
+import ai.nuphos.android.mexerica.files.StorageCapabilities
+import ai.nuphos.android.mexerica.files.StorageQuota
+import ai.nuphos.android.mexerica.files.downloadUrl
+import ai.nuphos.android.mexerica.files.safeName
+import com.sun.net.httpserver.HttpServer
+import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.net.InetSocketAddress
+import java.util.Collections
+
+class BotStorageTest {
+    private val file = "{\"id\":\"f1\",\"folder\":\"gerados\",\"name\":\"a.pdf\",\"size\":2048,\"contentType\":\"application/pdf\",\"state\":\"ready\",\"origin\":\"bot\",\"createdAt\":\"2026-12-01T10:00:00.000Z\",\"updatedAt\":\"2026-12-01T10:00:00.000Z\"}"
+
+    /** A server answering each path with a body, or a status when the body is null; it records the paths asked. */
+    private fun server(answers: Map<String, Pair<Int, String?>>, asked: MutableList<String> = Collections.synchronizedList(mutableListOf())) =
+        HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/") { exchange ->
+                exchange.requestBody.readBytes()
+                val path = exchange.requestURI.path
+                asked += "${exchange.requestMethod} ${exchange.requestURI}"
+                val (status, body) = answers.entries.firstOrNull { path.endsWith(it.key) }?.value ?: (404 to null)
+                if (body == null) exchange.sendResponseHeaders(status, -1) else {
+                    val bytes = body.toByteArray()
+                    exchange.sendResponseHeaders(status, bytes.size.toLong())
+                    exchange.responseBody.use { it.write(bytes) }
+                }
+                exchange.close()
+            }
+            start()
+        }
+
+    @Test fun anOldServerWithoutTheCapabilitiesHidesTheScreen() {
+        listOf(null, "", "{}", "not json", "[]", "{\"botStorage\":\"true\"}", "{\"botStorage\":1}", "{\"botStorageQuota\":true}")
+            .forEach { assertEquals(it, StorageCapabilities.NONE, StorageCapabilities.parse(it)) }
+        val old = server(emptyMap())
+        try {
+            val off = runBlocking { BotStorageApi.capabilities("token", OkHttpClient(), "http://127.0.0.1:${old.address.port}") }
+            assertEquals(StorageCapabilities.NONE, off)
+            assertNull(runBlocking { BotStorageApi.quota("token", off, OkHttpClient(), "http://127.0.0.1:${old.address.port}") })
+        } finally { old.stop(0) }
+    }
+
+    @Test fun aNewServerShowsTheScreenAndItsQuotaOnlyWhenAnnounced() {
+        val asked = Collections.synchronizedList(mutableListOf<String>())
+        val new = server(mapOf(
+            "/mexerica-storage/capabilities" to (200 to "{\"botStorage\":true,\"botStorageQuota\":true,\"botStorageS3\":true,\"later\":1}"),
+            "/mexerica-storage/usage" to (200 to "{\"bytes\":900,\"limitBytes\":1000,\"freeBytes\":100}"),
+        ), asked)
+        val origin = "http://127.0.0.1:${new.address.port}"
+        try {
+            val on = runBlocking { BotStorageApi.capabilities("token", OkHttpClient(), origin) }
+            assertEquals(StorageCapabilities(botStorage = true, shared = false, quota = true), on)
+            assertEquals(StorageQuota(900, 1000, 100), runBlocking { BotStorageApi.quota("token", on, OkHttpClient(), origin) })
+            asked.clear()
+            assertNull(runBlocking { BotStorageApi.quota("token", on.copy(quota = false), OkHttpClient(), origin) })
+            assertEquals(emptyList<String>(), asked.toList())
+        } finally { new.stop(0) }
+    }
+
+    @Test fun nothingManagedWithoutTheCapability() {
+        val withoutManaged = StorageCapabilities.parse("{\"botStorage\":true,\"botStorageQuota\":true}")
+        val withManaged = StorageCapabilities.parse("{\"botStorage\":true,\"botStorageManaged\":true}")
+        assertTrue(withoutManaged.botStorage && withManaged.botStorage)
+        // The screen offers no managed space at all: no string of it says "managed" in any language.
+        val words = Regex("managed|gerenciad|gestionad|géré|gérés|dikelola|管理|관리|จัดการ", RegexOption.IGNORE_CASE)
+        val res = File("src/main/res")
+        val files = res.listFiles()!!.filter { it.name.startsWith("values") }.mapNotNull { File(it, "strings_mexerica_files.xml").takeIf(File::exists) }
+        assertEquals(10, files.size)
+        files.forEach { assertFalse(it.path, words.containsMatchIn(it.readText())) }
+        val source = File("src/main/java/ai/nuphos/android/mexerica/files").listFiles()!!.joinToString("\n") { it.readText() }
+        assertFalse(Regex("managed", RegexOption.IGNORE_CASE).containsMatchIn(source))
+    }
+
+    @Test fun everyLanguageHasEveryString() {
+        val names = Regex("name=\"([a-z_]+)\"")
+        val res = File("src/main/res")
+        val base = names.findAll(File(res, "values/strings_mexerica_files.xml").readText()).map { it.groupValues[1] }.toSet()
+        val dirs = res.listFiles()!!.filter { it.name.startsWith("values-") && File(it, "strings_mexerica_voice.xml").exists() }
+        assertEquals(9, dirs.size)
+        dirs.forEach { dir ->
+            assertEquals(dir.name, base, names.findAll(File(dir, "strings_mexerica_files.xml").readText()).map { it.groupValues[1] }.toSet())
+        }
+    }
+
+    @Test fun readsTheListingsUsageAndRequests() {
+        val listing = FileListing.parse("{\"files\":[$file,{\"id\":3}],\"folders\":[\"rel\",4],\"canWrite\":true}")
+        assertEquals(1, listing.files.size)
+        assertEquals(listOf("rel"), listing.folders)
+        assertTrue(listing.canWrite)
+        assertFalse(FileListing.parse("{\"files\":[],\"canWrite\":\"yes\"}").canWrite)
+        val usage = SpaceUsage.parse("{\"bytes\":700,\"folders\":{\"gerados\":{\"bytes\":500,\"files\":2},\"recebidos\":{\"bytes\":100,\"files\":1}},\"trash\":{\"bytes\":100,\"files\":1}}")
+        assertEquals(listOf<String?>("gerados", "recebidos", null), usage.biggest().map { it.first })
+        val requests = DeletionRequest.parseList("{\"deletions\":[{\"id\":\"r1\",\"fileIds\":[\"f1\",\"x\"],\"bytes\":10,\"reason\":\"old\",\"createdAt\":\"a\",\"expiresAt\":\"b\",\"confirmed\":true},{\"id\":\"bad\"}]}")
+        assertEquals(1, requests.size)
+        assertTrue(requests[0].confirmed)
+        val (found, unknown) = requests[0].filesIn(listing.files)
+        assertEquals(listOf("f1"), found.map { it.id })
+        assertEquals(1, unknown)
+    }
+
+    @Test fun aZeroLimitIsARealLimitAndNullIsNone() {
+        assertEquals(100 to StorageQuota.Level.FULL, StorageQuota.parse("{\"bytes\":0,\"limitBytes\":0,\"freeBytes\":0}")!!.meter())
+        assertNull(StorageQuota.parse("{\"bytes\":5,\"limitBytes\":null}")!!.meter())
+        assertEquals(90 to StorageQuota.Level.NEAR, StorageQuota.parse("{\"bytes\":900,\"limitBytes\":1000}")!!.meter())
+        assertEquals(50 to StorageQuota.Level.OK, StorageQuota.parse("{\"bytes\":500,\"limitBytes\":1000,\"freeBytes\":500}")!!.meter())
+        assertEquals(100 to StorageQuota.Level.FULL, StorageQuota.parse("{\"bytes\":1200,\"limitBytes\":1000}")!!.meter())
+        assertNull(StorageQuota.parse("{}"))
+    }
+
+    @Test fun onlyTheServersOwnTicketLinkIsTaken() {
+        val server = "https://files.example.test"
+        val ok = "https://files.example.test/mexerica-storage/objects/eyJm.abc-_9"
+        assertEquals(ok, downloadUrl("{\"url\":\"$ok\"}", server))
+        assertEquals("https://files.example.test/api/mexerica-storage/objects/t1",
+            downloadUrl("{\"url\":\"https://files.example.test/api/mexerica-storage/objects/t1\"}", "https://files.example.test/api"))
+        listOf(
+            "https://bucket.example.test/mexerica-storage/objects/t1",
+            "http://files.example.test/mexerica-storage/objects/t1",
+            "https://files.example.test:8443/mexerica-storage/objects/t1",
+            "https://user:pw@files.example.test/mexerica-storage/objects/t1",
+            "https://files.example.test/mexerica-storage/objects/t1?x=1",
+            "https://files.example.test/mexerica-storage/objects/t1?",
+            "https://files.example.test/mexerica-storage/objects/t1#f",
+            "https://files.example.test/mexerica-storage/objects/a/b",
+            "https://files.example.test/mexerica-storage/objects/..",
+            "https://files.example.test/mexerica-storage/objects/",
+            "https://files.example.test/agent/mexerica-storage/objects/t1",
+            "https://files.example.test/mexerica-storage/objects/t%2F1",
+            "javascript:alert(1)",
+        ).forEach { assertNull(it, downloadUrl("{\"url\":\"$it\"}", server)) }
+        assertNull(downloadUrl("{\"url\":\"https://files.example.test/other/mexerica-storage/objects/t1\"}", "https://files.example.test/api"))
+        assertNull(downloadUrl("{}", server))
+        assertNull(downloadUrl("not json", server))
+    }
+
+    @Test fun aRedirectIsNeverFollowedAndTheTicketGoesWithoutTheSignIn() {
+        val asked = Collections.synchronizedList(mutableListOf<String>())
+        var auth: String? = "unset"
+        lateinit var origin: String
+        val srv = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/") { exchange ->
+                val path = exchange.requestURI.path
+                asked += path
+                val (status, body) = when {
+                    path.endsWith("/files/ok/download") -> 200 to "{\"url\":\"$origin/mexerica-storage/objects/t1\"}"
+                    path.endsWith("/files/hop/download") -> 200 to "{\"url\":\"$origin/mexerica-storage/objects/t2\"}"
+                    path.endsWith("/files/far/download") -> 200 to "{\"url\":\"https://elsewhere.example.test/x\"}"
+                    path == "/mexerica-storage/objects/t1" -> { auth = exchange.requestHeaders.getFirst("Authorization"); 200 to "bytes" }
+                    path == "/mexerica-storage/objects/t2" -> { exchange.responseHeaders.add("Location", "$origin/mexerica-storage/objects/t1"); 302 to "" }
+                    else -> 404 to ""
+                }
+                val bytes = body.toByteArray()
+                exchange.sendResponseHeaders(status, if (bytes.isEmpty()) -1 else bytes.size.toLong())
+                if (bytes.isNotEmpty()) exchange.responseBody.use { it.write(bytes) }
+                exchange.close()
+            }
+            start()
+        }
+        origin = "http://127.0.0.1:${srv.address.port}"
+        try {
+            val client = OkHttpClient.Builder().followRedirects(false).build()
+            val api = BotStorageApi("token", "team", "bot1", client, origin)
+            val out = ByteArrayOutputStream()
+            runBlocking { api.download("ok", out) }
+            assertEquals("bytes", out.toString())
+            assertNull(auth)
+            asked.clear()
+            assertThrows(BotStorageApi.Failed::class.java) { runBlocking { api.download("hop", ByteArrayOutputStream()) } }
+            assertFalse(asked.contains("/mexerica-storage/objects/t1"))
+            asked.clear()
+            assertThrows(java.io.IOException::class.java) { runBlocking { api.download("far", ByteArrayOutputStream()) } }
+            assertEquals(1, asked.size)
+        } finally { srv.stop(0) }
+    }
+
+    @Test fun pathsCarryTheTeamAndRefuseOddIds() {
+        assertEquals("/agent/bots/b-1/mexerica-storage/files?folder=gerados%2Frel&teamId=t1",
+            BotStoragePaths.at("b-1", "t1", "files", "folder" to "gerados/rel"))
+        assertEquals("/agent/bots/b/mexerica-storage/files/f1/trash", BotStoragePaths.at("b", null, BotStoragePaths.file("f1") + "/trash"))
+        listOf("../x", "a/b", "", "a?b").forEach { bad -> assertThrows(IllegalArgumentException::class.java) { BotStoragePaths.safeId(bad) } }
+        assertEquals("a_b.txt", safeName("a/b.txt"))
+        assertEquals("file", safeName("..."))
+    }
+}

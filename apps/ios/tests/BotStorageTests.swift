@@ -1,0 +1,151 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+// A Bot's files (MEP-180): what the app reads of the server, and what it refuses.
+
+private func check(_ condition: Bool, _ message: String) {
+    if !condition { print("FAIL: \(message)"); exit(1) }
+}
+
+private func data(_ json: String) -> Data { Data(json.utf8) }
+
+/// Answers every request from a table by path ending, records the requests; 404 for the rest.
+nonisolated final class StubServer: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) static var answers: [String: (Int, String, [String: String])] = [:]
+    nonisolated(unsafe) static var seen: [URLRequest] = []
+
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        Self.seen.append(request)
+        let path = request.url?.path ?? ""
+        let (status, body, headers) = Self.answers.first { path.hasSuffix($0.key) }?.value ?? (404, "", [:])
+        let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)!
+        client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+}
+
+private func stubSession() -> URLSession {
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.protocolClasses = [StubServer.self]
+    return URLSession(configuration: configuration, delegate: MexericaNoRedirect.Refuser(), delegateQueue: nil)
+}
+
+@main
+enum BotStorageTests {
+    static func main() async {
+        // An old server: no capabilities, or anything but exactly true, hides the screen.
+        for old in [nil, data(""), data("{}"), data("[]"), data("nope"), data(#"{"botStorage":"true"}"#), data(#"{"botStorage":1}"#),
+                    data(#"{"botStorageQuota":true}"#)] {
+            check(StorageCapabilities.parse(old) == .none, "an old server's answer hides the files: \(String(describing: old.map { String(decoding: $0, as: UTF8.self) }))")
+        }
+        let session = stubSession()
+        let base = URL(string: "https://files.example.test")!
+        StubServer.answers = [:]
+        let off = await BotStorageAPI.capabilities(token: "tok", base: base, session: session)
+        check(off == .none, "a server answering 404 shows nothing")
+        let noQuota = await BotStorageAPI.quota(token: "tok", base: base, capabilities: off, session: session)
+        check(noQuota == nil, "no quota on an old server")
+
+        // A new server: the screen and, only when announced, the quota.
+        StubServer.answers = [
+            "/agent/mexerica-storage/capabilities": (200, #"{"botStorage":true,"botStorageQuota":true,"botStorageS3":true,"later":1}"#, [:]),
+            "/agent/mexerica-storage/usage": (200, #"{"bytes":900,"limitBytes":1000,"freeBytes":100}"#, [:]),
+        ]
+        let on = await BotStorageAPI.capabilities(token: "tok", base: base, session: session)
+        check(on == StorageCapabilities(botStorage: true, shared: false, quota: true), "a new server shows the files")
+        let quota = await BotStorageAPI.quota(token: "tok", base: base, capabilities: on, session: session)
+        check(quota == StorageQuota(bytes: 900, limitBytes: 1000, freeBytes: 100), "the quota of a server that announces it")
+        StubServer.seen = []
+        let unasked = await BotStorageAPI.quota(token: "tok", base: base,
+                                                capabilities: StorageCapabilities(botStorage: true, shared: false, quota: false), session: session)
+        check(unasked == nil && StubServer.seen.isEmpty, "the quota is never asked of a server that does not announce it")
+
+        // Nothing managed without the capability: the screen has no such option in any language.
+        let managed = StorageCapabilities.parse(data(#"{"botStorage":true,"botStorageManaged":true}"#))
+        check(managed.botStorage, "an unknown key does not hide the files")
+        let sources = CommandLine.arguments.dropFirst().filter { $0.hasSuffix(".swift") }
+        for path in sources {
+            let text = (try? String(contentsOfFile: path, encoding: .utf8)) ?? ""
+            check(!text.isEmpty && text.range(of: "managed", options: .caseInsensitive) == nil, "\(path) offers no managed space")
+        }
+        check(sources.count == 3, "the screen's three files are checked")
+
+        // Listings, usage, requests.
+        let file = #"{"id":"f1","folder":"gerados","name":"a.pdf","size":2048,"state":"ready","origin":"bot","createdAt":"2026-12-01T10:00:00.000Z","updatedAt":"2026-12-01T10:00:00.000Z"}"#
+        let listing = FileListing.parse(data(#"{"files":["# + file + #",{"id":3}],"folders":["rel",4],"canWrite":true}"#))
+        check(listing.files.map(\.id) == ["f1"] && listing.folders == ["rel"] && listing.canWrite, "reads a listing")
+        check(!FileListing.parse(data(#"{"files":[],"canWrite":"yes"}"#)).canWrite, "canWrite only when true")
+        let usage = SpaceUsage.parse(data(#"{"bytes":700,"folders":{"gerados":{"bytes":500,"files":2},"recebidos":{"bytes":100,"files":1}},"trash":{"bytes":100,"files":1}}"#))
+        check(usage.biggest().map(\.folder) == ["gerados", "recebidos", nil], "biggest first")
+        let requests = DeletionRequest.parseList(data(#"{"deletions":[{"id":"r1","fileIds":["f1","x"],"bytes":10,"reason":"old","createdAt":"a","expiresAt":"b","confirmed":true},{"id":"bad"}]}"#))
+        check(requests.count == 1 && requests[0].confirmed, "reads a confirmed request")
+        let (found, unknown) = requests[0].files(in: listing.files)
+        check(found.map(\.id) == ["f1"] && unknown == 1, "only the person's own files are named")
+
+        // A zero limit is real, a null one is none.
+        check(StorageQuota.parse(data(#"{"bytes":0,"limitBytes":0,"freeBytes":0}"#))?.meter().map { $0.percent == 100 && $0.level == .full } == true, "zero limit is full")
+        check(StorageQuota.parse(data(#"{"bytes":5,"limitBytes":null}"#)).map { $0.meter() == nil } == true, "null limit has no meter")
+        check(StorageQuota.parse(data(#"{"bytes":900,"limitBytes":1000}"#))?.meter().map { $0.percent == 90 && $0.level == .near } == true, "near from 90%")
+        check(StorageQuota.parse(data(#"{"bytes":500,"limitBytes":1000,"freeBytes":500}"#))?.meter().map { $0.level == .ok } == true, "ok below")
+        check(StorageQuota.parse(data(#"{"bytes":1200,"limitBytes":1000}"#))?.meter().map { $0.level == .full } == true, "over is full")
+        check(StorageQuota.parse(data("{}")) == nil, "no bytes, no quota")
+
+        // Only the server's own ticket link.
+        let ok = "https://files.example.test/mexerica-storage/objects/eyJm.abc-_9"
+        check(botDownloadURL(data(#"{"url":"\#(ok)"}"#), server: base)?.absoluteString == ok, "the server's ticket link")
+        check(botDownloadURL(data(#"{"url":"https://files.example.test/api/mexerica-storage/objects/t1"}"#),
+                             server: URL(string: "https://files.example.test/api")!) != nil, "under the API's path")
+        for bad in ["https://bucket.example.test/mexerica-storage/objects/t1", "http://files.example.test/mexerica-storage/objects/t1",
+                    "https://files.example.test:8443/mexerica-storage/objects/t1", "https://user:pw@files.example.test/mexerica-storage/objects/t1",
+                    "https://files.example.test/mexerica-storage/objects/t1?x=1", "https://files.example.test/mexerica-storage/objects/t1?",
+                    "https://files.example.test/mexerica-storage/objects/t1#f", "https://files.example.test/mexerica-storage/objects/a/b",
+                    "https://files.example.test/mexerica-storage/objects/..", "https://files.example.test/mexerica-storage/objects/",
+                    "https://files.example.test/agent/mexerica-storage/objects/t1", "https://files.example.test/mexerica-storage/objects/t%2F1",
+                    "javascript:alert(1)"] {
+            check(botDownloadURL(data(#"{"url":"\#(bad)"}"#), server: base) == nil, "refuses \(bad)")
+        }
+        check(botDownloadURL(data(#"{"url":"https://files.example.test/other/mexerica-storage/objects/t1"}"#),
+                             server: URL(string: "https://files.example.test/api")!) == nil, "outside the API's path")
+        check(botDownloadURL(data("{}"), server: base) == nil && botDownloadURL(nil, server: base) == nil, "no link")
+
+        // The download takes the ticket without the sign-in and never follows a redirect.
+        StubServer.answers = [
+            "/files/ok/download": (200, #"{"url":"https://files.example.test/mexerica-storage/objects/t1"}"#, [:]),
+            "/files/hop/download": (200, #"{"url":"https://files.example.test/mexerica-storage/objects/t2"}"#, [:]),
+            "/files/far/download": (200, #"{"url":"https://elsewhere.example.test/x"}"#, [:]),
+            "/mexerica-storage/objects/t1": (200, "bytes", [:]),
+            "/mexerica-storage/objects/t2": (302, "", ["Location": "https://elsewhere.example.test/stolen"]),
+        ]
+        let api = BotStorageAPI(token: "tok", teamId: "team", bot: "bot1", base: base, clientHeader: "test", session: session)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        StubServer.seen = []
+        let saved = try? await api.download("ok", name: "../a.txt", into: folder)
+        check(saved.flatMap { try? String(contentsOf: $0, encoding: .utf8) } == "bytes", "the bytes are saved")
+        check(saved?.lastPathComponent == "_a.txt", "a safe name")
+        check(StubServer.seen.first?.value(forHTTPHeaderField: "Authorization") == "Bearer tok", "the server call is signed in")
+        check(StubServer.seen.last?.value(forHTTPHeaderField: "Authorization") == nil, "the ticket goes without the sign-in")
+        check(StubServer.seen.first?.url?.query == "teamId=team", "the team goes with the call")
+        StubServer.seen = []
+        let hopped = try? await api.download("hop", name: "b", into: folder)
+        check(hopped == nil && !StubServer.seen.contains { $0.url?.host == "elsewhere.example.test" }, "a redirect is never followed")
+        StubServer.seen = []
+        let far = try? await api.download("far", name: "c", into: folder)
+        check(far == nil && StubServer.seen.count == 1, "a link elsewhere is never fetched")
+        try? FileManager.default.removeItem(at: folder)
+
+        // Ids and names.
+        check((try? BotStoragePaths.at(bot: "b-1", teamId: "t1", "files", [("folder", "gerados/rel")]))?.path == "agent/bots/b-1/mexerica-storage/files", "the path")
+        for bad in ["../x", "a/b", "", "a?b", "é"] { check((try? BotStoragePaths.safeId(bad)) == nil, "refuses id \(bad)") }
+        check(BotStoragePaths.url(URL(string: "https://h.test/api/")!, "agent/x", [URLQueryItem(name: "teamId", value: "a b")])?.absoluteString
+              == "https://h.test/api/agent/x?teamId=a%20b", "keeps the API's path")
+        check(botSavedName("a/b.txt") == "a_b.txt" && botSavedName("...") == "file", "saved names")
+        print("BotStorageTests passed")
+    }
+}

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
 import ai.nuphos.android.R
@@ -167,6 +168,7 @@ internal fun TaskSummarySheet(
                 }
             } else {
                 lead?.invoke()
+                if (lead != null) ai.nuphos.android.mexerica.files.BotFilesEntry(token, session.teamId, session.sessionId)
                 val boxed = lead != null
                 // Bot details shows its questions only when there are some.
                 if (lead == null || questions.isNotEmpty()) SummarySection(boxed) {

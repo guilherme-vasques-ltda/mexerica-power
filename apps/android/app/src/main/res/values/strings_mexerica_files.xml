@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_files_title">Files</string>
+    <string name="mexerica_files_open">Files and media</string>
+    <string name="mexerica_files_takes_up">Takes up %1$s</string>
+    <string name="mexerica_files_usage">%1$d%% used · %2$s of %3$s · %4$s free</string>
+    <string name="mexerica_files_usage_near">Almost out of space. Delete files or empty the trash to free some up.</string>
+    <string name="mexerica_files_usage_full">No space left. The Bot cannot keep new files until you free some up.</string>
+    <string name="mexerica_files_usage_zero">No space for files on this account. The Bot cannot keep new files.</string>
+    <string name="mexerica_files_biggest">Taking up the most space</string>
+    <string name="mexerica_files_folder_received">Received</string>
+    <string name="mexerica_files_folder_generated">Generated</string>
+    <string name="mexerica_files_folder_whatsapp">WhatsApp</string>
+    <string name="mexerica_files_folder_conversations">Conversations</string>
+    <string name="mexerica_files_folder_backups">Backups</string>
+    <string name="mexerica_files_folder_exports">Exports</string>
+    <string name="mexerica_files_trash">Trash</string>
+    <string name="mexerica_files_trash_note">Files in the trash still take up space. Restore them or delete them for good.</string>
+    <string name="mexerica_files_empty_trash">Empty trash</string>
+    <string name="mexerica_files_empty_trash_title">Empty the trash?</string>
+    <string name="mexerica_files_delete_many_title">Delete these files for good?</string>
+    <string name="mexerica_files_delete_many_body">This cannot be undone. %1$s (%2$s) will be deleted for good and cannot be recovered.</string>
+    <string name="mexerica_files_delete_one_title">Delete “%1$s” for good?</string>
+    <string name="mexerica_files_delete_one_body">This cannot be undone. The file is deleted for good and cannot be recovered.</string>
+    <string name="mexerica_files_delete_for_good">Delete for good</string>
+    <string name="mexerica_files_cancel">Cancel</string>
+    <string name="mexerica_files_move_to_trash">Move to trash</string>
+    <string name="mexerica_files_restore">Restore</string>
+    <string name="mexerica_files_download">Download</string>
+    <string name="mexerica_files_deletion_title">The Bot asks to delete files for good</string>
+    <string name="mexerica_files_deletion_lost">What will be lost: %1$s, %2$s. This cannot be undone.</string>
+    <string name="mexerica_files_and_more">and %1$d more</string>
+    <string name="mexerica_files_already_confirmed">You already confirmed. The deletion stopped before it finished.</string>
+    <string name="mexerica_files_decline">Decline</string>
+    <string name="mexerica_files_confirm">Confirm</string>
+    <string name="mexerica_files_finish_deleting">Finish deleting</string>
+    <string name="mexerica_files_trash_empty">The trash is empty</string>
+    <string name="mexerica_files_folder_empty">Nothing in this folder</string>
+    <string name="mexerica_files_failed_load">Could not load the files</string>
+    <string name="mexerica_files_failed_change">Could not change the file</string>
+    <string name="mexerica_files_failed_download">Could not download the file</string>
+    <string name="mexerica_files_saved">File saved</string>
+    <string name="mexerica_files_not_available">Not available</string>
+    <string name="mexerica_files_purge_on">Deleted for good on %1$s</string>
+    <string name="mexerica_files_back">Back</string>
+    <string name="mexerica_files_retry">Try again</string>
+    <plurals name="mexerica_files_count">
+        <item quantity="one">1 file</item>
+        <item quantity="other">%1$d files</item>
+    </plurals>
+</resources>

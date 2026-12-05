@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_files_title">Fichiers</string>
+    <string name="mexerica_files_open">Fichiers et médias</string>
+    <string name="mexerica_files_takes_up">Occupe %1$s</string>
+    <string name="mexerica_files_usage">%1$d %% utilisé · %2$s sur %3$s · %4$s libre</string>
+    <string name="mexerica_files_usage_near">Presque plus d’espace. Supprimez des fichiers ou videz la corbeille pour en libérer.</string>
+    <string name="mexerica_files_usage_full">Plus d’espace. Le Bot ne peut pas garder de nouveaux fichiers tant que vous n’en libérez pas.</string>
+    <string name="mexerica_files_usage_zero">Ce compte n’a pas d’espace pour les fichiers. Le Bot ne peut pas garder de nouveaux fichiers.</string>
+    <string name="mexerica_files_biggest">Ce qui prend le plus de place</string>
+    <string name="mexerica_files_folder_received">Reçus</string>
+    <string name="mexerica_files_folder_generated">Générés</string>
+    <string name="mexerica_files_folder_whatsapp">WhatsApp</string>
+    <string name="mexerica_files_folder_conversations">Conversations</string>
+    <string name="mexerica_files_folder_backups">Sauvegardes</string>
+    <string name="mexerica_files_folder_exports">Exportations</string>
+    <string name="mexerica_files_trash">Corbeille</string>
+    <string name="mexerica_files_trash_note">Les fichiers dans la corbeille prennent toujours de la place. Restaurez-les ou supprimez-les définitivement.</string>
+    <string name="mexerica_files_empty_trash">Vider la corbeille</string>
+    <string name="mexerica_files_empty_trash_title">Vider la corbeille ?</string>
+    <string name="mexerica_files_delete_many_title">Supprimer ces fichiers définitivement ?</string>
+    <string name="mexerica_files_delete_many_body">Action irréversible. %1$s (%2$s) seront supprimés définitivement et ne pourront pas être récupérés.</string>
+    <string name="mexerica_files_delete_one_title">Supprimer « %1$s » définitivement ?</string>
+    <string name="mexerica_files_delete_one_body">Action irréversible. Le fichier est supprimé définitivement et ne peut pas être récupéré.</string>
+    <string name="mexerica_files_delete_for_good">Supprimer définitivement</string>
+    <string name="mexerica_files_cancel">Annuler</string>
+    <string name="mexerica_files_move_to_trash">Mettre à la corbeille</string>
+    <string name="mexerica_files_restore">Restaurer</string>
+    <string name="mexerica_files_download">Télécharger</string>
+    <string name="mexerica_files_deletion_title">Le Bot demande à supprimer des fichiers définitivement</string>
+    <string name="mexerica_files_deletion_lost">Ce qui sera perdu : %1$s, %2$s. Action irréversible.</string>
+    <string name="mexerica_files_and_more">et %1$d de plus</string>
+    <string name="mexerica_files_already_confirmed">Vous avez déjà confirmé. La suppression s’est arrêtée avant la fin.</string>
+    <string name="mexerica_files_decline">Refuser</string>
+    <string name="mexerica_files_confirm">Confirmer</string>
+    <string name="mexerica_files_finish_deleting">Terminer la suppression</string>
+    <string name="mexerica_files_trash_empty">La corbeille est vide</string>
+    <string name="mexerica_files_folder_empty">Rien dans ce dossier</string>
+    <string name="mexerica_files_failed_load">Impossible de charger les fichiers</string>
+    <string name="mexerica_files_failed_change">Impossible de modifier le fichier</string>
+    <string name="mexerica_files_failed_download">Impossible de télécharger le fichier</string>
+    <string name="mexerica_files_saved">Fichier enregistré</string>
+    <string name="mexerica_files_not_available">Indisponible</string>
+    <string name="mexerica_files_purge_on">Supprimé définitivement le %1$s</string>
+    <string name="mexerica_files_back">Retour</string>
+    <string name="mexerica_files_retry">Réessayer</string>
+    <plurals name="mexerica_files_count">
+        <item quantity="one">1 fichier</item>
+        <item quantity="other">%1$d fichiers</item>
+    </plurals>
+</resources>

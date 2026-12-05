@@ -1,0 +1,89 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+/// The routes of one Bot's files (MEP-180) on the signed-in server. Redirects are never followed.
+nonisolated struct BotStorageAPI: Sendable {
+    struct Failed: Error, Equatable { let status: Int }
+    struct RefusedLink: Error {}
+
+    let token: String
+    let teamId: String?
+    let bot: String
+    let base: URL
+    var clientHeader: String?
+    var session: URLSession = MexericaNoRedirect.session
+
+    /// What the server announces; an old server (404), {} or any failure shows nothing.
+    static func capabilities(token: String, base: URL, session: URLSession = MexericaNoRedirect.session) async -> StorageCapabilities {
+        guard let url = BotStoragePaths.url(base, BotStoragePaths.capabilities),
+              let data = try? await send(session, request(url, method: "GET", token: token, clientHeader: nil)) else { return .none }
+        return StorageCapabilities.parse(data)
+    }
+
+    /// The person's quota, asked only of a server that announces it.
+    static func quota(token: String, base: URL, capabilities: StorageCapabilities,
+                      session: URLSession = MexericaNoRedirect.session) async -> StorageQuota? {
+        guard capabilities.botStorage, capabilities.quota, let url = BotStoragePaths.url(base, BotStoragePaths.quota),
+              let data = try? await send(session, request(url, method: "GET", token: token, clientHeader: nil)) else { return nil }
+        return StorageQuota.parse(data)
+    }
+
+    private static func request(_ url: URL, method: String, token: String?, clientHeader: String?) -> URLRequest {
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.timeoutInterval = 30
+        request.cachePolicy = .reloadIgnoringLocalCacheData
+        if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let clientHeader { request.setValue(clientHeader, forHTTPHeaderField: "x-atlas-client") }
+        if method == "POST" || method == "PATCH" {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = Data("{}".utf8)
+        }
+        return request
+    }
+
+    private static func send(_ session: URLSession, _ request: URLRequest) async throws -> Data {
+        let (data, response) = try await MexericaNoRedirect.data(for: request, session: session)
+        guard (200..<300).contains(response.statusCode) else { throw Failed(status: response.statusCode) }
+        return data
+    }
+
+    private func call(_ method: String, _ rest: String, _ extra: [(String, String?)] = []) async throws -> Data {
+        let (path, query) = try BotStoragePaths.at(bot: bot, teamId: teamId, rest, extra)
+        guard let url = BotStoragePaths.url(base, path, query) else { throw URLError(.badURL) }
+        return try await Self.send(session, Self.request(url, method: method, token: token, clientHeader: clientHeader))
+    }
+
+    func list(_ folder: String) async throws -> FileListing { FileListing.parse(try await call("GET", "files", [("folder", folder)])) }
+    func trashList() async throws -> FileListing { FileListing.parse(try await call("GET", "files", [("trash", "true")])) }
+    func usage() async throws -> SpaceUsage { SpaceUsage.parse(try await call("GET", "usage")) }
+    func deletions() async throws -> [DeletionRequest] { DeletionRequest.parseList(try await call("GET", "deletions")) }
+    func trash(_ fileId: String) async throws { _ = try await call("POST", try BotStoragePaths.file(fileId) + "/trash") }
+    func restore(_ fileId: String) async throws { _ = try await call("POST", try BotStoragePaths.file(fileId) + "/restore") }
+    func delete(_ fileId: String) async throws { _ = try await call("DELETE", try BotStoragePaths.file(fileId)) }
+    func confirmDeletion(_ id: String) async throws { _ = try await call("POST", try BotStoragePaths.deletion(id) + "/confirm") }
+    func dismissDeletion(_ id: String) async throws { _ = try await call("POST", try BotStoragePaths.deletion(id) + "/dismiss") }
+
+    /// Empties the trash one file at a time, as the server deletes; stops at the first refusal.
+    func emptyTrash() async throws {
+        for file in try await trashList().files { try await delete(file.id) }
+    }
+
+    /// The file's bytes, from the server's own short-lived ticket link only, without the sign-in.
+    /// Written to a new file in [directory] named [name].
+    func download(_ fileId: String, name: String, into directory: URL) async throws -> URL {
+        let answer = try await call("GET", try BotStoragePaths.file(fileId) + "/download")
+        guard let link = botDownloadURL(answer, server: base) else { throw RefusedLink() }
+        var request = URLRequest(url: link)
+        request.timeoutInterval = 600
+        let (data, response) = try await MexericaNoRedirect.data(for: request, session: session)
+        guard (200..<300).contains(response.statusCode) else { throw Failed(status: response.statusCode) }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let target = directory.appendingPathComponent(botSavedName(name))
+        try data.write(to: target, options: .atomic)
+        return target
+    }
+}
