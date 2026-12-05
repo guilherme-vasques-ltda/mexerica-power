@@ -101,7 +101,7 @@ export function whatsappBotTools(ctx: PreviewToolContext, settings = config.mexe
 
         if (!link) throw Object.assign(new Error('WhatsApp is off'), { code: 'bridge_unavailable' })
 
-        return link.bridge().request('message.send', params)
+        return link.bridge().request('message.reply', params)
       },
     },
     ctx,

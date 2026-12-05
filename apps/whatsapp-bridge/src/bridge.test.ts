@@ -399,6 +399,17 @@ describe('accounts', () => {
         generation: 999,
       }),
     ).rejects.toThrow('another pairing attempt')
+    await expect(
+      accounts.reply({ account: 'bot_1', to: '5511888880000@s.whatsapp.net', text: 'resposta' }),
+    ).rejects.toThrow('generation required')
+    await expect(
+      accounts.reply({
+        account: 'bot_1',
+        to: '5511888880000@s.whatsapp.net',
+        text: 'resposta',
+        generation: 999,
+      }),
+    ).rejects.toThrow('another pairing attempt')
     expect(sockets[0]!.sent).toHaveLength(1)
     expect(sockets[0]!.sent[0]).toMatchObject({
       text: 'resposta',

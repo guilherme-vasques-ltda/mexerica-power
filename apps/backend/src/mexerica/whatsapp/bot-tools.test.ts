@@ -46,6 +46,7 @@ function setup(
     target?: ReplyTarget | null
     pace?: PaceAnswer[]
     send?: () => Promise<unknown>
+    onSleep?: () => void
   } = {},
 ) {
   const sent: unknown[] = []
@@ -77,6 +78,7 @@ function setup(
     },
     sleep: async (ms) => {
       slept.push(ms)
+      options.onSleep?.()
     },
   }
   const call = async (tool: string, args: Record<string, unknown>) => {
@@ -140,6 +142,38 @@ describe('the bot’s WhatsApp tools', () => {
     for (const { sent } of [view, group, unmarked, missing]) expect(sent).toEqual([])
   })
 
+  test('"ask first" sends nothing until the owner can approve a reply', async () => {
+    const ask = setup({ number: number({ settings: { power: 'reply-direct', sendMode: 'ask' } }) })
+
+    expect((await ask.call('whatsapp_reply', reply)).text).toContain('approves each WhatsApp reply')
+    expect(ask.sent).toEqual([])
+  })
+
+  test('what the owner changes while the reply waits for its pace is read again', async () => {
+    let target: ReplyTarget | null = chat
+    const unmarked = setup({
+      pace: [{ ok: false, waitMs: 5_000 }, { ok: true }],
+      onSleep: () => {
+        target = { ...chat, marked: false }
+      },
+    })
+
+    unmarked.deps.target = async () => target
+    expect((await unmarked.call('whatsapp_reply', reply)).text).toContain('marked contacts only')
+    expect(unmarked.sent).toEqual([])
+    let settings: WhatsappNumber['settings'] = { power: 'reply-direct', sendMode: 'auto' }
+    const viewOnly = setup({
+      pace: [{ ok: false, waitMs: 5_000 }, { ok: true }],
+      onSleep: () => {
+        settings = { power: 'view' }
+      },
+    })
+
+    viewOnly.deps.numbers = { get: async () => number({ settings }) }
+    expect((await viewOnly.call('whatsapp_reply', reply)).text).toContain('view only')
+    expect(viewOnly.sent).toEqual([])
+  })
+
   test('a reply goes to the chat of this generation, quoting what it answers', async () => {
     const quote = { id: 'WA1', fromMe: false }
     const { call, sent } = setup({ target: { ...chat, quote } })
@@ -187,5 +221,10 @@ describe('the bot’s WhatsApp tools', () => {
     })
 
     expect((await refused.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
+    const oldBridge = setup({
+      send: () => Promise.reject(Object.assign(new Error('x'), { code: 'unknown_method' })),
+    })
+
+    expect((await oldBridge.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
   })
 })
