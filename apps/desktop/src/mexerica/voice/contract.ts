@@ -107,15 +107,17 @@ export function parseVoiceKeys(value: unknown): VoiceKey[] {
   // A broken answer is an error, never "no key": the person could replace a key they have.
   if (!Array.isArray(keys)) throw new Error('Unexpected voice keys answer')
 
-  return keys
-    .filter((entry) => isProvider((entry as { provider?: unknown } | null)?.provider))
-    .map((entry) => {
-      const key = voiceKey(entry)
+  return keys.flatMap((entry) => {
+    const provider = (entry as { provider?: unknown } | null)?.provider
 
-      if (!key) throw new Error('Unexpected voice keys answer')
+    if (typeof provider !== 'string' || !provider) throw new Error('Unexpected voice keys answer')
+    if (!isProvider(provider)) return []
+    const key = voiceKey(entry)
 
-      return key
-    })
+    if (!key) throw new Error('Unexpected voice keys answer')
+
+    return [key]
+  })
 }
 
 export function parseVoiceKey(value: unknown): VoiceKey {

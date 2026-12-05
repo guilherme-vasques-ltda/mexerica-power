@@ -38,22 +38,26 @@ export function useVoiceKeysQuery(userId: string, enabled: boolean) {
   )
 }
 
-/** `take` hands the key over once and forgets it, so the mutation cache never holds the key. */
+/**
+ * A save is already on its way when it gets here: the mutation cache holds only the request, never
+ * the key, even when it would pause offline.
+ */
 type KeyChange =
-  | { kind: 'save'; provider: VoiceProvider; take: () => string }
+  | { kind: 'save'; provider: VoiceProvider; sent: Promise<VoiceKey> }
   | { kind: 'test' | 'remove'; provider: VoiceProvider }
 
 export function useVoiceKeyChange(userId: string) {
   return useMutation(
     {
       mutationFn: async (change: KeyChange) => {
-        if (change.kind === 'save')
-          return window.api.mexericaSaveVoiceKey(change.provider, change.take())
+        if (change.kind === 'save') return change.sent
         if (change.kind === 'test') return window.api.mexericaTestVoiceKey(change.provider)
         await window.api.mexericaRemoveVoiceKey(change.provider)
 
         return null
       },
+      // Never held back offline: the request fails at once instead of waiting in the cache.
+      networkMode: 'always',
       onError: (err) => toast.apiError(t('Could not update the voice key'), err),
       // The confirmed answer shows at once, even if reading the list again fails.
       onSuccess: (key, change) =>
