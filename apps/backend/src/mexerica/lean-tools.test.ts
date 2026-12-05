@@ -1,0 +1,110 @@
+import { describe, expect, test } from 'bun:test'
+
+import { createTeamMemoryTools } from '@/lib/agent/memory-native/tools'
+import { createTodoTools } from '@/lib/agent/todos'
+import { createSessionTools } from '@/lib/agent/tools-sessions'
+import { nuphosToolsSurface } from '@/lib/claude-code-preview/nuphos-tools-mcp'
+import { mergeToolHandlers } from '@/lib/claude-code-preview/preview-tool-context'
+import { toolModuleFromAiSdkTools } from '@/lib/claude-code-preview/preview-tools/ai-sdk-adapter'
+import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
+import { channelToolModule } from '@/lib/claude-code-preview/preview-tools/channels'
+import { decisionToolModule } from '@/lib/claude-code-preview/preview-tools/decisions'
+import { toolModulesForRuntime } from '@/lib/claude-code-preview/preview-tools/index'
+import { kubeconfigToolModule } from '@/lib/claude-code-preview/preview-tools/kubeconfig'
+import { threadToolModule } from '@/lib/claude-code-preview/preview-tools/threads'
+import { toolResult } from '@/lib/mcp/protocol'
+
+import { EAGER_TOOLS } from './lean-tools'
+
+import type {
+  PreviewToolContext,
+  PreviewToolModule,
+} from '@/lib/claude-code-preview/preview-tool-context'
+
+const ctx = {
+  userId: 'u',
+  teamId: 't',
+  sessionId: 's',
+  origin: 'user',
+  locale: 'en',
+} as PreviewToolContext
+
+type Definition = { name: string; description?: string; inputSchema?: unknown }
+
+const probe: PreviewToolModule = {
+  definitions: [
+    {
+      name: 'probe',
+      description: 'Answers with the word it was given.',
+      inputSchema: { type: 'object', properties: { word: { type: 'string' } } },
+    },
+  ],
+  handlers: () => ({ probe: async (args) => toolResult({ echoed: args.word }) }),
+}
+
+function modules() {
+  return [
+    toolModuleFromAiSdkTools(
+      createTeamMemoryTools({ userId: 'u', teamId: 't', conversationId: 's' }),
+    ),
+    toolModuleFromAiSdkTools(createSessionTools('u', 's', 't')),
+    toolModuleFromAiSdkTools(createTodoTools('u', 's', 't')),
+    threadToolModule(),
+    channelToolModule(),
+    decisionToolModule(),
+    kubeconfigToolModule(),
+    probe,
+  ]
+}
+
+const names = (definitions: readonly unknown[]) =>
+  definitions.map((definition) => (definition as Definition).name)
+const declared = (runtime?: string) =>
+  nuphosToolsSurface(toolModulesForRuntime(modules(), runtime), runtime).toolDefinitions
+const enumOf = (definition: unknown) =>
+  ((definition as Definition).inputSchema as { properties: { tool: { enum: string[] } } })
+    .properties.tool.enum
+
+describe('lean tools on OpenCode', () => {
+  test('declare the eager tools in full and the rest behind the dispatcher', () => {
+    const all = names(declared())
+    const lean = declared('opencode')
+    const eager = all.filter((name) => EAGER_TOOLS.has(name))
+
+    expect(eager.length).toBeGreaterThan(2)
+    expect(names(lean)).toEqual([...eager, DISPATCH_TOOL])
+    // Every tool is still reachable: declared, or named in the dispatcher's enum.
+    expect([...eager, ...enumOf(lean.at(-1))].sort()).toEqual([...all].sort())
+    expect(enumOf(lean.at(-1))).not.toContain('request_user_decision')
+    // The eager tools keep their own declaration, schema and description alike.
+    for (const name of eager)
+      expect(lean.find((entry) => (entry as Definition).name === name)).toEqual(
+        declared().find((entry) => (entry as Definition).name === name),
+      )
+    expect(JSON.stringify(lean).length).toBeLessThan(JSON.stringify(declared()).length / 2)
+  })
+
+  test('leave every other runtime as it was', () => {
+    const all = names(declared())
+
+    for (const runtime of [undefined, 'claude-code', 'codex', 'grok', 'hermes'])
+      expect(names(declared(runtime))).toEqual(all)
+    expect(names(declared('antigravity'))).toEqual([DISPATCH_TOOL])
+  })
+
+  test('run a deferred tool through the dispatcher and an eager one directly', async () => {
+    const lean = toolModulesForRuntime(modules(), 'opencode')
+    const handlers = mergeToolHandlers(lean, ctx)
+    const dispatch = handlers[DISPATCH_TOOL]!
+
+    expect(await dispatch({ tool: 'probe' })).toMatchObject({
+      structuredContent: probe.definitions[0] as object,
+    })
+    expect(await dispatch({ tool: 'probe', arguments: { word: 'pong' } })).toMatchObject({
+      structuredContent: { echoed: 'pong' },
+    })
+    expect(await dispatch({ tool: 'no_such_tool' })).toMatchObject({ isError: true })
+    expect(typeof handlers.request_user_decision).toBe('function')
+    expect(typeof handlers.todos).toBe('function')
+  })
+})
