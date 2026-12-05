@@ -125,9 +125,17 @@ async function boundedSnapshot(key: string): Promise<string[] | 'too_large' | nu
   }
 }
 
-/** A local queue's size, counted as Redis would store it. */
-const localBytes = (messages: PendingUserMessage[]) =>
-  messages.reduce((total, message) => total + Buffer.byteLength(JSON.stringify(message)), 0)
+/** Whether a local queue is within the byte budget, counted as Redis would store it. */
+function localWithinBytes(messages: PendingUserMessage[]) {
+  let total = 0
+
+  for (const message of messages) {
+    total += Buffer.byteLength(JSON.stringify(message))
+    if (total > REORDER_MAX_BYTES) return false
+  }
+
+  return true
+}
 
 /**
  * Rewrites a session's queue in one step. On Redis the list is checked against
@@ -145,8 +153,7 @@ async function rewriteQueue<R>(
   if (!config.redis.enabled) {
     const local = localQueues.get(key) ?? []
 
-    if (local.length > REORDER_MAX_ITEMS || localBytes(local) > REORDER_MAX_BYTES)
-      return 'too_large'
+    if (local.length > REORDER_MAX_ITEMS || !localWithinBytes(local)) return 'too_large'
     const outcome = rewrite(local.map((message) => ({ raw: '', message })))
 
     if ('entries' in outcome)
@@ -173,12 +180,14 @@ async function rewriteQueue<R>(
         `
           local count = tonumber(ARGV[1])
           if redis.call('LLEN', KEYS[1]) ~= count then return 0 end
+          local bytes = redis.call('MEMORY', 'USAGE', KEYS[1], 'SAMPLES', '0')
+          if bytes and bytes > tonumber(ARGV[#ARGV]) then return -1 end
           local current = redis.call('LRANGE', KEYS[1], 0, -1)
           for i = 1, count do
             if redis.sha1hex(current[i]) ~= ARGV[i + 1] then return 0 end
           end
           local next = {}
-          for i = count + 2, #ARGV do
+          for i = count + 2, #ARGV - 1 do
             local entry = current[tonumber(ARGV[i])]
             if not entry then return 0 end
             next[#next + 1] = entry
@@ -192,10 +201,12 @@ async function rewriteQueue<R>(
         String(raw.length),
         ...raw.map(sha1),
         ...order,
+        String(REORDER_MAX_BYTES),
       ),
     )
 
     if (written === 1) return { result: outcome.result }
+    if (written === -1) return 'too_large'
     if (written === null) {
       const after = await boundedSnapshot(key)
       const expected = outcome.entries.map((entry) => entry.raw)
