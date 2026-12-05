@@ -94,8 +94,9 @@ function setup(settings = on, withInbox = true) {
       calls.push('wipe')
     },
   }
+  const numbers = memoryNumberStore()
   const app = createMexericaWhatsappRoutes(settings, {
-    numbers: memoryNumberStore(),
+    numbers,
     link: () => ({ connected: () => false }) as unknown as WhatsappLink,
     ownBot: async (userId, teamId, botId) => userId === owner && teamId === team && botId === bot,
     ...(withInbox ? { inbox } : {}),
@@ -114,7 +115,7 @@ function setup(settings = on, withInbox = true) {
     return { status: response.status, body: text ? JSON.parse(text) : null }
   }
 
-  return { call, calls }
+  return { call, calls, numbers }
 }
 
 describe('WhatsApp inbox routes', () => {
@@ -152,7 +153,9 @@ describe('WhatsApp inbox routes', () => {
   })
 
   test('marks, reads and deletes a conversation, and deletes the whole inbox', async () => {
-    const { call, calls } = setup()
+    const { call, calls, numbers } = setup()
+
+    await numbers.ensure({ botId: bot, teamId: team, ownerId: owner })
 
     expect(
       (await call('PATCH', `${base}/contacts/${contactId}`, 'owner', { marked: true })).body.marked,
@@ -180,6 +183,8 @@ describe('WhatsApp inbox routes', () => {
       'forget',
       'wipe',
     ])
+    // Marking, deleting a conversation and deleting the inbox each change who the bot may answer.
+    expect((await numbers.get(bot))?.policyRev).toBe(3)
   })
 
   test('off, or a server without the inbox, answers like an older server', async () => {

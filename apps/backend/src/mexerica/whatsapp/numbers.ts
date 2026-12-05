@@ -34,6 +34,8 @@ export type WhatsappNumber = {
   generation: number
   /** A generation turned off here without the bridge: its socket is stopped on the next link. */
   pendingStop?: number | null
+  /** Rises with every change of where and how the bot may reply: choices and marked contacts. */
+  policyRev?: number
   updatedAt: Date
 }
 
@@ -59,7 +61,7 @@ export type NumberStore = {
   ): Promise<WhatsappNumber | null>
   /**
    * Sets only the named choices, each on its own path, so two people changing different ones at
-   * once never write back each other's old value.
+   * once never write back each other's old value; with none, only raises `policyRev`.
    */
   setChoices(
     botId: string,
@@ -170,7 +172,7 @@ export function mongoNumberStore(): NumberStore {
     async setChoices(botId, choices) {
       const doc = await whatsappNumberCollection().findOneAndUpdate(
         { _id: botId, ...ACTIVE },
-        { $set: { ...choicePaths(choices), updatedAt: new Date() } },
+        { $set: { ...choicePaths(choices), updatedAt: new Date() }, $inc: { policyRev: 1 } },
         { returnDocument: 'after' },
       )
 
@@ -254,6 +256,7 @@ export function memoryNumberStore(): NumberStore & { rows: Map<string, WhatsappN
         settings: { ...existing.settings, ...settings },
         ...(replyLimits ? { replyLimits: { ...existing.replyLimits, ...replyLimits } } : {}),
         ...(retentionDays ? { retentionDays } : {}),
+        policyRev: (existing.policyRev ?? 0) + 1,
         updatedAt: new Date(),
       })
 

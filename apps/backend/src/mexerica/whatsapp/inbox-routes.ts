@@ -35,7 +35,11 @@ const missing = () => new AppError(404, 'not_found', 'Conversation not found')
  */
 export function addInboxRoutes(
   app: Hono<{ Variables: AuthVariables }>,
-  deps: { inbox?: InboxRoutesStore; owned: Owned },
+  deps: {
+    inbox?: InboxRoutesStore
+    owned: Owned
+    policyChanged?: (botId: string) => Promise<unknown>
+  },
 ): void {
   const inbox = () => {
     if (!deps.inbox) throw new AppError(404, 'not_found', 'Not found')
@@ -62,9 +66,12 @@ export function addInboxRoutes(
 
   app.patch(`${base}/contacts/:contactId`, zv('json', contactPatch), async (c) => {
     const { botId } = await deps.owned(c)
-    const contact = await inbox().update(botId, c.req.param('contactId'), c.req.valid('json'))
+    const body = c.req.valid('json')
+    const contact = await inbox().update(botId, c.req.param('contactId'), body)
 
     if (!contact) throw missing()
+    // A reply about to leave reads this again last: unmarking stops it.
+    if (body.marked !== undefined) await deps.policyChanged?.(botId)
 
     return c.json(contact)
   })
@@ -74,6 +81,7 @@ export function addInboxRoutes(
     const { botId } = await deps.owned(c)
 
     if (!(await inbox().forget(botId, c.req.param('contactId')))) throw missing()
+    await deps.policyChanged?.(botId)
 
     return c.json({ deleted: true })
   })
@@ -82,6 +90,7 @@ export function addInboxRoutes(
     const { botId } = await deps.owned(c)
 
     await inbox().wipe(botId)
+    await deps.policyChanged?.(botId)
 
     return c.json({ deleted: true })
   })

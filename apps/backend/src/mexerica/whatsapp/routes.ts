@@ -255,7 +255,11 @@ export function createMexericaWhatsappRoutes(
 
     return answer(unlinked ? 'unlinked' : 'stopped')
   })
-  addInboxRoutes(app, { inbox: deps.inbox, owned })
+  addInboxRoutes(app, {
+    inbox: deps.inbox,
+    owned,
+    policyChanged: (botId) => deps.numbers.setChoices(botId, {}),
+  })
 
   return app
 }

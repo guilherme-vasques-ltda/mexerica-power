@@ -34,7 +34,10 @@ describe.skipIf(!mongoEnabled)('WhatsApp numbers with MongoDB', () => {
       settings: { sendMode: 'ask', power: 'reply-direct' },
       replyLimits: { perMinute: 5, delaySeconds: 0 },
       retentionDays: 7,
+      policyRev: 4,
     })
+    await numbers.setChoices(id, {})
+    expect((await numbers.get(id))?.policyRev).toBe(5)
   })
 
   test('created once, updated in place, listed while live, removed by generation and restored after it', async () => {

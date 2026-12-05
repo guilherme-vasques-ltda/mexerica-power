@@ -193,6 +193,29 @@ describe('the bot’s WhatsApp tools', () => {
     }
   })
 
+  test('a switch to "ask first" or an unmarking just before the bridge call sends nothing', async () => {
+    for (const change of ['ask', 'unmark'] as const) {
+      let settings: WhatsappNumber['settings'] = { power: 'reply-direct', sendMode: 'auto' }
+      let policyRev = 3
+      let targetReads = 0
+      const run = setup()
+
+      run.deps.numbers = { get: async () => number({ settings, policyRev }) }
+      // The owner's change lands after the last read of the chat, before the bridge is called.
+      run.deps.target = async () => {
+        targetReads++
+        if (targetReads === 2) {
+          if (change === 'ask') settings = { power: 'reply-direct', sendMode: 'ask' }
+          policyRev++
+        }
+
+        return chat
+      }
+      expect((await run.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
+      expect(run.sent).toEqual([])
+    }
+  })
+
   test('a reply goes to the chat of this generation, quoting what it answers', async () => {
     const quote = { id: 'WA1', fromMe: false }
     const { call, sent } = setup({ target: { ...chat, quote } })

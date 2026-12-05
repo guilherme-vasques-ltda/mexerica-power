@@ -163,15 +163,23 @@ async function reply(deps: BotToolDeps, ctx: PreviewToolContext, input: ReplyInp
       }
     }
 
-    // The owner may have switched to "ask first" or unmarked the chat while the pace was taken.
+    // Read last, after every wait: the number and its choices, the chat, then the number again.
+    // A change of choices or of a marked contact between the two reads stops the reply.
     const last = await allowedReply(deps, ctx, input)
+    const now = await deps.numbers.get(number.botId)
 
     if (
       last.number.generation !== number.generation ||
       last.number.state !== 'connected' ||
-      last.target.chat !== target.chat
+      last.target.chat !== target.chat ||
+      now?.generation !== number.generation ||
+      now.state !== 'connected' ||
+      (now.policyRev ?? 0) !== (last.number.policyRev ?? 0)
     )
-      return { status: 'unavailable', note: 'The WhatsApp number changed; nothing was sent.' }
+      return {
+        status: 'unavailable',
+        note: 'The owner changed this WhatsApp meanwhile; nothing was sent. Check again before replying.',
+      }
 
     return send(deps, last.number, last.target, input.text)
   }
