@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_title">음성을 텍스트로</string>
+    <string name="mexerica_voice_stt_server">기본 받아쓰기</string>
+    <string name="mexerica_voice_stt_help">메시지 입력란의 마이크에서 사용됩니다. 제공업체 요금은 내 키로 청구되며, 녹음은 이 서버를 거쳐 전달되고 서버에는 아무것도 저장되지 않습니다.</string>
+    <string name="mexerica_voice_stt_needs_key">마이크를 사용하려면 계정 &gt; 음성에서 음성 키를 추가하세요.</string>
+    <string name="mexerica_voice_stt_key_broken">음성 키가 더 이상 작동하지 않습니다. 계정 &gt; 음성에서 확인하세요.</string>
+    <string name="mexerica_voice_stt_key_lost">선택한 음성 키가 작동하지 않습니다. 계정 &gt; 음성에서 바꾸세요.</string>
+    <string name="mexerica_voice_stt_limited">음성을 텍스트로 바꾸는 요청이 너무 많습니다. 나중에 다시 시도하세요.</string>
+    <string name="mexerica_voice_stt_audio_invalid">이 녹음 형식은 지원되지 않습니다.</string>
+    <string name="mexerica_voice_stt_too_large">녹음이 너무 길어 텍스트로 바꿀 수 없습니다.</string>
+    <string name="mexerica_voice_stt_refused">이 키는 제공업체에서 음성을 텍스트로 바꿀 수 없습니다. 계정 &gt; 음성에서 다른 키를 선택하세요.</string>
+    <string name="mexerica_voice_stt_dictation_note">받아쓰기가 계정 &gt; 음성의 음성 키를 사용할 때는 녹음이 이 서버를 거쳐 그 키의 제공업체로 전달되며, 서버에는 아무것도 저장되지 않습니다.</string>
+</resources>

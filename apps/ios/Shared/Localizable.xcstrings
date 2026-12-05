@@ -4406,6 +4406,64 @@
         }
       }
     },
+    "Add a voice key in Account > Voice to use the microphone." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade una clave de voz en Cuenta > Voz para usar el micrófono."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajoutez une clé vocale dans Compte > Voix pour utiliser le micro."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tambahkan kunci suara di Akun > Suara untuk memakai mikrofon."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "マイクを使うには、アカウント > 音声 で音声キーを追加してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "마이크를 사용하려면 계정 > 음성에서 음성 키를 추가하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coloque uma chave de voz em Conta > Voz para usar o microfone."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เพิ่มคีย์เสียงใน บัญชี > เสียง เพื่อใช้ไมโครโฟน"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请在“账号 > 语音”中添加语音密钥以使用麦克风。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請在「帳號 > 語音」中加入語音金鑰以使用麥克風。"
+          }
+        }
+      }
+    },
     "AI data sharing is off. Close Account to read the notice." : {
       "localizations" : {
         "es" : {
@@ -52050,6 +52108,64 @@
         }
       }
     },
+    "Standard dictation" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictado estándar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dictée standard"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikte standar"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標準の音声入力"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본 받아쓰기"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ditado padrão"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "การพิมพ์ด้วยเสียงมาตรฐาน"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "标准听写"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "標準聽寫"
+          }
+        }
+      }
+    },
     "Start chatting" : {
       "localizations" : {
         "es" : {
@@ -53964,60 +54080,60 @@
         }
       }
     },
-    "Talk with your Bots and hear their replies. Audio goes straight from this device to the voice provider and is never stored by Mexerica; only the text joins the conversation." : {
+    "Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Habla con tus Bots y escucha sus respuestas. El audio va directo de este dispositivo al proveedor de voz y Mexerica nunca lo guarda; solo el texto entra en la conversación."
+            "value" : "Habla con tus Bots y escucha sus respuestas. En una llamada, el audio va directo de este dispositivo al proveedor de voz; el dictado y la lectura en voz alta con tu clave pasan por este servidor, que no guarda nada. Mexerica nunca guarda el audio; solo el texto entra en la conversación."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parlez avec vos Bots et écoutez leurs réponses. L’audio va directement de cet appareil au fournisseur de voix et n’est jamais stocké par Mexerica ; seul le texte rejoint la conversation."
+            "value" : "Parlez avec vos Bots et écoutez leurs réponses. En appel, l’audio va directement de cet appareil au fournisseur de voix ; la dictée et la lecture à voix haute avec votre clé passent par ce serveur, qui ne garde rien. Mexerica ne stocke jamais l’audio ; seul le texte rejoint la conversation."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bicaralah dengan Bot Anda dan dengarkan balasannya. Audio dikirim langsung dari perangkat ini ke penyedia suara dan tidak pernah disimpan oleh Mexerica; hanya teksnya yang masuk ke percakapan."
+            "value" : "Bicara dengan Bot Anda dan dengarkan balasannya. Dalam panggilan, audio langsung dari perangkat ini ke penyedia suara; dikte dan bacakan dengan kunci Anda melewati server ini, yang tidak menyimpan apa pun. Mexerica tidak pernah menyimpan audio; hanya teks yang masuk ke percakapan."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot と話して返信を聞けます。音声はこのデバイスから音声プロバイダーへ直接送られ、Mexerica には保存されません。会話に残るのはテキストだけです。"
+            "value" : "Bot と話して返信を聞けます。通話では音声はこのデバイスから音声プロバイダーへ直接送られます。あなたのキーを使う音声入力と読み上げはこのサーバーを経由しますが、サーバーは何も保存しません。Mexerica は音声を保存しません。会話に加わるのはテキストだけです。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot과 대화하고 답변을 들어 보세요. 오디오는 이 기기에서 음성 제공업체로 바로 전송되며 Mexerica에 저장되지 않습니다. 대화에는 텍스트만 남습니다."
+            "value" : "Bot과 대화하고 답변을 들어 보세요. 통화에서는 오디오가 이 기기에서 음성 제공업체로 바로 전송됩니다. 내 키를 사용하는 받아쓰기와 소리 내어 읽기는 이 서버를 거치며, 서버는 아무것도 저장하지 않습니다. Mexerica는 오디오를 저장하지 않으며 텍스트만 대화에 추가됩니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Converse com seus Bots e ouça as respostas. O áudio vai direto deste aparelho para o provedor de voz e nunca é guardado pelo Mexerica; só o texto entra na conversa."
+            "value" : "Converse com seus Bots e ouça as respostas. Na chamada, o áudio vai direto deste aparelho para o provedor de voz; o ditado e a leitura em voz alta com a sua chave passam por este servidor, que não guarda nada. O Mexerica nunca guarda o áudio; só o texto entra na conversa."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คุยกับ Bot ของคุณและฟังคำตอบ เสียงส่งตรงจากอุปกรณ์นี้ไปยังผู้ให้บริการเสียงและ Mexerica ไม่เก็บไว้ มีเพียงข้อความที่เข้าสู่การสนทนา"
+            "value" : "คุยกับ Bot ของคุณและฟังคำตอบ ในการโทร เสียงจะส่งจากอุปกรณ์นี้ไปยังผู้ให้บริการเสียงโดยตรง ส่วนการพิมพ์ด้วยเสียงและการอ่านออกเสียงด้วยคีย์ของคุณจะผ่านเซิร์ฟเวอร์นี้ ซึ่งไม่เก็บสิ่งใดไว้ Mexerica ไม่เก็บเสียงเลย มีเพียงข้อความที่เข้าร่วมการสนทนา"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "与你的 Bot 对话并收听回复。音频直接从此设备发送到语音服务商，Mexerica 不会保存；只有文字会进入对话。"
+            "value" : "与你的 Bot 交谈并收听回复。通话时，音频直接从此设备发送到语音提供商；使用你的密钥进行的听写和朗读会经过此服务器，服务器不保留任何内容。Mexerica 从不存储音频，只有文字会加入对话。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "與你的 Bot 對話並聆聽回覆。音訊直接從此裝置傳送到語音服務商，Mexerica 不會保存；只有文字會進入對話。"
+            "value" : "與你的 Bot 交談並聆聽回覆。通話時，音訊直接從此裝置傳送到語音供應商；使用你的金鑰進行的聽寫和朗讀會經過此伺服器，伺服器不會保留任何內容。Mexerica 從不儲存音訊，只有文字會加入對話。"
           }
         }
       }
@@ -56081,6 +56197,64 @@
         }
       }
     },
+    "The recording is too long to transcribe." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La grabación es demasiado larga para transcribirla."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L’enregistrement est trop long pour être transcrit."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rekaman terlalu panjang untuk ditranskripsi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "録音が長すぎて文字起こしできません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "녹음이 너무 길어 텍스트로 바꿀 수 없습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A gravação é longa demais para transcrever."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไฟล์บันทึกเสียงยาวเกินกว่าจะถอดความได้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "录音太长，无法转写。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "錄音太長，無法轉寫。"
+          }
+        }
+      }
+    },
     "The runtime didn't respond; the turn was stopped here." : {
       "localizations" : {
         "es" : {
@@ -56715,6 +56889,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這些值會寫入任務執行環境中的檔案，並填入 %@，填入過程不經過此任務。"
+          }
+        }
+      }
+    },
+    "The voice key you chose is not working. Change it in Account > Voice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clave de voz que elegiste no funciona. Cámbiala en Cuenta > Voz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La clé vocale choisie ne fonctionne pas. Changez-la dans Compte > Voix."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunci suara yang Anda pilih tidak berfungsi. Ganti di Akun > Suara."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "選んだ音声キーが使えません。アカウント > 音声 で変更してください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "선택한 음성 키가 작동하지 않습니다. 계정 > 음성에서 바꾸세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A chave de voz escolhida não está funcionando. Troque em Conta > Voz."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คีย์เสียงที่คุณเลือกใช้งานไม่ได้ เปลี่ยนได้ใน บัญชี > เสียง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你选择的语音密钥无法使用。请在“账号 > 语音”中更换。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "你選擇的語音金鑰無法使用。請在「帳號 > 語音」中更換。"
           }
         }
       }
@@ -57763,6 +57995,64 @@
         }
       }
     },
+    "This key cannot turn voice into text at its provider. Pick another in Account > Voice." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta clave no puede convertir voz en texto en su proveedor. Elige otra en Cuenta > Voz."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cette clé ne peut pas transcrire la voix chez son fournisseur. Choisissez-en une autre dans Compte > Voix."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Kunci ini tidak bisa mengubah suara menjadi teks di penyedianya. Pilih yang lain di Akun > Suara."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このキーはプロバイダーで音声をテキストにできません。アカウント > 音声 で別のキーを選んでください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 키는 제공업체에서 음성을 텍스트로 바꿀 수 없습니다. 계정 > 음성에서 다른 키를 선택하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta chave não pode transformar voz em texto no provedor dela. Escolha outra em Conta > Voz."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "คีย์นี้แปลงเสียงเป็นข้อความกับผู้ให้บริการไม่ได้ เลือกคีย์อื่นใน บัญชี > เสียง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此密钥无法在其服务商处将语音转为文字。请在“账号 > 语音”中选择其他密钥。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "此金鑰無法在其服務商處將語音轉為文字。請在「帳號 > 語音」中選擇其他金鑰。"
+          }
+        }
+      }
+    },
     "This message has too many reactions." : {
       "localizations" : {
         "es" : {
@@ -58107,6 +58397,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "這個計畫仍在擬定中，步驟、成本與風險會在可核准之前補上。"
+          }
+        }
+      }
+    },
+    "This recording format is not supported." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este formato de grabación no es compatible."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce format d’enregistrement n’est pas pris en charge."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Format rekaman ini tidak didukung."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この録音形式には対応していません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 녹음 형식은 지원되지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este formato de gravação não é aceito."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่รองรับรูปแบบไฟล์บันทึกเสียงนี้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支持此录音格式。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不支援此錄音格式。"
           }
         }
       }
@@ -59359,6 +59707,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "金鑰檢查次數過多，請稍後再試。"
+          }
+        }
+      }
+    },
+    "Too many voice-to-text requests. Try again later." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demasiadas solicitudes de voz a texto. Inténtalo más tarde."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trop de demandes de voix en texte. Réessayez plus tard."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Terlalu banyak permintaan suara ke teks. Coba lagi nanti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声をテキストにする要求が多すぎます。しばらくしてからもう一度お試しください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성을 텍스트로 바꾸는 요청이 너무 많습니다. 나중에 다시 시도하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pedidos demais de voz para texto. Tente de novo mais tarde."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "มีคำขอแปลงเสียงเป็นข้อความมากเกินไป ลองอีกครั้งภายหลัง"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音转文字请求过多。请稍后再试。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音轉文字請求過多。請稍後再試。"
           }
         }
       }
@@ -63018,6 +63424,64 @@
         }
       }
     },
+    "Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo usa el micrófono del cuadro de mensaje. Un proveedor se cobra a tu clave y recibe la grabación a través de este servidor, que no guarda nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utilisé par le micro de la zone de message. Un fournisseur est facturé sur votre clé et reçoit l’enregistrement via ce serveur, qui ne conserve rien."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dipakai oleh mikrofon di kotak pesan. Penyedia ditagihkan ke kunci Anda dan menerima rekaman melalui server ini, yang tidak menyimpan apa pun."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "メッセージ欄のマイクで使われます。プロバイダーの料金はあなたのキーに請求され、録音はこのサーバー経由で届きます。サーバーには何も保存されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "메시지 입력란의 마이크에서 사용됩니다. 제공업체 요금은 내 키로 청구되며, 녹음은 이 서버를 거쳐 전달되고 서버에는 아무것도 저장되지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Usado pelo microfone da caixa de mensagem. Um provedor é cobrado na sua chave e recebe a gravação por este servidor, que não guarda nada."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ใช้กับไมโครโฟนในช่องข้อความ ผู้ให้บริการจะเรียกเก็บเงินกับคีย์ของคุณ และรับไฟล์บันทึกเสียงผ่านเซิร์ฟเวอร์นี้ ซึ่งไม่เก็บอะไรไว้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由消息框中的麦克风使用。服务商费用计入你的密钥，录音经由此服务器转交，服务器不保留任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "由訊息框中的麥克風使用。服務商費用計入你的金鑰，錄音經由此伺服器轉交，伺服器不保留任何內容。"
+          }
+        }
+      }
+    },
     "User" : {
       "localizations" : {
         "es" : {
@@ -63850,6 +64314,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "語音需要使用 HTTPS 的伺服器。此伺服器使用未加密的 HTTP,因此這裡關閉了語音,以保護你的金鑰和訊息。"
+          }
+        }
+      }
+    },
+    "Voice to text" : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voz a texto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voix en texte"
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suara ke teks"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声をテキストに"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성을 텍스트로"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voz para texto"
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสียงเป็นข้อความ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音转文字"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音轉文字"
           }
         }
       }
@@ -65439,6 +65961,64 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "收到 Webhook 時"
+          }
+        }
+      }
+    },
+    "When dictation uses a voice key from Account > Voice, recordings go to that key's provider, through this server, which keeps nothing." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cuando el dictado usa una clave de voz de Cuenta > Voz, las grabaciones van al proveedor de esa clave, a través de este servidor, que no guarda nada."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quand la dictée utilise une clé vocale de Compte > Voix, les enregistrements vont au fournisseur de cette clé, via ce serveur, qui ne conserve rien."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Saat dikte memakai kunci suara dari Akun > Suara, rekaman dikirim ke penyedia kunci itu melalui server ini, yang tidak menyimpan apa pun."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声入力が アカウント > 音声 の音声キーを使うときは、録音はこのサーバー経由でそのキーのプロバイダーに送られます。サーバーには何も保存されません。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "받아쓰기가 계정 > 음성의 음성 키를 사용할 때는 녹음이 이 서버를 거쳐 그 키의 제공업체로 전달되며, 서버에는 아무것도 저장되지 않습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quando o ditado usa uma chave de voz de Conta > Voz, as gravações vão para o provedor dessa chave, por este servidor, que não guarda nada."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เมื่อการพิมพ์ด้วยเสียงใช้คีย์เสียงจาก บัญชี > เสียง ไฟล์บันทึกเสียงจะส่งไปยังผู้ให้บริการของคีย์นั้นผ่านเซิร์ฟเวอร์นี้ ซึ่งไม่เก็บอะไรไว้"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "当听写使用“账号 > 语音”中的语音密钥时，录音会经由此服务器发送给该密钥的服务商，服务器不保留任何内容。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "當聽寫使用「帳號 > 語音」中的語音金鑰時，錄音會經由此伺服器傳送給該金鑰的服務商，伺服器不保留任何內容。"
           }
         }
       }

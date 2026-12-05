@@ -66,6 +66,29 @@ export type MexericaWindowApi = {
     provider: VoiceProvider,
     text: string,
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
+  /** Refused when `account` is no longer the signed-in one: a take never goes out under another. */
+  mexericaTranscribe(
+    account: string,
+    provider: VoiceProvider,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ): Promise<{ text: string; language: string | null }>
+  /** The server's own dictation, under `account` only, with the AI sharing notice and no redirect. */
+  mexericaTranscribeOnServer(
+    account: string,
+    teamId: string,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ): Promise<{ text: string; language: string | null }>
+  /** Nuphos' own dictation request on plain HTTP, refused when `account` is no longer signed in. */
+  mexericaTranscribeAsNuphos(
+    account: string,
+    teamId: string,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ): Promise<{ text: string; language: string | null }>
+  /** `<user>@<server>` of the signed-in account, which a take is sent under. */
+  mexericaDictationAccount(): Promise<{ account: string; safe: boolean } | null>
   mexericaStopSpeaking(requestId: string): Promise<void>
   mexericaReadingStarted(): Promise<void>
   onMexericaStopReading(cb: () => void): () => void

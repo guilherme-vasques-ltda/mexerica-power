@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_stt_title">Voice to text</string>
+    <string name="mexerica_voice_stt_server">Standard dictation</string>
+    <string name="mexerica_voice_stt_help">Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.</string>
+    <string name="mexerica_voice_stt_needs_key">Add a voice key in Account &gt; Voice to use the microphone.</string>
+    <string name="mexerica_voice_stt_key_broken">Your voice key stopped working. Check it in Account &gt; Voice.</string>
+    <string name="mexerica_voice_stt_key_lost">The voice key you chose is not working. Change it in Account &gt; Voice.</string>
+    <string name="mexerica_voice_stt_limited">Too many voice-to-text requests. Try again later.</string>
+    <string name="mexerica_voice_stt_audio_invalid">This recording format is not supported.</string>
+    <string name="mexerica_voice_stt_too_large">The recording is too long to transcribe.</string>
+    <string name="mexerica_voice_stt_refused">This key cannot turn voice into text at its provider. Pick another in Account &gt; Voice.</string>
+    <string name="mexerica_voice_stt_dictation_note">When dictation uses a voice key from Account &gt; Voice, recordings go to that key\'s provider, through this server, which keeps nothing.</string>
+</resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_title">Voice</string>
-    <string name="mexerica_voice_privacy">Talk with your Bots and hear their replies. Audio goes straight from this device to the voice provider and is never stored by Mexerica; only the text joins the conversation.</string>
+    <string name="mexerica_voice_privacy">Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.</string>
     <string name="mexerica_voice_limits">Calls end after %1$d min, or after %2$d s of silence.</string>
 </resources>

@@ -8,6 +8,7 @@ import { parseAtlasError } from '../../api/errors'
 
 import { keysOnlyToRemove, savedKeysAfterRead } from './contract'
 import { withVoiceSettings } from './settings-nav'
+import { currentVoiceToTextAccount, pickedVoiceProvider, savedVoiceToText } from './voice-to-text'
 
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
 import type { SettingsNavGroup } from '../../views/settings/settingsNav'
@@ -64,7 +65,10 @@ export function useSavedVoiceKeys(userId: string, enabled: boolean) {
   return { ...savedKeysAfterRead(query.data ?? [], read), retry: () => void query.refetch() }
 }
 
-/** Settings with Voice listed where the server offers it, or while a saved key remains. */
+/**
+ * Settings with Voice listed where the server offers it, while a saved key remains, or while a
+ * picked provider does, so the pick can always be changed.
+ */
 export function useVoiceSettingsNav(groups: SettingsNavGroup[], userId: string) {
   const voice = useVoiceCapabilities(userId)
   const saved = useSavedVoiceKeys(userId, !voice?.keys.length)
@@ -72,7 +76,9 @@ export function useVoiceSettingsNav(groups: SettingsNavGroup[], userId: string) 
   return withVoiceSettings(
     groups,
     voice,
-    keysOnlyToRemove(voice, saved.keys).length > 0 || (!voice && saved.offline),
+    keysOnlyToRemove(voice, saved.keys).length > 0 ||
+      (!voice && saved.offline) ||
+      pickedVoiceProvider(savedVoiceToText(currentVoiceToTextAccount(userId))),
   )
 }
 
