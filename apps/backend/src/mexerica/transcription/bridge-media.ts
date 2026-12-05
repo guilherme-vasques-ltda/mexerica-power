@@ -9,6 +9,13 @@ import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
 export const MEDIA_UPLOAD_FEATURE = 'media.upload'
 /** The bridge orders media choices by revision; without it, media is never turned on. */
 export const MEDIA_REVISION_FEATURE = 'media.revision'
+/** The most the bridge downloads for one media. */
+export const BRIDGE_MAX_BYTES = 100 * 1024 * 1024
+
+/** The largest file sent: the operator's limit, never above what the bridge accepts. */
+export const fileByteLimit = (settings: { maxFileBytes: number }) =>
+  Math.min(settings.maxFileBytes, BRIDGE_MAX_BYTES)
+
 /** The bridge's own deadline is 5 minutes from download to the end of the PUT. */
 const UPLOAD_TIMEOUT_MS = 6 * 60_000
 

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { closeDb, connectDb } from '@/lib/db'
 import { inboxContacts, inboxes, inboxMessages, mongoInbox } from '@/mexerica/whatsapp/inbox'
+import { rekeyInbox } from '@/mexerica/whatsapp/inbox-life'
 import {
   findTranscriptTarget,
   openTranscript,
@@ -18,12 +19,13 @@ import {
   markSynced,
   saveBotTranscriptionSettings,
   unconfirmBot,
+  unconfirmOwnerBots,
   unsyncedBots,
 } from './bot-settings'
 import {
   checkpointJob,
   claimJob,
-  dropBotJobs,
+  endBotJobs,
   enqueueJob,
   finishJob,
   jobId,
@@ -37,7 +39,9 @@ import type { NewJob } from './jobs'
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const run = randomBytes(6).toString('hex')
 const bot = `test_${run}_t`
-const keys = sessionSealKeys(randomBytes(32).toString('hex'))
+const KEY_HEX = randomBytes(32).toString('hex')
+const NEXT_KEY = randomBytes(32).toString('hex')
+const keys = sessionSealKeys(KEY_HEX)
 const CHAT = '5511987654321@s.whatsapp.net'
 const now = new Date()
 
@@ -108,15 +112,17 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
     expect(await transcriptionJobs().countDocuments({ botId: bot })).toBe(0)
   })
 
-  test('turning one kind off drops only that kind', async () => {
-    await enqueueJob(keys, newJob(), now)
-    await enqueueJob(keys, newJob({ type: 'video' }), now)
-    await dropBotJobs(bot, ['video'])
-    expect(
-      (await transcriptionJobs().find({ botId: bot }).toArray()).map((job) => job.type),
-    ).toEqual(['audio'])
-    await dropBotJobs(bot)
-    expect(await transcriptionJobs().countDocuments({ botId: bot })).toBe(0)
+  test('turning one kind off makes only that kind due, for the worker to end it', async () => {
+    const later = new Date(now.getTime() + 60_000)
+
+    await enqueueJob(keys, newJob(), later)
+    await enqueueJob(keys, newJob({ type: 'video' }), later)
+    await endBotJobs(bot, ['video'])
+    const due = await claimJob(now, 60_000)
+
+    expect(due?.type).toBe('video')
+    expect(await claimJob(now, 60_000)).toBeNull()
+    await transcriptionJobs().deleteMany({ botId: bot })
   })
 
   test('the transcript lands sealed on the message and opens only as that message', async () => {
@@ -175,6 +181,18 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
 
     expect(kept.transcript.state).toBe('done')
 
+    // After a key rotation the transcript opens with the new key alone.
+    const rotated = sessionSealKeys(NEXT_KEY, KEY_HEX)
+
+    await rekeyInbox(rotated, bot)
+    const moved = (await inboxMessages().findOne({ botId: bot, waId })) as unknown as {
+      transcript: never
+    }
+
+    expect(
+      openTranscript(sessionSealKeys(NEXT_KEY), bot, target!.contactId, waId, moved.transcript),
+    ).toBe('texto da Maria')
+
     await inboxMessages().deleteOne({ botId: bot, waId })
     expect(
       await writeTranscript(keys, target!, { type: 'audio', seconds: 42 }, { state: 'off' }, now),
@@ -225,5 +243,8 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
     expect(await unsyncedBots()).toContain(bot)
     await markSynced(bot, 2)
     expect(await unsyncedBots()).not.toContain(bot)
+    // A key saved or removed sends every chosen bot of the owner again.
+    await unconfirmOwnerBots('owner_1')
+    expect(await unsyncedBots()).toContain(bot)
   })
 })

@@ -1,11 +1,10 @@
 // The owner's transcription choice for one bot's WhatsApp, beside its other WhatsApp settings.
-import { zValidator as zv } from '@hono/zod-validator'
-
 import { AppError } from '@/lib/errors'
+import { zv } from '@/lib/validate'
 
 import { bridgeUploadsMedia } from './bridge-media'
 import { botTranscriptionSettings, saveBotTranscriptionSettings } from './bot-settings'
-import { dropBotJobs } from './jobs'
+import { endBotJobs } from './jobs'
 import { syncBotMedia } from './media-sync'
 import { TRANSCRIPTION_MEDIA, transcriptionSettingsBody } from './settings'
 
@@ -24,7 +23,7 @@ export type TranscriptionBotRouteDeps = BotSyncDeps & {
   bridge(): Pick<BridgeClient, 'request' | 'features'> | null
   read?: (botId: string) => Promise<BotTranscriptionSettings>
   save?: typeof saveBotTranscriptionSettings
-  drop?: typeof dropBotJobs
+  drop?: typeof endBotJobs
 }
 
 /**
@@ -41,7 +40,7 @@ export function addTranscriptionBotRoutes(
   const path = '/:teamId/bots/:botId/transcription'
   const read = deps.read ?? botTranscriptionSettings
   const save = deps.save ?? saveBotTranscriptionSettings
-  const drop = deps.drop ?? dropBotJobs
+  const drop = deps.drop ?? endBotJobs
   const available = () => {
     if (!deps.settings().enabled) throw new AppError(404, 'not_found', 'Not found')
   }

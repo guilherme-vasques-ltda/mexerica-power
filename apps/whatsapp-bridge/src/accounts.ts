@@ -401,6 +401,12 @@ export class Accounts {
     if (this.uploads.size >= MAX_UPLOADS || reserved + maxBytes * 2 > UPLOAD_MEMORY_BYTES) {
       throw new ProtocolError('busy', 'too many media transfers')
     }
+    const socket = account.socket
+
+    // Checked before the media is taken, so a number that is reconnecting keeps it for a retry.
+    if (account.state !== 'open' || !socket?.downloadMedia) {
+      throw new ProtocolError('not_connected', 'account is not connected')
+    }
     const entry = this.mediaCache.take(account.id, chat, messageId)
 
     if (!entry || entry.generation !== account.generation) {
@@ -410,11 +416,6 @@ export class Accounts {
       throw new ProtocolError('media_not_allowed', 'media type is not allowed')
     }
     if (entry.media.bytes > maxBytes) throw new ProtocolError('media_too_large', 'media too large')
-    const socket = account.socket
-
-    if (account.state !== 'open' || !socket?.downloadMedia) {
-      throw new ProtocolError('not_connected', 'account is not connected')
-    }
     const upload: Upload = {
       account,
       type: entry.media.type,

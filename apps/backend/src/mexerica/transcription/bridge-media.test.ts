@@ -1,6 +1,11 @@
 import { describe, expect, test } from 'bun:test'
 
-import { allowBridgeMedia, bridgeUploadsMedia, uploadThroughBridge } from './bridge-media'
+import {
+  allowBridgeMedia,
+  bridgeUploadsMedia,
+  fileByteLimit,
+  uploadThroughBridge,
+} from './bridge-media'
 import { requestUpload } from './mamute'
 
 import type { SignedUpload } from './mamute'
@@ -67,6 +72,11 @@ describe('the bridge media calls', () => {
       uploadThroughBridge(previous, MEDIA, await providerUpload(), HOSTS),
     ).rejects.toMatchObject({ code: 'transcription_bridge_outdated' })
     expect(previous.calls).toEqual([])
+  })
+
+  test('the file limit never passes what the bridge accepts', () => {
+    expect(fileByteLimit({ maxFileBytes: 200 * 1024 * 1024 })).toBe(100 * 1024 * 1024)
+    expect(fileByteLimit({ maxFileBytes: 1024 })).toBe(1024)
   })
 
   test('an answer without a plausible size is a failed upload, not a success', async () => {

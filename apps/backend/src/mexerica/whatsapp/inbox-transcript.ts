@@ -1,7 +1,7 @@
 // The transcript of a received audio or video, kept on the message itself as optional fields that
 // an older server ignores. Written only here, by one update, sealed to the message.
-import { liveInbox } from './inbox-life'
-import { contactKey, inboxContacts, inboxMessages, messageContext, open } from './inbox-docs'
+import { liveInbox, transcriptContext } from './inbox-life'
+import { contactKey, inboxContacts, inboxMessages, open } from './inbox-docs'
 import { sealSessionValue } from './session-crypto'
 
 import type { SealedValue, SessionSealKeys } from './session-crypto'
@@ -31,8 +31,7 @@ export type TranscriptTarget = {
   marked: boolean
 }
 
-export const transcriptContext = (botId: string, contactId: ObjectId, waId: string) =>
-  `${messageContext(botId, contactId, waId)}:transcript`
+export { transcriptContext }
 
 /** The received message of this chat and id, or null when it is gone or was never stored. */
 export async function findTranscriptTarget(

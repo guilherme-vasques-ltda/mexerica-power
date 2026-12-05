@@ -1,5 +1,6 @@
 // What the transcription worker needs, and the check it runs before each step that sends
 // anything: whether the owner still wants this message sent, right now.
+import { fileByteLimit } from './bridge-media'
 import { checkpointJob, claimJob, finishJob, releaseJob } from './jobs'
 import { transcribes } from './settings'
 
@@ -90,7 +91,7 @@ export async function allowed(
   ) {
     return { ok: false, state: 'off' }
   }
-  if (job.seconds > settings.maxFileMinutes * 60 || job.bytes > settings.maxFileBytes) {
+  if (job.seconds > settings.maxFileMinutes * 60 || job.bytes > fileByteLimit(settings)) {
     return { ok: false, state: 'too_long' }
   }
   const key = await deps.ownerKey(job.ownerId)

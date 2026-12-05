@@ -224,7 +224,14 @@ export async function finishJob(job: TranscriptionJob, now: Date): Promise<boole
   return deletedCount > 0
 }
 
-/** Drops what a bot still has queued, of every kind or only of the kinds turned off. */
-export async function dropBotJobs(botId: string, types?: readonly TranscriptionMedia[]) {
-  await transcriptionJobs().deleteMany(types ? { botId, type: { $in: [...types] } } : { botId })
+/**
+ * Makes a bot's records of the kinds turned off due now, so the worker ends each one at once: its
+ * check finds the kind off, nothing more is sent, and the message reads `off` instead of staying
+ * `pending`. A record mid-step stops at its next check, before anything else leaves.
+ */
+export async function endBotJobs(botId: string, types: readonly TranscriptionMedia[]) {
+  await transcriptionJobs().updateMany(
+    { botId, type: { $in: [...types] } },
+    { $set: { nextAt: new Date(0) } },
+  )
 }

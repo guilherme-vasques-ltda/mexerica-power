@@ -268,6 +268,22 @@ describe('media upload', () => {
     expect(puts).toEqual([])
   })
 
+  test('a number that is reconnecting keeps the media for a later try', async () => {
+    const { accounts, open, receive, upload, puts } = harness()
+    const socket = await open()
+
+    accounts.media('bot_1', 1, ['audio'], 1)
+    receive(socket, 'A1', voiceNote)
+    socket.fire('connection.update', {
+      connection: 'close',
+      lastDisconnect: { error: { output: { statusCode: 428 } } },
+    })
+    await expect(upload('A1')).rejects.toMatchObject({ code: 'not_connected' })
+    await expect(upload('A1')).rejects.toMatchObject({ code: 'not_connected' })
+    expect(puts).toEqual([])
+    await accounts.stop('bot_1', 1)
+  })
+
   test('a media too large to download stops before anything is sent', async () => {
     const { accounts, open, receive, upload, puts } = harness()
     const socket = await open()

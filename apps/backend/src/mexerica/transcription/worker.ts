@@ -2,7 +2,7 @@
 // asked to transcribe, it checks again that the owner still wants this message sent. Each step is
 // saved before it starts, so one with an unknown outcome is never repeated, and only the worker
 // that still holds a record may write its result.
-import { uploadThroughBridge } from './bridge-media'
+import { fileByteLimit, uploadThroughBridge } from './bridge-media'
 import { openJob, openJobResult, sealJobResult } from './jobs'
 import { createTranscript, readTranscript, requestUpload } from './mamute'
 import { allowed } from './worker-deps'
@@ -154,7 +154,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
           generation: job.generation,
           chat: opened.chat,
           id: opened.waId,
-          maxBytes: settings.maxFileBytes,
+          maxBytes: fileByteLimit(settings),
         },
         upload,
         settings.uploadHosts,
@@ -205,7 +205,10 @@ export function startTranscriptionWorker(deps: WorkerDeps): () => void {
     }
   }
   const timer = setInterval(() => {
-    if (deps.settings().enabled) void tick()
+    const settings = deps.settings()
+
+    // Without upload hosts nothing can be sent: records wait instead of ending as off.
+    if (settings.enabled && settings.uploadHosts.length > 0) void tick()
   }, TICK_MS)
 
   timer.unref?.()
