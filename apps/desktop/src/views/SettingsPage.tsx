@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react'
 
 import { HeaderEdge } from '../components/ui/header-edge'
+import { withReactionSettings } from '../mexerica/reactions/settings-nav'
+import { useReactionCapabilities } from '../mexerica/reactions/state'
 import { useVoiceSettingsNav } from '../mexerica/voice/use-voice'
 
 import { ArchivedChatsSection } from './settings/ArchivedChatsSection'
@@ -103,7 +105,10 @@ export function SettingsPage({
   }
   const fullHeightSection = fullHeightSections[section]
   const scope = settingsScopeOf(section)
-  const navGroups = useVoiceSettingsNav(settingsNavGroups(scope), user.id)
+  const navGroups = withReactionSettings(
+    useVoiceSettingsNav(settingsNavGroups(scope), user.id),
+    useReactionCapabilities(),
+  )
 
   return (
     <div className="fixed inset-0 z-50 flex flex-col content-canvas text-main">

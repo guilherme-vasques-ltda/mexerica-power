@@ -1097,6 +1097,24 @@ files modified for them:
 - apps/backend/src/routes/route-access.json
 - apps/backend/src/test-preload.ts
 
+Emoji reactions on messages (Desktop). The reaction chips, the emoji picker,
+who reacted and their tests come from the Nuphos pull request nuphos/nuphos#5990
+at commit 83da2a6ddcf1ce8567edbd3c59aee2b4d7f9b5a3, Copyright 2026 Zeabur Inc.,
+under the Apache License, Version 2.0, taken as proposed before its release. The
+picker is frimousse (MIT License) with emoji names bundled from emojibase-data
+(MIT License). Asking the server
+before showing reactions and the Settings switch for the bot's reactions and
+emoji are in apps/desktop/src/mexerica/reactions/ and
+apps/desktop/electron/mexerica/. Inherited files modified for them:
+
+- apps/desktop/electron/main.ts
+- apps/desktop/src/components/agent/panel/messageActions.tsx
+- apps/desktop/src/components/reactions/emojiData.ts
+- apps/desktop/src/components/reactions/useReactionTarget.ts
+- apps/desktop/src/i18n/locales/ (es, fr, id, ja, ko, pt-BR, th, zh-CN, zh-TW)
+- apps/desktop/src/views/SettingsPage.tsx
+- apps/desktop/src/views/settings/SettingsSectionBody.tsx
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
