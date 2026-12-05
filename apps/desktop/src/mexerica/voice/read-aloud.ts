@@ -136,14 +136,16 @@ export async function readAloud(id: string, text: string, voice: ReadAloudVoice)
   const speakable = speakableText(text)
 
   if (!speakable) return
-  const state: { stopped: boolean; audio: HTMLAudioElement | null } = {
+  const state: { stopped: boolean; audio: HTMLAudioElement | null; request: string | null } = {
     stopped: false,
     audio: null,
+    request: null,
   }
   const playback: Playback = {
     id,
     stop: () => {
       state.stopped = true
+      if (state.request) void window.api.mexericaStopSpeaking(state.request).catch(() => undefined)
       state.audio?.pause()
       if (voice === 'device') window.speechSynthesis.cancel()
     },
@@ -175,8 +177,19 @@ export async function readAloud(id: string, text: string, voice: ReadAloudVoice)
         })
         continue
       }
-      const spoken = await window.api.mexericaSpeak(voice, chunk)
+      const request = crypto.randomUUID()
 
+      state.request = request
+      let spoken: Awaited<ReturnType<typeof window.api.mexericaSpeak>>
+
+      try {
+        spoken = await window.api.mexericaSpeak(request, voice, chunk)
+      } catch (error) {
+        if (state.stopped) return
+        throw error
+      } finally {
+        state.request = null
+      }
       if (state.stopped) return
       const url = URL.createObjectURL(
         new Blob([new Uint8Array(spoken.audio)], { type: spoken.type }),
@@ -186,8 +199,12 @@ export async function readAloud(id: string, text: string, voice: ReadAloudVoice)
       state.audio = audio
       try {
         await new Promise<void>((resolve, reject) => {
+          // Only the end moves on: a pause from outside never asks for, and pays for, the next part.
           audio.onended = () => resolve()
-          audio.onpause = () => resolve()
+          audio.onpause = () => {
+            if (!state.stopped) playback.stop()
+            resolve()
+          }
           audio.onerror = () => reject(new Error('audio playback failed'))
           void audio.play().catch(reject)
         })

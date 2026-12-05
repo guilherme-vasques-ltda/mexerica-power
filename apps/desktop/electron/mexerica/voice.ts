@@ -110,8 +110,9 @@ export const voiceKeys = {
  * The audio of `text` in the provider's voice, made with the person's own key on the server and
  * handed straight back. Nothing is kept here either; the window plays it from memory.
  */
-export async function speakWithProvider(provider: VoiceProvider, text: string) {
+export async function speakWithProvider(provider: VoiceProvider, text: string, stop?: AbortSignal) {
   const account = await signedIn()
+  const timeout = accountSignal(account, 90_000)
   const res = await fetch(`${account.api}/mexerica-voice/speech`, {
     method: 'POST',
     headers: {
@@ -123,7 +124,7 @@ export async function speakWithProvider(provider: VoiceProvider, text: string) {
     body: JSON.stringify({ provider, text }),
     // The text of the conversation goes to this server only, never to where it redirects.
     redirect: 'error',
-    signal: accountSignal(account, 90_000),
+    signal: stop ? AbortSignal.any([timeout, stop]) : timeout,
   })
 
   stillCurrent(account)
@@ -143,6 +144,20 @@ export async function speakWithProvider(provider: VoiceProvider, text: string) {
   }
 }
 
+/** Readings still waiting for audio, so Stop reaches the request and the server stops asking the provider. */
+const speaking = new Map<string, AbortController>()
+
+async function speakFor(requestId: string, provider: VoiceProvider, text: string) {
+  const stop = new AbortController()
+
+  speaking.set(requestId, stop)
+  try {
+    return await speakWithProvider(provider, text, stop.signal)
+  } finally {
+    speaking.delete(requestId)
+  }
+}
+
 /** The calls the Desktop window makes for voice; registered with the app's other channels. */
 export const voiceChannels = {
   'mexerica:voiceCapabilities': () => readVoiceCapabilities(),
@@ -151,6 +166,9 @@ export const voiceChannels = {
     voiceKeys.save(provider, key),
   'mexerica:testVoiceKey': (_e: unknown, provider: VoiceProvider) => voiceKeys.test(provider),
   'mexerica:removeVoiceKey': (_e: unknown, provider: VoiceProvider) => voiceKeys.remove(provider),
-  'mexerica:speak': (_e: unknown, provider: VoiceProvider, text: string) =>
-    speakWithProvider(provider, text),
+  'mexerica:speak': (_e: unknown, requestId: string, provider: VoiceProvider, text: string) =>
+    speakFor(requestId, provider, text),
+  'mexerica:stopSpeaking': (_e: unknown, requestId: string) => {
+    speaking.get(requestId)?.abort()
+  },
 }

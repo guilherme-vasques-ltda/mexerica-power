@@ -1,7 +1,14 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { localVoice, readAloudVoice, speakableText, speechChunks } from './read-aloud.ts'
+import {
+  localVoice,
+  readAloud,
+  readAloudVoice,
+  speakableText,
+  speechChunks,
+  stopReading,
+} from './read-aloud.ts'
 
 import type { VoiceCapabilities, VoiceKey } from './contract.ts'
 
@@ -69,4 +76,87 @@ test('a part never ends inside a character made of two UTF-16 units', () => {
 
   assert.ok(parts.every((part) => part.isWellFormed()))
   assert.equal(parts.join(''), `${'a'.repeat(9)}😀`)
+})
+
+let lastAudio: FakeAudio | null = null
+
+class FakeAudio {
+  onended: (() => void) | null = null
+  onpause: (() => void) | null = null
+  onerror: (() => void) | null = null
+  paused = false
+
+  constructor() {
+    // eslint-disable-next-line @typescript-eslint/no-this-alias -- the test pauses the audio the reader made
+    lastAudio = this
+  }
+
+  play() {
+    return Promise.resolve()
+  }
+
+  pause() {
+    if (this.paused) return
+    this.paused = true
+    this.onpause?.()
+  }
+}
+
+function fakeWindow() {
+  const asked: string[] = []
+  const stopped: string[] = []
+  const pending: { resolve: (value: unknown) => void; reject: (error: Error) => void }[] = []
+  const audio = { type: 'audio/mpeg', audio: new Uint8Array(1) }
+
+  Object.assign(globalThis, {
+    Audio: FakeAudio,
+    window: {
+      api: {
+        mexericaSpeak: (request: string) => {
+          asked.push(request)
+
+          return new Promise((resolve, reject) => pending.push({ resolve, reject }))
+        },
+        mexericaStopSpeaking: (request: string) => {
+          stopped.push(request)
+          pending.at(-1)?.reject(new Error('aborted'))
+
+          return Promise.resolve()
+        },
+      },
+    },
+  })
+  URL.createObjectURL = () => 'blob:voice'
+  URL.revokeObjectURL = () => undefined
+
+  return { asked, stopped, answer: () => pending.at(-1)?.resolve(audio) }
+}
+
+const tick = () => new Promise((resolve) => setTimeout(resolve, 0))
+const long = Array.from(
+  { length: 40 },
+  () => 'This sentence is about one hundred characters long, more or less, give or take.',
+).join(' ')
+
+test('a pause from outside ends the reading and never asks for the next part', async () => {
+  const fake = fakeWindow()
+  const reading = readAloud('reply', long, 'openai')
+
+  await tick()
+  fake.answer()
+  await tick()
+  lastAudio?.pause()
+  await reading
+  assert.equal(fake.asked.length, 1)
+})
+
+test('stop while the audio is being made cancels that request', async () => {
+  const fake = fakeWindow()
+  const reading = readAloud('reply', long, 'openai')
+
+  await tick()
+  stopReading()
+  await reading
+  assert.deepEqual(fake.stopped, fake.asked)
+  assert.equal(fake.asked.length, 1)
 })

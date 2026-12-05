@@ -3,15 +3,21 @@ package ai.nuphos.android.mexerica.voice
 import ai.nuphos.android.data.BackendOrigin
 import ai.nuphos.android.data.Http
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.IOException
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /** The voice routes of a Mexerica server. Kept apart from the app's other clients. */
 class VoiceApi(private val token: String, private val client: OkHttpClient = Http.client, private val origin: String = BackendOrigin.forToken(token)) {
@@ -40,7 +46,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
     suspend fun removeKey(provider: String) { send("DELETE", "keys/$provider") }
 
     /** The audio of [text] in the provider's voice, made with the person's own key. Kept in memory only. */
-    suspend fun speech(provider: String, text: String): ByteArray = withContext(Dispatchers.IO) {
+    suspend fun speech(provider: String, text: String): ByteArray {
         val json = buildJsonObject { put("provider", provider); put("text", text) }.toString().toByteArray()
         // Sent once: a retry by the HTTP client would ask the provider again and bill the person twice.
         val body = object : okhttp3.RequestBody() {
@@ -55,9 +61,23 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             .header("Authorization", "Bearer $token")
             .header("x-atlas-client", Http.clientHeader())
             .build()
-        speechClient().newCall(request).execute().use { response ->
-            if (!response.isSuccessful) throw Refused(refusal(response.body.string()))
-            response.body.bytes()
+        val call = speechClient().newCall(request)
+        // Stop cancels the request itself, so the server stops asking the provider.
+        return suspendCancellableCoroutine { reading ->
+            reading.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) = reading.resumeWithException(e)
+
+                override fun onResponse(call: Call, response: Response) {
+                    val audio = runCatching {
+                        response.use {
+                            if (!it.isSuccessful) throw Refused(refusal(it.body.string()))
+                            it.body.bytes()
+                        }
+                    }
+                    audio.onSuccess { reading.resume(it) }.onFailure { reading.resumeWithException(it) }
+                }
+            })
         }
     }
 

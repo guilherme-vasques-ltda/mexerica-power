@@ -31,7 +31,9 @@ export type MexericaWindowApi = {
   mexericaTestVoiceKey(provider: VoiceProvider): Promise<VoiceKey>
   mexericaRemoveVoiceKey(provider: VoiceProvider): Promise<void>
   mexericaSpeak(
+    requestId: string,
     provider: VoiceProvider,
     text: string,
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
+  mexericaStopSpeaking(requestId: string): Promise<void>
 }
