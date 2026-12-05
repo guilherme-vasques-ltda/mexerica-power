@@ -1176,6 +1176,37 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     await storageFiles().deleteMany({ _id: { $in: ids } })
   })
 
+  test('an attempt that failed before sending never touches the next attempt’s mark', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const file = await createPendingFile(deps().context, space!, {
+      folder: 'gerados',
+      name: 'duas-vezes.txt',
+      size: 1,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+
+    // The first attempt sends nothing and gives the upload back in one write.
+    await storageFiles().updateOne(
+      { _id: file._id },
+      { $set: { state: 'uploading', guarded: true, sending: true } },
+    )
+    await failUpload(file._id, new Date(), 'before')
+    expect(await storageFiles().findOne({ _id: file._id })).toMatchObject({ state: 'pending' })
+    // The next one takes it, lets its last bytes go and loses the answer.
+    await storageFiles().updateOne(
+      { _id: file._id, state: 'pending' },
+      { $set: { state: 'uploading', sending: true } },
+    )
+    await failUpload(file._id, new Date(), 'sent')
+    expect(await storageFiles().findOne({ _id: file._id })).toMatchObject({
+      state: 'discarding',
+      sending: true,
+    })
+    await storageFiles().deleteOne({ _id: file._id })
+  })
+
   test('bytes that landed on a disk the clean-up already fenced leave no record behind', async () => {
     const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
     const disk = new LocalDiskProvider(root)
