@@ -12,9 +12,8 @@ import {
   S3ServiceException,
 } from '@aws-sdk/client-s3'
 
-import { safeLookup } from '@/lib/net/safe-outbound'
-
 import { StorageSizeError } from '../provider'
+import { bucketLookup } from './bucket-lookup'
 
 import type { BotStorageProvider } from '../provider'
 import type { LookupFunction } from 'node:net'
@@ -36,9 +35,11 @@ export type S3BucketOptions = {
   lookup?: LookupFunction | 'system'
 }
 
+const personBucket = bucketLookup()
+
 /** A client that never follows a redirect and only connects to addresses its lookup allowed. */
 export function bucketClient(options: S3BucketOptions): S3Client {
-  const lookup = options.lookup === 'system' ? undefined : (options.lookup ?? safeLookup)
+  const lookup = options.lookup === 'system' ? undefined : (options.lookup ?? personBucket)
   const agent = { keepAlive: true, maxSockets: 16, ...(lookup ? { lookup } : {}) }
 
   return new S3Client({
