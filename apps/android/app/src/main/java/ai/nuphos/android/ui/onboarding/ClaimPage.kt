@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.onboarding
 
 import android.os.SystemClock
@@ -120,15 +121,10 @@ private val deskTurn = TourMotion.Timing(0.92, CubicBezierEasing(0.65f, 0f, 0.35
 
 private const val STICKER = 42
 private const val FACE = 104
-private val faces = BotAvatars.files.map { it.removeSuffix(".svg") }
+private val faces = BotAvatars.choices
 
-/** "09-frida" is Frida; "01-vermeer-girl" is Vermeer Girl. As iOS `ClaimFlow.defaultName`. */
-internal fun defaultBotName(face: String): String {
-    val small = setOf("of", "the", "with", "an", "a")
-    return face.split("-").drop(1).mapIndexed { index, word ->
-        if (index > 0 && word in small) word else word.replaceFirstChar { it.uppercase() }
-    }.joinToString(" ")
-}
+/** A face's name, which a new Bot takes until it is given one. */
+internal fun defaultBotName(face: String): String = BotAvatars.label(face)
 
 private class ClaimFailure : Exception() {
     override val message: String get() = Words(R.string.onboarding_claim_failed)
@@ -436,10 +432,10 @@ internal fun ClaimPage(
                 ) {
                     // On the way up the sticker quietly becomes the face itself, drawn at its full
                     // size so it stays sharp; the sticker is only for the box.
-                    PeelSticker("$asset.svg", STICKER.dp, peelP, Modifier.graphicsLayer {
+                    PeelSticker(BotAvatars.named(asset)!!, STICKER.dp, peelP, Modifier.graphicsLayer {
                         scaleX = lerp(1f, FACE.toFloat() / STICKER, namingP); scaleY = scaleX; alpha = 1 - namingP
                     })
-                    BotFace("${face.ifEmpty { "09-frida" }}.svg", FACE.dp, Modifier.graphicsLayer {
+                    BotFace(BotAvatars.named(face.ifEmpty { BotAvatars.BASE })!!, FACE.dp, Modifier.graphicsLayer {
                         scaleX = lerp(STICKER.toFloat() / FACE, 1f, namingP); scaleY = scaleX; alpha = namingP
                     })
                 }
@@ -465,7 +461,7 @@ internal fun ClaimPage(
                         .clickable(role = Role.Button, onClick = { pick(file) })
                         .semantics { contentDescription = label; selected = on },
                     contentAlignment = Alignment.Center,
-                ) { BotFace("$file.svg", 50.dp) }
+                ) { BotFace(BotAvatars.named(file)!!, 50.dp) }
             }
         }
     }
