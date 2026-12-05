@@ -44,10 +44,16 @@ private final class FakeServer: MexericaChatConnect.Server {
         record("PATCH names", [service, id, name, String(revision)])
         renamed.append((id, name, revision))
     }
-    func writePolicy(teamId: String, botId: String, connection: String, effects: [String], revision: Int) async throws {
-        record("PUT policy", [teamId, botId, connection, String(revision)] + effects)
+    var policyWrites: [Connect.PolicyWrite] = []
+
+    func writePolicy(teamId: String, botId: String, connection: String, _ write: Connect.PolicyWrite) async throws {
+        record("PUT policy \(teamId) \(botId) \(connection)", write)
         if let limit = failWriteAfter, written.count >= limit { throw Failed() }
-        written.append((botId, effects, revision))
+        switch write {
+        case .selected(let effects, let revision): written.append((botId, effects, revision))
+        case .all(let revision): written.append((botId, ["all"], revision))
+        }
+        policyWrites.append(write)
         connections.append(connection)
     }
     func answer(teamId: String, _ answer: Connect.Answer) async throws -> Connect.Answered {
@@ -234,8 +240,12 @@ enum MexericaChatConnectTests {
         server = FakeServer()
         check(await run(server, bots: []) == .answered(.init(connection: key, bots: [], forThisBot: false)), "no Bots still answers")
 
-        // The own-MCP-server step: a card naming no service, once the server answers the card.
-        let ready = Connect.parseCapabilities(json(#"{"composioCatalog":true,"composioConnections":true,"chatConnect":2}"#))
+        // The own-MCP-server step: a card naming no service, once the server selects MCP servers (version 3).
+        let ready = Connect.parseCapabilities(json(#"{"composioCatalog":true,"composioConnections":true,"chatConnect":3}"#))
+        let cardOnly = Connect.parseCapabilities(json(#"{"composioCatalog":true,"composioConnections":true,"chatConnect":2}"#))
+        check(!Connect.mcpReady(cardOnly) && Connect.mcpReady(ready), "the MCP step needs version 3")
+        check(Connect.mode(Connect.Card(), capabilities: cardOnly, services: [], sameTeam: true) == nil,
+              "with version 2, {} stays the plain question")
         let notionService = Connect.Service(slug: "notion", name: "Notion", authState: "composio_managed")
         check(Connect.mode(Connect.parseCard(category: "preference", mexericaConnect: json("{}")), capabilities: ready, services: [],
                            sameTeam: true) == .ownServer, "{} opens the own-server step")
@@ -246,7 +256,26 @@ enum MexericaChatConnectTests {
               "a catalog service keeps its card")
         check(Connect.mode(Connect.Card(service: "notion"), capabilities: ready, services: [], sameTeam: true) == nil,
               "a service missing from the catalog keeps the plain question")
+        check(Connect.mode(Connect.Card(service: "notion"), capabilities: cardOnly, services: [notionService], sameTeam: true)
+              == .service(notionService), "a service card still draws with version 2")
         check(Connect.mcpConnectionKey("abcdef0123456789abcdef01") == "mcp:abcdef0123456789abcdef01", "the MCP connection key")
+        let mcpId = "abcdef0123456789abcdef01"
+        let profile = String(repeating: "0a", count: 32)
+        check(Connect.isMcpConnection(of: mcpId, "mcp:\(mcpId)") && Connect.isMcpConnection(of: mcpId, "mcp:\(mcpId):\(profile)"),
+              "a server's row, by id or with its profile version")
+        check(!Connect.isMcpConnection(of: mcpId, "mcp:\(mcpId)ff") && !Connect.isMcpConnection(of: mcpId, "composio:\(mcpId)"),
+              "another row is not this server's")
+        check(Connect.parseAnswered(json(#"{"connection":"mcp:abcdef0123456789abcdef01:\#(profile)","bots":[],"forThisBot":false}"#))?.connection
+              == "mcp:\(mcpId):\(profile)", "an answer names the server with its profile version")
+        check(Connect.parseAnswered(json(#"{"connection":"mcp:abcdef0123456789abcdef01:xyz","bots":[],"forThisBot":false}"#)) == nil,
+              "a bad profile version is refused")
+        check(Connect.parseAnswered(json(#"{"connection":"composio:abcdef0123456789abcdef01:\#(profile)","bots":[],"forThisBot":false}"#)) == nil,
+              "only an MCP key has a profile version")
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        func body(_ write: Connect.PolicyWrite) -> String { String(data: try! encoder.encode(write), encoding: .utf8)! }
+        check(body(.all(revision: 4)) == #"{"confirmAllActions":true,"mode":"all","revision":4}"#, "all actions, with consent")
+        check(body(.selected(effects: ["read"], revision: 2)) == #"{"effects":["read"],"mode":"selected","revision":2}"#, "chosen effects")
 
         let listed = Connect.parseMcpServers(json(#"{"mcpServers":[{"id":"abcdef0123456789abcdef01","name":"Homelab","url":"https://mcp.example.com/mcp","headers":["Authorization"]},{"id":"bad","name":"X","url":"https://x"}]}"#))
         check(listed == [.init(id: "abcdef0123456789abcdef01", name: "Homelab", url: "https://mcp.example.com/mcp", headers: ["Authorization"])],
@@ -283,26 +312,72 @@ enum MexericaChatConnectTests {
         }
         check(server.requests.isEmpty && server.added.isEmpty, "a non-administrator sends nothing")
 
+        // Picking a server reads how a Bot's permissions name it.
+        let homelab = Connect.McpServer(id: mcpId, name: "Homelab", url: "https://mcp.example.com/mcp", headers: [])
+        server = FakeServer()
+        server.policies = ["bot-a": [.init(connection: "mcp:\(mcpId):\(profile)", applicableEffects: [], revision: 5),
+                                     .init(connection: "composio:\(mcpId)", applicableEffects: ["read"], revision: 1)]]
+        check((try? await Connect.chooseMcp(server: server, teamId: "t", homelab, reader: "bot-a"))
+              == .some(.init(server: homelab, key: "mcp:\(mcpId):\(profile)", unclassified: true)), "the key with its profile version")
+        server.policies = ["bot-a": [.init(connection: "mcp:ffffff0123456789abcdef01", applicableEffects: ["read"], revision: 1)]]
+        check((try? await Connect.chooseMcp(server: server, teamId: "t", homelab, reader: "bot-a")) == .some(nil),
+              "a server the permissions do not list cannot be enabled from the chat")
+        server = FakeServer()
+        check((try? await Connect.chooseMcp(server: server, teamId: "t", homelab, reader: nil))
+              == .some(.init(server: homelab, key: "mcp:\(mcpId)", unclassified: false)) && server.requests.isEmpty,
+              "with no Bot to read, its plain key")
+
+        // A server whose actions are not classified: all of them, only with consent.
+        let unclassifiedKey = "mcp:\(mcpId):\(profile)"
+        func unclassifiedServer() -> FakeServer {
+            let fake = FakeServer()
+            fake.policies = ["bot-a": [.init(connection: unclassifiedKey, applicableEffects: [], revision: 5)],
+                             "bot-b": [.init(connection: unclassifiedKey, applicableEffects: [], revision: 6)]]
+            return fake
+        }
+        server = unclassifiedServer()
+        check((try? await Connect.enableAndAnswer(server: server, teamId: "t", sessionId: "s", requestId: "r", key: unclassifiedKey,
+                                                  botIds: ["bot-a", "bot-b"], effects: Connect.effects)) == .refused,
+              "no consent, no permission")
+        check(server.written.isEmpty && server.answers.isEmpty, "without consent nothing is written")
+        server = unclassifiedServer()
+        check((try? await Connect.enableAndAnswer(server: server, teamId: "t", sessionId: "s", requestId: "r", key: unclassifiedKey,
+                                                  botIds: ["bot-a", "bot-b"], effects: [], allActions: true))
+              == .answered(.init(connection: unclassifiedKey, bots: ["bot-a", "bot-b"], forThisBot: true)), "consent enables it")
+        check(server.policyWrites == [.all(revision: 5), .all(revision: 6)] && server.connections == [unclassifiedKey, unclassifiedKey],
+              "every action, at each Bot's revision, under the key the permissions name")
+        check(server.answers.map(\.connection) == [unclassifiedKey], "the answer names the same key")
+        server = FakeServer()
+        server.policies = ["bot-a": [.init(connection: unclassifiedKey, applicableEffects: ["read", "create"], revision: 2)]]
+        _ = try? await Connect.enableAndAnswer(server: server, teamId: "t", sessionId: "s", requestId: "r", key: unclassifiedKey,
+                                               botIds: ["bot-a"], effects: ["read"], allActions: true)
+        check(server.policyWrites == [.selected(effects: ["read"], revision: 2)], "classified actions keep the chosen effects")
+
         // An administrator adds a server; the header value goes only in its create call.
         let marker = "MARKER-7f3a9c-secret-value"
         server = FakeServer()
-        let mcpKey = Connect.mcpConnectionKey("abcdef0123456789abcdef01")
+        let mcpKey = "mcp:\(mcpId):\(profile)"
         server.policies = ["bot-a": [.init(connection: mcpKey, applicableEffects: Connect.effects, revision: 4)]]
         var form = draft(headers: [("Authorization", "Bearer \(marker)")])
         let taken = form.take()
         check(form.headers.map(\.value) == [""] && form.headers.map(\.name) == ["Authorization"], "sending clears the value from the form")
         check(!String(describing: form).contains(marker), "nothing of the value stays in the form")
         let created = try? await Connect.addMcpServer(server: server, teamId: "t", access: .admin, taken!)
+        let choice = try? await Connect.chooseMcp(server: server, teamId: "t", created!, reader: "bot-a")
         let finished = try? await Connect.enableAndAnswer(server: server, teamId: "t", sessionId: "s", requestId: "r",
-                                                          key: Connect.mcpConnectionKey(created!.id), botIds: ["bot-a"],
-                                                          effects: Connect.defaultEffects)
-        check(finished == .answered(.init(connection: mcpKey, bots: ["bot-a"], forThisBot: true)), "the card answers with mcp:<id>")
-        check(server.connections == [mcpKey] && server.answers.map(\.connection) == [mcpKey], "the Bot is enabled for mcp:<id>")
-        let carrying = server.requests.filter { $0.sent.contains(marker) }
+                                                          key: choice!.key, botIds: ["bot-a"], effects: Connect.defaultEffects,
+                                                          allActions: choice!.unclassified)
+        check(finished == .answered(.init(connection: mcpKey, bots: ["bot-a"], forThisBot: true)), "the card answers with the server's key")
+        check(server.connections == [mcpKey] && server.answers.map(\.connection) == [mcpKey], "the Bot is enabled under that key")
+        let carrying = server.requests.filter { $0.sent.contains(marker) || $0.call.contains(marker) }
         check(carrying.count == 1 && carrying[0].call == "POST mcp-servers", "the value is only in the create call")
-        check(server.requests.map(\.call) == ["POST mcp-servers", "GET policies", "PUT policy", "POST chat-answer"], "the calls, in order")
-        check(!String(describing: created as Any).contains(marker) && !String(describing: finished as Any).contains(marker)
-              && !String(describing: form).contains(marker), "the card's final state holds no value")
+        check(server.requests.map { $0.call.components(separatedBy: " ").prefix(2).joined(separator: " ") }
+              == ["POST mcp-servers", "GET policies", "GET policies", "PUT policy", "POST chat-answer"], "the calls, in order")
+        check(!server.requests.contains { $0.sent.contains("mcpServerIds") || $0.call.contains("mcpServerIds") },
+              "the app never writes a Bot's MCP server selection")
+        check(!String(describing: created as Any).contains(marker) && !String(describing: choice as Any).contains(marker)
+              && !String(describing: finished as Any).contains(marker) && !String(describing: form).contains(marker),
+              "the card's final state holds no value")
 
         // More Bots than one answer names: refused before anything is read or enabled.
         let many = (1...21).map { "bot-\($0)" }

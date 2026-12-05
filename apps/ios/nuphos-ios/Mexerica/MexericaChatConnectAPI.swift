@@ -78,9 +78,8 @@ struct MexericaChatConnectAPI: MexericaChatConnect.Server {
         _ = try await post("personal-credentials/connection-names/\(service)", Body(id: id, name: name, revision: revision), method: "PATCH")
     }
 
-    func writePolicy(teamId: String, botId: String, connection: String, effects: [String], revision: Int) async throws {
-        struct Body: Encodable { let mode = "selected"; let effects: [String]; let revision: Int }
-        _ = try await post("\(policyPath(teamId, botId))/\(connection)", Body(effects: effects, revision: revision), method: "PUT")
+    func writePolicy(teamId: String, botId: String, connection: String, _ write: MexericaChatConnect.PolicyWrite) async throws {
+        _ = try await post("\(policyPath(teamId, botId))/\(connection)", write, method: "PUT")
     }
 
     func answer(teamId: String, _ answer: MexericaChatConnect.Answer) async throws -> MexericaChatConnect.Answered {

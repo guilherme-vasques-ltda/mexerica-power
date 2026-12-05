@@ -314,13 +314,18 @@ enum MexericaChatConnect {
     }
 
     private static func isConnectionKey(_ key: String) -> Bool {
-        let parts = key.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
-        guard parts.count == 2, parts[0] == "composio" || parts[0] == "mcp" else { return false }
-        return isObjectId(String(parts[1]))
+        let parts = key.split(separator: ":", omittingEmptySubsequences: false).map(String.init)
+        switch parts.count {
+        case 2: return (parts[0] == "composio" || parts[0] == "mcp") && isObjectId(parts[1])
+        case 3: return parts[0] == "mcp" && isObjectId(parts[1]) && parts[2].count == 64 && isHex(parts[2])
+        default: return false
+        }
     }
 
-    private static func isObjectId(_ id: String) -> Bool {
-        id.count == 24 && id.unicodeScalars.allSatisfy { ("0"..."9").contains($0) || ("a"..."f").contains($0) }
+    private static func isObjectId(_ id: String) -> Bool { id.count == 24 && isHex(id) }
+
+    private static func isHex(_ text: String) -> Bool {
+        text.unicodeScalars.allSatisfy { ("0"..."9").contains($0) || ("a"..."f").contains($0) }
     }
 
     /// The card's answer: the connection it made, and who it names.
@@ -336,10 +341,33 @@ enum MexericaChatConnect {
         func policies(teamId: String, botId: String) async throws -> [PolicyEntry]?
         func names(service: String) async throws -> [NamedConnection]?
         func rename(service: String, id: String, name: String, revision: Int) async throws
-        func writePolicy(teamId: String, botId: String, connection: String, effects: [String], revision: Int) async throws
+        func writePolicy(teamId: String, botId: String, connection: String, _ write: PolicyWrite) async throws
         func answer(teamId: String, _ answer: Answer) async throws -> Answered
         func mcpServers(teamId: String) async throws -> [McpServer]
         func addMcpServer(teamId: String, _ input: McpServerInput) async throws -> McpServer
+    }
+
+    /// One Bot's permission for a connection: the chosen effects, or every action of a connection whose
+    /// actions are not classified, which needs the person's explicit consent.
+    enum PolicyWrite: Encodable, Equatable, Sendable {
+        case selected(effects: [String], revision: Int)
+        case all(revision: Int)
+
+        private enum Keys: String, CodingKey { case mode, effects, confirmAllActions, revision }
+
+        func encode(to encoder: Encoder) throws {
+            var body = encoder.container(keyedBy: Keys.self)
+            switch self {
+            case .selected(let effects, let revision):
+                try body.encode("selected", forKey: .mode)
+                try body.encode(effects, forKey: .effects)
+                try body.encode(revision, forKey: .revision)
+            case .all(let revision):
+                try body.encode("all", forKey: .mode)
+                try body.encode(true, forKey: .confirmAllActions)
+                try body.encode(revision, forKey: .revision)
+            }
+        }
     }
 
     enum FinishResult: Equatable, Sendable {
@@ -381,24 +409,32 @@ enum MexericaChatConnect {
 
     /// Checks every chosen Bot first, so nothing is enabled when one of them cannot use the connection
     /// `key`; then runs `beforeWrites`, enables it for each Bot and has the server answer the card. A
-    /// failure after a Bot was enabled is not thrown: the result says how many were, for the card to tell.
+    /// connection whose actions are not classified is enabled for all of them only with `allActions`, the
+    /// person's explicit consent; without it nothing is written. A failure after a Bot was enabled is not
+    /// thrown: the result says how many were, for the card to tell.
     static func enableAndAnswer(
         server: Server, teamId: String, sessionId: String, requestId: String, key: String,
-        botIds: [String], effects chosen: [String], beforeWrites: () async throws -> Void = {}
+        botIds: [String], effects chosen: [String], allActions: Bool = false, beforeWrites: () async throws -> Void = {}
     ) async throws -> FinishResult {
         guard botIds.count <= maxBots else { return .tooManyBots }
-        var writes: [(botId: String, effects: [String], revision: Int)] = []
+        var writes: [(botId: String, write: PolicyWrite)] = []
         for botId in botIds {
-            let entry = try await server.policies(teamId: teamId, botId: botId)?.first { $0.connection == key }
-            let effects = chosen.filter { entry?.applicableEffects.contains($0) == true }
-            guard let entry, !effects.isEmpty else { return .refused }
-            writes.append((botId, effects, entry.revision))
+            guard let entry = try await server.policies(teamId: teamId, botId: botId)?.first(where: { $0.connection == key })
+            else { return .refused }
+            if entry.applicableEffects.isEmpty {
+                guard allActions else { return .refused }
+                writes.append((botId, .all(revision: entry.revision)))
+            } else {
+                let effects = chosen.filter(entry.applicableEffects.contains)
+                guard !effects.isEmpty else { return .refused }
+                writes.append((botId, .selected(effects: effects, revision: entry.revision)))
+            }
         }
         try await beforeWrites()
         var saved = 0
         do {
             for write in writes {
-                try await server.writePolicy(teamId: teamId, botId: write.botId, connection: key, effects: write.effects, revision: write.revision)
+                try await server.writePolicy(teamId: teamId, botId: write.botId, connection: key, write.write)
                 saved += 1
             }
             return .answered(try await server.answer(
@@ -420,12 +456,40 @@ enum MexericaChatConnect {
 
     static func mode(_ card: Card?, capabilities: Capabilities?, services: [Service], sameTeam: Bool) -> Mode? {
         guard let card, sameTeam, ready(capabilities) else { return nil }
-        guard card.service != nil else { return .ownServer }
+        guard card.service != nil else { return mcpReady(capabilities) ? .ownServer : nil }
         return cardService(card, capabilities: capabilities, services: services, sameTeam: sameTeam).map(Mode.service)
     }
 
     /// The connection a team's own MCP server is, as the Bot permissions and the card's answer name it.
     static func mcpConnectionKey(_ id: String) -> String { "mcp:\(id)" }
+
+    /// The first card version whose answer also selects a team MCP server for the Bots it enabled.
+    static let mcpVersion = 3
+
+    static func mcpReady(_ capabilities: Capabilities?) -> Bool {
+        (capabilities?.chatConnect ?? 0) >= mcpVersion
+    }
+
+    /// Whether a permission row is this team MCP server: by its id, or its query profile's version.
+    static func isMcpConnection(of id: String, _ key: String) -> Bool {
+        key == mcpConnectionKey(id) || key.hasPrefix("\(mcpConnectionKey(id)):")
+    }
+
+    /// A server picked for the card, as the Bot permissions name it, and whether its actions are classified.
+    struct McpChoice: Equatable, Sendable {
+        let server: McpServer
+        let key: String
+        let unclassified: Bool
+    }
+
+    /// Reads how one Bot's permissions name the server (`reader`: this chat's Bot, or the first offered).
+    /// Nil when they do not list it: it cannot be enabled from the chat. With no Bot to read, its plain key.
+    static func chooseMcp(server: Server, teamId: String, _ mcp: McpServer, reader: String?) async throws -> McpChoice? {
+        guard let reader else { return McpChoice(server: mcp, key: mcpConnectionKey(mcp.id), unclassified: false) }
+        guard let entry = try await server.policies(teamId: teamId, botId: reader)?.first(where: { isMcpConnection(of: mcp.id, $0.connection) })
+        else { return nil }
+        return McpChoice(server: mcp, key: entry.connection, unclassified: entry.applicableEffects.isEmpty)
+    }
 
     /// Only a team administrator lists or adds MCP servers; until the team's role is known, neither.
     enum McpAccess: Equatable, Sendable {

@@ -2,7 +2,8 @@ import SwiftUI
 
 /// Draws the Mexerica Plugins card (MEP-159) in place of an open question that asks for it, when the
 /// server answers it (version 2), the question is this team's, and either the service connects by a plain
-/// sign-in and is in the catalog or no service is named (the own-MCP-server step). Any other case shows
+/// sign-in and is in the catalog or no service is named and the server selects MCP servers for Bots
+/// (version 3: the own-MCP-server step). Any other case shows
 /// `fallback`: the plain question an older app draws, with the options the server sent. While it asks the
 /// server, a card it may draw shows a spinner instead, so the plain answers never stand in for the card.
 /// In the Inbox (`page`) the card takes the whole page.
@@ -75,10 +76,12 @@ extension View {
 }
 
 /// The card: connect the service in a sheet over the app (sign-in, or a key on the hosted page), or use
-/// a connection the person already has; name it; choose the Bots that use it and what they may do. An
-/// administrator may instead use the team's own MCP server, picked from the team's or added here: header
-/// values go only to the create call, stored encrypted, and leave the form once sent. The server checks
-/// all of it and answers the Bot; the app never answers this card with words.
+/// a connection the person already has; name it; choose the Bots that use it and what they may do. A card
+/// naming no service is the own-MCP-server step, for an administrator: a server the team has, or one added
+/// here, whose header values go only to the create call, stored encrypted, and leave the form once sent. A
+/// server whose actions are not classified is enabled only with consent to all of them. The server checks
+/// all of it, adds the MCP server to each Bot it enabled and answers the Bot; the app never answers this
+/// card with words.
 struct MexericaChatConnectCard: View {
     @Environment(AgentStore.self) private var store
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -107,13 +110,15 @@ struct MexericaChatConnectCard: View {
         case details(MexericaChatConnect.Connection)
         case ownServer
         case addServer
-        case serverDetails(MexericaChatConnect.McpServer)
+        case serverDetails(MexericaChatConnect.McpChoice)
         case done(MexericaChatConnect.Answered)
     }
 
     @State private var step: Step
     @State private var servers: [MexericaChatConnect.McpServer] = []
     @State private var server: MexericaChatConnect.McpServer?
+    @State private var blocked = false
+    @State private var allActions = false
     @State private var draft = MexericaChatConnect.McpDraft()
     @State private var existing: [MexericaChatConnect.Connection] = []
     @State private var name = ""
@@ -185,8 +190,9 @@ struct MexericaChatConnectCard: View {
         case .details(let connection): details(connection)
         case .ownServer: ownServer
         case .addServer: addServer
-        case .serverDetails(let server):
-            botsAndEffects(onBack: { self.server = nil; step = .ownServer; notice = nil }) { await finishServer(server) }
+        case .serverDetails(let choice):
+            botsAndEffects(allActions: choice.unclassified,
+                           onBack: { server = nil; step = .ownServer; notice = nil }) { await finishServer(choice) }
         case .done(let answered):
             Group {
                 if answered.forThisBot {
@@ -212,9 +218,6 @@ struct MexericaChatConnectCard: View {
                              : String(localized: "Sign in to \(service.name)")) { Task { await connect() } }
                     .disabled(busy)
                     .accessibilityIdentifier("mexericaConnect.connect")
-                QuestionPill(title: String(localized: "Use my own MCP server")) { Task { await openOwnServer() } }
-                    .disabled(busy)
-                    .accessibilityIdentifier("mexericaConnect.ownServer")
                 QuestionPill(title: String(localized: "Dismiss"), action: onDismiss)
             }
             if signingIn {
@@ -232,20 +235,25 @@ struct MexericaChatConnectCard: View {
                     .font(Theme.Text.body)
                     .foregroundStyle(Theme.muted)
                     .accessibilityIdentifier("mexericaConnect.adminOnly")
-                if service != nil {
-                    QuestionPill(title: String(localized: "Back")) { step = .choose }
-                }
+                QuestionPill(title: String(localized: "Dismiss"), action: onDismiss)
             }
         } else {
-            FlowLayout(spacing: 8) {
-                ForEach(servers) { row in
-                    QuestionPill(title: String(localized: "Use \(row.name)")) { pick(row) }
+            VStack(alignment: .leading, spacing: 8) {
+                if blocked {
+                    Text("This server cannot be enabled for Bots from the chat.")
+                        .font(Theme.Text.caption)
+                        .foregroundStyle(Theme.muted)
+                        .accessibilityIdentifier("mexericaConnect.blocked")
                 }
-                QuestionPill(title: String(localized: "Add an MCP server")) { draft = .init(); notice = nil; step = .addServer }
-                    .disabled(access != .admin)
-                    .accessibilityIdentifier("mexericaConnect.addServer")
-                if service != nil {
-                    QuestionPill(title: String(localized: "Back")) { step = .choose; notice = nil }
+                FlowLayout(spacing: 8) {
+                    ForEach(servers) { row in
+                        QuestionPill(title: String(localized: "Use \(row.name)")) { Task { await pick(row) } }
+                            .disabled(busy)
+                    }
+                    QuestionPill(title: String(localized: "Add an MCP server")) { draft = .init(); notice = nil; step = .addServer }
+                        .disabled(busy || access != .admin)
+                        .accessibilityIdentifier("mexericaConnect.addServer")
+                    QuestionPill(title: String(localized: "Dismiss"), action: onDismiss)
                 }
             }
         }
@@ -330,8 +338,10 @@ struct MexericaChatConnectCard: View {
         }
     }
 
-    /// Which Bots use the connection and what they may do, then Back or Done.
-    private func botsAndEffects(onBack: @escaping () -> Void, onDone: @escaping () async -> Void) -> some View {
+    /// Which Bots use the connection and what they may do, then Back or Done. A connection whose actions
+    /// are not classified (`allActions`) asks instead for consent to all of them, and Done waits for it.
+    private func botsAndEffects(allActions unclassified: Bool = false, onBack: @escaping () -> Void,
+                                onDone: @escaping () async -> Void) -> some View {
         let offered = offered
         return VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
@@ -351,7 +361,12 @@ struct MexericaChatConnectCard: View {
                     }
                 }
             }
-            if !botIds.isEmpty {
+            if !botIds.isEmpty, unclassified {
+                QuestionPill(title: String(localized: "All actions of this server, including new ones"), checked: allActions) {
+                    allActions.toggle()
+                }
+                .accessibilityIdentifier("mexericaConnect.allActions")
+            } else if !botIds.isEmpty {
                 VStack(alignment: .leading, spacing: 6) {
                     Text("What they may do").font(Theme.Text.caption).foregroundStyle(Theme.muted)
                     FlowLayout(spacing: 8) {
@@ -366,7 +381,8 @@ struct MexericaChatConnectCard: View {
             HStack(spacing: 8) {
                 QuestionPill(title: String(localized: "Back"), action: onBack)
                 QuestionPill(title: String(localized: "Done")) { Task { await onDone() } }
-                    .disabled(busy || (!botIds.isEmpty && effects.isEmpty) || botIds.count > MexericaChatConnect.maxBots)
+                    .disabled(busy || (!botIds.isEmpty && (unclassified ? !allActions : effects.isEmpty))
+                              || botIds.count > MexericaChatConnect.maxBots)
                     .accessibilityIdentifier("mexericaConnect.finish")
             }
         }
@@ -399,10 +415,25 @@ struct MexericaChatConnectCard: View {
         servers = (try? await MexericaChatConnect.mcpServers(server: api, teamId: teamId, access: access)) ?? []
     }
 
-    private func pick(_ server: MexericaChatConnect.McpServer) {
+    /// Reads how this chat's Bot (or the first offered) names the server; a server its permissions do not
+    /// list cannot be enabled from the chat.
+    private func pick(_ server: MexericaChatConnect.McpServer) async {
         notice = nil
-        self.server = server
-        step = .serverDetails(server)
+        blocked = false
+        allActions = false
+        busy = true
+        defer { busy = false }
+        let offered = offered
+        do {
+            guard let choice = try await MexericaChatConnect.chooseMcp(
+                server: api, teamId: teamId, server, reader: offered.thisBot ?? offered.bots.first?.id)
+            else { blocked = true; step = .ownServer; return }
+            self.server = server
+            step = .serverDetails(choice)
+        } catch {
+            step = .ownServer
+            notice = (String(localized: "Could not finish connecting"), error.localizedDescription)
+        }
     }
 
     /// Sends the form's header values once, in the create call, and clears them from the form first, so
@@ -421,7 +452,8 @@ struct MexericaChatConnectCard: View {
             else { return }
             draft = .init()
             servers.append(created)
-            pick(created)
+            busy = false
+            await pick(created)
         } catch {
             notice = (title, error.localizedDescription)
         }
@@ -490,11 +522,11 @@ struct MexericaChatConnectCard: View {
         }
     }
 
-    private func finishServer(_ server: MexericaChatConnect.McpServer) async {
+    private func finishServer(_ choice: MexericaChatConnect.McpChoice) async {
         await finishing {
             try await MexericaChatConnect.enableAndAnswer(
                 server: api, teamId: teamId, sessionId: question.sessionId, requestId: question.request.id,
-                key: MexericaChatConnect.mcpConnectionKey(server.id), botIds: botIds, effects: effects)
+                key: choice.key, botIds: botIds, effects: effects, allActions: choice.unclassified && allActions)
         }
     }
 
