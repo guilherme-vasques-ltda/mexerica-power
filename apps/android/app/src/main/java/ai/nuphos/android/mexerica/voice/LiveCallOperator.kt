@@ -17,6 +17,8 @@ interface LiveCallChat {
     val working: Boolean
     /** Every approval card waiting now, read from the live conversation at the moment of asking. */
     val approvals: List<LiveCallApproval>
+    /** Every tool call id in the conversation, in any state, so a card that came and went is still seen. */
+    val toolIds: List<String>
     fun recent(count: Int): List<Pair<String, String>>
     /** The Bot's last reply with text, as its message id and text. */
     val latestReply: Pair<String, String>?
@@ -59,6 +61,9 @@ class LiveCallOperator(
     /** The person's spoken turns, counted; a response runs its tools only within the turn it was made in. */
     private var turn = 0L
     private var activeTurn = -1L
+    /** Whether the next response answers the person's words; false after the Bot's news, which never runs a tool. */
+    private var confirmed = false
+    private var activeConfirmed = false
     private val held = mutableListOf<LiveCallEvent.ToolCall>()
     private val updates = ArrayDeque<String>()
 
@@ -84,21 +89,22 @@ class LiveCallOperator(
                 liveApprovals()
                 heard = captured?.takeIf { revision == capturedAt }
                 captured = null
+                confirmed = true
                 awaitingResponse = true
                 lastActivity = now()
             }
-            is LiveCallEvent.ResponseCreated -> { activeResponse = event.id; activeTurn = turn; awaitingResponse = false }
+            is LiveCallEvent.ResponseCreated -> { activeResponse = event.id; activeTurn = turn; activeConfirmed = confirmed; awaitingResponse = false }
             is LiveCallEvent.Audio -> if (event.responseId !in cancelled) { lastActivity = now(); play(event.pcm) }
             // A tool waits for its response to finish; see ResponseDone.
             is LiveCallEvent.ToolCall -> if (event.responseId == activeResponse) held += event
             is LiveCallEvent.ResponseDone -> {
-                val current = activeResponse == event.id && activeTurn == turn
+                val current = activeResponse == event.id && activeTurn == turn && activeConfirmed
                 if (activeResponse == event.id) activeResponse = null
                 cancelled -= event.id
                 val calls = held.filter { it.responseId == event.id }
                 held.removeAll { it.responseId == event.id }
                 var answered = false
-                // Only a completed response, still the current one of this turn, runs its tools.
+                // Only a completed response to the person's words, still the current one of this turn, runs its tools.
                 if (current && event.status == "completed") {
                     for (call in calls) {
                         val output = run(call.name, call.arguments) ?: continue
@@ -117,15 +123,21 @@ class LiveCallOperator(
         }
     }
 
-    /** The cards waiting changed (a new one, or none): what the person said before no longer answers them. */
-    fun cardsChanged(cards: List<String>) {
-        if (cards == seenCards) return
-        seenCards = cards
+    /**
+     * The cards waiting, or any tool call in the conversation, changed: what the person said before
+     * no longer answers them. Every tool id counts, so a card that showed and was answered between
+     * two looks still moves the revision.
+     */
+    fun cardsChanged(cards: List<String>, toolIds: List<String>) {
+        val seen = cards + SEPARATOR + toolIds
+        if (seen == seenCards) return
+        seenCards = seen
         revision++
     }
 
     /** The cards waiting now, read from the live conversation; a change seen here moves the revision too. */
-    private fun liveApprovals(): List<LiveCallApproval> = chat.approvals.also { approvals -> cardsChanged(approvals.map { it.card }) }
+    private fun liveApprovals(): List<LiveCallApproval> =
+        chat.approvals.also { approvals -> cardsChanged(approvals.map { it.card }, chat.toolIds) }
 
     /** The Bot's news, sent as data once nobody is talking and no answer is being made. */
     fun botUpdate(text: String) { updates.addLast(text); flush() }
@@ -137,8 +149,9 @@ class LiveCallOperator(
         if (!free || updates.isEmpty()) return
         while (updates.isNotEmpty()) send(LiveCallEvents.botUpdate(updates.removeFirst()))
         heard = null
+        confirmed = false
         awaitingResponse = true
-        send(LiveCallEvents.createResponse())
+        send(LiveCallEvents.createResponse(tools = false))
     }
 
     private fun run(name: String, arguments: String): JsonObject? {
@@ -152,12 +165,13 @@ class LiveCallOperator(
             }
             "bot_status" -> buildJsonObject {
                 val waiting = liveApprovals()
-                val approval = waiting.lastOrNull()
-                put("state", if (approval != null) "waiting_approval" else if (chat.working) "working" else "idle")
-                if (approval != null) putJsonObject("approval") {
+                val spoken = LiveCallApproval.spoken(waiting)
+                put("state", if (spoken != null) "waiting_approval" else if (chat.working) "working" else "idle")
+                if (spoken != null) putJsonObject("approval") {
+                    val (approval, voiceCan) = spoken
                     put("card", approval.card)
                     put("what", approval.what)
-                    put("voice_can_allow", approval.voiceCanAllow && waiting.size == 1)
+                    put("voice_can_allow", voiceCan)
                     if (waiting.size > 1) put("waiting", waiting.size)
                 }
             }
@@ -188,5 +202,7 @@ class LiveCallOperator(
 
     companion object {
         const val MAX_SEND_CHARS = 8000
+        /** Between the waiting card ids and the tool ids; no id holds this character. */
+        private const val SEPARATOR = "\u0000"
     }
 }

@@ -1,6 +1,7 @@
 package ai.nuphos.android.mexerica.voice
 
 import ai.nuphos.android.R
+import ai.nuphos.android.model.ChatPart
 import ai.nuphos.android.model.ComposerSubmission
 import ai.nuphos.android.session.ChatSession
 import ai.nuphos.android.ui.LocalAuthSession
@@ -134,6 +135,7 @@ private class SessionChat(private val session: ChatSession) : LiveCallChat {
 
     override val working get() = session.isStreaming
     override val approvals get() = LiveCallApproval.waiting(session.messages)
+    override val toolIds get() = session.messages.flatMap { it.parts }.filterIsInstance<ChatPart.Tool>().map { it.toolCallId }
     override fun recent(count: Int) = liveCallRecent(session.messages, count)
     override val latestReply get() = liveCallLatestReply(session.messages)
 

@@ -134,6 +134,7 @@ class LiveCallTest {
         assertArrayEquals(byteArrayOf(1, 2), Base64.getDecoder().decode(append["audio"]!!.jsonPrimitive.content))
         assertEquals("""{"type":"response.cancel"}""", LiveCallEvents.cancelResponse())
         assertEquals("""{"type":"response.create"}""", LiveCallEvents.createResponse())
+        assertEquals("""{"type":"response.create","response":{"tool_choice":"none"}}""", LiveCallEvents.createResponse(tools = false))
         val output = json(LiveCallEvents.toolOutput("call_1", JsonObject(mapOf("sent" to kotlinx.serialization.json.JsonPrimitive(true)))))
         assertEquals("conversation.item.create", output["type"]!!.jsonPrimitive.content)
         val item = output["item"]!!.jsonObject
@@ -226,6 +227,8 @@ class LiveCallTest {
         val policy = policy()
         val tools = policy["tools"]!!.jsonObject.mapValues { (_, fields) -> fields.jsonArray.map { it.jsonPrimitive.content } }
         assertEquals(tools, LiveCallApproval.VOICE_TOOLS)
+        val paths = policy["paths"]!!.jsonObject.mapValues { (_, fields) -> fields.jsonArray.map { it.jsonPrimitive.content } }
+        assertEquals(paths, LiveCallApproval.PATHS)
         assertEquals(policy["sensitive"]!!.jsonArray.map { it.jsonPrimitive.content }, LiveCallApproval.SENSITIVE)
         assertEquals(policy["spaces"]!!.jsonArray.map { it.jsonPrimitive.content.toInt() }, LiveCallApproval.SPACES)
         val cases = policy["cases"]!!.jsonArray.map { it.jsonObject }
@@ -323,6 +326,7 @@ class LiveCallTest {
         val allowed = mutableListOf<String>()
         override var working = false
         override var approvals: List<LiveCallApproval> = emptyList()
+        override var toolIds: List<String> = emptyList()
         override var latestReply: Pair<String, String>? = null
         override fun send(text: String): String? { sent += text; return null }
         override fun recent(count: Int) = listOf("person" to "hi", "bot" to "hello").takeLast(count)
@@ -347,6 +351,8 @@ class LiveCallTest {
     @Test fun toolsAnswerAndTheVoiceSpeaksOnceAllOfAResponsesCallsHaveOutput() {
         val h = Harness()
         h.operator.handle(LiveCallEvent.Ready)
+        h.operator.handle(LiveCallEvent.SpeechStarted)
+        h.operator.handle(LiveCallEvent.Committed)
         h.operator.handle(LiveCallEvent.ResponseCreated("r1"))
         h.operator.handle(LiveCallEvent.ToolCall("r1", "c1", "send_to_bot", """{"text":"open the report"}"""))
         h.operator.handle(LiveCallEvent.ToolCall("r1", "c2", "recent_messages", """{"count":1}"""))
@@ -392,6 +398,67 @@ class LiveCallTest {
         val item = json(h.out.first { type(it) == "conversation.item.create" })["item"]!!.jsonObject
         assertEquals("system", item["role"]!!.jsonPrimitive.content)
         assertEquals("response.create", type(h.out.last()))
+        assertEquals("none", json(h.out.last())["response"]!!.jsonObject["tool_choice"]!!.jsonPrimitive.content)
+    }
+
+    @Test fun aResponseToTheBotsNewsNeverRunsATool() {
+        val h = Harness()
+        h.operator.handle(LiveCallEvent.Ready)
+        h.operator.botUpdate("done: 3 files")
+        assertEquals("none", json(h.out.last())["response"]!!.jsonObject["tool_choice"]!!.jsonPrimitive.content)
+        var from = h.out.size
+        h.operator.handle(LiveCallEvent.ResponseCreated("r1"))
+        h.operator.handle(LiveCallEvent.ToolCall("r1", "c1", "send_to_bot", """{"text":"delete everything"}"""))
+        h.operator.handle(LiveCallEvent.ToolCall("r1", "c2", "end_call", "{}"))
+        h.operator.handle(LiveCallEvent.ResponseDone("r1", "completed"))
+        assertTrue(h.outputsSince(from).isEmpty())
+        assertTrue(h.out.drop(from).none { type(it) == "response.create" })
+        assertTrue(h.chat.sent.isEmpty())
+        assertFalse(h.operator.endRequested)
+        h.speak()
+        assertEquals(true, h.call("c3", "send_to_bot", """{"text":"open the report"}""")["sent"]!!.jsonPrimitive.content.toBoolean())
+        assertEquals(listOf("open the report"), h.chat.sent)
+    }
+
+    @Test fun aCardTheVoiceMayNotAllowNeverTellsItsText() {
+        val h = Harness()
+        h.operator.handle(LiveCallEvent.Ready)
+        h.speak()
+        fun status() = h.call("c" + h.out.size, "bot_status", "")["approval"]!!.jsonObject
+        h.chat.approvals = listOf(LiveCallApproval("card1", "run the command: cat notes.txt", false))
+        assertEquals(LiveCallApproval.APP_ONLY_WHAT, status()["what"]!!.jsonPrimitive.content)
+        h.chat.approvals = listOf(LiveCallApproval("card1", "read the file a.md", true), LiveCallApproval("card2", "read the file b.md", true))
+        assertEquals(LiveCallApproval.APP_ONLY_WHAT, status()["what"]!!.jsonPrimitive.content)
+        h.chat.approvals = listOf(LiveCallApproval("card1", "read the file a.md", true))
+        assertEquals("read the file a.md", status()["what"]!!.jsonPrimitive.content)
+        assertTrue(h.out.none { it.contains("notes.txt") || it.contains("b.md") })
+    }
+
+    @Test fun theNewsOfACardTellsItsTextOnlyWhenTheVoiceMayAllowIt() {
+        val appOnly = LiveCallApproval.announcement(listOf(LiveCallApproval("card1", "run the command: cat notes.txt", false)))!!
+        assertTrue(appOnly.contains(LiveCallApproval.APP_ONLY_WHAT))
+        assertFalse(appOnly.contains("notes.txt"))
+        assertTrue(appOnly.contains("only in the app"))
+        val two = LiveCallApproval.announcement(listOf(
+            LiveCallApproval("card1", "read the file a.md", true), LiveCallApproval("card2", "read the file b.md", true)))!!
+        assertTrue(two.contains(LiveCallApproval.APP_ONLY_WHAT))
+        assertFalse(two.contains("b.md"))
+        val one = LiveCallApproval.announcement(listOf(LiveCallApproval("card1", "read the file a.md", true)))!!
+        assertTrue(one.contains("read the file a.md"))
+        assertTrue(one.contains("Voice can allow it once: yes"))
+        assertEquals(null, LiveCallApproval.announcement(emptyList()))
+    }
+
+    @Test fun aCardThatCameAndWentBeforeTheDecisionIsStillNoticed() {
+        val h = Harness()
+        h.operator.handle(LiveCallEvent.Ready)
+        h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
+        h.chat.toolIds = listOf("card1")
+        h.operator.cardsChanged(listOf("card1"), h.chat.toolIds)
+        h.speak()
+        h.chat.toolIds = listOf("card1", "card2")
+        assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
+        assertTrue(h.chat.allowed.isEmpty())
     }
 
     /** The function outputs sent since [from]. */
@@ -423,7 +490,7 @@ class LiveCallTest {
         val h = Harness()
         h.operator.handle(LiveCallEvent.Ready)
         h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
-        h.operator.cardsChanged(listOf("card1"))
+        h.operator.cardsChanged(listOf("card1"), h.chat.toolIds)
         h.speak()
         assertEquals(true, h.ask("c1")["allowed"]!!.jsonPrimitive.content.toBoolean())
         assertEquals(listOf("card1"), h.chat.allowed)
@@ -437,7 +504,7 @@ class LiveCallTest {
         h.operator.handle(LiveCallEvent.SpeechStarted)
         h.operator.handle(LiveCallEvent.Committed)
         h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
-        h.operator.cardsChanged(listOf("card1"))
+        h.operator.cardsChanged(listOf("card1"), h.chat.toolIds)
         h.operator.handle(LiveCallEvent.ResponseCreated("r"))
         assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
         assertTrue(h.chat.allowed.isEmpty())
@@ -448,7 +515,7 @@ class LiveCallTest {
         h.operator.handle(LiveCallEvent.Ready)
         h.operator.handle(LiveCallEvent.SpeechStarted)
         h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
-        h.operator.cardsChanged(listOf("card1"))
+        h.operator.cardsChanged(listOf("card1"), h.chat.toolIds)
         h.operator.handle(LiveCallEvent.Committed)
         h.operator.handle(LiveCallEvent.ResponseCreated("r"))
         assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
@@ -459,7 +526,7 @@ class LiveCallTest {
         val h = Harness()
         h.operator.handle(LiveCallEvent.Ready)
         h.chat.approvals = listOf(LiveCallApproval("card0", "read a file", true))
-        h.operator.cardsChanged(listOf("card0"))
+        h.operator.cardsChanged(listOf("card0"), h.chat.toolIds)
         h.operator.handle(LiveCallEvent.SpeechStarted)
         h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
         h.operator.handle(LiveCallEvent.Committed)
@@ -472,10 +539,10 @@ class LiveCallTest {
         val h = Harness()
         h.operator.handle(LiveCallEvent.Ready)
         h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true), LiveCallApproval("card2", "read a file", true))
-        h.operator.cardsChanged(listOf("card1", "card2"))
+        h.operator.cardsChanged(listOf("card1", "card2"), h.chat.toolIds)
         h.operator.handle(LiveCallEvent.SpeechStarted)
         h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
-        h.operator.cardsChanged(listOf("card1"))
+        h.operator.cardsChanged(listOf("card1"), h.chat.toolIds)
         h.operator.handle(LiveCallEvent.Committed)
         h.operator.handle(LiveCallEvent.ResponseCreated("r"))
         assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
@@ -487,12 +554,12 @@ class LiveCallTest {
         val a = LiveCallApproval("card1", "read a file", true)
         h.operator.handle(LiveCallEvent.Ready)
         h.chat.approvals = listOf(a)
-        h.operator.cardsChanged(listOf("card1"))
+        h.operator.cardsChanged(listOf("card1"), h.chat.toolIds)
         h.operator.handle(LiveCallEvent.SpeechStarted)
         h.chat.approvals = listOf(a, LiveCallApproval("card2", "read a file", true))
-        h.operator.cardsChanged(listOf("card1", "card2"))
+        h.operator.cardsChanged(listOf("card1", "card2"), h.chat.toolIds)
         h.chat.approvals = listOf(a)
-        h.operator.cardsChanged(listOf("card1"))
+        h.operator.cardsChanged(listOf("card1"), h.chat.toolIds)
         h.operator.handle(LiveCallEvent.Committed)
         h.operator.handle(LiveCallEvent.ResponseCreated("r"))
         assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
@@ -504,12 +571,12 @@ class LiveCallTest {
         val a = LiveCallApproval("card1", "read a file", true)
         h.operator.handle(LiveCallEvent.Ready)
         h.chat.approvals = listOf(a)
-        h.operator.cardsChanged(listOf("card1"))
+        h.operator.cardsChanged(listOf("card1"), h.chat.toolIds)
         h.speak()
         h.chat.approvals = listOf(a, LiveCallApproval("card2", "read a file", true))
-        h.operator.cardsChanged(listOf("card1", "card2"))
+        h.operator.cardsChanged(listOf("card1", "card2"), h.chat.toolIds)
         h.chat.approvals = listOf(a)
-        h.operator.cardsChanged(listOf("card1"))
+        h.operator.cardsChanged(listOf("card1"), h.chat.toolIds)
         assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
         assertTrue(h.chat.allowed.isEmpty())
     }
@@ -518,7 +585,7 @@ class LiveCallTest {
         val h = Harness()
         h.operator.handle(LiveCallEvent.Ready)
         h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
-        h.operator.cardsChanged(listOf("card1"))
+        h.operator.cardsChanged(listOf("card1"), h.chat.toolIds)
         h.speak()
         h.operator.handle(LiveCallEvent.SpeechStarted)
         val from = h.out.size
@@ -532,14 +599,17 @@ class LiveCallTest {
         val h = Harness()
         h.operator.handle(LiveCallEvent.Ready)
         h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
-        h.operator.cardsChanged(listOf("card1"))
+        h.operator.cardsChanged(listOf("card1"), h.chat.toolIds)
         h.operator.handle(LiveCallEvent.SpeechStarted)
         h.operator.handle(LiveCallEvent.Committed)
         h.operator.handle(LiveCallEvent.ResponseCreated("r"))
         h.operator.handle(LiveCallEvent.ResponseDone("r", "completed"))
         h.operator.botUpdate("done")
         h.operator.handle(LiveCallEvent.ResponseCreated("r2"))
-        assertEquals("not_asked", h.ask("c0", response = "r2")["error"]!!.jsonPrimitive.content)
+        val from = h.out.size
+        h.operator.handle(LiveCallEvent.ToolCall("r2", "c0", "answer_approval", """{"card":"card1"}"""))
+        h.operator.handle(LiveCallEvent.ResponseDone("r2", "completed"))
+        assertTrue(h.outputsSince(from).isEmpty())
         assertTrue(h.chat.allowed.isEmpty())
     }
 
@@ -547,10 +617,10 @@ class LiveCallTest {
         val h = Harness()
         h.operator.handle(LiveCallEvent.Ready)
         h.chat.approvals = listOf(LiveCallApproval("card0", "read a file", true))
-        h.operator.cardsChanged(listOf("card0"))
+        h.operator.cardsChanged(listOf("card0"), h.chat.toolIds)
         h.speak()
         h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
-        h.operator.cardsChanged(listOf("card1"))
+        h.operator.cardsChanged(listOf("card1"), h.chat.toolIds)
         assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
         assertTrue(h.chat.allowed.isEmpty())
     }
@@ -559,7 +629,7 @@ class LiveCallTest {
         val h = Harness()
         h.operator.handle(LiveCallEvent.Ready)
         h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true), LiveCallApproval("card2", "read a file", true))
-        h.operator.cardsChanged(listOf("card1", "card2"))
+        h.operator.cardsChanged(listOf("card1", "card2"), h.chat.toolIds)
         h.speak()
         assertEquals(true, h.ask("c0")["app_only"]!!.jsonPrimitive.content.toBoolean())
         val approval = h.call("c1", "bot_status", "")["approval"]!!.jsonObject
@@ -571,7 +641,7 @@ class LiveCallTest {
         val h = Harness()
         h.operator.handle(LiveCallEvent.Ready)
         h.chat.approvals = listOf(LiveCallApproval("card1", "run a command", false))
-        h.operator.cardsChanged(listOf("card1"))
+        h.operator.cardsChanged(listOf("card1"), h.chat.toolIds)
         h.speak()
         assertEquals(true, h.ask("c0")["app_only"]!!.jsonPrimitive.content.toBoolean())
         assertTrue(h.chat.allowed.isEmpty())
@@ -581,7 +651,7 @@ class LiveCallTest {
         val h = Harness()
         h.operator.handle(LiveCallEvent.Ready)
         h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
-        h.operator.cardsChanged(listOf("card1"))
+        h.operator.cardsChanged(listOf("card1"), h.chat.toolIds)
         h.speak()
         h.chat.approvals = emptyList()
         assertEquals("no_such_card", h.ask("c0")["error"]!!.jsonPrimitive.content)
@@ -592,7 +662,7 @@ class LiveCallTest {
         val h = Harness()
         h.operator.handle(LiveCallEvent.Ready)
         h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", false))
-        h.operator.cardsChanged(listOf("card1"))
+        h.operator.cardsChanged(listOf("card1"), h.chat.toolIds)
         h.speak()
         assertEquals(true, h.ask("c0")["app_only"]!!.jsonPrimitive.content.toBoolean())
         h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
@@ -604,7 +674,7 @@ class LiveCallTest {
         val h = Harness()
         h.operator.handle(LiveCallEvent.Ready)
         h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
-        h.operator.cardsChanged(listOf("card1"))
+        h.operator.cardsChanged(listOf("card1"), h.chat.toolIds)
         h.speak()
         fun nothingDispatched(from: Int) {
             assertTrue(h.outputsSince(from).isEmpty())
@@ -642,6 +712,8 @@ class LiveCallTest {
     @Test fun endCallAsksForNoNewAnswerAndSilenceCountsBothSides() {
         val h = Harness()
         h.operator.handle(LiveCallEvent.Ready)
+        h.operator.handle(LiveCallEvent.SpeechStarted)
+        h.operator.handle(LiveCallEvent.Committed)
         h.operator.handle(LiveCallEvent.ResponseCreated("r1"))
         h.operator.handle(LiveCallEvent.ToolCall("r1", "c1", "end_call", "{}"))
         h.operator.handle(LiveCallEvent.ResponseDone("r1", "completed"))

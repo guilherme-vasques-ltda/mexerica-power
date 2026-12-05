@@ -169,7 +169,11 @@ object LiveCallEvents {
 
     fun cancelResponse(): String = buildJsonObject { put("type", "response.cancel") }.toString()
 
-    fun createResponse(): String = buildJsonObject { put("type", "response.create") }.toString()
+    /** A new answer; with [tools] false the voice may only speak, never call a tool. */
+    fun createResponse(tools: Boolean = true): String = buildJsonObject {
+        put("type", "response.create")
+        if (!tools) putJsonObject("response") { put("tool_choice", "none") }
+    }.toString()
 
     fun toolOutput(callId: String, output: JsonObject): String = buildJsonObject {
         put("type", "conversation.item.create")
@@ -228,6 +232,20 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
             "webfetch" to listOf("url"),
             "web_fetch" to listOf("url"),
         )
+        /** The fields of each tool that name a path: plain relative paths inside the workspace only. */
+        internal val PATHS: Map<String, List<String>> = linkedMapOf(
+            "read" to listOf("file_path", "path"),
+            "read_file" to listOf("file_path", "path"),
+            "glob" to listOf("pattern", "path"),
+            "ls" to listOf("path"),
+            "list_files" to listOf("path"),
+            "list_directory" to listOf("path"),
+            "grep" to listOf("path"),
+            "search_files" to listOf("path"),
+        )
+        /** What the voice hears of a card it may not allow, so the card's own text never leaves the app. */
+        const val APP_ONLY_WHAT = "a request the person must answer in the app"
+
         /** Plain lowercase substrings of the tool name and raw input JSON, as in the shared policy file. */
         internal val SENSITIVE = listOf(
             "secret", "credential", "password", "passwd", "token", "api_key", "apikey", "api-key", "vault", "ssh",
@@ -302,6 +320,10 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
             val fields = VOICE_TOOLS[toolName.lowercase()] ?: return false
             if (input !is JsonValue.Obj) return false
             if (fields.none { field -> input[field]?.stringValue?.let { normalize(it).trim(' ').isNotEmpty() } == true }) return false
+            for (field in PATHS[toolName.lowercase()].orEmpty()) {
+                val value = input[field] ?: continue
+                if (value !is JsonValue.Str || !plainPath(value.value)) return false
+            }
             return (listOf(toolName, input.compact) + strings(input)).none(::sensitive)
         }
 
@@ -325,6 +347,29 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
                 found += (JsonValue.parse(match.value) as? JsonValue.Str)?.value ?: return null
             }
             return found
+        }
+
+        private val DRIVE = Regex("^[a-z]:")
+
+        /** A relative path inside the workspace: no root, home or drive, and no segment starting with '.'. */
+        private fun plainPath(path: String): Boolean {
+            val text = normalize(path).trim(' ')
+            if (text.startsWith('/') || text.startsWith('\\') || text.startsWith('~') || DRIVE.containsMatchIn(text)) return false
+            return text.split('/', '\\').none { it.startsWith('.') }
+        }
+
+        /** The card as the voice may hear it: its text only when it is the single card and voice may allow it. */
+        fun spoken(waiting: List<LiveCallApproval>): Pair<LiveCallApproval, Boolean>? {
+            val approval = waiting.lastOrNull() ?: return null
+            val voiceCan = approval.voiceCanAllow && waiting.size == 1
+            return (if (voiceCan) approval else approval.copy(what = APP_ONLY_WHAT)) to voiceCan
+        }
+
+        /** The news of a new card, told to the voice. */
+        fun announcement(waiting: List<LiveCallApproval>): String? {
+            val (approval, voiceCan) = spoken(waiting) ?: return null
+            return "The Bot is waiting for an approval to ${approval.what}. Card: ${approval.card}. " +
+                "Voice can allow it once: ${if (voiceCan) "yes" else "no, only in the app"}."
         }
 
         /** One fragment, normalized on its own, so no word is made across two fields. */

@@ -143,15 +143,12 @@ class LiveCall(context: Context, private val chat: LiveCallChat, private val api
         val firstReply = chat.latestReply
         var reported: Pair<String, String>? = firstReply
         var lastCards = chat.approvals.map { it.card }
-        snapshotFlow { Triple(chat.working, chat.latestReply, chat.approvals) }.collect { (working, reply, approvals) ->
+        snapshotFlow { Triple(chat.working, chat.latestReply, chat.approvals to chat.toolIds) }.collect { (working, reply, seen) ->
+            val (approvals, toolIds) = seen
             val cards = approvals.map { it.card }
-            operator.cardsChanged(cards)
+            operator.cardsChanged(cards, toolIds)
             val approval = approvals.lastOrNull()
-            if (approval != null && approval.card !in lastCards) {
-                val voiceCan = approval.voiceCanAllow && approvals.size == 1
-                operator.botUpdate("The Bot is waiting for an approval to ${approval.what}. Card: ${approval.card}. " +
-                    "Voice can allow it once: ${if (voiceCan) "yes" else "no, only in the app"}.")
-            }
+            if (approval != null && approval.card !in lastCards) LiveCallApproval.announcement(approvals)?.let(operator::botUpdate)
             lastCards = cards
             if (!working && reply != null && reply != reported) {
                 reported = reply
