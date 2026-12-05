@@ -115,9 +115,10 @@ struct MexericaChatConnectAPI: MexericaChatConnect.Server {
         return servers
     }
 
-    /// `POST /teams/:id/mcp-servers`, the one call a header value is sent in; the server stores it encrypted.
+    /// `POST /teams/:id/mcp-servers`, the one call a header value is sent in, never across a redirect; the
+    /// server stores it encrypted.
     func addMcpServer(teamId: String, _ input: MexericaChatConnect.McpServerInput) async throws -> MexericaChatConnect.McpServer {
-        guard let server = MexericaChatConnect.parseMcpServer(try await post("teams/\(teamId)/mcp-servers", input)?["mcpServer"])
+        guard let server = MexericaChatConnect.parseMcpServer(try await postSecret("teams/\(teamId)/mcp-servers", input)?["mcpServer"])
         else { throw NuphosAPI.Failure.invalidResponse }
         return server
     }
