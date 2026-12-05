@@ -40,7 +40,7 @@ const number = (over: Partial<WhatsappNumber> = {}): WhatsappNumber => ({
   ...over,
 })
 
-function bridge(features = ['media.upload', 'media.revision']) {
+function bridge(features = ['media.revision', 'media.staged']) {
   const calls: { method: string; params: unknown }[] = []
 
   return {
@@ -200,7 +200,7 @@ describe('which media the bridge may keep', () => {
   test('two servers answering in reverse order leave the newest choice on the bridge', async () => {
     const held = { types: [] as string[], rev: -1 }
     const shared = {
-      features: new Set(['media.upload', 'media.revision']),
+      features: new Set(['media.revision', 'media.staged']),
       request: (_method: string, params?: unknown) => {
         const { types, rev } = params as { types: string[]; rev: number }
 
@@ -410,7 +410,7 @@ describe('the owner choice route', () => {
   })
 
   test('ready needs a bridge that can send media and orders choices by revision', async () => {
-    for (const features of [[], ['media.upload']]) {
+    for (const features of [[], ['media.upload'], ['media.upload', 'media.revision']]) {
       const { routes, current } = app({ features })
       const response = await routes.request('/team_1/bots/bot_1/transcription')
 

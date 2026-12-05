@@ -189,7 +189,9 @@ export class Bridge {
           field(p, 'types'),
           field(p, 'rev'),
         ),
-      'media.upload': (p: unknown) => this.accounts.uploadMedia(p),
+      'media.fetch': (p: unknown) => this.accounts.fetchMedia(p),
+      'media.put': (p: unknown) => this.accounts.sendMedia(p),
+      'media.drop': (p: unknown) => this.accounts.dropMedia(p),
       stats: () => ({
         rss: process.memoryUsage().rss,
         heapUsed: process.memoryUsage().heapUsed,

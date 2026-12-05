@@ -90,6 +90,8 @@ type Live = {
   settings: MexericaTranscriptionSettings
   /** For each kind, the choice revision that last turned it off. */
   off: Partial<Record<'audio' | 'video', number>>
+  /** The owner deleted the conversation. */
+  gone?: boolean
 }
 
 type Options = {
@@ -107,6 +109,8 @@ type Options = {
   holds?: boolean
   /** The owner turns the kind off while the provider is asked to transcribe. */
   cancelOnCreate?: boolean
+  /** Runs while the bridge downloads the media, before it is sent. */
+  duringFetch?: (live: Live) => void
 }
 
 function harness(options: Options = {}) {
@@ -134,24 +138,33 @@ function harness(options: Options = {}) {
     choice: () => Promise.resolve({ settings: live.choice, rev: 9, synced: 9, off: live.off }),
     ownerKey: () => Promise.resolve(live.key),
     bridge: () => ({
-      features: new Set(['media.upload', 'media.revision']),
+      features: new Set(['media.revision', 'media.staged']),
       request: (method: string) => {
         bridgeCalls.push(method)
         if (options.bridgeError) {
           return Promise.reject(Object.assign(new Error('bridge'), { code: options.bridgeError }))
         }
+        if (method === 'media.fetch') {
+          options.duringFetch?.(live)
 
-        return Promise.resolve({ bytes: options.bytes ?? 80_000 })
+          return Promise.resolve({ token: 'held-1', bytes: 80_000 })
+        }
+
+        return Promise.resolve(method === 'media.drop' ? {} : { bytes: options.bytes ?? 80_000 })
       },
     }),
     target: () =>
-      Promise.resolve({
-        botId: 'bot_1',
-        inboxId: new ObjectId(),
-        contactId,
-        waId: 'WA1',
-        marked: live.marked,
-      }),
+      Promise.resolve(
+        live.gone
+          ? null
+          : {
+              botId: 'bot_1',
+              inboxId: new ObjectId(),
+              contactId,
+              waId: 'WA1',
+              marked: live.marked,
+            },
+      ),
     write: (_target, _media, transcript) => {
       writes.push(transcript)
 
@@ -275,7 +288,50 @@ describe('the transcription worker', () => {
     const h = harness({ marked: false, choice: { contacts: 'all' }, answers: [UPLOAD, DONE('oi')] })
 
     await workJob(h.deps, job())
-    expect(h.bridgeCalls).toEqual(['media.upload'])
+    expect(h.bridgeCalls).toEqual(['media.fetch', 'media.put'])
+  })
+
+  test('a revocation while the media downloads sends nothing: the bridge drops it', async () => {
+    const revocations: Array<(live: Live) => void> = [
+      (live) => {
+        live.marked = false
+      },
+      (live) => {
+        live.number = number({ replyTo: [] })
+      },
+      (live) => {
+        live.choice = { ...live.choice, contacts: 'marked' }
+        live.marked = false
+      },
+      (live) => {
+        live.gone = true
+      },
+      (live) => {
+        live.choice = { ...live.choice, audio: false }
+      },
+      (live) => {
+        live.key = null
+      },
+      (live) => {
+        live.key = { key: 'other', revision: 'r2' }
+      },
+    ]
+
+    for (const [index, revoke] of revocations.entries()) {
+      const h = harness({
+        choice: { contacts: index === 2 ? 'all' : 'marked' },
+        answers: [UPLOAD, DONE('x')],
+        duringFetch: revoke,
+      })
+
+      await workJob(h.deps, job())
+      expect({ index, calls: h.bridgeCalls }).toEqual({
+        index,
+        calls: ['media.fetch', 'media.drop'],
+      })
+      expect(h.provider).toEqual(['/v1/transcripts/upload'])
+      expect(h.writes.at(-1)).toEqual({ state: 'off' })
+    }
   })
 
   test('a file over the limits is never downloaded', async () => {
@@ -294,7 +350,7 @@ describe('the transcription worker', () => {
 
     await workJob(h.deps, job())
     expect(h.provider).toEqual(['/v1/transcripts/upload', '/v1/transcripts?wait=false'])
-    expect(h.bridgeCalls).toEqual(['media.upload'])
+    expect(h.bridgeCalls).toEqual(['media.fetch', 'media.put'])
     expect(h.checkpoints.slice(0, 3)).toEqual([
       { step: 'uploading', uploadKey: 'in/abc', keyRevision: 'r1' },
       { step: 'uploaded' },
@@ -435,7 +491,7 @@ describe('the transcription worker', () => {
 
     after.live.off = { audio: 2 }
     await workJob(after.deps, job({ choiceRev: 3 }))
-    expect(after.bridgeCalls).toEqual(['media.upload'])
+    expect(after.bridgeCalls).toEqual(['media.fetch', 'media.put'])
   })
 
   test('a cancelled record ends as off even with its kind on again, and sends nothing', async () => {

@@ -105,16 +105,24 @@ function harness() {
         },
       ],
     })
-  const upload = (id: string, extra: Record<string, unknown> = {}) =>
-    accounts.uploadMedia({
+  const upload = async (id: string, extra: Record<string, unknown> = {}) => {
+    const { token } = await accounts.fetchMedia({
       account: 'bot_1',
       generation: 1,
       chat: CHAT,
       id,
-      uploadUrl: UPLOAD,
       maxBytes: 4096,
       ...extra,
     })
+
+    return accounts.sendMedia({
+      account: 'bot_1',
+      generation: 1,
+      token,
+      uploadUrl: UPLOAD,
+      ...extra,
+    })
+  }
 
   return { accounts, sockets, events, puts, open, receive, upload }
 }
@@ -189,7 +197,7 @@ describe('media upload', () => {
     const { accounts, open, receive, upload, puts } = harness()
     const socket = await open()
 
-    expect(accounts.media('bot_1', 1, ['audio'])).toEqual({ types: ['audio'] })
+    expect(accounts.media('bot_1', 1, ['audio'], 101)).toEqual({ types: ['audio'], rev: 101 })
     receive(socket, 'A1', voiceNote)
     expect(await upload('A1')).toEqual({ bytes: 4 })
     expect(puts).toEqual([{ url: UPLOAD, body: AUDIO, type: 'audio/ogg; codecs=opus' }])
@@ -200,10 +208,10 @@ describe('media upload', () => {
     const { accounts, open, receive, upload, puts } = harness()
     const socket = await open()
 
-    accounts.media('bot_1', 1, ['audio'])
+    accounts.media('bot_1', 1, ['audio'], 102)
     receive(socket, 'V1', video)
     await expect(upload('V1')).rejects.toMatchObject({ code: 'media_gone' })
-    accounts.media('bot_1', 1, ['video'])
+    accounts.media('bot_1', 1, ['video'], 103)
     receive(socket, 'A2', voiceNote)
     await expect(upload('A2')).rejects.toMatchObject({ code: 'media_gone' })
     expect(puts).toEqual([])
@@ -213,13 +221,13 @@ describe('media upload', () => {
     const { accounts, open, receive, upload } = harness()
     const socket = await open()
 
-    accounts.media('bot_1', 1, ['audio', 'video'])
+    accounts.media('bot_1', 1, ['audio', 'video'], 104)
     receive(socket, 'A1', voiceNote)
     receive(socket, 'V1', video)
-    accounts.media('bot_1', 1, ['video'])
+    accounts.media('bot_1', 1, ['video'], 105)
     await expect(upload('A1')).rejects.toMatchObject({ code: 'media_gone' })
     expect(await upload('V1')).toEqual({ bytes: 4 })
-    accounts.media('bot_1', 1, [])
+    accounts.media('bot_1', 1, [], 106)
     receive(socket, 'V2', video)
     await expect(upload('V2')).rejects.toMatchObject({ code: 'media_gone' })
   })
@@ -228,17 +236,19 @@ describe('media upload', () => {
     const { accounts, open, receive, upload } = harness()
     const socket = await open()
 
+    expect(() => accounts.media('bot_1', 1, ['audio'])).toThrow('revision required')
     expect(accounts.media('bot_1', 1, [], 5)).toEqual({ types: [], rev: 5 })
     expect(accounts.media('bot_1', 1, ['audio'], 4)).toEqual({ types: [], rev: 5 })
     receive(socket, 'A1', voiceNote)
     await expect(upload('A1')).rejects.toMatchObject({ code: 'media_gone' })
-    expect(accounts.media('bot_1', 1, ['audio'], 5)).toEqual({ types: ['audio'], rev: 5 })
-    expect(accounts.media('bot_1', 1, ['video'], 3)).toEqual({ types: ['audio'], rev: 5 })
-    expect(accounts.media('bot_1', 1, ['video'], 6)).toEqual({ types: ['video'], rev: 6 })
+    // The same revision may be sent again, but never with another list.
+    expect(() => accounts.media('bot_1', 1, ['audio'], 5)).toThrow('another list')
+    expect(accounts.media('bot_1', 1, [], 5)).toEqual({ types: [], rev: 5 })
+    expect(accounts.media('bot_1', 1, ['audio'], 6)).toEqual({ types: ['audio'], rev: 6 })
+    expect(accounts.media('bot_1', 1, ['video'], 3)).toEqual({ types: ['audio'], rev: 6 })
     expect(() => accounts.media('bot_1', 1, [], -1)).toThrow('invalid revision')
     expect(() => accounts.media('bot_1', 1, ['image'], 9)).toThrow('invalid media')
     expect(accounts.media('bot_1', 1, ['video'], 8)).toEqual({ types: ['video'], rev: 8 })
-    accounts.media('bot_1', 1, [], 7)
     expect(() => accounts.media('bot_1', 1, ['audio'])).toThrow('revision required')
     receive(socket, 'A2', voiceNote)
     await expect(upload('A2')).rejects.toMatchObject({ code: 'media_gone' })
@@ -249,20 +259,22 @@ describe('media upload', () => {
     const { accounts, open, receive, upload, puts } = harness()
     const socket = await open()
 
-    accounts.media('bot_1', 1, ['audio'])
+    accounts.media('bot_1', 1, ['audio'], 108)
     receive(socket, 'A1', voiceNote)
     await expect(upload('A1', { generation: 2 })).rejects.toMatchObject({ code: 'stale' })
     await expect(upload('A1', { maxBytes: 1024 })).rejects.toMatchObject({
       code: 'media_too_large',
     })
-    receive(socket, 'A2', voiceNote)
-    for (const uploadUrl of [
+    for (const [index, uploadUrl] of [
       'http://uploads.example.test/x',
       'https://u:p@uploads.example.test/x',
       'nope',
       7,
-    ]) {
-      await expect(upload('A2', { uploadUrl })).rejects.toMatchObject({ code: 'bad_request' })
+    ].entries()) {
+      receive(socket, `U${index}`, voiceNote)
+      await expect(upload(`U${index}`, { uploadUrl })).rejects.toMatchObject({
+        code: 'bad_request',
+      })
     }
     receive(socket, 'A3', voiceNote)
     await accounts.stop('bot_1', 1)
@@ -286,11 +298,38 @@ describe('media upload', () => {
     await accounts.stop('bot_1', 1)
   })
 
+  test("a downloaded media leaves only on the server's put; a drop or a revocation stops it", async () => {
+    const { accounts, open, receive, puts } = harness()
+    const socket = await open()
+    const fetch = (id: string) =>
+      accounts.fetchMedia({ account: 'bot_1', generation: 1, chat: CHAT, id, maxBytes: 4096 })
+    const send = (token: string) =>
+      accounts.sendMedia({ account: 'bot_1', generation: 1, token, uploadUrl: UPLOAD })
+
+    accounts.media('bot_1', 1, ['audio'], 1)
+    receive(socket, 'A1', voiceNote)
+    receive(socket, 'A2', voiceNote)
+    const dropped = await fetch('A1')
+
+    expect(dropped.bytes).toBe(4)
+    expect(puts).toEqual([])
+    expect(accounts.dropMedia({ account: 'bot_1', generation: 1, token: dropped.token })).toEqual(
+      {},
+    )
+    await expect(send(dropped.token)).rejects.toMatchObject({ code: 'media_gone' })
+    const revoked = await fetch('A2')
+
+    accounts.media('bot_1', 1, [], 2)
+    await expect(send(revoked.token)).rejects.toMatchObject({ code: 'media_gone' })
+    await expect(send('not-a-token')).rejects.toMatchObject({ code: 'media_gone' })
+    expect(puts).toEqual([])
+  })
+
   test('a media too large to download stops before anything is sent', async () => {
     const { accounts, open, receive, upload, puts } = harness()
     const socket = await open()
 
-    accounts.media('bot_1', 1, ['audio'])
+    accounts.media('bot_1', 1, ['audio'], 109)
     receive(socket, 'A1', { audioMessage: { seconds: 1, fileLength: 1, mimetype: 'audio/ogg' } })
     await expect(upload('A1', { maxBytes: 2 })).rejects.toMatchObject({ code: 'media_too_large' })
     expect(puts).toEqual([])
@@ -301,7 +340,7 @@ describe('media upload', () => {
     const socket = await open()
 
     expect(() => accounts.media('bot_1', undefined, ['audio'])).toThrow('generation required')
-    accounts.media('bot_1', 1, ['audio'])
+    accounts.media('bot_1', 1, ['audio'], 110)
     receive(socket, 'A1', voiceNote)
     await expect(upload('A1', { generation: undefined })).rejects.toMatchObject({
       code: 'bad_request',
@@ -314,8 +353,8 @@ describe('media upload', () => {
     const { accounts, open } = harness()
 
     await open()
-    expect(() => accounts.media('bot_1', 1, ['image'])).toThrow('invalid media')
-    expect(() => accounts.media('bot_1', 1, 'audio')).toThrow('invalid media')
+    expect(() => accounts.media('bot_1', 1, ['image'], 111)).toThrow('invalid media')
+    expect(() => accounts.media('bot_1', 1, 'audio', 112)).toThrow('invalid media')
   })
 
   test('the cache keeps a bounded number of media for a short time', () => {
@@ -348,7 +387,7 @@ describe('media upload', () => {
     const { accounts, open, receive, upload, sockets } = harness()
     const socket = await open()
 
-    accounts.media('bot_1', 1, ['audio', 'video'])
+    accounts.media('bot_1', 1, ['audio', 'video'], 112)
     receive(socket, 'X1', voiceNote, CHAT)
     receive(socket, 'X1', video, OTHER_CHAT)
     await expect(upload('X1', { chat: 'nope' })).rejects.toMatchObject({ code: 'bad_request' })
@@ -368,7 +407,7 @@ describe('media upload', () => {
     const { accounts, open, receive, upload, sockets } = harness()
     const socket = await open()
 
-    accounts.media('bot_1', 1, ['video'])
+    accounts.media('bot_1', 1, ['video'], 113)
     receive(socket, 'V1', {
       videoMessage: { ...video.videoMessage, caption: 'segredo', contextInfo: { quoted: 'x' } },
     })
@@ -385,12 +424,12 @@ describe('media upload', () => {
         let release = () => {}
 
         socket.gate = { opened: new Promise<void>((resolve) => (release = resolve)), honour }
-        accounts.media('bot_1', 1, ['audio'])
+        accounts.media('bot_1', 1, ['audio'], 114)
         receive(socket, 'A1', voiceNote)
         const pending = upload('A1')
 
         await Bun.sleep(1)
-        if (revoke === 'off') accounts.media('bot_1', 1, [])
+        if (revoke === 'off') accounts.media('bot_1', 1, [], 115)
         else await accounts.stop('bot_1', 1)
         release()
         await expect(pending).rejects.toMatchObject({ code: 'cancelled' })
@@ -405,7 +444,7 @@ describe('media upload', () => {
     let release = () => {}
 
     socket.gate = { opened: new Promise<void>((resolve) => (release = resolve)), honour: true }
-    accounts.media('bot_1', 1, ['audio'])
+    accounts.media('bot_1', 1, ['audio'], 116)
     const pending = []
 
     for (let i = 0; i <= MAX_UPLOADS; i++) receive(socket, `A${i}`, voiceNote)
@@ -437,6 +476,6 @@ test('the hello answer announces media upload with ordered choices', () => {
       encodeFrame({ t: 'req', id: 1, m: 'hello', p: { client: 'c'.repeat(64), protocol: 2 } }),
     ),
   )
-  expect(JSON.parse(out[0]!).r.features).toEqual(['media.upload', 'media.revision'])
+  expect(JSON.parse(out[0]!).r.features).toEqual(['media.revision', 'media.staged'])
   expect(handshakeProof).toBeDefined()
 })

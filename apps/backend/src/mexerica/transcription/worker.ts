@@ -163,7 +163,8 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
         return
       }
       phase = 'put'
-      await uploadThroughBridge(
+      let revoked: TranscriptState = 'off'
+      const sent = await uploadThroughBridge(
         bridge,
         {
           account: job.botId,
@@ -174,7 +175,17 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
         },
         upload,
         settings.uploadHosts,
+        // After the download, right before the PUT: the contact, the chat and the choice again.
+        async () => {
+          const still = await allowed(deps, job, opened, first.key)
+
+          if (!still.ok) revoked = still.state
+
+          return still.ok
+        },
       )
+
+      if (sent === null) return await end(revoked)
       if (!(await deps.queue.checkpoint(job, { step: 'uploaded' }, now()))) return
       uploadKey = upload.uploadKey
     }

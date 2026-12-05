@@ -36,7 +36,7 @@ export type IncomingMedia = {
 }
 
 /** What this bridge can do beyond protocol 2, announced in the \`hello\` answer. */
-export const FEATURES = ['media.upload', 'media.revision'] as const
+export const FEATURES = ['media.revision', 'media.staged'] as const
 
 export type IncomingMessage = {
   account: string

@@ -6,9 +6,10 @@ import type { SignedUpload } from './mamute'
 import type { TranscriptionMedia } from './settings'
 import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
 
-export const MEDIA_UPLOAD_FEATURE = 'media.upload'
 /** The bridge orders media choices by revision; without it, media is never turned on. */
 export const MEDIA_REVISION_FEATURE = 'media.revision'
+/** The bridge downloads first and sends only on a second call, after the server checked again. */
+export const MEDIA_STAGED_FEATURE = 'media.staged'
 /** The most the bridge downloads for one media. */
 export const BRIDGE_MAX_BYTES = 100 * 1024 * 1024
 
@@ -22,11 +23,11 @@ const UPLOAD_TIMEOUT_MS = 6 * 60_000
 type Bridge = Pick<BridgeClient, 'request' | 'features'>
 
 /**
- * Whether this bridge can hand media to the provider and keeps the newest choice when servers
- * answer out of order; an older one is never asked for media.
+ * Whether this bridge keeps the newest choice when servers answer out of order and holds a
+ * downloaded media until the server says to send it; an older one is never asked for media.
  */
 export function bridgeUploadsMedia(bridge: Pick<BridgeClient, 'features'>): boolean {
-  return bridge.features.has(MEDIA_UPLOAD_FEATURE) && bridge.features.has(MEDIA_REVISION_FEATURE)
+  return bridge.features.has(MEDIA_REVISION_FEATURE) && bridge.features.has(MEDIA_STAGED_FEATURE)
 }
 
 /**
@@ -59,8 +60,10 @@ export async function allowBridgeMedia(
 }
 
 /**
- * Has the bridge send one received media to the provider. The link only comes from an upload the
- * provider's authenticated answer created, checked again here against the operator's hosts.
+ * Has the bridge send one received media to the provider, in two steps: it downloads and holds the
+ * media, then `stillWanted` checks again that the owner wants it sent, and only then the bridge
+ * PUTs it. The link only comes from an upload the provider's authenticated answer created, checked
+ * again here against the operator's hosts. Null when the check said no: nothing left.
  */
 export async function uploadThroughBridge(
   bridge: Bridge,
@@ -73,7 +76,8 @@ export async function uploadThroughBridge(
   },
   upload: SignedUpload,
   hosts: readonly string[],
-): Promise<number> {
+  stillWanted: () => Promise<boolean>,
+): Promise<number | null> {
   if (!bridgeUploadsMedia(bridge)) {
     throw new AppError(
       409,
@@ -82,19 +86,30 @@ export async function uploadThroughBridge(
     )
   }
   const uploadUrl = issuedUploadUrl(upload, hosts)
+  const attempt = { account: media.account, generation: media.generation }
+  const fetched = (await bridge.request(
+    'media.fetch',
+    { ...attempt, chat: media.chat, id: media.id, maxBytes: media.maxBytes },
+    UPLOAD_TIMEOUT_MS,
+  )) as { token?: unknown } | null
+  const token = fetched?.token
+
+  if (typeof token !== 'string' || !token) {
+    throw new AppError(502, 'transcription_upload_failed', 'The media did not reach the provider')
+  }
+  let wanted = false
+
+  try {
+    wanted = await stillWanted()
+  } finally {
+    if (!wanted) await bridge.request('media.drop', { ...attempt, token }).catch(() => undefined)
+  }
+  if (!wanted) return null
   const answer = (await bridge.request(
-    'media.upload',
-    {
-      account: media.account,
-      generation: media.generation,
-      chat: media.chat,
-      id: media.id,
-      uploadUrl: uploadUrl.toString(),
-      maxBytes: media.maxBytes,
-    },
+    'media.put',
+    { ...attempt, token, uploadUrl: uploadUrl.toString() },
     UPLOAD_TIMEOUT_MS,
   )) as { bytes?: unknown } | null
-
   const bytes = answer?.bytes
 
   if (
