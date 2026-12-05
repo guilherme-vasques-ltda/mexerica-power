@@ -114,10 +114,7 @@ impl Default for Prefs {
 
 /// `NUPHOS_CLI_CONFIG` or the product config directory, as on the desktop.
 pub fn session_path() -> PathBuf {
-    std::env::var_os("NUPHOS_CLI_CONFIG")
-        .filter(|path| !path.is_empty())
-        .map(PathBuf::from)
-        .unwrap_or_else(|| local_paths::config_root().join("cli.yaml"))
+    std::env::var_os("NUPHOS_CLI_CONFIG").filter(|path| !path.is_empty()).map(PathBuf::from).unwrap_or_else(|| local_paths::config_root().join("cli.yaml"))
 }
 
 /// The desktop app's sign-in beside this one: `cli.yaml` → `desktop.yaml`,

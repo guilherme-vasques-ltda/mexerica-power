@@ -20,8 +20,7 @@ const LABEL: &str = "computer.mexerica.agent";
 /// What the service needs from the shell that installed it. HOME keeps the agent's data
 /// where that shell keeps it: launchd and systemd would start the service in the
 /// account's own home. PATH finds node, claude and codex.
-const FORWARD: [&str; 7] =
-    ["HOME", "PATH", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "NUPHOS_API_URL", "NUPHOS_DOWNLOAD_URL", "NUPHOS_AGENT_HOME"];
+const FORWARD: [&str; 7] = ["HOME", "PATH", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "NUPHOS_API_URL", "NUPHOS_DOWNLOAD_URL", "NUPHOS_AGENT_HOME"];
 
 /// The agents' own model provider, set where `nuphos agent` is run: the variables Claude Code
 /// and Codex read, which the host passes on to them. The same list as host-provider.ts in the
@@ -371,8 +370,9 @@ mod tests {
     #[test]
     fn the_service_keeps_the_xdg_config_path_of_the_saved_sign_in() {
         let env = service_env(|key| (key == "XDG_CONFIG_HOME").then(|| "/tmp/isolated config".to_owned()));
-        assert!(plist(Path::new("/n"), &env, None, Path::new("/log"))
-            .contains("<key>XDG_CONFIG_HOME</key><string>/tmp/isolated config</string>"));
+        assert!(plist(Path::new("/n"), &env, None, Path::new("/log")).contains(
+            "<key>XDG_CONFIG_HOME</key><string>/tmp/isolated config</string>"
+        ));
         assert!(env_file(&env, None).contains("XDG_CONFIG_HOME=/tmp/isolated config\n"));
     }
 

@@ -12,11 +12,15 @@ pub fn error_message(message: &str) -> String {
         let end = start + LEGACY.len();
         let left = message[..start].as_bytes().last().copied();
         let right = message[end..].as_bytes();
-        let managed = right.strip_prefix(b"-managed").is_some_and(|rest| !rest.first().copied().is_some_and(word));
+        let managed = right
+            .strip_prefix(b"-managed")
+            .is_some_and(|rest| !rest.first().copied().is_some_and(word));
         if left.is_some_and(|byte| word(byte) || b"./-".contains(&byte))
             || (!managed
                 && right.first().is_some_and(|&byte| {
-                    word(byte) || b"/-".contains(&byte) || (byte == b'.' && right.get(1).copied().is_some_and(word))
+                    word(byte)
+                        || b"/-".contains(&byte)
+                        || (byte == b'.' && right.get(1).copied().is_some_and(word))
                 }))
         {
             continue;
