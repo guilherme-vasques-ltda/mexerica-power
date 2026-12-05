@@ -13,7 +13,7 @@ type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
     atlasCatalogCapabilities: () => ipcRenderer.invoke('atlas:catalogCapabilities'),
-    atlasCatalogServices: (query: { q?: string; cursor?: string }) =>
+    atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string }) =>
       ipcRenderer.invoke('atlas:catalogServices', query),
     atlasCatalogConnections: (teamId: string) =>
       ipcRenderer.invoke('atlas:catalogConnections', teamId),

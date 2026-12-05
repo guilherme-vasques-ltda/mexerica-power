@@ -1,4 +1,5 @@
 import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
 import { z } from 'zod'
 
 import { db } from '@/lib/db'
@@ -10,7 +11,6 @@ import { toolkitSlug } from './composio-catalog'
 
 import type { Catalog } from './composio-connections'
 import type { TeamAuthVariables } from '@/middleware/auth'
-import type { ObjectId } from 'mongodb'
 
 export type SetupRequest = {
   _id?: ObjectId
@@ -21,15 +21,15 @@ export type SetupRequest = {
 }
 
 export const MAX_SETUP_REQUESTS_PER_MEMBER = 20
-const MAX_LISTED = 500
+const PAGE_SIZE = 100
 
 const requests = () => db().collection<SetupRequest>('mexerica_composio_setup_requests')
 let indexes: Promise<unknown> | undefined
 
 function ready() {
   indexes ??= Promise.all([
-    requests().createIndex({ userId: 1, toolkit: 1 }, { unique: true }),
-    requests().createIndex({ teamId: 1, requestedAt: 1 }),
+    requests().createIndex({ userId: 1, teamId: 1, toolkit: 1 }, { unique: true }),
+    requests().createIndex({ teamId: 1, _id: 1 }),
   ]).catch((error: unknown) => {
     indexes = undefined
     throw error
@@ -43,12 +43,12 @@ const isDuplicateKey = (error: unknown) => (error as { code?: unknown } | null)?
 const limitReached = () =>
   new AppError(409, 'composio_setup_request_limit', 'Too many setup requests')
 
-/** One request per person and service, a fixed number per person, no free text. */
+/** One request per person, team and service; a fixed number per person; no free text. */
 export async function requestSetup(args: { teamId: string; userId: string; toolkit: string }) {
   await ready()
   const { teamId, userId, toolkit } = args
 
-  if (await requests().findOne({ userId, toolkit }, { projection: { _id: 1 } })) {
+  if (await requests().findOne({ userId, teamId, toolkit }, { projection: { _id: 1 } })) {
     return { created: false }
   }
   if ((await requests().countDocuments({ userId })) >= MAX_SETUP_REQUESTS_PER_MEMBER) {
@@ -71,25 +71,30 @@ export async function requestSetup(args: { teamId: string; userId: string; toolk
   return { created: true }
 }
 
-export async function listSetupRequests(teamId: string) {
+export async function listSetupRequests(teamId: string, after?: string) {
   await ready()
   const rows = await requests()
-    .find({ teamId })
-    .sort({ requestedAt: 1, _id: 1 })
-    .limit(MAX_LISTED)
+    .find({ teamId, ...(after ? { _id: { $gt: new ObjectId(after) } } : {}) })
+    .sort({ _id: 1 })
+    .limit(PAGE_SIZE + 1)
     .toArray()
+  const page = rows.slice(0, PAGE_SIZE)
+  const last = page.at(-1)
 
-  return rows.map((row) => ({
-    toolkit: row.toolkit,
-    requestedBy: row.userId,
-    requestedAt: row.requestedAt.toISOString(),
-  }))
+  return {
+    requests: page.map((row) => ({
+      toolkit: row.toolkit,
+      requestedBy: row.userId,
+      requestedAt: row.requestedAt.toISOString(),
+    })),
+    nextCursor: rows.length > PAGE_SIZE && last?._id ? last._id.toHexString() : null,
+  }
 }
 
-export async function requestedToolkits(userId: string, toolkits: string[]) {
+export async function requestedToolkits(userId: string, teamId: string, toolkits: string[]) {
   if (toolkits.length === 0) return new Set<string>()
   const rows = await requests()
-    .find({ userId, toolkit: { $in: toolkits } }, { projection: { toolkit: 1 } })
+    .find({ userId, teamId, toolkit: { $in: toolkits } }, { projection: { toolkit: 1 } })
     .toArray()
 
   return new Set(rows.map((row) => row.toolkit))
@@ -98,6 +103,12 @@ export async function requestedToolkits(userId: string, toolkits: string[]) {
 export const deleteSetupRequestsOf = (userId: string) => requests().deleteMany({ userId })
 
 const body = z.strictObject({ toolkit: toolkitSlug })
+const listQuery = z.strictObject({
+  cursor: z
+    .string()
+    .regex(/^[0-9a-f]{24}$/u)
+    .optional(),
+})
 
 /** Mounted under the member's connection routes, which already require a signed-in member. */
 export function createSetupRequestRoutes(deps: { catalog: Catalog; enabled: () => boolean }) {
@@ -130,8 +141,11 @@ export function createSetupRequestRoutes(deps: { catalog: Catalog; enabled: () =
     return c.json({ version: 1 as const, toolkit, requested: true as const, ...result })
   })
 
-  app.get('/', requireTeamRole('ADMINISTRATOR'), async (c) =>
-    c.json({ version: 1 as const, requests: await listSetupRequests(c.get('teamId')) }),
+  app.get('/', requireTeamRole('ADMINISTRATOR'), zv('query', listQuery), async (c) =>
+    c.json({
+      version: 1 as const,
+      ...(await listSetupRequests(c.get('teamId'), c.req.valid('query').cursor)),
+    }),
   )
 
   return app

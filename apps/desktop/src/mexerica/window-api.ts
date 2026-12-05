@@ -19,7 +19,7 @@ import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contrac
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = {
   atlasCatalogCapabilities(): Promise<CatalogCapabilities>
-  atlasCatalogServices(query: { q?: string; cursor?: string }): Promise<CatalogPage>
+  atlasCatalogServices(query: { q?: string; cursor?: string; team?: string }): Promise<CatalogPage>
   atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>
   atlasStartCatalogConnection(teamId: string, toolkit: string, again?: string): Promise<void>
   atlasConnectCatalogInWindow(teamId: string, toolkit: string): Promise<CatalogConnectionResult>

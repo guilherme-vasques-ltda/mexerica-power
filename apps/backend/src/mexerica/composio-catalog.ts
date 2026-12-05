@@ -37,6 +37,12 @@ const cursorSchema = z
 export const catalogQuery = z.object({
   q: z.string().trim().max(120).optional(),
   cursor: cursorSchema.optional(),
+  /** The team the screen is open on: only the "already requested" mark reads it. */
+  team: z
+    .string()
+    .regex(/^[0-9a-f]{24}$/u)
+    .optional()
+    .catch(undefined),
 })
 type Query = z.infer<typeof catalogQuery>
 

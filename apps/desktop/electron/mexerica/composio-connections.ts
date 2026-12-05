@@ -77,11 +77,12 @@ export function readCatalogCapabilities(account?: SignedIn) {
   )
 }
 
-export function listCatalogServices(query: { q?: string; cursor?: string }) {
+export function listCatalogServices(query: { q?: string; cursor?: string; team?: string }) {
   const params = new URLSearchParams()
 
   if (query.q?.trim()) params.set('q', query.q.trim().slice(0, 120))
   if (query.cursor) params.set('cursor', query.cursor)
+  if (query.team) params.set('team', query.team)
   const search = params.size ? `?${params.toString()}` : ''
 
   return unlessUnavailable(

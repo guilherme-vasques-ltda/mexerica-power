@@ -410,3 +410,10 @@ test('a setup request carries only the service and refuses a malformed one', asy
   await assert.rejects(flow.requestCatalogSetup('team1', '../x'))
   assert.equal(calls.length, count)
 })
+
+test('the list of services names the team, so "requested" is read per team', async () => {
+  await flow.listCatalogServices({ q: ' zo ', team: 'team1' })
+  assert.equal(calls.at(-1)?.route, '/composio-catalog/services?q=zo&team=team1')
+  await flow.listCatalogServices({})
+  assert.equal(calls.at(-1)?.route, '/composio-catalog/services')
+})

@@ -1,6 +1,8 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { createHash } from 'node:crypto'
+
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
-import { ObjectId } from 'mongodb'
+import { Collection, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
@@ -464,6 +466,75 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect(text).not.toContain(marker)
         expect(await genericKeyConfigs().countDocuments()).toBe(0)
         expect(h.calls.some((c) => c.path === '/connected_accounts/link')).toBe(false)
+        expect(h.deletedConfigs).toEqual([])
+      })
+
+      test('an uncertain write of the stored config never deletes the config it may have stored', async () => {
+        const h = harness()
+        const original = Collection.prototype.insertOne
+        const spy = spyOn(Collection.prototype, 'insertOne').mockImplementation(async function (
+          this: Collection,
+          ...args: Parameters<Collection['insertOne']>
+        ) {
+          const result = await original.apply(this, args)
+
+          if (this.collectionName === 'mexerica_composio_generic_key_configs') {
+            throw new Error('connection lost after the write')
+          }
+
+          return result
+        } as never)
+
+        try {
+          const response = await h
+            .app()
+            .request('/connections/start-personal-key', post({ toolkit: 'tavily' }))
+
+          expect(response.status).toBeGreaterThanOrEqual(500)
+        } finally {
+          spy.mockRestore()
+        }
+        expect(h.deletedConfigs).toEqual([])
+        expect((await genericKeyConfigs().findOne({ _id: 'tavily' }))?.authConfigId).toBe('ac_gen1')
+      })
+
+      test('an attempt of this build can be finished by no earlier build', async () => {
+        const h = harness()
+        const app = h.app()
+        const started = await app.request(
+          '/connections/start-personal-key',
+          post({ toolkit: 'tavily' }),
+        )
+        const { state } = (await started.json()) as { state: string }
+        const earlierMint = () =>
+          pendingConnections().findOne({
+            _id: state,
+            $or: [
+              { personalKey: { $ne: true }, codeHash: { $exists: false } },
+              { personalKey: true, codeHash: '', personalKeyCodeHash: { $exists: false } },
+            ],
+          })
+
+        expect(await pendingConnections().findOne({ _id: state })).toMatchObject({
+          genericKey: true,
+          personalKey: true,
+        })
+        expect(await earlierMint()).toBeNull()
+        const returned = await app.request(`/public/callback?state=${state}&status=success`)
+        const code = /code=([A-Za-z0-9_-]+)/u.exec(await returned.text())![1]!
+        const hash = createHash('sha256').update(code).digest('hex')
+
+        expect(await earlierMint()).toBeNull()
+        expect(
+          await pendingConnections().findOne({
+            _id: state,
+            $or: [
+              { personalKey: { $ne: true }, codeHash: hash },
+              { personalKey: true, personalKeyCodeHash: hash },
+            ],
+          }),
+        ).toBeNull()
+        expect((await app.request('/connections/complete', post({ state, code }))).status).toBe(200)
       })
 
       test('another team member cannot start for a session-less or other-team caller', async () => {
@@ -743,6 +814,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
         expect(JSON.stringify(failed)).not.toContain(marker)
         expect(failed.result.error).toBe(GENERIC_KEY_FAILURE)
+        for (const answer of [
+          { successful: false, data: { detail: marker }, error: null },
+          { successful: false, data: { detail: marker }, error: marker },
+          { successful: true, data: { detail: marker }, error: marker },
+        ]) {
+          h.state.executeResult = answer
+          const refused = await run(h, row)
+
+          expect(JSON.stringify(refused)).not.toContain(marker)
+          expect(refused.result.data).toBeNull()
+          expect(refused.result.error).toBe(GENERIC_KEY_FAILURE)
+        }
         h.state.executeError = new AppError(400, 'composio_request_failed', `refused: ${marker}`, {
           upstreamStatus: 400,
         })
@@ -811,6 +894,57 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         })
         expect(await ask(h, 'zoho', other)).toBeDefined()
         expect(await requestsOf().countDocuments({})).toBe(2)
+      })
+
+      test('the same person asking from two teams is counted and marked per team', async () => {
+        const h = harness()
+        const inTeam = (teamId: string) =>
+          h.app(owner, { teamId }).request('/connections/setup-requests', post({ toolkit: 'zoho' }))
+
+        expect(await (await inTeam(team)).json()).toMatchObject({ created: true })
+        expect(await (await inTeam(otherTeam)).json()).toMatchObject({ created: true })
+        expect(await (await inTeam(otherTeam)).json()).toMatchObject({ created: false })
+        expect(await requestsOf().countDocuments({ userId: owner, toolkit: 'zoho' })).toBe(2)
+        const { requestedToolkits } = await import('./composio-setup-requests')
+
+        expect([...(await requestedToolkits(owner, team, ['zoho']))]).toEqual(['zoho'])
+        expect([
+          ...(await requestedToolkits(owner, new ObjectId().toHexString(), ['zoho'])),
+        ]).toEqual([])
+      })
+
+      test('the administrator pages through every request of the team, none is cut off', async () => {
+        const h = harness()
+        const rows = Array.from({ length: 230 }, (_, i) => ({
+          teamId: team,
+          userId: new ObjectId().toHexString(),
+          toolkit: `svc${String(i)}`,
+          requestedAt: new Date(i),
+        }))
+
+        await requestsOf().insertMany(rows)
+        const admin = h.app(other, { role: 'ADMINISTRATOR' })
+        const seen: string[] = []
+        let cursor: string | null = null
+        let pages = 0
+
+        do {
+          const response: Response = await admin.request(
+            `/connections/setup-requests${cursor ? `?cursor=${cursor}` : ''}`,
+          )
+          const page = (await response.json()) as {
+            requests: { toolkit: string }[]
+            nextCursor: string | null
+          }
+
+          expect(response.status).toBe(200)
+          seen.push(...page.requests.map((r) => r.toolkit))
+          cursor = page.nextCursor
+          pages += 1
+        } while (cursor && pages < 10)
+        expect(pages).toBe(3)
+        expect(new Set(seen).size).toBe(230)
+        expect((await admin.request('/connections/setup-requests?cursor=nope')).status).toBe(400)
       })
 
       test('a service that is connectable or unknown takes no request, and no free text is accepted', async () => {

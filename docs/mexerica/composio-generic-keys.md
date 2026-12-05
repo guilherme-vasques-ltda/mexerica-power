@@ -15,7 +15,7 @@ Esta etapa estende o [fluxo de chave pessoal](composio-personal-key.md) aos dema
 
 ## Pedido de preparo
 
-`POST /composio-connections/setup-requests` (qualquer membro logado, só para serviço `needs_setup`) registra o pedido; há no máximo 20 por pessoa, um por serviço. `GET` da mesma rota exige administrador da equipe e lista só os pedidos da própria equipe. Remover todas as conexões da pessoa também apaga os pedidos dela. O catálogo devolve `setupRequested: true` nos serviços já pedidos.
+`POST /composio-connections/setup-requests` (qualquer membro logado, só para serviço `needs_setup`) registra o pedido; há no máximo 20 por pessoa e um por pessoa, equipe e serviço. `GET` da mesma rota exige administrador da equipe e lista só os pedidos dela, 100 por página, com `nextCursor` (passe-o em `?cursor=`). Remover todas as conexões da pessoa também apaga os pedidos dela. O catálogo devolve `setupRequested: true` nos serviços já pedidos pela pessoa na equipe informada em `?team=` (sem `team` não há marca).
 
 ## Contrato app e servidor
 
@@ -24,9 +24,13 @@ Esta etapa estende o [fluxo de chave pessoal](composio-personal-key.md) aos dema
 - App antigo, servidor novo: o app antigo não conhece os campos novos (`key`, `setupRequested`) e os ignora; não abre o fluxo de chave.
 - Dado criado pelo servidor novo (conexão `genericKey`) não é adotado pelo fluxo antigo.
 
+## Réplica antiga
+
+Uma réplica de versão anterior não adota uma tentativa de chave própria desta versão: o hash do código fica vazio nos campos que ela lê, então ela não conclui a conexão. Mas ela **usaria** uma conexão por chave já concluída, como conexão comum e sem conferir o mascaramento. Nada no código esconde essa conexão dela; por isso nunca ligue a flag com réplicas antigas no ar e, antes de voltar de versão, siga o passo a passo em `deploy/mexerica/README.md`.
+
 ## Para reverter
 
-Desligue a flag. As conexões `genericKey` deixam de ser usadas e de ser concluídas; os pedidos ficam guardados. Apague as configurações criadas no fornecedor só depois de revogar as contas.
+Desligue a flag. As conexões `genericKey` deixam de ser usadas e de ser concluídas por esta versão; os pedidos ficam guardados. Para voltar a uma versão anterior, revogue antes as conexões (ver acima). Apague as configurações criadas no fornecedor só depois de revogar as contas.
 
 ## Pergunta em aberto (não provada)
 

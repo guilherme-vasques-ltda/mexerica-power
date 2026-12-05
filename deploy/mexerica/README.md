@@ -204,6 +204,14 @@ Servidor que ainda usa `ghcr.io/nuphos/runtime`: a troca passa para a imagem mon
 
 Para voltar, devolva o `RUNTIME_TAG` antigo ao `.env`, ponha no override uma linha `image: ghcr.io/nuphos/runtime:${RUNTIME_TAG}` no serviço `runtime` e repita o passo 4. Cada versão nova do runtime é a mesma troca: mude o `RUNTIME_TAG`, faça o `podman pull` e o passo 4.
 
+## Chave própria no catálogo do Mexerica Plugins: atualizar e voltar
+
+`MEXERICA_COMPOSIO_GENERIC_KEYS` vem desligada. Uma versão anterior do servidor não conhece as conexões por chave própria e as trataria como conexões comuns, sem conferir o mascaramento da chave. Por isso:
+
+1. **Antes de ligar a flag**, atualize todas as réplicas do backend para esta versão. Nunca ligue com réplicas antigas no ar.
+2. **Antes de qualquer volta de versão**, desligue a flag, reinicie as réplicas e revogue as conexões por chave: peça a cada pessoa que as remova no app, ou apague as contas no painel do fornecedor e, no Mongo, os documentos de `mexerica_composio_connections` com `genericKey: true` e de `mexerica_composio_connection_pending` com `genericKey: true`. Só então roteie tráfego para a versão antiga.
+3. Desligar a flag sozinha basta para esta versão parar de usar essas conexões, mas não protege uma réplica antiga.
+
 ## Armadilhas já vistas
 
 - Dentro de `ssh ... 'bash -s' <<EOF`, o `docker compose exec` consome a entrada do script. Use `< /dev/null` em cada comando do compose.

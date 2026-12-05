@@ -86,11 +86,13 @@ export function createComposioCatalogRoutes(
       throw new AppError(404, 'composio_catalog_disabled', 'The Composio catalog is not available')
     }
 
-    const page = await catalog.listServices(catalogQuery.parse(c.req.query()))
+    const query = catalogQuery.parse(c.req.query())
+    const page = await catalog.listServices(query)
 
-    if (!connections() || !genericKeysEnabled(flags)) return c.json(page)
+    if (!connections() || !genericKeysEnabled(flags) || !query.team) return c.json(page)
     const asked = await requested(
       c.get('userId'),
+      query.team,
       page.items.filter((item) => item.authState === 'needs_setup').map((item) => item.slug),
     )
 

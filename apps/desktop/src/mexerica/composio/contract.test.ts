@@ -10,6 +10,7 @@ import {
   parseCatalogCapabilities,
   parseCatalogConnections,
   parseCatalogPage,
+  setupRequestError,
 } from './contract.ts'
 
 const failure = (code: string, message: string) =>
@@ -229,4 +230,13 @@ test('a connection made with the own key is marked so it reconnects through the 
     parsed?.map((connection) => connection.key),
     [true, undefined, undefined],
   )
+})
+
+test('setup request errors become a short reason the app words itself', () => {
+  assert.equal(setupRequestError('composio_setup_request_limit'), 'limit')
+  assert.equal(setupRequestError('composio_setup_not_needed'), 'not_needed')
+  assert.equal(setupRequestError('composio_setup_requests_disabled'), 'unavailable')
+  assert.equal(setupRequestError('something_else'), 'failed')
+  assert.equal(setupRequestError(undefined), 'failed')
+  assert.equal(setupRequestError('toString'), 'failed')
 })

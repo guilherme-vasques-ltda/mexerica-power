@@ -43,6 +43,9 @@ export type PendingConnection = {
   personalKey?: true
   personalKeyAlias?: string
   personalKeyCodeHash?: string
+  /** A key attempt only a build that knows it can finish; earlier builds cannot adopt it. */
+  genericKey?: true
+  genericCodeHash?: string
   reconnectOf?: ObjectId
   codeHash?: string
   expiresAt: Date
@@ -215,14 +218,27 @@ export async function mintCompletionCode(state: string) {
       expiresAt: { $gt: new Date() },
       $or: [
         { personalKey: { $ne: true }, codeHash: { $exists: false } },
-        { personalKey: true, codeHash: '', personalKeyCodeHash: { $exists: false } },
+        {
+          personalKey: true,
+          genericKey: { $ne: true },
+          codeHash: '',
+          personalKeyCodeHash: { $exists: false },
+        },
+        { genericKey: true, codeHash: '', genericCodeHash: { $exists: false } },
       ],
     },
     [
       {
         $set: {
           codeHash: { $cond: ['$personalKey', '', hash] },
-          personalKeyCodeHash: { $cond: ['$personalKey', hash, '$$REMOVE'] },
+          personalKeyCodeHash: {
+            $cond: [
+              { $eq: ['$genericKey', true] },
+              '',
+              { $cond: ['$personalKey', hash, '$$REMOVE'] },
+            ],
+          },
+          genericCodeHash: { $cond: [{ $eq: ['$genericKey', true] }, hash, '$$REMOVE'] },
         },
       },
     ],

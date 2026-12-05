@@ -9,9 +9,14 @@ import { queryClient } from '../../lib/query/client'
 import { queryKeys } from '../../lib/query/keys'
 import { refreshConnectionNames } from '../use-connection-names'
 
-import { catalogConnectError } from './contract'
+import { catalogConnectError, setupRequestError } from './contract'
 
-import type { CatalogConnectError, CatalogConnectionResult, CatalogProject } from './contract'
+import type {
+  CatalogConnectError,
+  CatalogConnectionResult,
+  CatalogProject,
+  SetupRequestError,
+} from './contract'
 
 const catalogKey = (teamId: string) => [...queryKeys.team(teamId), 'composio-catalog'] as const
 
@@ -48,7 +53,7 @@ export function useCatalogServices(
     {
       enabled,
       queryKey: [...catalogKey(teamId), 'services', q, cursor ?? ''],
-      queryFn: () => api.atlasCatalogServices({ q, cursor }),
+      queryFn: () => api.atlasCatalogServices({ q, cursor, team: teamId }),
       staleTime: 60 * 1000,
     },
     queryClient,
@@ -59,7 +64,7 @@ export function useCatalogServicePages(teamId: string, q: string) {
   return useInfiniteQuery(
     {
       queryKey: [...catalogKey(teamId), 'service-pages', q],
-      queryFn: ({ pageParam }) => api.atlasCatalogServices({ q, cursor: pageParam }),
+      queryFn: ({ pageParam }) => api.atlasCatalogServices({ q, cursor: pageParam, team: teamId }),
       initialPageParam: undefined as string | undefined,
       getNextPageParam: (last) => last.nextCursor ?? undefined,
       staleTime: 60 * 1000,
@@ -120,6 +125,17 @@ export function useStartCatalogConnection(teamId: string) {
   )
 }
 
+function setupRequestMessage(reason: Exclude<SetupRequestError, 'failed'>) {
+  switch (reason) {
+    case 'limit':
+      return t('You reached the limit of setup requests.')
+    case 'not_needed':
+      return t('This service no longer needs setup. Refresh the list.')
+    case 'unavailable':
+      return t('Setup requests are not available on this server.')
+  }
+}
+
 export function useRequestCatalogSetup(teamId: string) {
   return useMutation(
     {
@@ -130,7 +146,12 @@ export function useRequestCatalogSetup(teamId: string) {
 
         return refreshCatalog(teamId)
       },
-      onError: (err) => toast.apiError(t('Could not send the request'), err),
+      onError: (err) => {
+        const reason = setupRequestError(parseAtlasError(err).code)
+
+        if (reason === 'failed') return toast.apiError(t('Could not send the request'), err)
+        toast.error(t('Could not send the request'), setupRequestMessage(reason))
+      },
     },
     queryClient,
   )

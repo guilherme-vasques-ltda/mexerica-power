@@ -112,15 +112,19 @@ test('the capability is absent by default and appears only with the flag and wor
 test('the service list is untouched without the flag and marks only own pending requests with it', async () => {
   await withBackend(async () => {
     const asked: string[][] = []
-    const requested = (_user: string, slugs: string[]) => {
+    const teams: string[] = []
+    const requested = (_user: string, teamId: string, slugs: string[]) => {
+      teams.push(teamId)
       asked.push(slugs)
 
       return Promise.resolve(new Set(['zoho']))
     }
-    const get = async (flags: object) =>
-      createComposioCatalogRoutes({ ...base, ...flags }, catalog, requested).request('/services', {
-        headers,
-      })
+    const teamId = 'a'.repeat(24)
+    const get = async (flags: object, search = `?team=${teamId}`) =>
+      createComposioCatalogRoutes({ ...base, ...flags }, catalog, requested).request(
+        `/services${search}`,
+        { headers },
+      )
 
     expect(await (await get({})).json()).toEqual(services)
     expect(asked).toEqual([])
@@ -129,6 +133,7 @@ test('the service list is untouched without the flag and marks only own pending 
     }
 
     expect(asked).toEqual([['zoho', 'acme']])
+    expect(teams).toEqual([teamId])
     expect(body.items.map(({ slug, setupRequested }) => [slug, setupRequested])).toEqual([
       ['notion', undefined],
       ['tavily', undefined],
@@ -136,5 +141,14 @@ test('the service list is untouched without the flag and marks only own pending 
       ['acme', undefined],
     ])
     expect(JSON.stringify(services)).not.toContain('setupRequested')
+    asked.length = 0
+    const noTeam = await get({ mexericaComposioGenericKeys: true }, '')
+
+    expect(JSON.stringify(await noTeam.json())).not.toContain('setupRequested')
+    const badTeam = await get({ mexericaComposioGenericKeys: true }, '?team=not-a-team')
+
+    expect(badTeam.status).toBe(200)
+    expect(JSON.stringify(await badTeam.json())).not.toContain('setupRequested')
+    expect(asked).toEqual([])
   })
 })

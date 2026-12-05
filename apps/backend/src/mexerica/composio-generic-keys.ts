@@ -1,5 +1,6 @@
 import { config } from '@/config'
 import { db } from '@/lib/db'
+import { logEvent } from '@/lib/observability'
 
 import { activeComposioAccount } from './composio-connections'
 import {
@@ -23,8 +24,10 @@ export const genericKeysEnabled = (
 /** Services with a restricted dispatch of their own keep their own flow and never come here. */
 export const genericKeyToolkit = (toolkit: string) => !isRestrictedCatalogToolkit(toolkit)
 
-export const isGenericKeyPending = (pending: Pick<PendingConnection, 'personalKey' | 'toolkit'>) =>
-  pending.personalKey === true && genericKeyToolkit(pending.toolkit)
+export const isGenericKeyPending = (
+  pending: Pick<PendingConnection, 'genericKey' | 'personalKey' | 'toolkit'>,
+) =>
+  pending.genericKey === true && pending.personalKey === true && genericKeyToolkit(pending.toolkit)
 
 export const CONFIG_NAME_PREFIX = 'Mexerica Plugins key · '
 const AUTH_CONFIG_ID = /^ac_[A-Za-z0-9_-]{1,128}$/u
@@ -78,7 +81,8 @@ async function createGenericKeyConfig(request: Request, toolkit: string) {
     created.auth_config?.auth_scheme !== 'API_KEY' ||
     created.auth_config.is_composio_managed === true
   ) {
-    await request('DELETE', `/auth_configs/${encodeURIComponent(id)}`).catch(() => undefined)
+    // The answer does not prove the created resource is ours, so nothing is deleted from it.
+    logEvent('warn', 'composio.generic_key.unexpected_auth_config', { toolkit })
     throw personalKeyNeedsSetup()
   }
 
@@ -100,11 +104,14 @@ export async function genericKeyConfigFor(request: Request, toolkit: string) {
 
     return id
   } catch (error) {
-    await request('DELETE', `/auth_configs/${encodeURIComponent(id)}`).catch(() => undefined)
+    // An uncertain write may have stored this very id: only a proven other winner frees our copy.
     if (!isDuplicateKey(error)) throw error
     const winner = await storedGenericKeyConfigId(toolkit)
 
     if (!winner) throw personalKeyNeedsSetup()
+    if (winner !== id) {
+      await request('DELETE', `/auth_configs/${encodeURIComponent(id)}`).catch(() => undefined)
+    }
 
     return winner
   }
@@ -142,11 +149,12 @@ export async function verifyGenericKeyAccount(request: Request, connection: Comp
 
 export const GENERIC_KEY_FAILURE = 'The service did not accept the request'
 
-/** What the bot gets back from a key service: no text that came from the service itself. */
+/** What the bot gets back from a key service: a failure carries neither its text nor its data. */
 export function redactGenericKeyResult<
   T extends { successful?: boolean; data?: unknown; error?: unknown },
 >(result: T): T {
-  return result.error === undefined || result.error === null
-    ? result
-    : { ...result, error: GENERIC_KEY_FAILURE }
+  const failed =
+    result.successful === false || (result.error !== undefined && result.error !== null)
+
+  return failed ? { ...result, data: null, error: GENERIC_KEY_FAILURE } : result
 }

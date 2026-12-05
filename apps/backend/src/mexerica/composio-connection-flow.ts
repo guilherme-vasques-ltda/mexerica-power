@@ -135,6 +135,8 @@ export function createComposioConnectionStore(
       authConfigId,
       ...(projectCandidate ? { projectCandidate } : {}),
       ...(personalKey ? { personalKey, codeHash: '' } : {}),
+      // An earlier build reads this as a key attempt it can never finish: its code hash is empty.
+      ...(genericKey ? { genericKey: true as const, personalKeyCodeHash: '' } : {}),
       ...(personalKey || projectCandidate
         ? { personalKeyAlias: `mx-${randomBytes(16).toString('hex')}` }
         : {}),
@@ -201,7 +203,8 @@ export function createComposioConnectionStore(
         userId: args.userId,
         $or: [
           { personalKey: { $ne: true }, codeHash: hash },
-          { personalKey: true, personalKeyCodeHash: hash },
+          { personalKey: true, genericKey: { $ne: true }, personalKeyCodeHash: hash },
+          { genericKey: true, genericCodeHash: hash },
         ],
         composioAccountId: { $ne: '' },
         processing: { $ne: true },
