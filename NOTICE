@@ -1119,6 +1119,7 @@ Modified paths for Mexerica's own data in the team ZIP checklist and in team
 and account deletion:
 
 - apps/backend/src/lib/team-migration/export.ts
+- apps/backend/src/middleware/auth/core.ts
 - apps/desktop/src/views/settings/ImportTeamButton.tsx
 
 The notice below is kept as received, as section 4 of the Apache License,

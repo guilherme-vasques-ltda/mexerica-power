@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId } from 'mongodb'
 
 import { AppError } from '@/lib/errors'
@@ -91,7 +92,7 @@ export function requireTeamMember(): MiddlewareHandler<{ Variables: TeamAuthVari
       throw new AppError(403, 'forbidden', 'You are not a member of this team')
     }
 
-    c.set('teamId', teamIdParam)
+    c.set('teamId', new ObjectId(teamIdParam).toHexString())
     c.set('teamRole', membership.role)
     c.set('team', membership.team)
     await next()

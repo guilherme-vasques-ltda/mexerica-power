@@ -16,9 +16,9 @@ import {
   COMPOSIO_NAME_PREFIX,
   composioConnectionCallbackUrl,
   composioConnections,
-  composioNameSource,
   ready,
 } from './composio-connections'
+import { composioNameSource } from './composio-name-source'
 import { bindComposioProject, composioProject } from './composio-project-tools'
 import { connectionNames } from './connection-names'
 

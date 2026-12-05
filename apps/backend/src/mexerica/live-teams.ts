@@ -2,9 +2,9 @@ import { ObjectId } from 'mongodb'
 
 import { teams } from '@/lib/identity/shared'
 
-/** The rows whose team was not deleted. */
-export async function inLiveTeams<T extends { teamId: string }>(rows: T[]) {
-  const ids = [...new Set(rows.map((row) => row.teamId))].filter((id) => ObjectId.isValid(id))
+/** Which of these teams were deleted, as the ids were given. */
+export async function deletedTeams(teamIds: string[]) {
+  const ids = [...new Set(teamIds)].filter((id) => ObjectId.isValid(id))
   const deleted = new Set(
     (
       await teams()
@@ -16,5 +16,5 @@ export async function inLiveTeams<T extends { teamId: string }>(rows: T[]) {
     ).map((team) => team._id.toHexString()),
   )
 
-  return rows.filter((row) => !deleted.has(row.teamId))
+  return new Set(ids.filter((id) => deleted.has(id.toLowerCase())))
 }

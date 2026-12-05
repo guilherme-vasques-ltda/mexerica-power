@@ -45,7 +45,7 @@ const collection = (name: string) =>
   db().collection<{ _id: string } & Record<string, unknown>>(name)
 
 /** Done only once the provider confirmed every revocation: a deferred one is tried on a later run. */
-async function revoked(filter: { teamId: string } | { userId: string }) {
+async function revoked(filter: { teamId: RegExp } | { userId: string }) {
   if (await pendingConnections().findOne(filter, { projection: { _id: 1 } }))
     throw new Error('Sign-in revocations are still pending at the provider')
 }
@@ -90,14 +90,23 @@ export const signInErasers = (
   removeAll: (userId: string) => Promise<unknown>,
 ) => ({
   eraseTeam: async (teamId: string) => {
-    // The names first: once a connection is gone, nothing says which names were its. Again
-    // after, for a rename that was under way while the provider revoked it.
-    const ids = await connectionNameIds(teamId)
+    // An id written in other letter case is the same team.
+    const same = new RegExp(`^${escape(teamId)}$`, 'i')
+    const spellings = new Set([teamId])
 
-    await pullConnectionNames(ids)
-    await removeTeam(teamId)
-    await pullConnectionNames(ids)
-    await revoked({ teamId })
+    for (const store of [composioConnections(), pendingConnections()])
+      for (const spelling of (await store.distinct('teamId', { teamId: same })) as string[])
+        spellings.add(spelling)
+    for (const id of spellings) {
+      // The names first: once a connection is gone, nothing says which names were its. Again
+      // after, for a rename that was under way while the provider revoked it.
+      const ids = await connectionNameIds(id)
+
+      await pullConnectionNames(ids)
+      await removeTeam(id)
+      await pullConnectionNames(ids)
+    }
+    await revoked({ teamId: same })
   },
   eraseAccount: async (userId: string) => {
     await removeAll(userId)
