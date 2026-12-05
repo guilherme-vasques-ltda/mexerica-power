@@ -62,6 +62,8 @@ object ChatConnectContract {
     val EFFECTS = listOf("read", "create", "edit", "delete")
     val DEFAULT_EFFECTS = listOf("read", "create", "edit")
     const val NAME_LIMIT = 64
+    /** The most Bots the server's card answer takes (`chat-connect-answer.ts`). */
+    const val MAX_BOTS = 20
     const val RETURN_HOST = "composio-connection"
 
     private val SLUG = Regex("^[a-z0-9_-]{1,100}$")

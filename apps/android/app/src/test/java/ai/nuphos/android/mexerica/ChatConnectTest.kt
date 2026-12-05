@@ -3,6 +3,11 @@ package ai.nuphos.android.mexerica
 import ai.nuphos.android.BuildConfig
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
+import androidx.compose.runtime.snapshots.Snapshot
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.*
@@ -222,5 +227,93 @@ class ChatConnectTest {
         assertEquals(1, rows.size)
         assertEquals("Mexerica Plugins GitHub", rows[0].displayName)
         assertNull(ChatConnectContract.parseConnections(json("""{"version":2,"connections":[]}""")))
+    }
+
+    // Taking the return must not cancel its own /complete, however slow the server is.
+    @Test fun aSlowCompleteIsNotCancelledByTakingTheReturn() = runTest {
+        val card = ChatConnectReturns.progress("t1|s1:r1", now = 0)
+        val completed = mutableListOf<String>()
+        val job = launch {
+            ChatConnectReturns.deliver(card) { returned ->
+                delay(5_000)
+                completed += returned.code!!
+                card.connection = connection
+            }
+        }
+        runCurrent()
+        ChatConnectReturns.begin(card, "st", now = 0)
+        assertTrue(ChatConnectReturns.route(ret("state=st&code=c1"), now = 1))
+        Snapshot.sendApplyNotifications()
+        runCurrent()
+        assertEquals(ChatConnectProgress.Busy.Connect, card.busy)
+        assertNull(card.returned)
+        // The next frame sees the return taken while /complete is still waiting on the server.
+        Snapshot.sendApplyNotifications()
+        runCurrent()
+        advanceTimeBy(6_000)
+        runCurrent()
+        assertEquals(listOf("c1"), completed)
+        assertEquals(connection, card.connection)
+        assertNull(card.busy)
+        job.cancel()
+    }
+
+    // A return after ten minutes concludes nothing, but stops the card waiting so Connect can be tried again.
+    @Test fun anExpiredReturnLetsTheCardRetry() = runTest {
+        val card = ChatConnectReturns.progress("t1|s1:r1", now = 0)
+        val job = launch { ChatConnectReturns.deliver(card) { returned -> assertEquals(ChatConnectReturns.EXPIRED, returned.error) } }
+        runCurrent()
+        ChatConnectReturns.begin(card, "late", now = 0)
+        card.busy = ChatConnectProgress.Busy.Connect
+        assertFalse(ChatConnectReturns.route(ret("state=late&code=c"), now = 11 * 60 * 1000L))
+        assertEquals(ChatConnectReturn("late", null, ChatConnectReturns.EXPIRED), card.returned)
+        assertEquals(CatalogConnectError.Failed, ChatConnectContract.connectError(card.returned?.error))
+        Snapshot.sendApplyNotifications()
+        runCurrent()
+        assertNull(card.busy)
+        assertNull(card.returned)
+        job.cancel()
+    }
+
+    // The cards' data lives for one signed-in account, idle cards are dropped, and an answered card keeps only its result.
+    @Test fun cardsLiveForTheAccountAndAreDropped() {
+        assertTrue(ChatConnectReturns.account("u1"))
+        val first = ChatConnectReturns.progress("t1|s1:r1", now = 0)
+        first.connection = connection
+        first.otherAccount = ChatConnectReturn("st", "code", null)
+        assertSame(first, ChatConnectReturns.progress("t1|s1:r1", now = 1))
+        assertFalse(ChatConnectReturns.account("u1"))
+        assertTrue(ChatConnectReturns.account("u2"))
+        assertNotSame(first, ChatConnectReturns.progress("t1|s1:r1", now = 2))
+        assertTrue(ChatConnectReturns.account(null))
+
+        val idle = ChatConnectReturns.progress("t1|s1:r1", now = 0)
+        val pending = ChatConnectReturns.progress("t1|s2:r2", now = 0)
+        ChatConnectReturns.begin(pending, "st", now = 25 * 60 * 1000L)
+        ChatConnectReturns.progress("t1|s3:r3", now = 31 * 60 * 1000L)
+        assertNotSame(idle, ChatConnectReturns.progress("t1|s1:r1", now = 31 * 60 * 1000L))
+        assertSame(pending, ChatConnectReturns.progress("t1|s2:r2", now = 31 * 60 * 1000L))
+
+        val answered = ChatConnectAnswered("composio:0123456789abcdef01234567", listOf("b1"), true)
+        pending.connection = connection
+        pending.name = "Work"
+        pending.chosen = listOf("b1")
+        pending.otherAccount = ChatConnectReturn("st", "code", null)
+        ChatConnectReturns.finish(pending, answered)
+        assertEquals(answered, pending.done)
+        assertNull(pending.connection)
+        assertEquals("", pending.name)
+        assertNull(pending.chosen)
+        assertNull(pending.otherAccount)
+        assertNull(pending.flow)
+        assertFalse(ChatConnectReturns.route(ret("state=st&code=c"), now = 31 * 60 * 1000L))
+    }
+
+    // The server's answer takes at most 20 Bots: more is refused before any permission is written.
+    @Test fun finishRefusesMoreBotsThanTheAnswerTakes() = runTest {
+        val server = Server(emptyMap())
+        val bots = (1..21).map { "b$it" }
+        assertEquals(ChatConnectFinish.TooManyBots, ChatConnectFinish.run(server.api, "t1", "s1", "r1", connection, "", bots, listOf("read")))
+        assertTrue(server.calls.isEmpty())
     }
 }

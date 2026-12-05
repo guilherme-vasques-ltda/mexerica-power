@@ -2,6 +2,7 @@ package ai.nuphos.android.mexerica
 
 import ai.nuphos.android.R
 import ai.nuphos.android.data.AgentChatApi
+import ai.nuphos.android.session.AuthSession
 import ai.nuphos.android.session.BotQuestion
 import ai.nuphos.android.ui.LocalAgentStore
 import ai.nuphos.android.ui.LocalAuthSession
@@ -31,6 +32,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -46,6 +48,7 @@ import androidx.core.util.Consumer
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -60,6 +63,8 @@ private object ChatConnectCapabilities {
     @Synchronized private fun cached(key: String, now: Long) = cache[key]?.takeIf { now - it.second < TTL_MS }?.first
     @Synchronized private fun keep(key: String, value: CatalogCapabilities, now: Long) { cache[key] = value to now }
 
+    @Synchronized fun clear() = cache.clear()
+
     suspend fun read(api: ChatConnectApi, key: String): CatalogCapabilities {
         val now = System.currentTimeMillis()
         cached(key, now)?.let { return it }
@@ -68,6 +73,25 @@ private object ChatConnectCapabilities {
 }
 
 private val gates = mutableMapOf<String, ChatConnectGate>()
+
+/** What the cards keep belongs to the signed-in account: signing out, or in as someone else, drops it. */
+private object ChatConnectSession {
+    private var watching: AuthSession? = null
+
+    @Synchronized fun account(id: String?) {
+        if (ChatConnectReturns.account(id)) {
+            gates.clear()
+            ChatConnectCapabilities.clear()
+        }
+    }
+
+    fun watch(auth: AuthSession) {
+        synchronized(this) { if (watching === auth) return; watching = auth }
+        MainScope().launch { snapshotFlow { auth.signedInId() }.collect(::account) }
+    }
+}
+
+private fun AuthSession.signedInId() = (state as? AuthSession.State.SignedIn)?.user?.id
 
 /**
  * Draws the Mexerica Plugins card in place of [question] and answers true when the open request is one
@@ -78,7 +102,10 @@ private val gates = mutableMapOf<String, ChatConnectGate>()
 @Composable
 internal fun mexericaChatConnectCard(question: BotQuestion): Boolean {
     if (question.request.category != "preference") return false
-    val token = LocalAuthSession.current.token ?: return false
+    val auth = LocalAuthSession.current
+    ChatConnectSession.watch(auth)
+    val token = auth.token ?: return false
+    ChatConnectSession.account(auth.signedInId() ?: return false)
     val teamId = LocalAgentStore.current.selectedTeam?.id ?: return false
     val key = "$teamId|${question.id}"
     val gate by produceState(gates[key], key, token) {
@@ -169,11 +196,8 @@ private fun ChatConnectCard(question: BotQuestion, gate: ChatConnectGate, api: C
         }
     }
 
-    LaunchedEffect(progress.returned) {
-        val returned = progress.returned ?: return@LaunchedEffect
-        progress.returned = null
-        progress.busy = ChatConnectProgress.Busy.Connect
-        try { complete(returned, asNew = false) } finally { progress.busy = null }
+    LaunchedEffect(progress) {
+        ChatConnectReturns.deliver(progress) { complete(it, asNew = false) }
     }
 
     fun connect() {
@@ -205,7 +229,9 @@ private fun ChatConnectCard(question: BotQuestion, gate: ChatConnectGate, api: C
             try {
                 when (val result = ChatConnectFinish.run(api, teamId, question.sessionId, question.request.id, connection,
                     progress.name, botIds, progress.effects)) {
-                    is ChatConnectFinish.Answered -> progress.done = result.answered
+                    is ChatConnectFinish.Answered -> ChatConnectReturns.finish(progress, result.answered)
+                    ChatConnectFinish.TooManyBots -> progress.problem = ChatConnectProblem(R.string.mexerica_chat_connect_finish_failed,
+                        plural = R.plurals.mexerica_chat_connect_too_many_bots, count = ChatConnectContract.MAX_BOTS)
                     ChatConnectFinish.Refused -> progress.problem = ChatConnectProblem(R.string.mexerica_chat_connect_finish_failed,
                         R.string.mexerica_chat_connect_refused)
                     is ChatConnectFinish.Saved -> progress.problem = ChatConnectProblem(R.string.mexerica_chat_connect_finish_failed,
@@ -248,6 +274,7 @@ private fun ChatConnectCard(question: BotQuestion, gate: ChatConnectGate, api: C
                         val title = bot.title.ifBlank { "Bot" }
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(bot.id in botIds, { on -> progress.chosen = if (on) botIds + bot.id else botIds - bot.id },
+                                enabled = bot.id in botIds || botIds.size < ChatConnectContract.MAX_BOTS,
                                 modifier = Modifier.testTag("mexerica-chat-connect-bot"))
                             Text(if (bot.id == thisBot) stringResource(R.string.mexerica_chat_connect_this_chat, title) else title)
                         }

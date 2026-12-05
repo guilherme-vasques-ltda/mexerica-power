@@ -34,4 +34,7 @@
     <string name="mexerica_chat_connect_error_needs_setup">บริการนี้ต้องตั้งค่าบนเซิร์ฟเวอร์ก่อนจึงจะเชื่อมต่อได้</string>
     <string name="mexerica_chat_connect_error_not_configured">เซิร์ฟเวอร์นี้ยังไม่ได้ตั้งค่าการเชื่อมต่อบริการจากแค็ตตาล็อก</string>
     <string name="mexerica_chat_connect_error_failed">ไม่สามารถทำการเชื่อมต่อให้เสร็จได้ ลองอีกครั้ง</string>
+    <plurals name="mexerica_chat_connect_too_many_bots">
+        <item quantity="other">เลือก Bot ได้สูงสุด %1$d ตัว</item>
+    </plurals>
 </resources>

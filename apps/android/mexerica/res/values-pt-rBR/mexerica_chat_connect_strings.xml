@@ -38,4 +38,9 @@
     <string name="mexerica_chat_connect_error_needs_setup">Este serviço precisa de preparo no servidor antes de ser conectado.</string>
     <string name="mexerica_chat_connect_error_not_configured">A conexão de serviços do catálogo não está preparada neste servidor.</string>
     <string name="mexerica_chat_connect_error_failed">Não foi possível terminar a conexão. Tente de novo.</string>
+    <plurals name="mexerica_chat_connect_too_many_bots">
+        <item quantity="one">Escolha até %1$d Bot.</item>
+        <item quantity="many">Escolha até %1$d Bots.</item>
+        <item quantity="other">Escolha até %1$d Bots.</item>
+    </plurals>
 </resources>

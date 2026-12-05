@@ -10,6 +10,8 @@ sealed interface ChatConnectFinish {
     data class Answered(val answered: ChatConnectAnswered) : ChatConnectFinish
     data object Refused : ChatConnectFinish
     data class Saved(val count: Int) : ChatConnectFinish
+    /** More Bots than the server's answer takes ([ChatConnectContract.MAX_BOTS]); nothing was written. */
+    data object TooManyBots : ChatConnectFinish
 
     companion object {
         /**
@@ -28,6 +30,7 @@ sealed interface ChatConnectFinish {
             botIds: List<String>,
             effects: List<String>,
         ): ChatConnectFinish {
+            if (botIds.size > ChatConnectContract.MAX_BOTS) return TooManyBots
             val key = ChatConnectContract.connectionKey(connection.id)
             val wanted = name.trim()
             val writes = coroutineScope {

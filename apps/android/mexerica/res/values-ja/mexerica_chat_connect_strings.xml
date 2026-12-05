@@ -34,4 +34,7 @@
     <string name="mexerica_chat_connect_error_needs_setup">このサービスは接続する前にサーバーでの設定が必要です。</string>
     <string name="mexerica_chat_connect_error_not_configured">このサーバーではカタログサービスの接続が設定されていません。</string>
     <string name="mexerica_chat_connect_error_failed">接続を完了できませんでした。もう一度お試しください。</string>
+    <plurals name="mexerica_chat_connect_too_many_bots">
+        <item quantity="other">Bot は %1$d 個まで選べます。</item>
+    </plurals>
 </resources>
