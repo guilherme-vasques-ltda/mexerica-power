@@ -17,10 +17,14 @@ object NuphosWeb {
     val SITE_URL: String get() = if (BackendOrigin.isCloud()) "https://web.mexerica.app" else BackendOrigin.current
     const val CALLBACK_SCHEME = BuildConfig.PUBLIC_SCHEME
     const val CALLBACK_HOST = "google-callback"
+    /** The `error` the backend sends, and the `errorCode` it answers with, for a temporary email address. */
+    const val DISPOSABLE_EMAIL_ERROR = "disposable_email_not_allowed"
 
     sealed class CallbackResult {
         data class Code(val code: String) : CallbackResult()
         data class Failure(val message: String) : CallbackResult()
+        /** The server refused a temporary email address. */
+        data object DisposableEmail : CallbackResult()
     }
 
     /** Providers in iOS display order. */
@@ -74,6 +78,7 @@ object NuphosWeb {
         val error = params["error"]
         when {
             code != null && error == null && code.matches(Regex("[A-Za-z0-9_-]{43}")) -> CallbackResult.Code(code)
+            error == DISPOSABLE_EMAIL_ERROR && code == null -> CallbackResult.DisposableEmail
             error != null && code == null && error.isNotBlank() -> CallbackResult.Failure("Google did not complete this sign-in. Please try again.")
             else -> null
         }

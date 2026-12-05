@@ -38,6 +38,7 @@
     <string name="shell_sign_in_expired">Proses masuk ini telah kedaluwarsa. Masuk lagi.</string>
     <string name="shell_back_to_sign_in">Kembali ke masuk</string>
     <string name="shell_email_invalid">Masukkan alamat email yang valid.</string>
+    <string name="shell_email_disposable">Alamat email sementara tidak diterima. Gunakan alamat email lain.</string>
     <string name="shell_email_too_many_codes">Terlalu banyak permintaan kode. Tunggu dan coba lagi nanti.</string>
     <string name="shell_email_send_failed">Tidak dapat mengirim kode. Periksa koneksi Anda lalu coba lagi.</string>
     <string name="shell_email_delivery_unconfirmed">Tidak dapat memastikan pengiriman. Tunggu sebelum mencoba lagi.</string>

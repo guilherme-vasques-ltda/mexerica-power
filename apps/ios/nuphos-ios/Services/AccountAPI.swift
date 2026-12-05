@@ -9,6 +9,10 @@ enum AccountAPI {
     struct OK: Decodable { let ok: Bool }
     /// For a 204 reply.
     struct Empty: Decodable {}
+    /// The backend refused a temporary email address.
+    struct DisposableEmail: LocalizedError {
+        var errorDescription: String? { String(localized: "Temporary email addresses are not accepted. Use another email address.") }
+    }
 
     /// `body` is sent as JSON; `upload` as raw bytes, such as an avatar image.
     static func request<T: Decodable>(_ path: String, method: String = "GET", token: String? = nil, body: [String: Any]? = nil, upload: Data? = nil) async throws -> T {
@@ -34,6 +38,7 @@ enum AccountAPI {
             let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
             let error = json?["error"] as? [String: Any]
             switch error?["code"] as? String {
+            case "disposable_email_not_allowed": throw DisposableEmail()
             // A sign-in from before sessions. Unlike `unauthorized`, it never signs out.
             case "session_required": throw NuphosAPI.Failure.sessionRequired
             case "reauth_required":

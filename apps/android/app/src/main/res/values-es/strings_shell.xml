@@ -38,6 +38,7 @@
     <string name="shell_sign_in_expired">Este inicio de sesión ha caducado. Vuelve a iniciar sesión.</string>
     <string name="shell_back_to_sign_in">Volver a iniciar sesión</string>
     <string name="shell_email_invalid">Introduce una dirección de correo electrónico válida.</string>
+    <string name="shell_email_disposable">No se aceptan direcciones de correo temporales. Usa otra dirección de correo.</string>
     <string name="shell_email_too_many_codes">Se solicitaron demasiados códigos. Espera y vuelve a intentarlo más tarde.</string>
     <string name="shell_email_send_failed">No se pudo enviar el código. Comprueba tu conexión e inténtalo de nuevo.</string>
     <string name="shell_email_delivery_unconfirmed">No se pudo confirmar la entrega. Espera antes de volver a intentarlo.</string>
