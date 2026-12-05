@@ -230,20 +230,24 @@ test('an id that is not a plain id never becomes part of a path', async () => {
 })
 
 test('a download only follows a web link from the answer', async () => {
-  const answers = [{ url: 'https://files.example/o/abc' }, { url: 'file:///etc/passwd' }, {}]
+  const answers = [
+    { url: 'https://app.example/mexerica-storage/objects/abc' },
+    { url: 'file:///etc/passwd' },
+    {},
+  ]
   let next = 0
   const request: StorageRequest = () => Promise.resolve(answers[next++])
   const server = 'https://app.example'
 
   assert.equal(
     await botDownloadLink(request, server, 't', 'bot', 'f1'),
-    'https://files.example/o/abc',
+    'https://app.example/mexerica-storage/objects/abc',
   )
   await assert.rejects(botDownloadLink(request, server, 't', 'bot', 'f1'))
   await assert.rejects(botDownloadLink(request, server, 't', 'bot', 'f1'))
 })
 
-test('a download comes only from the app server ticket or a public https bucket', () => {
+test('a download comes only from the app server ticket route, never from another host', () => {
   const server = 'http://127.0.0.1:4000/api/'
   const link = (url: string) => downloadUrl({ url }, server)
 
@@ -251,11 +255,11 @@ test('a download comes only from the app server ticket or a public https bucket'
     link('http://127.0.0.1:4000/api/mexerica-storage/objects/eyJv.c2ln_-'),
     'http://127.0.0.1:4000/api/mexerica-storage/objects/eyJv.c2ln_-',
   )
-  assert.equal(
-    link('https://bucket.example/space/f1?X-Amz-Signature=abc'),
-    'https://bucket.example/space/f1?X-Amz-Signature=abc',
-  )
   for (const refused of [
+    'https://bucket.example/space/f1?X-Amz-Signature=abc',
+    'https://files.example/mexerica-storage/objects/abc',
+    'http://127.0.0.1:4000/api/mexerica-storage/objects/abc#x',
+    'http://127.0.0.1:4000/api/mexerica-storage/objects/',
     'http://127.0.0.1:4000/api/agent/bots',
     'http://127.0.0.1:4000/mexerica-storage/objects/abc',
     'http://127.0.0.1:4000/api/mexerica-storage/objects/abc?x=1',

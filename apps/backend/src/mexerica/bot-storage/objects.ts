@@ -5,12 +5,22 @@ import { AppError } from '@/lib/errors'
 import { providerFor, publicFile, receiveFile } from './files'
 import { failed, unavailable } from './http'
 import { Semaphore } from './semaphore'
-import { storageFiles } from './store'
+import { storageFiles, storageSpaces } from './store'
 import { verifyStorageTicket } from './ticket'
 
 import type { BotStorageRouteDeps } from './space-routes'
 
 const uploads = new Map<number, Semaphore>()
+
+/** With group and team spaces turned off, a ticket already given for one opens nothing. */
+async function sharedOff(fileId: string, shared: boolean | undefined) {
+  if (shared) return
+  const file = await storageFiles().findOne({ _id: fileId }, { projection: { spaceId: 1 } })
+  const space =
+    file && (await storageSpaces().findOne({ _id: file.spaceId }, { projection: { kind: 1 } }))
+
+  if (space && space.kind !== 'bot') throw new AppError(404, 'not_found', 'File not found')
+}
 
 /**
  * The bytes themselves, for the disk provider only: a short signed ticket stands in for the
@@ -27,6 +37,7 @@ export function createBotStorageObjectRoutes({ settings, context }: BotStorageRo
     const ticket = verifyStorageTicket(c.req.param('ticket'), 'put')
 
     if (!ticket) throw new AppError(403, 'storage_ticket_invalid', 'This link has expired')
+    await sharedOff(ticket.f, current.shared)
     const body = c.req.raw.body
 
     if (!body) throw new AppError(400, 'invalid_request', 'Invalid request')
@@ -55,6 +66,7 @@ export function createBotStorageObjectRoutes({ settings, context }: BotStorageRo
     const ticket = verifyStorageTicket(c.req.param('ticket'), 'get')
 
     if (!ticket) throw new AppError(403, 'storage_ticket_invalid', 'This link has expired')
+    await sharedOff(ticket.f, current.shared)
     const file = await storageFiles().findOne({ _id: ticket.f, state: 'ready' })
     const stored =
       file && (await (await providerFor(context(current), file.location)).read(file.objectKey))

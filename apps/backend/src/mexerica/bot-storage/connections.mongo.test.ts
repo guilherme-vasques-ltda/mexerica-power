@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { CreateBucketCommand, GetObjectCommand, S3Client } from '@aws-sdk/client-s3'
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, mock, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { closeDb, connectDb } from '@/lib/db'
@@ -18,6 +18,7 @@ import { dropRetiredConnections } from './connection-cleanup'
 import { connectionProvider } from './connections'
 import { storageContext } from './context'
 import { botSpace, createPendingFile, receiveFile } from './files'
+import * as s3 from './providers/s3'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from './routes'
 import {
   storageConnectionHeads,
@@ -30,12 +31,33 @@ import {
 import type { BotStorageRouteDeps } from './routes'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
 import type { AgentConversation } from '@/lib/agent/db'
+import type { LookupFunction } from 'node:net'
+
+// The test server runs on this machine, which the server refuses to reach: the bucket is given a
+// public-looking name, and only here does that name lead to this machine. A server that reads the
+// bucket from the host (moto) needs S3_IGNORE_SUBDOMAIN_BUCKETNAME=true.
+const real = { ...s3 }
+const RealBucket = s3.S3BucketProvider
+const here: LookupFunction = (_host, options, callback) => {
+  if (options.all) callback(null, [{ address: '127.0.0.1', family: 4 }])
+  else callback(null, '127.0.0.1', 4)
+}
+
+await mock.module('./providers/s3', () => ({
+  ...s3,
+  S3BucketProvider: class extends RealBucket {
+    constructor(options: s3.S3BucketOptions) {
+      super({ ...options, lookup: here })
+    }
+  },
+}))
 
 // Needs Mongo and an S3-compatible server (see providers/s3.test.ts).
 const endpoint = process.env.TEST_BOT_STORAGE_S3_ENDPOINT
 const accessKeyId = process.env.TEST_BOT_STORAGE_S3_ACCESS_KEY_ID ?? ''
 const secretAccessKey = process.env.TEST_BOT_STORAGE_S3_SECRET_ACCESS_KEY ?? ''
 const ready = Boolean(process.env.TEST_MONGODB_URI && endpoint)
+const named = endpoint && `http://s3.bucket-test.example:${new URL(endpoint).port || '80'}`
 const OWNER = `64b5f1c2e4b0a1d2c3e4${crypto.randomUUID().slice(0, 4)}`
 const TEAM = `team${crypto.randomUUID().slice(0, 8)}`
 const BOT = `bot-${crypto.randomUUID()}`
@@ -44,7 +66,10 @@ let agentRun = false
 let root = ''
 
 useIdentity({
-  authenticateToken: async () => ({ user: { id: OWNER }, ...(agentRun ? { agentRun: true } : {}) }),
+  authenticateToken: async () => ({
+    user: { id: OWNER },
+    ...(agentRun ? { agentRun: true } : { sessionId: 'sign-in' }),
+  }),
   getTeamMembership: (userId: string, teamId: string) =>
     Promise.resolve(
       userId === OWNER && teamId === TEAM
@@ -65,7 +90,7 @@ const settings = (): MexericaBotStorageSettings => ({
   trashDays: 1,
   concurrentUploads: 2,
   s3: true,
-  s3Endpoints: endpoint ? [endpoint] : [],
+  s3Endpoints: named ? [named] : [],
   encryptionKeyId: 'v1',
   managed: null,
   freeBytes: 1024,
@@ -116,7 +141,7 @@ async function download(id: string): Promise<string> {
 
   return await (await app.request(new URL(link.url).pathname)).text()
 }
-const keys = { service: 's3', endpoint, bucket, accessKeyId, secretAccessKey }
+const keys = { service: 's3', endpoint: named, bucket, accessKeyId, secretAccessKey }
 
 describe.skipIf(!ready)('a person’s own bucket', () => {
   const savedKey = process.env.MEXERICA_BOT_STORAGE_ENCRYPTION_KEY
@@ -133,6 +158,7 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
   })
 
   afterAll(async () => {
+    await mock.module('./providers/s3', () => real)
     if (savedKey === undefined) delete process.env.MEXERICA_BOT_STORAGE_ENCRYPTION_KEY
     else process.env.MEXERICA_BOT_STORAGE_ENCRYPTION_KEY = savedKey
     await storageFiles().deleteMany({ teamId: TEAM })

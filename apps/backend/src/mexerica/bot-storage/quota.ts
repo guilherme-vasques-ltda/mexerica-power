@@ -6,7 +6,7 @@ import { BotStorageError } from './errors'
 import { storageFiles, storageQuotas, storageSpaces, storageUsage } from './store'
 
 import type { BotStorageProvider } from './provider'
-import type { StorageFile, StorageLocation } from './types'
+import type { StorageFile, StorageLocation, StorageSpace } from './types'
 import type { ClientSession, Filter } from 'mongodb'
 
 /** Files in a person's own bucket are theirs to pay for; only the operator's places count. */
@@ -134,6 +134,48 @@ export async function removeTrashed(fileId: string, at: Date) {
 
     if (space) await addUsage(space.payerUserId, -removed.size, at, session)
   })
+}
+
+/**
+ * The owner changed since the space was made (a group or team handed over): the space, the bytes
+ * it holds in the operator's places and the room its uploads still hold move to the new one, in
+ * one go, by whoever wins the swap.
+ */
+export async function movePayer(space: StorageSpace, payerUserId: string, at: Date) {
+  let moved: StorageSpace | null = null
+
+  await withTransaction(async (session) => {
+    moved = await storageSpaces().findOneAndUpdate(
+      { _id: space._id, payerUserId: space.payerUserId },
+      { $set: { payerUserId, updatedAt: at } },
+      { returnDocument: 'after', session },
+    )
+    if (!moved) return
+    let bytes = 0
+    let reserved = 0
+
+    for (const file of await storageFiles()
+      .find(
+        { spaceId: space._id },
+        { projection: { size: 1, state: 1, location: 1, reserved: 1 }, session },
+      )
+      .toArray()) {
+      if (file.state === 'ready' && counts(file.location)) bytes += file.size
+      else if (file.state !== 'ready' && file.reserved) reserved += file.size
+    }
+    if (bytes === 0 && reserved === 0) return
+    for (const [userId, sign] of [
+      [space.payerUserId, -1],
+      [payerUserId, 1],
+    ] as const)
+      await storageUsage().updateOne(
+        { _id: userId },
+        { $inc: { bytes: sign * bytes, reserved: sign * reserved }, $set: { updatedAt: at } },
+        { upsert: true, session },
+      )
+  })
+
+  return moved ?? (await storageSpaces().findOne({ _id: space._id })) ?? space
 }
 
 /** What a person uses of the operator's places, their limit and what is still free to hold. */
