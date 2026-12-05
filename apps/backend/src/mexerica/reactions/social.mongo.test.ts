@@ -9,7 +9,7 @@ import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { reactInsteadOfTurn } from './social'
-import { answered, reactInChannelInstead } from './social-channel'
+import { reactInChannelInstead } from './social-channel'
 
 import type { SocialTurn } from './social'
 
@@ -213,54 +213,62 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the social reaction on MongoDB',
     expect(await reactInsteadOfTurn(turn, deps(0))).toBe(false)
   })
 
-  test('a reaction that does not land puts the chat’s places back', async () => {
+  test('a reaction that does not land leaves the chat’s places, nor do they move without it', async () => {
     const post = (id: string, words: string) => ({
       id,
       text: words,
       metadata: sender('user', OWNER) as never,
       signedIn: true,
     })
+    const places = async () => {
+      const chat = await agentConversations().findOne({ sessionId: CHAT })
 
-    await store(CHAT, 'e1', 'user', 'Pronto, publiquei.', sender('agent', BOT))
-    await agentConversations().updateOne(
-      { sessionId: CHAT },
-      { $set: { [`agentReadIndex.${BOT}`]: index - 1, [`agentRemindedIndex.${BOT}`]: index - 1 } },
-    )
-    const before = index - 1
-
-    await store(CHAT, 'e2', 'user', 'valeu', sender('user', OWNER))
-    const chat = { ...(await agentConversations().findOne({ sessionId: CHAT }))!, teamId: TEAM }
-    const marked: unknown[] = []
-    const refused = {
-      ...deps(0),
-      react: () => Promise.resolve({ ok: false, reason: 'not_found' }),
-      markRead: async (channelId: string, botId: string, at: number) => {
-        const moved = await answered(channelId, botId, at)
-
-        marked.push(moved)
-
-        return moved
-      },
+      return [chat?.agentReadIndex?.[BOT], chat?.agentRemindedIndex?.[BOT]]
     }
 
-    expect(await reactInChannelInstead(chat, post('e2', 'valeu'), refused as never)).toBe(false)
-    const after = await agentConversations().findOne({ sessionId: CHAT })
-
-    expect(after?.agentReadIndex?.[BOT]).toBe(before)
-    expect(after?.agentRemindedIndex?.[BOT]).toBe(before)
-    expect(await reactionsOf(CHAT, 'e2')).toBeUndefined()
-
-    const noted = index - 1
+    await store(CHAT, 'e1', 'user', 'Pronto, publiquei.', sender('agent', BOT))
+    const before = index - 1
 
     await agentConversations().updateOne(
       { sessionId: CHAT },
-      { $set: { [`agentReadIndex.${BOT}`]: noted, [`agentRemindedIndex.${BOT}`]: noted } },
+      { $set: { [`agentReadIndex.${BOT}`]: before, [`agentRemindedIndex.${BOT}`]: before } },
     )
-    expect(await reactInChannelInstead(chat, post('e2', 'valeu'), refused as never)).toBe(false)
-    const kept = await agentConversations().findOne({ sessionId: CHAT })
+    await store(CHAT, 'e2', 'user', 'valeu', sender('user', OWNER))
+    const chat = { ...(await agentConversations().findOne({ sessionId: CHAT }))!, teamId: TEAM }
+    const faces = ['😀', '😁', '😂', '🤣', '😃', '😄', '😅', '😆', '😉', '😊']
+    const more = ['😋', '😎', '😍', '😘', '🥰', '😗', '😙', '😚', '🙂', '🤗']
+    const full = [...faces, ...more].map((emoji) => ({
+      emoji,
+      by: { type: 'user' as const, id: OWNER, name: 'x' },
+      at: at(0),
+    }))
 
-    expect(kept?.agentReadIndex?.[BOT]).toBe(noted)
-    expect(kept?.agentRemindedIndex?.[BOT]).toBe(noted)
-    expect(marked).toEqual([{ read: { from: before }, reminded: { from: before } }, {}])
+    await agentMessages().updateOne(
+      { sessionId: CHAT, messageId: 'e2' },
+      { $set: { reactions: full } },
+    )
+    expect(await reactInChannelInstead(chat, post('e2', 'valeu'), deps(0) as never)).toBe(false)
+    expect(await places()).toEqual([before, before])
+
+    const messages = agentMessages().collectionName
+    const refuseBot = { $nor: [{ 'reactions.by.id': BOT }] }
+
+    await agentMessages().updateOne(
+      { sessionId: CHAT, messageId: 'e2' },
+      { $unset: { reactions: '' } },
+    )
+    await agentMessages().db.command({ collMod: messages, validator: refuseBot })
+    try {
+      await expect(
+        reactInChannelInstead(chat, post('e2', 'valeu'), deps(0) as never),
+      ).rejects.toThrow()
+    } finally {
+      await agentMessages().db.command({ collMod: messages, validator: {} })
+    }
+    expect(await places()).toEqual([before, before])
+    expect(await reactionsOf(CHAT, 'e2')).toBeUndefined()
+
+    expect(await reactInChannelInstead(chat, post('e2', 'valeu'), deps(0) as never)).toBe(true)
+    expect(await places()).toEqual([index - 1, index - 1])
   })
 })

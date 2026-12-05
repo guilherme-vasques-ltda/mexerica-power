@@ -91,18 +91,14 @@ export type Stored = Pick<AgentMessage, 'role' | 'parts' | 'metadata'>
 export type Place = { sessionId: string; ownerUserId: string }
 type Bot = { sessionId: string; ownerUserId: string; name: string }
 type Note = { id: string; text: string; actorUserId: string }
-
-/** The places a reaction moved in a chat, each with where it was: what undoing it puts back. */
-export type Moved = { read?: { from?: number }; reminded?: { from?: number } }
+export type ReactArgs = Parameters<typeof setMessageReaction>[0]
 
 export type SocialDeps = ReactionSettingsDeps & {
   conversation?: (sessionId: string) => Promise<AgentConversation | null>
   previous?: (place: Place, noteId: string) => Promise<Stored | null>
   caughtUp?: (channel: AgentConversation, botId: string, noteId: string) => Promise<number | null>
-  markRead?: (channelId: string, botId: string, index: number) => Promise<Moved>
-  unmarkRead?: (channelId: string, botId: string, index: number, moved: Moved) => Promise<void>
-  /** Whether the bot's reaction is on the note, for a write that failed partway. */
-  hasReaction?: (place: Place, noteId: string, botId: string) => Promise<boolean>
+  /** In a chat: the reaction and the bot's read places up to `index`, together or not at all. */
+  readAndReact?: (index: number, args: ReactArgs) => ReturnType<typeof setMessageReaction>
   greetedSince?: (place: Place, bot: Bot, actorUserId: string, since: Date) => Promise<boolean>
   onTeam?: (userId: string, teamId: string) => Promise<boolean>
   react?: typeof setMessageReaction
@@ -175,8 +171,6 @@ export async function reactToNote(
   note: Note,
   isBots: (message: Stored) => boolean,
   given?: SocialDeps,
-  /** Runs once the bot will react, right before the reaction is written. */
-  beforeWrite?: () => Promise<void>,
 ): Promise<boolean> {
   const social = socialReaction(note.text)
   const emoji = social ? normalizeReactionEmoji(social.emoji) : null
@@ -191,7 +185,6 @@ export async function reactToNote(
 
   if (social.kind === 'greeting' && (await deps.greetedSince(place, bot, note.actorUserId, since)))
     return false
-  await beforeWrite?.()
   const result = await deps.react({
     sessionId: place.sessionId,
     ownerUserId: place.ownerUserId,
