@@ -215,6 +215,21 @@ function appsIn(folder) {
     .map((name) => join(folder, name))
 }
 
+/** Unmounts a checked DMG; macOS may hold it busy for a few seconds after codesign reads it. */
+function detach(mounted) {
+  if (!existsSync(mounted) || readdirSync(mounted).length === 0) return
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      execFileSync('hdiutil', ['detach', mounted, '-quiet'], { stdio: 'ignore' })
+
+      return
+    } catch {
+      execFileSync('sleep', ['2'])
+    }
+  }
+  execFileSync('hdiutil', ['detach', mounted, '-force', '-quiet'], { stdio: 'ignore' })
+}
+
 /**
  * A macOS release must carry an app signed with a Developer ID, or Squirrel.Mac
  * cannot update it later. What is checked is the app inside each ZIP and DMG that
@@ -254,12 +269,7 @@ export function checkMacSignature(plan) {
       checkApp(apps[0])
       console.log(`signed by the expected Developer ID: the app in ${basename(copy)}`)
     } finally {
-      if (item.key.endsWith('.dmg'))
-        try {
-          execFileSync('hdiutil', ['detach', mounted, '-quiet'])
-        } catch {
-          // Not mounted: the attach failed and was reported.
-        }
+      if (item.key.endsWith('.dmg')) detach(mounted)
       rmSync(work, { recursive: true, force: true })
     }
   }
