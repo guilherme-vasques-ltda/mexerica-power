@@ -14,7 +14,6 @@ export type CallState = {
   botWorking: boolean
   /** Why the call ended on its own, for the person to read. */
   endedBecause?: 'limit' | 'silence' | 'dropped' | 'failed'
-  /** The raw failure, only for the app's error toast whitelist. */
   error?: unknown
 }
 
@@ -131,6 +130,7 @@ export class LiveCall {
 
   /** The conversation changed: the Bot may have answered or asked for an approval. */
   conversationChanged() {
+    this.operator.observe()
     if (this.over || this.state.phase === 'connecting') return
     const working = this.options.bridge.conversation().working
 

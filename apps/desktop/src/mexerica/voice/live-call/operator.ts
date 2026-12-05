@@ -108,9 +108,12 @@ export class CallOperator {
   private announcedCard: string | undefined
   /** The person spoke after the last Bot update and the last card: only then may voice allow. */
   private heardPerson = false
-  /** The one card waiting when the person started to speak, and every card waiting then. */
+  /** The cards waiting, and a count that moves each time they change, however briefly. */
+  private cards = ''
+  private revision = 0
+  /** The one card waiting when the person started to speak, and the count then. */
   private speechOn: string | undefined
-  private speechSet = ''
+  private speechRevision = -1
   /** The card the person's finished turn may answer, while the waiting cards stay the same. */
   private heardOn: string | undefined
   endRequested = false
@@ -122,20 +125,34 @@ export class CallOperator {
     const { messages } = bridge.conversation()
 
     for (const message of messages) this.seen.add(message.id)
+    this.cards = waitingSet(messages)
+  }
+
+  /** Looks at the waiting cards; every change, even one undone since, moves the count. */
+  observe(): number {
+    const cards = waitingSet(this.bridge.conversation().messages)
+
+    if (cards !== this.cards) {
+      this.cards = cards
+      this.revision++
+    }
+
+    return this.revision
   }
 
   /** The person started to speak: the turn can only be about the one card waiting now. */
   speaking() {
-    const { messages } = this.bridge.conversation()
-    const card = waitingCard(messages)
+    const card = waitingCard(this.bridge.conversation().messages)
 
-    this.speechSet = waitingSet(messages)
+    this.heardPerson = false
+    this.heardOn = undefined
+    this.speechRevision = this.observe()
     this.speechOn = card?.count === 1 ? card.card : undefined
   }
 
   /** The provider confirmed a turn of the person speaking. */
   heard() {
-    const unchanged = waitingSet(this.bridge.conversation().messages) === this.speechSet
+    const unchanged = this.observe() === this.speechRevision
 
     this.heardPerson = true
     this.heardOn = unchanged ? this.speechOn : undefined
@@ -144,6 +161,7 @@ export class CallOperator {
 
   /** What the Bot said or asked since the last look, for the call to hear; nothing while it works. */
   updates(): string[] {
+    this.observe()
     const conversation = this.bridge.conversation()
     const found: string[] = []
     const card = waitingCard(conversation.messages)
@@ -172,6 +190,7 @@ export class CallOperator {
 
   /** Runs one tool the voice model called; the answer is what the model reads back. */
   run(name: string, args: Record<string, unknown>): unknown {
+    this.observe()
     const conversation = this.bridge.conversation()
 
     switch (name) {
@@ -199,7 +218,7 @@ export class CallOperator {
 
         this.heardPerson = false
         this.heardOn = undefined
-        if (heardOn !== card.card || waitingSet(conversation.messages) !== this.speechSet) {
+        if (heardOn !== card.card || this.observe() !== this.speechRevision) {
           return { error: 'not_asked' }
         }
         if (waitingCard(this.bridge.conversation().messages)?.card !== card.card) {

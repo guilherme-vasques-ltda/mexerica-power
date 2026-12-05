@@ -60,27 +60,29 @@ export const waitingSet = (messages: Message[]) =>
  * Only reading and searching tools, by their exact name, can be allowed by voice, each with the
  * input it must carry as a non-empty text. Every other tool, known or not, is approved in the app.
  */
-const TARGET: Record<string, readonly string[]> = {
-  read: ['file_path', 'path'],
-  read_file: ['file_path', 'path'],
-  glob: ['pattern'],
-  ls: ['path'],
-  list_files: ['path'],
-  list_directory: ['path'],
-  grep: ['pattern'],
-  search_files: ['pattern'],
-  websearch: ['query'],
-  web_search: ['query'],
-  webfetch: ['url'],
-  web_fetch: ['url'],
-}
+const TARGET = new Map<string, readonly string[]>(
+  Object.entries({
+    read: ['file_path', 'path'],
+    read_file: ['file_path', 'path'],
+    glob: ['pattern'],
+    ls: ['path'],
+    list_files: ['path'],
+    list_directory: ['path'],
+    grep: ['pattern'],
+    search_files: ['pattern'],
+    websearch: ['query'],
+    web_search: ['query'],
+    webfetch: ['url'],
+    web_fetch: ['url'],
+  }),
+)
 
 /**
  * Whether voice may allow this card once: a reading tool with the input it is known to take, and
  * nothing sensitive in it. Anything else, or anything unclear, is approved in the app.
  */
 export function voiceMayAllow(part: ToolPart): boolean {
-  const fields = TARGET[part.toolName.toLowerCase()]
+  const fields = TARGET.get(part.toolName.toLowerCase())
   const input = part.input as Record<string, unknown> | null | undefined
 
   if (!fields || !input || typeof input !== 'object') return false
@@ -94,14 +96,12 @@ export function voiceMayAllow(part: ToolPart): boolean {
 }
 
 /**
- * The card waiting for the person now, if any: the last one-time tool card without an answer in
- * the Bot's latest message. With more than one card unanswered anywhere, voice allows none of
- * them, so a plain "yes" never picks one.
+ * The card waiting for the person now, if any: the newest one-time tool card without an answer.
+ * With more than one unanswered, voice allows none of them, so a plain "yes" never picks one.
  */
 export function waitingCard(messages: Message[]): WaitingCard | undefined {
   const cards = pendingCards(messages)
-  const latest = messages.findLast((message) => message.role === 'assistant')
-  const last = latest?.parts.findLast(pending)
+  const last = cards.at(-1)
 
   if (!last) return undefined
 

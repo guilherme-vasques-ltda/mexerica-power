@@ -364,7 +364,7 @@ test('a cut-short live preview or a broken request never comes back as a sample'
   const before = calls.calls.length
 
   for (const path of ['/realtime/openai/session', '/realtime/openai/preview']) {
-    for (const body of ['{"voice": ', '  ', '[]', 'null']) {
+    for (const body of ['{"voice": ', '  ', '\uFEFF', '[]', 'null']) {
       expect((await calls.raw('POST', path, body)).status).toBe(400)
     }
   }

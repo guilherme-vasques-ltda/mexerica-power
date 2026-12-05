@@ -32,10 +32,13 @@ const HOUR_MS = 60 * 60 * 1000
  * The request's choices. Only a body with nothing in it means the defaults; anything that is not
  * a JSON object is refused, so a broken request never reaches the provider or the person's bill.
  */
-async function choices(req: { text: () => Promise<string> }): Promise<Record<string, unknown>> {
-  const text = await req.text()
+async function choices(req: {
+  arrayBuffer: () => Promise<ArrayBuffer>
+}): Promise<Record<string, unknown>> {
+  const bytes = await req.arrayBuffer()
 
-  if (text === '') return {}
+  if (bytes.byteLength === 0) return {}
+  const text = new TextDecoder('utf-8', { ignoreBOM: true }).decode(bytes)
   let value: unknown
 
   try {

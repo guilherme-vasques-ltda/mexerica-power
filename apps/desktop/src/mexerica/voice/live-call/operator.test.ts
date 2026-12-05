@@ -87,8 +87,9 @@ test('voice may allow only a known reading tool; anything else, known or not, go
     waitingCard([card('c4', 'Read', { file_path: '~/.ssh/id_ed25519' })])?.voiceCanAllow,
     false,
   )
-  // A newer message without a card means nothing waits.
-  assert.equal(waitingCard([card('c5', 'bash', {}), say('9', 'assistant', 'done')]), undefined)
+  // A card still unanswered waits, even under a newer message.
+  assert.equal(waitingCard([card('c5', 'bash', {}), say('9', 'assistant', 'done')])?.card, 'c5')
+  assert.equal(waitingCard([card('c6', 'constructor', { path: 'a' })])?.voiceCanAllow, false)
 })
 
 test('a card is allowed once only after the person spoke following its announcement', () => {
