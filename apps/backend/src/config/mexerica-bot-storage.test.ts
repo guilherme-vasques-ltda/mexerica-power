@@ -31,6 +31,16 @@ test('bot storage is off and has no folder of its own unless the operator sets o
   })
 })
 
+test('while it is off, a bad value elsewhere never stops the server from starting', () => {
+  for (const key of keys) delete process.env[key]
+  process.env.MEXERICA_BOT_STORAGE_MAX_FILE_MB = 'muito'
+  process.env.MEXERICA_BOT_STORAGE_TRASH_DAYS = '-1'
+
+  expect(mexericaBotStorageConfig().enabled).toBe(false)
+  process.env.MEXERICA_BOT_STORAGE = 'true'
+  expect(() => mexericaBotStorageConfig()).toThrow()
+})
+
 test('the operator turns it on, points it at a folder and sets the limits', () => {
   process.env.MEXERICA_BOT_STORAGE = 'true'
   process.env.MEXERICA_BOT_STORAGE_DIR = '/srv/mexerica/storage'
