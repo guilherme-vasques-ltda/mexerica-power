@@ -12,6 +12,7 @@ import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
+import { createWhatsappRoutes } from '@/mexerica/whatsapp'
 import { analyticsMiddleware } from '@/middleware/analytics'
 import { responseCompression } from '@/middleware/compression'
 import { jsonEtag } from '@/middleware/etag'
@@ -122,6 +123,7 @@ app.route('/composio-connections', composioConnectionRoutes.callback)
 app.route('/connection-policies', createConnectionPolicyRoutes())
 app.route('/mexerica-ai', createMexericaAiRoutes())
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
+app.route('/mexerica-whatsapp', createWhatsappRoutes())
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)
 app.route('/teams', teamsRoutes)
