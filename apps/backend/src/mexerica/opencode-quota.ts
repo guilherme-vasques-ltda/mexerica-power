@@ -69,6 +69,9 @@ export function normalizeOpenCodeUsage(
     fetchedAt,
     available: windows.length > 0,
     ...(windows.length ? { plan: 'go' } : { reason: 'No usage windows reported' }),
+    // A spent allowance does not stop the agent, which can run another provider's model: it
+    // neither takes the agent offline nor names when it is back (usedUp).
+    ...(windows.length ? { onCredits: true as const } : {}),
     windows,
   }
 }

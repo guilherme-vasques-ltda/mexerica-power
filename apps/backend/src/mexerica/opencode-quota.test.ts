@@ -11,6 +11,7 @@ import {
   parseQuotaReading,
   RUNTIME_QUOTA_PROBE,
 } from '@/lib/claude-code-preview/runtime-quota-probe'
+import { usedUp } from '@/lib/claude-code-preview/runtime-quota-shape'
 
 import { normalizeOpenCodeUsage } from './opencode-quota'
 import { quotaSpentByTurn } from './opencode-turn-quota'
@@ -57,6 +58,7 @@ test('reads the OpenCode Go windows: 5-hour, week and month, a limited one as us
     fetchedAt,
     available: true,
     plan: 'go',
+    onCredits: true,
     windows: [
       { id: 'rolling', label: '5-hour', usedPercent: 42, resetsAt: '2026-12-05T14:00:00.000Z' },
       { id: 'weekly', label: 'Weekly', usedPercent: 10, resetsAt: '2026-12-08T00:00:00.000Z' },
@@ -289,4 +291,13 @@ test("other agents' readings count for the turn as before", () => {
 
   expect(quotaSpentByTurn(claude, onModel())).toBe(claude)
   expect(quotaSpentByTurn(undefined, onModel())).toBeUndefined()
+})
+
+test('a spent OpenCode Go allowance neither passes over an agent a turn would move to nor takes it offline', () => {
+  const spent = normalizeOpenCodeUsage(opencode, { go: GO }, fetchedAt)
+
+  // The model a moved conversation runs there is not known yet.
+  expect(lowOnUsage(quotaSpentByTurn(spent), Date.parse(fetchedAt))).toBe(false)
+  // A Bot on it stays online, and no Go reset is offered as when another provider is back.
+  expect(usedUp(spent)).toBeUndefined()
 })

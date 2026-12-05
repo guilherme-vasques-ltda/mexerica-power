@@ -131,7 +131,7 @@ async function fallBack(
     // Removed, or not one this turn's sender may run on: passed over without naming it.
     if (id === runtimeId || !instance) continue
     if (failed.includes(id)) skipped.push({ label: instance.label, reason: 'failed recently' })
-    else if (lowOnUsage(quotas.find((quota) => quota.runtimeId === id)))
+    else if (lowOnUsage(quotaSpentByTurn(quotas.find((quota) => quota.runtimeId === id))))
       skipped.push({ label: instance.label, reason: 'low on usage' })
     else {
       try {
