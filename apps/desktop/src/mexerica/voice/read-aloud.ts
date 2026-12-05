@@ -80,7 +80,8 @@ export function speechChunks(text: string, size = READ_ALOUD_CHUNK): string[] {
       window.lastIndexOf('? '),
       window.lastIndexOf('! '),
     )
-    const end = cut > size / 2 ? cut + 1 : size
+    const high = window.charCodeAt(size - 1)
+    const end = cut > size / 2 ? cut + 1 : high >= 0xd800 && high <= 0xdbff ? size - 1 : size
 
     parts.push(rest.slice(0, end).trim())
     rest = rest.slice(end)
@@ -104,16 +105,33 @@ async function installedVoices(): Promise<SpeechSynthesisVoice[]> {
   })
 }
 
-type Playback = { stop: () => void }
+type Playback = { id: string; stop: () => void }
 let current: Playback | null = null
+const listeners = new Set<() => void>()
+
+const changed = () => {
+  for (const listener of listeners) listener()
+}
+
+/** Which reply is being read, so only its button shows "stop". */
+export function readingId(): string | null {
+  return current?.id ?? null
+}
+
+export function onReadingChange(listener: () => void) {
+  listeners.add(listener)
+
+  return () => listeners.delete(listener)
+}
 
 export function stopReading() {
   current?.stop()
   current = null
+  changed()
 }
 
 /** Reads text aloud, stopping whatever was being read. Resolves when it ends or is stopped. */
-export async function readAloud(text: string, voice: ReadAloudVoice): Promise<void> {
+export async function readAloud(id: string, text: string, voice: ReadAloudVoice): Promise<void> {
   stopReading()
   const speakable = speakableText(text)
 
@@ -123,6 +141,7 @@ export async function readAloud(text: string, voice: ReadAloudVoice): Promise<vo
     audio: null,
   }
   const playback: Playback = {
+    id,
     stop: () => {
       state.stopped = true
       state.audio?.pause()
@@ -131,6 +150,7 @@ export async function readAloud(text: string, voice: ReadAloudVoice): Promise<vo
   }
 
   current = playback
+  changed()
   try {
     for (const chunk of speechChunks(speakable)) {
       if (state.stopped) return
@@ -176,6 +196,9 @@ export async function readAloud(text: string, voice: ReadAloudVoice): Promise<vo
       }
     }
   } finally {
-    if (current === playback) current = null
+    if (current === playback) {
+      current = null
+      changed()
+    }
   }
 }

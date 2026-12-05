@@ -125,7 +125,10 @@ export async function synthesize(
   text: string,
   upstream: Upstream,
   signal?: AbortSignal,
-): Promise<{ body: ReadableStream<Uint8Array<ArrayBuffer>> | Uint8Array<ArrayBuffer>; type: string }> {
+): Promise<{
+  body: ReadableStream<Uint8Array<ArrayBuffer>> | Uint8Array<ArrayBuffer>
+  type: string
+}> {
   const { url, init } = SPEECH[provider].request(key, text)
   let response: Response
 

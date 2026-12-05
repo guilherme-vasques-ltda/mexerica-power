@@ -1,22 +1,29 @@
 import { Square, Volume2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useState, useSyncExternalStore } from 'react'
 
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
 import { t } from '../../i18n'
 
-import { readAloud, readAloudVoice, savedReadAloudVoice, stopReading } from './read-aloud'
+import {
+  onReadingChange,
+  readAloud,
+  readAloudVoice,
+  readingId,
+  savedReadAloudVoice,
+  stopReading,
+} from './read-aloud'
 import { useVoiceCapabilities, useVoiceKeys } from './use-voice'
 
 /** "Listen" under a Bot's reply, shown only while the server offers voice. */
 export function ReadAloudButton({ text }: { text: string }) {
+  const id = useId()
   const user = useCurrentUser()
   const voice = useVoiceCapabilities(user?.id ?? '')
   const [, changed] = useState(0)
   const chosen = savedReadAloudVoice(user?.id ?? '')
   const keys = useVoiceKeys(user?.id ?? '', Boolean(voice) && chosen !== 'device')
-  const [reading, setReading] = useState(false)
-  const run = useRef(0)
+  const reading = useSyncExternalStore(onReadingChange, readingId) === id
 
   useEffect(() => {
     // A choice made in another window applies here too.
@@ -24,32 +31,22 @@ export function ReadAloudButton({ text }: { text: string }) {
 
     window.addEventListener('storage', refresh)
 
-    return () => {
-      window.removeEventListener('storage', refresh)
-      run.current += 1
-    }
+    return () => window.removeEventListener('storage', refresh)
   }, [])
 
   if (!user || !voice || !text.trim()) return null
   const label = reading ? t('Stop reading') : t('Read aloud')
 
   const toggle = () => {
-    run.current += 1
     if (reading) {
       stopReading()
-      setReading(false)
 
       return
     }
-    const mine = run.current
-
-    setReading(true)
     // Read at the click, so a voice changed since this button rendered is never billed.
-    readAloud(text, readAloudVoice(savedReadAloudVoice(user.id), voice, keys))
-      .catch((err: unknown) => toast.apiError(t('Could not read the reply aloud'), err))
-      .finally(() => {
-        if (run.current === mine) setReading(false)
-      })
+    readAloud(id, text, readAloudVoice(savedReadAloudVoice(user.id), voice, keys)).catch(
+      (err: unknown) => toast.apiError(t('Could not read the reply aloud'), err),
+    )
   }
 
   return (

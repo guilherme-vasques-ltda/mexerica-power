@@ -31,6 +31,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
+import androidx.compose.runtime.snapshotFlow
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -46,17 +49,31 @@ object VoiceOffer {
         private set
     var keys by mutableStateOf<List<VoiceKey>>(emptyList())
         private set
-    private var loadedFor: String? = null
+    private var session: String? = null
     private var loadedAt = 0L
+    private var loading: kotlinx.coroutines.Deferred<Unit>? = null
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
+    /**
+     * One request per sign-in at a time, run outside the asking row so it finishes even if that row
+     * leaves the screen. Only an answer for the current sign-in is kept, and the cache starts when it lands.
+     */
     suspend fun refresh(token: String?, force: Boolean = false) {
-        if (token == null) { capabilities = null; keys = emptyList(); loadedFor = null; return }
-        if (!force && loadedFor == token && System.currentTimeMillis() - loadedAt < 300_000) return
-        loadedFor = token
-        loadedAt = System.currentTimeMillis()
+        if (token != session) { capabilities = null; keys = emptyList(); loadedAt = 0L; loading?.cancel(); loading = null; session = token }
+        if (token == null) return
+        if (!force && loadedAt != 0L && System.currentTimeMillis() - loadedAt < 300_000) return
+        val running = loading?.takeIf { !force && it.isActive } ?: scope.async { load(token) }.also { loading = it }
+        running.await()
+    }
+
+    private suspend fun load(token: String) {
         val api = VoiceApi(token)
-        capabilities = runCatching { api.capabilities() }.getOrNull()
-        keys = if (capabilities?.keys.isNullOrEmpty()) emptyList() else runCatching { api.keys() }.getOrDefault(emptyList())
+        val offered = try { api.capabilities() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { return }
+        val saved = if (offered?.keys.isNullOrEmpty()) emptyList() else runCatching { api.keys() }.getOrDefault(emptyList())
+        if (session != token) return
+        capabilities = offered
+        keys = saved
+        loadedAt = System.currentTimeMillis()
     }
 }
 
@@ -82,7 +99,9 @@ object ReadAloud {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("$CHOSEN.$userId", voice).apply()
     }
 
-    fun toggle(context: Context, id: String, text: String, token: String?, userId: String?, onError: (Throwable) -> Unit) {
+    fun toggle(context: Context, id: String, text: String, session: ai.nuphos.android.session.AuthSession, onError: (Throwable) -> Unit) {
+        val token = session.token
+        val userId = session.user?.id
         if (readingId == id) { stop(); return }
         stop()
         val voice = ReadAloudText.voice(chosen(context, userId), VoiceOffer.capabilities, VoiceOffer.keys)
@@ -91,9 +110,15 @@ object ReadAloud {
         val app = context.applicationContext
         readingId = id
         job = scope.launch {
+            // Signing out or switching accounts stops the reading, so the next person never hears it.
+            val watch = launch {
+                snapshotFlow { session.user?.id to session.token }.first { it != userId to token }
+                stop()
+            }
             try {
                 for (part in parts) {
                     ensureActive()
+                    if (session.token != token) return@launch
                     if (voice == ReadAloudText.DEVICE) speak(app, part)
                     else play(VoiceApi(token ?: return@launch).speech(voice, part))
                 }
@@ -102,6 +127,7 @@ object ReadAloud {
             } catch (e: Exception) {
                 onError(e)
             } finally {
+                watch.cancel()
                 if (readingId == id) readingId = null
             }
         }
@@ -210,7 +236,7 @@ fun ReadAloudButton(id: String, text: String) {
     var failure by remember { mutableStateOf<Throwable?>(null) }
     if (VoiceOffer.capabilities == null || text.isBlank()) return
     val reading = ReadAloud.readingId == id
-    IconButton(onClick = { failure = null; ReadAloud.toggle(context, id, text, token, session.user?.id) { failure = it } },
+    IconButton(onClick = { failure = null; ReadAloud.toggle(context, id, text, session) { failure = it } },
         modifier = Modifier.size(32.dp).testTag("mexerica-read-aloud")) {
         Icon(
             if (reading) Icons.Outlined.Stop else Icons.AutoMirrored.Outlined.VolumeUp,

@@ -63,3 +63,10 @@ test('the computer reads only with a voice of its own, never a network one', () 
   assert.equal(localVoice([online, ownEn], 'pt-BR'), ownEn)
   assert.equal(localVoice([online], 'pt-BR'), null)
 })
+
+test('a part never ends inside a character made of two UTF-16 units', () => {
+  const parts = speechChunks(`${'a'.repeat(9)}😀`, 10)
+
+  assert.ok(parts.every((part) => part.isWellFormed()))
+  assert.equal(parts.join(''), `${'a'.repeat(9)}😀`)
+})
