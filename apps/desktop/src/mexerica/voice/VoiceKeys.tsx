@@ -27,16 +27,18 @@ export function VoiceKeys({ userId, providers }: { userId: string; providers: Vo
           'Live calls and provider voices use your own key, billed by the provider to you. The key is checked, then stored encrypted on the server; it is never shown again, and never reaches your Bots or the chat.',
         )}
       </p>
-      {keys === undefined && query.isError ? (
+      {query.isError && (
         <div className="flex items-center gap-3">
           <p className="text-[12px] text-error">{t('Could not load your saved keys.')}</p>
           <Button size="xs" variant="secondary" onClick={() => void query.refetch()}>
             {t('Try again')}
           </Button>
         </div>
-      ) : keys === undefined ? (
+      )}
+      {keys === undefined && !query.isError && (
         <p className="text-[12px] text-tertiary">{t('Loading your saved keys…')}</p>
-      ) : (
+      )}
+      {keys !== undefined &&
         providers.map((provider) => (
           <VoiceKeyRow
             key={provider}
@@ -44,8 +46,7 @@ export function VoiceKeys({ userId, providers }: { userId: string; providers: Vo
             provider={provider}
             saved={keys.find((key) => key.provider === provider)}
           />
-        ))
-      )}
+        ))}
     </div>
   )
 }
@@ -68,7 +69,19 @@ function VoiceKeyRow({
     event.preventDefault()
     if (!value || change.isPending) return
     setDraft('')
-    change.mutate({ kind: 'save', provider, key: value })
+    let held = value
+
+    change.mutate({
+      kind: 'save',
+      provider,
+      take: () => {
+        const key = held
+
+        held = ''
+
+        return key
+      },
+    })
   }
 
   return (

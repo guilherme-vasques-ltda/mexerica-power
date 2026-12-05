@@ -4,8 +4,7 @@ import {
   parseVoiceKeys,
 } from '../../src/mexerica/voice/contract.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
-import { call } from '../atlas/client.ts'
-import { atlasErrorInfo, buildAtlasError } from '../atlas/error.ts'
+import { buildAtlasError } from '../atlas/error.ts'
 import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
@@ -53,41 +52,56 @@ const VOICE_ERRORS: Record<string, string> = {
   voice_provider_unreachable: 'Could not reach the voice provider',
 }
 
-async function guarded<T>(work: () => Promise<T>): Promise<T> {
+/**
+ * One call to the voice routes: the AI sharing notice this build shows, no redirect, no retry.
+ * Only a known error code reaches the window, never the body.
+ */
+async function voiceRequest(method: string, path: string, body?: unknown): Promise<unknown> {
+  const account = await signedIn()
+  let res: Response
+
   try {
-    return await work()
-  } catch (error) {
-    const { code } = atlasErrorInfo(error)
-    const known = code === undefined ? undefined : VOICE_ERRORS[code]
+    res = await fetch(`${account.api}${path}`, {
+      method,
+      headers: {
+        authorization: `Bearer ${account.token}`,
+        [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+        'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
+        ...(body === undefined ? {} : { 'content-type': 'application/json' }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      redirect: 'error',
+      cache: 'no-store',
+      signal: accountSignal(account, 60_000),
+    })
+  } catch {
+    stillCurrent(account)
+    throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
+  }
+  stillCurrent(account)
+  const answer: unknown = await res.json().catch(() => null)
+
+  if (!res.ok) {
+    const code = (answer as { error?: { code?: unknown } } | null)?.error?.code
+    const known = typeof code === 'string' ? VOICE_ERRORS[code] : undefined
 
     throw known
-      ? buildAtlasError(known, code)
+      ? buildAtlasError(known, code as string)
       : buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
   }
+
+  return answer
 }
 
 /** The key goes to the server once, to be checked and sealed there; it never comes back. */
 export const voiceKeys = {
-  list: async () => parseVoiceKeys(await guarded(() => call('GET', '/mexerica-voice/keys'))),
+  list: async () => parseVoiceKeys(await voiceRequest('GET', '/mexerica-voice/keys')),
   save: async (provider: VoiceProvider, key: string) =>
-    parseVoiceKey(
-      await guarded(() =>
-        call('PUT', keyPath(provider), { key }, { retry: false, noRedirect: true }),
-      ),
-    ),
+    parseVoiceKey(await voiceRequest('PUT', keyPath(provider), { key })),
   test: async (provider: VoiceProvider) =>
-    parseVoiceKey(
-      await guarded(() =>
-        call('POST', `${keyPath(provider)}/test`, undefined, {
-          retry: false,
-          noRedirect: true,
-        }),
-      ),
-    ),
+    parseVoiceKey(await voiceRequest('POST', `${keyPath(provider)}/test`)),
   remove: async (provider: VoiceProvider) => {
-    await guarded(() =>
-      call('DELETE', keyPath(provider), undefined, { retry: false, noRedirect: true }),
-    )
+    await voiceRequest('DELETE', keyPath(provider))
   },
 }
 

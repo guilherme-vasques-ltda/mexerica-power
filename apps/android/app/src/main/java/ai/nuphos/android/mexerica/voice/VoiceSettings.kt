@@ -64,16 +64,22 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>) {
     val unreachable = stringResource(R.string.mexerica_voice_key_unreachable)
     LaunchedEffect(api, attempt) {
         failed = false
-        keys = runCatching { api.keys() }.getOrNull()
-        failed = keys == null
+        val fresh = runCatching { api.keys() }.getOrNull()
+        if (fresh != null) keys = fresh
+        failed = fresh == null
     }
-    fun run(action: suspend () -> Unit) {
+    /** The confirmed answer shows at once, even if reading the list again fails. */
+    fun run(provider: String, action: suspend () -> VoiceKey?) {
         if (busy) return
         busy = true
         error = null
         scope.launch {
-            runCatching { action() }.onFailure { error = refusals[(it as? VoiceApi.Refused)?.code] ?: unreachable }
-            keys = runCatching { api.keys() }.getOrNull() ?: keys
+            runCatching { action() }
+                .onSuccess { confirmed -> keys = keys?.let { list -> list.filter { it.provider != provider } + listOfNotNull(confirmed) } }
+                .onFailure { error = refusals[(it as? VoiceApi.Refused)?.code] ?: unreachable }
+            val fresh = runCatching { api.keys() }.getOrNull()
+            if (fresh != null) keys = fresh
+            failed = fresh == null
             busy = false
         }
     }
@@ -81,7 +87,7 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>) {
     Text(stringResource(R.string.mexerica_voice_keys_title), style = MaterialTheme.typography.titleSmall)
     Text(stringResource(R.string.mexerica_voice_keys_help), style = MaterialTheme.typography.bodySmall)
     val loaded = keys
-    if (loaded == null && failed) {
+    if (failed) {
         Text(stringResource(R.string.mexerica_voice_keys_failed), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.try_again)) }
     } else if (loaded == null) Text(stringResource(R.string.mexerica_voice_keys_loading), style = MaterialTheme.typography.bodySmall)
@@ -111,11 +117,11 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>) {
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(enabled = !busy && drafts[provider].orEmpty().isNotBlank(), onClick = {
                     val key = drafts.remove(provider).orEmpty().trim()
-                    run { api.saveKey(provider, key) }
+                    run(provider) { api.saveKey(provider, key) }
                 }) { Text(stringResource(R.string.mexerica_voice_key_save)) }
                 if (saved != null) {
-                    TextButton(enabled = !busy, onClick = { run { api.testKey(provider) } }) { Text(stringResource(R.string.mexerica_voice_key_test)) }
-                    TextButton(enabled = !busy, onClick = { run { api.removeKey(provider) } }) { Text(stringResource(R.string.mexerica_voice_key_remove)) }
+                    TextButton(enabled = !busy, onClick = { run(provider) { api.testKey(provider) } }) { Text(stringResource(R.string.mexerica_voice_key_test)) }
+                    TextButton(enabled = !busy, onClick = { run(provider) { api.removeKey(provider); null } }) { Text(stringResource(R.string.mexerica_voice_key_remove)) }
                 }
             }
             VoiceKey.KEY_PAGES[provider]?.let { page ->
