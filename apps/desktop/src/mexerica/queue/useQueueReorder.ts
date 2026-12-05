@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { api } from '../../api'
 import { toast } from '../../components/ui/toast'
@@ -12,7 +12,9 @@ const MIME = 'application/x-mexerica-queued'
 
 /**
  * Drag to reorder this person's waiting messages (MEP-162). The new order shows
- * at once and goes to the server; a refusal puts the server's order back.
+ * at once and goes to the server; once it answers, the queue is read again and
+ * its order shows. An order holds only over the list it was made for: the next
+ * read of the queue replaces it, and an older answer never overrides a newer drag.
  */
 export function useQueueReorder<T extends { id: string }>(
   items: T[],
@@ -20,10 +22,24 @@ export function useQueueReorder<T extends { id: string }>(
   teamId: string | undefined,
   enabled: boolean,
 ) {
-  const [order, setOrder] = useState<string[] | null>(null)
+  const [order, setOrder] = useState<{ ids: string[]; over: T[] } | null>(null)
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
-  const shown = inOrder(items, order)
+  const latest = useRef(0)
+  const shown = order?.over === items ? inOrder(items, order.ids) : items
+
+  const reconcile = (request: number, room: string, base: T[], fallback: string[] | null) =>
+    api.agentListQueue(room, teamId).then(
+      ({ messages }) => {
+        if (request !== latest.current) return
+        const ids = messages.filter((message) => message.mine).map((message) => message.id)
+
+        setOrder({ ids, over: base })
+      },
+      () => {
+        if (request === latest.current) setOrder(fallback ? { ids: fallback, over: base } : null)
+      },
+    )
 
   const drop = (target: string) => {
     const moved = dragging
@@ -31,16 +47,19 @@ export function useQueueReorder<T extends { id: string }>(
     setDragging(null)
     setOver(null)
     if (!moved || !sessionId) return
-    const current = shown.map((item) => item.id)
-    const ids = movedOrder(current, moved, target)
+    const before = shown.map((item) => item.id)
+    const ids = movedOrder(before, moved, target)
 
-    if (ids === current) return
-    setOrder(ids)
+    if (ids === before) return
+    const request = ++latest.current
+
+    setOrder({ ids, over: items })
     api.mexericaReorderQueue(sessionId, ids, teamId).then(
-      (answer) => setOrder(answer.ids),
+      (answer) => void reconcile(request, sessionId, items, answer.ids),
       (error: unknown) => {
-        setOrder(null)
+        if (request === latest.current) setOrder(null)
         toast.apiError(t('Could not reorder the queue'), error)
+        void reconcile(request, sessionId, items, null)
       },
     )
   }
