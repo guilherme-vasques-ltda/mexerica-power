@@ -29,6 +29,29 @@ enum MexericaChatConnect {
         return Card(service: slug)
     }
 
+    /// What the Or decided for a question, once it asked the server.
+    enum Decision: Equatable, Sendable {
+        case pending
+        case plain
+        case card(Mode)
+    }
+
+    enum Display: Equatable, Sendable {
+        case loading
+        case plain
+        case card(Mode)
+    }
+
+    /// While the Or decides, a card it may draw waits instead of showing the plain question, whose
+    /// answers would bypass the card's connecting, permissions and verified answer.
+    static func display(_ card: Card?, sameTeam: Bool, decision: Decision) -> Display {
+        switch decision {
+        case .card(let mode): .card(mode)
+        case .plain: .plain
+        case .pending: card != nil && sameTeam ? .loading : .plain
+        }
+    }
+
     // MARK: - Capabilities
 
     struct Capabilities: Equatable, Sendable {
@@ -252,9 +275,9 @@ enum MexericaChatConnect {
             guard let connection = row["connection"]?.stringValue,
                   let applicable = row["applicableEffects"]?.arrayValue?.compactMap(\.stringValue),
                   applicable.allSatisfy(effects.contains),
-                  let revision = row["policy"]?["revision"]?.numberValue, revision >= 0, revision.rounded() == revision
+                  let number = row["policy"]?["revision"]?.numberValue, let revision = Int(exactly: number), revision >= 0
             else { return nil }
-            entries.append(PolicyEntry(connection: connection, applicableEffects: applicable, revision: Int(revision)))
+            entries.append(PolicyEntry(connection: connection, applicableEffects: applicable, revision: revision))
         }
         return entries
     }
@@ -270,9 +293,9 @@ enum MexericaChatConnect {
         guard body?["version"]?.numberValue == 1, let rows = body?["connections"]?.arrayValue else { return nil }
         return rows.compactMap { row in
             guard let id = row["id"]?.stringValue, let displayName = row["displayName"]?.stringValue, !displayName.isEmpty,
-                  let revision = row["revision"]?.numberValue, revision >= 0, revision.rounded() == revision,
+                  let number = row["revision"]?.numberValue, let revision = Int(exactly: number), revision >= 0,
                   let editable = row["editable"]?.boolValue else { return nil }
-            return NamedConnection(id: id, displayName: displayName, revision: Int(revision), editable: editable)
+            return NamedConnection(id: id, displayName: displayName, revision: revision, editable: editable)
         }
     }
 
@@ -325,6 +348,17 @@ enum MexericaChatConnect {
         case refused
         /// This many Bots were enabled before a later step failed.
         case saved(Int)
+        /// More Bots than the answer names: nothing was checked or enabled.
+        case tooManyBots
+    }
+
+    /// The most Bots one answer names; the server refuses more.
+    static let maxBots = 20
+
+    /// Checks or unchecks a Bot; past `maxBots` a new one stays unchecked.
+    static func toggle(_ botId: String, in botIds: [String]) -> [String] {
+        if botIds.contains(botId) { return botIds.filter { $0 != botId } }
+        return botIds.count < maxBots ? botIds + [botId] : botIds
     }
 
     /// Names the catalog connection the person picked, then enables it and answers as `enableAndAnswer`.
@@ -352,6 +386,7 @@ enum MexericaChatConnect {
         server: Server, teamId: String, sessionId: String, requestId: String, key: String,
         botIds: [String], effects chosen: [String], beforeWrites: () async throws -> Void = {}
     ) async throws -> FinishResult {
+        guard botIds.count <= maxBots else { return .tooManyBots }
         var writes: [(botId: String, effects: [String], revision: Int)] = []
         for botId in botIds {
             let entry = try await server.policies(teamId: teamId, botId: botId)?.first { $0.connection == key }
