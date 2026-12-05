@@ -66,6 +66,10 @@ enum VoiceCapabilitiesTests {
         do { _ = try await VoiceAnswer.collect(stream(0), expected: 17, max: 16) } catch { declared = error is VoiceAnswer.TooLarge }
         check(declared, "an answer that declares more than the limit is refused before it is read")
         check(VoiceAnswer.maxSpeechBytes == 32 * 1024 * 1024, "the apps allow the same audio size as the server")
+        check(VoiceAnswer.limit(status: 200, mimeType: "audio/mpeg", audio: true) == VoiceAnswer.maxSpeechBytes, "audio gets the audio limit")
+        check(VoiceAnswer.limit(status: 200, mimeType: "application/json", audio: true) == nil, "JSON answering 200 is not audio")
+        check(VoiceAnswer.limit(status: 500, mimeType: "audio/mpeg", audio: true) == VoiceAnswer.maxBytes, "an error is read with the small limit")
+        check(VoiceAnswer.limit(status: 200, mimeType: "audio/mpeg", audio: false) == VoiceAnswer.maxBytes, "other routes keep the small limit")
         print("VoiceCapabilitiesTests passed")
     }
 }

@@ -239,11 +239,11 @@ export async function synthesize(
   if (!audio?.data) throw unreachable()
   const bytes = Uint8Array.from(Buffer.from(audio.data, 'base64'))
 
-  if (bytes.byteLength + 44 > maxBytes) throw tooLarge()
+  const wav = Buffer.from(bytes.subarray(0, 4)).toString('latin1') === 'RIFF'
 
-  if (Buffer.from(bytes.subarray(0, 4)).toString('latin1') === 'RIFF') {
-    return { body: bytes, type: 'audio/wav' }
-  }
+  // Bare PCM gains the 44-byte WAV header, so it must leave room for it.
+  if (bytes.byteLength + (wav ? 0 : 44) > maxBytes) throw tooLarge()
+  if (wav) return { body: bytes, type: 'audio/wav' }
   const mime = (audio.mime_type ?? audio.mimeType ?? '').toLowerCase()
   const rate = Number(/rate=(\d+)/u.exec(mime)?.[1] ?? 24_000)
 

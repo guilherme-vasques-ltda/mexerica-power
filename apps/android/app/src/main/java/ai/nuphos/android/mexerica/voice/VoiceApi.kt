@@ -39,7 +39,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             when {
                 response.code == 404 || response.code == 403 -> null
                 !response.isSuccessful -> throw IOException("voice capabilities: HTTP ${response.code}")
-                else -> VoiceCapabilities.parse(response.body.string())?.forOrigin(origin)
+                else -> VoiceCapabilities.parse(response.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString())?.forOrigin(origin)
             }
         }
     }
@@ -87,6 +87,8 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
                     val audio = runCatching {
                         response.use {
                             if (!it.isSuccessful) throw Refused(refusal(it.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString()))
+                            // Only audio is read with the audio limit; a page or JSON answering 200 is not the server's audio.
+                            if (it.body.contentType()?.type != "audio") throw IOException("voice: answer is not audio")
                             it.body.bytesUpTo(maxSpeechBytes)
                         }
                     }

@@ -7,7 +7,9 @@ import {
   parseVoiceCapabilities,
   parseVoiceKey,
   parseVoiceKeys,
+  readJsonUpTo,
   readUpTo,
+  speechAudioType,
   VOICE_SPEECH_MAX_BYTES,
   VoiceAnswerTooLarge,
   voiceOriginIsSafe,
@@ -156,4 +158,18 @@ test('an answer is read only up to its limit, declared or not', async () => {
     VoiceAnswerTooLarge,
   )
   assert.equal(VOICE_SPEECH_MAX_BYTES, 32 * 1024 * 1024)
+})
+
+test('JSON answers and errors are read only up to 256 KiB, and only audio counts as audio', async () => {
+  assert.deepEqual(await readJsonUpTo(Response.json({ error: { code: 'x' } })), {
+    error: { code: 'x' },
+  })
+  const huge = new Response(`{"pad":"${'x'.repeat(256 * 1024)}"}`)
+
+  assert.equal(await readJsonUpTo(huge), null)
+  assert.equal(await readJsonUpTo(new Response('<html>')), null)
+  assert.equal(speechAudioType('audio/mpeg'), 'audio/mpeg')
+  assert.equal(speechAudioType('Audio/WAV'), 'audio/wav')
+  for (const other of [null, '', 'application/json', 'text/html; charset=utf-8'])
+    assert.equal(speechAudioType(other), null)
 })

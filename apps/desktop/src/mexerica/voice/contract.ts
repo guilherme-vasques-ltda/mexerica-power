@@ -62,6 +62,22 @@ export async function readUpTo(res: Response, max: number): Promise<Uint8Array<A
   return whole
 }
 
+/** A small JSON answer, read up to its limit; anything else, too large or broken, is null. */
+export async function readJsonUpTo(res: Response): Promise<unknown> {
+  try {
+    return JSON.parse(new TextDecoder().decode(await readUpTo(res, VOICE_ANSWER_MAX_BYTES)))
+  } catch {
+    return null
+  }
+}
+
+/** The audio type of a read-aloud answer; anything that is not audio, like a JSON page, is null. */
+export function speechAudioType(contentType: string | null): string | null {
+  const type = contentType?.trim().toLowerCase() ?? ''
+
+  return type.startsWith('audio/') ? type : null
+}
+
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 /**

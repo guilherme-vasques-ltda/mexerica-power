@@ -5,7 +5,9 @@ import {
   offerForOrigin,
   parseVoiceKey,
   parseVoiceKeys,
+  readJsonUpTo,
   readUpTo,
+  speechAudioType,
   VOICE_ANSWER_MAX_BYTES,
   VOICE_SPEECH_MAX_BYTES,
   VoiceAnswerTooLarge,
@@ -38,7 +40,11 @@ export async function readVoiceCapabilities() {
 
     return null
   }
-  const text = res.ok ? await res.text() : ''
+  const text = res.ok
+    ? await readUpTo(res, VOICE_ANSWER_MAX_BYTES)
+        .then((bytes) => new TextDecoder().decode(bytes))
+        .catch(() => '')
+    : ''
 
   stillCurrent(account)
 
@@ -101,7 +107,7 @@ async function voiceRequest(
     throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
   }
   stillCurrent(account)
-  const answer: unknown = await res.json().catch(() => null)
+  const answer = await readJsonUpTo(res)
 
   // A proxy page answering 200 is not the server's answer: only the status it promises counts.
   if (res.ok && expectStatus !== undefined && res.status !== expectStatus)
@@ -156,9 +162,7 @@ export async function speakWithProvider(provider: VoiceProvider, text: string, s
 
   stillCurrent(account)
   if (!res.ok) {
-    const answer = (await readUpTo(res, VOICE_ANSWER_MAX_BYTES)
-      .then((bytes) => JSON.parse(new TextDecoder().decode(bytes)) as unknown)
-      .catch(() => null)) as {
+    const answer = (await readJsonUpTo(res)) as {
       error?: { code?: string }
     } | null
     const code = answer?.error?.code
@@ -167,8 +171,16 @@ export async function speakWithProvider(provider: VoiceProvider, text: string, s
     throw known ? buildAtlasError(known, code) : new Error(`HTTP ${String(res.status)}`)
   }
 
+  const type = speechAudioType(res.headers.get('content-type'))
+
+  // Only audio is read with the audio limit; a page or JSON answering 200 is not the server's audio.
+  if (!type) {
+    await res.body?.cancel().catch(() => undefined)
+    throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
+  }
+
   return {
-    type: res.headers.get('content-type') ?? 'audio/mpeg',
+    type,
     audio: await readUpTo(res, VOICE_SPEECH_MAX_BYTES).catch((error: unknown) => {
       stillCurrent(account)
       throw error instanceof VoiceAnswerTooLarge

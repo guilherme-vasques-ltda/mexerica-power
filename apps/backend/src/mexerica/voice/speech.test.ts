@@ -244,6 +244,26 @@ test('audio is refused by its declared size, its streamed size, or its decoded s
   await expect(
     synthesize('google', KEY, 'oi', google(100 - 43), undefined, 100),
   ).rejects.toMatchObject(tooLarge)
+  const wavOf = (size: number) =>
+    answer(
+      JSON.stringify({
+        steps: [
+          {
+            content: [
+              { data: Buffer.from(pcmToWav(new Uint8Array(size - 44))).toString('base64') },
+            ],
+          },
+        ],
+      }),
+    )
+
+  expect(
+    (await all((await synthesize('google', KEY, 'oi', wavOf(100), undefined, 100)).body))
+      .byteLength,
+  ).toBe(100)
+  await expect(synthesize('google', KEY, 'oi', wavOf(101), undefined, 100)).rejects.toMatchObject(
+    tooLarge,
+  )
 })
 
 test('an account being deleted reads nothing aloud and keeps no key', async () => {

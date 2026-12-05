@@ -52,6 +52,29 @@ class VoiceSpeechTest {
         assertEquals(32L * 1024 * 1024, VoiceApi.MAX_SPEECH_BYTES)
     }
 
+    @Test fun aJsonPageAnsweringTwoHundredIsNotAudioAndAnOversizedOfferIsRefused() {
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/mexerica-voice/") { exchange ->
+                exchange.requestBody.readBytes()
+                val page = if (exchange.requestURI.path.endsWith("capabilities")) ByteArray(VoiceApi.MAX_ANSWER_BYTES.toInt() + 1) { 32 }
+                    else "{}".toByteArray()
+                exchange.responseHeaders.add("Content-Type", "application/json")
+                exchange.sendResponseHeaders(200, 0)
+                runCatching { exchange.responseBody.use { it.write(page) } }
+                exchange.close()
+            }
+            start()
+        }
+        try {
+            val api = VoiceApi("token", OkHttpClient(), "http://127.0.0.1:${server.address.port}")
+            assertThrows(java.io.IOException::class.java) { runBlocking { api.speech("openai", "Hello") } }
+            val refused = assertThrows(VoiceApi.Refused::class.java) { runBlocking { api.capabilities() } }
+            assertEquals("voice_audio_too_large", refused.code)
+        } finally {
+            server.stop(0)
+        }
+    }
+
     @Test fun textIsNeverReadAloudThroughAPlainHttpServer() {
         val api = VoiceApi("token", OkHttpClient(), "http://api.example.test")
         val refused = assertThrows(VoiceApi.Refused::class.java) { runBlocking { api.speech("openai", "Hello") } }

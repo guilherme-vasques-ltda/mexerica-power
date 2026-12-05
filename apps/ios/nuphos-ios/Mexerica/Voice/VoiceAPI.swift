@@ -57,12 +57,12 @@ enum VoiceAPI {
     /// The audio of `text` in the provider's voice, made with the person's own key. Kept in memory only.
     static func speech(text: String, provider: String, token: String) async throws -> Data {
         let body = try JSONSerialization.data(withJSONObject: ["provider": provider, "text": text])
-        return try await checked("POST", "mexerica-voice/speech", token: token, body: body, timeout: 90, limit: VoiceAnswer.maxSpeechBytes)
+        return try await checked("POST", "mexerica-voice/speech", token: token, body: body, timeout: 90, audio: true)
     }
 
     private static func checked(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
-                                expect: Int? = nil, limit: Int = VoiceAnswer.maxBytes) async throws -> Data {
-        let (data, status) = try await send(method, path, token: token, body: body, timeout: timeout, limit: limit)
+                                expect: Int? = nil, audio: Bool = false) async throws -> Data {
+        let (data, status) = try await send(method, path, token: token, body: body, timeout: timeout, audio: audio)
         guard (200..<300).contains(status) else {
             let error = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? [String: Any]
             throw Refused(code: error?["code"] as? String)
@@ -73,7 +73,7 @@ enum VoiceAPI {
     }
 
     static func send(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
-                     limit: Int = VoiceAnswer.maxBytes) async throws -> (Data, Int) {
+                     audio: Bool = false) async throws -> (Data, Int) {
         let origin = NuphosAPI.baseURL(for: token)
         if body != nil, !VoiceCapabilities.originIsSafe(origin) { throw Refused(code: "voice_insecure_server") }
         var request = URLRequest(url: origin.appending(path: path))
@@ -91,6 +91,10 @@ enum VoiceAPI {
         let (bytes, response) = try await URLSession.shared.bytes(for: request, delegate: NoRedirect.shared)
         guard let http = response as? HTTPURLResponse else { bytes.task.cancel(); throw NuphosAPI.Failure.invalidResponse }
         if http.statusCode == 401 { bytes.task.cancel(); throw NuphosAPI.Failure.unauthorized }
+        guard let limit = VoiceAnswer.limit(status: http.statusCode, mimeType: http.mimeType, audio: audio) else {
+            bytes.task.cancel()
+            throw NuphosAPI.Failure.invalidResponse
+        }
         let data: Data
         do {
             data = try await VoiceAnswer.collect(bytes, expected: http.expectedContentLength, max: limit)
