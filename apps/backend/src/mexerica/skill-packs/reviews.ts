@@ -26,9 +26,25 @@ export type Reviews = {
   find: (id: string) => Promise<PackReview | null>
 }
 
+let indexes: Promise<unknown> | undefined
+
+/** Mongo drops a review once it expires; `reviewedCommits` still checks the time itself. */
+const ready = () => {
+  indexes ??= packReviews()
+    .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 })
+    .catch((error: unknown) => {
+      indexes = undefined
+      throw error
+    })
+
+  return indexes
+}
+
 export const reviews: Reviews = {
   issue: async (review) => {
     const _id = randomBytes(24).toString('base64url')
+
+    await ready()
 
     await packReviews().insertOne({
       ...review,

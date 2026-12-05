@@ -244,41 +244,54 @@ export async function installSkillPack(
   const reviewed = await reviewedCommits(deps.reviews, input.reviewId, expected, input.names)
 
   if (input.names.some((name) => reviewed[name] !== input.commitSha)) throw reviewAgain()
-  const installed = await deps.install(
-    scope,
-    { source: packRepo(pack), commitSha: input.commitSha, names: input.names },
-    context,
-    packDownload(pack, deps),
-  )
+  const commits = Object.fromEntries(input.names.map((name) => [name, input.commitSha]))
 
-  await recordInstalls(
-    scope,
-    pack,
-    Object.fromEntries(installed.map((s) => [s.name, input.commitSha])),
-    deps,
+  return writeAsPack(scope, pack, commits, deps, () =>
+    deps.install(
+      scope,
+      { source: packRepo(pack), commitSha: input.commitSha, names: input.names },
+      context,
+      packDownload(pack, deps),
+    ),
   )
-
-  return installed
 }
 
 export const reviewAgain = () =>
   new AppError(409, 'skill_pack_review_required', 'Review the skill pack again before confirming')
 
-/** Marks the named skills as the pack's, where the stored origin is at the commit reviewed. */
-export async function recordInstalls(
+/**
+ * Writes the named skills as the pack's: reserved first, so the Skills page
+ * cannot touch them meanwhile, then marked from what was stored, even when the
+ * write fails half way: a skill written now at its reviewed commit is the
+ * pack's, any other keeps the mark it had.
+ */
+export async function writeAsPack<T>(
   scope: string,
   pack: SkillPackSource,
   commits: Record<string, string>,
   deps: SkillPackDeps,
-) {
-  const stored = await deps.origins(scope)
-  const landed = stored.filter(
-    (o) => o.repo === packRepo(pack) && o.ref === null && commits[o.name] === o.commitSha,
-  )
+  write: () => Promise<T>,
+): Promise<T> {
+  const names = Object.keys(commits)
+  const startedAt = new Date()
 
-  await deps.provenance.record(
-    scope,
-    pack.id,
-    landed.map((o) => ({ name: o.name, commitSha: o.commitSha })),
-  )
+  await deps.provenance.reserve(scope, pack.id, names)
+  try {
+    return await write()
+  } finally {
+    const landed = (await deps.origins(scope)).filter(
+      (o) =>
+        o.repo === packRepo(pack) &&
+        o.ref === null &&
+        commits[o.name] === o.commitSha &&
+        o.installedAt >= startedAt,
+    )
+
+    await deps.provenance.settle(
+      scope,
+      pack.id,
+      names,
+      landed.map((o) => ({ name: o.name, commitSha: o.commitSha, installedAt: o.installedAt })),
+    )
+  }
 }

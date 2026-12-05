@@ -3,13 +3,7 @@
 import { AppError } from '@/lib/errors'
 
 import { executablesAmong } from './executables'
-import {
-  defaultSkillPackDeps,
-  packDownload,
-  packOrigins,
-  recordInstalls,
-  reviewAgain,
-} from './packs'
+import { defaultSkillPackDeps, packDownload, packOrigins, reviewAgain, writeAsPack } from './packs'
 import { reviewedCommits } from './reviews'
 import { packRepo, skillPackSource } from './sources'
 
@@ -101,16 +95,11 @@ export async function updateSkillPack(
   if (input.names.some((name) => reviewed[name] !== input.commits[name])) throw reviewAgain()
   await assertPackSkills(scope, pack, input.names, deps)
   const { reviewId: _reviewId, ...update } = input
-  const updated = await deps.update(scope, update, context, packDownload(pack, deps))
+  const commits = Object.fromEntries(input.names.map((n) => [n, input.commits[n] ?? '']))
 
-  await recordInstalls(
-    scope,
-    pack,
-    Object.fromEntries(input.names.map((n) => [n, input.commits[n] ?? ''])),
-    deps,
+  return writeAsPack(scope, pack, commits, deps, () =>
+    deps.update(scope, update, context, packDownload(pack, deps)),
   )
-
-  return updated
 }
 
 /** Uninstalls the named skills of a pack, or all of them when `names` is absent. */

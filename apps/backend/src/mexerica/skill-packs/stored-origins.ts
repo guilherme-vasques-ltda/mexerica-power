@@ -37,4 +37,7 @@ export async function storedScopeOrigins(scope: string): Promise<PackOrigin[]> {
 
 /** For the plain GitHub routes on the Skills page: refuses to touch a skill pack's skills. */
 export const refuseSkillPackSkills = (scope: string, names: string[]) =>
-  refusePackSkills(scope, names, storedScopeOrigins)
+  refusePackSkills(scope, names, {
+    origins: storedScopeOrigins,
+    reserved: provenance.reserved,
+  })

@@ -7,10 +7,12 @@ import { AppError, errorHandler } from '@/lib/errors'
 
 import { checkSkillPackUpdates, removeSkillPack, updateSkillPack } from './pack-updates'
 import { installSkillPack, listSkillPacks, previewSkillPack } from './packs'
+import { installId, settlement, withPackIds } from './provenance'
 import { createSkillPackRoutes, skillPackCapabilities } from './routes'
 import { SKILL_PACK_SOURCES } from './sources'
 
 import type { SkillPackDeps } from './packs'
+import type { LandedSkill, PackInstall } from './provenance'
 import type { PackReview, Reviews } from './reviews'
 import type { SkillPackSource } from './sources'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
@@ -67,23 +69,60 @@ function memoryReviews(seed: PackReview[] = []): Reviews & { all: PackReview[] }
 }
 
 function memoryProvenance() {
-  const recorded: { scope: string; packId: string; name: string; commitSha: string }[] = []
+  const installs = new Map<string, PackInstall>()
   const forgotten: string[] = []
 
   return {
-    recorded,
+    installs,
     forgotten,
-    record: async (
-      scope: string,
-      packId: string,
-      skills: { name: string; commitSha: string }[],
-    ) => {
-      recorded.push(...skills.map((skill) => ({ scope, packId, ...skill })))
+    reserve: async (scope: string, packId: string, names: string[]) => {
+      for (const name of names) {
+        const id = installId(scope, name)
+
+        installs.set(id, {
+          _id: id,
+          scope,
+          name,
+          packId,
+          commitSha: installs.get(id)?.commitSha ?? null,
+          installedAt: installs.get(id)?.installedAt ?? null,
+          pendingUntil: new Date(Date.now() + 60_000),
+          recordedAt: new Date(),
+        })
+      }
     },
-    forget: async (_scope: string, names: string[]) => {
+    settle: async (scope: string, packId: string, names: string[], landed: LandedSkill[]) => {
+      const existing = names.flatMap((name) => installs.get(installId(scope, name)) ?? [])
+      const { mark, release, drop } = settlement(names, landed, existing)
+
+      for (const { name, commitSha, installedAt } of mark) {
+        const id = installId(scope, name)
+
+        installs.set(id, {
+          _id: id,
+          scope,
+          name,
+          packId,
+          commitSha,
+          installedAt,
+          pendingUntil: null,
+          recordedAt: new Date(),
+        })
+      }
+      for (const name of release) installs.get(installId(scope, name))!.pendingUntil = null
+      for (const name of drop) installs.delete(installId(scope, name))
+    },
+    forget: async (scope: string, names: string[]) => {
       forgotten.push(...names)
+      for (const name of names) installs.delete(installId(scope, name))
     },
-    attach: async (origins: SkillOrigin[]) => origins,
+    attach: async (origins: SkillOrigin[]) => withPackIds(origins, installs),
+    reserved: async (scope: string, names: string[]) =>
+      names.filter((name) => {
+        const until = installs.get(installId(scope, name))?.pendingUntil
+
+        return until !== null && until !== undefined && until > new Date()
+      }),
   }
 }
 
@@ -123,6 +162,14 @@ function deps(
   const downloads: string[] = []
   const reviews = memoryReviews()
   const provenance = memoryProvenance()
+  const stored = new Map<string, SkillOrigin & { packId?: string }>(
+    [
+      origin('tdd'),
+      origin('other', 'someone/else'),
+      { ...origin('tagged'), ref: 'v1' },
+      { ...origin('unproven'), packId: undefined },
+    ].map((o) => [o.name, o]),
+  )
 
   return {
     downloads,
@@ -134,12 +181,7 @@ function deps(
 
       return archive()
     },
-    origins: async () => [
-      origin('tdd'),
-      origin('other', 'someone/else'),
-      { ...origin('tagged'), ref: 'v1' },
-      { ...origin('unproven'), packId: undefined },
-    ],
+    origins: async () => provenance.attach([...stored.values()]),
     preview: async (_scope, source, download) => {
       const read = await given(download)(parseGithubSource(source), null)
 
@@ -162,8 +204,18 @@ function deps(
         truncated: false,
       }
     },
-    install: async (_scope, input, _context, download) => {
+    install: async (scope, input, _context, download) => {
       await given(download)(parseGithubSource(input.source), input.commitSha)
+      for (const name of input.names) {
+        if (name === 'broken') throw new AppError(502, 'source_unavailable', 'Download failed')
+        stored.set(name, {
+          ...origin(name),
+          scope,
+          packId: undefined,
+          commitSha: input.commitSha,
+          installedAt: new Date(),
+        })
+      }
 
       return input.names.map((name) => ({
         name,
@@ -354,9 +406,41 @@ describe('skill packs', () => {
       await expect(refused()).rejects.toMatchObject({ code: 'skill_pack_review_required' })
     expect(d.downloads).toEqual(['acme/skills'])
     await install({})
-    expect(d.provenance.recorded).toEqual([
-      { scope: 'scope', packId: 'test-pack', name: 'tdd', commitSha: SHA },
-    ])
+    expect(d.provenance.installs.get(installId('scope', 'tdd'))).toMatchObject({
+      packId: 'test-pack',
+      commitSha: SHA,
+      pendingUntil: null,
+    })
+  })
+
+  test('a batch that fails half way marks the skill it wrote and drops the one it did not', async () => {
+    const d = deps()
+    const reviewId = await d.reviews.issue({
+      userId: USER,
+      scope: 'scope',
+      packId: 'test-pack',
+      kind: 'install',
+      commits: { tdd: SHA, broken: SHA },
+    })
+
+    await expect(
+      installSkillPack(
+        'scope',
+        'test-pack',
+        { commitSha: SHA, names: ['tdd', 'broken'], reviewId },
+        context,
+        d,
+      ),
+    ).rejects.toMatchObject({ code: 'source_unavailable' })
+    expect(d.provenance.installs.get(installId('scope', 'tdd'))).toMatchObject({
+      commitSha: SHA,
+      pendingUntil: null,
+    })
+    expect(d.provenance.installs.has(installId('scope', 'broken'))).toBe(false)
+    expect(await d.provenance.reserved('scope', ['tdd', 'broken'])).toEqual([])
+    const tdd = (await d.origins('scope')).find((o) => o.name === 'tdd')
+
+    expect(tdd?.packId).toBe('test-pack')
   })
 
   test('an expired preview no longer installs', async () => {
