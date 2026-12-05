@@ -47,7 +47,7 @@ export function mongoSealedRows(): SealedRows {
       await ensureIndexes()
       try {
         await whatsappSessionCollection().updateOne(
-          { account, key, seq: { $lt: seq } },
+          { account, key, $or: [{ seq: { $lt: seq } }, { seq: { $exists: false } }] },
           { $set: { value, seq, updatedAt: new Date() } },
           { upsert: true },
         )
@@ -67,7 +67,10 @@ export function mongoSealedRows(): SealedRows {
     },
     async clear(account, seq) {
       await whatsappSessionClears().updateOne({ _id: account }, { $max: { seq } }, { upsert: true })
-      await whatsappSessionCollection().deleteMany({ account, seq: { $lt: seq } })
+      await whatsappSessionCollection().deleteMany({
+        account,
+        $or: [{ seq: { $lt: seq } }, { seq: { $exists: false } }],
+      })
     },
     async clearedSeq(account) {
       return (await whatsappSessionClears().findOne({ _id: account }))?.seq ?? 0
