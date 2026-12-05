@@ -44,6 +44,7 @@ export const browserCopy = {
     sending: 'Enviando…',
     sent: 'Código enviado',
     retry: 'Não foi possível enviar. Tente de novo.',
+    disposable: 'Endereços de e-mail temporários não são aceitos. Use outro endereço de e-mail.',
     sessionError: 'Não foi possível verificar sua sessão. Entre com seu e-mail para continuar.',
     codeError: 'Código incorreto ou expirado. Peça um novo código e tente de novo.',
     requestError: 'Não foi possível autorizar o acesso no Mexerica. Volte ao app e tente de novo.',

@@ -75,3 +75,23 @@ describe('OAuth tokens for an account on a temporary address', () => {
     })
   })
 })
+
+describe('the OAuth sign-in page', () => {
+  test('says why a temporary address gets no code, and still answers ok for any other', async () => {
+    const { registerOauthAuthorizeRoutes } = await import('@/routes/oauth/authorize')
+    const authorize = new Hono()
+
+    registerOauthAuthorizeRoutes(authorize)
+    const send = (email: string) =>
+      authorize.request('/authorize/email', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ email }),
+      })
+    const refused = await send('Ana@Mailinator.com')
+
+    expect(refused.status).toBe(400)
+    expect(await refused.json()).toEqual({ error: 'disposable_email_not_allowed' })
+    expect((await send('ana@gmail.com')).status).toBe(200)
+  })
+})

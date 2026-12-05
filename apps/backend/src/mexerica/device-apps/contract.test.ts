@@ -8,7 +8,7 @@ import type { DeviceAppOffer } from './types'
 const calendar: DeviceAppOffer = { app: 'calendar', platforms: ['macos', 'ios'], write: true }
 
 async function announced(enabled: boolean) {
-  const res = await createDeviceAppsRoutes(() => ({ enabled })).request(
+  const res = await createDeviceAppsRoutes({ settings: () => ({ enabled }) }).request(
     '/mexerica-device-apps/capabilities',
   )
 

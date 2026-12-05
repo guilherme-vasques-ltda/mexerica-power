@@ -14,6 +14,7 @@ import Foundation
         precondition(parse("state=\(state)&token=secret") == nil)
         precondition(parse("state=\(state)&code=") == nil)
         precondition(parse("state=\(state)&error=sign_in_failed") == .failure("Sign-in did not complete. Please try again."))
+        precondition(parse("state=\(state)&error=disposable_email_not_allowed") == .failure("Temporary email addresses are not accepted. Use another email address."))
         precondition(parse("state=\(state)&code=\(code)&error=cancelled") == .failure("Sign-in did not complete. Please try again."))
         precondition(parse("state=\(state)&code=\(code)&authuser=0") == .code(code))
         precondition(parse("state=\(state)&code=\(code)#") == .code(code))

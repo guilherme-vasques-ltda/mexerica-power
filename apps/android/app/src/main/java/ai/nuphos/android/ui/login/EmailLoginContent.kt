@@ -39,6 +39,7 @@ import ai.nuphos.android.data.AccountApi
 import androidx.compose.ui.res.stringResource
 import ai.nuphos.android.R
 import ai.nuphos.android.data.NuphosApi
+import ai.nuphos.android.data.NuphosWeb
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -102,9 +103,10 @@ internal fun EmailLoginContent(
                 codeScreen = true
             } catch (e: CancellationException) { throw e }
             catch (e: NuphosApi.Failure.Http) {
-                localError = when (e.code) {
-                    400 -> strings.getString(R.string.shell_email_invalid)
-                    429 -> strings.getString(R.string.shell_email_too_many_codes)
+                localError = when {
+                    e.errorCode == NuphosWeb.DISPOSABLE_EMAIL_ERROR -> strings.getString(R.string.shell_email_disposable)
+                    e.code == 400 -> strings.getString(R.string.shell_email_invalid)
+                    e.code == 429 -> strings.getString(R.string.shell_email_too_many_codes)
                     else -> strings.getString(R.string.shell_email_send_failed)
                 }
             } catch (_: Exception) {

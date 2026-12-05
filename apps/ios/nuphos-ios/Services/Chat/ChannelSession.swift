@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Observation
 
@@ -162,12 +163,14 @@ final class ChannelSession {
                 changed = try await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: channelId, tail: 1).channelRevision != revision
             }
             if changed {
+                let started = ReactionReads.shared.begin(channelId)
                 let read = try await NuphosAPI.conversationDetail(token: token, teamId: teamId, sessionId: channelId, tail: Self.tail)
                 // A post this device sent replaces its sending row with its files read, so they
                 // never drop out and come back; the rest show first and read theirs after.
                 await resolveFiles(of: read.messages.compactMap(ChannelPost.init).filter { sendingUploads[$0.id] != nil })
                 apply(read, agents: try await listed)
                 reads += 1
+                ReactionReads.shared.note(channelId, started: started)
             } else {
                 let people = try await listed
                 if people != agents { agents = people }

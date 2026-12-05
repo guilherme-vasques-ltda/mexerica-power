@@ -258,33 +258,6 @@ export async function mintCompletionCode(state: string) {
 
 export const COMPOSIO_NAME_PREFIX = 'composio-'
 
-/** Names and numbers (MEP-74) of a member's catalog connections of one service, in their private space. */
-export async function composioNameSource(service: string, userId: string) {
-  if (!service.startsWith(COMPOSIO_NAME_PREFIX)) return
-  const toolkit = service.slice(COMPOSIO_NAME_PREFIX.length)
-  const load = () =>
-    composioConnections()
-      .find(
-        { userId, toolkit },
-        { projection: { serviceName: 1, identity: 1, createdAt: 1 }, sort: { createdAt: 1 } },
-      )
-      .toArray()
-  const rows = await load()
-  const label = rows[0]?.serviceName ?? toolkit
-
-  return {
-    label,
-    load: async () =>
-      (await load()).map(({ _id, identity, createdAt }) => ({
-        id: _id.toHexString(),
-        createdAt,
-        fallback: identity ?? label,
-        visible: true,
-        editable: true,
-      })),
-  }
-}
-
 /** The account Composio holds for this attempt, when it is active and exactly the one asked for. */
 export async function verifiedComposioAccount(request: Request, pending: PendingConnection) {
   if (pending.personalKey) await requirePersonalKeyMasking(request)

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_reactions_chip">รีแอคชัน %1$s: %2$s</string>
+    <string name="mexerica_reactions_mine">มีรีแอคชันของคุณ</string>
+    <string name="mexerica_reactions_add">เพิ่มรีแอคชัน</string>
+    <string name="mexerica_reactions_add_other">เพิ่ม</string>
+    <string name="mexerica_reactions_other">อีโมจิอื่น</string>
+    <string name="mexerica_reactions_someone">บางคน</string>
+    <string name="mexerica_reactions_too_many">ข้อความนี้มีรีแอคชันมากเกินไป</string>
+    <string name="mexerica_reactions_failed">ไม่สามารถบันทึกรีแอคชันของคุณได้</string>
+    <string name="mexerica_reactions_bot_setting">รีแอคชันและอีโมจิของ Bot</string>
+    <string name="mexerica_reactions_bot_setting_help">Bot จะรีแอคข้อความของคุณด้วยอีโมจิ ใช้อีโมจิในคำตอบ และเห็นว่าคุณรีแอคข้อความของ Bot อย่างไร ปิดเพื่อรับคำตอบแบบข้อความล้วนโดยไม่มีรีแอคชันจาก Bot คุณยังรีแอคข้อความได้ตามปกติ</string>
+    <string name="mexerica_reactions_setting_failed">ไม่สามารถบันทึกการตั้งค่านี้ได้</string>
+</resources>
