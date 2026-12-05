@@ -44,10 +44,15 @@ const authKey =
 const authPath =
   /(?:^|\/)(?:oauth2?|auth(?:orize|entication)?|login|sign-?in|api[_-]?keys?)(?:\/|$)/iu
 const authDiagnostic =
-  /(?:^|\n)\s*(?:error:\s*)?(?:unauthori[sz]ed|forbidden|authentication failed|(?:invalid|missing|expired)\s+(?:api key|access token))\b/iu
+  /^(?:unauthori[sz]ed|forbidden|authentication failed|(?:invalid|missing|expired)\s+(?:api key|access token))\b/iu
 
 function containsAuthOutput(text: string) {
-  if (authDiagnostic.test(text)) return true
+  if (
+    text
+      .split('\n')
+      .some((line) => authDiagnostic.test(line.trimStart().replace(/^error:\s*/iu, '')))
+  )
+    return true
   for (const match of text.matchAll(/\bhttps?:\/\/[^\s<>()"']+/giu)) {
     const url = URL.parse(match[0])
 
