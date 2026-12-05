@@ -3,6 +3,8 @@ import { Hono } from 'hono'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { accountDeletionRequested } from './key-store'
+
 import type { VoiceProvider } from './capabilities'
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -155,7 +157,14 @@ type PreferenceDoc = {
 export const voicePreferenceCollection = () =>
   db().collection<PreferenceDoc>('mexerica_voice_preferences')
 
-export function mongoSpeechChoiceStore(): SpeechChoiceStore {
+/**
+ * A choice saved while the account's deletion is asked for, still running or already done, never
+ * outlives it: the request is checked after the write, so a save that lands after the last
+ * cleanup removes itself instead of surviving the receipt.
+ */
+export function mongoSpeechChoiceStore(
+  deletionRequested = accountDeletionRequested,
+): SpeechChoiceStore {
   return {
     saved: async (userId) =>
       (await voicePreferenceCollection().findOne({ _id: userId }, { projection: { speech: 1 } }))
@@ -166,6 +175,9 @@ export function mongoSpeechChoiceStore(): SpeechChoiceStore {
         { $set: { [`speech.${provider}`]: choice, updatedAt: new Date() } },
         { upsert: true },
       )
+      if (!(await deletionRequested(userId))) return
+      await voicePreferenceCollection().deleteOne({ _id: userId })
+      throw new AppError(409, 'account_deletion_pending', 'This account is being deleted')
     },
   }
 }
