@@ -1,8 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 
-import { latestCliRelease } from '@/lib/claude-code-preview/runtime-release'
+import { latestPublishedCli } from '@/mexerica/cli-downloads'
 
-type Deps = { latest: typeof latestCliRelease }
+type Deps = { latest: typeof latestPublishedCli }
 
 /**
  * The newest CLI version as plain text, for `install.sh` and `nuphos update`.
@@ -10,11 +11,11 @@ type Deps = { latest: typeof latestCliRelease }
  * which rate-limits unauthenticated callers per IP, so shared cloud IPs often
  * got 403 and no version. This answers from the backend's cached release feed.
  */
-export function createCliRoutes(deps: Deps = { latest: latestCliRelease }) {
+export function createCliRoutes(deps: Deps = { latest: latestPublishedCli }) {
   return new Hono().get('/latest', async (c) => {
     const release = await deps.latest()
 
-    if (!release) return c.text('The newest CLI release could not be read from GitHub.\n', 503)
+    if (!release) return c.text('The newest CLI release could not be read.\n', 503)
 
     c.header('Cache-Control', 'public, max-age=300')
 

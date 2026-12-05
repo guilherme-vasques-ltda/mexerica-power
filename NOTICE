@@ -1138,6 +1138,12 @@ WhiskeySockets/libsignal-node). It runs as its own process and talks to the
 server over a local socket; the server and the rest of this repository stay
 under the Apache License, Version 2.0 and never import the bridge.
 
+Modified inherited paths for the Mexerica download site (download.mexerica.app),
+where Desktop updates and CLI releases are published:
+
+- apps/backend/src/routes/cli.ts
+- apps/cli/tests/update_backend.rs
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
