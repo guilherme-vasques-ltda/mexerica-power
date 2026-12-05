@@ -298,7 +298,7 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
             return (listOf(toolName, input.compact) + strings(input)).none(::sensitive)
         }
 
-        private val STRING_LITERAL = Regex("\"(?:[^\"\\\\]|\\\\.)*\"")
+        private val STRING_LITERAL = Regex("\"(?:[^\"\\\\\\u0000-\\u001f]|\\\\(?:[\"\\\\/bfnrt]|u[0-9a-fA-F]{4}))*\"")
         private val TRAILING_COMMA = Regex(",\\s*[}\\]]")
         private val JSON_GAPS = Regex("[\\s{}\\[\\]:,]+")
         private val JSON_TOKEN = Regex("\"\"|true|false|null|-?(?:0|[1-9][0-9]*)(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?")

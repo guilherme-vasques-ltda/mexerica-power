@@ -322,7 +322,7 @@ nonisolated struct LiveCallCard: Equatable, Sendable {
         return []
     }
 
-    private static let stringLiteral = try? NSRegularExpression(pattern: #""(?:[^"\\]|\\.)*""#)
+    private static let stringLiteral = try? NSRegularExpression(pattern: #""(?:[^"\\\u0000-\u001f]|\\(?:["\\/bfnrt]|u[0-9a-fA-F]{4}))*""#)
 
     /// Every string written in raw JSON text, each decoded on its own, so neither an escape nor a repeated key hides a
     /// word. Nil when a string does not decode, a comma comes before a closing bracket, or any token outside the strings
