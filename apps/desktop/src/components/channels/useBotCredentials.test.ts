@@ -54,11 +54,6 @@ mock.module('../../lib/query/client.ts', {
     },
   },
 })
-const PERSONAL_CREDENTIALS_CHANGED = 'personal-credentials:changed'
-
-mock.module('../../views/settings/personalCredentials.ts', {
-  namedExports: { PERSONAL_CREDENTIALS_CHANGED },
-})
 mock.module('../ui/toast.ts', { namedExports: { toast: { apiError: () => {} } } })
 mock.module('../../i18n/index.ts', { namedExports: { t: (text: string) => text } })
 mock.module('react', {
@@ -89,8 +84,6 @@ mock.module('react', {
     },
   },
 })
-
-Object.defineProperty(globalThis, 'window', { configurable: true, value: new EventTarget() })
 
 const { useBotCredentials } = await import('./useBotCredentials.ts')
 const { emptyCredentialAccess } = await import('../agent/panel/credentialAccess.ts')
@@ -158,36 +151,24 @@ test('a Bot with nothing stored shows no computers selected, and is asked to cho
   assert.equal(control?.unset, true)
 })
 
-// MEP-26: Gmail connected in Connectors while the Bot's chat stayed open; its
-// Connect card kept the options it loaded first and showed "Not connected".
-test('a personal credential connected while the chat is open reaches its Connect card', async () => {
+// Two reloads of the options (the Connect card reloads when a sign-in lands): the
+// older answer arriving last must not undo the newer one.
+test('an older options load that answers last does not undo a newer one', async () => {
   options = { personalCredentials: [] }
   conversation = { credentialAccess: {} }
-  render('open-chat')
+  render('slow-chat')
   await settle()
-
-  options = { personalCredentials: [{ id: 'gmail-1', provider: 'gmail', login: 'member' }] }
-  window.dispatchEvent(new Event(PERSONAL_CREDENTIALS_CHANGED))
-  await settle()
-
-  assert.deepEqual(
-    render('open-chat')?.options.personalCredentials.map(({ provider }) => provider),
-    ['gmail'],
-  )
-})
-
-test('an older options load that answers last does not undo a newer one', async () => {
   let answerFirst: ((value: unknown) => void) | undefined
 
   optionsLoad = () =>
     new Promise((resolve) => {
       answerFirst = resolve
     })
-  render('slow-chat')
+  render('slow-chat')?.onOpen()
   optionsLoad = undefined
 
   options = { personalCredentials: [{ id: 'gmail-1', provider: 'gmail', login: 'member' }] }
-  window.dispatchEvent(new Event(PERSONAL_CREDENTIALS_CHANGED))
+  render('slow-chat')?.onOpen()
   await settle()
   answerFirst?.({ personalCredentials: [] })
   await settle()

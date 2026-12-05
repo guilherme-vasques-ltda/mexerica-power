@@ -12,6 +12,9 @@ use reqwest::StatusCode;
 use serde_json::{json, Value};
 use tokio::sync::mpsc::UnboundedSender;
 
+#[path = "../../../brand/plugins-copy.rs"]
+mod plugins_copy;
+
 const CLIENT: &str = concat!("nuphos-cli/", env!("CARGO_PKG_VERSION"));
 /// The backend heartbeats every ~5 s; this much silence means a dead socket.
 const IDLE_TIMEOUT: Duration = Duration::from_secs(45);
@@ -43,7 +46,7 @@ impl ApiError {
         let code = error.and_then(|e| e["code"].as_str()).map(String::from);
         let message = error
             .and_then(|e| e["message"].as_str())
-            .map(String::from)
+            .map(plugins_copy::error_message)
             .unwrap_or_else(|| format!("Mexerica returned status {}.", status.as_u16()));
         // The terminal cannot ask for the code; a fresh sign-in counts as a recent check.
         let message = if code.as_deref() == Some("reauth_required") {

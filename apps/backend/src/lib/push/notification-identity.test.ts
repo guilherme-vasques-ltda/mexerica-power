@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { BOT_AVATARS, derivedUpstreamAvatar } from '../agent/bot-avatars.ts'
+import { BOT_AVATARS, derivedAvatar, derivedUpstreamAvatar } from '../agent/bot-avatars.ts'
 
 import { notificationIdentity } from './notification-identity.ts'
 
@@ -88,6 +88,7 @@ void test('a Mexeriquinha face is sent as the upstream face the mobile apps deri
     assert.deepEqual(identity, {
       isBot: true,
       avatar: derivedUpstreamAvatar('abc'),
+      mexeriquinha: avatar,
       background: 'mint',
       provider: 'codex',
     })
@@ -104,6 +105,7 @@ void test('an upstream name and an uploaded photo are sent as before', () => {
   assert.deepEqual(notificationIdentity({ sessionId: 'abc', avatar: '07-ada' }), {
     isBot: true,
     avatar: '07-ada',
+    mexeriquinha: derivedAvatar('abc'),
   })
   assert.deepEqual(
     notificationIdentity({
@@ -136,4 +138,17 @@ void test('custom/unknown stored avatars classify as Bots but cannot fabricate a
     provider: 'grok',
   })
   assert.deepEqual(notificationIdentity({ avatar: '' }), { isBot: true })
+})
+
+// Apps without the Mexeriquinhas read `avatar` alone, which keeps its upstream name; apps with
+// them read `mexeriquinha` and keep drawing `avatar` when a server without it sends none.
+void test('the Mexeriquinha a push carries is the one the Desktop shows', () => {
+  const picked = notificationIdentity({ sessionId: 'abc', avatar: 'codaba' })
+  const legacy = notificationIdentity({ sessionId: 'abc', avatar: '07-ada' })
+
+  assert.equal(picked.mexeriquinha, 'codaba')
+  assert.ok(BOT_AVATARS.some((name) => name === picked.avatar))
+  assert.equal(legacy.mexeriquinha, derivedAvatar('abc'))
+  assert.equal(legacy.avatar, '07-ada')
+  assert.equal(notificationIdentity({ avatar: '07-ada' }).mexeriquinha, undefined)
 })

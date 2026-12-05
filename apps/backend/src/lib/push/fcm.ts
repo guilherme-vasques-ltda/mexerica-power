@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { GoogleAuth } from 'google-auth-library'
 
 import { config } from '@/config'
@@ -34,6 +35,7 @@ function agentIdentityData(identity: FcmRequest['agentIdentity']): Record<string
 
   return {
     botAvatar: identity.avatar,
+    ...(identity.mexeriquinha ? { botMexeriquinha: identity.mexeriquinha } : {}),
     ...(identity.background && identity.background !== 'none'
       ? { botBackground: identity.background }
       : {}),
