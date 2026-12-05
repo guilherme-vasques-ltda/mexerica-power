@@ -42,6 +42,21 @@ pub fn tool_label(name: &str) -> String {
         .join(", ")
 }
 
+/// Prose with the product name people know; text between backticks is code and stays as written.
+pub fn branded_prose(text: &str) -> String {
+    text.split('`')
+        .enumerate()
+        .map(|(i, part)| if i % 2 == 0 { branded(part) } else { part.to_string() })
+        .collect::<Vec<_>>()
+        .join("`")
+}
+
+/// Whether a call is one of our own tools, whose error text is ours to word.
+pub fn is_internal_tool(name: &str) -> bool {
+    let name = name.trim_start_matches("select:");
+    name.starts_with("mcp__nuphos-") || (name.starts_with("nuphos-") && name.contains(": "))
+}
+
 pub fn dim() -> Style {
     Style::default().fg(Color::DarkGray)
 }
@@ -62,7 +77,7 @@ impl Markdown {
         if self.in_code {
             return Some(Line::from(Span::styled(format!("  {raw}"), Style::default().fg(Color::Cyan))));
         }
-        let branded_line = branded(raw);
+        let branded_line = branded_prose(raw);
         let raw = branded_line.as_str();
         let trimmed = raw.trim_start();
         let indent = &raw[..raw.len() - trimmed.len()];
@@ -191,7 +206,10 @@ pub fn tool(part: &Value) -> Vec<Line<'static>> {
         Span::styled(tool_summary(part), Style::default().add_modifier(Modifier::BOLD)),
     ])];
     let detail = match state {
-        "output-error" => branded(part["errorText"].as_str().unwrap_or("failed")),
+        "output-error" => {
+            let error = part["errorText"].as_str().unwrap_or("failed");
+            if is_internal_tool(tool_name(part)) { branded(error) } else { error.to_string() }
+        }
         "output-denied" => "denied".to_string(),
         _ => output_text(&part["output"]),
     };
@@ -281,7 +299,7 @@ mod tests {
     fn server_text_shows_the_plugins_name() {
         let mut md = Markdown::default();
         assert_eq!(text(&md.line("Connect through Composio").unwrap()), "Connect through Mexerica Plugins");
-        let part = serde_json::json!({ "state": "output-error", "errorText": "Composio is unavailable", "title": "Composio search" });
+        let part = serde_json::json!({ "type": "dynamic-tool", "toolName": "mcp__nuphos-tools__search", "state": "output-error", "errorText": "Composio is unavailable", "title": "Composio search" });
         let lines = tool(&part);
         assert!(lines.iter().all(|l| !text(l).contains("Composio")));
     }
@@ -292,6 +310,13 @@ mod tests {
         assert_eq!(tool_label("mcp__nuphos-tools__nuphos_do_thing"), "Do thing");
         assert_eq!(tool_label("nuphos-credentials: list_credentials"), "List credentials");
         assert_eq!(tool_label("bash"), "bash");
+    }
+
+    #[test]
+    fn code_between_backticks_keeps_its_words() {
+        assert_eq!(branded_prose("Run `pip show Composio` or ask Composio"), "Run `pip show Composio` or ask Mexerica Plugins");
+        assert!(is_internal_tool("mcp__nuphos-tools__x"));
+        assert!(!is_internal_tool("mcp__github__x"));
     }
 
     #[test]
