@@ -1,19 +1,33 @@
-import { bool, optional } from './env'
+import { bool, boundedInt, optional } from './env'
 
 /**
  * Per-bot storage (MEP-180): a permanent space per bot on top of the temporary transfers. Off
  * unless set; the apps ask the server before showing anything. No quota or price lives here: a
- * limit only ever comes from the database or the operator, and the default is no limit.
+ * limit only ever comes from the database or the operator.
  */
 export type MexericaBotStorageSettings = {
   enabled: boolean
   /** Where the disk provider keeps files; empty means ~/.mexerica/storage on the server host. */
   dir: string
+  /** The largest file one upload may carry. */
+  maxFileBytes: number
+  /** How long a file stays in the trash before it is deleted for good. */
+  trashDays: number
+  /** Uploads the disk provider receives at once per server; the rest wait for a free slot. */
+  concurrentUploads: number
 }
+
+const MiB = 1024 * 1024
 
 export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
   return {
     enabled: bool('MEXERICA_BOT_STORAGE', false),
     dir: optional('MEXERICA_BOT_STORAGE_DIR') ?? '',
+    maxFileBytes: boundedInt('MEXERICA_BOT_STORAGE_MAX_FILE_MB', 100, { min: 1, max: 5120 }) * MiB,
+    trashDays: boundedInt('MEXERICA_BOT_STORAGE_TRASH_DAYS', 30, { min: 1, max: 365 }),
+    concurrentUploads: boundedInt('MEXERICA_BOT_STORAGE_CONCURRENT_UPLOADS', 4, {
+      min: 1,
+      max: 64,
+    }),
   }
 }

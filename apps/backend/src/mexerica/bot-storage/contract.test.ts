@@ -19,7 +19,15 @@ const routes = new Hono()
   .use('*', requireAuth)
   .route(
     '/agent',
-    createBotStorageRoutes(() => ({ enabled, dir: '' })),
+    createBotStorageRoutes({
+      settings: () => ({
+        enabled,
+        dir: '',
+        maxFileBytes: 1,
+        trashDays: 1,
+        concurrentUploads: 1,
+      }),
+    }),
   )
   .onError(errorHandler)
 const real = new Hono().route('/agent', agent).onError(errorHandler)

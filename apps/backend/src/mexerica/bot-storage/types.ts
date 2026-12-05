@@ -49,7 +49,7 @@ export type StorageFileOrigin =
   | { kind: 'export' }
   | { kind: 'backup' }
 
-export type StorageFileState = 'pending' | 'ready' | 'unavailable'
+export type StorageFileState = 'pending' | 'uploading' | 'ready' | 'unavailable'
 
 export type StorageFile = {
   _id: string
