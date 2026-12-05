@@ -251,6 +251,22 @@ struct MexericaChatSettingsTests {
         check(Settings.staysUncertain(.uncertain, .failed), "so does a card that could not be read")
         check(!Settings.staysUncertain(.uncertain, .proposal(proposal(["status": "done"]))), "a settled card is no longer uncertain")
         check(!Settings.staysUncertain(.failed, .proposal(open)), "a refusal is not uncertain")
+        // Only a reading no longer open ends it; open again or unreadable keeps the buttons off.
+        check(!Settings.settles(.proposal(open)) && !Settings.settles(.failed) && !Settings.settles(.loading), "open or unreadable does not settle")
+        for status in ["executing", "done", "failed", "refused", "expired"] {
+            check(Settings.settles(.proposal(proposal(["status": status]))), "\(status) settles an unanswered decision")
+        }
+        check(Settings.settles(.proposal(proposal(["expiresAt": "2001-01-01T00:00:00.000Z"]))), "an open card past its deadline settles")
+        check(Settings.settles(.gone), "a gone card settles")
+        check(Settings.staysUncertain(.uncertain, .proposal(open)) && !Settings.staysUncertain(.uncertain, .proposal(proposal(["status": "refused"]))),
+              "the decision's first reread follows the same rule")
+
+        // The announced version belongs to the server and account it was asked for.
+        let announcement = Settings.Announcement(key: Settings.capabilitiesKey(server: "https://s", account: "hash-a"), version: 1)
+        check(Settings.announced(announcement, key: Settings.capabilitiesKey(server: "https://s", account: "hash-a")) == 1, "same server and account")
+        check(Settings.announced(announcement, key: Settings.capabilitiesKey(server: "https://s", account: "hash-b")) == nil, "another account waits")
+        check(Settings.announced(announcement, key: Settings.capabilitiesKey(server: "https://t", account: "hash-a")) == nil, "another server waits")
+        check(Settings.announced(nil, key: "k") == nil, "nothing announced yet")
         check(Settings.notice(.uncertain, .proposal(proposal(["status": "done"]))) == nil, "no failure next to Done")
         check(Settings.notice(.failed, .proposal(proposal(["status": "done"]))) == nil, "not even a refusal's")
         check(Settings.notice(.failed, .proposal(proposal(["status": "executing"]))) == nil, "nor next to Making the change")
@@ -290,9 +306,11 @@ struct MexericaChatSettingsTests {
             server.decision = .failure(Settings.Refusal(status: status, code: code))
             server.calls = []
             let result = await Settings.decide(server: server, proposal: open, choice: .approve, sessionId: "chat-1", requestId: "req-1")
-            check(result == .refused(expected, expected == .notMember ? .gone : .proposal(reloaded)),
+            let hides = expected == .notMember || expected == .notFound
+            check(result == .refused(expected, hides ? .gone : .proposal(reloaded)),
                   "\(status) \(code ?? "-") is \(expected), and the card reloads")
-            check(server.calls == ["POST \(id)/approve chat-1 req-1", "GET \(id)"], "\(status) \(code ?? "-") reads the card again")
+            check(server.calls == (hides ? ["POST \(id)/approve chat-1 req-1"] : ["POST \(id)/approve chat-1 req-1", "GET \(id)"]),
+                  hides ? "\(status) \(code ?? "-") hides the question at once, with no reread" : "\(status) \(code ?? "-") reads the card again")
             check(!Settings.message(expected).isEmpty, "\(expected) has a message")
         }
         server.decision = .failure(Settings.Unreadable())
@@ -305,6 +323,15 @@ struct MexericaChatSettingsTests {
         server.current = .failure(Settings.Refusal(status: 404, code: nil))
         check(await Settings.decide(server: server, proposal: open, choice: .approve, sessionId: "chat-1", requestId: "req-1")
               == .refused(.busy, .gone), "a 404 on the reread hides the question")
+        server.decision = .failure(Settings.Refusal(status: 404, code: nil))
+        server.current = .success(open)
+        server.calls = []
+        check(await Settings.decide(server: server, proposal: open, choice: .approve, sessionId: "chat-1", requestId: "req-1")
+              == .refused(.notFound, .gone) && server.calls == ["POST \(id)/approve chat-1 req-1"], "a 404 on the POST hides it at once")
+        server.decision = .failure(Settings.Refusal(status: 403, code: "chat_settings_not_member"))
+        server.calls = []
+        check(await Settings.decide(server: server, proposal: open, choice: .approve, sessionId: "chat-1", requestId: "req-1")
+              == .refused(.notMember, .gone) && server.calls == ["POST \(id)/approve chat-1 req-1"], "so does leaving the team")
         check(Settings.message(.expired) == "This proposal expired. Nothing changed.", "expired message")
         let messages = [Settings.DecideError.signIn, .notMember, .notFound, .decided, .busy, .notOpen, .changed, .expired, .failed, .uncertain]
             .map(Settings.message)
@@ -454,11 +481,20 @@ struct MexericaChatSettingsTests {
         check(card2.contains("guard sending == nil, !uncertain, stillHere(),"), "nor decides")
         check(card2.contains(".id(identity)") && card2.contains(#".task(id: "\(identity):\(inTeam)")"#),
               "another server, account or proposal is another card, read again")
-        check(card2.contains("switch MexericaChatSettings.display(card, sameTeam: inTeam, announced: announced, gone: gone)")
+        check(card2.contains("switch MexericaChatSettings.display(card, sameTeam: inTeam, announced: MexericaChatSettings.announced(announcement, key: accountKey), gone: gone)")
               && card2.contains("if loaded == .gone { gone = true }"), "a question whose person left or whose proposal is gone is hidden")
         check(card2.contains(".disabled(sending != nil || uncertain)"), "an uncertain decision keeps the buttons off")
-        check(card2.contains(".task(id: followKey) { await follow() }") && card2.contains("MexericaChatSettings.followDelay(attempt)")
+        check(card2.contains(".task(id: followKey) { await follow() }") && card2.contains("MexericaChatSettings.followDelay(tries)")
               && card2.contains("stalled = true"), "a running change is read again, up to a limit")
+        check(card2.contains("if uncertain, MexericaChatSettings.settles(loaded) {") && !card2.contains("if uncertain, loaded != .failed"),
+              "only a reading no longer open ends an unanswered decision")
+        check(card2.contains("guard let delay = MexericaChatSettings.followDelay(tries) else { stalled = true; return }")
+              && card2.contains("if stalled { checkAgain }") && card2.contains(".disabled(sending != nil || uncertain)"),
+              "at the limit Check again shows, and the buttons stay off")
+        check(card2.contains("announced: MexericaChatSettings.announced(announcement, key: accountKey)")
+              && card2.contains("announcement = MexericaChatSettings.Announcement(key: key, version: version)")
+              && !card2.contains("@State private var announced: Int?"), "the card is drawn only for the account its version was announced for")
+        check(sheet.contains(#"section(String(localized: "Error"))"#) && !sheet.contains(#"section("Error")"#), "the Error title is translated")
         check(card2.contains("case .failed, .gone:") && card2.contains("checkAgain") && card2.contains(#"String(localized: "Check again")"#),
               "a card that could not be read offers Check again")
         check(card2.contains("case .hidden: EmptyView()"), "nor shows the question")

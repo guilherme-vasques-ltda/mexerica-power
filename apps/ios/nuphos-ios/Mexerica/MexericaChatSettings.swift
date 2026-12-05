@@ -39,6 +39,18 @@ enum MexericaChatSettings {
     /// The cache key: the server and a hash of the account's sign-in, never the sign-in itself.
     static func capabilitiesKey(server: String, account: String) -> String { server + "\n" + account }
 
+    /// The card version a server announced, with the server and account it was asked for.
+    struct Announcement: Equatable, Sendable {
+        let key: String
+        let version: Int
+    }
+
+    /// The announced version only while the screen shows the same server and account it was asked for.
+    static func announced(_ announcement: Announcement?, key: String) -> Int? {
+        guard let announcement, announcement.key == key else { return nil }
+        return announcement.version
+    }
+
     // MARK: - The card
 
     /// Who a card is for: the server, the account (a hash of its sign-in, never the sign-in), the team,
@@ -243,10 +255,18 @@ enum MexericaChatSettings {
     }
 
     /// After an unanswered decision the buttons stay off until a later reading shows the proposal.
-    static func staysUncertain(_ error: DecideError, _ reloaded: Content) -> Bool {
-        guard error == .uncertain else { return false }
-        if case .proposal(let proposal) = reloaded { return proposal.status == .open }
-        return reloaded != .gone
+    static func staysUncertain(_ error: DecideError, _ reloaded: Content, now: Date = Date()) -> Bool {
+        error == .uncertain && !settles(reloaded, now: now)
+    }
+
+    /// Whether a reading ends an unanswered decision: only a proposal no longer open (running, done,
+    /// failed, kept or expired), or one that is gone. Open again, or unreadable, it stays uncertain.
+    static func settles(_ content: Content, now: Date = Date()) -> Bool {
+        switch content {
+        case .gone: true
+        case .proposal(let proposal): shown(proposal, now: now) != .open
+        case .loading, .failed: false
+        }
     }
 
     /// How long the card waits before reading a running change again; nil once it has asked enough,
@@ -315,10 +335,11 @@ enum MexericaChatSettings {
             if isCancellation(error) { return .cancelled }
             reason = decideError(error)
         }
+        if reason == .notMember || reason == .notFound { return .refused(reason, .gone) }
         guard let reloaded = await load(server: server, card: Card(proposalId: proposal.id), sessionId: sessionId, valid: valid) else {
             return .cancelled
         }
-        return .refused(reason, reason == .notMember ? .gone : reloaded)
+        return .refused(reason, reloaded)
     }
 
     // MARK: - Tools

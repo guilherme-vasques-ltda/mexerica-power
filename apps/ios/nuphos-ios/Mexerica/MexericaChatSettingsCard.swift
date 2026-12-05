@@ -13,7 +13,8 @@ struct MexericaChatSettingsOr<Fallback: View>: View {
     @ViewBuilder let fallback: () -> Fallback
 
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var announced: Int?
+    /// The card version announced, tied to the server and account it was asked for.
+    @State private var announcement: MexericaChatSettings.Announcement?
     /// The person left the team or the proposal is gone: the question is hidden too.
     @State private var gone = false
 
@@ -27,9 +28,13 @@ struct MexericaChatSettingsOr<Fallback: View>: View {
                                       teamId: teamId, questionId: question.id, proposalId: card?.proposalId ?? "")
     }
 
+    private var accountKey: String {
+        MexericaChatSettings.capabilitiesKey(server: MexericaChatSettingsAPI.server(store.token), account: MexericaChatSettingsAPI.account(store.token))
+    }
+
     var body: some View {
         Group {
-            switch MexericaChatSettings.display(card, sameTeam: inTeam, announced: announced, gone: gone) {
+            switch MexericaChatSettings.display(card, sameTeam: inTeam, announced: MexericaChatSettings.announced(announcement, key: accountKey), gone: gone) {
             case .plain: fallback()
             case .hidden: EmptyView()
             case .loading: onPage(ProgressView().frame(maxWidth: .infinity).accessibilityIdentifier("mexericaSettings.loading"))
@@ -38,11 +43,12 @@ struct MexericaChatSettingsOr<Fallback: View>: View {
             }
         }
         .task(id: "\(identity):\(inTeam)") {
-            announced = nil
+            announcement = nil
             gone = false
             guard card != nil, inTeam else { return }
+            let key = accountKey
             let version = await MexericaChatSettingsAPI(token: store.token).capabilities()
-            if !Task.isCancelled { announced = version }
+            if !Task.isCancelled { announcement = MexericaChatSettings.Announcement(key: key, version: version) }
         }
     }
 
@@ -88,6 +94,8 @@ struct MexericaChatSettingsCard: View {
     /// Reading a running change again stopped at its limit: Check again reads it once more.
     @State private var stalled = false
     @State private var checks = 0
+    /// Readings made while following; Check again, a new decision or a settled one start over.
+    @State private var tries = 0
 
     private var api: MexericaChatSettingsAPI { MexericaChatSettingsAPI(token: store.token, valid: stillHere) }
 
@@ -158,6 +166,7 @@ struct MexericaChatSettingsCard: View {
     private var checkAgain: some View {
         Button(String(localized: "Check again")) {
             stalled = false
+            tries = 0
             content = .loading
             checks += 1
         }
@@ -219,7 +228,6 @@ struct MexericaChatSettingsCard: View {
     /// Reads a running change, or one whose decision went unanswered, again until it settles, up to a
     /// limit; then Check again. An open one hides its buttons when the deadline passes.
     private func follow() async {
-        var attempt = 0
         while !Task.isCancelled, !stalled {
             if !uncertain {
                 guard case .proposal(let proposal) = content else { return }
@@ -234,16 +242,17 @@ struct MexericaChatSettingsCard: View {
                     return
                 }
             }
-            guard let delay = MexericaChatSettings.followDelay(attempt) else { stalled = true; return }
-            attempt += 1
+            guard let delay = MexericaChatSettings.followDelay(tries) else { stalled = true; return }
+            tries += 1
             try? await Task.sleep(for: delay)
             guard !Task.isCancelled,
                   let loaded = await MexericaChatSettings.load(server: api, card: card, sessionId: question.sessionId, valid: stillHere),
                   !Task.isCancelled else { return }
             show(loaded)
-            if uncertain, loaded != .failed {
+            if uncertain, MexericaChatSettings.settles(loaded) {
                 uncertain = false
                 notice = nil
+                tries = 0
                 return
             }
         }
@@ -253,6 +262,7 @@ struct MexericaChatSettingsCard: View {
         guard sending == nil, !uncertain, stillHere(), MexericaChatSettings.canDecide(proposal, now: Date()) else { return }
         sending = choice
         notice = nil
+        tries = 0
         decision = Task {
             let result = await MexericaChatSettings.decide(
                 server: api, proposal: proposal, choice: choice, sessionId: question.sessionId, requestId: question.request.id,
