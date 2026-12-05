@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { LocalAgentProvider } from './agent-cli.ts'
 import type { AppUpdateStatus } from './app-update-request.ts'
 import type { LocalModelCatalog } from './model-probe.ts'
@@ -17,6 +18,7 @@ export type StreamPurpose =
   | 'browserView'
   | 'vnc'
   | 'instances'
+  | 'deviceApps'
 
 export type BackendFrame =
   | {

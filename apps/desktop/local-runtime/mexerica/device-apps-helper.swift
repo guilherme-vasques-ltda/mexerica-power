@@ -1,0 +1,702 @@
+// Mexerica: reads and writes the Mac's Calendar, Reminders, Contacts and Notes for the
+// Desktop's "device apps" stream (electron/main/mexerica/device-apps). One JSON request on stdin,
+// one JSON answer on stdout, then it exits. It never raises a system permission prompt unless the
+// request is "request_access", which only Desktop's own settings screen sends.
+
+import AppKit
+import Carbon
+import Contacts
+import EventKit
+import Foundation
+
+struct Failure: Error {
+  let code: String
+  let message: String
+}
+
+let maxText = 4000
+let notesBundle = "com.apple.Notes"
+
+func fail(_ code: String, _ message: String) -> Failure { Failure(code: code, message: message) }
+
+func respond(_ object: [String: Any]) -> Never {
+  let data =
+    (try? JSONSerialization.data(withJSONObject: object, options: []))
+    ?? Data(#"{"ok":false,"error":{"code":"failed","message":"unencodable answer"}}"#.utf8)
+  FileHandle.standardOutput.write(data)
+  exit(0)
+}
+
+func cut(_ text: String) -> String { text.count > maxText ? String(text.prefix(maxText)) : text }
+
+let isoOut: ISO8601DateFormatter = {
+  let formatter = ISO8601DateFormatter()
+  formatter.formatOptions = [.withInternetDateTime]
+  formatter.timeZone = TimeZone.current
+  return formatter
+}()
+let isoFraction: ISO8601DateFormatter = {
+  let formatter = ISO8601DateFormatter()
+  formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+  return formatter
+}()
+let isoPlain: ISO8601DateFormatter = {
+  let formatter = ISO8601DateFormatter()
+  formatter.formatOptions = [.withInternetDateTime]
+  return formatter
+}()
+
+func iso(_ date: Date) -> String { isoOut.string(from: date) }
+
+func date(_ value: Any?) throws -> Date? {
+  guard let value else { return nil }
+  guard let text = value as? String,
+    let parsed = isoPlain.date(from: text) ?? isoFraction.date(from: text)
+  else { throw fail("invalid", "not an ISO 8601 date") }
+  return parsed
+}
+
+func string(_ args: [String: Any], _ key: String) -> String? { args[key] as? String }
+
+func object(_ args: [String: Any], _ key: String) -> [String: Any] {
+  args[key] as? [String: Any] ?? [:]
+}
+
+func limitOf(_ args: [String: Any]) -> Int { min(max(args["limit"] as? Int ?? 20, 1), 100) }
+
+/// Waits for a completion handler without blocking the run loop it may be delivered on.
+func waitFor<T>(_ start: (@escaping (T) -> Void) -> Void) -> T {
+  var result: T?
+  start { result = $0 }
+  while result == nil { RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.05)) }
+  return result!
+}
+
+// MARK: Status
+
+func eventKitStatus(_ type: EKEntityType) -> String {
+  switch EKEventStore.authorizationStatus(for: type) {
+  case .fullAccess: return "authorized"
+  case .writeOnly: return "write_only"
+  case .denied: return "denied"
+  case .restricted: return "restricted"
+  case .notDetermined: return "not_determined"
+  @unknown default: return "restricted"
+  }
+}
+
+func contactsStatus() -> String {
+  switch CNContactStore.authorizationStatus(for: .contacts) {
+  case .authorized: return "authorized"
+  case .denied: return "denied"
+  case .restricted: return "restricted"
+  case .notDetermined: return "not_determined"
+  @unknown default: return "authorized"
+  }
+}
+
+func notesRunning() -> Bool {
+  !NSRunningApplication.runningApplications(withBundleIdentifier: notesBundle).isEmpty
+}
+
+/// Starts Notes hidden, without bringing it forward, so an Apple Event has somewhere to go.
+func launchNotes() throws {
+  if notesRunning() { return }
+  guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: notesBundle) else {
+    throw fail("unsupported", "Notes is not installed")
+  }
+  let configuration = NSWorkspace.OpenConfiguration()
+  configuration.activates = false
+  configuration.hides = true
+  configuration.addsToRecentItems = false
+  let opened: Error?? = waitFor { done in
+    NSWorkspace.shared.openApplication(at: url, configuration: configuration) { _, error in
+      done(.some(error))
+    }
+  }
+  if case .some(.some) = opened { throw fail("failed", "Notes could not start") }
+  let deadline = Date().addingTimeInterval(10)
+  while !notesRunning() && Date() < deadline {
+    RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.1))
+  }
+}
+
+func notesStatus(ask: Bool) -> String {
+  let target = NSAppleEventDescriptor(bundleIdentifier: notesBundle)
+  guard let desc = target.aeDesc else { return "restricted" }
+  let status = AEDeterminePermissionToAutomateTarget(
+    desc, AEEventClass(typeWildCard), AEEventID(typeWildCard), ask)
+  switch status {
+  case noErr: return "authorized"
+  case OSStatus(errAEEventNotPermitted): return "denied"
+  case OSStatus(errAEEventWouldRequireUserConsent): return "not_determined"
+  case OSStatus(procNotFound): return "not_determined"
+  default: return "restricted"
+  }
+}
+
+func allStatus() -> [String: Any] {
+  [
+    "apps": [
+      "calendar": eventKitStatus(.event),
+      "reminders": eventKitStatus(.reminder),
+      "contacts": contactsStatus(),
+      "notes": notesStatus(ask: false),
+      "location": "unsupported",
+    ]
+  ]
+}
+
+func requestAccess(_ app: String) throws -> [String: Any] {
+  switch app {
+  case "calendar":
+    let _: Bool = waitFor { done in EKEventStore().requestFullAccessToEvents { granted, _ in done(granted) } }
+    return ["status": eventKitStatus(.event)]
+  case "reminders":
+    let _: Bool = waitFor { done in EKEventStore().requestFullAccessToReminders { granted, _ in done(granted) } }
+    return ["status": eventKitStatus(.reminder)]
+  case "contacts":
+    let _: Bool = waitFor { done in CNContactStore().requestAccess(for: .contacts) { granted, _ in done(granted) } }
+    return ["status": contactsStatus()]
+  case "notes":
+    try launchNotes()
+    return ["status": notesStatus(ask: true)]
+  default:
+    throw fail("unsupported", "unknown app")
+  }
+}
+
+// MARK: Calendar and Reminders
+
+let store = EKEventStore()
+
+func requireFull(_ type: EKEntityType) throws {
+  if EKEventStore.authorizationStatus(for: type) != .fullAccess {
+    throw fail("not_authorized", "macOS has not given this app access")
+  }
+}
+
+func requireWrite(_ type: EKEntityType) throws {
+  let status = EKEventStore.authorizationStatus(for: type)
+  if status != .fullAccess && status != .writeOnly {
+    throw fail("not_authorized", "macOS has not given this app access")
+  }
+}
+
+/// Subscribed, birthday and read-only calendars never take a write.
+func writable(_ calendar: EKCalendar) -> Bool {
+  calendar.allowsContentModifications && !calendar.isSubscribed && !calendar.isImmutable
+    && calendar.type != .birthday
+}
+
+func calendarJSON(_ calendar: EKCalendar) -> [String: Any] {
+  ["id": calendar.calendarIdentifier, "title": cut(calendar.title), "writable": writable(calendar)]
+}
+
+func eventJSON(_ event: EKEvent) -> [String: Any] {
+  var out: [String: Any] = [
+    "id": event.eventIdentifier ?? event.calendarItemIdentifier,
+    "calendarId": event.calendar?.calendarIdentifier ?? "",
+    "title": cut(event.title ?? ""),
+    "start": iso(event.startDate),
+    "end": iso(event.endDate),
+    "allDay": event.isAllDay,
+    "recurring": event.hasRecurrenceRules,
+  ]
+  if let location = event.location, !location.isEmpty { out["location"] = cut(location) }
+  if let notes = event.notes, !notes.isEmpty { out["notes"] = cut(notes) }
+  return out
+}
+
+func matches(_ query: String?, _ fields: [String?]) -> Bool {
+  guard let query, !query.isEmpty else { return true }
+  return fields.contains { $0?.localizedCaseInsensitiveContains(query) == true }
+}
+
+func calendars(_ ids: Any?, _ type: EKEntityType) -> [EKCalendar]? {
+  guard let ids = ids as? [String] else { return nil }
+  return ids.compactMap { store.calendar(withIdentifier: $0) }.filter {
+    $0.allowedEntityTypes.contains(type == .event ? .event : .reminder)
+  }
+}
+
+func saveError(_ error: Error) -> Failure {
+  let error = error as NSError
+  if error.domain == EKErrorDomain,
+    let code = EKError.Code(rawValue: error.code),
+    [.calendarReadOnly, .calendarDoesNotAllowEvents, .calendarDoesNotAllowReminders].contains(code)
+  {
+    return fail("read_only", "the calendar or list cannot be changed")
+  }
+  if error.domain == EKErrorDomain, let code = EKError.Code(rawValue: error.code),
+    code == .datesInverted || code == .durationGreaterThanRecurrence || code == .noStartDate
+      || code == .noEndDate
+  {
+    return fail("invalid", "the dates do not fit this item")
+  }
+  return fail("failed", "the change could not be saved")
+}
+
+/// The one occurrence the caller read: same id and start, and the title it saw.
+func occurrence(_ id: String, _ expected: [String: Any]) throws -> EKEvent {
+  guard let any = store.event(withIdentifier: id) else { throw fail("not_found", "no such event") }
+  guard let start = try date(expected["start"]) else { throw fail("invalid", "expected.start is required") }
+  let predicate = store.predicateForEvents(
+    withStart: start.addingTimeInterval(-1), end: start.addingTimeInterval(1),
+    calendars: any.calendar.map { [$0] })
+  guard
+    let event = store.events(matching: predicate).first(where: {
+      $0.eventIdentifier == id && abs($0.startDate.timeIntervalSince(start)) < 1
+    })
+  else { throw fail("conflict", "the event changed since it was read") }
+  if let title = expected["title"] as? String, cut(event.title ?? "") != title {
+    throw fail("conflict", "the event changed since it was read")
+  }
+  return event
+}
+
+func applyEvent(_ event: EKEvent, _ args: [String: Any]) throws {
+  if let title = string(args, "title") { event.title = title }
+  if let start = try date(args["start"]) { event.startDate = start }
+  if let end = try date(args["end"]) { event.endDate = end }
+  if let allDay = args["allDay"] as? Bool { event.isAllDay = allDay }
+  if let location = string(args, "location") { event.location = location.isEmpty ? nil : location }
+  if let notes = string(args, "notes") { event.notes = notes.isEmpty ? nil : notes }
+  if event.endDate < event.startDate { throw fail("invalid", "end is before start") }
+}
+
+func calendarOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
+  switch op {
+  case "list_calendars":
+    try requireFull(.event)
+    return ["calendars": store.calendars(for: .event).map(calendarJSON)]
+  case "list_events":
+    try requireFull(.event)
+    guard let from = try date(args["from"]), let to = try date(args["to"]) else {
+      throw fail("invalid", "from and to are required")
+    }
+    let query = string(args, "query")
+    let predicate = store.predicateForEvents(
+      withStart: from, end: to, calendars: calendars(args["calendarIds"], .event))
+    let found = store.events(matching: predicate)
+      .filter { matches(query, [$0.title, $0.location, $0.notes]) }
+      .sorted { $0.startDate < $1.startDate }
+    let limit = limitOf(args)
+    return ["events": found.prefix(limit).map(eventJSON), "truncated": found.count > limit]
+  case "create_event":
+    try requireWrite(.event)
+    let calendar =
+      try string(args, "calendarId").map {
+        guard let found = store.calendar(withIdentifier: $0) else {
+          throw fail("not_found", "no such calendar")
+        }
+        return found
+      } ?? store.defaultCalendarForNewEvents
+    guard let calendar else { throw fail("not_found", "no calendar to add the event to") }
+    if !writable(calendar) { throw fail("read_only", "the calendar cannot be changed") }
+    let event = EKEvent(eventStore: store)
+    event.calendar = calendar
+    try applyEvent(event, args)
+    do { try store.save(event, span: .thisEvent, commit: true) } catch { throw saveError(error) }
+    return ["event": eventJSON(event)]
+  case "update_event", "delete_event":
+    try requireFull(.event)
+    let event = try occurrence(string(args, "id") ?? "", object(args, "expected"))
+    if let calendar = event.calendar, !writable(calendar) {
+      throw fail("read_only", "the calendar cannot be changed")
+    }
+    if op == "delete_event" {
+      do { try store.remove(event, span: .thisEvent, commit: true) } catch { throw saveError(error) }
+      return ["deleted": true]
+    }
+    try applyEvent(event, args)
+    do { try store.save(event, span: .thisEvent, commit: true) } catch { throw saveError(error) }
+    return ["event": eventJSON(event)]
+  default:
+    throw fail("unsupported", "unknown operation")
+  }
+}
+
+func dueDate(_ reminder: EKReminder) -> Date? {
+  guard let components = reminder.dueDateComponents else { return nil }
+  return (components.calendar ?? Calendar.current).date(from: components)
+}
+
+func reminderJSON(_ reminder: EKReminder) -> [String: Any] {
+  var out: [String: Any] = [
+    "id": reminder.calendarItemIdentifier,
+    "listId": reminder.calendar?.calendarIdentifier ?? "",
+    "title": cut(reminder.title ?? ""),
+    "completed": reminder.isCompleted,
+    "priority": reminder.priority,
+  ]
+  if let due = dueDate(reminder) { out["due"] = iso(due) }
+  if let notes = reminder.notes, !notes.isEmpty { out["notes"] = cut(notes) }
+  return out
+}
+
+func reminder(_ id: String, _ expected: [String: Any]) throws -> EKReminder {
+  guard let found = store.calendarItem(withIdentifier: id) as? EKReminder else {
+    throw fail("not_found", "no such reminder")
+  }
+  if let title = expected["title"] as? String, cut(found.title ?? "") != title {
+    throw fail("conflict", "the reminder changed since it was read")
+  }
+  return found
+}
+
+func applyReminder(_ reminder: EKReminder, _ args: [String: Any]) throws {
+  if let title = string(args, "title") { reminder.title = title }
+  if let due = try date(args["due"]) {
+    reminder.dueDateComponents = Calendar.current.dateComponents(
+      [.calendar, .timeZone, .year, .month, .day, .hour, .minute, .second], from: due)
+  }
+  if let notes = string(args, "notes") { reminder.notes = notes.isEmpty ? nil : notes }
+  if let completed = args["completed"] as? Bool { reminder.isCompleted = completed }
+  if let priority = args["priority"] as? Int { reminder.priority = priority }
+}
+
+func remindersOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
+  switch op {
+  case "list_lists":
+    try requireFull(.reminder)
+    return ["lists": store.calendars(for: .reminder).map(calendarJSON)]
+  case "list_reminders":
+    try requireFull(.reminder)
+    let predicate = store.predicateForReminders(in: calendars(args["listIds"], .reminder))
+    let all: [EKReminder] = waitFor { done in
+      store.fetchReminders(matching: predicate) { done($0 ?? []) }
+    }
+    let completed = args["completed"] as? Bool
+    let before = try date(args["dueBefore"])
+    let query = string(args, "query")
+    let found = all.filter { item in
+      (completed == nil || item.isCompleted == completed)
+        && (before == nil || dueDate(item).map { $0 < before! } == true)
+        && matches(query, [item.title, item.notes])
+    }.sorted { left, right in
+      switch (dueDate(left), dueDate(right)) {
+      case let (l?, r?): return l < r
+      case (.some, nil): return true
+      case (nil, .some): return false
+      default: return (left.title ?? "") < (right.title ?? "")
+      }
+    }
+    let limit = limitOf(args)
+    return ["reminders": found.prefix(limit).map(reminderJSON), "truncated": found.count > limit]
+  case "create_reminder":
+    try requireWrite(.reminder)
+    let list =
+      try string(args, "listId").map {
+        guard let found = store.calendar(withIdentifier: $0) else {
+          throw fail("not_found", "no such list")
+        }
+        return found
+      } ?? store.defaultCalendarForNewReminders()
+    guard let list else { throw fail("not_found", "no list to add the reminder to") }
+    if !writable(list) { throw fail("read_only", "the list cannot be changed") }
+    let item = EKReminder(eventStore: store)
+    item.calendar = list
+    try applyReminder(item, args)
+    do { try store.save(item, commit: true) } catch { throw saveError(error) }
+    return ["reminder": reminderJSON(item)]
+  case "update_reminder", "delete_reminder":
+    try requireFull(.reminder)
+    let item = try reminder(string(args, "id") ?? "", object(args, "expected"))
+    if let list = item.calendar, !writable(list) { throw fail("read_only", "the list cannot be changed") }
+    if op == "delete_reminder" {
+      do { try store.remove(item, commit: true) } catch { throw saveError(error) }
+      return ["deleted": true]
+    }
+    try applyReminder(item, args)
+    do { try store.save(item, commit: true) } catch { throw saveError(error) }
+    return ["reminder": reminderJSON(item)]
+  default:
+    throw fail("unsupported", "unknown operation")
+  }
+}
+
+// MARK: Contacts
+
+func contactsOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
+  guard op == "search_contacts" else { throw fail("unsupported", "unknown operation") }
+  // Fetching before the person decided would raise the system prompt.
+  if CNContactStore.authorizationStatus(for: .contacts) != .authorized {
+    throw fail("not_authorized", "macOS has not given this app access")
+  }
+  guard let query = string(args, "query"), !query.isEmpty else { throw fail("invalid", "query is required") }
+  let fields = Set(args["fields"] as? [String] ?? [])
+  var keys: [CNKeyDescriptor] = [
+    CNContactFormatter.descriptorForRequiredKeys(for: .fullName), CNContactIdentifierKey as CNKeyDescriptor,
+  ]
+  if fields.contains("phones") { keys.append(CNContactPhoneNumbersKey as CNKeyDescriptor) }
+  if fields.contains("emails") { keys.append(CNContactEmailAddressesKey as CNKeyDescriptor) }
+  if fields.contains("birthday") { keys.append(CNContactBirthdayKey as CNKeyDescriptor) }
+  if fields.contains("organization") { keys.append(CNContactOrganizationNameKey as CNKeyDescriptor) }
+  if fields.contains("addresses") { keys.append(CNContactPostalAddressesKey as CNKeyDescriptor) }
+  let found: [CNContact]
+  do {
+    found = try CNContactStore().unifiedContacts(
+      matching: CNContact.predicateForContacts(matchingName: query), keysToFetch: keys)
+  } catch {
+    let error = error as NSError
+    if error.domain == CNErrorDomain && error.code == CNError.Code.authorizationDenied.rawValue {
+      throw fail("not_authorized", "macOS has not given this app access")
+    }
+    throw fail("failed", "contacts could not be searched")
+  }
+  let limit = limitOf(args)
+  let label = { (raw: String?) -> String in raw.map { CNLabeledValue<NSString>.localizedString(forLabel: $0) } ?? "" }
+  let contacts = found.prefix(limit).map { contact -> [String: Any] in
+    var out: [String: Any] = [
+      "id": contact.identifier, "name": cut(CNContactFormatter.string(from: contact, style: .fullName) ?? ""),
+    ]
+    if fields.contains("phones") {
+      out["phones"] = contact.phoneNumbers.map { ["label": label($0.label), "value": $0.value.stringValue] }
+    }
+    if fields.contains("emails") {
+      out["emails"] = contact.emailAddresses.map { ["label": label($0.label), "value": $0.value as String] }
+    }
+    if fields.contains("birthday"), let birthday = contact.birthday, let month = birthday.month,
+      let day = birthday.day
+    {
+      out["birthday"] =
+        birthday.year.map { String(format: "%04d-%02d-%02d", $0, month, day) }
+        ?? String(format: "--%02d-%02d", month, day)
+    }
+    if fields.contains("organization"), !contact.organizationName.isEmpty {
+      out["organization"] = cut(contact.organizationName)
+    }
+    if fields.contains("addresses") {
+      out["addresses"] = contact.postalAddresses.map {
+        [
+          "label": label($0.label),
+          "value": cut(
+            CNPostalAddressFormatter.string(from: $0.value, style: .mailingAddress)
+              .split(separator: "\n").joined(separator: ", ")),
+        ]
+      }
+    }
+    return out
+  }
+  return ["contacts": contacts, "truncated": found.count > limit]
+}
+
+// MARK: Notes
+
+// Fixed at build time; every value the caller sends travels as an Apple Event parameter.
+let notesSource = """
+  on noteRecord(n, withText)
+    tell application id "com.apple.Notes"
+      set locked to password protected of n
+      set noteText to ""
+      if withText and not locked then set noteText to plaintext of n
+      return {id of n, name of n, name of container of n, modification date of n, noteText, locked}
+    end tell
+  end noteRecord
+
+  on searchnotes(q, folderName, maxCount)
+    tell application id "com.apple.Notes"
+      if folderName is "" then
+        set found to every note whose name contains q or plaintext contains q
+      else
+        set found to every note of (first folder whose name is folderName) whose name contains q or plaintext contains q
+      end if
+      set out to {}
+      repeat with i from 1 to count of found
+        if i > maxCount then exit repeat
+        set end of out to my noteRecord(item i of found, true)
+      end repeat
+      return {count of found, out}
+    end tell
+  end searchnotes
+
+  on readnote(noteId)
+    tell application id "com.apple.Notes" to return my noteRecord(note id noteId, true)
+  end readnote
+
+  on notestate(noteId)
+    tell application id "com.apple.Notes"
+      set n to note id noteId
+      set isShared to false
+      try
+        set isShared to shared of n
+      end try
+      return {password protected of n, count of attachments of n, isShared, modification date of n}
+    end tell
+  end notestate
+
+  on createnote(theTitle, theBody, folderName)
+    tell application id "com.apple.Notes"
+      if folderName is "" then
+        set f to default folder of default account
+      else
+        set f to first folder whose name is folderName
+      end if
+      set n to make new note at f with properties {name:theTitle, body:theBody}
+      return my noteRecord(n, true)
+    end tell
+  end createnote
+
+  on appendnote(noteId, html)
+    tell application id "com.apple.Notes"
+      set n to note id noteId
+      set body of n to (body of n) & html
+      return my noteRecord(n, true)
+    end tell
+  end appendnote
+
+  on deletenote(noteId)
+    tell application id "com.apple.Notes" to delete note id noteId
+    return true
+  end deletenote
+  """
+
+let notesScript: NSAppleScript? = NSAppleScript(source: notesSource)
+
+func descriptor(_ value: Any) -> NSAppleEventDescriptor {
+  switch value {
+  case let value as String: return NSAppleEventDescriptor(string: value)
+  case let value as Int: return NSAppleEventDescriptor(int32: Int32(clamping: value))
+  case let value as Bool: return NSAppleEventDescriptor(boolean: value)
+  default: return NSAppleEventDescriptor.null()
+  }
+}
+
+func runNotes(_ handler: String, _ params: [Any]) throws -> NSAppleEventDescriptor {
+  guard let script = notesScript else { throw fail("failed", "the Notes script is missing") }
+  let event = NSAppleEventDescriptor(
+    eventClass: AEEventClass(kASAppleScriptSuite), eventID: AEEventID(kASSubroutineEvent),
+    targetDescriptor: NSAppleEventDescriptor.currentProcess(),
+    returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID))
+  event.setParam(NSAppleEventDescriptor(string: handler), forKeyword: AEKeyword(keyASSubroutineName))
+  let list = NSAppleEventDescriptor.list()
+  for (index, param) in params.enumerated() { list.insert(descriptor(param), at: index + 1) }
+  event.setParam(list, forKeyword: keyDirectObject)
+  var error: NSDictionary?
+  guard let result = script.executeAppleEvent(event, error: &error) else {
+    let number = error?[NSAppleScript.errorNumber] as? Int ?? 0
+    switch number {
+    case -1743, -1744: throw fail("not_authorized", "macOS has not given this app access to Notes")
+    case -1728, -1719: throw fail("not_found", "no such note or folder")
+    case -600, -609, -1712: throw fail("busy", "Notes did not answer")
+    default: throw fail("failed", "Notes could not do this")
+    }
+  }
+  return result
+}
+
+func item(_ list: NSAppleEventDescriptor, _ index: Int) -> NSAppleEventDescriptor? {
+  index <= list.numberOfItems ? list.atIndex(index) : nil
+}
+
+func noteJSON(_ record: NSAppleEventDescriptor, text: Bool, snippetOf query: String? = nil) -> [String: Any] {
+  let modified = item(record, 4)?.dateValue
+  var out: [String: Any] = [
+    "id": item(record, 1)?.stringValue ?? "",
+    "title": cut(item(record, 2)?.stringValue ?? ""),
+    "folder": item(record, 3)?.stringValue ?? "",
+    "modified": modified.map(iso) ?? "",
+  ]
+  let body = item(record, 5)?.stringValue ?? ""
+  if text { out["text"] = cut(body) }
+  if let query {
+    let range = body.range(of: query, options: .caseInsensitive)
+    let start = range.map { body.index($0.lowerBound, offsetBy: -60, limitedBy: body.startIndex) ?? body.startIndex } ?? body.startIndex
+    out["snippet"] = String(body[start...].prefix(200)).replacingOccurrences(of: "\n", with: " ")
+  }
+  return out
+}
+
+func escape(_ text: String) -> String {
+  text.replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
+    .replacingOccurrences(of: ">", with: "&gt;").replacingOccurrences(of: "\"", with: "&quot;")
+}
+
+func html(_ text: String) -> String {
+  text.components(separatedBy: "\n").map { line in
+    line.isEmpty ? "<div><br></div>" : "<div>\(escape(line))</div>"
+  }.joined()
+}
+
+/// Only an unlocked, unshared note without attachments, unchanged since it was read, is written.
+func writableNote(_ id: String, _ expected: [String: Any]) throws {
+  let state = try runNotes("notestate", [id])
+  if item(state, 1)?.booleanValue == true || (item(state, 2)?.int32Value ?? 0) > 0
+    || item(state, 3)?.booleanValue == true
+  {
+    throw fail("unsupported", "locked, shared or attachment notes are not changed")
+  }
+  guard let want = try date(expected["modified"]), let modified = item(state, 4)?.dateValue,
+    abs(modified.timeIntervalSince(want)) < 1
+  else { throw fail("conflict", "the note changed since it was read") }
+}
+
+func notesOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
+  let known = ["search_notes", "read_note", "create_note", "append_note", "delete_note"]
+  guard known.contains(op) else { throw fail("unsupported", "unknown operation") }
+  try launchNotes()
+  // Asking here would raise the system prompt on a bot's call.
+  if notesStatus(ask: false) != "authorized" {
+    throw fail("not_authorized", "macOS has not given this app access to Notes")
+  }
+  switch op {
+  case "search_notes":
+    let query = string(args, "query") ?? ""
+    let limit = limitOf(args)
+    let result = try runNotes("searchnotes", [query, string(args, "folder") ?? "", limit])
+    let total = Int(item(result, 1)?.int32Value ?? 0)
+    let records = item(result, 2)
+    let notes = (0..<(records?.numberOfItems ?? 0)).compactMap { records?.atIndex($0 + 1) }
+      .map { noteJSON($0, text: false, snippetOf: query) }
+    return ["notes": notes, "truncated": total > limit]
+  case "read_note":
+    let record = try runNotes("readnote", [string(args, "id") ?? ""])
+    if item(record, 6)?.booleanValue == true { throw fail("unsupported", "the note is locked") }
+    return ["note": noteJSON(record, text: true)]
+  case "create_note":
+    let title = string(args, "title") ?? ""
+    let body = "<div><h1>\(escape(title))</h1></div>" + html(string(args, "text") ?? "")
+    let record = try runNotes("createnote", [title, body, string(args, "folder") ?? ""])
+    return ["note": noteJSON(record, text: true)]
+  case "append_note":
+    let id = string(args, "id") ?? ""
+    try writableNote(id, object(args, "expected"))
+    let record = try runNotes("appendnote", [id, html(string(args, "text") ?? "")])
+    return ["note": noteJSON(record, text: true)]
+  default:
+    let id = string(args, "id") ?? ""
+    try writableNote(id, object(args, "expected"))
+    _ = try runNotes("deletenote", [id])
+    return ["deleted": true]
+  }
+}
+
+// MARK: Entry
+
+let input = FileHandle.standardInput.readDataToEndOfFile()
+guard input.count <= 1_048_576,
+  let request = (try? JSONSerialization.jsonObject(with: input)) as? [String: Any],
+  let app = request["app"] as? String, let op = request["op"] as? String
+else {
+  respond(["ok": false, "error": ["code": "invalid", "message": "unreadable request"]])
+}
+let args = request["args"] as? [String: Any] ?? [:]
+
+do {
+  let data: [String: Any]
+  switch (app, op) {
+  case (_, "status"): data = allStatus()
+  case (_, "request_access"): data = try requestAccess(app)
+  case ("calendar", _): data = try calendarOp(op, args)
+  case ("reminders", _): data = try remindersOp(op, args)
+  case ("contacts", _): data = try contactsOp(op, args)
+  case ("notes", _): data = try notesOp(op, args)
+  default: throw fail("unsupported", "unknown app")
+  }
+  respond(["ok": true, "data": data])
+} catch let failure as Failure {
+  respond(["ok": false, "error": ["code": failure.code, "message": failure.message]])
+} catch {
+  respond(["ok": false, "error": ["code": "failed", "message": "the request failed"]])
+}
