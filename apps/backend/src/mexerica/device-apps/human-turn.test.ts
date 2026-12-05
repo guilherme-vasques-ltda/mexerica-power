@@ -17,18 +17,26 @@ function memory(): HumanTurnStore & {
   binds: { messageId: string; turnKey: string; jti: string }[]
 } {
   const rows = new Map<string, string>()
+  const marks = new Map<string, { nonce: string; turnKey?: string }>()
   const binds: { messageId: string; turnKey: string; jti: string }[] = []
 
   return {
     rows,
     binds,
-    record: (sessionId, userId, messageId) => {
+    record: (sessionId, userId, messageId, nonce) => {
       rows.set(`${sessionId}:${userId}`, messageId)
+      marks.set(`${sessionId}:${userId}`, { nonce })
 
       return Promise.resolve()
     },
-    bind: (_sessionId, _userId, messageId, turnKey, jti) => {
-      binds.push({ messageId, turnKey, jti })
+    bind: (mark, turnKey, jti) => {
+      const key = `${mark.sessionId}:${mark.userId}`
+      const held = marks.get(key)
+
+      if (rows.get(key) === mark.messageId && held?.nonce === mark.nonce && !held.turnKey) {
+        held.turnKey = turnKey
+        binds.push({ messageId: mark.messageId, turnKey, jti })
+      }
 
       return Promise.resolve()
     },
@@ -146,65 +154,130 @@ describe('the turn that answers the person’s message', () => {
     (JSON.parse(Buffer.from(token.split('.')[1] ?? '', 'base64url').toString()) as { jti: string })
       .jti
 
-  test('is tied to the message and to the token its runtime calls with', async () => {
+  /** The person sends m1 from the app; the chat route then runs whatever turns are given. */
+  async function send(
+    store: ReturnType<typeof memory>,
+    ...binds: ((s: HumanTurnStore) => Promise<void>)[]
+  ) {
+    const root = new Hono<{ Variables: AuthVariables }>()
+
+    root.use('*', async (c, next) => {
+      c.set('userId', 'user-ana')
+      c.set('sessionId', 'web')
+      await next()
+    })
+    root.use(
+      '/chat',
+      humanTurnRecorder(
+        () => true,
+        () => store,
+      ),
+    )
+    root.post('/chat', async (c) => {
+      for (const bind of binds) await bind(store)
+
+      return c.json({ ok: true })
+    })
+    await root.request('/chat', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(chat),
+    })
+  }
+
+  test('is tied, from that request, to the message and the token its runtime calls with', async () => {
     const store = memory()
     const token = await mint()
 
-    await bindHumanTurn(
-      turn,
-      'turn-1',
-      tools(token),
-      () => true,
-      () => store,
+    await send(store, (s) =>
+      bindHumanTurn(
+        turn,
+        'turn-1',
+        tools(token),
+        () => true,
+        () => s,
+      ),
     )
     expect(store.binds).toEqual([{ messageId: 'm1', turnKey: 'turn-1', jti: jtiOf(token) }])
   })
 
-  test('is not tied for another kind of turn, a missing key, someone else’s token or the flag off', async () => {
+  test('is tied only once: a second turn on the same message gets nothing', async () => {
+    const store = memory()
+    const first = await mint()
+    const second = await mint()
+
+    await send(
+      store,
+      (s) =>
+        bindHumanTurn(
+          turn,
+          'turn-1',
+          tools(first),
+          () => true,
+          () => s,
+        ),
+      (s) =>
+        bindHumanTurn(
+          turn,
+          'turn-2',
+          tools(second),
+          () => true,
+          () => s,
+        ),
+    )
+    expect(store.binds).toEqual([{ messageId: 'm1', turnKey: 'turn-1', jti: jtiOf(first) }])
+  })
+
+  test('a turn outside the app request that sent it, such as a token continuing it, is never tied', async () => {
+    const store = memory()
+
+    await send(store)
+    await bindHumanTurn(
+      turn,
+      'turn-1',
+      tools(await mint()),
+      () => true,
+      () => store,
+    )
+    expect(store.binds).toEqual([])
+  })
+
+  test('is not tied for another kind of turn, a missing key, another message, someone else’s token or the flag off', async () => {
     const store = memory()
     const token = await mint()
+    const off = () => false
+    const on = () => true
 
-    await bindHumanTurn(
-      { ...turn, humanTurn: false },
-      'turn-1',
-      tools(token),
-      () => true,
-      () => store,
+    await send(
+      store,
+      (s) => bindHumanTurn({ ...turn, humanTurn: false }, 'turn-1', tools(token), on, () => s),
+      (s) => bindHumanTurn(turn, undefined, tools(token), on, () => s),
+      (s) => bindHumanTurn(turn, 'turn-1', tools(''), on, () => s),
+      (s) =>
+        bindHumanTurn(
+          { ...turn, messages: [{ id: 'm9', role: 'user' }] },
+          'turn-1',
+          tools(token),
+          on,
+          () => s,
+        ),
+      (s) =>
+        bindHumanTurn(
+          { ...turn, messages: [{ id: 'a1', role: 'assistant' }] },
+          'turn-1',
+          tools(token),
+          on,
+          () => s,
+        ),
+      (s) =>
+        bindHumanTurn({ ...turn, actorUserId: 'user-bia' }, 'turn-1', tools(token), on, () => s),
+      (s) => bindHumanTurn(turn, 'turn-1', tools(token), off, () => s),
     )
-    await bindHumanTurn(
-      turn,
-      undefined,
-      tools(token),
-      () => true,
-      () => store,
+    await send(store, async (s) =>
+      bindHumanTurn(turn, 'turn-1', tools(await mint(false)), on, () => s),
     )
-    await bindHumanTurn(
-      turn,
-      'turn-1',
-      tools(await mint(false)),
-      () => true,
-      () => store,
-    )
-    await bindHumanTurn(
-      turn,
-      'turn-1',
-      tools(await mint(true, 'user-bia')),
-      () => true,
-      () => store,
-    )
-    await bindHumanTurn(
-      { ...turn, messages: [{ id: 'a1', role: 'assistant' }] },
-      'turn-1',
-      tools(token),
-      () => true,
-      () => store,
-    )
-    await bindHumanTurn(
-      turn,
-      'turn-1',
-      tools(token),
-      () => false,
-      () => store,
+    await send(store, async (s) =>
+      bindHumanTurn(turn, 'turn-1', tools(await mint(true, 'user-bia')), on, () => s),
     )
     expect(store.binds).toEqual([])
   })
