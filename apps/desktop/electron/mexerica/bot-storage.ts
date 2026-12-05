@@ -1,19 +1,16 @@
-import { createWriteStream } from 'node:fs'
-import { rename, rm } from 'node:fs/promises'
-import { Readable } from 'node:stream'
-import { pipeline } from 'node:stream/promises'
-
 import { BrowserWindow, dialog } from 'electron'
 
 import {
   botDownloadLink,
-  fetchDownload,
   readStorageCapabilities,
   readStorageQuota,
   runBotStorage,
 } from '../../src/mexerica/files/client.ts'
 import { safeId } from '../../src/mexerica/files/contract.ts'
+import { stillCurrent } from '../account-request.ts'
 import { agentAccount, callJson } from '../agent/http.ts'
+
+import { saveDownload } from './bot-download.ts'
 
 import type { StorageRequest } from '../../src/mexerica/files/client.ts'
 import type { BotStorageOp } from '../../src/mexerica/files/contract.ts'
@@ -33,7 +30,10 @@ export function savedName(name: string): string {
   return clean.slice(0, 200) || 'file'
 }
 
-/** Asks where to save one file, then fetches its bytes from the short-lived signed link. */
+/**
+ * Asks where to save one file, then fetches its bytes from the short-lived signed link, all as
+ * the account signed in when the download was asked for.
+ */
 async function download(
   event: IpcMainInvokeEvent,
   teamId: string | undefined,
@@ -42,28 +42,21 @@ async function download(
   name: string,
 ): Promise<boolean> {
   safeId(fileId)
+  const account = await agentAccount()
   const parent = BrowserWindow.fromWebContents(event.sender)
   const chosen = await dialog.showSaveDialog(parent ?? (undefined as never), {
     defaultPath: savedName(typeof name === 'string' ? name : ''),
   })
 
   if (chosen.canceled || !chosen.filePath) return false
-  const { api } = await agentAccount()
-  const url = await botDownloadLink(request, api, teamId, sessionId, fileId)
-  const response = await fetchDownload(url, AbortSignal.timeout(10 * 60_000))
-  const temporary = `${chosen.filePath}.${crypto.randomUUID()}.partial`
+  stillCurrent(account)
+  const asAccount: StorageRequest = (method, path, body) =>
+    callJson(method, path, body, undefined, account)
+  const url = await botDownloadLink(asAccount, account.api, teamId, sessionId, fileId)
 
-  try {
-    await pipeline(
-      Readable.fromWeb(response.body as never),
-      createWriteStream(temporary, { flags: 'wx', mode: 0o600 }),
-    )
-    await rename(temporary, chosen.filePath)
+  await saveDownload(account, url, chosen.filePath)
 
-    return true
-  } finally {
-    await rm(temporary, { force: true })
-  }
+  return true
 }
 
 /** The bot files' IPC channels, spread into the app's (channels-app.ts). */
