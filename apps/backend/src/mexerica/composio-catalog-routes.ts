@@ -9,6 +9,7 @@ import { chatConnectAvailable } from './chat-connect'
 import { catalogQuery, createComposioCatalog, toolkitSlug } from './composio-catalog'
 import { composioConnectionCallbackUrl } from './composio-connections'
 import { genericKeysEnabled } from './composio-generic-keys'
+import { migratedGoogleToolkits } from './composio-google-toolkits'
 import { configuredPersonalKeyToolkits } from './composio-personal-key'
 import { requestedToolkits } from './composio-setup-requests'
 import { braveInputSchema, braveToolSlug, isMcpOnlyCatalogToolkit } from './connector-query-tools'
@@ -26,6 +27,9 @@ const requireCatalogSession = createMiddleware<{ Variables: AuthVariables }>(asy
 export function createComposioCatalogRoutes(
   flags: {
     mexericaComposioCatalog: boolean
+    mexericaComposioCatalogGoogledrive?: boolean
+    mexericaComposioCatalogGooglecalendar?: boolean
+    mexericaComposioCatalogGmail?: boolean
     mexericaComposioProjectConnectors?: boolean
     mexericaComposioBraveQuery?: boolean
     mexericaComposioGenericKeys?: boolean
@@ -36,7 +40,10 @@ export function createComposioCatalogRoutes(
     outbound?: { allowPrivateHosts: boolean }
     composio: { apiKey?: string }
   } = config.byos,
-  catalog = createComposioCatalog(undefined, { genericKeys: () => genericKeysEnabled(flags) }),
+  catalog = createComposioCatalog(undefined, {
+    genericKeys: () => genericKeysEnabled(flags),
+    migrated: () => migratedGoogleToolkits(flags),
+  }),
   requested: typeof requestedToolkits = requestedToolkits,
 ) {
   const app = new Hono<{ Variables: AuthVariables }>()
@@ -75,6 +82,9 @@ export function createComposioCatalogRoutes(
               ? { composioBraveQuery: true }
               : {}),
             ...(connections && chatConnectAvailable(flags) ? { chatConnect: 3 } : {}),
+            ...(connections && migratedGoogleToolkits(flags).length
+              ? { composioCatalogMigrated: migratedGoogleToolkits(flags) }
+              : {}),
           }
         : {}),
       ...(mcpQueryProfiles.length ? { mcpQueryProfiles } : {}),

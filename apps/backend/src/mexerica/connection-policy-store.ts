@@ -216,3 +216,29 @@ export async function inheritConnectionPolicies(
     })),
   )
 }
+
+/**
+ * In the caller's transaction, closes one bot's choice for `connection` when it has one that
+ * is not closed already; with `create`, a pair with no choice gets a closed one, which applies
+ * over the older rules. The pair index must exist before the transaction starts.
+ */
+export async function closeConnectionPolicy(
+  pair: ConnectionPair,
+  actor: string,
+  session: ClientSession,
+  options: { create?: boolean } = {},
+): Promise<void> {
+  const fields = { mode: 'none' as const, effects: [], updatedBy: actor, updatedAt: new Date() }
+
+  await collection().updateOne(
+    { ...pairFilter(pair), mode: { $ne: 'none' } },
+    { $set: fields, $inc: { revision: 1 } },
+    { session },
+  )
+  if (!options.create) return
+  await collection().updateOne(
+    pairFilter(pair),
+    { $setOnInsert: { ...pairFilter(pair), ...fields, revision: 1 } },
+    { upsert: true, session },
+  )
+}

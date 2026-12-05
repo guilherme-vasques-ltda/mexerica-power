@@ -2,6 +2,7 @@ import { config } from '@/config'
 
 import { activeComposioAccount } from './composio-connections'
 import { canDispatchGenericKey, verifyGenericKeyAccount } from './composio-generic-keys'
+import { googleToolkitOpen, migratedGoogleToolkits } from './composio-google-toolkits'
 import {
   canDispatchCatalogConnection,
   projectAction,
@@ -25,13 +26,15 @@ export const reachableCatalogConnection = (
   projectConnectors = config.byos.mexericaComposioProjectConnectors,
   braveQuery = config.byos.mexericaComposioBraveQuery,
   genericKeys = config.byos.mexericaComposioGenericKeys,
+  migrated: readonly string[] = migratedGoogleToolkits(),
 ) =>
-  connection.genericKey
+  googleToolkitOpen(connection.toolkit, migrated) &&
+  (connection.genericKey
     ? canDispatchGenericKey(connection, genericKeys)
     : connection.toolkit === 'brave_search'
       ? canDispatchBrave(connection, braveQuery)
       : !isMcpOnlyCatalogToolkit(connection.toolkit) &&
-        canDispatchCatalogConnection(connection, projectConnectors)
+        canDispatchCatalogConnection(connection, projectConnectors))
 
 export function restrictedCatalogTool(connection: ComposioConnection) {
   const project = trustedProject(connection)

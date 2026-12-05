@@ -137,8 +137,8 @@ export function boundedResult(result: { successful?: boolean; data?: unknown; er
  * Read after the action's record is saved, before the connection and the permission are
  * read. Checks that the token, the membership and the connection's own entry in the team
  * still hold, so a change made meanwhile wins. A connection of an entry that ended is
- * refused even before a departure or the sweep removes it. With `membershipOnly`, it is
- * the last read, after the permission: nothing else is awaited before the call starts.
+ * refused even before a departure or the sweep removes it. With `membershipOnly`, it runs
+ * after the permission, right before the connection's own last read (assertCurrentConnection).
  */
 export async function recheck(
   bot: CatalogBot,

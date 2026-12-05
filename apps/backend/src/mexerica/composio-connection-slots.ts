@@ -8,6 +8,7 @@ import {
   pendingConnections,
 } from './composio-connections'
 import { inMembership, normalizeId, pairMembership } from './composio-departure-marks'
+import { countedCatalogRows } from './composio-google-toolkits'
 import { canonicalIds } from './composio-id-case'
 
 import type { ComposioConnection, PendingConnection } from './composio-connections'
@@ -83,8 +84,10 @@ export function reserveSlot(slot: PendingConnection) {
     if (current) slot.membership = current.generation
     if (
       !slot.reconnectOf &&
-      (await composioConnections().countDocuments({ teamId, userId }, { session })) >=
-        MAX_CONNECTIONS_PER_MEMBER
+      (await composioConnections().countDocuments(
+        { teamId, userId, ...countedCatalogRows() },
+        { session },
+      )) >= MAX_CONNECTIONS_PER_MEMBER
     ) {
       throw new AppError(409, 'composio_connection_limit', 'Too many catalog connections')
     }
@@ -156,7 +159,7 @@ export async function adoptSlot(pending: PendingConnection, connection: Composio
     if (membership !== undefined) connection.membership = membership
     if (
       (await composioConnections().countDocuments(
-        { teamId: connection.teamId, userId: connection.userId },
+        { teamId: connection.teamId, userId: connection.userId, ...countedCatalogRows() },
         { session },
       )) >= MAX_CONNECTIONS_PER_MEMBER
     ) {

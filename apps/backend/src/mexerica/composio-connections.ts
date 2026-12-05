@@ -27,6 +27,10 @@ export type ComposioConnection = {
   genericKey?: true
   projectBinding?: { revision: string; project: ComposioProject }
   membership?: number // Its team entry (see `membershipIn`); absent on earlier rows.
+  /** The older personal record this row was moved from; that record stays for triggers and the profile. */
+  migratedFrom?: { kind: 'personal'; id: ObjectId }
+  /** The name and number the older record had, taken once by the names API. */
+  migratedName?: { name?: string; number?: number }
   identity: string | null
   /** `active_key`: a key connection, a value earlier builds do not treat as active. */
   status: 'active' | 'active_key' | 'needs_reconnect'
@@ -148,6 +152,10 @@ export function ready() {
   indexes ??= Promise.all([
     composioConnections().createIndex({ teamId: 1, userId: 1, toolkit: 1, createdAt: 1 }),
     composioConnections().createIndex({ composioAccountId: 1 }, { unique: true }),
+    composioConnections().createIndex(
+      { 'migratedFrom.id': 1 },
+      { unique: true, partialFilterExpression: { 'migratedFrom.id': { $exists: true } } },
+    ),
     migratePendingIndexes(),
     pendingConnections().createIndex({ teamId: 1, userId: 1 }),
     pendingConnections().createIndex({ nextAttemptAt: 1, expiresAt: 1 }),

@@ -32,6 +32,7 @@ import { isGoogleProvider, teamGoogleClient } from '@/lib/personal-credentials/g
 import { zv } from '@/lib/validate'
 import { appLink } from '@/mexerica/app-link'
 import { pluginsBrandText } from '@/mexerica/brand'
+import { assertOlderRecordCurrent } from '@/mexerica/composio-google-migrated'
 import { personalConnectionNameRoutes } from '@/mexerica/connection-name-routes'
 import { enforcePersonalConnectionPolicy } from '@/mexerica/connection-policy-store'
 import { legacyGmailAccount } from '@/mexerica/gmail-accounts'
@@ -328,6 +329,7 @@ composioRoutes.post('/execute', zv('json', executeSchema), async (c) => {
     throw notConnected(NAMES[provider])
   }
   await enforcePersonalConnectionPolicy(claims, credential)
+  await assertOlderRecordCurrent(credential)
 
   const result = await executeComposioTool({
     tool,
