@@ -5,8 +5,9 @@ import { deleteBox } from '@/lib/agent/devices/box-delete'
 import { revokeOpenRouterKey } from '@/lib/agent/devices/box-openrouter'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { revokePairedBinding } from '@/lib/claude-code-preview/runtime-pairing-client'
-import { discardRuntimeDeletion } from '@/lib/claude-code-preview/runtime-portability-store'
-import { removeTeamRuntime } from '@/lib/claude-code-preview/runtime-registry'
+import { invalidateRuntimeSecretCache } from '@/lib/claude-code-preview/runtime-registry-credentials'
+
+import { boxDepartures, departureId, keepBoxDeparture, killDepartedBox } from './box-departures'
 
 import { collection, countSteps, runSteps, sameId } from './steps'
 
@@ -66,12 +67,15 @@ export const runtimesDomain = (revoke = revokePairedBinding): Domain => ({
         return doc ? revoke(doc as unknown as ClaudeCodeRuntimeDoc) : false
       },
     })),
-  erase: async (target, manifest) => {
+  // Each binding was revoked and confirmed as an effect: the rows go in the job's transaction.
+  erase: async (target, manifest, session) => {
     const refs = manifest.refs?.runtimes ?? []
 
-    for (const ref of refs) await discardRuntimeDeletion(ref.teamId!, ref.id!)
-    await runSteps(runtimeSteps(target, refs))
-    for (const ref of refs) await removeTeamRuntime(ref.teamId!, ref.id!)
+    await runSteps(runtimeSteps(target, refs), session)
+    for (const ref of refs) {
+      await runtimes().deleteOne({ _id: ref.id as never, teamId: ref.teamId }, { session })
+      invalidateRuntimeSecretCache(ref.teamId!, ref.id!)
+    }
   },
   residue: async (target, manifest) => {
     const refs = manifest.refs?.runtimes ?? []
@@ -93,7 +97,11 @@ const usage = (target: Target): Step[] => [
  * The team's Boxes, found by `box.teamId`, never by the user who carries the transport: a Box of
  * another team, or a person's own computer, is not touched.
  */
-export const boxesDomain = (machine = deleteBox, key = revokeOpenRouterKey): Domain => ({
+export const boxesDomain = (
+  machine = deleteBox,
+  key = revokeOpenRouterKey,
+  departed = killDepartedBox,
+): Domain => ({
   name: 'team-boxes',
   kind: 'team',
   collections: ['agent_devices', 'box_usage_samples'],
@@ -104,16 +112,26 @@ export const boxesDomain = (machine = deleteBox, key = revokeOpenRouterKey): Dom
         { projection: { userId: 1, deviceId: 1, 'box.openRouterKeyHash': 1 } },
       )
       .toArray()
+    const gone = await boxDepartures()
+      .find({ teamId: sameId(target.id) })
+      .toArray()
+    const refs = new Map<string, Ref>()
 
-    return {
-      counts: { agent_devices: boxes.length, ...(await countSteps(usage(target))) },
-      refs: {
-        boxes: boxes.map(({ userId, deviceId, box }) => ({
+    for (const { userId, deviceId, box } of [...boxes, ...gone])
+      if (!refs.has(departureId(userId, deviceId)))
+        refs.set(departureId(userId, deviceId), {
           userId,
           deviceId,
           ...(box?.openRouterKeyHash ? { keyHash: box.openRouterKeyHash } : {}),
-        })),
+        })
+
+    return {
+      counts: {
+        agent_devices: boxes.length,
+        mexerica_box_departures: gone.length,
+        ...(await countSteps(usage(target))),
       },
+      refs: { boxes: [...refs.values()] },
     }
   },
   effects: (target, manifest) =>
@@ -123,17 +141,32 @@ export const boxesDomain = (machine = deleteBox, key = revokeOpenRouterKey): Dom
         run: async () => {
           const box = await agentDevices().findOne({ userId: userId!, deviceId: deviceId! })
 
-          // Gone without a confirmed kill, or moved to another team: nothing here proves it.
-          if (!box || !sameId(target.id).test(box.box?.teamId ?? '')) return false
+          if (box) {
+            // Moved to another team: not this team's to kill.
+            if (!sameId(target.id).test(box.box?.teamId ?? '')) return false
+            // The references stay until the kill is confirmed, even once the row is gone.
+            if (!(await keepBoxDeparture(box))) return false
 
-          return machine(userId!, deviceId!)
+            return machine(userId!, deviceId!)
+          }
+          const kept = await boxDepartures().findOne({
+            _id: departureId(userId!, deviceId!),
+            teamId: sameId(target.id),
+          })
+
+          return kept ? departed(kept) : false
         },
       },
       ...(keyHash ? [{ key: `openrouter:${keyHash}`, run: () => key(keyHash) }] : []),
     ]),
-  erase: (target) => runSteps(usage(target)),
+  // Every kill and key was confirmed as an effect: the kept references go with the samples.
+  erase: async (target, _manifest, session) => {
+    await runSteps(usage(target), session)
+    await boxDepartures().deleteMany({ teamId: sameId(target.id) }, { session })
+  },
   residue: async (target) => ({
     agent_devices: await agentDevices().countDocuments({ 'box.teamId': sameId(target.id) }),
+    mexerica_box_departures: await boxDepartures().countDocuments({ teamId: sameId(target.id) }),
     ...(await countSteps(usage(target))),
   }),
 })

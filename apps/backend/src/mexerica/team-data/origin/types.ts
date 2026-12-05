@@ -1,6 +1,6 @@
 // The shapes the erasure of inherited data is built from (MEP-183): a domain knows its own
 // collections and filters, and the executor runs every domain of a job through the same steps.
-import type { ObjectId } from 'mongodb'
+import type { ClientSession, ObjectId } from 'mongodb'
 
 export type Kind = 'team' | 'account'
 
@@ -33,7 +33,8 @@ export type Domain = {
   block?: (target: Target, manifest: Manifest) => Promise<string | void>
   effects?: (target: Target, manifest: Manifest) => Effect[]
   /** Deletes its rows and fixes the shared documents, after every effect was confirmed. */
-  erase: (target: Target, manifest: Manifest) => Promise<void>
+  /** Runs in a transaction that holds the job's lease: every write uses `session`. */
+  erase: (target: Target, manifest: Manifest, session: ClientSession) => Promise<void>
   /** Rows still left for the target, by collection; all zero before the receipt. */
   residue: (target: Target, manifest: Manifest) => Promise<Record<string, number>>
 }
@@ -43,8 +44,15 @@ export type Parent = {
   kind: Kind
   collections: readonly string[]
   /** Whether this job's generation still holds: past its 30 days and not undone since. */
-  check: (target: Target, generation: Date, parentsDone: boolean) => Promise<ParentCheck>
-  erase: (target: Target, generation: Date) => Promise<void>
+  check: (
+    target: Target,
+    generation: Date,
+    parentsDone: boolean,
+    session?: ClientSession,
+  ) => Promise<ParentCheck>
+  erase: (target: Target, generation: Date, session: ClientSession) => Promise<void>
+  /** Written with the receipt, in its transaction. */
+  complete?: (target: Target, generation: Date, session: ClientSession) => Promise<void>
   residue: (target: Target) => Promise<Record<string, number>>
 }
 

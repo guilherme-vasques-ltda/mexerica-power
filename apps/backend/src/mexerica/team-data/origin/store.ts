@@ -40,6 +40,8 @@ export type Job = {
   /** Child team jobs an account waits for, linked in the transaction that marked the team. */
   children?: string[]
   parentsDone?: boolean
+  /** Written by each destructive transaction, so a lease taken meanwhile conflicts with it. */
+  touchedAt?: Date
   /** The domains the receipt covers; a domain added later reopens the job. */
   covered?: string[]
   receipt?: { at: Date; counts: Record<string, Record<string, number>> }
@@ -152,8 +154,14 @@ export async function whileHeld(
   body: (session: ClientSession) => Promise<void>,
 ) {
   await withTransaction(async (session) => {
-    if (!(await jobs().findOne(held(id, token), { session, projection: { _id: 1 } })))
-      throw new LostLease(id)
+    // A write, not a read: a run that takes the lease meanwhile makes this transaction conflict.
+    const { matchedCount } = await jobs().updateOne(
+      held(id, token),
+      { $set: { touchedAt: new Date() } },
+      { session },
+    )
+
+    if (!matchedCount) throw new LostLease(id)
     await body(session)
   })
 }

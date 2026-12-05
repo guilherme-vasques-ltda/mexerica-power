@@ -80,11 +80,12 @@ export const accountTeams: Domain = {
       await revokeComposioOnTeamDeletion(team._id.toHexString())
     }
   },
-  erase: async (target) => {
-    await teams().updateMany(memberElsewhere(target), {
-      $pull: { members: { userId: target.oid } },
-      $set: { updatedAt: target.now },
-    })
+  erase: async (target, _manifest, session) => {
+    await teams().updateMany(
+      memberElsewhere(target),
+      { $pull: { members: { userId: target.oid } }, $set: { updatedAt: target.now } },
+      { session },
+    )
   },
   residue: async (target) => ({
     teams: await teams().countDocuments(memberElsewhere(target)),

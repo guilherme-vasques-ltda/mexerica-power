@@ -12,16 +12,19 @@ import type { Parent } from './types'
 export const teamParent: Parent = {
   kind: 'team',
   collections: ['teams'],
-  check: async (target, generation, parentsDone) => {
+  check: async (target, generation, parentsDone, session) => {
     if (target.now.getTime() < generation.getTime() + TEAM_RETENTION_MS) return 'too_early'
-    const team = await teams().findOne({ _id: target.oid }, { projection: { deletedAt: 1 } })
+    const team = await teams().findOne(
+      { _id: target.oid },
+      { projection: { deletedAt: 1 }, ...(session ? { session } : {}) },
+    )
 
     if (!team) return parentsDone ? 'ok' : 'missing'
 
     return team.deletedAt?.getTime() === generation.getTime() ? 'ok' : 'superseded'
   },
-  erase: async (target, generation) => {
-    await teams().deleteOne({ _id: target.oid, deletedAt: generation })
+  erase: async (target, generation, session) => {
+    await teams().deleteOne({ _id: target.oid, deletedAt: generation }, { session })
   },
   residue: async (target) => ({ teams: await teams().countDocuments({ _id: target.oid }) }),
 }
@@ -29,8 +32,8 @@ export const teamParent: Parent = {
 export const accountParent: Parent = {
   kind: 'account',
   collections: ['users', 'account_deletion_requests'],
-  check: async (target, generation, parentsDone) => {
-    const request = await deletionRequests().findOne({ _id: target.id })
+  check: async (target, generation, parentsDone, session) => {
+    const request = await deletionRequests().findOne({ _id: target.id }, session ? { session } : {})
 
     if (!request) return 'missing'
     if (request.requestedAt.getTime() !== generation.getTime()) return 'superseded'
@@ -44,9 +47,12 @@ export const accountParent: Parent = {
 
     return 'ok'
   },
-  erase: async (target, generation) => {
-    await users().deleteOne({ _id: target.oid })
-    // As the operator's completion does: the address goes, the receipt stays.
+  erase: async (target, _generation, session) => {
+    await users().deleteOne({ _id: target.oid }, { session })
+  },
+  // As the operator's completion does: the address goes, the receipt stays. Written only with the
+  // receipt, so a request marked completed always has one.
+  complete: async (target, generation, session) => {
     await deletionRequests().updateOne(
       { _id: target.id, requestedAt: generation, status: { $ne: 'completed' } },
       {
@@ -59,13 +65,8 @@ export const accountParent: Parent = {
           evidence: 'Erased by the automatic erasure of inherited data',
         },
       },
+      { session },
     )
   },
-  residue: async (target) => ({
-    users: await users().countDocuments({ _id: target.oid }),
-    account_deletion_requests: await deletionRequests().countDocuments({
-      _id: target.id,
-      status: { $ne: 'completed' },
-    }),
-  }),
+  residue: async (target) => ({ users: await users().countDocuments({ _id: target.oid }) }),
 }

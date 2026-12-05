@@ -27,6 +27,7 @@ const fakes = ORIGIN_DOMAINS.map((domain) =>
             return boxKilled
           },
           async () => true,
+          async () => boxKilled,
         )
       : domain,
 )
@@ -199,10 +200,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
       expect(job?.hold?.reason).toBe('waiting_provider')
       expect(await count('agent_devices', { 'box.teamId': other.toHexString() })).toBe(1)
-      // The row is gone but the kill never confirmed: a retry cannot prove it either.
+      // The row is gone, its references are not: the retry asks the provider again.
+      expect(await count('mexerica_box_departures', { teamId: team.toHexString() })).toBe(1)
+      boxKilled = false
       await jobs().updateOne({ _id: job!._id }, { $set: { 'hold.until': NOW } })
       await eraseOriginData(NOW, fakes)
+      boxKilled = true
       expect((await jobs().findOne({ _id: job!._id }))?.state).toBe('external')
+      await jobs().updateOne({ _id: job!._id }, { $set: { 'hold.until': NOW } })
+      await eraseOriginData(NOW, fakes)
+      expect((await jobs().findOne({ _id: job!._id }))?.state).not.toBe('external')
+      expect(await count('mexerica_box_departures', { teamId: team.toHexString() })).toBe(0)
     })
 
     test('a team restored and deleted again is a new generation; the old job stops', async () => {

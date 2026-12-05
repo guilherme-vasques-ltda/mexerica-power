@@ -5,7 +5,7 @@ import { db } from '@/lib/db'
 import { sameTeam } from '../sign-in-erasure'
 
 import type { Domain, Kind, Manifest, Target } from './types'
-import type { Document } from 'mongodb'
+import type { ClientSession, Document } from 'mongodb'
 
 export type Step = {
   collection: string
@@ -30,10 +30,11 @@ export async function countSteps(steps: Step[]) {
   return counts
 }
 
-export async function runSteps(steps: Step[]) {
+export async function runSteps(steps: Step[], session: ClientSession) {
   for (const step of steps) {
-    if (step.pull) await collection(step.collection).updateMany(step.filter, { $pull: step.pull })
-    else await collection(step.collection).deleteMany(step.filter)
+    if (step.pull)
+      await collection(step.collection).updateMany(step.filter, { $pull: step.pull }, { session })
+    else await collection(step.collection).deleteMany(step.filter, { session })
   }
 }
 
@@ -54,7 +55,7 @@ export function stepsDomain(
       counts: await countSteps(await steps(target)),
       ...(refs ? { refs: await refs(target) } : {}),
     }),
-    erase: async (target, manifest) => runSteps(await steps(target, manifest)),
+    erase: async (target, manifest, session) => runSteps(await steps(target, manifest), session),
     residue: async (target, manifest) => countSteps(await steps(target, manifest)),
     ...rest,
   }

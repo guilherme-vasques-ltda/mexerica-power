@@ -16,4 +16,13 @@ export const ORIGIN_TEAM_DATA: TeamDataEntry[] = [
     why: 'Work in progress of the source server',
     keptBecause: 'It holds only internal ids, and goes when its erasure writes the receipt',
   },
+  {
+    collection: 'mexerica_box_departures',
+    holds:
+      "A deleted team's Boxes: owner, device, team, machine and the hash of its OpenRouter key",
+    exported: false,
+    why: 'Work in progress of the source server',
+    keptBecause:
+      "It goes in the team's erasure, once the provider confirmed the kill and the key's revocation",
+  },
 ]

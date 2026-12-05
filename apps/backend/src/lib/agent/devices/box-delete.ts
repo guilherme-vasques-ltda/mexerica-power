@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { destroyBox } from '@/lib/agent/devices/box-instabox'
 import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { holderChannel } from '@/lib/agent/devices/local-runtime/protocol'
@@ -8,6 +9,7 @@ import {
   revokeAgentDeviceCredential,
 } from '@/lib/agent/devices/store'
 import { logError } from '@/lib/observability'
+import { keepBoxDeparture } from '@/mexerica/team-data/origin/box-departures'
 
 import type { AgentDevice } from '@/lib/agent/devices/store'
 
@@ -36,6 +38,7 @@ export async function deleteBox(userId: string, deviceId: string): Promise<boole
  */
 export async function deleteTeamBoxes(teamId: string, boxes: AgentDevice[]): Promise<void> {
   for (const box of boxes) {
+    if (!(await keepBoxDeparture(box))) continue
     await deleteBox(box.userId, box.deviceId).catch((error: unknown) => {
       logError('agent.box.team_delete_failed', error, {
         team_id: teamId,

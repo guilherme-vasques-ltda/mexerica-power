@@ -17,10 +17,12 @@ import {
   releaseJob,
   saveManifest,
   savedManifest,
+  whileHeld,
 } from './store'
 
 import type { HoldReason, Job } from './store'
 import type { Domain, Parent, Target } from './types'
+import type { ClientSession } from 'mongodb'
 
 export type Plan = {
   domains: Domain[]
@@ -74,6 +76,32 @@ async function unconfirmed(target: Target, plan: Plan, job: Job, token: string |
   return waiting
 }
 
+/**
+ * Runs a destructive batch in one transaction that first writes the job under this run's lease and
+ * checks the generation again: a run that lost either destroys nothing.
+ */
+function destroy(job: Job, token: string, plan: Plan, target: Target) {
+  return (body: (session: ClientSession) => Promise<void>) =>
+    whileHeld(job._id, token, async (session) => {
+      const check = await plan.parent.check(
+        target,
+        job.generation,
+        Boolean(job.parentsDone),
+        session,
+      )
+
+      if (check !== 'ok') throw new Error(`The job's generation no longer holds: ${check}`)
+      await body(session)
+    })
+}
+
+/** A domain with no manifest yet, such as one added while the job was under way. */
+async function undiscovered(job: Job, plan: Plan) {
+  for (const domain of plan.domains) if (!(await savedManifest(job._id, domain.name))) return true
+
+  return false
+}
+
 async function step(job: Job, token: string, plan: Plan, target: Target): Promise<Outcome> {
   const check = await plan.parent.check(target, job.generation, Boolean(job.parentsDone))
 
@@ -83,6 +111,14 @@ async function step(job: Job, token: string, plan: Plan, target: Target): Promis
     return { state: 'superseded' }
   }
   if (check !== 'ok') return { state: 'held', reason: 'parent_missing', detail: check }
+  // Nothing goes on, the parent least of all, while a domain has not found what it erases.
+  if (job.state !== 'discover' && (await undiscovered(job, plan))) {
+    await advance(job._id, token, job.state, 'discover')
+
+    return { state: 'discover' }
+  }
+  const destroying = destroy(job, token, plan, target)
+
   switch (job.state) {
     case 'discover':
       for (const domain of plan.domains)
@@ -108,8 +144,11 @@ async function step(job: Job, token: string, plan: Plan, target: Target): Promis
       break
     }
     case 'children': {
-      for (const domain of plan.domains)
-        await domain.erase(target, (await savedManifest(job._id, domain.name))!)
+      for (const domain of plan.domains) {
+        const manifest = (await savedManifest(job._id, domain.name))!
+
+        await destroying((session) => domain.erase(target, manifest, session))
+      }
       const left = await residue(target, plan, job, false)
       const open = left['account-teams.children'] ?? 0
 
@@ -122,11 +161,12 @@ async function step(job: Job, token: string, plan: Plan, target: Target): Promis
     case 'parents':
       if (plan.pending.length)
         return { state: 'held', reason: 'pending_domains', detail: plan.pending.join(',') }
-      await plan.parent.erase(target, job.generation)
-      await jobs().updateOne(
-        { _id: job._id, 'lease.token': token },
-        { $set: { parentsDone: true } },
-      )
+      // The parent and the mark that it went are one write: a crash between them cannot leave a
+      // job that finds its parent missing.
+      await destroying(async (session) => {
+        await plan.parent.erase(target, job.generation, session)
+        await jobs().updateOne({ _id: job._id }, { $set: { parentsDone: true } }, { session })
+      })
       break
     case 'verify':
       return verify(job, token, plan, target)
@@ -164,22 +204,27 @@ async function verify(job: Job, token: string, plan: Plan, target: Target): Prom
 
   for await (const manifest of manifests().find({ jobId: job._id }))
     counts[manifest.domain] = manifest.counts
-  const { modifiedCount } = await jobs().updateOne(
-    { _id: job._id, 'lease.token': token, state: 'verify' },
-    {
-      $set: {
-        state: 'done',
-        covered: plan.domains.map((domain) => domain.name),
-        receipt: { at: target.now, counts },
-        updatedAt: target.now,
+  // The receipt, the request it completes and the manifests' ids go together: the receipt keeps
+  // the counts, and no personal reference outlives it.
+  await whileHeld(job._id, token, async (session) => {
+    const { modifiedCount } = await jobs().updateOne(
+      { _id: job._id, state: 'verify' },
+      {
+        $set: {
+          state: 'done',
+          covered: plan.domains.map((domain) => domain.name),
+          receipt: { at: target.now, counts },
+          updatedAt: target.now,
+        },
+        $unset: { hold: '' },
       },
-      $unset: { hold: '' },
-    },
-  )
+      { session },
+    )
 
-  if (!modifiedCount) throw new LostLease(job._id)
-  // The receipt keeps the counts; the ids go with the work.
-  await manifests().deleteMany({ jobId: job._id })
+    if (!modifiedCount) throw new LostLease(job._id)
+    await plan.parent.complete?.(target, job.generation, session)
+    await manifests().deleteMany({ jobId: job._id }, { session })
+  })
 
   return { state: 'done' }
 }
