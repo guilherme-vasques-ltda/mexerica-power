@@ -520,6 +520,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
         attempts: 1,
         nextAttemptAt: new Date(now + 400 * DAY),
       } as never)
+    // Its own bucket goes on this failing pass: the receipt's note must outlive the retry.
+    await named('mexerica_storage_connections').insertOne({
+      _id: `${failing.teamId}-c`,
+      teamId: failing.teamId,
+      userId: failing.owner,
+    })
     for (const team of [failing, next]) await deleteTeam(team.teamId, team.owner)
     const due = new Date(now + TEAM_RETENTION_MS + DAY)
 
@@ -540,7 +546,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       .collection('mexerica_composio_connection_pending')
       .deleteOne({ _id: `state-${failing.teamId}` } as never)
     await eraseDueMexericaData(new Date(due.getTime() + 2 * DAY), entries)
-    expect(await receipt(`team:${failing.teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    expect(await receipt(`team:${failing.teamId}`)).toMatchObject({
+      erasedAt: expect.any(Date),
+      notes: ['own_buckets_kept_by_owner'],
+    })
+    expect(await receipt(`team:${next.teamId}`)).not.toHaveProperty('notes')
   })
 
   test('an account that goes during a run gets one more full pass before it is final', async () => {
@@ -1070,7 +1080,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     // The team kept files in a bucket of its own: what is left there stays with its owner.
     expect(await receipt(`team:${teamId}`)).toMatchObject({
       erasedAt: expect.any(Date),
-      notes: [expect.stringContaining('stay with whoever owns them')],
+      notes: ['own_buckets_kept_by_owner'],
     })
     for (const name of ['inboxes', 'contacts', 'messages']) {
       expect(await count(`mexerica_whatsapp_${name}`, { botId: bot })).toBe(0)

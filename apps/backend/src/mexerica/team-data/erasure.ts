@@ -8,7 +8,6 @@ import { teams } from '@/lib/identity/shared'
 import { logError, logEvent } from '@/lib/observability'
 import { claimRun } from '@/lib/redis'
 
-import { isReceiptNote } from './receipt-note'
 import { MEXERICA_TEAM_DATA, identityGone } from './registry'
 
 import type { TeamDataEntry } from './registry'
@@ -20,14 +19,7 @@ const ACCOUNT_RECHECK_MS = 24 * HOUR
 const MAX_BACKOFF_MS = 7 * 24 * HOUR
 const BATCH = 50
 
-type Receipt = {
-  _id: string
-  erasedAt?: Date
-  attempts?: number
-  nextAttemptAt?: Date
-  /** What the erasure could not reach and who keeps it, as each eraser said. */
-  notes?: string[]
-}
+type Receipt = { _id: string; erasedAt?: Date; attempts?: number; nextAttemptAt?: Date }
 
 const receipts = () => db().collection<Receipt>('mexerica_data_erasures')
 const deletionRequests = () =>
@@ -46,15 +38,11 @@ async function erase(
   final: () => Promise<boolean>,
 ) {
   const errors: unknown[] = []
-  const notes: string[] = []
   const wasFinal = await final()
 
   // Two entries can share one eraser (one store over two collections): it runs once.
   for (const eraser of new Set(erasers))
-    await eraser(id).then(
-      (note) => isReceiptNote(note) && notes.push(note.receiptNote),
-      (error: unknown) => errors.push(error),
-    )
+    await eraser(id).catch((error: unknown) => errors.push(error))
   if (errors.length) {
     const row = await receipts().findOneAndUpdate(
       { _id: key },
@@ -68,12 +56,6 @@ async function erase(
     )
     throw new AggregateError(errors, `${String(errors.length)} erasers failed`)
   }
-  if (notes.length)
-    await receipts().updateOne(
-      { _id: key },
-      { $addToSet: { notes: { $each: notes } } },
-      { upsert: true },
-    )
   if (wasFinal) {
     await receipts().updateOne(
       { _id: key },

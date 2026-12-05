@@ -43,9 +43,9 @@ export type TeamDataEntry = {
   why: string
   /** Lines added to the ZIP's reconnect checklist, for what the person must set up again. */
   reconnect?: (teamId: string, session: ClientSession) => Promise<Exclusion[]>
-  /** Erases the team's rows once a deleted team's 30 days are over; a ReceiptNote goes on the receipt. */
+  /** Erases the team's rows once a deleted team's 30 days are over. */
   eraseTeam?: (teamId: string) => Promise<unknown>
-  /** Erases the person's rows once their account deletion is due; a ReceiptNote goes on the receipt. */
+  /** Erases the person's rows once their account deletion is due. */
   eraseAccount?: (userId: string) => Promise<unknown>
   /** Rows a Mongo TTL index removes on its own, within this time. */
   expiresWithin?: string

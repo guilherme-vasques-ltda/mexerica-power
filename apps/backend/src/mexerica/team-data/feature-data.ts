@@ -91,11 +91,8 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     why: PERSONAL,
     // A space or file still on the person's count would write it back, so those go first.
     eraseAccount: async (userId) => {
-      const note = await eraseAccountStorage(userId)
-
+      await eraseAccountStorage(userId)
       await collection('mexerica_storage_usage').deleteOne({ _id: userId })
-
-      return note
     },
     sweep: sweepErasedStorage,
   },

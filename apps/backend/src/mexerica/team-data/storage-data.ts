@@ -1,7 +1,7 @@
 // What bot storage keeps, for the registry: its rows go only once their bytes are gone (MEP-180).
 import { db } from '@/lib/db'
 
-import { ownBucketsNote } from './receipt-note'
+import { noteOwnBuckets } from './receipt-note'
 import { sameTeam } from './sign-in-erasure'
 
 const collection = (name: string) =>
@@ -33,11 +33,10 @@ export async function eraseTeamStorage(teamId: string) {
     )
   )
     throw new Error(`Another team still points at this team's bucket. ${STORAGE_FIRST}`)
+  await noteOwnBuckets(`team:${teamId}`, buckets)
   await storage('spaces').deleteMany({ teamId: sameTeam(teamId) })
   await storage('connection_heads').deleteMany({ teamId: sameTeam(teamId) })
   await storage('connections').deleteMany({ teamId: sameTeam(teamId) })
-
-  return ownBucketsNote(buckets)
 }
 
 /**
@@ -65,10 +64,9 @@ export async function eraseAccountStorage(userId: string) {
     ))
 
   if (left) throw new Error(`A team's storage still holds this person's data. ${STORAGE_FIRST}`)
+  await noteOwnBuckets(`account:${userId}`, buckets)
   await storage('connection_heads').deleteMany({ userId })
   await storage('connections').deleteMany({ userId })
-
-  return ownBucketsNote(buckets)
 }
 
 /** A space nothing is kept in goes; one that changed since it was read stays for the next pass. */
