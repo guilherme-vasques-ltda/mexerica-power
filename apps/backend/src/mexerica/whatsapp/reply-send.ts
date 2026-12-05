@@ -1,4 +1,6 @@
 // What decides whether a reply may leave the bot's WhatsApp now, and the send itself.
+import { logError } from '@/lib/observability'
+
 import { replyLimitsOf } from './reply-limits'
 import { readSettings } from './settings'
 
@@ -27,6 +29,8 @@ export type BotToolDeps = {
     limits: ReplyLimits,
     lastIn: Date | null,
   ) => Promise<PaceAnswer>
+  /** Forgets the pace this reply wrote, when its number was retired after it was taken. */
+  forget: (botId: string, by: string) => Promise<void>
   send: (params: {
     account: string
     generation: number
@@ -144,6 +148,12 @@ export async function reply(deps: BotToolDeps, ctx: PreviewToolContext, input: R
     }
     const last = await deps.target(number.botId, target.contactId, input.inReplyTo)
     const now = await deps.numbers.get(number.botId)
+
+    // A pace left by a failed cleanup goes with the erasure's sweep; the reply still sent nothing.
+    if (!now && pace.by !== undefined)
+      await deps.forget(number.botId, pace.by).catch((error: unknown) => {
+        logError('whatsapp.reply_pace_cleanup_failed', error)
+      })
 
     if (last && last.lastIn?.getTime() !== target.lastIn?.getTime())
       return {

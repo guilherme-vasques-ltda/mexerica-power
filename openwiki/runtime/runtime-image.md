@@ -49,20 +49,20 @@ described in [OpenAB gateway](openab-gateway.md). New images are published to
 
 ## The toolset layer
 
-| Piece | Role |
-| --- | --- |
-| adapter patches (`claude-agent-acp/`, `codex-acp/`) | applied at build time, each pinning the SHA-256 of the upstream bundle it edits, so an adapter upgrade fails the build until the patch is re-reviewed; they publish session state, bridge HTTP MCP servers and, for Codex, add per-session instructions, environment and steering |
-| `runtime-start.sh` → `nuphos-runtime-start` | entrypoint: derives the operator key from a password in the environment, points the console at older password files, lays out `/workspace` like a provisioned pod, then becomes OpenAB |
-| `runtime-defaults.mjs` | applies model, reasoning effort and fast-mode defaults to new sessions; also triggers per-session skill sync on self-hosted runtimes |
-| `session-home.mjs` | gives each conversation its own CLI home |
-| `runtime-guard.sh` | sourced via `BASH_ENV`; refreshes per-turn credentials into every shell |
-| `mcp-http-bridge.mjs` | stdio MCP server relaying to a Nuphos HTTP MCP endpoint |
-| `acp-shim.mjs` | Nuphos layer for natively-ACP agents (see below) |
-| `*-login.mjs` | drive each agent's own sign-in (Claude, Codex, Grok, Antigravity, OpenCode, Hermes, DSH, Pi, Cursor, CodeBuddy) and report URLs/codes back |
-| `panel-job.mjs` | the `panel` job OpenAB runs for dashboard panels |
-| `sync-skills.sh` → `nuphos-sync-skills` | fetches the team's skill bundle and swaps it in atomically |
-| `seed-codex-auth.sh` | seeds Codex credentials from a mounted secret, once per revision |
-| `reply-images*.mjs`, `native-question.mjs`, `process-death.mjs` | reply image streaming, native questions, agent process death reporting |
+| Piece                                                           | Role                                                                                                                                                                                                                                                                              |
+| --------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| adapter patches (`claude-agent-acp/`, `codex-acp/`)             | applied at build time, each pinning the SHA-256 of the upstream bundle it edits, so an adapter upgrade fails the build until the patch is re-reviewed; they publish session state, bridge HTTP MCP servers and, for Codex, add per-session instructions, environment and steering |
+| `runtime-start.sh` → `nuphos-runtime-start`                     | entrypoint: derives the operator key from a password in the environment, points the console at older password files, lays out `/workspace` like a provisioned pod, then becomes OpenAB                                                                                            |
+| `runtime-defaults.mjs`                                          | applies model, reasoning effort and fast-mode defaults to new sessions; also triggers per-session skill sync on self-hosted runtimes                                                                                                                                              |
+| `session-home.mjs`                                              | gives each conversation its own CLI home                                                                                                                                                                                                                                          |
+| `runtime-guard.sh`                                              | sourced via `BASH_ENV`; refreshes per-turn credentials into every shell                                                                                                                                                                                                           |
+| `mcp-http-bridge.mjs`                                           | stdio MCP server relaying to a Nuphos HTTP MCP endpoint                                                                                                                                                                                                                           |
+| `acp-shim.mjs`                                                  | Nuphos layer for natively-ACP agents (see below)                                                                                                                                                                                                                                  |
+| `*-login.mjs`                                                   | drive each agent's own sign-in (Claude, Codex, Grok, Antigravity, OpenCode, Hermes, DSH, Pi, Cursor, CodeBuddy) and report URLs/codes back                                                                                                                                        |
+| `panel-job.mjs`                                                 | the `panel` job OpenAB runs for dashboard panels                                                                                                                                                                                                                                  |
+| `sync-skills.sh` → `nuphos-sync-skills`                         | fetches the team's skill bundle and swaps it in atomically                                                                                                                                                                                                                        |
+| `seed-codex-auth.sh`                                            | seeds Codex credentials from a mounted secret, once per revision                                                                                                                                                                                                                  |
+| `reply-images*.mjs`, `native-question.mjs`, `process-death.mjs` | reply image streaming, native questions, agent process death reporting                                                                                                                                                                                                            |
 
 ### Per-conversation homes
 
