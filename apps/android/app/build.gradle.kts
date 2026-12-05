@@ -100,6 +100,7 @@ android {
         // Mexerica art over the upstream resources of the same name (mexerica/render-brand-art.py).
         getByName("debug").res.srcDir("../mexerica/res")
         getByName("release").res.srcDir("../mexerica/res")
+        getByName("main").assets.srcDir("../mexerica/assets")
         getByName("test").kotlin.srcDir("src/testSupport/java")
         getByName("androidTest").kotlin.srcDir("src/testSupport/java")
     }
