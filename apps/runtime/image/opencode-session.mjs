@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // OpenCode can retry a free-tier refusal inside an open prompt without another ACP update.
 // Its loopback status endpoint gives the session-specific retry reason without parsing logs.
 import { execFile } from 'node:child_process'
@@ -20,6 +21,25 @@ export function openCodeStatusRefusal(status, sessionId) {
   )
     return undefined
   return typeof entry.message === 'string' && entry.message.trim() ? entry.message : undefined
+}
+
+// Mexerica names each task itself and never reads the title OpenCode generates, which costs
+// one more model call carrying the whole first prompt, the session's instructions included.
+export function openCodeSessionConfig(env) {
+  let config = {}
+  try {
+    config = JSON.parse(env.OPENCODE_CONFIG_CONTENT || '{}')
+  } catch {
+    return {}
+  }
+  const agent = config.agent ?? {}
+
+  return {
+    OPENCODE_CONFIG_CONTENT: JSON.stringify({
+      ...config,
+      agent: { ...agent, title: { ...agent.title, disable: true } },
+    }),
+  }
 }
 
 /** Choose a loopback port and a fresh password for one OpenCode process. */
