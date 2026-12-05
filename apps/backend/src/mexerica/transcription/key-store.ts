@@ -55,7 +55,9 @@ const fromDoc = (doc: KeyDoc): StoredVoiceKey => ({
  * keeps working; confirming moves it in place by one atomic update of the person's document, which
  * fails if another candidate took its place or if an account deletion removed the document.
  */
-export function mongoTranscriptionKeyStore(now: () => Date = () => new Date()): StagedKeyStore {
+export function mongoTranscriptionKeyStore(
+  now: () => Date = () => new Date(),
+): StagedKeyStore & { sweep(): Promise<void> } {
   const ready = () => {
     indexes ??= Promise.all([
       keys().createIndex({ userId: 1, provider: 1 }, { unique: true }),
@@ -128,7 +130,11 @@ export function mongoTranscriptionKeyStore(now: () => Date = () => new Date()): 
     async confirm(userId, provider, revision) {
       await ready()
       const res = await keys().updateOne(
-        { ...owner(userId, provider), 'candidate.revision': revision },
+        {
+          ...owner(userId, provider),
+          'candidate.revision': revision,
+          'candidate.expiresAt': { $gt: now() },
+        },
         [
           {
             $set: Object.fromEntries(SAVED_FIELDS.map((field) => [field, `$candidate.${field}`])),
@@ -158,5 +164,23 @@ export function mongoTranscriptionKeyStore(now: () => Date = () => new Date()): 
 
       return reserveKeyCheck(bucket, limit, windowMs)
     },
+    async sweep() {
+      await ready()
+      await keys().updateMany(
+        { 'candidate.expiresAt': { $lte: now() } },
+        { $unset: { candidate: '' } },
+      )
+    },
   }
+}
+
+const SWEEP_EVERY_MS = 5 * 60 * 1000
+
+/** Candidates whose save never completed go even when nobody reads the key again. */
+export function startCandidateSweep(store: { sweep(): Promise<void> }): () => void {
+  const timer = setInterval(() => void store.sweep().catch(() => undefined), SWEEP_EVERY_MS)
+
+  timer.unref()
+
+  return () => clearInterval(timer)
 }

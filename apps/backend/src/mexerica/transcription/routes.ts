@@ -12,7 +12,7 @@ import { accountDeletionRequested, deleteAllVoiceKeys } from '@/mexerica/voice/k
 import { canSeal, voiceKeyView } from '@/mexerica/voice/keys'
 import { requireKeyOwner } from '@/mexerica/voice/routes'
 
-import { mongoTranscriptionKeyStore } from './key-store'
+import { mongoTranscriptionKeyStore, startCandidateSweep } from './key-store'
 import { checkTranscriptionKey, TRANSCRIPTION_KEY_PROVIDER, transcriptionKeyText } from './keys'
 import {
   DEFAULT_TRANSCRIPTION_SETTINGS,
@@ -78,8 +78,16 @@ const HOUR_MS = 60 * 60 * 1000
 /** How long a key being saved may wait for its confirmation before the database drops it. */
 const STAGED_KEY_TTL_MS = 10 * 60 * 1000
 
+const sweptStore = () => {
+  const store = mongoTranscriptionKeyStore()
+
+  startCandidateSweep(store)
+
+  return store
+}
+
 const defaultDeps = (): TranscriptionKeyDeps => ({
-  store: mongoTranscriptionKeyStore(),
+  store: sweptStore(),
   sealer: { seal: encryptLinearSecret, open: decryptLinearSecret },
   upstream: fetch,
   now: () => new Date(),

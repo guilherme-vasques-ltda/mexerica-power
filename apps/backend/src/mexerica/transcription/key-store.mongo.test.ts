@@ -1,6 +1,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
+import { rewrapByokSecrets } from '@/lib/byos/rewrap'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { accountDeletionRequested, deleteAllVoiceKeys } from '@/mexerica/voice/key-store'
 
@@ -173,5 +175,54 @@ describe.skipIf(!mongoEnabled)('transcription keys with MongoDB', () => {
     expect(docs[0]).not.toHaveProperty('candidate')
     expect(await store.confirm(person, 'mamute', 'rev-F')).toBe(false)
     await store.remove(person, 'mamute')
+  })
+
+  test('an expired candidate cannot be confirmed and the sweep drops it without any read', async () => {
+    let now = new Date('2026-12-05T17:00:00Z')
+    const store = mongoTranscriptionKeyStore(() => now)
+    const first = key('rev-G', '2026-12-05T17:00:00Z')
+
+    await store.put(first)
+    await store.stage(key('rev-H', '2026-12-05T17:01:00Z'), new Date('2026-12-05T17:11:00Z'))
+    now = new Date('2026-12-05T17:12:00Z')
+    expect(await store.confirm(person, 'mamute', 'rev-H')).toBe(false)
+    await store.sweep()
+    const docs = await keysOf()
+
+    expect(docs).toHaveLength(1)
+    expect(docs[0]?.revision).toBe('rev-G')
+    expect(docs[0]).not.toHaveProperty('candidate')
+    await store.remove(person, 'mamute')
+  })
+
+  test('a candidate staged before a key rotation is promoted under the new master key', async () => {
+    const OLD = 'bb'.repeat(32)
+    const NEW = 'aa'.repeat(32)
+    const saved = { ...process.env }
+
+    try {
+      process.env.LINEAR_TOKEN_ENCRYPTION_KEY = OLD
+      delete process.env.LINEAR_TOKEN_ENCRYPTION_KEY_PREVIOUS
+      const store = mongoTranscriptionKeyStore()
+
+      await store.stage(
+        { ...key('rev-R', '2026-12-05T18:00:00Z'), secret: encryptLinearSecret('rotated-key') },
+        later(),
+      )
+      process.env.LINEAR_TOKEN_ENCRYPTION_KEY = NEW
+      process.env.LINEAR_TOKEN_ENCRYPTION_KEY_PREVIOUS = OLD
+      await rewrapByokSecrets({ dryRun: false })
+      delete process.env.LINEAR_TOKEN_ENCRYPTION_KEY_PREVIOUS
+      expect(await store.confirm(person, 'mamute', 'rev-R')).toBe(true)
+      const stored = await store.get(person, 'mamute')
+
+      expect(decryptLinearSecret(stored!.secret)).toBe('rotated-key')
+      await store.remove(person, 'mamute')
+    } finally {
+      for (const name of ['LINEAR_TOKEN_ENCRYPTION_KEY', 'LINEAR_TOKEN_ENCRYPTION_KEY_PREVIOUS']) {
+        if (saved[name] === undefined) delete process.env[name]
+        else process.env[name] = saved[name]
+      }
+    }
   })
 })
