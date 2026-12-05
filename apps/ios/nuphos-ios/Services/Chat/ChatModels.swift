@@ -24,6 +24,7 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
     var turnOrigin: String?
     var stoppedByUser: Bool?
     var feedback: String?
+    var reactions: [MessageReaction]?
     /// Holds the place of a message that couldn't be decoded. It's never shown or sent, and never comes from the wire.
     var isUnreadable = false
 
@@ -315,7 +316,9 @@ enum ChatPart: Equatable, Sendable {
         /// `input.label` first — every Atlas tool carries one — then the
         /// usual fallbacks. `toolName` last: on the Claude Code runtime it is
         /// a display title that can be the command itself.
-        var displayLabel: String {
+        var displayLabel: String { MexericaToolLabels.text(rawDisplayLabel) }
+
+        private var rawDisplayLabel: String {
             if let t = title, !t.isEmpty { return t }
             for key in ["label", "title", "description", "name", "query", "url", "path", "filePath", "file_path", "pattern", "command"] {
                 if let v = input?[key]?.stringValue, !v.isEmpty { return v }
@@ -531,7 +534,7 @@ enum ChatPart: Equatable, Sendable {
 
 extension ChatMessage: Codable {
     private enum CodingKeys: String, CodingKey {
-        case id, role, parts, createdAt, metadata, turnOrigin, stoppedByUser, feedback
+        case id, role, parts, createdAt, metadata, turnOrigin, stoppedByUser, feedback, reactions
     }
 
     init(from decoder: Decoder) throws {
@@ -544,6 +547,7 @@ extension ChatMessage: Codable {
         turnOrigin = try c.decodeIfPresent(String.self, forKey: .turnOrigin)
         stoppedByUser = try c.decodeIfPresent(Bool.self, forKey: .stoppedByUser)
         feedback = try c.decodeIfPresent(String.self, forKey: .feedback)
+        reactions = MessageReactions.decode(try? c.decodeIfPresent(JSONValue.self, forKey: .reactions))
     }
 
     func encode(to encoder: Encoder) throws {

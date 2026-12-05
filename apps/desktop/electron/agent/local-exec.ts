@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { spawn } from 'node:child_process'
 
 import { localExecShell } from '../localExecShell.ts'
@@ -127,7 +128,7 @@ export function runLocalCommand(
   const deadline = setTimeout(
     () =>
       killWithNote(
-        `local_exec: command timed out after ${String(Math.round(timeoutMs / 1000))}s and was killed`,
+        `Command timed out after ${String(Math.round(timeoutMs / 1000))}s and was killed`,
       ),
     timeoutMs,
   )
@@ -136,7 +137,7 @@ export function runLocalCommand(
   // seconds, and a Stop landing in that window must prevent the spawn entirely,
   // not orphan it.
   let onAbort = () => {
-    exitNote = 'local_exec: command stopped by user'
+    exitNote = 'Command stopped by user'
     settle(124)
   }
   const abort = () => onAbort()
@@ -163,7 +164,7 @@ export function runLocalCommand(
     try {
       env = await localExecEnv()
     } catch (err) {
-      exitNote = `local_exec: could not resolve the shell environment (${normalizeToolError(err)})`
+      exitNote = `Command could not resolve the shell environment (${normalizeToolError(err)})`
       settle(1)
 
       return
@@ -178,7 +179,7 @@ export function runLocalCommand(
       // shell. Windows has no process groups; killTree uses `taskkill /T`.
       detached: process.platform !== 'win32',
     })
-    onAbort = () => killWithNote('local_exec: command stopped by user')
+    onAbort = () => killWithNote('Command stopped by user')
 
     child.stdout?.on('data', (chunk: Buffer) => {
       if (stdout.length < LOCAL_EXEC_OUTPUT_CAP) stdout += chunk.toString()

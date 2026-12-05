@@ -2,13 +2,12 @@ import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 
-import type { VoiceProvider } from './capabilities'
-import type { StoredVoiceKey, VoiceKeyStatus, VoiceKeyStore } from './keys'
+import type { KeyProvider, StoredVoiceKey, VoiceKeyStatus, VoiceKeyStore } from './keys'
 
 type KeyDoc = Omit<StoredVoiceKey, 'userId'> & { userId: ObjectId; createdAt: Date }
 type Counter = { _id: string; count: number; expiresAt: Date }
 
-let indexes: Promise<unknown> | undefined
+const indexes = new Map<string, Promise<unknown>>()
 
 const fromDoc = ({
   userId,
@@ -55,22 +54,39 @@ export async function accountDeletionPending(userId: string): Promise<boolean> {
   return request !== null
 }
 
-/** One sealed key per person and provider, in a collection of Mexerica's own. */
-export function mongoVoiceKeyStore(): VoiceKeyStore {
-  const keys = voiceKeyCollection
-  const counters = () => db().collection<Counter>('mexerica_voice_counters')
-  const ready = () => {
-    indexes ??= Promise.all([
-      keys().createIndex({ userId: 1, provider: 1 }, { unique: true }),
-      counters().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-    ]).catch((error: unknown) => {
-      indexes = undefined
-      throw error
-    })
+/**
+ * Whether the person ever asked to delete the account, finished or not: a key saved while the
+ * request ran must never outlive it.
+ */
+export async function accountDeletionRequested(userId: string): Promise<boolean> {
+  const request = await db()
+    .collection<{ _id: string }>('account_deletion_requests')
+    .findOne({ _id: userId }, { projection: { _id: 1 } })
 
-    return indexes
+  return request !== null
+}
+
+/** One sealed key per person and provider, in a collection of Mexerica's own. */
+export function mongoVoiceKeyStore(keys = voiceKeyCollection): VoiceKeyStore {
+  const counters = keyCheckCounters
+  const ready = () => {
+    const name = keys().collectionName
+    let built = indexes.get(name)
+
+    if (!built) {
+      built = Promise.all([
+        keys().createIndex({ userId: 1, provider: 1 }, { unique: true }),
+        counters().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+      ]).catch((error: unknown) => {
+        indexes.delete(name)
+        throw error
+      })
+      indexes.set(name, built)
+    }
+
+    return built
   }
-  const owner = (userId: string, provider: VoiceProvider) => ({
+  const owner = (userId: string, provider: KeyProvider) => ({
     userId: new ObjectId(userId),
     provider,
   })
@@ -125,23 +141,36 @@ export function mongoVoiceKeyStore(): VoiceKeyStore {
     },
     async reserve(bucket, limit, windowMs) {
       await ready()
-      const window = Math.floor(Date.now() / windowMs)
 
-      try {
-        const counted = await counters().findOneAndUpdate(
-          { _id: `${bucket}:${window}`, count: { $lt: limit } },
-          {
-            $inc: { count: 1 },
-            $setOnInsert: { expiresAt: new Date((window + 2) * windowMs) },
-          },
-          { upsert: true, returnDocument: 'after' },
-        )
-
-        return counted !== null
-      } catch (error) {
-        if ((error as { code?: unknown }).code === 11000) return false
-        throw error
-      }
+      return reserveKeyCheck(bucket, limit, windowMs)
     },
+  }
+}
+
+/** The counters behind every per-person check budget; each window expires on its own. */
+export const keyCheckCounters = () => db().collection<Counter>('mexerica_voice_counters')
+
+/** One more use of a per-person budget in the current window; false once it is spent. */
+export async function reserveKeyCheck(
+  bucket: string,
+  limit: number,
+  windowMs: number,
+): Promise<boolean> {
+  const window = Math.floor(Date.now() / windowMs)
+
+  try {
+    const counted = await keyCheckCounters().findOneAndUpdate(
+      { _id: `${bucket}:${window}`, count: { $lt: limit } },
+      {
+        $inc: { count: 1 },
+        $setOnInsert: { expiresAt: new Date((window + 2) * windowMs) },
+      },
+      { upsert: true, returnDocument: 'after' },
+    )
+
+    return counted !== null
+  } catch (error) {
+    if ((error as { code?: unknown }).code === 11000) return false
+    throw error
   }
 }

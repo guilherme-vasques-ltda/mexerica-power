@@ -8,6 +8,7 @@ import { uniqueUsername } from '@/lib/identity/auth'
 import { discoverOidc, verifyOidcIdToken } from '@/lib/identity/oidc'
 import { mapUser, users } from '@/lib/identity/shared'
 import { safeEqualStr } from '@/lib/oauth/tokens'
+import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 
 import type { Endpoints } from '@/lib/identity/oidc'
 import type { webcrypto } from 'node:crypto'
@@ -222,6 +223,8 @@ const ID_FIELDS = { google: 'googleID', apple: 'appleID', oidc: 'oidcID' } as co
 
 export async function signInSocial(provider: SocialProvider, claims: SocialClaims) {
   const field = ID_FIELDS[provider]
+
+  if (claims.email) assertEmailNotDisposable(claims.email)
   const query = { [field]: claims.sub, deletedAt: { $exists: false } }
   let user = await users().findOne(query)
 

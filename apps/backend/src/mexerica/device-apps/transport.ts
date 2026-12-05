@@ -1,0 +1,70 @@
+// How one call reaches a device and its single answer comes back (protocol v1, see the plan's
+// protocolo.md). The Mac answers through its tunnel and the iPhone through its own route, each
+// in the change that brings it; until then a call answers `unsupported`.
+import type { DeviceAppId } from './types'
+
+export type DeviceAppCall = {
+  id: string
+  session: string
+  turn: string
+  app: DeviceAppId
+  op: string
+  args: Record<string, unknown>
+}
+
+export type DeviceAppErrorCode =
+  | 'invalid'
+  | 'unsupported'
+  | 'not_authorized'
+  | 'not_found'
+  | 'conflict'
+  | 'read_only'
+  | 'busy'
+  | 'failed'
+  | 'device_offline'
+  | 'timeout'
+
+export type DeviceAppResult =
+  { ok: true; data: unknown } | { ok: false; error: { code: DeviceAppErrorCode; message: string } }
+
+export type DeviceAppsTransport = {
+  call: (
+    target: { userId: string; deviceId: string },
+    call: DeviceAppCall,
+  ) => Promise<DeviceAppResult>
+}
+
+export const unavailableTransport: DeviceAppsTransport = {
+  call: () =>
+    Promise.resolve({
+      ok: false,
+      error: { code: 'unsupported', message: 'This device does not answer device apps yet.' },
+    }),
+}
+
+const CODES: readonly DeviceAppErrorCode[] = [
+  'invalid',
+  'unsupported',
+  'not_authorized',
+  'not_found',
+  'conflict',
+  'read_only',
+  'busy',
+  'failed',
+]
+
+/** Reads a device's result frame for one call; anything else is a failure, never data. */
+export function parseDeviceAppResult(frame: unknown, id: string): DeviceAppResult {
+  const body = frame && typeof frame === 'object' ? (frame as Record<string, unknown>) : {}
+
+  if (body.t !== 'result' || body.v !== 1 || body.id !== id)
+    return { ok: false, error: { code: 'failed', message: 'The device answered something else.' } }
+  if (body.ok === true) return { ok: true, data: body.data ?? null }
+  const error =
+    body.error && typeof body.error === 'object' ? (body.error as Record<string, unknown>) : {}
+  const code = CODES.find((known) => known === error.code) ?? 'failed'
+  const message =
+    typeof error.message === 'string' ? error.message.slice(0, 300) : 'The device refused.'
+
+  return { ok: false, error: { code, message } }
+}

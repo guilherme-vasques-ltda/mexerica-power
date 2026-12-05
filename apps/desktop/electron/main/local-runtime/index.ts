@@ -18,6 +18,7 @@ import { readDeviceIdentity, thisMachineDeviceIds } from '../device-identity.ts'
 import { readDeviceMetrics } from '../device-metrics.ts'
 import { isDev } from '../env.ts'
 import { createMexericaAi, withMexericaAi } from '../mexerica/ai-gateway.ts'
+import { deviceAppsStreams } from '../mexerica/device-apps/index.ts'
 import { getUpdaterState, installUpdate, readyUpdate, watchUpdater } from '../updater.ts'
 
 import { probeAgentCli } from './agent-cli.ts'
@@ -146,6 +147,7 @@ const controller: LocalRuntimeController = new LocalRuntimeController({
       ...localFileConnectors(() => controller.state(), bundleRoot(), runtime),
       ...localToolStreams(bundleRoot(), askAccessibility),
       ...browserStreams,
+      ...deviceAppsStreams(bundleRoot()),
       connectTerminal: createDockTerminalStream,
       connectRuntime: (purpose, provider, instanceId) => {
         const running = runtime(provider, instanceId)

@@ -7,6 +7,7 @@ import { config } from '@/config'
 import { AppError } from '@/lib/errors'
 
 import { composioConnections } from './composio-connections'
+import { currentMembership } from './composio-departure-marks'
 import {
   configuredPersonalKeyId,
   redactPersonalKeyError,
@@ -201,10 +202,17 @@ export async function bindComposioProject(
   }
   const connection = await composioConnections().findOne(filter)
 
+  const current = async (row: ComposioConnection) =>
+    (await currentMembership(args.teamId, args.userId))(row)
+
+  // Before the first request to the provider, and again right before the query: a
+  // departure during the account check still stops it.
   if (
     !connection ||
     !hasCurrentProjectConfig(connection) ||
-    !(await verifyProjectAccount(request, connection, args.project))
+    !(await current(connection)) ||
+    !(await verifyProjectAccount(request, connection, args.project)) ||
+    !(await current(connection))
   ) {
     throw projectActionDenied()
   }

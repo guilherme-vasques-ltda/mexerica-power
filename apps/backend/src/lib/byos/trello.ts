@@ -211,7 +211,7 @@ export async function executeTrelloTool(
       'trello_tool_failed',
       // The upstream error text can echo request URLs, so only Composio's log id goes out:
       // it finds the exact failure in the Composio dashboard's logs.
-      `Trello denied or could not complete this operation (Composio log ${typeof result.log_id === 'string' ? result.log_id : 'unavailable'}). Do not automatically retry a write.`,
+      `Trello denied or could not complete this operation (Mexerica Plugins log ${typeof result.log_id === 'string' ? result.log_id : 'unavailable'}). Do not automatically retry a write.`,
     )
 
   return { successful: true, data: result.data }

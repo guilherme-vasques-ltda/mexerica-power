@@ -1,0 +1,15 @@
+// How prepare.mjs builds the device-apps helper (device-apps-helper.swift) for one Mac target.
+// macOS 14 is the first with EventKit's full-access API; Desktop answers `unsupported` below it.
+import { join } from 'node:path'
+
+export const DEVICE_APPS_HELPER = 'device-apps-helper'
+
+export const deviceAppsHelperArgs = (desktopDir, arch, out) => [
+  'swiftc',
+  '-O',
+  '-target',
+  `${arch}-apple-macosx14.0`,
+  join(desktopDir, 'local-runtime', 'mexerica', 'device-apps-helper.swift'),
+  '-o',
+  join(out, DEVICE_APPS_HELPER),
+]

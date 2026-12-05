@@ -22,6 +22,7 @@ import {
 } from '@/lib/native-auth'
 import { generateOpaqueToken, hashToken, safeEqualStr } from '@/lib/oauth/tokens'
 import { browserCopy, browserLanguage } from '@/mexerica/browser-brand'
+import { DISPOSABLE_EMAIL_CODE } from '@/mexerica/disposable-email'
 import { deviceApproval, escapeHtml, providerName, safeNext } from '@/routes/device-approval'
 
 import type { SocialProvider } from '@/lib/identity/social'
@@ -174,16 +175,19 @@ socialAuth.on(['GET', 'POST'], '/:provider/callback', async (c) => {
     return c.html(
       `<!doctype html><html lang="${browserLanguage}"><meta charset="utf-8"><title>${browserCopy.social.success}</title><h1>${browserCopy.social.success}</h1><p>${browserCopy.social.return}</p></html>`,
     )
-  } catch {
+  } catch (error) {
+    const disposable = error instanceof AppError && error.code === DISPOSABLE_EMAIL_CODE
+
     if (attempt.handle) await abandonNativeSession(attempt.handle)
     if (delivery) {
       const target = new URL(delivery.redirectUri)
 
-      target.searchParams.set('error', 'sign_in_failed')
+      target.searchParams.set('error', disposable ? DISPOSABLE_EMAIL_CODE : 'sign_in_failed')
       if (delivery.clientState) target.searchParams.set('state', delivery.clientState)
 
       return c.redirect(target.toString())
     }
+    if (disposable) throw error
     throw new AppError(
       401,
       'sign_in_failed',

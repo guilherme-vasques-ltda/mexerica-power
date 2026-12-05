@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { replyLimitsBody } from './reply-limits'
+
 /**
  * What a bot does with its WhatsApp number. The defaults are the cautious ones the owner asked
  * for: it wakes only when asked in the chat, only reads, and asks before sending. Marked
@@ -58,6 +60,7 @@ export const settingsBody = z
     power: z.enum(POWERS).optional(),
     sendMode: z.enum(SEND_MODES).optional(),
     retentionDays: z.union([z.literal(7), z.literal(30), z.literal(90)]).optional(),
+    replyLimits: replyLimitsBody.optional(),
   })
   .strict()
 

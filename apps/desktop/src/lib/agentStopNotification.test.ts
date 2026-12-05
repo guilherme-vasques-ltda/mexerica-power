@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -94,7 +95,7 @@ test('a turn parked on an approval gate leads with what it is waiting for', () =
         assistant(text('I need to restart the deployment.'), tool('bash', 'approval-requested')),
       ],
     }).body,
-    'Waiting for your approval: bash\nI need to restart the deployment.',
+    'Waiting for your approval: Running a command\nI need to restart the deployment.',
   )
 })
 
@@ -104,7 +105,7 @@ test('an approval gate with no preamble still says why it stopped', () => {
       outcome: { kind: 'finished' },
       messages: [assistant(tool('local_exec', 'approval-requested'))],
     }).body,
-    'Waiting for your approval: local_exec',
+    'Waiting for your approval: Running a command',
   )
 })
 
@@ -178,4 +179,14 @@ test('stripMarkdown keeps underscores inside a word', () => {
 
 test('stripMarkdown collapses fenced code to a marker', () => {
   assert.equal(stripMarkdown('Run:\n```sh\nkubectl get pods\n```\ndone'), 'Run: [code] done')
+})
+
+test('a failure never shows the internal name of a tool', () => {
+  assert.equal(
+    buildAgentStopNotification({
+      outcome: { kind: 'failed', cause: 'Unknown tool: mcp__linear__create_issue' },
+      messages: [],
+    }).body,
+    'Unknown tool: Connected app',
+  )
 })

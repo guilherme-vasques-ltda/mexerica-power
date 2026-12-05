@@ -7,6 +7,7 @@ import { Collection, ObjectId } from 'mongodb'
 import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler } from '@/lib/errors'
+import { teams } from '@/lib/identity/shared'
 
 import { createCatalogActions, catalogConnectionKey } from './composio-actions'
 import { createComposioCatalog } from './composio-catalog'
@@ -271,6 +272,21 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     beforeAll(async () => {
       await connectDb()
       config.agent.publicBackendUrl = 'https://api.example.test'
+      // Catalog connections are used only by a current member of a team this server knows.
+      await teams().insertOne({
+        _id: new ObjectId(team),
+        name: 'Team',
+        avatarUrl: '',
+        ownerID: new ObjectId(owner),
+        contactEmails: [],
+        members: [owner, other].map((userId) => ({
+          userId: new ObjectId(userId),
+          role: 'MEMBER' as const,
+          joinedAt: new Date(0),
+        })),
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      } as never)
     })
     beforeEach(async () => {
       await composioConnections().deleteMany({ teamId: team })
@@ -282,6 +298,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
     })
     afterAll(async () => {
       Object.assign(config.agent, { publicBackendUrl: originalUrl })
+      await teams().deleteOne({ _id: new ObjectId(team) })
       await composioConnections().deleteMany({ teamId: team })
       await pendingConnections().deleteMany({ teamId: team })
       await genericKeyConfigs().deleteMany({})

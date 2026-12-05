@@ -90,7 +90,7 @@ describe('Trello Composio authorization', () => {
       expect(calls).toHaveLength(1)
     }
   })
-  test('names the Composio log of a failed tool call without its error text', async () => {
+  test('names the Mexerica Plugins log of a failed tool call without its error text', async () => {
     globalThis.fetch = (async (_url: Parameters<typeof fetch>[0], init?: RequestInit) => {
       calls.push({ url: '', init })
 
@@ -111,7 +111,7 @@ describe('Trello Composio authorization', () => {
       },
     ).catch((e: unknown) => e)
 
-    expect(String(error)).toContain('Composio log log_fixture')
+    expect(String(error)).toContain('Mexerica Plugins log log_fixture')
     expect(String(error)).not.toContain('fixture-secret-token')
   })
   test('refuses arbitrary and deprecated tools before network access', async () => {

@@ -100,7 +100,7 @@ export function composioRevoker(
       request,
       pending,
       composioUserIdFor(pending.teamId, pending.userId),
-    ).catch(() => undefined)
+    ).catch(() => {})
 
     if (!id) {
       await later(pending)
@@ -191,11 +191,18 @@ export function composioRevoker(
   }
 
   async function removeAll(userId: string) {
-    const filter = { userId }
-
     // The user is marked first, so no request still in flight takes a slot or adopts
     // one; then attempts are stopped, and a late account is revoked by its start.
     await markMemberRemoved(userId)
+    await removeWhere({ userId })
+  }
+
+  /** Every connection made in a team, when the deleted team's data is erased. */
+  async function removeTeam(teamId: string) {
+    await removeWhere({ teamId })
+  }
+
+  async function removeWhere(filter: { userId: string } | { teamId: string }) {
     for (const row of await pendingConnections()
       .find(filter, { projection: { _id: 1 } })
       .toArray()) {
@@ -215,5 +222,5 @@ export function composioRevoker(
     await revokePending(filter)
   }
 
-  return { revokePending, retire, recordAccount, removeAll }
+  return { revokePending, retire, recordAccount, removeAll, removeTeam }
 }

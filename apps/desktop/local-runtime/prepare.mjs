@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Stages what the Local runtime ships inside the app, per target:
 //   build/local-runtime/<platform>-<arch>/{openab[.exe], adapters/<agent>/, manifest.json}
 //
@@ -28,6 +29,7 @@ import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
 
 import { patchDesktopAdapter, patchDesktopBridge, patchDesktopShim } from './adapter-patches.mjs'
+import { deviceAppsHelperArgs } from './mexerica/device-apps-helper.mjs'
 import { findBrokenLinks, findMissingShared } from './bundle-check.mjs'
 import {
   ATTACHMENT_JOB,
@@ -397,6 +399,7 @@ export async function prepare({ targets, openab, skipOpenab, require }) {
         ],
         desktopDir,
       )
+      run('xcrun', deviceAppsHelperArgs(desktopDir, arch, out), desktopDir)
       stageCuaDriver(out, target)
     }
     if (target.startsWith('win32')) stageCuaDriver(out, target)

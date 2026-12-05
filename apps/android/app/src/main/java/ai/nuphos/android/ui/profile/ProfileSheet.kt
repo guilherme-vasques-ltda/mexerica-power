@@ -124,6 +124,7 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
                             contentDescription = avatarsLabel
                         })
                 }
+                ai.nuphos.android.mexerica.reactions.BotReactionsSetting()
             },
             workspaceSettings = if (onWorkspace != null || workspacePicker != null) ({
                 ProfileAction(stringResource(R.string.profile_workspace), subtitle = workspaceName, disclosure = true,

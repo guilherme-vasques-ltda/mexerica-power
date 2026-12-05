@@ -74,6 +74,41 @@ export type ContactDoc = {
   createdAt: Date
 }
 
+/**
+ * A wake the message asked for when it was stored: the number's attempt and wake mode then.
+ * A look reserves it (`takenBy`, until `takenUntil`) and marks it `done` once decided; a look
+ * that fails leaves it to the next once the reservation ends.
+ */
+export type WakeIntent = {
+  generation: number
+  mode: 'each-message' | 'interval'
+  takenBy?: string
+  takenUntil?: Date
+  done?: true
+  /** The look that settled it, and whether it was in that look's batch. */
+  batch?: string
+  wakes?: boolean
+}
+
+/** What the intake knows as a message arrives; `replyTo` is the number's list at that moment. */
+export type WakeRequest = Pick<WakeIntent, 'generation' | 'mode'> & { replyTo: string[] }
+
+/** The wake a stored message asks for: only from others, of a contact the bot may answer now. */
+export function wakeFields(request: WakeRequest | undefined, contact: ContactDoc, fromMe: boolean) {
+  const asks =
+    request && !fromMe && contact.marked && request.replyTo.includes(contact._id.toHexString())
+
+  return asks ? { wake: { generation: request.generation, mode: request.mode } } : {}
+}
+
+/** `stillLive` is asked after the write; `generation` is the number's, for a new inbox. */
+export type ReceiveOptions = {
+  stillLive?: () => Promise<boolean>
+  generation?: number
+  /** Whether this message may wake the bot, decided as it arrives. */
+  wake?: WakeRequest
+}
+
 export type MessageDoc = {
   _id: ObjectId
   inboxId: ObjectId
@@ -85,6 +120,7 @@ export type MessageDoc = {
   sealed: SealedValue | null
   at: Date
   receivedAt: Date
+  wake?: WakeIntent
 }
 
 /** Longest text kept from one message; WhatsApp allows more, the bot never needs it. */
@@ -111,6 +147,14 @@ export function readyInbox(): Promise<unknown> {
     inboxMessages().createIndex({ contactId: 1, fromMe: 1, waId: 1 }, { unique: true }),
     inboxMessages().createIndex({ contactId: 1, at: -1, _id: -1 }),
     inboxMessages().createIndex({ inboxId: 1, receivedAt: 1 }),
+    inboxMessages().createIndex(
+      { inboxId: 1, receivedAt: 1, _id: 1 },
+      { partialFilterExpression: { wake: { $exists: true } }, name: 'wake_pending' },
+    ),
+    inboxMessages().createIndex(
+      { 'wake.batch': 1 },
+      { partialFilterExpression: { 'wake.batch': { $exists: true } }, name: 'wake_batch' },
+    ),
     inboxMessages().createIndex(
       { receivedAt: 1 },
       { expireAfterSeconds: MAX_RETENTION_DAYS * 86_400 },

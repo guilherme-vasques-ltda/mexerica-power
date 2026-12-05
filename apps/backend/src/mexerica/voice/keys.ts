@@ -7,9 +7,13 @@ import type { EncryptedSecret } from '@/lib/byos/secrets'
 
 export type VoiceKeyStatus = 'ok' | 'invalid'
 
+/** Every provider whose personal key this vault keeps: the voice ones and transcription's. */
+export const KEY_PROVIDERS = [...VOICE_PROVIDERS, 'mamute'] as const
+export type KeyProvider = (typeof KEY_PROVIDERS)[number]
+
 /** What the apps ever see of a key: never the key, only its last four characters. */
 export type VoiceKeyView = {
-  provider: VoiceProvider
+  provider: KeyProvider
   last4: string
   status: VoiceKeyStatus
   checkedAt: string
@@ -17,7 +21,7 @@ export type VoiceKeyView = {
 
 export type StoredVoiceKey = {
   userId: string
-  provider: VoiceProvider
+  provider: KeyProvider
   secret: EncryptedSecret
   /** Made anew on each save and kept when the key rotation re-seals the secret. */
   revision: string
@@ -29,20 +33,30 @@ export type StoredVoiceKey = {
 
 export type VoiceKeyStore = {
   list(userId: string): Promise<StoredVoiceKey[]>
-  get(userId: string, provider: VoiceProvider): Promise<StoredVoiceKey | null>
+  get(userId: string, provider: KeyProvider): Promise<StoredVoiceKey | null>
   put(entry: StoredVoiceKey): Promise<void>
   /** Records a check of the key that was read; false when it was replaced or removed meanwhile. */
   /** Records a check of the saved key `revision`; false when another key was saved since. */
   mark(
     userId: string,
-    provider: VoiceProvider,
+    provider: KeyProvider,
     revision: string,
     status: VoiceKeyStatus,
     at: Date,
   ): Promise<boolean>
-  remove(userId: string, provider: VoiceProvider): Promise<boolean>
+  remove(userId: string, provider: KeyProvider): Promise<boolean>
   /** One more use of a per-person budget in the current window; false once it is spent. */
   reserve(bucket: string, limit: number, windowMs: number): Promise<boolean>
+}
+
+/**
+ * A vault where a new key waits, unreadable, until it is confirmed: the key it replaces stays the
+ * saved one meanwhile, and a candidate never confirmed is dropped by the database on its own.
+ */
+export type StagedKeyStore = VoiceKeyStore & {
+  stage(entry: StoredVoiceKey, expiresAt: Date): Promise<void>
+  /** Makes the candidate \`revision\` the saved key; false when it was removed meanwhile. */
+  confirm(userId: string, provider: KeyProvider, revision: string): Promise<boolean>
 }
 
 export type VoiceKeySealer = {

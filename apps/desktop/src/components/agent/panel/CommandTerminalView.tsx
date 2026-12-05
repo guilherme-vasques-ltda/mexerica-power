@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import clsx from 'clsx'
 import { Check, Terminal, X } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 import { t } from '../../../i18n'
+import { toolOwnText } from '../../../mexerica/tool-labels.ts'
 
 import { LoadingText } from './partChrome'
 import { extractCommandOutput, getCommandFromInput, trimDisplayBlock } from './toolPartUtils'
@@ -16,9 +18,12 @@ export function CommandTerminalView({ part }: { part: ToolPart }) {
   const output = extractCommandOutput(done ? part.output : (part.liveOutput ?? part.output))
   const stdout = trimDisplayBlock(output.stdout)
   const stderr = trimDisplayBlock(output.stderr)
-  const errorText = part.errorText ? trimDisplayBlock(part.errorText) : ''
+  const errorText = part.errorText
+    ? trimDisplayBlock(toolOwnText(part.toolName, part.errorText))
+    : ''
   const { exitCode } = output
-  const labelTool = part.toolName === 'local_exec' ? 'local' : 'bash'
+  const labelTool =
+    part.toolName === 'local_exec' ? t('This computer|terminal') : t('Terminal|terminal')
   const failed = errored || (exitCode !== null && exitCode !== 0)
   const scrollRef = useRef<HTMLDivElement>(null)
 

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Client-side tools (local_exec, port forwards, attachment upload) execute in
 // the Electron main process while the renderer parks the turn on the IPC call.
 // That phase runs with `streamId: null`, so it sits outside every stream
@@ -5,6 +6,8 @@
 // tool card — no error, no resume, no recovery short of the user hitting Stop.
 // This deadline is the backstop for that, not for the tool's own work (the
 // main process bounds local_exec itself).
+
+import { mexericaToolNoun } from '../mexerica/tool-labels.ts'
 
 // local_exec is not listed: it no longer executes through this client-tool
 // path (the backend dispatches it to a device directly), so it falls through
@@ -19,7 +22,7 @@ export function clientToolDeadlineMs(toolName: string): number {
 }
 
 export function clientToolDeadlineMessage(toolName: string, deadlineMs: number): string {
-  return `${toolName} did not respond after ${String(Math.round(deadlineMs / 1000))}s on this computer.`
+  return `${mexericaToolNoun(toolName)} did not respond after ${String(Math.round(deadlineMs / 1000))}s on this computer.`
 }
 
 /**
