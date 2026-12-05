@@ -1,9 +1,11 @@
 import { z } from 'zod'
 
+import { config } from '@/config'
 import { composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
 
 import { pluginsBrandText } from './brand'
+import { isRestrictedCatalogToolkit } from './composio-project-tools'
 import { PAUSED_CONNECTOR_PROVIDERS } from './connector-availability'
 import { isMcpOnlyCatalogToolkit } from './connector-query-tools'
 
@@ -20,6 +22,7 @@ const ttlMs = 60_000
 const maxCachedPages = 100
 const maxInFlight = 8
 const pageSize = 25
+const maxFillPages = 4
 const lookupSize = 1000
 
 export const toolkitSlug = z
@@ -36,6 +39,12 @@ const cursorSchema = z
 export const catalogQuery = z.object({
   q: z.string().trim().max(120).optional(),
   cursor: cursorSchema.optional(),
+  /** The team the screen is open on: only the "already requested" mark reads it. */
+  team: z
+    .string()
+    .regex(/^[0-9a-f]{24}$/u)
+    .optional()
+    .catch(undefined),
 })
 type Query = z.infer<typeof catalogQuery>
 
@@ -71,7 +80,7 @@ const unavailable = () =>
 const serviceNotFound = () =>
   new AppError(404, 'composio_catalog_service_not_found', 'Catalog service not found')
 
-function service(row: z.infer<typeof toolkitSchema>) {
+function service(row: z.infer<typeof toolkitSchema>, genericKeys: boolean) {
   const schemes = (row.auth_schemes ?? []).map((scheme) => scheme.toUpperCase())
   const managed = (row.composio_managed_auth_schemes ?? []).map((scheme) => scheme.toUpperCase())
 
@@ -90,7 +99,13 @@ function service(row: z.infer<typeof toolkitSchema>) {
   let authState: AuthState = 'needs_setup'
 
   if (managed.length > 0) authState = 'composio_managed'
-  else if (schemes.some((scheme) => personalKeySchemes.has(scheme))) authState = 'personal_key'
+  else if (schemes.some((scheme) => personalKeySchemes.has(scheme))) {
+    // The key flow always asks for an API_KEY scheme: a service that only offers a bearer token cannot finish it.
+    authState =
+      genericKeys && !isRestrictedCatalogToolkit(row.slug) && !schemes.includes('API_KEY')
+        ? 'needs_setup'
+        : 'personal_key'
+  }
 
   const logo = URL.parse(row.meta.logo)
 
@@ -105,7 +120,13 @@ function service(row: z.infer<typeof toolkitSchema>) {
   ]
 }
 
-export function createComposioCatalog(request = composioRequest<unknown>) {
+export function createComposioCatalog(
+  request = composioRequest<unknown>,
+  options: { genericKeys?: () => boolean } = {},
+) {
+  const genericKeys =
+    options.genericKeys ?? (() => config.byos.mexericaComposioGenericKeys === true)
+
   type Services = { items: ReturnType<typeof service>; nextCursor: string | null }
   type Actions = {
     items: {
@@ -166,7 +187,7 @@ export function createComposioCatalog(request = composioRequest<unknown>) {
     }
   }
 
-  function listServices({ q, cursor }: Query, limit = pageSize) {
+  function listServicesPage({ q, cursor }: Query, limit = pageSize) {
     const params = new URLSearchParams({ type: 'native', limit: String(limit) })
 
     if (q) params.set('search', q)
@@ -178,15 +199,38 @@ export function createComposioCatalog(request = composioRequest<unknown>) {
       `/toolkits?${params.toString()}`,
       pageSchema(toolkitSchema, limit),
       (rows, nextCursor) => ({
-        items: rows.flatMap((row) => (limit === lookupSize && row.slug !== q ? [] : service(row))),
+        items: rows.flatMap((row) =>
+          limit === lookupSize && row.slug !== q ? [] : service(row, genericKeys()),
+        ),
         nextCursor,
       }),
     )
   }
 
+  /** Hidden services leave a short page: keep reading until it is full or the catalog ends. */
+  async function listServices(query: Query) {
+    let page = await listServicesPage(query)
+    const items = [...page.items]
+
+    let nextCursor = page.nextCursor
+
+    for (let read = 1; items.length < pageSize && nextCursor && read < maxFillPages; read++) {
+      try {
+        page = await listServicesPage({ q: query.q, cursor: nextCursor })
+      } catch (error) {
+        if (error instanceof AppError) break
+        throw error
+      }
+      items.push(...page.items)
+      nextCursor = page.nextCursor
+    }
+
+    return { items, nextCursor }
+  }
+
   async function findService(slug: string) {
     if (excluded.has(slug) || isMcpOnlyCatalogToolkit(slug)) throw serviceNotFound()
-    const page = await listServices({ q: slug }, lookupSize)
+    const page = await listServicesPage({ q: slug }, lookupSize)
     const found = page.items.find((row) => row.slug === slug)
 
     if (!found) {
@@ -198,7 +242,7 @@ export function createComposioCatalog(request = composioRequest<unknown>) {
   }
 
   return {
-    listServices: (query: Query) => listServices(query),
+    listServices,
     findService,
     async listActions(slug: string, { q, cursor }: Query) {
       await findService(slug)

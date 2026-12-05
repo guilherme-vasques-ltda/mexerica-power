@@ -1,0 +1,76 @@
+import { randomBytes } from 'node:crypto'
+
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+
+import { closeDb, connectDb } from '@/lib/db'
+
+import { mongoNumberStore, whatsappNumberCollection } from './numbers'
+
+const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
+const bot = `test_${randomBytes(6).toString('hex')}`
+
+describe.skipIf(!mongoEnabled)('WhatsApp numbers with MongoDB', () => {
+  beforeAll(async () => {
+    await connectDb()
+  })
+
+  afterAll(async () => {
+    await whatsappNumberCollection().deleteMany({ _id: { $in: [bot, `${bot}_b`] } })
+    await closeDb()
+  })
+
+  test('created once, updated in place, listed while live, removed by generation and restored after it', async () => {
+    const numbers = mongoNumberStore()
+    const first = await numbers.ensure({ botId: bot, teamId: 'team', ownerId: 'owner' })
+
+    expect(first).toMatchObject({
+      botId: bot,
+      state: 'off',
+      settings: {},
+      risk: null,
+      generation: 0,
+    })
+    await numbers.update(bot, { settings: { wake: 'interval' } })
+    expect((await numbers.ensure({ botId: bot, teamId: 'x', ownerId: 'y' })).settings).toEqual({
+      wake: 'interval',
+    })
+    await numbers.update(bot, { state: 'connected', maskedNumber: '+55 •• ••••-••50' })
+    await numbers.ensure({ botId: `${bot}_b`, teamId: 'team', ownerId: 'owner' })
+    const live = (await numbers.live()).map((number) => number.botId)
+
+    expect(live).toContain(bot)
+    expect(live).not.toContain(`${bot}_b`)
+    expect(
+      await numbers.updateIf(bot, { states: ['off'], generation: 0 }, { state: 'pairing' }),
+    ).toBeNull()
+    expect(
+      (await numbers.updateIf(bot, { states: ['connected'], generation: 0 }, { state: 'off' }))
+        ?.state,
+    ).toBe('off')
+    await numbers.remove(bot, 0)
+    expect(await numbers.get(bot)).toBeNull()
+    expect((await numbers.live()).map((number) => number.botId)).not.toContain(bot)
+    expect(await numbers.ensure({ botId: bot, teamId: 'team', ownerId: 'owner' })).toMatchObject({
+      state: 'off',
+      settings: {},
+      risk: null,
+      generation: 1,
+    })
+    await numbers.updateIf(
+      bot,
+      { states: ['off'], generation: 1 },
+      { state: 'pairing', generation: 2 },
+    )
+    await numbers.remove(bot, 0)
+    expect(await numbers.get(bot)).toMatchObject({ state: 'pairing', generation: 2 })
+    await numbers.update(bot, { pendingStop: 1 })
+    await numbers.clearPendingStop(bot, 0)
+    expect((await numbers.get(bot))?.pendingStop).toBe(1)
+    await numbers.clearPendingStop(bot, 1)
+    expect((await numbers.get(bot))?.pendingStop).toBeNull()
+    const all: string[] = []
+
+    for await (const number of numbers.all()) all.push(number.botId)
+    expect(all).toContain(bot)
+  })
+})
