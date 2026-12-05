@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_service_with">%2$s로 %1$s</string>
+    <string name="mexerica_chat_connect_sign_in">%1$s에 로그인</string>
+    <string name="mexerica_chat_connect_enter_key">%1$s 키 입력</string>
+    <string name="mexerica_chat_connect_use">%1$s 사용</string>
+    <string name="mexerica_chat_connect_waiting">로그인을 마치세요. 끝나면 이 카드가 이어집니다.</string>
+    <string name="mexerica_chat_connect_other_account">다른 계정이 연결되었습니다</string>
+    <string name="mexerica_chat_connect_add_as_new">새로 추가</string>
+    <string name="mexerica_chat_connect_cancel">취소</string>
+    <string name="mexerica_chat_connect_name">연결 이름</string>
+    <string name="mexerica_chat_connect_which_bots">어떤 Bot이 사용하나요?</string>
+    <string name="mexerica_chat_connect_no_bots">허용할 Bot이 없습니다.</string>
+    <string name="mexerica_chat_connect_this_chat">%1$s (이 채팅)</string>
+    <string name="mexerica_chat_connect_what_they_may_do">허용할 작업</string>
+    <string name="mexerica_chat_connect_effect_read">읽기</string>
+    <string name="mexerica_chat_connect_effect_create">만들기</string>
+    <string name="mexerica_chat_connect_effect_edit">수정</string>
+    <string name="mexerica_chat_connect_effect_delete">삭제</string>
+    <string name="mexerica_chat_connect_back">뒤로</string>
+    <string name="mexerica_chat_connect_finish">완료</string>
+    <plurals name="mexerica_chat_connect_done_this">
+        <item quantity="other">연결되었습니다. 이 Bot을 포함해 %1$d개 Bot에서 사용할 수 있습니다.</item>
+    </plurals>
+    <string name="mexerica_chat_connect_done_not_this">연결되었습니다. 이 Bot은 사용하도록 허용되지 않았습니다.</string>
+    <string name="mexerica_chat_connect_finish_failed">연결을 완료할 수 없습니다</string>
+    <string name="mexerica_chat_connect_refused">이 Bot은 선택한 항목을 사용할 수 없습니다.</string>
+    <plurals name="mexerica_chat_connect_partial">
+        <item quantity="other">실패하기 전에 %1$d개 Bot에 허용되었습니다. Bot 세부 정보에서 확인하세요.</item>
+    </plurals>
+    <string name="mexerica_chat_connect_connect_failed">서비스를 연결할 수 없습니다</string>
+    <string name="mexerica_chat_connect_error_limit">카탈로그 연결 한도에 도달했습니다.</string>
+    <string name="mexerica_chat_connect_error_pending_limit">진행 중인 연결이 너무 많습니다. 완료하거나 몇 분 기다리세요.</string>
+    <string name="mexerica_chat_connect_error_needs_setup">이 서비스는 연결하기 전에 서버에서 설정해야 합니다.</string>
+    <string name="mexerica_chat_connect_error_not_configured">이 서버에는 카탈로그 서비스 연결이 설정되어 있지 않습니다.</string>
+    <string name="mexerica_chat_connect_error_failed">연결을 완료할 수 없습니다. 다시 시도하세요.</string>
+</resources>

@@ -7,3 +7,7 @@ O que a pessoa vê com a marca Mexerica, sem reescrever os arquivos que vêm da 
 - Textos: cada build grava em `app/build/generated/res/mexericaBrandStrings*` os textos de `app/src/main/res/values*/strings*.xml` que dizem "Nuphos", já com "Mexerica" (mesma regra do `brandText` do Desktop). Texto novo que chegar da origem já sai com a marca.
 
 A arte segue `brand/LICENCA-DA-ARTE.md`.
+
+## Cartão Mexerica Plugins no chat
+
+`app/src/main/java/ai/nuphos/android/mexerica/ChatConnect*.kt` desenha o cartão que conecta um serviço pelo chat (MEP-159), com o mesmo comportamento do Desktop (`apps/desktop/src/mexerica/chat-connect`). Só aparece quando o servidor anuncia `chatConnect >= 2` em `/composio-catalog/capabilities`; senão a pergunta comum continua. O login abre numa Custom Tab e volta por `mexerica://composio-connection`, que só conclui o cartão cujo `state` o iniciou. Pontos de ligação no código da origem: uma linha em `BotQuestionCard.kt` e o host `composio-connection` no `AndroidManifest.xml`.

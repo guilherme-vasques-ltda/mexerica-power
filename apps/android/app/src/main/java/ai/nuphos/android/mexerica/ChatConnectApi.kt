@@ -1,0 +1,119 @@
+package ai.nuphos.android.mexerica
+
+import ai.nuphos.android.data.AgentChatApi
+import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.data.NuphosApi
+import kotlinx.coroutines.CancellationException
+
+/**
+ * The server calls the Mexerica Plugins card makes, the same routes Desktop's main process calls
+ * (`composio-connections.ts`, `connection-policies.ts`, `connection-names.ts`). A refusal is thrown as
+ * [AgentChatApi.Conflict.Other] with the server's code; the sign-in's one-time code goes only to the server.
+ */
+class ChatConnectApi(
+    private val http: suspend (method: String, path: String, query: List<Pair<String, String>>, body: JsonValue?) -> String,
+) {
+    constructor(token: String) : this({ method, path, query, body -> AgentChatApi.send(method, path, token, query, body) })
+
+    private suspend fun json(method: String, path: String, query: List<Pair<String, String>> = emptyList(), body: JsonValue? = null) =
+        http(method, path, query, body).let { if (it.isBlank()) JsonValue.Null else JsonValue.parse(it) }
+
+    private fun code(error: Throwable) = (error as? AgentChatApi.Conflict.Other)?.code
+
+    private fun teamPath(teamId: String) = "teams/${segment(teamId)}/composio-connections"
+    private fun botPath(teamId: String, botId: String) = "connection-policies/${segment(teamId)}/bots/${segment(botId)}/connections"
+
+    /** Any failure, or an older server, is "nothing announced": the plain question stays. */
+    suspend fun capabilities(): CatalogCapabilities = try {
+        ChatConnectContract.parseCapabilities(json("GET", "composio-catalog/capabilities"))
+    } catch (e: CancellationException) { throw e } catch (_: Exception) { CatalogCapabilities() }
+
+    suspend fun service(slug: String): CatalogService? =
+        ChatConnectContract.parseServices(json("GET", "composio-catalog/services", listOf("q" to slug))).firstOrNull { it.slug == slug }
+
+    suspend fun connections(teamId: String): List<CatalogConnection>? = try {
+        ChatConnectContract.parseConnections(json("GET", teamPath(teamId)))
+    } catch (e: CancellationException) { throw e } catch (e: Exception) {
+        if (code(e) in UNAVAILABLE) null else throw e
+    }
+
+    /** Starts a sign-in on the `start` route; the page it opens is checked before it leaves the app. */
+    suspend fun start(teamId: String, toolkit: String): Pair<String, String> {
+        val started = json("POST", "${teamPath(teamId)}/start", body = JsonValue.obj("toolkit" to JsonValue.Str(toolkit)))
+        val state = started?.get("state")?.stringValue
+        val url = started?.get("authorizeUrl")?.stringValue
+        if (state == null || url == null || !ChatConnectContract.isConnectLink(url)) throw NuphosApi.Failure.InvalidResponse
+        return state to url
+    }
+
+    suspend fun complete(teamId: String, state: String, code: String, asNew: Boolean): CatalogConnection {
+        val body = JsonValue.Obj(buildMap {
+            put("state", JsonValue.Str(state))
+            put("code", JsonValue.Str(code))
+            if (asNew) put("asNew", JsonValue.Bool(true))
+        })
+        return ChatConnectContract.parseConnection(json("POST", "${teamPath(teamId)}/complete", body = body))
+            ?: throw NuphosApi.Failure.InvalidResponse
+    }
+
+    /** A server without per-Bot permissions answers null: the card then enables nothing. */
+    suspend fun policies(teamId: String, botId: String): List<PolicyEntry>? = try {
+        ChatConnectContract.parsePolicies(json("GET", botPath(teamId, botId)))
+    } catch (e: CancellationException) { throw e } catch (e: Exception) {
+        if (code(e) == "route_not_found" || code(e) == "not_found") null else throw e
+    }
+
+    suspend fun writePolicy(teamId: String, botId: String, connection: String, effects: List<String>, revision: Long) {
+        json("PUT", "${botPath(teamId, botId)}/${segment(connection)}", body = JsonValue.obj(
+            "mode" to JsonValue.Str("selected"),
+            "effects" to JsonValue.Arr(effects.map(JsonValue::Str)),
+            "revision" to JsonValue.Number(revision.toDouble()),
+        ))
+    }
+
+    suspend fun names(toolkit: String): List<NamedConnection>? {
+        val path = namesPath(toolkit) ?: return null
+        return try {
+            ChatConnectContract.parseNames(json("GET", path))
+        } catch (e: CancellationException) { throw e } catch (e: Exception) {
+            if (code(e) in NAMES_UNAVAILABLE) null else throw e
+        }
+    }
+
+    suspend fun rename(toolkit: String, id: String, name: String, revision: Long) {
+        val path = namesPath(toolkit) ?: return
+        json("PATCH", path, body = JsonValue.obj("id" to JsonValue.Str(id), "name" to JsonValue.Str(name),
+            "revision" to JsonValue.Number(revision.toDouble())))
+    }
+
+    /** Answers the card: the server checks every fact, then tells the bot itself. */
+    suspend fun answer(teamId: String, sessionId: String, requestId: String, connection: String, botIds: List<String>): ChatConnectAnswered =
+        ChatConnectContract.parseAnswered(json("POST", "connection-policies/${segment(teamId)}/chat-answer", body = JsonValue.obj(
+            "sessionId" to JsonValue.Str(sessionId),
+            "requestId" to JsonValue.Str(requestId),
+            "connection" to JsonValue.Str(connection),
+            "botIds" to JsonValue.Arr(botIds.map(JsonValue::Str)),
+        )))
+
+    /** The conversation as the server keeps it: its team, its open requests and the Bot it runs as. */
+    suspend fun conversation(teamId: String, sessionId: String): JsonValue? =
+        json("GET", "agent/conversations/${segment(sessionId)}", listOf("teamId" to teamId, "tail" to "1", "runtimeState" to "omit"))
+
+    suspend fun botRows(teamId: String): List<ChatConnectBotRow> =
+        json("GET", "agent/conversations", NuphosApi.conversationQuery(teamId, limit = 100, bots = true))
+            ?.get("conversations")?.arrayValue.orEmpty().mapNotNull(ChatConnectContract::botRow)
+
+    private fun namesPath(toolkit: String): String? =
+        ChatConnectContract.nameService(toolkit).takeIf { NAME_SERVICE.matches(it) }?.let { "personal-credentials/connection-names/$it" }
+
+    private fun segment(value: String): String {
+        require(value.isNotEmpty() && '/' !in value)
+        return value
+    }
+
+    private companion object {
+        val UNAVAILABLE = setOf("composio_catalog_disabled", "composio_connections_disabled", "route_not_found", "not_found", "session_required")
+        val NAMES_UNAVAILABLE = setOf("connection_names_disabled", "route_not_found", "not_found", "forbidden")
+        val NAME_SERVICE = Regex("^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$")
+    }
+}

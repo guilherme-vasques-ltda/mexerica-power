@@ -89,6 +89,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="${mexericaScheme}" android:host="personal-credential" />
+                <data android:scheme="${mexericaScheme}" android:host="composio-connection" />
             </intent-filter>
         </activity>
         <!-- The launcher entry, one per app icon (Account > App icon); exactly one is enabled. -->
