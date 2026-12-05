@@ -12,12 +12,18 @@ import { holdMemberRows, withTeamRow } from './composio-connection-slots'
 import { composioConnections } from './composio-connections'
 import { membershipIn, normalizeId, teamMembers } from './composio-departure-marks'
 import { queueRevocation } from './composio-revocation-queue'
-import { leavingAmong, listedTeamConnections, teamConnectionsOn } from './composio-team-connections'
+import {
+  leavingAmong,
+  listedNowIn,
+  listedTeamConnections,
+  teamConnectionsOn,
+} from './composio-team-connections'
 import { moveTeamNames, pullNames } from './team-data/sign-in-erasure'
 
 import type { ComposioConnection } from './composio-connections'
 import type { TeamFlags } from './composio-team-connections'
 import type { TeamAuthVariables } from '@/middleware/auth'
+import type { ClientSession } from 'mongodb'
 
 const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/u)
 const MAX_LISTED = 1000
@@ -58,6 +64,13 @@ type Views = (
   role?: string,
 ) => Promise<object[]>
 
+/** An administrator whose account is on its way out changes nothing here. */
+async function refuseLeaving(userId: string, session?: ClientSession) {
+  if ((await leavingAmong([userId], session)).size) {
+    throw new AppError(403, 'forbidden', 'This account is being deleted')
+  }
+}
+
 /**
  * Team connections (MEP-96), under the member routes, which already require a signed-in
  * session. Only an administrator connects, lists members and removes one; a member lists
@@ -71,17 +84,23 @@ export function createTeamConnectionRoutes(deps: {
   const { flags, store, views } = deps
   const app = new Hono<{ Variables: TeamAuthVariables }>()
   const admin = requireTeamRole('ADMINISTRATOR')
-  const viewsOf = async (userId: string, rows: ComposioConnection[], role: string | undefined) => {
+  const viewsOf = async (
+    teamId: string,
+    userId: string,
+    rows: ComposioConnection[],
+    role: string | undefined,
+  ) => {
     const named = await views(userId, rows, flags.mexericaConnectionNames, role)
 
     if (role !== 'ADMINISTRATOR') return named
+    const doc = await teamMembers(teamId)
 
     return named.map((view, index) => {
       const row = rows[index]!
 
       return {
         ...view,
-        memberAllowList: row.memberAllowList ?? [],
+        memberAllowList: listedNowIn(doc, row),
         authorizedBy: row.authorizedBy ?? null,
         ...(row.orphanedAt ? { orphanedAt: row.orphanedAt.toISOString() } : {}),
       }
@@ -117,11 +136,13 @@ export function createTeamConnectionRoutes(deps: {
             .toArray()
         : await listedTeamConnections(teamId, userId)
 
-    return c.json({ version: 1 as const, connections: await viewsOf(userId, rows, role) })
+    return c.json({ version: 1 as const, connections: await viewsOf(teamId, userId, rows, role) })
   })
 
   app.post('/start', admin, zv('json', startBody), async (c) => {
     const { toolkit } = c.req.valid('json')
+
+    await refuseLeaving(c.get('userId'))
 
     return c.json(
       await store.start({
@@ -136,6 +157,8 @@ export function createTeamConnectionRoutes(deps: {
   app.post('/complete', admin, zv('json', completeBody), async (c) => {
     const body = c.req.valid('json')
     const userId = c.get('userId')
+
+    await refuseLeaving(userId)
     const connection = await store.complete({
       teamId: c.get('teamId'),
       userId,
@@ -144,7 +167,7 @@ export function createTeamConnectionRoutes(deps: {
       ...(body.asNew === undefined ? {} : { asNew: body.asNew }),
       space: 'team',
     })
-    const [view] = await viewsOf(userId, [connection], c.get('teamRole'))
+    const [view] = await viewsOf(c.get('teamId'), userId, [connection], c.get('teamRole'))
 
     return c.json(view)
   })
@@ -152,12 +175,21 @@ export function createTeamConnectionRoutes(deps: {
   app.patch('/:id/members', admin, zv('json', membersBody), async (c) => {
     const teamId = normalizeId(c.get('teamId'))
     const id = c.req.param('id')
+    const userId = c.get('userId')
     const listed = [...new Set(c.req.valid('json').memberAllowList.map(normalizeId))]
     let updated: ComposioConnection | null = null
 
     if (!ObjectId.isValid(id)) throw notFound()
     await withTeamRow(teamId, async (session) => {
-      await holdMemberRows(listed, session)
+      updated = null
+      await holdMemberRows([...listed, userId], session)
+      await refuseLeaving(userId, session)
+      const row = await composioConnections().findOne(
+        { _id: new ObjectId(id), teamId, space: 'team' },
+        { session },
+      )
+
+      if (!row) return
       const doc = await teamMembers(teamId, session)
       const leaving = await leavingAmong(listed, session)
       const listedAs: Record<string, number> = {}
@@ -168,13 +200,19 @@ export function createTeamConnectionRoutes(deps: {
         if (membership.state !== 'active' || leaving.has(member)) {
           throw new AppError(400, 'composio_team_member_unknown', 'Only team members can be listed')
         }
-        listedAs[member] = membership.generation
+        // Still on the row from an entry that ended: sending them back is not choosing them again.
+        // They come off, and only a later list that names them again brings them back.
+        const stale =
+          (row.memberAllowList ?? []).includes(member) &&
+          row.listedAs?.[member] !== membership.generation
+
+        if (!stale) listedAs[member] = membership.generation
       }
       updated = await composioConnections().findOneAndUpdate(
-        { _id: new ObjectId(id), teamId, space: 'team' },
+        { _id: row._id },
         {
           $set: {
-            memberAllowList: listed,
+            memberAllowList: listed.filter((member) => Object.hasOwn(listedAs, member)),
             listedAs,
             updatedAt: new Date(),
           },
@@ -183,7 +221,7 @@ export function createTeamConnectionRoutes(deps: {
       )
     })
     if (!updated) throw notFound()
-    const [view] = await viewsOf(c.get('userId'), [updated], c.get('teamRole'))
+    const [view] = await viewsOf(teamId, userId, [updated], c.get('teamRole'))
 
     return c.json(view)
   })
@@ -196,6 +234,8 @@ export function createTeamConnectionRoutes(deps: {
     if (!ObjectId.isValid(id)) throw notFound()
     await withTeamRow(teamId, async (session) => {
       accountId = undefined
+      await holdMemberRows([c.get('userId')], session)
+      await refuseLeaving(c.get('userId'), session)
       const row = await composioConnections().findOne(
         { _id: new ObjectId(id), teamId, space: 'team' },
         { session },

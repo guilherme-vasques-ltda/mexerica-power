@@ -32,6 +32,10 @@ function listedNow(doc: TeamDoc, userId: string, row: Partial<TeamFields>) {
   )
 }
 
+/** Who the row lists in the team entry they have now: one who left, even if back, is not there. */
+export const listedNowIn = (doc: TeamDoc, row: Partial<TeamFields>) =>
+  (row.memberAllowList ?? []).filter((member) => listedNow(doc, member, row))
+
 /**
  * A member's bot reaches a team connection only while the member is listed in the entry they
  * still have in the team, and the administrator who authorized it is still in it with the same

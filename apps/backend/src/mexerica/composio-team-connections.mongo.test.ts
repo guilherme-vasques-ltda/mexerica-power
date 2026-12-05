@@ -650,6 +650,114 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     }
   })
 
+  test('an administrator whose deletion is only requested changes nothing', async () => {
+    const { id } = await teamConnection()
+    const requests = db().collection('account_deletion_requests')
+
+    await listMembers(id, [member])
+    const before = await composioConnections().findOne({ _id: new ObjectId(id) })
+
+    await requests.insertOne({ _id: admin, status: 'requested' } as never)
+    try {
+      const app = teamApp(admin)
+      const refused = [
+        await listMembers(id, []),
+        await app.request(`/c/team/${id}`, { method: 'DELETE' }),
+        await app.request('/c/team/start', json({ toolkit: 'notion' })),
+      ]
+
+      expect(refused.map((res) => res.status)).toEqual([403, 403, 403])
+      expect(await composioConnections().findOne({ _id: new ObjectId(id) })).toEqual(before)
+      expect(await revocations().countDocuments({ teamId: team })).toBe(0)
+    } finally {
+      await requests.deleteOne({ _id: admin } as never)
+    }
+  })
+
+  test('race: an administrator marked as leaving while changing the list changes it first or not at all', async () => {
+    const { id } = await teamConnection()
+    const original = Reflect.get(Collection.prototype, 'findOneAndUpdate') as (
+      ...args: unknown[]
+    ) => unknown
+    let marked: Promise<number> | undefined
+    let hookedAt = 0
+    let status: number | undefined
+
+    Collection.prototype.findOneAndUpdate = function (this: Collection, ...args: unknown[]) {
+      if (!marked && this.collectionName === 'mexerica_composio_connections') {
+        hookedAt = Date.now()
+        // The mark waits for the change it came in the middle of, or the change sees it.
+        marked = markMemberRemoved(admin).then(() => Date.now())
+
+        return new Promise((resolve) => setTimeout(resolve, 300)).then(() =>
+          original.apply(this, args as never),
+        )
+      }
+
+      return original.apply(this, args as never)
+    } as never
+    try {
+      status = (await listMembers(id, [member])).status
+    } finally {
+      Collection.prototype.findOneAndUpdate = original as never
+    }
+    const markedAt = await marked!
+
+    try {
+      const row = await composioConnections().findOne({ _id: new ObjectId(id) })
+
+      if (status === 200) expect(markedAt - hookedAt).toBeGreaterThanOrEqual(250)
+      else expect(row!.memberAllowList).toEqual([])
+    } finally {
+      await db()
+        .collection('mexerica_composio_members')
+        .updateOne({ _id: admin } as never, { $unset: { removedAt: '' } })
+    }
+  })
+
+  test('a member back in the team is out of the list the administrator reads and saves', async () => {
+    const { id } = await teamConnection()
+    const second = new ObjectId().toHexString()
+    const listOf = async () =>
+      (
+        (await (await teamApp(admin).request('/c/team')).json()) as {
+          connections: { memberAllowList: string[] }[]
+        }
+      ).connections[0]!.memberAllowList
+    const saved = async (list: string[]) => {
+      const res = await listMembers(id, list)
+
+      expect(res.status).toBe(200)
+
+      return ((await res.json()) as { memberAllowList: string[] }).memberAllowList
+    }
+
+    await seedMembers([{ userId: admin }, { userId: member }, { userId: second }])
+    await listMembers(id, [member])
+    await release(id)
+    expect(await listOf()).toEqual([member])
+
+    await seedMembers([
+      { userId: admin },
+      { userId: member, ended: true },
+      { userId: member },
+      { userId: second },
+    ])
+    expect(await listOf()).toEqual([])
+    expect(await saved([...(await listOf()), second])).toEqual([second])
+    expect(await errorCode(run(id))).toBe('connection_policy_denied')
+
+    // An older screen still sends the member who came back: that takes them off.
+    await composioConnections().updateOne(
+      { _id: new ObjectId(id) },
+      { $set: { memberAllowList: [member, second], listedAs: { [member]: 0, [second]: 0 } } },
+    )
+    expect(await saved([member, second])).toEqual([second])
+    expect(await errorCode(run(id))).toBe('connection_policy_denied')
+    expect(await saved([member, second])).toEqual([member, second])
+    expect(await errorCode(run(id))).toBe('ran')
+  })
+
   test('a member who left and joined again is no longer listed until listed again', async () => {
     config.byos.mexericaConnectionNames = true
     const { id, accountId } = await teamConnection()
@@ -665,6 +773,8 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     expect(await listedTeamConnections(team, member)).toEqual([])
     expect(await namedIds(member)).toEqual([])
 
+    expect((await listMembers(id, [member])).status).toBe(200)
+    expect(await errorCode(run(id))).toBe('connection_policy_denied')
     expect((await listMembers(id, [member])).status).toBe(200)
     expect(await errorCode(run(id))).toBe('ran')
     expect(await namedIds(member)).toEqual([id])
@@ -1125,6 +1235,9 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     }
     expect(await composioConnections().countDocuments({ teamId: team })).toBe(2)
     expect(await names.countDocuments({ 'entries.id': { $in: [id, other.id] } } as never)).toBe(1)
+    await db()
+      .collection('mexerica_composio_members')
+      .updateOne({ _id: admin } as never, { $unset: { removedAt: '' } })
     expect((await teamApp(admin).request(`/c/team/${id}`, { method: 'DELETE' })).status).toBe(204)
     await store.removeAll(admin)
     expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
