@@ -287,6 +287,30 @@ test('a card never stands for another open request: two alike, or its own alread
     'plain question',
   )
   assert.match((await render([twin], true, 'runtime-call-7')).container.textContent ?? '', /Notion/)
+  // A known request id is the only one that counts, never a request named by the call id.
+  const byCall = { ...asked, id: 'runtime-call-7' }
+
+  assert.equal(
+    (await render([byCall], true, 'runtime-call-7', 'req-1')).container.textContent,
+    'plain question',
+  )
+})
+
+test('a card that knows its request answers that one, even beside one named by its call id', async () => {
+  calls.length = 0
+  const { click } = await render(
+    [
+      { ...asked, id: 'runtime-call-7' },
+      { ...asked, id: 'req-9' },
+    ],
+    true,
+    'runtime-call-7',
+    'req-9',
+  )
+
+  await click('Use Notion 1')
+  await click('Done')
+  assert.equal((calls.at(-1)!.args[1] as { requestId: string }).requestId, 'req-9')
 })
 
 for (const step of ['write', 'answer'] as const) {
