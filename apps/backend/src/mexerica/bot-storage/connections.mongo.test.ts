@@ -15,7 +15,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 import { requireAuth } from '@/middleware/auth'
 
 import { dropRetiredConnections } from './connection-cleanup'
-import { connectionProvider } from './connections'
+import { connectionProvider, placeFile } from './connections'
 import { storageContext } from './context'
 import { botSpace, createPendingFile, receiveFile } from './files'
 import * as s3 from './providers/s3'
@@ -311,6 +311,38 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
     expect(await dropRetiredConnections(new Date(), 1)).toBe(1)
     expect(await storageConnections().findOne({ _id: 'velha-livre' })).toBeNull()
     expect(await storageConnections().findOne({ _id: 'velha-usada' })).not.toBeNull()
+  })
+
+  test('a head left on a retired bucket takes no new file', async () => {
+    const at = new Date()
+    const payer = `aposentado-${crypto.randomUUID()}`
+
+    await storageConnections().insertOne({
+      _id: payer,
+      teamId: TEAM,
+      userId: payer,
+      service: 's3',
+      bucket: payer,
+      region: 'us-east-1',
+      accessKeyIdTail: 'abcd',
+      secret: {} as never,
+      state: 'retired',
+      idleSince: at,
+      createdAt: at,
+      updatedAt: at,
+    })
+    await storageConnectionHeads().insertOne({
+      _id: `${TEAM}:${payer}`,
+      teamId: TEAM,
+      userId: payer,
+      connectionId: payer,
+      updatedAt: at,
+    })
+    const space = { teamId: TEAM, payerUserId: payer, location: { provider: 'local' } } as never
+
+    expect(await placeFile(settings(), space)).toEqual({ provider: 'local' })
+    await storageConnectionHeads().deleteOne({ _id: `${TEAM}:${payer}` })
+    await storageConnections().deleteOne({ _id: payer })
   })
 
   test('a bucket that lost a race to be the one in use is cleaned up', async () => {

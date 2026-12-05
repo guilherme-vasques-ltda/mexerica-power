@@ -158,7 +158,7 @@ export function publicFile(file: StorageFile) {
     name: file.name,
     size: file.size,
     contentType: file.contentType,
-    state: file.state === 'uploading' ? 'pending' : file.state,
+    state: file.state === 'uploading' || file.state === 'discarding' ? 'pending' : file.state,
     ...(file.sha256 ? { sha256: file.sha256 } : {}),
     origin: file.origin.kind,
     createdAt: file.createdAt.toISOString(),
