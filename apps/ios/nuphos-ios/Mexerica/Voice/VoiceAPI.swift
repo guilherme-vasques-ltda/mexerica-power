@@ -28,7 +28,7 @@ enum VoiceAPI {
         let (data, status) = try await send("GET", "mexerica-voice/capabilities", token: token)
         if status == 404 || status == 403 { return nil }
         guard (200..<300).contains(status) else { throw NuphosAPI.Failure.http(status, message: nil) }
-        return VoiceCapabilities.parse(data)?.forOrigin(NuphosAPI.baseURL(for: token))
+        return try VoiceCapabilities.read(data)?.forOrigin(NuphosAPI.baseURL(for: token))
     }
 
     static func keys(token: String) async throws -> [VoiceKey] {

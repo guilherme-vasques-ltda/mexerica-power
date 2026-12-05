@@ -5,6 +5,9 @@ private func check(_ condition: Bool, _ message: String) {
 }
 
 private func parse(_ json: String) -> VoiceCapabilities? { VoiceCapabilities.parse(Data(json.utf8)) }
+private func reads(_ json: String) -> Bool {
+    do { _ = try VoiceCapabilities.read(Data(json.utf8)); return true } catch { return false }
+}
 
 @main
 enum VoiceCapabilitiesTests {
@@ -48,6 +51,9 @@ enum VoiceCapabilitiesTests {
         }
         check(parse("{}") == nil, "a server with voice off leaves it hidden")
         check(parse("not json") == nil, "a broken answer leaves it hidden")
+        check(reads("{}"), "a server with voice off is a confirmed answer")
+        check(!reads("<html>Sign in</html>"), "a page is no answer: reading it fails")
+        check(!reads(#"{"voice":{"vers"#), "a cut answer is no answer: reading it fails")
         check(parse(#"{"voice":{"version":2,"# + limits + "}}") == nil, "an unknown version is refused")
         for version in ["true", "1.5", #""1""#] {
             check(parse(#"{"voice":{"version":"# + version + "," + limits + "}}") == nil, "version \(version) is not 1")

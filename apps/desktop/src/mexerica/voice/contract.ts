@@ -198,8 +198,12 @@ export function capabilitiesFromResponse(status: number, text: string): VoiceCap
   try {
     body = JSON.parse(text)
   } catch {
-    return null
+    body = null
   }
+
+  // Only an answer the server clearly gave decides: a page, a cut or broken body leaves it unknown.
+  if (!body || typeof body !== 'object' || Array.isArray(body))
+    throw new Error('Unreadable voice offer')
 
   return parseVoiceCapabilities(body)
 }

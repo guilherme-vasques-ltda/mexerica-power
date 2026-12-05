@@ -42,7 +42,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             when {
                 response.code == 404 || response.code == 403 -> null
                 !response.isSuccessful -> throw IOException("voice capabilities: HTTP ${response.code}")
-                else -> VoiceCapabilities.parse(response.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString())?.forOrigin(origin)
+                else -> VoiceCapabilities.read(response.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString())?.forOrigin(origin)
             }
         }
     }

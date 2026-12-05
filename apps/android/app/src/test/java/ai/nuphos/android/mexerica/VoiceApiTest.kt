@@ -141,4 +141,27 @@ class VoiceApiTest {
             server.stop(0)
         }
     }
+
+    @Test fun anOfferAnswerThatIsNotJsonIsAFailureNotAServerWithoutVoice() {
+        var page = "<html>Sign in</html>"
+        val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+            createContext("/mexerica-voice/capabilities") { exchange ->
+                val body = page.toByteArray()
+                exchange.sendResponseHeaders(200, body.size.toLong())
+                exchange.responseBody.use { it.write(body) }
+                exchange.close()
+            }
+            start()
+        }
+        try {
+            val api = VoiceApi("token", OkHttpClient(), "http://127.0.0.1:${server.address.port}")
+            assertThrows(java.io.IOException::class.java) { runBlocking { api.capabilities() } }
+            page = "{\"voice\":{\"vers"
+            assertThrows(java.io.IOException::class.java) { runBlocking { api.capabilities() } }
+            page = "{}"
+            assertEquals(null, runBlocking { api.capabilities() })
+        } finally {
+            server.stop(0)
+        }
+    }
 }
