@@ -72,5 +72,9 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
+    mexericaReactionCapabilities: () => ipcRenderer.invoke('agent:mexericaReactionCapabilities'),
+    mexericaBotReactions: () => ipcRenderer.invoke('agent:mexericaBotReactions'),
+    mexericaSetBotReactions: (on: boolean) =>
+      ipcRenderer.invoke('agent:mexericaSetBotReactions', on),
   }
 }
