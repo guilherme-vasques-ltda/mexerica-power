@@ -3,6 +3,10 @@ import disposable from './disposable-email-domains.json' with { type: 'json' }
 // Free mailbox providers missing from the upstream list: Brazilian ones, regional
 // variants of the big providers, and temporary-mail services the list lacks.
 const EXTRA_PUBLIC_EMAIL_DOMAINS = [
+  'proton.com',
+  'icloud.com.br',
+  'oi.com.br',
+  'zipmail.com.br',
   'bol.com.br',
   'uol.com.br',
   'terra.com.br',
@@ -166,44 +170,15 @@ const BLOCKED_DOMAINS = new Set<string>([
   ...disposable.domains,
 ])
 
-// Real second-level registries used by mailbox brands (yahoo.com.au, live.co.uk), checked as exact pairs.
-const SECOND_LEVEL_SUFFIXES = new Set([
-  ...[
-    'ar',
-    'au',
-    'br',
-    'co',
-    'eg',
-    'hk',
-    'mx',
-    'my',
-    'ng',
-    'pe',
-    'ph',
-    'pk',
-    'sa',
-    'sg',
-    'tr',
-    'tw',
-    'ua',
-    've',
-    'vn',
-    'bd',
-  ].map((cc) => `com.${cc}`),
-  ...['id', 'il', 'in', 'jp', 'kr', 'nz', 'th', 'uk', 'za'].map((cc) => `co.${cc}`),
-])
+const COUNTRY_TLD = /^[a-z]{2}$/
 
-// Country codes widely sold as generic domains (gmx.io, live.ai) are not treated as a country variant.
-const COUNTRY_TLD = /^(?!(?:io|ai|co|tv|me|ly|sh|gg|fm|cc|ws|to|gl|so|im)$)[a-z]{2}$/
-
-// What may follow a provider brand: com, net, a country code, or a second level plus a country code.
+// What may follow a provider brand: com, net, a country code, or one more label plus a country code (com.br, co.uk).
 function isBrandSuffix(rest: string[]): boolean {
-  const [first = '', second = ''] = rest
+  const last = rest.at(-1) ?? ''
 
-  if (rest.length === 1) return first === 'com' || first === 'net' || COUNTRY_TLD.test(first)
-  if (rest.length === 2) return SECOND_LEVEL_SUFFIXES.has(`${first}.${second}`)
+  if (rest.length === 1) return last === 'com' || last === 'net' || COUNTRY_TLD.test(last)
 
-  return false
+  return rest.length === 2 && COUNTRY_TLD.test(last)
 }
 
 /** True when the domain, or any parent domain of it, is a public or disposable mail provider. */

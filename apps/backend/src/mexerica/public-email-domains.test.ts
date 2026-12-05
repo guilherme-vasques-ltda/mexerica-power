@@ -2,7 +2,70 @@ import { describe, expect, test } from 'bun:test'
 
 import { hasPublicEmailDomain, isPublicEmailDomain } from '@/lib/email-domains'
 
+const BLOCKED_BY_FIRST_VERSION = [
+  'bol.com.br',
+  'uol.com.br',
+  'terra.com.br',
+  'ig.com.br',
+  'globo.com',
+  'globomail.com',
+  'r7.com',
+  'zipmail.com.br',
+  'oi.com.br',
+  'yahoo.com.br',
+  'hotmail.com.br',
+  'outlook.com.br',
+  'live.com.br',
+  'gmail.com.br',
+  'msn.com.br',
+  'hotmail.co.uk',
+  'hotmail.fr',
+  'hotmail.de',
+  'hotmail.it',
+  'hotmail.es',
+  'live.co.uk',
+  'live.fr',
+  'live.de',
+  'live.it',
+  'live.nl',
+  'outlook.fr',
+  'outlook.de',
+  'outlook.es',
+  'outlook.it',
+  'outlook.pt',
+  'outlook.jp',
+  'outlook.co.uk',
+  'yahoo.co.uk',
+  'yahoo.fr',
+  'yahoo.de',
+  'yahoo.es',
+  'yahoo.it',
+  'yahoo.ca',
+  'yahoo.com.mx',
+  'yahoo.com.ar',
+  'yahoo.in',
+  'ymail.com',
+  'rocketmail.com',
+  'icloud.com.br',
+  'proton.com',
+  'tempmail.com',
+  'temp-mail.org',
+  'tememail.com',
+  'tempail.com',
+  'guerrillamail.com',
+  '10minutemail.com',
+]
+
 describe('public email domains', () => {
+  test('keeps blocking everything the first version blocked', () => {
+    for (const domain of BLOCKED_BY_FIRST_VERSION) expect(isPublicEmailDomain(domain)).toBe(true)
+  })
+
+  test('blocks a provider brand under any country code', () => {
+    for (const domain of ['gmx.io', 'live.net.de', 'yahoo.co.xx', 'hotmail.com.zz'])
+      expect(isPublicEmailDomain(domain)).toBe(true)
+  })
+
   test.each(['gmail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com'])(
     'blocks the named provider %s',
     (domain) => expect(isPublicEmailDomain(domain)).toBe(true),
@@ -35,11 +98,6 @@ describe('public email domains', () => {
     expect(isPublicEmailDomain('livestream.com')).toBe(false)
     expect(isPublicEmailDomain('gmxcorp.com.br')).toBe(false)
     expect(isPublicEmailDomain('live.org')).toBe(false)
-    expect(isPublicEmailDomain('live.net.de')).toBe(false)
-    expect(isPublicEmailDomain('live.or.co')).toBe(false)
-    expect(isPublicEmailDomain('proton.com')).toBe(false)
-    expect(isPublicEmailDomain('icloud.com.br')).toBe(false)
-    expect(isPublicEmailDomain('gmx.io')).toBe(false)
     expect(isPublicEmailDomain('msn.acme.com.br')).toBe(false)
   })
 
