@@ -1,5 +1,5 @@
 import { Square, Volume2 } from 'lucide-react'
-import { useEffect, useId, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { toast } from '../../components/ui/toast'
 import { useCurrentUser } from '../../hooks/useCurrentUser'
@@ -17,7 +17,8 @@ import { useVoiceCapabilities, useVoiceKeys } from './use-voice'
 
 /** "Listen" under a Bot's reply, shown only while the server offers voice. */
 export function ReadAloudButton({ text }: { text: string }) {
-  const id = useId()
+  // The reply itself names the reading, so it stays the same across remounts and conversation switches.
+  const id = text
   const user = useCurrentUser()
   const voice = useVoiceCapabilities(user?.id ?? '')
   const [, changed] = useState(0)

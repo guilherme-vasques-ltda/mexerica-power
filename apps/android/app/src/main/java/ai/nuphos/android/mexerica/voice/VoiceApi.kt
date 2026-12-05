@@ -41,18 +41,32 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
 
     /** The audio of [text] in the provider's voice, made with the person's own key. Kept in memory only. */
     suspend fun speech(provider: String, text: String): ByteArray = withContext(Dispatchers.IO) {
-        val body = buildJsonObject { put("provider", provider); put("text", text) }.toString()
+        val json = buildJsonObject { put("provider", provider); put("text", text) }.toString().toByteArray()
+        // Sent once: a retry by the HTTP client would ask the provider again and bill the person twice.
+        val body = object : okhttp3.RequestBody() {
+            override fun contentType() = Http.jsonMedia
+            override fun contentLength() = json.size.toLong()
+            override fun isOneShot() = true
+            override fun writeTo(sink: okio.BufferedSink) { sink.write(json) }
+        }
         val request = Request.Builder()
             .url("$origin/mexerica-voice/speech")
-            .post(body.toRequestBody(Http.jsonMedia))
+            .post(body)
             .header("Authorization", "Bearer $token")
             .header("x-atlas-client", Http.clientHeader())
             .build()
-        client.newCall(request).execute().use { response ->
+        speechClient().newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw Refused(refusal(response.body.string()))
             response.body.bytes()
         }
     }
+
+    /** The server may take a minute to make the audio; same interceptors, longer wait, no retry. */
+    private fun speechClient() = client.newBuilder()
+        .readTimeout(90, java.util.concurrent.TimeUnit.SECONDS)
+        .callTimeout(90, java.util.concurrent.TimeUnit.SECONDS)
+        .retryOnConnectionFailure(false)
+        .build()
 
     private fun refusal(text: String): String? {
         val error = (runCatching { Http.json.parseToJsonElement(text) }.getOrNull() as? JsonObject)?.get("error") as? JsonObject
