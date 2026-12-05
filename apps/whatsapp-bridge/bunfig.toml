@@ -1,0 +1,4 @@
+[install]
+# Same supply-chain rule as the rest of the repository: only versions published at least seven
+# days ago, and no install scripts run (the WhatsApp library works without its optional ones).
+minimumReleaseAge = 604800

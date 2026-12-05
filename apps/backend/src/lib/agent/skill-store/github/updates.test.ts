@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { beforeEach, describe, expect, test } from 'bun:test'
 
 import { useDb } from '@/lib/test/doubles/db'
@@ -59,6 +60,7 @@ let createdAt: Date | null = null
 /** Applied mutation results by ID, with the ETags each write left. */
 let applied = new Map<string, Record<string, string>>()
 let beforePut = () => {}
+let beforeDelete = () => {}
 let duringDownload = () => {}
 const download = async () => {
   duringDownload()
@@ -81,7 +83,11 @@ useSkillStoreService({
 
     return writes.map((w) => ({ key: w.key, size: w.body.length, etag: `new-${w.key}` }))
   },
-  deleteSkillObject: async (_scope, key) => {
+  deleteSkillObject: async (_scope, key, _context, options) => {
+    beforeDelete()
+    // Like the store's conditional delete: refuse a file saved since the caller's read.
+    if (options?.expectedEtag && stored[key] !== options.expectedEtag)
+      throw new AppError(409, 'skill_edited', `${key} changed`)
     deletes.push(key)
     delete stored[key]
   },
@@ -119,6 +125,7 @@ beforeEach(() => {
   createdAt = null
   applied = new Map()
   beforePut = () => {}
+  beforeDelete = () => {}
 })
 const context = { mutationId: 'req', actor: { userId: 'u2', source: 'import' as const } }
 const apply = (input: { overwriteEdited?: string[]; commits?: Record<string, string> } = {}) =>
@@ -226,6 +233,27 @@ describe('GitHub skill updates', () => {
 
     expect(deletes).toEqual([])
     expect(Object.keys(recorded[0]?.installedEtags ?? {})).not.toContain('skills/pdf/old.py')
+  })
+
+  test('a stale file saved between the last listing and its delete is kept, not lost', async () => {
+    beforeDelete = () => {
+      stored['skills/pdf/old.py'] = 'saved by someone else'
+    }
+    await apply()
+
+    expect(deletes).toEqual([])
+    expect(stored['skills/pdf/old.py']).toBe('saved by someone else')
+    expect(recorded[0]).toMatchObject({ commitSha: v2 })
+    expect(Object.keys(recorded[0]?.installedEtags ?? {})).not.toContain('skills/pdf/old.py')
+  })
+
+  test('a stale-file delete that fails for another reason still fails the update', async () => {
+    beforeDelete = () => {
+      throw new AppError(503, 'skills_store_unconfigured', 'store unavailable')
+    }
+
+    await expect(apply()).rejects.toMatchObject({ code: 'skills_store_unconfigured' })
+    expect(recorded).toEqual([])
   })
 
   test('an edited skill needs explicit confirmation', async () => {

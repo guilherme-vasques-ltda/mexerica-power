@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 
 import { skillMetadataRepository } from '../metadata'
 import { normalizeSkillScope, skillObjectKey } from '../scope'
+import { PreconditionFailedError } from '../write-condition'
 
 import {
   etagsByRelativeKey,
@@ -24,7 +26,10 @@ export async function deleteSkillObject(
   scope: string,
   key: string,
   context: SkillMutationContext,
+  /** The ETag the caller last saw: an object saved since is kept, and the delete fails. */
+  options: { expectedEtag?: string } = {},
 ): Promise<void> {
+  const { expectedEtag } = options
   const normalized = normalizeSkillScope(scope)
   const relKey = validateSkillObjectKey(key)
   const skillName = skillNameFromObjectKey(relKey)
@@ -64,9 +69,11 @@ export async function deleteSkillObject(
 
   await repository.begin(mutation)
   try {
-    await s3.deleteObject(s3Key)
+    await s3.deleteObject(s3Key, expectedEtag ? { ifMatch: expectedEtag } : undefined)
   } catch (err) {
     await repository.fail({ ...mutation, error: mutationError(err) })
+    if (err instanceof PreconditionFailedError)
+      throw new AppError(409, 'skill_edited', `${relKey} changed while it was being deleted`)
     throw err
   }
   const afterObjects = await listSkillPackageObjects(s3, normalized, skillName)

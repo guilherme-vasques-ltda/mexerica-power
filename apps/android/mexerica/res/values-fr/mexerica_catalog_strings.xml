@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_catalog_add">Ajouter depuis le catalogue</string>
+    <string name="mexerica_catalog_empty">Connectez d’autres services avec votre propre compte. Autorisez chaque Bot dans les détails du Bot.</string>
+    <string name="mexerica_catalog_each_starts_empty">Chaque connexion commence sans aucun Bot autorisé. Autorisez-la Bot par Bot dans les détails du Bot.</string>
+    <string name="mexerica_catalog_reconnect_required">Reconnexion requise</string>
+    <string name="mexerica_catalog_reconnect">Reconnecter</string>
+    <string name="mexerica_catalog_rename">Renommer</string>
+    <string name="mexerica_catalog_remove">Retirer</string>
+    <string name="mexerica_catalog_save">Enregistrer</string>
+    <string name="mexerica_catalog_only_me">Moi uniquement</string>
+    <string name="mexerica_catalog_project_confirmed">Projet confirmé</string>
+    <string name="mexerica_catalog_remove_title">Supprimer cette connexion ?</string>
+    <string name="mexerica_catalog_remove_body">Les Bots perdent immédiatement l’accès à %1$s, et le compte est déconnecté auprès du service.</string>
+    <string name="mexerica_catalog_remove_failed">Impossible de supprimer la connexion</string>
+    <string name="mexerica_catalog_rename_title">Renommer la connexion</string>
+    <string name="mexerica_catalog_rename_hint">Laissez vide pour utiliser le nom automatique avec un numéro.</string>
+    <string name="mexerica_catalog_rename_taken">Ce nom est déjà utilisé.</string>
+    <string name="mexerica_catalog_rename_invalid">Utilisez un nom de 1 à 64 caractères.</string>
+    <string name="mexerica_catalog_rename_stale">Cette connexion a changé entre-temps. Réessayez.</string>
+    <string name="mexerica_catalog_connected">%1$s connecté</string>
+    <string name="mexerica_catalog_cancelled">La connexion a été annulée.</string>
+    <string name="mexerica_catalog_search">Rechercher des services</string>
+    <string name="mexerica_catalog_sign_in_note">Vous vous connectez sur la page du service ; Mexerica ne voit jamais votre mot de passe. Les nouvelles connexions commencent sans aucun Bot autorisé.</string>
+    <string name="mexerica_catalog_connect">Connecter</string>
+    <string name="mexerica_catalog_show_more">Afficher plus</string>
+    <string name="mexerica_catalog_none_found">Aucun service ne correspond à cette recherche.</string>
+    <string name="mexerica_catalog_needs_preparation">Les services qui exigent votre propre clé ou une configuration unique par la personne qui gère ce serveur ne peuvent pas encore être connectés.</string>
+    <string name="mexerica_catalog_auth_sign_in">Se connecte avec une connexion au compte</string>
+    <string name="mexerica_catalog_auth_key">Se connecte avec votre clé</string>
+    <string name="mexerica_catalog_auth_setup">Configuration requise</string>
+    <string name="mexerica_catalog_other_account_body">Le compte revenu n’est pas celui que vous reconnectiez. L’ajouter comme nouvelle connexion ?</string>
+    <string name="mexerica_catalog_my_connections">Mes connexions du catalogue</string>
+    <string name="mexerica_catalog_rename_failed">Impossible de renommer la connexion</string>
+    <string name="mexerica_catalog_waiting">Terminez la connexion sur la page du service. Cet écran continue quand vous avez fini.</string>
+    <string name="mexerica_catalog_load_failed">Impossible de charger le catalogue.</string>
+</resources>
