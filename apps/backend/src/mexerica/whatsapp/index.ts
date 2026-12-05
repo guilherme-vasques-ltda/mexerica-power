@@ -22,6 +22,7 @@ import { mongoSealedRows } from './session-rows'
 import { sealedSessionVault } from './session-vault'
 
 import type { Inbox } from './inbox'
+import type { WhatsappNumber } from './numbers'
 import type { BotToolDeps } from './reply-send'
 import type { WhatsappLink } from './routes'
 import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
@@ -63,12 +64,7 @@ function whatsappService(settings: MexericaWhatsappSettings): WhatsappService | 
     vault: sealedSessionVault(mongoSealedRows(), () => keys),
     numbers,
     inbox: whatsappInbox(settings),
-    botAlive: async (number) =>
-      isLiveBotOf(
-        await getConversation(number.botId, number.ownerId, number.teamId),
-        number.ownerId,
-        number.teamId,
-      ) && Boolean(await getTeamMembership(number.ownerId, number.teamId)),
+    botAlive,
     log: (event) => {
       console.info(`[mexerica-whatsapp] ${event}`)
     },
@@ -133,6 +129,17 @@ export function createWhatsappRoutes(settings = config.mexericaWhatsapp) {
   })
 }
 
+/** The bot is still a live bot of its owner, and the owner still on its team. */
+async function botAlive(number: WhatsappNumber): Promise<boolean> {
+  return (
+    isLiveBotOf(
+      await getConversation(number.botId, number.ownerId, number.teamId),
+      number.ownerId,
+      number.teamId,
+    ) && Boolean(await getTeamMembership(number.ownerId, number.teamId))
+  )
+}
+
 function botToolDeps(settings: MexericaWhatsappSettings): BotToolDeps {
   const keys = () => sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
 
@@ -165,6 +172,7 @@ export function createWhatsappTurnRoutes(settings = config.mexericaWhatsapp) {
           ...botToolDeps(settings),
           inbox: () => whatsappInbox(settings),
           keys: () => sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious),
+          botAlive,
         }
       : undefined,
   )

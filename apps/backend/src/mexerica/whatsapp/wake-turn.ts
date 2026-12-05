@@ -1,7 +1,8 @@
 // Runs the bot for one wake, in the restricted runtime (the claude-code-whatsapp image): a new
 // session per turn, no history, only the turn's MCP, and every permission it asks denied unless it
 // is one of those WhatsApp tools. The wake's lease is held for the whole turn; when it is lost, or
-// the turn runs too long, the turn is cancelled and its credential stops working.
+// the turn runs too long, the turn is cancelled and its credential stops working. A runtime that
+// does not say it is that image, with permission relay, gets no credential and no prompt.
 import { OpenAbAcpClient } from '@/lib/claude-code-preview/openab-acp-client'
 
 import { WHATSAPP_TOOLS } from './bot-tools'
@@ -22,8 +23,23 @@ export const TURN_HOLD_EVERY_MS = 60_000
 
 type TurnClient = Pick<
   OpenAbAcpClient,
-  'initialize' | 'createSession' | 'prompt' | 'cancel' | 'close'
+  'initialize' | 'createSession' | 'prompt' | 'cancel' | 'closeSession' | 'close'
 >
+
+/** The mark the claude-code-whatsapp image adds to the adapter version openab reports. */
+export const WHATSAPP_RUNTIME_MARK = '+mexerica-whatsapp'
+
+/** The runtime said, on initialize, that it is the restricted image and relays permissions. */
+export function restrictedRuntime(init: Record<string, unknown>): boolean {
+  const caps = init.agentCapabilities as { _meta?: Record<string, unknown> } | undefined
+  const adapter = caps?._meta?.['dev.openab/adapterVersion']
+
+  return (
+    caps?._meta?.['dev.openab/permissionRelay'] === true &&
+    typeof adapter === 'string' &&
+    adapter.endsWith(WHATSAPP_RUNTIME_MARK)
+  )
+}
 
 export type TurnDeps = {
   runtimeUrl: string
@@ -71,15 +87,6 @@ export async function runWakeTurn(
 ): Promise<'done' | 'lost' | 'failed'> {
   const clock = deps.now ?? (() => new Date())
   const started = clock().getTime()
-  const credential = mintTurnCredential(deps.keys(), {
-    botId: batch.botId,
-    teamId: batch.teamId,
-    ownerId: batch.ownerId,
-    generation: batch.generation,
-    leaseId,
-    contactIds: batch.contactIds,
-    expiresAt: started + TURN_MAX_MS,
-  })
   const connect = deps.connect ?? ((url, authKey) => OpenAbAcpClient.connect({ url, authKey }))
   let client: TurnClient | undefined
   let sessionId: string | undefined
@@ -104,7 +111,20 @@ export async function runWakeTurn(
   try {
     if (!(await (deps.hold ?? holdWake)(batch.botId, leaseId, clock()))) return 'lost'
     client = await connect(deps.runtimeUrl, deps.runtimeKey)
-    await client.initialize()
+    if (!restrictedRuntime(await client.initialize())) {
+      deps.log?.('whatsapp.turn_runtime_refused')
+
+      return 'failed'
+    }
+    const credential = mintTurnCredential(deps.keys(), {
+      botId: batch.botId,
+      teamId: batch.teamId,
+      ownerId: batch.ownerId,
+      generation: batch.generation,
+      leaseId,
+      contactIds: batch.contactIds,
+      expiresAt: started + TURN_MAX_MS,
+    })
     ;({ sessionId } = await client.createSession('/workspace', [
       {
         name: TURN_MCP_SERVER,
@@ -124,6 +144,7 @@ export async function runWakeTurn(
     return lost ? 'lost' : 'failed'
   } finally {
     clearInterval(timer)
+    if (client && sessionId) await client.closeSession(sessionId).catch(() => {})
     client?.close()
   }
 }

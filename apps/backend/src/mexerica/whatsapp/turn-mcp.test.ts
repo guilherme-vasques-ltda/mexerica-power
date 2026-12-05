@@ -41,18 +41,33 @@ const number = (patch: Partial<WhatsappNumber> = {}): WhatsappNumber => ({
   ...patch,
 })
 
-function setup(options: { number?: WhatsappNumber; held?: () => boolean } = {}) {
+type Setup = {
+  number?: () => WhatsappNumber
+  held?: () => boolean
+  alive?: () => boolean
+  marked?: () => boolean
+  now?: () => Date
+  reserve?: TurnMcpDeps['reserve']
+  sleep?: () => void
+}
+
+function setup(options: Setup = {}) {
   const sent: unknown[] = []
   const deps: TurnMcpDeps = {
     keys: () => keys,
-    now: () => NOW,
+    now: options.now ?? (() => NOW),
     held: async () => options.held?.() ?? true,
+    botAlive: async () => options.alive?.() ?? true,
     ready: () => true,
-    numbers: { get: async () => options.number ?? number() },
+    numbers: { get: async () => options.number?.() ?? number() },
     inbox: () =>
       ({
         contacts: async () => ({ contacts: [{ id: 'c1' }, { id: 'c2' }], next: null }),
-        contact: async (_bot: string, id: string) => ({ id }),
+        contact: async (_bot: string, id: string) => ({
+          id,
+          group: false,
+          marked: options.marked?.() ?? true,
+        }),
         messages: async (_bot: string, id: string) => ({
           messages: [{ id: `m-${id}` }],
           next: null,
@@ -66,13 +81,13 @@ function setup(options: { number?: WhatsappNumber; held?: () => boolean } = {}) 
       marked: true,
       lastIn: null,
     }),
-    reserve: async () => ({ ok: true }),
+    reserve: options.reserve ?? (async () => ({ ok: true })),
     send: async (params) => {
       sent.push(params)
 
       return { id: 'W1' }
     },
-    sleep: async () => {},
+    sleep: async () => options.sleep?.(),
   }
 
   return { deps, sent }
@@ -156,16 +171,81 @@ describe('turn MCP', () => {
     expect(await turnMcp(deps, mintTurnCredential(keys, claims()))).toBeNull()
     expect(
       await turnMcp(
-        setup({ number: number({ generation: 5 }) }).deps,
+        setup({ number: () => number({ generation: 5 }) }).deps,
         mintTurnCredential(keys, claims()),
       ),
     ).toBeNull()
     expect(
       await turnMcp(
-        setup({ number: number({ state: 'disconnected' as never }) }).deps,
+        setup({ number: () => number({ state: 'disconnected' as never }) }).deps,
         mintTurnCredential(keys, claims()),
       ),
     ).toBeNull()
+  })
+
+  test('follows the owner: unmarking, the reply list, the bot and its owner end the turn', async () => {
+    const credential = mintTurnCredential(keys, claims())
+    let marked = true
+    let replyTo = ['c1', 'c2']
+    let alive = true
+    const { deps, sent } = setup({
+      marked: () => marked,
+      alive: () => alive,
+      number: () => number({ replyTo }),
+    })
+    const turn = await turnMcp(deps, credential)
+    const read = () => turn?.tools.whatsapp_messages?.({ label: 'step', contactId: 'c1' })
+
+    expect(await read()).not.toMatchObject({ isError: true })
+    marked = false
+    expect(await read()).toMatchObject({ isError: true })
+    expect(await turnMcp(deps, credential)).toBeNull()
+    marked = true
+    replyTo = ['c2']
+    expect(await read()).toMatchObject({ isError: true })
+    expect(await turnMcp(deps, credential)).toBeNull()
+    replyTo = ['c1']
+    alive = false
+    expect(await read()).toMatchObject({ isError: true })
+    expect(await turnMcp(deps, credential)).toBeNull()
+    alive = true
+    expect(await read()).not.toMatchObject({ isError: true })
+    expect(
+      await turnMcp(
+        setup({ number: () => number({ settings: { ...DEFAULT_SETTINGS, power: 'view' } }) }).deps,
+        credential,
+      ),
+    ).toBeNull()
+    expect(sent).toHaveLength(0)
+  })
+
+  test('a reply that waited sends nothing once the turn ended meanwhile', async () => {
+    for (const end of ['lease', 'expiry', 'unmarked'] as const) {
+      let held = true
+      let marked = true
+      let now = NOW
+      let reserved = 0
+      const { deps, sent } = setup({
+        held: () => held,
+        marked: () => marked,
+        now: () => now,
+        reserve: async () => (reserved++ ? { ok: true } : { ok: false, waitMs: 1000 }),
+        sleep: () => {
+          if (end === 'lease') held = false
+          if (end === 'expiry') now = new Date(NOW.getTime() + 60_000)
+          if (end === 'unmarked') marked = false
+        },
+      })
+      const turn = await turnMcp(deps, mintTurnCredential(keys, claims()))
+      const reply = await turn?.tools.whatsapp_reply?.({
+        label: 'step',
+        contactId: 'c1',
+        text: 'oi',
+      })
+
+      expect(JSON.stringify(reply)).not.toContain('"sent"')
+      expect(sent).toHaveLength(0)
+    }
   })
 
   test('the route answers only a live turn credential', async () => {

@@ -25,16 +25,26 @@ const options = [
 const ask = (title: string) =>
   turnPermission({ sessionId: 's', toolCall: { toolCallId: 't', title }, options })
 
-function fakeClient(onPrompt?: () => Promise<void>) {
+const RESTRICTED = {
+  agentCapabilities: {
+    _meta: {
+      'dev.openab/permissionRelay': true,
+      'dev.openab/adapterVersion': 'claude-agent-acp@0.74.0+mexerica-whatsapp',
+    },
+  },
+}
+
+function fakeClient(onPrompt?: () => Promise<void>, init: Record<string, unknown> = RESTRICTED) {
   const seen = {
     sessions: [] as unknown[][],
     prompts: [] as string[],
     cancelled: 0,
     closed: 0,
+    sessionsClosed: [] as string[],
     permission: undefined as unknown,
   }
   const client = {
-    initialize: async () => ({}),
+    initialize: async () => init,
     createSession: async (...args: unknown[]) => {
       seen.sessions.push(args)
 
@@ -49,6 +59,11 @@ function fakeClient(onPrompt?: () => Promise<void>) {
     },
     cancel: () => {
       seen.cancelled++
+    },
+    closeSession: async (sessionId: string) => {
+      seen.sessionsClosed.push(sessionId)
+
+      return {}
     },
     close: () => {
       seen.closed++
@@ -102,7 +117,31 @@ describe('wake turn', () => {
     expect(seen.prompts[0]).toContain('contactId c1')
     expect(seen.prompts[0]).not.toContain('m1')
     expect(seen.permission).toBe(turnPermission)
+    expect(seen.sessionsClosed).toEqual(['s1'])
     expect(seen.closed).toBe(1)
+  })
+
+  test('gives no credential or prompt to a runtime that is not the restricted image', async () => {
+    const plain = {
+      'dev.openab/permissionRelay': true,
+      'dev.openab/adapterVersion': 'claude-agent-acp@0.74.0',
+    }
+    const noRelay = { 'dev.openab/adapterVersion': 'claude-agent-acp@0.74.0+mexerica-whatsapp' }
+
+    for (const init of [
+      {},
+      { agentCapabilities: { _meta: plain } },
+      { agentCapabilities: { _meta: noRelay } },
+    ]) {
+      const { client, seen } = fakeClient(undefined, init)
+
+      expect(await runWakeTurn(deps({ connect: async () => client }), batch, 'lease')).toBe(
+        'failed',
+      )
+      expect(seen.sessions).toHaveLength(0)
+      expect(seen.prompts).toHaveLength(0)
+      expect(seen.closed).toBe(1)
+    }
   })
 
   test('never starts without the lease, and cancels when the lease is lost', async () => {
@@ -133,6 +172,7 @@ describe('wake turn', () => {
 
     expect(lost).toBe('lost')
     expect(seen.cancelled).toBe(1)
+    expect(seen.sessionsClosed).toEqual(['s1'])
     expect(seen.closed).toBe(1)
   })
 })
