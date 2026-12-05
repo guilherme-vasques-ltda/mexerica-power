@@ -120,9 +120,9 @@ describe.skipIf(!endpoint)('a bucket on an S3-compatible server', () => {
     expect(await provider.read(mine)).toBeNull()
   })
 
-  test('where versions cannot be listed, only the operator’s bucket takes a delete as final', async () => {
+  test('where versions cannot be listed, a person’s bucket and R2 take a seen-gone delete, another operator bucket does not', async () => {
     const mine = `mexerica/v1/team/bot/space/${crypto.randomUUID()}`
-    const noVersions = (kind: 's3' | 'managed') => {
+    const noVersions = (kind: 's3' | 'managed', at = endpoint) => {
       const client = new S3Client({
         region: 'us-east-1',
         endpoint,
@@ -144,14 +144,20 @@ describe.skipIf(!endpoint)('a bucket on an S3-compatible server', () => {
             : send(command),
       })
 
-      return new S3BucketProvider({ ...options, kind }, client)
+      return new S3BucketProvider({ ...options, kind, endpoint: at }, client)
     }
 
     await bucketProvider.write(mine, stream('fica'), 4)
-    await expect(noVersions('s3').remove(mine)).rejects.toThrow('cannot list object versions')
+    await expect(noVersions('managed').remove(mine)).rejects.toThrow('cannot list object versions')
     expect(await bucketProvider.read(mine)).not.toBeNull()
-    await noVersions('managed').remove(mine)
-    expect(await bucketProvider.read(mine)).toBeNull()
+    for (const remover of [
+      noVersions('s3'),
+      noVersions('managed', 'https://conta.r2.cloudflarestorage.com'),
+    ]) {
+      await bucketProvider.write(mine, stream('fica'), 4)
+      await remover.remove(mine)
+      expect(await bucketProvider.read(mine)).toBeNull()
+    }
   })
 
   test('refuses any key that is not made of ids', async () => {

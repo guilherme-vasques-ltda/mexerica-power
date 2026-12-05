@@ -20,6 +20,7 @@ import { bucketLookup } from './bucket-lookup'
 import type { BotStorageProvider } from '../provider'
 import type { LookupFunction } from 'node:net'
 
+const R2_HOST = /^[a-z0-9]+(?:\.[a-z]+)?\.r2\.cloudflarestorage\.com$/u
 const KEY = /^mexerica\/v1(?:\/[A-Za-z0-9_-]{1,128}){4}$/u
 
 export type S3BucketOptions = {
@@ -104,11 +105,17 @@ export class S3BucketProvider implements BotStorageProvider {
   readonly kind: 's3' | 'managed'
   private readonly bucket: string
   private readonly client: S3Client
+  /** Deleting there is final and seen at once (Cloudflare R2), so the object gone is all of it. */
+  private readonly keepsNoVersions: boolean
 
   constructor(options: S3BucketOptions, client: S3Client = bucketClient(options)) {
     this.kind = options.kind
     this.bucket = options.bucket
     this.client = client
+    this.keepsNoVersions =
+      !!options.endpoint &&
+      new URL(options.endpoint).protocol === 'https:' &&
+      R2_HOST.test(new URL(options.endpoint).hostname)
   }
 
   private key(key: string): string {
@@ -189,18 +196,19 @@ export class S3BucketProvider implements BotStorageProvider {
   }
 
   /**
-   * Resolves only once no version of the key is left. A versioned bucket keeps the old bytes
-   * behind a plain delete, so every version of this exact key goes. A server without a versions
-   * API counts as keeping none only for the operator's own bucket, which must keep none. Anything
-   * else (no permission, a version that stays, a person's bucket that cannot list) throws and
-   * holds the record.
+   * Resolves only once the key is gone. A versioned bucket keeps the old bytes behind a plain
+   * delete, so every version of this exact key goes. Where the server has no versions API, the
+   * object is deleted and seen gone: on R2, which keeps no versions, or in a person's own bucket,
+   * whose older versions and copies stay with its owner. The operator's bucket elsewhere holds the
+   * record, as does anything else (no permission, a version that stays, a retention lock).
    */
   async remove(key: string) {
     const target = this.key(key)
     const versions = await this.versions(target)
 
     if (versions === null) {
-      if (this.kind !== 'managed') throw new Error('storage bucket cannot list object versions')
+      if (this.kind === 'managed' && !this.keepsNoVersions)
+        throw new Error('storage bucket cannot list object versions')
       try {
         await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: target }))
       } catch (error) {

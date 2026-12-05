@@ -40,6 +40,11 @@ export function DeletionCard({
           size: size(request.bytes),
         })}
       </p>
+      <p className="text-[12px] text-secondary">
+        {t(
+          'If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.',
+        )}
+      </p>
       {found.length > 0 && (
         <ul className="list-disc space-y-0.5 pl-5 text-[12px] text-secondary">
           {found.slice(0, 10).map((file) => (

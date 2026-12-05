@@ -1067,7 +1067,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     )
     await named('mexerica_storage_files').deleteOne({ _id: `${teamId}-f` })
     expect((await eraseDueMexericaData(new Date(due.getTime() + 30 * DAY), entries)).failed).toBe(0)
-    expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    // The team kept files in a bucket of its own: what is left there stays with its owner.
+    expect(await receipt(`team:${teamId}`)).toMatchObject({
+      erasedAt: expect.any(Date),
+      notes: [expect.stringContaining('stay with whoever owns them')],
+    })
     for (const name of ['inboxes', 'contacts', 'messages']) {
       expect(await count(`mexerica_whatsapp_${name}`, { botId: bot })).toBe(0)
       expect(await count(`mexerica_whatsapp_${name}`, { botId: otherBot })).toBe(1)

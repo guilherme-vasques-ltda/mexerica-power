@@ -2465,6 +2465,7 @@
   "If Google rejects the grant with {error}, an organization policy (Domain Restricted Sharing) blocked it — the principal is not wrong. An organization policy administrator can allow this one principal on the project that holds {account}, without relaxing the policy for the whole organization. {link}": "Se o Google rejeitar a concessão com {error}, uma política da organização (Domain Restricted Sharing) a bloqueou; o principal não está errado. Um administrador de políticas da organização pode permitir só este principal no projeto que contém {account}, sem afrouxar a política para toda a organização. {link}",
   "If nothing happens, make sure your OS routes {scheme} URLs to this app.": "Se nada acontecer, verifique se seu sistema operacional direciona as URLs {scheme} para este app.",
   "If nothing happens, make sure your browser allowed the popup and that your OS routes {scheme} URLs to this app.": "Se nada acontecer, verifique se o navegador permitiu o pop-up e se seu sistema operacional direciona as URLs {scheme} para este app.",
+  "If these files are in a bucket of your own, older versions and copies left there stay with whoever owns that bucket.": "Se os arquivos estão num bucket próprio, as versões antigas e as cópias que ficarem lá continuam com quem é dono do bucket.",
   "If you lose your authenticator, each code signs you in once. They are shown only now.": "Se você perder seu autenticador, cada código permite entrar uma vez. Eles aparecem só agora.",
   "Image": "Imagem",
   "Image Pull": "Extração de imagem",
