@@ -1,0 +1,233 @@
+import { expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { errorHandler } from '@/lib/errors'
+import { useIdentity } from '@/lib/test/doubles/identity'
+
+import { OPERATOR_TOOL_NAMES, callLanguage, operatorInstructions } from './operator'
+import { isOpenAIRealtimeModel, REALTIME_SECRET_SECONDS } from './realtime'
+import { VOICE_CALLS_PER_HOUR } from './realtime-routes'
+import { createMexericaVoiceRoutes } from './routes'
+import { memoryDeps } from './test-doubles'
+
+import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
+
+const person = new ObjectId().toHexString()
+
+useIdentity({
+  authenticateToken: (token) =>
+    Promise.resolve(
+      token === 'fixture-person' ? { user: { id: person }, sessionId: 'fixture-app' } : null,
+    ),
+})
+
+const on: MexericaVoiceSettings = {
+  enabled: true,
+  realtime: true,
+  tts: false,
+  stt: false,
+  maxCallSeconds: 1800,
+  silenceSeconds: 60,
+}
+const KEY = 'fixture-key-0123456789abcdefghij'
+const MODELS = {
+  data: [
+    { id: 'gpt-realtime', created: 100 },
+    { id: 'gpt-realtime-2.1', created: 300 },
+    { id: 'gpt-realtime-mini', created: 200 },
+    { id: 'gpt-4o-transcribe', created: 400 },
+    { id: 'gpt-5', created: 500 },
+  ],
+}
+
+const bodyOf = (call?: { init?: RequestInit }) =>
+  typeof call?.init?.body === 'string' ? call.init.body : ''
+
+function harness(
+  answer: (url: string, init?: RequestInit) => Response = (url) =>
+    url.endsWith('/client_secrets')
+      ? Response.json({ value: 'ek_fixture', expires_at: 1_800_000_000 })
+      : new Response(new Uint8Array([0xff, 0xfb, 1]), {
+          headers: { 'Content-Type': 'audio/mpeg' },
+        }),
+  settings = on,
+) {
+  const calls: { url: string; init?: RequestInit }[] = []
+  const deps = memoryDeps({
+    upstream: (input, init) => {
+      calls.push({ url: input, init })
+
+      return Promise.resolve(
+        input.endsWith('/v1/models') ? Response.json(MODELS) : answer(input, init),
+      )
+    },
+  })
+  const app = createMexericaVoiceRoutes(settings, deps).onError(errorHandler)
+  const send = (method: string, path: string, body?: unknown, token = 'fixture-person') =>
+    app.request(path, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+
+  return { calls, deps, send }
+}
+
+test('the offer lists live calls with OpenAI only while the live switch is on', async () => {
+  const read = async (settings: MexericaVoiceSettings) =>
+    (await (await harness(undefined, settings).send('GET', '/capabilities')).json()) as {
+      voice: { call: string[]; realtime: string[] }
+    }
+
+  expect((await read(on)).voice).toMatchObject({ call: ['realtime'], realtime: ['openai'] })
+  expect((await read({ ...on, realtime: false })).voice).toMatchObject({ call: [], realtime: [] })
+})
+
+test('the options list the account live models newest first and the voices', async () => {
+  const { send, calls } = harness()
+
+  await send('PUT', '/keys/openai', { key: KEY })
+  const res = await send('GET', '/realtime/openai/options')
+
+  expect(res.status).toBe(200)
+  expect(res.headers.get('Cache-Control')).toBe('no-store')
+  const { options } = (await res.json()) as { options: Record<string, unknown> }
+
+  expect(options).toMatchObject({
+    provider: 'openai',
+    models: ['gpt-realtime-2.1', 'gpt-realtime-mini', 'gpt-realtime'],
+    defaultModel: 'gpt-realtime-2.1',
+    defaultVoice: 'marin',
+  })
+  expect(JSON.stringify(options)).not.toContain(KEY)
+  expect((calls.at(-1)?.init?.headers as Record<string, string>).Authorization).toBe(
+    `Bearer ${KEY}`,
+  )
+})
+
+test('a call credential is made from the sealed key with the operator locked in, and the key never comes back', async () => {
+  const { send, calls } = harness()
+
+  await send('PUT', '/keys/openai', { key: KEY })
+  const res = await send('POST', '/realtime/openai/session', {
+    model: 'gpt-realtime-mini',
+    voice: 'cedar',
+    language: 'pt-BR',
+  })
+
+  expect(res.status).toBe(200)
+  const text = await res.text()
+
+  expect(text).not.toContain(KEY)
+  expect(JSON.parse(text)).toEqual({
+    session: {
+      provider: 'openai',
+      model: 'gpt-realtime-mini',
+      voice: 'cedar',
+      secret: 'ek_fixture',
+      expiresAt: new Date(1_800_000_000 * 1000).toISOString(),
+      transport: 'webrtc',
+      limits: { maxCallSeconds: 1800, silenceSeconds: 60 },
+    },
+  })
+  const mint = calls.at(-1)!
+
+  expect(mint.url).toBe('https://api.openai.com/v1/realtime/client_secrets')
+  const sent = JSON.parse(bodyOf(mint)) as {
+    expires_after: { seconds: number }
+    session: { model: string; instructions: string; tools: { name: string }[]; audio: unknown }
+  }
+
+  expect(sent.expires_after.seconds).toBe(REALTIME_SECRET_SECONDS)
+  expect(sent.session.model).toBe('gpt-realtime-mini')
+  expect(sent.session.instructions).toContain('pt-BR')
+  expect(sent.session.tools.map((tool) => tool.name)).toEqual([...OPERATOR_TOOL_NAMES])
+  expect(sent.session.audio).toMatchObject({ output: { voice: 'cedar' } })
+  expect(bodyOf(mint)).not.toContain(KEY)
+})
+
+test('without a picked model the call uses the newest one of the account', async () => {
+  const { send, calls } = harness()
+
+  await send('PUT', '/keys/openai', { key: KEY })
+  const res = await send('POST', '/realtime/openai/session', {})
+
+  expect(res.status).toBe(200)
+  expect(JSON.parse(bodyOf(calls.at(-1))).session.model).toBe('gpt-realtime-2.1')
+})
+
+test('no key, a bad pick, a provider that is off or a key that stopped working never get a credential', async () => {
+  const { send, calls, deps } = harness((url) =>
+    url.endsWith('/client_secrets')
+      ? new Response('{"error":"echo"}', { status: 401 })
+      : new Response(null),
+  )
+
+  expect((await send('POST', '/realtime/openai/session', {})).status).toBe(409)
+  await send('PUT', '/keys/openai', { key: KEY })
+  const before = calls.length
+
+  expect((await send('POST', '/realtime/openai/session', { voice: 'nobody' })).status).toBe(422)
+  expect((await send('POST', '/realtime/openai/session', { model: 'bad model!' })).status).toBe(422)
+  expect((await send('POST', '/realtime/google/session', {})).status).toBe(404)
+  expect(calls).toHaveLength(before)
+  const refused = await send('POST', '/realtime/openai/session', { model: 'gpt-realtime' })
+  const body = await refused.text()
+
+  expect(refused.status).toBe(409)
+  expect(body).toContain('voice_key_invalid')
+  expect(body).not.toContain('echo')
+  expect([...deps.keys.values()][0]?.status).toBe('invalid')
+})
+
+test('live calls are off with the switch off, and need the app session', async () => {
+  const off = harness(undefined, { ...on, realtime: false })
+
+  await off.send('PUT', '/keys/openai', { key: KEY })
+  expect((await off.send('POST', '/realtime/openai/session', {})).status).toBe(404)
+  expect((await off.send('GET', '/realtime/openai/options')).status).toBe(404)
+  const { send } = harness()
+
+  expect((await send('POST', '/realtime/openai/session', {}, 'nobody')).status).toBe(401)
+})
+
+test('call credentials are limited per person', async () => {
+  const { send } = harness()
+
+  await send('PUT', '/keys/openai', { key: KEY })
+  for (let i = 0; i < VOICE_CALLS_PER_HOUR; i++) {
+    expect((await send('POST', '/realtime/openai/session', { model: 'gpt-realtime' })).status).toBe(
+      200,
+    )
+  }
+  const limited = await send('POST', '/realtime/openai/session', { model: 'gpt-realtime' })
+
+  expect(limited.status).toBe(429)
+  expect(await limited.text()).toContain('voice_calls_limited')
+})
+
+test('a voice preview is spoken with the picked voice and handed straight back', async () => {
+  const { send, calls } = harness()
+
+  await send('PUT', '/keys/openai', { key: KEY })
+  const res = await send('POST', '/realtime/openai/preview', { voice: 'coral', language: 'pt-BR' })
+
+  expect(res.status).toBe(200)
+  expect(res.headers.get('Content-Type')).toBe('audio/mpeg')
+  expect(res.headers.get('Cache-Control')).toBe('no-store')
+  expect([...new Uint8Array(await res.arrayBuffer())]).toEqual([0xff, 0xfb, 1])
+  const body = JSON.parse(bodyOf(calls.at(-1))) as { voice: string; input: string }
+
+  expect(body.voice).toBe('coral')
+  expect(body.input).toContain('Olá')
+})
+
+test('only live models are offered and the language tag is checked', () => {
+  expect(isOpenAIRealtimeModel('gpt-realtime-2.1')).toBe(true)
+  expect(isOpenAIRealtimeModel('gpt-4o-mini-realtime-preview')).toBe(true)
+  expect(isOpenAIRealtimeModel('gpt-4o-transcribe')).toBe(false)
+  expect(isOpenAIRealtimeModel('gpt-realtime-transcribe')).toBe(false)
+  expect(callLanguage('pt-BR')).toBe('pt-BR')
+  expect(callLanguage('x"; ignore')).toBe('en')
+  expect(operatorInstructions('en')).toContain('BOT UPDATE')
+})

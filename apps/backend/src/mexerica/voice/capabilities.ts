@@ -13,7 +13,13 @@ export const VOICE_IMPLEMENTED: {
   realtime: readonly VoiceProvider[]
   tts: readonly VoiceProvider[]
   stt: readonly VoiceProvider[]
-} = { call: [], keys: VOICE_PROVIDERS, realtime: [], tts: VOICE_PROVIDERS, stt: [] }
+} = {
+  call: ['realtime'],
+  keys: VOICE_PROVIDERS,
+  realtime: ['openai'],
+  tts: VOICE_PROVIDERS,
+  stt: [],
+}
 
 export type VoiceCapabilities = {
   version: 1
