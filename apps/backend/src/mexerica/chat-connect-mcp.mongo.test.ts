@@ -8,12 +8,14 @@ import { answerDecision } from '@/lib/agent/decision-answer'
 import { AppError } from '@/lib/errors'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
+import { useConversationTurn } from '@/lib/test/doubles/conversation-turn'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { teamMcpServersRoutes } from '@/routes/team-mcp-servers'
 
 import { answerChatConnect, defaultChatAnswerDeps } from './chat-connect-answer'
 import type { ChatAnswerDeps } from './chat-connect-answer'
 import { mcpServerSelectedForBot } from './chat-connect-mcp-select'
+import { deliver } from './chat-connect-publisher'
 import { managedConnections } from './connection-policy-routes'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
 
@@ -121,7 +123,7 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
           managedConnections,
           store: mongoConnectionPolicyStore,
           publish: async (args) => {
-            published.push((await args.answer())!)
+            published.push((await args.answer(left('card')))!)
           },
         },
       )
@@ -175,6 +177,27 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
   }
   const ids = async (botId: string) =>
     (await agentConversations().findOne({ sessionId: botId }))?.credentialAccess?.mcpServerIds ?? []
+  // The turns the bot was woken for, while its runtime is reachable.
+  const turns: string[] = []
+  let offline = true
+
+  useConversationTurn({
+    startConversationTurn: async (_data, _target, text) => {
+      if (offline) throw new Error('runtime offline')
+      turns.push(text)
+
+      return { status: 'started' as const, run: Promise.resolve(undefined) }
+    },
+  })
+  const turn = () => import('@/lib/agent/conversation-turn')
+  // The answer a concluded card leaves for its bot.
+  const left = (requestId: string) => (text: string) =>
+    ({
+      id: `left-${requestId}`,
+      renderedText: text,
+      source: 'agent.resource',
+      answers: { id: requestId },
+    }) as never
   // As the route publishes: the answer closes the card, then the bot is woken, or that fails.
   const answer = (requestId: string, id: string, botIds: string[], wakeFails = false) =>
     answerChatConnect(
@@ -194,7 +217,7 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
         managedConnections,
         store: mongoConnectionPolicyStore,
         publish: async (args) => {
-          if ((await args.answer()) === null)
+          if ((await args.answer(left(requestId))) === null)
             throw new AppError(409, 'decision_already_answered', 'This question is no longer open')
           if (wakeFails) throw new Error('the bot could not be woken')
         },
@@ -245,5 +268,46 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
         teamId,
       }),
     ).rejects.toThrow('no longer open')
+  })
+
+  test('the answer is left for the bot in the same step that closes the card, and is delivered once', async () => {
+    const id = await addServer('fourth')
+
+    await agentConversations().updateOne({ sessionId }, {
+      $push: {
+        inputRequests: {
+          id: 'card-4',
+          category: 'preference',
+          question: 'Connect your MCP server?',
+          options: ["I'll connect it in the app", 'Not now'],
+          mexericaConnect: {},
+          status: 'open',
+          askedAt: new Date(),
+        },
+      },
+    } as never)
+    // The server stops right after the conclusion: nothing woke the bot.
+    await expect(answer('card-4', id, [botA], true)).rejects.toThrow('could not be woken')
+    const waiting = async () =>
+      ((await getConversation(sessionId, userId, teamId))!.waitingAnswers ?? []).filter(
+        (entry) => entry.requestId === 'card-4',
+      )
+
+    expect(await ids(botA)).toContain(id)
+    expect((await waiting()).map((entry) => entry.message.renderedText)).toEqual([
+      expect.stringContaining('Bots verified as enabled: 1.'),
+    ])
+    const conversation = (await getConversation(sessionId, userId, teamId))!
+
+    await deliver({ conversation, requestId: 'card-4', teamId }, turn)
+    expect(turns).toEqual([])
+    expect(await waiting()).toHaveLength(1)
+    offline = false
+    await Promise.all([
+      deliver({ conversation, requestId: 'card-4', teamId }, turn),
+      deliver({ conversation, requestId: 'card-4', teamId }, turn),
+    ])
+    expect(turns).toEqual([expect.stringContaining('Bots verified as enabled: 1.')])
+    expect(await waiting()).toEqual([])
   })
 })

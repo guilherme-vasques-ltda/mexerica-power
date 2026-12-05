@@ -10,6 +10,7 @@ import { concludeChatConnect, mcpServerSelectedForBot } from './chat-connect-mcp
 import { policyGrantsAny } from './connection-policy'
 
 import type { ManagedConnection } from './connection-policy-routes'
+import type { PendingAnswer } from './chat-connect-publisher'
 import type { ConnectionPolicyStore } from './connection-policy-store'
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -40,6 +41,8 @@ export type ChatAnswerDeps = {
     botIds: string[]
     userId: string
     teamId: string
+    /** The answer left for the bot with the conclusion, given the Bots whose selection has it. */
+    pending: (selected: string[]) => PendingAnswer
   }): Promise<string[] | null>
   /** Whether a Bot's selection already has this team MCP server. */
   mcpServerSelected(args: {
@@ -55,7 +58,7 @@ export type ChatAnswerDeps = {
   publish(args: {
     conversation: AgentConversation
     requestId: string
-    answer: () => Promise<string | null>
+    answer: (pending: (text: string) => PendingAnswer) => Promise<string | null>
     userId: string
     teamId: string
   }): Promise<void>
@@ -139,10 +142,19 @@ export async function answerChatConnect(
   let forThisBot = named.includes(thisBot) || (await usesAlready())
   let bots = forThisBot && !named.includes(thisBot) ? [...named, thisBot] : named
 
-  // The card closes and the selection is written in one step: an answer that finds the card
-  // closed writes nothing, and a concluded card never opens again. A Bot gone meanwhile is left out
-  // of what the bot is told.
-  const answer = async () => {
+  // A Bot gone meanwhile is left out of what the bot is told.
+  const told = (done: string[]) => {
+    const kept =
+      serverId === null ? bots : bots.filter((id) => !named.includes(id) || done.includes(id))
+
+    return {
+      kept,
+      text: chatAnswerText({ connection, bots: kept.length, forThisBot: kept.includes(thisBot) }),
+    }
+  }
+  // The card closes, the selection is written and the answer is left for the bot in one step: an
+  // answer that finds the card closed writes nothing, and a concluded card never opens again.
+  const answer = async (pending: (text: string) => PendingAnswer) => {
     const done = await deps.conclude({
       sessionId: conversation.sessionId,
       requestId: input.requestId,
@@ -150,15 +162,16 @@ export async function answerChatConnect(
       botIds: named,
       userId,
       teamId,
+      pending: (selected) => pending(told(selected).text),
     })
 
     if (done === null) return null
-    if (serverId !== null) {
-      bots = bots.filter((botId) => !named.includes(botId) || done.includes(botId))
-      forThisBot = bots.includes(thisBot)
-    }
+    const { kept, text } = told(done)
 
-    return chatAnswerText({ connection, bots: bots.length, forThisBot })
+    bots = kept
+    forThisBot = kept.includes(thisBot)
+
+    return text
   }
 
   await deps.publish({ conversation, requestId: input.requestId, answer, userId, teamId })

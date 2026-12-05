@@ -10,7 +10,7 @@ import { logError } from '@/lib/observability'
 import * as chatConnect from '@/mexerica/chat-connect-publisher'
 
 import { answered, ownerBotChat, recordInChannel } from './decision-channel-reply'
-import { resolveInputRequest } from './db/pending-decision'
+import { reopenInputRequest, resolveInputRequest } from './db/pending-decision'
 import { systemSender } from './message-metadata'
 import { COMPUTER_OPTIONS, ownBody } from './tools-skilled/decision-tools'
 
@@ -121,7 +121,7 @@ export async function answerDecision(args: {
   actor: Actor
   teamId: string
   /** Given only by the server once it checked a Mexerica Plugins card: it closes it, or null. */
-  verifiedChatConnect?: () => Promise<DecisionAnswer | null>
+  verifiedChatConnect?: chatConnect.VerifiedChatConnect
 }): Promise<void> {
   const { conversation, requestId, actor, teamId } = args
   const request = conversation.inputRequests?.find((entry) => entry.id === requestId)
@@ -138,11 +138,12 @@ export async function answerDecision(args: {
   )
     throw new AppError(400, 'decision_not_answerable', 'Answer this question in its own card')
   const asked = await placed(conversation, request)
-
-  const answer = withHandBack(request, await chatConnect.closeAnswer(args, resolveInputRequest))
   const who = { displayName: actor.displayName, owner: actor.id === conversation.userId }
+  const notice = (said: DecisionAnswer) => answerNotice(asked, said, who)
+  const answer = withHandBack(request, await chatConnect.closeAnswer(args, asked, notice))
 
-  await wakeAsker(conversation, asked, teamId, answerNotice(asked, answer, who))
+  if (args.verifiedChatConnect) await chatConnect.deliver(args, () => import('./conversation-turn'))
+  else await wakeAsker(conversation, asked, teamId, notice(answer))
   if (asked.channelId) await recordInChannel(conversation, asked, answer, actor, teamId)
   if (!args.verifiedChatConnect) await tellAbout(conversation, asked, answer, who, teamId)
 }
@@ -224,9 +225,7 @@ async function wakeAsker(
     'agent.resource',
     systemSender(SENDER, 'Nuphos'),
   ).catch(async (error: unknown) => {
-    const kept = await chatConnect.keptForNextTurn(conversation, request, notice, error)
-
-    if (kept) return kept
+    await reopenInputRequest(conversation.sessionId, conversation.userId, request)
     throw error
   })
 

@@ -159,8 +159,8 @@ setChatConnectPublisher(async (args) => {
     answer: {},
     actor: { id: args.userId, displayName: sender.displayName, avatarURL: sender.avatarURL },
     teamId: args.teamId,
-    verifiedChatConnect: async () => {
-      const text = await args.answer()
+    verifiedChatConnect: async (pending) => {
+      const text = await args.answer(pending)
 
       return text === null ? null : { text }
     },
