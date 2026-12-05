@@ -258,7 +258,7 @@ export async function receiveFile(
 export async function fileInSpace(space: StorageSpace, fileId: string): Promise<StorageFile> {
   const file = await storageFiles().findOne({ _id: fileId, spaceId: space._id })
 
-  if (!file || file.state === 'pending' || file.state === 'uploading')
+  if (!file || (file.state !== 'ready' && file.state !== 'unavailable'))
     throw new BotStorageError(404, 'not_found', 'File not found')
 
   return file

@@ -17,6 +17,7 @@ import {
   storageTransferSweeps,
   storageUsage,
 } from './store'
+import { finishUpload } from './quota'
 import { dropStaleUploads, sweepTransfers } from './sweeper'
 
 import type { SweepDeps } from './sweeper'
@@ -335,5 +336,45 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect(result.retry).toBeGreaterThan(0)
     expect(await copies(full)).toHaveLength(0)
     expect(await held()).toBe(before)
+  })
+
+  test('a late upload cannot finish once claimed, and one stuck file holds back no other', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const old = new Date(Date.now() - 2 * 3_600_000)
+    const stale = (id: string, state: 'pending' | 'uploading') => ({
+      _id: id,
+      spaceId: space?._id ?? '',
+      teamId: TEAM,
+      folder: 'gerados',
+      name: `${id}.txt`,
+      size: 1,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' as const },
+      createdBy: { userId: OWNER },
+      location: { provider: 'local' as const },
+      objectKey: `mexerica/v1/t/bot/s/${id}`,
+      state,
+      createdAt: old,
+      updatedAt: old,
+    })
+    const late = `late-${crypto.randomUUID()}`
+    const stuck = `stuck-${crypto.randomUUID()}`
+    const disk = new LocalDiskProvider(root)
+    let finished: unknown = 'not tried'
+
+    await storageFiles().insertMany([stale(stuck, 'pending'), stale(late, 'uploading')])
+    const provider = Object.assign(Object.create(disk) as LocalDiskProvider, {
+      remove: async (key: string) => {
+        if (key.endsWith(stuck)) throw new Error('bucket down')
+        finished = await finishUpload(late, OWNER, 'abc', new Date())
+        await disk.remove(key)
+      },
+    })
+
+    expect(await dropStaleUploads({ ...deps().context, provider })).toBe(1)
+    expect(finished).toBeNull()
+    expect(await storageFiles().findOne({ _id: late })).toBeNull()
+    expect((await storageFiles().findOne({ _id: stuck }))?.state).toBe('discarding')
+    await storageFiles().deleteOne({ _id: stuck })
   })
 })
