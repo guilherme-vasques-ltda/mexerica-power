@@ -35,7 +35,7 @@ export function ChatSettingsOr({
 }) {
   const ready = chatSettingsReady(useChatSettingsCapabilities())
   const conversation = useContext(CardConversationContext)
-  const proposal = useSettingProposal(proposalId).data
+  const proposal = useSettingProposal(proposalId, ready).data
 
   if (!ready || !proposal || !conversation || proposal.sessionId !== conversation.sessionId)
     return <>{fallback}</>

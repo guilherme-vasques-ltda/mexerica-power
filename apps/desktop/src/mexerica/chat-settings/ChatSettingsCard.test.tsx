@@ -147,6 +147,7 @@ test('a server that does not announce the card keeps the plain question', async 
   const card = await render()
 
   assert.equal(card.text(), 'plain question')
+  assert.equal(calls.filter((c) => c.name === 'proposal').length, 0)
 })
 
 test('a proposal from another conversation is never drawn here', async () => {

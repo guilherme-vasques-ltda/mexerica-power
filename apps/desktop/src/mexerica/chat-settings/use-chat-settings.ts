@@ -13,11 +13,12 @@ export function useChatSettingsCapabilities() {
   ).data
 }
 
-export function useSettingProposal(id: string) {
+export function useSettingProposal(id: string, enabled: boolean) {
   return useQuery(
     {
       queryKey: ['mexerica', 'chat-settings', 'proposal', id],
       queryFn: () => window.api.mexericaSettingProposal(id),
+      enabled,
     },
     queryClient,
   )

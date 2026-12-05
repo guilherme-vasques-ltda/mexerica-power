@@ -64,7 +64,8 @@ export type SettingProposal = {
   expiresAt: string
 }
 
-const text = (value: unknown, max = 500) => (typeof value === 'string' ? value.slice(0, max) : null)
+const text = (value: unknown, max = 500) =>
+  typeof value === 'string' && value.length <= max ? value : null
 
 export function parseSettingProposal(value: unknown): SettingProposal {
   const body = value && typeof value === 'object' ? (value as Record<string, unknown>) : {}
@@ -80,7 +81,12 @@ export function parseSettingProposal(value: unknown): SettingProposal {
   }
   const status = PROPOSAL_STATUSES.find((entry) => entry === body.status)
 
-  if (!status || Object.values(fields).some((field) => field === null) || !ID.test(fields.id!))
+  if (
+    !status ||
+    Object.values(fields).some((field) => field === null) ||
+    !ID.test(fields.id!) ||
+    Number.isNaN(Date.parse(fields.expiresAt!))
+  )
     throw new Error('Invalid settings proposal')
 
   return { ...(fields as Omit<SettingProposal, 'status'>), status }

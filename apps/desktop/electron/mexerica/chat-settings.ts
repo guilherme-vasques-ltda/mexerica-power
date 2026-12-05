@@ -49,5 +49,9 @@ export const chatSettingsChannels = {
     id: string,
     decision: 'approve' | 'refuse',
     card: ChatSettingsDecision,
-  ) => decideSettingProposal(id, decision === 'approve' ? 'approve' : 'refuse', card),
+  ) => {
+    if (decision !== 'approve' && decision !== 'refuse') throw new Error('Unknown decision')
+
+    return decideSettingProposal(id, decision, card)
+  },
 }
