@@ -211,6 +211,7 @@ class LiveCallTest {
         assertFalse(LiveCallApproval.voiceCanAllow(card("{\"file_path\":\"src/a.ts\",}")))
         assertFalse(LiveCallApproval.voiceCanAllow(card("{\"file_path\":src/a.ts}")))
         assertFalse(LiveCallApproval.voiceCanAllow(card("{\"file_path\":e}")))
+        assertFalse(LiveCallApproval.voiceCanAllow(card(" ")))
         assertFalse(LiveCallApproval.voiceCanAllow(card("{\"file_path\":\"src/a.ts\",\"t\":\"a\tb\"}")))
         assertFalse(LiveCallApproval.voiceCanAllow(card("{\"file_path\":\"src/a.ts\",\"t\":\"a\\qb\"}")))
         assertFalse(LiveCallApproval.voiceCanAllow(card("{\"file_path\":\"src/a.ts\",\"n\":01}")))

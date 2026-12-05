@@ -282,7 +282,7 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
         fun voiceCanAllow(part: ChatPart.Tool): Boolean {
             if (part.state != ChatPart.Tool.State.ApprovalRequested) return false
             if (part.secretRequest != null || part.isQuestionCard) return false
-            if (part.inputText.isNotBlank()) {
+            if (part.inputText.isNotEmpty()) {
                 val written = rawStrings(part.inputText) ?: return false
                 if (JsonValue.parse(part.inputText) != part.input) return false
                 if ((listOf(part.inputText) + written).any(::sensitive)) return false

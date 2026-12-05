@@ -387,7 +387,7 @@ nonisolated struct LiveCallCard: Equatable, Sendable {
     /// The same, for a card that also carries its raw input text: that text must be the same object, and is checked too.
     static func voiceCanAllow(toolName: String, input: String, rawText: String, oneTime: Bool) -> Bool {
         guard voiceCanAllow(toolName: toolName, input: input, oneTime: oneTime) else { return false }
-        if rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
+        if rawText.isEmpty { return true }
         guard let parsed = canonical(input), parsed == canonical(rawText) else { return false }
         return !isSensitive(toolName: toolName, input: rawText)
     }
