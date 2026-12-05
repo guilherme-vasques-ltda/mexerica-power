@@ -33,6 +33,7 @@ checkout an isolated profile, sign-in, ports and single-instance lock (see
 [Local development](../operations/local-development.md)).
 
 <!-- openwiki: mermaid parse failed and this diagram was converted to a text fence so it does not break rendering. Fix the diagram source and restore the mermaid fence. Parser error: Heuristic: an unescaped angle bracket inside a label breaks rendering; rephrase the label. -->
+
 ```text
 flowchart LR
   subgraph Renderer["Renderer (src/)"]

@@ -25,14 +25,14 @@ Release workflows publish software for download, self-hosting, TestFlight or app
 stores; they do **not** deploy the hosted service, which is managed separately
 (`docs/releases.md`).
 
-| Component | Version file | Tag | Workflow | Publishes |
-| --- | --- | --- | --- | --- |
-| Desktop | `apps/desktop/package.json` | `vX.Y.Z` | `release-desktop.yml` | macOS (arm64, x64, signed + notarized), Windows and Linux AppImage (x64, arm64), update manifests |
-| Backend | `apps/backend/package.json` | `backend-vX.Y.Z` | `release-backend.yml` | `ghcr.io/nuphos/backend:vX.Y.Z` for amd64 and arm64, signed |
-| CLI | `apps/cli` | `cli-vX.Y.Z` | `release-cli.yml` | macOS and Linux binaries for the install script |
-| iOS | `apps/ios/package.json` | `ios-vX.Y.Z` | `release-ios.yml` | TestFlight (External Beta) and App Store submission |
-| Android | `apps/android/package.json` | `android-vX.Y.Z` | `android-release.yml` | signed AAB to Google Play |
-| Runtime | `apps/runtime/package.json` | `runtime-vX.Y.Z` | `runtime-release.yml` | `ghcr.io/nuphos/runtime` images per provider |
+| Component | Version file                | Tag              | Workflow              | Publishes                                                                                         |
+| --------- | --------------------------- | ---------------- | --------------------- | ------------------------------------------------------------------------------------------------- |
+| Desktop   | `apps/desktop/package.json` | `vX.Y.Z`         | `release-desktop.yml` | macOS (arm64, x64, signed + notarized), Windows and Linux AppImage (x64, arm64), update manifests |
+| Backend   | `apps/backend/package.json` | `backend-vX.Y.Z` | `release-backend.yml` | `ghcr.io/nuphos/backend:vX.Y.Z` for amd64 and arm64, signed                                       |
+| CLI       | `apps/cli`                  | `cli-vX.Y.Z`     | `release-cli.yml`     | macOS and Linux binaries for the install script                                                   |
+| iOS       | `apps/ios/package.json`     | `ios-vX.Y.Z`     | `release-ios.yml`     | TestFlight (External Beta) and App Store submission                                               |
+| Android   | `apps/android/package.json` | `android-vX.Y.Z` | `android-release.yml` | signed AAB to Google Play                                                                         |
+| Runtime   | `apps/runtime/package.json` | `runtime-vX.Y.Z` | `runtime-release.yml` | `ghcr.io/nuphos/runtime` images per provider                                                      |
 
 ## The release procedure
 

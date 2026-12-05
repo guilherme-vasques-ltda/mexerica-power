@@ -32,36 +32,36 @@ fit and how one turn travels from a client to a runtime and back.
 
 ## Find the right page
 
-| I want to… | Read |
-| --- | --- |
-| understand the architecture end to end | [System overview](architecture/system-overview.md) |
-| know the repo layout, toolchains, lint and CI rules | [Repository layout and tooling](architecture/repository-layout-and-tooling.md) |
-| run everything locally (`bun run dev`) | [Local development stack](operations/local-development.md) |
-| change backend startup, middleware or env vars | [Backend bootstrap, configuration and observability](backend/server-bootstrap-and-config.md) |
-| work on sign-in, tokens, MFA, teams and roles | [Authentication, identity and teams](backend/auth-and-identity.md) |
-| find where data lives (Mongo, Redis, S3, secrets, vault) | [Data model and persistence](backend/data-model-and-persistence.md) |
-| change how a message becomes a turn, queues or streams | [Conversations, messages and turns](backend/conversations-and-turns.md) |
-| change how the backend talks ACP to runtimes, permissions, runtime moves | [ACP bridge to agent runtimes](backend/acp-runtime-bridge.md) |
-| work on devices, Boxes, the reverse tunnel, runtime registry | [Devices, Boxes and runtime registry](backend/devices-and-runtimes.md) |
-| work on cron/webhook Triggers or reminders | [Triggers, reminders and webhooks](backend/triggers-and-reminders.md) |
-| work on memory, skills or standing instructions | [Memory, skills and instructions](backend/memory-and-skills.md) |
-| work on Bots, channels, mentions | [Bots and channels](backend/bots.md) |
-| work on connected cloud/SaaS accounts and credentials | [Connected accounts, connectors and credentials](backend/integrations-and-credentials.md) |
-| work on Slack, Discord or Lark | [Slack, Discord and Lark integrations](backend/chat-platform-integrations.md) |
-| work on `/mcp`, team MCP servers or the MCP proxy | [Backend MCP endpoints and team MCP servers](backend/mcp-server.md) |
-| understand Desktop's processes, preload and IPC | [Desktop Electron architecture](desktop/electron-architecture.md) |
-| see how Desktop picks its server (`api-endpoint.ts`) and signs in | [Desktop backend endpoint selection and sign-in](desktop/api-endpoint-and-sign-in.md) |
-| work on the chat UI, composer, split panes, renderer conventions | [Desktop agent chat and workspace UI](desktop/agent-chat-ui.md) |
-| work on Kubernetes, Grafana, dashboards, cloud panes, browser | [Desktop infrastructure and integration panes](desktop/infrastructure-panes.md) |
-| work on the local runtime, local exec/browser/Computer Use | [Desktop local runtime](desktop/local-runtime.md) |
-| change the runtime container, adapters, login programs | [Runtime container image and agent adapters](runtime/runtime-image.md) |
-| change the Rust ACP gateway, pairing, jobs | [OpenAB gateway](runtime/openab-gateway.md) |
-| work on the iOS app | [iOS app](clients/ios.md) |
-| work on the Android app | [Android app](clients/android.md) |
-| work on the `nuphos` CLI or `nuphos agent` | [Nuphos CLI](clients/cli.md) |
-| deploy your own (Compose, Helm, Railway) | [Self-hosting and deployment](operations/self-hosting-deployment.md) |
-| cut a release or understand tags and provenance | [Releases and distribution](operations/releases.md) |
-| write or run tests, including `bun run e2e` | [Testing strategy](testing/testing-strategy.md) |
+| I want to…                                                               | Read                                                                                         |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| understand the architecture end to end                                   | [System overview](architecture/system-overview.md)                                           |
+| know the repo layout, toolchains, lint and CI rules                      | [Repository layout and tooling](architecture/repository-layout-and-tooling.md)               |
+| run everything locally (`bun run dev`)                                   | [Local development stack](operations/local-development.md)                                   |
+| change backend startup, middleware or env vars                           | [Backend bootstrap, configuration and observability](backend/server-bootstrap-and-config.md) |
+| work on sign-in, tokens, MFA, teams and roles                            | [Authentication, identity and teams](backend/auth-and-identity.md)                           |
+| find where data lives (Mongo, Redis, S3, secrets, vault)                 | [Data model and persistence](backend/data-model-and-persistence.md)                          |
+| change how a message becomes a turn, queues or streams                   | [Conversations, messages and turns](backend/conversations-and-turns.md)                      |
+| change how the backend talks ACP to runtimes, permissions, runtime moves | [ACP bridge to agent runtimes](backend/acp-runtime-bridge.md)                                |
+| work on devices, Boxes, the reverse tunnel, runtime registry             | [Devices, Boxes and runtime registry](backend/devices-and-runtimes.md)                       |
+| work on cron/webhook Triggers or reminders                               | [Triggers, reminders and webhooks](backend/triggers-and-reminders.md)                        |
+| work on memory, skills or standing instructions                          | [Memory, skills and instructions](backend/memory-and-skills.md)                              |
+| work on Bots, channels, mentions                                         | [Bots and channels](backend/bots.md)                                                         |
+| work on connected cloud/SaaS accounts and credentials                    | [Connected accounts, connectors and credentials](backend/integrations-and-credentials.md)    |
+| work on Slack, Discord or Lark                                           | [Slack, Discord and Lark integrations](backend/chat-platform-integrations.md)                |
+| work on `/mcp`, team MCP servers or the MCP proxy                        | [Backend MCP endpoints and team MCP servers](backend/mcp-server.md)                          |
+| understand Desktop's processes, preload and IPC                          | [Desktop Electron architecture](desktop/electron-architecture.md)                            |
+| see how Desktop picks its server (`api-endpoint.ts`) and signs in        | [Desktop backend endpoint selection and sign-in](desktop/api-endpoint-and-sign-in.md)        |
+| work on the chat UI, composer, split panes, renderer conventions         | [Desktop agent chat and workspace UI](desktop/agent-chat-ui.md)                              |
+| work on Kubernetes, Grafana, dashboards, cloud panes, browser            | [Desktop infrastructure and integration panes](desktop/infrastructure-panes.md)              |
+| work on the local runtime, local exec/browser/Computer Use               | [Desktop local runtime](desktop/local-runtime.md)                                            |
+| change the runtime container, adapters, login programs                   | [Runtime container image and agent adapters](runtime/runtime-image.md)                       |
+| change the Rust ACP gateway, pairing, jobs                               | [OpenAB gateway](runtime/openab-gateway.md)                                                  |
+| work on the iOS app                                                      | [iOS app](clients/ios.md)                                                                    |
+| work on the Android app                                                  | [Android app](clients/android.md)                                                            |
+| work on the `nuphos` CLI or `nuphos agent`                               | [Nuphos CLI](clients/cli.md)                                                                 |
+| deploy your own (Compose, Helm, Railway)                                 | [Self-hosting and deployment](operations/self-hosting-deployment.md)                         |
+| cut a release or understand tags and provenance                          | [Releases and distribution](operations/releases.md)                                          |
+| write or run tests, including `bun run e2e`                              | [Testing strategy](testing/testing-strategy.md)                                              |
 
 ## Ground rules worth knowing first
 

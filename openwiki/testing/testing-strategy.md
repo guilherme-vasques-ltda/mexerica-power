@@ -37,18 +37,18 @@ and lint on GitHub-hosted runners and keeps the backend and Desktop suites in a
 separate `heavy-tests` job meant for an isolated runner.
 Repository tooling has its own Node tests (`bun run test` at the root).
 
-| Area | Runner | Where |
-| --- | --- | --- |
-| Backend | `bun test` | `apps/backend/src/**/*.test.ts` (~950 files), `*.mongo.test.ts` (~50) |
-| Desktop | Node test runner with type stripping | `electron/**/*.test.ts`, `src/**/*.test.ts`, `local-runtime/*.test.mjs` (~800 files) |
-| Desktop components | `bun test`, one process per file | `pnpm test:ui` (`scripts/test-ui.mjs`) |
-| Runtime image | Node tests | `apps/runtime/test/` |
-| OpenAB | `cargo test` | inline `#[cfg(test)]` modules and `openab/tests/` |
-| CLI | `cargo test` + shell | `apps/cli/tests/`, `install.test.sh` |
-| iOS | XCTest / XCUITest | `apps/ios/tests/`, `apps/ios/UITests/` |
-| Android | JUnit, instrumentation | `app/src/test`, `app/src/androidTest` |
-| Dev and release scripts | Node test runner | `scripts/*.test.*`, `eslint-rules/*.test.mjs` |
-| End to end | scenario harness | `scripts/e2e/` |
+| Area                    | Runner                               | Where                                                                                |
+| ----------------------- | ------------------------------------ | ------------------------------------------------------------------------------------ |
+| Backend                 | `bun test`                           | `apps/backend/src/**/*.test.ts` (~950 files), `*.mongo.test.ts` (~50)                |
+| Desktop                 | Node test runner with type stripping | `electron/**/*.test.ts`, `src/**/*.test.ts`, `local-runtime/*.test.mjs` (~800 files) |
+| Desktop components      | `bun test`, one process per file     | `pnpm test:ui` (`scripts/test-ui.mjs`)                                               |
+| Runtime image           | Node tests                           | `apps/runtime/test/`                                                                 |
+| OpenAB                  | `cargo test`                         | inline `#[cfg(test)]` modules and `openab/tests/`                                    |
+| CLI                     | `cargo test` + shell                 | `apps/cli/tests/`, `install.test.sh`                                                 |
+| iOS                     | XCTest / XCUITest                    | `apps/ios/tests/`, `apps/ios/UITests/`                                               |
+| Android                 | JUnit, instrumentation               | `app/src/test`, `app/src/androidTest`                                                |
+| Dev and release scripts | Node test runner                     | `scripts/*.test.*`, `eslint-rules/*.test.mjs`                                        |
+| End to end              | scenario harness                     | `scripts/e2e/`                                                                       |
 
 ## Backend
 
