@@ -262,7 +262,10 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
             else -> emptyList()
         }
 
-        /** Every card still waiting for an answer in the conversation, oldest first. */
+        /**
+         * Every card still waiting for an answer in the conversation, oldest first. Two cards with the
+         * same id both stay, so voice never answers either of them.
+         */
         fun waiting(messages: List<ChatMessage>): List<LiveCallApproval> =
             messages.asSequence()
                 .filter { it.role == ChatMessage.Role.Assistant }
@@ -270,7 +273,6 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
                 .filterIsInstance<ChatPart.Tool>()
                 .filter { it.state == ChatPart.Tool.State.ApprovalRequested }
                 .map { LiveCallApproval(it.toolCallId, describe(it), voiceCanAllow(it)) }
-                .distinctBy { it.card }
                 .toList()
 
         /**

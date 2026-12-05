@@ -299,6 +299,13 @@ class LiveCallTest {
             tool("Read", mapOf("file_path" to "a"), "old", ChatPart.Tool.State.OutputAvailable),
             tool("Read", mapOf("file_path" to "a")), tool("Bash", mapOf("command" to "ls"), "card2"))))
         assertEquals(listOf("card1", "card2"), LiveCallApproval.waiting(messages).map { it.card })
+        val sameId = listOf(
+            ChatMessage(role = ChatMessage.Role.Assistant, parts = listOf(tool("Read", mapOf("file_path" to "a")))),
+            ChatMessage(role = ChatMessage.Role.Assistant, parts = listOf(tool("Bash", mapOf("command" to "ls")))),
+        )
+        val both = LiveCallApproval.waiting(sameId)
+        assertEquals(listOf("card1", "card1"), both.map { it.card })
+        assertEquals(LiveCallApproval.Answer.AppOnly, LiveCallApproval.answer("card1", both, heard = "card1"))
     }
 
     private class FakeChat : LiveCallChat {
