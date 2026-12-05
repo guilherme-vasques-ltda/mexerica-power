@@ -41,14 +41,17 @@ const personBucket = bucketLookup()
 export function bucketClient(options: S3BucketOptions): S3Client {
   const lookup = options.lookup === 'system' ? undefined : (options.lookup ?? personBucket)
   const agent = { keepAlive: true, maxSockets: 16, ...(lookup ? { lookup } : {}) }
-
-  return new S3Client({
+  // Always given, so no endpoint set for the whole process (environment, AWS config) is used.
+  const endpoint = options.endpoint || `https://s3.${options.region}.amazonaws.com`
+  const scheme = new URL(endpoint).protocol
+  const client = new S3Client({
     region: options.region,
     credentials: { accessKeyId: options.accessKeyId, secretAccessKey: options.secretAccessKey },
     requestChecksumCalculation: 'WHEN_REQUIRED',
     responseChecksumValidation: 'WHEN_REQUIRED',
     maxAttempts: 2,
-    ...(options.endpoint ? { endpoint: options.endpoint, forcePathStyle: true } : {}),
+    endpoint,
+    ...(options.endpoint ? { forcePathStyle: true } : {}),
     requestHandler: {
       httpAgent: new http.Agent(agent),
       httpsAgent: new https.Agent(agent),
@@ -56,6 +59,20 @@ export function bucketClient(options: S3BucketOptions): S3Client {
       requestTimeout: 120_000,
     },
   })
+
+  client.middlewareStack.add(
+    (next) => async (args) => {
+      const sent = (args.request as { protocol?: string }).protocol
+
+      if (sent !== scheme)
+        throw new Error(`Refused a bucket request over ${sent ?? 'an unknown scheme'}`)
+
+      return next(args)
+    },
+    { step: 'finalizeRequest', name: 'mexericaSameScheme', priority: 'low' },
+  )
+
+  return client
 }
 
 function missing(error: unknown): boolean {
