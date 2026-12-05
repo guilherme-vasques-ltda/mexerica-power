@@ -3,35 +3,48 @@ import { extname } from 'node:path'
 
 import { MongoServerError } from 'mongodb'
 
+import { withTransaction } from '@/lib/db'
+
+import { BotStorageError } from './errors'
 import { storageObjectKey } from './object-key'
-import { finishReady, movePayer } from './payer'
+import { claimSpace, finishReady, movePayer } from './payer'
 import { StorageSizeError } from './provider'
 import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
 
 import type { BotStorageProvider } from './provider'
-import type { StorageFile, StorageFileOrigin, StorageSpace } from './types'
+import type { StorageFile, StorageFileOrigin, StorageLocation, StorageSpace } from './types'
+import type { ClientSession } from 'mongodb'
 
 export type BotStorageContext = {
+  /** The disk, where a space without a bucket of its own keeps its files. */
   provider: BotStorageProvider
+  /** A bucket's provider, for files that live in one. */
+  providers?: (location: StorageLocation) => Promise<BotStorageProvider>
+  /** Where a new file of the space goes: its payer's bucket when they connected one. */
+  place?: (space: StorageSpace, session?: ClientSession) => Promise<StorageLocation>
   maxFileBytes: number
   trashDays: number
   now?: () => Date
 }
 
-export class BotStorageError extends Error {
-  constructor(
-    readonly status: 400 | 404 | 409 | 413 | 503,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message)
-  }
-}
+export { BotStorageError } from './errors'
 
 const CONTENT_TYPE = /^[\w.+-]{1,127}\/[\w.+-]{1,127}$/u
 const LIST_LIMIT = 1000
 
 export const now = (ctx: BotStorageContext) => (ctx.now ?? (() => new Date()))()
+
+/** Where a file's bytes are read and written: the disk, or the bucket it was stored in. */
+export async function providerFor(
+  ctx: BotStorageContext,
+  location: StorageLocation,
+): Promise<BotStorageProvider> {
+  if (location.provider === 'local') return ctx.provider
+  if (!ctx.providers)
+    throw new BotStorageError(503, 'storage_provider_unavailable', 'This storage is not available')
+
+  return ctx.providers(location)
+}
 
 /** A space, made on first use; it is paid for by whoever owns the bot, group or team now. */
 export async function ensureSpace(
@@ -170,12 +183,13 @@ export async function createPendingFile(
     throw new BotStorageError(413, 'storage_file_too_large', 'This file is too large')
   const at = now(ctx)
   const id = randomUUID()
+  const name = await freeName(space._id, input.folder, input.name)
   const file: StorageFile = {
     _id: id,
     spaceId: space._id,
     teamId: space.teamId,
     folder: input.folder,
-    name: await freeName(space._id, input.folder, input.name),
+    name,
     size: input.size,
     contentType: CONTENT_TYPE.test(input.contentType)
       ? input.contentType
@@ -189,7 +203,13 @@ export async function createPendingFile(
     updatedAt: at,
   }
 
-  await storageFiles().insertOne(file)
+  await withTransaction(async (session) => {
+    const current = await claimSpace(space._id, session)
+
+    if (!current) throw new BotStorageError(404, 'not_found', 'Space not found')
+    if (ctx.place) file.location = await ctx.place(current, session)
+    await storageFiles().insertOne(file, { session })
+  })
 
   return file
 }
@@ -212,21 +232,21 @@ export async function receiveFile(
 
   try {
     if (!space) throw new BotStorageError(404, 'not_found', 'File not found')
-    const { sha256 } = await ctx.provider.write(claimed.objectKey, body, claimed.size)
+    const provider = await providerFor(ctx, claimed.location)
+    const { sha256 } = await provider.write(claimed.objectKey, body, claimed.size)
     const ready = await finishReady(fileId, sha256, now(ctx))
 
     if (!ready) {
-      // The record went while the bytes came in: they go now, or a record the clean-up picks up on
-      // its next pass keeps them from being left behind.
-      await ctx.provider.remove(claimed.objectKey).catch(async () => {
-        await storageFiles().insertOne({
+      // The record went while the bytes came in: they go now, or the clean-up retries them later.
+      await provider.remove(claimed.objectKey).catch(() =>
+        storageFiles().insertOne({
           ...claimed,
           _id: randomUUID(),
           origin: { kind: 'upload' },
           state: 'discarding',
           updatedAt: new Date(0),
-        })
-      })
+        }),
+      )
       throw new BotStorageError(409, 'storage_upload_used', 'This upload link was already used')
     }
 

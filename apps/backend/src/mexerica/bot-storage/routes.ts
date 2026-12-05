@@ -5,6 +5,7 @@ import { Hono } from 'hono'
 import { config } from '@/config'
 
 import { botAccess, groupAccess, teamAccess } from './access'
+import { registerConnectionRoutes } from './connection-routes'
 import { storageContext } from './context'
 import { confirmDeletion, dismissDeletion, openDeletions } from './deletions'
 import { failed, personOnly, unavailable } from './http'
@@ -20,11 +21,15 @@ export type { BotStorageRouteDeps } from './space-routes'
 
 /** What this server supports, each key present only when on: an old app reads none of them. */
 export function botStorageCapabilities(
-  settings: Pick<MexericaBotStorageSettings, 'enabled'> & { shared?: boolean },
+  settings: Pick<MexericaBotStorageSettings, 'enabled'> & { shared?: boolean; s3?: boolean },
 ) {
   if (!settings.enabled) return {}
 
-  return { botStorage: true, ...(settings.shared ? { botStorageShared: true } : {}) }
+  return {
+    botStorage: true,
+    ...(settings.shared ? { botStorageShared: true } : {}),
+    ...(settings.s3 ? { botStorageS3: true } : {}),
+  }
 }
 
 const liveDeps: BotStorageRouteDeps = {
@@ -34,7 +39,7 @@ const liveDeps: BotStorageRouteDeps = {
 
 /** The signed-in routes, mounted under /agent. */
 export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) {
-  const { settings, context } = { ...liveDeps, ...deps }
+  const { settings, context, connections } = { ...liveDeps, ...deps }
   const app = new Hono<{ Variables: AuthVariables }>()
   const ready = () => {
     const current = settings()
@@ -54,6 +59,17 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
   registerSpaceRoutes(app, '/bots/:sessionId', botAccess, ready)
   registerSpaceRoutes(app, '/channels/:sessionId', groupAccess, shared)
   registerSpaceRoutes(app, '/teams/:teamId', teamAccess, shared)
+  registerConnectionRoutes(
+    app,
+    () => {
+      const current = settings()
+
+      if (!current.s3) unavailable()
+
+      return current
+    },
+    connections,
+  )
 
   app.get('/bots/:sessionId/mexerica-storage/deletions', async (c) => {
     ready()

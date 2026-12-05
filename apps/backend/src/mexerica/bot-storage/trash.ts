@@ -1,4 +1,4 @@
-import { BotStorageError, freeName, now } from './files'
+import { BotStorageError, freeName, now, providerFor } from './files'
 import { removeTrashed } from './payer'
 import { storageFiles } from './store'
 
@@ -72,7 +72,7 @@ export async function deleteForever(ctx: BotStorageContext, file: StorageFile) {
     return
   }
   try {
-    await ctx.provider.remove(file.objectKey)
+    await (await providerFor(ctx, file.location)).remove(file.objectKey)
   } catch (error) {
     await storageFiles().updateOne({ _id: file._id, purgingAt: at }, { $unset: { purgingAt: '' } })
     throw error

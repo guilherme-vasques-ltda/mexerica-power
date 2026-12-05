@@ -1,5 +1,6 @@
 import { logEvent } from '@/lib/observability'
 
+import { providerFor } from './files'
 import { storageFiles } from './store'
 import { TICKET_TTL_MS } from './ticket'
 
@@ -30,7 +31,7 @@ export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Pro
 
     if (!claimed) continue
     try {
-      await ctx.provider.remove(claimed.objectKey)
+      await (await providerFor(ctx, claimed.location)).remove(claimed.objectKey)
       const gone = await storageFiles().deleteOne({
         _id: claimed._id,
         state: 'discarding',
