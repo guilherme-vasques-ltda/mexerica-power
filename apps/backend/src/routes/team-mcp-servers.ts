@@ -13,6 +13,7 @@ import {
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth'
+import { queryRegistrationRevision } from '@/mexerica/mcp-query-profile'
 
 import type { EncryptedSecret } from '@/lib/byos/secrets'
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
@@ -172,6 +173,9 @@ teamMcpServersRoutes.post('/', zv('json', createSchema), async (c) => {
     createdAt: now,
     updatedAt: now,
   }
+  const revision = queryRegistrationRevision(server, server.url)
+
+  if (revision) server.mexericaQueryRevision = revision
 
   try {
     await teamMcpServers().insertOne(server)
@@ -207,16 +211,25 @@ teamMcpServersRoutes.patch('/:id', zv('json', updateSchema), async (c) => {
     : headers
       ? sealHeaders(server.headers, headers)
       : undefined
+  const revision =
+    urlChanged || headers !== undefined || !server.mexericaQueryRevision
+      ? queryRegistrationRevision(server, rest.url ?? server.url)
+      : undefined
   let updated: TeamMcpServer | null
 
   try {
     updated = await teamMcpServers().findOneAndUpdate(
-      { _id: server._id, teamId: server.teamId },
+      {
+        _id: server._id,
+        teamId: server.teamId,
+        updatedAt: server.updatedAt,
+      },
       {
         $set: {
           ...rest,
           ...(nextHeaders !== undefined ? { headers: nextHeaders } : {}),
-          updatedAt: new Date(),
+          ...(revision ? { mexericaQueryRevision: revision } : {}),
+          updatedAt: new Date(Math.max(Date.now(), server.updatedAt.getTime() + 1)),
         },
       },
       { returnDocument: 'after' },
@@ -232,7 +245,10 @@ teamMcpServersRoutes.patch('/:id', zv('json', updateSchema), async (c) => {
     throw err
   }
 
-  return c.json({ mcpServer: view(updated ?? server) })
+  if (!updated)
+    throw new AppError(409, 'mcp_server_changed', 'MCP server changed; reload and retry.')
+
+  return c.json({ mcpServer: view(updated) })
 })
 
 teamMcpServersRoutes.delete('/:id', async (c) => {

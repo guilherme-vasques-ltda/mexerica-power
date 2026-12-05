@@ -95,7 +95,7 @@ function isUnchecked(message: Record<string, unknown>): boolean {
  * might then read another method than the proxy did; the bytes forwarded are
  * always the ones read here.
  */
-export function mcpBodyNeedsCheck(body: Uint8Array): boolean | null {
+export function readUniqueMcpMessages(body: Uint8Array) {
   let text: string
   let parsed: unknown
 
@@ -105,10 +105,20 @@ export function mcpBodyNeedsCheck(body: Uint8Array): boolean | null {
   } catch {
     return null
   }
-  const messages = Array.isArray(parsed) ? parsed : [parsed]
+  if (hasDuplicateKeys(text)) return null
+
+  return Array.isArray(parsed)
+    ? { messages: parsed as unknown[], batch: true }
+    : { messages: [parsed], batch: false }
+}
+
+export function mcpBodyNeedsCheck(body: Uint8Array): boolean | null {
+  const parsed = readUniqueMcpMessages(body)
+
+  if (!parsed) return null
+  const { messages } = parsed
 
   if (!messages.every((message) => typeof message === 'object' && message !== null)) return null
-  if (hasDuplicateKeys(text)) return null
 
   return !messages.every((message) => isUnchecked(message as Record<string, unknown>))
 }
