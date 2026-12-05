@@ -29,11 +29,27 @@ export function memoryProposalStore(): ProposalStore & { rows: Map<string, Setti
           (row) => row.sessionId === sessionId && row.status === 'open' && row.expiresAt > now,
         ).length,
       ),
+    markCarded: (id, now) => {
+      const row = rows.get(id)
+
+      if (!row || row.status !== 'open' || row.expiresAt <= now || row.carded)
+        return Promise.resolve(false)
+      rows.set(id, { ...row, carded: true })
+
+      return Promise.resolve(true)
+    },
     claim: (id, by, to, now) => {
       const row = rows.get(id)
 
       if (!row || row.forUserId !== by.userId || row.status !== 'open' || row.expiresAt <= now)
         return Promise.resolve(null)
+      if (
+        to === 'executing' &&
+        [...rows.values()].some(
+          (other) => other.running === row.lock && other.status === 'executing',
+        )
+      )
+        return Promise.resolve('busy' as const)
       const next: SettingProposal = {
         ...row,
         status: to,
@@ -41,6 +57,7 @@ export function memoryProposalStore(): ProposalStore & { rows: Map<string, Setti
         decidedBy: by.userId,
         decidedAt: now,
         ...(by.client ? { client: by.client } : {}),
+        ...(to === 'executing' ? { running: row.lock } : {}),
       }
 
       rows.set(id, next)
@@ -50,7 +67,11 @@ export function memoryProposalStore(): ProposalStore & { rows: Map<string, Setti
     finish: (id, status, result, now) => {
       const row = rows.get(id)
 
-      if (row?.status === 'executing') rows.set(id, { ...row, status, result, finishedAt: now })
+      if (row?.status === 'executing') {
+        const { running: _running, ...rest } = row
+
+        rows.set(id, { ...rest, status, result, finishedAt: now })
+      }
 
       return Promise.resolve()
     },
@@ -73,6 +94,7 @@ export function fakeName(state: { value: string; botId?: string }): Editable {
     about: 'name',
     read: () => Promise.resolve({ current: state.value }),
     resolve: () => Promise.resolve(current()),
+    canonical: (next) => next.trim() || null,
     check: (next, now) => (next === now.value ? 'That is already its name.' : null),
     request: (scope, now, next) => ({
       method: 'PATCH',

@@ -23,24 +23,27 @@ export function view(proposal: SettingProposal, locale: string | undefined, now:
   }
 }
 
-/** What the Bot is told about the card, always written by the server. */
+/**
+ * What the Bot is told about the card, always written by the server. It names only the setting's
+ * fixed id, never a value a person or a Bot typed: the values stay in the card, as data.
+ */
 export function decisionText(
   proposal: SettingProposal,
   outcome: 'done' | 'failed' | 'refused' | 'expired' | 'changed',
 ): string {
-  const what = `${proposal.setting} (${proposal.targetName}) from "${proposal.beforeDisplay}" to "${proposal.afterDisplay}"`
+  const setting = proposal.setting
 
   switch (outcome) {
     case 'done':
-      return `The person authorized changing ${what} in the card, and it is done.`
+      return `The person authorized the proposed change to ${setting} in the card, and it is done. Read it again with mexerica_settings_read if you need the new value.`
     case 'refused':
-      return `The person chose to keep ${proposal.setting} (${proposal.targetName}) as it is: nothing changed.`
+      return `The person chose to keep ${setting} as it is: nothing changed.`
     case 'expired':
       return 'The proposal expired before it was authorized: nothing changed. Propose it again if they still want it.'
     case 'changed':
-      return `${proposal.setting} (${proposal.targetName}) changed since you proposed it: nothing changed. Read it again and propose anew if they still want it.`
+      return `${setting} changed since you proposed it, or the card was closed: nothing changed. Read it again and propose anew if they still want it.`
     case 'failed':
-      return `The person authorized changing ${what}, but Mexerica refused the change: nothing changed. Tell them to try it in the app's settings.`
+      return `The person authorized the proposed change to ${setting}, but Mexerica refused it: nothing changed. Tell them to try it in the app's settings.`
   }
 }
 
@@ -52,7 +55,7 @@ export async function runOnScreen(
 ): Promise<{ status: number; code?: string }> {
   const headers = new Headers({ 'Content-Type': 'application/json' })
 
-  for (const name of ['Authorization', 'Cookie', 'X-Atlas-Client', 'X-Atlas-Locale']) {
+  for (const name of ['Authorization', 'X-Atlas-Client', 'X-Atlas-Locale']) {
     const value = header(name)
 
     if (value) headers.set(name, value)

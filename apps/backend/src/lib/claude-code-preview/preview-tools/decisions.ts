@@ -9,13 +9,13 @@
 import { randomUUID } from 'node:crypto'
 
 import { addInputRequest } from '@/lib/agent/db/pending-decision'
-import { secretFieldsOf, withoutSecretCard } from '@/lib/agent/tools-skilled/decision-secrets'
 import {
   createUserDecisionTools,
   withQuestionsInBody,
   isConnectableProvider,
   cardProblem,
 } from '@/lib/agent/tools-skilled/decision-tools'
+import { secretFieldsOf, withoutSecretCard } from '@/lib/agent/tools-skilled/decision-secrets'
 import { createLocalTools } from '@/lib/agent/tools-skilled/local-tools'
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 import { logError, logEvent } from '@/lib/observability'
@@ -37,6 +37,7 @@ import { registerPreviewWait } from '../decision-waiter'
 import { previewRunStreamId, publishPreviewFrame } from '../run-frame-bridge'
 
 import { presentedByRuntime, toolInputJsonSchema } from './ai-sdk-adapter'
+import { CLIENT_TOOL_INSTRUCTION, CLIENT_TOOL_UNREACHABLE_INSTRUCTION } from './decision-specs'
 import {
   aboutRefs,
   askInChannel,
@@ -45,7 +46,6 @@ import {
   isRequestFollowUp,
   requestOwner,
 } from './decision-requests'
-import { CLIENT_TOOL_INSTRUCTION, CLIENT_TOOL_UNREACHABLE_INSTRUCTION } from './decision-specs'
 import { awaitDecisionOnce } from './decision-wait'
 
 import type { PreviewClientToolCall, PreviewWaitKind } from '../decision-waiter'

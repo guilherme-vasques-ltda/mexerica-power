@@ -149,4 +149,25 @@ describe.skipIf(!mongoEnabled)('settings changed from the chat, through the real
     expect(results.map((res) => res.status).sort((a, b) => a - b)).toEqual([200, 409])
     expect(await title()).toBe('Raced name')
   })
+
+  test('two proposals for the same name racing: only one is written', async () => {
+    const first = await propose('Name A', 'card-4')
+    const second = await propose('Name B', 'card-5')
+    const results = await Promise.all([
+      approve(first, alice, 'card-4'),
+      approve(second, alice, 'card-5'),
+    ])
+    const statuses = results.map((res) => res.status).sort((a, b) => a - b)
+    const done = await db()
+      .collection('mexerica_chat_setting_proposals')
+      .countDocuments({
+        sessionId,
+        status: 'done',
+        _id: { $in: [new ObjectId(first), new ObjectId(second)] },
+      })
+
+    expect(statuses).toEqual([200, 409])
+    expect(done).toBe(1)
+    expect(['Name A', 'Name B']).toContain((await title()) ?? '')
+  })
 })

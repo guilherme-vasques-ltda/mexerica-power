@@ -48,7 +48,7 @@ const EXCLUSIVE = [
 export async function chatSettingsProblem(
   ctx: PreviewToolContext,
   input: Record<string, unknown>,
-  store: Pick<ProposalStore, 'get'> = mongoProposalStore,
+  store: Pick<ProposalStore, 'get' | 'markCarded'> = mongoProposalStore,
   flags: Flags = config.byos,
   now: Date = new Date(),
 ): Promise<string | null> {
@@ -80,6 +80,8 @@ export async function chatSettingsProblem(
     return 'No such proposal in this conversation: propose the change again.'
   if (proposal.status !== 'open' || proposal.expiresAt <= now)
     return 'That proposal is no longer open: propose the change again.'
+  if (!(await store.markCarded(parsed.data.proposalId, now)))
+    return 'A card already shows that proposal: propose the change again for a new card.'
 
   return null
 }

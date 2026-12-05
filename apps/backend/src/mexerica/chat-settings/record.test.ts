@@ -28,7 +28,7 @@ useDb({
       updateOne: async (...args: Record<string, unknown>[]) => {
         updates.push(args)
 
-        return { matchedCount: 1 }
+        return { matchedCount: 1, modifiedCount: 1 }
       },
       findOne: async (filter: { _id?: ObjectId }) =>
         name === 'mexerica_chat_setting_proposals' && filter._id?.equals(proposalId)

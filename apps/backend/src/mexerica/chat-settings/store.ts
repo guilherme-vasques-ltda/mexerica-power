@@ -1,4 +1,4 @@
-import { ObjectId } from 'mongodb'
+import { MongoServerError, ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 
@@ -16,6 +16,12 @@ export type SettingProposal = {
   setting: string
   key?: string
   botId: string
+  /** The one setting it changes: two proposals with the same lock never run at once. */
+  lock: string
+  /** Set while it runs, so a unique index lets one proposal per setting run at a time. */
+  running?: string
+  /** Set once a card shows it: one card per proposal. */
+  carded?: true
   targetName: string
   before: string
   beforeDisplay: string
@@ -35,20 +41,31 @@ export type SettingProposal = {
   finishedAt?: Date
 }
 
-export type NewProposal = Omit<SettingProposal, '_id' | 'status' | 'createdAt' | 'expiresAt'>
+export type NewProposal = Omit<
+  SettingProposal,
+  '_id' | 'status' | 'createdAt' | 'expiresAt' | 'running' | 'carded'
+>
+
+/** How long a run may hold its setting before another proposal may take it over. */
+export const RUN_LEASE_MS = 2 * 60 * 1000
 
 export type ProposalStore = {
   create(proposal: NewProposal, now: Date, ttlMs: number): Promise<SettingProposal>
   get(id: string): Promise<SettingProposal | null>
   /** Open proposals of one conversation, to cap how many a Bot keeps open. */
   openCount(sessionId: string, now: Date): Promise<number>
-  /** Moves an open, unexpired proposal of this person to `to`, once; null when it is not one. */
+  /** Marks an open proposal as shown in a card, once; false when a card already shows it. */
+  markCarded(id: string, now: Date): Promise<boolean>
+  /**
+   * Moves an open, unexpired proposal of this person to `to`, once; null when it is not one, and
+   * 'busy' when another proposal for the same setting is running.
+   */
   claim(
     id: string,
     by: { userId: string; requestId: string; client?: string },
     to: 'executing' | 'refused',
     now: Date,
-  ): Promise<SettingProposal | null>
+  ): Promise<SettingProposal | null | 'busy'>
   finish(
     id: string,
     status: 'done' | 'failed',
@@ -63,15 +80,23 @@ const collection = (): Collection<SettingProposal> =>
 let indexes: Promise<unknown> | undefined
 
 function ensureIndexes() {
-  indexes ??= collection()
-    .createIndex(
+  indexes ??= Promise.all([
+    collection().createIndex(
       { sessionId: 1, status: 1, expiresAt: 1 },
       { name: 'mexerica_chat_setting_proposals_open' },
-    )
-    .catch((error: unknown) => {
-      indexes = undefined
-      throw error
-    })
+    ),
+    collection().createIndex(
+      { running: 1 },
+      {
+        name: 'mexerica_chat_setting_proposals_running',
+        unique: true,
+        partialFilterExpression: { running: { $type: 'string' } },
+      },
+    ),
+  ]).catch((error: unknown) => {
+    indexes = undefined
+    throw error
+  })
 
   return indexes
 }
@@ -102,25 +127,57 @@ export const mongoProposalStore: ProposalStore = {
   async openCount(sessionId, now) {
     return await collection().countDocuments({ sessionId, status: 'open', expiresAt: { $gt: now } })
   },
+  async markCarded(id, now) {
+    const _id = objectId(id)
+
+    if (!_id) return false
+    const result = await collection().updateOne(
+      { _id, status: 'open', expiresAt: { $gt: now }, carded: { $exists: false } },
+      { $set: { carded: true } },
+    )
+
+    return result.modifiedCount === 1
+  },
   async claim(id, by, to, now) {
     const _id = objectId(id)
 
     if (!_id) return null
+    await ensureIndexes()
+    const row = await collection().findOne({ _id })
 
-    return await collection().findOneAndUpdate(
-      { _id, forUserId: by.userId, status: 'open', expiresAt: { $gt: now } },
-      {
-        $set: {
-          status: to,
-          requestId: by.requestId,
-          decidedBy: by.userId,
-          decidedAt: now,
-          ...(by.client ? { client: by.client.slice(0, 100) } : {}),
-          ...(to === 'refused' ? { finishedAt: now } : {}),
+    if (!row) return null
+    if (to === 'executing')
+      // A run that never finished (its server went away) gives its setting back after the lease.
+      await collection().updateMany(
+        {
+          running: row.lock,
+          status: 'executing',
+          decidedAt: { $lte: new Date(now.getTime() - RUN_LEASE_MS) },
         },
-      },
-      { returnDocument: 'after' },
-    )
+        {
+          $set: { status: 'failed', result: { status: 0, code: 'abandoned' }, finishedAt: now },
+          $unset: { running: '' },
+        },
+      )
+    try {
+      return await collection().findOneAndUpdate(
+        { _id, forUserId: by.userId, status: 'open', expiresAt: { $gt: now } },
+        {
+          $set: {
+            status: to,
+            requestId: by.requestId,
+            decidedBy: by.userId,
+            decidedAt: now,
+            ...(by.client ? { client: by.client.slice(0, 100) } : {}),
+            ...(to === 'refused' ? { finishedAt: now } : { running: row.lock }),
+          },
+        },
+        { returnDocument: 'after' },
+      )
+    } catch (error) {
+      if (error instanceof MongoServerError && error.code === 11000) return 'busy'
+      throw error
+    }
   },
   async finish(id, status, result, now) {
     const _id = objectId(id)
@@ -128,7 +185,10 @@ export const mongoProposalStore: ProposalStore = {
     if (!_id) return
     await collection().updateOne(
       { _id, status: 'executing' },
-      { $set: { status, ...(result ? { result } : {}), finishedAt: now } },
+      {
+        $set: { status, ...(result ? { result } : {}), finishedAt: now },
+        $unset: { running: '' },
+      },
     )
   },
 }

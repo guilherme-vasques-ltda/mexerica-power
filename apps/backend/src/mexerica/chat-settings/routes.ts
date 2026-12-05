@@ -140,13 +140,30 @@ export function createChatSettingsRoutes(
     return conversation
   }
 
+  /** Records how a run ended; retried, since a run left \`executing\` holds its setting until the lease ends. */
+  async function settle(id: string, status: 'done' | 'failed', result: SettingProposal['result']) {
+    for (let attempt = 1; attempt <= 3; attempt += 1) {
+      try {
+        await deps.store.finish(id, status, result, deps.now())
+
+        return
+      } catch (error) {
+        logEvent('warn', 'mexerica.chat_settings.finish_failed', {
+          proposal_id: id,
+          attempt,
+          error: error instanceof Error ? error.message : String(error),
+        })
+      }
+    }
+  }
+
   async function answer(
     conversation: AgentConversation,
     proposal: SettingProposal,
     requestId: string,
     text: string,
-  ) {
-    await deps
+  ): Promise<boolean> {
+    return await deps
       .publish({
         conversation,
         requestId,
@@ -154,11 +171,14 @@ export function createChatSettingsRoutes(
         userId: proposal.forUserId,
         teamId: proposal.teamId,
       })
+      .then(() => true)
       .catch((error: unknown) => {
         logEvent('warn', 'mexerica.chat_settings.answer_failed', {
           proposal_id: proposal._id.toHexString(),
           error: error instanceof Error ? error.message : String(error),
         })
+
+        return false
       })
   }
 
@@ -175,7 +195,7 @@ export function createChatSettingsRoutes(
       now,
     )
 
-    if (!refused)
+    if (!refused || refused === 'busy')
       throw new AppError(409, 'chat_settings_decided', 'This proposal was already decided')
     await answer(conversation, refused, body.requestId, decisionText(refused, 'refused'))
     logEvent('info', 'mexerica.chat_settings.refused', { proposal_id: c.req.param('id') })
@@ -203,8 +223,21 @@ export function createChatSettingsRoutes(
       now,
     )
 
+    if (claimed === 'busy')
+      throw new AppError(
+        409,
+        'chat_settings_busy',
+        'Another change to this setting is running: try again in a moment',
+      )
     if (!claimed)
       throw new AppError(409, 'chat_settings_decided', 'This proposal was already decided')
+    // The card is read again once the proposal is held: one closed meanwhile runs nothing.
+    const stillOpen = await openCard(claimed, userId, body).catch(() => null)
+
+    if (!stillOpen) {
+      await settle(id, 'failed', { status: 409, code: 'card_closed' })
+      throw new AppError(409, 'chat_settings_not_open', 'This settings card is no longer open')
+    }
     const setting = deps.editable(claimed.setting)
     const scope = { userId, teamId: claimed.teamId, sessionId: claimed.sessionId }
     const current = setting
@@ -217,12 +250,7 @@ export function createChatSettingsRoutes(
       current.value !== claimed.before ||
       current.botId !== claimed.botId
     ) {
-      await deps.store.finish(
-        id,
-        'failed',
-        { status: 409, code: 'changed_since_proposed' },
-        deps.now(),
-      )
+      await settle(id, 'failed', { status: 409, code: 'changed_since_proposed' })
       await answer(conversation, claimed, body.requestId, decisionText(claimed, 'changed'))
       throw new AppError(
         409,
@@ -238,13 +266,14 @@ export function createChatSettingsRoutes(
     const ok = status >= 200 && status < 300
     const result = { status, ...(code ? { code } : {}) }
 
-    await deps.store.finish(id, ok ? 'done' : 'failed', result, deps.now())
-    await answer(
+    await settle(id, ok ? 'done' : 'failed', result)
+    const answered = await answer(
       conversation,
       claimed,
       body.requestId,
       decisionText(claimed, ok ? 'done' : 'failed'),
     )
+
     logEvent('info', 'mexerica.chat_settings.decided', {
       proposal_id: id,
       setting: claimed.setting,
@@ -253,7 +282,7 @@ export function createChatSettingsRoutes(
     })
     const final = { ...claimed, status: ok ? ('done' as const) : ('failed' as const), result }
 
-    return c.json({ ...view(final, locale, deps.now()), result }, ok ? 200 : 422)
+    return c.json({ ...view(final, locale, deps.now()), result, answered })
   })
 
   return app

@@ -111,7 +111,10 @@ async function propose(
   const current = await setting.resolve(scope, key)
 
   if (typeof current === 'string') return toolError(current)
-  const problem = setting.check(value, current)
+  const next = setting.canonical(value)
+
+  if (next === null) return toolError('That value is not valid for this setting.')
+  const problem = setting.check(next, current)
 
   if (problem) return toolError(problem)
   const proposal = await deps.store.create(
@@ -122,11 +125,12 @@ async function propose(
       setting: setting.id,
       ...(key ? { key } : {}),
       botId: current.botId,
+      lock: [scope.teamId, setting.id, current.botId, key ?? ''].join('|'),
       targetName: current.targetName,
       before: current.value,
       beforeDisplay: current.display,
-      after: value,
-      afterDisplay: setting.displayOf(value, current),
+      after: next,
+      afterDisplay: setting.displayOf(next, current),
     },
     deps.now(),
     PROPOSAL_TTL_MS,

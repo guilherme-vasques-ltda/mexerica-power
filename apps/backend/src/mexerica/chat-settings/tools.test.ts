@@ -1,6 +1,7 @@
 import { beforeEach, expect, test } from 'bun:test'
 
 import { chatSettingsProblem, chatSettingsReply, withChatSettings } from './card'
+import { editableById } from './catalog'
 import { fakeName, memoryProposalStore } from './test-doubles'
 import { chatSettingsToolModule, MAX_OPEN_PROPOSALS, PROPOSE_TOOL, READ_TOOL } from './tools'
 
@@ -156,6 +157,17 @@ test('the card draws only an open proposal of this conversation and person', asy
   ).toContain('cannot be changed')
 })
 
+test('a proposal is shown in one card only', async () => {
+  const { proposalId } = payload(
+    await handlers()[PROPOSE_TOOL]!({ setting: 'bot.name', value: 'New name' }),
+  ) as { proposalId: string }
+
+  expect(await chatSettingsProblem(ctx, card(proposalId), deps.store, on, now)).toBeNull()
+  expect(await chatSettingsProblem(ctx, card(proposalId), deps.store, on, now)).toContain(
+    'already shows',
+  )
+})
+
 test('the Bot is told nothing changes until the card is authorized', () => {
   expect(chatSettingsReply(card('64b5f1c2e4b0a1d2c3e4f5ff')).instruction).toContain(
     'Never treat a text answer as authorization',
@@ -167,4 +179,12 @@ test('request_user_decision takes the field only while the flag is on', () => {
   const tools = { request_user_decision: { inputSchema: undefined } }
 
   expect(withChatSettings(tools, { mexericaChatSettings: false })).toBe(tools)
+})
+
+test('a name is checked, shown and written in one canonical form', () => {
+  const name = editableById('bot.name')!
+
+  expect(name.canonical('  Ajudante \n\u2028 de   vendas\u0007 ')).toBe('Ajudante de vendas')
+  expect(name.canonical(' \n ')).toBeNull()
+  expect(name.canonical('x'.repeat(121))).toBeNull()
 })

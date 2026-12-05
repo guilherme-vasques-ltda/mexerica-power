@@ -43,6 +43,8 @@ export type Editable = {
   /** What the read tool tells the model about it now. */
   read(scope: SettingScope): Promise<Record<string, unknown> | string>
   resolve(scope: SettingScope, key?: string): Promise<ResolvedSetting | string>
+  /** The one form of a new value that is checked, shown and written; null when it has none. */
+  canonical(next: string): string | null
   /** Why a new value is refused, or null. */
   check(next: string, current: ResolvedSetting): string | null
   /** The same request the app's settings screen sends. */
@@ -108,11 +110,13 @@ const botName: Editable = {
       botId: bot.sessionId,
     }
   },
-  check(next, current) {
-    const name = next.trim()
+  canonical(next) {
+    const name = stripPromptControlChars(next).replace(/\s+/gu, ' ').trim()
 
-    if (!name || name.length > 120) return 'A name has 1 to 120 characters.'
-    if (name === current.value.trim()) return 'That is already its name.'
+    return name && name.length <= 120 ? name : null
+  },
+  check(next, current) {
+    if (next === current.value.trim()) return 'That is already its name.'
 
     return null
   },
@@ -120,10 +124,10 @@ const botName: Editable = {
     return {
       method: 'PATCH',
       path: `/agent/conversations/${encodeURIComponent(current.botId)}/title?teamId=${encodeURIComponent(scope.teamId)}`,
-      body: { title: next.trim() },
+      body: { title: next },
     }
   },
-  displayOf: (next) => clean(next, 120),
+  displayOf: (next) => next,
 }
 
 function pickOf(option: SessionConfigOption, value: string): string {
@@ -177,6 +181,7 @@ const modelConfig: Editable = {
       botId: conversation.sessionId,
     }
   },
+  canonical: (next) => (next.length <= 500 ? next : null),
   check(next, current) {
     if (!current.choices?.some((entry) => entry.value === next))
       return "Pick one of the option's `choices`."
