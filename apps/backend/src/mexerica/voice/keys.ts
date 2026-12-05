@@ -1,0 +1,116 @@
+import { AppError } from '@/lib/errors'
+
+import { VOICE_PROVIDERS } from './capabilities'
+
+import type { VoiceProvider } from './capabilities'
+import type { EncryptedSecret } from '@/lib/byos/secrets'
+
+export type VoiceKeyStatus = 'ok' | 'invalid'
+
+/** What the apps ever see of a key: never the key, only its last four characters. */
+export type VoiceKeyView = {
+  provider: VoiceProvider
+  last4: string
+  status: VoiceKeyStatus
+  checkedAt: string
+}
+
+export type StoredVoiceKey = {
+  userId: string
+  provider: VoiceProvider
+  secret: EncryptedSecret
+  last4: string
+  status: VoiceKeyStatus
+  checkedAt: Date
+  updatedAt: Date
+}
+
+export type VoiceKeyStore = {
+  list(userId: string): Promise<StoredVoiceKey[]>
+  get(userId: string, provider: VoiceProvider): Promise<StoredVoiceKey | null>
+  put(entry: StoredVoiceKey): Promise<void>
+  mark(userId: string, provider: VoiceProvider, status: VoiceKeyStatus, at: Date): Promise<void>
+  remove(userId: string, provider: VoiceProvider): Promise<boolean>
+  /** One more use of a per-person budget in the current window; false once it is spent. */
+  reserve(bucket: string, limit: number, windowMs: number): Promise<boolean>
+}
+
+export type VoiceKeySealer = {
+  seal(plaintext: string): EncryptedSecret
+  open(envelope: EncryptedSecret): string
+}
+
+export const voiceProvider = (value: string): value is VoiceProvider =>
+  VOICE_PROVIDERS.some((provider) => provider === value)
+
+const KEY_SHAPE = /^[\x21-\x7e]{20,400}$/u
+
+/** A key as typed: trimmed, printable ASCII, no spaces inside. Anything else is refused. */
+export function voiceKeyText(value: unknown): string {
+  const key = typeof value === 'string' ? value.trim() : ''
+
+  if (!KEY_SHAPE.test(key)) {
+    throw new AppError(422, 'voice_key_malformed', 'This does not look like an API key')
+  }
+
+  return key
+}
+
+export const voiceKeyView = (entry: StoredVoiceKey): VoiceKeyView => ({
+  provider: entry.provider,
+  last4: entry.last4,
+  status: entry.status,
+  checkedAt: entry.checkedAt.toISOString(),
+})
+
+/** Where each provider is asked whether a key works: a read of the account's models. */
+const CHECKS: Record<
+  VoiceProvider,
+  (key: string) => { url: string; headers: Record<string, string> }
+> = {
+  openai: (key) => ({
+    url: 'https://api.openai.com/v1/models',
+    headers: { Authorization: `Bearer ${key}` },
+  }),
+  google: (key) => ({
+    url: 'https://generativelanguage.googleapis.com/v1beta/models?pageSize=1',
+    headers: { 'x-goog-api-key': key },
+  }),
+  xai: (key) => ({
+    url: 'https://api.x.ai/v1/models',
+    headers: { Authorization: `Bearer ${key}` },
+  }),
+}
+
+export const VOICE_PROVIDER_HOSTS = Object.values(CHECKS).map(
+  (check) => new URL(check('x').url).host,
+)
+
+/**
+ * Asks the provider whether the key works. Only the outcome comes back: the provider's own
+ * answer may echo the key, so it is never read, logged or passed on.
+ */
+export async function checkVoiceKey(
+  provider: VoiceProvider,
+  key: string,
+  upstream: typeof fetch = fetch,
+): Promise<VoiceKeyStatus> {
+  const { url, headers } = CHECKS[provider](key)
+  let status: number
+
+  try {
+    const response = await upstream(url, {
+      headers: { Accept: 'application/json', ...headers },
+      redirect: 'error',
+      signal: AbortSignal.timeout(10_000),
+    })
+
+    status = response.status
+    await response.body?.cancel().catch(() => undefined)
+  } catch {
+    throw new AppError(502, 'voice_provider_unreachable', 'Could not reach the voice provider')
+  }
+  if ((status >= 200 && status < 300) || status === 429) return 'ok'
+  if (status === 400 || status === 401 || status === 403) return 'invalid'
+  throw new AppError(502, 'voice_provider_unreachable', 'Could not reach the voice provider')
+}

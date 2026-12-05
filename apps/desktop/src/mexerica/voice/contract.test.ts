@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { parseVoiceCapabilities, voiceUnavailable } from './contract.ts'
+import {
+  parseVoiceCapabilities,
+  parseVoiceKey,
+  parseVoiceKeys,
+  voiceUnavailable,
+} from './contract.ts'
 
 const atlasError = (code: string) =>
   new Error(`__ATLAS_API_ERROR__${JSON.stringify({ code, message: code })}`)
@@ -57,4 +62,23 @@ test('an offer without its limits is refused instead of being guessed', () => {
 test('an old server answers 404 and voice stays hidden', () => {
   assert.equal(voiceUnavailable(atlasError('route_not_found')), true)
   assert.equal(voiceUnavailable(atlasError('internal_error')), false)
+})
+
+test('saved keys show only what the server shows, and an unknown provider is left out', () => {
+  const key = {
+    provider: 'openai',
+    last4: 'WXYZ',
+    status: 'ok',
+    checkedAt: '2026-12-05T12:00:00.000Z',
+  }
+
+  assert.deepEqual(
+    parseVoiceKeys({
+      keys: [key, { ...key, provider: 'elevenlabs' }, { ...key, last4: 'sk-whole-key' }],
+    }),
+    [key],
+  )
+  assert.deepEqual(parseVoiceKeys({}), [])
+  assert.deepEqual(parseVoiceKey({ key }), key)
+  assert.throws(() => parseVoiceKey({ key: { ...key, status: 'unknown' } }))
 })

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_title">คีย์เสียงของคุณ</string>
+    <string name="mexerica_voice_keys_help">การโทรสดและเสียงของผู้ให้บริการใช้คีย์ของคุณเอง ผู้ให้บริการเรียกเก็บเงินจากคุณ คีย์จะถูกตรวจสอบแล้วเก็บแบบเข้ารหัสบนเซิร์ฟเวอร์ จะไม่แสดงอีก และไม่ถึง Bot หรือแชทของคุณ</string>
+    <string name="mexerica_voice_key_none">ไม่มีคีย์</string>
+    <string name="mexerica_voice_key_ending">คีย์ที่ลงท้ายด้วย %1$s</string>
+    <string name="mexerica_voice_key_broken">คีย์ที่ลงท้ายด้วย %1$s ใช้งานไม่ได้แล้ว</string>
+    <string name="mexerica_voice_key_paste">วางคีย์</string>
+    <string name="mexerica_voice_key_replace">แทนที่คีย์</string>
+    <string name="mexerica_voice_key_save">บันทึก</string>
+    <string name="mexerica_voice_key_test">ทดสอบ</string>
+    <string name="mexerica_voice_key_remove">ลบ</string>
+    <string name="mexerica_voice_key_get">รับคีย์ %1$s</string>
+    <string name="mexerica_voice_key_invalid">ผู้ให้บริการไม่ยอมรับคีย์นี้</string>
+    <string name="mexerica_voice_key_malformed">ดูเหมือนไม่ใช่คีย์ API</string>
+    <string name="mexerica_voice_key_limited">ตรวจสอบคีย์บ่อยเกินไป ลองใหม่ภายหลัง</string>
+    <string name="mexerica_voice_key_unreachable">ติดต่อผู้ให้บริการเสียงไม่ได้ ลองอีกครั้ง</string>
+</resources>

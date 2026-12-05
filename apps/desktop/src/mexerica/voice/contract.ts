@@ -54,3 +54,50 @@ export function voiceUnavailable(error: unknown): boolean {
 
   return code === 'route_not_found' || code === 'not_found' || code === 'session_required'
 }
+
+export type VoiceKey = {
+  provider: VoiceProvider
+  last4: string
+  status: 'ok' | 'invalid'
+  checkedAt: string
+}
+
+const isProvider = (value: unknown): value is VoiceProvider =>
+  VOICE_PROVIDERS.includes(value as VoiceProvider)
+
+function voiceKey(value: unknown): VoiceKey | null {
+  const entry = value as Partial<Record<keyof VoiceKey, unknown>> | null
+
+  if (
+    !entry ||
+    !isProvider(entry.provider) ||
+    typeof entry.last4 !== 'string' ||
+    entry.last4.length > 4 ||
+    (entry.status !== 'ok' && entry.status !== 'invalid') ||
+    typeof entry.checkedAt !== 'string'
+  ) {
+    return null
+  }
+
+  return {
+    provider: entry.provider,
+    last4: entry.last4,
+    status: entry.status,
+    checkedAt: entry.checkedAt,
+  }
+}
+
+/** The saved keys as the server shows them; a provider this app does not know is left out. */
+export function parseVoiceKeys(value: unknown): VoiceKey[] {
+  const keys = (value as { keys?: unknown } | null)?.keys
+
+  return Array.isArray(keys) ? keys.map(voiceKey).filter((key) => key !== null) : []
+}
+
+export function parseVoiceKey(value: unknown): VoiceKey {
+  const key = voiceKey((value as { key?: unknown } | null)?.key)
+
+  if (!key) throw new Error('Unexpected voice key answer')
+
+  return key
+}

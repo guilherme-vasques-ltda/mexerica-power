@@ -6,6 +6,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { VOICE_PROVIDERS, voiceCapabilities } from './capabilities'
 import { createMexericaVoiceRoutes } from './routes'
+import { memoryDeps } from './test-doubles'
 
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 
@@ -26,7 +27,7 @@ const off: MexericaVoiceSettings = {
 }
 const on = { ...off, enabled: true }
 const read = async (settings: MexericaVoiceSettings, token = 'fixture-session') => {
-  const response = await createMexericaVoiceRoutes(settings)
+  const response = await createMexericaVoiceRoutes(settings, memoryDeps())
     .onError(errorHandler)
     .request('/capabilities', {
       headers: { Authorization: `Bearer ${token}` },
@@ -50,7 +51,7 @@ test('the version 1 offer carries the limits and only the parts that are on', as
     voice: {
       version: 1,
       call: [],
-      keys: [],
+      keys: ['openai', 'google', 'xai'],
       realtime: [],
       tts: [],
       stt: [],

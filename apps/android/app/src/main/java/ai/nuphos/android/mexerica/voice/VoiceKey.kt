@@ -1,0 +1,37 @@
+package ai.nuphos.android.mexerica.voice
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/** A saved voice key as the server shows it: never the key, only its last four characters. */
+data class VoiceKey(val provider: String, val last4: String, val working: Boolean) {
+    companion object {
+        /** How each provider is named and where a person gets a key. ElevenLabs fits as a fourth. */
+        val NAMES = mapOf("openai" to "OpenAI", "google" to "Google", "xai" to "Grok (xAI)")
+        val KEY_PAGES = mapOf(
+            "openai" to "https://platform.openai.com/api-keys",
+            "google" to "https://aistudio.google.com/apikey",
+            "xai" to "https://console.x.ai",
+        )
+
+        fun parseList(body: String): List<VoiceKey> =
+            ((root(body)?.get("keys")) as? JsonArray).orEmpty().mapNotNull(::parse)
+
+        fun parseOne(body: String): VoiceKey? = root(body)?.get("key")?.let(::parse)
+
+        private fun root(body: String) = runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject
+
+        private fun parse(value: JsonElement): VoiceKey? {
+            val entry = value as? JsonObject ?: return null
+            fun text(key: String) = (entry[key] as? JsonPrimitive)?.takeIf { it.isString }?.content
+            val provider = text("provider")?.takeIf(VoiceCapabilities.PROVIDERS::contains) ?: return null
+            val last4 = text("last4")?.takeIf { it.length <= 4 } ?: return null
+            val status = text("status")?.takeIf { it == "ok" || it == "invalid" } ?: return null
+            text("checkedAt") ?: return null
+            return VoiceKey(provider, last4, status == "ok")
+        }
+    }
+}

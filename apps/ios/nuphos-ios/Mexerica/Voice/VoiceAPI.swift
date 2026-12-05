@@ -2,12 +2,51 @@ import Foundation
 
 /// The voice routes of a Mexerica server. Kept apart from the app's other clients.
 enum VoiceAPI {
+    struct Refused: LocalizedError {
+        let code: String?
+        var errorDescription: String? {
+            switch code {
+            case "voice_key_invalid": String(localized: "The provider did not accept this key.")
+            case "voice_key_malformed": String(localized: "This does not look like an API key.")
+            case "voice_key_checks_limited": String(localized: "Too many key checks. Try again later.")
+            default: String(localized: "Could not reach the voice provider. Try again.")
+            }
+        }
+    }
+
     /// Nil on a server without voice (404) or where it is off; errors only for real failures.
     static func capabilities(token: String) async throws -> VoiceCapabilities? {
         let (data, status) = try await send("GET", "mexerica-voice/capabilities", token: token)
         if status == 404 || status == 403 { return nil }
         guard (200..<300).contains(status) else { throw NuphosAPI.Failure.http(status, message: nil) }
         return VoiceCapabilities.parse(data)
+    }
+
+    static func keys(token: String) async throws -> [VoiceKey] {
+        VoiceKey.parseList(try await checked("GET", "mexerica-voice/keys", token: token))
+    }
+
+    /// The key goes to the server once, to be checked and sealed there; it never comes back.
+    static func saveKey(_ key: String, provider: String, token: String) async throws -> VoiceKey? {
+        let body = try JSONSerialization.data(withJSONObject: ["key": key])
+        return VoiceKey.parseOne(try await checked("PUT", "mexerica-voice/keys/\(provider)", token: token, body: body))
+    }
+
+    static func testKey(provider: String, token: String) async throws -> VoiceKey? {
+        VoiceKey.parseOne(try await checked("POST", "mexerica-voice/keys/\(provider)/test", token: token))
+    }
+
+    static func removeKey(provider: String, token: String) async throws {
+        _ = try await checked("DELETE", "mexerica-voice/keys/\(provider)", token: token)
+    }
+
+    private static func checked(_ method: String, _ path: String, token: String, body: Data? = nil) async throws -> Data {
+        let (data, status) = try await send(method, path, token: token, body: body)
+        guard (200..<300).contains(status) else {
+            let error = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? [String: Any]
+            throw Refused(code: error?["code"] as? String)
+        }
+        return data
     }
 
     static func send(_ method: String, _ path: String, token: String, body: Data? = nil) async throws -> (Data, Int) {

@@ -1,0 +1,114 @@
+import { ObjectId } from 'mongodb'
+
+import { db } from '@/lib/db'
+
+import type { VoiceProvider } from './capabilities'
+import type { StoredVoiceKey, VoiceKeyStatus, VoiceKeyStore } from './keys'
+
+type KeyDoc = Omit<StoredVoiceKey, 'userId'> & { userId: ObjectId; createdAt: Date }
+type Counter = { _id: string; count: number; expiresAt: Date }
+
+let indexes: Promise<unknown> | undefined
+
+const fromDoc = ({
+  userId,
+  provider,
+  secret,
+  last4,
+  status,
+  checkedAt,
+  updatedAt,
+}: KeyDoc): StoredVoiceKey => ({
+  userId: userId.toHexString(),
+  provider,
+  secret,
+  last4,
+  status,
+  checkedAt,
+  updatedAt,
+})
+
+/** One sealed key per person and provider, in a collection of Mexerica's own. */
+export function mongoVoiceKeyStore(): VoiceKeyStore {
+  const keys = () => db().collection<KeyDoc>('mexerica_voice_keys')
+  const counters = () => db().collection<Counter>('mexerica_voice_counters')
+  const ready = () => {
+    indexes ??= Promise.all([
+      keys().createIndex({ userId: 1, provider: 1 }, { unique: true }),
+      counters().createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
+    ]).catch((error: unknown) => {
+      indexes = undefined
+      throw error
+    })
+
+    return indexes
+  }
+  const owner = (userId: string, provider: VoiceProvider) => ({
+    userId: new ObjectId(userId),
+    provider,
+  })
+
+  return {
+    async list(userId) {
+      await ready()
+
+      return (
+        await keys()
+          .find({ userId: new ObjectId(userId) })
+          .toArray()
+      ).map(fromDoc)
+    },
+    async get(userId, provider) {
+      await ready()
+      const doc = await keys().findOne(owner(userId, provider))
+
+      return doc ? fromDoc(doc) : null
+    },
+    async put(entry) {
+      await ready()
+      await keys().updateOne(
+        owner(entry.userId, entry.provider),
+        {
+          $set: {
+            secret: entry.secret,
+            last4: entry.last4,
+            status: entry.status,
+            checkedAt: entry.checkedAt,
+            updatedAt: entry.updatedAt,
+          },
+          $setOnInsert: { createdAt: entry.updatedAt },
+        },
+        { upsert: true },
+      )
+    },
+    async mark(userId, provider, status: VoiceKeyStatus, at) {
+      await ready()
+      await keys().updateOne(owner(userId, provider), { $set: { status, checkedAt: at } })
+    },
+    async remove(userId, provider) {
+      await ready()
+
+      return (await keys().deleteOne(owner(userId, provider))).deletedCount > 0
+    },
+    async reserve(bucket, limit, windowMs) {
+      await ready()
+      const window = Math.floor(Date.now() / windowMs)
+
+      try {
+        const counted = await counters().findOneAndUpdate(
+          { _id: `${bucket}:${window}`, count: { $lt: limit } },
+          {
+            $inc: { count: 1 },
+            $setOnInsert: { expiresAt: new Date((window + 2) * windowMs) },
+          },
+          { upsert: true, returnDocument: 'after' },
+        )
+
+        return counted !== null
+      } catch (error) {
+        if ((error as { code?: unknown }).code === 11000) return false
+        throw error
+      }
+    },
+  }
+}

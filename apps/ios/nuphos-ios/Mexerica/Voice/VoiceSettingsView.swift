@@ -23,7 +23,12 @@ struct VoiceSettingsLink: View {
 }
 
 struct VoiceSettingsView: View {
+    @Environment(AuthSession.self) private var session
     let voice: VoiceCapabilities
+    @State private var keys: [VoiceKey] = []
+    @State private var drafts: [String: String] = [:]
+    @State private var busy = false
+    @State private var failure: String?
 
     var body: some View {
         List {
@@ -34,9 +39,79 @@ struct VoiceSettingsView: View {
                 Text("Talk with your Bots and hear their replies. Audio goes straight from this device to the voice provider and is never stored by Mexerica; only the text joins the conversation.")
             }
             .listRowBackground(Theme.surface)
+
+            if !voice.keys.isEmpty {
+                ForEach(voice.keys, id: \.self) { provider in
+                    keySection(provider)
+                }
+            }
         }
         .scrollContentBackground(.hidden)
         .background(Theme.canvas)
         .navigationTitle("Voice")
+        .task { await reload() }
+        .alert("Could not update the voice key", isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(failure ?? "")
+        }
+    }
+
+    @ViewBuilder
+    private func keySection(_ provider: String) -> some View {
+        let saved = keys.first { $0.provider == provider }
+        let name = VoiceKey.names[provider] ?? provider
+        Section {
+            if let saved {
+                Text(saved.working ? "Key ending in \(saved.last4)" : "Key ending in \(saved.last4) stopped working")
+                    .foregroundStyle(saved.working ? Theme.body : Theme.attention)
+                HStack {
+                    Button("Test") { run { try await VoiceAPI.testKey(provider: provider, token: $0) } }
+                    Spacer()
+                    Button("Remove", role: .destructive) { run { try await VoiceAPI.removeKey(provider: provider, token: $0) } }
+                }
+                .buttonStyle(.borderless)
+            } else {
+                Text("No key").foregroundStyle(.secondary)
+            }
+            SecureField(saved == nil ? "Paste a key" : "Replace the key", text: Binding(
+                get: { drafts[provider] ?? "" }, set: { drafts[provider] = $0 }))
+                #if os(iOS)
+                .textInputAutocapitalization(.never)
+                #endif
+                .autocorrectionDisabled()
+                .privacySensitive()
+            Button("Save") {
+                let key = (drafts[provider] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+                drafts[provider] = nil
+                run { _ = try await VoiceAPI.saveKey(key, provider: provider, token: $0) }
+            }
+            .disabled(busy || (drafts[provider] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            if let page = VoiceKey.keyPages[provider] {
+                Link("Get a \(name) key", destination: page)
+            }
+        } header: {
+            Text(name)
+        } footer: {
+            if provider == voice.keys.last {
+                Text("Live calls and provider voices use your own key, billed by the provider to you. The key is checked, then stored encrypted on the server; it is never shown again, and never reaches your Bots or the chat.")
+            }
+        }
+        .listRowBackground(Theme.surface)
+    }
+
+    private func run(_ action: @escaping (String) async throws -> Void) {
+        guard let token = session.token, !busy else { return }
+        busy = true
+        Task {
+            defer { busy = false }
+            do { try await action(token) } catch { failure = error.localizedDescription }
+            await reload()
+        }
+    }
+
+    private func reload() async {
+        guard let token = session.token else { return }
+        if let fresh = try? await VoiceAPI.keys(token: token) { keys = fresh }
     }
 }

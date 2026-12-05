@@ -32,5 +32,12 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     atlasRenameConnection: (target: ConnectionNameTarget, change: ConnectionRenameChange) =>
       ipcRenderer.invoke('atlas:renameConnection', target, change),
     mexericaVoiceCapabilities: () => ipcRenderer.invoke('mexerica:voiceCapabilities'),
+    mexericaVoiceKeys: () => ipcRenderer.invoke('mexerica:voiceKeys'),
+    mexericaSaveVoiceKey: (provider: string, key: string) =>
+      ipcRenderer.invoke('mexerica:saveVoiceKey', provider, key),
+    mexericaTestVoiceKey: (provider: string) =>
+      ipcRenderer.invoke('mexerica:testVoiceKey', provider),
+    mexericaRemoveVoiceKey: (provider: string) =>
+      ipcRenderer.invoke('mexerica:removeVoiceKey', provider),
   }
 }

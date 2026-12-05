@@ -2,6 +2,7 @@ import { t } from '../../i18n'
 import { SectionHeader } from '../../views/settings/shared'
 
 import { useVoiceCapabilities } from './use-voice'
+import { VoiceKeys } from './VoiceKeys'
 
 const minutes = (seconds: number) => Math.max(1, Math.round(seconds / 60))
 
@@ -24,6 +25,7 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
           seconds: voice.limits.silenceSeconds,
         })}
       </p>
+      <VoiceKeys userId={userId} providers={voice.keys} />
     </div>
   )
 }

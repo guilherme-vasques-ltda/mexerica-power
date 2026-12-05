@@ -35,7 +35,7 @@ swiftc BotAvatars/BotAvatars.swift nuphos-ios/Models/SelectorBox.swift nuphos-io
 swiftc nuphos-ios/Models/Team.swift nuphos-ios/Views/Home/MobileOnboardingGate.swift tests/MobileOnboardingGateTests.swift -o "$test_dir/mobile-onboarding-gate-tests"
 "$test_dir/mobile-onboarding-gate-tests"
 "$test_dir/free-computer-claim-tests"
-swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift tests/VoiceCapabilitiesTests.swift -o "$test_dir/voice-capabilities-tests"
+swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift nuphos-ios/Mexerica/Voice/VoiceKeys.swift tests/VoiceCapabilitiesTests.swift -o "$test_dir/voice-capabilities-tests"
 "$test_dir/voice-capabilities-tests"
 swiftc tests/StringCatalogTests.swift -o "$test_dir/string-catalog-tests"
 "$test_dir/string-catalog-tests" Shared/Localizable.xcstrings

@@ -2,17 +2,31 @@ package ai.nuphos.android.mexerica.voice
 
 import ai.nuphos.android.R
 import ai.nuphos.android.ui.LocalAuthSession
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 /** Settings -> Voice, shown only when the server offers voice. */
 @Composable
@@ -28,4 +42,73 @@ fun MexericaVoiceSettings() {
     Text(stringResource(R.string.mexerica_voice_privacy))
     Text(stringResource(R.string.mexerica_voice_limits, maxOf(1, offer.maxCallSeconds / 60), offer.silenceSeconds),
         style = MaterialTheme.typography.bodySmall)
+    if (token != null && offer.keys.isNotEmpty()) VoiceKeys(VoiceApi(token), offer.keys)
+}
+
+@Composable
+private fun VoiceKeys(api: VoiceApi, providers: List<String>) {
+    val scope = rememberCoroutineScope()
+    var keys by remember(api) { mutableStateOf<List<VoiceKey>>(emptyList()) }
+    val drafts = remember(api) { mutableStateMapOf<String, String>() }
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val refusals = mapOf(
+        "voice_key_invalid" to stringResource(R.string.mexerica_voice_key_invalid),
+        "voice_key_malformed" to stringResource(R.string.mexerica_voice_key_malformed),
+        "voice_key_checks_limited" to stringResource(R.string.mexerica_voice_key_limited),
+    )
+    val unreachable = stringResource(R.string.mexerica_voice_key_unreachable)
+    LaunchedEffect(api) { keys = runCatching { api.keys() }.getOrDefault(emptyList()) }
+    fun run(action: suspend () -> Unit) {
+        if (busy) return
+        busy = true
+        error = null
+        scope.launch {
+            runCatching { action() }.onFailure { error = refusals[(it as? VoiceApi.Refused)?.code] ?: unreachable }
+            keys = runCatching { api.keys() }.getOrDefault(keys)
+            busy = false
+        }
+    }
+    val uri = LocalUriHandler.current
+    Text(stringResource(R.string.mexerica_voice_keys_title), style = MaterialTheme.typography.titleSmall)
+    Text(stringResource(R.string.mexerica_voice_keys_help), style = MaterialTheme.typography.bodySmall)
+    providers.forEach { provider ->
+        val saved = keys.firstOrNull { it.provider == provider }
+        val name = VoiceKey.NAMES[provider] ?: provider
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(name, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                when {
+                    saved == null -> stringResource(R.string.mexerica_voice_key_none)
+                    saved.working -> stringResource(R.string.mexerica_voice_key_ending, saved.last4)
+                    else -> stringResource(R.string.mexerica_voice_key_broken, saved.last4)
+                },
+                color = if (saved?.working == false) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.bodySmall,
+            )
+            OutlinedTextField(
+                value = drafts[provider].orEmpty(),
+                onValueChange = { drafts[provider] = it },
+                label = { Text(stringResource(if (saved == null) R.string.mexerica_voice_key_paste else R.string.mexerica_voice_key_replace)) },
+                singleLine = true,
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false),
+                modifier = Modifier.fillMaxWidth().testTag("mexerica-voice-key-$provider"),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                TextButton(enabled = !busy && drafts[provider].orEmpty().isNotBlank(), onClick = {
+                    val key = drafts.remove(provider).orEmpty().trim()
+                    run { api.saveKey(provider, key) }
+                }) { Text(stringResource(R.string.mexerica_voice_key_save)) }
+                if (saved != null) {
+                    TextButton(enabled = !busy, onClick = { run { api.testKey(provider) } }) { Text(stringResource(R.string.mexerica_voice_key_test)) }
+                    TextButton(enabled = !busy, onClick = { run { api.removeKey(provider) } }) { Text(stringResource(R.string.mexerica_voice_key_remove)) }
+                }
+            }
+            VoiceKey.KEY_PAGES[provider]?.let { page ->
+                TextButton(onClick = { uri.openUri(page) }) { Text(stringResource(R.string.mexerica_voice_key_get, name)) }
+            }
+        }
+    }
+    error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 }
