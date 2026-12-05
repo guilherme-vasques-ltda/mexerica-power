@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { agentConversations } from '@/lib/agent/db/shared'
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { teamMcpServersRoutes } from '@/routes/team-mcp-servers'
@@ -43,21 +43,24 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
       userId,
       teamId,
       inputRequests: [
-        {
-          id: 'card',
+        ...['card', 'card-2', 'card-3'].map((id) => ({
+          id,
           category: 'preference',
           question: 'Connect your MCP server?',
           options: ["I'll connect it in the app", 'Not now'],
           mexericaConnect: {},
           status: 'open',
           askedAt: new Date(),
-        },
+        })),
       ],
     } as never)
   })
   afterAll(async () => {
     await agentConversations().deleteMany({ sessionId: { $in: [sessionId, botA, botB] } })
     await teamMcpServers().deleteMany({ teamId })
+    await db()
+      .collection('mexerica_chat_connect_conclusions')
+      .deleteMany({ _id: { $regex: `^${teamId}:` } } as never)
     await closeDb()
   })
 
@@ -179,7 +182,7 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
       answerChatConnect(
         {
           sessionId,
-          requestId: 'card',
+          requestId: 'card-2',
           connection,
           botIds: [botId],
           userId,
@@ -209,5 +212,66 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
       seenWhenTold = await ids(botB)
     })
     expect(seenWhenTold).toEqual([earlier, id])
+  })
+  test('a card reopened because its bot could not be woken takes only the answer it closed with', async () => {
+    const created = await app.request('/mcp-servers', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'third', url: 'https://mcp.example.com/third' }),
+    })
+    const id = ((await created.json()) as { mcpServer: { id: string } }).mcpServer.id
+    const connection = `mcp:${id}`
+
+    for (const botId of [botA, botB])
+      await mongoConnectionPolicyStore.save(
+        { teamId, botId, connection },
+        { mode: 'all', effects: [], confirmAllActions: true } as never,
+        0,
+        userId,
+      )
+    const ids = async (botId: string) =>
+      (await agentConversations().findOne({ sessionId: botId }))?.credentialAccess?.mcpServerIds
+    const answer = (botIds: string[], publish: ChatAnswerDeps['publish']) =>
+      answerChatConnect(
+        {
+          sessionId,
+          requestId: 'card-3',
+          connection,
+          botIds,
+          userId,
+          teamId,
+          role: 'ADMINISTRATOR',
+        },
+        {
+          ...defaultChatAnswerDeps,
+          botOf: async (conversation) => conversation.sessionId,
+          ownBot: async () => true,
+          managedConnections,
+          store: mongoConnectionPolicyStore,
+          publish,
+        },
+      )
+    const told: string[] = []
+
+    // Closed, selected, then the bot could not be woken: the card is open again.
+    await expect(
+      answer([botA], async (args) => {
+        await args.answer()
+        throw new Error('the bot could not be woken')
+      }),
+    ).rejects.toThrow('could not be woken')
+    expect(await ids(botA)).toContain(id)
+    await expect(
+      answer([botB], async (args) => {
+        told.push('the card was closed')
+        told.push(await args.answer())
+      }),
+    ).rejects.toThrow('already answered otherwise')
+    expect(await ids(botB)).not.toContain(id)
+    expect(told).toEqual([])
+    await answer([botA], async (args) => {
+      told.push(await args.answer())
+    })
+    expect(told).toHaveLength(1)
   })
 })

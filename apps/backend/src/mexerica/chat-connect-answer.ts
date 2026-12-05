@@ -6,9 +6,11 @@ import { AppError } from '@/lib/errors'
 
 import { PLUGINS_BRAND_NAME } from './brand'
 import { chatConnectOf } from './chat-connect'
+import { conclude, concludedOtherwise } from './chat-connect-conclusion'
 import { mcpServerSelectedForBot, selectMcpServerForBot } from './chat-connect-mcp-select'
 import { policyGrantsAny } from './connection-policy'
 
+import type { CardAnswer } from './chat-connect-conclusion'
 import type { ManagedConnection } from './connection-policy-routes'
 import type { ConnectionPolicyStore } from './connection-policy-store'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -39,6 +41,9 @@ export type ChatAnswerDeps = {
     userId: string
     teamId: string
   }): Promise<boolean>
+  /** Whether the card was already concluded with another answer, and keeping the first one. */
+  concludedOtherwise(args: CardAnswer): Promise<boolean>
+  conclude(args: CardAnswer): Promise<boolean>
   /** Whether a Bot's selection already has this team MCP server. */
   mcpServerSelected(args: {
     botId: string
@@ -127,6 +132,17 @@ export async function answerChatConnect(
         botId,
       })
   }
+  const concluded = {
+    teamId,
+    sessionId: input.sessionId,
+    requestId: input.requestId,
+    connection: connection.connection,
+    botIds: named,
+  }
+
+  // A card reopened because its bot could not be woken only delivers the answer it closed with.
+  if (await deps.concludedOtherwise(concluded))
+    throw new AppError(409, 'chat_connect_concluded', 'This card was already answered otherwise')
   const thisBot = await deps.botOf(conversation)
   const serverId = connection.source === 'mcp' ? connection.connection.split(':')[1]! : null
   // A Bot left out is only reported, never changed: an MCP server also takes its current selection.
@@ -141,6 +157,8 @@ export async function answerChatConnect(
   // grants nothing and nothing is ever taken back. A Bot whose selection cannot be written is
   // left out of what the bot is told.
   const answer = async () => {
+    if (!(await deps.conclude(concluded)))
+      throw new AppError(409, 'chat_connect_concluded', 'This card was already answered otherwise')
     if (serverId !== null) {
       const missed: string[] = []
 
@@ -171,4 +189,6 @@ export const defaultChatAnswerDeps: Omit<ChatAnswerRouteDeps, 'publish'> = {
   botOf: async (conversation) => (await credentialSource(conversation)).sessionId,
   selectMcpServer: selectMcpServerForBot,
   mcpServerSelected: mcpServerSelectedForBot,
+  concludedOtherwise,
+  conclude,
 }
