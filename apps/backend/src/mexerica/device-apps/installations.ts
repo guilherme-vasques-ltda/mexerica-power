@@ -55,6 +55,16 @@ export type DeviceAppInstallationStore = {
   setExpiry: (userId: string, id: string, oldHash: string, expiresAt: Date) => Promise<void>
   /** True when it was there and is gone now. */
   revoke: (userId: string, id: string) => Promise<boolean>
+  /**
+   * Removes the install only while it still holds the secret hashed as `hash`, with the deadline
+   * `expiresAt`, already past at `now`; false when a renewal or anything else changed it first.
+   */
+  revokeExpired: (
+    userId: string,
+    id: string,
+    seen: { hash: string; expiresAt: Date },
+    now: Date,
+  ) => Promise<boolean>
 }
 
 export type RegisteredInstallation = { install: DeviceAppInstallation; credential?: string }
@@ -115,42 +125,6 @@ export async function credentialInTime(
     )
 
   return state !== 'expired'
-}
-
-/**
- * Whether the secret that made a request is still the install's and still within its deadline:
- * a rotation or the deadline passing while a request waits ends it.
- */
-export function sameCredential(
-  install: DeviceAppInstallation | null,
-  credentialHash: string,
-  now: Date,
-): boolean {
-  return install?.credentialHash === credentialHash && credentialState(install, now) !== 'expired'
-}
-
-/**
- * For an install registering again with its own secret: near the deadline, while it still works,
- * it gets a new one and the old one stops working; `lost` when another registration changed it
- * first. Past the deadline it is never renewed (`expired`): the iPhone must register as a new
- * install, with none of the old one's grants. Null keeps the secret, giving it a deadline if it
- * had none.
- */
-export async function renewCredential(
-  store: DeviceAppInstallationStore,
-  install: DeviceAppInstallation,
-  now: Date,
-): Promise<RegisteredInstallation | 'lost' | 'expired' | null> {
-  const state = credentialState(install, now)
-
-  if (state === 'expired') return 'expired'
-  if (state === 'unset' || state === 'valid') {
-    await credentialInTime(store, install, now)
-
-    return null
-  }
-
-  return (await store.rotate(install.userId, install._id, install.credentialHash, now)) ?? 'lost'
 }
 
 export const newInstallationId = () => `ios_${randomUUID().replaceAll('-', '')}`
@@ -291,5 +265,14 @@ export function mongoDeviceAppInstallationStore(): DeviceAppInstallationStore {
     },
     revoke: async (userId, id) =>
       (await installations().deleteOne({ _id: id, userId })).deletedCount === 1,
+    revokeExpired: async (userId, id, seen, now) =>
+      (
+        await installations().deleteOne({
+          _id: id,
+          userId,
+          credentialHash: seen.hash,
+          credentialExpiresAt: { $eq: seen.expiresAt, $lte: now },
+        })
+      ).deletedCount === 1,
   }
 }

@@ -4,7 +4,7 @@
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
-import { renewCredential, sameCredential } from './installations'
+import { credentialInTime, credentialState } from './installations'
 import { decideAccess, operationKind } from './policy'
 
 import type { DeviceAppBodyRelay } from './bodies'
@@ -38,6 +38,42 @@ export const view = ({ _id, label, platform, operations, lastSeenAt }: DeviceApp
   operations,
   lastSeenAt: lastSeenAt.toISOString(),
 })
+
+/**
+ * Whether the secret that made a request is still the install's and still within its deadline:
+ * a rotation or the deadline passing while a request waits ends it.
+ */
+export function sameCredential(
+  install: DeviceAppInstallation | null,
+  credentialHash: string,
+  now: Date,
+): boolean {
+  return install?.credentialHash === credentialHash && credentialState(install, now) !== 'expired'
+}
+
+/**
+ * For an install registering again with its own secret: near the deadline, while it still works,
+ * it gets a new one and the old one stops working; `lost` when another registration changed it
+ * first. Past the deadline it is never renewed (`expired`): the iPhone must register as a new
+ * install, with none of the old one's grants. Null keeps the secret, giving it a deadline if it
+ * had none.
+ */
+export async function renewCredential(
+  store: DeviceAppInstallationStore,
+  install: DeviceAppInstallation,
+  now: Date,
+): Promise<RegisteredInstallation | 'lost' | 'expired' | null> {
+  const state = credentialState(install, now)
+
+  if (state === 'expired') return 'expired'
+  if (state === 'unset' || state === 'valid') {
+    await credentialInTime(store, install, now)
+
+    return null
+  }
+
+  return (await store.rotate(install.userId, install._id, install.credentialHash, now)) ?? 'lost'
+}
 
 /** The tool still waits, its turn still holds, the person is in the team and the grant allows it. */
 export async function allowedNow(deps: InstallationRouteDeps, doc: PendingDeviceAppCall) {
@@ -86,11 +122,31 @@ export async function stillTaken(
   return (await allowed(doc)) ? doc : null
 }
 
+/** The grants and waiting calls of an install that is gone. */
+async function forgetInstallation(deps: InstallationRouteDeps, userId: string, id: string) {
+  await deps.pending().dropInstallation(userId, id)
+  await deps.store().forgetDevice(userId, id)
+}
+
 /** Removes an install with its grants and its waiting calls. */
 export async function removeInstallation(deps: InstallationRouteDeps, userId: string, id: string) {
   await deps.installations().revoke(userId, id)
-  await deps.pending().dropInstallation(userId, id)
-  await deps.store().forgetDevice(userId, id)
+  await forgetInstallation(deps, userId, id)
+}
+
+/**
+ * Removes an install whose secret ran out, only as it was read: one renewed or changed meanwhile
+ * stays, with its grants and calls, and the stale secret is refused.
+ */
+async function removeExpired(deps: InstallationRouteDeps, install: DeviceAppInstallation) {
+  const { userId, _id: id, credentialHash: hash, credentialExpiresAt: expiresAt } = install
+
+  if (
+    !expiresAt ||
+    !(await deps.installations().revokeExpired(userId, id, { hash, expiresAt }, deps.now()))
+  )
+    throw new AppError(403, 'device_credential_invalid', 'Register this iPhone again')
+  await forgetInstallation(deps, userId, id)
 }
 
 /**
@@ -102,7 +158,7 @@ export async function renewedIfDue(deps: InstallationRouteDeps, found: Registere
   const renewed = await renewCredential(deps.installations(), found.install, deps.now())
 
   if (renewed === 'expired') {
-    await removeInstallation(deps, found.install.userId, found.install._id)
+    await removeExpired(deps, found.install)
     logEvent('info', 'mexerica.device_app.installation', { outcome: 'expired' })
     throw new AppError(401, 'device_credential_expired', 'Register this iPhone again')
   }

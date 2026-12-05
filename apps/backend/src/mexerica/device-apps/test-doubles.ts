@@ -177,6 +177,20 @@ export function memoryInstallationStore(
 
       return Promise.resolve(index >= 0)
     },
+    revokeExpired: (userId, id, seen, now) => {
+      const index = rows.findIndex(
+        (row) =>
+          row._id === id &&
+          row.userId === userId &&
+          row.credentialHash === seen.hash &&
+          row.credentialExpiresAt?.getTime() === seen.expiresAt.getTime() &&
+          seen.expiresAt <= now,
+      )
+
+      if (index >= 0) rows.splice(index, 1)
+
+      return Promise.resolve(index >= 0)
+    },
   }
 }
 

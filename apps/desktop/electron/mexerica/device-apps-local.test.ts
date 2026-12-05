@@ -178,3 +178,31 @@ test('the window must still be in front after the question', async () => {
   )
   assert.deepEqual(later.asked, [])
 })
+
+test('the offer and macOS are read again after the question, before the helper', async () => {
+  let offer = ['calendar', 'contacts']
+  let contacts: 'not_determined' | 'authorized' = 'not_determined'
+  const { channels, asked, confirmed } = world({
+    offered: async () => offer,
+    readAccess: async () => ({
+      calendar: 'not_determined',
+      notes: 'denied',
+      contacts,
+      reminders: 'authorized',
+    }),
+    confirm: async (_sender, app) => {
+      confirmed.push(app)
+      if (app === 'calendar') offer = ['contacts']
+      if (app === 'contacts') contacts = 'authorized'
+
+      return true
+    },
+  })
+  const ask = (app: string) =>
+    channels['agent:mexericaDeviceAppsRequestAccess']({ sender: {} }, app)
+
+  assert.equal(await ask('calendar'), 'unsupported')
+  assert.equal(await ask('contacts'), 'authorized')
+  assert.deepEqual(confirmed, ['calendar', 'contacts'])
+  assert.deepEqual(asked, [])
+})

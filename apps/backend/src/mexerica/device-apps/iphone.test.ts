@@ -446,6 +446,44 @@ describe("an install's secret has a deadline and the open app renews it", () => 
     ).not.toBe(phone.id)
   })
 
+  test('a renewal between reading the expired secret and removing it leaves everything in place', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    const revokeExpired = w.installations.revokeExpired.bind(w.installations)
+    let renewed: string | undefined
+
+    w.advance(CREDENTIAL_TTL_MS)
+    w.installations.revokeExpired = async (...args) => {
+      const row = w.installations.rows[0]
+
+      if (row)
+        renewed = (await w.installations.rotate(row.userId, row._id, row.credentialHash, w.now()))
+          ?.credential
+
+      return revokeExpired(...args)
+    }
+    const late = await root.request(
+      '/mexerica-device-apps/installations',
+      json('POST', {
+        label: 'iPhone',
+        platform: 'ios',
+        operations: OPS,
+        installationId: phone.id,
+        credential: phone.credential,
+      }),
+    )
+    const [row] = w.installations.rows
+
+    expect(late.status).toBe(403)
+    expect(await code(late)).toBe('device_credential_invalid')
+    expect(w.installations.rows).toHaveLength(1)
+    expect(row?._id).toBe(phone.id)
+    expect(row?.credentialHash).toBe(hashInstallationCredential(String(renewed)))
+    expect(w.grants.rows).toHaveLength(1)
+    expect((await next(root, { id: phone.id, credential: String(renewed) })).status).toBe(204)
+  })
+
   test('near the deadline the open app gets a new secret; before that it keeps its own', async () => {
     const w = world()
     const root = w.server()

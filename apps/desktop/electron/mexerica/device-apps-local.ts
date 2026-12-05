@@ -83,6 +83,14 @@ const liveDeps: LocalDeps = {
 const askable = (app: unknown): app is AccessApp => typeof app === 'string' && ASKABLE.has(app)
 
 export function deviceAppsLocalChannels(deps: LocalDeps = liveDeps) {
+  /** Null while the server offers the app and macOS has not been asked; else why not to ask. */
+  const notAskable = async (root: string, app: AccessApp) => {
+    if (!(await deps.offered()).includes(app)) return 'unsupported'
+    const status = (await deps.readAccess(root))?.[app]
+
+    return status === 'not_determined' ? null : (status ?? 'unsupported')
+  }
+
   return {
     /** Null on Windows, Linux, an older macOS or before the local runtime started. */
     'agent:mexericaDeviceAppsThisMac': async (): Promise<ThisMac | null> => {
@@ -96,7 +104,8 @@ export function deviceAppsLocalChannels(deps: LocalDeps = liveDeps) {
     /**
      * The system prompt, only for a window in front, an app the server offers that macOS has not
      * been asked about, and only once the person says yes to the main process's own question: a
-     * renderer calling this alone never reaches the helper.
+     * renderer calling this alone never reaches the helper. The offer and macOS's answer are read
+     * again after the question, since either may have changed while it was open.
      */
     'agent:mexericaDeviceAppsRequestAccess': async (
       event: { sender?: unknown } | undefined,
@@ -106,14 +115,14 @@ export function deviceAppsLocalChannels(deps: LocalDeps = liveDeps) {
 
       if (deps.platform() !== 'darwin' || !root || !askable(app)) return 'unsupported'
       if (!deps.inFront(event?.sender)) return 'not_in_front'
-      if (!(await deps.offered()).includes(app)) return 'unsupported'
-      const before = (await deps.readAccess(root))?.[app]
+      const before = await notAskable(root, app)
 
-      if (before !== 'not_determined') return before ?? 'unsupported'
+      if (before) return before
       if (!(await deps.confirm(event?.sender, app))) return 'cancelled'
       if (!deps.inFront(event?.sender)) return 'not_in_front'
+      const after = await notAskable(root, app)
 
-      return await deps.requestAccess(root, app)
+      return after ?? (await deps.requestAccess(root, app))
     },
     'agent:mexericaDeviceAppsOpenSettings': async (_e: unknown, app: unknown) => {
       if (deps.platform() !== 'darwin' || !askable(app)) return false

@@ -17,15 +17,11 @@ import {
   parseFrame,
   removeInstallation,
   renewedIfDue,
+  sameCredential,
   stillTaken,
   view,
 } from './installation-calls'
-import {
-  credentialInTime,
-  credentialMatches,
-  iphoneOperations,
-  sameCredential,
-} from './installations'
+import { credentialInTime, credentialMatches, iphoneOperations } from './installations'
 import { LEASE_MS } from './iphone-transport'
 import { parseDeviceAppResult } from './transport'
 
