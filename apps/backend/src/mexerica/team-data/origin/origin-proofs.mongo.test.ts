@@ -145,6 +145,9 @@ if (process.env.TEST_MONGODB_URI) {
         jobId: 'j',
         now: NOW,
       }
+
+      // The team this account job marked deleted, linked as its child.
+      await jobs().insertOne({ _id: 'j', children: [jobId('team', team, ago(1))] } as never)
       const [effect] = accountTeams.effects!(target, {
         counts: {},
         refs: { owned: [{ teamId: team }] },

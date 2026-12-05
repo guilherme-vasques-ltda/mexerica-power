@@ -58,6 +58,16 @@ async function childrenOpen(target: Target) {
   return children.length - done
 }
 
+/** The generations in which this job linked the team as its child. */
+async function linkedGenerations(target: Target, teamId: string) {
+  const job = await jobs().findOne({ _id: target.jobId }, { projection: { children: 1 } })
+  const prefix = `team:${teamId}:`
+
+  return (job?.children ?? [])
+    .filter((child) => child.startsWith(prefix))
+    .map((child) => new Date(Number(child.slice(prefix.length))))
+}
+
 const ownedIds = async (target: Target) =>
   (
     await teams()
@@ -106,19 +116,23 @@ export const accountTeams: Domain = {
       await linkChild(target.jobId, childId({ ...team, deletedAt: target.now }), session)
     }
   },
-  // A team this job marked deleted has its Mexerica Plugins connections revoked, as a team deleted
-  // by hand does. The revocation queues and can fail quietly, so only an empty store proves it:
-  // no connection, attempt or revocation of the team is left. A team never marked has none.
+  // A team linked to this job as its child, in that generation, has its Mexerica Plugins
+  // connections revoked, as a team deleted by hand does. The revocation queues and can fail
+  // quietly, so only an empty store proves it. A team never linked, transferred, or restored is not
+  // this account's to revoke: the connections of whoever has it now are left alone.
   effects: (target, manifest) =>
     (manifest.refs?.owned ?? []).map(({ teamId }) => ({
       key: `composio:${teamId!}`,
       run: async () => {
+        const generations = (await linkedGenerations(target, teamId!)).map((at) => at.getTime())
+
+        if (!generations.length) return true
         const team = await teams().findOne(
-          { _id: new ObjectId(teamId), ownerID: target.oid },
+          { _id: new ObjectId(teamId) },
           { projection: { deletedAt: 1 } },
         )
 
-        if (team && !team.deletedAt) return true
+        if (team && !generations.includes(team.deletedAt?.getTime() ?? -1)) return true
         if (team) await revokeComposioOnTeamDeletion(teamId!)
 
         return !(await composioLeft(teamId!))

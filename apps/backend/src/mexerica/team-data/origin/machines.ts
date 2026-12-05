@@ -1,19 +1,23 @@
 // A team's runtimes and Boxes (MEP-183). Each is gone only once the other side confirmed it: a
 // runtime's paired binding before its row, a Box's machine and its OpenRouter key separately. The
 // manifest keeps who owns each, so a retry after the row is gone still knows what to confirm.
-import { deleteBox } from '@/lib/agent/devices/box-delete'
 import { revokeOpenRouterKey } from '@/lib/agent/devices/box-openrouter'
+import { tunnelBus } from '@/lib/agent/devices/local-runtime/bus'
+import { holderChannel } from '@/lib/agent/devices/local-runtime/protocol'
 import { agentDevices } from '@/lib/agent/devices/store'
 import { revokePairedBinding } from '@/lib/claude-code-preview/runtime-pairing-client'
 import { invalidateRuntimeSecretCache } from '@/lib/claude-code-preview/runtime-registry-credentials'
 
-import { boxDepartures, departureId, keepBoxDeparture, killDepartedBox } from './box-departures'
+import { withTransaction } from '@/lib/db'
+
+import { boxDepartures, departureId, killDepartedBox } from './box-departures'
 
 import { collection, countSteps, runSteps, sameId } from './steps'
 
 import type { Step } from './steps'
 import type { Domain, Manifest, Ref, Target } from './types'
 import type { ClaudeCodeRuntimeDoc } from '@/lib/claude-code-preview/runtime-registry'
+import type { AgentDevice } from '@/lib/agent/devices/store'
 
 const runtimes = () => collection('claude_code_runtimes')
 
@@ -105,14 +109,19 @@ const refKey = (userId: string, deviceId: string, keyHash?: string) =>
 
 const boxRefs = (manifest: Manifest) => manifest.refs?.boxes ?? []
 
+/** The Box's runtime tunnel closes, as deleting a Box closes it. */
+const closeHolder = async (userId: string, deviceId: string) => {
+  await tunnelBus().publish(holderChannel(userId, deviceId), JSON.stringify({ t: 'revoke' }))
+}
+
 /**
  * The team's Boxes, found by `box.teamId`, never by the user who carries the transport: a Box of
  * another team, or a person's own computer, is not touched. A kill counts only as the provider
  * confirms it from the kept references: deleteBox reports a kill that failed on the deployment's
- * own account as done, so its answer proves nothing here.
+ * own account as done, and reads the key before the kill, so it is not used here.
  */
 export const boxesDomain = (
-  machine = deleteBox,
+  close: (userId: string, deviceId: string) => Promise<unknown> = closeHolder,
   key = revokeOpenRouterKey,
   departed = killDepartedBox,
 ): Domain => ({
@@ -154,30 +163,34 @@ export const boxesDomain = (
         {
           key: `box:${userId!}:${deviceId!}`,
           run: async () => {
-            const box = await agentDevices().findOne({
-              userId: userId!,
-              deviceId: deviceId!,
-              ...teamBox(target),
-            })
+            const id = departureId(userId!, deviceId!)
+            let left: AgentDevice | null = null
 
-            // The references stay until the kill is confirmed, even once the row is gone, and
-            // with the key the Box carries now: one made after the manifest is found again.
-            if (box && !(await keepBoxDeparture(box))) return false
-            if (box?.box)
-              await boxDepartures().updateOne(
-                { _id: departureId(userId!, deviceId!) },
-                { $set: { box: box.box } },
+            // The row leaves before the provider is asked, with the Box it carried kept in one
+            // write: a key given meanwhile finds no row and its giver revokes it
+            // (giveBoxOpenRouterKey), and the departure holds the key the Box left with.
+            await withTransaction(async (session) => {
+              left = await agentDevices().findOneAndDelete(
+                { userId: userId!, deviceId: deviceId!, ...teamBox(target) },
+                { session },
               )
-            const kept = await boxDepartures().findOne({
-              _id: departureId(userId!, deviceId!),
-              teamId: sameId(target.id),
+              if (left?.box)
+                await boxDepartures().updateOne(
+                  { _id: id },
+                  {
+                    $set: { box: left.box, teamId: left.box.teamId },
+                    $setOnInsert: { userId: userId!, deviceId: deviceId!, recordedAt: target.now },
+                  },
+                  { upsert: true, session },
+                )
             })
+            if (left) await close(userId!, deviceId!)
+            const kept = await boxDepartures().findOne({ _id: id, teamId: sameId(target.id) })
 
             if (!kept || !(await departed(kept))) return false
-            // The kill is proven: the row and its credential go the way the product deletes a Box.
-            if (box) await machine(userId!, deviceId!)
+            const keyHash = kept.box.openRouterKeyHash
 
-            return true
+            return !keyHash || key(keyHash)
           },
         },
       ]),

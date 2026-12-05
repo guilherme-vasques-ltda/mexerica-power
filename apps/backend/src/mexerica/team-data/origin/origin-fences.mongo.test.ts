@@ -77,7 +77,9 @@ if (process.env.TEST_MONGODB_URI) {
 
       expect(outcome.reason).toBe('waiting_provider')
       expect(asked).toEqual([`b-${hex}`])
-      expect(await count('agent_devices', { deviceId: `b-${hex}` })).toBe(1)
+      // The Box's references stay in its departure until the provider confirms; the pod is untouched.
+      expect(await count('mexerica_box_departures', { deviceId: `b-${hex}` })).toBe(1)
+      expect(await count('agent_devices', { deviceId: `pod-${hex}` })).toBe(1)
       expect(await count('mexerica_box_departures', { deviceId: `pod-${hex}` })).toBe(0)
     })
 
