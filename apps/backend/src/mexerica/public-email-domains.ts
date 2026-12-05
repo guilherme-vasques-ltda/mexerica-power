@@ -47,7 +47,6 @@ const EXTRA_PUBLIC_EMAIL_DOMAINS = [
   'ymail.com',
   'rocketmail.com',
   'icloud.com.br',
-  'proton.com',
   'tempmail.com',
   'temp-mail.org',
   'tememail.com',
