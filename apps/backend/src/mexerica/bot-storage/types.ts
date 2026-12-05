@@ -49,7 +49,8 @@ export type StorageFileOrigin =
   | { kind: 'export' }
   | { kind: 'backup' }
 
-export type StorageFileState = 'pending' | 'uploading' | 'ready' | 'unavailable'
+/** 'discarding' is an upload that never arrived, claimed by the clean-up before its bytes go. */
+export type StorageFileState = 'pending' | 'uploading' | 'discarding' | 'ready' | 'unavailable'
 
 export type StorageFile = {
   _id: string
