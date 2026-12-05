@@ -137,6 +137,9 @@ enum SkillPacks {
     /// Skills one install or update may name, as the server allows.
     static let maxNames = 50
 
+    /// Whether the person may act on packs in a scope: a team viewer only reads, whatever an older server says about removing.
+    static func canManage(_ scope: SkillPackScope, canEditTeam: Bool) -> Bool { scope == .personal || canEditTeam }
+
     /// Conflicts that mean the reviewed version or the review itself is gone: the app reviews the pack again.
     static let reviewAgainCodes: Set<String> = ["skill_pack_unknown_commit", "skill_pack_review_required"]
     /// Another change to these skills is under way: the app goes back to the list and the person tries again later.

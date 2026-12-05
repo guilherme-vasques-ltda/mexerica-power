@@ -47,6 +47,9 @@ enum SkillPacksContractTests {
         check(packs.count == 1, "a pack without update and canRemove is read")
         check(packs[0].pendingUpdates == 0, "a missing update means nothing waiting")
         check(packs[0].canRemove, "a missing canRemove means Remove is offered")
+        check(!SkillPacks.canManage(.team, canEditTeam: false), "a team viewer gets no actions, even when an older server leaves canRemove out")
+        check(SkillPacks.canManage(.personal, canEditTeam: false) && SkillPacks.canManage(.team, canEditTeam: true),
+              "personal packs and an editor's team packs can be acted on")
         check(packs[0].installedVersion == nil, "nothing installed has no version")
         check(packs[0].description(locale: "pt-BR") == "English only", "without pt-BR the English description is shown")
         check(SkillPacks.packs(data("{}")).isEmpty, "an answer without packs is an empty list")

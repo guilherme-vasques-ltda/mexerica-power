@@ -149,13 +149,15 @@ struct SkillPacksSheet: View {
                     .foregroundStyle(Theme.attention)
             }
             HStack(spacing: 8) {
-                // A team viewer sees the team's packs; installing and updating them is for editors.
-                if scope == .personal || canEditTeam {
+                // A team viewer sees the team's packs; acting on them is for editors, and removing also as the server allows.
+                if SkillPacks.canManage(scope, canEditTeam: canEditTeam) {
                     Button("Choose skills") { preview(pack) }
-                    if !pack.installed.isEmpty { Button("Check for updates") { checkUpdates(pack) } }
-                }
-                if !pack.installed.isEmpty, pack.canRemove {
-                    Button("Remove", role: .destructive) { removing = pack }
+                    if !pack.installed.isEmpty {
+                        Button("Check for updates") { checkUpdates(pack) }
+                        if pack.canRemove {
+                            Button("Remove", role: .destructive) { removing = pack }
+                        }
+                    }
                 }
             }
             .buttonStyle(.bordered)
