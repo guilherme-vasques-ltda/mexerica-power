@@ -3,6 +3,8 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { remindUnanswered } from '@/lib/agent/channel-unanswered'
+import { CHANNEL_SENDER_PREFIX } from '@/lib/agent/db/channel-notes'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
@@ -148,6 +150,26 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the social reaction on MongoDB',
     const read = await agentConversations().findOne({ sessionId: CHAT })
 
     expect(read?.agentReadIndex?.[BOT]).toBe(index - 1)
+    expect(read?.agentRemindedIndex?.[BOT]).toBe(index - 1)
+    // A turn that was running when the post came ends without a reminder for it.
+    const started: unknown[] = []
+
+    await remindUnanswered(
+      (await agentConversations().findOne({ sessionId: BOT }))!,
+      [
+        {
+          source: 'agent.resource',
+          metadata: sender('agent', `${CHANNEL_SENDER_PREFIX}${CHAT}`) as never,
+        },
+      ],
+      'stop',
+      (...args) => {
+        started.push(args)
+
+        return Promise.resolve({ run: Promise.resolve() })
+      },
+    )
+    expect(started).toEqual([])
     await store(CHAT, 'c3', 'user', 'ok', sender('user', OWNER))
     expect(await reactInChannelInstead({ ...read!, teamId: TEAM }, post('c3', 'ok'), deps(0))).toBe(
       false,

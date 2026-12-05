@@ -1,9 +1,8 @@
 // A person's one-to-one chat with their bot (Bots in the app): a social post there gets the
 // bot's reaction instead of waking it, under the same rules as in the bot's own conversation.
 import { isBotChat } from '@/lib/agent/db/archive'
-import { markChannelRead } from '@/lib/agent/db/channel-cursor'
 import { isChannel } from '@/lib/agent/db/channels'
-import { agentMessages } from '@/lib/agent/db/shared'
+import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { logError } from '@/lib/observability'
 import { BRAND_NAME } from '@/mexerica/brand'
 
@@ -36,6 +35,17 @@ export async function caughtUp(channel: AgentConversation, botId: string, noteId
   )
 
   return unread ? null : index
+}
+
+/**
+ * Read and answered: a reconnect does not wake the bot for the post, nor does the reminder of
+ * a turn still running when it came.
+ */
+export async function answered(channelId: string, botId: string, index: number) {
+  await agentConversations().updateOne(
+    { sessionId: channelId },
+    { $max: { [`agentReadIndex.${botId}`]: index, [`agentRemindedIndex.${botId}`]: index } },
+  )
 }
 
 export type ChannelPost = { id: string; text: string; metadata: MessageMetadata; files?: object[] }
@@ -106,8 +116,7 @@ export async function reactInChannelInstead(
     given,
   )
 
-  // Read, so a reconnect does not wake the bot for a post it already answered.
-  if (reacted) await (given?.markRead ?? markChannelRead)(channel.sessionId, bot.sessionId, index)
+  if (reacted) await (given?.markRead ?? answered)(channel.sessionId, bot.sessionId, index)
 
   return reacted
 }
