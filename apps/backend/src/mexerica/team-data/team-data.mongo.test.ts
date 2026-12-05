@@ -786,6 +786,23 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     await eraseDueMexericaData(new Date(), entries)
     expect(await notices.countDocuments({ _id: `${scope}/users/${other}|q` })).toBe(0)
     expect(await notices.findOne({ _id: `${scope}|q` })).toMatchObject({ userIds: [owner] })
+
+    // Someone gone who is left only in seenBy goes too.
+    await notices.insertOne({ ...notice(`${scope}|s`, scope, [owner]), seenBy: [owner, other] })
+    await eraseDueMexericaData(new Date(), entries)
+    expect(await notices.findOne({ _id: `${scope}|s` })).toMatchObject({ seenBy: [owner] })
+
+    // A team deleted within its 30 days keeps its notices until then.
+    const kept = await ownedTeam()
+    const keptScope = `teams/${kept.teamId}`
+
+    await notices.insertOne({
+      ...notice(`${keptScope}|p`, keptScope, [kept.owner]),
+      teamId: kept.teamId,
+    })
+    expect(await deleteTeam(kept.teamId, kept.owner)).toBe('deleted')
+    await eraseDueMexericaData(new Date(), entries)
+    expect(await notices.countDocuments({ _id: `${keptScope}|p` })).toBe(1)
   })
 
   test("a big team's orphan names go in bounded batches", async () => {

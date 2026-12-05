@@ -156,7 +156,7 @@ export async function eraseDueMexericaData(
     }
   }
   for (const sweep of new Set(entries.flatMap((entry) => entry.sweep ?? []))) {
-    await sweep().catch((error: unknown) => {
+    await sweep(new Date(now.getTime() - TEAM_RETENTION_MS)).catch((error: unknown) => {
       erased.failed++
       logError('mexerica.data_erasure.sweep_failed', error)
     })

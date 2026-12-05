@@ -60,20 +60,27 @@ export async function deletedTeams(teamIds: string[]) {
   return new Set(ids.filter((id) => deleted.has(id.toLowerCase())))
 }
 
-type SkillNotice = { _id: string; teamId: string; scope: string; userIds: string[] }
+type SkillNotice = {
+  _id: string
+  teamId: string
+  scope: string
+  userIds: string[]
+  seenBy?: string[]
+}
 
 const skillNotices = () => db().collection<SkillNotice>('mexerica_skill_pack_updates')
 
-/** Takes back from a written notice what `liveSkillNotice` no longer allows. */
+/** Takes back from a written notice what `liveSkillNotice` no longer allows, for anyone it names. */
 async function takeBack(notice: SkillNotice) {
-  const still = await liveSkillNotice(notice)
+  const people = [...new Set([...notice.userIds, ...(notice.seenBy ?? [])])]
+  const still = await liveSkillNotice({ ...notice, userIds: people })
 
   if (!still) {
     await skillNotices().deleteOne({ _id: notice._id })
 
     return
   }
-  const gone = notice.userIds.filter((userId) => !still.userIds.includes(userId))
+  const gone = people.filter((userId) => !still.userIds.includes(userId))
 
   if (gone.length) {
     await skillNotices().updateOne({ _id: notice._id }, {
@@ -98,9 +105,25 @@ export const onlyLiveSkillNotices =
     await takeBack(live)
   }
 
-/** Takes back every notice a stopped writer left for a deleted team or a person gone. */
-export async function sweepSkillNotices() {
-  const notices = skillNotices().find({}, { projection: { teamId: 1, scope: 1, userIds: 1 } })
+/**
+ * Takes back every notice a stopped writer left for a person gone, or for a team deleted before
+ * `deletedBefore` (its 30 days over); a team still within them keeps its notices until then.
+ */
+export async function sweepSkillNotices(deletedBefore: Date) {
+  const notices = skillNotices().find(
+    {},
+    { projection: { teamId: 1, scope: 1, userIds: 1, seenBy: 1 } },
+  )
 
-  for await (const notice of notices) await takeBack(notice)
+  for await (const notice of notices) {
+    const team = ObjectId.isValid(notice.teamId)
+      ? await teams().findOne(
+          { _id: new ObjectId(notice.teamId) },
+          { projection: { deletedAt: 1 } },
+        )
+      : null
+    const deletedAt = (team as { deletedAt?: Date } | null)?.deletedAt
+
+    if (!deletedAt || deletedAt < deletedBefore) await takeBack(notice)
+  }
 }
