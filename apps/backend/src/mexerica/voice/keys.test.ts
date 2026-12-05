@@ -4,6 +4,7 @@ import { ObjectId } from 'mongodb'
 import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
+import { checkVoiceKey } from './keys'
 import { VOICE_KEY_CHECKS_PER_HOUR, createMexericaVoiceRoutes } from './routes'
 import { memoryDeps } from './test-doubles'
 
@@ -134,6 +135,16 @@ test('test re-checks the stored key and records a key that stopped working', asy
   expect(await tested.json()).toMatchObject({ key: { provider: 'google', status: 'invalid' } })
   expect(deps.keys.get(`${person}:google`)?.status).toBe('invalid')
   expect((await send('POST', '/keys/xai/test')).status).toBe(404)
+})
+
+test('an OpenAI key limited to audio is kept: it signs in even if it cannot list models', async () => {
+  const forbidden = () => Promise.resolve(new Response('', { status: 403 }))
+
+  expect(await checkVoiceKey('openai', KEY, forbidden)).toBe('ok')
+  expect(await checkVoiceKey('xai', KEY, forbidden)).toBe('invalid')
+  expect(
+    await checkVoiceKey('openai', KEY, () => Promise.resolve(new Response('', { status: 401 }))),
+  ).toBe('invalid')
 })
 
 test('keys belong to one person: another person neither sees nor removes them', async () => {
