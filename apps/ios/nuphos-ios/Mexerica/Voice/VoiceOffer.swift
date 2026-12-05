@@ -1,0 +1,67 @@
+import Observation
+import SwiftUI
+
+/// What this server offers for voice, fetched once per sign-in and shared by every voice view.
+/// Nothing is asked until the person accepted AI sharing on this account.
+@MainActor @Observable
+final class VoiceOffer {
+    static let shared = VoiceOffer()
+    private var capabilities: VoiceCapabilities?
+    private var session: String?
+    /// Bumped on every sign-in change, so a reply asked for an earlier one, even with the same token, is dropped.
+    private var generation = 0
+    private var loaded = false
+    private var loadedAt = Date.distantPast
+    private var loading: Task<Void, Never>?
+
+    /// One request per sign-in at a time. A reply counts only while its sign-in is still the current one,
+    /// and only a definite answer is kept, so a network error is retried on the next refresh.
+    func refresh(token: String?, consent: Bool, force: Bool = false) async {
+        guard let token, consent else { clear(); return }
+        if session != token { clear(); session = token }
+        if !force, loaded, Date().timeIntervalSince(loadedAt) < 300 { return }
+        if !force, let loading { await loading.value; return }
+        let task = Task { [generation] in await load(token, generation: generation) }
+        loading = task
+        await task.value
+        if loading == task { loading = nil }
+    }
+
+    /// The offer for this sign-in only; another account's offer is never shown while this one loads.
+    func capabilities(for token: String?, consent: Bool) -> VoiceCapabilities? {
+        guard let token, consent, session == token else { return nil }
+        return capabilities
+    }
+
+    private func load(_ token: String, generation asked: Int) async {
+        let offered: VoiceCapabilities?
+        do { offered = try await VoiceAPI.capabilities(token: token) } catch { return }
+        guard session == token, generation == asked else { return }
+        capabilities = offered
+        loaded = true
+        loadedAt = Date()
+    }
+
+    private func clear() {
+        generation += 1
+        capabilities = nil
+        session = nil
+        loaded = false
+        loading = nil
+    }
+}
+
+private struct VoiceOfferLoader: ViewModifier {
+    @Environment(AuthSession.self) private var session
+
+    func body(content: Content) -> some View {
+        content.task(id: "\(session.token ?? "")|\(session.aiConsentAccepted)") {
+            await VoiceOffer.shared.refresh(token: session.token, consent: session.aiConsentAccepted)
+        }
+    }
+}
+
+extension View {
+    /// Keeps the voice offer current for this view's sign-in; put it on a view that always exists.
+    func mexericaVoiceOffer() -> some View { modifier(VoiceOfferLoader()) }
+}

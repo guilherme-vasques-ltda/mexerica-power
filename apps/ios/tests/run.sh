@@ -12,6 +12,8 @@ bash tests/auth-session.sh
 swiftc nuphos-ios/Models/Connector.swift nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Models/OnboardingConnectors.swift tests/OnboardingConnectorsTests.swift -o "$test_dir/onboarding-connectors-tests"
 "$test_dir/onboarding-connectors-tests" Shared/Localizable.xcstrings
 swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift tests/OriginHostGuardTests.swift -o "$test_dir/origin-host-guard-tests"
+swiftc nuphos-ios/Mexerica/Voice/VoiceCapabilities.swift tests/VoiceCapabilitiesTests.swift -o "$test_dir/voice-capabilities-tests"
+"$test_dir/voice-capabilities-tests"
 "$test_dir/origin-host-guard-tests"
 swiftc tests/StringCatalogTests.swift -o "$test_dir/string-catalog-tests"
 "$test_dir/string-catalog-tests" Shared/Localizable.xcstrings

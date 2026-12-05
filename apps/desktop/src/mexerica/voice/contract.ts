@@ -1,0 +1,66 @@
+export const VOICE_PROVIDERS = ['openai', 'google', 'xai'] as const
+export type VoiceProvider = (typeof VOICE_PROVIDERS)[number]
+export const VOICE_ENGINES = ['speech', 'realtime'] as const
+export type VoiceEngine = (typeof VOICE_ENGINES)[number]
+
+/** What the server offers. Null means voice is hidden and dictation stays as it is. */
+export type VoiceCapabilities = {
+  version: 1
+  call: VoiceEngine[]
+  keys: VoiceProvider[]
+  realtime: VoiceProvider[]
+  tts: VoiceProvider[]
+  stt: VoiceProvider[]
+  limits: { maxCallSeconds: number; silenceSeconds: number }
+}
+
+const known = <T extends string>(values: readonly T[], value: unknown): T[] =>
+  Array.isArray(value) ? values.filter((entry) => value.includes(entry)) : []
+
+const seconds = (value: unknown) =>
+  typeof value === 'number' && Number.isSafeInteger(value) && value > 0 ? value : undefined
+
+/**
+ * Reads the server's offer. Version 1 only; a value this app does not know is dropped, so a newer
+ * server that offers more stays usable, and a shape without limits is refused, never guessed.
+ */
+export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null {
+  const voice = (value as { voice?: unknown } | null)?.voice as
+    Partial<Record<keyof VoiceCapabilities, unknown>> | undefined
+
+  if (!voice || typeof voice !== 'object' || voice.version !== 1) return null
+  const limits = voice.limits as { maxCallSeconds?: unknown; silenceSeconds?: unknown } | undefined
+  const maxCallSeconds = seconds(limits?.maxCallSeconds)
+  const silenceSeconds = seconds(limits?.silenceSeconds)
+
+  if (!maxCallSeconds || !silenceSeconds) return null
+
+  return {
+    version: 1,
+    call: known(VOICE_ENGINES, voice.call),
+    keys: known(VOICE_PROVIDERS, voice.keys),
+    realtime: known(VOICE_PROVIDERS, voice.realtime),
+    tts: known(VOICE_PROVIDERS, voice.tts),
+    stt: known(VOICE_PROVIDERS, voice.stt),
+    limits: { maxCallSeconds, silenceSeconds },
+  }
+}
+
+/**
+ * The capabilities answer read by its HTTP status first: 404 is a server that predates voice and
+ * 403 a sign-in that cannot use it from here, whatever the body says (a proxy may send HTML).
+ * Both leave voice hidden; any other failure is an error worth retrying.
+ */
+export function capabilitiesFromResponse(status: number, text: string): VoiceCapabilities | null {
+  if (status === 404 || status === 403) return null
+  if (status < 200 || status > 299) throw new Error(`HTTP ${String(status)}`)
+  let body: unknown
+
+  try {
+    body = JSON.parse(text)
+  } catch {
+    return null
+  }
+
+  return parseVoiceCapabilities(body)
+}

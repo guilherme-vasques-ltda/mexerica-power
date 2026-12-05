@@ -1,0 +1,136 @@
+import { expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { errorHandler } from '@/lib/errors'
+import { useIdentity } from '@/lib/test/doubles/identity'
+
+import { VOICE_PROVIDERS, voiceCapabilities } from './capabilities'
+import { createMexericaVoiceRoutes } from './routes'
+
+import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
+
+const person = () => ({ id: new ObjectId().toHexString() })
+const tokens: Record<string, object> = {
+  'fixture-session': { user: person(), sessionId: 'fixture-app' },
+  'fixture-no-session': { user: person() },
+  'fixture-cli-personal': {
+    user: person(),
+    sessionId: 'fixture-app',
+    cliToken: { id: 't1', kind: 'personal' },
+  },
+  'fixture-cli-agent': {
+    user: person(),
+    sessionId: 'fixture-app',
+    cliToken: { id: 't2', kind: 'agent' },
+  },
+  'fixture-agent-run': { user: person(), sessionId: 'fixture-app', agentRun: true },
+}
+
+useIdentity({
+  authenticateToken: (token) => Promise.resolve((tokens[token] ?? null) as never),
+})
+
+const off: MexericaVoiceSettings = {
+  enabled: false,
+  realtime: false,
+  tts: false,
+  stt: false,
+  maxCallSeconds: 1800,
+  silenceSeconds: 60,
+}
+const on = { ...off, enabled: true }
+const consented = new Set<string>()
+
+for (const fixture of Object.values(tokens))
+  consented.add((fixture as { user: { id: string } }).user.id)
+const read = async (settings: MexericaVoiceSettings, token = 'fixture-session') => {
+  const response = await createMexericaVoiceRoutes(settings, (userId) =>
+    Promise.resolve(consented.has(userId)),
+  )
+    .onError(errorHandler)
+    .request('/capabilities', {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+
+  return {
+    status: response.status,
+    body: await response.json(),
+    cache: response.headers.get('Cache-Control'),
+  }
+}
+
+test('an area that is off answers like a server without voice', async () => {
+  expect(await read(off)).toEqual({ status: 200, body: {}, cache: 'no-store' })
+})
+
+test('the version 1 offer carries the limits and only the parts that are on', async () => {
+  const { body } = await read(on)
+
+  expect(body).toEqual({
+    voice: {
+      version: 1,
+      call: [],
+      keys: [],
+      realtime: [],
+      tts: [],
+      stt: [],
+      limits: { maxCallSeconds: 1800, silenceSeconds: 60 },
+    },
+  })
+})
+
+test('a part switch announces only what this build implements', () => {
+  const implemented = {
+    call: ['speech', 'realtime'] as const,
+    keys: VOICE_PROVIDERS,
+    realtime: ['openai'] as const,
+    tts: ['openai', 'google'] as const,
+    stt: ['xai'] as const,
+  }
+
+  expect(voiceCapabilities(on, implemented)).toMatchObject({
+    call: ['speech'],
+    keys: ['openai', 'google', 'xai'],
+    realtime: [],
+    tts: [],
+    stt: [],
+  })
+  expect(
+    voiceCapabilities({ ...on, realtime: true, tts: true, stt: true }, implemented),
+  ).toMatchObject({
+    call: ['speech', 'realtime'],
+    realtime: ['openai'],
+    tts: ['openai', 'google'],
+    stt: ['xai'],
+  })
+})
+
+test('a token without an app sign-in and anyone signed out are refused', async () => {
+  for (const token of [
+    'fixture-no-session',
+    'fixture-cli-personal',
+    'fixture-cli-agent',
+    'fixture-agent-run',
+  ]) {
+    const answer = await read(on, token)
+
+    expect(answer.status).toBe(403)
+    expect(answer.cache).toBe('no-store')
+    expect(answer.body).not.toHaveProperty('voice')
+  }
+  expect((await read(on, 'nobody')).status).toBe(401)
+})
+
+test('voice needs the AI sharing consent, even when the client sends no notice version', async () => {
+  const fixture = tokens['fixture-session'] as { user: { id: string } }
+
+  consented.delete(fixture.user.id)
+  try {
+    const { status, body } = await read(on)
+
+    expect(status).toBe(403)
+    expect(body).toMatchObject({ error: { code: 'ai_consent_required' } })
+  } finally {
+    consented.add(fixture.user.id)
+  }
+})
