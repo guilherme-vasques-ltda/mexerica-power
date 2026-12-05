@@ -1,6 +1,8 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { mexericaToolNoun } from '../../mexerica/tool-labels.ts'
 
+export { shownToolLabel } from '../../mexerica/tool-labels.ts'
+
 /**
  * payload.success only says the tool's execute() returned — a bash command
  * exiting 1 is a normal return with success: true. For an audit timeline the

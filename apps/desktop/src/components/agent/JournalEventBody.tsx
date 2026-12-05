@@ -28,8 +28,7 @@ import {
   ReasoningText,
   ToolOutputBody,
 } from './JournalEventDetail'
-import { toolNameOf, toolResultFailed } from './journalEventTool'
-import { shownToolLabel } from '../../mexerica/tool-labels.ts'
+import { shownToolLabel, toolNameOf, toolResultFailed } from './journalEventTool'
 
 import type { AgentJournalEvent } from '../../api'
 
@@ -181,7 +180,8 @@ export function JournalEventBody({
         <>
           <div className="flex items-center gap-1.5 text-[12px] leading-5 text-main/95">
             <span className="min-w-0 truncate">
-              {intent.label ?? t('{toolName} call', { toolName: toolNameOf(payload, 'tool') })}
+              {shownToolLabel(intent.label, payload.toolName) ??
+                t('{toolName} call', { toolName: toolNameOf(payload, 'tool') })}
             </span>
             <AuthorizationChip authorization={payload.authorization} />
             <RedactionChip count={payload.redactionCount} />

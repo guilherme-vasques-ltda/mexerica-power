@@ -87,7 +87,7 @@ export function shownToolLabel(label: string | null | undefined, toolName: unkno
   const text = label.trim()
   const identifier =
     text === toolName ||
-    text.toLowerCase().startsWith('mcp__') ||
+    text.toLowerCase().includes('mcp__') ||
     (IDENTIFIER.test(text) && text.includes('_'))
 
   return identifier ? mexericaToolLabel(typeof toolName === 'string' ? toolName : '') : label

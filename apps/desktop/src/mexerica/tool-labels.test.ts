@@ -49,4 +49,8 @@ test('a label that is only an identifier is replaced, a real sentence is kept', 
   )
   assert.equal(shownToolLabel('render_chart', 'something'), 'Using a tool')
   assert.equal(shownToolLabel('Restarting the deployment', 'bash'), 'Restarting the deployment')
+  assert.equal(
+    shownToolLabel('Executando mcp__linear__create_issue', 'mcp__linear__create_issue'),
+    'Using a connected app',
+  )
 })
