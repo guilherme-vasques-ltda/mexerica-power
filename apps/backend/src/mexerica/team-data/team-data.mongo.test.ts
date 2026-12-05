@@ -466,6 +466,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_composio_members', { _id: gone })).toBe(0)
     expect(await count('mexerica_composio_departures', { userId: gone })).toBe(0)
     expect(await count('mexerica_composio_members', { _id: owner })).toBe(1)
+
+    // A team deletion that ran alongside the erasure wrote them after the receipt: the next pass.
+    await named('mexerica_composio_members').insertOne({ _id: gone, revision: 1 })
+    await named('mexerica_composio_departures').insertOne({
+      _id: `${teamId}:${gone}`,
+      teamId,
+      userId: gone,
+    })
+    expect((await eraseDueMexericaData(new Date(), entries)).failed).toBe(0)
+    expect(await count('mexerica_composio_members', { _id: gone })).toBe(0)
+    expect(await count('mexerica_composio_departures', { userId: gone })).toBe(0)
+    expect(await count('mexerica_composio_members', { _id: owner })).toBe(1)
   })
 
   test('a failing eraser holds back neither the others nor the next team', async () => {

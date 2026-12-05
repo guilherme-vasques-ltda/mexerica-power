@@ -23,6 +23,7 @@ import {
   pullNames,
   sameTeam,
   signInErasers,
+  sweepErasedAccounts,
   teamPrefix,
 } from './sign-in-erasure'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
@@ -130,6 +131,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'Internal guard',
     eraseTeam: eraseDepartureMarks,
+    sweep: sweepErasedAccounts,
     eraseAccount: async (userId) => {
       if (await identityGone(userId))
         await collection('mexerica_composio_departures').deleteMany({ userId: sameTeam(userId) })
