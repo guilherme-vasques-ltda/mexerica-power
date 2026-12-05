@@ -87,7 +87,11 @@ export async function deleteForever(ctx: BotStorageContext, file: StorageFile) {
   if (space) await addUsage(space.payerUserId, -removed.size, now(ctx))
 }
 
-/** Deletes every trashed file whose time is up; returns how many went. */
+/**
+ * Deletes every trashed file whose time is up; returns how many went. This is the trash working as
+ * the person was told it would: whoever moved a file there, the person sees it and can restore it
+ * until then. Only deleting at once, before that time, waits for the person's own yes.
+ */
 export async function purgeExpiredTrash(ctx: BotStorageContext, limit = 200): Promise<number> {
   const due = await storageFiles()
     .find({ purgeAfter: { $lte: now(ctx) }, trashedAt: { $exists: true } })

@@ -171,28 +171,28 @@ async function insertOrBusy(insert: () => Promise<unknown>) {
   }
 }
 
-/** Marks a connection no new file goes to; its files keep opening until none is left. */
-async function markLeft(connectionId: string, at: Date) {
-  await storageConnections().updateOne(
-    { _id: connectionId },
-    { $set: { state: 'retired', idleSince: at } },
-  )
-}
-
 /** Disconnects the bucket: new files go back to the server's own storage. */
 export async function removeConnection(owner: { teamId: string; userId: string }) {
   await ensureBotStorageIndexes()
   const head = await storageConnectionHeads().findOne({ _id: headId(owner.teamId, owner.userId) })
 
   if (!head) return
-  const removed = await storageConnectionHeads().deleteOne({
-    _id: head._id,
-    connectionId: head.connectionId,
-    updatedAt: head.updatedAt,
-  })
+  const at = new Date()
 
-  if (removed.deletedCount !== 1) throw busy()
-  await markLeft(head.connectionId, new Date())
+  // The pointer goes and the connection is marked left together, so its grace always starts.
+  await withTransaction(async (session) => {
+    const removed = await storageConnectionHeads().deleteOne(
+      { _id: head._id, connectionId: head.connectionId, updatedAt: head.updatedAt },
+      { session },
+    )
+
+    if (removed.deletedCount !== 1) throw busy()
+    await storageConnections().updateOne(
+      { _id: head.connectionId },
+      { $set: { state: 'retired', idleSince: at } },
+      { session },
+    )
+  })
 }
 
 const cache = new Map<string, { updatedAt: number; provider: BotStorageProvider }>()

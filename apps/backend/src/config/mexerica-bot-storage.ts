@@ -30,12 +30,25 @@ export type MexericaBotStorageSettings = {
 
 const MiB = 1024 * 1024
 
+/** While it is off, nothing else is read, so a bad value can never stop the server from starting. */
+const OFF: MexericaBotStorageSettings = {
+  enabled: false,
+  shared: false,
+  dir: '',
+  maxFileBytes: 100 * MiB,
+  trashDays: 30,
+  concurrentUploads: 4,
+  s3: false,
+  s3Endpoints: [],
+  encryptionKeyId: 'v1',
+}
+
 export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
-  const enabled = bool('MEXERICA_BOT_STORAGE', false)
+  if (!bool('MEXERICA_BOT_STORAGE', false)) return OFF
 
   return {
-    enabled,
-    shared: enabled && bool('MEXERICA_BOT_STORAGE_SHARED', false),
+    enabled: true,
+    shared: bool('MEXERICA_BOT_STORAGE_SHARED', false),
     dir: optional('MEXERICA_BOT_STORAGE_DIR') ?? '',
     maxFileBytes: boundedInt('MEXERICA_BOT_STORAGE_MAX_FILE_MB', 100, { min: 1, max: 5120 }) * MiB,
     trashDays: boundedInt('MEXERICA_BOT_STORAGE_TRASH_DAYS', 30, { min: 1, max: 365 }),
@@ -45,7 +58,6 @@ export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
     }),
     // Without the key that seals a person's bucket keys, the option is not offered at all.
     s3:
-      enabled &&
       bool('MEXERICA_BOT_STORAGE_S3', false) &&
       Boolean(optional('MEXERICA_BOT_STORAGE_ENCRYPTION_KEY')),
     s3Endpoints: optionalList('MEXERICA_BOT_STORAGE_S3_ENDPOINTS'),
