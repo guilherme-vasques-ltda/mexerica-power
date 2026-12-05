@@ -47,7 +47,8 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     holds: 'Audio and video waiting to be transcribed, with the chat sealed',
     exported: false,
     why: 'A short-lived work queue, not data of the team',
-    eraseTeam: (teamId) => collection('mexerica_transcription_jobs').deleteMany({ teamId }),
+    eraseTeam: (teamId) =>
+      collection('mexerica_transcription_jobs').deleteMany({ teamId: sameTeam(teamId) }),
     eraseAccount: (userId) =>
       collection('mexerica_transcription_jobs').deleteMany({ ownerId: userId }),
     expiresWithin: '2 hours',

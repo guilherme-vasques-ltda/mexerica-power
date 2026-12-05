@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { closeDb, connectDb } from '@/lib/db'
 import { inboxContacts, inboxes, inboxMessages, mongoInbox } from '@/mexerica/whatsapp/inbox'
+import { FEATURE_TEAM_DATA } from '@/mexerica/team-data/feature-data'
 import { rekeyInbox } from '@/mexerica/whatsapp/inbox-life'
 import {
   findTranscriptTarget,
@@ -299,4 +300,18 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
     await saveBotTranscriptionSettings(bot, { audio: true })
     expect(await botChoice(bot)).toMatchObject({ rev: 5, off: { audio: 4 } })
   })
+
+  test.if(mongoEnabled)(
+    'a team erasure finds its queue whatever the case of the team id',
+    async () => {
+      const entry = FEATURE_TEAM_DATA.find((e) => e.collection === 'mexerica_transcription_jobs')
+      const kept = newJob({ teamId: `other_${run}` })
+
+      await enqueueJob(keys, newJob({ teamId: `Team_${run}` }), now)
+      await enqueueJob(keys, kept, now)
+      await entry!.eraseTeam!(`team_${run}`)
+      expect(await transcriptionJobs().countDocuments({ teamId: `Team_${run}` })).toBe(0)
+      expect(await transcriptionJobs().countDocuments({ teamId: kept.teamId })).toBe(1)
+    },
+  )
 })

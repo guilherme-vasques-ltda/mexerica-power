@@ -292,7 +292,7 @@ describe('the transcription worker', () => {
   })
 
   test('a revocation while the media downloads sends nothing: the bridge drops it', async () => {
-    const revocations: Array<(live: Live) => void> = [
+    const revocations: ((live: Live) => void)[] = [
       (live) => {
         live.marked = false
       },
