@@ -26,6 +26,20 @@ async function stillIn(userId: string, teamId: string) {
   )
 }
 
+/** Of these people, those whose account erasure is not final: nothing is written again for them. */
+export async function notErased(userIds: string[]) {
+  const final = await db()
+    .collection<{ _id: string }>('mexerica_data_erasures')
+    .find(
+      { _id: { $in: userIds.map((userId) => `account:${userId}`) }, erasedAt: { $exists: true } },
+      { projection: { _id: 1 } },
+    )
+    .toArray()
+  const erased = new Set(final.map((row) => row._id.slice('account:'.length)))
+
+  return userIds.filter((userId) => !erased.has(userId))
+}
+
 /**
  * A skill pack notice as it may still be written: none when its team is gone, or, for a personal
  * scope, its person; else only for the people still in the team. Checked right before the write,

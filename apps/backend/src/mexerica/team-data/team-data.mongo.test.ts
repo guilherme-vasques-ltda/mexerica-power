@@ -456,7 +456,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     await eraseDueMexericaData(new Date(now + 3 * DAY), entries)
     expect(await receipt(`account:${gone}`)).toMatchObject({ erasedAt: expect.any(Date) })
 
+    // Nothing of theirs comes back when the team is deleted, nor after.
     expect(await deleteTeam(teamId, owner)).toBe('deleted')
+    expect(await count('mexerica_composio_members', { _id: gone })).toBe(0)
+    expect(await count('mexerica_composio_departures', { userId: gone })).toBe(0)
+    expect(await count('mexerica_composio_departures', { userId: owner })).toBe(1)
     expect((await eraseDueMexericaData(at(1), entries)).failed).toBe(0)
     expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
     expect(await count('mexerica_composio_members', { _id: gone })).toBe(0)
