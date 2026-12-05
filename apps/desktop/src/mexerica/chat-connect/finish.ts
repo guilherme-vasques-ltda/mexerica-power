@@ -53,6 +53,8 @@ export async function enableAndAnswer(args: {
   key: string
   botIds: string[]
   effects: ConnectionEffect[]
+  /** The person's consent to every action, for a connection whose actions are not classified. */
+  allActions?: boolean
   beforeWrites?: () => Promise<void>
 }): Promise<FinishResult> {
   const { teamId, key } = args
@@ -61,15 +63,24 @@ export async function enableAndAnswer(args: {
       const entry = (await api.atlasConnectionPolicies(teamId, botId))?.connections.find(
         (row) => row.connection === key,
       )
-      const effects = args.effects.filter((effect) => entry?.applicableEffects.includes(effect))
 
-      if (!entry || effects.length === 0) return null
+      if (!entry) return null
+      const { revision } = entry.policy
 
-      return {
-        botId,
-        connection: key,
-        write: { mode: 'selected' as const, effects, revision: entry.policy.revision },
+      if (entry.applicableEffects.length === 0) {
+        return args.allActions
+          ? {
+              botId,
+              connection: key,
+              write: { mode: 'all' as const, confirmAllActions: true as const, revision },
+            }
+          : null
       }
+      const effects = args.effects.filter((effect) => entry.applicableEffects.includes(effect))
+
+      if (effects.length === 0) return null
+
+      return { botId, connection: key, write: { mode: 'selected' as const, effects, revision } }
     }),
   )
 

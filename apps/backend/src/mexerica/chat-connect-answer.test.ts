@@ -26,6 +26,7 @@ const notion = 'composio:64b5f1c2e4b0a1d2c3e4f5c1'
 const linear = 'composio:64b5f1c2e4b0a1d2c3e4f5c2'
 const mcp = 'mcp:64b5f1c2e4b0a1d2c3e4f5c3'
 const stale = 'composio:64b5f1c2e4b0a1d2c3e4f5c4'
+const query = `mcp:64b5f1c2e4b0a1d2c3e4f5c5:${'a'.repeat(64)}`
 
 useDb({ db: () => ({ collection: () => ({ findOne: () => Promise.resolve(null) }) }) as never })
 useIdentity({
@@ -74,6 +75,16 @@ const connections: ManagedConnection[] = [
     account: null,
     reach: 'dispatch',
   },
+  {
+    connection: query,
+    source: 'mcp',
+    service: 'context7',
+    name: 'docs',
+    account: null,
+    reach: 'dispatch',
+    classified: true,
+    readOnly: true,
+  },
 ]
 
 function conversation(card: Record<string, unknown> | null, status = 'open'): AgentConversation {
@@ -103,6 +114,7 @@ function setup(
   } = {},
 ) {
   const answered: { text: string; requestId: string }[] = []
+  const selected: string[] = []
   const policies = opts.policies ?? {
     [`${thisBot}|${notion}`]: 'all',
     [`${thisBot}|${mcp}`]: 'all',
@@ -141,6 +153,12 @@ function setup(
               : null,
           ),
         botOf: () => Promise.resolve(thisBot),
+        selectMcpServer: ({ botId, serverId, userId, teamId: team }) => {
+          if (userId !== owner.id || team !== teamId) return Promise.reject(new Error('wrong'))
+          selected.push(`${botId}|${serverId}`)
+
+          return Promise.resolve(true)
+        },
         publish: ({ requestId, text, userId, teamId: team }) => {
           if (userId !== owner.id || team !== teamId) return Promise.reject(new Error('wrong'))
           answered.push({ text, requestId })
@@ -166,7 +184,7 @@ function setup(
     return response
   }
 
-  return { post, answered, read }
+  return { post, answered, read, selected }
 }
 
 test('the server answers the card itself with what it read: the connection, its name and the Bots enabled', async () => {
@@ -321,4 +339,44 @@ test('without the answer route loaded the server answers nothing, and it answers
   await publish(args)
   expect(seen).toHaveBeenCalledWith(args)
   setChatConnectPublisher(null)
+})
+
+test('an MCP server answered for the card is added to the selection of each Bot enabled, only', async () => {
+  const { post, selected } = setup({
+    conv: conversation({}),
+    policies: { [`${thisBot}|${mcp}`]: 'all', [`${otherBot}|${mcp}`]: 'all' },
+  })
+
+  expect((await post({ connection: mcp, botIds: [otherBot] })).status).toBe(200)
+  expect(selected).toEqual([
+    `${otherBot}|64b5f1c2e4b0a1d2c3e4f5c3`,
+    `${thisBot}|64b5f1c2e4b0a1d2c3e4f5c3`,
+  ])
+})
+
+test('a refused MCP answer, or a Plugins connection, selects no MCP server', async () => {
+  const mcpCard = setup({ conv: conversation({}), policies: {} })
+
+  expect((await mcpCard.post({ connection: mcp, botIds: [otherBot] })).status).toBe(400)
+  expect(mcpCard.selected).toEqual([])
+  const plugins = setup()
+
+  expect((await plugins.post({})).status).toBe(200)
+  expect(plugins.selected).toEqual([])
+})
+
+test('a query-profile MCP server is answered by its versioned key', async () => {
+  const { post, answered, selected } = setup({
+    conv: conversation({}),
+    policies: { [`${thisBot}|${query}`]: 'selected' },
+  })
+
+  expect((await post({ connection: query })).status).toBe(200)
+  expect(answered.at(-1)!.text).toContain(
+    'their own MCP server "docs" (server 64b5f1c2e4b0a1d2c3e4f5c5)',
+  )
+  expect(selected).toEqual([`${thisBot}|64b5f1c2e4b0a1d2c3e4f5c5`])
+  expect(
+    (await post({ connection: `mcp:64b5f1c2e4b0a1d2c3e4f5c5:${'a'.repeat(63)}` })).status,
+  ).toBe(400)
 })

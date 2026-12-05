@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 
 import { PLUGINS_BRAND_NAME } from './brand'
 import { chatConnectOf } from './chat-connect'
+import { selectMcpServerForBot } from './chat-connect-mcp-select'
 import { policyGrantsAny } from './connection-policy'
 
 import type { ManagedConnection } from './connection-policy-routes'
@@ -17,7 +18,7 @@ export const chatAnswerBody = z.strictObject({
   requestId: z.string().min(1).max(200),
   connection: z
     .string()
-    .regex(/^(?:composio|mcp):[0-9a-f]{24}$/u)
+    .regex(/^(?:composio:[0-9a-f]{24}|mcp:[0-9a-f]{24}(?::[0-9a-f]{64})?)$/u)
     .describe('The connection the card made, as the bot permissions name it.'),
   botIds: z.array(z.string().min(1).max(200)).max(20),
 })
@@ -31,6 +32,13 @@ export type ChatAnswerDeps = {
   store: Pick<ConnectionPolicyStore, 'read'>
   /** The Bot whose permissions this conversation runs with. */
   botOf(conversation: AgentConversation): Promise<string>
+  /** Adds a team MCP server to the selection of a Bot the person enabled it for. */
+  selectMcpServer(args: {
+    botId: string
+    serverId: string
+    userId: string
+    teamId: string
+  }): Promise<boolean>
   /** Answers the card with the verified text and wakes the bot that asked; refused once it closed. */
   publish(args: {
     conversation: AgentConversation
@@ -113,6 +121,11 @@ export async function answerChatConnect(
   const forThisBot = named.includes(thisBot) || (await enabled(thisBot))
   const bots = forThisBot && !named.includes(thisBot) ? [...named, thisBot] : named
 
+  if (connection.source === 'mcp') {
+    const serverId = connection.connection.split(':')[1]!
+
+    for (const botId of bots) await deps.selectMcpServer({ botId, serverId, userId, teamId })
+  }
   await deps.publish({
     conversation,
     requestId: input.requestId,
@@ -124,7 +137,11 @@ export async function answerChatConnect(
   return { connection: connection.connection, bots, forThisBot }
 }
 
-export const defaultChatAnswerDeps: Pick<ChatAnswerDeps, 'conversation' | 'botOf'> = {
+export const defaultChatAnswerDeps: Pick<
+  ChatAnswerDeps,
+  'conversation' | 'botOf' | 'selectMcpServer'
+> = {
   conversation: (sessionId, userId, teamId) => getConversation(sessionId, userId, teamId),
   botOf: async (conversation) => (await credentialSource(conversation)).sessionId,
+  selectMcpServer: selectMcpServerForBot,
 }

@@ -60,7 +60,7 @@ export type ConnectionPolicyDeps = {
   /** Brings older per bot choices over before this bot's permissions are read or saved. */
   prepareBot?(userId: string, teamId: string, botId: string): Promise<void>
   /** How a Mexerica Plugins card's answer reads the conversation and answers it; none, no answers. */
-  chatAnswer?: Pick<ChatAnswerDeps, 'conversation' | 'botOf' | 'publish'>
+  chatAnswer?: Pick<ChatAnswerDeps, 'conversation' | 'botOf' | 'publish' | 'selectMcpServer'>
   chatConnect?: () => boolean
 }
 

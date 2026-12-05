@@ -2,15 +2,15 @@ import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
-import { answerChatConnect, defaultChatAnswerDeps } from './chat-connect-answer'
-import { managedConnections } from './connection-policy-routes'
-import { mongoConnectionPolicyStore } from './connection-policy-store'
-
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 import { errorHandler } from '@/lib/errors'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 import { teamMcpServersRoutes } from '@/routes/team-mcp-servers'
+
+import { answerChatConnect, defaultChatAnswerDeps } from './chat-connect-answer'
+import { managedConnections } from './connection-policy-routes'
+import { mongoConnectionPolicyStore } from './connection-policy-store'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const MARKER = 'mcp-header-marker-5c2e91'
@@ -57,7 +57,7 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
     await closeDb()
   })
 
-  test('the header value never reaches the bot, the conversation or a log line', async () => {
+  test('the server is selected for the Bot, and its header value never reaches the bot, the conversation or a log line', async () => {
     const printed: string[] = []
     const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) =>
       spyOn(console, level).mockImplementation((...args: unknown[]) => {
@@ -122,6 +122,10 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
       expect(answered).toEqual({ connection, bots: [sessionId], forThisBot: true })
       expect(published).toHaveLength(1)
       expect(published[0]).toContain('homelab')
+      // The Bot the person enabled now loads it: the runtime reads the selection, not the policy.
+      expect(
+        (await agentConversations().findOne({ sessionId }))?.credentialAccess?.mcpServerIds,
+      ).toEqual([id])
       for (const seen of [
         createdRaw,
         JSON.stringify(listed),

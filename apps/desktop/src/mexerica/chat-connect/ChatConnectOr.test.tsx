@@ -69,6 +69,8 @@ mock.module('../../components/sidebar/agentSessions', () => ({
   }),
 }))
 let role: string | undefined = 'ADMINISTRATOR'
+let mcpKey = 'mcp:64b5f1c2e4b0a1d2c3e4f5d1'
+let mcpEffects: string[] = []
 const MARKER = 'mcp-secret-marker-7f3a'
 const server = {
   id: '64b5f1c2e4b0a1d2c3e4f5d1',
@@ -132,8 +134,8 @@ const windowApi = {
                 policy: { mode: 'unset', effects: [], revision: 0 },
               },
               {
-                connection: `mcp:${server.id}`,
-                applicableEffects: ['read', 'create', 'edit', 'delete'],
+                connection: mcpKey,
+                applicableEffects: mcpEffects,
                 policy: { mode: 'unset', effects: [], revision: 0 },
               },
             ],
@@ -416,34 +418,85 @@ test('signing in waits for the window or the browser, then names the connection 
   assert.equal(container.querySelector('input')?.value, 'Notion 2')
 })
 
-test('nothing found in the catalog: an administrator adds their MCP server and enables it', async () => {
+const nothingFound = { ...asked, mexericaConnect: {} }
+
+function resetMcp() {
   calls.length = 0
   role = 'ADMINISTRATOR'
-  const { container, click } = await render([{ ...asked, mexericaConnect: {} }])
+  mcpKey = `mcp:${server.id}`
+  mcpEffects = []
+  capabilities = { catalog: true, connections: true, chatConnect: 3 }
+}
+
+test('an older server, or a card that named a service, never offers an MCP server', async () => {
+  resetMcp()
+  capabilities = { catalog: true, connections: true, chatConnect: 2 }
+  assert.equal((await render([nothingFound])).container.textContent, 'plain question')
+  capabilities = { catalog: true, connections: true, chatConnect: 3 }
+  assert.doesNotMatch((await render([asked])).container.textContent ?? '', /MCP/)
+  capabilities = { catalog: true, connections: true, chatConnect: 2 }
+})
+
+test('nothing found in the catalog: an administrator adds their server and consents to all its actions', async () => {
+  resetMcp()
+  const { container, click, choose } = await render([nothingFound])
 
   assert.match(container.textContent ?? '', /Your own MCP server/)
   await click('Add an MCP server')
   await click('Save server')
+  assert.match(container.textContent ?? '', /All actions of this server, including new ones/)
+  const done = [...container.querySelectorAll('button')].find((b) => b.textContent === 'Done')
+
+  assert.equal(done?.hasAttribute('disabled'), true)
+  await choose('All actions of this server')
   await click('Done')
   assert.deepEqual(
     calls.map(({ name }) => name),
-    ['create', 'policies', 'write', 'answer'],
+    ['create', 'policies', 'policies', 'write', 'answer'],
   )
   assert.deepEqual(calls[3]!.args, [
+    'team',
+    {
+      botId: 'chat',
+      connection: `mcp:${server.id}`,
+      write: { mode: 'all', confirmAllActions: true, revision: 0 },
+    },
+  ])
+  assert.deepEqual(calls[4]!.args, [
     'team',
     { sessionId: 'chat', requestId: 'req-1', connection: `mcp:${server.id}`, botIds: ['chat'] },
   ])
   assert.match(container.textContent ?? '', /Connected/)
+  capabilities = { catalog: true, connections: true, chatConnect: 2 }
+})
+
+test('a query-profile server is enabled by its versioned key, with the actions it classifies', async () => {
+  resetMcp()
+  mcpKey = `mcp:${server.id}:${'b'.repeat(64)}`
+  mcpEffects = ['read']
+  const { click } = await render([nothingFound])
+
+  await click('Add an MCP server')
+  await click('Save server')
+  await click('Done')
+  const write = calls.find(({ name }) => name === 'write')
+
+  assert.deepEqual(write?.args[1], {
+    botId: 'chat',
+    connection: mcpKey,
+    write: { mode: 'selected', effects: ['read'], revision: 0 },
+  })
+  assert.equal((calls.at(-1)!.args[1] as { connection: string }).connection, mcpKey)
+  capabilities = { catalog: true, connections: true, chatConnect: 2 }
 })
 
 test('the header value reaches only the server store: never a message, the answer or the card', async () => {
-  calls.length = 0
-  role = 'ADMINISTRATOR'
-  const { container, click } = await render([asked])
+  resetMcp()
+  const { container, click, choose } = await render([nothingFound])
 
-  await click('Use my own MCP server')
   await click('Add an MCP server')
   await click('Save server')
+  await choose('All actions of this server')
   await click('Done')
   const create = calls.filter(({ name }) => name === 'create')
 
@@ -453,17 +506,20 @@ test('the header value reaches only the server store: never a message, the answe
     JSON.stringify(calls.filter(({ name }) => name !== 'create')),
     new RegExp(MARKER),
   )
+  assert.equal(calls.filter(({ name }) => name === 'answer').length, 1)
   assert.equal(calls.filter(({ name }) => name === 'send').length, 0)
   assert.doesNotMatch(container.textContent ?? '', new RegExp(MARKER))
   assert.doesNotMatch(container.innerHTML, new RegExp(MARKER))
+  capabilities = { catalog: true, connections: true, chatConnect: 2 }
 })
 
 test('a member who is not an administrator is told who adds MCP servers, and nothing is saved', async () => {
-  calls.length = 0
+  resetMcp()
   role = 'MEMBER'
-  const { container } = await render([{ ...asked, mexericaConnect: {} }])
+  const { container } = await render([nothingFound])
 
   role = 'ADMINISTRATOR'
+  capabilities = { catalog: true, connections: true, chatConnect: 2 }
   assert.match(container.textContent ?? '', /A team administrator adds MCP servers in Settings/)
   assert.equal(
     [...container.querySelectorAll('button')].some((b) => b.textContent === 'Add an MCP server'),

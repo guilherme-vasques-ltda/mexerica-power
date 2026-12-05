@@ -1,4 +1,4 @@
-import { useContext, useState } from 'react'
+import { useContext } from 'react'
 
 import {
   CardConversationContext,
@@ -9,7 +9,7 @@ import { useCatalogCapabilities, useCatalogServices } from '../composio/use-cata
 
 import { ChatConnectCard } from './ChatConnectCard'
 import { ChatConnectMcpCard } from './ChatConnectMcpCard'
-import { chatConnectReady, parseChatConnectCard } from './contract'
+import { chatConnectMcpReady, chatConnectReady, parseChatConnectCard } from './contract'
 import { openRequest } from './open-request'
 
 import type { DecisionCardRef } from '../../components/agent/panel/replyTarget'
@@ -66,33 +66,21 @@ function CatalogCard({
 }) {
   const capabilities = useCatalogCapabilities(teamId)
   const conversation = useContext(CardConversationContext)
-  const [ownServer, setOwnServer] = useState(false)
   const service = useCatalogServices(teamId, slug ?? '', undefined, Boolean(slug)).data?.items.find(
     (row) => row.slug === slug,
   )
 
   if (!chatConnectReady(capabilities) || conversation?.teamId !== teamId) return <>{fallback}</>
-  // Nothing found in the catalog, or the person chose their own server: the MCP server step.
-  if (!slug || ownServer) {
-    return (
-      <ChatConnectMcpCard
-        teamId={teamId}
-        requestId={requestId}
-        question={question}
-        onBack={slug ? () => setOwnServer(false) : undefined}
-      />
-    )
+  // Nothing found in the catalog: the person's own MCP server, once the server selects it for Bots.
+  if (!slug) {
+    if (!chatConnectMcpReady(capabilities)) return <>{fallback}</>
+
+    return <ChatConnectMcpCard teamId={teamId} requestId={requestId} question={question} />
   }
   // A service with its own steps (a project, a personal key) keeps them on its settings page.
   if (catalogStartRoute(slug, capabilities) !== 'start' || !service) return <>{fallback}</>
 
   return (
-    <ChatConnectCard
-      teamId={teamId}
-      requestId={requestId}
-      question={question}
-      service={service}
-      onOwnServer={() => setOwnServer(true)}
-    />
+    <ChatConnectCard teamId={teamId} requestId={requestId} question={question} service={service} />
   )
 }

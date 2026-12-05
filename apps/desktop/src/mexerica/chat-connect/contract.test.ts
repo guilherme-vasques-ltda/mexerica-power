@@ -5,6 +5,8 @@ import { parseCatalogCapabilities } from '../composio/contract.ts'
 
 import {
   catalogConnectionKey,
+  chatConnectMcpReady,
+  isMcpConnectionOf,
   chatConnectBots,
   chatConnectReady,
   parseChatConnectAnswered,
@@ -80,4 +82,23 @@ test('the Bots offered are the person own; the Bot of this chat comes first and 
     thisBot: 'mine',
   })
   assert.equal(chatConnectBots(rows, 'chat', isBot).thisBot, null)
+})
+
+test('an MCP server is offered from version 3 and named by its id or its query profile version', () => {
+  const caps = (chatConnect: number) =>
+    parseCatalogCapabilities({ composioCatalog: true, composioConnections: true, chatConnect })
+
+  assert.equal(chatConnectMcpReady(caps(2)), false)
+  assert.equal(chatConnectMcpReady(caps(3)), true)
+  const id = '64b5f1c2e4b0a1d2c3e4f5d1'
+  const versioned = `mcp:${id}:${'c'.repeat(64)}`
+
+  assert.equal(isMcpConnectionOf(id, `mcp:${id}`), true)
+  assert.equal(isMcpConnectionOf(id, versioned), true)
+  assert.equal(isMcpConnectionOf(id, `mcp:${id}0`), false)
+  assert.equal(isMcpConnectionOf(id, `composio:${id}`), false)
+  const answered = { connection: versioned, bots: [], forThisBot: false }
+
+  assert.deepEqual(parseChatConnectAnswered(answered), answered)
+  assert.throws(() => parseChatConnectAnswered({ ...answered, connection: `${versioned}0` }))
 })

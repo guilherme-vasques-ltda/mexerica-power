@@ -21,6 +21,7 @@ export function ChatConnectAccess({
   onBots,
   effects,
   onEffects,
+  allActions,
   busy,
   onBack,
   onDone,
@@ -31,6 +32,8 @@ export function ChatConnectAccess({
   onBots: (ids: string[]) => void
   effects: ConnectionEffect[]
   onEffects: (effects: ConnectionEffect[]) => void
+  /** For a connection whose actions are not classified: the explicit consent to all of them. */
+  allActions?: { checked: boolean; onChange: (on: boolean) => void }
   busy: boolean
   onBack: () => void
   onDone: () => void
@@ -54,7 +57,13 @@ export function ChatConnectAccess({
           </label>
         ))}
       </fieldset>
-      {botIds.length > 0 && (
+      {botIds.length > 0 && allActions && (
+        <label className="flex items-center gap-2 text-[13px] text-main">
+          <Checkbox checked={allActions.checked} onCheckedChange={allActions.onChange} />
+          {t('All actions of this server, including new ones')}
+        </label>
+      )}
+      {botIds.length > 0 && !allActions && (
         <fieldset className="flex flex-wrap gap-3">
           <legend className="pb-1 text-[13px] text-main">{t('What they may do')}</legend>
           {CONNECTION_EFFECTS.map((effect) => (
@@ -76,7 +85,9 @@ export function ChatConnectAccess({
         </Button>
         <Button
           size="sm"
-          disabled={busy || (botIds.length > 0 && effects.length === 0)}
+          disabled={
+            busy || (botIds.length > 0 && (allActions ? !allActions.checked : effects.length === 0))
+          }
           onClick={onDone}
         >
           {t('Done')}

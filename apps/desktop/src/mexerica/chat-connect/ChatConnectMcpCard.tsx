@@ -14,48 +14,79 @@ import { AdminOnlyHint } from '../../views/settings/shared'
 
 import { finished, useCardBots } from './access'
 import { ChatConnectAccess, ConnectedLine } from './ChatConnectAccess'
-import { mcpConnectionKey } from './contract'
+import { isMcpConnectionOf } from './contract'
 import { enableAndAnswer } from './finish'
 
 import type { McpServerInput, TeamMcpServer } from '../../types/mcp-servers'
 import type { ConnectionEffect } from '../connection-policy-contract'
 
+/** The server as Bot permissions name it, and whether its actions are classified. */
+type Chosen = { server: TeamMcpServer; key: string; unclassified: boolean }
+
 /**
  * The card's own-MCP-server step: an administrator adds the server in the same dialog as Settings,
  * whose header values go straight to the team's encrypted store and are never shown again, or picks
- * one the team has; then chooses the Bots that use it. Nothing typed here becomes a chat message.
+ * one the team has; then chooses the Bots that use it. A server whose actions are not classified is
+ * enabled only with the person's explicit consent to all of them. Nothing typed here becomes a chat
+ * message; the server adds it to the selection of each Bot it enabled.
  */
 export function ChatConnectMcpCard({
   teamId,
   requestId,
   question,
-  onBack,
 }: {
   teamId: string
   requestId: string
   question: string
-  onBack?: () => void
 }) {
   const role = useTeamRole(teamId)
   const isAdmin = role === 'ADMINISTRATOR'
   const listing = useQuery({ ...mcpServersQuery(teamId), enabled: isAdmin }, queryClient)
   const { sessionId, bots, thisBot } = useCardBots(teamId)
   const [editing, setEditing] = useState(false)
-  const [server, setServer] = useState<TeamMcpServer | null>(null)
-  const [chosen, setChosen] = useState<string[] | null>(null)
+  const [chosen, setChosen] = useState<Chosen | null>(null)
+  const [blocked, setBlocked] = useState(false)
+  const [botChoice, setBotChoice] = useState<string[] | null>(null)
   const [effects, setEffects] = useState<ConnectionEffect[]>(['read', 'create', 'edit'])
+  const [allActions, setAllActions] = useState(false)
   const [busy, setBusy] = useState(false)
   const [done, setDone] = useState<{ bots: number; forThisBot: boolean } | null>(null)
-  const botIds = chosen ?? (thisBot ? [thisBot] : [])
+  const botIds = botChoice ?? (thisBot ? [thisBot] : [])
 
+  const choose = async (server: TeamMcpServer) => {
+    setBlocked(false)
+    setAllActions(false)
+    const reader = thisBot ?? bots[0]?.id
+
+    if (!reader) {
+      setChosen({ server, key: `mcp:${server.id}`, unclassified: false })
+
+      return
+    }
+    try {
+      const entry = (await api.atlasConnectionPolicies(teamId, reader))?.connections.find((row) =>
+        isMcpConnectionOf(server.id, row.connection),
+      )
+
+      if (entry)
+        setChosen({
+          server,
+          key: entry.connection,
+          unclassified: entry.applicableEffects.length === 0,
+        })
+      else setBlocked(true)
+    } catch (err) {
+      toast.apiError(t('Could not finish connecting'), err)
+    }
+  }
   const add = async (input: McpServerInput) => {
     const created = await api.atlasCreateMcpServer(teamId, input)
 
     void queryClient.invalidateQueries({ queryKey: queryKeys.mcpServers(teamId) })
-    setServer(created)
+    await choose(created)
   }
   const submit = async () => {
-    if (!server) return
+    if (!chosen) return
     setBusy(true)
     try {
       setDone(
@@ -64,9 +95,10 @@ export function ChatConnectMcpCard({
             teamId,
             sessionId,
             requestId,
-            key: mcpConnectionKey(server.id),
+            key: chosen.key,
             botIds,
             effects,
+            allActions: chosen.unclassified && allActions,
           }),
         ),
       )
@@ -84,21 +116,24 @@ export function ChatConnectMcpCard({
           {question}
         </h3>
         <p className="text-[12.5px] text-secondary">
-          {server ? server.name : t('Your own MCP server')}
+          {chosen ? chosen.server.name : t('Your own MCP server')}
         </p>
       </div>
       {done ? (
         <ConnectedLine done={done} />
-      ) : server ? (
+      ) : chosen ? (
         <ChatConnectAccess
           bots={bots}
           thisBot={thisBot}
           botIds={botIds}
-          onBots={setChosen}
+          onBots={setBotChoice}
           effects={effects}
           onEffects={setEffects}
+          allActions={
+            chosen.unclassified ? { checked: allActions, onChange: setAllActions } : undefined
+          }
           busy={busy}
-          onBack={() => setServer(null)}
+          onBack={() => setChosen(null)}
           onDone={() => void submit()}
         />
       ) : role !== undefined && !isAdmin ? (
@@ -107,30 +142,25 @@ export function ChatConnectMcpCard({
             {t('A team administrator adds MCP servers in Settings.')}
           </p>
           <AdminOnlyHint teamId={teamId} />
-          {onBack && (
-            <div className="flex justify-end">
-              <Button variant="secondary" size="sm" onClick={onBack}>
-                {t('Back')}
-              </Button>
-            </div>
-          )}
         </div>
       ) : (
-        <div className="flex flex-wrap gap-2">
-          {(listing.data ?? []).map((row) => (
-            <Button key={row.id} variant="secondary" size="sm" onClick={() => setServer(row)}>
-              {t('Use {name}', { name: row.name })}
-            </Button>
-          ))}
-          <Button size="sm" disabled={!isAdmin} onClick={() => setEditing(true)}>
-            {t('Add an MCP server')}
-          </Button>
-          {onBack && (
-            <Button variant="secondary" size="sm" onClick={onBack}>
-              {t('Back')}
-            </Button>
+        <>
+          {blocked && (
+            <p className="text-[13px] text-secondary">
+              {t('This server cannot be enabled for Bots from the chat.')}
+            </p>
           )}
-        </div>
+          <div className="flex flex-wrap gap-2">
+            {(listing.data ?? []).map((row) => (
+              <Button key={row.id} variant="secondary" size="sm" onClick={() => void choose(row)}>
+                {t('Use {name}', { name: row.name })}
+              </Button>
+            ))}
+            <Button size="sm" disabled={!isAdmin} onClick={() => setEditing(true)}>
+              {t('Add an MCP server')}
+            </Button>
+          </div>
+        </>
       )}
       <McpServerEditorDialog
         target={editing ? 'new' : null}

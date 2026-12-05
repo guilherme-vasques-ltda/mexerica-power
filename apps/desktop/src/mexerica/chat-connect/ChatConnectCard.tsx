@@ -32,14 +32,11 @@ export function ChatConnectCard({
   requestId,
   question,
   service,
-  onOwnServer,
 }: {
   teamId: string
   requestId: string
   question: string
   service: CatalogService
-  /** Switches the card to the person's own MCP server instead. */
-  onOwnServer: () => void
 }) {
   const { sessionId, bots, thisBot } = useCardBots(teamId)
   const connections = useCatalogConnections(teamId, true)
@@ -185,9 +182,6 @@ export function ChatConnectCard({
             {service.authState === 'personal_key'
               ? t('Enter the key for {service}', { service: service.name })
               : t('Sign in to {service}', { service: service.name })}
-          </Button>
-          <Button variant="secondary" size="sm" disabled={busy !== null} onClick={onOwnServer}>
-            {t('Use my own MCP server')}
           </Button>
           {busy === 'connect' && (
             <span className="self-center text-[12px] text-tertiary">
