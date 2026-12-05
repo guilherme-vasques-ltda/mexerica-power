@@ -45,11 +45,11 @@ Esta arte **não** está em `brand/`: ela vive dentro do app, em `apps/ios/nupho
 | --- | --- |
 | O que é | A cena de boas-vindas em feltro 3D (céu, pomar, colunas, mesa e seis Mexeriquinhas sentadas), em versão clara e escura |
 | Arquivos | 13 conjuntos de imagem: `OnboardingSharedWork`, `LongTableSky`, `LongTableSea`, `LongTableFace`, `RingStone`, `LongTableColumnLeft`, `LongTableColumnRight` e `RingBot-1-pair` a `RingBot-6-duo` |
-| Origem | Arte gerada pelo Antigravity para a Mexerica, entregue em 05/12/2026 |
+| Origem | Arte gerada pelo Google Antigravity (gerador de imagens) para a Mexerica, em 05/12/2026 |
 | Aprovação | Dono, 05/12/2026: a cena de feltro vira a arte oficial das boas-vindas (MEP-153) |
 | Conteúdo de terceiros | Nenhum texto, logo ou marca de terceiros dentro das imagens |
-| Referência | Personagens e estilo seguem as Mexeriquinhas do repositório (Regra A); a composição da cena é nova |
-| Regra de uso | Pendente: o dono ainda não decidiu a regra de uso desta arte. Até lá, ela não está coberta pela Regra A nem pela Regra B |
+| Personagens | São variações do mascote da Mexerica, com direitos reservados como o logo. Não ficam sob a Regra A, mesmo parecendo as Mexeriquinhas do acervo; a composição da cena é nova |
+| Regra de uso | **Regra B**: direitos reservados, uso só dentro da Mexerica como distribuída. É a mesma regra da arte de feltro do instalador e da entrada do Desktop (seção abaixo) |
 
 O `OnboardingSharedWork` está só em 1x (2172 x 724 px): a origem entregou o 3x com o mesmo tamanho do 1x, e o app não usa essa imagem em nenhuma tela hoje.
 
