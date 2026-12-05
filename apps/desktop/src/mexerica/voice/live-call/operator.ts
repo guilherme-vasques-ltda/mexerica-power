@@ -108,6 +108,8 @@ export class CallOperator {
   private announcedCard: string | undefined
   /** The person spoke after the last Bot update and the last card: only then may voice allow. */
   private heardPerson = false
+  private turn = 0
+  private response: { id: string; turn: number } | undefined
   /** The cards waiting, and a count that moves each time they change, however briefly. */
   private cards = ''
   private revision = 0
@@ -144,6 +146,7 @@ export class CallOperator {
   speaking() {
     const card = waitingCard(this.bridge.conversation().messages)
 
+    this.turn++
     this.heardPerson = false
     this.heardOn = undefined
     this.speechRevision = this.observe()
@@ -154,9 +157,35 @@ export class CallOperator {
   heard() {
     const unchanged = this.observe() === this.speechRevision
 
+    this.turn++
     this.heardPerson = true
     this.heardOn = unchanged ? this.speechOn : undefined
     this.speechOn = undefined
+  }
+
+  /** A response began: its tools count only while it stays the current response of this turn. */
+  responseStarted(response: unknown) {
+    const id = (response as { id?: unknown } | null)?.id
+
+    this.response = typeof id === 'string' ? { id, turn: this.turn } : undefined
+  }
+
+  /** A finished response's tools: none unless it completed and is still this turn's current one. */
+  callsOf(response: unknown): FunctionCall[] {
+    const done = response as { id?: unknown; status?: unknown } | null
+    const current = this.response
+
+    if (current && current.id === done?.id) this.response = undefined
+    if (
+      done?.status !== 'completed' ||
+      !current ||
+      current.id !== done.id ||
+      current.turn !== this.turn
+    ) {
+      return []
+    }
+
+    return functionCalls(response)
   }
 
   /** What the Bot said or asked since the last look, for the call to hear; nothing while it works. */
@@ -238,6 +267,9 @@ export class CallOperator {
     }
   }
 }
+
+/** A provider event, read only for its type and response. */
+export type ProviderEvent = { type?: string; response?: unknown }
 
 export type FunctionCall = { callId: string; name: string; args: Record<string, unknown> }
 

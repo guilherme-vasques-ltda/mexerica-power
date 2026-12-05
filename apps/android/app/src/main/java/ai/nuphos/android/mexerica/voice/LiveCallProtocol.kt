@@ -119,7 +119,7 @@ sealed class LiveCallEvent {
     data object SpeechStopped : LiveCallEvent()
     data object Committed : LiveCallEvent()
     data class ResponseCreated(val id: String) : LiveCallEvent()
-    data class ResponseDone(val id: String) : LiveCallEvent()
+    data class ResponseDone(val id: String, val status: String? = null) : LiveCallEvent()
     class Audio(val responseId: String, val pcm: ByteArray) : LiveCallEvent()
     data class ToolCall(val responseId: String, val callId: String, val name: String, val arguments: String) : LiveCallEvent()
     data object ProviderError : LiveCallEvent()
@@ -138,7 +138,9 @@ sealed class LiveCallEvent {
                 "input_audio_buffer.speech_stopped" -> SpeechStopped
                 "input_audio_buffer.committed" -> Committed
                 "response.created" -> (event["response"] as? JsonObject)?.text("id")?.let(::ResponseCreated) ?: Other
-                "response.done" -> (event["response"] as? JsonObject)?.text("id")?.let(::ResponseDone) ?: Other
+                "response.done" -> (event["response"] as? JsonObject)?.let { response ->
+                    response.text("id")?.let { ResponseDone(it, response.text("status")) }
+                } ?: Other
                 "response.output_audio.delta", "response.audio.delta" -> {
                     val pcm = event.text("delta")?.let { runCatching { Base64.getDecoder().decode(it) }.getOrNull() } ?: return Other
                     Audio(event.text("response_id").orEmpty(), pcm)

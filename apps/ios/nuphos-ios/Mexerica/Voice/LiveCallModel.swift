@@ -150,7 +150,7 @@ nonisolated enum LiveCallEvent: Equatable {
     case speechStopped
     case committed
     case responseCreated(id: String?)
-    case responseDone(id: String?)
+    case responseDone(id: String?, status: String?)
     case audio(Data, response: String?)
     case functionCall(callId: String, name: String, arguments: String, response: String?)
     /// Only a category; the provider's own text may repeat a credential and is never kept.
@@ -167,7 +167,9 @@ nonisolated enum LiveCallEvent: Equatable {
         case "input_audio_buffer.speech_stopped": return .speechStopped
         case "input_audio_buffer.committed": return .committed
         case "response.created": return .responseCreated(id: (event["response"] as? [String: Any])?["id"] as? String)
-        case "response.done": return .responseDone(id: (event["response"] as? [String: Any])?["id"] as? String)
+        case "response.done":
+            let response = event["response"] as? [String: Any]
+            return .responseDone(id: response?["id"] as? String, status: response?["status"] as? String)
         case "response.output_audio.delta", "response.audio.delta":
             guard let delta = event["delta"] as? String, let audio = Data(base64Encoded: delta) else { return .other }
             return .audio(audio, response: event["response_id"] as? String)
@@ -242,6 +244,42 @@ nonisolated enum LiveCallSend {
 
 /// Function calls of each response: the next response is asked for once, after every call of that
 /// response has its output and the response itself ended.
+/// The voice model's tool calls wait for their response to finish. Only a completed response that is still the current
+/// one, of the person's current turn, runs its calls; a cancelled, failed or incomplete response, or an older one, runs none.
+nonisolated struct LiveCallDispatch: Equatable {
+    struct Call: Equatable {
+        let callId: String
+        let name: String
+        let arguments: String
+    }
+
+    private var turn = 0
+    private var currentId: String?
+    private var currentTurn = -1
+    private var calls: [String: [Call]] = [:]
+
+    /// The person began or ended a spoken turn: a response made before it no longer runs tools.
+    mutating func newTurn() { turn += 1 }
+
+    mutating func created(_ id: String?) {
+        currentId = id
+        currentTurn = turn
+    }
+
+    mutating func called(_ call: Call, response: String?) {
+        guard let response, response == currentId else { return }
+        calls[response, default: []].append(call)
+    }
+
+    /// The calls to run now, in order.
+    mutating func done(_ id: String?, status: String?) -> [Call] {
+        let held = id.flatMap { calls.removeValue(forKey: $0) } ?? []
+        let current = id != nil && id == currentId && currentTurn == turn
+        if id != nil, id == currentId { currentId = nil }
+        return status == "completed" && current ? held : []
+    }
+}
+
 nonisolated struct LiveCallToolTurns: Equatable {
     private var pending: [String: Set<String>] = [:]
     private var ended: Set<String> = []

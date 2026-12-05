@@ -1,6 +1,6 @@
-import { botUpdateItem, CallOperator, functionCalls, toolOutputItem } from './operator'
+import { botUpdateItem, CallOperator, toolOutputItem } from './operator'
 
-import type { CallBridge } from './operator'
+import type { CallBridge, ProviderEvent } from './operator'
 import type { VoiceProvider } from '../contract'
 import type { RealtimeChoice, RealtimeLimits } from '../realtime-contract'
 
@@ -29,8 +29,6 @@ export type CallOptions = {
 /** How long a goodbye may play, and a broken connection may last, before the call ends anyway. */
 const GOODBYE_MS = 4000
 const DROP_MS = 5000
-
-type ProviderEvent = { type?: string; response?: unknown }
 
 /**
  * A live call with OpenAI over WebRTC, its events and the operator's tools on the data channel.
@@ -255,6 +253,7 @@ export class LiveCall {
         break
       case 'response.created':
         this.responding = true
+        this.operator.responseStarted(event.response)
         break
       case 'output_audio_buffer.started':
         this.lastActivity = Date.now()
@@ -278,7 +277,7 @@ export class LiveCall {
   }
 
   private responseDone(event: ProviderEvent) {
-    const calls = functionCalls(event.response)
+    const calls = this.operator.callsOf(event.response)
 
     for (const call of calls) {
       this.send(toolOutputItem(call.callId, this.operator.run(call.name, call.args)))

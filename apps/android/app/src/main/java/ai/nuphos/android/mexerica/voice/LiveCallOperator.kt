@@ -56,7 +56,10 @@ class LiveCallOperator(
     private var awaitingResponse = false
     private var activeResponse: String? = null
     private val cancelled = mutableSetOf<String>()
-    private val answered = mutableSetOf<String>()
+    /** The person's spoken turns, counted; a response runs its tools only within the turn it was made in. */
+    private var turn = 0L
+    private var activeTurn = -1L
+    private val held = mutableListOf<LiveCallEvent.ToolCall>()
     private val updates = ArrayDeque<String>()
 
     private val free get() = ready && !personSpeaking && !awaitingResponse && activeResponse == null && !endRequested
@@ -66,6 +69,7 @@ class LiveCallOperator(
             LiveCallEvent.Ready -> { ready = true; flush() }
             LiveCallEvent.SpeechStarted -> {
                 personSpeaking = true
+                turn++
                 captured = liveApprovals().singleOrNull()?.card
                 capturedAt = revision
                 heard = null
@@ -76,23 +80,33 @@ class LiveCallOperator(
             LiveCallEvent.SpeechStopped -> { personSpeaking = false; lastActivity = now() }
             LiveCallEvent.Committed -> {
                 personSpeaking = false
+                turn++
                 liveApprovals()
                 heard = captured?.takeIf { revision == capturedAt }
                 captured = null
                 awaitingResponse = true
                 lastActivity = now()
             }
-            is LiveCallEvent.ResponseCreated -> { activeResponse = event.id; awaitingResponse = false }
+            is LiveCallEvent.ResponseCreated -> { activeResponse = event.id; activeTurn = turn; awaitingResponse = false }
             is LiveCallEvent.Audio -> if (event.responseId !in cancelled) { lastActivity = now(); play(event.pcm) }
-            is LiveCallEvent.ToolCall -> {
-                val output = run(event.name, event.arguments) ?: return
-                answered += event.responseId
-                send(LiveCallEvents.toolOutput(event.callId, output))
-            }
+            // A tool waits for its response to finish; see ResponseDone.
+            is LiveCallEvent.ToolCall -> if (event.responseId == activeResponse) held += event
             is LiveCallEvent.ResponseDone -> {
+                val current = activeResponse == event.id && activeTurn == turn
                 if (activeResponse == event.id) activeResponse = null
                 cancelled -= event.id
-                if (answered.remove(event.id) && !endRequested) {
+                val calls = held.filter { it.responseId == event.id }
+                held.removeAll { it.responseId == event.id }
+                var answered = false
+                // Only a completed response, still the current one of this turn, runs its tools.
+                if (current && event.status == "completed") {
+                    for (call in calls) {
+                        val output = run(call.name, call.arguments) ?: continue
+                        answered = true
+                        send(LiveCallEvents.toolOutput(call.callId, output))
+                    }
+                }
+                if (answered && !endRequested) {
                     awaitingResponse = true
                     send(LiveCallEvents.createResponse())
                 } else flush()

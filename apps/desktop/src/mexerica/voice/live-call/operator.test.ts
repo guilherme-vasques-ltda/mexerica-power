@@ -222,3 +222,29 @@ test('Bot words enter the call as marked data, never as the person speaking', ()
     item: { type: 'function_call_output', call_id: 'call-1', output: '{"sent":true}' },
   })
 })
+
+test('tools run only from a completed response that is still the current one of this turn', () => {
+  const { operator } = harness()
+  const answer = {
+    type: 'function_call',
+    name: 'answer_approval',
+    call_id: 'x',
+    arguments: '{"card":"c1"}',
+  }
+  const response = (id: string, status: string) => ({ id, status, output: [answer] })
+
+  turn(operator)
+  operator.responseStarted({ id: 'r1' })
+  assert.deepEqual(operator.callsOf(response('r1', 'cancelled')), [])
+  operator.responseStarted({ id: 'r2' })
+  assert.deepEqual(operator.callsOf(response('r2', 'incomplete')), [])
+  operator.responseStarted({ id: 'r3' })
+  assert.deepEqual(operator.callsOf(response('r9', 'completed')), [])
+  turn(operator)
+  assert.deepEqual(operator.callsOf(response('r3', 'completed')), [])
+  operator.responseStarted({ id: 'r4' })
+  assert.deepEqual(operator.callsOf(response('r4', 'completed')), [
+    { callId: 'x', name: 'answer_approval', args: { card: 'c1' } },
+  ])
+  assert.deepEqual(operator.callsOf(response('r4', 'completed')), [])
+})

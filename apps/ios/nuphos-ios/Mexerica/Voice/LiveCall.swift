@@ -42,6 +42,7 @@ final class LiveCall: Identifiable {
     private var awaitingResponse = false
     private var droppedResponse: String?
     private var toolTurns = LiveCallToolTurns()
+    private var dispatch = LiveCallDispatch()
     private var updates: [String] = []
     private var lastAnswer: String?
     /// The waiting cards as last polled, only to notice a change; decisions read the live chat.
@@ -161,6 +162,7 @@ final class LiveCall: Identifiable {
         case .speechStarted:
             personSpeaking = true
             turn.speechStarted(waiting: liveCards().map(\.id))
+            dispatch.newTurn()
             lastSound = Date()
             audio.interrupt()
             playing = false
@@ -175,12 +177,17 @@ final class LiveCall: Identifiable {
             personSpeaking = false
             _ = liveCards()
             turn.committed()
+            dispatch.newTurn()
             lastSound = Date()
         case .responseCreated(let id):
+            dispatch.created(id)
             activeResponse = id ?? ""
             awaitingResponse = false
-        case .responseDone(let id):
+        case .responseDone(let id, let status):
             if activeResponse == (id ?? "") { activeResponse = nil }
+            let calls = dispatch.done(id, status: status)
+            for call in calls { toolTurns.called(call.callId, response: id) }
+            for call in calls { run(call.name, LiveCallRead.arguments(call.arguments), callId: call.callId) }
             if toolTurns.responseEnded(id) { requestResponse() }
             flushUpdates()
         case .audio(let pcm, let response):
@@ -189,8 +196,7 @@ final class LiveCall: Identifiable {
             playing = true
             lastSound = Date()
         case .functionCall(let callId, let name, let arguments, let response):
-            toolTurns.called(callId, response: response)
-            run(name, LiveCallRead.arguments(arguments), callId: callId)
+            dispatch.called(.init(callId: callId, name: name, arguments: arguments), response: response)
         case .failure(let failure):
             if failure == .limited || failure == .refused { hangUp(failure.message) }
         case .ready, .other:
