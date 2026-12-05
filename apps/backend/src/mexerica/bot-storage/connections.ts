@@ -28,6 +28,7 @@ const sealer = (settings: Settings) =>
 
 type SealedKeys = { accessKeyId: string; secretAccessKey: string }
 
+/** What an app may see of a connection: never a key, only the last characters of its id. */
 export function publicConnection(connection: StorageConnection) {
   return {
     id: connection._id,
@@ -52,41 +53,28 @@ function bucketOptions(
   return { kind: 's3', bucket: connection.bucket, ...target, ...keys }
 }
 
-/** Why the bucket refused, in words that carry no key, address or message from the service. */ export type ConnectionDeps =
-  {
-    /** Builds the bucket client; tests swap it. */
-    open?: (options: S3BucketOptions) => BotStorageProvider
-    now?: () => Date
-  }
+export type ConnectionDeps = {
+  /** Builds the bucket client; tests swap it. */
+  open?: (options: S3BucketOptions) => BotStorageProvider
+  now?: () => Date
+}
 
 const openBucket = (options: S3BucketOptions) => new S3BucketProvider(options)
 
-/** The person's connection in a team, if any. */
+const busy = () =>
+  new BotStorageError(409, 'storage_connection_busy', 'This bucket is being changed; try again')
+
+/** The bucket a person's new files go to in a team, if any. */
 export async function findConnection(teamId: string, userId: string) {
   await ensureBotStorageIndexes()
 
-  return await storageConnections().findOne({ teamId, userId })
+  return await storageConnections().findOne({ teamId, userId, active: true })
 }
-
-async function filesIn(connectionId: string): Promise<boolean> {
-  return (
-    (await storageFiles().countDocuments({ 'location.connectionId': connectionId }, { limit: 1 })) >
-    0
-  )
-}
-
-/** A hold older than this is from an upload that died half way and no longer counts. */
-const HOLD_MS = 5 * 60_000
-
-/** No upload is between choosing this bucket and recording its file. */
-const free = (at: Date) => ({
-  holds: { $not: { $elemMatch: { at: { $gt: new Date(at.getTime() - HOLD_MS) } } } },
-})
 
 /**
- * Connects the person's bucket after a test. Keys can be replaced at any time; the bucket or the
- * service only while no file lives there, since moving files is a separate, confirmed step. A
- * change first stops new files from choosing the bucket, then looks for files.
+ * Connects the person's bucket after a test. The bucket a connection points to never changes:
+ * new keys for the same bucket replace the old ones in place, and another bucket is a new
+ * connection. The old one is retired, not deleted, so its files keep opening until none is left.
  */
 export async function saveConnection(
   settings: Settings,
@@ -96,62 +84,28 @@ export async function saveConnection(
 ): Promise<StorageConnection> {
   const keys = { accessKeyId: input.accessKeyId, secretAccessKey: input.secretAccessKey }
   const options = bucketOptions(settings, input, keys)
-  const clock = deps.now ?? (() => new Date())
   const existing = await findConnection(owner.teamId, owner.userId)
-  const moved =
+  const same =
     existing !== null &&
-    (existing.service !== input.service ||
-      existing.bucket !== input.bucket ||
-      existing.region !== options.region ||
-      existing.endpoint !== options.endpoint)
-
-  if (existing?.state === 'removing' || existing?.state === 'changing') throw busy()
+    existing.service === input.service &&
+    existing.bucket === input.bucket &&
+    existing.region === options.region &&
+    existing.endpoint === options.endpoint
   const secret = sealer(settings).seal(JSON.stringify(keys))
-  const release = async () => {
-    if (moved)
-      await storageConnections().updateOne(
-        { _id: existing._id, state: 'changing' },
-        { $set: { state: existing.state } },
-      )
-  }
 
-  if (moved) {
-    const claimed = await storageConnections().findOneAndUpdate(
-      { _id: existing._id, updatedAt: existing.updatedAt, state: existing.state, ...free(clock()) },
-      { $set: { state: 'changing' } },
-    )
-
-    if (!claimed) throw busy()
-    if (await filesIn(existing._id)) {
-      await release()
-      throw inUse()
-    }
-  }
-  try {
-    await testBucket((deps.open ?? openBucket)(options))
-  } catch (error) {
-    await release()
-    throw error
-  }
-  const at = clock()
+  await testBucket((deps.open ?? openBucket)(options))
+  const at = (deps.now ?? (() => new Date()))()
   const fields = {
-    service: input.service,
-    bucket: input.bucket,
-    region: options.region,
     accessKeyIdTail: input.accessKeyId.slice(-4),
     secret,
     state: 'ok' as const,
     updatedAt: at,
   }
 
-  if (existing) {
+  if (same) {
     const saved = await storageConnections().findOneAndUpdate(
-      moved
-        ? { _id: existing._id, state: 'changing' }
-        : { _id: existing._id, updatedAt: existing.updatedAt },
-      options.endpoint
-        ? { $set: { ...fields, endpoint: options.endpoint } }
-        : { $set: fields, $unset: { endpoint: '' } },
+      { _id: existing._id, active: true, updatedAt: existing.updatedAt },
+      { $set: fields },
       { returnDocument: 'after' },
     )
 
@@ -160,12 +114,17 @@ export async function saveConnection(
 
     return saved
   }
+  if (existing && !(await retire(existing, at))) throw busy()
   const connection: StorageConnection = {
     _id: randomUUID(),
     teamId: owner.teamId,
     userId: owner.userId,
-    ...fields,
+    service: input.service,
+    bucket: input.bucket,
+    region: options.region,
     ...(options.endpoint ? { endpoint: options.endpoint } : {}),
+    ...fields,
+    active: true,
     createdAt: at,
   }
 
@@ -179,51 +138,47 @@ export async function saveConnection(
   return connection
 }
 
-function inUse() {
-  return new BotStorageError(
-    409,
-    'storage_connection_in_use',
-    'Move the files out of this bucket first',
+/** Stops new files from going to the bucket; the ones already there keep opening. */
+async function retire(connection: StorageConnection, at: Date): Promise<boolean> {
+  const retired = await storageConnections().updateOne(
+    { _id: connection._id, active: true, updatedAt: connection.updatedAt },
+    { $unset: { active: '' }, $set: { state: 'retired', retiredAt: at, updatedAt: at } },
   )
+
+  cache.delete(connection._id)
+
+  return retired.modifiedCount === 1
 }
 
-function busy() {
-  return new BotStorageError(
-    409,
-    'storage_connection_busy',
-    'This bucket is being changed; try again',
-  )
-}
-
-/**
- * Disconnects the bucket, only once no file lives there. It stops taking new files first, so one
- * placed meanwhile is seen and the bucket stays.
- */
+/** Disconnects the bucket: new files go back to the server's own storage. */
 export async function removeConnection(owner: { teamId: string; userId: string }) {
-  const existing = await storageConnections().findOneAndUpdate(
-    {
-      teamId: owner.teamId,
-      userId: owner.userId,
-      state: { $in: ['ok', 'reconnect'] },
-      ...free(new Date()),
-    },
-    { $set: { state: 'removing' } },
-  )
+  const existing = await findConnection(owner.teamId, owner.userId)
 
-  if (!existing) {
-    if (await findConnection(owner.teamId, owner.userId)) throw busy()
+  if (existing && !(await retire(existing, new Date()))) throw busy()
+}
 
-    return
-  }
-  if (await filesIn(existing._id)) {
-    await storageConnections().updateOne(
-      { _id: existing._id, state: 'removing' },
-      { $set: { state: existing.state } },
+/** A retired connection is kept this long after its last file, past any upload still landing. */
+const RETIRED_GRACE_MS = 86_400_000
+
+/** Drops the keys of retired connections no file uses any more; returns how many went. */
+export async function dropRetiredConnections(at = new Date(), limit = 100): Promise<number> {
+  const retired = await storageConnections()
+    .find({ state: 'retired', retiredAt: { $lte: new Date(at.getTime() - RETIRED_GRACE_MS) } })
+    .limit(limit)
+    .toArray()
+  let dropped = 0
+
+  for (const connection of retired) {
+    if (
+      await storageFiles().countDocuments({ 'location.connectionId': connection._id }, { limit: 1 })
     )
-    throw inUse()
+      continue
+    await storageConnections().deleteOne({ _id: connection._id, state: 'retired' })
+    cache.delete(connection._id)
+    dropped++
   }
-  await storageConnections().deleteOne({ _id: existing._id })
-  cache.delete(existing._id)
+
+  return dropped
 }
 
 const cache = new Map<string, { updatedAt: number; provider: BotStorageProvider }>()
@@ -237,7 +192,6 @@ export async function connectionProvider(
   const id = location.provider === 's3' ? location.connectionId : undefined
   const connection = id ? await storageConnections().findOne({ _id: id }) : null
 
-  // A file only lives in the bucket it was placed in, never in the one the connection points to now.
   if (
     !connection ||
     location.provider !== 's3' ||
@@ -260,35 +214,22 @@ export async function connectionProvider(
   return provider
 }
 
-/**
- * Where a new file goes: the payer's bucket in the space's team, or the space's own place. A
- * bucket is held until the file is recorded, so it cannot be changed or removed in between.
- */
-export async function placeFile(
-  settings: Settings,
-  space: StorageSpace,
-): Promise<{ location: StorageLocation; release?: () => Promise<void> }> {
-  if (!settings.s3) return { location: space.location }
-  const hold = { id: randomUUID(), at: new Date() }
-  const connection = await storageConnections().findOneAndUpdate(
-    { teamId: space.teamId, userId: space.payerUserId, state: 'ok' },
-    { $push: { holds: hold } },
-  )
+/** Where a new file goes: the payer's bucket in the space's team, or the space's own place. */
+export async function placeFile(settings: Settings, space: StorageSpace): Promise<StorageLocation> {
+  if (!settings.s3) return space.location
+  const connection = await storageConnections().findOne({
+    teamId: space.teamId,
+    userId: space.payerUserId,
+    active: true,
+    state: 'ok',
+  })
 
-  if (!connection) return { location: space.location }
+  if (!connection) return space.location
 
   return {
-    location: {
-      provider: 's3',
-      connectionId: connection._id,
-      bucket: connection.bucket,
-      region: connection.region,
-    },
-    release: async () => {
-      await storageConnections().updateOne(
-        { _id: connection._id },
-        { $pull: { holds: { id: hold.id } } },
-      )
-    },
+    provider: 's3',
+    connectionId: connection._id,
+    bucket: connection.bucket,
+    region: connection.region,
   }
 }

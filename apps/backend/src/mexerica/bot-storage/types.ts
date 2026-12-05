@@ -89,10 +89,11 @@ export type StorageConnection = {
   /** The last characters of the access key id, the only part an API ever shows. */
   accessKeyIdTail: string
   secret: EncryptedEnvelope
-  /** 'removing' or 'changing' while no file may choose it, so its files can be counted. */
-  state: 'ok' | 'reconnect' | 'removing' | 'changing'
-  /** Uploads between choosing this bucket and recording their file. */
-  holds?: { id: string; at: Date }[]
+  /** 'retired' once disconnected or replaced: no new file goes there, its files still open. */
+  state: 'ok' | 'reconnect' | 'retired'
+  /** Set on the one connection a person's new files go to, per team. */
+  active?: true
+  retiredAt?: Date
   createdAt: Date
   updatedAt: Date
 }

@@ -14,7 +14,7 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { requireAuth } from '@/middleware/auth'
 
-import { connectionProvider } from './connections'
+import { connectionProvider, dropRetiredConnections } from './connections'
 import { storageContext } from './context'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from './routes'
 import { storageConnections, storageFiles, storageSpaces, storageUsage } from './store'
@@ -81,6 +81,30 @@ function call(path: string, method = 'GET', body?: unknown) {
 }
 
 const connection = `teams/${TEAM}/mexerica-storage/connection`
+
+async function upload(name: string, text: string): Promise<string> {
+  const created = await call(`bots/${BOT}/mexerica-storage/files`, 'POST', {
+    folder: 'gerados',
+    name,
+    size: Buffer.byteLength(text),
+  })
+  const { file, upload: target } = (await created.json()) as {
+    file: { id: string }
+    upload: { url: string }
+  }
+
+  await app.request(new URL(target.url).pathname, { method: 'PUT', body: text })
+
+  return file.id
+}
+
+async function download(id: string): Promise<string> {
+  const link = (await (await call(`bots/${BOT}/mexerica-storage/files/${id}/download`)).json()) as {
+    url: string
+  }
+
+  return await (await app.request(new URL(link.url).pathname)).text()
+}
 const keys = { service: 's3', endpoint, bucket, accessKeyId, secretAccessKey }
 
 describe.skipIf(!ready)('a person’s own bucket', () => {
@@ -170,7 +194,6 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
     ).json()) as { url: string }
 
     expect(await (await app.request(new URL(link.url).pathname)).text()).toBe(text)
-    expect((await call(connection, 'DELETE')).status).toBe(409)
     await call(`bots/${BOT}/mexerica-storage/files/${file.id}/trash`, 'POST')
     expect((await call(`bots/${BOT}/mexerica-storage/files/${file.id}`, 'DELETE')).status).toBe(200)
     await expect(
@@ -178,65 +201,35 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
     ).rejects.toThrow()
     expect((await call(connection, 'DELETE')).status).toBe(200)
     expect(await (await call(connection)).json()).toMatchObject({ connection: null })
+    expect(await dropRetiredConnections(new Date(Date.now() + 2 * 86_400_000))).toBeGreaterThan(0)
+    expect(await storageConnections().countDocuments({ teamId: TEAM })).toBe(0)
   })
-  test('a file is only read from the bucket it was placed in, and a bucket in use stays', async () => {
+  test('changing or disconnecting the bucket keeps the files already there opening', async () => {
+    const second = `${bucket}-dois`
+
+    await admin.send(new CreateBucketCommand({ Bucket: second }))
     expect((await call(connection, 'PUT', keys)).status).toBe(200)
-    const saved = await storageConnections().findOne({ teamId: TEAM })
-    const location = {
-      provider: 's3' as const,
-      connectionId: saved!._id,
-      bucket,
-      region: saved!.region,
-    }
+    const first = await upload('um.txt', 'primeiro')
 
-    expect(await connectionProvider(settings(), location)).toBeDefined()
-    await expect(
-      connectionProvider(settings(), { ...location, bucket: `${bucket}-other` }),
-    ).rejects.toMatchObject({ status: 503 })
-    const at = new Date()
+    const changed = await call(connection, 'PUT', { ...keys, bucket: second })
 
-    await storageFiles().insertOne({
-      _id: crypto.randomUUID(),
-      spaceId: 'space',
-      teamId: TEAM,
-      folder: 'gerados',
-      name: 'fica.txt',
-      size: 1,
-      contentType: 'text/plain',
-      origin: { kind: 'upload' },
-      createdBy: { userId: OWNER },
-      location,
-      objectKey: 'mexerica/v1/a/b/c/d',
-      state: 'ready',
-      createdAt: at,
-      updatedAt: at,
+    expect(await changed.text()).toContain('"connection"')
+    const moved = await upload('dois.txt', 'segundo')
+
+    expect((await storageFiles().findOne({ _id: moved }))?.location).toMatchObject({
+      bucket: second,
     })
-    const moved = await call(connection, 'PUT', { ...keys, bucket: `${bucket}-new` })
-
-    expect(await moved.json()).toMatchObject({ error: { code: 'storage_connection_in_use' } })
-    expect((await call(connection, 'DELETE')).status).toBe(409)
-    expect(await storageConnections().findOne({ _id: saved!._id })).toMatchObject({
-      bucket,
-      state: 'ok',
-    })
-  })
-
-  test('a bucket an upload is choosing can be neither changed nor removed until it is recorded', async () => {
-    await storageFiles().deleteMany({ teamId: TEAM })
-    const saved = await storageConnections().findOne({ teamId: TEAM })
-
-    await storageConnections().updateOne(
-      { _id: saved!._id },
-      { $push: { holds: { id: 'h1', at: new Date() } } },
-    )
-    const removing = await call(connection, 'DELETE')
-
-    expect(await removing.json()).toMatchObject({ error: { code: 'storage_connection_busy' } })
-    expect((await call(connection, 'PUT', { ...keys, bucket: `${bucket}-new` })).status).toBe(409)
-    await storageConnections().updateOne(
-      { _id: saved!._id },
-      { $set: { holds: [{ id: 'h1', at: new Date(Date.now() - 6 * 60_000) }] } },
-    )
     expect((await call(connection, 'DELETE')).status).toBe(200)
+    const local = await upload('tres.txt', 'terceiro')
+
+    expect((await storageFiles().findOne({ _id: local }))?.location).toEqual({ provider: 'local' })
+    expect(await download(first)).toBe('primeiro')
+    expect(await download(moved)).toBe('segundo')
+    expect(await dropRetiredConnections(new Date(Date.now() + 2 * 86_400_000))).toBe(0)
+    const row = await storageFiles().findOne({ _id: first })
+
+    await expect(
+      connectionProvider(settings(), { ...row!.location, bucket: second } as never),
+    ).rejects.toMatchObject({ status: 503 })
   })
 })

@@ -48,8 +48,11 @@ export function ensureBotStorageIndexes(): Promise<unknown> {
       { unique: true, partialFilterExpression: { 'origin.kind': 'transfer' } },
     ),
     storageConnections().createIndex({ teamId: 1, userId: 1 }),
-    // One bucket per person and team; a separate index, since the one above may already exist.
-    storageConnections().createIndex({ userId: 1, teamId: 1 }, { unique: true }),
+    // One bucket per person and team takes new files; retired ones stay while files use them.
+    storageConnections().createIndex(
+      { userId: 1, teamId: 1, active: 1 },
+      { unique: true, partialFilterExpression: { active: true } },
+    ),
     storageFiles().createIndex(
       { 'location.connectionId': 1 },
       { partialFilterExpression: { 'location.connectionId': { $exists: true } } },

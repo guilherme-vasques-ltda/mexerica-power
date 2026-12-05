@@ -11,6 +11,7 @@ import { logEvent } from '@/lib/observability'
 import { getStorageProvider } from '@/lib/storage'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
+import { dropRetiredConnections } from './connections'
 import { storageContext } from './context'
 import { createPendingFile, providerFor, receiveFile } from './files'
 import { fileName } from './names'
@@ -249,6 +250,7 @@ export function startBotStorageSweep(
       await sweepTransfers(sweep)
       await purgeExpiredTrash(sweep.context)
       await dropStaleUploads(sweep.context)
+      await dropRetiredConnections()
     } catch {
       logEvent('warn', 'mexerica.bot_storage.sweep_failed', {})
     } finally {
