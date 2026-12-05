@@ -243,7 +243,7 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
     const back = await storageConnections().findOne({ _id: before!._id })
 
     expect(back?.secret).not.toEqual(before?.secret)
-    expect(back?.retiredAt).toBeUndefined()
+    expect(back?.state).toBe('ok')
     expect(await (await call(connection)).json()).toMatchObject({ connection: { id: before!._id } })
     expect(await download(first)).toBe('primeiro')
     expect(
@@ -267,7 +267,7 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
       accessKeyIdTail: 'abcd',
       secret: {} as never,
       state: 'retired' as const,
-      retiredAt: at,
+      idleSince: at,
       createdAt: at,
       updatedAt: at,
     })
@@ -281,5 +281,32 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
     expect(await dropRetiredConnections(new Date(), 1)).toBe(1)
     expect(await storageConnections().findOne({ _id: 'velha-livre' })).toBeNull()
     expect(await storageConnections().findOne({ _id: 'velha-usada' })).not.toBeNull()
+  })
+
+  test('a bucket that lost a race to be the one in use is cleaned up', async () => {
+    const third = `${bucket}-tres`
+
+    await admin.send(new CreateBucketCommand({ Bucket: third }))
+    const answers = await Promise.all([
+      call(connection, 'PUT', { ...keys, bucket: `${bucket}-dois` }),
+      call(connection, 'PUT', { ...keys, bucket: third }),
+    ])
+
+    expect(answers.map((answer) => answer.status)).toContainEqual(200)
+    const head = await storageConnectionHeads().findOne({ teamId: TEAM, userId: OWNER })
+
+    for (const left of await storageConnections()
+      .find({ teamId: TEAM, _id: { $ne: head!.connectionId } })
+      .toArray())
+      expect(left.idleSince).toBeInstanceOf(Date)
+    await dropRetiredConnections(new Date(Date.now() + 2 * 86_400_000))
+    const used = new Set(
+      (await storageFiles().find({ teamId: TEAM }).toArray()).flatMap((file) =>
+        file.location.provider === 's3' ? [file.location.connectionId] : [],
+      ),
+    )
+
+    for (const kept of await storageConnections().find({ teamId: TEAM }).toArray())
+      expect(kept._id === head!.connectionId || used.has(kept._id)).toBe(true)
   })
 })

@@ -57,8 +57,8 @@ export function ensureBotStorageIndexes(): Promise<unknown> {
       { unique: true },
     ),
     storageConnections().createIndex(
-      { retiredAt: 1 },
-      { partialFilterExpression: { retiredAt: { $exists: true } } },
+      { idleSince: 1 },
+      { partialFilterExpression: { idleSince: { $exists: true } } },
     ),
     storageConnectionHeads().createIndex({ connectionId: 1 }),
     storageFiles().createIndex(

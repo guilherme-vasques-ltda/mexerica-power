@@ -103,9 +103,8 @@ export async function saveConnection(
   const connection = await keepKeys({ owner, input, options, keys, settings, at })
 
   cache.delete(connection._id)
-  if (head?.connectionId === connection._id) return connection
   await pointTo(owner, head, connection._id, at)
-  if (head) await markLeft(head.connectionId, at)
+  if (head && head.connectionId !== connection._id) await markLeft(head.connectionId, at)
 
   return connection
 }
@@ -141,8 +140,8 @@ async function keepKeys({
           secret: sealer(settings).seal(JSON.stringify(keys)),
           state: 'ok',
           updatedAt: at,
+          idleSince: at,
         },
-        $unset: { retiredAt: '' },
         $setOnInsert: {
           _id: randomUUID(),
           ...target,
@@ -196,7 +195,7 @@ async function pointTo(
 async function markLeft(connectionId: string, at: Date) {
   await storageConnections().updateOne(
     { _id: connectionId },
-    { $set: { state: 'retired', retiredAt: at } },
+    { $set: { state: 'retired', idleSince: at } },
   )
 }
 

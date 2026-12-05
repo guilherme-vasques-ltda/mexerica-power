@@ -9,7 +9,7 @@ const RETIRED_GRACE_MS = 86_400_000
 /** Drops the keys of left connections no file uses any more; returns how many went. */
 export async function dropRetiredConnections(at = new Date(), limit = 100): Promise<number> {
   const left = storageConnections().find({
-    retiredAt: { $lte: new Date(at.getTime() - RETIRED_GRACE_MS) },
+    idleSince: { $lte: new Date(at.getTime() - RETIRED_GRACE_MS) },
   })
   let dropped = 0
 
@@ -18,7 +18,7 @@ export async function dropRetiredConnections(at = new Date(), limit = 100): Prom
     if (await inUse(connection)) continue
     const gone = await storageConnections().deleteOne({
       _id: connection._id,
-      retiredAt: connection.retiredAt,
+      idleSince: connection.idleSince,
     })
 
     forgetConnection(connection._id)
