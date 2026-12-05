@@ -5,7 +5,9 @@
 // (team, personal and Bot instructions) is passed through untouched.
 import { BRAND_NAME } from './brand'
 
-const PRODUCT_NAME = /\bNuphos\b(?!_)/gu
+// Not inside an address, a path or a field's value (a URL, an ARN, `label=…`): those reach
+// the model as data and must stay as they are.
+const PRODUCT_NAME = /(?<![\w/:.@=-])Nuphos\b(?![_/])/gu
 const PEOPLES_TEXT =
   /(<nuphos_instructions>[\s\S]*?<\/nuphos_instructions>|<nuphos_bot_identity>[\s\S]*?<\/nuphos_bot_identity>)/u
 const INSTRUCTIONS_LEAD = 'standing instructions in Nuphos.'
