@@ -53,7 +53,13 @@ data class VoiceCapabilities(
         fun read(body: String): VoiceCapabilities? {
             val root = runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject
             if (root != null && root.isEmpty()) return null
-            return parse(body) ?: throw java.io.IOException("voice capabilities: unreadable answer")
+            // Each list the offer carries, when present, is a list of names: a malformed one confirms nothing.
+            val voice = root?.get("voice") as? JsonObject
+            val whole = listOf("call", "keys", "realtime", "tts", "stt").all { field ->
+                val list = voice?.get(field) ?: return@all true
+                list is JsonArray && list.all { it is JsonPrimitive && it.isString }
+            }
+            return (if (whole) parse(body) else null) ?: throw java.io.IOException("voice capabilities: unreadable answer")
         }
 
         fun parse(body: String): VoiceCapabilities? {

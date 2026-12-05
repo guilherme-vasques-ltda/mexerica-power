@@ -162,6 +162,13 @@ class VoiceApiTest {
             assertThrows(java.io.IOException::class.java) { runBlocking { api.capabilities() } }
             page = "{\"error\":{\"code\":\"x\"}}"
             assertThrows(java.io.IOException::class.java) { runBlocking { api.capabilities() } }
+            val limits = "\"limits\":{\"maxCallSeconds\":1800,\"silenceSeconds\":60}"
+            page = "{\"voice\":{\"version\":1,\"stt\":\"google\",$limits}}"
+            assertThrows(java.io.IOException::class.java) { runBlocking { api.capabilities() } }
+            page = "{\"voice\":{\"version\":1,\"stt\":[\"google\",7],$limits}}"
+            assertThrows(java.io.IOException::class.java) { runBlocking { api.capabilities() } }
+            page = "{\"voice\":{\"version\":1,\"stt\":[],$limits}}"
+            assertEquals(emptyList<String>(), runBlocking { api.capabilities() }?.stt)
             page = "{}"
             assertEquals(null, runBlocking { api.capabilities() })
         } finally {
