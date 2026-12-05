@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { withTransaction } from '@/lib/db'
 
 import { BotStorageError } from './errors'
+import { LocalDiskProvider } from './providers/local'
 import { storageFiles, storageQuotas, storageSpaces, storageUsage } from './store'
 
 import type { BotStorageProvider } from './provider'
@@ -155,6 +156,12 @@ export async function failUpload(fileId: string, at: Date, step: 'before' | 'sen
       ...(step === 'stored' && { $unset: { sending: '' } }),
     },
   )
+  // The clean-up may have taken it first: what it removes from now on is known either way.
+  if (step === 'stored')
+    await storageFiles().updateOne(
+      { _id: fileId, state: 'discarding' },
+      { $unset: { sending: '' } },
+    )
 }
 
 /** Drops an upload that never finished and gives its room back, in one go. */
@@ -261,7 +268,10 @@ export async function userUsage(userId: string, limitBytes: number | null) {
  */
 export async function dropLateBytes(provider: BotStorageProvider, file: StorageFile) {
   try {
-    await provider.remove(file.objectKey)
+    // On the server's own disk the clean-up may have fenced the file already, and that is gone.
+    await (provider instanceof LocalDiskProvider
+      ? provider.removeFenced(file.objectKey)
+      : provider.remove(file.objectKey))
   } catch {
     const { reserved: _held, sending: _sent, ...rest } = file
 

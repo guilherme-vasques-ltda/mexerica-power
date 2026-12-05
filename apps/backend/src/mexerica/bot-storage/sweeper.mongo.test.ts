@@ -20,7 +20,7 @@ import {
   storageUsage,
 } from './store'
 import { createPendingFile, ensureSpace, receiveFile } from './files'
-import { discardUpload, failUpload, finishUpload, removeTrashed } from './quota'
+import { discardUpload, dropLateBytes, failUpload, finishUpload, removeTrashed } from './quota'
 import { deleteForever, restoreFile } from './trash'
 import { dropAbandonedPartials, dropStaleUploads } from './stale-uploads'
 import { sweepTransfers } from './sweeper'
@@ -1107,7 +1107,38 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       ['discarding', true],
       ['discarding', undefined],
     ])
+    // One the clean-up took first is known as well once its bytes were seen stored; a ready one is untouched.
+    await storageFiles().updateOne({ _id: ids[1] }, { $set: { sending: true } })
+    await storageFiles().updateOne({ _id: ids[0] }, { $set: { state: 'ready', sending: true } })
+    await failUpload(ids[1]!, new Date(), 'stored')
+    await failUpload(ids[0]!, new Date(), 'stored')
+    expect((await storageFiles().findOne({ _id: ids[1] }))?.sending).toBeUndefined()
+    expect(await storageFiles().findOne({ _id: ids[0] })).toMatchObject({
+      state: 'ready',
+      sending: true,
+    })
     await storageFiles().deleteMany({ _id: { $in: ids } })
+  })
+
+  test('bytes that landed on a disk the clean-up already fenced leave no record behind', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const disk = new LocalDiskProvider(root)
+    const file = await createPendingFile(deps().context, space!, {
+      folder: 'gerados',
+      name: 'cercado.txt',
+      size: 7,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+
+    // The writer published, then the clean-up fenced the file and let its record go.
+    await disk.write(file.objectKey, new Blob(['cercado']).stream(), 7)
+    await disk.removeFenced(file.objectKey)
+    await storageFiles().deleteOne({ _id: file._id })
+    await dropLateBytes(disk, file)
+    expect(await storageFiles().countDocuments({ objectKey: file.objectKey })).toBe(0)
+    expect(await disk.read(file.objectKey)).toBeNull()
   })
 
   test('an upload whose writer predates the mark is of unknown outcome and holds the receipt', async () => {
