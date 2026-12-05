@@ -1,8 +1,10 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // A session's one message queue, read in arrival order. Human sends and agent
 // messages wait in the same list; the turn that starts next takes its head.
 
 import { config } from '@/config'
 import { withRedis } from '@/lib/redis'
+import { withoutFreeConnectReplies } from '@/mexerica/chat-connect-reply'
 
 import { TRANSCRIPT_SOURCES } from './pending-message-types'
 import { localQueues, pendingKey, QUEUED_SESSIONS_KEY, queuedSession } from './pending-messages'
@@ -57,7 +59,7 @@ export async function queuedAnswers(
     if (id && !answers.has(id)) answers.set(id, message)
   }
 
-  return answers
+  return await withoutFreeConnectReplies(userId, sessionId, answers)
 }
 
 const isTranscriptMessage = (message: PendingUserMessage) =>

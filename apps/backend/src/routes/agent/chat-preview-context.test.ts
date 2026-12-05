@@ -24,7 +24,8 @@ useAgentDb({
     if (clearFails) throw new Error('still unavailable')
     cleared.push(sessionId)
   },
-  getConversationBySessionId: async () => null,
+  getConversationBySessionId: async () =>
+    ({ userId: 'u1', inputRequests: [{ id: 'nuphos-q1' }] }) as never,
   resolveInputRequest: async (sessionId, userId, toolCallId) => {
     resolved.push([sessionId, userId, toolCallId])
 

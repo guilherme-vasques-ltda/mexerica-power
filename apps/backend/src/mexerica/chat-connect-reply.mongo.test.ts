@@ -4,7 +4,9 @@ import { ObjectId } from 'mongodb'
 import { agentConversations } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
 
-import { replyText, resolveByReply } from './chat-connect-reply'
+import { replyText, resolveByReply, withoutFreeConnectReplies } from './chat-connect-reply'
+
+import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const userId = new ObjectId().toHexString()
@@ -56,6 +58,38 @@ describe.skipIf(!mongoEnabled)('replies to a Mexerica Plugins card with MongoDB'
       expect(await resolveByReply(sessionId, userId, 'card', text)).toBe(false)
     expect(await resolveByReply(sessionId, userId, 'card', 'Not now, thanks')).toBe(false)
     expect(await openIds()).toEqual(['plain', 'card', 'card-2'])
+  })
+
+  test('a card not on the list yet is never removed by a reply that raced it', async () => {
+    expect(await resolveByReply(sessionId, userId, 'later', 'Not now')).toBe(false)
+    await agentConversations().updateOne({ sessionId, userId }, {
+      $push: { inputRequests: open('later', { mexericaConnect: {} }) },
+    } as never)
+    expect(await openIds()).toEqual(['plain', 'card', 'card-2', 'later'])
+  })
+
+  test('a queued free reply to a connect card is not listed as its answer; an option or a plain card is', async () => {
+    const queued = (id: string, text: string) =>
+      ({
+        id: `m-${id}-${text}`,
+        chat: {
+          decisionReplyTo: id,
+          message: { id: 'm', role: 'user', parts: [{ type: 'text', text }] },
+        },
+      }) as unknown as PendingUserMessage
+    const answers = new Map([
+      ['card', queued('card', 'I connected it')],
+      ['card-2', queued('card-2', 'Not now')],
+      ['plain', queued('plain', 'anything')],
+    ])
+
+    expect([...(await withoutFreeConnectReplies(userId, sessionId, answers)).keys()]).toEqual([
+      'card-2',
+      'plain',
+    ])
+    expect(
+      await withoutFreeConnectReplies(new ObjectId().toHexString(), sessionId, answers),
+    ).toEqual(answers)
   })
 
   test('exactly one of its options closes a connect card, from an app that drew it plainly', async () => {

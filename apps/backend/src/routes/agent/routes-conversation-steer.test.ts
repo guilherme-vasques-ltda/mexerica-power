@@ -62,7 +62,7 @@ const steer = (body: Record<string, unknown>) =>
 
 beforeEach(() => {
   waiting = []
-  asked = []
+  asked = [{ id: 'decision-1' }]
   pulled.length = 0
 })
 
