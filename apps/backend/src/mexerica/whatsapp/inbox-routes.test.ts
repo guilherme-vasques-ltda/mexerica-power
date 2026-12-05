@@ -97,6 +97,11 @@ function setup(settings = on, withInbox = true) {
   const numbers = memoryNumberStore()
   const app = createMexericaWhatsappRoutes(settings, {
     numbers,
+    changingPolicy: async (botId, change) => {
+      calls.push(`policy:${botId === bot}`)
+
+      return change()
+    },
     link: () => ({ connected: () => false }) as unknown as WhatsappLink,
     ownBot: async (userId, teamId, botId) => userId === owner && teamId === team && botId === bot,
     ...(withInbox ? { inbox } : {}),
@@ -176,15 +181,18 @@ describe('WhatsApp inbox routes', () => {
       404,
     )
     expect((await call('DELETE', `${base}/inbox`)).body).toEqual({ deleted: true })
+    // Marking, deleting a conversation and deleting the inbox each change who the bot may answer.
     expect(calls).toEqual([
+      'policy:true',
       'update:{"marked":true}',
       'update:{"read":true}',
+      'policy:true',
       'forget',
+      'policy:true',
       'forget',
+      'policy:true',
       'wipe',
     ])
-    // Marking, deleting a conversation and deleting the inbox each change who the bot may answer.
-    expect((await numbers.get(bot))?.policyRev).toBe(3)
   })
 
   test('off, or a server without the inbox, answers like an older server', async () => {

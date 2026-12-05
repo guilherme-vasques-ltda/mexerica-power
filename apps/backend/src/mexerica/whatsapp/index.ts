@@ -9,6 +9,7 @@ import { whatsappToolModule } from './bot-tools'
 import { mongoInbox } from './inbox'
 import { replyTarget } from './inbox-reply'
 import { mongoNumberStore } from './numbers'
+import { changingPolicy } from './policy-lock'
 import { createMexericaWhatsappRoutes, ownBotOf } from './routes'
 import { WhatsappService } from './service'
 import { sessionSealKeys } from './session-crypto'
@@ -81,6 +82,7 @@ export function createWhatsappRoutes(settings = config.mexericaWhatsapp) {
     numbers: mongoNumberStore(),
     link: () => whatsappService(settings) ?? offline,
     inbox: whatsappInbox(settings),
+    changingPolicy,
     ownBot: ownBotOf,
   })
 }

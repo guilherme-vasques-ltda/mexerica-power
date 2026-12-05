@@ -5,6 +5,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { closeDb, connectDb } from '@/lib/db'
 
 import { mongoNumberStore, whatsappNumberCollection } from './numbers'
+import { changingPolicy, policyBusy } from './policy-lock'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const bot = `test_${randomBytes(6).toString('hex')}`
@@ -15,8 +16,33 @@ describe.skipIf(!mongoEnabled)('WhatsApp numbers with MongoDB', () => {
   })
 
   afterAll(async () => {
-    await whatsappNumberCollection().deleteMany({ _id: { $in: [bot, `${bot}_b`, `${bot}_c`] } })
+    await whatsappNumberCollection().deleteMany({
+      _id: { $in: [bot, `${bot}_b`, `${bot}_c`, `${bot}_p`] },
+    })
     await closeDb()
+  })
+
+  test('a change of contacts shows as under way until it ends, then as a new revision', async () => {
+    const numbers = mongoNumberStore()
+    const id = `${bot}_p`
+
+    await numbers.ensure({ botId: id, teamId: 'team', ownerId: 'owner' })
+    const before = (await numbers.get(id))?.policyRev ?? 0
+    const during = await changingPolicy(id, () => numbers.get(id))
+
+    expect(during && policyBusy(during)).toBe(true)
+    expect(during?.policyRev ?? 0).toBe(before)
+    const after = await numbers.get(id)
+
+    expect(after && policyBusy(after)).toBe(false)
+    expect(after?.policyRev).toBe(before + 1)
+    await expect(changingPolicy(id, () => Promise.reject(new Error('failed')))).rejects.toThrow(
+      'failed',
+    )
+    const failed = await numbers.get(id)
+
+    expect(failed && policyBusy(failed)).toBe(false)
+    expect(failed?.policyRev).toBe(before + 2)
   })
 
   test('choices sent at the same time each keep their own path', async () => {

@@ -216,6 +216,42 @@ describe('the bot’s WhatsApp tools', () => {
     }
   })
 
+  test('a number paired again while the reply waits gets nothing, the chat still marked', async () => {
+    let generation = 4
+    const run = setup({
+      pace: [{ ok: false, waitMs: 5_000 }, { ok: true }],
+      onSleep: () => {
+        generation = 5
+      },
+    })
+
+    run.deps.numbers = { get: async () => number({ generation }) }
+    expect((await run.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
+    expect(run.slept).toEqual([5_000])
+    expect(run.sent).toEqual([])
+  })
+
+  test('an unmarking under way, not yet counted, sends nothing', async () => {
+    let targetReads = 0
+    let busy: WhatsappNumber['policyBusy'] = []
+    const run = setup()
+
+    run.deps.numbers = { get: async () => number({ policyRev: 3, policyBusy: busy }) }
+    // The unmarking has started but not ended when the reply reads the chat a last time.
+    run.deps.target = async () => {
+      if (++targetReads === 2) busy = [{ id: 'u1', at: new Date() }]
+
+      return chat
+    }
+    expect((await run.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
+    expect(run.sent).toEqual([])
+    const stale = setup({
+      number: number({ policyBusy: [{ id: 'old', at: new Date(Date.now() - 120_000) }] }),
+    })
+
+    expect((await stale.call('whatsapp_reply', reply)).body.status).toBe('sent')
+  })
+
   test('a reply goes to the chat of this generation, quoting what it answers', async () => {
     const quote = { id: 'WA1', fromMe: false }
     const { call, sent } = setup({ target: { ...chat, quote } })

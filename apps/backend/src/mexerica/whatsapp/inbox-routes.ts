@@ -10,6 +10,9 @@ import type { Owned } from './route-guards'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Hono } from 'hono'
 
+/** Runs a change of who the bot may answer so a reply in flight never reads it half done. */
+export type ChangingPolicy = <T>(botId: string, change: () => Promise<T>) => Promise<T>
+
 export type InboxRoutesStore = Pick<
   Inbox,
   'contacts' | 'contact' | 'messages' | 'update' | 'forget' | 'wipe'
@@ -35,11 +38,7 @@ const missing = () => new AppError(404, 'not_found', 'Conversation not found')
  */
 export function addInboxRoutes(
   app: Hono<{ Variables: AuthVariables }>,
-  deps: {
-    inbox?: InboxRoutesStore
-    owned: Owned
-    policyChanged?: (botId: string) => Promise<unknown>
-  },
+  deps: { inbox?: InboxRoutesStore; owned: Owned; changingPolicy?: ChangingPolicy },
 ): void {
   const inbox = () => {
     if (!deps.inbox) throw new AppError(404, 'not_found', 'Not found')
@@ -47,6 +46,8 @@ export function addInboxRoutes(
     return deps.inbox
   }
   const base = '/:teamId/bots/:botId'
+  const policy: ChangingPolicy = (botId, change) =>
+    deps.changingPolicy ? deps.changingPolicy(botId, change) : change()
 
   app.get(`${base}/contacts`, zv('query', page), async (c) => {
     const { botId } = await deps.owned(c)
@@ -67,11 +68,11 @@ export function addInboxRoutes(
   app.patch(`${base}/contacts/:contactId`, zv('json', contactPatch), async (c) => {
     const { botId } = await deps.owned(c)
     const body = c.req.valid('json')
-    const contact = await inbox().update(botId, c.req.param('contactId'), body)
+    const update = () => inbox().update(botId, c.req.param('contactId'), body)
+    // A reply about to leave reads this again last: unmarking stops it.
+    const contact = body.marked === undefined ? await update() : await policy(botId, update)
 
     if (!contact) throw missing()
-    // A reply about to leave reads this again last: unmarking stops it.
-    if (body.marked !== undefined) await deps.policyChanged?.(botId)
 
     return c.json(contact)
   })
@@ -80,8 +81,8 @@ export function addInboxRoutes(
   app.delete(`${base}/contacts/:contactId`, async (c) => {
     const { botId } = await deps.owned(c)
 
-    if (!(await inbox().forget(botId, c.req.param('contactId')))) throw missing()
-    await deps.policyChanged?.(botId)
+    if (!(await policy(botId, () => inbox().forget(botId, c.req.param('contactId')))))
+      throw missing()
 
     return c.json({ deleted: true })
   })
@@ -89,8 +90,7 @@ export function addInboxRoutes(
   app.delete(`${base}/inbox`, async (c) => {
     const { botId } = await deps.owned(c)
 
-    await inbox().wipe(botId)
-    await deps.policyChanged?.(botId)
+    await policy(botId, () => inbox().wipe(botId))
 
     return c.json({ deleted: true })
   })
