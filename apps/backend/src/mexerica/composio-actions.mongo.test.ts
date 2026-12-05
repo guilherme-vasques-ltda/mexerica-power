@@ -985,6 +985,49 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     expect(executed).toHaveLength(0)
   })
 
+  test('an allowed call checks the membership, then reads the permission, then sends, with nothing between', async () => {
+    const row = await connection(alice, 'notion')
+    const trace: string[] = []
+    const traced = createCatalogActions({
+      request: <T>(method: string, path: string, body?: unknown) => {
+        if (path.startsWith('/tools/execute/')) trace.push('send')
+
+        return request<T>(method, path, body)
+      },
+      store: {
+        ...store,
+        read: (pair) => {
+          trace.push('permission')
+
+          return store.read(pair)
+        },
+      },
+      now: () => clock,
+    })
+    const checking: CatalogBot = {
+      ...bot,
+      stillAllowed: () => {
+        trace.push('membership')
+
+        return Promise.resolve(true)
+      },
+    }
+
+    await grant(row, 'all')
+    expect(
+      await traced.execute(checking, {
+        connection: row._id.toHexString(),
+        action: 'NOTION_SEARCH',
+        arguments: {},
+      }),
+    ).toMatchObject({ result: { successful: true } })
+    expect(trace.slice(trace.lastIndexOf('membership'))).toEqual([
+      'membership',
+      'permission',
+      'send',
+    ])
+  })
+
   test('a departure while the project account is being checked sends no project query', async () => {
     const row = await connection(alice, 'posthog', { projectCandidate: true })
     const configs = config.byos.mexericaComposioPersonalKeyConfigs
