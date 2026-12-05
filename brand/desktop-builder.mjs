@@ -1,6 +1,10 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { fileURLToPath } from 'node:url'
+
 import identity from '../apps/backend/src/mexerica/identity.json' with { type: 'json' }
 
+const installerArt = (file) =>
+  fileURLToPath(new URL(`./assets/instalador/${file}`, import.meta.url))
 const publisher = { name: identity.profileName, email: 'support@mexerica.app' }
 
 export default {
@@ -13,6 +17,22 @@ export default {
     homepage: 'https://mexerica.app',
     license: 'Apache-2.0',
     desktopName: `${identity.diskSlug}.desktop`,
+  },
+  nsis: {
+    oneClick: false,
+    perMachine: false,
+    installerHeader: installerArt('cabecalho-windows.bmp'),
+    installerSidebar: installerArt('lateral-windows.bmp'),
+    uninstallerSidebar: installerArt('lateral-windows.bmp'),
+    include: installerArt('atualizacao.nsh'),
+  },
+  dmg: {
+    background: installerArt('dmg-fundo.png'),
+    window: { width: 660, height: 400 },
+    contents: [
+      { x: 170, y: 190, type: 'file' },
+      { x: 490, y: 190, type: 'link', path: '/Applications' },
+    ],
   },
   linux: {
     executableName: identity.diskSlug,

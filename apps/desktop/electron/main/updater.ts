@@ -7,8 +7,9 @@ import { app, autoUpdater as nativeUpdater, BrowserWindow } from 'electron'
 import electronUpdater from 'electron-updater'
 
 import { captureMain, captureMainException } from '../analytics.ts'
-import { isNuphosCloud } from '../api-endpoint.ts'
+import { onDefaultServer } from '../mexerica/default-server.ts'
 import { UPDATES_ENABLED } from '../mexerica/release-channel.ts'
+import { unsignedFeed, readSignedUpdateFeed } from '../mexerica/signed-update-feed.ts'
 import { PRODUCT_SITE_URL } from '../../src/mexerica/product-urls.ts'
 
 import { startAutoInstall } from './auto-update-electron.ts'
@@ -36,7 +37,7 @@ let failedVersion: string | null = null
 const watchers = new Set<() => void>()
 
 /** Updates need a release feed of this product's own, on the default backend. */
-const updatesOn = () => UPDATES_ENABLED && isNuphosCloud()
+const updatesOn = () => UPDATES_ENABLED && onDefaultServer()
 
 function setUpdaterState(next: UpdaterState) {
   updaterState = next
@@ -104,9 +105,10 @@ async function downloadNewest() {
       version,
       installerUrl: version === failedVersion ? installerUrl() : null,
     })
-  } catch {
+  } catch (err) {
     // A failed check leaves a ready update on offer; a failed download leaves none.
-    if (updaterState.kind !== 'ready') setUpdaterState({ kind: 'error' })
+    if (updaterState.kind !== 'ready')
+      setUpdaterState({ kind: 'error', installerUrl: unsignedFeed(err) ? installerUrl() : null })
   }
 }
 
@@ -189,6 +191,7 @@ export function initAutoUpdaterEvents() {
     })
   }
   configureStableUpdateChannel(autoUpdater)
+  readSignedUpdateFeed(autoUpdater, join(app.getPath('userData'), 'mexerica-update-feed.json'))
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = true
   autoUpdater.on('download-progress', (p) => {

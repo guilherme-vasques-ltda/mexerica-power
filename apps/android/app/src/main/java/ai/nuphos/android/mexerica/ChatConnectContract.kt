@@ -35,6 +35,8 @@ data class CatalogConnection(
     val status: String,
     val displayName: String,
     val name: String?,
+    /** `pending` or `bound` for a Sentry or PostHog connection that asks for a project; null for any other. */
+    val project: String? = null,
 )
 
 data class NamedConnection(val id: String, val displayName: String, val name: String?, val revision: Long, val editable: Boolean)
@@ -81,6 +83,7 @@ object ChatConnectContract {
     private val MCP_ID = Regex("^[0-9a-f]{24}$")
     private val MCP_NAME = Regex("^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
     private val QUERY_MCP = setOf("context7", "context7_mcp", "firecrawl", "firecrawl_mcp", "sentry_mcp", "posthog_mcp")
+    private val QUERY_CARDS = setOf("sentry", "posthog", "brave_search", "context7", "firecrawl")
     private val AUTH_STATES = setOf("composio_managed", "personal_key", "needs_setup")
     private val CONNECT_ERRORS = mapOf(
         "composio_identity_mismatch" to CatalogConnectError.OtherAccount,
@@ -158,6 +161,9 @@ object ChatConnectContract {
             headers.size <= MCP_HEADERS && headers.all { (key, value) -> key.isNotBlank() && value.isNotEmpty() }
     }
 
+    /** A service with its own steps (a project, a key, a query-only server) that the catalog does not list for connecting. */
+    fun isQueryCard(slug: String): Boolean = slug in QUERY_MCP || slug in QUERY_CARDS
+
     /** The route a service starts on; only `start` is drawn in the card, the rest keep their own steps. */
     fun startRoute(toolkit: String, capabilities: CatalogCapabilities?): String? {
         if (!SLUG.matches(toolkit) || toolkit in QUERY_MCP) return null
@@ -193,7 +199,8 @@ object ChatConnectContract {
         val serviceName = PluginsCopy.errorMessage(serviceRaw)
         val generated = name == null && (number != null || (displayRaw == serviceRaw && displayRaw != json["identity"]?.stringValue))
         return CatalogConnection(id, toolkit, serviceName, status,
-            if (generated) PluginsCopy.errorMessage(displayRaw) else displayRaw.ifEmpty { serviceName }, name)
+            if (generated) PluginsCopy.errorMessage(displayRaw) else displayRaw.ifEmpty { serviceName }, name,
+            json["project"]?.stringValue?.takeIf { it == "pending" || it == "bound" })
     }
 
     /** Version 1 of the list; any other version reads as "no catalog connections". */

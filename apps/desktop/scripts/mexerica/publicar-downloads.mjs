@@ -1,0 +1,493 @@
+#!/usr/bin/env node
+// Publishes a Desktop or CLI release to the download site (download.mexerica.app,
+// an R2 bucket that is public only for reading). Run from apps/desktop:
+//
+//   node scripts/mexerica/publicar-downloads.mjs desktop release
+//   node scripts/mexerica/publicar-downloads.mjs cli <folder with nuphos-*.tar.gz> <X.Y.Z>
+//
+// Needs R2_ACCOUNT_ID, R2_DOWNLOADS_ACCESS_KEY_ID and R2_DOWNLOADS_SECRET_ACCESS_KEY
+// (an R2 token limited to the bucket), and runs on the Mac whose Keychain holds the
+// release key: the files that announce a release (latest*.yml, cli/latest, the
+// install script and each archive's checksum) are signed with it, and the apps
+// trust nothing unsigned.
+//
+// The files a release names go up first, each written only if the key is free (a
+// published version never changes), and are read back from the public site. The
+// files that announce it go up last, each written only if it is still the one
+// read when the release was checked to be newer, so two publishes at once cannot
+// step the site back to an older version.
+import { createHash, createHmac } from 'node:crypto'
+import { execFileSync } from 'node:child_process'
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs'
+import { tmpdir } from 'node:os'
+import { basename, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import yaml from 'js-yaml'
+
+import { keychainKey, signatures } from './release-signature.mjs'
+
+export const BUCKET = 'mexerica-power-downloads'
+export const PUBLIC_URL = 'https://download.mexerica.app'
+export const DESKTOP_PREFIX = 'desktop/stable'
+export const CLI_PREFIX = 'cli'
+const NEVER_CACHED = 'no-cache, max-age=0, must-revalidate'
+const VERSIONED = 'public, max-age=31536000, immutable'
+const STABLE = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/u
+const SAFE_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/u
+/** Every CLI release carries all four archives `mexerica update` and install.sh ask for. */
+export const CLI_TARGETS = [
+  'aarch64-apple-darwin',
+  'x86_64-apple-darwin',
+  'aarch64-unknown-linux-musl',
+  'x86_64-unknown-linux-musl',
+]
+
+const fail = (message) => {
+  throw new Error(message)
+}
+
+export function newer(a, b) {
+  const [x, y] = [a, b].map((v) => v.split('.').map(Number))
+
+  for (let i = 0; i < 3; i++) if (x[i] !== y[i]) return x[i] > y[i]
+
+  return false
+}
+
+const digest = (algorithm, bytes, encoding) => createHash(algorithm).update(bytes).digest(encoding)
+
+export function contentType(name) {
+  if (name.endsWith('.yml')) return 'text/yaml'
+  if (name.endsWith('.sig') || name.endsWith('.sshsig')) return 'text/plain; charset=utf-8'
+  if (name.endsWith('.dmg')) return 'application/x-apple-diskimage'
+  if (name.endsWith('.zip')) return 'application/zip'
+  if (name.endsWith('.exe')) return 'application/vnd.microsoft.portable-executable'
+  if (name.endsWith('.deb')) return 'application/vnd.debian.binary-package'
+  if (name.endsWith('.tar.gz')) return 'application/gzip'
+  if (name.endsWith('.sh') || name.endsWith('.sha256') || name === 'latest')
+    return 'text/plain; charset=utf-8'
+
+  return 'application/octet-stream'
+}
+
+/**
+ * The Desktop upload plan from an electron-builder output folder: every
+ * latest*.yml there must name one stable version, and every file it names must
+ * be here with the size and sha512 it states (what electron-updater checks).
+ */
+export function desktopPlan(dir) {
+  const feeds = readdirSync(dir).filter((name) => /^latest(-[a-z0-9-]+)?\.yml$/u.test(name))
+
+  if (!feeds.length) fail(`no latest*.yml in ${dir}: build with the generic publish entry`)
+  // Each file is read once: what is checked is what is signed and sent.
+  const feedBytes = new Map(feeds.map((name) => [name, readFileSync(join(dir, name))]))
+  const files = new Map()
+  let version = null
+
+  for (const feed of feeds) {
+    const info = yaml.load(feedBytes.get(feed).toString('utf8'), { schema: yaml.FAILSAFE_SCHEMA })
+
+    if (!STABLE.test(info?.version ?? '')) fail(`${feed}: version must be X.Y.Z`)
+    if (version && info.version !== version) fail(`${feed} names ${info.version}, not ${version}`)
+    version = info.version
+    if (!Array.isArray(info.files) || !info.files.length) fail(`${feed} names no files`)
+    for (const entry of info.files) {
+      const name = entry.url
+
+      if (!SAFE_NAME.test(name ?? '') || !name.includes(version))
+        fail(`${feed}: unexpected file ${name}`)
+      const path = join(dir, name)
+
+      if (!existsSync(path)) fail(`${feed} names ${name}, which is not in ${dir}`)
+      const bytes = readFileSync(path)
+
+      if (String(bytes.length) !== String(entry.size)) fail(`${name}: size differs from ${feed}`)
+      if (digest('sha512', bytes, 'base64') !== entry.sha512)
+        fail(`${name}: sha512 differs from ${feed}`)
+      files.set(name, bytes)
+      if (existsSync(`${path}.blockmap`))
+        files.set(`${name}.blockmap`, readFileSync(`${path}.blockmap`))
+    }
+  }
+  // The DMG goes up with the Mac feed only, so it is always checked with the Mac app.
+  if (feeds.includes('latest-mac.yml'))
+    for (const name of readdirSync(dir))
+      if (/\.dmg$/u.test(name) && name.includes(`-${version}-`) && !files.has(name))
+        files.set(name, readFileSync(join(dir, name)))
+
+  return {
+    version,
+    files: [...files].map(([name, bytes]) => ({ key: `${DESKTOP_PREFIX}/${name}`, bytes })),
+    feeds: feeds.map((name) => ({
+      key: `${DESKTOP_PREFIX}/${name}`,
+      bytes: feedBytes.get(name),
+      signed: true,
+    })),
+  }
+}
+
+/** The CLI upload plan: each archive with its matching checksum, plus the install script. */
+export function cliPlan(dir, version, installScript) {
+  if (!STABLE.test(version ?? '')) fail('the CLI version must be X.Y.Z')
+  const archives = readdirSync(dir).filter((name) => /^nuphos-[a-z0-9_-]+\.tar\.gz$/u.test(name))
+
+  const missing = CLI_TARGETS.filter((target) => !archives.includes(`nuphos-${target}.tar.gz`))
+
+  if (missing.length) fail(`missing archives for ${missing.join(', ')} in ${dir}`)
+  const files = []
+
+  for (const name of archives) {
+    const path = join(dir, name)
+
+    if (!existsSync(`${path}.sha256`)) fail(`${name} has no .sha256 beside it`)
+    const archive = readFileSync(path)
+    const sum = readFileSync(`${path}.sha256`)
+
+    if (sum.toString('utf8').split(/\s/u)[0] !== digest('sha256', archive, 'hex'))
+      fail(`${name}: checksum file does not match`)
+    files.push(
+      { key: `${CLI_PREFIX}/v${version}/${name}`, bytes: archive },
+      { key: `${CLI_PREFIX}/v${version}/${name}.sha256`, bytes: sum, signed: true },
+    )
+  }
+  const script = readFileSync(installScript)
+
+  files.push({ key: `${CLI_PREFIX}/v${version}/install.sh`, bytes: script, signed: true })
+
+  return {
+    version,
+    files,
+    feeds: [
+      { key: `${CLI_PREFIX}/latest`, bytes: Buffer.from(`${version}\n`), signed: true },
+      { key: `${CLI_PREFIX}/install.sh`, bytes: script, signed: true },
+    ],
+  }
+}
+
+/**
+ * The plan with each signed file's signatures beside it: `.sig` (what the app, the
+ * CLI and OpenSSL check) and, for the CLI, `.sshsig` (what ssh-keygen checks).
+ */
+export function withSignatures(plan, privateKey, publicKey) {
+  const add = (items, ssh) =>
+    items.flatMap((item) => {
+      if (!item.signed) return [item]
+      const { bytes } = item
+      const { sig, sshsig } = signatures(item.key, bytes, privateKey, publicKey)
+
+      return [
+        item,
+        { key: `${item.key}.sig`, bytes: sig },
+        ...(ssh ? [{ key: `${item.key}.sshsig`, bytes: sshsig }] : []),
+      ]
+    })
+  const ssh = plan.feeds.some((item) => item.key.startsWith(`${CLI_PREFIX}/`))
+
+  return { ...plan, files: add(plan.files, ssh), feeds: add(plan.feeds, ssh) }
+}
+
+/** Checks a built .app: a valid signature by a Developer ID of the expected team. */
+function checkApp(app) {
+  execFileSync('codesign', ['--verify', '--deep', '--strict', app], { stdio: 'inherit' })
+  // codesign -dvv prints to stderr.
+  const info = execFileSync('sh', ['-c', 'codesign -dvv "$1" 2>&1', 'sh', app], {
+    encoding: 'utf8',
+  })
+  const team = /^TeamIdentifier=(\S+)$/mu.exec(info)?.[1]
+
+  if (!team || team === 'not' || /^Signature=adhoc$/mu.test(info))
+    fail(`${basename(app)} is not signed with a Developer ID`)
+  if (!/^Authority=Developer ID Application: /mu.test(info))
+    fail(`${basename(app)} is not signed with a Developer ID`)
+  if (team !== process.env.APPLE_TEAM_ID) fail(`${basename(app)} is signed by team ${team}`)
+}
+
+function appsIn(folder) {
+  return readdirSync(folder)
+    .filter((name) => name.endsWith('.app'))
+    .map((name) => join(folder, name))
+}
+
+/** Unmounts a checked DMG; macOS may hold it busy for a few seconds after codesign reads it. */
+function detach(mounted) {
+  if (!existsSync(mounted) || readdirSync(mounted).length === 0) return
+  for (let attempt = 0; attempt < 5; attempt++) {
+    try {
+      execFileSync('hdiutil', ['detach', mounted, '-quiet'], { stdio: 'ignore' })
+
+      return
+    } catch {
+      execFileSync('sleep', ['2'])
+    }
+  }
+  execFileSync('hdiutil', ['detach', mounted, '-force', '-quiet'], { stdio: 'ignore' })
+}
+
+/**
+ * A macOS release must carry an app signed with a Developer ID, or Squirrel.Mac
+ * cannot update it later. What is checked is the app inside each ZIP and DMG that
+ * goes up, as the person gets it, not the one left in the build folder.
+ */
+export function checkMacSignature(plan) {
+  const delivered = plan.files.filter((item) => /\.(zip|dmg)$/u.test(item.key))
+
+  if (!delivered.length) fail('latest-mac.yml is here but no ZIP or DMG of the app is')
+  if (!/^[A-Z0-9]{10}$/u.test(process.env.APPLE_TEAM_ID ?? ''))
+    fail('set APPLE_TEAM_ID to the team whose Developer ID signs the app')
+  for (const item of delivered) {
+    // A private copy of the very bytes that go up, so the check covers what is sent.
+    const work = mkdtempSync(join(tmpdir(), 'publicar-mac-'))
+    const mounted = join(work, 'mnt')
+    const copy = join(work, basename(item.key))
+
+    writeFileSync(copy, item.bytes, { mode: 0o600 })
+    try {
+      if (item.key.endsWith('.zip')) {
+        execFileSync('ditto', ['-x', '-k', copy, mounted])
+      } else {
+        mkdirSync(mounted)
+        execFileSync('hdiutil', [
+          'attach',
+          '-nobrowse',
+          '-readonly',
+          '-noautoopen',
+          '-mountpoint',
+          mounted,
+          copy,
+        ])
+      }
+      const apps = appsIn(mounted)
+
+      if (apps.length !== 1) fail(`${basename(copy)} holds ${apps.length} apps, not one`)
+      checkApp(apps[0])
+      console.log(`signed by the expected Developer ID: the app in ${basename(copy)}`)
+    } finally {
+      if (item.key.endsWith('.dmg')) detach(mounted)
+      rmSync(work, { recursive: true, force: true })
+    }
+  }
+}
+
+const hmac = (key, text) => createHmac('sha256', key).update(text).digest()
+
+/** One signed S3 request (AWS Signature V4) to the R2 API. */
+export function signedRequest({
+  method,
+  key,
+  bytes = Buffer.alloc(0),
+  headers = {},
+  env = process.env,
+  now = new Date(),
+}) {
+  const account = env.R2_ACCOUNT_ID
+  const id = env.R2_DOWNLOADS_ACCESS_KEY_ID
+  const secret = env.R2_DOWNLOADS_SECRET_ACCESS_KEY
+
+  if (!account || !id || !secret)
+    fail('set R2_ACCOUNT_ID, R2_DOWNLOADS_ACCESS_KEY_ID and R2_DOWNLOADS_SECRET_ACCESS_KEY')
+  if (!/^[a-f0-9]{32}$/u.test(account)) fail('R2_ACCOUNT_ID must be the 32-character account id')
+  const host = `${account}.r2.cloudflarestorage.com`
+  const path = `/${BUCKET}/${key.split('/').map(encodeURIComponent).join('/')}`
+  const stamp = now
+    .toISOString()
+    .replace(/[-:]/gu, '')
+    .replace(/\.\d{3}/u, '')
+  const day = stamp.slice(0, 8)
+  const all = {
+    ...Object.fromEntries(Object.entries(headers).map(([k, v]) => [k.toLowerCase(), String(v)])),
+    host,
+    'x-amz-content-sha256': digest('sha256', bytes, 'hex'),
+    'x-amz-date': stamp,
+  }
+  const names = Object.keys(all).sort()
+  const canonical = [
+    method,
+    path,
+    '',
+    ...names.map((n) => `${n}:${all[n].trim()}`),
+    '',
+    names.join(';'),
+    all['x-amz-content-sha256'],
+  ].join('\n')
+  const scope = `${day}/auto/s3/aws4_request`
+  const toSign = ['AWS4-HMAC-SHA256', stamp, scope, digest('sha256', canonical, 'hex')].join('\n')
+  const signingKey = hmac(hmac(hmac(hmac(`AWS4${secret}`, day), 'auto'), 's3'), 'aws4_request')
+  const signature = createHmac('sha256', signingKey).update(toSign).digest('hex')
+
+  delete all.host
+
+  return {
+    url: `https://${host}${path}`,
+    init: {
+      method,
+      headers: {
+        ...all,
+        authorization: `AWS4-HMAC-SHA256 Credential=${id}/${scope}, SignedHeaders=${names.join(';')}, Signature=${signature}`,
+      },
+      body: method === 'PUT' ? bytes : undefined,
+    },
+  }
+}
+
+/** A large upload can drop on the way; the same signed request is sent again, up to three times. */
+async function retried(send) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await send()
+    } catch (error) {
+      if (attempt === 3) throw error
+      console.log(`network error (${error.message}), trying again`)
+    }
+  }
+}
+
+/** What the bucket holds at a key now: its ETag and bytes, or null when the key is free. */
+export async function current(key, send = fetch) {
+  // A compressed answer carries a weak ETag (W/"..."), which If-Match never matches.
+  const request = signedRequest({ method: 'GET', key, headers: { 'accept-encoding': 'identity' } })
+  const response = await retried(() => send(request.url, request.init))
+
+  if (response.status === 404) return null
+  if (!response.ok) fail(`reading ${key} failed: HTTP ${response.status}`)
+
+  return {
+    etag: response.headers.get('etag'),
+    bytes: Buffer.from(await response.arrayBuffer()),
+  }
+}
+
+/**
+ * Writes one file only if the key still holds what `expected` says: nothing
+ * (null, for a versioned file) or the ETag read before. A refusal (HTTP 412) is
+ * fine only when the key already holds these very bytes, as after a retried
+ * upload whose first answer was lost.
+ */
+export async function put(item, cacheControl, expected, send = fetch) {
+  const { bytes } = item
+  const name = item.key.split('/').pop()
+  const sha512 = digest('sha512', bytes, 'base64')
+  const request = signedRequest({
+    method: 'PUT',
+    key: item.key,
+    bytes,
+    headers: {
+      'cache-control': cacheControl,
+      'content-type': contentType(name),
+      'x-amz-meta-sha512': sha512,
+      ...(expected ? { 'if-match': expected } : { 'if-none-match': '*' }),
+    },
+  })
+  const response = await retried(() => send(request.url, request.init))
+
+  if (response.status === 412) {
+    const head = signedRequest({ method: 'HEAD', key: item.key })
+    const now = await retried(() => send(head.url, head.init))
+
+    if (now.ok && now.headers.get('x-amz-meta-sha512') === sha512) {
+      console.log(`same file already published: ${item.key}`)
+
+      return
+    }
+    fail(
+      expected
+        ? `${item.key} changed while publishing (another publish?); run again to check the versions`
+        : `${item.key} is already published with other content; publish a new version instead`,
+    )
+  }
+  if (!response.ok)
+    fail(
+      `upload of ${item.key} failed: HTTP ${response.status} ${(await response.text()).slice(0, 200)}`,
+    )
+  console.log(`published ${item.key} (${bytes.length} bytes)`)
+}
+
+/** The version a feed or cli/latest names. */
+export function announcedVersion(key, bytes) {
+  const text = bytes.toString('utf8')
+
+  return key.endsWith('.yml')
+    ? yaml.load(text, { schema: yaml.FAILSAFE_SCHEMA })?.version
+    : text.trim()
+}
+
+/**
+ * Reads every announcement file as it is now and checks that this release is
+ * newer than the version each names. Returns the ETags the writes must match.
+ */
+export async function announcementState(plan, send = fetch) {
+  const etags = new Map()
+
+  for (const item of plan.feeds) {
+    const now = await current(item.key, send)
+
+    etags.set(item.key, now?.etag ?? null)
+    if (!now || !(item.key.endsWith('.yml') || item.key === `${CLI_PREFIX}/latest`)) continue
+    const live = announcedVersion(item.key, now.bytes)
+
+    // The same announcement already up is a publish that stopped halfway: it may finish.
+    const resumed = live === plan.version && now.bytes.equals(item.bytes)
+
+    if (STABLE.test(live ?? '') && !newer(plan.version, live) && !resumed)
+      fail(`${live} is already published at ${item.key}; ${plan.version} is not newer`)
+  }
+
+  return etags
+}
+
+/** Reads a published file back from the public site and compares it byte for byte. */
+async function readBack(item) {
+  const { bytes } = item
+  const response = await fetch(`${PUBLIC_URL}/${item.key}`, {
+    cache: 'no-store',
+    redirect: 'error',
+  })
+
+  if (!response.ok) fail(`${PUBLIC_URL}/${item.key} answered HTTP ${response.status}`)
+  const got = Buffer.from(await response.arrayBuffer())
+
+  if (digest('sha512', got, 'base64') !== digest('sha512', bytes, 'base64'))
+    fail(`${PUBLIC_URL}/${item.key} differs from the local file`)
+}
+
+async function main([kind, dir, version]) {
+  const here = fileURLToPath(new URL('.', import.meta.url))
+  let plan
+
+  if (kind === 'desktop' && dir) {
+    plan = desktopPlan(dir)
+    if (
+      plan.feeds.some((feed) => feed.key.endsWith('/latest-mac.yml')) ||
+      plan.files.some((item) => item.key.endsWith('.dmg'))
+    )
+      checkMacSignature(plan)
+  } else if (kind === 'cli' && dir) {
+    plan = cliPlan(dir, version, join(here, '../../../cli/install.sh'))
+  } else {
+    fail('usage: publicar-downloads.mjs desktop <release folder> | cli <folder> <X.Y.Z>')
+  }
+  plan = withSignatures(plan, keychainKey())
+  const etags = await announcementState(plan)
+
+  console.log(`publishing ${kind} ${plan.version}`)
+  for (const item of plan.files) await put(item, VERSIONED, null)
+  for (const item of plan.files) await readBack(item)
+  // The file that names the version goes first: a publish that lost a race stops there.
+  for (const item of plan.feeds) await put(item, NEVER_CACHED, etags.get(item.key))
+  for (const item of plan.feeds) await readBack(item)
+  console.log(`done: ${kind} ${plan.version} is live at ${PUBLIC_URL}`)
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url))
+  main(process.argv.slice(2)).catch((error) => {
+    console.error(`publicar-downloads: ${error.message}`)
+    process.exit(1)
+  })
