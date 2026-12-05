@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -22,6 +23,7 @@ import { skillUploadBodyLimit } from '@/lib/agent/skill-store/upload-body-limit'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
+import { holdLocalSkillEdit, holdSkillPackSkills } from '@/mexerica/skill-packs/stored-origins'
 import { requireTeamRole } from '@/middleware/auth'
 
 import type { NuphosTeamRole } from '@/lib/identity'
@@ -163,6 +165,7 @@ teamSkillsRoutes.post(
       )
     }
 
+    await using _skillPackHold = await holdLocalSkillEdit(resolveScope(c), { key: keyField })
     const bytes = Buffer.from(await fileField.arrayBuffer())
     const saved = await putSkillObject(
       resolveScope(c),
@@ -183,6 +186,7 @@ teamSkillsRoutes.delete(
   async (c) => {
     const { key } = c.req.valid('query')
 
+    await using _skillPackHold = await holdLocalSkillEdit(resolveScope(c), { key })
     await deleteSkillObject(resolveScope(c), key, mutationContext(c))
 
     return c.body(null, 204)
@@ -195,6 +199,8 @@ teamSkillsRoutes.delete(
   zv('query', skillNameQuerySchema),
   async (c) => {
     const { name } = c.req.valid('query')
+
+    await using _skillPackHold = await holdLocalSkillEdit(resolveScope(c), { name })
     const result = await deleteSkillByName(resolveScope(c), name, mutationContext(c))
 
     return c.json(result)
@@ -220,6 +226,8 @@ teamSkillsRoutes.post(
   async (c) => {
     const input = c.req.valid('json')
     const context = mutationContext(c)
+
+    await using _skillPackHold = await holdSkillPackSkills(resolveScope(c), input.names)
     const installed = await installGithubSkills(resolveScope(c), input, {
       ...context,
       actor: { ...context.actor, source: 'import' },
@@ -242,6 +250,11 @@ teamSkillsRoutes.post(
   zv('json', githubUpdateSchema),
   async (c) => {
     const context = mutationContext(c)
+
+    await using _skillPackHold = await holdSkillPackSkills(
+      resolveScope(c),
+      c.req.valid('json').names,
+    )
     const updated = await updateGithubSkills(resolveScope(c), c.req.valid('json'), {
       ...context,
       actor: { ...context.actor, source: 'import' },

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -201,8 +202,15 @@ export class SkillsS3Client {
     }
   }
 
-  async deleteObject(key: string): Promise<void> {
-    await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }))
+  /** With `condition`, deletes only while the object still has that ETag. */
+  async deleteObject(key: string, condition?: { ifMatch: string }): Promise<void> {
+    try {
+      await this.client.send(
+        new DeleteObjectCommand({ Bucket: this.bucket, Key: key, ...conditionHeaders(condition) }),
+      )
+    } catch (err: unknown) {
+      throw conditionalWriteError(err, key, condition)
+    }
   }
 
   async presignDownload(key: string, expiresInSeconds: number): Promise<string> {
