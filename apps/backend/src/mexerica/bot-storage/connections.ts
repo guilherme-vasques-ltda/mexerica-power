@@ -240,7 +240,12 @@ export async function connectionProvider(
  */
 export async function placeFile(settings: Settings, space: StorageSpace): Promise<StorageLocation> {
   const fallback: StorageLocation = settings.managed
-    ? { provider: 'managed', bucket: settings.managed.bucket, region: settings.managed.region }
+    ? {
+        provider: 'managed',
+        bucket: settings.managed.bucket,
+        region: settings.managed.region,
+        endpoint: settings.managed.endpoint,
+      }
     : space.location
 
   if (!settings.s3) return fallback

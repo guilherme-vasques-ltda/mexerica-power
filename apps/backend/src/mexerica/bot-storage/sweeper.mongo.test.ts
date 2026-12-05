@@ -82,7 +82,12 @@ const source = {
     Promise.resolve({ url: `https://store.test/${ref.key}`, expiresAt: new Date() }),
 } as unknown as StorageProvider
 const deps = (): SweepDeps => ({
-  context: { provider: new LocalDiskProvider(root), maxFileBytes: 64, trashDays: 1 },
+  context: {
+    provider: new LocalDiskProvider(root),
+    limit: () => Promise.resolve(null),
+    maxFileBytes: 64,
+    trashDays: 1,
+  },
   source: () => source,
   fetch: ((url: string) => {
     const text = objects.get(decodeURIComponent(new URL(url).pathname.slice(1)))
@@ -311,5 +316,24 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     })
     expect(await dropStaleUploads(deps().context)).toBe(1)
     expect(await storageFiles().countDocuments({ teamId: TEAM, state: 'pending' })).toBe(0)
+  })
+
+  test('a copy that fails or finds no room keeps no room held and stops no other batch', async () => {
+    const held = async () => (await storageUsage().findOne({ _id: OWNER }))?.reserved ?? 0
+    const before = await held()
+    const failing = await batch(BOT, 'upload', { 'falha.txt': 'f' })
+
+    objects.delete(`transfers/${TEAM}/${failing._id.toHexString()}/falha.txt`)
+    await sweepTransfers(deps())
+    expect(await held()).toBe(before)
+    const full = await batch(BOT, 'upload', { 'cheio.txt': 'c' })
+    const result = await sweepTransfers({
+      ...deps(),
+      context: { ...deps().context, limit: () => Promise.resolve(0) },
+    })
+
+    expect(result.retry).toBeGreaterThan(0)
+    expect(await copies(full)).toHaveLength(0)
+    expect(await held()).toBe(before)
   })
 })

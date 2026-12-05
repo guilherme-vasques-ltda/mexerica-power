@@ -119,6 +119,10 @@ describe.skipIf(!mongoEnabled)('what a person may keep', () => {
     expect(await usage()).toEqual({ bytes: 6, limitBytes: LIMIT, freeBytes: 4 })
   })
 
+  test('an empty file still fits', async () => {
+    expect((await create('vazio.txt', 0)).status).toBe(201)
+  })
+
   test('a file past the limit is refused before any byte moves, and reading goes on', async () => {
     const refused = await create('grande.txt', 5)
 
@@ -132,6 +136,7 @@ describe.skipIf(!mongoEnabled)('what a person may keep', () => {
 
     expect(answers.map((answer) => answer.status).sort((a, b) => a - b)).toEqual([201, 507])
     expect((await storageUsage().findOne({ _id: OWNER }))?.reserved).toBe(4)
+    expect(await usage()).toEqual({ bytes: 6, limitBytes: LIMIT, freeBytes: 0 })
   })
 
   test('an upload that never comes gives its room back', async () => {

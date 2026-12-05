@@ -26,6 +26,8 @@ export type StorageLocation =
       connectionId?: string
       bucket: string
       region: string
+      /** The operator's endpoint, for a managed file: the bucket name alone is not its place. */
+      endpoint?: string
     }
 
 export type StorageSpace = {

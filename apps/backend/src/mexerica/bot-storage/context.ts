@@ -18,7 +18,12 @@ let managed: { key: string; provider: BotStorageProvider } | undefined
 function managedProvider(settings: MexericaBotStorageSettings, location: StorageLocation) {
   const bucket = settings.managed
 
-  if (location.provider !== 'managed' || bucket?.bucket !== location.bucket)
+  if (
+    location.provider !== 'managed' ||
+    bucket?.bucket !== location.bucket ||
+    bucket.region !== location.region ||
+    bucket.endpoint !== location.endpoint
+  )
     throw new BotStorageError(503, 'storage_provider_unavailable', 'This storage is not available')
   const key = JSON.stringify(bucket)
 
@@ -39,10 +44,10 @@ export function storageContext(
 
   return {
     provider: new LocalDiskProvider(botStorageRoot(settings.dir)),
-    providers: (location) =>
+    providers: async (location) =>
       location.provider === 'managed'
-        ? Promise.resolve(managedProvider(settings, location))
-        : connectionProvider(settings, location),
+        ? managedProvider(settings, location)
+        : await connectionProvider(settings, location),
     ...(settings.s3 || settings.managed ? { place: (space) => placeFile(settings, space) } : {}),
     limit: (userId) => limitFor(userId, free),
     maxFileBytes: settings.maxFileBytes,

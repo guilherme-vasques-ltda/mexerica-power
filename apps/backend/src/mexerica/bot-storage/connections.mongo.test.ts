@@ -394,6 +394,7 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
       provider: 'managed',
       bucket: managedBucket,
       region: 'us-east-1',
+      endpoint,
     })
     await receiveFile(ctx, pending._id, new Blob(['gerid']).stream())
     const object = await admin.send(
@@ -411,6 +412,9 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
         createdBy: { userId: payer },
       } as never),
     ).rejects.toMatchObject({ status: 507, code: 'storage_quota_exceeded' })
+    await expect(
+      ctx.providers!({ ...pending.location, endpoint: 'https://outro.example.test' } as never),
+    ).rejects.toMatchObject({ status: 503 })
     await storageUsage().deleteOne({ _id: payer })
   })
 })

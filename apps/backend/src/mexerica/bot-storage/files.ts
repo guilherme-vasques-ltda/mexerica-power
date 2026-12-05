@@ -6,7 +6,7 @@ import { MongoServerError } from 'mongodb'
 import { BotStorageError } from './errors'
 import { storageObjectKey } from './object-key'
 import { StorageSizeError } from './provider'
-import { counts, reserve, settle } from './quota'
+import { counts, finishUpload, insertPending } from './quota'
 import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
 
 import type { BotStorageProvider } from './provider'
@@ -205,14 +205,11 @@ export async function createPendingFile(
     updatedAt: at,
   }
 
-  if (file.reserved)
-    await reserve(space.payerUserId, file.size, await ctx.limit!(space.payerUserId), at)
-  try {
-    await storageFiles().insertOne(file)
-  } catch (error) {
-    if (file.reserved) await settle(space.payerUserId, file, false, at)
-    throw error
-  }
+  await insertPending(
+    file,
+    space.payerUserId,
+    file.reserved ? ((await ctx.limit?.(space.payerUserId)) ?? null) : null,
+  )
 
   return file
 }
@@ -237,15 +234,10 @@ export async function receiveFile(
     if (!space) throw new BotStorageError(404, 'not_found', 'File not found')
     const provider = await providerFor(ctx, claimed.location)
     const { sha256 } = await provider.write(claimed.objectKey, body, claimed.size)
-    const ready = await storageFiles().findOneAndUpdate(
-      { _id: fileId, state: 'uploading' },
-      { $set: { state: 'ready', sha256, updatedAt: now(ctx) } },
-      { returnDocument: 'after' },
-    )
+    const ready = await finishUpload(fileId, space.payerUserId, sha256, now(ctx))
 
     if (!ready)
       throw new BotStorageError(409, 'storage_upload_used', 'This upload link was already used')
-    await settle(space.payerUserId, ready, true, now(ctx))
 
     return ready
   } catch (error) {

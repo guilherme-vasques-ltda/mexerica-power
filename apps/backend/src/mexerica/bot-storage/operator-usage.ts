@@ -1,16 +1,6 @@
 import { logEvent } from '@/lib/observability'
 
-import { settle } from './quota'
-import { storageSpaces, storageUsage } from './store'
-
-import type { StorageFile } from './types'
-
-/** Lets the hold of an upload that never came go back to its payer. */
-export async function releaseHold(file: StorageFile) {
-  const space = await storageSpaces().findOne({ _id: file.spaceId })
-
-  if (space) await settle(space.payerUserId, file, false, new Date())
-}
+import { storageUsage } from './store'
 
 const ALERT_EVERY_MS = 60 * 60 * 1000
 let lastAlert = 0

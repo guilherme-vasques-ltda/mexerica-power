@@ -13,12 +13,13 @@ import { fileTransferGroups, fileTransferItems } from '@/models'
 
 import { dropRetiredConnections } from './connection-cleanup'
 import { storageContext } from './context'
-import { createPendingFile, providerFor, receiveFile } from './files'
+import { BotStorageError, createPendingFile, providerFor, receiveFile } from './files'
 import { fileName } from './names'
 import { ensureBotStorageIndexes, storageFiles, storageTransferSweeps } from './store'
 import { targetOf } from './sweep-target'
 import { TICKET_TTL_MS } from './ticket'
-import { releaseHold, warnPastAlert } from './operator-usage'
+import { warnPastAlert } from './operator-usage'
+import { discardUpload } from './quota'
 import { purgeExpiredTrash } from './trash'
 
 import type { BotStorageContext } from './files'
@@ -74,6 +75,8 @@ async function copyItem(
       createdBy: target.author,
     })
   } catch (error) {
+    // No room left for its payer: the batch waits and backs off like any other failed copy.
+    if (error instanceof BotStorageError && error.code === 'storage_quota_exceeded') return false
     // Another sweep holds this item: it only counts as copied once that copy is in.
     if (error instanceof MongoServerError && error.code === 11000) {
       const held = await storageFiles().findOne({
@@ -100,7 +103,7 @@ async function copyItem(
 
     return true
   } catch {
-    await storageFiles().deleteOne({ _id: file._id, state: 'pending' })
+    await discardUpload(file, { state: 'pending' })
 
     return false
   }
@@ -214,13 +217,7 @@ export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Pro
 
   for (const file of stale) {
     await (await providerFor(ctx, file.location)).remove(file.objectKey)
-    const gone = await storageFiles().deleteOne({
-      _id: file._id,
-      state: file.state,
-      updatedAt: file.updatedAt,
-    })
-
-    if (gone.deletedCount && file.reserved) await releaseHold(file)
+    await discardUpload(file, { state: file.state, updatedAt: file.updatedAt })
   }
 
   return stale.length
@@ -254,11 +251,15 @@ export function startBotStorageSweep(
       const sweep = make()
 
       await ensureBotStorageIndexes()
-      await sweepTransfers(sweep)
-      await purgeExpiredTrash(sweep.context)
-      await dropStaleUploads(sweep.context)
-      await dropRetiredConnections()
-      await warnPastAlert(config.mexericaBotStorage.alertBytes)
+      // Each chore runs on its own, so one that fails never holds back the others.
+      for (const chore of [
+        () => sweepTransfers(sweep),
+        () => purgeExpiredTrash(sweep.context),
+        () => dropStaleUploads(sweep.context),
+        () => dropRetiredConnections(),
+        () => warnPastAlert(config.mexericaBotStorage.alertBytes),
+      ])
+        await chore().catch(() => logEvent('warn', 'mexerica.bot_storage.sweep_failed', {}))
     } catch {
       logEvent('warn', 'mexerica.bot_storage.sweep_failed', {})
     } finally {
