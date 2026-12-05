@@ -53,6 +53,19 @@ test('the decision posts only the card it answers', async () => {
   ])
 })
 
+test("the app's language goes along as a query, and only when it looks like a language", async () => {
+  calls.length = 0
+  await decide(null, ID, 'refuse', card, 'pt-BR')
+  await decide(null, ID, 'refuse', card, 'x&admin=1')
+  assert.deepEqual(
+    calls.map((call) => call.route),
+    [
+      `/mexerica-settings/proposals/${ID}/refuse?locale=pt-BR`,
+      `/mexerica-settings/proposals/${ID}/refuse`,
+    ],
+  )
+})
+
 test('an old server, or the flag off, turns the card off', async () => {
   reply = new Error('route_not_found')
 

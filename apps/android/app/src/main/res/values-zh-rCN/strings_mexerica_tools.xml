@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_tool_rename_conversation">重命名对话</string>
+    <string name="mx_tool_list_recent_conversations">列出最近的对话</string>
+    <string name="mx_tool_read_conversation">读取对话</string>
+    <string name="mx_tool_update_self">更新此 Bot</string>
+    <string name="mx_tool_create_bot">创建 Bot</string>
+    <string name="mx_step_naming_this_task">正在为此任务命名</string>
+    <string name="mx_tool_failed">%1$s失败</string>
+</resources>

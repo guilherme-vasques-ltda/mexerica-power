@@ -70,23 +70,38 @@ type SkillNotice = {
 
 const skillNotices = () => db().collection<SkillNotice>('mexerica_skill_pack_updates')
 
-/** Takes back from a written notice what `liveSkillNotice` no longer allows, for anyone it names. */
-async function takeBack(notice: SkillNotice) {
-  const people = [...new Set([...notice.userIds, ...(notice.seenBy ?? [])])]
-  const still = await liveSkillNotice({ ...notice, userIds: people })
+const named = (notice: SkillNotice) => [...new Set([...notice.userIds, ...(notice.seenBy ?? [])])]
 
-  if (!still) {
-    await skillNotices().deleteOne({ _id: notice._id })
-
-    return
-  }
-  const gone = people.filter((userId) => !still.userIds.includes(userId))
-
-  if (gone.length) {
+/** Removes the whole notice, or only the people `gone` from it. */
+async function drop(notice: SkillNotice, gone: string[] | 'all') {
+  if (gone === 'all') await skillNotices().deleteOne({ _id: notice._id })
+  else if (gone.length)
     await skillNotices().updateOne({ _id: notice._id }, {
       $pull: { userIds: { $in: gone }, seenBy: { $in: gone } },
     } as never)
+}
+
+/** Takes back from a written notice what `liveSkillNotice` no longer allows, for anyone it names. */
+async function takeBack(notice: SkillNotice) {
+  const people = named(notice)
+  const still = await liveSkillNotice({ ...notice, userIds: people })
+
+  await drop(notice, still ? people.filter((userId) => !still.userIds.includes(userId)) : 'all')
+}
+
+/** Within a deleted team's 30 days its notices stay, but nothing of an account already gone. */
+async function takeBackGone(notice: SkillNotice) {
+  const person = /\/users\/([^/]+)/.exec(notice.scope)?.[1]
+  const gone: string[] = []
+
+  for (const userId of new Set([...named(notice), ...(person ? [person] : [])])) {
+    const found =
+      ObjectId.isValid(userId) &&
+      (await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
+
+    if (!found) gone.push(userId)
   }
+  await drop(notice, person && gone.includes(person) ? 'all' : gone)
 }
 
 /**
@@ -107,7 +122,8 @@ export const onlyLiveSkillNotices =
 
 /**
  * Takes back every notice a stopped writer left for a person gone, or for a team deleted before
- * `deletedBefore` (its 30 days over); a team still within them keeps its notices until then.
+ * `deletedBefore` (its 30 days over); a team still within them keeps its notices until then,
+ * except what names an account already gone.
  */
 export async function sweepSkillNotices(deletedBefore: Date) {
   const notices = skillNotices().find(
@@ -124,6 +140,6 @@ export async function sweepSkillNotices(deletedBefore: Date) {
       : null
     const deletedAt = (team as { deletedAt?: Date } | null)?.deletedAt
 
-    if (!deletedAt || deletedAt < deletedBefore) await takeBack(notice)
+    await (!deletedAt || deletedAt < deletedBefore ? takeBack(notice) : takeBackGone(notice))
   }
 }

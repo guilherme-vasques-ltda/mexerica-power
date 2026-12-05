@@ -200,7 +200,7 @@ export async function assembleConversationMcpServers(
 
     if (notice || reservedMcpServerName(server.name)) {
       notices.push(
-        notice ?? `${server.name} was not added: its name is reserved for Nuphos. Rename it.`,
+        notice ?? `${server.name} was not added: its name is reserved for Mexerica. Rename it.`,
       )
       continue
     }

@@ -1,7 +1,7 @@
-import disposable from './disposable-email-domains.json' with { type: 'json' }
+import { isMexericaDisposableEmailDomain } from './disposable-email'
 
 // Free mailbox providers missing from the upstream list: Brazilian ones, regional
-// variants of the big providers, and temporary-mail services the list lacks.
+// variants of the big providers.
 const EXTRA_PUBLIC_EMAIL_DOMAINS = [
   'proton.com',
   'icloud.com.br',
@@ -48,12 +48,6 @@ const EXTRA_PUBLIC_EMAIL_DOMAINS = [
   'yahoo.in',
   'ymail.com',
   'rocketmail.com',
-  'tempmail.com',
-  'temp-mail.org',
-  'tememail.com',
-  'tempail.com',
-  'guerrillamail.com',
-  '10minutemail.com',
 ]
 
 // Brands that sell mailboxes under many country domains (yahoo.com.au, hotmail.nl,
@@ -213,7 +207,6 @@ const MORE_PUBLIC_EMAIL_DOMAINS = [
 const BLOCKED_DOMAINS = new Set<string>([
   ...EXTRA_PUBLIC_EMAIL_DOMAINS,
   ...MORE_PUBLIC_EMAIL_DOMAINS,
-  ...disposable.domains,
 ])
 
 const COUNTRY_TLD = /^[a-z]{2}$/
@@ -232,6 +225,8 @@ export function isMexericaPublicEmailDomain(
   domain: string,
   baseDomains: ReadonlySet<string>,
 ): boolean {
+  if (isMexericaDisposableEmailDomain(domain)) return true
+
   const labels = domain.toLowerCase().split('.')
   const brandMatches = labels.some(
     (label, index) => PUBLIC_PROVIDER_BRANDS.has(label) && isBrandSuffix(labels.slice(index + 1)),

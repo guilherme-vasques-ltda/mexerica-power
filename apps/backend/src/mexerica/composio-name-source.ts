@@ -1,5 +1,8 @@
 import { COMPOSIO_NAME_PREFIX, composioConnections } from './composio-connections'
 import { deletedTeams } from './live-teams'
+import { pullNames } from './team-data/sign-in-erasure'
+
+import type { createComposioConnectionStore } from './composio-connection-flow'
 
 /** Names and numbers (MEP-74) of a member's catalog connections of one service, in their private space. */
 export async function composioNameSource(service: string, userId: string) {
@@ -39,4 +42,15 @@ export async function composioNameSource(service: string, userId: string) {
       })
     },
   }
+}
+
+/** Removes one sign-in, then its name: once it is gone, nothing says which team it was in. */
+export async function removeNamed(
+  store: Pick<ReturnType<typeof createComposioConnectionStore>, 'remove'>,
+  teamId: string,
+  userId: string,
+  id: string,
+) {
+  await store.remove(teamId, userId, id)
+  await pullNames([id])
 }

@@ -60,6 +60,12 @@ export const identityGone = async (userId: string) =>
   ObjectId.isValid(userId) &&
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
 
+/** The provider still has to confirm a revocation: the erasure waits for it. */
+async function noRevocationLeft(filter: Record<string, RegExp>) {
+  if (await collection('mexerica_composio_revocations').findOne(filter, { projection: { _id: 1 } }))
+    throw new Error(`A ${PLUGINS_BRAND_NAME} revocation is not confirmed yet`)
+}
+
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   {
     collection: 'mexerica_connection_names',
@@ -105,6 +111,27 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     exported: false,
     why: 'Work in progress against another service',
     ...signIns,
+  },
+  {
+    collection: 'mexerica_composio_revocations',
+    holds: `Accounts still to delete at ${PLUGINS_BRAND_NAME} after someone left a team`,
+    exported: false,
+    why: 'Work in progress against another service',
+    // A revocation the provider has not confirmed holds the receipt, failed ones included.
+    eraseTeam: (teamId) => noRevocationLeft({ teamId: sameTeam(teamId) }),
+    eraseAccount: (userId) => noRevocationLeft({ userId: sameTeam(userId) }),
+  },
+  {
+    collection: 'mexerica_composio_departures',
+    holds: 'When each person left each team, so a late sign-in is refused',
+    exported: false,
+    why: 'Internal guard',
+    eraseTeam: (teamId) =>
+      collection('mexerica_composio_departures').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseAccount: async (userId) => {
+      if (await identityGone(userId))
+        await collection('mexerica_composio_departures').deleteMany({ userId: sameTeam(userId) })
+    },
   },
   {
     collection: 'mexerica_composio_members',

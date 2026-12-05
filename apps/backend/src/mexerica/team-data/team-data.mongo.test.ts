@@ -19,6 +19,7 @@ import { validateTeamArchive } from '@/lib/team-migration/validate'
 import { composioRevoker } from '../composio-connection-revoke'
 import { createComposioConnectionRoutes } from '../composio-connection-routes'
 import { composioNameSource } from '../composio-name-source'
+import { departureRevoker } from '../composio-revocation-queue'
 import { connectionNames } from '../connection-names'
 import { onlyLiveSkillNotices } from '../live-teams'
 import { defaultWatchDeps } from '../skill-packs/watch'
@@ -41,10 +42,25 @@ const revoker = composioRevoker(
 )
 // The real erasers, with the sign-in revocation pointed at a fake Composio.
 const fakeSignIns = signInErasers(revoker.removeTeam, revoker.removeAll)
+// The departure queue, worked by the real revoker against the same fake Composio before each check.
+const { processRevocations } = departureRevoker(async (accountId) => {
+  revoked.push(accountId)
+  await whileRevoking?.()
+})
+const afterQueue = (erase?: (id: string) => Promise<unknown>) => async (id: string) => {
+  await processRevocations(undefined, 1000)
+  await erase?.(id)
+}
 const entries = MEXERICA_TEAM_DATA.map((entry) =>
   entry.collection.startsWith('mexerica_composio_connection')
     ? { ...entry, ...fakeSignIns }
-    : entry,
+    : entry.collection === 'mexerica_composio_revocations'
+      ? {
+          ...entry,
+          eraseTeam: afterQueue(entry.eraseTeam),
+          eraseAccount: afterQueue(entry.eraseAccount),
+        }
+      : entry,
 )
 const savedDb = config.mongoDb
 const testDb = `mexerica_team_data_${new ObjectId().toHexString()}`
@@ -317,17 +333,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await deleteTeam(teamId, owner)).toBe('deleted')
     const now = Date.now()
 
-    // Within the 30 days the name stays, even when the person opens their list, but no one renames it.
+    // Its sign-ins are revoked as the team is deleted, so their names go when the list is opened.
     const source = await composioNameSource('composio-notion', owner)
 
     await connectionNames(scope, source!.label, source!.load)
-    expect(await scopeIds()).toContain(id)
+    expect(await scopeIds()).not.toContain(id)
     expect(await rename('Novo').catch((error: unknown) => error)).toMatchObject({
       code: 'connection_not_found',
     })
 
     await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS - DAY), entries)
-    expect(await teamRows(teamId)).toEqual([1, 1, 2, 1, 1, 1])
+    expect(await teamRows(teamId)).toEqual([0, 1, 2, 1, 1, 1])
 
     const before = await named('mexerica_connection_names').findOne({
       _id: `personal:${owner}:notion`,
@@ -511,6 +527,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
           userId: owner,
           toolkit: 'notion',
           identity: team,
+          composioAccountId: `acct-${new ObjectId().toHexString()}`,
           createdAt: new Date(),
         })
         .then(({ insertedId }) => insertedId.toHexString())
@@ -609,6 +626,12 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     const due = new Date(Date.now() + TEAM_RETENTION_MS + DAY)
 
     // A completion that passed its checks before the team was deleted writes during the erasure.
+    await db().collection('mexerica_composio_connections').insertOne({
+      teamId,
+      userId: owner,
+      toolkit: 'notion',
+      composioAccountId: 'acct-EARLY',
+    })
     whileRevoking = async () => {
       whileRevoking = undefined
       await db().collection('mexerica_composio_connections').insertOne({
@@ -630,6 +653,41 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(revoked).toContain('acct-LATE')
     expect(await count('mexerica_composio_connections', { teamId })).toBe(0)
     expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+  })
+
+  test('a departure revocation not yet confirmed keeps the receipt back, then the marks go', async () => {
+    const { owner, teamId } = await ownedTeam()
+    const other = await ownedTeam()
+    const due = new Date(Date.now() + TEAM_RETENTION_MS + DAY)
+    const mark = (team: string, user: string) => ({
+      _id: `${team}:${user}`,
+      teamId: team,
+      userId: user,
+      via: 'team_deleted',
+      departedAt: new Date(),
+    })
+
+    await named('mexerica_composio_departures').insertMany([
+      mark(teamId, owner),
+      mark(other.teamId, other.owner),
+    ])
+    await named('mexerica_composio_revocations').insertOne({
+      _id: 'acct-OPEN',
+      teamId,
+      userId: owner,
+      via: 'team_deleted',
+      attempts: 12,
+      failedAt: new Date(),
+    })
+    expect(await deleteTeam(teamId, owner)).toBe('deleted')
+    expect((await eraseDueMexericaData(due, entries)).failed).toBeGreaterThan(0)
+    expect(await receipt(`team:${teamId}`)).not.toMatchObject({ erasedAt: expect.anything() })
+
+    await named('mexerica_composio_revocations').deleteOne({ _id: 'acct-OPEN' })
+    expect((await eraseDueMexericaData(new Date(due.getTime() + 30 * DAY), entries)).failed).toBe(0)
+    expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    expect(await count('mexerica_composio_departures', { teamId })).toBe(0)
+    expect(await count('mexerica_composio_departures', { teamId: other.teamId })).toBe(1)
   })
 
   test("a team's WhatsApp sign-ins wait for their sign-out, then every attempt of its own bots goes", async () => {
@@ -792,17 +850,25 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     await eraseDueMexericaData(new Date(), entries)
     expect(await notices.findOne({ _id: `${scope}|s` })).toMatchObject({ seenBy: [owner] })
 
-    // A team deleted within its 30 days keeps its notices until then.
+    // A team deleted within its 30 days keeps its notices until then, but none of an account gone.
     const kept = await ownedTeam()
     const keptScope = `teams/${kept.teamId}`
-
-    await notices.insertOne({
-      ...notice(`${keptScope}|p`, keptScope, [kept.owner]),
+    const keptNotice = (id: string, at: string, userIds: string[]) => ({
+      ...notice(id, at, userIds),
       teamId: kept.teamId,
     })
+
+    await notices.insertMany([
+      { ...keptNotice(`${keptScope}|p`, keptScope, [kept.owner]), seenBy: [kept.owner, other] },
+      keptNotice(`${keptScope}/users/${other}|p`, `${keptScope}/users/${other}`, [other]),
+    ])
     expect(await deleteTeam(kept.teamId, kept.owner)).toBe('deleted')
     await eraseDueMexericaData(new Date(), entries)
-    expect(await notices.countDocuments({ _id: `${keptScope}|p` })).toBe(1)
+    expect(await notices.findOne({ _id: `${keptScope}|p` })).toMatchObject({
+      userIds: [kept.owner],
+      seenBy: [kept.owner],
+    })
+    expect(await notices.countDocuments({ _id: `${keptScope}/users/${other}|p` })).toBe(0)
   })
 
   test("a big team's orphan names go in bounded batches", async () => {
@@ -832,7 +898,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       (await eraseDueMexericaData(new Date(Date.now() + TEAM_RETENTION_MS + DAY), entries)).failed,
     ).toBe(0)
     expect((await named('mexerica_connection_names').findOne({ _id: scope }))?.entries).toEqual([])
-  })
+  }, 30_000)
 
   test("newer Mexerica data goes with its team or its person, and no one else's", async () => {
     const { owner, teamId } = await ownedTeam()

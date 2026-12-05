@@ -23,6 +23,7 @@ import {
 } from '@/lib/native-auth'
 import { clientIp, signInSource } from '@/lib/request-origin'
 import { zv } from '@/lib/validate'
+import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import * as authMiddleware from '@/middleware/auth' // per request: see auth.late-binding.test.ts
 import { authAIConsent } from '@/routes/auth-ai-consent'
 import { authMfa } from '@/routes/auth-mfa'
@@ -100,6 +101,7 @@ auth.post('/email/request-code', async (c) => {
   const body = (await c.req.json().catch(() => null)) as { email?: unknown } | null
   const email = typeof body?.email === 'string' ? body.email : ''
 
+  assertEmailNotDisposable(email)
   await requestEmailOtp(
     email,
     clientIp(c.req.header('CF-Connecting-IP'), c.req.header('X-Forwarded-For')),

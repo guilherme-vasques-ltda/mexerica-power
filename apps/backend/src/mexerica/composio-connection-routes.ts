@@ -18,12 +18,13 @@ import {
   composioConnections,
   ready,
 } from './composio-connections'
-import { composioNameSource } from './composio-name-source'
+import { sweepComposioDepartures } from './composio-departures'
 import { genericKeysEnabled } from './composio-generic-keys'
+import { canonicalPair } from './composio-id-case'
+import { composioNameSource, removeNamed } from './composio-name-source'
 import { bindComposioProject, composioProject } from './composio-project-tools'
 import { createSetupRequestRoutes } from './composio-setup-requests'
 import { connectionNames } from './connection-names'
-import { pullNames } from './team-data/sign-in-erasure'
 
 import type { ComposioConnection } from './composio-connections'
 import type { TeamAuthVariables } from '@/middleware/auth'
@@ -35,6 +36,7 @@ type Flags = {
   mexericaComposioGenericKeys?: boolean
   composio: { apiKey?: string }
 }
+type Sweeps = { sweep: () => Promise<void>; departures?: () => Promise<void> }
 
 const DESKTOP_RETURN = appLink('composio-connection')
 
@@ -129,6 +131,10 @@ export function createComposioConnectionRoutes(
     if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun')) {
       throw new AppError(403, 'session_required', 'Only signed-in members can manage connections')
     }
+    const owner = await canonicalPair(c.get('teamId'), c.get('userId'))
+
+    c.set('teamId', owner.teamId)
+    c.set('userId', owner.userId)
     c.header('Cache-Control', 'no-store')
     await next()
   })
@@ -230,9 +236,7 @@ export function createComposioConnectionRoutes(
   })
 
   team.delete('/:id', async (c) => {
-    await store.remove(c.get('teamId'), c.get('userId'), c.req.param('id'))
-    // Its name goes with it: once the sign-in is gone, nothing says which team it was in.
-    await pullNames([c.req.param('id')])
+    await removeNamed(store, c.get('teamId'), c.get('userId'), c.req.param('id'))
 
     return c.body(null, 204)
   })
@@ -261,21 +265,22 @@ export function createComposioConnectionRoutes(
 const SWEEP_EVERY_MS = 5 * 60 * 1000
 
 /**
- * Brings the attempt indexes up to date soon after the server starts, whether or not
- * the catalog is on, and revokes attempts that expired or were stopped even when
- * nobody connects anything.
+ * Brings the attempt indexes up to date soon after the server starts, whether or not the
+ * catalog is on, revokes attempts that expired or were stopped even when nobody connects
+ * anything, and finishes departures on every tick, catalog on or off.
  */
 export function startComposioPendingSweep(
-  deps: { sweep: () => Promise<void>; ready?: () => Promise<unknown>; flags?: Flags },
+  deps: Sweeps & { ready?: () => Promise<unknown>; flags?: Flags },
   firstAfterMs = 30_000,
 ) {
-  const { sweep, flags = config.byos } = deps
+  const { sweep, departures = sweepComposioDepartures, flags = config.byos } = deps
   const indexes = deps.ready ?? ready
   const tick = () =>
     Promise.resolve()
       .then(indexes)
       .then(() => (composioConnectionsAvailable(flags) ? sweep() : undefined))
       .catch(() => undefined)
+      .then(departures)
   const first = setTimeout(() => void tick(), firstAfterMs)
   const timer = setInterval(() => void tick(), SWEEP_EVERY_MS)
 
