@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { describe, expect, test } from 'bun:test'
 
 import { fcmComputerAlertMessage, fcmMessage, isDeadFcmToken } from './fcm'
@@ -93,6 +94,12 @@ describe('the identity Android draws', () => {
       'botBackground',
     )
     expect(pushData({ isBot: true, avatar: '07-ada' })).not.toHaveProperty('botBackground')
+    expect(pushData({ isBot: true, avatar: '07-ada' })).not.toHaveProperty('botMexeriquinha')
+    expect(pushData({ isBot: true, avatar: '07-ada', mexeriquinha: 'codaba' })).toEqual({
+      ...pushData(undefined),
+      botAvatar: '07-ada',
+      botMexeriquinha: 'codaba',
+    })
   })
 
   test('a Task push adds its runtime, and a Bot push does not', () => {

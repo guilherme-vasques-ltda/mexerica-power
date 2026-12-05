@@ -1,4 +1,5 @@
 import { parseAtlasError } from '../../api/errors.ts'
+import { pluginsBrandText } from '../brand.ts'
 
 export type CatalogAuthState = 'composio_managed' | 'personal_key' | 'needs_setup'
 
@@ -68,8 +69,8 @@ function catalogService(value: unknown): CatalogService | null {
 
   return {
     slug: row.slug,
-    name: row.name,
-    description: row.description,
+    name: pluginsBrandText(row.name),
+    description: pluginsBrandText(row.description),
     logoUrl: logo?.protocol === 'https:' ? logo.href : null,
     authState: row.authState as CatalogAuthState,
   }
@@ -110,14 +111,21 @@ function catalogConnection(value: unknown): CatalogConnection | null {
     return null
   }
 
+  const name = typeof row.name === 'string' ? row.name : null
+  const number = typeof row.number === 'number' ? row.number : null
+  const serviceName = pluginsBrandText(row.serviceName)
+  const isGenerated =
+    name === null &&
+    (number !== null || (row.displayName === row.serviceName && row.displayName !== row.identity))
+
   return {
     id: row.id,
     toolkit: row.toolkit,
-    serviceName: row.serviceName,
+    serviceName,
     status: row.status,
-    displayName: row.displayName || row.serviceName,
-    name: typeof row.name === 'string' ? row.name : null,
-    number: typeof row.number === 'number' ? row.number : null,
+    displayName: isGenerated ? pluginsBrandText(row.displayName) : row.displayName || serviceName,
+    name,
+    number,
   }
 }
 

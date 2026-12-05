@@ -1,6 +1,18 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 
+nonisolated enum PluginsCopy {
+    static let name = "Mexerica Plugins"
+
+    static func errorMessage(_ message: String) -> String {
+        message.replacingOccurrences(
+            of: #"(?<![A-Za-z0-9_./-])Composio(?:(?![A-Za-z0-9_/-]|\.[A-Za-z0-9_])|(?=-managed\b))"#,
+            with: name,
+            options: .regularExpression
+        )
+    }
+}
+
 /// The backend this app talks to. Kept apart from the calls in
 /// `NuphosAPI.swift` so code that only needs the origin builds without them.
 enum NuphosAPI {
@@ -23,7 +35,7 @@ enum NuphosAPI {
             switch self {
             case .unauthorized: String(localized: "Your session has expired. Please sign in again.")
             case .sessionRequired: String(localized: "Sign in again to manage your devices.")
-            case .http(let code, let message): message ?? String(localized: "Mexerica returned an unexpected response (\(code)).")
+            case .http(let code, let message): message.map(PluginsCopy.errorMessage) ?? String(localized: "Mexerica returned an unexpected response (\(code)).")
             case .invalidResponse: String(localized: "Mexerica returned something we could not read.")
             case .mfaRequired: String(localized: "Enter the code from your authenticator app.")
             case .reauthRequired: String(localized: "Enter a code from your authenticator app to continue.")

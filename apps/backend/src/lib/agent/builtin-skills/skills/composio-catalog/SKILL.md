@@ -1,9 +1,9 @@
 ---
 name: composio-catalog
-description: "Use services connected from Mexerica Plugins: list, find and run actions; find one to connect."
+description: "Use any service connected from the Mexerica Plugins catalog: list connections, find and run actions; find a new one to connect."
 ---
 
-# composio-catalog
+# Mexerica Plugins catalog
 
 Every Mexerica Plugins connection enabled for this bot works through one script. The
 server keeps the account; no token reaches you. It checks the connection, its

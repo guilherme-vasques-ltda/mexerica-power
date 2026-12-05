@@ -1,4 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { PLUGINS_BRAND_NAME } from '@/mexerica/brand'
+
 import { safePromptField } from './credential-prompt-sections'
 
 import type { AgentCredentialOptions } from './types'
@@ -143,7 +145,7 @@ export function appendFigmaIntegrationLines(
   teamId: string,
 ) {
   if (figmaIntegrations.length === 0) return
-  lines.push('', 'Figma integrations (read-only, via Composio):')
+  lines.push('', `Figma integrations (read-only, via ${PLUGINS_BRAND_NAME}):`)
   for (const integration of figmaIntegrations) {
     lines.push(
       `- integrationId=${integration.integrationId}; label=${safePromptField(integration.label)}; handle=${safePromptField(integration.handle)}; executeCommand="bash skills/figma/scripts/composio.sh ${teamId} ${integration.integrationId} TOOL"; use the figma skill to read files, nodes, rendered images and comments. Never print credentials.`,
@@ -157,7 +159,7 @@ export function appendSupabaseIntegrationLines(
   teamId: string,
 ) {
   if (supabaseIntegrations.length === 0) return
-  lines.push('', 'Supabase integrations (read-only, via Composio):')
+  lines.push('', `Supabase integrations (read-only, via ${PLUGINS_BRAND_NAME}):`)
   for (const integration of supabaseIntegrations) {
     lines.push(
       `- integrationId=${integration.integrationId}; label=${safePromptField(integration.label)}; handle=${safePromptField(integration.handle)}; executeCommand="bash skills/supabase/scripts/composio.sh ${teamId} ${integration.integrationId} TOOL"; use the supabase skill to read files, nodes, rendered images and comments. Never print credentials.`,
@@ -171,7 +173,7 @@ export function appendVercelIntegrationLines(
   teamId: string,
 ) {
   if (vercelIntegrations.length === 0) return
-  lines.push('', 'Vercel integrations (read-only, via Composio):')
+  lines.push('', `Vercel integrations (read-only, via ${PLUGINS_BRAND_NAME}):`)
   for (const integration of vercelIntegrations) {
     lines.push(
       `- integrationId=${integration.integrationId}; label=${safePromptField(integration.label)}; handle=${safePromptField(integration.handle)}; executeCommand="bash skills/vercel/scripts/composio.sh ${teamId} ${integration.integrationId} TOOL"; use the vercel skill to read files, nodes, rendered images and comments. Never print credentials.`,
