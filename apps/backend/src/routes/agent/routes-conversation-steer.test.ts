@@ -91,19 +91,24 @@ test('a steer typed straight in, not taken from the queue, resolves no request',
   expect(pulled).toEqual([])
 })
 
-test('a Mexerica Plugins card steered a free reply stays open; one of its options closes it', async () => {
+test('a Mexerica Plugins card steered a free reply stays open; only its option, alone, closes it', async () => {
   asked = [{ id: 'decision-1', options: ['Not now'], mexericaConnect: {} }]
-  const answer = {
+  const queued = (parts: unknown[]) => ({
     id: 'q1',
     source: 'app',
     actorUserId: userId,
-    chat: { decisionReplyTo: 'decision-1' },
-  }
+    chat: { decisionReplyTo: 'decision-1', message: { id: 'm', role: 'user', parts } },
+  })
+  const file = { type: 'file', mediaType: 'image/png', url: 'data:,' }
 
-  waiting = [answer]
+  waiting = [queued([{ type: 'text', text: 'I connected it' }])]
   expect((await steer({ text: 'I connected it', queuedId: 'q1' })).status).toBe(200)
+  waiting = [queued([{ type: 'text', text: 'Not now' }, file])]
+  expect((await steer({ text: 'Not now', queuedId: 'q1' })).status).toBe(200)
+  waiting = [queued([{ type: 'text', text: 'I connected it' }])]
+  expect((await steer({ text: 'Not now', queuedId: 'q1' })).status).toBe(200)
   expect(pulled).toEqual([])
-  waiting = [answer]
+  waiting = [queued([{ type: 'text', text: 'Not now' }])]
   expect((await steer({ text: 'Not now', queuedId: 'q1' })).status).toBe(200)
   expect(pulled).toEqual([{ id: 'decision-1' }])
 })

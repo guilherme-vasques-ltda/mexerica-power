@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 
 import { PLUGINS_BRAND_NAME } from './brand'
 import { chatConnectOf } from './chat-connect'
+import { policyGrantsAny } from './connection-policy'
 
 import type { ManagedConnection } from './connection-policy-routes'
 import type { ConnectionPolicyStore } from './connection-policy-store'
@@ -98,7 +99,7 @@ export async function answerChatConnect(
     if (!(await deps.ownBot(userId, teamId, botId))) return false
     const policy = await deps.store.read({ teamId, botId, connection: connection.connection })
 
-    return policy !== null && policy.mode !== 'none'
+    return policy !== null && policyGrantsAny(policy)
   }
   const named = [...new Set(input.botIds)]
 

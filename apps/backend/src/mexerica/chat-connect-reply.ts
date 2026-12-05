@@ -6,14 +6,23 @@ import type { UIMessage } from 'ai'
 
 type Card = { id: string; mexericaConnect?: unknown; options?: string[] }
 
-/** The words of the newest message the person sent, as a card's option would read. */
+/**
+ * The newest message the person sent, when it is nothing but one piece of text: what a card's option
+ * is compared with, and all the bot then reads. A message with more parts (several texts, a file)
+ * answers no Mexerica Plugins card, so the bot is never shown words other than the option checked.
+ */
 export function replyText(messages: readonly Pick<UIMessage, 'role' | 'parts'>[]): string {
-  const message = messages.findLast((each) => each.role === 'user')
+  const parts = messages.findLast((each) => each.role === 'user')?.parts ?? []
+  const [only] = parts
 
-  return (message?.parts ?? [])
-    .map((part) => (part.type === 'text' ? part.text : ''))
-    .join('')
-    .trim()
+  return parts.length === 1 && only?.type === 'text' ? only.text : ''
+}
+
+/** A steered text as the card's reply: only when the queued message it came from was that same text. */
+export function steeredReply(message: PendingUserMessage, text: string): string | undefined {
+  const sent = message.chat?.message
+
+  return sent && replyText([sent]) === text ? text : undefined
 }
 
 async function openCards(sessionId: string, userId: string): Promise<Card[]> {
@@ -24,12 +33,12 @@ async function openCards(sessionId: string, userId: string): Promise<Card[]> {
 
 /** A Mexerica Plugins card is answered by a reply only when it is exactly one of its options. */
 const repliesTo = (card: Card, text: string | undefined) =>
-  card.mexericaConnect === undefined || Boolean(text?.trim() && card.options?.includes(text.trim()))
+  card.mexericaConnect === undefined || Boolean(text && card.options?.includes(text))
 
 /**
  * A chat message that replies to a card takes it off the list, as the Nuphos reply does, except a
  * Mexerica Plugins card: only the server's checked answer closes it, or a reply that is exactly one
- * of its options, from an app that draws it as a plain question. False when nothing was closed.
+ * of its options, exactly and alone, from an app that draws it as a plain question. False when nothing was closed.
  */
 export async function resolveByReply(
   sessionId: string,
@@ -46,7 +55,7 @@ export async function resolveByReply(
       sessionId,
       userId,
       inputRequests: {
-        $elemMatch: { id, mexericaConnect: { $exists: true }, options: text?.trim() },
+        $elemMatch: { id, mexericaConnect: { $exists: true }, options: text },
       },
     },
     { $pull: { inputRequests: { id } } },

@@ -10,7 +10,10 @@ import {
 import { queuedAnswers } from '@/lib/agent/pending-queue'
 import { closeDb, connectDb } from '@/lib/db'
 
-import { replyText, resolveByReply } from './chat-connect-reply'
+import { replyText, resolveByReply, steeredReply } from './chat-connect-reply'
+
+import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
+import type { UIMessage } from 'ai'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const userId = new ObjectId().toHexString()
@@ -73,11 +76,11 @@ describe.skipIf(!mongoEnabled)('replies to a Mexerica Plugins card with MongoDB'
   })
 
   test('queued, a free reply settles no connect card nor a card gone; an option after it does', async () => {
-    const reply = (id: string, text: string) => ({
+    const reply = (id: string, text: string, more: UIMessage['parts'] = []) => ({
       ...buildPendingUserMessage({ renderedText: text, source: 'app', actorUserId: userId }),
       chat: {
         decisionReplyTo: id,
-        message: { id: 'm', role: 'user', parts: [{ type: 'text', text }] },
+        message: { id: 'm', role: 'user', parts: [{ type: 'text', text }, ...more] },
       } as never,
     })
     const notice = {
@@ -90,6 +93,8 @@ describe.skipIf(!mongoEnabled)('replies to a Mexerica Plugins card with MongoDB'
       reply('card', 'I connected it'),
       reply('card', 'Not now'),
       reply('card-2', 'I connected it too'),
+      reply('card-2', 'Not now', [{ type: 'file', mediaType: 'image/png', url: 'data:,' }]),
+      reply('card-2', 'Not', [{ type: 'text', text: ' now' }]),
       reply('plain', 'anything'),
       reply('gone', 'free words'),
       notice,
@@ -104,26 +109,65 @@ describe.skipIf(!mongoEnabled)('replies to a Mexerica Plugins card with MongoDB'
   })
 
   test('exactly one of its options closes a connect card, from an app that drew it plainly', async () => {
-    expect(await resolveByReply(sessionId, userId, 'card', ' Not now ')).toBe(true)
+    expect(await resolveByReply(sessionId, userId, 'card', ' Not now ')).toBe(false)
+    expect(await resolveByReply(sessionId, userId, 'card', 'Not now')).toBe(true)
     expect(await resolveByReply(sessionId, userId, 'card-2', options[0])).toBe(true)
     expect(await openIds()).toEqual(['plain'])
   })
 })
 
-test('the reply is the newest user message, its text parts only', () => {
+test('the reply is the newest user message, only when it is one piece of text', () => {
+  const ask = [
+    { role: 'user' as const, parts: [{ type: 'text' as const, text: 'old' }] },
+    { role: 'assistant' as const, parts: [{ type: 'text' as const, text: 'asked' }] },
+  ]
+
+  expect(replyText([...ask, { role: 'user', parts: [{ type: 'text', text: 'Not now' }] }])).toBe(
+    'Not now',
+  )
   expect(
     replyText([
-      { role: 'user', parts: [{ type: 'text', text: 'old' }] },
-      { role: 'assistant', parts: [{ type: 'text', text: 'asked' }] },
+      ...ask,
       {
         role: 'user',
         parts: [
-          { type: 'text', text: ' Not ' },
-          { type: 'file', mediaType: 'image/png', url: 'data:,' },
-          { type: 'text', text: 'now ' },
+          { type: 'text', text: 'Not ' },
+          { type: 'text', text: 'now' },
         ],
       },
     ]),
-  ).toBe('Not now')
+  ).toBe('')
+  expect(
+    replyText([
+      ...ask,
+      {
+        role: 'user',
+        parts: [
+          { type: 'text', text: 'Not now' },
+          { type: 'file', mediaType: 'image/png', url: 'data:,' },
+        ],
+      },
+    ]),
+  ).toBe('')
   expect(replyText([])).toBe('')
+})
+
+test('a steered text replies to a card only when its queued message was that same text', () => {
+  const queued = (parts: UIMessage['parts']) =>
+    ({ chat: { message: { id: 'm', role: 'user', parts } } }) as unknown as PendingUserMessage
+
+  expect(steeredReply(queued([{ type: 'text', text: 'Not now' }]), 'Not now')).toBe('Not now')
+  expect(
+    steeredReply(
+      queued([
+        { type: 'text', text: 'Not now' },
+        { type: 'file', mediaType: 'image/png', url: 'data:,' },
+      ]),
+      'Not now',
+    ),
+  ).toBeUndefined()
+  expect(
+    steeredReply(queued([{ type: 'text', text: 'Not now, and more' }]), 'Not now'),
+  ).toBeUndefined()
+  expect(steeredReply({} as PendingUserMessage, 'Not now')).toBeUndefined()
 })

@@ -98,7 +98,7 @@ function conversation(card: Record<string, unknown> | null, status = 'open'): Ag
 function setup(
   opts: {
     conv?: AgentConversation | null
-    policies?: Record<string, ConnectionPolicy['mode']>
+    policies?: Record<string, ConnectionPolicy['mode'] | 'selected-none'>
     on?: boolean
   } = {},
 ) {
@@ -111,7 +111,13 @@ function setup(
   const read = mock((pair: ConnectionPair) => {
     const mode = policies[`${pair.botId}|${pair.connection}`]
 
-    return Promise.resolve(mode ? { mode, effects: [], revision: 1 } : null)
+    if (!mode) return Promise.resolve(null)
+    const policy: ConnectionPolicy =
+      mode === 'selected-none'
+        ? { mode: 'selected', effects: [], revision: 1 }
+        : { mode, effects: mode === 'selected' ? ['read'] : [], revision: 1 }
+
+    return Promise.resolve(policy)
   })
   const app = new Hono()
 
@@ -189,6 +195,27 @@ test('a connection kept only for the person, or for other Bots, tells this Bot n
   expect(answered.at(-1)!.text).toContain('Bots verified as enabled: 0.')
   expect((await post({ botIds: [otherBot, otherBot] })).status).toBe(200)
   expect(answered.at(-1)!.text).toContain('Bots verified as enabled: 1.')
+})
+
+test('a selection that lets no action run is not enabled: the card stays open, or this Bot is told the truth', async () => {
+  const empty = {
+    [`${otherBot}|${notion}`]: 'selected-none',
+    [`${thisBot}|${notion}`]: 'selected-none',
+  } as const
+  const { post, answered } = setup({ policies: empty })
+  const named = await post({ botIds: [otherBot] })
+
+  expect(named.status).toBe(400)
+  expect(await named.json()).toMatchObject({ error: { code: 'chat_connect_bot_not_enabled' } })
+  expect((await post({ botIds: [thisBot] })).status).toBe(400)
+  expect(answered).toHaveLength(0)
+
+  const response = await post({ botIds: [] })
+
+  expect(response.status).toBe(200)
+  expect(await response.json()).toEqual({ connection: notion, bots: [], forThisBot: false })
+  expect(answered.at(-1)!.text).toContain('It is not enabled for you')
+  expect(answered.at(-1)!.text).toContain('Bots verified as enabled: 0.')
 })
 
 test.each([
