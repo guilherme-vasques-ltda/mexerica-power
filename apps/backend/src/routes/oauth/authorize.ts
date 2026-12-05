@@ -9,6 +9,7 @@ import { clientIp, signInSource } from '@/lib/request-origin'
 import { getClient, issueAuthCode } from '@/lib/oauth/store'
 import { signConsentToken, verifyConsentToken } from '@/lib/oauth/tokens'
 import { browserCopy } from '@/mexerica/browser-brand'
+import { assertEmailNotDisposable } from '@/mexerica/disposable-email'
 import { redirectBackWithError, validateAuthorize } from '@/routes/oauth/authorize-validate'
 import { consentPage, invalidConsentPage, oneClickConsentPage } from '@/routes/oauth/consent-pages'
 import { CONSENT_TOKEN_TTL_SEC, consentPageHeaders } from '@/routes/oauth/shared'
@@ -78,6 +79,7 @@ export function registerOauthAuthorizeRoutes(oauthRoutes: Hono) {
 
     if (!email) return c.json({ error: 'invalid_request' }, 400)
     try {
+      assertEmailNotDisposable(email)
       await requestEmailOtp(
         email,
         clientIp(c.req.header('CF-Connecting-IP'), c.req.header('X-Forwarded-For')),

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// Parameters and result of one tool call — the "View details" FlowDown
@@ -33,9 +34,9 @@ struct ToolDetailSheet: View {
                         }
                     } else {
                         if let input = part.input { section(String(localized: "Parameters")) { code(input.prettyPrinted) } }
-                        if let output = part.output { section(String(localized: "Result")) { code(output.prettyPrinted) } }
+                        if let output = part.output { section(String(localized: "Result")) { code(MexericaChatSettings.detailText(toolName: part.toolName, output: output, errorText: part.errorText, failed: part.state == .outputError) ?? output.prettyPrinted) } }
                     }
-                    if let error = part.errorText { section("Error") { code(error, tint: .red) } }
+                    if let error = part.errorText { section("Error") { code(MexericaToolLabels.errorText(toolName: part.toolName, errorText: error, label: part.displayLabel), tint: .red) } }
                 }
                 .padding(16)
             }

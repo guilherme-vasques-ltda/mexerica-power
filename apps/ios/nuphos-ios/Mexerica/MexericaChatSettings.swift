@@ -59,12 +59,15 @@ enum MexericaChatSettings {
         case loading
         case plain
         case card(Card)
+        /// Outside the question's own team: nothing of it, so nothing is read or answered there.
+        case hidden
     }
 
     /// A card waits for the server's answer instead of showing the plain question, whose words would
     /// answer it without changing anything; a server without the card gets the plain question.
-    static func display(_ card: Card?, announced: Int?) -> Display {
+    static func display(_ card: Card?, sameTeam: Bool, announced: Int?) -> Display {
         guard let card else { return .plain }
+        guard sameTeam else { return .hidden }
         guard let announced else { return .loading }
         return ready(announced) ? .card(card) : .plain
     }
@@ -245,11 +248,37 @@ enum MexericaChatSettings {
     /// What the chat shows while a Bot uses a settings tool, in the app's language: never the raw tool
     /// name, whatever prefix the runtime gives it.
     static func toolLabel(_ toolName: String) -> String? {
-        let name = toolName.range(of: "__", options: .backwards).map { String(toolName[$0.upperBound...]) } ?? toolName
-        switch name {
-        case "mexerica_settings_read": return String(localized: "Reading the Mexerica settings")
-        case "mexerica_settings_propose": return String(localized: "Preparing a settings change")
-        default: return nil
+        switch settingsTool(toolName) {
+        case "mexerica_settings_read": String(localized: "Reading the Mexerica settings")
+        case "mexerica_settings_propose": String(localized: "Preparing a settings change")
+        default: nil
+        }
+    }
+
+    /// The settings tool a call is, whatever prefix or server title the runtime gives it; nil for any other.
+    private static func settingsTool(_ toolName: String) -> String? {
+        let trimmed = toolName.trimmingCharacters(in: .whitespaces)
+        let items = trimmed.hasPrefix("select:") ? trimmed.dropFirst("select:".count).split(separator: ",").map(String.init) : [trimmed]
+        guard items.count == 1, var name = items.first?.trimmingCharacters(in: .whitespaces) else { return nil }
+        if let range = name.range(of: "__", options: .backwards) { name = String(name[range.upperBound...]) }
+        if let range = name.range(of: ": ", options: .backwards) { name = String(name[range.upperBound...]) }
+        name = name.trimmingCharacters(in: .whitespaces).lowercased()
+        return name == "mexerica_settings_read" || name == "mexerica_settings_propose" ? name : nil
+    }
+
+    /// What a settings tool's details show in place of its raw result, which is written for the agent:
+    /// a short text in the app's language, its failure when the call failed. Nil for any other tool,
+    /// and for a call with no result yet.
+    static func detailText(toolName: String, output: JSONValue?, errorText: String?, failed: Bool) -> String? {
+        guard let tool = settingsTool(toolName) else { return nil }
+        let error = failed || !(errorText ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || output?["isError"]?.boolValue == true
+        if !error, output == nil || output == .null { return nil }
+        let read = tool == "mexerica_settings_read"
+        switch (read, error) {
+        case (true, true): return String(localized: "Couldn't read the settings.")
+        case (true, false): return String(localized: "Settings read.")
+        case (false, true): return String(localized: "Couldn't propose the change.")
+        case (false, false): return String(localized: "Change proposed. See the card to authorize it.")
         }
     }
 }

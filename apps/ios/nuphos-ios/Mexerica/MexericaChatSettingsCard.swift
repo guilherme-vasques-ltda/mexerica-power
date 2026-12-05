@@ -6,6 +6,9 @@ import SwiftUI
 struct MexericaChatSettingsOr<Fallback: View>: View {
     @Environment(AgentStore.self) private var store
     let question: BotQuestion
+    /// The team the question is shown in, and whether it is the team that asked it.
+    let teamId: String
+    let sameTeam: Bool
     var page = false
     @ViewBuilder let fallback: () -> Fallback
 
@@ -18,22 +21,25 @@ struct MexericaChatSettingsOr<Fallback: View>: View {
 
     var body: some View {
         Group {
-            switch MexericaChatSettings.display(card, announced: announced) {
+            switch MexericaChatSettings.display(card, sameTeam: inTeam, announced: announced) {
             case .plain: fallback()
+            case .hidden: EmptyView()
             case .loading: onPage(ProgressView().frame(maxWidth: .infinity).accessibilityIdentifier("mexericaSettings.loading"))
             case .card(let card):
-                onPage(MexericaChatSettingsCard(question: question, card: card).id(question.id))
+                onPage(MexericaChatSettingsCard(question: question, card: card, teamId: teamId).id("\(teamId):\(question.id)"))
             }
         }
-        .task(id: question.id) {
+        .task(id: "\(teamId):\(question.id):\(inTeam)") {
             announced = nil
-            guard card != nil else { return }
+            guard card != nil, inTeam else { return }
             let version = await MexericaChatSettingsAPI(token: store.token).capabilities()
             if !Task.isCancelled { announced = version }
         }
     }
 
     /// In the Inbox the card stands where the question's page was, on the same canvas and margins.
+    private var inTeam: Bool { sameTeam && store.selectedTeam?.id == teamId }
+
     @ViewBuilder private func onPage(_ content: some View) -> some View {
         if page {
             ScrollView {
@@ -57,12 +63,15 @@ struct MexericaChatSettingsCard: View {
     @Environment(\.horizontalSizeClass) private var sizeClass
     let question: BotQuestion
     let card: MexericaChatSettings.Card
+    let teamId: String
 
     @State private var content = MexericaChatSettings.Content.loading
     /// The decision on its way: while Authorize runs, the card says the change is being made.
     @State private var sending: MexericaChatSettings.Choice?
     @State private var notice: String?
     @State private var now = Date()
+    /// The decision being sent: closing the card cancels it.
+    @State private var decision: Task<Void, Never>?
 
     private var api: MexericaChatSettingsAPI { MexericaChatSettingsAPI(token: store.token) }
 
@@ -94,6 +103,7 @@ struct MexericaChatSettingsCard: View {
         .accessibilityIdentifier("mexericaSettings.card")
         .task { await load() }
         .task(id: content) { await follow() }
+        .onDisappear { decision?.cancel(); decision = nil; sending = nil }
     }
 
     private func details(_ proposal: MexericaChatSettings.Proposal) -> some View {
@@ -145,7 +155,11 @@ struct MexericaChatSettingsCard: View {
         }
     }
 
+    /// The screen still shows the question's own team.
+    private var inTeam: Bool { store.selectedTeam?.id == teamId }
+
     private func load() async {
+        guard inTeam else { return }
         let loaded = await MexericaChatSettings.load(server: api, card: card, sessionId: question.sessionId)
         if !Task.isCancelled { content = loaded; now = Date() }
     }
@@ -167,12 +181,13 @@ struct MexericaChatSettingsCard: View {
     }
 
     private func decide(_ proposal: MexericaChatSettings.Proposal, _ choice: MexericaChatSettings.Choice) {
-        guard sending == nil, MexericaChatSettings.canDecide(proposal, now: Date()) else { return }
+        guard sending == nil, inTeam, MexericaChatSettings.canDecide(proposal, now: Date()) else { return }
         sending = choice
         notice = nil
-        Task {
+        decision = Task {
             let result = await MexericaChatSettings.decide(
                 server: api, proposal: proposal, choice: choice, sessionId: question.sessionId, requestId: question.request.id)
+            guard !Task.isCancelled else { return }
             switch result {
             case .decided(let next): content = .proposal(next)
             case .refused(let error, let reloaded):
@@ -181,6 +196,7 @@ struct MexericaChatSettingsCard: View {
             }
             now = Date()
             sending = nil
+            decision = nil
         }
     }
 }

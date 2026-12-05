@@ -90,11 +90,14 @@ struct MexericaChatSettingsTests {
         }
 
         // Contract both ways: the card waits for the server, never showing the plain answers first.
-        check(Settings.display(nil, announced: nil) == .plain, "a plain question does not wait")
-        check(Settings.display(nil, announced: 1) == .plain, "a plain question stays plain on a new server")
-        check(Settings.display(card, announced: nil) == .loading, "a card waits while the server is asked")
-        check(Settings.display(card, announced: 0) == .plain, "a server without the card gets the plain question")
-        check(Settings.display(card, announced: 1) == .card(card), "a server with the card draws it")
+        check(Settings.display(nil, sameTeam: true, announced: nil) == .plain, "a plain question does not wait")
+        check(Settings.display(nil, sameTeam: true, announced: 1) == .plain, "a plain question stays plain on a new server")
+        check(Settings.display(card, sameTeam: true, announced: nil) == .loading, "a card waits while the server is asked")
+        check(Settings.display(card, sameTeam: true, announced: 0) == .plain, "a server without the card gets the plain question")
+        check(Settings.display(card, sameTeam: true, announced: 1) == .card(card), "a server with the card draws it")
+        check(Settings.display(card, sameTeam: false, announced: 1) == .hidden, "another team's card shows nothing")
+        check(Settings.display(card, sameTeam: false, announced: nil) == .hidden, "another team's card reads nothing")
+        check(Settings.display(nil, sameTeam: false, announced: nil) == .plain, "another team's plain question stays as it is")
 
         // The proposal, read strictly.
         let open = proposal()
@@ -238,12 +241,20 @@ struct MexericaChatSettingsTests {
         // listing carries the field, and a tool call's label asks first.
         let source = { (path: String) in (try? String(contentsOfFile: path, encoding: .utf8)) ?? "" }
         check(source("nuphos-ios/Mexerica/MexericaChatConnectCard.swift")
-            .contains("case .plain: MexericaChatSettingsOr(question: question, page: page, fallback: fallback)"), "the card's hook")
+            .contains("case .plain: MexericaChatSettingsOr(question: question, teamId: teamId, sameTeam: questions.teamId == teamId, page: page, fallback: fallback)"), "the card's hook")
         check(source("nuphos-ios/Models/AgentConversation.swift").contains("var mexericaSettings: JSONValue? = nil"), "the field")
         let models = source("nuphos-ios/Services/Chat/ChatModels.swift")
-        check(models.contains("if let label = MexericaToolLabels.override(toolName: toolName, title: title) { return label }"), "settings first")
+        check(models.contains("if let label = MexericaChatSettings.toolLabel(toolName) { return label }"), "settings first")
+        check(models.contains("if let t = title, !t.isEmpty, let shown = MexericaToolLabels.shown(t, toolName: toolName) { return shown }"),
+              "a title that is a tool's name is not shown")
+        check(models.contains("let shown = MexericaToolLabels.shownInput(key, v, toolName: toolName) { return shown }"), "nor an input")
         check(models.contains("return MexericaToolLabels.label(toolName)") && !models.contains("            return toolName\n"),
               "the tool name is never the last word")
+        check(models.contains(": MexericaToolLabels.label(toolName)") && !models.contains(#"String(localized: "Tool") : toolName"#),
+              "nor the kind's title")
+        let sheet = source("nuphos-ios/Views/Chat/ToolDetailSheet.swift")
+        check(sheet.contains("code(MexericaChatSettings.detailText(toolName: part.toolName, output: output, errorText: part.errorText, failed: part.state == .outputError) ?? output.prettyPrinted)"),
+              "a settings tool's details are not its raw result")
 
         // Any other call without a title or description of its own: a label, never the raw name.
         let labels: [(String, String)] = [
@@ -266,16 +277,60 @@ struct MexericaChatSettingsTests {
             ("mexerica_settings_propose", "Preparing a settings change"),
         ]
         for (name, label) in labels { check(MexericaToolLabels.label(name) == label, "\(name) is \(label)") }
-        check(MexericaToolLabels.override(toolName: "Bash", title: "Run the tests") == nil, "a call's own title stays")
-        check(MexericaToolLabels.override(toolName: "Bash", title: nil) == nil, "no title: the input or the label decides")
-        check(MexericaToolLabels.override(toolName: "x", title: "mcp__github__create_issue") == "Using a connected app",
-              "a raw mcp__ title is never shown")
-        check(MexericaToolLabels.override(toolName: "mcp__m__mexerica_settings_read", title: "Read settings") == "Reading the Mexerica settings",
-              "a settings tool's label comes first")
-        check(MexericaToolLabels.override(toolName: "x", title: "mcp__m__mexerica_settings_propose") == "Preparing a settings change",
-              "a settings tool named in the title")
+        // `server: tool` and `select:` lists: one label per item, without repeats.
+        let more: [(String, String)] = [
+            ("github: create_issue", "Using a connected app"), ("composio: GMAIL_SEND", "Using Mexerica Plugins"),
+            ("nuphos-tools: rename_conversation", "Rename conversation"), ("mcp__nuphos-tools__create_bot", "Create a Bot"),
+            ("select:Read,Bash", "Reading a file, Running a command"), ("select:Read, read_file", "Reading a file"),
+            ("select:mcp__x__a,Grep", "Using a connected app, Searching files"),
+            ("select:mcp__m__mexerica_settings_read,Bash", "Reading the Mexerica settings, Running a command"),
+            ("srv: mexerica_settings_propose", "Preparing a settings change"), ("select:", "Using a tool"),
+        ]
+        for (name, label) in more { check(MexericaToolLabels.label(name) == label, "\(name) is \(label)") }
+        check(Settings.toolLabel("select:mexerica_settings_read") == "Reading the Mexerica settings", "a one-item list")
+        check(Settings.toolLabel("x: MEXERICA_SETTINGS_READ") == "Reading the Mexerica settings", "a server title, any case")
+        check(Settings.toolLabel("select:mexerica_settings_read,Bash") == nil, "a list of several is not one settings call")
+
+        // A name a call brought: shown, unless it is a tool's name, an identifier or a vendor's.
+        check(MexericaToolLabels.shown("Run the tests", toolName: "Bash") == "Run the tests", "a call's own title stays")
+        check(MexericaToolLabels.shown("Bash", toolName: "Bash") == nil, "the tool's own name")
+        check(MexericaToolLabels.shown("run bash now", toolName: "Bash") == nil, "the tool's name as a whole word, any case")
+        check(MexericaToolLabels.shown("Bashful tests", toolName: "Bash") == "Bashful tests", "only as a whole word")
+        check(MexericaToolLabels.shown("create_issue", toolName: "x") == nil, "a word joined by underscores")
+        check(MexericaToolLabels.shown("mcp__github__create_issue", toolName: "x") == nil, "a raw mcp__ title")
+        check(MexericaToolLabels.shown("github: create_issue", toolName: "x") == nil, "a server title")
+        check(MexericaToolLabels.shown("select:Read,Bash", toolName: "x") == nil, "a select list")
+        check(MexericaToolLabels.shown("Search with Composio", toolName: "x") == nil, "a vendor's name")
+        check(MexericaToolLabels.shown("Ask Nuphos", toolName: "x") == nil, "the other product's name")
+        check(MexericaToolLabels.shown("Issue", toolName: "mcp__github__issue") == nil, "the tool behind its prefix")
+        check(MexericaToolLabels.shown("   ", toolName: "x") == nil, "an empty title")
+        check(MexericaToolLabels.shownInput("command", "git_status --short", toolName: "Bash") == "git_status --short", "a value stays")
+        check(MexericaToolLabels.shownInput("query", "composio docs", toolName: "x") == nil, "a value with a vendor's name")
+        check(MexericaToolLabels.shownInput("description", "list_files", toolName: "x") == nil, "a naming field follows shown")
+
+        // A settings tool's details: a short text in the app's language, never the raw result.
+        let raw = json(#"{"content":[{"type":"text","text":"internal"}]}"#)
+        check(Settings.detailText(toolName: "mcp__m__mexerica_settings_read", output: raw, errorText: nil, failed: false) == "Settings read.", "read")
+        check(Settings.detailText(toolName: "mexerica_settings_propose", output: raw, errorText: nil, failed: false)
+              == "Change proposed. See the card to authorize it.", "proposed")
+        check(Settings.detailText(toolName: "mexerica_settings_read", output: nil, errorText: "boom", failed: false)
+              == "Couldn't read the settings.", "a read that failed")
+        check(Settings.detailText(toolName: "mexerica_settings_propose", output: json(#"{"isError":true}"#), errorText: nil, failed: false)
+              == "Couldn't propose the change.", "a result marked as an error")
+        check(Settings.detailText(toolName: "mexerica_settings_propose", output: nil, errorText: nil, failed: true)
+              == "Couldn't propose the change.", "a failed state")
+        check(Settings.detailText(toolName: "mexerica_settings_read", output: nil, errorText: nil, failed: false) == nil, "no result yet")
+        check(Settings.detailText(toolName: "Bash", output: raw, errorText: nil, failed: false) == nil, "any other tool keeps its result")
+        check(MexericaToolLabels.errorText(toolName: "mexerica_settings_read", errorText: "stack", label: "x") == "Couldn't read the settings.",
+              "a settings tool's error is not its raw text")
         let card2 = source("nuphos-ios/Mexerica/MexericaChatSettingsCard.swift")
         check(!card2.contains("onAnswer") && !card2.contains("DecisionAnswer"), "the card never answers with words")
+        check(card2.contains(".onDisappear { decision?.cancel(); decision = nil; sending = nil }"), "closing the card cancels its call")
+        check(card2.contains("guard !Task.isCancelled else { return }"), "a cancelled call changes nothing")
+        check(card2.contains("guard card != nil, inTeam else { return }") && card2.contains("guard inTeam else { return }"),
+              "outside the question's team the card reads nothing")
+        check(card2.contains("guard sending == nil, inTeam,"), "nor decides")
+        check(card2.contains("case .hidden: EmptyView()"), "nor shows the question")
 
         print("MexericaChatSettingsTests passed")
     }
