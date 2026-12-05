@@ -11,6 +11,13 @@ export type MexericaWhatsappSettings = {
   bridgeToken: string | undefined
   sessionKey: string | undefined
   sessionKeyPrevious: string | undefined
+  /** Runs the bot when WhatsApp wakes it; off until the restricted runtime is proven live. */
+  runTurns?: boolean
+  /** The runtime of the claude-code-whatsapp image that runs those turns, and its key. */
+  turnRuntimeUrl?: string
+  turnRuntimeKey?: string
+  /** This server's turn MCP as that runtime reaches it; the runtime is given the same address. */
+  turnMcpUrl?: string
 }
 
 export function mexericaWhatsappConfig(): MexericaWhatsappSettings {
@@ -21,5 +28,9 @@ export function mexericaWhatsappConfig(): MexericaWhatsappSettings {
     bridgeToken: optional('MEXERICA_WHATSAPP_BRIDGE_TOKEN'),
     sessionKey: optional('MEXERICA_WHATSAPP_SESSION_KEY'),
     sessionKeyPrevious: optional('MEXERICA_WHATSAPP_SESSION_KEY_PREVIOUS'),
+    runTurns: bool('MEXERICA_WHATSAPP_RUN_TURNS', false),
+    turnRuntimeUrl: optional('MEXERICA_WHATSAPP_RUNTIME_URL'),
+    turnRuntimeKey: optional('MEXERICA_WHATSAPP_RUNTIME_KEY'),
+    turnMcpUrl: optional('MEXERICA_WHATSAPP_MCP_URL'),
   }
 }

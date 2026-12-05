@@ -1,9 +1,9 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createHmac, randomBytes } from 'node:crypto'
 
 import { sessionRequest } from './bridge-session'
-import { BridgeError, MAX_FRAME_BYTES, parseFrame } from './bridge-wire'
+import { BridgeError, featuresOf, MAX_FRAME_BYTES, parseFrame, sameProof } from './bridge-wire'
 
-import type { BridgeDial, BridgeTransport, Frame } from './bridge-wire'
+import type { BridgeDial, BridgeMedia, BridgeTransport, Frame } from './bridge-wire'
 import type { SessionVault } from './session-vault'
 
 export { BridgeError, bridgeAddress, dialBridge } from './bridge-wire'
@@ -43,6 +43,8 @@ export type BridgeEvents = {
     pushName?: string
     kind: 'text' | 'other'
     text?: string
+    /** An audio or video, metadata only, from a bridge that announces `media.upload`. */
+    media?: BridgeMedia
     timestamp: number
   }
 }
@@ -52,14 +54,6 @@ type Listener<K extends keyof BridgeEvents> = (payload: BridgeEvents[K]) => void
 /** Same construction as the bridge's: HMAC of the token over the role and both nonces. */
 export function handshakeProof(token: string, role: 'bridge' | 'server', a: string, b: string) {
   return createHmac('sha256', token).update(`mexerica-whatsapp\n${role}\n${a}\n${b}`).digest('hex')
-}
-
-function sameProof(expected: string, given: unknown): boolean {
-  return (
-    typeof given === 'string' &&
-    /^[0-9a-f]{64}$/.test(given) &&
-    timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(given, 'hex'))
-  )
 }
 
 /**
@@ -78,6 +72,8 @@ export class BridgeClient {
   private readonly listeners = new Map<string, Set<(payload: never) => void>>()
   private readonly queues = new Map<string, Promise<unknown>>()
   private closed = false
+  /** What the bridge announced in its `hello`; empty for a bridge older than the list. */
+  features: ReadonlySet<string> = new Set()
   private authenticated = false
   onClose?: () => void
 
@@ -111,7 +107,7 @@ export class BridgeClient {
     }).catch((error: unknown) => {
       this.close()
       throw error
-    })) as { protocol?: unknown; bridge?: unknown; server?: unknown; proof?: unknown }
+    })) as Partial<Record<'protocol' | 'bridge' | 'server' | 'proof' | 'features', unknown>>
 
     if (hello?.protocol !== BRIDGE_PROTOCOL_VERSION) {
       this.close()
@@ -133,6 +129,7 @@ export class BridgeClient {
       throw error
     })
     this.authenticated = true
+    this.features = featuresOf(hello.features)
 
     return { bridge: typeof hello.bridge === 'string' ? hello.bridge : '' }
   }
@@ -146,11 +143,12 @@ export class BridgeClient {
     return () => set.delete(listener)
   }
 
-  request(method: string, params?: unknown): Promise<unknown> {
+  request(method: string, params?: unknown, timeoutMs?: number): Promise<unknown> {
     if (this.closed || !this.transport) {
       return Promise.reject(new BridgeError('closed', 'bridge not connected'))
     }
     const id = this.nextId++
+    const wait = timeoutMs ?? this.options.timeoutMs ?? 30_000
     const transport = this.transport
 
     const line = `${JSON.stringify({ t: 'req', id, m: method, p: params })}\n`
@@ -163,7 +161,7 @@ export class BridgeClient {
       const timer = setTimeout(() => {
         this.pending.delete(id)
         reject(new BridgeError('timeout', `${method} timed out`))
-      }, this.options.timeoutMs ?? 30_000)
+      }, wait)
 
       this.pending.set(id, { resolve, reject, timer })
       transport.write(line)

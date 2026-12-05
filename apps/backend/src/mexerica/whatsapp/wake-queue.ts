@@ -63,6 +63,26 @@ export async function setNextWake(
   return matchedCount === 1
 }
 
+/** Keeps the lease for a turn still running; false once this look no longer holds it. */
+export async function holdWake(botId: string, leaseId: string, now: Date): Promise<boolean> {
+  const { matchedCount } = await wakeStates().updateOne(
+    { _id: botId, 'lease.id': leaseId, 'lease.until': { $gt: now } },
+    { $set: { 'lease.until': leaseUntil(now) } },
+  )
+
+  return matchedCount === 1
+}
+
+/** Whether this lease is still the bot's: a turn's tools work only while it is. */
+export async function wakeHeld(botId: string, leaseId: string, now: Date): Promise<boolean> {
+  const doc = await wakeStates().findOne(
+    { _id: botId, 'lease.id': leaseId, 'lease.until': { $gt: now } },
+    { projection: { _id: 1 } },
+  )
+
+  return doc !== null
+}
+
 export async function releaseWake(botId: string, leaseId: string): Promise<void> {
   await wakeStates().updateOne({ _id: botId, 'lease.id': leaseId }, { $set: { lease: null } })
 }

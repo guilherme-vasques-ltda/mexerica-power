@@ -11,6 +11,7 @@ const keys = [
   'MEXERICA_TRANSCRIPTION_MAX_FILE_MB',
   'MEXERICA_TRANSCRIPTION_ALERT_HOURS',
   'MEXERICA_TRANSCRIPTION_API_URL',
+  'MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS',
   'NODE_ENV',
 ]
 const saved = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
@@ -39,6 +40,7 @@ describe('mexericaTranscriptionConfig', () => {
       maxFileBytes: 100 * 1024 * 1024,
       alertMinutes: null,
       apiUrl: 'https://api.mamutecloud.com',
+      uploadHosts: [],
     })
   })
 
@@ -106,6 +108,7 @@ describe('mexericaTranscriptionConfig', () => {
       'MEXERICA_TRANSCRIPTION_ALERT_HOURS',
       'MEXERICA_TRANSCRIPTION_MAX_FILE_MINUTES',
       'MEXERICA_TRANSCRIPTION_MAX_FILE_MB',
+      'MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS',
     ]) {
       clear()
       process.env.MEXERICA_TRANSCRIPTION = 'true'
@@ -120,6 +123,20 @@ describe('mexericaTranscriptionConfig', () => {
       }
       expect(message).toContain(key)
       expect(message).not.toContain(pasted)
+    }
+  })
+
+  test('upload hosts are exact names, lower-cased, without wildcard, port or scheme', () => {
+    clear()
+    process.env.MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS =
+      ' Uploads.Example.test , cdn.example.test,uploads.example.test'
+    expect(mexericaTranscriptionConfig().uploadHosts).toEqual([
+      'uploads.example.test',
+      'cdn.example.test',
+    ])
+    for (const bad of ['*.example.test', 'example.test:443', 'https://example.test', 'localhost']) {
+      process.env.MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS = bad
+      expect(() => mexericaTranscriptionConfig()).toThrow('MEXERICA_TRANSCRIPTION_UPLOAD_HOSTS')
     }
   })
 })

@@ -2,15 +2,18 @@ import clsx from 'clsx'
 import { ExternalLink } from 'lucide-react'
 import { useState } from 'react'
 
+import { parseAtlasError } from '../../api/errors'
 import { Button } from '../../components/ui/button'
 import { t } from '../../i18n'
 import { SubHeader } from '../../views/settings/shared'
 import { inputClasses } from '../../views/settings/styles'
 
+import { voiceKeyPageLabel, voiceKeyTestFailed, voiceKeyTested } from './key-test'
 import { VOICE_PROVIDER_INFO, voiceKeyStatusText } from './providers'
 import { useVoiceKeyChange, useVoiceKeysQuery } from './use-voice'
 
 import type { VoiceKey, VoiceProvider } from './contract'
+import type { VoiceKeyTestResult } from './key-test'
 
 /** One key per provider: saved after the provider accepts it, then only its last four show. */
 export function VoiceKeys({ userId, providers }: { userId: string; providers: VoiceProvider[] }) {
@@ -118,14 +121,28 @@ function VoiceKeyRow({
   saved: VoiceKey | undefined
 }) {
   const [draft, setDraft] = useState('')
+  const [tested, setTested] = useState<VoiceKeyTestResult | null>(null)
   const change = useVoiceKeyChange(userId)
   const { name, keysUrl } = VOICE_PROVIDER_INFO[provider]
   const value = draft.trim()
+  const testing = change.isPending && change.variables.kind === 'test'
+
+  const test = () => {
+    setTested(null)
+    change.mutate(
+      { kind: 'test', provider },
+      {
+        onSuccess: (key) => setTested(voiceKeyTested(key)),
+        onError: (err) => setTested(voiceKeyTestFailed(parseAtlasError(err).code)),
+      },
+    )
+  }
 
   const save = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (!value || change.isPending) return
     setDraft('')
+    setTested(null)
     change.mutate({
       kind: 'save',
       provider,
@@ -154,22 +171,30 @@ function VoiceKeyRow({
               variant="secondary"
               type="button"
               disabled={change.isPending}
-              onClick={() => change.mutate({ kind: 'test', provider })}
+              onClick={test}
             >
-              {t('Test')}
+              {testing ? t('Testing…') : t('Test')}
             </Button>
             <Button
               size="xs"
               variant="ghost"
               type="button"
               disabled={change.isPending}
-              onClick={() => change.mutate({ kind: 'remove', provider })}
+              onClick={() => {
+                setTested(null)
+                change.mutate({ kind: 'remove', provider })
+              }}
             >
               {t('Remove')}
             </Button>
           </div>
         )}
       </div>
+      {saved && tested && (
+        <p role="status" className={clsx('text-[12px]', tested.ok ? 'text-success' : 'text-error')}>
+          {tested.text}
+        </p>
+      )}
       <div className="flex gap-2">
         <input
           type="password"
@@ -192,7 +217,7 @@ function VoiceKeyRow({
         className="flex w-fit items-center gap-1.5 text-xs text-secondary hover:text-main hover:underline"
       >
         <ExternalLink className="h-3.5 w-3.5" />
-        {t('Get a {vendor} key', { vendor: name })}
+        {voiceKeyPageLabel(provider)}
       </a>
     </form>
   )

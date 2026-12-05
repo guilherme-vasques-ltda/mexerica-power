@@ -63,6 +63,23 @@ function client(dial: BridgeDial) {
 }
 
 describe('bridge client', () => {
+  test('the features a bridge announces are kept; an older bridge announces none', async () => {
+    const older = client(fakeBridge(hello).dial).client
+
+    await older.connect()
+    expect([...older.features]).toEqual([])
+    const newer = client(
+      fakeBridge((frame) =>
+        frame.m === 'hello'
+          ? ok(frame, { ...(hello(frame).r as object), features: ['media.upload', 7] })
+          : ok(frame),
+      ).dial,
+    ).client
+
+    await newer.connect()
+    expect([...newer.features]).toEqual(['media.upload'])
+  })
+
   test('both sides prove the token without sending it; another protocol version is refused', async () => {
     const good = fakeBridge(hello)
 
