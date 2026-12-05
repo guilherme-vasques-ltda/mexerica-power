@@ -1,0 +1,216 @@
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { closeDb, connectDb } from '@/lib/db'
+import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { fileTransferGroups, fileTransferItems } from '@/models'
+
+import { LocalDiskProvider } from './providers/local'
+import {
+  ensureBotStorageIndexes,
+  storageFiles,
+  storageSpaces,
+  storageTransferSweeps,
+  storageUsage,
+} from './store'
+import { dropStaleUploads, sweepTransfers } from './sweeper'
+
+import type { SweepDeps } from './sweeper'
+import type { AgentConversation } from '@/lib/agent/db'
+import type { StorageProvider } from '@/lib/storage'
+import type { FileTransferGroup } from '@/models'
+
+const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
+const team = new ObjectId()
+const TEAM = team.toHexString()
+const OWNER = `owner-${crypto.randomUUID()}`
+const OTHER = `other-${crypto.randomUUID()}`
+const BOT = `bot-${crypto.randomUUID()}`
+const CHAT = `chat-${crypto.randomUUID()}`
+const PLAIN = `plain-${crypto.randomUUID()}`
+const conversations: Record<string, AgentConversation> = {
+  [BOT]: { sessionId: BOT, userId: OWNER, teamId: TEAM, avatar: 'a' } as AgentConversation,
+  [CHAT]: {
+    sessionId: CHAT,
+    userId: OWNER,
+    teamId: TEAM,
+    kind: 'channel',
+    agentSessionIds: [BOT],
+    participantIds: [OWNER],
+  } as AgentConversation,
+  [PLAIN]: { sessionId: PLAIN, userId: OWNER, teamId: TEAM } as AgentConversation,
+}
+const objects = new Map<string, string>()
+let root = ''
+
+useAgentDb({
+  getConversationBySessionId: (id: string) => Promise.resolve(conversations[id] ?? null),
+})
+
+const source = {
+  id: 's3',
+  bucket: 'b',
+  region: 'r',
+  presignDownload: (ref: { key: string }) =>
+    Promise.resolve({ url: `https://store.test/${ref.key}`, expiresAt: new Date() }),
+} as unknown as StorageProvider
+const deps = (): SweepDeps => ({
+  context: { provider: new LocalDiskProvider(root), maxFileBytes: 64, trashDays: 1 },
+  source: () => source,
+  fetch: ((url: string) => {
+    const text = objects.get(decodeURIComponent(new URL(url).pathname.slice(1)))
+
+    return Promise.resolve(
+      text === undefined ? new Response('gone', { status: 404 }) : new Response(text),
+    )
+  }) as unknown as typeof fetch,
+})
+
+async function batch(
+  sessionId: string,
+  direction: 'upload' | 'download',
+  files: Record<string, string>,
+  userId = OWNER,
+  createdAt = new Date(),
+) {
+  const group: FileTransferGroup = {
+    _id: new ObjectId(),
+    teamId: team,
+    userId,
+    sessionId,
+    direction,
+    status: 'ready',
+    storageProvider: 's3',
+    createdAt,
+    expiresAt: new Date(createdAt.getTime() + 86_400_000),
+  }
+
+  await fileTransferGroups().insertOne(group)
+  for (const [name, text] of Object.entries(files)) {
+    const key = `transfers/${TEAM}/${group._id.toHexString()}/${name}`
+
+    objects.set(key, text)
+    await fileTransferItems().insertOne({
+      _id: new ObjectId(),
+      groupId: group._id,
+      teamId: team,
+      fileName: name,
+      declaredSize: Buffer.byteLength(text),
+      contentType: 'text/plain',
+      storageProvider: 's3',
+      bucket: 'b',
+      region: 'r',
+      objectKey: key,
+      status: 'ready',
+      createdAt,
+      expiresAt: group.expiresAt,
+    })
+  }
+
+  return group
+}
+
+const copies = (group: FileTransferGroup) =>
+  storageFiles().find({ 'origin.transferGroupId': group._id.toHexString() }).toArray()
+
+describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
+  beforeAll(async () => {
+    await connectDb()
+    await ensureBotStorageIndexes()
+    root = await mkdtemp(join(tmpdir(), 'bot-storage-sweep-'))
+  })
+
+  afterAll(async () => {
+    const groups = await fileTransferGroups().find({ teamId: team }).toArray()
+
+    await storageTransferSweeps().deleteMany({
+      _id: { $in: groups.map((g) => g._id.toHexString()) },
+    })
+    await fileTransferItems().deleteMany({ teamId: team })
+    await fileTransferGroups().deleteMany({ teamId: team })
+    await storageFiles().deleteMany({ teamId: TEAM })
+    await storageSpaces().deleteMany({ teamId: TEAM })
+    await storageUsage().deleteOne({ _id: OWNER })
+    await closeDb()
+    await rm(root, { recursive: true, force: true })
+  })
+
+  test('what the person sends lands in recebidos, what the agent delivers in gerados', async () => {
+    const sent = await batch(CHAT, 'upload', { 'foto.png': 'png' })
+    const made = await batch(BOT, 'download', { 'relatório.pdf': 'pdf!' })
+
+    await sweepTransfers(deps())
+    expect((await copies(sent)).map((f) => [f.folder, f.name, f.state, f.createdBy])).toEqual([
+      ['recebidos', 'foto.png', 'ready', { userId: OWNER }],
+    ])
+    expect((await copies(made)).map((f) => [f.folder, f.name, f.state, f.createdBy])).toEqual([
+      ['gerados', 'relatório.pdf', 'ready', { botSessionId: BOT }],
+    ])
+    expect((await storageUsage().findOne({ _id: OWNER }))?.bytes).toBe(7)
+  })
+
+  test('a batch is copied once, however many sweeps run', async () => {
+    const sent = await batch(BOT, 'upload', { 'a.txt': 'a' })
+
+    await Promise.all([sweepTransfers(deps()), sweepTransfers(deps())])
+    await sweepTransfers(deps())
+    expect(await copies(sent)).toHaveLength(1)
+  })
+
+  test('a conversation that is not a bot, or a batch by someone else, is left alone', async () => {
+    const plain = await batch(PLAIN, 'upload', { 'x.txt': 'x' })
+    const foreign = await batch(BOT, 'upload', { 'y.txt': 'y' }, OTHER)
+
+    await sweepTransfers(deps())
+    expect(await copies(plain)).toHaveLength(0)
+    expect(await copies(foreign)).toHaveLength(0)
+  })
+
+  test('a copy that fails is tried again later, and an old batch is past saving', async () => {
+    const flaky = await batch(BOT, 'upload', { 'z.txt': 'z' })
+    const key = `transfers/${TEAM}/${flaky._id.toHexString()}/z.txt`
+    const old = await batch(
+      BOT,
+      'upload',
+      { 'old.txt': 'o' },
+      OWNER,
+      new Date(Date.now() - 25 * 3_600_000),
+    )
+
+    objects.delete(key)
+    await sweepTransfers(deps())
+    expect(await copies(flaky)).toHaveLength(0)
+    objects.set(key, 'z')
+    await sweepTransfers(deps())
+    expect(await copies(flaky)).toHaveLength(1)
+    expect(await copies(old)).toHaveLength(0)
+  })
+
+  test('an upload that never arrived is dropped after an hour', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const now = new Date()
+
+    await storageFiles().insertOne({
+      _id: `stale-${crypto.randomUUID()}`,
+      spaceId: space?._id ?? '',
+      teamId: TEAM,
+      folder: 'gerados',
+      name: 'nunca.txt',
+      size: 1,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+      location: { provider: 'local' },
+      objectKey: 'mexerica/v1/t/bot/s/stale',
+      state: 'pending',
+      createdAt: new Date(now.getTime() - 2 * 3_600_000),
+      updatedAt: new Date(now.getTime() - 2 * 3_600_000),
+    })
+    expect(await dropStaleUploads(deps().context)).toBe(1)
+    expect(await storageFiles().countDocuments({ teamId: TEAM, state: 'pending' })).toBe(0)
+  })
+})

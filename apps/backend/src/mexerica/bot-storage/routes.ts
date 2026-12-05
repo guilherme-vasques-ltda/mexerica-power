@@ -25,6 +25,7 @@ import { LocalDiskProvider } from './providers/local'
 import { botStorageRoot } from './root'
 import { Semaphore } from './semaphore'
 import { storageFiles } from './store'
+import { startBotStorageSweep } from './sweeper'
 import { signStorageTicket, verifyStorageTicket } from './ticket'
 import { deleteForever, restoreFile, trashFile } from './trash'
 import { spaceUsage } from './usage'
@@ -292,3 +293,5 @@ export function createBotStorageObjectRoutes(deps: Partial<BotStorageRouteDeps> 
 
   return app
 }
+
+startBotStorageSweep()
