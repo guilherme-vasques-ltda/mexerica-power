@@ -43,6 +43,22 @@ Os textos que descrevem os arquivos dentro dessa pasta (`LEIA-ME.txt`) seguem a 
 - As duas regras repetem as regras A e B do `LICENCA-DA-ARTE.md` daquele repositório, definidas pelo dono em 19/11/2026: as Mexeriquinhas ficam livres para reuso, e logo, mascote, símbolo e ícone do app ficam reservados como marca.
 - Não vieram para cá: os arquivos de impressão em PDF, os PNG de 2400 px, os fundos de chat, os dez personagens por papel em PNG, as variantes do ícone e o código que desenha as Mexeriquinhas no app.
 
+## Arte de feltro 3D gerada pelo Antigravity (instalador e entrada do Desktop)
+
+Cinco arquivos, todos pela **regra B** (direitos reservados, uso só dentro da Mexerica):
+
+| Uso                                                                 | Caminho                                                                                        |
+| ------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Fundo da janela do disco de instalação do Mac (660x400 e 1320x800)  | `brand/assets/instalador/dmg-fundo.png`, `brand/assets/instalador/dmg-fundo@2x.png`            |
+| Lateral e cabeçalho do instalador do Windows (BMP 164x314 e 150x57) | `brand/assets/instalador/lateral-windows.bmp`, `brand/assets/instalador/cabecalho-windows.bmp` |
+| Ilustração ao lado do formulário de entrada do Desktop              | `brand/assets/login/ilustracao-entrada.png`                                                    |
+
+- **Origem:** arte gerada pelo Google Antigravity (image-generator, modelo gemini-3.1-flash-image) para a Mexerica, em 05/12/2026, com pós-processamento em Swift/CoreGraphics (recortes e tamanhos). Os arquivos foram usados como vieram; só os dois BMP foram regravados de baixo para cima, com os mesmos pixels, porque o instalador espera esse formato.
+- **Sem texto e sem logo de terceiros:** as imagens não têm letras, marca nem personagem de outra empresa.
+- **Personagens:** são variações do mascote da Mexerica (as Mexeriquinhas do app, em pomar de feltro), com direitos reservados como o logo. Não ficam sob a regra A, mesmo parecendo as Mexeriquinhas.
+- **Fora do repositório:** os fundos e o banner das lojas (iPhone, iPad e Google Play), a capa de compartilhamento e as capturas das lojas feitas sobre eles seguem a mesma regra e a mesma origem, mas ficam no Drive da equipe e não neste repositório.
+- Cada arquivo está em `brand/ARTE-HASHES.tsv` com o SHA-256 da origem e do arquivo atual.
+
 ## Procedência
 
 `brand/ARTE-HASHES.tsv` lista cada arquivo com o grupo, a regra de uso, se o original trazia credenciais C2PA, e o SHA-256 e o tamanho da origem e do arquivo atual. São as linhas do arquivo de mesmo nome do repositório de origem, filtradas para o que foi copiado. Os 685 arquivos conferem com o SHA-256 registrado.
