@@ -155,7 +155,9 @@ class LiveCallTest {
         assertEquals(LiveCallEvent.SpeechStarted, LiveCallEvent.parse("""{"type":"input_audio_buffer.speech_started"}"""))
         assertEquals(LiveCallEvent.Committed, LiveCallEvent.parse("""{"type":"input_audio_buffer.committed"}"""))
         assertEquals(LiveCallEvent.ResponseCreated("r1"), LiveCallEvent.parse("""{"type":"response.created","response":{"id":"r1"}}"""))
-        assertEquals(LiveCallEvent.ResponseDone("r1"), LiveCallEvent.parse("""{"type":"response.done","response":{"id":"r1"}}"""))
+        assertEquals(LiveCallEvent.ResponseDone("r1", null), LiveCallEvent.parse("""{"type":"response.done","response":{"id":"r1"}}"""))
+        assertEquals(LiveCallEvent.ResponseDone("r1", "cancelled"),
+            LiveCallEvent.parse("""{"type":"response.done","response":{"id":"r1","status":"cancelled"}}"""))
         val audio = LiveCallEvent.parse("""{"type":"response.output_audio.delta","response_id":"r1","delta":"AQI="}""") as LiveCallEvent.Audio
         assertArrayEquals(byteArrayOf(1, 2), audio.pcm)
         assertEquals(
@@ -348,17 +350,17 @@ class LiveCallTest {
         h.operator.handle(LiveCallEvent.ResponseCreated("r1"))
         h.operator.handle(LiveCallEvent.ToolCall("r1", "c1", "send_to_bot", """{"text":"open the report"}"""))
         h.operator.handle(LiveCallEvent.ToolCall("r1", "c2", "recent_messages", """{"count":1}"""))
+        assertTrue(h.chat.sent.isEmpty())
+        assertTrue(h.out.isEmpty())
+        h.operator.handle(LiveCallEvent.ResponseDone("r1", "completed"))
         assertEquals(listOf("open the report"), h.chat.sent)
-        assertEquals(listOf("conversation.item.create", "conversation.item.create"), h.out.map(::type))
+        assertEquals(listOf("conversation.item.create", "conversation.item.create", "response.create"), h.out.map(::type))
         assertEquals(true, outputOf(h.out[0])["sent"]!!.jsonPrimitive.content.toBoolean())
         assertEquals("bot", outputOf(h.out[1])["messages"]!!.jsonArray.single().jsonObject["from"]!!.jsonPrimitive.content)
-        h.operator.handle(LiveCallEvent.ResponseDone("r1"))
-        assertEquals(1, h.out.count { type(it) == "response.create" })
         h.out.clear()
         h.operator.handle(LiveCallEvent.ResponseCreated("r2"))
         h.chat.working = true
-        h.operator.handle(LiveCallEvent.ToolCall("r2", "c3", "bot_status", ""))
-        assertEquals("working", outputOf(h.out.single())["state"]!!.jsonPrimitive.content)
+        assertEquals("working", h.call("c3", "bot_status", "", response = "r2")["state"]!!.jsonPrimitive.content)
     }
 
     @Test fun talkingOverTheVoiceStopsItAndCancelsTheAnswer() {
@@ -392,10 +394,24 @@ class LiveCallTest {
         assertEquals("response.create", type(h.out.last()))
     }
 
-    private fun Harness.ask(id: String): JsonObject {
-        operator.handle(LiveCallEvent.ToolCall("r", id, "answer_approval", """{"card":"card1"}"""))
-        return outputOf(out.last())
+    /** The function outputs sent since [from]. */
+    private fun Harness.outputsSince(from: Int) = out.drop(from).filter { type(it) == "conversation.item.create" }
+
+    /**
+     * Runs one tool the way the provider sends it: the call, then its response completed. The
+     * response is made current again afterwards, so the next call has one to belong to.
+     */
+    private fun Harness.call(id: String, name: String, arguments: String, response: String = "r"): JsonObject {
+        val from = out.size
+        operator.handle(LiveCallEvent.ToolCall(response, id, name, arguments))
+        operator.handle(LiveCallEvent.ResponseDone(response, "completed"))
+        val output = outputsSince(from).lastOrNull() ?: throw AssertionError("no output for $name")
+        operator.handle(LiveCallEvent.ResponseCreated(response))
+        return outputOf(output)
     }
+
+    private fun Harness.ask(id: String, response: String = "r") =
+        call(id, "answer_approval", """{"card":"card1"}""", response)
 
     private fun Harness.speak() {
         operator.handle(LiveCallEvent.SpeechStarted)
@@ -505,7 +521,10 @@ class LiveCallTest {
         h.operator.cardsChanged(listOf("card1"))
         h.speak()
         h.operator.handle(LiveCallEvent.SpeechStarted)
-        assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
+        val from = h.out.size
+        h.operator.handle(LiveCallEvent.ToolCall("r", "c0", "answer_approval", """{"card":"card1"}"""))
+        h.operator.handle(LiveCallEvent.ResponseDone("r", "completed"))
+        assertTrue(h.outputsSince(from).isEmpty())
         assertTrue(h.chat.allowed.isEmpty())
     }
 
@@ -517,10 +536,10 @@ class LiveCallTest {
         h.operator.handle(LiveCallEvent.SpeechStarted)
         h.operator.handle(LiveCallEvent.Committed)
         h.operator.handle(LiveCallEvent.ResponseCreated("r"))
-        h.operator.handle(LiveCallEvent.ResponseDone("r"))
+        h.operator.handle(LiveCallEvent.ResponseDone("r", "completed"))
         h.operator.botUpdate("done")
         h.operator.handle(LiveCallEvent.ResponseCreated("r2"))
-        assertEquals("not_asked", h.ask("c0")["error"]!!.jsonPrimitive.content)
+        assertEquals("not_asked", h.ask("c0", response = "r2")["error"]!!.jsonPrimitive.content)
         assertTrue(h.chat.allowed.isEmpty())
     }
 
@@ -543,8 +562,7 @@ class LiveCallTest {
         h.operator.cardsChanged(listOf("card1", "card2"))
         h.speak()
         assertEquals(true, h.ask("c0")["app_only"]!!.jsonPrimitive.content.toBoolean())
-        h.operator.handle(LiveCallEvent.ToolCall("r", "c1", "bot_status", ""))
-        val approval = outputOf(h.out.last())["approval"]!!.jsonObject
+        val approval = h.call("c1", "bot_status", "")["approval"]!!.jsonObject
         assertEquals(false, approval["voice_can_allow"]!!.jsonPrimitive.content.toBoolean())
         assertTrue(h.chat.allowed.isEmpty())
     }
@@ -582,6 +600,40 @@ class LiveCallTest {
         assertTrue(h.chat.allowed.isEmpty())
     }
 
+    @Test fun voiceToolsRunOnlyFromACompletedCurrentResponseOfTheCurrentTurn() {
+        val h = Harness()
+        h.operator.handle(LiveCallEvent.Ready)
+        h.chat.approvals = listOf(LiveCallApproval("card1", "read a file", true))
+        h.operator.cardsChanged(listOf("card1"))
+        h.speak()
+        fun nothingDispatched(from: Int) {
+            assertTrue(h.outputsSince(from).isEmpty())
+            assertTrue(h.out.drop(from).none { type(it) == "response.create" })
+            assertTrue(h.chat.allowed.isEmpty())
+        }
+        var from = h.out.size
+        h.operator.handle(LiveCallEvent.ToolCall("r", "c1", "answer_approval", """{"card":"card1"}"""))
+        h.operator.handle(LiveCallEvent.ResponseDone("r", "cancelled"))
+        nothingDispatched(from)
+        from = h.out.size
+        h.operator.handle(LiveCallEvent.ResponseCreated("r2"))
+        h.operator.handle(LiveCallEvent.ToolCall("r2", "c2", "answer_approval", """{"card":"card1"}"""))
+        h.operator.handle(LiveCallEvent.ResponseDone("r2", "incomplete"))
+        nothingDispatched(from)
+        from = h.out.size
+        h.operator.handle(LiveCallEvent.ResponseCreated("r3"))
+        h.operator.handle(LiveCallEvent.ToolCall("r3", "c3", "answer_approval", """{"card":"card1"}"""))
+        h.operator.handle(LiveCallEvent.SpeechStarted)
+        h.operator.handle(LiveCallEvent.Committed)
+        h.operator.handle(LiveCallEvent.ResponseDone("r3", "completed"))
+        nothingDispatched(from)
+        h.operator.handle(LiveCallEvent.ResponseCreated("r4"))
+        from = h.out.size
+        assertEquals(true, h.ask("c4", response = "r4")["allowed"]!!.jsonPrimitive.content.toBoolean())
+        assertEquals(1, h.outputsSince(from).size)
+        assertEquals(listOf("card1"), h.chat.allowed)
+    }
+
     @Test fun aFrameFarTooLargeIsNeverRead() {
         val huge = """{"type":"response.output_audio.delta","response_id":"r","delta":"${"A".repeat(LiveCallEvent.MAX_FRAME_CHARS)}"}"""
         assertEquals(LiveCallEvent.Other, LiveCallEvent.parse(huge))
@@ -592,7 +644,7 @@ class LiveCallTest {
         h.operator.handle(LiveCallEvent.Ready)
         h.operator.handle(LiveCallEvent.ResponseCreated("r1"))
         h.operator.handle(LiveCallEvent.ToolCall("r1", "c1", "end_call", "{}"))
-        h.operator.handle(LiveCallEvent.ResponseDone("r1"))
+        h.operator.handle(LiveCallEvent.ResponseDone("r1", "completed"))
         assertTrue(h.operator.endRequested)
         assertTrue(h.out.none { type(it) == "response.create" })
         h.clock = 10_000
