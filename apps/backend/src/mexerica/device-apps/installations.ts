@@ -46,7 +46,8 @@ export type DeviceAppInstallationStore = {
   touch: (userId: string, id: string, now: Date) => Promise<void>
   /**
    * A new secret in place of the one hashed as `oldHash`, which stops working, only while that one
-   * is still before its deadline at `now`; null if it changed or ran out first.
+   * is still before its deadline by the database's own clock as it writes; null if it changed or
+   * ran out first. The new deadline counts from `now`.
    */
   rotate: (
     userId: string,
@@ -248,7 +249,12 @@ export function mongoDeviceAppInstallationStore(): DeviceAppInstallationStore {
     rotate: async (userId, id, oldHash, now) => {
       const credential = newInstallationCredential()
       const install = await installations().findOneAndUpdate(
-        { _id: id, userId, credentialHash: oldHash, credentialExpiresAt: { $gt: now } },
+        {
+          _id: id,
+          userId,
+          credentialHash: oldHash,
+          $expr: { $gt: ['$credentialExpiresAt', '$$NOW'] },
+        },
         {
           $set: {
             credentialHash: hashInstallationCredential(credential),

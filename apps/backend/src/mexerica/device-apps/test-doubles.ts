@@ -94,8 +94,10 @@ const tick = () =>
     setTimeout(resolve, 0)
   })
 
+/** `clock` stands in for the database's own clock, read as a write happens. */
 export function memoryInstallationStore(
   initial: DeviceAppInstallation[] = [],
+  clock: () => Date = () => new Date(),
 ): DeviceAppInstallationStore & { rows: DeviceAppInstallation[] } {
   const rows = initial.map((row) => ({ ...row }))
   const find = (userId: string, id: string) =>
@@ -153,8 +155,9 @@ export function memoryInstallationStore(
     },
     rotate: (userId, id, oldHash, now) => {
       const row = find(userId, id)
+      const writing = clock()
 
-      if (row?.credentialHash !== oldHash || (row.credentialExpiresAt ?? now) <= now)
+      if (row?.credentialHash !== oldHash || (row.credentialExpiresAt ?? writing) <= writing)
         return Promise.resolve(null)
       const credential = newInstallationCredential()
 

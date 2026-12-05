@@ -53,7 +53,7 @@ type BusHooks = Parameters<typeof recordingBus>[1] & object
 
 function world(enabled = true, redis = true) {
   let clock = 1_000_000
-  const installations = memoryInstallationStore()
+  const installations = memoryInstallationStore([], () => new Date(clock))
   const pending = memoryPendingStore()
   const grants = memoryGrantStore()
   const now = () => new Date(clock)
@@ -450,21 +450,23 @@ describe("an install's secret has a deadline and the open app renews it", () => 
     const w = world()
     const root = w.server()
     const phone = await enroll(w, root)
-    const revokeExpired = w.installations.revokeExpired.bind(w.installations)
+    const read = w.installations.register.bind(w.installations)
     let renewed: string | undefined
 
-    w.advance(CREDENTIAL_TTL_MS)
-    w.installations.revokeExpired = async (...args) => {
+    w.advance(CREDENTIAL_TTL_MS - 1)
+    // This request reads the install, another one renews it and writes before the deadline, and
+    // only then does the deadline pass: the removal rests on this request's old read.
+    w.installations.register = async (...args) => {
+      const found = await read(...args)
+      const stale = found && { ...found, install: { ...found.install } }
       const row = w.installations.rows[0]
 
-      // Another registration, made a moment before the deadline, writes its new secret now.
-      const before = new Date(w.now().getTime() - 1)
-
       if (row)
-        renewed = (await w.installations.rotate(row.userId, row._id, row.credentialHash, before))
+        renewed = (await w.installations.rotate(row.userId, row._id, row.credentialHash, w.now()))
           ?.credential
+      w.advance(1)
 
-      return revokeExpired(...args)
+      return stale
     }
     const late = await root.request(
       '/mexerica-device-apps/installations',
@@ -495,10 +497,10 @@ describe("an install's secret has a deadline and the open app renews it", () => 
     const deadline = w.installations.rows[0]?.credentialExpiresAt?.getTime() ?? 0
 
     w.advance(CREDENTIAL_TTL_MS - 1)
-    w.installations.rotate = (userId, id, oldHash) => {
+    w.installations.rotate = (...args) => {
       w.advance(1)
 
-      return rotate(userId, id, oldHash, w.now())
+      return rotate(...args)
     }
     const late = await root.request(
       '/mexerica-device-apps/installations',
