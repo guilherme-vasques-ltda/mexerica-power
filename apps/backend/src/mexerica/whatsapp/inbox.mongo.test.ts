@@ -1,8 +1,9 @@
 import { randomBytes } from 'node:crypto'
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
 
-import { closeDb, connectDb } from '@/lib/db'
+import { closeDb, connectDb, db } from '@/lib/db'
 
 import { inboxContacts, inboxes, inboxMessages, mongoInbox } from './inbox'
 import { PAGE_LIMIT, parseCursor } from './inbox-docs'
@@ -47,6 +48,9 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
 
   afterAll(async () => {
     await inboxes().deleteMany({ botId: { $in: bots } })
+    await db()
+      .collection('mexerica_whatsapp_inbox_floors')
+      .deleteMany({ _id: { $in: bots } } as never)
     await inboxMessages().deleteMany({ botId: { $in: bots } })
     await inboxContacts().deleteMany({ botId: { $in: bots } })
     await closeDb()
@@ -231,6 +235,35 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
     expect((await inbox.messages(bot, contacts[0]!.id))?.messages.map((m) => m.text)).toEqual([
       'vida nova',
     ])
+  })
+
+  test('a delivery of a removed generation never brings its inbox back to the next life', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    await inbox.receive(bot, message({ text: 'antiga' }), now, { generation: 5 })
+    // The removal of generation 5 has retired the inbox but not yet removed the number.
+    await inbox.wipe(bot, 5)
+    expect(await inbox.receive(bot, message({ text: 'no meio' }), now, { generation: 5 })).toBe(
+      false,
+    )
+    // A copy that passed the floor check before the removal and wrote its inbox after it.
+    await inboxes().insertOne({
+      ...(await inboxes().findOne({ botId: bot }))!,
+      _id: new ObjectId(),
+      retired: false,
+      retiredAt: null,
+      cleanedAt: null,
+    })
+    await inbox.receive(bot, message({ text: 'vida nova' }), now, { generation: 6 })
+    const { contacts } = await inbox.contacts(bot)
+
+    expect(contacts).toHaveLength(1)
+    expect((await inbox.messages(bot, contacts[0]!.id))?.messages.map((m) => m.text)).toEqual([
+      'vida nova',
+    ])
+    expect(await inboxes().countDocuments({ botId: bot, retired: false })).toBe(1)
+    expect((await inboxes().findOne({ botId: bot, retired: false }))?.generation).toBe(6)
   })
 
   test('a retired inbox left with data after a day is cleaned before its record goes', async () => {

@@ -265,7 +265,7 @@ export function mongoInbox(keys: () => SessionSealKeys) {
      * With `upTo`, only an inbox begun by that number generation or earlier.
      */
     async wipe(botId: string, upTo?: number): Promise<void> {
-      await retireInbox(botId, new Date(), upTo)
+      await retireInbox(botId, new Date(), { upTo })
     },
 
     cleanRetired,

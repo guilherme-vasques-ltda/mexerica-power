@@ -1,5 +1,7 @@
 import { ObjectId } from 'mongodb'
 
+import { db } from '@/lib/db'
+
 import {
   contactContext,
   inboxContacts,
@@ -24,21 +26,43 @@ export type LiveInbox = { id: ObjectId; key: Buffer }
 /** How long a cleaned retired inbox is kept, so a delivery that raced the wipe is still caught. */
 const RETIRED_KEPT_MS = 86_400_000
 
-/** The bot's live inbox, created on first use when `create`; null when none or its key is lost. */
+type FloorDoc = { _id: string; floor: number }
+
+/** The lowest number generation an inbox of the bot may still belong to; raised by a removal. */
+const inboxFloors = () => db().collection<FloorDoc>('mexerica_whatsapp_inbox_floors')
+
+async function floorOf(botId: string): Promise<number> {
+  return (await inboxFloors().findOne({ _id: botId }))?.floor ?? 0
+}
+
+/** Retires a live inbox from below the floor; true when it was (so it is not used). */
+async function belowFloor(inbox: InboxDoc): Promise<boolean> {
+  if (inbox.generation >= (await floorOf(inbox.botId))) return false
+  await retireInbox(inbox.botId, new Date(), { only: inbox._id })
+
+  return true
+}
+
+/**
+ * The bot's live inbox, created on first use when `create`; null when none or its key is lost.
+ * An inbox of a generation a removal already passed is never used, and never created: one that
+ * a delivery created while the removal ran is retired here, after it was written.
+ */
 export async function liveInbox(
   keys: SessionSealKeys,
   botId: string,
   create: false | { generation: number },
 ): Promise<LiveInbox | null> {
   await readyInbox()
-  const opened = (doc: InboxDoc | null) => {
-    const key = doc && openInboxKey(keys, doc)
+  const opened = async (doc: InboxDoc | null) => {
+    const key = doc && !(await belowFloor(doc)) && openInboxKey(keys, doc)
 
     return doc && key ? { id: doc._id, key } : null
   }
   const found = await inboxes().findOne({ botId, retired: false })
 
-  if (found || !create) return opened(found)
+  if (found && !(await belowFloor(found))) return opened(found)
+  if (!create || create.generation < (await floorOf(botId))) return null
   const _id = new ObjectId()
 
   try {
@@ -71,14 +95,29 @@ async function clean(inboxId: ObjectId): Promise<void> {
 }
 
 /**
- * Retires the bot's live inbox in one write, then deletes its data. With `upTo`, only an inbox
- * begun by that generation or earlier: a late removal of a number never reaches the inbox of the
- * bot's next life, which starts on a later generation. When this stops halfway, `cleanRetired`
- * finishes it; the bot's next inbox is a new one and is never touched.
+ * Retires the bot's live inbox in one write, then deletes its data. With `upTo` (a number's
+ * removal), first raises the bot's floor past that generation, so no inbox of it is used or
+ * created again, then retires only an inbox begun by that generation or earlier: a late removal
+ * never reaches the inbox of the bot's next life, which starts on a later generation. When this
+ * stops halfway, `cleanRetired` finishes it.
  */
-export async function retireInbox(botId: string, now: Date, upTo?: number): Promise<void> {
+export async function retireInbox(
+  botId: string,
+  now: Date,
+  scope: { upTo?: number; only?: ObjectId } = {},
+): Promise<void> {
+  const { upTo, only } = scope
+
+  if (upTo !== undefined) {
+    await inboxFloors().updateOne({ _id: botId }, { $max: { floor: upTo + 1 } }, { upsert: true })
+  }
   const retired = await inboxes().findOneAndUpdate(
-    { botId, retired: false, ...(upTo === undefined ? {} : { generation: { $lte: upTo } }) },
+    {
+      botId,
+      retired: false,
+      ...(upTo === undefined ? {} : { generation: { $lte: upTo } }),
+      ...(only ? { _id: only } : {}),
+    },
     { $set: { retired: true, retiredAt: now } },
   )
 
