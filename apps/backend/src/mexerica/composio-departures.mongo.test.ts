@@ -214,6 +214,55 @@ async function seedTeam(
   } as never)
 }
 
+/** Rows an earlier build stored: they name no team entry. */
+async function legacyRows(name: string) {
+  const accountId = `ca_dep${run}_${name}`
+  const attempt = `ca_dep${run}_${name}_attempt`
+  const state = `state-${name}-${run}`
+
+  for (const id of [accountId, attempt]) {
+    accounts.set(id, {
+      status: 'ACTIVE',
+      user_id: `${team}:${alice}`,
+      toolkit: { slug: 'notion' },
+      auth_config: { id: 'ac_notion' },
+    })
+  }
+  await composioConnections().insertOne({
+    _id: new ObjectId(),
+    teamId: team,
+    userId: alice,
+    space: 'personal',
+    toolkit: 'notion',
+    serviceName: 'Notion',
+    composioUserId: `${team}:${alice}`,
+    composioAccountId: accountId,
+    authConfigId: 'ac_notion',
+    identity: null,
+    status: 'active',
+    createdAt: new Date(Date.now() + 3_600_000),
+    updatedAt: new Date(),
+  })
+  await pendingConnections().insertOne({
+    _id: state,
+    teamId: team,
+    userId: alice,
+    toolkit: 'notion',
+    serviceName: 'Notion',
+    composioAccountId: attempt,
+    authConfigId: 'ac_notion',
+    codeHash: new Bun.CryptoHasher('sha256').update('the-code').digest('hex'),
+    expiresAt: new Date(Date.now() + 60_000),
+    openedAt: new Date(Date.now() + 3_600_000),
+  })
+
+  return {
+    accountId,
+    attempt,
+    complete: () => appFor(alice).request('/c/complete', json({ state, code: 'the-code' })),
+  }
+}
+
 describe.skipIf(!mongoEnabled)('catalog revocation when a membership ends (MEP-187)', () => {
   beforeAll(async () => {
     await connectDb()
@@ -841,9 +890,7 @@ describe.skipIf(!mongoEnabled)('catalog revocation when a membership ends (MEP-1
     await hooks.memberLeft(team, alice, 'team_leave')
     expect(deleted).toEqual([old])
     expect(await composioConnections().countDocuments({ composioAccountId: fresh })).toBe(1)
-    expect((await composioConnections().findOne({ composioAccountId: fresh }))?.membership).toEqual(
-      behind,
-    )
+    expect((await composioConnections().findOne({ composioAccountId: fresh }))?.membership).toBe(1)
 
     // Bob: the departure is marked now, then he joins again with an entry dated an hour earlier.
     await hooks.memberLeft(team, bob, 'team_removal')
@@ -921,5 +968,57 @@ describe.skipIf(!mongoEnabled)('catalog revocation when a membership ends (MEP-1
       composioUserId: `${TEAM}:${ALICE}`,
     })
     expect(deleted).toEqual([])
+  })
+
+  test('rows from before this version belong to the only entry the member ever had', async () => {
+    await seedTeam(team, [{ userId: alice }])
+    const legacy = await legacyRows('legacy_single')
+
+    await hooks.sweep()
+    expect(deleted).toEqual([])
+    expect(
+      await composioConnections().findOne({ composioAccountId: legacy.accountId }),
+    ).toMatchObject({ membership: 0 })
+    expect((await legacy.complete()).status).toBe(200)
+    expect(
+      await composioConnections().findOne({ composioAccountId: legacy.attempt }),
+    ).toMatchObject({ membership: 0 })
+
+    await seedTeam(team, [{ userId: alice, deletedAt: new Date() }, { userId: alice }])
+    const fresh = await connected(alice)
+
+    await hooks.sweep()
+    expect(sorted(deleted)).toEqual(sorted([legacy.accountId, legacy.attempt]))
+    expect(await composioConnections().countDocuments({ composioAccountId: fresh })).toBe(1)
+  })
+
+  test('once the member joined again, rows from before this version are revoked, whatever their dates say', async () => {
+    await seedTeam(team, [{ userId: alice, deletedAt: new Date() }, { userId: alice }])
+    const fresh = await connected(alice)
+    const legacy = await legacyRows('legacy_rejoined')
+
+    expect((await legacy.complete()).status).toBe(403)
+    await hooks.sweep()
+    expect(sorted(deleted)).toEqual(sorted([legacy.accountId, legacy.attempt]))
+    expect(await composioConnections().countDocuments({ composioAccountId: fresh })).toBe(1)
+  })
+
+  test('two entries with the same join time are told apart by their place in the record', async () => {
+    const joinedAt = new Date()
+
+    await seedTeam(team, [{ userId: alice, joinedAt }])
+    const old = await connected(alice)
+    const flow = await begin(alice)
+
+    await seedTeam(team, [
+      { userId: alice, joinedAt, deletedAt: new Date() },
+      { userId: alice, joinedAt },
+    ])
+    expect((await finish(flow)).status).toBe(403)
+    const fresh = await connected(alice)
+
+    await hooks.memberLeft(team, alice, 'team_leave')
+    expect(sorted(deleted)).toEqual(sorted([old, flow.accountId]))
+    expect((await composioConnections().findOne({ composioAccountId: fresh }))?.membership).toBe(1)
   })
 })

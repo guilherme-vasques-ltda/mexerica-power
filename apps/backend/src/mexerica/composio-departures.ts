@@ -9,16 +9,17 @@ import {
   composioConnections,
   deleteComposioAccountWith,
   EXPIRED_SWEEP_BATCH,
-  PENDING_TTL_MS,
   pendingConnections,
   ready,
 } from './composio-connections'
 import {
   ANY_CASE,
+  endedRows,
   markDeparted,
   membershipIn,
   normalizeId,
   teamMembers,
+  unboundRows,
 } from './composio-departure-marks'
 import { departureRevoker, revocations } from './composio-revocation-queue'
 
@@ -39,38 +40,6 @@ export function departureIndexes() {
   })
 
   return indexes
-}
-
-/**
- * The pair's rows of a membership that is over: all of them with no current membership,
- * else every row of another one. A row from before this version carries none, so it goes
- * when its date is older than the current membership.
- */
-const endedRows = (teamId: string, userId: string, membership: Membership) => {
-  const pair = { teamId, userId }
-
-  if (membership.state !== 'active') return { connections: pair, pending: pair }
-  const { since } = membership
-  const other = { membership: { $exists: true, $ne: since } }
-
-  return {
-    connections: {
-      ...pair,
-      $or: [other, { membership: { $exists: false }, createdAt: { $lt: since } }],
-    },
-    pending: {
-      ...pair,
-      $or: [
-        other,
-        { membership: { $exists: false }, openedAt: { $lt: since } },
-        {
-          membership: { $exists: false },
-          openedAt: { $exists: false },
-          expiresAt: { $lt: new Date(since.getTime() + PENDING_TTL_MS) },
-        },
-      ],
-    },
-  }
 }
 
 type Departed = { accounts: string[]; attempts: string[] }
@@ -146,6 +115,15 @@ export async function departPair(
         { session },
       )
     }
+    const unbound = unboundRows(team, user, membership)
+
+    if (unbound && membership.state === 'active') {
+      const bind = { $set: { membership: membership.generation } }
+      const options = { session, collation: ANY_CASE }
+
+      await composioConnections().updateMany(unbound, bind, options)
+      await pendingConnections().updateMany(unbound, bind, options)
+    }
   })
 
   return departed
@@ -214,8 +192,14 @@ export async function reconcileDepartures() {
     const doc = docs.get(teamId) ?? null
 
     if (!doc) continue
-    const rows = endedRows(teamId, userId, membershipIn(doc, userId))
+    const membership = membershipIn(doc, userId)
+    const rows = endedRows(teamId, userId, membership)
+    const unbound = unboundRows(teamId, userId, membership)
     const stale =
+      (unbound
+        ? (await composioConnections().countDocuments(unbound, { collation: ANY_CASE, limit: 1 })) +
+          (await pendingConnections().countDocuments(unbound, { collation: ANY_CASE, limit: 1 }))
+        : 0) +
       (await composioConnections().countDocuments(rows.connections, {
         collation: ANY_CASE,
         limit: 1,

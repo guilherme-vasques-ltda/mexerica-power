@@ -47,23 +47,30 @@ export function markDeparted(
 type TeamMembers = Pick<NuphosTeamDoc, 'members' | 'deletedAt'>
 
 /**
- * The pair's place in the team's own record. Each join is its own entry, pushed with its
- * `joinedAt` in the same write that adds the member, and leaving only marks that entry; so
- * an entry's `joinedAt` names it, the way an id would. It is compared for equality only,
- * never for order, so replica clocks play no part. `unknown`: this server has no record
- * of the team.
+ * The pair's place in the team's own record. Each join is pushed as a new entry and leaving
+ * only marks it, so entries are only ever appended: an entry's position among the person's
+ * entries names it (`generation`), whatever the clocks wrote in it. `entries` counts them,
+ * so a row that names no entry is only ever bound to one when there is no other it could
+ * be. `unknown`: this server has no record of the team.
  */
-export type Membership = { state: 'active'; since: Date } | { state: 'ended' | 'unknown' }
+export type Membership =
+  { state: 'active'; generation: number; entries: number } | { state: 'ended' | 'unknown' }
 
 export function membershipIn(doc: TeamMembers | null, userId: string): Membership {
   if (!doc) return { state: 'unknown' }
   const user = normalizeId(userId)
-  const current = doc.deletedAt
-    ? undefined
-    : doc.members.find((member) => !member.deletedAt && member.userId.toHexString() === user)
+  const mine = doc.members.filter((member) => member.userId.toHexString() === user)
+  const generation = doc.deletedAt ? -1 : mine.findIndex((member) => !member.deletedAt)
 
-  return current ? { state: 'active', since: current.joinedAt } : { state: 'ended' }
+  return generation < 0 ? { state: 'ended' } : { state: 'active', generation, entries: mine.length }
 }
+
+/** A row that names no entry belongs to the current one only when the person has had one. */
+export const inMembership = (
+  row: { membership?: number },
+  current: Extract<Membership, { state: 'active' }>,
+) =>
+  typeof row.membership === 'number' ? row.membership === current.generation : current.entries === 1
 
 export async function teamMembers(teamId: string, session?: ClientSession) {
   const team = normalizeId(teamId)
@@ -85,3 +92,30 @@ export async function pairMembership(teamId: string, userId: string, session: Cl
 
   return mark ? ({ state: 'ended' } as const) : membership
 }
+
+/**
+ * The pair's rows of a membership that is over: all of them with no current membership,
+ * else every row of another entry. A row from before this version names no entry; once
+ * the person has had more than one, its date cannot safely tell which, so it goes too.
+ */
+export const endedRows = (teamId: string, userId: string, membership: Membership) => {
+  const pair = { teamId, userId }
+
+  if (membership.state !== 'active') return { connections: pair, pending: pair }
+  const { generation, entries } = membership
+  const ended = {
+    ...pair,
+    $or: [
+      { membership: { $exists: true, $ne: generation } },
+      ...(entries > 1 ? [{ membership: { $exists: false } }] : []),
+    ],
+  }
+
+  return { connections: ended, pending: ended }
+}
+
+/** Rows from before this version, while the person has had only the current entry. */
+export const unboundRows = (teamId: string, userId: string, membership: Membership) =>
+  membership.state === 'active' && membership.entries === 1
+    ? { teamId, userId, membership: { $exists: false }, cancelled: { $ne: true } }
+    : undefined
