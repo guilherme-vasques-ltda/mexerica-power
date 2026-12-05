@@ -3,6 +3,7 @@ import { readLocalStorage, writeLocalStorage } from '../app/localStorage.ts'
 import { brandText } from '../mexerica/brand.ts'
 
 import es from './locales/es.json' with { type: 'json' }
+import fr from './locales/fr.json' with { type: 'json' }
 import id from './locales/id.json' with { type: 'json' }
 import ja from './locales/ja.json' with { type: 'json' }
 import ko from './locales/ko.json' with { type: 'json' }
@@ -33,6 +34,7 @@ export const MESSAGES: Record<Exclude<Locale, 'en'>, Messages> = {
   id,
   es,
   'pt-BR': ptBR,
+  fr,
 }
 
 const KEY = 'nuphos.locale'
