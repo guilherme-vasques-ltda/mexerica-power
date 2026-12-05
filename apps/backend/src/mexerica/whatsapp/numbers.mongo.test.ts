@@ -34,6 +34,8 @@ describe.skipIf(!mongoEnabled)('WhatsApp numbers with MongoDB', () => {
 
     expect(live).toContain(bot)
     expect(live).not.toContain(`${bot}_b`)
+    expect(await numbers.updateIf(bot, ['off'], { state: 'pairing' })).toBeNull()
+    expect((await numbers.updateIf(bot, ['connected'], { state: 'off' }))?.state).toBe('off')
     await numbers.remove(bot)
     expect(await numbers.get(bot)).toBeNull()
   })

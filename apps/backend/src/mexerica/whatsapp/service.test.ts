@@ -42,9 +42,21 @@ function fakeBridge() {
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 10))
 
-async function setup(rows: Array<Partial<WhatsappNumber> & { botId: string }> = []) {
+async function setup(
+  rows: (Partial<WhatsappNumber> & { botId: string })[] = [],
+  options: { liveFailsOnce?: boolean } = {},
+) {
   const bridge = fakeBridge()
   const numbers = memoryNumberStore()
+  const live = numbers.live.bind(numbers)
+
+  if (options.liveFailsOnce) {
+    numbers.live = async () => {
+      numbers.live = live
+
+      throw new Error('database not ready')
+    }
+  }
   const sealed = memorySealedRows()
   const keys = sessionSealKeys(randomBytes(32).toString('hex'))
   const vault = sealedSessionVault(sealed, () => keys)
@@ -169,6 +181,80 @@ describe('WhatsApp service', () => {
     await service.sweep()
     expect(await numbers.get('bot_a')).toBeNull()
     expect((await numbers.get('bot_b'))?.state).toBe('off')
+    service.stop()
+  })
+
+  test('replaced by another connection (440): the session stays and the number waits to reconnect', async () => {
+    const { bridge, numbers, vault, service } = await setup([
+      { botId: 'bot_a', state: 'connected' },
+    ])
+
+    await vault.write('bot_a', { creds: 'C' }, 1)
+    bridge.event('account.state', { account: 'bot_a', state: 'closed', reason: 440 })
+    await tick()
+    expect((await numbers.get('bot_a'))?.state).toBe('reconnecting')
+    expect(await vault.read('bot_a', ['creds'])).toEqual({ creds: 'C' })
+    await service.sweep()
+    expect(bridge.sent.filter((f) => f.m === 'account.start')).toHaveLength(2)
+    service.stop()
+  })
+
+  test('without the bridge, disconnect fails and changes nothing', async () => {
+    const { numbers, vault, service } = await setup([{ botId: 'bot_a', state: 'connected' }])
+
+    await vault.write('bot_a', { creds: 'C' }, 1)
+    service.stop()
+    await expect(service.disconnect((await numbers.get('bot_a'))!, false)).rejects.toThrow()
+    expect((await numbers.get('bot_a'))?.state).toBe('connected')
+    expect(await vault.read('bot_a', ['creds'])).toEqual({ creds: 'C' })
+  })
+
+  test('a late open never brings back a number that was turned off', async () => {
+    const { bridge, numbers, service } = await setup([{ botId: 'bot_a', state: 'connected' }])
+
+    await service.disconnect((await numbers.get('bot_a'))!, false)
+    bridge.event('account.state', { account: 'bot_a', state: 'open' })
+    bridge.event('account.state', { account: 'bot_a', state: 'logged-out', reason: 401 })
+    await tick()
+    expect((await numbers.get('bot_a'))?.state).toBe('off')
+    service.stop()
+  })
+
+  test('a logout notice for a number being paired again keeps the new session', async () => {
+    const { bridge, numbers, vault, service } = await setup([
+      { botId: 'bot_a', state: 'pairing', pairingUntil: new Date('2026-12-05T12:05:00Z') },
+    ])
+
+    await vault.write('bot_a', { creds: 'new' }, 1)
+    bridge.event('account.state', { account: 'bot_a', state: 'logged-out', reason: 401 })
+    await tick()
+    expect((await numbers.get('bot_a'))?.state).toBe('pairing')
+    expect(await vault.read('bot_a', ['creds'])).toEqual({ creds: 'new' })
+    service.stop()
+  })
+
+  test('an open that arrives after the pairing window closes the pairing instead', async () => {
+    const { bridge, numbers, later, service } = await setup([
+      { botId: 'bot_a', state: 'pairing', pairingUntil: new Date('2026-12-05T12:05:00Z') },
+    ])
+
+    later(5 * 60_000 + 1000)
+    bridge.event('account.state', { account: 'bot_a', state: 'open' })
+    await tick()
+    expect((await numbers.get('bot_a'))?.state).toBe('off')
+    expect(bridge.methods()).toContain('account.stop')
+    service.stop()
+  })
+
+  test('numbers come back even when the database answers after the bridge', async () => {
+    const { bridge, numbers, service } = await setup([{ botId: 'bot_a', state: 'connected' }], {
+      liveFailsOnce: true,
+    })
+
+    expect(bridge.sent.filter((f) => f.m === 'account.start')).toHaveLength(0)
+    await new Promise((resolve) => setTimeout(resolve, 1100))
+    expect(bridge.sent.filter((f) => f.m === 'account.start')).toHaveLength(1)
+    expect((await numbers.get('bot_a'))?.state).toBe('connected')
     service.stop()
   })
 })

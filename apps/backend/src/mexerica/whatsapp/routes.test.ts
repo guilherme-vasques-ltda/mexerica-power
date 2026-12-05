@@ -13,6 +13,7 @@ import type { PairingEvent } from './service'
 import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
 
 const owner = new ObjectId().toHexString()
+const team = new ObjectId().toHexString()
 const stranger = new ObjectId().toHexString()
 const tokens: Record<string, object> = {
   owner: { user: { id: owner }, sessionId: 'app' },
@@ -21,8 +22,14 @@ const tokens: Record<string, object> = {
   run: { user: { id: owner }, sessionId: 'app', agentRun: true },
 }
 
+const members = new Set<string>()
+
 useIdentity({
   authenticateToken: (token) => Promise.resolve((tokens[token] ?? null) as never),
+  getTeamMembership: (userId: string, teamId: string) =>
+    Promise.resolve(
+      (members.has(userId) && teamId === team ? { role: 'member', team: {} } : null) as never,
+    ),
 })
 
 const on: MexericaWhatsappSettings = {
@@ -32,11 +39,13 @@ const on: MexericaWhatsappSettings = {
   sessionKey: 'k'.repeat(64),
   sessionKeyPrevious: undefined,
 }
-const team = new ObjectId().toHexString()
 const bot = new ObjectId().toHexString()
 const base = `/${team}/bots/${bot}`
 
-function setup(settings = on) {
+function setup(settings = on, clock = { now: new Date('2026-12-05T12:00:00Z') }) {
+  members.clear()
+  members.add(owner)
+  members.add(stranger)
   const numbers = memoryNumberStore()
   const calls: string[] = []
   const listeners = new Set<(event: PairingEvent) => void>()
@@ -45,7 +54,10 @@ function setup(settings = on) {
     async startPairing(number) {
       calls.push('pair')
 
-      return (await numbers.update(number.botId, { state: 'pairing' }))!
+      return (await numbers.update(number.botId, {
+        state: 'pairing',
+        pairingUntil: new Date(clock.now.getTime() + 5 * 60_000),
+      }))!
     },
     async pairingCode(_bot, phone) {
       calls.push(`code:${phone.length}`)
@@ -68,6 +80,7 @@ function setup(settings = on) {
     numbers,
     link: () => link,
     ownBot: async (userId, teamId, botId) => userId === owner && teamId === team && botId === bot,
+    now: () => clock.now,
   }).onError(errorHandler)
   const call = async (method: string, path: string, token = 'owner', body?: unknown) => {
     const response = await app.request(path, {
@@ -83,7 +96,7 @@ function setup(settings = on) {
     return { status: response.status, body: text ? JSON.parse(text) : null, response }
   }
 
-  return { app, numbers, calls, call, listeners }
+  return { app, numbers, calls, call, listeners, clock }
 }
 
 describe('WhatsApp routes', () => {
@@ -123,6 +136,32 @@ describe('WhatsApp routes', () => {
       settings: DEFAULT_SETTINGS,
       riskAccepted: false,
     })
+  })
+
+  test('an owner who left the team loses the bot at once', async () => {
+    const { call } = setup()
+
+    expect((await call('GET', base)).status).toBe(200)
+    members.delete(owner)
+    expect((await call('GET', base)).status).toBe(403)
+    expect(
+      (await call('POST', `${base}/risk`, 'owner', { version: RISK_NOTICE_VERSION })).status,
+    ).toBe(403)
+    expect((await call('POST', `${base}/pair`)).status).toBe(403)
+  })
+
+  test('the pairing window closes at five minutes for the code and the stream', async () => {
+    const { call, calls, clock, numbers } = setup()
+
+    await call('POST', `${base}/risk`, 'owner', { version: RISK_NOTICE_VERSION })
+    await call('POST', `${base}/pair`)
+    clock.now = new Date(clock.now.getTime() + 5 * 60_000 + 1000)
+    const late = await call('POST', `${base}/pair/code`, 'owner', { phone: '5511999990000' })
+
+    expect(late.body.error.code).toBe('pairing_expired')
+    expect(calls).toEqual(['pair', 'disconnect'])
+    expect((await numbers.get(bot))?.state).toBe('off')
+    expect((await call('GET', `${base}/pair/events`)).status).toBe(409)
   })
 
   test('linking needs the current notice accepted first, and records when', async () => {
@@ -184,7 +223,11 @@ describe('WhatsApp routes', () => {
   })
 
   test('the pairing stream carries the QR and ends when linking ends', async () => {
-    const { app, listeners } = setup()
+    const { app, call, listeners } = setup()
+
+    expect((await call('GET', `${base}/pair/events`)).status).toBe(409)
+    await call('POST', `${base}/risk`, 'owner', { version: RISK_NOTICE_VERSION })
+    await call('POST', `${base}/pair`)
     const response = await app.request(`${base}/pair/events`, {
       headers: { Authorization: 'Bearer owner' },
     })

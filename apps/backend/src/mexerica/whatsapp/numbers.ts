@@ -37,6 +37,12 @@ export type NumberStore = {
     botId: string,
     patch: Partial<Omit<WhatsappNumber, 'botId' | 'teamId' | 'ownerId'>>,
   ): Promise<WhatsappNumber | null>
+  /** Updates only while the number is in one of `states`; null when it moved on meanwhile. */
+  updateIf(
+    botId: string,
+    states: readonly NumberState[],
+    patch: Partial<Omit<WhatsappNumber, 'botId' | 'teamId' | 'ownerId'>>,
+  ): Promise<WhatsappNumber | null>
   remove(botId: string): Promise<void>
   /** Numbers the bridge should hold after a restart, or whose pairing must be closed. */
   live(): Promise<WhatsappNumber[]>
@@ -106,6 +112,15 @@ export function mongoNumberStore(): NumberStore {
 
       return doc ? toNumber(doc) : null
     },
+    async updateIf(botId, states, patch) {
+      const doc = await whatsappNumberCollection().findOneAndUpdate(
+        { _id: botId, state: { $in: [...states] } },
+        { $set: { ...patch, updatedAt: new Date() } },
+        { returnDocument: 'after' },
+      )
+
+      return doc ? toNumber(doc) : null
+    },
     async remove(botId) {
       await whatsappNumberCollection().deleteOne({ _id: botId })
     },
@@ -144,6 +159,16 @@ export function memoryNumberStore(): NumberStore & { rows: Map<string, WhatsappN
       const existing = rows.get(botId)
 
       if (!existing) return null
+      const next = { ...existing, ...patch, updatedAt: new Date() }
+
+      rows.set(botId, next)
+
+      return structuredClone(next)
+    },
+    async updateIf(botId, states, patch) {
+      const existing = rows.get(botId)
+
+      if (!existing || !states.includes(existing.state)) return null
       const next = { ...existing, ...patch, updatedAt: new Date() }
 
       rows.set(botId, next)

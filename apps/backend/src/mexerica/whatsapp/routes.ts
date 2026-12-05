@@ -8,7 +8,7 @@ import { getConversation } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
 import { zv } from '@/lib/validate'
-import { requireAuth } from '@/middleware/auth/core'
+import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
 
 import { BridgeError } from './bridge-client'
 import { whatsappCapabilities, whatsappReady } from './capabilities'
@@ -97,13 +97,29 @@ export function createMexericaWhatsappRoutes(
     throw error
   }
 
+  /** The number while its pairing window is open; an expired window is closed on the spot. */
+  const openPairing = async (botId: string) => {
+    const number = await deps.numbers.get(botId)
+
+    if (number?.state !== 'pairing') throw new AppError(409, 'not_pairing', 'Start linking first')
+    if (!number.pairingUntil || number.pairingUntil.getTime() <= now().getTime()) {
+      await deps
+        .link()
+        .disconnect(number, false)
+        .catch(() => {})
+      throw new AppError(409, 'pairing_expired', 'Linking took too long; start again')
+    }
+
+    return number
+  }
+
   app.use('*', async (c, next) => {
     c.header('Cache-Control', 'no-store')
     await next()
   })
   app.use('*', requireAuth, requireReady)
   app.get('/capabilities', (c) => c.json(whatsappCapabilities(settings)))
-  app.use('/:teamId/*', requireSession)
+  app.use('/:teamId/*', requireSession, requireTeamMember())
 
   app.get('/:teamId/bots/:botId', async (c) => {
     const { botId } = await owned(c)
@@ -152,11 +168,8 @@ export function createMexericaWhatsappRoutes(
 
   app.post('/:teamId/bots/:botId/pair/code', zv('json', codeBody), async (c) => {
     const { botId } = await owned(c)
-    const number = await deps.numbers.get(botId)
 
-    if (number?.state !== 'pairing') {
-      throw new AppError(409, 'not_pairing', 'Start linking first')
-    }
+    await openPairing(botId)
     const code = await linked().pairingCode(botId, c.req.valid('json').phone).catch(bridgeFailure)
 
     return c.json({ code })
@@ -166,10 +179,16 @@ export function createMexericaWhatsappRoutes(
   app.get('/:teamId/bots/:botId/pair/events', async (c) => {
     const { botId } = await owned(c)
     const link = linked()
+    const number = await openPairing(botId)
+    const closesIn = Math.max(0, (number.pairingUntil?.getTime() ?? 0) - now().getTime())
 
     return streamSSE(c, async (stream) => {
       let done = false
       let wake: () => void = () => {}
+      const expiry = setTimeout(() => {
+        done = true
+        wake()
+      }, closesIn)
       const queue: PairingEvent[] = []
       const stop = link.subscribe(botId, (event) => {
         queue.push(event)
@@ -194,6 +213,7 @@ export function createMexericaWhatsappRoutes(
           if (!queue.length && !done) await stream.writeSSE({ event: 'ping', data: '{}' })
         }
       } finally {
+        clearTimeout(expiry)
         stop()
       }
     })
@@ -204,7 +224,7 @@ export function createMexericaWhatsappRoutes(
     const number = await deps.numbers.get(botId)
 
     if (!number || number.state === 'off') return c.json(numberView(number))
-    await deps.link().disconnect(number, false)
+    await linked().disconnect(number, false).catch(bridgeFailure)
 
     return c.json(numberView(await deps.numbers.get(botId)))
   })

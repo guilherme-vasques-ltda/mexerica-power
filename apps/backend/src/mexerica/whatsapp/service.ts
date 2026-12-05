@@ -1,28 +1,16 @@
 import { BridgeClient, BridgeError } from './bridge-client'
+import { PAIRING_WINDOW_MS, PairingFeed } from './service-types'
 import { maskNumber } from './settings'
 
-import type { BridgeDial, BridgeEvents } from './bridge-client'
-import type { NumberStore, WhatsappNumber } from './numbers'
-import type { SessionVault } from './session-vault'
+import type { BridgeEvents } from './bridge-client'
+import type { WhatsappNumber } from './numbers'
+import type { PairingEvent, ServiceDeps } from './service-types'
 
-export const PAIRING_WINDOW_MS = 5 * 60_000
+export { PAIRING_WINDOW_MS } from './service-types'
+export type { PairingEvent, ServiceDeps } from './service-types'
+
 const SWEEP_MS = 10 * 60_000
 const MAX_RETRY_MS = 60_000
-
-export type PairingEvent =
-  | { type: 'qr'; qr: string }
-  | { type: 'state'; state: WhatsappNumber['state']; maskedNumber: string | null }
-
-export type ServiceDeps = {
-  dial: BridgeDial
-  token: string
-  vault: SessionVault
-  numbers: NumberStore
-  /** Whether the bot still exists and its owner is still in the team. */
-  botAlive(number: WhatsappNumber): Promise<boolean>
-  now?: () => Date
-  log?: (event: string, fields?: Record<string, unknown>) => void
-}
 
 /**
  * Keeps this server's link to the WhatsApp bridge and turns the bridge's events into the number
@@ -35,8 +23,7 @@ export class WhatsappService {
   private attempts = 0
   private retryTimer?: ReturnType<typeof setTimeout>
   private sweepTimer?: ReturnType<typeof setInterval>
-  private readonly listeners = new Map<string, Set<(event: PairingEvent) => void>>()
-  private readonly lastQr = new Map<string, { qr: string; at: number }>()
+  private readonly feed = new PairingFeed()
   private readonly now: () => Date
 
   constructor(private readonly deps: ServiceDeps) {
@@ -76,7 +63,7 @@ export class WhatsappService {
     })
 
     await this.bridge().request('account.start', { account: number.botId })
-    this.lastQr.delete(number.botId)
+    this.feed.forget(number.botId)
 
     return updated ?? number
   }
@@ -93,24 +80,24 @@ export class WhatsappService {
   }
 
   /**
-   * Unlinks the device when the socket is open, otherwise drops the socket; either way the sealed
-   * session is deleted here, so nothing of the number stays. `unlinked` says whether WhatsApp was
-   * told.
+   * Unlinks the device when the socket is open, otherwise stops the socket; only once the bridge
+   * confirmed is the sealed session deleted and the number turned off. Without the bridge this
+   * throws and nothing changes, so a socket is never left running behind an "off" number.
+   * `unlinked` says whether WhatsApp was told.
    */
   async disconnect(number: WhatsappNumber, wipe: boolean): Promise<{ unlinked: boolean }> {
+    const client = this.bridge()
     let unlinked = false
 
-    if (number.state === 'connected' && this.client) {
-      unlinked = await this.client
+    if (number.state === 'connected') {
+      unlinked = await client
         .request('account.logout', { account: number.botId })
         .then(() => true)
         .catch(() => false)
     }
-    if (!unlinked) {
-      await this.client?.request('account.stop', { account: number.botId }).catch(() => {})
-    }
+    if (!unlinked) await client.request('account.stop', { account: number.botId })
     await this.deps.vault.clear(number.botId)
-    this.lastQr.delete(number.botId)
+    this.feed.forget(number.botId)
     if (wipe) await this.deps.numbers.remove(number.botId)
     else {
       await this.deps.numbers.update(number.botId, {
@@ -120,42 +107,43 @@ export class WhatsappService {
         pairingUntil: null,
       })
     }
-    this.publish(number.botId, { type: 'state', state: 'off', maskedNumber: null })
+    this.feed.publish(number.botId, { type: 'state', state: 'off', maskedNumber: null })
 
     return { unlinked }
   }
 
   /** Live pairing events for one bot; the last QR (under a minute old) is replayed first. */
   subscribe(botId: string, listener: (event: PairingEvent) => void): () => void {
-    const set = this.listeners.get(botId) ?? new Set()
-
-    set.add(listener)
-    this.listeners.set(botId, set)
-    const last = this.lastQr.get(botId)
-
-    if (last && Date.now() - last.at < 60_000) listener({ type: 'qr', qr: last.qr })
-
-    return () => {
-      set.delete(listener)
-      if (!set.size) this.listeners.delete(botId)
-    }
+    return this.feed.subscribe(botId, listener)
   }
 
-  /** Closes expired pairing windows and removes numbers of deleted bots or departed owners. */
+  /**
+   * Closes expired pairing windows, removes numbers of deleted bots or departed owners, and asks
+   * the bridge to hold every linked number again (a no-op for those it holds).
+   */
   async sweep(): Promise<void> {
     for await (const number of this.deps.numbers.all()) {
-      if (!(await this.deps.botAlive(number))) {
-        await this.disconnect(number, true)
-        this.log('whatsapp.number_removed_with_bot')
-        continue
-      }
-      if (number.state === 'pairing' && this.pairingExpired(number)) {
-        await this.disconnect(number, false)
+      try {
+        if (!(await this.deps.botAlive(number))) {
+          if (number.state === 'off' || number.state === 'needs-reconnect') {
+            await this.deps.vault.clear(number.botId)
+            await this.deps.numbers.remove(number.botId)
+          } else await this.disconnect(number, true)
+          this.log('whatsapp.number_removed_with_bot')
+          continue
+        }
+        if (number.state === 'pairing' && this.pairingExpired(number)) {
+          await this.disconnect(number, false)
+        } else if (number.state === 'connected' || number.state === 'reconnecting') {
+          await this.client?.request('account.start', { account: number.botId })
+        }
+      } catch {
+        this.log('whatsapp.sweep_number_failed')
       }
     }
   }
 
-  private pairingExpired(number: WhatsappNumber): boolean {
+  pairingExpired(number: WhatsappNumber): boolean {
     return !number.pairingUntil || number.pairingUntil.getTime() <= this.now().getTime()
   }
 
@@ -196,9 +184,20 @@ export class WhatsappService {
     this.client = client
     this.attempts = 0
     this.log('whatsapp.bridge_connected')
-    await this.resume(client).catch(() => {
-      this.log('whatsapp.resume_failed')
-    })
+    void this.resumeUntilDone(client)
+  }
+
+  /** The database may not be ready when the bridge is; retries until every number is back. */
+  private async resumeUntilDone(client: BridgeClient, attempt = 0): Promise<void> {
+    if (this.client !== client) return
+    const done = await this.resume(client).catch(() => false)
+
+    if (done) return
+    this.log('whatsapp.resume_failed')
+    const delay = Math.min(MAX_RETRY_MS, 1000 * 2 ** Math.min(attempt, 6))
+    const timer = setTimeout(() => void this.resumeUntilDone(client, attempt + 1), delay)
+
+    timer.unref?.()
   }
 
   private retry(): void {
@@ -210,14 +209,20 @@ export class WhatsappService {
   }
 
   /** After a (re)link, the bridge gets back every number that was linked or pairing. */
-  private async resume(client: BridgeClient): Promise<void> {
+  private async resume(client: BridgeClient): Promise<boolean> {
+    let done = true
+
     for (const number of await this.deps.numbers.live()) {
-      if (number.state === 'pairing' && this.pairingExpired(number)) {
-        await this.disconnect(number, false)
-        continue
+      try {
+        if (number.state === 'pairing' && this.pairingExpired(number)) {
+          await this.disconnect(number, false)
+        } else await client.request('account.start', { account: number.botId })
+      } catch {
+        done = false
       }
-      await client.request('account.start', { account: number.botId }).catch(() => {})
     }
+
+    return done
   }
 
   private async onQr({ account, qr }: BridgeEvents['account.qr']): Promise<void> {
@@ -229,10 +234,14 @@ export class WhatsappService {
 
       return
     }
-    this.lastQr.set(account, { qr, at: Date.now() })
-    this.publish(account, { type: 'qr', qr })
+    this.feed.publish(account, { type: 'qr', qr })
   }
 
+  /**
+   * Every server copy gets every event, so each change is conditional on the state it moves from:
+   * a late or repeated event never brings back a number that was turned off, and only the copy
+   * whose change won deletes the session.
+   */
   private async onState(event: BridgeEvents['account.state']): Promise<void> {
     const number = await this.deps.numbers.get(event.account)
 
@@ -240,34 +249,42 @@ export class WhatsappService {
     let next: WhatsappNumber | null = null
 
     if (event.state === 'open') {
-      this.lastQr.delete(event.account)
-      next = await this.deps.numbers.update(event.account, {
-        state: 'connected',
-        maskedNumber: maskNumber(event.me) ?? number.maskedNumber,
-        pairedAt: number.pairedAt ?? this.now(),
-        pairingUntil: null,
+      if (number.state === 'pairing' && this.pairingExpired(number)) {
+        await this.disconnect(number, false)
+
+        return
+      }
+      this.feed.forget(event.account)
+      next = await this.deps.numbers.updateIf(
+        event.account,
+        ['pairing', 'connected', 'reconnecting'],
+        {
+          state: 'connected',
+          maskedNumber: maskNumber(event.me) ?? number.maskedNumber,
+          pairedAt: number.pairedAt ?? this.now(),
+          pairingUntil: null,
+        },
+      )
+    } else if (event.state === 'connecting' || event.state === 'closed') {
+      // A drop, or a replacement by another connection (440): the session stays, the bridge or
+      // the sweep opens it again.
+      next = await this.deps.numbers.updateIf(event.account, ['connected'], {
+        state: 'reconnecting',
       })
-    } else if (event.state === 'connecting' && number.state === 'connected') {
-      next = await this.deps.numbers.update(event.account, { state: 'reconnecting' })
-    } else if (event.state === 'logged-out' || event.state === 'closed') {
-      if (number.state === 'pairing') return
-      await this.deps.vault.clear(event.account)
-      next = await this.deps.numbers.update(event.account, {
+    } else if (event.state === 'logged-out') {
+      next = await this.deps.numbers.updateIf(event.account, ['connected', 'reconnecting'], {
         state: 'needs-reconnect',
         pairingUntil: null,
       })
+      if (next) await this.deps.vault.clear(event.account)
     }
     if (next) {
-      this.publish(event.account, {
+      this.feed.publish(event.account, {
         type: 'state',
         state: next.state,
         maskedNumber: next.maskedNumber,
       })
     }
-  }
-
-  private publish(botId: string, event: PairingEvent): void {
-    for (const listener of this.listeners.get(botId) ?? []) listener(event)
   }
 
   private log(event: string, fields?: Record<string, unknown>): void {
