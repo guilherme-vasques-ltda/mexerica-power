@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_catalog_add">Añadir del catálogo</string>
+    <string name="mexerica_catalog_empty">Conecta otros servicios con tu propia cuenta. Permite cada Bot en los detalles del Bot.</string>
+    <string name="mexerica_catalog_each_starts_empty">Cada conexión empieza sin ningún Bot permitido. Permítela por Bot en los detalles del Bot.</string>
+    <string name="mexerica_catalog_reconnect_required">Es necesario volver a conectar</string>
+    <string name="mexerica_catalog_reconnect">Volver a conectar</string>
+    <string name="mexerica_catalog_rename">Cambiar nombre</string>
+    <string name="mexerica_catalog_remove">Quitar</string>
+    <string name="mexerica_catalog_save">Guardar</string>
+    <string name="mexerica_catalog_only_me">Solo yo</string>
+    <string name="mexerica_catalog_project_confirmed">Proyecto confirmado</string>
+    <string name="mexerica_catalog_remove_title">¿Quitar esta conexión?</string>
+    <string name="mexerica_catalog_remove_body">Los Bots pierden el acceso a %1$s de inmediato y la cuenta se desconecta en el servicio.</string>
+    <string name="mexerica_catalog_remove_failed">No se pudo quitar la conexión</string>
+    <string name="mexerica_catalog_rename_title">Cambiar el nombre de la conexión</string>
+    <string name="mexerica_catalog_rename_hint">Déjalo vacío para usar el nombre automático con número.</string>
+    <string name="mexerica_catalog_connected">%1$s conectado</string>
+    <string name="mexerica_catalog_cancelled">La conexión se canceló.</string>
+    <string name="mexerica_catalog_search">Buscar servicios</string>
+    <string name="mexerica_catalog_sign_in_note">Inicias sesión en la página del servicio; Mexerica nunca ve tu contraseña. Las conexiones nuevas empiezan sin ningún Bot permitido.</string>
+    <string name="mexerica_catalog_connect">Conectar</string>
+    <string name="mexerica_catalog_show_more">Mostrar más</string>
+    <string name="mexerica_catalog_none_found">Ningún servicio coincide con esta búsqueda.</string>
+    <string name="mexerica_catalog_needs_preparation">Los servicios que requieren tu propia clave o una configuración única de quien administra este servidor aún no se pueden conectar.</string>
+    <string name="mexerica_catalog_auth_sign_in">Se conecta con inicio de sesión</string>
+    <string name="mexerica_catalog_auth_key">Se conecta con tu clave</string>
+    <string name="mexerica_catalog_auth_setup">Necesita configuración</string>
+    <string name="mexerica_catalog_other_account_body">La cuenta que volvió no es la que estabas reconectando. ¿Añadirla como una conexión nueva?</string>
+    <string name="mexerica_catalog_my_connections">Mis conexiones del catálogo</string>
+    <string name="mexerica_catalog_rename_failed">No se pudo renombrar la conexión</string>
+    <string name="mexerica_catalog_waiting">Termina de iniciar sesión en la página del servicio. Esta pantalla continúa cuando termines.</string>
+    <string name="mexerica_catalog_load_failed">No se pudo cargar el catálogo.</string>
+</resources>

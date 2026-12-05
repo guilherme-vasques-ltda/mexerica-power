@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_catalog_add">Tambah dari katalog</string>
+    <string name="mexerica_catalog_empty">Hubungkan layanan lain dengan akun Anda sendiri. Izinkan setiap Bot di detail Bot.</string>
+    <string name="mexerica_catalog_each_starts_empty">Setiap koneksi dimulai tanpa Bot yang diizinkan. Izinkan per Bot di detail Bot.</string>
+    <string name="mexerica_catalog_reconnect_required">Perlu dihubungkan ulang</string>
+    <string name="mexerica_catalog_reconnect">Hubungkan ulang</string>
+    <string name="mexerica_catalog_rename">Ganti nama</string>
+    <string name="mexerica_catalog_remove">Hapus</string>
+    <string name="mexerica_catalog_save">Simpan</string>
+    <string name="mexerica_catalog_only_me">Hanya saya</string>
+    <string name="mexerica_catalog_project_confirmed">Proyek dikonfirmasi</string>
+    <string name="mexerica_catalog_remove_title">Hapus koneksi ini?</string>
+    <string name="mexerica_catalog_remove_body">Bot langsung kehilangan akses ke %1$s, dan akun diputuskan di layanan.</string>
+    <string name="mexerica_catalog_remove_failed">Tidak dapat menghapus koneksi</string>
+    <string name="mexerica_catalog_rename_title">Ganti nama koneksi</string>
+    <string name="mexerica_catalog_rename_hint">Kosongkan untuk memakai nama otomatis dengan nomor.</string>
+    <string name="mexerica_catalog_connected">%1$s terhubung</string>
+    <string name="mexerica_catalog_cancelled">Koneksi dibatalkan.</string>
+    <string name="mexerica_catalog_search">Cari layanan</string>
+    <string name="mexerica_catalog_sign_in_note">Anda masuk di halaman layanan; Mexerica tidak pernah melihat kata sandi Anda. Koneksi baru dimulai tanpa Bot yang diizinkan.</string>
+    <string name="mexerica_catalog_connect">Hubungkan</string>
+    <string name="mexerica_catalog_show_more">Tampilkan lebih banyak</string>
+    <string name="mexerica_catalog_none_found">Tidak ada layanan yang cocok dengan pencarian ini.</string>
+    <string name="mexerica_catalog_needs_preparation">Layanan yang memerlukan kunci Anda sendiri atau penyiapan satu kali oleh pengelola server ini belum bisa dihubungkan.</string>
+    <string name="mexerica_catalog_auth_sign_in">Terhubung dengan masuk</string>
+    <string name="mexerica_catalog_auth_key">Terhubung dengan kunci Anda</string>
+    <string name="mexerica_catalog_auth_setup">Perlu penyiapan</string>
+    <string name="mexerica_catalog_other_account_body">Akun yang kembali bukan akun yang sedang Anda hubungkan ulang. Tambahkan sebagai koneksi baru?</string>
+    <string name="mexerica_catalog_my_connections">Koneksi katalog saya</string>
+    <string name="mexerica_catalog_rename_failed">Tidak dapat mengganti nama koneksi</string>
+    <string name="mexerica_catalog_waiting">Selesaikan proses masuk di halaman layanan. Layar ini berlanjut setelah Anda selesai.</string>
+    <string name="mexerica_catalog_load_failed">Tidak dapat memuat katalog.</string>
+</resources>
