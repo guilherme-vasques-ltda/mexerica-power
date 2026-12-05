@@ -12,7 +12,8 @@ struct MexericaBotFilesEntry: View {
     @State private var open = false
 
     private var api: BotStorageAPI {
-        BotStorageAPI(token: token, teamId: teamId, bot: bot, base: NuphosAPI.baseURL(for: token), clientHeader: AgentChatAPI.clientVersion)
+        BotStorageAPI(token: token, teamId: teamId, bot: bot, base: NuphosAPI.baseURL(for: token), clientHeader: AgentChatAPI.clientVersion,
+                     consentVersion: AccountAPI.aiConsentVersion)
     }
 
     var body: some View {
@@ -46,7 +47,7 @@ struct MexericaBotFilesEntry: View {
     }
 
     private func load() async {
-        let capabilities = await BotStorageAPI.capabilities(token: token, base: NuphosAPI.baseURL(for: token))
+        let capabilities = await BotStorageAPI.capabilities(token: token, base: NuphosAPI.baseURL(for: token), consentVersion: AccountAPI.aiConsentVersion)
         guard capabilities.botStorage, let usage = try? await api.usage() else { shown = nil; return }
         shown = (capabilities, usage)
         pending = (try? await api.deletions().count) ?? 0
@@ -158,7 +159,7 @@ struct MexericaBotFilesView: View {
         failure = nil
         do {
             async let usage = api.usage()
-            async let quota = BotStorageAPI.quota(token: token, base: api.base, capabilities: capabilities)
+            async let quota = BotStorageAPI.quota(token: token, base: api.base, capabilities: capabilities, consentVersion: api.consentVersion)
             async let deletions = api.deletions()
             let here = place
             async let listing: FileListing = { if let here { try await api.list(here) } else { try await api.trashList() } }()
@@ -330,8 +331,10 @@ struct MexericaBotFilesView: View {
                 if !request.confirmed {
                     Button("Decline") { change { try await api.dismissDeletion(request.id) } }.buttonStyle(.bordered).disabled(busy)
                 }
-                Button(request.confirmed ? LocalizedStringKey("Finish deleting") : LocalizedStringKey("Confirm"), role: .destructive) { ask = .deletion(request) }
-                    .buttonStyle(.borderedProminent).tint(.red).disabled(busy)
+                Button(role: .destructive) { ask = .deletion(request) } label: {
+                    Text(request.confirmed ? LocalizedStringKey("Finish deleting") : LocalizedStringKey("Confirm")).foregroundStyle(.white)
+                }
+                .buttonStyle(.borderedProminent).tint(.red).disabled(busy)
             }
         }
     }

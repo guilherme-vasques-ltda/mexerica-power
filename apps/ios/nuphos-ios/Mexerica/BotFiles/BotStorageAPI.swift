@@ -13,24 +13,29 @@ nonisolated struct BotStorageAPI: Sendable {
     let bot: String
     let base: URL
     var clientHeader: String?
+    var consentVersion: String?
     var session: URLSession = MexericaNoRedirect.session
 
     /// What the server announces; an old server (404), {} or any failure shows nothing.
-    static func capabilities(token: String, base: URL, session: URLSession = MexericaNoRedirect.session) async -> StorageCapabilities {
+    static func capabilities(token: String, base: URL, consentVersion: String? = nil,
+                             session: URLSession = MexericaNoRedirect.session) async -> StorageCapabilities {
         guard let url = BotStoragePaths.url(base, BotStoragePaths.capabilities),
-              let data = try? await send(session, request(url, method: "GET", token: token, clientHeader: nil)) else { return .none }
+              let data = try? await send(session, request(url, method: "GET", token: token, clientHeader: nil, consentVersion: consentVersion))
+        else { return .none }
         return StorageCapabilities.parse(data)
     }
 
     /// The person's quota, asked only of a server that announces it.
-    static func quota(token: String, base: URL, capabilities: StorageCapabilities,
+    static func quota(token: String, base: URL, capabilities: StorageCapabilities, consentVersion: String? = nil,
                       session: URLSession = MexericaNoRedirect.session) async -> StorageQuota? {
         guard capabilities.botStorage, capabilities.quota, let url = BotStoragePaths.url(base, BotStoragePaths.quota),
-              let data = try? await send(session, request(url, method: "GET", token: token, clientHeader: nil)) else { return nil }
+              let data = try? await send(session, request(url, method: "GET", token: token, clientHeader: nil, consentVersion: consentVersion))
+        else { return nil }
         return StorageQuota.parse(data)
     }
 
-    private static func request(_ url: URL, method: String, token: String?, clientHeader: String?) -> URLRequest {
+    private static func request(_ url: URL, method: String, token: String?, clientHeader: String?,
+                                consentVersion: String?) -> URLRequest {
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.timeoutInterval = 30
@@ -38,6 +43,7 @@ nonisolated struct BotStorageAPI: Sendable {
         if let token { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         if let clientHeader { request.setValue(clientHeader, forHTTPHeaderField: "x-atlas-client") }
+        if let consentVersion { request.setValue(consentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version") }
         if method == "POST" || method == "PATCH" {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = Data("{}".utf8)
@@ -54,7 +60,7 @@ nonisolated struct BotStorageAPI: Sendable {
     private func call(_ method: String, _ rest: String, _ extra: [(String, String?)] = []) async throws -> Data {
         let (path, query) = try BotStoragePaths.at(bot: bot, teamId: teamId, rest, extra)
         guard let url = BotStoragePaths.url(base, path, query) else { throw URLError(.badURL) }
-        return try await Self.send(session, Self.request(url, method: method, token: token, clientHeader: clientHeader))
+        return try await Self.send(session, Self.request(url, method: method, token: token, clientHeader: clientHeader, consentVersion: consentVersion))
     }
 
     func list(_ folder: String) async throws -> FileListing { FileListing.parse(try await call("GET", "files", [("folder", folder)])) }

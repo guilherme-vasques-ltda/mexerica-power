@@ -58,8 +58,10 @@ enum BotStorageTests {
             "/agent/mexerica-storage/capabilities": (200, #"{"botStorage":true,"botStorageQuota":true,"botStorageS3":true,"later":1}"#, [:]),
             "/agent/mexerica-storage/usage": (200, #"{"bytes":900,"limitBytes":1000,"freeBytes":100}"#, [:]),
         ]
-        let on = await BotStorageAPI.capabilities(token: "tok", base: base, session: session)
+        StubServer.seen = []
+        let on = await BotStorageAPI.capabilities(token: "tok", base: base, consentVersion: "v1", session: session)
         check(on == StorageCapabilities(botStorage: true, shared: false, quota: true), "a new server shows the files")
+        check(StubServer.seen.first?.value(forHTTPHeaderField: "x-nuphos-ai-consent-version") == "v1", "the capabilities call carries the consent version")
         let quota = await BotStorageAPI.quota(token: "tok", base: base, capabilities: on, session: session)
         check(quota == StorageQuota(bytes: 900, limitBytes: 1000, freeBytes: 100), "the quota of a server that announces it")
         StubServer.seen = []
@@ -123,7 +125,8 @@ enum BotStorageTests {
             "/mexerica-storage/objects/t1": (200, "bytes", [:]),
             "/mexerica-storage/objects/t2": (302, "", ["Location": "https://elsewhere.example.test/stolen"]),
         ]
-        let api = BotStorageAPI(token: "tok", teamId: "team", bot: "bot1", base: base, clientHeader: "test", session: session)
+        let api = BotStorageAPI(token: "tok", teamId: "team", bot: "bot1", base: base, clientHeader: "test", consentVersion: "v1",
+                                session: session)
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         StubServer.seen = []
         let saved = try? await api.download("ok", name: "../a.txt", into: folder)
@@ -131,6 +134,7 @@ enum BotStorageTests {
         check(saved?.lastPathComponent == "_a.txt", "a safe name")
         check(StubServer.seen.first?.value(forHTTPHeaderField: "Authorization") == "Bearer tok", "the server call is signed in")
         check(StubServer.seen.last?.value(forHTTPHeaderField: "Authorization") == nil, "the ticket goes without the sign-in")
+        check(StubServer.seen.first?.value(forHTTPHeaderField: "x-nuphos-ai-consent-version") == "v1", "the server call carries the consent version")
         check(StubServer.seen.first?.url?.query == "teamId=team", "the team goes with the call")
         StubServer.seen = []
         let hopped = try? await api.download("hop", name: "b", into: folder)
