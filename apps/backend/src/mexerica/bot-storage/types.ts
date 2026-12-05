@@ -37,6 +37,8 @@ export type StorageSpace = {
   /** Whose quota the space counts against. */
   payerUserId: string
   location: StorageLocation
+  /** Bumped by every write that settles bytes against the payer, so those writes never overlap. */
+  revision?: number
   createdAt: Date
   updatedAt: Date
 }
