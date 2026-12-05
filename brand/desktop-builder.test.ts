@@ -61,6 +61,15 @@ test('the Windows installer images are 24-bit bottom-up BMPs of the sizes NSIS e
   assert.equal(desktop.nsis.perMachine, false)
 })
 
+test('the assisted installer keeps the install mode and restarts the app when it updates itself', () => {
+  const script = readFileSync(desktop.nsis.include, 'utf8')
+
+  for (const hook of ['customInstallMode', 'customInstall', 'customFinishPage']) {
+    assert.match(script, new RegExp(`!macro ${hook}\\b`, 'u'))
+  }
+  assert.match(script, /\$\{isUpdated\}/u)
+})
+
 test('the disk image background has a 660x400 image and a 1320x800 retina twin', () => {
   const background = desktop.dmg.background
 

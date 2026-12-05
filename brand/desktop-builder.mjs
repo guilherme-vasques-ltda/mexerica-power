@@ -24,6 +24,7 @@ export default {
     installerHeader: installerArt('cabecalho-windows.bmp'),
     installerSidebar: installerArt('lateral-windows.bmp'),
     uninstallerSidebar: installerArt('lateral-windows.bmp'),
+    include: installerArt('atualizacao.nsh'),
   },
   dmg: {
     background: installerArt('dmg-fundo.png'),
