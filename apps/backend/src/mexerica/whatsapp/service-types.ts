@@ -1,5 +1,5 @@
 import { NUMBER_STATES } from './numbers'
-import { sessionAccount } from './session-vault'
+import { retireSession } from './session-vault'
 import { maskNumber } from './settings'
 
 import type { BridgeClient, BridgeDial, BridgeEvents } from './bridge-client'
@@ -99,7 +99,7 @@ export async function applyBridgeState(
     pairingUntil: null,
   })
 
-  if (next) await deps.vault.clear(sessionAccount(number.botId, number.generation))
+  if (next) await retireSession(deps.vault, number.botId, number.generation)
 
   return next
 }
@@ -114,7 +114,7 @@ export async function turnOff(
   wipe: boolean,
   bridgeAway = false,
 ): Promise<void> {
-  await deps.vault.clear(sessionAccount(number.botId, number.generation))
+  await retireSession(deps.vault, number.botId, number.generation)
   if (wipe) return deps.numbers.remove(number.botId, number.generation)
   await deps.numbers.updateIf(
     number.botId,
@@ -143,7 +143,7 @@ export async function stopPending(
 
     try {
       await client.request('account.stop', target)
-      await numbers.update(number.botId, { pendingStop: null })
+      await numbers.clearPendingStop(number.botId, target.generation)
     } catch {
       done = false
     }

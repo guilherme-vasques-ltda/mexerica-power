@@ -7,7 +7,7 @@ import {
   stopPending,
   turnOff,
 } from './service-types'
-import { sessionAccount } from './session-vault'
+import { retireSession } from './session-vault'
 
 import type { BridgeEvents } from './bridge-client'
 import type { WhatsappNumber } from './numbers'
@@ -77,7 +77,7 @@ export class WhatsappService {
 
     if (!updated) throw new BridgeError('changed', 'the number changed meanwhile')
     this.feed.forget(number.botId)
-    await this.deps.vault.clear(sessionAccount(number.botId, number.generation))
+    await retireSession(this.deps.vault, number.botId, number.generation)
     await client.request('account.start', { account: number.botId, generation })
 
     return updated
@@ -137,6 +137,7 @@ export class WhatsappService {
 
   /** Closes expired pairings, drops numbers of gone bots or owners, re-holds linked numbers. */
   async sweep(): Promise<void> {
+    if (this.client) await stopPending(this.deps.numbers, this.client)
     for await (const number of this.deps.numbers.all()) {
       try {
         if (!(await this.deps.botAlive(number))) {

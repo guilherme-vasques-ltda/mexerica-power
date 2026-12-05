@@ -39,6 +39,14 @@ export function sessionAccount(botId: string, generation: number): string {
   return generation > 0 ? `${botId}#${generation}` : botId
 }
 
+/** A clear mark no writer's sequence reaches: the attempt's session is gone for good. */
+export const RETIRED_SEQ = Number.MAX_SAFE_INTEGER
+
+/** Deletes one attempt's session and refuses every later write to it, whatever its sequence. */
+export function retireSession(vault: SessionVault, botId: string, generation: number) {
+  return vault.clear(sessionAccount(botId, generation), RETIRED_SEQ)
+}
+
 let last = 0
 
 /** A sequence number for writers on this host: increasing, and ahead of any earlier process. */

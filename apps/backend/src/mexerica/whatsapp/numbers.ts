@@ -52,6 +52,8 @@ export type NumberStore = {
    * never reuses one; a late call for an older generation changes nothing.
    */
   remove(botId: string, generation: number): Promise<void>
+  /** Clears the pending stop only while it is still this generation's. */
+  clearPendingStop(botId: string, generation: number): Promise<void>
   /** Numbers the bridge should hold after a restart, or whose pairing must be closed. */
   live(): Promise<WhatsappNumber[]>
   /** Every record, for the periodic check of deleted bots and owners who left. */
@@ -161,6 +163,12 @@ export function mongoNumberStore(): NumberStore {
         { retired: true, generation: generation + 1 } as unknown as NumberDoc,
       )
     },
+    async clearPendingStop(botId, generation) {
+      await whatsappNumberCollection().updateOne(
+        { _id: botId, pendingStop: generation },
+        { $set: { pendingStop: null } },
+      )
+    },
     async live() {
       await ready()
 
@@ -219,6 +227,11 @@ export function memoryNumberStore(): NumberStore & { rows: Map<string, WhatsappN
       if (rows.get(botId)?.generation !== generation) return
       floors.set(botId, generation + 1)
       rows.delete(botId)
+    },
+    async clearPendingStop(botId, generation) {
+      const existing = rows.get(botId)
+
+      if (existing?.pendingStop === generation) existing.pendingStop = null
     },
     live: async () => [...rows.values()].filter((row) => LIVE.includes(row.state)),
     async *all() {

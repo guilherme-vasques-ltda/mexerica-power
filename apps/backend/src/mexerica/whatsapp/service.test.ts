@@ -10,6 +10,8 @@ import { memorySealedRows, sealedSessionVault, sessionAccount, sessionSeq } from
 
 import type { BridgeDial } from './bridge-client'
 import type { WhatsappNumber } from './numbers'
+import { stopPending } from './service-types'
+
 import type { PairingEvent } from './service-types'
 
 type Sent = { t: string; id?: number; m?: string; p?: any }
@@ -168,6 +170,7 @@ describe('WhatsApp service', () => {
     const read = bridge.ask('auth.read', { account: 'bot_a', generation: 0, keys: ['creds'] })
 
     await tick()
+    await vault.write('bot_a', { creds: 'LATE' }, sessionSeq())
     expect(write()).toMatchObject({ ok: false, e: { code: 'retired' } })
     expect(read()).toMatchObject({ ok: false, e: { code: 'retired' } })
     expect(await vault.read('bot_a', ['creds'])).toEqual({ creds: null })
@@ -185,6 +188,27 @@ describe('WhatsApp service', () => {
     expect(bridge.sent.filter((f) => f.m === 'account.stop').map((f) => f.p)).toEqual([
       { account: 'bot_a', generation: 0 },
     ])
+    expect((await numbers.get('bot_a'))?.pendingStop).toBeNull()
+    service.stop()
+  })
+
+  test('a pending stop is cleared only by its own confirmation, and the sweep takes it over', async () => {
+    const { bridge, numbers, service } = await setup([{ botId: 'bot_a', state: 'off' }])
+
+    await numbers.update('bot_a', { pendingStop: 0 })
+    const slow = {
+      request: async () => {
+        await numbers.update('bot_a', { pendingStop: 1 })
+      },
+    }
+
+    expect(await stopPending(numbers, slow)).toBe(true)
+    expect((await numbers.get('bot_a'))?.pendingStop).toBe(1)
+    await service.sweep()
+    expect(bridge.sent.filter((f) => f.m === 'account.stop').map((f) => f.p)).toContainEqual({
+      account: 'bot_a',
+      generation: 1,
+    })
     expect((await numbers.get('bot_a'))?.pendingStop).toBeNull()
     service.stop()
   })

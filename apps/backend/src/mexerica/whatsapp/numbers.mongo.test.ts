@@ -63,6 +63,11 @@ describe.skipIf(!mongoEnabled)('WhatsApp numbers with MongoDB', () => {
     )
     await numbers.remove(bot, 0)
     expect(await numbers.get(bot)).toMatchObject({ state: 'pairing', generation: 2 })
+    await numbers.update(bot, { pendingStop: 1 })
+    await numbers.clearPendingStop(bot, 0)
+    expect((await numbers.get(bot))?.pendingStop).toBe(1)
+    await numbers.clearPendingStop(bot, 1)
+    expect((await numbers.get(bot))?.pendingStop).toBeNull()
     const all: string[] = []
 
     for await (const number of numbers.all()) all.push(number.botId)
