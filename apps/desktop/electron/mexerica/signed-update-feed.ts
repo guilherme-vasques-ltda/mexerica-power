@@ -54,7 +54,7 @@ export async function verifiedFeed(
  * latest*.yml only with a valid release signature. Anything else fails the
  * check, so no update is downloaded and the app stays as it is.
  */
-export function useSignedUpdateFeed(updater: AppUpdater): void {
+export function readSignedUpdateFeed(updater: AppUpdater): void {
   // Loaded at run time: electron-updater stays outside the bundle.
   const { GenericProvider: Generic } = createRequire(import.meta.url)(
     'electron-updater/out/providers/GenericProvider',

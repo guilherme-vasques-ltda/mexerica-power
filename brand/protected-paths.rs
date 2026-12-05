@@ -5,10 +5,7 @@ use std::path::{Component, Path, PathBuf};
 use anyhow::{bail, Result};
 
 fn windows_ordinary(path: &str) -> String {
-    if path
-        .get(..8)
-        .is_some_and(|prefix| prefix.eq_ignore_ascii_case(r"\\?\UNC\"))
-    {
+    if path.get(..8).is_some_and(|prefix| prefix.eq_ignore_ascii_case(r"\\?\UNC\")) {
         return format!(r"\\{}", &path[8..]);
     }
     path.strip_prefix(r"\\?\").unwrap_or(path).to_owned()
@@ -34,10 +31,7 @@ fn within(candidate: &Path, root: &Path, windows: bool) -> bool {
         };
         let candidate = key(candidate);
         let root = key(root);
-        return candidate == root
-            || candidate
-                .strip_prefix(&root)
-                .is_some_and(|rest| rest.starts_with('/'));
+        return candidate == root || candidate.strip_prefix(&root).is_some_and(|rest| rest.starts_with('/'));
     }
     candidate.starts_with(root)
 }
@@ -50,20 +44,8 @@ fn official_roots() -> Vec<PathBuf> {
             roots.extend(names.iter().map(|name| base.join(name)));
         }
     };
-    let env = |name| {
-        std::env::var_os(name)
-            .map(PathBuf::from)
-            .filter(|path| path.is_absolute())
-    };
-    add(
-        home.clone(),
-        &[
-            ".nuphos",
-            ".config/nuphos",
-            ".local/share/nuphos",
-            ".cache/nuphos",
-        ],
-    );
+    let env = |name| std::env::var_os(name).map(PathBuf::from).filter(|path| path.is_absolute());
+    add(home.clone(), &[".nuphos", ".config/nuphos", ".local/share/nuphos", ".cache/nuphos"]);
     if cfg!(windows) {
         add(
             home,
@@ -172,11 +154,8 @@ fn physical(path: &Path, check: impl Fn(&Path) -> Result<()>) -> Result<PathBuf>
                     if parts.clone().any(|part| part == Component::ParentDir) {
                         bail!("cannot traverse a missing directory");
                     }
-                    let missing = if parts.as_path().as_os_str().is_empty() {
-                        next
-                    } else {
-                        next.join(parts.as_path())
-                    };
+                    let missing =
+                        if parts.as_path().as_os_str().is_empty() { next } else { next.join(parts.as_path()) };
                     check(&missing)?;
                     return Ok(missing);
                 }
@@ -200,11 +179,7 @@ fn physical(path: &Path, check: impl Fn(&Path) -> Result<()>) -> Result<PathBuf>
                 redirected = Some(at.join(ordinary(link)?).join(parts.as_path()));
                 break;
             }
-            at = if cfg!(windows) {
-                ordinary(fs::canonicalize(next)?)?
-            } else {
-                next
-            };
+            at = if cfg!(windows) { ordinary(fs::canonicalize(next)?)? } else { next };
             check(&at)?;
         }
         match redirected {
@@ -216,10 +191,7 @@ fn physical(path: &Path, check: impl Fn(&Path) -> Result<()>) -> Result<PathBuf>
 }
 
 pub fn mexerica_path(path: &Path, setting: &str) -> Result<PathBuf> {
-    let roots = official_roots()
-        .into_iter()
-        .map(|root| absolute(&root))
-        .collect::<Result<Vec<_>>>()?;
+    let roots = official_roots().into_iter().map(|root| absolute(&root)).collect::<Result<Vec<_>>>()?;
     let reject = || anyhow::anyhow!("{setting} must not point into a Nuphos installation");
     let resolved = physical(path, |at| {
         if roots.iter().any(|root| within(at, root, cfg!(windows))) {
@@ -250,15 +222,7 @@ mod tests {
         ] {
             assert!(within(Path::new(candidate), root, true));
         }
-        assert!(!within(
-            Path::new(r"C:\Users\Example\AppData\Roaming\Nuphos-other\cli.yaml"),
-            root,
-            true
-        ));
-        assert!(within(
-            Path::new(r"\\?\UNC\Server\Share\NUPHOS\agent"),
-            Path::new(r"\\server\share\nuphos"),
-            true
-        ));
+        assert!(!within(Path::new(r"C:\Users\Example\AppData\Roaming\Nuphos-other\cli.yaml"), root, true));
+        assert!(within(Path::new(r"\\?\UNC\Server\Share\NUPHOS\agent"), Path::new(r"\\server\share\nuphos"), true));
     }
 }

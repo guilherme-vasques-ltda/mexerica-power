@@ -8,7 +8,7 @@ import { RELEASE_SIGNING_PUBLIC_KEY, signedByRelease } from './release-signing.t
 import {
   signatureUrl,
   UPDATE_FEED_URL,
-  useSignedUpdateFeed,
+  readSignedUpdateFeed,
   verifiedFeed,
 } from './signed-update-feed.ts'
 
@@ -76,7 +76,7 @@ test('the updater reads the download site through the signed provider', async ()
     },
   } as unknown as AppUpdater
 
-  useSignedUpdateFeed(updater)
+  readSignedUpdateFeed(updater)
   assert.equal(options?.provider, 'custom')
   assert.equal(options?.url, UPDATE_FEED_URL)
 

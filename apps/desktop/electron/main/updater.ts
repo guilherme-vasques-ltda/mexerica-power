@@ -9,7 +9,7 @@ import electronUpdater from 'electron-updater'
 import { captureMain, captureMainException } from '../analytics.ts'
 import { onDefaultServer } from '../mexerica/default-server.ts'
 import { UPDATES_ENABLED } from '../mexerica/release-channel.ts'
-import { unsignedFeed, useSignedUpdateFeed } from '../mexerica/signed-update-feed.ts'
+import { unsignedFeed, readSignedUpdateFeed } from '../mexerica/signed-update-feed.ts'
 import { PRODUCT_SITE_URL } from '../../src/mexerica/product-urls.ts'
 
 import { startAutoInstall } from './auto-update-electron.ts'
@@ -191,7 +191,7 @@ export function initAutoUpdaterEvents() {
     })
   }
   configureStableUpdateChannel(autoUpdater)
-  useSignedUpdateFeed(autoUpdater)
+  readSignedUpdateFeed(autoUpdater)
   autoUpdater.autoDownload = false
   autoUpdater.autoInstallOnAppQuit = true
   autoUpdater.on('download-progress', (p) => {

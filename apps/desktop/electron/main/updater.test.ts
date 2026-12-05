@@ -112,7 +112,7 @@ before(() => {
   mock.module('../mexerica/default-server.ts', { namedExports: { onDefaultServer: () => cloud } })
   mock.module('../mexerica/signed-update-feed.ts', {
     namedExports: {
-      useSignedUpdateFeed: mock.fn(),
+      readSignedUpdateFeed: mock.fn(),
       unsignedFeed: (err: Error) => err.message.includes('not signed'),
     },
   })
