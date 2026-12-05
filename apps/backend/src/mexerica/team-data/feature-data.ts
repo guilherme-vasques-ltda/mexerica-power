@@ -15,7 +15,7 @@ const collection = (name: string) =>
 const teamScope = (teamId: string) => new RegExp(`^teams/${escape(teamId)}[/|]`, 'i')
 const personScope = (userId: string) => new RegExp(`^teams/[^/|]+/users/${escape(userId)}[/|]`)
 
-const storage = (name: 'files' | 'spaces' | 'connections' | 'deletions') =>
+const storage = (name: 'files' | 'spaces' | 'connections' | 'connection_heads' | 'deletions') =>
   collection(`mexerica_storage_${name}`)
 const STORAGE_FIRST = 'Bot storage removes these bytes, or hands them over, first'
 
@@ -35,6 +35,7 @@ async function eraseTeamStorage(teamId: string) {
 
   await storage('deletions').deleteMany({ spaceId: { $in: spaces.map((space) => space._id) } })
   await storage('spaces').deleteMany({ teamId: sameTeam(teamId) })
+  await storage('connection_heads').deleteMany({ teamId: sameTeam(teamId) })
   await storage('connections').deleteMany({ teamId: sameTeam(teamId) })
 }
 
@@ -83,6 +84,7 @@ async function eraseAccountStorage(userId: string) {
     ))
 
   if (left) throw new Error(`A team's storage still holds this person's data. ${STORAGE_FIRST}`)
+  await storage('connection_heads').deleteMany({ userId })
   await storage('connections').deleteMany({ userId })
 }
 
@@ -135,6 +137,21 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     why: 'A bucket secret is a credential',
     eraseTeam: eraseTeamStorage,
     eraseAccount: eraseAccountStorage,
+  },
+  {
+    collection: 'mexerica_storage_connection_heads',
+    holds: "Which of a person's buckets a team's storage writes to now",
+    exported: false,
+    why: 'It points at a bucket whose secret is a credential',
+    eraseTeam: eraseTeamStorage,
+    eraseAccount: eraseAccountStorage,
+  },
+  {
+    collection: 'mexerica_storage_alerts',
+    holds: 'When the operator was last warned about storage use',
+    exported: false,
+    why: 'A record of this server, not of a team',
+    keptBecause: 'It holds only one date',
   },
   {
     collection: 'mexerica_storage_deletions',

@@ -1018,6 +1018,10 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     ])
     await named('mexerica_storage_spaces').insertOne({ _id: `${teamId}-s`, teamId })
     await named('mexerica_storage_files').insertOne({ _id: `${teamId}-f`, teamId })
+    await named('mexerica_storage_connection_heads').insertMany([
+      { _id: `${teamId}:${other.owner}`, teamId, userId: other.owner },
+      { _id: `${other.teamId}:${other.owner}`, teamId: other.teamId, userId: other.owner },
+    ])
     await named('mexerica_storage_connections').insertMany([
       { _id: `${teamId}-c`, teamId, userId: other.owner },
       { _id: `${other.teamId}-c`, teamId: other.teamId, userId: other.owner },
@@ -1107,6 +1111,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_storage_spaces', { teamId })).toBe(0)
     expect(await count('mexerica_storage_connections', { teamId })).toBe(0)
     expect(await count('mexerica_storage_connections', { userId: other.owner })).toBe(1)
+    expect(await count('mexerica_storage_connection_heads', { teamId })).toBe(0)
+    expect(await count('mexerica_storage_connection_heads', { teamId: other.teamId })).toBe(1)
     expect(await count('mexerica_skill_pack_installs', { _id: { $regex: `^${ours}` } })).toBe(0)
     expect(await count('mexerica_skill_pack_updates', { teamId })).toBe(0)
 
@@ -1126,6 +1132,11 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       $push: { members: { userId: new ObjectId(owner), role: 'member', joinedAt: new Date() } },
     } as never)
     await users().deleteOne({ _id: new ObjectId(owner) })
+    await named('mexerica_storage_connection_heads').insertOne({
+      _id: `${other.teamId}:${owner}`,
+      teamId: other.teamId,
+      userId: owner,
+    })
     // A team's storage that still names the person, or needs their bucket: the account waits.
     await named('mexerica_storage_connections').insertOne({
       _id: `${owner}-c`,
@@ -1218,6 +1229,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     ).not.toHaveProperty('decidedBy')
     expect(await count('mexerica_transcription_usage', { userId: owner })).toBe(0)
     expect(await count('mexerica_device_app_human_turns', { userId: owner })).toBe(0)
+    expect(await count('mexerica_storage_connection_heads', { userId: owner })).toBe(0)
+    expect(await count('mexerica_storage_connection_heads', { userId: other.owner })).toBe(1)
     expect(await count('mexerica_device_app_human_turns', { userId: other.owner })).toBe(1)
     expect(await count('mexerica_device_app_grants', { userId: other.owner })).toBe(1)
     expect(await count('mexerica_transcription_usage', { userId: other.owner })).toBe(1)
