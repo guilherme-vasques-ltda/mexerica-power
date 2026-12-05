@@ -11,6 +11,7 @@ import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
+import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
 import { createWhatsappRoutes } from '@/mexerica/whatsapp'
@@ -140,6 +141,7 @@ app.route('/agent', agent)
 
 app.route('/agent-journal', agentJournal)
 app.route('/webhooks', webhooksRoutes)
+app.use('/agent-sessions/*', runtimeCallerScope)
 app.route('/agent-sessions', agentSessions)
 // MCP (Model Context Protocol) server — lets external MCP clients (Claude Code,
 // Codex, …) talk to the Nuphos Agent. See routes/mcp.ts.

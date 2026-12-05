@@ -13,6 +13,7 @@ import { mongoDeviceAppGrantStore } from './grants'
 import { personTypedLastMessage } from './live-turn'
 import { decideAccess, operationKind } from './policy'
 import { READY_DEVICE_APPS } from './routes'
+import { isRuntimeCall } from './runtime-caller'
 import { unavailableTransport } from './transport'
 
 import type { DeviceAppCard } from './approval'
@@ -32,7 +33,7 @@ export type DeviceAppToolDeps = {
   ready: readonly DeviceAppOffer[]
   hosts: (userId: string) => Promise<DeviceAppHost[]>
   grants: DeviceAppGrantStore
-  /** Whether the newest message of the conversation is the person's own, typed in an app. */
+  /** Whether the runtime of the person's own app turn calls, and that turn is the newest one. */
   liveTurn: (ctx: PreviewToolContext) => Promise<boolean>
   approve: (
     ctx: PreviewToolContext,
@@ -47,7 +48,8 @@ const defaults = (): DeviceAppToolDeps => ({
   ready: READY_DEVICE_APPS,
   hosts: (userId) => deviceAppHosts(userId),
   grants: mongoDeviceAppGrantStore(),
-  liveTurn: (ctx) => personTypedLastMessage(ctx.sessionId, ctx.userId),
+  liveTurn: async (ctx) =>
+    isRuntimeCall(ctx) && (await personTypedLastMessage(ctx.sessionId, ctx.userId)),
   approve: (ctx, target, card) => approveDeviceAppCall(ctx, target, card),
   transport: unavailableTransport,
 })

@@ -8,7 +8,10 @@ import { db } from '@/lib/db'
 
 import type { AuthVariables } from '@/middleware/auth'
 
-type HumanTurnDoc = { _id: string; userId: string; messageId: string; at: Date }
+type HumanTurnDoc = { _id: string; sessionId: string; userId: string; messageId: string; at: Date }
+
+// One mark per person in a conversation: someone else posting to it never moves the owner's mark.
+const turnId = (sessionId: string, userId: string) => `${userId}/${sessionId}`
 
 export type HumanTurnStore = {
   record: (sessionId: string, userId: string, messageId: string) => Promise<void>
@@ -28,14 +31,18 @@ export function mongoHumanTurnStore(): HumanTurnStore {
           indexed = null
         })
       await turns().updateOne(
-        { _id: sessionId },
-        { $set: { userId, messageId, at: new Date() } },
+        { _id: turnId(sessionId, userId) },
+        { $set: { sessionId, userId, messageId, at: new Date() } },
         { upsert: true },
       )
     },
     messageId: async (sessionId, userId) =>
-      (await turns().findOne({ _id: sessionId, userId }, { projection: { messageId: 1 } }))
-        ?.messageId ?? null,
+      (
+        await turns().findOne(
+          { _id: turnId(sessionId, userId), sessionId, userId },
+          { projection: { messageId: 1 } },
+        )
+      )?.messageId ?? null,
   }
 }
 
