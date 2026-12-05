@@ -13,6 +13,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
+import java.text.Normalizer
 import java.util.Base64
 
 private val MODEL_ID = Regex("^[A-Za-z0-9._:-]{1,100}$")
@@ -235,6 +236,32 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
             "integration", "gpg", "chmod", "chown",
         )
 
+        /** Code points read as one space, so no gap, tab or invisible mark splits a word. */
+        internal val SPACES = listOf(
+            9, 10, 11, 12, 13, 32, 133, 160, 5760, 6158, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200, 8201, 8202, 8203, 8204, 8205, 8232, 8233, 8239, 8287, 8288, 12288, 65279,
+        )
+        private val SPACE_SET = SPACES.toSet()
+
+        /** NFKC, lower case, then every listed space as one space: the same steps on every app. */
+        fun normalize(text: String): String {
+            val lower = Normalizer.normalize(text, Normalizer.Form.NFKC).lowercase()
+            val out = StringBuilder()
+            var index = 0
+            while (index < lower.length) {
+                val point = lower.codePointAt(index)
+                index += Character.charCount(point)
+                if (point !in SPACE_SET) out.appendCodePoint(point) else if (!out.endsWith(" ")) out.append(' ')
+            }
+            return out.toString()
+        }
+
+        private fun strings(value: JsonValue): List<String> = when (value) {
+            is JsonValue.Str -> listOf(value.value)
+            is JsonValue.Arr -> value.value.flatMap(::strings)
+            is JsonValue.Obj -> value.value.flatMap { (key, item) -> listOf(key) + strings(item) }
+            else -> emptyList()
+        }
+
         /** Every card still waiting for an answer in the conversation, oldest first. */
         fun waiting(messages: List<ChatMessage>): List<LiveCallApproval> =
             messages.asSequence()
@@ -248,12 +275,14 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
 
         /**
          * Only a one-time card for a tool on the allowlist, by its exact name, whose expected input
-         * field is a non-empty string and whose name and raw input carry no sensitive word. Display
-         * titles are never read; anything else stays in the app.
+         * field is a string that is not blank and whose name and input carry no sensitive word. The
+         * raw text, when there is one, must be the same object. Display titles are never read;
+         * anything else stays in the app.
          */
         fun voiceCanAllow(part: ChatPart.Tool): Boolean {
             if (part.state != ChatPart.Tool.State.ApprovalRequested) return false
             if (part.secretRequest != null || part.isQuestionCard) return false
+            if (part.inputText.isNotBlank() && JsonValue.parse(part.inputText) != part.input) return false
             return voiceCanAllow(part.toolName, part.input)
         }
 
@@ -261,8 +290,8 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
         fun voiceCanAllow(toolName: String, input: JsonValue?): Boolean {
             val fields = VOICE_TOOLS[toolName.lowercase()] ?: return false
             if (input !is JsonValue.Obj) return false
-            if (fields.none { input[it]?.stringValue?.isNotBlank() == true }) return false
-            val words = (toolName + " " + input.compact).lowercase()
+            if (fields.none { field -> input[field]?.stringValue?.let { normalize(it).trim(' ').isNotEmpty() } == true }) return false
+            val words = normalize((listOf(toolName, input.compact) + strings(input)).joinToString(" "))
             return SENSITIVE.none(words::contains)
         }
 

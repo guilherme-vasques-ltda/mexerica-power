@@ -1,5 +1,5 @@
 {
-  "about": "What voice may allow once in a live call. Desktop, Android and iOS each keep these lists in code and a test on each checks them against this file and these cases.",
+  "about": "What voice may allow once in a live call. Desktop, Android and iOS each keep these lists in code, and a test on each checks them against this file and runs these cases. The rule on every platform: the tool name, lower-cased, must be a key of 'tools'; the input must be a JSON object where one of those fields is a string that is not blank. Text is normalized as NFKC, then lower case, then every code point in 'spaces' becomes one space and runs of spaces become one. A field is blank when it normalizes to nothing but a space. The card stays in the app when the normalized text of the tool name, the raw input JSON and every key and string value inside the input contains any word of 'sensitive'.",
   "tools": {
     "read": ["file_path", "path"],
     "read_file": ["file_path", "path"],
@@ -68,6 +68,10 @@
     "gpg",
     "chmod",
     "chown"
+  ],
+  "spaces": [
+    9, 10, 11, 12, 13, 32, 133, 160, 5760, 6158, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199,
+    8200, 8201, 8202, 8203, 8204, 8205, 8232, 8233, 8239, 8287, 8288, 12288, 65279
   ],
   "cases": [
     {
@@ -210,6 +214,70 @@
       "tool": "Read",
       "input": "src/a.ts",
       "allowed": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "DROP  TABLE users"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "drop\ttable users"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "grep",
+      "input": {
+        "pattern": "rm\u00a0-rf"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "\u017fecret.txt"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "\uff53\uff45\uff43\uff52\uff45\uff54.txt"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "path": "\ufeff"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "path": "\u3000\u200b"
+      },
+      "allowed": false
+    },
+    {
+      "tool": "glob",
+      "input": {
+        "pattern": "*.ts",
+        "options": ["Secret"]
+      },
+      "allowed": false
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "file_path": "src/\u00e9t\u00e9.md"
+      },
+      "allowed": true
     }
   ]
 }

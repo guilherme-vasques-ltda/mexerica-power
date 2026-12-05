@@ -77,10 +77,41 @@ export const VOICE_SENSITIVE: readonly string[] = [
   'chmod',
   'chown',
 ]
-const sensitive = (text: string) => {
-  const lower = text.toLowerCase()
+/** Code points read as one space, so no gap, tab or invisible mark splits a word. */
+export const VOICE_SPACES: readonly number[] = [
+  9, 10, 11, 12, 13, 32, 133, 160, 5760, 6158, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200,
+  8201, 8202, 8203, 8204, 8205, 8232, 8233, 8239, 8287, 8288, 12288, 65279,
+]
+const SPACE = new Set(VOICE_SPACES)
 
-  return VOICE_SENSITIVE.some((word) => lower.includes(word))
+/** NFKC, lower case, then every listed space as one space: the same steps on every app. */
+export function voiceNormalize(text: string): string {
+  let out = ''
+
+  for (const char of text.normalize('NFKC').toLowerCase()) {
+    const space = SPACE.has(char.codePointAt(0) ?? 0)
+
+    if (!space) out += char
+    else if (!out.endsWith(' ')) out += ' '
+  }
+
+  return out
+}
+
+const strings = (value: unknown): string[] => {
+  if (typeof value === 'string') return [value]
+  if (Array.isArray(value)) return value.flatMap(strings)
+  if (value && typeof value === 'object') {
+    return Object.entries(value).flatMap(([key, item]) => [key, ...strings(item)])
+  }
+
+  return []
+}
+
+const sensitive = (toolName: string, input: Record<string, unknown>) => {
+  const text = voiceNormalize([toolName, JSON.stringify(input), ...strings(input)].join(' '))
+
+  return VOICE_SENSITIVE.some((word) => text.includes(word))
 }
 
 function cardWhat(part: ToolPart): string {
@@ -143,10 +174,10 @@ export function voiceMayAllow(part: Pick<ToolPart, 'toolName' | 'input'>): boole
   const named = fields.some((field) => {
     const value = input[field]
 
-    return typeof value === 'string' && value.trim() !== ''
+    return typeof value === 'string' && voiceNormalize(value).trim() !== ''
   })
 
-  return named && !sensitive(`${part.toolName} ${JSON.stringify(input)}`)
+  return named && !sensitive(part.toolName, input)
 }
 
 /**

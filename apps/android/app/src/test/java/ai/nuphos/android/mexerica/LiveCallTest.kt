@@ -198,11 +198,22 @@ class LiveCallTest {
         throw AssertionError("mexerica/voice/approval-policy.json not found")
     }
 
+    @Test fun rawTextThatIsNotTheSameObjectStaysInTheApp() {
+        val input = JsonValue.obj("file_path" to JsonValue.Str("src/a.ts"))
+        fun card(text: String) = ChatPart.Tool(toolCallId = "card1", toolName = "Read", isDynamic = false,
+            state = ChatPart.Tool.State.ApprovalRequested, input = input, inputText = text)
+        assertTrue(LiveCallApproval.voiceCanAllow(card("")))
+        assertTrue(LiveCallApproval.voiceCanAllow(card("{\"file_path\": \"src/a.ts\"}")))
+        assertFalse(LiveCallApproval.voiceCanAllow(card("{\"file_path\":\"src/a.ts\",\"x\":\"secret")))
+        assertFalse(LiveCallApproval.voiceCanAllow(card("{\"file_path\":\"~/.env\"}")))
+    }
+
     @Test fun theAndroidPolicyEqualsTheSharedFileAndPassesEverySharedCase() {
         val policy = policy()
         val tools = policy["tools"]!!.jsonObject.mapValues { (_, fields) -> fields.jsonArray.map { it.jsonPrimitive.content } }
         assertEquals(tools, LiveCallApproval.VOICE_TOOLS)
         assertEquals(policy["sensitive"]!!.jsonArray.map { it.jsonPrimitive.content }, LiveCallApproval.SENSITIVE)
+        assertEquals(policy["spaces"]!!.jsonArray.map { it.jsonPrimitive.content.toInt() }, LiveCallApproval.SPACES)
         val cases = policy["cases"]!!.jsonArray.map { it.jsonObject }
         assertTrue(cases.isNotEmpty())
         for (case in cases) {

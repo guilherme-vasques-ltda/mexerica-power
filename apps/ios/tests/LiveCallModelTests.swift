@@ -215,6 +215,7 @@ enum LiveCallModelTests {
         let policy = object(String(decoding: policyData, as: UTF8.self))
         check(policy["tools"] as? [String: [String]] == LiveCallCard.voiceTools, "the tool list matches the shared policy")
         check(policy["sensitive"] as? [String] == LiveCallCard.sensitive, "the sensitive words match the shared policy")
+        check((policy["spaces"] as? [Int])?.map(UInt32.init) == LiveCallCard.spaces, "the spaces match the shared policy")
         let cases = policy["cases"] as? [[String: Any]] ?? []
         check(!cases.isEmpty, "the shared policy has cases")
         for item in cases {

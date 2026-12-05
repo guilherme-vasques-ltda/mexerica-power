@@ -302,19 +302,40 @@ nonisolated struct LiveCallCard: Equatable, Sendable {
                             ".p12", "keychain", "passkey", "api key", "log in", "sign in", "account", "always", "rule",
                             "allowlist", "trust", "policy", "mcp", "auth", "integration", "gpg", "chmod", "chown"]
 
-    /// Whether the tool name or its whole raw input mentions anything sensitive, case-insensitive.
+    /// Code points read as one space, so no gap, tab or invisible mark splits a word.
+    static let spaces: [UInt32] = [9, 10, 11, 12, 13, 32, 133, 160, 5760, 6158, 8192, 8193, 8194, 8195, 8196, 8197, 8198, 8199, 8200, 8201, 8202, 8203, 8204, 8205, 8232, 8233, 8239, 8287, 8288, 12288, 65279]
+    private static let spaceSet = Set(spaces)
+
+    /// NFKC, lower case, then every listed space as one space: the same steps on every app.
+    static func normalize(_ text: String) -> String {
+        var out = String.UnicodeScalarView()
+        for scalar in text.precomposedStringWithCompatibilityMapping.lowercased().unicodeScalars {
+            if !spaceSet.contains(scalar.value) { out.append(scalar) } else if out.last != " " { out.append(" ") }
+        }
+        return String(out)
+    }
+
+    private static func strings(_ value: Any) -> [String] {
+        if let text = value as? String { return [text] }
+        if let list = value as? [Any] { return list.flatMap(strings) }
+        if let object = value as? [String: Any] { return object.flatMap { [$0.key] + strings($0.value) } }
+        return []
+    }
+
+    /// Whether the tool name, its raw input or any key or text inside the input holds a sensitive word, once normalized.
     static func isSensitive(toolName: String, input: String) -> Bool {
-        let text = (toolName + " " + input).lowercased()
+        let object = (try? JSONSerialization.jsonObject(with: Data(input.utf8))) ?? [:]
+        let text = normalize(([toolName, input] + strings(object)).joined(separator: " "))
         return sensitive.contains { text.contains($0) }
     }
 
     /// Voice may allow a card once only for a listed read-only tool whose input carries its expected field as a
-    /// non-empty string, on a one-time tool card, with nothing sensitive in the tool name or its raw input. Judged
+    /// string that is not blank, on a one-time tool card, with nothing sensitive in the tool name or its input. Judged
     /// from the tool name and input, never a display title; anything else, or anything not understood, goes to the app.
     static func voiceCanAllow(toolName: String, input: String, oneTime: Bool) -> Bool {
         guard oneTime, let fields = voiceTools[toolName.lowercased()] else { return false }
         guard let object = (try? JSONSerialization.jsonObject(with: Data(input.utf8))) as? [String: Any],
-              fields.contains(where: { (object[$0] as? String).map { !$0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } ?? false })
+              fields.contains(where: { (object[$0] as? String).map { !normalize($0).trimmingCharacters(in: [" "]).isEmpty } ?? false })
         else { return false }
         return !isSensitive(toolName: toolName, input: input)
     }
