@@ -23,6 +23,11 @@ const SHA = 'a'.repeat(40)
 const TEAM = '64b5f1c2e4b0a1d2c3e4f501'
 const USER = '64b5f1c2e4b0a1d2c3e4f502'
 const text = (value: string) => new TextEncoder().encode(value)
+const given = <T>(value: T | undefined): T => {
+  if (value === undefined) throw new Error('download not passed')
+
+  return value
+}
 
 const pack: SkillPackSource = {
   ...SKILL_PACK_SOURCES[0]!,
@@ -78,7 +83,7 @@ function deps(overrides: Partial<SkillPackDeps> = {}): SkillPackDeps & { downloa
     },
     origins: async () => [origin('tdd'), origin('other', 'someone/else')],
     preview: async (_scope, source, download) => {
-      const read = await download(parseGithubSource(source), null)
+      const read = await given(download)(parseGithubSource(source), null)
 
       return {
         repo: source,
@@ -100,7 +105,7 @@ function deps(overrides: Partial<SkillPackDeps> = {}): SkillPackDeps & { downloa
       }
     },
     install: async (_scope, input, _context, download) => {
-      await download(parseGithubSource(input.source), input.commitSha)
+      await given(download)(parseGithubSource(input.source), input.commitSha)
 
       return []
     },
@@ -109,7 +114,7 @@ function deps(overrides: Partial<SkillPackDeps> = {}): SkillPackDeps & { downloa
 
       for (const repo of ['acme/skills', 'someone/else']) {
         try {
-          await download(parseGithubSource(repo), null)
+          await given(download)(parseGithubSource(repo), null)
         } catch (err) {
           if (!(err instanceof AppError) || err.code !== 'source_not_found') throw err
         }
