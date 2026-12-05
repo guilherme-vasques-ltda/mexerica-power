@@ -1839,6 +1839,7 @@ dependencies = [
  "rand 0.8.8",
  "ratatui",
  "reqwest",
+ "ring",
  "security-framework",
  "serde",
  "serde_json",

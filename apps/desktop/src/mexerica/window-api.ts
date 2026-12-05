@@ -1,5 +1,10 @@
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
 import type {
+  ChatSettingsCapabilities,
+  ChatSettingsDecision,
+  SettingProposal,
+} from './chat-settings/contract'
+import type {
   CatalogCapabilities,
   CatalogConnection,
   CatalogConnectionResult,
@@ -13,16 +18,32 @@ import type {
   NamedConnection,
 } from './connection-names'
 import type { QueueCapabilities } from './queue/contract'
+import type {
+  SkillPack,
+  SkillPackPreview,
+  SkillPackScope,
+  SkillPackUpdate,
+} from './skill-packs/contract'
+import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = {
   atlasCatalogCapabilities(): Promise<CatalogCapabilities>
-  atlasCatalogServices(query: { q?: string; cursor?: string }): Promise<CatalogPage>
+  atlasCatalogServices(query: { q?: string; cursor?: string; team?: string }): Promise<CatalogPage>
   atlasCatalogConnections(teamId: string): Promise<CatalogConnection[] | null>
   atlasStartCatalogConnection(teamId: string, toolkit: string, again?: string): Promise<void>
   atlasConnectCatalogInWindow(teamId: string, toolkit: string): Promise<CatalogConnectionResult>
+  atlasStartCatalogKeyConnection(teamId: string, toolkit: string, again?: string): Promise<void>
+  atlasRequestCatalogSetup(teamId: string, toolkit: string): Promise<void>
   atlasChatConnectAnswer(teamId: string, answer: ChatConnectAnswer): Promise<ChatConnectAnswered>
+  mexericaChatSettingsCapabilities(): Promise<ChatSettingsCapabilities>
+  mexericaSettingProposal(id: string): Promise<SettingProposal>
+  mexericaDecideSettingProposal(
+    id: string,
+    decision: 'approve' | 'refuse',
+    card: ChatSettingsDecision,
+  ): Promise<SettingProposal>
   atlasBindCatalogProject(teamId: string, id: string, project: CatalogProject): Promise<void>
   atlasCatalogConnectionAsNew(state: string): Promise<CatalogConnectionResult>
   atlasWaitingCatalogConnections(teamId: string): Promise<CatalogWaitingChoice[]>
@@ -50,4 +71,42 @@ export type MexericaWindowApi = {
     ids: string[],
     teamId?: string,
   ): Promise<{ ok: boolean; ids: string[] }>
+  mexericaSkillPackCapabilities(teamId: string): Promise<boolean>
+  mexericaSkillPacks(teamId: string, scope?: SkillPackScope): Promise<SkillPack[]>
+  mexericaSkillPackPreview(
+    teamId: string,
+    id: string,
+    scope?: SkillPackScope,
+  ): Promise<SkillPackPreview>
+  mexericaSkillPackInstall(
+    teamId: string,
+    id: string,
+    input: { commitSha: string; names: string[]; reviewId: string },
+    scope?: SkillPackScope,
+  ): Promise<{ installed: SkillPackPreview['skills'] }>
+  mexericaSkillPackUpdates(
+    teamId: string,
+    id: string,
+    scope?: SkillPackScope,
+  ): Promise<{ updates: SkillPackUpdate[]; reviewId: string }>
+  mexericaSkillPackUpdate(
+    teamId: string,
+    id: string,
+    input: {
+      names: string[]
+      overwriteEdited: string[]
+      commits: Record<string, string>
+      reviewId: string
+    },
+    scope?: SkillPackScope,
+  ): Promise<{ updated: SkillPackUpdate[] }>
+  mexericaSkillPackRemove(
+    teamId: string,
+    id: string,
+    names: string[] | undefined,
+    scope?: SkillPackScope,
+  ): Promise<{ removed: string[] }>
+  mexericaReactionCapabilities(): Promise<ReactionCapabilities>
+  mexericaBotReactions(): Promise<BotReactionsPreference>
+  mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
 }

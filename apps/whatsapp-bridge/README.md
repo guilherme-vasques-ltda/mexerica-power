@@ -1,0 +1,90 @@
+# Mexerica WhatsApp bridge
+
+**License: GPL-3.0-only** ([LICENSE](LICENSE)). This folder is the only part of the
+repository under the GPL; everything else is Apache-2.0.
+
+WhatsApp by bot links a bot's own WhatsApp number to Mexerica as a linked device
+(the same way WhatsApp Web does). This is **not** an official WhatsApp or Meta
+integration: WhatsApp may block the number. Use a number dedicated to the bot.
+
+The bridge is a small separate program. It holds the WhatsApp Web sockets through
+the [Baileys](https://github.com/WhiskeySockets/Baileys) library (MIT), which
+depends on [libsignal-node](https://github.com/WhiskeySockets/libsignal-node)
+(GPL-3.0). The Mexerica server never imports it: the two talk over a local socket.
+
+## What stays on the server
+
+The bridge keeps nothing on disk. The server answers its `auth.*` requests from
+MongoDB, sealing every session value with AES-256-GCM under
+`MEXERICA_WHATSAPP_SESSION_KEY` (bound to the number and key name). Rules, limits,
+queues and routes live on the server too. When the server disconnects, the bridge
+drops every WhatsApp socket without unlinking the devices.
+
+## Wire
+
+One JSON object per line over a stream socket:
+
+- request `{"t":"req","id":1,"m":"account.start","p":{...}}`, answered by
+  `{"t":"res","id":1,"ok":true,"r":{...}}` or `{"t":"res","id":1,"ok":false,"e":{"code":"…","message":"…"}}`
+- event `{"t":"evt","e":"message.received","p":{...}}`
+
+The server connects and sends `hello` with `{client: nonce, protocol: 2}`. The
+bridge answers with its own nonce and an HMAC-SHA256 of the shared token over
+both nonces; the server checks it, then sends `auth` with its own HMAC. The
+token never crosses the socket, and neither side serves the other before both
+proofs check out (the server answers no `auth.*` request before that). Anything
+else, a wrong proof or another protocol version closes the socket. Up to 8
+authenticated server copies stay connected side by side and all get every
+event; past that, the oldest is dropped. In protocol 2 every account command
+and every `auth.*` request carries the pairing attempt (`generation`): a
+command for another attempt is refused as `stale` before it touches the phone,
+and each attempt keeps its own session.
+
+| Direction       | Method / event                                    | Purpose                                                 |
+| --------------- | ------------------------------------------------- | ------------------------------------------------------- |
+| server → bridge | `account.start`, `account.stop`                   | open or drop a number's socket                          |
+| server → bridge | `account.pairingCode`                             | 8-character code for a phone number                     |
+| server → bridge | `account.logout`                                  | unlink the device and clear the session                 |
+| server → bridge | `message.send`                                    | one text (≤ 4096 chars) to one chat, optionally quoting |
+| server → bridge | `account.media`                                   | audio/video types the server may ask for (none default) |
+| server → bridge | `media.upload`                                    | download one allowed media and PUT it to a signed https |
+| server → bridge | `stats`                                           | memory and account states                               |
+| bridge → server | `auth.read`, `auth.write`, `auth.clear`           | session values                                          |
+| bridge → server | `account.qr`, `account.state`, `message.received` | events                                                  |
+
+### Media for transcription
+
+`message.received` carries `media: {type, seconds, bytes, mimetype}` for an audio
+(voice notes included) or a video; `kind` stays `other`. Nothing is downloaded.
+Only for the types the server set with `account.media` does the bridge keep the
+message key and media part (no caption or quoted text), in memory, per chat and
+message id, for 15 minutes and at most 500 of them; expired ones are dropped on
+time. On `media.upload {account, generation, chat, id, uploadUrl, maxBytes}` it
+fetches that one media itself, only over https from a WhatsApp media host
+and with no redirect, decrypts it in memory checking its MAC, refuses more
+than `maxBytes` (100 MiB at most), answers `media_expired` when WhatsApp no
+longer has it (no re-upload is asked), and PUTs it once to the signed https address the server got from its
+provider; the address and the bytes are never logged or written to disk. At
+most two transfers run at once (`busy` otherwise), each within 5 minutes from
+download to PUT. A stopped number, another attempt or a type turned off forgets
+what was kept and cancels transfers in flight; the permission is checked again
+right before the PUT. The
+`hello` answer lists `features: ["media.upload"]`; an older bridge does not, and
+the server then offers no transcription.
+
+## Run
+
+```sh
+bun install
+MEXERICA_WHATSAPP_BRIDGE_TOKEN=… bun run start   # at least 32 characters
+bun test && bun run typecheck
+```
+
+| Variable                          | Default                                   | Meaning                                                        |
+| --------------------------------- | ----------------------------------------- | -------------------------------------------------------------- |
+| `MEXERICA_WHATSAPP_BRIDGE_TOKEN`  | —                                         | shared secret, same value as the server's                      |
+| `MEXERICA_WHATSAPP`               | —                                         | must be `true`, or the bridge exits without listening          |
+| `MEXERICA_WHATSAPP_BRIDGE_LISTEN` | `unix:/run/mexerica-whatsapp/bridge.sock` | `unix:/abs/path`, created `0600`; there is no network listener |
+
+The image (`Dockerfile`) runs the bridge as its own process. Share the socket
+folder with the server container as a volume; both run as the same user.

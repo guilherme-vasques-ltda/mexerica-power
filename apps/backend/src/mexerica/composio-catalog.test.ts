@@ -171,46 +171,56 @@ const legacy = ['gmail', 'googledrive', 'googlecalendar', 'trello', 'figma', 'su
 
 test('search projects the three auth states and filters existing, paused and no-auth services', async () => {
   const { app, request } = setup(
-    mock(() =>
-      Promise.resolve({
-        ...headers,
-        items: [
-          toolkit('notion', {
-            auth_schemes: ['API_KEY', 'OAUTH2'],
-            meta: {
-              description: 'Find notes through Composio',
-              logo: 'https://example.com/logo.png',
+    mock((_method: string, path: string) =>
+      Promise.resolve(
+        path.includes('cursor=cGFnZToy')
+          ? { ...headers, items: [], next_cursor: null }
+          : {
+              ...headers,
+              items: [
+                toolkit('notion', {
+                  auth_schemes: ['API_KEY', 'OAUTH2'],
+                  meta: {
+                    description: 'Find notes through Composio',
+                    logo: 'https://example.com/logo.png',
+                  },
+                }),
+                toolkit('resend', { auth_schemes: ['api_key'], composio_managed_auth_schemes: [] }),
+                toolkit('example-key', {
+                  auth_schemes: ['API_KEY'],
+                  composio_managed_auth_schemes: [],
+                }),
+                toolkit('example-token', {
+                  auth_schemes: ['BEARER_TOKEN'],
+                  composio_managed_auth_schemes: [],
+                }),
+                toolkit('custom-oauth', {
+                  composio_managed_auth_schemes: [],
+                  auth_guide_url: 'not exposed',
+                }),
+                ...legacy.map((slug) => toolkit(slug)),
+                toolkit('no-auth', { no_auth: true }),
+                toolkit('explicit-no-auth', { auth_schemes: ['no_auth'] }),
+                toolkit('managed-no-auth', { composio_managed_auth_schemes: ['no_auth'] }),
+                toolkit('unknown-auth', { auth_schemes: [], composio_managed_auth_schemes: [] }),
+                toolkit('project-mcp', { type: 'custom' }),
+              ],
+              next_cursor: 'cGFnZToy',
             },
-          }),
-          toolkit('resend', { auth_schemes: ['api_key'], composio_managed_auth_schemes: [] }),
-          toolkit('example-key', { auth_schemes: ['API_KEY'], composio_managed_auth_schemes: [] }),
-          toolkit('example-token', {
-            auth_schemes: ['BEARER_TOKEN'],
-            composio_managed_auth_schemes: [],
-          }),
-          toolkit('custom-oauth', {
-            composio_managed_auth_schemes: [],
-            auth_guide_url: 'not exposed',
-          }),
-          ...legacy.map((slug) => toolkit(slug)),
-          toolkit('no-auth', { no_auth: true }),
-          toolkit('explicit-no-auth', { auth_schemes: ['no_auth'] }),
-          toolkit('managed-no-auth', { composio_managed_auth_schemes: ['no_auth'] }),
-          toolkit('unknown-auth', { auth_schemes: [], composio_managed_auth_schemes: [] }),
-          toolkit('project-mcp', { type: 'custom' }),
-        ],
-        next_cursor: 'cGFnZToy',
-      }),
+      ),
     ),
   )
   const response = await app.request(
     `${base}/services?q=project%26sort_by%3Dusage&cursor=cDE%3D`,
     auth,
   )
-  const data = (await response.json()) as { items: Record<string, unknown>[]; nextCursor: string }
+  const data = (await response.json()) as {
+    items: Record<string, unknown>[]
+    nextCursor: string | null
+  }
 
   expect(response.status).toBe(200)
-  expect(data.nextCursor).toBe('cGFnZToy')
+  expect(data.nextCursor).toBeNull()
   expect(data.items.map(({ slug, authState }) => [slug, authState])).toEqual([
     ['notion', 'composio_managed'],
     ['resend', 'personal_key'],
@@ -229,6 +239,73 @@ test('search projects the three auth states and filters existing, paused and no-
     'GET',
     '/toolkits?type=native&limit=25&search=project%26sort_by%3Dusage&cursor=cDE%3D',
   )
+})
+
+test('a page short of 25 after hiding services is filled from the next pages', async () => {
+  const pages: Record<string, { items: unknown[]; next_cursor: string | null }> = {
+    '': {
+      items: [...legacy.map((slug) => toolkit(slug)), ...[1, 2, 3].map((n) => toolkit(`a${n}`))],
+      next_cursor: 'cDE',
+    },
+    cDE: { items: [toolkit('b1'), toolkit('gmail')], next_cursor: 'cDI' },
+    cDI: { items: [toolkit('c1')], next_cursor: null },
+  }
+  const request = mock((_method: string, path: string) =>
+    Promise.resolve({
+      ...headers,
+      ...pages[new URL(`https://x${path}`).searchParams.get('cursor') ?? ''],
+    }),
+  )
+  const catalog = createComposioCatalog(request)
+  const page = await catalog.listServices({})
+
+  expect(page.items.map(({ slug }) => slug)).toEqual(['a1', 'a2', 'a3', 'b1', 'c1'])
+  expect(page.nextCursor).toBeNull()
+  expect(request).toHaveBeenCalledTimes(3)
+})
+
+test('a failed extra read keeps the services already read and the cursor to retry from', async () => {
+  const request = mock((_method: string, path: string) =>
+    new URL(`https://x${path}`).searchParams.get('cursor')
+      ? Promise.reject(new AppError(429, 'composio_rate_limited', 'busy'))
+      : Promise.resolve({
+          ...headers,
+          items: [toolkit('a1'), toolkit('gmail')],
+          next_cursor: 'cDE',
+        }),
+  )
+  const page = await createComposioCatalog(request).listServices({})
+
+  expect(page.items.map(({ slug }) => slug)).toEqual(['a1'])
+  expect(page.nextCursor).toBe('cDE')
+})
+
+test('every read of a filled page asks for the same page size', async () => {
+  const request = mock((_method: string, path: string) =>
+    Promise.resolve({
+      ...headers,
+      items: [toolkit('gmail')],
+      next_cursor: path.includes('cursor') ? null : 'cDE',
+    }),
+  )
+
+  await createComposioCatalog(request).listServices({})
+  expect(
+    request.mock.calls.map(([, path]) => new URL(`https://x${path}`).searchParams.get('limit')),
+  ).toEqual(['25', '25'])
+})
+
+test('filling a short page stops at the page cap and hands back the last cursor', async () => {
+  const request = mock((_method: string, path: string) => {
+    const cursor = new URL(`https://x${path}`).searchParams.get('cursor') ?? 'p0'
+    const next = `p${Number(cursor.slice(1)) + 1}`
+
+    return Promise.resolve({ ...headers, items: [toolkit('gmail')], next_cursor: next })
+  })
+  const page = await createComposioCatalog(request).listServices({})
+
+  expect(page).toEqual({ items: [], nextCursor: 'p4' })
+  expect(request).toHaveBeenCalledTimes(4)
 })
 
 test('actions require a catalog service and stay scoped to its exact toolkit', async () => {
@@ -385,3 +462,44 @@ test('connecting from the chat is advertised only with its flag and connections,
     config.agent.publicBackendUrl = original
   }
 })
+
+test.each([
+  [false, 'personal_key', 'personal_key', 'personal_key'],
+  [true, 'personal_key', 'personal_key', 'needs_setup'],
+])(
+  'with generic keys %p only a service that offers an API key stays connectable',
+  async (enabled, apiKey, both, bearerOnly) => {
+    const request = mock((_method: string, _path: string) =>
+      Promise.resolve({
+        ...headers,
+        items: [
+          toolkit('key-only', { auth_schemes: ['API_KEY'], composio_managed_auth_schemes: [] }),
+          toolkit('key-and-token', {
+            auth_schemes: ['bearer_token', 'api_key'],
+            composio_managed_auth_schemes: [],
+          }),
+          toolkit('token-only', {
+            auth_schemes: ['BEARER_TOKEN'],
+            composio_managed_auth_schemes: [],
+          }),
+          toolkit('sentry', {
+            auth_schemes: ['BEARER_TOKEN'],
+            composio_managed_auth_schemes: [],
+          }),
+        ],
+        next_cursor: null,
+      }),
+    )
+    const page = await createComposioCatalog(request, { genericKeys: () => enabled }).listServices(
+      {},
+    )
+
+    expect(page.items.map(({ slug, authState }) => [slug, authState])).toEqual([
+      ['key-only', apiKey],
+      ['key-and-token', both],
+      ['token-only', bearerOnly],
+      ['sentry', 'personal_key'],
+    ])
+    expect(page.items[0]).not.toHaveProperty('schemes')
+  },
+)

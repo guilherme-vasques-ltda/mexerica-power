@@ -146,9 +146,18 @@ export function CatalogConnections({ teamId }: { teamId: string }) {
                   busy={remove.isPending || start.isPending}
                   onRemove={() => setRemoving(connection)}
                   onReconnect={
-                    catalogStartRoute(connection.toolkit, capabilities, connection.id)
+                    catalogStartRoute(
+                      connection.toolkit,
+                      capabilities,
+                      connection.id,
+                      connection.key ? 'personal_key' : undefined,
+                    )
                       ? () =>
-                          start.mutate({ toolkit: connection.toolkit, reconnect: connection.id })
+                          start.mutate({
+                            toolkit: connection.toolkit,
+                            reconnect: connection.id,
+                            ...(connection.key ? { key: true as const } : {}),
+                          })
                       : undefined
                   }
                   onProject={
