@@ -17,6 +17,10 @@ enum ReadAloudTextTests {
         check(ReadAloudText.voice(chosen: "google", offered: offered, keys: [VoiceKey(provider: "google", last4: "ABCD", working: false)]) == "device",
               "a key that stopped working falls back to the phone")
         check(ReadAloudText.voice(chosen: "openai", offered: nil, keys: [openai]) == "device", "no voice on the server, no provider")
+        let ended = VoiceCapabilities(call: [], keys: ["openai", "google", "xai"], realtime: [], tts: ["google"], stt: [],
+                                      maxCallSeconds: 1800, silenceSeconds: 60)
+        check(ReadAloudText.voice(chosen: "openai", offered: ended, keys: [openai]) == "device",
+              "a saved provider the server stops offering, as OpenAI from 6 January 2027, reads with the phone")
 
         let heard = ReadAloudText.speakable("## Pronto\n\nVeja [o PR](https://example.test/1) e rode `bun test`:\n\n```sh\nbun test\n```\n\n- **feito**")
         check(heard == "Pronto\nVeja o PR e rode bun test:\nfeito", "code and link targets are left out: \(heard)")
