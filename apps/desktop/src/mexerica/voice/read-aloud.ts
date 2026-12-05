@@ -10,14 +10,32 @@ const KEY = 'mexerica.voice.readAloud'
 /** One request carries at most this much; the server refuses more. */
 export const READ_ALOUD_CHUNK = 3800
 
-export function savedReadAloudVoice(): ReadAloudVoice {
-  const saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY)
+/** Saved per account, so a paid voice one person picked is never used for another. */
+export function savedReadAloudVoice(userId: string): ReadAloudVoice {
+  const saved =
+    typeof localStorage === 'undefined' || !userId ? null : localStorage.getItem(`${KEY}.${userId}`)
 
   return saved === 'openai' || saved === 'google' || saved === 'xai' ? saved : 'device'
 }
 
-export function saveReadAloudVoice(voice: ReadAloudVoice) {
-  localStorage.setItem(KEY, voice)
+export function saveReadAloudVoice(userId: string, voice: ReadAloudVoice) {
+  if (userId) localStorage.setItem(`${KEY}.${userId}`, voice)
+}
+
+/** A voice that speaks on this computer, never one that sends the text to a network service. */
+export function localVoice<
+  V extends Pick<SpeechSynthesisVoice, 'lang' | 'localService' | 'default'>,
+>(voices: V[], lang: string): V | null {
+  const local = voices.filter((voice) => voice.localService)
+  const base = lang.split('-')[0]?.toLowerCase() ?? ''
+
+  return (
+    local.find((voice) => voice.lang.toLowerCase() === lang.toLowerCase()) ??
+    local.find((voice) => voice.lang.toLowerCase().split('-')[0] === base) ??
+    local.find((voice) => voice.default) ??
+    local[0] ??
+    null
+  )
 }
 
 /**
@@ -72,6 +90,20 @@ export function speechChunks(text: string, size = READ_ALOUD_CHUNK): string[] {
   return parts
 }
 
+/** The voices the system lists; Chromium fills the list a moment after start. */
+async function installedVoices(): Promise<SpeechSynthesisVoice[]> {
+  const now = window.speechSynthesis.getVoices()
+
+  if (now.length) return now
+
+  return new Promise((resolve) => {
+    const done = () => resolve(window.speechSynthesis.getVoices())
+
+    window.speechSynthesis.addEventListener('voiceschanged', done, { once: true })
+    setTimeout(done, 1000)
+  })
+}
+
 type Playback = { stop: () => void }
 let current: Playback | null = null
 
@@ -103,10 +135,15 @@ export async function readAloud(text: string, voice: ReadAloudVoice): Promise<vo
     for (const chunk of speechChunks(speakable)) {
       if (state.stopped) return
       if (voice === 'device') {
+        const lang = locale === 'en' ? 'en-US' : locale
+        const own = localVoice(await installedVoices(), lang)
+
+        if (!own) throw new Error('This computer has no voice of its own installed')
         await new Promise<void>((resolve) => {
           const utterance = new SpeechSynthesisUtterance(chunk)
 
-          utterance.lang = locale === 'en' ? 'en-US' : locale
+          utterance.voice = own
+          utterance.lang = own.lang
           utterance.onend = () => resolve()
           utterance.onerror = () => resolve()
           window.speechSynthesis.speak(utterance)

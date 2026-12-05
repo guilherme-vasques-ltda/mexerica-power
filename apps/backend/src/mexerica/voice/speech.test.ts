@@ -113,6 +113,7 @@ test('Google audio comes back as a playable WAV, wrapping bare PCM', async () =>
   expect(call?.url).not.toContain(KEY)
   expect(JSON.parse(String(call?.init?.body))).toMatchObject({
     model: 'gemini-3.8-flash-tts',
+    store: false,
     response_format: { type: 'audio' },
     input: [{ type: 'user_input', content: [{ type: 'text', text: 'Bom dia' }] }],
   })
@@ -127,7 +128,9 @@ test('no key, a broken key or text out of bounds never reach the provider', asyn
     expect((await send('POST', '/speech', { provider: 'openai', text })).status).toBe(422)
   }
   expect((await send('POST', '/speech', { provider: 'elevenlabs', text: 'oi' })).status).toBe(404)
-  await deps.store.mark(person, 'openai', 'invalid', new Date())
+  const saved = await deps.store.get(person, 'openai')
+
+  await deps.store.mark(person, 'openai', saved!.secret, 'invalid', new Date())
   expect((await send('POST', '/speech', { provider: 'openai', text: 'oi' })).status).toBe(409)
   expect(calls.filter((call) => call.url.includes('/speech'))).toHaveLength(0)
 })

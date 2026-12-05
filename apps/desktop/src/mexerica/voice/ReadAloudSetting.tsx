@@ -12,13 +12,15 @@ import type { ReadAloudVoice } from './read-aloud'
 
 /** Who reads replies aloud on this computer: its own voice, or a provider the person has a key for. */
 export function ReadAloudSetting({
+  userId,
   providers,
   keys,
 }: {
+  userId: string
   providers: VoiceProvider[]
   keys: VoiceKey[] | undefined
 }) {
-  const [chosen, setChosen] = useState<ReadAloudVoice>(savedReadAloudVoice)
+  const [chosen, setChosen] = useState<ReadAloudVoice>(() => savedReadAloudVoice(userId))
   const usable = providers.filter((provider) =>
     keys?.some((key) => key.provider === provider && key.status === 'ok'),
   )
@@ -34,7 +36,7 @@ export function ReadAloudSetting({
         value={options.some((option) => option.value === chosen) ? chosen : 'device'}
         options={options}
         onValueChange={(value) => {
-          saveReadAloudVoice(value as ReadAloudVoice)
+          saveReadAloudVoice(userId, value as ReadAloudVoice)
           setChosen(value as ReadAloudVoice)
         }}
         ariaLabel={t('Read aloud')}

@@ -35,6 +35,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 /**
  * What this server offers for voice and the person's working keys, fetched once per sign-in and
@@ -70,17 +71,21 @@ object ReadAloud {
     var readingId by mutableStateOf<String?>(null)
         private set
 
-    fun chosen(context: Context): String =
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(CHOSEN, null) ?: ReadAloudText.DEVICE
+    /** Saved per account, so a paid voice one person picked is never used for another. */
+    fun chosen(context: Context, userId: String?): String =
+        userId?.takeIf { it.isNotEmpty() }
+            ?.let { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("$CHOSEN.$it", null) }
+            ?: ReadAloudText.DEVICE
 
-    fun choose(context: Context, voice: String) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(CHOSEN, voice).apply()
+    fun choose(context: Context, userId: String?, voice: String) {
+        if (userId.isNullOrEmpty()) return
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("$CHOSEN.$userId", voice).apply()
     }
 
-    fun toggle(context: Context, id: String, text: String, token: String?, onError: (Throwable) -> Unit) {
+    fun toggle(context: Context, id: String, text: String, token: String?, userId: String?, onError: (Throwable) -> Unit) {
         if (readingId == id) { stop(); return }
         stop()
-        val voice = ReadAloudText.voice(chosen(context), VoiceOffer.capabilities, VoiceOffer.keys)
+        val voice = ReadAloudText.voice(chosen(context, userId), VoiceOffer.capabilities, VoiceOffer.keys)
         val parts = ReadAloudText.chunks(ReadAloudText.speakable(text))
         if (parts.isEmpty()) return
         val app = context.applicationContext
@@ -122,19 +127,41 @@ object ReadAloud {
         }
     }
 
+    /** The phone speaks only with a voice installed on it, never one that sends the text to a network service. */
+    private fun localVoice(engine: TextToSpeech): android.speech.tts.Voice? {
+        val installed = engine.voices.orEmpty().filter { voice ->
+            !voice.isNetworkConnectionRequired &&
+                TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in voice.features.orEmpty() &&
+                TextToSpeech.Engine.KEY_FEATURE_NETWORK_SYNTHESIS !in voice.features.orEmpty()
+        }
+        val wanted = java.util.Locale.getDefault()
+        return installed.firstOrNull { it.locale == wanted }
+            ?: installed.firstOrNull { it.locale.language == wanted.language }
+            ?: installed.firstOrNull { it.name == engine.defaultVoice?.name }
+            ?: installed.firstOrNull()
+    }
+
     private suspend fun speak(context: Context, text: String) {
         val engine = engine(context)
+        val own = localVoice(engine) ?: throw IllegalStateException("this phone has no voice of its own installed")
+        engine.voice = own
         suspendCancellableCoroutine { continuation ->
             val utterance = java.util.UUID.randomUUID().toString()
             engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
                 override fun onStart(utteranceId: String?) {}
                 override fun onDone(utteranceId: String?) { if (utteranceId == utterance && continuation.isActive) continuation.resume(Unit) }
                 @Deprecated("Deprecated in Java")
-                override fun onError(utteranceId: String?) { if (utteranceId == utterance && continuation.isActive) continuation.resume(Unit) }
+                override fun onError(utteranceId: String?) { fail(utteranceId) }
+                override fun onError(utteranceId: String?, errorCode: Int) { fail(utteranceId) }
+                private fun fail(utteranceId: String?) {
+                    if (utteranceId == utterance && continuation.isActive) continuation.resumeWithException(IllegalStateException("text to speech failed"))
+                }
                 override fun onStop(utteranceId: String?, interrupted: Boolean) { if (utteranceId == utterance && continuation.isActive) continuation.resume(Unit) }
             })
             continuation.invokeOnCancellation { engine.stop() }
-            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utterance)
+            if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utterance) == TextToSpeech.ERROR && continuation.isActive) {
+                continuation.resumeWithException(IllegalStateException("text to speech refused the text"))
+            }
         }
     }
 
@@ -169,13 +196,14 @@ object ReadAloud {
 /** "Listen" under a Bot's finished reply, shown only while the server offers voice. */
 @Composable
 fun ReadAloudButton(id: String, text: String) {
-    val token = LocalAuthSession.current.token
+    val session = LocalAuthSession.current
+    val token = session.token
     val context = LocalContext.current
     LaunchedEffect(token) { VoiceOffer.refresh(token) }
     var failure by remember { mutableStateOf<Throwable?>(null) }
     if (VoiceOffer.capabilities == null || text.isBlank()) return
     val reading = ReadAloud.readingId == id
-    IconButton(onClick = { failure = null; ReadAloud.toggle(context, id, text, token) { failure = it } },
+    IconButton(onClick = { failure = null; ReadAloud.toggle(context, id, text, token, session.user?.id) { failure = it } },
         modifier = Modifier.size(32.dp).testTag("mexerica-read-aloud")) {
         Icon(
             if (reading) Icons.Outlined.Stop else Icons.AutoMirrored.Outlined.VolumeUp,

@@ -36,7 +36,7 @@ object ReadAloudText {
         while (rest.length > size) {
             val window = rest.substring(0, size)
             val cut = listOf(". ", "\n", "? ", "! ").maxOf { window.lastIndexOf(it) }
-            val end = if (cut > size / 2) cut + 1 else size
+            val end = if (cut > size / 2) cut + 1 else if (rest[size - 1].isHighSurrogate()) size - 1 else size
             parts += rest.substring(0, end).trim()
             rest = rest.substring(end)
         }

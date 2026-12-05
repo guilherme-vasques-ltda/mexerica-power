@@ -1,23 +1,15 @@
 import SwiftUI
 
 /// Settings -> Voice, listed only when the server offers voice.
+/// The offer is loaded by `mexericaVoiceOffer()` on the section that holds this link.
 struct VoiceSettingsLink: View {
-    @Environment(AuthSession.self) private var session
-    @State private var voice: VoiceCapabilities?
-
     var body: some View {
-        Group {
-            if let voice {
-                NavigationLink {
-                    VoiceSettingsView(voice: voice)
-                } label: {
-                    Label { Text("Voice") } icon: { Image(systemName: "waveform") }
-                }
+        if let voice = VoiceOffer.shared.capabilities {
+            NavigationLink {
+                VoiceSettingsView(voice: voice)
+            } label: {
+                Label { Text("Voice") } icon: { Image(systemName: "waveform") }
             }
-        }
-        .task(id: "\(session.token ?? "")|\(session.aiConsentAccepted)") {
-            guard let token = session.token, session.aiConsentAccepted else { voice = nil; return }
-            voice = try? await VoiceAPI.capabilities(token: token)
         }
     }
 }
@@ -41,7 +33,7 @@ struct VoiceSettingsView: View {
             .listRowBackground(Theme.surface)
 
             if !voice.tts.isEmpty {
-                ReadAloudPicker(voice: voice, keys: keys)
+                ReadAloudPicker(voice: voice, keys: keys, userID: session.user?.id)
                     .listRowBackground(Theme.surface)
             }
 
@@ -118,6 +110,6 @@ struct VoiceSettingsView: View {
     private func reload() async {
         guard let token = session.token else { return }
         if let fresh = try? await VoiceAPI.keys(token: token) { keys = fresh }
-        await VoiceOffer.shared.refresh(token: token, force: true)
+        await VoiceOffer.shared.refresh(token: token, consent: session.aiConsentAccepted, force: true)
     }
 }

@@ -25,6 +25,9 @@ enum ReadAloudTextTests {
         let parts = ReadAloudText.chunks(text, size: 1000)
         check(parts.allSatisfy { $0.count <= 1000 && $0.hasSuffix(".") }, "parts fit and end at a sentence")
         check(parts.joined(separator: " ") == text.trimmingCharacters(in: .whitespaces), "nothing is lost between parts")
+        let emoji = ReadAloudText.chunks(String(repeating: "😀", count: 2001), size: 2000)
+        check(emoji.allSatisfy { $0.utf16.count <= 2000 } && emoji.joined() == String(repeating: "😀", count: 2001),
+              "parts fit the server's UTF-16 limit without splitting a character")
         print("read-aloud text tests passed")
     }
 }

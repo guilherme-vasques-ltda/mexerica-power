@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { readAloudVoice, speakableText, speechChunks } from './read-aloud.ts'
+import { localVoice, readAloudVoice, speakableText, speechChunks } from './read-aloud.ts'
 
 import type { VoiceCapabilities, VoiceKey } from './contract.ts'
 
@@ -47,4 +47,19 @@ test('long text is split at sentence ends into parts the server accepts', () => 
   assert.ok(parts.every((part) => part.length <= 1000))
   assert.ok(parts.every((part) => part.endsWith('.')))
   assert.equal(parts.join(' ').replace(/\s+/g, ' '), text.trim())
+})
+
+test('the computer reads only with a voice of its own, never a network one', () => {
+  const voice = (lang: string, localService: boolean, isDefault = false) => ({
+    lang,
+    localService,
+    default: isDefault,
+  })
+  const online = voice('pt-BR', false)
+  const ownPt = voice('pt-PT', true)
+  const ownEn = voice('en-US', true, true)
+
+  assert.equal(localVoice([online, ownEn, ownPt], 'pt-BR'), ownPt)
+  assert.equal(localVoice([online, ownEn], 'pt-BR'), ownEn)
+  assert.equal(localVoice([online], 'pt-BR'), null)
 })

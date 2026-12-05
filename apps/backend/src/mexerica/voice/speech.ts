@@ -45,6 +45,7 @@ export const SPEECH: Record<
         headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
         body: JSON.stringify({
           model: SPEECH.google.model,
+          store: false,
           input: [{ type: 'user_input', content: [{ type: 'text', text }] }],
           response_format: { type: 'audio' },
           generation_config: { speech_config: [{ voice: SPEECH.google.voice }] },

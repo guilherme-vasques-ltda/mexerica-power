@@ -34,15 +34,24 @@ enum ReadAloudText {
         return text.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Splits text at sentence ends so each part fits one request.
+    /// Splits text at sentence ends so each part fits one request, measured in UTF-16 units as the server counts.
     static func chunks(_ text: String, size: Int = chunkSize) -> [String] {
         var parts: [String] = []
         var rest = Substring(text)
-        while rest.count > size {
-            let window = rest.prefix(size)
+        while rest.utf16.count > size {
+            var units = 0
+            var fit = rest.startIndex
+            for index in rest.indices {
+                units += rest[index].utf16.count
+                if units > size { break }
+                fit = rest.index(after: index)
+            }
+            if fit == rest.startIndex { fit = rest.index(after: rest.startIndex) }
+            let window = rest[..<fit]
+            let length = window.count
             let marks = [". ", "\n", "? ", "! "].compactMap { window.range(of: $0, options: .backwards)?.lowerBound }
             let cut = marks.max().map { window.distance(from: window.startIndex, to: $0) } ?? 0
-            let end = rest.index(rest.startIndex, offsetBy: cut > size / 2 ? cut + 1 : size)
+            let end = rest.index(rest.startIndex, offsetBy: cut > length / 2 ? cut + 1 : length)
             parts.append(rest[..<end].trimmingCharacters(in: .whitespacesAndNewlines))
             rest = rest[end...]
         }

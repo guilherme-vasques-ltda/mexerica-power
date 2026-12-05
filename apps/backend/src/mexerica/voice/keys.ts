@@ -29,7 +29,14 @@ export type VoiceKeyStore = {
   list(userId: string): Promise<StoredVoiceKey[]>
   get(userId: string, provider: VoiceProvider): Promise<StoredVoiceKey | null>
   put(entry: StoredVoiceKey): Promise<void>
-  mark(userId: string, provider: VoiceProvider, status: VoiceKeyStatus, at: Date): Promise<void>
+  /** Records a check of the key that was read; false when it was replaced or removed meanwhile. */
+  mark(
+    userId: string,
+    provider: VoiceProvider,
+    secret: EncryptedSecret,
+    status: VoiceKeyStatus,
+    at: Date,
+  ): Promise<boolean>
   remove(userId: string, provider: VoiceProvider): Promise<boolean>
   /** One more use of a per-person budget in the current window; false once it is spent. */
   reserve(bucket: string, limit: number, windowMs: number): Promise<boolean>
@@ -38,6 +45,17 @@ export type VoiceKeyStore = {
 export type VoiceKeySealer = {
   seal(plaintext: string): EncryptedSecret
   open(envelope: EncryptedSecret): string
+}
+
+/** Whether this server can seal a key now; without its key, voice keys are not offered at all. */
+export function canSeal(sealer: VoiceKeySealer): boolean {
+  try {
+    sealer.seal('voice-key-probe')
+
+    return true
+  } catch {
+    return false
+  }
 }
 
 export const voiceProvider = (value: string): value is VoiceProvider =>
@@ -113,7 +131,10 @@ export async function checkVoiceKey(
   } catch {
     throw new AppError(502, 'voice_provider_unreachable', 'Could not reach the voice provider')
   }
-  if ((status >= 200 && status < 300) || status === 429) return 'ok'
+  if (status === 429) {
+    throw new AppError(429, 'voice_provider_limited', 'The voice provider is limiting requests')
+  }
+  if (status >= 200 && status < 300) return 'ok'
   if (status === 400 || status === 401 || status === 403) return 'invalid'
   throw new AppError(502, 'voice_provider_unreachable', 'Could not reach the voice provider')
 }

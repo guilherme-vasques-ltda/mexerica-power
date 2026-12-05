@@ -70,9 +70,17 @@ enum VoiceAPI {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = body
         }
-        let (data, response) = try await URLSession.shared.data(for: request)
+        let (data, response) = try await URLSession.shared.data(for: request, delegate: NoRedirect.shared)
         guard let http = response as? HTTPURLResponse else { throw NuphosAPI.Failure.invalidResponse }
         if http.statusCode == 401 { throw NuphosAPI.Failure.unauthorized }
         return (data, http.statusCode)
     }
+}
+
+/// Voice requests carry the person's key or session: a redirect is refused, never followed.
+private final class NoRedirect: NSObject, URLSessionTaskDelegate {
+    static let shared = NoRedirect()
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest) async -> URLRequest? { nil }
 }

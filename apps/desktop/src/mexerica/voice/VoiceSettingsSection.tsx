@@ -27,7 +27,7 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
           seconds: voice.limits.silenceSeconds,
         })}
       </p>
-      <ReadAloudSetting providers={voice.tts} keys={keys} />
+      <ReadAloudSetting userId={userId} providers={voice.tts} keys={keys} />
       <VoiceKeys userId={userId} providers={voice.keys} />
     </div>
   )

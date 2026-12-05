@@ -50,15 +50,16 @@ fun MexericaVoiceSettings() {
     Text(stringResource(R.string.mexerica_voice_privacy))
     Text(stringResource(R.string.mexerica_voice_limits, maxOf(1, offer.maxCallSeconds / 60), offer.silenceSeconds),
         style = MaterialTheme.typography.bodySmall)
-    if (offer.tts.isNotEmpty()) ReadAloudPicker(offer)
-    if (token != null && offer.keys.isNotEmpty()) VoiceKeys(VoiceApi(token), offer.keys) { VoiceOffer.refresh(token, force = true) }
+    if (offer.tts.isNotEmpty()) ReadAloudPicker(offer, LocalAuthSession.current.user?.id)
+    val api = remember(token) { token?.let(::VoiceApi) }
+    if (api != null && offer.keys.isNotEmpty()) VoiceKeys(api, offer.keys) { VoiceOffer.refresh(token, force = true) }
 }
 
 /** Who reads replies aloud on this phone: its own voice, or a provider the person has a working key for. */
 @Composable
-private fun ReadAloudPicker(offer: VoiceCapabilities) {
+private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?) {
     val context = LocalContext.current
-    var chosen by remember { mutableStateOf(ReadAloud.chosen(context)) }
+    var chosen by remember(userId) { mutableStateOf(ReadAloud.chosen(context, userId)) }
     val usable = offer.tts.filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
     val options = listOf(ReadAloudText.DEVICE) + usable
     Text(stringResource(R.string.mexerica_voice_read_aloud), style = MaterialTheme.typography.titleSmall)
@@ -68,7 +69,7 @@ private fun ReadAloudPicker(offer: VoiceCapabilities) {
                 Modifier.fillMaxWidth().selectable(
                     selected = (chosen.takeIf { it in options } ?: ReadAloudText.DEVICE) == option,
                     role = Role.RadioButton,
-                    onClick = { chosen = option; ReadAloud.choose(context, option) },
+                    onClick = { chosen = option; ReadAloud.choose(context, userId, option) },
                 ).testTag("mexerica-read-aloud-$option"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

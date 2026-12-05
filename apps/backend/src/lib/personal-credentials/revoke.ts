@@ -5,6 +5,7 @@ import { pauseComposioTriggersForAccount } from '@/lib/agent/trigger-service/com
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 import { deleteAllComposioConnections } from '@/mexerica/composio-connection-flow'
+import { deleteAllVoiceKeys } from '@/mexerica/voice/key-store'
 import { legacyGmailAccount, removeGmailAccountMetadata } from '@/mexerica/gmail-accounts'
 import { personalCredentials } from '@/models'
 
@@ -127,4 +128,5 @@ export async function deleteAllPersonalCredentials(userId: string): Promise<void
   }
   await removeGmailAccountMetadata(userId)
   await deleteAllComposioConnections(userId)
+  await deleteAllVoiceKeys(userId)
 }

@@ -12,14 +12,14 @@ import { useVoiceCapabilities, useVoiceKeys } from './use-voice'
 export function ReadAloudButton({ text }: { text: string }) {
   const user = useCurrentUser()
   const voice = useVoiceCapabilities(user?.id ?? '')
-  const chosen = savedReadAloudVoice()
+  const chosen = savedReadAloudVoice(user?.id ?? '')
   const keys = useVoiceKeys(user?.id ?? '', Boolean(voice) && chosen !== 'device')
   const [reading, setReading] = useState(false)
-  const mounted = useRef(true)
+  const run = useRef(0)
 
   useEffect(
     () => () => {
-      mounted.current = false
+      run.current += 1
     },
     [],
   )
@@ -28,17 +28,20 @@ export function ReadAloudButton({ text }: { text: string }) {
   const label = reading ? t('Stop reading') : t('Read aloud')
 
   const toggle = () => {
+    run.current += 1
     if (reading) {
       stopReading()
       setReading(false)
 
       return
     }
+    const mine = run.current
+
     setReading(true)
     readAloud(text, readAloudVoice(chosen, voice, keys))
       .catch((err: unknown) => toast.apiError(t('Could not read the reply aloud'), err))
       .finally(() => {
-        if (mounted.current) setReading(false)
+        if (run.current === mine) setReading(false)
       })
   }
 
