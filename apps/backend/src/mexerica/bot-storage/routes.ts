@@ -5,10 +5,12 @@ import { Hono } from 'hono'
 import { config } from '@/config'
 
 import { botAccess, groupAccess, teamAccess } from './access'
+import { registerConnectionRoutes } from './connection-routes'
 import { storageContext } from './context'
 import { confirmDeletion, dismissDeletion, openDeletions } from './deletions'
 import { failed, personOnly, unavailable } from './http'
 import { createBotStorageObjectRoutes as objectRoutes } from './objects'
+import { userUsage } from './quota'
 import { registerSpaceRoutes } from './space-routes'
 import { startBotStorageSweep } from './sweeper'
 
@@ -20,11 +22,16 @@ export type { BotStorageRouteDeps } from './space-routes'
 
 /** What this server supports, each key present only when on: an old app reads none of them. */
 export function botStorageCapabilities(
-  settings: Pick<MexericaBotStorageSettings, 'enabled'> & { shared?: boolean },
+  settings: Pick<MexericaBotStorageSettings, 'enabled'> & { shared?: boolean; s3?: boolean },
 ) {
   if (!settings.enabled) return {}
 
-  return { botStorage: true, ...(settings.shared ? { botStorageShared: true } : {}) }
+  return {
+    botStorage: true,
+    ...(settings.shared ? { botStorageShared: true } : {}),
+    ...(settings.s3 ? { botStorageS3: true } : {}),
+    botStorageQuota: true,
+  }
 }
 
 const liveDeps: BotStorageRouteDeps = {
@@ -51,9 +58,23 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
 
   app.get('/mexerica-storage/capabilities', (c) => c.json(botStorageCapabilities(settings())))
 
+  app.get('/mexerica-storage/usage', async (c) => {
+    const ctx = ready()
+    const userId = c.get('userId')
+
+    return c.json(await userUsage(userId, (await ctx.limit?.(userId)) ?? null))
+  })
+
   registerSpaceRoutes(app, '/bots/:sessionId', botAccess, ready)
   registerSpaceRoutes(app, '/channels/:sessionId', groupAccess, shared)
   registerSpaceRoutes(app, '/teams/:teamId', teamAccess, shared)
+  registerConnectionRoutes(app, () => {
+    const current = settings()
+
+    if (!current.s3) unavailable()
+
+    return current
+  })
 
   app.get('/bots/:sessionId/mexerica-storage/deletions', async (c) => {
     ready()

@@ -3,34 +3,51 @@ import { extname } from 'node:path'
 
 import { MongoServerError } from 'mongodb'
 
+import { BotStorageError } from './errors'
 import { storageObjectKey } from './object-key'
 import { StorageSizeError } from './provider'
-import { ensureBotStorageIndexes, storageFiles, storageSpaces, storageUsage } from './store'
+import { counts, dropLateBytes, finishUpload, insertPending } from './quota'
+import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
 
 import type { BotStorageProvider } from './provider'
-import type { StorageFile, StorageFileOrigin, StorageSpace } from './types'
+import type { StorageFile, StorageFileOrigin, StorageLocation, StorageSpace } from './types'
 
 export type BotStorageContext = {
+  /** The disk, where a space without a bucket of its own keeps its files. */
   provider: BotStorageProvider
+  /** A bucket's provider, for files that live in one. */
+  providers?: (location: StorageLocation) => Promise<BotStorageProvider>
+  /** Where a new file of the space goes: its payer's bucket when they connected one. */
+  place?: (space: StorageSpace) => Promise<StorageLocation>
+  /** The most a person may keep in the operator's places; none means no limit. */
+  limit?: (userId: string) => Promise<number | null>
   maxFileBytes: number
   trashDays: number
   now?: () => Date
 }
 
-export class BotStorageError extends Error {
-  constructor(
-    readonly status: 400 | 404 | 409 | 413 | 503,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message)
-  }
-}
+export { BotStorageError } from './errors'
 
 const CONTENT_TYPE = /^[\w.+-]{1,127}\/[\w.+-]{1,127}$/u
 const LIST_LIMIT = 1000
 
 export const now = (ctx: BotStorageContext) => (ctx.now ?? (() => new Date()))()
+
+/** Where a file's bytes are read and written: the disk, or the bucket it was stored in. */
+export async function providerFor(
+  ctx: BotStorageContext,
+  location: StorageLocation,
+): Promise<BotStorageProvider> {
+  if (location.provider === 'local') return ctx.provider
+  if (!ctx.providers)
+    throw new BotStorageError(
+      503,
+      'storage_provider_unavailable',
+      'This storage is not available right now',
+    )
+
+  return ctx.providers(location)
+}
 
 /** A space, made on first use; its payer is fixed when it is made. */
 export async function ensureSpace(
@@ -166,26 +183,33 @@ export async function createPendingFile(
     throw new BotStorageError(413, 'storage_file_too_large', 'This file is too large')
   const at = now(ctx)
   const id = randomUUID()
+  const name = await freeName(space._id, input.folder, input.name)
+  const location = ctx.place ? await ctx.place(space) : space.location
   const file: StorageFile = {
     _id: id,
     spaceId: space._id,
     teamId: space.teamId,
     folder: input.folder,
-    name: await freeName(space._id, input.folder, input.name),
+    name,
     size: input.size,
     contentType: CONTENT_TYPE.test(input.contentType)
       ? input.contentType
       : 'application/octet-stream',
     origin: input.origin,
     createdBy: input.createdBy,
-    location: space.location,
+    location,
     objectKey: storageObjectKey(space.teamId, space.kind, space._id, id),
     state: 'pending',
+    ...(ctx.limit && counts(location) ? { reserved: true as const } : {}),
     createdAt: at,
     updatedAt: at,
   }
 
-  await storageFiles().insertOne(file)
+  await insertPending(
+    file,
+    space.payerUserId,
+    file.reserved ? ((await ctx.limit?.(space.payerUserId)) ?? null) : null,
+  )
 
   return file
 }
@@ -208,16 +232,14 @@ export async function receiveFile(
 
   try {
     if (!space) throw new BotStorageError(404, 'not_found', 'File not found')
-    const { sha256 } = await ctx.provider.write(claimed.objectKey, body, claimed.size)
-    const ready = await storageFiles().findOneAndUpdate(
-      { _id: fileId, state: 'uploading' },
-      { $set: { state: 'ready', sha256, updatedAt: now(ctx) } },
-      { returnDocument: 'after' },
-    )
+    const provider = await providerFor(ctx, claimed.location)
+    const { sha256 } = await provider.write(claimed.objectKey, body, claimed.size)
+    const ready = await finishUpload(fileId, space.payerUserId, sha256, now(ctx))
 
-    if (!ready)
+    if (!ready) {
+      await dropLateBytes(provider, claimed)
       throw new BotStorageError(409, 'storage_upload_used', 'This upload link was already used')
-    await addUsage(space.payerUserId, ready.size, now(ctx))
+    }
 
     return ready
   } catch (error) {
@@ -235,18 +257,10 @@ export async function receiveFile(
   }
 }
 
-export async function addUsage(userId: string, bytes: number, at: Date) {
-  await storageUsage().updateOne(
-    { _id: userId },
-    { $inc: { bytes }, $set: { updatedAt: at } },
-    { upsert: true },
-  )
-}
-
 export async function fileInSpace(space: StorageSpace, fileId: string): Promise<StorageFile> {
   const file = await storageFiles().findOne({ _id: fileId, spaceId: space._id })
 
-  if (!file || file.state === 'pending' || file.state === 'uploading')
+  if (!file || (file.state !== 'ready' && file.state !== 'unavailable'))
     throw new BotStorageError(404, 'not_found', 'File not found')
 
   return file

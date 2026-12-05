@@ -17,6 +17,8 @@ import {
   storageTransferSweeps,
   storageUsage,
 } from './store'
+import { createPendingFile, receiveFile } from './files'
+import { finishUpload } from './quota'
 import { dropStaleUploads, sweepTransfers } from './sweeper'
 
 import type { SweepDeps } from './sweeper'
@@ -82,7 +84,12 @@ const source = {
     Promise.resolve({ url: `https://store.test/${ref.key}`, expiresAt: new Date() }),
 } as unknown as StorageProvider
 const deps = (): SweepDeps => ({
-  context: { provider: new LocalDiskProvider(root), maxFileBytes: 64, trashDays: 1 },
+  context: {
+    provider: new LocalDiskProvider(root),
+    limit: () => Promise.resolve(null),
+    maxFileBytes: 64,
+    trashDays: 1,
+  },
   source: () => source,
   fetch: ((url: string) => {
     const text = objects.get(decodeURIComponent(new URL(url).pathname.slice(1)))
@@ -311,5 +318,102 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     })
     expect(await dropStaleUploads(deps().context)).toBe(1)
     expect(await storageFiles().countDocuments({ teamId: TEAM, state: 'pending' })).toBe(0)
+  })
+
+  test('a copy that fails or finds no room keeps no room held and stops no other batch', async () => {
+    const held = async () => (await storageUsage().findOne({ _id: OWNER }))?.reserved ?? 0
+    const before = await held()
+    const failing = await batch(BOT, 'upload', { 'falha.txt': 'f' })
+
+    objects.delete(`transfers/${TEAM}/${failing._id.toHexString()}/falha.txt`)
+    await sweepTransfers(deps())
+    expect(await held()).toBe(before)
+    const full = await batch(BOT, 'upload', { 'cheio.txt': 'c' })
+    const result = await sweepTransfers({
+      ...deps(),
+      context: { ...deps().context, limit: () => Promise.resolve(0) },
+    })
+
+    expect(result.retry).toBeGreaterThan(0)
+    expect(await copies(full)).toHaveLength(0)
+    expect(await held()).toBe(before)
+  })
+
+  test('a late upload cannot finish once claimed, and one stuck file holds back no other', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const old = new Date(Date.now() - 2 * 3_600_000)
+    const stale = (id: string, state: 'pending' | 'uploading') => ({
+      _id: id,
+      spaceId: space?._id ?? '',
+      teamId: TEAM,
+      folder: 'gerados',
+      name: `${id}.txt`,
+      size: 1,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' as const },
+      createdBy: { userId: OWNER },
+      location: { provider: 'local' as const },
+      objectKey: `mexerica/v1/t/bot/s/${id}`,
+      state,
+      createdAt: old,
+      updatedAt: old,
+    })
+    const late = `late-${crypto.randomUUID()}`
+    const stuck = `stuck-${crypto.randomUUID()}`
+    const disk = new LocalDiskProvider(root)
+    let finished: unknown = 'not tried'
+
+    await storageFiles().insertMany([stale(stuck, 'pending'), stale(late, 'uploading')])
+    const provider = Object.assign(Object.create(disk) as LocalDiskProvider, {
+      remove: async (key: string) => {
+        if (key.endsWith(stuck)) throw new Error('bucket down')
+        finished = await finishUpload(late, OWNER, 'abc', new Date())
+        await disk.remove(key)
+      },
+    })
+
+    expect(await dropStaleUploads({ ...deps().context, provider })).toBe(1)
+    expect(finished).toBeNull()
+    expect(await storageFiles().findOne({ _id: late })).toBeNull()
+    expect((await storageFiles().findOne({ _id: stuck }))?.state).toBe('discarding')
+    await storageFiles().deleteOne({ _id: stuck })
+  })
+
+  test('bytes that land after their upload was dropped do not stay behind', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const disk = new LocalDiskProvider(root)
+    let open = () => {}
+    let entered = () => {}
+    const gate = new Promise<void>((resolve) => {
+      open = resolve
+    })
+    const writing = new Promise<void>((resolve) => {
+      entered = resolve
+    })
+    const slow = Object.assign(Object.create(disk) as LocalDiskProvider, {
+      write: async (...args: Parameters<LocalDiskProvider['write']>) => {
+        entered()
+        await gate
+
+        return await disk.write(...args)
+      },
+    })
+    const ctx = { ...deps().context, provider: slow }
+    const file = await createPendingFile(ctx, space!, {
+      folder: 'gerados',
+      name: 'lento.txt',
+      size: 5,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+    const upload = receiveFile(ctx, file._id, new Blob(['lento']).stream())
+
+    await writing
+    await dropStaleUploads({ ...ctx, now: () => new Date(Date.now() + 2 * 3_600_000) })
+    open()
+    await expect(upload).rejects.toMatchObject({ status: 409 })
+    expect(await disk.read(file.objectKey)).toBeNull()
+    expect(await storageFiles().findOne({ _id: file._id })).toBeNull()
   })
 })

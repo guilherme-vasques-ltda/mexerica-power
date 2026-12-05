@@ -11,12 +11,15 @@ import { logEvent } from '@/lib/observability'
 import { getStorageProvider } from '@/lib/storage'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
+import { dropRetiredConnections } from './connection-cleanup'
 import { storageContext } from './context'
-import { createPendingFile, receiveFile } from './files'
+import { BotStorageError, createPendingFile, providerFor, receiveFile } from './files'
 import { fileName } from './names'
 import { ensureBotStorageIndexes, storageFiles, storageTransferSweeps } from './store'
 import { targetOf } from './sweep-target'
 import { TICKET_TTL_MS } from './ticket'
+import { warnPastAlert } from './operator-usage'
+import { discardUpload } from './quota'
 import { purgeExpiredTrash } from './trash'
 
 import type { BotStorageContext } from './files'
@@ -72,6 +75,8 @@ async function copyItem(
       createdBy: target.author,
     })
   } catch (error) {
+    // No room left for its payer: the batch waits and backs off like any other failed copy.
+    if (error instanceof BotStorageError && error.code === 'storage_quota_exceeded') return false
     // Another sweep holds this item: it only counts as copied once that copy is in.
     if (error instanceof MongoServerError && error.code === 11000) {
       const held = await storageFiles().findOne({
@@ -98,7 +103,7 @@ async function copyItem(
 
     return true
   } catch {
-    await storageFiles().deleteOne({ _id: file._id, state: 'pending' })
+    await discardUpload(file, { state: 'pending' })
 
     return false
   }
@@ -202,20 +207,38 @@ export async function sweepTransfers(deps: SweepDeps, limit = 200) {
   return result
 }
 
-/** Uploads that never arrived: their record and anything half written go. */
+/**
+ * Uploads that never arrived: each is claimed first, so one that finishes meanwhile keeps its
+ * bytes; then the bytes go, then the record and its held room. A file whose bytes cannot go now is
+ * tried again an hour later and holds back no other.
+ */
 export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Promise<number> {
-  const before = new Date((ctx.now ?? (() => new Date()))().getTime() - STALE_UPLOAD_MS)
+  const at = (ctx.now ?? (() => new Date()))()
+  const before = new Date(at.getTime() - STALE_UPLOAD_MS)
   const stale = await storageFiles()
-    .find({ state: { $in: ['pending', 'uploading'] }, updatedAt: { $lt: before } })
+    .find({ state: { $in: ['pending', 'uploading', 'discarding'] }, updatedAt: { $lt: before } })
+    .sort({ updatedAt: 1 })
     .limit(limit)
     .toArray()
+  let dropped = 0
 
   for (const file of stale) {
-    await ctx.provider.remove(file.objectKey)
-    await storageFiles().deleteOne({ _id: file._id, state: file.state, updatedAt: file.updatedAt })
+    const claimed = await storageFiles().findOneAndUpdate(
+      { _id: file._id, state: file.state, updatedAt: file.updatedAt },
+      { $set: { state: 'discarding', updatedAt: at } },
+      { returnDocument: 'after' },
+    )
+
+    if (!claimed) continue
+    try {
+      await (await providerFor(ctx, claimed.location)).remove(claimed.objectKey)
+      if (await discardUpload(claimed, { state: 'discarding', updatedAt: at })) dropped++
+    } catch {
+      logEvent('warn', 'mexerica.bot_storage.stale_upload_kept', {})
+    }
   }
 
-  return stale.length
+  return dropped
 }
 
 const SWEEP_EVERY_MS = 60 * 1000
@@ -246,9 +269,15 @@ export function startBotStorageSweep(
       const sweep = make()
 
       await ensureBotStorageIndexes()
-      await sweepTransfers(sweep)
-      await purgeExpiredTrash(sweep.context)
-      await dropStaleUploads(sweep.context)
+      // Each chore runs on its own, so one that fails never holds back the others.
+      for (const chore of [
+        () => sweepTransfers(sweep),
+        () => purgeExpiredTrash(sweep.context),
+        () => dropStaleUploads(sweep.context),
+        () => dropRetiredConnections(),
+        () => warnPastAlert(config.mexericaBotStorage.alertBytes),
+      ])
+        await chore().catch(() => logEvent('warn', 'mexerica.bot_storage.sweep_failed', {}))
     } catch {
       logEvent('warn', 'mexerica.bot_storage.sweep_failed', {})
     } finally {

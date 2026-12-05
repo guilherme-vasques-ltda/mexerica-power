@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 
 import { AppError } from '@/lib/errors'
 
-import { publicFile, receiveFile } from './files'
+import { providerFor, publicFile, receiveFile } from './files'
 import { failed, unavailable } from './http'
 import { Semaphore } from './semaphore'
 import { storageFiles } from './store'
@@ -56,7 +56,8 @@ export function createBotStorageObjectRoutes({ settings, context }: BotStorageRo
 
     if (!ticket) throw new AppError(403, 'storage_ticket_invalid', 'This link has expired')
     const file = await storageFiles().findOne({ _id: ticket.f, state: 'ready' })
-    const stored = file && (await context(current).provider.read(file.objectKey))
+    const stored =
+      file && (await (await providerFor(context(current), file.location)).read(file.objectKey))
 
     if (!file || !stored) throw new AppError(404, 'not_found', 'File not found')
 
