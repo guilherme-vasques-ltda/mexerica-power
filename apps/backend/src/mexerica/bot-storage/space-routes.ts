@@ -9,6 +9,7 @@ import { deleteForever, restoreFile, trashFile } from './trash'
 import { spaceUsage } from './usage'
 
 import type { SpaceAccess } from './access'
+import type { ConnectionDeps } from './connections'
 import type { BotStorageContext } from './files'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
 import type { AuthVariables } from '@/middleware/auth'
@@ -17,6 +18,7 @@ import type { Context, Hono } from 'hono'
 export type BotStorageRouteDeps = {
   settings: () => MexericaBotStorageSettings
   context: (settings: MexericaBotStorageSettings) => BotStorageContext
+  connections?: ConnectionDeps
 }
 
 type Ctx = Context<{ Variables: AuthVariables }>

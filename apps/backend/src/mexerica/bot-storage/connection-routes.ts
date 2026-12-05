@@ -5,6 +5,7 @@ import { STORAGE_SERVICES, connectionBody } from './connection-target'
 import { findConnection, publicConnection, removeConnection, saveConnection } from './connections'
 import { failed, json, parsed, personOnly } from './http'
 
+import type { ConnectionDeps } from './connections'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context, Hono } from 'hono'
@@ -30,6 +31,7 @@ async function owner(c: Ctx) {
 export function registerConnectionRoutes(
   app: Hono<{ Variables: AuthVariables }>,
   ready: () => MexericaBotStorageSettings,
+  deps: ConnectionDeps = {},
 ) {
   const base = '/teams/:teamId/mexerica-storage/connection'
 
@@ -50,7 +52,7 @@ export function registerConnectionRoutes(
     const input = parsed(connectionBody, await json(c))
 
     return c.json({
-      connection: publicConnection(await saveConnection(settings, who, input).catch(failed)),
+      connection: publicConnection(await saveConnection(settings, who, input, deps).catch(failed)),
     })
   })
 
