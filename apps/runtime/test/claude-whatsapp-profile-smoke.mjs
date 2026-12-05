@@ -33,7 +33,7 @@ appendFileSync(process.argv[2], 'started\\n');
 const run = (patched, root) => `
 import { appendFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { ClaudeAcpAgent } from ${JSON.stringify(patched.href)};
+import { ClaudeAcpAgent, nuphosWithProjectInstructions } from ${JSON.stringify(patched.href)};
 const root = ${JSON.stringify(root)};
 const listen = async (handler) => {
   const server = createServer((req, res) => {
@@ -140,6 +140,15 @@ for (const [name, servers] of Object.entries({
   refused[name] = await session(servers).then(() => false, () => true);
 }
 const { sessionId } = await session([whatsapp, stdio('alien')]);
+const reopen = (method) => agent[method]({ sessionId, cwd, mcpServers: [whatsapp],
+  _meta: { claudeCode: { options: { env: { NUPHOS_SESSION_ID: 'reopened' } } } } })
+  .then(() => false, () => true);
+const reopened = {
+  load: await reopen('loadSession'),
+  resume: await reopen('resumeSession'),
+  fork: await reopen('unstable_forkSession'),
+};
+const instructions = await nuphosWithProjectInstructions('base', cwd);
 const result = await agent.prompt({ sessionId, prompt: [{ type: 'text', text: 'hi' }],
   _meta: { claudeCode: { options: { env: { NUPHOS_RUNTIME_SKILLS_URL: otherApi.url + '/skills' } } } } });
 await new Promise((done) => setTimeout(done, 500));
@@ -150,6 +159,8 @@ const results = main.flatMap((request) => request.messages).flatMap((message) =>
 const sent = JSON.stringify(requests);
 console.log(JSON.stringify({
   refused,
+  reopened,
+  projectInstructions: instructions,
   stopReason: result.stopReason,
   tools: [...new Set(main.flatMap((request) => request.tools.map((tool) => tool.name)))],
   errors: Object.fromEntries(results.map((part) => [part.tool_use_id, part.is_error === true])),
@@ -220,6 +231,11 @@ test('a WhatsApp turn runs only the WhatsApp MCP tool, whatever the session asks
     twice: true,
     headers: true,
   })
+  // Every turn is a new session, and the directory's CLAUDE.md is never read.
+  assert.deepEqual(out.reopened, { load: true, resume: true, fork: true })
+  assert.equal(out.projectInstructions, 'base')
+  // The session's NUPHOS_SESSION_ID never makes a session home on the runtime.
+  assert.equal(existsSync(join(home, '.mexerica')), false, 'a session home was made')
   assert.equal(out.stopReason, 'end_turn')
   assert.deepEqual(out.tools, ['mcp__mexerica-whatsapp__reply'])
   assert.deepEqual(out.errors, {

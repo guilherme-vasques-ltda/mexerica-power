@@ -30,6 +30,20 @@ export function mexericaWhatsappServer(sessionServers, runtimeEnv = process.env)
   return { type: 'http', url, headers: { Authorization: header.value } }
 }
 
+/**
+ * What the adapter sees of a new session: its working directory, MCP servers and model
+ * defaults. The rest of the session metadata (Claude options, env, instructions) is dropped
+ * before anything reads it, so nothing derived from it runs or touches the disk.
+ */
+export function mexericaWhatsappSessionParams(params) {
+  const defaults = params?._meta?.['ai.nuphos/runtimeDefaults']
+
+  return {
+    ...params,
+    _meta: defaults === undefined ? {} : { 'ai.nuphos/runtimeDefaults': defaults },
+  }
+}
+
 /** The options every query of this variant runs with, whatever the session asked for. */
 export function mexericaWhatsappProfile(options, params, resolvedProvider) {
   if (options.resume !== undefined || options.forkSession)
@@ -75,20 +89,39 @@ export function patchClaudeWhatsappProfile(source) {
   // disk, and uploading local images the reply names. Neither runs here.
   const skills = 'async function nuphosSyncRuntimeSkills(params, run) {\n'
   const images = 'function nuphosReplyImages(agent, params, response) {\n'
-  for (const anchor of [sessionOptions, query, skills, images])
+  // The directory's CLAUDE.md is never read: the prompt is fixed below anyway.
+  const instructions = 'export async function nuphosWithProjectInstructions(systemPrompt, cwd) {\n'
+  const newSession = '    async newSession(params) {\n'
+  // Every turn is a new session: nothing is reopened, resumed or forked.
+  const reopen = [
+    '    async loadSession(params) {\n',
+    '    async resumeSession(params) {\n',
+    '    async unstable_forkSession(params) {\n',
+  ]
+  for (const anchor of [sessionOptions, query, skills, images, instructions, newSession, ...reopen])
     if (source.split(anchor).length !== 2)
       throw new Error(`Expected one ${anchor.trim()} in the Claude adapter.`)
 
-  return `${[mexericaWhatsappServer, mexericaWhatsappProfile].join('\n')}\nconst WHATSAPP_MCP_SERVER = ${JSON.stringify(
-    WHATSAPP_MCP_SERVER,
-  )};\n${source
+  const functions = [mexericaWhatsappSessionParams, mexericaWhatsappServer, mexericaWhatsappProfile]
+  let patched = source
     .replace(sessionOptions, () => '        const userProvidedOptions = undefined;\n')
     .replace(skills, () => `${skills}  return { synced: Promise.resolve(false) }\n`)
     .replace(images, () => `${images}  return response\n`)
-    .replace(
-      query,
-      () => `        mexericaWhatsappProfile(options, params, resolvedProvider);\n${query}`,
-    )}`
+    .replace(instructions, () => `${instructions}  return systemPrompt\n`)
+    .replace(newSession, () => `${newSession}    params = mexericaWhatsappSessionParams(params);\n`)
+  for (const anchor of reopen)
+    patched = patched.replace(
+      anchor,
+      () =>
+        `${anchor}    throw new Error('The WhatsApp runtime starts a new session for every turn.');\n`,
+    )
+
+  return `${functions.join('\n')}\nconst WHATSAPP_MCP_SERVER = ${JSON.stringify(
+    WHATSAPP_MCP_SERVER,
+  )};\n${patched.replace(
+    query,
+    () => `        mexericaWhatsappProfile(options, params, resolvedProvider);\n${query}`,
+  )}`
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
