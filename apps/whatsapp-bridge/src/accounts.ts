@@ -348,6 +348,9 @@ export class Accounts {
     const account = this.running(id, generation)
     const last = this.mediaRevs.get(account.id)
 
+    if (rev === undefined && last?.generation === generation)
+      throw new ProtocolError('bad_request', 'revision required')
+
     if (typeof rev === 'number' && last?.generation === generation && rev < last.rev) {
       return { types: [...(this.mediaTypes.get(account.id) ?? [])], rev: last.rev }
     }

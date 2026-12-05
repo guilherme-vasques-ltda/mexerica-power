@@ -127,7 +127,7 @@ function harness(options: Options = {}) {
     botSettings: () => Promise.resolve(live.choice),
     ownerKey: () => Promise.resolve(live.key),
     bridge: () => ({
-      features: new Set(['media.upload']),
+      features: new Set(['media.upload', 'media.revision']),
       request: (method: string) => {
         bridgeCalls.push(method)
         if (options.bridgeError) {

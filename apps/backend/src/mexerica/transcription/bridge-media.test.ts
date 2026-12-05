@@ -58,18 +58,34 @@ describe('the bridge media calls', () => {
     expect(old.calls).toEqual([])
   })
 
+  test('the previous bridge, with media upload but no revisions, is never asked for media', async () => {
+    const previous = bridge(['media.upload'])
+
+    expect(bridgeUploadsMedia(previous)).toBe(false)
+    expect(await allowBridgeMedia(previous, 'bot_1', 3, ['audio'], 4)).toBe(4)
+    await expect(
+      uploadThroughBridge(previous, MEDIA, await providerUpload(), HOSTS),
+    ).rejects.toMatchObject({ code: 'transcription_bridge_outdated' })
+    expect(previous.calls).toEqual([])
+  })
+
   test('an answer without a plausible size is a failed upload, not a success', async () => {
     const upload = await providerUpload()
 
     for (const bytes of [null, 0, -1, 1.5, 'x', 100_001]) {
       await expect(
-        uploadThroughBridge(bridge(['media.upload'], bytes), MEDIA, upload, HOSTS),
+        uploadThroughBridge(
+          bridge(['media.upload', 'media.revision'], bytes),
+          MEDIA,
+          upload,
+          HOSTS,
+        ),
       ).rejects.toMatchObject({ code: 'transcription_upload_failed' })
     }
   })
 
   test('the media list and the upload always carry the pairing attempt and the chat', async () => {
-    const current = bridge(['media.upload'])
+    const current = bridge(['media.upload', 'media.revision'])
 
     expect(await allowBridgeMedia(current, 'bot_1', 3, ['audio'], 4)).toBe(4)
     const bytes = await uploadThroughBridge(current, MEDIA, await providerUpload(), HOSTS)
@@ -88,7 +104,7 @@ describe('the bridge media calls', () => {
   })
 
   test('only an upload the provider answer created reaches the bridge, never a loose link', async () => {
-    const current = bridge(['media.upload'])
+    const current = bridge(['media.upload', 'media.revision'])
     const issued = await providerUpload()
 
     for (const loose of [

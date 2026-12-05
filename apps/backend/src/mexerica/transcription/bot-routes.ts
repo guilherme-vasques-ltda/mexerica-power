@@ -3,7 +3,7 @@ import { zValidator as zv } from '@hono/zod-validator'
 
 import { AppError } from '@/lib/errors'
 
-import { MEDIA_UPLOAD_FEATURE } from './bridge-media'
+import { bridgeUploadsMedia } from './bridge-media'
 import { botTranscriptionSettings, saveBotTranscriptionSettings } from './bot-settings'
 import { dropBotJobs } from './jobs'
 import { syncBotMedia } from './media-sync'
@@ -45,13 +45,17 @@ export function addTranscriptionBotRoutes(
   const available = () => {
     if (!deps.settings().enabled) throw new AppError(404, 'not_found', 'Not found')
   }
-  const view = async (userId: string, transcription: BotTranscriptionSettings) => ({
-    transcription,
-    ready:
-      deps.settings().uploadHosts.length > 0 &&
-      Boolean(deps.bridge()?.features.has(MEDIA_UPLOAD_FEATURE)) &&
-      (await deps.hasKey(userId)),
-  })
+  const view = async (userId: string, transcription: BotTranscriptionSettings) => {
+    const bridge = deps.bridge()
+
+    return {
+      transcription,
+      ready:
+        deps.settings().uploadHosts.length > 0 &&
+        Boolean(bridge && bridgeUploadsMedia(bridge)) &&
+        (await deps.hasKey(userId)),
+    }
+  }
 
   app.get(path, async (c) => {
     available()

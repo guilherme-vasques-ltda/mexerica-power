@@ -40,7 +40,7 @@ const number = (over: Partial<WhatsappNumber> = {}): WhatsappNumber => ({
   ...over,
 })
 
-function bridge(features = ['media.upload']) {
+function bridge(features = ['media.upload', 'media.revision']) {
   const calls: { method: string; params: unknown }[] = []
 
   return {
@@ -199,7 +199,7 @@ describe('which media the bridge may keep', () => {
   test('two servers answering in reverse order leave the newest choice on the bridge', async () => {
     const held = { types: [] as string[], rev: -1 }
     const shared = {
-      features: new Set(['media.upload']),
+      features: new Set(['media.upload', 'media.revision']),
       request: (_method: string, params?: unknown) => {
         const { types, rev } = params as { types: string[]; rev: number }
 
@@ -397,11 +397,15 @@ describe('the owner choice route', () => {
     expect((await put(routes, { audio: true, payer: 'x' })).status).toBe(400)
   })
 
-  test('ready needs a bridge that can send media', async () => {
-    const { routes } = app({ features: [] })
-    const response = await routes.request('/team_1/bots/bot_1/transcription')
+  test('ready needs a bridge that can send media and orders choices by revision', async () => {
+    for (const features of [[], ['media.upload']]) {
+      const { routes, current } = app({ features })
+      const response = await routes.request('/team_1/bots/bot_1/transcription')
 
-    expect(await response.json()).toMatchObject({ ready: false })
+      expect(await response.json()).toMatchObject({ ready: false })
+      expect((await put(routes, { audio: true })).status).toBe(200)
+      expect(current.calls).toEqual([])
+    }
   })
 
   test('with transcription off the route answers as an older server', async () => {

@@ -7,14 +7,19 @@ import type { TranscriptionMedia } from './settings'
 import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
 
 export const MEDIA_UPLOAD_FEATURE = 'media.upload'
+/** The bridge orders media choices by revision; without it, media is never turned on. */
+export const MEDIA_REVISION_FEATURE = 'media.revision'
 /** The bridge's own deadline is 5 minutes from download to the end of the PUT. */
 const UPLOAD_TIMEOUT_MS = 6 * 60_000
 
 type Bridge = Pick<BridgeClient, 'request' | 'features'>
 
-/** Whether this bridge can hand media to the provider; an older one never announces it. */
+/**
+ * Whether this bridge can hand media to the provider and keeps the newest choice when servers
+ * answer out of order; an older one is never asked for media.
+ */
 export function bridgeUploadsMedia(bridge: Pick<BridgeClient, 'features'>): boolean {
-  return bridge.features.has(MEDIA_UPLOAD_FEATURE)
+  return bridge.features.has(MEDIA_UPLOAD_FEATURE) && bridge.features.has(MEDIA_REVISION_FEATURE)
 }
 
 /**

@@ -5,7 +5,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { Accounts, toIncoming, type SocketLike } from './accounts'
 import { MAX_UPLOADS, MediaCache, mediaOf, uploadUrlOf } from './media'
-import { encodeFrame, FEATURES, ProtocolError } from './protocol'
+import { encodeFrame, ProtocolError } from './protocol'
 import { Bridge, handshakeProof, type Connection } from './server'
 import { SessionKeys } from './session'
 import { codec } from './whatsapp'
@@ -236,6 +236,10 @@ describe('media upload', () => {
     expect(accounts.media('bot_1', 1, ['video'], 3)).toEqual({ types: ['audio'], rev: 5 })
     expect(accounts.media('bot_1', 1, ['video'], 6)).toEqual({ types: ['video'], rev: 6 })
     expect(() => accounts.media('bot_1', 1, [], -1)).toThrow('invalid revision')
+    accounts.media('bot_1', 1, [], 7)
+    expect(() => accounts.media('bot_1', 1, ['audio'])).toThrow('revision required')
+    receive(socket, 'A2', voiceNote)
+    await expect(upload('A2')).rejects.toMatchObject({ code: 'media_gone' })
     expect(() => accounts.media('bot_1', 1, [], '7')).toThrow('invalid revision')
   })
 
@@ -404,7 +408,7 @@ describe('media upload', () => {
   })
 })
 
-test('the hello answer announces media upload', () => {
+test('the hello answer announces media upload with ordered choices', () => {
   const out: string[] = []
   const connection: Connection = { write: (d) => out.push(d), close: () => {} }
   const bridge = new Bridge('x'.repeat(40), async () => new MediaSocket(), codec)
@@ -415,6 +419,6 @@ test('the hello answer announces media upload', () => {
       encodeFrame({ t: 'req', id: 1, m: 'hello', p: { client: 'c'.repeat(64), protocol: 2 } }),
     ),
   )
-  expect(JSON.parse(out[0]!).r.features).toEqual([...FEATURES])
+  expect(JSON.parse(out[0]!).r.features).toEqual(['media.upload', 'media.revision'])
   expect(handshakeProof).toBeDefined()
 })
