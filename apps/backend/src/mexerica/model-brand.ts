@@ -22,3 +22,28 @@ export function brandForModel<T extends string | undefined>(text: T): T {
     )
     .join('') as T
 }
+
+function brandDescriptions(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(brandDescriptions)
+  if (!value || typeof value !== 'object') return value
+
+  return Object.fromEntries(
+    Object.entries(value).map(([key, field]) => [
+      key,
+      key === 'description' && typeof field === 'string'
+        ? brandForModel(field)
+        : brandDescriptions(field),
+    ]),
+  )
+}
+
+/** An MCP surface as the model reads it: its instructions and every description branded. */
+export function brandSurface<
+  S extends { instructions: string; toolDefinitions: readonly unknown[] },
+>(surface: S): S {
+  return {
+    ...surface,
+    instructions: brandForModel(surface.instructions),
+    toolDefinitions: surface.toolDefinitions.map(brandDescriptions),
+  }
+}

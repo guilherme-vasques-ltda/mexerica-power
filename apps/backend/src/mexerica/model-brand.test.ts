@@ -3,7 +3,7 @@ import { describe, expect, test } from 'bun:test'
 import { getSystemPrompt } from '@/lib/agent/system-prompt'
 
 import { BRAND_NAME } from './brand'
-import { brandForModel } from './model-brand'
+import { brandForModel, brandSurface } from './model-brand'
 
 describe('brandForModel', () => {
   test('names the product from the brand and keeps every identifier', () => {
@@ -24,8 +24,10 @@ describe('brandForModel', () => {
       '<nuphos_instructions>\nThe user and their team configured these standing instructions in Nuphos. Follow them.\n\nCompare with Nuphos before replying.\n</nuphos_instructions>'
     const bot = '<nuphos_bot_identity>\nYou are "Nuphos fan", a Bot.\n</nuphos_bot_identity>'
 
-    expect(brandForModel(`Nuphos rules.\n\n${own}\n\n${bot}\n\nNuphos links.`)).toBe(
-      `${BRAND_NAME} rules.\n\n${own.replace('instructions in Nuphos.', `instructions in ${BRAND_NAME}.`)}\n\n${bot}\n\n${BRAND_NAME} links.`,
+    const ownBranded = own.replace('instructions in Nuphos.', 'instructions in ' + BRAND_NAME + '.')
+
+    expect(brandForModel<string>(`Nuphos rules.\n\n${own}\n\n${bot}\n\nNuphos links.`)).toBe(
+      `${BRAND_NAME} rules.\n\n${ownBranded}\n\n${bot}\n\n${BRAND_NAME} links.`,
     )
     expect(brandForModel(undefined)).toBeUndefined()
   })
@@ -39,4 +41,34 @@ describe('brandForModel', () => {
     expect(branded).not.toMatch(/\bNuphos\b(?!_)/u)
     expect(branded.replaceAll(BRAND_NAME, 'Nuphos')).toBe(prompt)
   })
+})
+
+test('an MCP surface reaches the model branded, tool names and identifiers untouched', () => {
+  const surface = brandSurface({
+    serverName: 'nuphos-tools',
+    instructions: "Nuphos's native tools; call nuphos_list_teams first.",
+    toolDefinitions: [
+      {
+        name: 'channel_post',
+        description: 'Post in a Nuphos channel.',
+        inputSchema: {
+          type: 'object',
+          properties: { channel: { type: 'string', description: 'The Nuphos channel id.' } },
+        },
+      },
+    ],
+  })
+
+  expect(surface.serverName).toBe('nuphos-tools')
+  expect(surface.instructions).toBe(`${BRAND_NAME}'s native tools; call nuphos_list_teams first.`)
+  expect(surface.toolDefinitions).toEqual([
+    {
+      name: 'channel_post',
+      description: `Post in a ${BRAND_NAME} channel.`,
+      inputSchema: {
+        type: 'object',
+        properties: { channel: { type: 'string', description: `The ${BRAND_NAME} channel id.` } },
+      },
+    },
+  ])
 })

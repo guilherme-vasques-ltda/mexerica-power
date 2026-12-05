@@ -1,12 +1,16 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The `nuphos-tools` MCP surface: host-control tools that cannot be expressed
 // as ordinary domain REST resources (memory, decisions, local Desktop actions,
 // channel delivery, …), served to the Claude Code runtime per conversation.
 import { createHash } from 'node:crypto'
 
+import { brandSurface } from '@/mexerica/model-brand'
+
 import { mergeToolHandlers } from './preview-tool-context'
 import { resolvePreviewToolContext } from './preview-tool-context-resolve'
 import { previewToolModules } from './preview-tools'
 import { DISPATCH_INSTRUCTIONS } from './preview-tools/antigravity-dispatcher'
+
 
 import type { PreviewToolContext, PreviewToolModule } from './preview-tool-context'
 import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
@@ -47,7 +51,7 @@ export function nuphosToolsSurface(
   modules: readonly PreviewToolModule[],
   agentRuntime?: string,
 ): McpSurface {
-  return {
+  return brandSurface({
     serverName: 'nuphos-tools',
     // Antigravity sees one dispatcher instead of the tools, so it is told how to reach them.
     instructions:
@@ -55,7 +59,7 @@ export function nuphosToolsSurface(
         ? DISPATCH_INSTRUCTIONS + NUPHOS_TOOLS_INSTRUCTIONS
         : NUPHOS_TOOLS_INSTRUCTIONS,
     toolDefinitions: modules.flatMap((module) => [...module.definitions]),
-  }
+  })
 }
 
 /** Surface + handlers for one conversation's `nuphos-tools` MCP request. */
