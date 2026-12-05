@@ -24,6 +24,7 @@ import './agent/routes-auto-mode'
 import './agent/routes-devices'
 import './agent/routes-device-runtime'
 
+import { createBotStorageRoutes } from '@/mexerica/bot-storage/routes'
 import { createMessageQueueRoutes } from '@/mexerica/message-queue-routes'
 import { createReactionRoutes } from '@/mexerica/reactions/routes'
 
@@ -40,6 +41,7 @@ agent.route('/', createDeviceShareRoutes())
 agent.route('/', createDeviceAccessAuditRoutes())
 agent.route('/', channelRoutes)
 agent.route('/', createMessageQueueRoutes())
+agent.route('/', createBotStorageRoutes())
 agent.route('/', createReactionRoutes())
 
 export { chatSurfaceMessage } from './agent/chat-surface'
