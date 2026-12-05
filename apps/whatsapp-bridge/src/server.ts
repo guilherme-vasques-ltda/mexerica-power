@@ -26,8 +26,8 @@ export function handshakeProof(token: string, role: 'bridge' | 'server', a: stri
 function sameProof(expected: string, given: unknown): boolean {
   return (
     typeof given === 'string' &&
-    given.length === expected.length &&
-    timingSafeEqual(Buffer.from(expected), Buffer.from(given))
+    /^[0-9a-f]{64}$/.test(given) &&
+    timingSafeEqual(Buffer.from(expected, 'hex'), Buffer.from(given, 'hex'))
   )
 }
 
