@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The session queue, as the people in a conversation see it: what waits to
 // run, in order. Only a message's sender can take it back.
 
@@ -6,6 +7,7 @@ import { TRANSCRIPT_SOURCES } from '@/lib/agent/pending-message-types'
 import { removePendingUserMessage } from '@/lib/agent/pending-messages'
 import { listPendingUserMessages } from '@/lib/agent/pending-queue'
 import { AppError } from '@/lib/errors'
+import { queueHeldByPause } from '@/mexerica/message-queue-pause'
 
 import { agent } from './router'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
@@ -48,9 +50,11 @@ agent.get('/conversations/:sessionId/queue', async (c) => {
   const owner = conversation.userId
   const queue = await listPendingUserMessages(conversation.userId, conversation.sessionId)
   const held = usageHeld(queue[0])
+  const paused = await queueHeldByPause(conversation.userId, conversation.sessionId)
 
   return c.json({
     ...(held ? { held } : {}),
+    ...(paused ? { paused: true } : {}),
     messages: queue.filter(inTranscript).map((message) => ({
       id: message.id,
       source: message.source,
