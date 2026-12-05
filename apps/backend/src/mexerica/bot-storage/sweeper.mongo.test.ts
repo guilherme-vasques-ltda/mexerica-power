@@ -153,6 +153,35 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect((await storageUsage().findOne({ _id: OWNER }))?.bytes).toBe(7)
   })
 
+  test('a batch whose items are not all settled yet is not done', async () => {
+    const early = await batch(BOT, 'upload', { 'a.txt': 'a', 'b.txt': 'b' })
+
+    await fileTransferItems().updateOne(
+      { groupId: early._id, fileName: 'b.txt' },
+      { $set: { status: 'pending' } },
+    )
+    await sweepTransfers(deps())
+    expect((await copies(early)).map((f) => f.name)).toEqual(['a.txt'])
+    const sweep = await storageTransferSweeps().findOne({ _id: early._id.toHexString() })
+
+    expect(sweep?.retryAfter).toBeDate()
+    await fileTransferItems().updateOne(
+      { groupId: early._id, fileName: 'b.txt' },
+      { $set: { status: 'ready' } },
+    )
+    await sweepTransfers({ ...deps(), now: () => new Date(Date.now() + 3 * 60_000) })
+    expect((await copies(early)).map((f) => f.name).sort()).toEqual(['a.txt', 'b.txt'])
+  })
+
+  test('a batch with no items yet is not done', async () => {
+    const empty = await batch(BOT, 'upload', {})
+
+    await sweepTransfers(deps())
+    expect(
+      (await storageTransferSweeps().findOne({ _id: empty._id.toHexString() }))?.retryAfter,
+    ).toBeDate()
+  })
+
   test('a batch is copied once, however many sweeps run', async () => {
     const sent = await batch(BOT, 'upload', { 'a.txt': 'a' })
 
