@@ -13,6 +13,7 @@ const offer = {
   realtime: [],
   tts: [],
   stt: [],
+  speechVoices: [],
   limits: { maxCallSeconds: 1800, silenceSeconds: 60 },
 }
 const keys = (groups: ReturnType<typeof settingsNavGroups>) =>

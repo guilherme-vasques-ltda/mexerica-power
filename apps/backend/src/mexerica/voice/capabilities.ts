@@ -13,7 +13,15 @@ export const VOICE_IMPLEMENTED: {
   realtime: readonly VoiceProvider[]
   tts: readonly VoiceProvider[]
   stt: readonly VoiceProvider[]
-} = { call: [], keys: VOICE_PROVIDERS, realtime: [], tts: VOICE_PROVIDERS, stt: VOICE_PROVIDERS }
+  speechVoices: readonly VoiceProvider[]
+} = {
+  call: [],
+  keys: VOICE_PROVIDERS,
+  realtime: [],
+  tts: VOICE_PROVIDERS,
+  stt: VOICE_PROVIDERS,
+  speechVoices: VOICE_PROVIDERS,
+}
 
 export type VoiceCapabilities = {
   version: 1
@@ -22,6 +30,8 @@ export type VoiceCapabilities = {
   realtime: VoiceProvider[]
   tts: VoiceProvider[]
   stt: VoiceProvider[]
+  /** Where the person picks the model and voice that read aloud; absent on servers before it. */
+  speechVoices: VoiceProvider[]
   limits: { maxCallSeconds: number; silenceSeconds: number }
 }
 
@@ -45,6 +55,9 @@ export function voiceCapabilities(
     realtime: settings.realtime ? withKey(implemented.realtime) : [],
     tts: settings.tts ? withKey(implemented.tts) : [],
     stt: settings.stt ? withKey(implemented.stt) : [],
+    speechVoices: settings.tts
+      ? withKey(implemented.speechVoices).filter((provider) => implemented.tts.includes(provider))
+      : [],
     limits: { maxCallSeconds: settings.maxCallSeconds, silenceSeconds: settings.silenceSeconds },
   }
 }
