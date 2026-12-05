@@ -16,6 +16,7 @@ import type { BotStorageProvider } from './provider'
 import type { S3BucketOptions } from './providers/s3'
 import type { StorageConnection, StorageLocation, StorageSpace } from './types'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
+import type { ClientSession } from 'mongodb'
 
 type Settings = Pick<
   MexericaBotStorageSettings,
@@ -238,7 +239,11 @@ export async function connectionProvider(
  * Where a new file goes: the payer's bucket in the space's team, else the operator's bucket when
  * there is one, else the space's own place.
  */
-export async function placeFile(settings: Settings, space: StorageSpace): Promise<StorageLocation> {
+export async function placeFile(
+  settings: Settings,
+  space: StorageSpace,
+  session?: ClientSession,
+): Promise<StorageLocation> {
   const fallback: StorageLocation = settings.managed
     ? {
         provider: 'managed',
@@ -249,12 +254,21 @@ export async function placeFile(settings: Settings, space: StorageSpace): Promis
     : space.location
 
   if (!settings.s3) return fallback
-  const head = await storageConnectionHeads().findOne({
-    _id: headId(space.teamId, space.payerUserId),
-  })
-  const connection = head && (await storageConnections().findOne({ _id: head.connectionId }))
+  const head = await storageConnectionHeads().findOne(
+    { _id: headId(space.teamId, space.payerUserId) },
+    { session },
+  )
+  // Written, not only read, inside the caller's transaction: a disconnect waits for the new file,
+  // or wins first and leaves no connection to choose.
+  const connection =
+    head &&
+    (await storageConnections().findOneAndUpdate(
+      { _id: head.connectionId, state: 'ok' },
+      { $inc: { revision: 1 } },
+      { returnDocument: 'after', session },
+    ))
 
-  if (connection?.state !== 'ok') return fallback
+  if (!connection) return fallback
 
   return {
     provider: 's3',

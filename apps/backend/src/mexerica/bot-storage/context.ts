@@ -42,7 +42,8 @@ export function storageContext(
   settings: MexericaBotStorageSettings = config.mexericaBotStorage,
   deps: ConnectionDeps = {},
 ): BotStorageContext {
-  const free = settings.managed ? settings.freeBytes : null
+  // Without a quota row, everyone gets the free room, on the operator's bucket or on this disk.
+  const free = settings.freeBytes
 
   return {
     provider: new LocalDiskProvider(botStorageRoot(settings.dir)),
@@ -50,7 +51,9 @@ export function storageContext(
       location.provider === 'managed'
         ? managedProvider(settings, location)
         : await connectionProvider(settings, location, deps),
-    ...(settings.s3 || settings.managed ? { place: (space) => placeFile(settings, space) } : {}),
+    ...(settings.s3 || settings.managed
+      ? { place: (space, session) => placeFile(settings, space, session) }
+      : {}),
     limit: (userId) => limitFor(userId, free),
     maxFileBytes: settings.maxFileBytes,
     trashDays: settings.trashDays,

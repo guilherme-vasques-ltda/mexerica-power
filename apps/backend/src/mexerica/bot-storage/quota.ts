@@ -98,17 +98,28 @@ async function payerOf(spaceId: string, session: ClientSession) {
   return space?.payerUserId ?? null
 }
 
-/** Records a pending file together with the room it holds, or neither. */
+/**
+ * Records a pending file together with the room it holds, or neither. Its place, and whether it
+ * holds room, follow the payer read in this same transaction, so a payer change cannot split them.
+ */
 export async function insertPending(
   file: StorageFile,
-  limitOf: (payer: string) => Promise<number | null>,
+  space: StorageSpace,
+  ctx: {
+    place?: (space: StorageSpace, session?: ClientSession) => Promise<StorageLocation>
+    limit?: (userId: string) => Promise<number | null>
+  },
 ) {
   await withTransaction(async (session) => {
-    const payer = await payerOf(file.spaceId, session)
+    const payerUserId = await payerOf(file.spaceId, session)
 
-    if (!payer) throw new BotStorageError(404, 'not_found', 'Space not found')
-    if (file.reserved)
-      await reserve(payer, file.size, await limitOf(payer), file.createdAt, session)
+    if (!payerUserId) throw new BotStorageError(404, 'not_found', 'Space not found')
+    file.location = ctx.place ? await ctx.place({ ...space, payerUserId }, session) : space.location
+    delete file.reserved
+    if (ctx.limit && counts(file.location)) {
+      file.reserved = true
+      await reserve(payerUserId, file.size, await ctx.limit(payerUserId), file.createdAt, session)
+    }
     await storageFiles().insertOne(file, { session })
   })
 }
