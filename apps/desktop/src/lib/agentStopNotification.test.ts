@@ -180,3 +180,13 @@ test('stripMarkdown keeps underscores inside a word', () => {
 test('stripMarkdown collapses fenced code to a marker', () => {
   assert.equal(stripMarkdown('Run:\n```sh\nkubectl get pods\n```\ndone'), 'Run: [code] done')
 })
+
+test('a failure never shows the internal name of a tool', () => {
+  assert.equal(
+    buildAgentStopNotification({
+      outcome: { kind: 'failed', cause: 'Unknown tool: mcp__linear__create_issue' },
+      messages: [],
+    }).body,
+    'Unknown tool: Connected app',
+  )
+})

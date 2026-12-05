@@ -9,7 +9,7 @@
 // carries the answer; an approval gate and a failure carry their reason.
 
 import { t } from '../i18n/index.ts'
-import { mexericaToolLabel } from '../mexerica/tool-labels.ts'
+import { mexericaToolLabel, toolOwnText } from '../mexerica/tool-labels.ts'
 
 import { toGraphemes } from './graphemes.ts'
 
@@ -193,7 +193,7 @@ function stopNotificationBody(
     // box and telemetry; a notification gets the human sentence only.
     const cause = outcome.cause.split('\n')[0]?.trim()
 
-    return cause || t('The task stopped with an error.')
+    return cause ? toolOwnText('', cause) : t('The task stopped with an error.')
   }
 
   return describeStoppedTurn(messages) ?? t('Finished without a text response.')

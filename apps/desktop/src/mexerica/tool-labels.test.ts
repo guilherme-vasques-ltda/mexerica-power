@@ -182,3 +182,27 @@ test("every mcp__ name and the failing tool's own name leave a tool's text, its 
   assert.equal(toolOwnText('bash', 'bashrc missing'), 'bashrc missing')
   assert.equal(shownToolLabel('Using WebFetch', 'mcp__other__WebFetch'), 'Using a connected app')
 })
+
+test('a tool named by its server, in either form, leaves its error and label by its own name', () => {
+  assert.equal(
+    toolOwnText('mcp__linear__create_issue', 'Unknown tool: create_issue'),
+    'Unknown tool: Connected app',
+  )
+  assert.equal(
+    toolOwnText('local_exec', 'local_exec: access denied').endsWith(': access denied'),
+    true,
+  )
+  assert.notEqual(
+    toolOwnText('local_exec', 'local_exec: access denied'),
+    'local_exec: access denied',
+  )
+  assert.equal(toolOwnText('mcp__x__read', 'cannot read file'), 'cannot read file')
+  assert.equal(
+    shownToolLabel('Running list_credentials', 'nuphos-credentials: list_credentials'),
+    mexericaToolLabel('nuphos-credentials: list_credentials'),
+  )
+  assert.notEqual(
+    shownToolLabel('Running list_credentials', 'nuphos-credentials: list_credentials'),
+    'Running list_credentials',
+  )
+})

@@ -111,7 +111,21 @@ export function toolOwnText(toolName: string, text: string): string {
   }
   out += text.slice(at)
 
-  return brandText(toolName === '' ? out : replaceWord(out, toolName, mexericaToolNoun(toolName)))
+  if (toolName === '') return brandText(out)
+  const noun = mexericaToolNoun(toolName)
+  const short = shortToolName(toolName)
+  const named = replaceWord(out, toolName, noun)
+
+  return brandText(
+    short !== toolName && /[_A-Z-]/u.test(short) ? replaceWord(named, short, noun) : named,
+  )
+}
+
+/** A tool's own name without its server, in either `mcp__server__tool` or `server: tool` form. */
+function shortToolName(toolName: string): string {
+  const cut = Math.max(toolName.lastIndexOf('__') + 2, toolName.lastIndexOf(': ') + 2, 0)
+
+  return toolName.slice(cut).trim()
 }
 
 /** The error a call shows: the tool's own text, or for an internal tool its label and "failed". */
@@ -260,7 +274,7 @@ export function shownToolLabel(label: string | null | undefined, toolName: unkno
     (IDENTIFIER.test(text) && text.includes('_'))
 
   if (isName) return mexericaToolLabel(text)
-  const short = name.includes('__') ? name.slice(name.lastIndexOf('__') + 2) : name
+  const short = shortToolName(name)
 
   if (
     lower.includes('mcp__') ||
