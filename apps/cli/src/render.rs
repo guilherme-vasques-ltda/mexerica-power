@@ -42,20 +42,41 @@ pub fn tool_label(name: &str) -> String {
         .join(", ")
 }
 
-/// Prose with the product name people know; code between backtick runs stays as written.
+/// Prose with the product name people know; code between matching backtick runs stays as written.
 pub fn branded_prose(text: &str) -> String {
     let mut out = String::new();
     let mut rest = text;
-    let mut in_code = false;
+    let mut open: Option<usize> = None;
+    let mut code = String::new();
     while let Some(start) = rest.find('`') {
         let (before, after) = rest.split_at(start);
-        out.push_str(&if in_code { before.to_string() } else { branded(before) });
         let run = after.len() - after.trim_start_matches('`').len();
-        out.push_str(&after[..run]);
-        in_code = !in_code;
+        match open {
+            None => {
+                out.push_str(&branded(before));
+                out.push_str(&after[..run]);
+                open = Some(run);
+            }
+            Some(n) if n == run => {
+                out.push_str(&code);
+                out.push_str(before);
+                out.push_str(&after[..run]);
+                code.clear();
+                open = None;
+            }
+            Some(_) => {
+                code.push_str(before);
+                code.push_str(&after[..run]);
+            }
+        }
         rest = &after[run..];
     }
-    out.push_str(&if in_code { rest.to_string() } else { branded(rest) });
+    if open.is_some() {
+        out.push_str(&code);
+        out.push_str(rest);
+    } else {
+        out.push_str(&branded(rest));
+    }
     out
 }
 
@@ -72,17 +93,26 @@ pub fn dim() -> Style {
 /// Line-by-line markdown. Fenced code needs state across lines.
 #[derive(Default, Clone)]
 pub struct Markdown {
-    in_code: bool,
+    /// The fence that opened the code block: its character and length.
+    fence: Option<(char, usize)>,
 }
 
 impl Markdown {
     pub fn line(&mut self, raw: &str) -> Option<Line<'static>> {
         let trimmed = raw.trim_start();
-        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
-            self.in_code = !self.in_code;
+        let mark = trimmed.chars().next().filter(|c| matches!(c, '`' | '~'));
+        let run = mark.map_or(0, |c| trimmed.chars().take_while(|&x| x == c).count());
+        if let Some(c) = mark.filter(|_| run >= 3) {
+            match self.fence {
+                None => self.fence = Some((c, run)),
+                Some((open, n)) if open == c && run >= n && trimmed.trim_start_matches(c).trim().is_empty() => {
+                    self.fence = None
+                }
+                Some(_) => return Some(Line::from(Span::styled(format!("  {raw}"), Style::default().fg(Color::Cyan)))),
+            }
             return None;
         }
-        if self.in_code {
+        if self.fence.is_some() {
             return Some(Line::from(Span::styled(format!("  {raw}"), Style::default().fg(Color::Cyan))));
         }
         let branded_line = branded_prose(raw);
@@ -164,7 +194,7 @@ fn tool_summary(part: &Value) -> String {
     let label = branded(&tool_label(part["title"].as_str().unwrap_or_else(|| tool_name(part))));
     let title = label.as_str();
     match detail {
-        Some(d) if d != title => format!("{title}  {}", d.lines().next().unwrap_or_default()),
+        Some(d) if branded(&d).as_str() != title => format!("{title}  {}", d.lines().next().unwrap_or_default()),
         _ => title.to_string(),
     }
 }
@@ -324,6 +354,13 @@ mod tests {
     fn code_between_backticks_keeps_its_words() {
         assert_eq!(branded_prose("Run `pip show Composio` or ask Composio"), "Run `pip show Composio` or ask Mexerica Plugins");
         assert_eq!(branded_prose("Run ``pip show Composio`` or Composio"), "Run ``pip show Composio`` or Mexerica Plugins");
+        assert_eq!(branded_prose("Run ``a ` Composio`` then Composio"), "Run ``a ` Composio`` then Mexerica Plugins");
+        let mut md = Markdown::default();
+        assert!(md.line("```bash").is_none());
+        assert!(md.line("~~~").is_some());
+        assert_eq!(text(&md.line("pip show Composio").unwrap()), "  pip show Composio");
+        assert!(md.line("```").is_none());
+        assert_eq!(text(&md.line("ask Composio").unwrap()), "ask Mexerica Plugins");
         assert!(is_internal_tool("mcp__nuphos-tools__x"));
         assert!(!is_internal_tool("mcp__github__x"));
     }
