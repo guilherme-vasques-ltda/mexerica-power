@@ -1,55 +1,87 @@
 import { ObjectId } from 'mongodb'
 
+import { withTransaction } from '@/lib/db'
+import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
-import { personalCredentials } from '@/models'
+import { personalCredentials } from '@/models/personal-credentials'
 
-import { catalogConnectionKey } from './composio-action-parts'
 import { withMemberRow } from './composio-connection-slots'
 import { composioConnections } from './composio-connections'
+import { liveStatusOf } from './composio-generic-keys'
+import { liveCatalogRow } from './composio-google-live'
 import { revocations } from './composio-revocation-queue'
-import { closeConnectionPolicy } from './connection-policy-store'
+import {
+  closeConnectionPolicy,
+  connectionPolicyStoreIn,
+  ensureConnectionPolicyIndexes,
+  mongoConnectionPolicyStore,
+} from './connection-policy-store'
 
 import type { ComposioConnection } from './composio-connections'
 import type { ConnectionPolicyStore } from './connection-policy-store'
+import type { ClientSession } from 'mongodb'
 
 /** The catalog row moved from an older personal record, if any. */
 export const migratedFromPersonal = (id: ObjectId) =>
   composioConnections().findOne({ 'migratedFrom.id': id })
 
 /**
- * A moved row runs only while its older record still names the same account: once that
- * record is gone, the copy is out of use at once, whatever cleanup is still to come.
+ * The last read before a catalog call, right after the membership's: the row still names the
+ * same account in the same state and, when moved, its older record still names it too. The
+ * older disconnect deletes that record in one write, so a call either reads it gone and is
+ * refused, or read it before; what is left is the time from this read to the request, as for
+ * a departure (MEP-187). The member's lock would not narrow it: that delete does not take it.
  */
-type LiveFields = Pick<ComposioConnection, 'migratedFrom' | 'composioAccountId'>
+export async function assertCurrentConnection(connection: ComposioConnection) {
+  const current = await composioConnections().countDocuments({
+    _id: connection._id,
+    teamId: connection.teamId,
+    userId: connection.userId,
+    composioAccountId: connection.composioAccountId,
+    status: liveStatusOf(connection),
+    ...(connection.projectBinding
+      ? { 'projectBinding.revision': connection.projectBinding.revision }
+      : {}),
+  })
 
-export async function liveCatalogRows<T extends LiveFields>(rows: T[]): Promise<T[]> {
-  const moved = rows.filter((row) => row.migratedFrom)
-
-  if (!moved.length) return rows
-  const sources = await personalCredentials()
-    .find(
-      { _id: { $in: moved.map((row) => row.migratedFrom!.id) } },
-      { projection: { composioAccountId: 1 } },
+  if (!current || !(await liveCatalogRow(connection))) {
+    throw new AppError(
+      409,
+      'composio_reconnect_required',
+      'This connection must be reconnected by its owner',
     )
-    .toArray()
-  const live = new Set(sources.map((doc) => `${doc._id.toHexString()}:${doc.composioAccountId}`))
-
-  return rows.filter(
-    (row) =>
-      !row.migratedFrom ||
-      live.has(`${row.migratedFrom.id.toHexString()}:${row.composioAccountId}`),
-  )
+  }
 }
 
-/** The row, or null once it is a moved row whose older record is gone. */
-export const liveCatalogRow = async <T extends LiveFields>(row: T | null) =>
-  row && (await liveCatalogRows([row])).length === 1 ? row : null
+/** In the caller's transaction: the row goes and, when asked, its account joins the durable queue. */
+async function retireCopy(session: ClientSession, row: ComposioConnection, revoke: boolean) {
+  const now = new Date()
+
+  if (revoke) {
+    await revocations().updateOne(
+      { _id: row.composioAccountId },
+      {
+        $setOnInsert: {
+          teamId: row.teamId,
+          userId: row.userId,
+          via: 'migrated_disconnect',
+          attempts: 0,
+          nextAttemptAt: now,
+          createdAt: now,
+        },
+      },
+      { upsert: true, session },
+    )
+  }
+  await composioConnections().deleteOne({ _id: row._id }, { session })
+}
 
 /**
  * The hook the older disconnect calls once its record is deleted: under the member's lock,
  * so a move in flight cannot write the row back, the catalog row goes and its account is
- * queued for a durable revocation that retries until the provider confirms. It never throws:
- * the older record is already gone, and a row left behind no longer runs (liveCatalogRows).
+ * queued in the same transaction, for a revocation that retries until the provider confirms.
+ * It never throws: the older record is already gone, a row left behind no longer runs, and
+ * the departure sweep queues it (queueOrphanedCopies).
  */
 export async function forgetMigratedConnection(credential: {
   _id: ObjectId
@@ -64,30 +96,75 @@ export async function forgetMigratedConnection(credential: {
         { session },
       )
 
-      if (!row) return
-      const now = new Date()
-
-      await revocations().updateOne(
-        { _id: row.composioAccountId },
-        {
-          $setOnInsert: {
-            teamId: row.teamId,
-            userId: row.userId,
-            via: 'migrated_disconnect',
-            attempts: 0,
-            nextAttemptAt: now,
-            createdAt: now,
-          },
-        },
-        { upsert: true, session },
-      )
-      await composioConnections().deleteOne({ _id: row._id }, { session })
+      if (row) await retireCopy(session, row, true)
     })
   } catch (error) {
     logEvent('warn', 'composio_google_migration.forget_failed', {
       reason: error instanceof Error ? error.name : 'unknown',
     })
   }
+}
+
+const ORPHAN_BATCH = 100
+
+/**
+ * The departure sweep's safety net for a disconnect whose hook never finished (a crash, a
+ * failed transaction): a moved row whose older record no longer names its account goes, and
+ * its account is queued unless another record still holds it. Each under its member's lock.
+ */
+export async function queueOrphanedCopies(limit = ORPHAN_BATCH) {
+  const orphans = await composioConnections()
+    .aggregate<ComposioConnection>([
+      { $match: { 'migratedFrom.id': { $exists: true } } },
+      {
+        $lookup: {
+          from: personalCredentials().collectionName,
+          let: { id: '$migratedFrom.id', account: '$composioAccountId' },
+          pipeline: [
+            {
+              $match: {
+                $expr: {
+                  $and: [{ $eq: ['$_id', '$$id'] }, { $eq: ['$composioAccountId', '$$account'] }],
+                },
+              },
+            },
+            { $project: { _id: 1 } },
+          ],
+          as: 'origin',
+        },
+      },
+      { $match: { origin: { $size: 0 } } },
+      { $limit: limit },
+      { $project: { origin: 0 } },
+    ])
+    .toArray()
+
+  for (const orphan of orphans) {
+    await withMemberRow(orphan.userId, async (session) => {
+      const { composioAccountId } = orphan
+      const row = await composioConnections().findOne(
+        { _id: orphan._id, composioAccountId },
+        { session },
+      )
+
+      if (!row) return
+      const origin = { _id: orphan.migratedFrom!.id, composioAccountId }
+
+      if (await personalCredentials().countDocuments(origin, { session })) return
+      const heldByRecord = await personalCredentials().countDocuments(
+        { composioAccountId },
+        { session },
+      )
+      const heldByRow = await composioConnections().countDocuments(
+        { composioAccountId, _id: { $ne: row._id } },
+        { session },
+      )
+
+      await retireCopy(session, row, !heldByRecord && !heldByRow)
+    })
+  }
+
+  return orphans.length
 }
 
 const PERSONAL_KEY = /^personal:([0-9a-f]{24})$/u
@@ -103,7 +180,7 @@ async function twinKey(connection: string) {
   if (personal) {
     const row = await migratedFromPersonal(ObjectId.createFromHexString(personal))
 
-    return row && { key: catalogConnectionKey(row._id), older: false }
+    return row && { key: `composio:${row._id.toHexString()}`, older: false }
   }
   const catalog = CATALOG_KEY.exec(connection)?.[1]
   const row =
@@ -117,27 +194,32 @@ async function twinKey(connection: string) {
 }
 
 /**
- * Closing a bot's choice for a moved account closes it on both paths, the twin first: a
- * failure leaves both as they were, and only a later failure of the save itself can leave
- * the twin closed, which narrows. Opening never crosses: each path is opened on its own.
- * The older key gets an explicit closed choice, which applies over its older rules.
+ * The policy store of the bot screen. A closed choice of a moved account closes both of its
+ * keys in one transaction, after checking the revision: a stale save changes neither. The
+ * older key gets an explicit closed choice, which applies over its older rules. Opening never
+ * crosses: each path is opened on its own.
  */
-export async function closeMigratedChoice(
-  pair: { teamId: string; botId: string; connection: string },
-  actor: string,
-) {
-  const twin = await twinKey(pair.connection)
-
-  if (!twin) return
-  await closeConnectionPolicy({ ...pair, connection: twin.key }, actor, { create: twin.older })
-}
-
-/** A store whose closed choice of a moved account also closes the same account's other key. */
-export const closingMigratedStore = (inner: ConnectionPolicyStore): ConnectionPolicyStore => ({
-  read: (pair) => inner.read(pair),
+export const closingMigratedStore: ConnectionPolicyStore = {
+  read: (pair) => mongoConnectionPolicyStore.read(pair),
   async save(pair, policy, expectedRevision, actor) {
-    if (policy.mode === 'none') await closeMigratedChoice(pair, actor)
+    const twin = policy.mode === 'none' ? await twinKey(pair.connection) : null
 
-    return inner.save(pair, policy, expectedRevision, actor)
+    if (!twin) return mongoConnectionPolicyStore.save(pair, policy, expectedRevision, actor)
+    await ensureConnectionPolicyIndexes()
+    let saved: Awaited<ReturnType<ConnectionPolicyStore['save']>> = null
+
+    await withTransaction(async (session) => {
+      const store = connectionPolicyStoreIn(session)
+
+      saved = null
+      if (((await store.read(pair))?.revision ?? 0) !== expectedRevision) return
+      saved = await store.save(pair, policy, expectedRevision, actor)
+      if (!saved) return
+      await closeConnectionPolicy({ ...pair, connection: twin.key }, actor, session, {
+        create: twin.older,
+      })
+    })
+
+    return saved
   },
-})
+}

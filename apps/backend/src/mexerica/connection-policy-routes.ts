@@ -26,7 +26,6 @@ import {
   connectionRef,
   policyFromWrite,
 } from './connection-policy'
-import { mongoConnectionPolicyStore } from './connection-policy-store'
 import { gmailDisplayNames, gmailGenericEnabled } from './gmail-generic'
 import { migrateGmailBotOf } from './gmail-migration'
 import { queryServerBoundary } from './mcp-query-profile'
@@ -133,7 +132,7 @@ export async function managedConnections(
 }
 
 export const defaultConnectionPolicyDeps: ConnectionPolicyDeps = {
-  store: closingMigratedStore(mongoConnectionPolicyStore),
+  store: closingMigratedStore,
   role: async (userId, teamId) => (await getTeamMembership(userId, teamId))?.role ?? null,
   ownBot: async (userId, teamId, botId) =>
     isLiveBotOf(await getConversation(botId, userId, teamId), userId, teamId),

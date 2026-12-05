@@ -16,8 +16,9 @@ import { createComposioActionRoutes } from './composio-action-routes'
 import { createCatalogActions } from './composio-actions'
 import { createComposioConnectionRoutes } from './composio-connection-routes'
 import { createComposioConnectionStore } from './composio-connection-flow'
-import { composioConnections } from './composio-connections'
+import { composioConnections, composioNameSource } from './composio-connections'
 import { forgetCanonicalIds } from './composio-id-case'
+import { createComposioDepartures } from './composio-departures'
 import { departureRevoker, revocations } from './composio-revocation-queue'
 import {
   enforcePersonalConnectionPolicy,
@@ -25,6 +26,7 @@ import {
 } from './connection-policy-store'
 
 import type { CatalogBot } from './composio-action-parts'
+import type { ConnectionPolicyStore } from './connection-policy-store'
 import type { TeamAuthVariables } from '@/middleware/auth'
 import type { PersonalCredential } from '@/models'
 
@@ -132,7 +134,7 @@ if (mongoEnabled) {
 }
 
 /** The app the member uses, as it is mounted: the older routes, the bot screen and the catalog. */
-function appFor() {
+function appFor(actionStore: ConnectionPolicyStore = store) {
   const app = new Hono<{ Variables: TeamAuthVariables }>()
 
   app.onError(errorHandler)
@@ -171,7 +173,7 @@ function appFor() {
     '/teams/:teamId/a',
     createComposioActionRoutes(routeFlags, {
       resolveBot: (authorization) => Promise.resolve(bot(authorization.replace('Bearer ', ''))),
-      actions: createCatalogActions({ request, store }),
+      actions: createCatalogActions({ request, store: actionStore }),
       catalog: { listActions: () => Promise.reject(new Error('not used')) } as never,
     }),
   )
@@ -197,7 +199,7 @@ function appFor() {
         }
       ).connections
     },
-    async choose(connection: string, mode: 'all' | 'none', botId = 'bot-a') {
+    async choose(connection: string, mode: 'all' | 'none', botId = 'bot-a', revision?: number) {
       const current = await store.read({ teamId: team, botId, connection })
 
       return send(
@@ -205,7 +207,7 @@ function appFor() {
         `/connection-policies/${team}/bots/${botId}/connections/${encodeURIComponent(connection)}`,
         {
           mode,
-          revision: current?.revision ?? 0,
+          revision: revision ?? current?.revision ?? 0,
           ...(mode === 'all' ? { confirmAllActions: true } : {}),
         },
       )
@@ -550,6 +552,142 @@ describe.skipIf(!mongoEnabled)(
         expect((await app.execute(row, action)).status).toBe(200)
       }
       expect(executed).toEqual(whole)
+    })
+
+    test('a disconnect landing after the policy read stops the call before the provider', async () => {
+      const drive = await credential('google-drive')
+      let reads = 0
+      let disconnectAt = 0
+      const app = appFor({
+        read: async (pair) => {
+          const policy = await store.read(pair)
+
+          // The dispatch's own policy read is the last one; the older record goes right after it.
+          if (++reads === disconnectAt) await personalCredentials().deleteOne({ _id: drive._id })
+
+          return policy
+        },
+        save: (...args) => store.save(...args),
+      })
+
+      switches('mexericaComposioCatalogGoogledrive')
+      await app.screen()
+      const row = (await migratedRow(drive._id))!
+
+      await app.choose(catalogConnectionKey(row._id), 'all')
+      expect((await app.execute(row, 'GOOGLEDRIVE_LIST_FILES')).status).toBe(200)
+      disconnectAt = reads * 2
+      const response = await app.execute(row, 'GOOGLEDRIVE_LIST_FILES')
+
+      expect(response.status).toBe(409)
+      expect(await response.json()).toMatchObject({
+        error: { code: 'composio_reconnect_required' },
+      })
+      expect(executed).toEqual(['GOOGLEDRIVE_LIST_FILES'])
+    })
+
+    test('a disconnect that died before its hook is queued by the sweep, and revoked', async () => {
+      const drive = await credential('google-drive')
+      const calendar = await credential('google-calendar')
+      const app = appFor()
+
+      switches('mexericaComposioCatalogGoogledrive', 'mexericaComposioCatalogGooglecalendar')
+      await app.screen()
+      const driveRow = (await migratedRow(drive._id))!
+      const calendarRow = (await migratedRow(calendar._id))!
+
+      // The older record is deleted and the process stops: no hook, no queue entry.
+      await personalCredentials().deleteOne({ _id: drive._id })
+      expect(await revocations().countDocuments({ teamId: team })).toBe(0)
+
+      await createComposioDepartures({ request, available: () => true }).sweep()
+      expect(await composioConnections().countDocuments({ _id: driveRow._id })).toBe(0)
+      expect(deleted).toEqual([drive.composioAccountId!])
+      expect(await revocations().countDocuments({ _id: drive.composioAccountId! })).toBe(0)
+      // A copy whose older record is still there is left alone.
+      expect(await composioConnections().countDocuments({ _id: calendarRow._id })).toBe(1)
+    })
+
+    test('a stale close changes neither key, the owner choice on the older one included', async () => {
+      const drive = await credential('google-drive')
+      const app = appFor()
+
+      expect((await app.choose(olderKey(drive), 'all')).status).toBe(200)
+      switches('mexericaComposioCatalogGoogledrive')
+      await app.screen()
+      const row = (await migratedRow(drive._id))!
+      const key = catalogConnectionKey(row._id)
+
+      expect((await app.choose(key, 'all')).status).toBe(200)
+      expect((await app.choose(key, 'none', 'bot-a', 0)).status).toBe(409)
+      expect(await modes(drive)).toEqual({ older: 'all', catalog: 'all' })
+
+      expect((await app.choose(key, 'none')).status).toBe(200)
+      expect(await modes(drive)).toEqual({ older: 'none', catalog: 'none' })
+    })
+
+    test('the move never takes a member past the cap; a hidden copy does not count', async () => {
+      const filler = (count: number) =>
+        composioConnections().insertMany(
+          Array.from({ length: count }, (_, index) => ({
+            _id: new ObjectId(),
+            teamId: team,
+            userId: alice,
+            space: 'personal' as const,
+            toolkit: 'github',
+            serviceName: 'GitHub',
+            composioUserId: `${team}:${alice}`,
+            composioAccountId: `ca_fill_${index}_${new ObjectId().toHexString()}`,
+            authConfigId: 'ac_github',
+            identity: null,
+            status: 'active' as const,
+            createdAt: new Date(),
+            updatedAt: new Date(),
+          })),
+        )
+      const drive = await credential('google-drive')
+      const calendar = await credential('google-calendar')
+      const app = appFor()
+
+      await filler(49)
+      switches('mexericaComposioCatalogGoogledrive', 'mexericaComposioCatalogGooglecalendar')
+      await app.screen()
+      expect(await composioConnections().countDocuments({ teamId: team, userId: alice })).toBe(50)
+      const first = (await migratedRow(drive._id)) ?? (await migratedRow(calendar._id))
+      const second = first!.toolkit === 'googledrive' ? calendar : drive
+
+      expect(await migratedRow(second._id)).toBeNull()
+      expect(await personalCredentials().countDocuments({ _id: second._id })).toBe(1)
+
+      // With the moved one's switch off, it is hidden and leaves room for the other.
+      switches(
+        second.provider === 'google-drive'
+          ? 'mexericaComposioCatalogGoogledrive'
+          : 'mexericaComposioCatalogGooglecalendar',
+      )
+      await app.screen()
+      expect(await migratedRow(second._id)).not.toBeNull()
+    })
+
+    test('the names route lists and renames only the copies the catalog shows', async () => {
+      const drive = await credential('google-drive')
+      const app = appFor()
+      const names = async () => {
+        const source = await composioNameSource('composio-googledrive', alice)
+
+        return (await source!.load()).map((each) => each.id)
+      }
+
+      switches('mexericaComposioCatalogGoogledrive')
+      await app.screen()
+      const row = (await migratedRow(drive._id))!
+
+      expect(await names()).toEqual([row._id.toHexString()])
+      switches()
+      expect(await names()).toEqual([])
+      switches('mexericaComposioCatalogGoogledrive')
+      await personalCredentials().deleteOne({ _id: drive._id })
+      expect(await names()).toEqual([])
     })
 
     test('Gmail: permanent delete stays refused on both paths, trash still runs', async () => {

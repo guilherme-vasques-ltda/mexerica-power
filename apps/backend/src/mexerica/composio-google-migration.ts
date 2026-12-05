@@ -7,12 +7,21 @@ import { composioUserId, UNVERIFIED_COMPOSIO_LOGIN } from '@/lib/personal-creden
 import { personalCredentials } from '@/models'
 
 import { withMemberRow } from './composio-connection-slots'
-import { composioConnections, ready, validComposioAccountId } from './composio-connections'
+import {
+  MAX_CONNECTIONS_PER_MEMBER,
+  composioConnections,
+  ready,
+  validComposioAccountId,
+} from './composio-connections'
 import { pairMembership } from './composio-departure-marks'
 import { canonicalPair } from './composio-id-case'
-import { googleToolkitOpen, migratedGoogleServices } from './composio-google-toolkits'
+import { inUseCatalogRows } from './composio-google-live'
+import {
+  countedCatalogRows,
+  migratedGoogleServices,
+  migratedGoogleToolkits,
+} from './composio-google-toolkits'
 import { gmailInitialName } from './connection-name-sources'
-import { liveCatalogRows } from './composio-google-migrated'
 
 import type { ComposioConnection } from './composio-connections'
 import type { GoogleCatalogFlags, GoogleCatalogService } from './composio-google-toolkits'
@@ -90,7 +99,7 @@ async function insertOnce(
   session: ClientSession,
   row: ComposioConnection,
   credential: PersonalCredential,
-) {
+): Promise<boolean> {
   const still = await personalCredentials().countDocuments(
     { _id: credential._id, composioAccountId: credential.composioAccountId },
     { session },
@@ -100,10 +109,12 @@ async function insertOnce(
     { session },
   )
 
-  if (!still || moved) return
+  if (!still || moved) return false
   // No bot choice is copied: the catalog row starts closed for every bot, so it never runs
   // what the older rules (selection, provider, account) kept out; its owner opens it again.
   await composioConnections().insertOne(row, { session })
+
+  return true
 }
 
 /**
@@ -112,6 +123,8 @@ async function insertOnce(
  * account, so the older record stays for triggers and the profile. Each record moves once
  * (`migratedFrom` is unique), with its name and number, and only for a member who has had one
  * membership in the team: an older record names none, so it could belong to an earlier one.
+ * A move never takes a member past the cap of catalog connections, counted under the same
+ * lock as every other connection write: what does not fit stays on the older path.
  */
 export async function migrateGooglePersonal(
   teamId: string,
@@ -171,12 +184,27 @@ export async function migrateGooglePersonal(
       const membership = await pairMembership(owner.teamId, owner.userId, session)
 
       if (membership.state !== 'active' || membership.entries !== 1) return
+      let count = await composioConnections().countDocuments(
+        { ...owner, ...countedCatalogRows(migratedGoogleToolkits(options.flags)) },
+        { session },
+      )
+
       for (const { credential, service, authConfigId, name } of prepared) {
-        await insertOnce(
-          session,
-          migratedRow(credential, owner, service, authConfigId, membership.generation, name),
+        if (count >= MAX_CONNECTIONS_PER_MEMBER) {
+          logEvent('warn', 'composio_google_migration.over_limit', { teamId })
+
+          return
+        }
+        const row = migratedRow(
           credential,
+          owner,
+          service,
+          authConfigId,
+          membership.generation,
+          name,
         )
+
+        if (await insertOnce(session, row, credential)) count++
       }
     })
   } catch (error) {
@@ -202,5 +230,5 @@ export async function visibleCatalogRows(teamId: string, userId: string) {
     .sort({ createdAt: 1, _id: 1 })
     .toArray()
 
-  return liveCatalogRows(rows.filter((row) => googleToolkitOpen(row.toolkit)))
+  return inUseCatalogRows(rows)
 }

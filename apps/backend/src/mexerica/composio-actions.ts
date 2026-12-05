@@ -5,8 +5,9 @@ import { AppError } from '@/lib/errors'
 
 import { catalogConnectionKey, classifyTool, recheck, toolSchema } from './composio-action-parts'
 import { composioConnections, ownedComposioConnection } from './composio-connections'
-import { isLiveConnection, liveStatusOf, redactGenericKeyResult } from './composio-generic-keys'
-import { liveCatalogRow, liveCatalogRows } from './composio-google-migrated'
+import { isLiveConnection, redactGenericKeyResult } from './composio-generic-keys'
+import { liveCatalogRow, liveCatalogRows } from './composio-google-live'
+import { assertCurrentConnection } from './composio-google-migrated'
 import { allowedCatalogAction } from './composio-google-toolkits'
 import { catalogOwner } from './composio-id-case'
 import { redactPersonalKeyError } from './composio-personal-key'
@@ -227,30 +228,14 @@ export function createCatalogActions(
 
     try {
       await recheck(bot, connection)
-      const current = await composioConnections().countDocuments({
-        _id: connection._id,
-        teamId: connection.teamId,
-        userId: connection.userId,
-        composioAccountId: connection.composioAccountId,
-        status: liveStatusOf(connection),
-        ...(connection.projectBinding
-          ? { 'projectBinding.revision': connection.projectBinding.revision }
-          : {}),
-      })
-
-      if (!current) {
-        throw new AppError(
-          409,
-          'composio_reconnect_required',
-          'This connection must be reconnected by its owner',
-        )
-      }
+      await assertCurrentConnection(connection)
 
       return await authorizeConnectionDispatch(
         { teamId: bot.teamId, botId: bot.botId, connection: catalogConnectionKey(connection._id) },
         classified,
         async () => {
           await recheck(bot, connection, true)
+          await assertCurrentConnection(connection)
           // Until Composio answers, whether the action ran is unknown.
           outcome = 'started'
           const call = () =>

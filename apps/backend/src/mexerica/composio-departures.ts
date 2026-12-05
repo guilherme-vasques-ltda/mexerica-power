@@ -21,6 +21,7 @@ import {
   teamMembers,
   unboundRows,
 } from './composio-departure-marks'
+import { queueOrphanedCopies } from './composio-google-migrated'
 import { departureRevoker, revocations, sweepStep } from './composio-revocation-queue'
 
 import type { Request } from './composio-connections'
@@ -166,7 +167,6 @@ export async function departTeam(teamId: string) {
 export async function reconcileDepartures(): Promise<number> {
   await departureIndexes()
   const pairs = new Map<string, { teamId: string; userId: string }>()
-
   const group = {
     $group: { _id: { teamId: { $toLower: '$teamId' }, userId: { $toLower: '$userId' } } },
   }
@@ -255,11 +255,12 @@ export function createComposioDepartures(
       settle(via, () => departPair(teamId, userId, via)),
     teamDeleted: (teamId: string) => settle('team_deleted', () => departTeam(teamId)),
     // Each part fails alone and says so: a failed reconcile never holds back the queue. A
-    // sweep that finished every part says so too, even with nothing to do.
+    // sweep that finished every part says so too. Reconcile also queues orphaned moved copies.
     sweep: async () => {
       let pairs = 0
       const reconciled = await sweepStep('reconcile', async () => {
         pairs = await reconcileDepartures()
+        await queueOrphanedCopies()
       })
       const revoking = available()
       const revoked =

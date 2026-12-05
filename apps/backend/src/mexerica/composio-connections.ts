@@ -6,6 +6,7 @@ import { publicBackendUrl } from '@/lib/claude-code-preview/runtime-backend-url'
 import { db } from '@/lib/db'
 import { AppError } from '@/lib/errors'
 
+import { inUseCatalogRows } from './composio-google-live'
 import { canonicalIds } from './composio-id-case'
 import { requirePersonalKeyMasking } from './composio-personal-key'
 
@@ -266,7 +267,10 @@ export async function mintCompletionCode(state: string) {
 
 export const COMPOSIO_NAME_PREFIX = 'composio-'
 
-/** Names and numbers (MEP-74) of a member's catalog connections of one service, in their private space. */
+/**
+ * Names and numbers (MEP-74) of a member's catalog connections of one service, in their private
+ * space: only the rows the catalog shows, so a hidden or orphaned moved row is neither listed nor renamed.
+ */
 export async function composioNameSource(service: string, userId: string) {
   if (!service.startsWith(COMPOSIO_NAME_PREFIX)) return
   const toolkit = service.slice(COMPOSIO_NAME_PREFIX.length)
@@ -275,11 +279,20 @@ export async function composioNameSource(service: string, userId: string) {
       .find(
         { userId, toolkit },
         {
-          projection: { serviceName: 1, identity: 1, createdAt: 1, migratedName: 1 },
+          projection: {
+            serviceName: 1,
+            identity: 1,
+            createdAt: 1,
+            migratedName: 1,
+            toolkit: 1,
+            migratedFrom: 1,
+            composioAccountId: 1,
+          },
           sort: { createdAt: 1 },
         },
       )
       .toArray()
+      .then(inUseCatalogRows)
   const rows = await load()
   const label = rows[0]?.serviceName ?? toolkit
 
