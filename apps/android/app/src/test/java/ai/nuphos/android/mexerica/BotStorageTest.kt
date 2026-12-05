@@ -293,6 +293,32 @@ class BotStorageTest {
         assertNull(with(saver) { scope.save(null) }?.let { saver.restore(it) })
     }
 
+    @Test fun theOpenPickerSurvivesTheActivitysRecreation() {
+        // What the Bot's details, the files sheet and the pending download keep while the system's picker is open.
+        val file = ai.nuphos.android.mexerica.files.StoredFile("f1", "gerados", "a.txt", 5, true, "2026-12-01")
+        val before = androidx.compose.runtime.saveable.SaveableStateRegistry(null) { true }
+        val details = true
+        val open = true
+        val pending: ai.nuphos.android.mexerica.files.StoredFile? = file
+        before.registerProvider("detailsOpen") { details }
+        before.registerProvider("open") { open }
+        before.registerProvider("downloading") {
+            with(ai.nuphos.android.mexerica.files.StoredFileSaver) { androidx.compose.runtime.saveable.SaverScope { true }.save(pending) }
+        }
+        val after = androidx.compose.runtime.saveable.SaveableStateRegistry(before.performSave()) { true }
+        assertEquals(true, after.consumeRestored("detailsOpen"))
+        assertEquals(true, after.consumeRestored("open"))
+        val restored = after.consumeRestored("downloading")?.let { ai.nuphos.android.mexerica.files.StoredFileSaver.restore(it) }
+        assertEquals(file, restored)
+
+        // The picker's answer then reaches the restored download and is saved, not discarded.
+        val saved = mutableListOf<Pair<String, String>>()
+        val discarded = mutableListOf<String>()
+        ai.nuphos.android.mexerica.files.onPicked(restored, "doc", { f, d -> saved += f.id to d }, { discarded += it })
+        assertEquals(listOf("f1" to "doc"), saved)
+        assertTrue(discarded.isEmpty())
+    }
+
     @Test fun aCancelledSaveLeavesNoTemporaryFile() {
         lateinit var origin: String
         val srv = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
