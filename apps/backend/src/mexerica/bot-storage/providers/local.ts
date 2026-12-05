@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
-import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
+import { lstat, mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -47,7 +47,8 @@ export class LocalDiskProvider implements BotStorageProvider {
       signal?.throwIfAborted()
       await rename(partial, target)
     } catch (error) {
-      await rm(partial, { force: true })
+      // A fenced partial is a folder, and it stays.
+      await rm(partial, { force: true }).catch(() => {})
       throw error
     }
 
@@ -76,6 +77,25 @@ export class LocalDiskProvider implements BotStorageProvider {
   }
 
   /**
+   * Removes the object while its writer may still have a disk write scheduled. The partial's name
+   * and the file's own become folders that stay, the file's with one inside: a scheduled write
+   * cannot open the partial again, bytes already open have no name left to land under, and no
+   * late publish can move anything onto the file's name.
+   */
+  async removeFenced(key: string) {
+    const target = this.path(key)
+    const partial = this.partial(target)
+
+    await mkdir(join(target, '..'), { recursive: true, mode: 0o700 })
+    for (let tries = 0; tries < 5; tries++) {
+      await fence(partial)
+      await fence(target, 'fence')
+      if ((await isFolder(partial)) && (await isFolder(join(target, 'fence')))) return
+    }
+    throw new Error('could not fence the file')
+  }
+
+  /**
    * Bytes on their way in that no writer can still own. A write the process had already scheduled
    * can land after the last removal of its file and outlive its record; a writer stops at its
    * deadline, so a partial untouched since `before` is one of those, record or not.
@@ -99,4 +119,20 @@ export class LocalDiskProvider implements BotStorageProvider {
 
     return dropped
   }
+}
+
+const isFolder = async (path: string) => (await lstat(path).catch(() => null))?.isDirectory()
+
+const made = (path: string) =>
+  mkdir(path, { mode: 0o700 }).catch((error: NodeJS.ErrnoException) => {
+    if (error.code !== 'EEXIST') throw error
+  })
+
+/** Puts a folder where a write or a publish would land, so neither can. */
+async function fence(path: string, inside?: string) {
+  if (!(await isFolder(path))) {
+    await rm(path, { force: true })
+    await made(path)
+  }
+  if (inside) await made(join(path, inside))
 }

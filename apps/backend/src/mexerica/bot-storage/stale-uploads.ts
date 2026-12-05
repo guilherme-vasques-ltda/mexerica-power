@@ -36,14 +36,19 @@ export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Pro
 
     if (!claimed) continue
     try {
-      await (await providerFor(ctx, claimed.location)).remove(claimed.objectKey)
       // A writer that was running may still publish until its deadline: the record, and with it
       // the receipt, waits for one more removal past it. One that let its last bytes go may have
       // handed a server the whole body, which can still land: that record stays, removed each pass,
       // as does one whose writer predates the mark and so could not say.
       const unknown = claimed.sending || !claimed.guarded
+      const held = file.state !== 'pending' && (unknown || at.getTime() < writerDeadline(claimed))
+      const provider = await providerFor(ctx, claimed.location)
 
-      if (file.state !== 'pending' && (unknown || at.getTime() < writerDeadline(claimed))) {
+      // Before the record goes, a disk write its writer had already scheduled is shut out too.
+      if (!held && claimed.guarded && provider instanceof LocalDiskProvider)
+        await provider.removeFenced(claimed.objectKey)
+      else await provider.remove(claimed.objectKey)
+      if (held) {
         if (unknown) logEvent('warn', 'mexerica.bot_storage.upload_outcome_unknown', {})
         continue
       }

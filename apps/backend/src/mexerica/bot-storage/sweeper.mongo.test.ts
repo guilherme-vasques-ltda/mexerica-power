@@ -1,4 +1,5 @@
-import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
+import { createWriteStream } from 'node:fs'
+import { mkdir, mkdtemp, readFile, rename, rm, stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -24,6 +25,7 @@ import { deleteForever, restoreFile } from './trash'
 import { dropAbandonedPartials, dropStaleUploads } from './stale-uploads'
 import { sweepTransfers } from './sweeper'
 
+import type { WriteStream } from 'node:fs'
 import type { SweepDeps } from './sweeper'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { StorageProvider } from '@/lib/storage'
@@ -791,12 +793,14 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     let finished: unknown = 'not tried'
 
     await storageFiles().insertMany([stale(stuck, 'pending'), stale(late, 'uploading')])
+    const racing = async (key: string, removal: (key: string) => Promise<void>) => {
+      if (key.endsWith(stuck)) throw new Error('bucket down')
+      finished = await finishUpload(late, 'abc', new Date())
+      await removal(key)
+    }
     const provider = Object.assign(Object.create(disk) as LocalDiskProvider, {
-      remove: async (key: string) => {
-        if (key.endsWith(stuck)) throw new Error('bucket down')
-        finished = await finishUpload(late, 'abc', new Date())
-        await disk.remove(key)
-      },
+      remove: (key: string) => racing(key, (k) => disk.remove(k)),
+      removeFenced: (key: string) => racing(key, (k) => disk.removeFenced(k)),
     })
 
     expect(await dropStaleUploads({ ...deps().context, provider })).toBe(1)
@@ -896,32 +900,55 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       ...deps().context,
       now: () => new Date(file.createdAt.getTime() + hours * 3_600_000),
     })
-    const folder = join(root, ...file.objectKey.split('/').slice(0, -1))
-    const name = `.${file.objectKey.split('/').at(-1)}.partial`
+    const target = join(root, ...file.objectKey.split('/'))
+    const folder = join(target, '..')
+    const partial = join(folder, `.${file.objectKey.split('/').at(-1)}.partial`)
+    const opened = (path: string) =>
+      new Promise<WriteStream>((resolve, reject) => {
+        const stream = createWriteStream(path, { flags: 'w' })
 
-    // Its writer took the upload, scheduled a write to its disk, and then stopped, as a paused process does.
+        stream.once('open', () => resolve(stream)).once('error', reject)
+      })
+    // Bytes left under the file's name or its partial's, whatever the writer did.
+    const named = async () => {
+      const bytes: string[] = []
+
+      for (const path of [target, partial])
+        if ((await stat(path).catch(() => null))?.isFile()) bytes.push(await readFile(path, 'utf8'))
+
+      return bytes
+    }
+
+    // Its writer took the upload, opened its partial and wrote, then stopped as a paused process does.
     await storageFiles().updateOne(
       { _id: file._id },
       { $set: { state: 'uploading', guarded: true } },
     )
-    await dropStaleUploads(at(2))
-    await dropStaleUploads(at(5))
-    expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('discarding')
-    // Past its deadline, the last removal finds nothing and the record goes.
+    await mkdir(folder, { recursive: true })
+    const early = await opened(partial)
+
+    await new Promise((done) => early.write('mei', done))
+    for (const hours of [2, 5]) {
+      await dropStaleUploads(at(hours))
+      // The record, and with it the receipt, stays while the writer can still put bytes there.
+      expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('discarding')
+    }
+    // Past its deadline, the last removal shuts the writer's disk out, and only then the record goes.
     await dropStaleUploads(at(7))
     expect(await storageFiles().findOne({ _id: file._id })).toBeNull()
-    // The scheduled write lands after that removal, and the writer dies without taking it back.
-    await mkdir(folder, { recursive: true })
-    await writeFile(join(folder, name), 'meio')
-    const landed = Date.now()
-    const sweep = (ms: number) =>
-      dropAbandonedPartials({ ...deps().context, now: () => new Date(ms) })
-
-    // A writer could still own it until its deadline has passed since it was last touched.
-    expect(await sweep(landed + 5 * 3_600_000)).toBe(0)
-    expect(await readdir(folder)).toContain(name)
-    expect(await sweep(landed + 7 * 3_600_000)).toBe(1)
-    expect(await readdir(folder)).not.toContain(name)
+    // The write it had scheduled lands, it publishes, a second open lands, and the writer dies.
+    await new Promise((done) => early.write('o', done))
+    await rename(partial, target).catch(() => {})
+    await expect(opened(partial)).rejects.toThrow()
+    early.destroy()
+    expect(await new LocalDiskProvider(root).read(file.objectKey)).toBeNull()
+    expect(await named()).toEqual([])
+    expect(
+      await dropAbandonedPartials({
+        ...deps().context,
+        now: () => new Date(Date.now() + 8 * 3_600_000),
+      }),
+    ).toBe(0)
   })
 
   test('a server that got the whole body and may still store it keeps the record and the receipt', async () => {
