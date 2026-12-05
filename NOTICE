@@ -1023,6 +1023,18 @@ Modified paths for the Mexeriquinha Bot faces on the phones:
 - apps/ios/nuphos-ios/Views/Home/OnboardingBoxModel.swift
 - apps/ios/tests/BotAvatarTests.swift
 
+Modified inherited paths for OpenCode usage in the usage meter:
+
+- apps/backend/src/lib/claude-code-preview/runtime-fallback.ts
+- apps/backend/src/lib/claude-code-preview/runtime-quota-probe.ts
+- apps/backend/src/lib/claude-code-preview/runtime-quota.ts
+- apps/desktop/electron/main/local-runtime/agent-cli-usage.ts
+
+apps/backend/src/mexerica/opencode-quota.ts and
+apps/backend/src/mexerica/opencode-usage-program.ts adapt the opencodeQuota
+function of Tucano (github.com/eduwxyz/tucano, src/core/engines/opencode-v2.ts,
+release 0.3.3), used under the Apache License, Version 2.0.
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
