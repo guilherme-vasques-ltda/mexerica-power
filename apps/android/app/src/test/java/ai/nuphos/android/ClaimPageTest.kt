@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import ai.nuphos.android.ui.onboarding.BoxGeometry
@@ -11,11 +12,8 @@ import org.junit.Test
 /** The claim page's pure pieces (#5679), as iOS `ClaimFlow` and `OnboardingBox`. */
 class ClaimPageTest {
     @Test fun aFaceSuggestsItsName() {
-        assertEquals("Frida", defaultBotName("09-frida"))
-        assertEquals("Vermeer Girl", defaultBotName("01-vermeer-girl"))
-        assertEquals("Lady with an Ermine", defaultBotName("22-lady-with-an-ermine"))
-        assertEquals("The Scream", defaultBotName("17-the-scream"))
-        assertEquals("Son of Man", defaultBotName("20-son-of-man"))
+        assertEquals("Berga", defaultBotName("berga"))
+        assertEquals("Codaba", defaultBotName("codaba"))
     }
 
     @Test fun theStickerSpotSitsOnTheTurnedBoxFront() {

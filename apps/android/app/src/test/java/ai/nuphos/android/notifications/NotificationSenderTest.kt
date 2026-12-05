@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.notifications
 
 import org.junit.Assert.assertEquals
@@ -6,26 +7,26 @@ import org.junit.Test
 
 class NotificationSenderTest {
     @Test fun botPushNamesItsBundledFace() {
-        assertEquals(NotificationSender("Ada", "07-ada.svg"), NotificationSender.from(mapOf("botAvatar" to "07-ada", "title" to " Ada ")))
+        assertEquals(NotificationSender("Ada", "mexeriquinha-berga.webp"), NotificationSender.from(mapOf("botAvatar" to "berga", "title" to " Ada ")))
     }
 
     @Test fun unknownMissingOrNamelessFacesStayPlain() {
         assertNull(NotificationSender.from(mapOf("title" to "Ada")))
         assertNull(NotificationSender.from(mapOf("botAvatar" to "99-nobody", "title" to "Ada")))
-        assertNull(NotificationSender.from(mapOf("botAvatar" to "../07-ada", "title" to "Ada")))
-        assertNull(NotificationSender.from(mapOf("botAvatar" to "07-ada")))
-        assertNull(NotificationSender.from(mapOf("botAvatar" to "07-ada", "title" to "  ")))
+        assertNull(NotificationSender.from(mapOf("botAvatar" to "../berga", "title" to "Ada")))
+        assertNull(NotificationSender.from(mapOf("botAvatar" to "berga")))
+        assertNull(NotificationSender.from(mapOf("botAvatar" to "berga", "title" to "  ")))
     }
 
     @Test fun botPushCarriesItsBackgroundAndRuntime() {
-        assertEquals(NotificationSender("Ada", "07-ada.svg", "codex", "mint"), NotificationSender.from(
-            mapOf("botAvatar" to "07-ada", "title" to "Ada", "botBackground" to "mint", "botProvider" to "codex")))
+        assertEquals(NotificationSender("Ada", "mexeriquinha-berga.webp", "codex", "mint"), NotificationSender.from(
+            mapOf("botAvatar" to "berga", "title" to "Ada", "botBackground" to "mint", "botProvider" to "codex")))
     }
 
     // An unknown tint is kept and painted white; an unknown runtime has no mark to show.
     @Test fun unknownRuntimeLogoIsDropped() {
-        assertEquals(NotificationSender("Ada", "07-ada.svg", background = "neon"), NotificationSender.from(
-            mapOf("botAvatar" to "07-ada", "title" to "Ada", "botBackground" to "neon", "botProvider" to "nuphos")))
+        assertEquals(NotificationSender("Ada", "mexeriquinha-berga.webp", background = "neon"), NotificationSender.from(
+            mapOf("botAvatar" to "berga", "title" to "Ada", "botBackground" to "neon", "botProvider" to "nuphos")))
     }
 
     @Test fun taskPushWearsItsRuntimeMark() {

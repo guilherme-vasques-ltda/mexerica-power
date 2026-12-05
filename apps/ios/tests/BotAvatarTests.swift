@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import SwiftUI
 
@@ -54,19 +55,19 @@ enum BotAvatarTests {
         precondition(BotAvatars.notificationIdentity(["sessionId": "old-session", "teamId": "team"]) == nil)
         precondition(BotAvatars.notificationIdentity(["sessionId": "task", "agentIdentity": ["isBot": false]]) == nil)
         precondition(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": false, "provider": "future-provider"]]) == nil)
-        let task = BotAvatars.notificationIdentity(["agentIdentity": ["isBot": false, "avatar": "07-ada", "provider": "codex"]])!
+        let task = BotAvatars.notificationIdentity(["agentIdentity": ["isBot": false, "avatar": "berga", "provider": "codex"]])!
         precondition(task.avatar == nil && task.provider == "codex" && task.background == nil)
-        let tinted = BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "07-ada", "background": "mint"]])!
+        let tinted = BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "berga", "background": "mint"]])!
         precondition(tinted.background == "mint" && BotAvatars.backgroundHex("mint") == 0xD3EEDF)
         // No Bot is see-through: unset, None and a tint this build doesn't know all paint white.
         for name in [nil, "", "none", "teal"] as [String?] { precondition(BotAvatars.backgroundHex(name) == 0xFFFFFF) }
         precondition(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "future-face"]]) == nil)
         for provider in ["codex", "grok", "future-provider"] {
-            let identity = BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "07-ada", "provider": provider]])!
-            precondition(identity.avatar == "07-ada" && identity.provider == provider)
+            let identity = BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "berga", "provider": provider]])!
+            precondition(identity.avatar == "berga" && identity.provider == provider)
             precondition(BotAvatars.runtimeLogo(provider) == (provider == "future-provider" ? nil : provider == "codex" ? "logo-openai" : "logo-grok"))
         }
-        let legacyBot = BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "07-ada"]])!
+        let legacyBot = BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "berga"]])!
         precondition(legacyBot.provider == nil && BotAvatars.runtimeLogo(legacyBot.provider) == nil)
         for raw in [nil, "", "future-provider"] as [String?] {
             precondition(RuntimeInstance.Provider.logo(raw) == nil)
@@ -81,13 +82,20 @@ enum BotAvatarTests {
         precondition(unknown.rawValue == "future-provider")
         let encodedUnknown = try JSONEncoder().encode(unknown)
         precondition(String(data: encodedUnknown, encoding: .utf8) == "\"future-provider\"")
-        struct Fixture: Decodable { let id: String; let file: String }
-        let fixtures = try JSONDecoder().decode([Fixture].self, from: Data(contentsOf: URL(fileURLWithPath: "tests/fixtures/bot-avatars.json")))
+        struct Fixture: Decodable { let id: String; let role: String }
+        let fixtures = try JSONDecoder().decode([Fixture].self, from: Data(contentsOf: URL(fileURLWithPath: "tests/fixtures/mexeriquinhas.json")))
         for fixture in fixtures {
-            precondition(BotAvatars.file(for: fixture.id) == fixture.file, "Desktop/Swift mapping differs: \(fixture.id)")
+            precondition(BotAvatars.derived(for: fixture.id) == fixture.role, "Desktop/Swift mapping differs: \(fixture.id)")
         }
-        precondition(Set(fixtures.map(\.file)).count == 28)
-        print("Shared Desktop/iOS avatar mapping: \(fixtures.count) fixtures passed")
+        precondition(Set(fixtures.map(\.role)).count == BotAvatars.derivedCount)
+        // A picked role wears its art, `base` the neutral face; a name from before the Mexeriquinhas has none.
+        precondition(BotAvatars.asset(named: "codaba") == "mexeriquinha-developer")
+        precondition(BotAvatars.asset(named: "base") == "mexeriquinha-base")
+        precondition(BotAvatars.asset(named: "07-ada") == nil)
+        precondition(BotAvatars.asset(for: "agent-0") == BotAvatars.asset(named: BotAvatars.derived(for: "agent-0")))
+        precondition(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "07-ada"]]) == nil)
+        precondition(BotAvatars.choices.allSatisfy { BotAvatars.asset(named: $0) != nil && BotAvatars.label($0) != $0 })
+        print("Shared Desktop/iOS Mexeriquinha mapping: \(fixtures.count) fixtures passed")
 
         let id = "a155f25d-32b1-45d4-837c-9bb6d4e5155e"
         var tool = ChatPart.ToolPart(toolCallId: "message", toolName: "send_message_to_thread", isDynamic: false, state: .outputAvailable, input: .object(["threadId": .string(id)]))

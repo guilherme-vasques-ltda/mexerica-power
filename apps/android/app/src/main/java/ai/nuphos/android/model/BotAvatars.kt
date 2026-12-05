@@ -1,25 +1,28 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.model
 
-/** Keep the order and code-point hashing identical to Desktop and iOS. */
+import ai.nuphos.android.mexerica.MexeriquinhaCatalog
+
+/**
+ * A Bot's face is a Mexeriquinha: the role it picked, `base`, or the default role its id selects,
+ * as Desktop's `mexeriquinhaArt` and the server's `derivedAvatar`. A face name from before the
+ * Mexeriquinhas shows the derived one, as on Desktop.
+ */
 object BotAvatars {
-    val files = listOf(
-        "01-vermeer-girl.svg", "02-leonardo.svg", "03-mona-lisa.svg", "04-venus.svg",
-        "05-rembrandt.svg", "06-beethoven.svg", "07-ada.svg", "08-socrates.svg",
-        "09-frida.svg", "10-van-gogh.svg", "11-mozart.svg", "12-newton.svg",
-        "13-shakespeare.svg", "14-napoleon.svg", "15-cleopatra.svg", "16-athena.svg",
-        "17-the-scream.svg", "18-american-gothic.svg", "19-the-fifer.svg", "20-son-of-man.svg",
-        "21-the-milkmaid.svg", "22-lady-with-an-ermine.svg", "23-girl-with-peaches.svg",
-        "24-the-blue-boy.svg", "25-infanta.svg", "26-the-swing.svg", "27-the-astronomer.svg",
-        "28-the-sleeping-gypsy.svg", "29-amelia-earhart.svg",
-    )
+    const val BASE = "base"
 
-    /** Only the first 28 are derived from an ID, so appending a character never changes an Agent's face. */
-    const val DEFAULT_COUNT = 28
+    /** The faces offered when picking one. */
+    val choices: List<String> = MexeriquinhaCatalog.defaults
 
-    /** A named face this build ships, or null for one it doesn't. */
-    fun named(avatar: String): String? = "$avatar.svg".takeIf { it in files }
+    /** How many defaults an id picks from: fixed, so appending a default changes nobody's face. */
+    const val DERIVED_COUNT = 21
 
-    fun file(id: String): String {
+    /** The asset of a picked face, or null for a name that is not a Mexeriquinha. */
+    fun named(avatar: String): String? =
+        (if (avatar == BASE) BASE else MexeriquinhaCatalog.art[avatar])?.let(::asset)
+
+    /** The default role an id selects: FNV-1a over the first UTF-16 unit of each code point. */
+    fun derived(id: String): String {
         var hash = 2166136261u
         var i = 0
         while (i < id.length) {
@@ -27,6 +30,14 @@ object BotAvatars {
             hash = (hash xor unit.code.toUInt()) * 16777619u
             i += if (unit.isHighSurrogate() && i + 1 < id.length && id[i + 1].isLowSurrogate()) 2 else 1
         }
-        return files[(hash % DEFAULT_COUNT.toUInt()).toInt()]
+        return MexeriquinhaCatalog.defaults[(hash % DERIVED_COUNT.toUInt()).toInt()]
     }
+
+    /** The asset of the face an id selects. */
+    fun file(id: String): String = asset(MexeriquinhaCatalog.art.getValue(derived(id)))
+
+    /** A face's name as a person reads it. */
+    fun label(avatar: String): String = MexeriquinhaCatalog.names[avatar] ?: avatar
+
+    private fun asset(art: String) = "mexeriquinha-$art.webp"
 }

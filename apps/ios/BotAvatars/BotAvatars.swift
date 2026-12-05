@@ -6,7 +6,7 @@ import UIKit
 private final class BotAvatarBundle: NSObject {}
 #endif
 
-/// Keep this order and hash identical to Desktop's botAvatars.ts.
+/// A Bot's face is a Mexeriquinha (packages/mexeriquinhas); the hash matches Desktop's mexeriquinhas.ts.
 enum BotAvatars {
     /// Uploaded Bot photos belong only to the backend currently in use.
     static func uploadedURL(_ raw: String, apiBase: URL) -> URL? {
@@ -39,57 +39,38 @@ enum BotAvatars {
     }
 
     static var enabled: Bool { defaults.object(forKey: enabledKey) as? Bool ?? true }
-    static let files = [
-        "01-vermeer-girl.svg",
-        "02-leonardo.svg",
-        "03-mona-lisa.svg",
-        "04-venus.svg",
-        "05-rembrandt.svg",
-        "06-beethoven.svg",
-        "07-ada.svg",
-        "08-socrates.svg",
-        "09-frida.svg",
-        "10-van-gogh.svg",
-        "11-mozart.svg",
-        "12-newton.svg",
-        "13-shakespeare.svg",
-        "14-napoleon.svg",
-        "15-cleopatra.svg",
-        "16-athena.svg",
-        "17-the-scream.svg",
-        "18-american-gothic.svg",
-        "19-the-fifer.svg",
-        "20-son-of-man.svg",
-        "21-the-milkmaid.svg",
-        "22-lady-with-an-ermine.svg",
-        "23-girl-with-peaches.svg",
-        "24-the-blue-boy.svg",
-        "25-infanta.svg",
-        "26-the-swing.svg",
-        "27-the-astronomer.svg",
-        "28-the-sleeping-gypsy.svg",
-        "29-amelia-earhart.svg",
-    ]
-    /// Only the first 28 are derived from an ID, so appending a character never changes an Agent's face.
-    static let defaultCount = 28
+    static let base = "base"
 
-    static func file(for id: String) -> String {
+    /// The faces offered when picking one.
+    static let choices = MexeriquinhaCatalog.defaults
+
+    /// How many defaults an id picks from: fixed, so appending a default changes nobody's face.
+    static let derivedCount = 21
+
+    /// The default role an id selects, as Desktop's `derivedMexeriquinha` and the server's `derivedAvatar`.
+    static func derived(for id: String) -> String {
         var hash: UInt32 = 2166136261
         // JS for…of iterates code points, but charCodeAt(0) takes the first UTF-16 unit.
         for scalar in id.unicodeScalars {
             let unit = scalar.value > 0xFFFF ? 0xD800 + ((scalar.value - 0x10000) >> 10) : scalar.value
             hash = (hash ^ unit) &* 16777619
         }
-        return files[Int(hash % UInt32(defaultCount))]
+        return MexeriquinhaCatalog.defaults[Int(hash % UInt32(derivedCount))]
     }
 
-    /// The image for a picked face, when this build ships it.
+    /// The image for a picked face: a Mexeriquinha role or `base`. A face name from before the
+    /// Mexeriquinhas has none, so it shows the face its id selects, as on Desktop.
     static func asset(named avatar: String) -> String? {
-        files.contains("\(avatar).svg") ? "bot-avatar-" + avatar : nil
+        (avatar == base ? base : MexeriquinhaCatalog.art[avatar]).map { "mexeriquinha-" + $0 }
     }
 
     static func asset(for id: String) -> String {
-        "bot-avatar-" + file(for: id).replacingOccurrences(of: ".svg", with: "")
+        asset(named: derived(for: id)) ?? "mexeriquinha-" + base
+    }
+
+    /// A face's name as a person reads it.
+    static func label(_ avatar: String) -> String {
+        MexeriquinhaCatalog.names[avatar] ?? avatar
     }
 
     /// Canonical runtime asset mapping shared by the app and notification extension.

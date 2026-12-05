@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 #if os(iOS)
 import QuartzCore
 import SwiftUI
@@ -354,7 +355,7 @@ struct StickerPeelDebug: View {
     var body: some View {
         HStack(spacing: 30) {
             ForEach([0.5, 1.0, 1.4, 1.67], id: \.self) { peel in
-                PeelSticker(image: "bot-avatar-09-frida", size: 70, peel: peel)
+                PeelSticker(image: BotAvatars.asset(named: BotAvatars.base)!, size: 70, peel: peel)
                     .background(Color.gray.opacity(0.2))
             }
         }

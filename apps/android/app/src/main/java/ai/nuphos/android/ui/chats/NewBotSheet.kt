@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chats
 
 import androidx.compose.foundation.border
@@ -47,7 +48,7 @@ internal fun NewBotSheet(
     creationAllowed: Boolean = true,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
-    var face by rememberSaveable { mutableStateOf(BotAvatars.files.random()) }
+    var face by rememberSaveable { mutableStateOf(BotAvatars.choices.random()) }
     val valid = ConversationActions.validTitle(name) != null
     val nameFocus = remember { FocusRequester() }
     LaunchedEffect(Unit) { nameFocus.requestFocus() }
@@ -57,13 +58,13 @@ internal fun NewBotSheet(
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             TextButton(onClick = onDismiss, enabled = !creating) { Text(stringResource(R.string.cancel)) }
             Text(stringResource(R.string.chats_new_bot), Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
-            TextButton(onClick = { onCreate(name.trim(), face.removeSuffix(".svg")) }, enabled = valid && !creating && creationAllowed) {
+            TextButton(onClick = { onCreate(name.trim(), face) }, enabled = valid && !creating && creationAllowed) {
                 if (creating) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp) else Text(stringResource(R.string.chats_new_bot_create))
             }
         }
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).imePadding().padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            BotFace(face, 88.dp)
+            BotFace(BotAvatars.named(face)!!, 88.dp)
             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth().focusRequester(nameFocus).testTag("new-bot-name"), enabled = !botExists && !creating,
                 label = { Text(stringResource(R.string.chats_new_bot_name)) }, singleLine = true,
                 isError = name.trim().length > 120,
@@ -74,24 +75,20 @@ internal fun NewBotSheet(
             error?.let { Text(it, Modifier.fillMaxWidth(), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium) }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                BotAvatars.files.forEach { option ->
+                BotAvatars.choices.forEach { option ->
                     val selected = option == face
                     Box(Modifier.size(48.dp).clip(CircleShape)
                         .border(2.dp, if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent, CircleShape)
                         .clickable(enabled = !botExists && !creating, role = Role.RadioButton) { face = option }
-                        .testTag("new-bot-face:${option.removeSuffix(".svg")}")
-                        .semantics { contentDescription = faceName(option); this.selected = selected },
-                        contentAlignment = Alignment.Center) { BotFace(option, 40.dp) }
+                        .testTag("new-bot-face:$option")
+                        .semantics { contentDescription = BotAvatars.label(option); this.selected = selected },
+                        contentAlignment = Alignment.Center) { BotFace(BotAvatars.named(option)!!, 40.dp) }
                 }
             }
             Spacer(Modifier.height(8.dp))
         }
     }
 }
-
-/** `05-rembrandt.svg` as a screen reader should say it. */
-private fun faceName(file: String) = file.removeSuffix(".svg").substringAfter('-').replace('-', ' ')
-    .replaceFirstChar { it.uppercase() }
 
 @Composable
 internal fun CreateBotDialog(nav: NavHostController, requireCurrentRuntime: Boolean = false, onDismiss: () -> Unit) {
