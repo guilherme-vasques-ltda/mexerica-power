@@ -1,7 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { hash } from 'node:crypto'
+import { generateKeyPairSync, hash, sign } from 'node:crypto'
 import {
   existsSync,
   mkdirSync,
@@ -90,9 +90,28 @@ test('missing or unauthorized installer metadata never generates an install comm
   }
 })
 
+/** Whether this machine's OpenSSL checks ed25519, as install.sh does with the release key. */
+const opensslEd25519 = /^OpenSSL (1\.1\.1|[3-9])/u.test(
+  spawnSync('openssl', ['version'], { encoding: 'utf8' }).stdout ?? '',
+)
+
+/** The installer with a test key in place of the release key, and that key's signature of `bytes`. */
+function signedWithTestKey(installer: string, bytes: Buffer) {
+  const { privateKey, publicKey } = generateKeyPairSync('ed25519')
+  const spki = publicKey.export({ type: 'spki', format: 'der' })
+  const releaseSpki = /^MCowBQYDK2VwAyEA[A-Za-z0-9+/=]+$/mu
+
+  assert.match(installer, releaseSpki)
+
+  return {
+    installer: installer.replace(releaseSpki, spki.toString('base64')),
+    signature: `${sign(null, bytes, privateKey).toString('base64')}\n`,
+  }
+}
+
 test(
   'the published installer runs only after a complete transfer and installs privately',
-  { skip: process.platform !== 'linux' },
+  { skip: process.platform !== 'linux' || !opensslEd25519 },
   () => {
     const home = mkdtempSync(path.join(tmpdir(), 'cli installer '))
 
@@ -119,10 +138,14 @@ test(
       const tar = spawnSync('/usr/bin/tar', ['-czf', asset, '-C', home, 'nuphos'])
 
       assert.equal(tar.status, 0, tar.stderr.toString())
-      writeFileSync(path.join(home, 'checksum'), hash('sha256', readFileSync(asset)))
+      const checksum = Buffer.from(hash('sha256', readFileSync(asset)))
+      const signed = signedWithTestKey(readFileSync(sourcePath, 'utf8'), checksum)
+
+      writeFileSync(path.join(home, 'checksum'), checksum)
+      writeFileSync(path.join(home, 'checksum.sig'), signed.signature)
       writeFileSync(
         path.join(home, 'installer'),
-        `test -z "\${NUPHOS_CLI_CONFIG+x}\${NUPHOS_AGENT_HOME+x}\${NUPHOS_LOCAL_RUNTIME_DIR+x}" || exit 98\nexport NUPHOS_DOWNLOAD_URL=https://mexerica.app/assets NUPHOS_VERSION=0.0.1\n${readFileSync(sourcePath, 'utf8')}`,
+        `test -z "\${NUPHOS_CLI_CONFIG+x}\${NUPHOS_AGENT_HOME+x}\${NUPHOS_LOCAL_RUNTIME_DIR+x}" || exit 98\nexport NUPHOS_DOWNLOAD_URL=https://mexerica.app/assets NUPHOS_VERSION=0.0.1\n${signed.installer}`,
       )
       writeFileSync(
         path.join(bin, 'curl'),
@@ -139,6 +162,7 @@ test(
           'case "$url" in',
           '  */install) test -z "$follows" || exit 7; cp "$HOME/installer" "$output"; printf "%s" "$STATUS"; exit "$TRANSFER";;',
           '  */assets/*.sha256) cp "$HOME/checksum" "$output";;',
+          '  */assets/*.sha256.sig) cp "$HOME/checksum.sig" "$output";;',
           '  */assets/*.tar.gz) cp "$HOME/asset" "$output";;',
           '  *) exit 8;;',
           'esac',
