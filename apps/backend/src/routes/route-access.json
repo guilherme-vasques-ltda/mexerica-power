@@ -786,6 +786,7 @@
   "POST /agent/devices/join-tokens": "user",
   "POST /agent/devices/share-approvals/:approvalId": "user",
   "POST /agent/memories/:memoryId/restore": "user",
+  "POST /agent/mexerica-device-apps/cards/:cardId/decision": "user",
   "POST /agent/plans/:planId/approvals": "user",
   "POST /agent/plans/:planId/retry": "user",
   "POST /agent/reminders": "user",

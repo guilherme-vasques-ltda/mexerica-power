@@ -7,6 +7,8 @@ import type { DeviceAppId } from './types'
 
 export type DeviceAppGrantKey = {
   userId: string
+  /** The team the bot belongs to: a grant never reaches the same bot's id in another team. */
+  teamId: string
   /** The bot's conversation (its sessionId). */
   botId: string
   deviceId: string
@@ -14,7 +16,6 @@ export type DeviceAppGrantKey = {
 }
 
 export type DeviceAppGrant = DeviceAppGrantKey & {
-  teamId: string
   access: DeviceAppAccess
   updatedAt: Date
 }
@@ -23,7 +24,7 @@ export type DeviceAppGrantStore = {
   access: (key: DeviceAppGrantKey) => Promise<DeviceAppAccess | null>
   list: (userId: string, botId?: string) => Promise<DeviceAppGrant[]>
   /** `null` takes the grant away. */
-  set: (key: DeviceAppGrantKey, teamId: string, access: DeviceAppAccess | null) => Promise<void>
+  set: (key: DeviceAppGrantKey, access: DeviceAppAccess | null) => Promise<void>
 }
 
 const grants = () => db().collection<DeviceAppGrant>('mexerica_device_app_grants')
@@ -32,7 +33,7 @@ let indexed: Promise<unknown> | null = null
 
 function ensureIndexes(): Promise<unknown> {
   indexed ??= grants()
-    .createIndex({ userId: 1, botId: 1, deviceId: 1, app: 1 }, { unique: true })
+    .createIndex({ userId: 1, teamId: 1, botId: 1, deviceId: 1, app: 1 }, { unique: true })
     .catch((error: unknown) => {
       indexed = null
       throw error
@@ -41,8 +42,9 @@ function ensureIndexes(): Promise<unknown> {
   return indexed
 }
 
-const keyFilter = ({ userId, botId, deviceId, app }: DeviceAppGrantKey) => ({
+const keyFilter = ({ userId, teamId, botId, deviceId, app }: DeviceAppGrantKey) => ({
   userId,
+  teamId,
   botId,
   deviceId,
   app,
@@ -60,7 +62,7 @@ export function mongoDeviceAppGrantStore(): DeviceAppGrantStore {
         .find({ userId, ...(botId ? { botId } : {}) }, { projection: { _id: 0 } })
         .limit(500)
         .toArray(),
-    set: async (key, teamId, access) => {
+    set: async (key, access) => {
       await ensureIndexes()
       if (!access) {
         await grants().deleteOne(keyFilter(key))
@@ -69,7 +71,7 @@ export function mongoDeviceAppGrantStore(): DeviceAppGrantStore {
       }
       await grants().updateOne(
         keyFilter(key),
-        { $set: { teamId, access, updatedAt: new Date() } },
+        { $set: { access, updatedAt: new Date() } },
         { upsert: true },
       )
     },

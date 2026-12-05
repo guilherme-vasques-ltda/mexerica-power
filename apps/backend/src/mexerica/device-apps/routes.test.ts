@@ -4,7 +4,7 @@ import { Hono } from 'hono'
 import { errorHandler } from '@/lib/errors'
 
 import { createDeviceAppsRoutes } from './routes'
-import { memoryGrantStore } from './test-doubles'
+import { memoryCardStore, memoryGrantStore } from './test-doubles'
 import { parseDeviceAppResult } from './transport'
 
 import type { DeviceAppsRouteDeps } from './routes'
@@ -17,6 +17,7 @@ type Caller = { cliToken?: boolean; agentRun?: boolean; session?: boolean; userI
 
 function app(over: Partial<DeviceAppsRouteDeps> = {}, caller: Caller = {}) {
   const store = memoryGrantStore()
+  const cards = memoryCardStore()
   const root = new Hono<{ Variables: AuthVariables }>()
 
   root.onError(errorHandler)
@@ -37,13 +38,15 @@ function app(over: Partial<DeviceAppsRouteDeps> = {}, caller: Caller = {}) {
       ],
       store: () => store,
       hosts: (userId) => Promise.resolve(userId === ANA ? [MAC] : []),
+      cards: () => cards,
+      now: () => new Date(1000),
       ownBot: (botId, userId) =>
         Promise.resolve(botId === 'bot-1' && userId === ANA ? { teamId: 'team-1' } : null),
       ...over,
     }),
   )
 
-  return { root, store }
+  return { root, store, cards }
 }
 
 const put = (body: unknown) => ({
@@ -131,6 +134,64 @@ describe('the person grants a bot an app on their own device', () => {
     expect((await root.request('/mexerica-device-apps/grants')).status).toBe(404)
     expect((await root.request('/mexerica-device-apps/grants', put(grant))).status).toBe(404)
     expect(await (await root.request('/mexerica-device-apps/capabilities')).json()).toEqual({})
+  })
+})
+
+const open = (id: string, userId = ANA) => ({
+  _id: id,
+  userId,
+  teamId: 'team-1',
+  botId: 'bot-1',
+  deviceId: 'mac-1',
+  card: { app: 'calendar' as const, operation: 'delete_event', device: 'Mac', arguments: {} },
+  status: 'open' as const,
+  createdAt: new Date(0),
+  expiresAt: new Date(60_000),
+})
+const decide = (decision: string) => ({
+  method: 'POST',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify({ decision }),
+})
+
+describe('the person answers a card in the app', () => {
+  test('once, and only their own open card', async () => {
+    const { root, cards } = app()
+
+    await cards.create(open('c1'))
+    await cards.create(open('c2', 'user-bia'))
+    expect(
+      (await root.request('/mexerica-device-apps/cards/c1/decision', decide('approve'))).status,
+    ).toBe(200)
+    expect(await cards.status('c1')).toBe('approved')
+    expect(
+      (await root.request('/mexerica-device-apps/cards/c1/decision', decide('reject'))).status,
+    ).toBe(409)
+    expect(
+      (await root.request('/mexerica-device-apps/cards/c2/decision', decide('approve'))).status,
+    ).toBe(409)
+    expect(await cards.status('c2')).toBe('open')
+  })
+
+  test('an expired card cannot be approved', async () => {
+    const { root, cards } = app({ now: () => new Date(120_000) })
+
+    await cards.create(open('c1'))
+    expect(
+      (await root.request('/mexerica-device-apps/cards/c1/decision', decide('approve'))).status,
+    ).toBe(409)
+  })
+
+  test('a token, an agent run or a runtime never answers', async () => {
+    for (const caller of [{ agentRun: true }, { cliToken: true }, { session: false }]) {
+      const { root, cards } = app({}, caller)
+
+      await cards.create(open('c1'))
+      expect(
+        (await root.request('/mexerica-device-apps/cards/c1/decision', decide('approve'))).status,
+      ).toBe(403)
+      expect(await cards.status('c1')).toBe('open')
+    }
   })
 })
 

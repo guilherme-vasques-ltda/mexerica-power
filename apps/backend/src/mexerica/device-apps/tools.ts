@@ -10,6 +10,7 @@ import { logEvent } from '@/lib/observability'
 import { approveDeviceAppCall, DEVICE_APP_TOOL } from './approval'
 import { deviceAppHosts } from './devices'
 import { mongoDeviceAppGrantStore } from './grants'
+import { personTypedLastMessage } from './live-turn'
 import { decideAccess, operationKind } from './policy'
 import { READY_DEVICE_APPS } from './routes'
 import { unavailableTransport } from './transport'
@@ -31,7 +32,13 @@ export type DeviceAppToolDeps = {
   ready: readonly DeviceAppOffer[]
   hosts: (userId: string) => Promise<DeviceAppHost[]>
   grants: DeviceAppGrantStore
-  approve: (ctx: PreviewToolContext, card: DeviceAppCard) => Promise<boolean>
+  /** Whether the newest message of the conversation is the person's own, typed in an app. */
+  liveTurn: (ctx: PreviewToolContext) => Promise<boolean>
+  approve: (
+    ctx: PreviewToolContext,
+    target: { deviceId: string },
+    card: DeviceAppCard,
+  ) => Promise<boolean>
   transport: DeviceAppsTransport
 }
 
@@ -40,7 +47,8 @@ const defaults = (): DeviceAppToolDeps => ({
   ready: READY_DEVICE_APPS,
   hosts: (userId) => deviceAppHosts(userId),
   grants: mongoDeviceAppGrantStore(),
-  approve: approveDeviceAppCall,
+  liveTurn: (ctx) => personTypedLastMessage(ctx.sessionId, ctx.userId),
+  approve: (ctx, target, card) => approveDeviceAppCall(ctx, target, card),
   transport: unavailableTransport,
 })
 
@@ -49,7 +57,7 @@ const ALLOW_HINT =
 
 /** Why this turn may not reach the person's device apps, or null. */
 export function deviceAppScopeProblem(ctx: PreviewToolContext): string | null {
-  if (ctx.turnOrigin === 'trigger')
+  if (ctx.turnOrigin !== 'user' || !ctx.turnKey)
     return 'Device apps are used only in a live chat with the person, never from an automation.'
   if (requestOwner(ctx) !== ctx.userId)
     return 'Only the person who owns this conversation can let it use their device apps.'
@@ -115,13 +123,19 @@ export async function runDeviceApp(
 
   if ('problem' in picked) return toolError(picked.problem)
   const { host } = picked
-  const access = await deps.grants.access({
+
+  if (!(await deps.liveTurn(ctx)))
+    return toolError(
+      'Device apps answer only a message the person typed in this conversation, not one from another agent, a bridge or a token.',
+    )
+  const key = {
     userId: ctx.userId,
+    teamId: ctx.teamId,
     botId: ctx.sessionId,
     deviceId: host.deviceId,
     app: offer.app,
-  })
-  const decision = decideAccess(kind, access)
+  }
+  const decision = decideAccess(kind, await deps.grants.access(key))
 
   if (decision.decision === 'deny')
     return toolError(
@@ -131,11 +145,15 @@ export async function runDeviceApp(
     )
   const args = record(raw.arguments)
 
-  if (
-    decision.decision === 'card' &&
-    !(await deps.approve(ctx, { app: offer.app, operation, device: host.label, arguments: args }))
-  )
-    return toolError('The person did not approve this. Nothing was changed.')
+  if (decision.decision === 'card') {
+    const card = { app: offer.app, operation, device: host.label, arguments: args }
+
+    if (!(await deps.approve(ctx, { deviceId: host.deviceId }, card)))
+      return toolError('The person did not approve this. Nothing was changed.')
+    // The person may have taken the grant away while the card was open.
+    if (decideAccess(kind, await deps.grants.access(key)).decision === 'deny')
+      return toolError('The grant was taken away meanwhile. Nothing was changed.')
+  }
   const result = await deps.transport.call(
     { userId: ctx.userId, deviceId: host.deviceId },
     {

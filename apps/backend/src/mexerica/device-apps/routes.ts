@@ -10,10 +10,12 @@ import { getConversation } from '@/lib/agent/db'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
+import { mongoDeviceAppCardStore } from './cards'
 import { deviceAppHosts } from './devices'
 import { mongoDeviceAppGrantStore } from './grants'
 import { DEVICE_APP_IDS, DEVICE_APPS_VERSION } from './types'
 
+import type { DeviceAppCardStore } from './cards'
 import type { DeviceAppHost } from './devices'
 import type { DeviceAppGrantStore } from './grants'
 import type { DeviceAppOffer, DeviceAppsAnnouncement } from './types'
@@ -48,6 +50,8 @@ export type DeviceAppsRouteDeps = {
   hosts: (userId: string) => Promise<DeviceAppHost[]>
   /** The team of the bot's conversation when this person owns it, else null. */
   ownBot: (botId: string, userId: string) => Promise<{ teamId: string } | null>
+  cards: () => DeviceAppCardStore
+  now: () => Date
 }
 
 const liveDeps: DeviceAppsRouteDeps = {
@@ -60,6 +64,8 @@ const liveDeps: DeviceAppsRouteDeps = {
 
     return conversation?.userId === userId ? { teamId: conversation.teamId ?? '' } : null
   },
+  cards: mongoDeviceAppCardStore,
+  now: () => new Date(),
 }
 
 const requireSignedInPerson = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
@@ -81,6 +87,8 @@ const grantBody = z
     access: z.enum(['none', 'read', 'readWrite']),
   })
   .strict()
+
+const decisionBody = z.object({ decision: z.enum(['approve', 'reject']) }).strict()
 
 export function createDeviceAppsRoutes(overrides: Partial<DeviceAppsRouteDeps> = {}) {
   const deps = { ...liveDeps, ...overrides }
@@ -132,10 +140,30 @@ export function createDeviceAppsRoutes(overrides: Partial<DeviceAppsRouteDeps> =
       throw new AppError(404, 'device_not_found', 'Device not found')
     await deps
       .store()
-      .set({ userId, botId, deviceId, app: id }, bot.teamId, access === 'none' ? null : access)
+      .set(
+        { userId, teamId: bot.teamId, botId, deviceId, app: id },
+        access === 'none' ? null : access,
+      )
     logEvent('info', 'mexerica.device_app.grant', { session_id: botId, app: id, access })
 
     return c.json({ botId, deviceId, app: id, access })
+  })
+
+  // The person answers a device app card here, and only here: never a token, run or runtime.
+  app.post('/mexerica-device-apps/cards/:cardId/decision', requireSignedInPerson, async (c) => {
+    available()
+    const body = decisionBody.safeParse(await c.req.json().catch(() => null))
+    const cardId = c.req.param('cardId')
+
+    if (!body.success || cardId.length > 100)
+      throw new AppError(400, 'invalid_request', 'Invalid request')
+    const taken = await deps
+      .cards()
+      .decide(cardId, c.get('userId'), body.data.decision === 'approve', deps.now())
+
+    if (!taken) throw new AppError(409, 'device_app_card_closed', 'This card is no longer open')
+
+    return c.json({ ok: true })
   })
 
   return app

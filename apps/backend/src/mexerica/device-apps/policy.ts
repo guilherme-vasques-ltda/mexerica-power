@@ -8,6 +8,7 @@ export type OperationKind = 'read' | 'create' | 'change' | 'location'
 /** Every operation of protocol version 1, by app. Anything else is refused before any device. */
 export const DEVICE_APP_OPERATIONS: Record<DeviceAppId, Readonly<Record<string, OperationKind>>> = {
   calendar: {
+    status: 'read',
     list_calendars: 'read',
     list_events: 'read',
     create_event: 'create',
@@ -15,21 +16,23 @@ export const DEVICE_APP_OPERATIONS: Record<DeviceAppId, Readonly<Record<string, 
     delete_event: 'change',
   },
   reminders: {
+    status: 'read',
     list_lists: 'read',
     list_reminders: 'read',
     create_reminder: 'create',
     update_reminder: 'change',
     delete_reminder: 'change',
   },
-  contacts: { search_contacts: 'read' },
+  contacts: { status: 'read', search_contacts: 'read' },
   notes: {
+    status: 'read',
     search_notes: 'read',
     read_note: 'read',
     create_note: 'create',
     append_note: 'change',
     delete_note: 'change',
   },
-  location: { current_location: 'location' },
+  location: { status: 'read', current_location: 'location' },
 }
 
 /** What the person allowed one bot on one device for one app. No grant means no access. */

@@ -33,7 +33,8 @@ function setup(over: Partial<DeviceAppToolDeps> = {}, approve = true) {
     ],
     hosts: () => Promise.resolve([MAC]),
     grants,
-    approve: (_ctx, card) => {
+    liveTurn: () => Promise.resolve(true),
+    approve: (_ctx, _target, card) => {
       cards.push(card)
 
       return Promise.resolve(approve)
@@ -74,8 +75,7 @@ describe('the device_app tool', () => {
     const { deps, calls, cards, grants } = setup()
 
     await grants.set(
-      { userId: ANA, botId: BOT, deviceId: MAC.deviceId, app: 'calendar' },
-      't',
+      { userId: ANA, teamId: 'team-1', botId: BOT, deviceId: MAC.deviceId, app: 'calendar' },
       'read',
     )
     const result = await runDeviceApp(
@@ -99,13 +99,19 @@ describe('the device_app tool', () => {
 
   test('creating needs write access and no card; editing asks every time', async () => {
     const { deps, calls, cards, grants } = setup()
-    const key = { userId: ANA, botId: BOT, deviceId: MAC.deviceId, app: 'calendar' as const }
+    const key = {
+      userId: ANA,
+      teamId: 'team-1',
+      botId: BOT,
+      deviceId: MAC.deviceId,
+      app: 'calendar' as const,
+    }
 
-    await grants.set(key, 't', 'read')
+    await grants.set(key, 'read')
     expect(
       (await runDeviceApp(ctx, { app: 'calendar', operation: 'create_event' }, deps)).isError,
     ).toBe(true)
-    await grants.set(key, 't', 'readWrite')
+    await grants.set(key, 'readWrite')
     expect(
       (await runDeviceApp(ctx, { app: 'calendar', operation: 'create_event' }, deps)).isError,
     ).toBeFalsy()
@@ -125,8 +131,7 @@ describe('the device_app tool', () => {
     const { deps, calls, grants } = setup({}, false)
 
     await grants.set(
-      { userId: ANA, botId: BOT, deviceId: MAC.deviceId, app: 'calendar' },
-      't',
+      { userId: ANA, teamId: 'team-1', botId: BOT, deviceId: MAC.deviceId, app: 'calendar' },
       'readWrite',
     )
     const result = await runDeviceApp(ctx, { app: 'calendar', operation: 'update_event' }, deps)
@@ -139,8 +144,7 @@ describe('the device_app tool', () => {
     const { deps, calls, grants } = setup()
 
     await grants.set(
-      { userId: ANA, botId: BOT, deviceId: MAC.deviceId, app: 'contacts' },
-      't',
+      { userId: ANA, teamId: 'team-1', botId: BOT, deviceId: MAC.deviceId, app: 'contacts' },
       'readWrite',
     )
     expect(
@@ -153,16 +157,14 @@ describe('the device_app tool', () => {
     const { deps, calls, grants } = setup()
 
     await grants.set(
-      { userId: ANA, botId: 'bot-2', deviceId: MAC.deviceId, app: 'calendar' },
-      't',
+      { userId: ANA, teamId: 'team-1', botId: 'bot-2', deviceId: MAC.deviceId, app: 'calendar' },
       'read',
     )
     expect(
       (await runDeviceApp(ctx, { app: 'calendar', operation: 'list_events' }, deps)).isError,
     ).toBe(true)
     await grants.set(
-      { userId: ANA, botId: BOT, deviceId: MAC.deviceId, app: 'calendar' },
-      't',
+      { userId: ANA, teamId: 'team-1', botId: BOT, deviceId: MAC.deviceId, app: 'calendar' },
       'read',
     )
     expect(
@@ -214,6 +216,69 @@ describe('the device_app tool', () => {
     expect((await runDeviceApp(ctx, { app: 'calendar', operation: 'run' }, deps)).isError).toBe(
       true,
     )
+    expect(calls).toEqual([])
+  })
+
+  test('a grant in one team never reaches the same bot id in another', async () => {
+    const { deps, calls, grants } = setup()
+
+    await grants.set(
+      { userId: ANA, teamId: 'team-2', botId: BOT, deviceId: MAC.deviceId, app: 'calendar' },
+      'readWrite',
+    )
+    expect(
+      (await runDeviceApp(ctx, { app: 'calendar', operation: 'list_events' }, deps)).isError,
+    ).toBe(true)
+    expect(calls).toEqual([])
+  })
+
+  test('only a message the person typed: not another agent, a bridge or a token', async () => {
+    const { deps, calls, grants } = setup({ liveTurn: () => Promise.resolve(false) })
+
+    await grants.set(
+      { userId: ANA, teamId: 'team-1', botId: BOT, deviceId: MAC.deviceId, app: 'calendar' },
+      'read',
+    )
+    expect(
+      (await runDeviceApp(ctx, { app: 'calendar', operation: 'list_events' }, deps)).isError,
+    ).toBe(true)
+    const { turnKey: _turnKey, ...outOfTurn } = ctx
+    const open = setup()
+
+    await open.grants.set(
+      { userId: ANA, teamId: 'team-1', botId: BOT, deviceId: MAC.deviceId, app: 'calendar' },
+      'read',
+    )
+    for (const turn of [outOfTurn, { ...ctx, turnOrigin: undefined }])
+      expect(
+        (await runDeviceApp(turn, { app: 'calendar', operation: 'list_events' }, open.deps))
+          .isError,
+      ).toBe(true)
+    expect([...calls, ...open.calls]).toEqual([])
+  })
+
+  test('a grant taken away while the card was open stops the change', async () => {
+    const holder: { grants?: ReturnType<typeof setup>['grants'] } = {}
+    const key = {
+      userId: ANA,
+      teamId: 'team-1',
+      botId: BOT,
+      deviceId: MAC.deviceId,
+      app: 'calendar' as const,
+    }
+    const { deps, calls, grants } = setup({
+      approve: async () => {
+        await holder.grants?.set(key, null)
+
+        return true
+      },
+    })
+
+    holder.grants = grants
+    await grants.set(key, 'readWrite')
+    const result = await runDeviceApp(ctx, { app: 'calendar', operation: 'delete_event' }, deps)
+
+    expect(result.isError).toBe(true)
     expect(calls).toEqual([])
   })
 })
