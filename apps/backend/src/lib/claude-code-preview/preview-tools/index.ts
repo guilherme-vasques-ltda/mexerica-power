@@ -25,6 +25,7 @@ import { boxToolModule } from './boxes'
 import { connectorToolModule } from './connectors'
 import { decisionToolModule } from './decisions'
 import { channelToolModule } from './channels'
+import { reactionToolModule } from './reactions'
 import { meetingToolModule } from './meetings'
 import { kubeconfigToolModule } from './kubeconfig'
 import { localBrowserToolModule } from './local-browser'
@@ -178,6 +179,7 @@ const EXTRA_MODULES: ModuleFactory[] = [
   () => Promise.resolve(sessionResourceToolModule()),
   () => Promise.resolve(threadToolModule()),
   () => Promise.resolve(channelToolModule()),
+  () => Promise.resolve(reactionToolModule()),
   () => Promise.resolve(meetingToolModule()),
   (ctx) => Promise.resolve(connectorToolModule(ctx)),
   (ctx) => Promise.resolve(boxToolModule(ctx)),
