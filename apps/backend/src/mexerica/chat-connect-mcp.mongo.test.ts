@@ -1,0 +1,141 @@
+import { afterAll, beforeAll, describe, expect, spyOn, test } from 'bun:test'
+import { Hono } from 'hono'
+import { ObjectId } from 'mongodb'
+
+import { answerChatConnect, defaultChatAnswerDeps } from './chat-connect-answer'
+import { managedConnections } from './connection-policy-routes'
+import { mongoConnectionPolicyStore } from './connection-policy-store'
+
+import { agentConversations } from '@/lib/agent/db/shared'
+import { closeDb, connectDb } from '@/lib/db'
+import { errorHandler } from '@/lib/errors'
+import { teamMcpServers } from '@/lib/mcp/team-servers'
+import { teamMcpServersRoutes } from '@/routes/team-mcp-servers'
+
+const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
+const MARKER = 'mcp-header-marker-5c2e91'
+const userId = new ObjectId().toHexString()
+const teamId = new ObjectId().toHexString()
+const sessionId = `mcp-card-${new ObjectId().toHexString()}`
+
+process.env.CUSTOM_MCP_BYOK_ENCRYPTION_KEY ??= 'c'.repeat(64)
+
+const app = new Hono()
+
+app.onError(errorHandler)
+app.use('*', async (c, next) => {
+  c.set('teamId' as never, teamId)
+  c.set('userId' as never, userId)
+  c.set('teamRole' as never, 'ADMINISTRATOR')
+  await next()
+})
+app.route('/mcp-servers', teamMcpServersRoutes)
+
+describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with MongoDB', () => {
+  beforeAll(async () => {
+    await connectDb()
+    await agentConversations().insertOne({
+      sessionId,
+      userId,
+      teamId,
+      inputRequests: [
+        {
+          id: 'card',
+          category: 'preference',
+          question: 'Connect your MCP server?',
+          options: ["I'll connect it in the app", 'Not now'],
+          mexericaConnect: {},
+          status: 'open',
+          askedAt: new Date(),
+        },
+      ],
+    } as never)
+  })
+  afterAll(async () => {
+    await agentConversations().deleteMany({ sessionId })
+    await teamMcpServers().deleteMany({ teamId })
+    await closeDb()
+  })
+
+  test('the header value never reaches the bot, the conversation or a log line', async () => {
+    const printed: string[] = []
+    const spies = (['log', 'info', 'warn', 'error', 'debug'] as const).map((level) =>
+      spyOn(console, level).mockImplementation((...args: unknown[]) => {
+        printed.push(
+          args.map((arg) => (typeof arg === 'string' ? arg : JSON.stringify(arg))).join(' '),
+        )
+      }),
+    )
+    const write = spyOn(process.stdout, 'write').mockImplementation((chunk: unknown) => {
+      printed.push(String(chunk))
+
+      return true
+    })
+    const published: string[] = []
+
+    try {
+      const created = await app.request('/mcp-servers', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          name: 'homelab',
+          url: 'https://mcp.example.com/mcp',
+          headers: [{ name: 'Authorization', value: `Bearer ${MARKER}` }],
+        }),
+      })
+      const createdRaw = await created.text()
+
+      expect(created.status).toBe(201)
+      const id = (JSON.parse(createdRaw) as { mcpServer: { id: string } }).mcpServer.id
+      const connection = `mcp:${id}`
+      const listed = await managedConnections(userId, teamId, 'ADMINISTRATOR')
+
+      expect(listed.map((row) => row.connection)).toContain(connection)
+      await mongoConnectionPolicyStore.save(
+        { teamId, botId: sessionId, connection },
+        { mode: 'selected', effects: ['read'] },
+        0,
+        userId,
+      )
+      const answered = await answerChatConnect(
+        {
+          sessionId,
+          requestId: 'card',
+          connection,
+          botIds: [sessionId],
+          userId,
+          teamId,
+          role: 'ADMINISTRATOR',
+        },
+        {
+          ...defaultChatAnswerDeps,
+          botOf: async (conversation) => conversation.sessionId,
+          ownBot: async () => true,
+          managedConnections,
+          store: mongoConnectionPolicyStore,
+          publish: async (args) => {
+            published.push(args.text)
+          },
+        },
+      )
+
+      expect(answered).toEqual({ connection, bots: [sessionId], forThisBot: true })
+      expect(published).toHaveLength(1)
+      expect(published[0]).toContain('homelab')
+      for (const seen of [
+        createdRaw,
+        JSON.stringify(listed),
+        JSON.stringify(answered),
+        published[0]!,
+        JSON.stringify(await agentConversations().findOne({ sessionId })),
+        JSON.stringify(await teamMcpServers().findOne({ teamId })),
+        printed.join('\n'),
+      ]) {
+        expect(seen).not.toContain(MARKER)
+      }
+    } finally {
+      for (const spy of spies) spy.mockRestore()
+      write.mockRestore()
+    }
+  })
+})

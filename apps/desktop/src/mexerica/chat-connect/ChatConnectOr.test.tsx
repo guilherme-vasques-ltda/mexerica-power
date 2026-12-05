@@ -18,7 +18,7 @@ const notion: CatalogConnection = {
   number: 1,
 }
 const record =
-  (name: string, reply: unknown = undefined) =>
+  (name: string, reply?: unknown) =>
   async (...args: unknown[]) => {
     calls.push({ name, args })
 
@@ -68,6 +68,45 @@ mock.module('../../components/sidebar/agentSessions', () => ({
     ],
   }),
 }))
+let role: string | undefined = 'ADMINISTRATOR'
+const MARKER = 'mcp-secret-marker-7f3a'
+const server = {
+  id: '64b5f1c2e4b0a1d2c3e4f5d1',
+  name: 'homelab',
+  url: 'https://mcp.example.test/mcp',
+  headers: ['Authorization'],
+  createdAt: '2026-12-05T00:00:00.000Z',
+  updatedAt: '2026-12-05T00:00:00.000Z',
+}
+
+mock.module('../../hooks/useTeamRole', () => ({ useTeamRole: () => role }))
+mock.module('../../views/settings/shared', () => ({
+  AdminOnlyHint: () => createElement('p', null, 'Only team administrators can change this'),
+}))
+// The Settings dialog itself is unchanged; this stands in for a person filling it in.
+mock.module('../../views/settings/McpServerEditorDialog', () => ({
+  McpServerEditorDialog: ({
+    target,
+    onSubmit,
+  }: {
+    target: unknown
+    onSubmit: (input: unknown) => Promise<void>
+  }) =>
+    target === 'new'
+      ? createElement(
+          'button',
+          {
+            onClick: () =>
+              void onSubmit({
+                name: 'homelab',
+                url: server.url,
+                headers: [{ name: 'Authorization', value: `Bearer ${MARKER}` }],
+              }),
+          },
+          'Save server',
+        )
+      : null,
+}))
 let signedIn: (result: unknown) => void = () => {}
 let otherCanUse = false
 let failing: 'write' | 'answer' | null = null
@@ -92,6 +131,11 @@ const windowApi = {
                 applicableEffects: ['read', 'create', 'edit', 'delete'],
                 policy: { mode: 'unset', effects: [], revision: 0 },
               },
+              {
+                connection: `mcp:${server.id}`,
+                applicableEffects: ['read', 'create', 'edit', 'delete'],
+                policy: { mode: 'unset', effects: [], revision: 0 },
+              },
             ],
     }
   },
@@ -106,6 +150,8 @@ const windowApi = {
 
     return { connection: `composio:${notion.id}`, bots: ['chat'], forThisBot: true }
   },
+  atlasListMcpServers: async () => [],
+  atlasCreateMcpServer: record('create', server),
   atlasConnectCatalogInWindow: (...args: unknown[]) => {
     calls.push({ name: 'window', args })
 
@@ -175,7 +221,16 @@ async function render(
         { value: { teamId: 'team', sessionId: 'chat' } },
         createElement(
           ConnectCardContext.Provider,
-          { value: { send: () => true, openQuestions } },
+          {
+            value: {
+              send: (...args: unknown[]) => {
+                calls.push({ name: 'send', args })
+
+                return true
+              },
+              openQuestions,
+            },
+          },
           createElement(ChatConnectOr, {
             card: { toolCallId, requestId, question: 'Connect Notion?', options: ['a', 'b'] },
             teamId: 'team',
@@ -359,4 +414,60 @@ test('signing in waits for the window or the browser, then names the connection 
   })
   assert.doesNotMatch(container.textContent ?? '', /Finish signing in/)
   assert.equal(container.querySelector('input')?.value, 'Notion 2')
+})
+
+test('nothing found in the catalog: an administrator adds their MCP server and enables it', async () => {
+  calls.length = 0
+  role = 'ADMINISTRATOR'
+  const { container, click } = await render([{ ...asked, mexericaConnect: {} }])
+
+  assert.match(container.textContent ?? '', /Your own MCP server/)
+  await click('Add an MCP server')
+  await click('Save server')
+  await click('Done')
+  assert.deepEqual(
+    calls.map(({ name }) => name),
+    ['create', 'policies', 'write', 'answer'],
+  )
+  assert.deepEqual(calls[3]!.args, [
+    'team',
+    { sessionId: 'chat', requestId: 'req-1', connection: `mcp:${server.id}`, botIds: ['chat'] },
+  ])
+  assert.match(container.textContent ?? '', /Connected/)
+})
+
+test('the header value reaches only the server store: never a message, the answer or the card', async () => {
+  calls.length = 0
+  role = 'ADMINISTRATOR'
+  const { container, click } = await render([asked])
+
+  await click('Use my own MCP server')
+  await click('Add an MCP server')
+  await click('Save server')
+  await click('Done')
+  const create = calls.filter(({ name }) => name === 'create')
+
+  assert.equal(create.length, 1)
+  assert.match(JSON.stringify(create[0]!.args), new RegExp(MARKER))
+  assert.doesNotMatch(
+    JSON.stringify(calls.filter(({ name }) => name !== 'create')),
+    new RegExp(MARKER),
+  )
+  assert.equal(calls.filter(({ name }) => name === 'send').length, 0)
+  assert.doesNotMatch(container.textContent ?? '', new RegExp(MARKER))
+  assert.doesNotMatch(container.innerHTML, new RegExp(MARKER))
+})
+
+test('a member who is not an administrator is told who adds MCP servers, and nothing is saved', async () => {
+  calls.length = 0
+  role = 'MEMBER'
+  const { container } = await render([{ ...asked, mexericaConnect: {} }])
+
+  role = 'ADMINISTRATOR'
+  assert.match(container.textContent ?? '', /A team administrator adds MCP servers in Settings/)
+  assert.equal(
+    [...container.querySelectorAll('button')].some((b) => b.textContent === 'Add an MCP server'),
+    false,
+  )
+  assert.equal(calls.length, 0)
 })

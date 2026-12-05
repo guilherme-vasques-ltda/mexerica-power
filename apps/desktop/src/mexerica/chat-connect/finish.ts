@@ -25,9 +25,37 @@ export async function finish(args: {
   botIds: string[]
   effects: ConnectionEffect[]
 }): Promise<FinishResult> {
-  const { teamId, connection } = args
-  const key = catalogConnectionKey(connection.id)
+  const { connection } = args
   const name = args.name.trim()
+
+  return enableAndAnswer({
+    ...args,
+    key: catalogConnectionKey(connection.id),
+    beforeWrites: async () => {
+      if (!name || name === connection.displayName) return
+      const target = { kind: 'personal', service: catalogNameService(connection.toolkit) } as const
+      const named = (await api.atlasConnectionNames(target))?.find(
+        (row) => row.id === connection.id,
+      )
+
+      if (named?.editable) {
+        await api.atlasRenameConnection(target, { id: named.id, name, revision: named.revision })
+      }
+    },
+  })
+}
+
+/** The same checks and writes for any connection the Bot permissions name, by its key. */
+export async function enableAndAnswer(args: {
+  teamId: string
+  sessionId: string
+  requestId: string
+  key: string
+  botIds: string[]
+  effects: ConnectionEffect[]
+  beforeWrites?: () => Promise<void>
+}): Promise<FinishResult> {
+  const { teamId, key } = args
   const writes = await Promise.all(
     args.botIds.map(async (botId) => {
       const entry = (await api.atlasConnectionPolicies(teamId, botId))?.connections.find(
@@ -47,14 +75,7 @@ export async function finish(args: {
 
   if (writes.some((write) => write === null)) return { refused: true }
 
-  if (name && name !== connection.displayName) {
-    const target = { kind: 'personal', service: catalogNameService(connection.toolkit) } as const
-    const named = (await api.atlasConnectionNames(target))?.find((row) => row.id === connection.id)
-
-    if (named?.editable) {
-      await api.atlasRenameConnection(target, { id: named.id, name, revision: named.revision })
-    }
-  }
+  await args.beforeWrites?.()
   let saved = 0
 
   try {

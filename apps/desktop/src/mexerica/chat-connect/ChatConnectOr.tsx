@@ -1,4 +1,4 @@
-import { useContext } from 'react'
+import { useContext, useState } from 'react'
 
 import {
   CardConversationContext,
@@ -8,6 +8,7 @@ import { catalogStartRoute } from '../composio/contract'
 import { useCatalogCapabilities, useCatalogServices } from '../composio/use-catalog'
 
 import { ChatConnectCard } from './ChatConnectCard'
+import { ChatConnectMcpCard } from './ChatConnectMcpCard'
 import { chatConnectReady, parseChatConnectCard } from './contract'
 import { openRequest } from './open-request'
 
@@ -37,7 +38,7 @@ export function ChatConnectOr({
     ? parseChatConnectCard({ category: 'preference', mexericaConnect: request.mexericaConnect })
     : null
 
-  if (!request || !asked?.service || !teamId) return <>{fallback}</>
+  if (!request || !asked || !teamId) return <>{fallback}</>
 
   return (
     <CatalogCard
@@ -60,20 +61,38 @@ function CatalogCard({
   teamId: string
   requestId: string
   question: string
-  slug: string
+  slug: string | undefined
   fallback: ReactNode
 }) {
   const capabilities = useCatalogCapabilities(teamId)
-  // A service with its own steps (a project, a personal key) keeps them on its settings page.
-  const ready = chatConnectReady(capabilities) && catalogStartRoute(slug, capabilities) === 'start'
   const conversation = useContext(CardConversationContext)
-  const service = useCatalogServices(teamId, slug, undefined).data?.items.find(
+  const [ownServer, setOwnServer] = useState(false)
+  const service = useCatalogServices(teamId, slug ?? '', undefined, Boolean(slug)).data?.items.find(
     (row) => row.slug === slug,
   )
 
-  if (!ready || !service || conversation?.teamId !== teamId) return <>{fallback}</>
+  if (!chatConnectReady(capabilities) || conversation?.teamId !== teamId) return <>{fallback}</>
+  // Nothing found in the catalog, or the person chose their own server: the MCP server step.
+  if (!slug || ownServer) {
+    return (
+      <ChatConnectMcpCard
+        teamId={teamId}
+        requestId={requestId}
+        question={question}
+        onBack={slug ? () => setOwnServer(false) : undefined}
+      />
+    )
+  }
+  // A service with its own steps (a project, a personal key) keeps them on its settings page.
+  if (catalogStartRoute(slug, capabilities) !== 'start' || !service) return <>{fallback}</>
 
   return (
-    <ChatConnectCard teamId={teamId} requestId={requestId} question={question} service={service} />
+    <ChatConnectCard
+      teamId={teamId}
+      requestId={requestId}
+      question={question}
+      service={service}
+      onOwnServer={() => setOwnServer(true)}
+    />
   )
 }

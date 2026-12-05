@@ -46,6 +46,9 @@ export function parseChatConnectCard(input: unknown): ChatConnectCard | null {
 /** The connection a catalog connection is, as the Bot permissions and the card's answer name it. */
 export const catalogConnectionKey = (id: string) => `composio:${id}`
 
+/** The connection a team's own MCP server is, by the same naming. */
+export const mcpConnectionKey = (id: string) => `mcp:${id}`
+
 export function parseChatConnectAnswered(value: unknown): ChatConnectAnswered {
   const body = value && typeof value === 'object' ? (value as Record<string, unknown>) : null
 
@@ -59,7 +62,7 @@ export function parseChatConnectAnswered(value: unknown): ChatConnectAnswered {
     throw new Error('Invalid connect card answer')
   }
 
-  return { connection: body.connection, bots: body.bots as string[], forThisBot: body.forThisBot }
+  return { connection: body.connection, bots: body.bots, forThisBot: body.forThisBot }
 }
 
 type BotRow = {
