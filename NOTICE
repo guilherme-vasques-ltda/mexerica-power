@@ -1080,6 +1080,18 @@ files modified for them:
 - apps/backend/src/routes/route-access.json
 - apps/backend/src/test-preload.ts
 
+Inherited files modified for emoji reactions on the phones:
+
+- apps/android/app/src/main/java/ai/nuphos/android/model/ChatModels.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/chat/ConversationScreen.kt
+- apps/android/app/src/main/java/ai/nuphos/android/ui/profile/ProfileSheet.kt
+- apps/ios/Shared/Localizable.xcstrings
+- apps/ios/nuphos-ios/Services/Chat/ChatModels.swift
+- apps/ios/nuphos-ios/Services/Chat/ChatSession.swift
+- apps/ios/nuphos-ios/Views/Chat/ConversationView.swift
+- apps/ios/nuphos-ios/Views/Home/ProfileSheet.swift
+- apps/ios/tests/run.sh
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
