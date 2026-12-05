@@ -878,18 +878,71 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       status: 'requested',
       updatedAt: new Date(now),
     })
+    // A membership left behind in a team that lives on.
+    await teams().updateOne({ _id: new ObjectId(other.teamId) }, {
+      $push: { members: { userId: new ObjectId(owner), role: 'member', joinedAt: new Date() } },
+    } as never)
     await users().deleteOne({ _id: new ObjectId(owner) })
-    // A file in a team that lives on still names the person: the account waits for storage.
-    await named('mexerica_storage_files').insertOne({
-      _id: `${other.teamId}-f`,
+    // A team's storage that still names the person, or needs their bucket: the account waits.
+    await named('mexerica_storage_connections').insertOne({
+      _id: `${owner}-c`,
       teamId: other.teamId,
-      createdBy: { userId: owner },
+      userId: owner,
     })
-    await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + DAY), entries)
-    expect(await receipt(`account:${owner}`)).not.toMatchObject({ erasedAt: expect.anything() })
-    await named('mexerica_storage_files').deleteOne({ _id: `${other.teamId}-f` })
+    const rows: [string, { _id: string } & Record<string, unknown>][] = [
+      ['files', { _id: `${other.teamId}-f`, teamId: other.teamId, createdBy: { userId: owner } }],
+      [
+        'spaces',
+        {
+          _id: `${other.teamId}-s`,
+          teamId: other.teamId,
+          payerUserId: other.owner,
+          location: { provider: 's3', connectionId: `${owner}-c` },
+        },
+      ],
+    ]
+
+    for (const [at, [name, row]] of rows.entries()) {
+      await named(`mexerica_storage_${name}`).insertOne(row)
+      await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + (1 + at * 9) * DAY), entries)
+      expect(await receipt(`account:${owner}`)).not.toMatchObject({ erasedAt: expect.anything() })
+      expect(await count('mexerica_storage_connections', { userId: owner })).toBe(1)
+      await named(`mexerica_storage_${name}`).deleteOne({ _id: row._id })
+    }
     await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + 30 * DAY), entries)
     expect(await receipt(`account:${owner}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    expect(await count('mexerica_storage_connections', { userId: owner })).toBe(0)
+    // A pack round begun before writes neither the person's notice nor their id in a shared one.
+    const late = {
+      packId: 'late',
+      latestCommit: 'c',
+      names: ['a'],
+      seenBy: [],
+      pushedFor: null,
+      checkedAt: new Date(),
+      teamId: other.teamId,
+    }
+
+    await defaultWatchDeps.write({
+      ...late,
+      _id: `${theirs}/users/${owner}|late`,
+      scope: `${theirs}/users/${owner}`,
+      userIds: [owner],
+    })
+    await defaultWatchDeps.write({
+      ...late,
+      _id: `${theirs}|late`,
+      scope: theirs,
+      userIds: [owner, other.owner],
+    })
+    expect(
+      await count('mexerica_skill_pack_updates', { _id: `${theirs}/users/${owner}|late` }),
+    ).toBe(0)
+    expect(
+      await named('mexerica_skill_pack_updates').findOne({ _id: `${theirs}|late` }),
+    ).toMatchObject({
+      userIds: [other.owner],
+    })
     expect(
       (
         await named('mexerica_skill_pack_installs')

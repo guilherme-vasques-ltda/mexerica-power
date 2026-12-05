@@ -32,7 +32,7 @@ async function eraseTeamStorage(teamId: string) {
 
 /**
  * A person's buckets go once nothing of theirs is left in a team's storage: no space they pay for,
- * no file that names them as its author, and no file whose bytes need one of their buckets.
+ * no file that names them as its author, and no space or file that needs one of their buckets.
  */
 async function eraseAccountStorage(userId: string) {
   const buckets = (
@@ -41,7 +41,10 @@ async function eraseAccountStorage(userId: string) {
       .toArray()
   ).map((row) => row._id)
   const left =
-    (await storage('spaces').findOne({ payerUserId: userId }, { projection: { _id: 1 } })) ??
+    (await storage('spaces').findOne(
+      { $or: [{ payerUserId: userId }, { 'location.connectionId': { $in: buckets } }] },
+      { projection: { _id: 1 } },
+    )) ??
     (await storage('files').findOne(
       { $or: [{ 'createdBy.userId': userId }, { 'location.connectionId': { $in: buckets } }] },
       { projection: { _id: 1 } },
