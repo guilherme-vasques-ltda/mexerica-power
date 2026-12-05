@@ -515,16 +515,27 @@ let notesSource = """
     tell application id "com.apple.Notes" to return my noteRecord(note id noteId, true)
   end readnote
 
-  on notestate(noteId)
+  -- Writes only an unlocked, unshared note without attachments, unchanged since it was read.
+  -- Anything Notes does not answer counts as not writable.
+  on checkwritable(n, expectedDate)
     tell application id "com.apple.Notes"
-      set n to note id noteId
-      set isShared to false
+      set locked to missing value
+      set attachmentCount to missing value
+      set isShared to missing value
+      try
+        set locked to password protected of n
+      end try
+      try
+        set attachmentCount to count of attachments of n
+      end try
       try
         set isShared to shared of n
       end try
-      return {password protected of n, count of attachments of n, isShared, modification date of n}
+      if locked is not false or isShared is not false or attachmentCount is not 0 then error "unsupported" number 7001
+      set delta to (modification date of n) - expectedDate
+      if delta > 1 or delta < -1 then error "conflict" number 7002
     end tell
-  end notestate
+  end checkwritable
 
   on createnote(theTitle, theBody, folderName)
     tell application id "com.apple.Notes"
@@ -538,16 +549,21 @@ let notesSource = """
     end tell
   end createnote
 
-  on appendnote(noteId, html)
+  on appendnote(noteId, expectedDate, html)
     tell application id "com.apple.Notes"
       set n to note id noteId
+      my checkwritable(n, expectedDate)
       set body of n to (body of n) & html
       return my noteRecord(n, true)
     end tell
   end appendnote
 
-  on deletenote(noteId)
-    tell application id "com.apple.Notes" to delete note id noteId
+  on deletenote(noteId, expectedDate)
+    tell application id "com.apple.Notes"
+      set n to note id noteId
+      my checkwritable(n, expectedDate)
+      delete n
+    end tell
     return true
   end deletenote
   """
@@ -559,6 +575,7 @@ func descriptor(_ value: Any) -> NSAppleEventDescriptor {
   case let value as String: return NSAppleEventDescriptor(string: value)
   case let value as Int: return NSAppleEventDescriptor(int32: Int32(clamping: value))
   case let value as Bool: return NSAppleEventDescriptor(boolean: value)
+  case let value as Date: return NSAppleEventDescriptor(date: value)
   default: return NSAppleEventDescriptor.null()
   }
 }
@@ -574,9 +591,11 @@ func runNotes(_ handler: String, _ params: [Any]) throws -> NSAppleEventDescript
   for (index, param) in params.enumerated() { list.insert(descriptor(param), at: index + 1) }
   event.setParam(list, forKeyword: keyDirectObject)
   var error: NSDictionary?
-  guard let result = script.executeAppleEvent(event, error: &error) else {
-    let number = error?[NSAppleScript.errorNumber] as? Int ?? 0
-    switch number {
+  let result = script.executeAppleEvent(event, error: &error)
+  if let error {
+    switch error[NSAppleScript.errorNumber] as? Int ?? 0 {
+    case 7001: throw fail("unsupported", "locked, shared or attachment notes are not changed")
+    case 7002: throw fail("conflict", "the note changed since it was read")
     case -1743, -1744: throw fail("not_authorized", "macOS has not given this app access to Notes")
     case -1728, -1719: throw fail("not_found", "no such note or folder")
     case -600, -609, -1712: throw fail("busy", "Notes did not answer")
@@ -619,17 +638,11 @@ func html(_ text: String) -> String {
   }.joined()
 }
 
-/// Only an unlocked, unshared note without attachments, unchanged since it was read, is written.
-func writableNote(_ id: String, _ expected: [String: Any]) throws {
-  let state = try runNotes("notestate", [id])
-  if item(state, 1)?.booleanValue == true || (item(state, 2)?.int32Value ?? 0) > 0
-    || item(state, 3)?.booleanValue == true
-  {
-    throw fail("unsupported", "locked, shared or attachment notes are not changed")
+func expectedModified(_ args: [String: Any]) throws -> Date {
+  guard let want = try date(object(args, "expected")["modified"]) else {
+    throw fail("invalid", "expected.modified is required")
   }
-  guard let want = try date(expected["modified"]), let modified = item(state, 4)?.dateValue,
-    abs(modified.timeIntervalSince(want)) < 1
-  else { throw fail("conflict", "the note changed since it was read") }
+  return want
 }
 
 func notesOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
@@ -660,14 +673,11 @@ func notesOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
     let record = try runNotes("createnote", [title, body, string(args, "folder") ?? ""])
     return ["note": noteJSON(record, text: true)]
   case "append_note":
-    let id = string(args, "id") ?? ""
-    try writableNote(id, object(args, "expected"))
-    let record = try runNotes("appendnote", [id, html(string(args, "text") ?? "")])
+    let record = try runNotes(
+      "appendnote", [string(args, "id") ?? "", try expectedModified(args), html(string(args, "text") ?? "")])
     return ["note": noteJSON(record, text: true)]
   default:
-    let id = string(args, "id") ?? ""
-    try writableNote(id, object(args, "expected"))
-    _ = try runNotes("deletenote", [id])
+    _ = try runNotes("deletenote", [string(args, "id") ?? "", try expectedModified(args)])
     return ["deleted": true]
   }
 }

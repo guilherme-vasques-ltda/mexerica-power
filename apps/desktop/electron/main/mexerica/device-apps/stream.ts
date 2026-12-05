@@ -17,7 +17,19 @@ export type DeviceAppsDeps = {
 
 const MAX_ID = 200
 const DEFAULT_MAX_RUNNING = 4
+const NOTES_WRITES = new Set(['create_note', 'append_note', 'delete_note'])
 let running = 0
+let notesWrites: Promise<unknown> = Promise.resolve()
+
+/** Notes changes run one at a time, each after the one before has finished. */
+function runQueued(request: HelperRequest, deps: DeviceAppsDeps): Promise<unknown> {
+  if (request.app !== 'notes' || !NOTES_WRITES.has(request.op)) return deps.run(request)
+  const next = notesWrites.then(() => deps.run(request))
+
+  notesWrites = next.catch(() => null)
+
+  return next
+}
 
 function readFrame(raw: string): Record<string, unknown> | undefined {
   try {
@@ -68,7 +80,7 @@ export async function answerCall(raw: string, deps: DeviceAppsDeps): Promise<Dev
     return failure(id, 'busy', 'too many calls are running on this computer')
   running += 1
   try {
-    const answer = helperAnswer(await deps.run(request))
+    const answer = helperAnswer(await runQueued(request, deps))
 
     return answer.ok
       ? { t: 'result', v: 1, id, ok: true, data: answer.data }

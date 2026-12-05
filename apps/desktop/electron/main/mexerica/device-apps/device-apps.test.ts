@@ -319,6 +319,51 @@ test('too many calls at once answer busy', async () => {
   assert.equal(errorCode(await first), 'ok')
 })
 
+test('Notes changes run one at a time, and a read does not wait for them', async () => {
+  const order: string[] = []
+  const releases: (() => void)[] = []
+  const queued: DeviceAppsDeps = {
+    unsupported: () => unsupportedReason(mac),
+    run: async (request) => {
+      order.push(`start ${request.op}`)
+      if (request.op !== 'search_notes')
+        await new Promise<void>((resolve) => releases.push(resolve))
+      order.push(`end ${request.op}`)
+
+      return request.op === 'append_note'
+        ? { ok: false, error: { code: 'conflict', message: 'x' } }
+        : { ok: true, data: {} }
+    },
+  }
+  const expected = { modified: '2026-12-01T10:00:00-03:00' }
+  const append = answerCall(
+    call({ app: 'notes', op: 'append_note', args: { id: 'n1', text: 'a', expected } }),
+    queued,
+  )
+  const remove = answerCall(
+    call({ app: 'notes', op: 'delete_note', args: { id: 'n1', expected } }),
+    queued,
+  )
+  const search = answerCall(
+    call({ app: 'notes', op: 'search_notes', args: { query: 'q' } }),
+    queued,
+  )
+
+  assert.equal(errorCode(await search), 'ok')
+  await tick()
+  assert.deepEqual([...order].sort(), [
+    'end search_notes',
+    'start append_note',
+    'start search_notes',
+  ])
+  releases.shift()?.()
+  assert.equal(errorCode(await append), 'conflict')
+  await tick()
+  assert.deepEqual(order.slice(3), ['end append_note', 'start delete_note'])
+  releases.shift()?.()
+  assert.equal(errorCode(await remove), 'ok')
+})
+
 test('request_access runs only through Desktop, for the apps that have a system prompt', async () => {
   const { value, calls } = deps({ ok: true, data: { status: 'authorized' } })
 
