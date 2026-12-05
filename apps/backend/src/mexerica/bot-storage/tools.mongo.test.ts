@@ -94,7 +94,7 @@ describe.skipIf(!mongoEnabled)('the bot’s file tools', () => {
   test('none of them deletes for good', async () => {
     const { names } = await toolsFor(BOT)
 
-    expect(names.filter((name) => /delete/u.test(name))).toEqual(['bot_files_request_delete'])
+    expect(names.filter((name) => name.includes('delete'))).toEqual(['bot_files_request_delete'])
   })
 
   test('saves text, lists it and hands out a short link that says the content is outside data', async () => {

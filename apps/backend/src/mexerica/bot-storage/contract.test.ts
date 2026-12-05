@@ -26,6 +26,7 @@ const routes = new Hono()
     createBotStorageRoutes({
       settings: () => ({
         enabled,
+        shared: false,
         dir: '',
         maxFileBytes: 1,
         trashDays: 1,

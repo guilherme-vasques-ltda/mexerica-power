@@ -32,20 +32,20 @@ const LIST_LIMIT = 1000
 
 export const now = (ctx: BotStorageContext) => (ctx.now ?? (() => new Date()))()
 
-/** The bot's private space, made on first use and paid for by the bot's owner. */
-export async function botSpace(
-  bot: { teamId: string; sessionId: string; userId: string },
+/** A space, made on first use; its payer is fixed when it is made. */
+export async function ensureSpace(
+  key: { teamId: string; kind: StorageSpace['kind']; ref: string; payerUserId: string },
   at = new Date(),
 ): Promise<StorageSpace> {
   await ensureBotStorageIndexes()
-  const filter = { teamId: bot.teamId, kind: 'bot' as const, ref: bot.sessionId }
+  const filter = { teamId: key.teamId, kind: key.kind, ref: key.ref }
   const upsert = () =>
     storageSpaces().findOneAndUpdate(
       filter,
       {
         $setOnInsert: {
           _id: randomUUID(),
-          payerUserId: bot.userId,
+          payerUserId: key.payerUserId,
           location: { provider: 'local' },
           createdAt: at,
           updatedAt: at,
@@ -62,6 +62,17 @@ export async function botSpace(
       return (await upsert()) as StorageSpace
     throw error
   }
+}
+
+/** The bot's private space, paid for by the bot's owner. */
+export function botSpace(
+  bot: { teamId: string; sessionId: string; userId: string },
+  at = new Date(),
+): Promise<StorageSpace> {
+  return ensureSpace(
+    { teamId: bot.teamId, kind: 'bot', ref: bot.sessionId, payerUserId: bot.userId },
+    at,
+  )
 }
 
 /** A free name in the folder: the name itself, or "name (2).ext", "name (3).ext"… */

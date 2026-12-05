@@ -1,0 +1,76 @@
+import { Hono } from 'hono'
+
+import { AppError } from '@/lib/errors'
+
+import { publicFile, receiveFile } from './files'
+import { failed, unavailable } from './http'
+import { Semaphore } from './semaphore'
+import { storageFiles } from './store'
+import { verifyStorageTicket } from './ticket'
+
+import type { BotStorageRouteDeps } from './space-routes'
+
+const uploads = new Map<number, Semaphore>()
+
+/**
+ * The bytes themselves, for the disk provider only: a short signed ticket stands in for the
+ * sign-in, so an app or the runtime can put or get one file without a bearer token. Mounted at
+ * the root as /mexerica-storage.
+ */
+export function createBotStorageObjectRoutes({ settings, context }: BotStorageRouteDeps) {
+  const app = new Hono()
+
+  app.put('/objects/:ticket', async (c) => {
+    const current = settings()
+
+    if (!current.enabled) unavailable()
+    const ticket = verifyStorageTicket(c.req.param('ticket'), 'put')
+
+    if (!ticket) throw new AppError(403, 'storage_ticket_invalid', 'This link has expired')
+    const body = c.req.raw.body
+
+    if (!body) throw new AppError(400, 'invalid_request', 'Invalid request')
+    let slots = uploads.get(current.concurrentUploads)
+
+    if (!slots) {
+      slots = new Semaphore(current.concurrentUploads)
+      uploads.set(current.concurrentUploads, slots)
+    }
+    const release = slots.tryAcquire()
+
+    if (!release) throw new AppError(503, 'storage_busy', 'Too many uploads at once. Try again.')
+    try {
+      const file = await receiveFile(context(current), ticket.f, body).catch(failed)
+
+      return c.json({ file: publicFile(file) })
+    } finally {
+      release()
+    }
+  })
+
+  app.get('/objects/:ticket', async (c) => {
+    const current = settings()
+
+    if (!current.enabled) unavailable()
+    const ticket = verifyStorageTicket(c.req.param('ticket'), 'get')
+
+    if (!ticket) throw new AppError(403, 'storage_ticket_invalid', 'This link has expired')
+    const file = await storageFiles().findOne({ _id: ticket.f, state: 'ready' })
+    const stored = file && (await context(current).provider.read(file.objectKey))
+
+    if (!file || !stored) throw new AppError(404, 'not_found', 'File not found')
+
+    return new Response(stored.body, {
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'Content-Length': String(stored.size),
+        'Content-Disposition': `attachment; filename*=UTF-8''${encodeURIComponent(file.name)}`,
+        'X-Content-Type-Options': 'nosniff',
+        'Content-Security-Policy': "default-src 'none'; sandbox",
+        'Cache-Control': 'private, no-store',
+      },
+    })
+  })
+
+  return app
+}

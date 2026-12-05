@@ -13,11 +13,11 @@ import { useAgentDb } from '@/lib/test/doubles/agent-db'
 import { useIdentity } from '@/lib/test/doubles/identity'
 import { requireAuth } from '@/middleware/auth'
 
+import { requestDeletion } from './deletions'
+import { botSpace } from './files'
 import { LocalDiskProvider } from './providers/local'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from './routes'
 import { storageFiles, storageSpaces, storageUsage } from './store'
-import { requestDeletion } from './deletions'
-import { botSpace } from './files'
 import { purgeExpiredTrash } from './trash'
 
 import type { BotStorageRouteDeps } from './routes'
@@ -54,7 +54,14 @@ useAgentDb({
 })
 
 const deps = (): Partial<BotStorageRouteDeps> => ({
-  settings: () => ({ enabled, dir: root, maxFileBytes: 64, trashDays: 1, concurrentUploads: 2 }),
+  settings: () => ({
+    enabled,
+    shared: false,
+    dir: root,
+    maxFileBytes: 64,
+    trashDays: 1,
+    concurrentUploads: 2,
+  }),
   context: (settings) => ({
     provider: new LocalDiskProvider(root),
     maxFileBytes: settings.maxFileBytes,
