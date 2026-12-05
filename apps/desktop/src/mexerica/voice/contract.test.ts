@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import {
   capabilitiesFromResponse,
+  isVoiceKeyOwnerRequest,
   keysOnlyToRemove,
   offerForOrigin,
   parseVoiceCapabilities,
@@ -136,4 +137,18 @@ test('with voice off, AI sharing withdrawn or a plain HTTP server, saved keys ca
     saved,
   )
   assert.deepEqual(keysOnlyToRemove(managed, saved), [])
+})
+
+test('seeing and removing saved keys carry no AI sharing notice; every other voice call does', () => {
+  assert.equal(isVoiceKeyOwnerRequest('GET', '/mexerica-voice/keys'), true)
+  assert.equal(isVoiceKeyOwnerRequest('DELETE', '/mexerica-voice/keys/openai'), true)
+  for (const [method, path] of [
+    ['PUT', '/mexerica-voice/keys/openai'],
+    ['POST', '/mexerica-voice/keys/openai/test'],
+    ['GET', '/mexerica-voice/capabilities'],
+    ['POST', '/mexerica-voice/speech'],
+    ['DELETE', '/mexerica-voice/keys/elevenlabs'],
+    ['DELETE', '/mexerica-voice/keys/openai/extra'],
+  ])
+    assert.equal(isVoiceKeyOwnerRequest(method, path), false, `${method} ${path}`)
 })

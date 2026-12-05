@@ -4,7 +4,9 @@ import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
-import { keysOnlyToRemove } from './contract'
+import { parseAtlasError } from '../../api/errors'
+
+import { VOICE_OFFLINE, keysOnlyToRemove } from './contract'
 import { withVoiceSettings } from './settings-nav'
 
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
@@ -46,26 +48,36 @@ export function useVoiceKeysQuery(userId: string, enabled: boolean) {
  * The saved keys where voice is off or offers no keys: only to remove them. A server without voice
  * answers with an error, read as none, and is not asked again.
  */
-export function useSavedVoiceKeys(userId: string, enabled: boolean): VoiceKey[] {
-  return (
-    useQuery(
-      {
-        queryKey: [...voiceKey(userId), 'keys'],
-        queryFn: () => window.api.mexericaVoiceKeys(),
-        enabled,
-        retry: false,
-      },
-      queryClient,
-    ).data ?? []
+export function useSavedVoiceKeys(userId: string, enabled: boolean) {
+  const query = useQuery(
+    {
+      queryKey: [...voiceKey(userId), 'keys'],
+      queryFn: () => window.api.mexericaVoiceKeys(),
+      enabled,
+      retry: false,
+    },
+    queryClient,
   )
+
+  // A read that never reached the server keeps the last list and offers a retry; a server
+  // that refused, like one without voice, has no keys to show.
+  return {
+    keys: query.data ?? [],
+    offline: query.isError && parseAtlasError(query.error).code === VOICE_OFFLINE,
+    retry: () => void query.refetch(),
+  }
 }
 
 /** Settings with Voice listed where the server offers it, or while a saved key remains. */
 export function useVoiceSettingsNav(groups: SettingsNavGroup[], userId: string) {
   const voice = useVoiceCapabilities(userId)
-  const saved = keysOnlyToRemove(voice, useSavedVoiceKeys(userId, !voice?.keys.length))
+  const saved = useSavedVoiceKeys(userId, !voice?.keys.length)
 
-  return withVoiceSettings(groups, voice, saved.length > 0)
+  return withVoiceSettings(
+    groups,
+    voice,
+    keysOnlyToRemove(voice, saved.keys).length > 0 || (!voice && saved.offline),
+  )
 }
 
 /**

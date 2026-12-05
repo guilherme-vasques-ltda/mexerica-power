@@ -5,6 +5,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 import okhttp3.Protocol
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.*
 import org.junit.After
@@ -84,6 +85,28 @@ class ConsentInterceptorTest {
             id = "session", teamId = "team", messages = listOf(ai.nuphos.android.model.ChatMessage.user("hi")), streamId = "stream"))
         client.newCall(reply).execute().close()
         assertEquals(1, calls)
+    }
+
+    @Test fun savedVoiceKeysCanBeSeenAndRemovedWithoutConsentButNothingElseOfVoice() {
+        AiAccess.activate("fixture")
+        val sent = mutableListOf<String>()
+        val client = OkHttpClient.Builder().addInterceptor(ConsentInterceptor()).addInterceptor { chain ->
+            sent += "${chain.request().method} ${chain.request().url.encodedPath}"
+            assertNull(chain.request().header("x-nuphos-ai-consent-version"))
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("fixture")
+                .body("{}".toResponseBody()).build()
+        }.build()
+        client.newCall(request("mexerica-voice/keys")).execute().close()
+        client.newCall(request("mexerica-voice/keys/openai").newBuilder().delete().build()).execute().close()
+        assertEquals(listOf("GET /mexerica-voice/keys", "DELETE /mexerica-voice/keys/openai"), sent)
+        assertThrows(java.io.IOException::class.java) {
+            client.newCall(request("mexerica-voice/keys/openai").newBuilder().put("{}".toRequestBody()).build()).execute()
+        }
+        assertThrows(java.io.IOException::class.java) { client.newCall(request("mexerica-voice/capabilities")).execute() }
+        assertThrows(java.io.IOException::class.java) {
+            client.newCall(request("mexerica-voice/keys/openai").newBuilder().url("https://example.invalid/mexerica-voice/keys/openai").delete().build()).execute()
+        }
+        assertEquals(2, sent.size)
     }
 
     private fun request(path: String) = Request.Builder().url("${NuphosApi.BASE_URL}/$path")

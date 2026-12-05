@@ -9,11 +9,17 @@ const minutes = (seconds: number) => Math.max(1, Math.floor(seconds / 60))
 
 export function VoiceSettingsSection({ userId }: { userId: string }) {
   const voice = useVoiceCapabilities(userId)
-  const saved = keysOnlyToRemove(voice, useSavedVoiceKeys(userId, !voice?.keys.length))
+  const saved = useSavedVoiceKeys(userId, !voice?.keys.length)
+  const removable = (
+    <SavedVoiceKeys
+      userId={userId}
+      keys={keysOnlyToRemove(voice, saved.keys)}
+      offline={!voice?.keys.length && saved.offline}
+      onRetry={saved.retry}
+    />
+  )
 
-  if (!voice) {
-    return <SavedVoiceKeys userId={userId} keys={saved} />
-  }
+  if (!voice) return removable
 
   return (
     <div>
@@ -37,7 +43,7 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
         </p>
       )}
       <VoiceKeys userId={userId} providers={voice.keys} />
-      <SavedVoiceKeys userId={userId} keys={saved} />
+      {removable}
     </div>
   )
 }

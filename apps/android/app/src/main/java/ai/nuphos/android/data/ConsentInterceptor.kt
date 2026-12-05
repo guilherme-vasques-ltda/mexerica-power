@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
+import ai.nuphos.android.mexerica.voice.isVoiceKeyOwnerRequest
 import ai.nuphos.android.session.AiAccess
 import okhttp3.Interceptor
 import okhttp3.Response
@@ -16,7 +17,8 @@ class ConsentInterceptor : Interceptor {
         val localApi = ai.nuphos.android.BuildConfig.DEBUG && isLocalApiRequest(request, ai.nuphos.android.BuildConfig.API_BASE_URL)
         if (!debugPush && !localApi && !BackendOrigin.accepts(bearer, request.url.toString()))
             throw IOException("Mexerica credentials cannot be sent to this address.")
-        if (request.url.encodedPath.startsWith("/auth/") || isPushDeviceAccountRequest(request.method, request.url.pathSegments)) return chain.proceed(request)
+        if (request.url.encodedPath.startsWith("/auth/") || isPushDeviceAccountRequest(request.method, request.url.pathSegments) ||
+            isVoiceKeyOwnerRequest(request.method, request.url.pathSegments)) return chain.proceed(request)
         val revision = AiAccess.revision
         if (!AiAccess.allows(bearer)) throw IOException("Confirm your AI sharing choice before using agents.")
         val response = chain.proceed(request.newBuilder()

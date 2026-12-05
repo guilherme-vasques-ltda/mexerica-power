@@ -52,10 +52,20 @@ export function VoiceKeys({ userId, providers }: { userId: string; providers: Vo
 }
 
 /** Keys saved while voice was on, shown where it is now off: they can only be removed. */
-export function SavedVoiceKeys({ userId, keys }: { userId: string; keys: VoiceKey[] }) {
+export function SavedVoiceKeys({
+  userId,
+  keys,
+  offline = false,
+  onRetry,
+}: {
+  userId: string
+  keys: VoiceKey[]
+  offline?: boolean
+  onRetry?: () => void
+}) {
   const change = useVoiceKeyChange(userId)
 
-  if (keys.length === 0) return null
+  if (keys.length === 0 && !offline) return null
 
   return (
     <div className="mt-8 space-y-4">
@@ -63,6 +73,14 @@ export function SavedVoiceKeys({ userId, keys }: { userId: string; keys: VoiceKe
       <p className="text-[12px] text-tertiary">
         {t('Voice is off for you right now. You can still remove the keys you saved.')}
       </p>
+      {offline && (
+        <div className="flex items-center gap-3">
+          <p className="text-[12px] text-error">{t('Could not load your saved keys.')}</p>
+          <Button size="xs" variant="secondary" onClick={onRetry}>
+            {t('Try again')}
+          </Button>
+        </div>
+      )}
       {keys.map((saved) => (
         <div
           key={saved.provider}

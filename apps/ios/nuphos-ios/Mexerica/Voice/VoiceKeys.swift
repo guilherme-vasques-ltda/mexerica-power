@@ -13,6 +13,16 @@ struct VoiceKey: Equatable, Sendable, Identifiable {
         offer?.keys.isEmpty == false ? [] : saved
     }
 
+    /// Seeing or removing one's own saved keys is an account action: it carries no AI sharing notice,
+    /// so the server never refuses it for consent. Every other voice route carries it.
+    static func isOwnerRequest(method: String, path: String) -> Bool {
+        switch method {
+        case "GET": path == "mexerica-voice/keys"
+        case "DELETE": VoiceCapabilities.providers.contains { path == "mexerica-voice/keys/\($0)" }
+        default: false
+        }
+    }
+
     static func parse(_ value: Any?) -> VoiceKey? {
         guard let entry = value as? [String: Any],
               let provider = entry["provider"] as? String, VoiceCapabilities.providers.contains(provider),

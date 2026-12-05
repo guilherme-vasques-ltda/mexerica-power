@@ -24,6 +24,22 @@ export function keysOnlyToRemove(voice: VoiceCapabilities | null, saved: VoiceKe
   return voice?.keys.length ? [] : saved
 }
 
+/**
+ * Seeing or removing one's own saved voice keys is an account action: it carries no AI sharing
+ * notice, so the server never refuses it for consent. Every other voice route carries it.
+ */
+export function isVoiceKeyOwnerRequest(method: string, path: string): boolean {
+  if (method === 'GET') return path === '/mexerica-voice/keys'
+
+  return (
+    method === 'DELETE' &&
+    VOICE_PROVIDERS.some((provider) => path === `/mexerica-voice/keys/${provider}`)
+  )
+}
+
+/** The code of a voice request that never reached the server, as opposed to one it refused. */
+export const VOICE_OFFLINE = 'voice_offline'
+
 const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
 
 /**

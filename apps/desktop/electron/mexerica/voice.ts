@@ -2,7 +2,9 @@ import {
   capabilitiesFromResponse,
   offerForOrigin,
   parseVoiceKey,
+  isVoiceKeyOwnerRequest,
   parseVoiceKeys,
+  VOICE_OFFLINE,
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
@@ -59,7 +61,8 @@ const VOICE_ERRORS: Record<string, string> = {
 
 /**
  * One call to the voice routes: the AI sharing notice this build shows, no redirect, no retry.
- * Only a known error code reaches the window, never the body.
+ * Only a known error code reaches the window, never the body. Seeing and removing one's own keys
+ * sends no notice: they need no AI sharing consent.
  */
 async function voiceRequest(
   method: string,
@@ -78,7 +81,9 @@ async function voiceRequest(
       headers: {
         authorization: `Bearer ${account.token}`,
         [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
-        'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
+        ...(isVoiceKeyOwnerRequest(method, path)
+          ? {}
+          : { 'x-nuphos-ai-consent-version': AI_CONSENT_VERSION }),
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
@@ -88,7 +93,7 @@ async function voiceRequest(
     })
   } catch {
     stillCurrent(account)
-    throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
+    throw buildAtlasError('Could not reach the server; try again', VOICE_OFFLINE)
   }
   stillCurrent(account)
   const answer: unknown = await res.json().catch(() => null)
