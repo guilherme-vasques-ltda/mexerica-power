@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_tool_rename_conversation">Rename conversation</string>
+    <string name="mx_tool_list_recent_conversations">List recent conversations</string>
+    <string name="mx_tool_read_conversation">Read conversation</string>
+    <string name="mx_tool_update_self">Update this Bot</string>
+    <string name="mx_tool_create_bot">Create a Bot</string>
+    <string name="mx_step_naming_this_task">Naming this task</string>
+    <string name="mx_tool_failed">%1$s failed</string>
+</resources>

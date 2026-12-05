@@ -149,7 +149,7 @@ describe('assembleConversationMcpServers', () => {
 
     expect(built.servers).toEqual([])
     expect(built.notices).toEqual([
-      'nuphos-tools_nuphos was not added: its name is reserved for Nuphos. Rename it.',
+      'nuphos-tools_nuphos was not added: its name is reserved for Mexerica. Rename it.',
     ])
   })
 

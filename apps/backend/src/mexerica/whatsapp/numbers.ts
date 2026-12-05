@@ -25,6 +25,8 @@ export type WhatsappNumber = {
   pairedAt: Date | null
   pairingUntil: Date | null
   settings: Partial<WhatsappSettings>
+  /** Days the inbox keeps messages (7, 30 or 90); read through `retentionOf`. */
+  retentionDays?: number | null
   risk: { version: number; acceptedAt: Date } | null
   /** Grows with every pairing and every disconnect; bridge events carry the one they belong to. */
   generation: number
@@ -51,7 +53,7 @@ export type NumberStore = {
    * Deletes the record of this generation, keeping only its next generation, so a restored bot
    * never reuses one; a late call for an older generation changes nothing.
    */
-  remove(botId: string, generation: number): Promise<void>
+  remove(botId: string, generation: number): Promise<boolean>
   /** Clears the pending stop only while it is still this generation's. */
   clearPendingStop(botId: string, generation: number): Promise<void>
   /** Numbers the bridge should hold after a restart, or whose pairing must be closed. */
@@ -158,10 +160,12 @@ export function mongoNumberStore(): NumberStore {
       return doc ? toNumber(doc) : null
     },
     async remove(botId, generation) {
-      await whatsappNumberCollection().replaceOne(
+      const { matchedCount } = await whatsappNumberCollection().replaceOne(
         { _id: botId, ...ACTIVE, ...atGeneration(generation) },
         { retired: true, generation: generation + 1 } as unknown as NumberDoc,
       )
+
+      return matchedCount > 0
     },
     async clearPendingStop(botId, generation) {
       await whatsappNumberCollection().updateOne(
@@ -224,9 +228,11 @@ export function memoryNumberStore(): NumberStore & { rows: Map<string, WhatsappN
       return structuredClone(next)
     },
     async remove(botId, generation) {
-      if (rows.get(botId)?.generation !== generation) return
+      if (rows.get(botId)?.generation !== generation) return false
       floors.set(botId, generation + 1)
       rows.delete(botId)
+
+      return true
     },
     async clearPendingStop(botId, generation) {
       const existing = rows.get(botId)
