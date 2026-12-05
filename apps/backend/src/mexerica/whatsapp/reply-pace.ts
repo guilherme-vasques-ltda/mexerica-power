@@ -20,7 +20,8 @@ const pace = () => db().collection<PaceDoc>('mexerica_whatsapp_pace')
 
 const MINUTE = 60_000
 
-export type PaceAnswer = { ok: true } | { ok: false; waitMs: number }
+/** `v` is the version of the pace this reply wrote. */
+export type PaceAnswer = { ok: true; v?: number } | { ok: false; waitMs: number }
 
 /** When the limits let the next reply to `chatId` out; `lastIn` is the contact's last message. */
 export function nextReplyAt(
@@ -77,18 +78,18 @@ export async function reserveReply(
           throw error
         })
 
-      if (inserted) return { ok: true }
+      if (inserted) return { ok: true, v: 1 }
       continue
     }
     const won = await pace().updateOne({ _id: botId, v: doc.v }, { $set: { ...set, v: doc.v + 1 } })
 
-    if (won.modifiedCount === 1) return { ok: true }
+    if (won.modifiedCount === 1) return { ok: true, v: doc.v + 1 }
   }
 
   return { ok: false, waitMs: 1000 }
 }
 
-/** Forgets the bot's pace, with its number. */
-export async function forgetPace(botId: string): Promise<void> {
-  await pace().deleteOne({ _id: botId })
+/** Forgets the bot's pace, with its number; with `v`, only while no later reply wrote it. */
+export async function forgetPace(botId: string, v?: number): Promise<void> {
+  await pace().deleteOne({ _id: botId, ...(v === undefined ? {} : { v }) })
 }

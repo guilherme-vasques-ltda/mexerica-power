@@ -352,4 +352,21 @@ describe.skipIf(!hasMongo)('WhatsApp wakes with MongoDB', () => {
     expect(await look(31)).not.toBeNull()
     expect(await wakeStates().findOne({ _id: bot })).not.toBeNull()
   })
+
+  test('a look on a retired number never deletes a record another look holds', async () => {
+    const maria = await contact()
+
+    await message(maria, at(1))
+    const taken = {
+      ...deps().numbers,
+      get: async () => {
+        await wakeStates().updateOne({ _id: bot }, { $set: { 'lease.id': 'other' } })
+
+        return null
+      },
+    }
+
+    expect(await look(30, { numbers: taken })).toBeNull()
+    expect((await wakeStates().findOne({ _id: bot }))?.lease?.id).toBe('other')
+  })
 })

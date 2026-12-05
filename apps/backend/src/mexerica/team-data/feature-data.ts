@@ -53,7 +53,13 @@ async function eraseAccountStorage(userId: string) {
 
   // A bot's reason may name the person, and the request outlives a space handed to someone else.
   await storage('deletions').updateMany(
-    { spaceId: { $in: spaces.map((space) => space._id) } },
+    {
+      $or: [
+        { spaceId: { $in: spaces.map((space) => space._id) } },
+        { payerUserId: userId },
+        { connectionId: { $in: buckets } },
+      ],
+    },
     { $set: { reason: '' } },
   )
   const left =

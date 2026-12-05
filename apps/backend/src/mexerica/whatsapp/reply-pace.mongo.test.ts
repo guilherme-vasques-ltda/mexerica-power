@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:tes
 import { closeDb, connectDb, db } from '@/lib/db'
 
 import { DEFAULT_REPLY_LIMITS } from './reply-limits'
-import { nextReplyAt, reserveReply } from './reply-pace'
+import { forgetPace, nextReplyAt, reserveReply } from './reply-pace'
 
 const hasMongo = Boolean(process.env.TEST_MONGODB_URI)
 const bot = 'bot_pace'
@@ -68,9 +68,9 @@ describe.skipIf(!hasMongo)('reply pace with MongoDB', () => {
   test('a reply taken counts for the gaps; one refused leaves no trace', async () => {
     const clock = () => t0
 
-    expect(await reserveReply(bot, 'a', limits, null, clock)).toEqual({ ok: true })
+    expect(await reserveReply(bot, 'a', limits, null, clock)).toEqual({ ok: true, v: 1 })
     expect(await reserveReply(bot, 'b', limits, null, clock)).toEqual({ ok: false, waitMs: 10_000 })
-    expect(await reserveReply(bot, 'b', limits, null, () => at(10))).toEqual({ ok: true })
+    expect(await reserveReply(bot, 'b', limits, null, () => at(10))).toEqual({ ok: true, v: 2 })
     expect(await reserveReply(bot, 'a', limits, null, () => at(20))).toEqual({
       ok: false,
       waitMs: 10_000,
@@ -78,5 +78,14 @@ describe.skipIf(!hasMongo)('reply pace with MongoDB', () => {
     const doc = await pace().findOne({ _id: bot } as never)
 
     expect(doc?.recent).toHaveLength(2)
+  })
+
+  test('a reply forgets only the pace it wrote, never a later one', async () => {
+    await reserveReply(bot, 'a', limits, null, () => t0)
+    await reserveReply(bot, 'b', limits, null, () => at(10))
+    await forgetPace(bot, 1)
+    expect(await pace().findOne({ _id: bot } as never)).not.toBeNull()
+    await forgetPace(bot, 2)
+    expect(await pace().findOne({ _id: bot } as never)).toBeNull()
   })
 })

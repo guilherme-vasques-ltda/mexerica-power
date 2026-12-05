@@ -150,9 +150,10 @@ export async function wakeBot(deps: WakeDeps, number: WhatsappNumber): Promise<W
     return recorded
   } finally {
     if (reserved.length) await unreserveWakes(reserved, claim.leaseId).catch(() => {})
-    await releaseWake(number.botId, claim.leaseId)
     // A number retired meanwhile had its wake record erased; this look must not leave one behind.
-    if (!(await deps.numbers.get(number.botId))) await wakeStates().deleteOne({ _id: number.botId })
+    if (await deps.numbers.get(number.botId).then(Boolean, () => true))
+      await releaseWake(number.botId, claim.leaseId)
+    else await wakeStates().deleteOne({ _id: number.botId, 'lease.id': claim.leaseId })
   }
 }
 

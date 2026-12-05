@@ -52,8 +52,8 @@ function setup(
 ) {
   const sent: unknown[] = []
   const slept: number[] = []
-  const forgot: string[] = []
-  const pace = [...(options.pace ?? [{ ok: true }])]
+  const forgot: [string, number][] = []
+  const pace = [...(options.pace ?? [{ ok: true, v: 7 }])]
   let reads = 0
   const deps: BotToolDeps = {
     ready: () => true,
@@ -73,8 +73,8 @@ function setup(
     }),
     target: async () => (options.target === undefined ? chat : options.target),
     reserve: async () => pace.shift() ?? { ok: true },
-    forget: async (botId) => {
-      forgot.push(botId)
+    forget: async (botId, v) => {
+      forgot.push([botId, v])
     },
     send: async (params) => {
       sent.push(params)
@@ -334,7 +334,7 @@ describe('the bot’s WhatsApp tools', () => {
 
     expect((await retired.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
     expect(retired.sent).toEqual([])
-    expect(retired.forgot).toEqual([number().botId])
+    expect(retired.forgot).toEqual([[number().botId, 7]])
     const kept = setup()
 
     await kept.call('whatsapp_reply', reply)
