@@ -10,11 +10,14 @@ import type { HTMLAttributes } from 'react'
 
 const MIME = 'application/x-mexerica-queued'
 
+/** The queue as read, by its ids in order: a new read in another order replaces a local one. */
+const readKey = (items: { id: string }[]) => items.map((item) => item.id).join('\n')
+
 /**
  * Drag to reorder this person's waiting messages (MEP-162). The new order shows
  * at once and goes to the server; once it answers, the queue is read again and
- * its order shows. An order holds only over the list it was made for: the next
- * read of the queue replaces it, and an older answer never overrides a newer drag.
+ * its order shows. An order holds only over the queue as it was read when made: a
+ * read that brings another order replaces it, and an older answer never overrides a newer drag.
  */
 export function useQueueReorder<T extends { id: string }>(
   items: T[],
@@ -22,13 +25,14 @@ export function useQueueReorder<T extends { id: string }>(
   teamId: string | undefined,
   enabled: boolean,
 ) {
-  const [order, setOrder] = useState<{ ids: string[]; over: T[] } | null>(null)
+  const [order, setOrder] = useState<{ ids: string[]; over: string } | null>(null)
   const [dragging, setDragging] = useState<string | null>(null)
   const [over, setOver] = useState<string | null>(null)
   const latest = useRef(0)
-  const shown = order?.over === items ? inOrder(items, order.ids) : items
+  const read = readKey(items)
+  const shown = order?.over === read ? inOrder(items, order.ids) : items
 
-  const reconcile = (request: number, room: string, base: T[], fallback: string[] | null) =>
+  const reconcile = (request: number, room: string, base: string, fallback: string[] | null) =>
     api.agentListQueue(room, teamId).then(
       ({ messages }) => {
         if (request !== latest.current) return
@@ -53,13 +57,13 @@ export function useQueueReorder<T extends { id: string }>(
     if (ids === before) return
     const request = ++latest.current
 
-    setOrder({ ids, over: items })
+    setOrder({ ids, over: read })
     api.mexericaReorderQueue(sessionId, ids, teamId).then(
-      (answer) => void reconcile(request, sessionId, items, answer.ids),
+      (answer) => void reconcile(request, sessionId, read, answer.ids),
       (error: unknown) => {
         if (request === latest.current) setOrder(null)
         toast.apiError(t('Could not reorder the queue'), error)
-        void reconcile(request, sessionId, items, null)
+        void reconcile(request, sessionId, read, null)
       },
     )
   }
