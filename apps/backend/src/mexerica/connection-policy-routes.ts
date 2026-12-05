@@ -30,7 +30,7 @@ import { gmailDisplayNames, gmailGenericEnabled } from './gmail-generic'
 import { migrateGmailBotOf } from './gmail-migration'
 import { queryServerBoundary } from './mcp-query-profile'
 
-import type { ChatAnswerDeps } from './chat-connect-answer'
+import type { ChatAnswerRouteDeps } from './chat-connect-answer'
 import type { ConnectionEffect, ConnectionPolicyMode, ConnectionReach } from './connection-policy'
 import type { ConnectionPolicyStore } from './connection-policy-store'
 import type { AuthVariables } from '@/middleware/auth'
@@ -60,10 +60,7 @@ export type ConnectionPolicyDeps = {
   /** Brings older per bot choices over before this bot's permissions are read or saved. */
   prepareBot?(userId: string, teamId: string, botId: string): Promise<void>
   /** How a Mexerica Plugins card's answer reads the conversation and answers it; none, no answers. */
-  chatAnswer?: Pick<
-    ChatAnswerDeps,
-    'conversation' | 'botOf' | 'publish' | 'selectMcpServer' | 'mcpServerSelected'
-  >
+  chatAnswer?: ChatAnswerRouteDeps
   chatConnect?: () => boolean
 }
 

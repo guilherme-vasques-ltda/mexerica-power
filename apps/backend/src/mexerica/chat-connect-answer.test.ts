@@ -114,10 +114,13 @@ function setup(
     /** Bots whose selection already has the MCP server, and Bots gone before it is written. */
     hasServer?: string[]
     gone?: string[]
+    /** The answer fails after the selection is written. */
+    publishFails?: boolean
   } = {},
 ) {
   const answered: { text: string; requestId: string }[] = []
   const selected: string[] = []
+  const undone: string[] = []
   const policies = opts.policies ?? {
     [`${thisBot}|${notion}`]: 'all',
     [`${thisBot}|${mcp}`]: 'all',
@@ -161,11 +164,17 @@ function setup(
           if (opts.gone?.includes(botId)) return Promise.resolve(false)
           selected.push(`${botId}|${serverId}`)
 
-          return Promise.resolve(true)
+          return Promise.resolve(opts.hasServer?.includes(botId) ? 'present' : 'added')
+        },
+        unselectMcpServer: ({ botId, serverId }) => {
+          undone.push(`${botId}|${serverId}`)
+
+          return Promise.resolve()
         },
         mcpServerSelected: ({ botId }) => Promise.resolve(opts.hasServer?.includes(botId) ?? false),
         publish: ({ requestId, text, userId, teamId: team }) => {
           if (userId !== owner.id || team !== teamId) return Promise.reject(new Error('wrong'))
+          if (opts.publishFails) return Promise.reject(new Error('the card closed meanwhile'))
           answered.push({ text, requestId })
 
           return Promise.resolve()
@@ -189,7 +198,7 @@ function setup(
     return response
   }
 
-  return { post, answered, read, selected }
+  return { post, answered, read, selected, undone }
 }
 
 test('the server answers the card itself with what it read: the connection, its name and the Bots enabled', async () => {
@@ -377,6 +386,38 @@ test('a Bot gone before its selection is written is not confirmed, and the card 
   expect(response.status).toBe(400)
   expect(await response.json()).toMatchObject({ error: { code: 'chat_connect_bot_not_enabled' } })
   expect(answered).toHaveLength(0)
+})
+
+test('an answer that fails after the selection takes back only the servers it added', async () => {
+  const policies = { [`${thisBot}|${mcp}`]: 'all', [`${otherBot}|${mcp}`]: 'all' } as const
+  const failed = setup({
+    conv: conversation({}),
+    policies,
+    hasServer: [thisBot],
+    publishFails: true,
+  })
+  const response = await failed.post({ connection: mcp, botIds: [thisBot, otherBot] })
+
+  expect(response.status).toBe(500)
+  expect(failed.answered).toHaveLength(0)
+  expect(failed.selected).toEqual([
+    `${thisBot}|64b5f1c2e4b0a1d2c3e4f5c3`,
+    `${otherBot}|64b5f1c2e4b0a1d2c3e4f5c3`,
+  ])
+  // This chat's Bot already used the server before the card: it keeps it.
+  expect(failed.undone).toEqual([`${otherBot}|64b5f1c2e4b0a1d2c3e4f5c3`])
+})
+
+test('a selection refused part way takes back the Bots already written', async () => {
+  const { post, answered, undone } = setup({
+    conv: conversation({}),
+    policies: { [`${thisBot}|${mcp}`]: 'all', [`${otherBot}|${mcp}`]: 'all' },
+    gone: [otherBot],
+  })
+
+  expect((await post({ connection: mcp, botIds: [thisBot, otherBot] })).status).toBe(400)
+  expect(answered).toHaveLength(0)
+  expect(undone).toEqual([`${thisBot}|64b5f1c2e4b0a1d2c3e4f5c3`])
 })
 
 test('a refused MCP answer, or a Plugins connection, selects no MCP server', async () => {

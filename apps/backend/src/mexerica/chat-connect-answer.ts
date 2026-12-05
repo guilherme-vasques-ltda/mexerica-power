@@ -6,7 +6,11 @@ import { AppError } from '@/lib/errors'
 
 import { PLUGINS_BRAND_NAME } from './brand'
 import { chatConnectOf } from './chat-connect'
-import { mcpServerSelectedForBot, selectMcpServerForBot } from './chat-connect-mcp-select'
+import {
+  mcpServerSelectedForBot,
+  selectMcpServerForBot,
+  unselectMcpServerForBot,
+} from './chat-connect-mcp-select'
 import { policyGrantsAny } from './connection-policy'
 
 import type { ManagedConnection } from './connection-policy-routes'
@@ -38,7 +42,14 @@ export type ChatAnswerDeps = {
     serverId: string
     userId: string
     teamId: string
-  }): Promise<boolean>
+  }): Promise<'added' | 'present' | false>
+  /** Takes the server back out of a selection this answer added it to, when the answer fails. */
+  unselectMcpServer(args: {
+    botId: string
+    serverId: string
+    userId: string
+    teamId: string
+  }): Promise<void>
   /** Whether a Bot's selection already has this team MCP server. */
   mcpServerSelected(args: {
     botId: string
@@ -134,31 +145,45 @@ export async function answerChatConnect(
   const forThisBot = named.includes(thisBot) || (await usesAlready())
   const bots = forThisBot && !named.includes(thisBot) ? [...named, thisBot] : named
 
-  if (serverId !== null) {
-    for (const botId of named) {
-      if (!(await deps.selectMcpServer({ botId, serverId, userId, teamId })))
-        throw new AppError(400, 'chat_connect_bot_not_enabled', 'Enable it for this Bot first', {
-          botId,
-        })
+  // The selection counts only with the answer: what this call added is taken back if it fails.
+  const added: string[] = []
+
+  try {
+    if (serverId !== null) {
+      for (const botId of named) {
+        const selected = await deps.selectMcpServer({ botId, serverId, userId, teamId })
+
+        if (!selected)
+          throw new AppError(400, 'chat_connect_bot_not_enabled', 'Enable it for this Bot first', {
+            botId,
+          })
+        if (selected === 'added') added.push(botId)
+      }
     }
+    await deps.publish({
+      conversation,
+      requestId: input.requestId,
+      text: chatAnswerText({ connection, bots: bots.length, forThisBot }),
+      userId,
+      teamId,
+    })
+  } catch (error) {
+    await Promise.allSettled(
+      added.map((botId) => deps.unselectMcpServer({ botId, serverId: serverId!, userId, teamId })),
+    )
+    throw error
   }
-  await deps.publish({
-    conversation,
-    requestId: input.requestId,
-    text: chatAnswerText({ connection, bots: bots.length, forThisBot }),
-    userId,
-    teamId,
-  })
 
   return { connection: connection.connection, bots, forThisBot }
 }
 
-export const defaultChatAnswerDeps: Pick<
-  ChatAnswerDeps,
-  'conversation' | 'botOf' | 'selectMcpServer' | 'mcpServerSelected'
-> = {
+/** What the route is given; it adds the reads it shares with the permission routes. */
+export type ChatAnswerRouteDeps = Omit<ChatAnswerDeps, 'managedConnections' | 'ownBot' | 'store'>
+
+export const defaultChatAnswerDeps: Omit<ChatAnswerRouteDeps, 'publish'> = {
   conversation: (sessionId, userId, teamId) => getConversation(sessionId, userId, teamId),
   botOf: async (conversation) => (await credentialSource(conversation)).sessionId,
   selectMcpServer: selectMcpServerForBot,
+  unselectMcpServer: unselectMcpServerForBot,
   mcpServerSelected: mcpServerSelectedForBot,
 }

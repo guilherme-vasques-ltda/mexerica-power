@@ -18,6 +18,8 @@ const MARKER = 'mcp-header-marker-5c2e91'
 const userId = new ObjectId().toHexString()
 const teamId = new ObjectId().toHexString()
 const sessionId = `mcp-card-${new ObjectId().toHexString()}`
+const botA = `mcp-bot-a-${new ObjectId().toHexString()}`
+const botB = `mcp-bot-b-${new ObjectId().toHexString()}`
 
 process.env.CUSTOM_MCP_BYOK_ENCRYPTION_KEY ??= 'c'.repeat(64)
 
@@ -53,7 +55,7 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
     } as never)
   })
   afterAll(async () => {
-    await agentConversations().deleteMany({ sessionId })
+    await agentConversations().deleteMany({ sessionId: { $in: [sessionId, botA, botB] } })
     await teamMcpServers().deleteMany({ teamId })
     await closeDb()
   })
@@ -145,5 +147,59 @@ describe.skipIf(!mongoEnabled)('an MCP server added from the connect card, with 
       for (const spy of spies) spy.mockRestore()
       write.mockRestore()
     }
+  })
+
+  test('when the answer fails, the selection it wrote is taken back and an earlier one is kept', async () => {
+    const created = await app.request('/mcp-servers', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ name: 'second', url: 'https://mcp.example.com/second' }),
+    })
+
+    expect(created.status).toBe(201)
+    const id = ((await created.json()) as { mcpServer: { id: string } }).mcpServer.id
+    const connection = `mcp:${id}`
+    const earlier = new ObjectId().toHexString()
+
+    await agentConversations().insertMany([
+      { sessionId: botA, userId, teamId, credentialAccess: { mcpServerIds: [earlier] } },
+      { sessionId: botB, userId, teamId, credentialAccess: { mcpServerIds: [earlier, id] } },
+    ] as never)
+    for (const botId of [botA, botB])
+      await mongoConnectionPolicyStore.save(
+        { teamId, botId, connection },
+        { mode: 'all', effects: [], confirmAllActions: true } as never,
+        0,
+        userId,
+      )
+    const answer = answerChatConnect(
+      {
+        sessionId,
+        requestId: 'card',
+        connection,
+        botIds: [botA, botB],
+        userId,
+        teamId,
+        role: 'ADMINISTRATOR',
+      },
+      {
+        ...defaultChatAnswerDeps,
+        botOf: async (conversation) => conversation.sessionId,
+        ownBot: async () => true,
+        managedConnections,
+        store: mongoConnectionPolicyStore,
+        publish: async () => {
+          throw new Error('the card closed meanwhile')
+        },
+      },
+    )
+
+    await expect(answer).rejects.toThrow('the card closed meanwhile')
+    const ids = async (botId: string) =>
+      (await agentConversations().findOne({ sessionId: botId }))?.credentialAccess?.mcpServerIds
+
+    // Not left usable by the Bot the failed answer added it to; the Bot that had it keeps it.
+    expect(await ids(botA)).toEqual([earlier])
+    expect(await ids(botB)).toEqual([earlier, id])
   })
 })
