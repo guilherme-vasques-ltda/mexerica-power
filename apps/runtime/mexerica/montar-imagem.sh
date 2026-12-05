@@ -152,6 +152,16 @@ montar() {
     --label "org.opencontainers.image.version=$version"
     --label 'org.opencontainers.image.licenses=Apache-2.0'
   )
+  # GHCR links the package to the repository through the source annotation on the
+  # index that a multi-platform push creates.
+  local base_labels=("${labels[@]}" --annotation "index:org.opencontainers.image.source=$SOURCE_URL")
+  if [[ "$platforms" == *,* ]]; then
+    labels+=(--annotation "index:org.opencontainers.image.source=$SOURCE_URL")
+  fi
+
+  # Secrets were written under umask 077 above. The code and the agent bundle become
+  # image files that the node user must read, so they are written with the usual 022.
+  umask 022
 
   mkdir -p src && tar -xzf src.tar.gz -C src
   [ -d src/apps/runtime/image ] && [ -d src/apps/runtime/openab ] && [ -d src/brand ] || fail 'pacote do código incompleto'
@@ -179,7 +189,7 @@ montar() {
   if [[ " $archs " == *" linux/amd64 "* && " $archs " == *" linux/arm64 "* ]]; then
     echo "base do openab já publicada: $base"
   else
-    dk buildx build --platform "$base_platforms" --push -t "$base" "${labels[@]}" \
+    dk buildx build --platform "$base_platforms" --push -t "$base" "${base_labels[@]}" \
       --provenance=false src/apps/runtime/openab
   fi
   base_digest=$(digest_of "$base")

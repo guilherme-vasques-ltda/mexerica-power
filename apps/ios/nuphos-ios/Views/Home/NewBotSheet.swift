@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// "+" on Bots: a name and a face, then the new Bot's 1:1 chat opens (#1691).
@@ -9,14 +10,14 @@ struct NewBotSheet: View {
     let create: (_ title: String, _ avatar: String) async throws -> Void
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
-    @State private var face = BotAvatars.files.randomElement()!.replacingOccurrences(of: ".svg", with: "")
+    @State private var face = BotAvatars.choices.randomElement()!
     @State private var creating = false
     @State private var failure: String?
     @State private var choosingRuntime = false
     @FocusState private var nameFocused: Bool
 
     private var title: String { name.trimmingCharacters(in: .whitespacesAndNewlines) }
-    private let faces = BotAvatars.files.map { $0.replacingOccurrences(of: ".svg", with: "") }
+    private let faces = BotAvatars.choices
 
     var body: some View {
         NavigationStack {
@@ -40,7 +41,7 @@ struct NewBotSheet: View {
                                     .overlay(Circle().stroke(option == face ? Theme.heading : .clear, lineWidth: 2))
                             }
                             .buttonStyle(.plain)
-                            .accessibilityLabel(option)
+                            .accessibilityLabel(BotAvatars.label(option))
                             .accessibilityAddTraits(option == face ? .isSelected : [])
                         }
                     }
