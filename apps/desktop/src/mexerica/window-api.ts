@@ -11,6 +11,7 @@ import type {
   ConnectionRenameChange,
   NamedConnection,
 } from './connection-names'
+import type { QueueCapabilities } from './queue/contract'
 import type { VoiceCapabilities } from './voice/contract'
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
@@ -28,4 +29,10 @@ export type MexericaWindowApi = {
   atlasConnectionNames(target: ConnectionNameTarget): Promise<NamedConnection[] | null>
   atlasRenameConnection(target: ConnectionNameTarget, change: ConnectionRenameChange): Promise<void>
   mexericaVoiceCapabilities(): Promise<VoiceCapabilities | null>
+  mexericaQueueCapabilities(): Promise<QueueCapabilities>
+  mexericaReorderQueue(
+    sessionId: string,
+    ids: string[],
+    teamId?: string,
+  ): Promise<{ ok: boolean; ids: string[] }>
 }

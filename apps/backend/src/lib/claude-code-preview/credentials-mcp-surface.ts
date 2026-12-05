@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { toolError, toolResult } from '@/lib/mcp/protocol'
+import { brandSurface } from '@/mexerica/model-brand'
 
 import { listSelectedCredentials, listSessionCredentials } from './credential-listing'
 
@@ -15,7 +17,7 @@ const DESCRIPTION_PROPERTY = {
     "the user's language. Shown to the user as the step title.",
 }
 
-export const CREDENTIALS_MCP_SURFACE: McpSurface = {
+export const CREDENTIALS_MCP_SURFACE: McpSurface = brandSurface({
   serverName: 'nuphos-credentials',
   instructions:
     'Cloud credentials the user selected for this Nuphos conversation. Call ' +
@@ -61,7 +63,7 @@ export const CREDENTIALS_MCP_SURFACE: McpSurface = {
       },
     },
   ],
-}
+})
 
 /** Dispatches a vending-route suffix under the session's team mount. */
 export type CredentialVend = (credentialPath: string) => Promise<{ status: number; body: string }>

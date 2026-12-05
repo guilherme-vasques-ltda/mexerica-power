@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
 import ai.nuphos.android.R
@@ -14,7 +15,8 @@ import ai.nuphos.android.session.ServerQueueStore
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun ServerQueuedMessages(queue: ServerQueueStore, writable: Boolean, canSteer: Boolean, onRecall: (ai.nuphos.android.data.AgentChatApi.QueueRecall) -> Boolean) {
+internal fun ServerQueuedMessages(queue: ServerQueueStore, writable: Boolean, canSteer: Boolean, onRecall: (ai.nuphos.android.data.AgentChatApi.QueueRecall) -> Boolean, mexerica: ai.nuphos.android.mexerica.MexericaQueue? = null) {
+    if (mexerica?.capabilities?.any == true) return ai.nuphos.android.mexerica.MexericaQueuedMessages(queue, mexerica, writable, canSteer, onRecall)
     val scope = rememberCoroutineScope()
     if (!queue.shown) return
     Surface(Modifier.fillMaxWidth().padding(horizontal = 12.dp), shape = MaterialTheme.shapes.medium,

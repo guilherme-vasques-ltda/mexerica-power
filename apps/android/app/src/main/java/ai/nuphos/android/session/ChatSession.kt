@@ -243,7 +243,7 @@ class ChatSession(
     private var pendingUserMessage: ChatMessage? = null
     private var retryUserMessage: ChatMessage? = null
     private var retrySubmission: ComposerSubmission? = null
-    private var submissionAccepted = false
+    private var submissionAccepted by mutableStateOf(false)
     var runtimeRecoveryRequired by mutableStateOf(false)
         private set
     /** Counts sends the server queued. */
@@ -320,8 +320,11 @@ class ChatSession(
         reloadFromServer()
     }
     val canReply get() = permissions.reply && (!isNative || runtimeObservation?.allows("reply", RuntimeObservation.now()) == true) && !submissionPending
-    val canEnqueueSteering get() = !steeringUnconfirmed && permissions.reply && isNative && runtimeObservation?.allows("reply", RuntimeObservation.now()) != true && runtimeObservation?.allows("steer", RuntimeObservation.now()) == true
-    val canSteer get() = canEnqueueSteering && !steeringPending
+    internal val mexericaQueue = ai.nuphos.android.mexerica.MexericaQueue(token, teamId, sessionId)
+    private val runtimeSteers get() = !steeringUnconfirmed && permissions.reply && isNative && runtimeObservation?.allows("reply", RuntimeObservation.now()) != true && runtimeObservation?.allows("steer", RuntimeObservation.now()) == true
+    val canEnqueueSteering get() = !mexericaQueue.queueFirst && runtimeSteers
+    private val queuesBehindOwnTurn get() = isNative && mexericaQueue.queueFirst && submissionPending && submissionAccepted && pendingSubmission != null
+    val canSteer get() = runtimeSteers && !steeringPending
     // Missing runtime observations may still queue; the server owns admission, as on iOS/Desktop.
     val sendQueues get() = isNative && !canReply && !canEnqueueSteering && runtimeObservation?.allows("send", RuntimeObservation.now()) != true && (runtimeObservation?.mayAcceptLater ?: true)
     private var queueCurrent: () -> Boolean = { false }
@@ -329,13 +332,13 @@ class ChatSession(
         current = { queueCurrent() && hasAiAccess && loaded && loadError == null && isNative },
         writable = { permissions.writable && !movingAgent && !isArchived },
         canSteer = { canSteer },
-        read = { AgentChatApi.queue(token, teamId, sessionId) },
+        read = { mexericaQueue.read() },
         remove = { AgentChatApi.unqueue(token, teamId, sessionId, it) },
         steer = { RuntimeApi.steerQueued(token, teamId, sessionId, it.text, it.id); reloadFromServer() },
     )
     internal fun activateQueue(current: () -> Boolean) { serverQueue.invalidate(); queueCurrent = current }
     internal fun deactivateQueue() { queueCurrent = { false }; serverQueue.invalidate() }
-    val canSubmit get() = !fromDevice && serverQueue.busy.isEmpty() && !movingAgent && !runtimeRecoveryRequired && (!isNative || !steeringUnconfirmed) && permissions.writable && !uploadBusy && (!submissionPending || canEnqueueSteering) && (!isNative || canReply || canEnqueueSteering || runtimeObservation?.allows("send", RuntimeObservation.now()) == true || (runtimeObservation?.mayAcceptLater ?: true))
+    val canSubmit get() = !fromDevice && serverQueue.busy.isEmpty() && !movingAgent && !runtimeRecoveryRequired && (!isNative || !steeringUnconfirmed) && permissions.writable && !uploadBusy && (!submissionPending || canEnqueueSteering || queuesBehindOwnTurn) && (!isNative || canReply || canEnqueueSteering || runtimeObservation?.allows("send", RuntimeObservation.now()) == true || (runtimeObservation?.mayAcceptLater ?: true))
     val canCancel get() = permissions.cancel && !cancelRequested && (if (isNative) runtimeObservation?.allows("cancel", RuntimeObservation.now()) == true else isStreaming)
     val runtimeLabel get() = if (isNative) {
         val observation = runtimeObservation
@@ -675,6 +678,7 @@ class ChatSession(
             if (trimmed.isNotEmpty()) queued = queued + trimmed
             return true
         }
+        if (queuesBehindOwnTurn) { releaseAcceptedAttachmentCopies(); pendingSubmission = null }
         val reply = isNative && canReply
         if (reply) lockRuntimeReply()
         submissionPending = true
@@ -905,6 +909,7 @@ class ChatSession(
                         queuedSends += 1
                         submissionAccepted = true // HTTP 202 transfers ownership even without an SSE frame.
                         pendingUserMessage?.let { pending -> messages = messages.filterNot { it.id == pending.id } }
+                        pendingUserMessage?.let { mexericaQueue.noteQueued(it.id, attachments = pendingSubmission?.attachments.orEmpty().isNotEmpty()) }
                         releaseAcceptedAttachmentCopies()
                         pendingSubmission = null
                         pendingUserMessage = null

@@ -551,3 +551,51 @@ test('a hold reads in seconds, minutes or hours', async () => {
   expect(heldFor(3_725_000)).toBe('1h 2m')
   expect(heldFor(-10)).toBe('0s')
 })
+
+test('a Mexerica Plugins card takes words only from the server that checked them, else an option', async () => {
+  const card = { mexericaConnect: { service: 'notion' } }
+  const said = { text: 'The person connected notion (connection 64b5f1c2e4b0a1d2c3e4f5c1)' }
+
+  for (const answer of [
+    said,
+    { choices: ['us-east'], text: 'x' },
+    { choices: ['other'] },
+    { choices: ['us-east', 'eu-west'] },
+    { choices: ['us-east', 'us-east'] },
+  ])
+    await expect(
+      answerDecision({ conversation: ask(card), requestId: 'q1', answer, actor, teamId: 't1' }),
+    ).rejects.toThrow('its own card')
+  expect(turns).toEqual([])
+
+  await answerDecision({
+    conversation: ask(card),
+    requestId: 'q1',
+    answer: { choices: ['eu-west'] },
+    actor,
+    teamId: 't1',
+  })
+  await answerDecision({
+    conversation: ask(card),
+    requestId: 'q1',
+    answer: said,
+    actor,
+    teamId: 't1',
+    verifiedChatConnect: true,
+  })
+
+  expect(turns.map((turn) => turn.text.includes(said.text))).toEqual([false, true])
+})
+
+test('a checked Mexerica Plugins answer is not passed on to the conversations the card is about', async () => {
+  await answerDecision({
+    conversation: ask({ mexericaConnect: {}, about: ['reviewer'] }),
+    requestId: 'q1',
+    answer: { text: 'The person connected their own MCP server' },
+    actor,
+    teamId: 't1',
+    verifiedChatConnect: true,
+  })
+
+  expect(turns.map((turn) => turn.session)).toEqual(['bot'])
+})

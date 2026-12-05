@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { chatConnectAnswerRefused } from '@/mexerica/chat-connect-publisher'
 
 import { answered, ownerBotChat, recordInChannel } from './decision-channel-reply'
 import { reopenInputRequest, resolveInputRequest } from './db/pending-decision'
@@ -119,6 +120,8 @@ export async function answerDecision(args: {
   answer: DecisionAnswer
   actor: Actor
   teamId: string
+  /** Given only by the server once it checked what a Mexerica Plugins card's answer says. */
+  verifiedChatConnect?: true
 }): Promise<void> {
   const { conversation, requestId, actor, teamId } = args
   const request = conversation.inputRequests?.find((entry) => entry.id === requestId)
@@ -130,7 +133,8 @@ export async function answerDecision(args: {
   if (
     (request.category === 'integration' &&
       (Boolean(request.providers?.length) || Boolean(request.credentials?.length))) ||
-    (request.category === 'credential' && !credentialChoice(request, args.answer))
+    (request.category === 'credential' && !credentialChoice(request, args.answer)) ||
+    chatConnectAnswerRefused(request, args.answer, args.verifiedChatConnect)
   )
     throw new AppError(400, 'decision_not_answerable', 'Answer this question in its own card')
   const asked = await placed(conversation, request)
@@ -142,7 +146,7 @@ export async function answerDecision(args: {
 
   await wakeAsker(conversation, asked, teamId, answerNotice(asked, answer, who))
   if (asked.channelId) await recordInChannel(conversation, asked, answer, actor, teamId)
-  await tellAbout(conversation, asked, answer, who, teamId)
+  if (!args.verifiedChatConnect) await tellAbout(conversation, asked, answer, who, teamId)
 }
 
 /**

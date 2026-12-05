@@ -1,15 +1,18 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { z } from 'zod'
 
 import { agent } from './router'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from './team-scope'
 
-import { getReadableConversation, resolveInputRequest } from '@/lib/agent/db'
+import { getReadableConversation } from '@/lib/agent/db'
 import { snoozeInputRequest } from '@/lib/agent/db/pending-decision'
 import { answerDecision, dismissDecision } from '@/lib/agent/decision-answer'
 import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { createMessageMetadata } from '@/lib/agent/message-attribution'
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
+import { setChatConnectPublisher } from '@/mexerica/chat-connect-publisher'
+import { resolveByReply } from '@/mexerica/chat-connect-reply'
 
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -53,7 +56,7 @@ agent.post('/conversations/:sessionId/decisions/:toolCallId/resolve', async (c) 
   const resolved =
     resolution === 'dismissed'
       ? await dismiss(conversation, toolCallId, userId, reason)
-      : await resolveInputRequest(sessionId, conversation.userId, toolCallId)
+      : await resolveByReply(sessionId, conversation.userId, toolCallId)
 
   if (resolved)
     logEvent('info', 'agent.pending_decision.resolved', {
@@ -144,4 +147,18 @@ agent.post('/conversations/:sessionId/decisions/:requestId/answer', async (c) =>
   })
 
   return c.json({ ok: true })
+})
+
+// A Mexerica Plugins card is answered here too, once the server checked what the answer says.
+setChatConnectPublisher(async (args) => {
+  const { sender } = await createMessageMetadata(args.userId, 'nuphos')
+
+  await answerDecision({
+    conversation: args.conversation,
+    requestId: args.requestId,
+    answer: { text: args.text },
+    actor: { id: args.userId, displayName: sender.displayName, avatarURL: sender.avatarURL },
+    teamId: args.teamId,
+    verifiedChatConnect: true,
+  })
 })

@@ -355,3 +355,33 @@ test('connecting is advertised only with an https public address; a catalog-only
     config.agent.publicBackendUrl = original
   }
 })
+
+test('connecting from the chat is advertised only with its flag and connections, so an older server keeps apps on the old card', async () => {
+  const original = config.agent.publicBackendUrl
+  const flags = {
+    mexericaComposioCatalog: true,
+    mexericaChatConnect: true,
+    composio: { apiKey: 'fixture-configured' },
+  }
+
+  try {
+    config.agent.publicBackendUrl = 'https://api.example.test'
+    const on = setup(undefined, flags).app
+    const off = setup(undefined, { ...flags, mexericaChatConnect: false }).app
+
+    expect(await (await on.request(`${base}/capabilities`, auth)).json()).toEqual({
+      composioCatalog: true,
+      composioConnections: true,
+      chatConnect: 2,
+    })
+    expect(await (await off.request(`${base}/capabilities`, auth)).json()).not.toHaveProperty(
+      'chatConnect',
+    )
+    config.agent.publicBackendUrl = 'http://api.example.test'
+    expect(await (await on.request(`${base}/capabilities`, auth)).json()).toEqual({
+      composioCatalog: true,
+    })
+  } finally {
+    config.agent.publicBackendUrl = original
+  }
+})
