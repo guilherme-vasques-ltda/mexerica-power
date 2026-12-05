@@ -14,6 +14,7 @@ import type {
 } from './connection-names'
 import type { QueueCapabilities } from './queue/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
+import type { RealtimeChoice, RealtimeConnection, RealtimeOptions } from './voice/realtime-contract'
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = {
@@ -43,6 +44,17 @@ export type MexericaWindowApi = {
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
   mexericaStopSpeaking(requestId: string): Promise<void>
   mexericaReadingStarted(): Promise<void>
+  mexericaLiveCallOptions(provider: VoiceProvider): Promise<RealtimeOptions>
+  mexericaLiveCallConnect(
+    provider: VoiceProvider,
+    choice: RealtimeChoice & { language: string },
+    offerSdp: string,
+  ): Promise<RealtimeConnection>
+  mexericaLiveCallPreview(
+    provider: VoiceProvider,
+    voice: string,
+    language: string,
+  ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
   onMexericaStopReading(cb: () => void): () => void
   mexericaQueueCapabilities(): Promise<QueueCapabilities>
   mexericaReorderQueue(

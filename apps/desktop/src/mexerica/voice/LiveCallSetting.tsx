@@ -1,0 +1,173 @@
+import { useQuery } from '@tanstack/react-query'
+import { Loader2, Volume2 } from 'lucide-react'
+import { useRef, useState } from 'react'
+
+import { AppSelect } from '../../components/ui/select'
+import { toast } from '../../components/ui/toast'
+import { locale, t } from '../../i18n'
+import { queryClient } from '../../lib/query/client'
+import { SubHeader } from '../../views/settings/shared'
+
+import { VOICE_PROVIDER_INFO } from './providers'
+import {
+  liveCallProviders,
+  pickedChoice,
+  pickedProvider,
+  saveLiveCallPicks,
+  savedLiveCallPicks,
+} from './realtime-contract'
+import { voiceKey } from './use-voice'
+
+import type { VoiceCapabilities, VoiceKey } from './contract'
+import type { LiveCallPicks } from './realtime-contract'
+
+/** Live calls on this computer: provider, model of the person's account, voice and its preview. */
+export function LiveCallSetting({
+  userId,
+  voice,
+  keys,
+}: {
+  userId: string
+  voice: VoiceCapabilities
+  keys: VoiceKey[] | undefined
+}) {
+  const [picks, setPicks] = useState<LiveCallPicks>(() => savedLiveCallPicks(userId))
+  const [previewing, setPreviewing] = useState(false)
+  const playing = useRef<HTMLAudioElement | null>(null)
+  const providers = liveCallProviders(voice, keys)
+  const provider = pickedProvider(providers, picks)
+  const options = useQuery(
+    {
+      queryKey: [...voiceKey(userId), 'live-call-options', provider],
+      queryFn: () => (provider ? window.api.mexericaLiveCallOptions(provider) : undefined),
+      enabled: Boolean(provider),
+      staleTime: 24 * 60 * 60 * 1000,
+      retry: false,
+    },
+    queryClient,
+  )
+
+  if (!voice.call.includes('realtime') || voice.realtime.length === 0) return null
+  const choice = pickedChoice(options.data, provider === picks.provider ? picks : {})
+  const pick = (change: LiveCallPicks) => {
+    const next = { ...picks, provider, ...choice, ...change }
+
+    saveLiveCallPicks(userId, next)
+    setPicks(next)
+  }
+  const preview = async () => {
+    if (!provider || !choice.voice || previewing) return
+    setPreviewing(true)
+    try {
+      const { type, audio } = await window.api.mexericaLiveCallPreview(
+        provider,
+        choice.voice,
+        locale,
+      )
+      const url = URL.createObjectURL(new Blob([audio], { type }))
+
+      playing.current?.pause()
+      const player = new Audio(url)
+
+      playing.current = player
+      const done = () => URL.revokeObjectURL(url)
+
+      player.onended = done
+      player.onerror = done
+      await player.play()
+    } catch (error) {
+      toast.apiError(t('Could not play the preview'), error, {
+        fallback: t('Something went wrong'),
+      })
+    } finally {
+      setPreviewing(false)
+    }
+  }
+
+  return (
+    <div className="mt-8 space-y-2">
+      <SubHeader title={t('Live call')} />
+      <p className="text-[12px] text-tertiary">
+        {t(
+          'Talk with the Bot like a phone call, with the phone button beside the microphone. The voice takes your requests to the Bot and reads its answers; the Bot keeps its tools and approvals. Calls and previews are billed to your key.',
+        )}
+      </p>
+      {providers.length === 0 ? (
+        <p className="text-[12px] text-secondary">
+          {t('Save a working key for {providers} below to call your Bots.', {
+            providers: voice.realtime.map((entry) => VOICE_PROVIDER_INFO[entry].name).join(', '),
+          })}
+        </p>
+      ) : (
+        <>
+          <AppSelect
+            value={provider ?? ''}
+            options={providers.map((entry) => ({
+              value: entry,
+              label: VOICE_PROVIDER_INFO[entry].name,
+            }))}
+            onValueChange={(value) =>
+              pick({
+                provider: providers.find((entry) => entry === value),
+                model: undefined,
+                voice: undefined,
+              })
+            }
+            ariaLabel={t('Provider')}
+          />
+          {options.isLoading && <Loader2 className="h-4 w-4 animate-spin text-tertiary" />}
+          {options.isError && (
+            <p className="text-[12px] text-secondary">
+              {t('Could not read the models of your key.')}{' '}
+              <button type="button" className="underline" onClick={() => void options.refetch()}>
+                {t('Try again')}
+              </button>
+            </p>
+          )}
+          {options.data && (
+            <>
+              <AppSelect
+                value={choice.model ?? ''}
+                options={options.data.models.map((model) => ({
+                  value: model,
+                  label:
+                    model === options.data?.defaultModel ? t('{model} (newest)', { model }) : model,
+                }))}
+                onValueChange={(model) => pick({ model })}
+                ariaLabel={t('Model')}
+              />
+              <div className="flex items-center gap-2">
+                <div className="min-w-0 flex-1">
+                  <AppSelect
+                    value={choice.voice ?? ''}
+                    options={options.data.voices.map((entry) => ({ value: entry, label: entry }))}
+                    onValueChange={(entry) => pick({ voice: entry })}
+                    ariaLabel={t('Voice')}
+                  />
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void preview()}
+                  disabled={previewing}
+                  className="flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2 text-[13px] text-secondary hover:bg-state-hover hover:text-main disabled:opacity-50"
+                >
+                  {previewing ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Volume2 className="h-4 w-4" />
+                  )}
+                  {t('Hear preview')}
+                </button>
+              </div>
+              <p className="text-[12px] text-tertiary">
+                {t(
+                  'The preview is a short sentence in this voice, billed to your key and never stored.',
+                )}
+              </p>
+            </>
+          )}
+        </>
+      )}
+    </div>
+  )
+}

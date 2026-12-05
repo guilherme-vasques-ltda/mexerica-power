@@ -52,6 +52,12 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaStopSpeaking: (requestId: string) =>
       ipcRenderer.invoke('mexerica:stopSpeaking', requestId),
     mexericaReadingStarted: () => ipcRenderer.invoke('mexerica:readingStarted'),
+    mexericaLiveCallOptions: (provider: string) =>
+      ipcRenderer.invoke('mexerica:liveCallOptions', provider),
+    mexericaLiveCallConnect: (provider: string, choice: unknown, offerSdp: string) =>
+      ipcRenderer.invoke('mexerica:liveCallConnect', provider, choice, offerSdp),
+    mexericaLiveCallPreview: (provider: string, voice: string, language: string) =>
+      ipcRenderer.invoke('mexerica:liveCallPreview', provider, voice, language),
     onMexericaStopReading: (cb: () => void) => {
       const handler = () => cb()
 

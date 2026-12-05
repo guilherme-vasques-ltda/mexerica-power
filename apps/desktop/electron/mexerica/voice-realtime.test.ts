@@ -1,0 +1,109 @@
+import assert from 'node:assert/strict'
+import { mock, test } from 'node:test'
+
+const SECRET = 'ek_fixture_short_credential'
+const requests: { method: string; path: string; body?: unknown }[] = []
+let sessionReply: unknown = {
+  session: {
+    provider: 'openai',
+    model: 'gpt-realtime',
+    voice: 'marin',
+    secret: SECRET,
+    expiresAt: '2026-12-05T12:02:00.000Z',
+    transport: 'webrtc',
+    limits: { maxCallSeconds: 600, silenceSeconds: 30 },
+  },
+}
+
+mock.module('./voice.ts', {
+  namedExports: {
+    INSECURE_SERVER: 'insecure',
+    voiceChannels: {},
+    voiceErrorFor: () => new Error('refused'),
+    voiceRequest: async (method: string, path: string, body?: unknown) => {
+      requests.push({ method, path, body })
+
+      return sessionReply
+    },
+  },
+})
+mock.module('../account-request.ts', {
+  namedExports: {
+    signedIn: async () => ({ token: 't', api: 'https://api.test' }),
+    accountSignal: () => new AbortController().signal,
+    stillCurrent: () => undefined,
+  },
+})
+
+const { connectLiveCall } = await import('./voice-realtime.ts')
+const OFFER = 'v=0\r\no=- 1 1 IN IP4 0.0.0.0\r\n'
+const ANSWER = 'v=0\r\no=- 2 2 IN IP4 0.0.0.0\r\n'
+
+function provider(reply: () => Response) {
+  const seen: { url: string; init?: RequestInit }[] = []
+
+  globalThis.fetch = async (input: string | URL | Request, init?: RequestInit) => {
+    seen.push({ url: String(input), init })
+
+    return reply()
+  }
+
+  return seen
+}
+
+test('the window gets the provider answer and the limits, never the short credential', async () => {
+  const seen = provider(() => new Response(ANSWER, { status: 201 }))
+  const connection = await connectLiveCall(
+    'openai',
+    { model: 'gpt-realtime', voice: 'marin', language: 'pt-BR' },
+    OFFER,
+  )
+
+  assert.deepEqual(connection, {
+    answerSdp: ANSWER,
+    model: 'gpt-realtime',
+    voice: 'marin',
+    limits: { maxCallSeconds: 600, silenceSeconds: 30 },
+  })
+  assert.equal(JSON.stringify(connection).includes(SECRET), false)
+  assert.deepEqual(requests.at(-1), {
+    method: 'POST',
+    path: '/mexerica-voice/realtime/openai/session',
+    body: { model: 'gpt-realtime', voice: 'marin', language: 'pt-BR' },
+  })
+  assert.equal(seen[0]?.url, 'https://api.openai.com/v1/realtime/calls')
+  assert.equal((seen[0]?.init?.headers as Record<string, string>).authorization, `Bearer ${SECRET}`)
+  assert.equal(seen[0]?.init?.redirect, 'error')
+  assert.equal(seen[0]?.init?.body, OFFER)
+})
+
+test('a refusal from the provider passes on only a category, never its text', async () => {
+  provider(() => new Response(`bad credential ${SECRET}`, { status: 401 }))
+  await assert.rejects(
+    connectLiveCall('openai', { language: 'en' }, OFFER),
+    (error: Error) =>
+      !error.message.includes(SECRET) && error.message.includes('voice_provider_unreachable'),
+  )
+  provider(() => new Response('slow down', { status: 429 }))
+  await assert.rejects(
+    connectLiveCall('openai', { language: 'en' }, OFFER),
+    /voice_provider_limited/u,
+  )
+  provider(() => new Response('<html>not sdp</html>', { status: 200 }))
+  await assert.rejects(
+    connectLiveCall('openai', { language: 'en' }, OFFER),
+    /voice_provider_unreachable/u,
+  )
+})
+
+test('an unknown provider, a bad offer or a broken server answer never reach the provider', async () => {
+  const seen = provider(() => new Response(ANSWER))
+  const before = requests.length
+
+  await assert.rejects(connectLiveCall('google', { language: 'en' }, OFFER))
+  await assert.rejects(connectLiveCall('openai', { language: 'en' }, 'not an offer'))
+  assert.equal(requests.length, before)
+  sessionReply = { session: { secret: SECRET, model: 'm', voice: 'v', transport: 'websocket' } }
+  await assert.rejects(connectLiveCall('openai', { language: 'en' }, OFFER))
+  assert.equal(seen.length, 0)
+})
