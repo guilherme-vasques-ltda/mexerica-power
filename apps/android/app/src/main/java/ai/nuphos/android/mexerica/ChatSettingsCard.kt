@@ -174,11 +174,12 @@ private fun ChatSettingsCard(question: BotQuestion, flow: ChatSettingsFlow) {
     Surface(shape = RoundedCornerShape(16.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag("mexerica-chat-settings")) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(question.request.question, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.semantics { heading() })
-            if (!shown) Text(stringResource(R.string.mexerica_chat_settings_other_team), style = MaterialTheme.typography.bodyMedium,
+            val heading = flow.heading(question.request.question)
+            if (heading == null) Text(stringResource(R.string.mexerica_chat_settings_other_team), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.testTag("mexerica-chat-settings-other-team"))
-            else when (val current = flow.load) {
+            else Text(heading, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.semantics { heading() })
+            if (heading != null) when (val current = flow.load) {
                 ChatSettingsLoad.Loading -> Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                     CircularProgressIndicator(Modifier.size(24.dp))
                 }

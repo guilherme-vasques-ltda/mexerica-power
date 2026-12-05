@@ -149,10 +149,27 @@ object ChatSettingsContract {
      * (`mcp__<server>__<tool>`, `<server>: <tool>`, `select:` with this one tool).
      */
     fun toolLabel(toolName: String): Int? = when (
-        toolName.trim().removePrefix("select:").substringAfterLast("__").substringAfterLast(": ").trim().lowercase()
+        ToolLabels.items(toolName.trim()).singleOrNull()?.substringAfterLast("__")?.substringAfterLast(": ")?.trim()?.lowercase()
     ) {
         "mexerica_settings_read" -> R.string.mexerica_chat_settings_tool_read
         "mexerica_settings_propose" -> R.string.mexerica_chat_settings_tool_propose
         else -> null
+    }
+
+    /** Fields of a settings tool's result written for the agent alone: what to do next and prose about a setting. */
+    private val AGENT_ONLY = setOf("next", "about", "where", "unavailable", "instruction", "instructions", "hint")
+
+    /**
+     * A tool's result as its details show it. For the two settings tools, without the fields meant for the agent alone
+     * ([AGENT_ONLY]), also inside the JSON text of an MCP result; the setting's values stay. Any other tool's result is its own data.
+     */
+    fun shownOutput(toolName: String, output: JsonValue?): JsonValue? = if (output == null || toolLabel(toolName) == null) output else forPerson(output)
+
+    private fun forPerson(value: JsonValue): JsonValue = when (value) {
+        is JsonValue.Obj -> JsonValue.Obj(value.value.filterKeys { it !in AGENT_ONLY }.mapValues { forPerson(it.value) })
+        is JsonValue.Arr -> JsonValue.Arr(value.value.map(::forPerson))
+        is JsonValue.Str -> value.value.trim().takeIf { it.startsWith("{") || it.startsWith("[") }?.let(JsonValue::parse)
+            ?.takeIf { it is JsonValue.Obj || it is JsonValue.Arr }?.let(::forPerson) ?: value
+        else -> value
     }
 }

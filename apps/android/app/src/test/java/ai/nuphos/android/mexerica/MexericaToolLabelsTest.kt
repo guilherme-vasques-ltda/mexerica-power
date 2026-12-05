@@ -113,6 +113,10 @@ class MexericaToolLabelsTest {
         assertEquals(listOf(R.string.mx_tool_rename_conversation, R.string.mexerica_chat_settings_tool_read, R.string.mexerica_tool_reading_file),
             MexericaToolLabels.labelsRes("select:mcp__nuphos-tools__rename_conversation,mcp__mexerica__mexerica_settings_read,Read,mcp__nuphos-tools__rename_conversation"))
         assertEquals("Rename conversation, Reading a file", tool("select:mcp__nuphos-tools__rename_conversation,Read,read").displayLabel)
+        // Round 4, item 3: a list that ends in a settings tool names every item, not only the last one.
+        assertNull(ChatSettingsContract.toolLabel("select:mcp__nuphos-tools__rename_conversation,mcp__mexerica__mexerica_settings_read"))
+        assertEquals("Rename conversation, Reading settings",
+            tool("select:mcp__nuphos-tools__rename_conversation,mcp__mexerica__mexerica_settings_read").displayLabel)
     }
 
     @Test fun everyTextIsTranslated() {

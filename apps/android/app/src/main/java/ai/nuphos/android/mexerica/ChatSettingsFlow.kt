@@ -83,6 +83,9 @@ internal class ChatSettingsFlow(
     /** Whether the proposal may be shown now: an open card in its own team, account and sign-in. */
     fun shown(): Boolean = !closed && inContext()
 
+    /** The question as the card heads with it, only while [shown]: outside its team the card shows none of its text. */
+    fun heading(question: String): String? = question.takeIf { shown() }
+
     fun decidable(now: Instant = clock()): Boolean =
         shown() && busy == null && !checking && !stalled && proposal?.let { ChatSettingsContract.view(it, now).decidable } == true
 

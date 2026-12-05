@@ -460,6 +460,7 @@ class ChatSettingsTest {
         card.checkAgain()
         card.decide(true)
         assertFalse(card.shown())
+        assertNull(card.heading("Rename the Bot to Ajudante 2?"))
         assertEquals(emptyList<String>(), server.sent)
         team = "team2"
         card.open()
@@ -501,6 +502,35 @@ class ChatSettingsTest {
         job.cancel()
         job.join()
         assertTrue(cancelled)
+    }
+
+    // Round 4, item 1: outside its team the card shows only the other-team notice, none of the question's text.
+    @Test fun outsideItsTeamTheQuestionIsNotShown() = runTest {
+        var team: String? = "team2"
+        val card = flow(Server(listOf({ proposalJson() })), inContext = { team == "team1" })
+        assertNull(card.heading("Rename the Bot to Ajudante 2?"))
+        team = null
+        assertNull(card.heading("Rename the Bot to Ajudante 2?"))
+        team = "team1"
+        assertEquals("Rename the Bot to Ajudante 2?", card.heading("Rename the Bot to Ajudante 2?"))
+        card.close()
+        assertNull(card.heading("Rename the Bot to Ajudante 2?"))
+    }
+
+    // Round 4, item 2: a settings tool's details keep the setting's values and drop what only the agent reads.
+    @Test fun settingsToolDetailsDropTheAgentsInstructions() {
+        val proposed = json("""{"proposalId":"p1","setting":"bot.name","target":"Ajudante","before":"Ajudante","after":"Ajudante 2","expiresAt":"2026-12-05T12:10:00.000Z","next":"Nothing changed yet. Call request_user_decision now"}""")
+        val expected = json("""{"proposalId":"p1","setting":"bot.name","target":"Ajudante","before":"Ajudante","after":"Ajudante 2","expiresAt":"2026-12-05T12:10:00.000Z"}""")
+        assertEquals(expected, ChatSettingsContract.shownOutput("mcp__mexerica__mexerica_settings_propose", proposed))
+        val mcp = JsonValue.obj("content" to JsonValue.arr(JsonValue.obj("type" to JsonValue.Str("text"), "text" to JsonValue.Str(proposed.prettyPrinted))))
+        val shown = ChatSettingsContract.shownOutput("mexerica_settings_propose", mcp)!!.prettyPrinted
+        assertFalse(shown, "request_user_decision" in shown || "\"next\"" in shown)
+        assertTrue(shown, "Ajudante 2" in shown)
+        val read = json("""{"settings":[{"id":"bot.name","change":"propose","about":"This Bot's name, 1 to 120 characters.","value":"Ajudante"},{"id":"team.billing","change":"screen_only","where":"Settings"}]}""")
+        assertEquals(json("""{"settings":[{"id":"bot.name","change":"propose","value":"Ajudante"},{"id":"team.billing","change":"screen_only"}]}"""),
+            ChatSettingsContract.shownOutput("nuphos-settings: mexerica_settings_read", read))
+        assertEquals(proposed, ChatSettingsContract.shownOutput("Bash", proposed))
+        assertNull(ChatSettingsContract.shownOutput("mexerica_settings_read", null))
     }
 
     // Every text the card shows exists in every language the app has.
