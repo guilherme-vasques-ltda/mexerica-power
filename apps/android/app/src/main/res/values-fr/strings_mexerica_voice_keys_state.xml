@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_loading">Chargement de vos clés enregistrées…</string>
+    <string name="mexerica_voice_provider_limited">Le fournisseur limite les requêtes. Patientez quelques minutes et réessayez.</string>
+    <string name="mexerica_voice_keys_failed">Impossible de charger vos clés enregistrées.</string>
+</resources>

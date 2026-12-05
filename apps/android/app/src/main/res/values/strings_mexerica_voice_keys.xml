@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_title">Your voice keys</string>
+    <string name="mexerica_voice_keys_help">Live calls and provider voices use your own key, billed by the provider to you. The key is checked, then stored encrypted on the server; it is never shown again, and never reaches your Bots or the chat.</string>
+    <string name="mexerica_voice_key_none">No key</string>
+    <string name="mexerica_voice_key_ending">Key ending in %1$s</string>
+    <string name="mexerica_voice_key_broken">Key ending in %1$s stopped working</string>
+    <string name="mexerica_voice_key_paste">Paste a key</string>
+    <string name="mexerica_voice_key_replace">Replace the key</string>
+    <string name="mexerica_voice_key_save">Save</string>
+    <string name="mexerica_voice_key_test">Test</string>
+    <string name="mexerica_voice_key_remove">Remove</string>
+    <string name="mexerica_voice_key_get">Get a %1$s key</string>
+    <string name="mexerica_voice_key_invalid">The provider did not accept this key.</string>
+    <string name="mexerica_voice_key_malformed">This does not look like an API key.</string>
+    <string name="mexerica_voice_key_limited">Too many key checks. Try again later.</string>
+    <string name="mexerica_voice_key_unreachable">Could not reach the voice provider. Try again.</string>
+</resources>

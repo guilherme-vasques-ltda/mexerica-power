@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_read_aloud">อ่านออกเสียง</string>
+    <string name="mexerica_voice_read_stop">หยุดอ่าน</string>
+    <string name="mexerica_voice_read_failed">อ่านคำตอบออกเสียงไม่สำเร็จ</string>
+    <string name="mexerica_voice_read_device">เสียงของโทรศัพท์นี้ (ฟรี)</string>
+    <string name="mexerica_voice_read_help">ใช้กับปุ่มฟังใต้คำตอบแต่ละข้อ เสียงของผู้ให้บริการคิดเงินกับคีย์ของคุณ ส่วนเสียงของโทรศัพท์ใช้ฟรีและอยู่ในโทรศัพท์นี้เท่านั้น</string>
+    <string name="mexerica_voice_read_key_missing">เพิ่มคีย์ที่ใช้งานได้สำหรับเสียงนี้ในการตั้งค่า > เสียง</string>
+    <string name="mexerica_voice_read_busy">ผู้ให้บริการเสียงไม่ว่าง โปรดลองอีกครั้งภายหลัง</string>
+</resources>

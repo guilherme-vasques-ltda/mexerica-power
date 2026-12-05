@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_service_with">%2$sで%1$s</string>
+    <string name="mexerica_chat_connect_sign_in">%1$sにサインイン</string>
+    <string name="mexerica_chat_connect_enter_key">%1$sのキーを入力</string>
+    <string name="mexerica_chat_connect_use">%1$sを使う</string>
+    <string name="mexerica_chat_connect_waiting">サインインを完了してください。完了するとこのカードが続きます。</string>
+    <string name="mexerica_chat_connect_other_account">別のアカウントが接続されました</string>
+    <string name="mexerica_chat_connect_add_as_new">新規として追加</string>
+    <string name="mexerica_chat_connect_cancel">キャンセル</string>
+    <string name="mexerica_chat_connect_name">接続名</string>
+    <string name="mexerica_chat_connect_which_bots">どのBotが使いますか？</string>
+    <string name="mexerica_chat_connect_no_bots">許可できるBotがありません。</string>
+    <string name="mexerica_chat_connect_this_chat">%1$s（このチャット）</string>
+    <string name="mexerica_chat_connect_what_they_may_do">許可する操作</string>
+    <string name="mexerica_chat_connect_effect_read">読み取り</string>
+    <string name="mexerica_chat_connect_effect_create">作成</string>
+    <string name="mexerica_chat_connect_effect_edit">編集</string>
+    <string name="mexerica_chat_connect_effect_delete">削除</string>
+    <string name="mexerica_chat_connect_back">戻る</string>
+    <string name="mexerica_chat_connect_finish">完了</string>
+    <plurals name="mexerica_chat_connect_done_this">
+        <item quantity="other">接続しました。このBotを含む%1$d個のBotで使えます。</item>
+    </plurals>
+    <string name="mexerica_chat_connect_done_not_this">接続しました。このBotは使用を許可されていません。</string>
+    <string name="mexerica_chat_connect_finish_failed">接続を完了できませんでした</string>
+    <string name="mexerica_chat_connect_refused">このBotは選択した内容を使えません。</string>
+    <plurals name="mexerica_chat_connect_partial">
+        <item quantity="other">失敗する前に%1$d個のBotで許可されました。Botの詳細で確認してください。</item>
+    </plurals>
+    <string name="mexerica_chat_connect_connect_failed">サービスを接続できませんでした</string>
+    <string name="mexerica_chat_connect_error_limit">カタログ接続の上限に達しました。</string>
+    <string name="mexerica_chat_connect_error_pending_limit">進行中の接続が多すぎます。完了するか数分待ってください。</string>
+    <string name="mexerica_chat_connect_error_needs_setup">このサービスは接続する前にサーバーでの設定が必要です。</string>
+    <string name="mexerica_chat_connect_error_not_configured">このサーバーではカタログサービスの接続が設定されていません。</string>
+    <string name="mexerica_chat_connect_error_failed">接続を完了できませんでした。もう一度お試しください。</string>
+    <plurals name="mexerica_chat_connect_too_many_bots">
+        <item quantity="other">Bot は %1$d 個まで選べます。</item>
+    </plurals>
+</resources>

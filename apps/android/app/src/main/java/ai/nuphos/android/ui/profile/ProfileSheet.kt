@@ -100,7 +100,10 @@ fun ProfileSheet(user: NuphosUser, workspaceName: String? = null, onWorkspace: (
             onSignOut = { confirm = true },
             onCopyUserId = { clipboard.setText(AnnotatedString((auth.user ?: user).id)) },
             accounts = { SavedAccountsList(auth, allowAdding = true, onSwitch = onDismiss) },
-            voiceSettings = { ai.nuphos.android.voice.VoiceSettingsSection(voiceServices) },
+            voiceSettings = {
+                ai.nuphos.android.voice.VoiceSettingsSection(voiceServices)
+                ai.nuphos.android.mexerica.voice.MexericaVoiceSettings()
+            },
             onComputerNotifications = if (canSubscribe) ({ computerNotifications = true }) else null,
             integrations = if (showIntegrations && auth.aiAllowed) ({
                 ProfileAction(stringResource(R.string.account_connectors), disclosure = true, icon = R.drawable.account_connectors,

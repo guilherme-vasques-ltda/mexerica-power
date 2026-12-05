@@ -1,0 +1,251 @@
+import { AppError } from '@/lib/errors'
+
+import type { VoiceProvider } from './capabilities'
+import type { Upstream } from './keys'
+
+/** How long the provider gets to make the audio: the apps wait 90 s for the answer. */
+export const SPEECH_TIMEOUT_MS = 85_000
+
+/** The longest text one read-aloud request may carry; a longer reply is read in parts. */
+export const SPEECH_MAX_CHARS = 4000
+
+/**
+ * The most audio one read-aloud answer may carry: 32 MiB, about 11 minutes of 24 kHz WAV, almost
+ * twice what the longest text takes when read slowly. The server stops reading the provider above it,
+ * and the apps refuse an answer above it.
+ */
+export const SPEECH_MAX_AUDIO_BYTES = 32 * 1024 * 1024
+
+/**
+ * Each provider's text-to-speech call. Models and voices are the providers' current defaults and
+ * are checked again in the listening test; a fourth provider (ElevenLabs) fits as another entry.
+ */
+export const SPEECH: Record<
+  VoiceProvider,
+  {
+    model?: string
+    voice: string
+    request: (key: string, text: string) => { url: string; init: RequestInit }
+  }
+> = {
+  openai: {
+    model: 'gpt-4o-mini-tts',
+    voice: 'marin',
+    request: (key, text) => ({
+      url: 'https://api.openai.com/v1/audio/speech',
+      init: {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: SPEECH.openai.model,
+          voice: SPEECH.openai.voice,
+          input: text,
+          response_format: 'mp3',
+        }),
+      },
+    }),
+  },
+  google: {
+    model: 'gemini-3.8-flash-tts',
+    voice: 'Kore',
+    request: (key, text) => ({
+      url: 'https://generativelanguage.googleapis.com/v1beta/interactions',
+      init: {
+        method: 'POST',
+        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: SPEECH.google.model,
+          store: false,
+          input: [{ type: 'user_input', content: [{ type: 'text', text }] }],
+          response_format: { type: 'audio' },
+          generation_config: { speech_config: [{ voice: SPEECH.google.voice }] },
+        }),
+      },
+    }),
+  },
+  xai: {
+    voice: 'eve',
+    request: (key, text) => ({
+      url: 'https://api.x.ai/v1/tts',
+      init: {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text,
+          voice_id: SPEECH.xai.voice,
+          language: 'auto',
+          output_format: { codec: 'mp3' },
+        }),
+      },
+    }),
+  },
+}
+
+export function speechText(value: unknown): string {
+  const text = typeof value === 'string' ? value.trim() : ''
+
+  if (!text || text.length > SPEECH_MAX_CHARS) {
+    throw new AppError(
+      422,
+      'voice_text_invalid',
+      `Text must be 1 to ${SPEECH_MAX_CHARS} characters`,
+    )
+  }
+
+  return text
+}
+
+/** A 16-bit mono PCM buffer with the WAV header players need. */
+export function pcmToWav(pcm: Uint8Array, sampleRate = 24_000): Uint8Array<ArrayBuffer> {
+  const header = new DataView(new ArrayBuffer(44))
+  const ascii = (offset: number, text: string) =>
+    [...text].forEach((char, i) => header.setUint8(offset + i, char.charCodeAt(0)))
+
+  ascii(0, 'RIFF')
+  header.setUint32(4, 36 + pcm.length, true)
+  ascii(8, 'WAVE')
+  ascii(12, 'fmt ')
+  header.setUint32(16, 16, true)
+  header.setUint16(20, 1, true)
+  header.setUint16(22, 1, true)
+  header.setUint32(24, sampleRate, true)
+  header.setUint32(28, sampleRate * 2, true)
+  header.setUint16(32, 2, true)
+  header.setUint16(34, 16, true)
+  ascii(36, 'data')
+  header.setUint32(40, pcm.length, true)
+  const wav = new Uint8Array(44 + pcm.length)
+
+  wav.set(new Uint8Array(header.buffer), 0)
+  wav.set(pcm, 44)
+
+  return wav
+}
+
+const unreachable = () =>
+  new AppError(502, 'voice_provider_unreachable', 'Could not reach the voice provider')
+
+const tooLarge = () =>
+  new AppError(502, 'voice_audio_too_large', 'The audio for this text was too large')
+
+/** A body that declares more than the limit is refused before any of it is read. */
+const declaredOver = (response: Response, max: number) => {
+  const length = Number(response.headers.get('content-length') ?? '')
+
+  return Number.isFinite(length) && length > max
+}
+
+/** Reads a whole body, stopping and cancelling the provider's answer once it passes `max`. */
+async function readCapped(body: ReadableStream<Uint8Array>, max: number): Promise<Uint8Array> {
+  const reader = body.getReader()
+  const parts: Uint8Array[] = []
+  let size = 0
+
+  for (;;) {
+    const { done, value } = await reader.read().catch(() => {
+      throw unreachable()
+    })
+
+    if (done) break
+    size += value.byteLength
+    if (size > max) {
+      await reader.cancel().catch(() => undefined)
+      throw tooLarge()
+    }
+    parts.push(value)
+  }
+
+  return Buffer.concat(parts)
+}
+
+/** Passes the provider's audio on as it arrives, and breaks it off once it passes `max`. */
+function capped(body: ReadableStream<Uint8Array>, max: number) {
+  let size = 0
+
+  return body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array<ArrayBuffer>>({
+      transform(chunk, controller) {
+        size += chunk.byteLength
+        if (size > max) controller.error(tooLarge())
+        else controller.enqueue(Uint8Array.from(chunk))
+      },
+    }),
+  )
+}
+
+/**
+ * Asks the provider for the audio of `text` with the person's key and hands it straight back.
+ * Nothing is kept; the provider's own error text is never read or passed on.
+ */
+export async function synthesize(
+  provider: VoiceProvider,
+  key: string,
+  text: string,
+  upstream: Upstream,
+  signal?: AbortSignal,
+  maxBytes = SPEECH_MAX_AUDIO_BYTES,
+): Promise<{
+  body: ReadableStream<Uint8Array<ArrayBuffer>> | Uint8Array<ArrayBuffer>
+  type: string
+}> {
+  const { url, init } = SPEECH[provider].request(key, text)
+  let response: Response
+
+  try {
+    response = await upstream(url, {
+      ...init,
+      redirect: 'error',
+      // As long as the apps wait, so audio still on its way is never thrown away.
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(SPEECH_TIMEOUT_MS)])
+        : AbortSignal.timeout(SPEECH_TIMEOUT_MS),
+    })
+  } catch {
+    throw unreachable()
+  }
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => undefined)
+    if (response.status === 401 || response.status === 403) {
+      throw new AppError(409, 'voice_key_invalid', 'The saved key stopped working')
+    }
+    if (response.status === 429) {
+      throw new AppError(429, 'voice_provider_limited', 'The voice provider is limiting requests')
+    }
+    throw unreachable()
+  }
+  // Google sends the audio as Base64 inside JSON: a third more, plus room for the rest of the JSON.
+  const maxBody = provider === 'google' ? Math.ceil((maxBytes * 4) / 3) + 64 * 1024 : maxBytes
+
+  if (!response.body) throw unreachable()
+  if (declaredOver(response, maxBody)) {
+    await response.body.cancel().catch(() => undefined)
+    throw tooLarge()
+  }
+  if (provider !== 'google') return { body: capped(response.body, maxBytes), type: 'audio/mpeg' }
+  const raw = await readCapped(response.body, maxBody)
+  const json = (() => {
+    try {
+      return JSON.parse(Buffer.from(raw).toString('utf8')) as unknown
+    } catch {
+      return null
+    }
+  })() as {
+    steps?: { content?: { data?: string; mime_type?: string; mimeType?: string }[] }[]
+  } | null
+  const audio = json?.steps
+    ?.flatMap((step) => step.content ?? [])
+    .findLast((part) => typeof part.data === 'string' && part.data.length > 0)
+
+  if (!audio?.data) throw unreachable()
+  const bytes = Uint8Array.from(Buffer.from(audio.data, 'base64'))
+
+  const wav = Buffer.from(bytes.subarray(0, 4)).toString('latin1') === 'RIFF'
+
+  // Bare PCM gains the 44-byte WAV header, so it must leave room for it.
+  if (bytes.byteLength + (wav ? 0 : 44) > maxBytes) throw tooLarge()
+  if (wav) return { body: bytes, type: 'audio/wav' }
+  const mime = (audio.mime_type ?? audio.mimeType ?? '').toLowerCase()
+  const rate = Number(/rate=(\d+)/u.exec(mime)?.[1] ?? 24_000)
+
+  return { body: pcmToWav(bytes, rate), type: 'audio/wav' }
+}

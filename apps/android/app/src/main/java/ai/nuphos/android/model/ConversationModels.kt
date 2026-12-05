@@ -187,6 +187,8 @@ data class InputRequest(
     /** ISO time its owner snoozed it until: out of their Inbox till then, still open where it was asked. */
     val snoozedUntil: String? = null,
     val desktop: ComputerDesktop? = null,
+    /** Mexerica: the Mexerica Plugins card this question asks to draw (`mexerica/ChatConnectContract.kt`). */
+    val mexericaConnect: JsonValue? = null,
 )
 
 @Serializable

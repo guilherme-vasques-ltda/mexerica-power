@@ -252,6 +252,21 @@ impl Api {
         Ok(self.call(Method::POST, &path, &[], None).await?["device"].take())
     }
 
+    /// Your saved voice keys: only the provider, last four characters and state, never the key.
+    pub async fn voice_keys(&self) -> Result<Value, ApiError> {
+        self.call(Method::GET, "/mexerica-voice/keys", &[], None).await
+    }
+
+    /// Removed only when the server says so with 204; a page answering 200 is not its answer.
+    pub async fn voice_remove_key(&self, provider: &str) -> Result<(), ApiError> {
+        let response = self
+            .request(Method::DELETE, &format!("/mexerica-voice/keys/{}", provider))
+            .send()
+            .await
+            .map_err(ApiError::network)?;
+        voice_removed(response.status(), &response.text().await.unwrap_or_default())
+    }
+
     pub async fn vault_remove_device(&self, id: &str) -> Result<(), ApiError> {
         self.call(Method::DELETE, &format!("/vault/devices/{}", id), &[], None).await.map(|_| ())
     }
@@ -475,5 +490,30 @@ impl Api {
             }
         }
         Ok(())
+    }
+}
+
+/// A voice key removal counts only on the server's 204.
+fn voice_removed(status: StatusCode, body: &str) -> Result<(), ApiError> {
+    match status {
+        StatusCode::NO_CONTENT => Ok(()),
+        status if status.is_success() => Err(ApiError {
+            status: status.as_u16(),
+            code: None,
+            message: "Mexerica did not confirm the removal; try again".into(),
+        }),
+        status => Err(ApiError::from_body(status, body)),
+    }
+}
+
+#[cfg(test)]
+mod voice_tests {
+    use super::{voice_removed, StatusCode};
+
+    #[test]
+    fn a_voice_key_is_removed_only_on_204() {
+        assert!(voice_removed(StatusCode::NO_CONTENT, "").is_ok());
+        assert!(voice_removed(StatusCode::OK, "<html>maintenance</html>").is_err());
+        assert_eq!(voice_removed(StatusCode::NOT_FOUND, "").unwrap_err().status, 404);
     }
 }

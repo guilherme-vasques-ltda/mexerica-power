@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chats
 
 import ai.nuphos.android.ui.chat.AskedSecretCard
@@ -111,6 +112,7 @@ internal fun BotQuestionCard(
     /** Sets the question aside until a time; only the Inbox offers it. */
     onSnooze: ((Instant) -> Unit)? = null,
 ) {
+    if (ai.nuphos.android.mexerica.mexericaChatConnectCard(question)) return
     // In a chat or a Task, #2879's head leads the card. The Inbox, which alone answers in place and snoozes, keeps its own.
     val chat = !answersInPlace && onSnooze == null
     val replies = cardReplies(question)

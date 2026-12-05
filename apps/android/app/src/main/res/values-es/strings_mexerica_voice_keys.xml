@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_title">Tus claves de voz</string>
+    <string name="mexerica_voice_keys_help">Las llamadas en vivo y las voces de proveedor usan tu propia clave, y el proveedor te cobra a ti. La clave se verifica y se guarda cifrada en el servidor; no se vuelve a mostrar y nunca llega a tus Bots ni al chat.</string>
+    <string name="mexerica_voice_key_none">Sin clave</string>
+    <string name="mexerica_voice_key_ending">Clave que termina en %1$s</string>
+    <string name="mexerica_voice_key_broken">La clave que termina en %1$s dejó de funcionar</string>
+    <string name="mexerica_voice_key_paste">Pega una clave</string>
+    <string name="mexerica_voice_key_replace">Reemplazar la clave</string>
+    <string name="mexerica_voice_key_save">Guardar</string>
+    <string name="mexerica_voice_key_test">Probar</string>
+    <string name="mexerica_voice_key_remove">Quitar</string>
+    <string name="mexerica_voice_key_get">Obtener una clave de %1$s</string>
+    <string name="mexerica_voice_key_invalid">El proveedor no aceptó esta clave.</string>
+    <string name="mexerica_voice_key_malformed">Esto no parece una clave de API.</string>
+    <string name="mexerica_voice_key_limited">Demasiadas verificaciones de clave. Inténtalo más tarde.</string>
+    <string name="mexerica_voice_key_unreachable">No se pudo contactar al proveedor de voz. Inténtalo de nuevo.</string>
+</resources>

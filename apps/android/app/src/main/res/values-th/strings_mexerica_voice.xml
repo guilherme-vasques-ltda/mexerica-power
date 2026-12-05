@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_title">เสียง</string>
+    <string name="mexerica_voice_privacy">คุยกับ Bot ของคุณและฟังคำตอบ เสียงส่งตรงจากอุปกรณ์นี้ไปยังผู้ให้บริการเสียงและ Mexerica ไม่เก็บไว้ มีเพียงข้อความที่เข้าสู่การสนทนา</string>
+    <string name="mexerica_voice_limits">การโทรจะสิ้นสุดหลัง %1$d นาที หรือเมื่อเงียบ %2$d วินาที</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_chat_connect_service_with">%1$s dengan %2$s</string>
+    <string name="mexerica_chat_connect_sign_in">Masuk ke %1$s</string>
+    <string name="mexerica_chat_connect_enter_key">Masukkan kunci untuk %1$s</string>
+    <string name="mexerica_chat_connect_use">Gunakan %1$s</string>
+    <string name="mexerica_chat_connect_waiting">Selesaikan proses masuk. Kartu ini berlanjut setelah Anda selesai.</string>
+    <string name="mexerica_chat_connect_other_account">Akun lain terhubung</string>
+    <string name="mexerica_chat_connect_add_as_new">Tambah sebagai baru</string>
+    <string name="mexerica_chat_connect_cancel">Batal</string>
+    <string name="mexerica_chat_connect_name">Nama koneksi</string>
+    <string name="mexerica_chat_connect_which_bots">Bot mana yang memakainya?</string>
+    <string name="mexerica_chat_connect_no_bots">Anda tidak punya Bot untuk diaktifkan.</string>
+    <string name="mexerica_chat_connect_this_chat">%1$s (obrolan ini)</string>
+    <string name="mexerica_chat_connect_what_they_may_do">Yang boleh mereka lakukan</string>
+    <string name="mexerica_chat_connect_effect_read">Baca</string>
+    <string name="mexerica_chat_connect_effect_create">Buat</string>
+    <string name="mexerica_chat_connect_effect_edit">Ubah</string>
+    <string name="mexerica_chat_connect_effect_delete">Hapus</string>
+    <string name="mexerica_chat_connect_back">Kembali</string>
+    <string name="mexerica_chat_connect_finish">Selesai</string>
+    <plurals name="mexerica_chat_connect_done_this">
+        <item quantity="other">Terhubung. Diaktifkan untuk %1$d Bot, termasuk yang ini.</item>
+    </plurals>
+    <string name="mexerica_chat_connect_done_not_this">Terhubung. Bot ini tidak diizinkan memakainya.</string>
+    <string name="mexerica_chat_connect_finish_failed">Tidak dapat menyelesaikan koneksi</string>
+    <string name="mexerica_chat_connect_refused">Bot ini tidak dapat memakai yang Anda pilih.</string>
+    <plurals name="mexerica_chat_connect_partial">
+        <item quantity="other">Sudah diaktifkan untuk %1$d Bot sebelum gagal. Periksa di detail Bot.</item>
+    </plurals>
+    <string name="mexerica_chat_connect_connect_failed">Tidak dapat menghubungkan layanan</string>
+    <string name="mexerica_chat_connect_error_limit">Anda mencapai batas koneksi katalog.</string>
+    <string name="mexerica_chat_connect_error_pending_limit">Terlalu banyak koneksi yang sedang berlangsung. Selesaikan atau tunggu beberapa menit.</string>
+    <string name="mexerica_chat_connect_error_needs_setup">Layanan ini perlu disiapkan di server sebelum dapat dihubungkan.</string>
+    <string name="mexerica_chat_connect_error_not_configured">Menghubungkan layanan katalog belum disiapkan di server ini.</string>
+    <string name="mexerica_chat_connect_error_failed">Koneksi tidak dapat diselesaikan. Coba lagi.</string>
+    <plurals name="mexerica_chat_connect_too_many_bots">
+        <item quantity="other">Pilih hingga %1$d Bot.</item>
+    </plurals>
+</resources>

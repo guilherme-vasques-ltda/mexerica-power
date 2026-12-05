@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_insecure_server">เสียงต้องใช้เซิร์ฟเวอร์ที่มี HTTPS เซิร์ฟเวอร์นี้ใช้ HTTP ที่ไม่เข้ารหัส จึงปิดเสียงไว้ที่นี่เพื่อปกป้องคีย์และข้อความของคุณ</string>
+</resources>

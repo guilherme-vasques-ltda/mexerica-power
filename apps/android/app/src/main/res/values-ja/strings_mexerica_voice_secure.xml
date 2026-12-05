@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_insecure_server">音声には HTTPS のサーバーが必要です。このサーバーは暗号化されていない HTTP を使っているため、キーとメッセージを守るためにここでは音声をオフにしています。</string>
+</resources>

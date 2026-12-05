@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_keys_title">你的語音金鑰</string>
+    <string name="mexerica_voice_keys_help">即時通話和服務商語音使用你自己的金鑰，費用由服務商向你收取。金鑰經過驗證後加密儲存在伺服器上，不會再次顯示，也不會傳給你的 Bot 或聊天。</string>
+    <string name="mexerica_voice_key_none">無金鑰</string>
+    <string name="mexerica_voice_key_ending">結尾為 %1$s 的金鑰</string>
+    <string name="mexerica_voice_key_broken">結尾為 %1$s 的金鑰已失效</string>
+    <string name="mexerica_voice_key_paste">貼上金鑰</string>
+    <string name="mexerica_voice_key_replace">替換金鑰</string>
+    <string name="mexerica_voice_key_save">儲存</string>
+    <string name="mexerica_voice_key_test">測試</string>
+    <string name="mexerica_voice_key_remove">移除</string>
+    <string name="mexerica_voice_key_get">取得 %1$s 金鑰</string>
+    <string name="mexerica_voice_key_invalid">服務商不接受此金鑰。</string>
+    <string name="mexerica_voice_key_malformed">這看起來不像 API 金鑰。</string>
+    <string name="mexerica_voice_key_limited">金鑰檢查次數過多，請稍後再試。</string>
+    <string name="mexerica_voice_key_unreachable">無法連線到語音服務商，請重試。</string>
+</resources>
