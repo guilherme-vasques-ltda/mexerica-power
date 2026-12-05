@@ -51,7 +51,7 @@ pub fn safe_id(id: &str) -> Result<&str> {
     if ok {
         Ok(id)
     } else {
-        bail!("'{}' is not a file id", clean(id))
+        bail!(lang::tr("{id} is not a file id.", &[("id", &clean(id))]))
     }
 }
 
@@ -223,8 +223,8 @@ fn on_server(url: &url::Url, server: &url::Url) -> bool {
 /// Where a download may come from: the server hands every download out through its own ticket
 /// route, so only the app's server (origin and path prefix) at /mexerica-storage/objects/<ticket>,
 /// without a query, fragment or credentials, is fetched. Anything else in the answer is refused.
-pub fn download_url(answer: &Value, server: &str) -> Result<url::Url> {
-    let refused = || anyhow!("the server answered without a download link");
+pub fn download_url(answer: &Value, server: &str, language: Option<&str>) -> Result<url::Url> {
+    let refused = || anyhow!(lang::tr_in(language, "The server answered without a download link.", &[]));
     let url = answer["url"].as_str().and_then(|u| url::Url::parse(u).ok()).ok_or_else(refused)?;
     let server = url::Url::parse(server).map_err(|_| refused())?;
     if !url.username().is_empty() || url.password().is_some() || url.fragment().is_some() {
@@ -250,6 +250,8 @@ pub struct Space<'a> {
     pub api: &'a Api,
     /// The app's server, the only origin a ticket link may point to.
     pub server: &'a str,
+    /// The language everything printed is in: the terminal's, or one a test picks.
+    pub language: Option<&'a str>,
     pub team: &'a str,
     pub session: &'a str,
     pub json: bool,
@@ -272,7 +274,7 @@ impl Space<'_> {
         for folder in folders.iter().filter_map(Value::as_str) {
             println!("{}/", clean(folder));
         }
-        let language = lang::current();
+        let language = self.language;
         let lines: Vec<String> = files.iter().filter_map(|file| file_line(file, language)).collect();
         if lines.is_empty() && folders.is_empty() {
             println!("{empty}");
@@ -300,8 +302,16 @@ impl Space<'_> {
         match matches.len() {
             1 => Ok(matches.remove(0)),
             0 if safe_id(wanted).is_ok() => Ok(json!({ "id": wanted, "name": wanted })),
-            0 => bail!("No file named '{}'; `mexerica files list BOT` shows them.", clean(wanted)),
-            _ => bail!("More than one file is named '{}'; use its id.", clean(wanted)),
+            0 => bail!(lang::tr_in(
+                self.language,
+                "No file named {name}; `mexerica files list BOT` shows them.",
+                &[("name", &clean(wanted))]
+            )),
+            _ => bail!(lang::tr_in(
+                self.language,
+                "More than one file is named {name}; use its id.",
+                &[("name", &clean(wanted))]
+            )),
         }
     }
 
@@ -310,7 +320,7 @@ impl Space<'_> {
             Op::List { folder } => {
                 let folder = folder.unwrap_or_else(|| "recebidos".into());
                 let answer = self.call(Method::GET, "files", &[("folder", &folder)], None).await?;
-                self.print_files(&answer, &lang::tr("Nothing in this folder.", &[]));
+                self.print_files(&answer, &lang::tr_in(self.language, "Nothing in this folder.", &[]));
             }
             Op::Usage => {
                 let usage = self.call(Method::GET, "usage", &[], None).await?;
@@ -322,40 +332,40 @@ impl Space<'_> {
                 if self.json {
                     println!("{}", json!({ "bot": usage, "quota": quota }));
                 } else {
-                    for line in quota.as_ref().and_then(|q| quota_lines(q, lang::current())).into_iter().flatten() {
+                    for line in quota.as_ref().and_then(|q| quota_lines(q, self.language)).into_iter().flatten() {
                         println!("{line}");
                     }
-                    for line in usage_lines(&usage, lang::current()) {
+                    for line in usage_lines(&usage, self.language) {
                         println!("{line}");
                     }
                 }
             }
             Op::Trash { file: None } => {
                 let answer = self.call(Method::GET, "files", &[("trash", "true")], None).await?;
-                self.print_files(&answer, &lang::tr("The trash is empty.", &[]));
+                self.print_files(&answer, &lang::tr_in(self.language, "The trash is empty.", &[]));
             }
             Op::Trash { file: Some(file) } => {
                 let file = self.find(&file).await?;
                 let id = safe_id(file["id"].as_str().unwrap_or_default())?;
                 self.call(Method::POST, &format!("files/{id}/trash"), &[], None).await?;
                 let name = clean(file["name"].as_str().unwrap_or(id));
-                self.done(&lang::tr("Moved {name} to the trash.", &[("name", &name)]));
+                self.done(&lang::tr_in(self.language, "Moved {name} to the trash.", &[("name", &name)]));
             }
             Op::Restore { file } => {
                 let file = self.find(&file).await?;
                 let id = safe_id(file["id"].as_str().unwrap_or_default())?;
                 self.call(Method::POST, &format!("files/{id}/restore"), &[], None).await?;
                 let name = clean(file["name"].as_str().unwrap_or(id));
-                self.done(&lang::tr("Restored {name}.", &[("name", &name)]));
+                self.done(&lang::tr_in(self.language, "Restored {name}.", &[("name", &name)]));
             }
             Op::Download { file, out } => {
                 let file = self.find(&file).await?;
                 let id = safe_id(file["id"].as_str().unwrap_or_default())?;
                 let answer = self.call(Method::GET, &format!("files/{id}/download"), &[], None).await?;
-                let link = download_url(&answer, self.server)?;
+                let link = download_url(&answer, self.server, self.language)?;
                 let path = out.unwrap_or_else(|| PathBuf::from(saved_name(file["name"].as_str().unwrap_or(id))));
-                let bytes = save(link, &path).await?;
-                self.done(&format!("Saved {} ({}).", path.display(), format_size(bytes as f64)));
+                let bytes = save(link, &path, self.language).await?;
+                self.done(&saved_message(&path, bytes, self.language));
             }
         }
         Ok(0)
@@ -384,49 +394,75 @@ pub async fn command(ctx: &crate::cli::Ctx, bot: &str, op: Op) -> Result<i32> {
     let team = ctx.team["id"].as_str().unwrap_or_default();
     let (bots, _) = ctx.api.bots(team).await?;
     let found = crate::bots::find_bot(&bots, bot)?;
-    let session = found["sessionId"].as_str().ok_or_else(|| anyhow!("this Bot has no id"))?;
+    let session = found["sessionId"].as_str().ok_or_else(|| anyhow!(lang::tr("This Bot has no id.", &[])))?;
     let server = crate::config::api_url();
-    Space { api: &ctx.api, server: &server, team, session, json: ctx.json }.run(op, caps).await
+    Space { api: &ctx.api, server: &server, language: lang::current(), team, session, json: ctx.json }
+        .run(op, caps)
+        .await
+}
+
+/// What a finished download says, in `language`.
+pub fn saved_message(path: &Path, bytes: u64, language: Option<&str>) -> String {
+    lang::tr_in(
+        language,
+        "Saved {path} ({size}).",
+        &[("path", &path.display().to_string()), ("size", &format_size(bytes as f64))],
+    )
 }
 
 /// Fetches the bytes without the sign-in and without following a redirect, into a temporary file
 /// beside `path`. Only a complete download is published, never over an existing file; a failed
-/// one leaves nothing behind.
-pub async fn save(link: url::Url, path: &Path) -> Result<u64> {
-    let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build()?;
-    let response = client.get(link).send().await?;
+/// one leaves nothing behind. Every failure is told in `language`.
+pub async fn save(link: url::Url, path: &Path, language: Option<&str>) -> Result<u64> {
+    let failed = |error: &dyn std::fmt::Display| {
+        anyhow!(lang::tr_in(language, "Could not download the file: {error}", &[("error", &error.to_string())]))
+    };
+    let client =
+        reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build().map_err(|e| failed(&e))?;
+    let response = client.get(link).send().await.map_err(|e| failed(&e))?;
     if !response.status().is_success() {
-        bail!("could not download the file (status {})", response.status().as_u16());
+        let status = response.status().as_u16().to_string();
+        bail!(lang::tr_in(language, "Could not download the file (status {status}).", &[("status", &status)]));
     }
     if tokio::fs::try_exists(path).await.unwrap_or(false) {
-        bail!("{} already exists", path.display());
+        bail!(lang::tr_in(language, "{path} already exists.", &[("path", &path.display().to_string())]));
     }
     let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
     let temporary = path.with_file_name(format!(".{name}.{}.partial", uuid::Uuid::new_v4()));
-    let result = write_then_publish(response, &temporary, path).await;
+    let result = write_then_publish(response, &temporary, path, language).await;
     let _ = tokio::fs::remove_file(&temporary).await;
     result
 }
 
-async fn write_then_publish(response: reqwest::Response, temporary: &Path, path: &Path) -> Result<u64> {
+async fn write_then_publish(
+    response: reqwest::Response,
+    temporary: &Path,
+    path: &Path,
+    language: Option<&str>,
+) -> Result<u64> {
+    let at = |text: &str, file: &Path, error: &dyn std::fmt::Display| {
+        anyhow!(lang::tr_in(language, text, &[("path", &file.display().to_string()), ("error", &error.to_string())]))
+    };
     let mut out = tokio::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(temporary)
         .await
-        .map_err(|e| anyhow!("could not create {}: {e}", temporary.display()))?;
+        .map_err(|e| at("Could not create {path}: {error}", temporary, &e))?;
     let mut stream = response.bytes_stream();
     let mut written = 0u64;
     while let Some(chunk) = stream.next().await {
-        let chunk = chunk?;
-        out.write_all(&chunk).await?;
+        let chunk = chunk.map_err(|e| {
+            anyhow!(lang::tr_in(language, "Could not download the file: {error}", &[("error", &e.to_string())]))
+        })?;
+        out.write_all(&chunk).await.map_err(|e| at("Could not save {path}: {error}", path, &e))?;
         written += chunk.len() as u64;
     }
-    out.flush().await?;
-    out.sync_all().await?;
+    out.flush().await.map_err(|e| at("Could not save {path}: {error}", path, &e))?;
+    out.sync_all().await.map_err(|e| at("Could not save {path}: {error}", path, &e))?;
     drop(out);
     // A hard link publishes the whole file at once and fails if the name was taken meanwhile.
-    tokio::fs::hard_link(temporary, path).await.map_err(|e| anyhow!("could not save {}: {e}", path.display()))?;
+    tokio::fs::hard_link(temporary, path).await.map_err(|e| at("Could not save {path}: {error}", path, &e))?;
     Ok(written)
 }
 
@@ -508,7 +544,14 @@ mod tests {
         let api = Api::new(base, "token".into());
         let caps = capabilities(&api).await;
         assert_eq!(caps, Capabilities { bot_storage: true, quota: false });
-        let space = Space { api: &api, server: "http://unused.invalid", team: "team1", session: "bot1", json: true };
+        let space = Space {
+            api: &api,
+            server: "http://unused.invalid",
+            language: None,
+            team: "team1",
+            session: "bot1",
+            json: true,
+        };
         space.run(Op::List { folder: None }, caps).await.unwrap();
         space.run(Op::Usage, caps).await.unwrap();
         space.run(Op::Trash { file: None }, caps).await.unwrap();
@@ -551,15 +594,17 @@ mod tests {
         assert_eq!(saved_name("../../etc/passwd"), "_.._etc_passwd");
         assert_eq!(saved_name(".hidden"), "hidden");
         let server = "https://app.example";
-        assert!(download_url(&json!({ "url": "file:///etc/passwd" }), server).is_err());
-        assert!(download_url(&json!({ "url": "https://files.example/o/abc" }), server).is_err());
-        assert!(download_url(&json!({ "url": "https://app.example/mexerica-storage/objects/abc" }), server).is_ok());
+        assert!(download_url(&json!({ "url": "file:///etc/passwd" }), server, None).is_err());
+        assert!(download_url(&json!({ "url": "https://files.example/o/abc" }), server, None).is_err());
+        assert!(
+            download_url(&json!({ "url": "https://app.example/mexerica-storage/objects/abc" }), server, None).is_ok()
+        );
     }
 
     #[test]
     fn downloads_come_only_from_the_server_ticket_route() {
         let server = "http://127.0.0.1:4000/api/";
-        let link = |url: &str| download_url(&json!({ "url": url }), server).ok().map(String::from);
+        let link = |url: &str| download_url(&json!({ "url": url }), server, None).ok().map(String::from);
         let ticket = "http://127.0.0.1:4000/api/mexerica-storage/objects/eyJv.c2ln_-";
         assert_eq!(link(ticket).as_deref(), Some(ticket));
         for refused in [
@@ -609,7 +654,7 @@ mod tests {
         });
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("nota.pdf");
-        assert!(save(url::Url::parse(&format!("{base}/moved")).unwrap(), &path).await.is_err());
+        assert!(save(url::Url::parse(&format!("{base}/moved")).unwrap(), &path, None).await.is_err());
         assert!(!path.exists());
         assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
     }
@@ -643,12 +688,12 @@ mod tests {
         });
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join("nota.pdf");
-        assert_eq!(save(url::Url::parse(&format!("{base}/ok")).unwrap(), &path).await.unwrap(), 5);
+        assert_eq!(save(url::Url::parse(&format!("{base}/ok")).unwrap(), &path, None).await.unwrap(), 5);
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "bytes");
-        assert!(save(url::Url::parse(&format!("{base}/ok")).unwrap(), &path).await.is_err());
+        assert!(save(url::Url::parse(&format!("{base}/ok")).unwrap(), &path, None).await.is_err());
         assert_eq!(std::fs::read_to_string(&path).unwrap(), "bytes");
         let cut = dir.path().join("cortado.pdf");
-        assert!(save(url::Url::parse(&format!("{cut_base}/cut")).unwrap(), &cut).await.is_err());
+        assert!(save(url::Url::parse(&format!("{cut_base}/cut")).unwrap(), &cut, None).await.is_err());
         assert!(!cut.exists());
         let names: Vec<_> = std::fs::read_dir(dir.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
         assert_eq!(names, vec![std::ffi::OsString::from("nota.pdf")]);
@@ -703,5 +748,36 @@ mod tests {
         );
         assert_eq!(lang::tr_in(pt, NOT_AVAILABLE, &[]), "Os arquivos do Bot não estão disponíveis neste servidor.");
         assert_eq!(lang::tr_in(Some("ja"), "Nothing in this folder.", &[]), "このフォルダには何もありません。");
+    }
+
+    #[tokio::test]
+    async fn downloads_and_searches_answer_in_portuguese() {
+        let pt = Some("pt-BR");
+        let path = Path::new("/tmp/nota.pdf");
+        assert_eq!(saved_message(path, 2000, pt), "/tmp/nota.pdf salvo (2 KB).");
+        assert_eq!(saved_message(path, 2000, None), "Saved /tmp/nota.pdf (2 KB).");
+
+        let (base, _) = fake_server(|target| {
+            if target.contains("/gone") {
+                (404, String::new())
+            } else {
+                (200, r#"{"files":[],"folders":[],"canWrite":true}"#.into())
+            }
+        })
+        .await;
+        let dir = tempfile::tempdir().unwrap();
+        let error =
+            save(url::Url::parse(&format!("{base}/gone")).unwrap(), &dir.path().join("a.pdf"), pt).await.unwrap_err();
+        assert_eq!(error.to_string(), "Não foi possível baixar o arquivo (status 404).");
+        let refused = download_url(&json!({ "url": "https://outro.example/x" }), "https://app.example", pt);
+        assert_eq!(refused.unwrap_err().to_string(), "O servidor respondeu sem um link de download.");
+
+        let api = Api::new(base.clone(), "token".into());
+        let space = Space { api: &api, server: &base, language: pt, team: "t", session: "bot1", json: false };
+        let missing = space.find("nao existe.pdf").await.unwrap_err();
+        assert_eq!(
+            missing.to_string(),
+            "Nenhum arquivo com o nome nao existe.pdf; `mexerica files list BOT` mostra os arquivos."
+        );
     }
 }

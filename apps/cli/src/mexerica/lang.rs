@@ -5,7 +5,7 @@
 const LANGS: [&str; 9] = ["pt-BR", "es", "fr", "id", "ja", "ko", "th", "zh-CN", "zh-TW"];
 
 #[rustfmt::skip]
-const TEXTS: [(&str, [&str; 9]); 20] = [
+const TEXTS: [(&str, [&str; 9]); 31] = [
     ("{percent}% used · {used} of {limit} · {free} free", [
         "{percent}% usado · {used} de {limit} · {free} livres",
         "{percent}% usado · {used} de {limit} · {free} libres",
@@ -226,6 +226,127 @@ const TEXTS: [(&str, [&str; 9]); 20] = [
         "此服务器不提供 Bot 文件。",
         "此伺服器不提供 Bot 檔案。",
     ]),
+    ("{id} is not a file id.", [
+        "{id} não é um id de arquivo.",
+        "{id} no es un id de archivo.",
+        "{id} n’est pas un identifiant de fichier.",
+        "{id} bukan id file.",
+        "{id} はファイル ID ではありません。",
+        "{id}은(는) 파일 ID가 아닙니다.",
+        "{id} ไม่ใช่ id ของไฟล์",
+        "{id} 不是文件 ID。",
+        "{id} 不是檔案 ID。",
+    ]),
+    ("The server answered without a download link.", [
+        "O servidor respondeu sem um link de download.",
+        "El servidor respondió sin un enlace de descarga.",
+        "Le serveur a répondu sans lien de téléchargement.",
+        "Server menjawab tanpa tautan unduhan.",
+        "サーバーからダウンロードリンクが返されませんでした。",
+        "서버가 다운로드 링크 없이 응답했습니다.",
+        "เซิร์ฟเวอร์ตอบกลับโดยไม่มีลิงก์ดาวน์โหลด",
+        "服务器的回应中没有下载链接。",
+        "伺服器的回應中沒有下載連結。",
+    ]),
+    ("No file named {name}; `mexerica files list BOT` shows them.", [
+        "Nenhum arquivo com o nome {name}; `mexerica files list BOT` mostra os arquivos.",
+        "Ningún archivo se llama {name}; `mexerica files list BOT` los muestra.",
+        "Aucun fichier nommé {name} ; `mexerica files list BOT` les affiche.",
+        "Tidak ada file bernama {name}; `mexerica files list BOT` menampilkannya.",
+        "{name} という名前のファイルはありません。`mexerica files list BOT` で一覧を表示できます。",
+        "{name} 이름의 파일이 없습니다. `mexerica files list BOT`로 목록을 볼 수 있습니다.",
+        "ไม่มีไฟล์ชื่อ {name} ใช้ `mexerica files list BOT` เพื่อดูไฟล์",
+        "没有名为 {name} 的文件；用 `mexerica files list BOT` 查看文件。",
+        "沒有名為 {name} 的檔案；用 `mexerica files list BOT` 查看檔案。",
+    ]),
+    ("More than one file is named {name}; use its id.", [
+        "Mais de um arquivo tem o nome {name}; use o id.",
+        "Más de un archivo se llama {name}; usa su id.",
+        "Plusieurs fichiers s’appellent {name} ; utilisez son identifiant.",
+        "Lebih dari satu file bernama {name}; gunakan id-nya.",
+        "{name} という名前のファイルが複数あります。ID を指定してください。",
+        "{name} 이름의 파일이 여러 개입니다. ID를 사용하세요.",
+        "มีไฟล์ชื่อ {name} มากกว่าหนึ่งไฟล์ ใช้ id ของไฟล์แทน",
+        "有多个文件名为 {name}；请使用其 ID。",
+        "有多個檔案名為 {name}；請使用其 ID。",
+    ]),
+    ("This Bot has no id.", [
+        "Este Bot não tem id.",
+        "Este Bot no tiene id.",
+        "Ce Bot n’a pas d’identifiant.",
+        "Bot ini tidak memiliki id.",
+        "この Bot には ID がありません。",
+        "이 Bot에는 ID가 없습니다.",
+        "Bot นี้ไม่มี id",
+        "此 Bot 没有 ID。",
+        "此 Bot 沒有 ID。",
+    ]),
+    ("Saved {path} ({size}).", [
+        "{path} salvo ({size}).",
+        "Se guardó {path} ({size}).",
+        "{path} enregistré ({size}).",
+        "{path} disimpan ({size}).",
+        "{path} を保存しました（{size}）。",
+        "{path}을(를) 저장했습니다({size}).",
+        "บันทึก {path} แล้ว ({size})",
+        "已保存 {path}（{size}）。",
+        "已儲存 {path}（{size}）。",
+    ]),
+    ("Could not download the file: {error}", [
+        "Não foi possível baixar o arquivo: {error}",
+        "No se pudo descargar el archivo: {error}",
+        "Impossible de télécharger le fichier : {error}",
+        "Tidak dapat mengunduh file: {error}",
+        "ファイルをダウンロードできませんでした: {error}",
+        "파일을 다운로드할 수 없습니다: {error}",
+        "ดาวน์โหลดไฟล์ไม่ได้: {error}",
+        "无法下载文件：{error}",
+        "無法下載檔案：{error}",
+    ]),
+    ("Could not download the file (status {status}).", [
+        "Não foi possível baixar o arquivo (status {status}).",
+        "No se pudo descargar el archivo (estado {status}).",
+        "Impossible de télécharger le fichier (statut {status}).",
+        "Tidak dapat mengunduh file (status {status}).",
+        "ファイルをダウンロードできませんでした（ステータス {status}）。",
+        "파일을 다운로드할 수 없습니다(상태 {status}).",
+        "ดาวน์โหลดไฟล์ไม่ได้ (สถานะ {status})",
+        "无法下载文件（状态 {status}）。",
+        "無法下載檔案（狀態 {status}）。",
+    ]),
+    ("{path} already exists.", [
+        "{path} já existe.",
+        "{path} ya existe.",
+        "{path} existe déjà.",
+        "{path} sudah ada.",
+        "{path} はすでに存在します。",
+        "{path}이(가) 이미 있습니다.",
+        "{path} มีอยู่แล้ว",
+        "{path} 已存在。",
+        "{path} 已存在。",
+    ]),
+    ("Could not create {path}: {error}", [
+        "Não foi possível criar {path}: {error}",
+        "No se pudo crear {path}: {error}",
+        "Impossible de créer {path} : {error}",
+        "Tidak dapat membuat {path}: {error}",
+        "{path} を作成できませんでした: {error}",
+        "{path}을(를) 만들 수 없습니다: {error}",
+        "สร้าง {path} ไม่ได้: {error}",
+        "无法创建 {path}：{error}",
+        "無法建立 {path}：{error}",
+    ]),
+    ("Could not save {path}: {error}", [
+        "Não foi possível salvar {path}: {error}",
+        "No se pudo guardar {path}: {error}",
+        "Impossible d’enregistrer {path} : {error}",
+        "Tidak dapat menyimpan {path}: {error}",
+        "{path} を保存できませんでした: {error}",
+        "{path}을(를) 저장할 수 없습니다: {error}",
+        "บันทึก {path} ไม่ได้: {error}",
+        "无法保存 {path}：{error}",
+        "無法儲存 {path}：{error}",
+    ]),
 ];
 
 /// The app's language for a locale such as `pt_BR.UTF-8` or `zh_TW`; None for English or unknown.
@@ -290,7 +411,20 @@ mod tests {
         for (english, row) in TEXTS {
             for (lang, text) in LANGS.iter().zip(row) {
                 assert!(!text.is_empty(), "{lang}: {english}");
-                for name in ["{percent}", "{used}", "{limit}", "{free}", "{name}", "{date}", "{count}", "{size}"] {
+                for name in [
+                    "{percent}",
+                    "{used}",
+                    "{limit}",
+                    "{free}",
+                    "{name}",
+                    "{date}",
+                    "{count}",
+                    "{size}",
+                    "{id}",
+                    "{path}",
+                    "{error}",
+                    "{status}",
+                ] {
                     assert_eq!(english.contains(name), text.contains(name), "{lang} {name}: {english}");
                 }
             }
