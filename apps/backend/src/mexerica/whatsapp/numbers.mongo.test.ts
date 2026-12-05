@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { closeDb, connectDb } from '@/lib/db'
 
-import { mongoNumberStore, whatsappGenerationCollection, whatsappNumberCollection } from './numbers'
+import { mongoNumberStore, whatsappNumberCollection } from './numbers'
 
 const mongoEnabled = Boolean(process.env.TEST_MONGODB_URI)
 const bot = `test_${randomBytes(6).toString('hex')}`
@@ -16,11 +16,10 @@ describe.skipIf(!mongoEnabled)('WhatsApp numbers with MongoDB', () => {
 
   afterAll(async () => {
     await whatsappNumberCollection().deleteMany({ _id: { $in: [bot, `${bot}_b`] } })
-    await whatsappGenerationCollection().deleteMany({ _id: bot })
     await closeDb()
   })
 
-  test('created once, updated in place, listed while live, removed', async () => {
+  test('created once, updated in place, listed while live, removed by generation and restored after it', async () => {
     const numbers = mongoNumberStore()
     const first = await numbers.ensure({ botId: bot, teamId: 'team', ownerId: 'owner' })
 
@@ -48,13 +47,25 @@ describe.skipIf(!mongoEnabled)('WhatsApp numbers with MongoDB', () => {
       (await numbers.updateIf(bot, { states: ['connected'], generation: 0 }, { state: 'off' }))
         ?.state,
     ).toBe('off')
-    await numbers.remove(bot)
+    await numbers.remove(bot, 0)
     expect(await numbers.get(bot)).toBeNull()
+    expect((await numbers.live()).map((number) => number.botId)).not.toContain(bot)
     expect(await numbers.ensure({ botId: bot, teamId: 'team', ownerId: 'owner' })).toMatchObject({
       state: 'off',
       settings: {},
       risk: null,
       generation: 1,
     })
+    await numbers.updateIf(
+      bot,
+      { states: ['off'], generation: 1 },
+      { state: 'pairing', generation: 2 },
+    )
+    await numbers.remove(bot, 0)
+    expect(await numbers.get(bot)).toMatchObject({ state: 'pairing', generation: 2 })
+    const all: string[] = []
+
+    for await (const number of numbers.all()) all.push(number.botId)
+    expect(all).toContain(bot)
   })
 })

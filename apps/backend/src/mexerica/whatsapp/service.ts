@@ -105,7 +105,7 @@ export class WhatsappService {
     if (!unlinked) await client.request('account.stop', target)
     await this.deps.vault.clear(sessionAccount(number.botId, number.generation))
     this.feed.forget(number.botId)
-    if (wipe) await this.deps.numbers.remove(number.botId)
+    if (wipe) await this.deps.numbers.remove(number.botId, number.generation)
     else {
       await this.deps.numbers.updateIf(
         number.botId,
@@ -145,7 +145,7 @@ export class WhatsappService {
         if (!(await this.deps.botAlive(number))) {
           if (number.state === 'off' || number.state === 'needs-reconnect') {
             await this.deps.vault.clear(sessionAccount(number.botId, number.generation))
-            await this.deps.numbers.remove(number.botId)
+            await this.deps.numbers.remove(number.botId, number.generation)
           } else await this.disconnect(number, true)
           this.log('whatsapp.number_removed_with_bot')
           continue

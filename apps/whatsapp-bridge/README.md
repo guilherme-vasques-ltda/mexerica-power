@@ -28,9 +28,13 @@ One JSON object per line over a stream socket:
   `{"t":"res","id":1,"ok":true,"r":{...}}` or `{"t":"res","id":1,"ok":false,"e":{"code":"…","message":"…"}}`
 - event `{"t":"evt","e":"message.received","p":{...}}`
 
-The server connects and must send `hello` with `{token, protocol: 1}` first;
-anything else, or a wrong token, closes the socket. A newer authenticated
-connection replaces the older one.
+The server connects and must send `hello` with `{token, protocol: 2}` first;
+anything else, a wrong token or another protocol version closes the socket.
+Up to 8 authenticated server copies stay connected side by side and all get
+every event; past that, the oldest is dropped. In protocol 2 every account
+command and every `auth.*` request carries the pairing attempt (`generation`):
+a command for another attempt is refused as `stale` before it touches the
+phone, and each attempt keeps its own session.
 
 | Direction       | Method / event                                    | Purpose                                                 |
 | --------------- | ------------------------------------------------- | ------------------------------------------------------- |

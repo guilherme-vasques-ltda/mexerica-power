@@ -45,8 +45,11 @@ export type NumberStore = {
     where: { states: readonly NumberState[]; generation: number },
     patch: Partial<Omit<WhatsappNumber, 'botId' | 'teamId' | 'ownerId'>>,
   ): Promise<WhatsappNumber | null>
-  /** Deletes the record but keeps its next generation, so a restored bot never reuses one. */
-  remove(botId: string): Promise<void>
+  /**
+   * Deletes the record of this generation, keeping only its next generation, so a restored bot
+   * never reuses one; a late call for an older generation changes nothing.
+   */
+  remove(botId: string, generation: number): Promise<void>
   /** Numbers the bridge should hold after a restart, or whose pairing must be closed. */
   live(): Promise<WhatsappNumber[]>
   /** Every record, for the periodic check of deleted bots and owners who left. */
@@ -69,19 +72,22 @@ function blank(base: Pick<WhatsappNumber, 'botId' | 'teamId' | 'ownerId'>): What
   }
 }
 
-type NumberDoc = Omit<WhatsappNumber, 'botId'> & { _id: string }
+type NumberDoc = Omit<WhatsappNumber, 'botId'> & { _id: string; retired?: true }
 
-const toNumber = ({ _id, ...rest }: NumberDoc): WhatsappNumber => ({
+const toNumber = ({ _id, retired: _retired, ...rest }: NumberDoc): WhatsappNumber => ({
   botId: _id,
   ...rest,
   generation: rest.generation ?? 0,
 })
 
+const ACTIVE = { retired: { $ne: true as const } }
+const atGeneration = (generation: number) =>
+  generation === 0
+    ? { $or: [{ generation: 0 }, { generation: { $exists: false } }] }
+    : { generation }
+
 export const whatsappNumberCollection = () =>
   db().collection<NumberDoc>('mexerica_whatsapp_numbers')
-
-export const whatsappGenerationCollection = () =>
-  db().collection<{ _id: string; generation: number }>('mexerica_whatsapp_generations')
 
 let indexes: Promise<unknown> | undefined
 
@@ -99,25 +105,34 @@ export function mongoNumberStore(): NumberStore {
 
   return {
     async get(botId) {
-      const doc = await whatsappNumberCollection().findOne({ _id: botId })
+      const doc = await whatsappNumberCollection().findOne({ _id: botId, ...ACTIVE })
 
       return doc ? toNumber(doc) : null
     },
     async ensure(base) {
       await ready()
-      const floor = await whatsappGenerationCollection().findOne({ _id: base.botId })
-      const { botId, ...fresh } = { ...blank(base), generation: floor?.generation ?? 0 }
-      const doc = await whatsappNumberCollection().findOneAndUpdate(
-        { _id: botId },
-        { $setOnInsert: fresh },
-        { upsert: true, returnDocument: 'after' },
-      )
+      const { botId, generation: _generation, ...fresh } = blank(base)
 
-      return toNumber(doc ?? { _id: botId, ...fresh })
+      for (;;) {
+        const revived = await whatsappNumberCollection().findOneAndUpdate(
+          { _id: botId, retired: true },
+          { $set: fresh, $unset: { retired: '' } },
+          { returnDocument: 'after' },
+        )
+
+        if (revived) return toNumber(revived)
+        const doc = await whatsappNumberCollection().findOneAndUpdate(
+          { _id: botId },
+          { $setOnInsert: { ...fresh, generation: 0 } },
+          { upsert: true, returnDocument: 'after' },
+        )
+
+        if (doc && !doc.retired) return toNumber(doc)
+      }
     },
     async update(botId, patch) {
       const doc = await whatsappNumberCollection().findOneAndUpdate(
-        { _id: botId },
+        { _id: botId, ...ACTIVE },
         { $set: { ...patch, updatedAt: new Date() } },
         { returnDocument: 'after' },
       )
@@ -128,10 +143,9 @@ export function mongoNumberStore(): NumberStore {
       const doc = await whatsappNumberCollection().findOneAndUpdate(
         {
           _id: botId,
+          ...ACTIVE,
           state: { $in: [...states] },
-          ...(generation === 0
-            ? { $or: [{ generation: 0 }, { generation: { $exists: false } }] }
-            : { generation }),
+          ...atGeneration(generation),
         },
         { $set: { ...patch, updatedAt: new Date() } },
         { returnDocument: 'after' },
@@ -139,16 +153,11 @@ export function mongoNumberStore(): NumberStore {
 
       return doc ? toNumber(doc) : null
     },
-    async remove(botId) {
-      const doc = await whatsappNumberCollection().findOne({ _id: botId })
-
-      if (!doc) return
-      await whatsappGenerationCollection().updateOne(
-        { _id: botId },
-        { $max: { generation: (doc.generation ?? 0) + 1 } },
-        { upsert: true },
+    async remove(botId, generation) {
+      await whatsappNumberCollection().replaceOne(
+        { _id: botId, ...ACTIVE, ...atGeneration(generation) },
+        { retired: true, generation: generation + 1 } as unknown as NumberDoc,
       )
-      await whatsappNumberCollection().deleteOne({ _id: botId })
     },
     async live() {
       await ready()
@@ -160,7 +169,7 @@ export function mongoNumberStore(): NumberStore {
       ).map(toNumber)
     },
     async *all() {
-      for await (const doc of whatsappNumberCollection().find({})) yield toNumber(doc)
+      for await (const doc of whatsappNumberCollection().find(ACTIVE)) yield toNumber(doc)
     },
   }
 }
@@ -204,10 +213,9 @@ export function memoryNumberStore(): NumberStore & { rows: Map<string, WhatsappN
 
       return structuredClone(next)
     },
-    async remove(botId) {
-      const existing = rows.get(botId)
-
-      if (existing) floors.set(botId, Math.max(floors.get(botId) ?? 0, existing.generation + 1))
+    async remove(botId, generation) {
+      if (rows.get(botId)?.generation !== generation) return
+      floors.set(botId, generation + 1)
       rows.delete(botId)
     },
     live: async () => [...rows.values()].filter((row) => LIVE.includes(row.state)),
