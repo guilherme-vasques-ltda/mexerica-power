@@ -1,6 +1,8 @@
 // Skill pack routes, mounted at /teams/:teamId/mexerica-skill-packs and off
 // unless MEXERICA_SKILL_PACKS is set. The flag is announced on /capabilities: an
 // app asks before showing packs, and a server without them answers 404.
+import { createHash } from 'node:crypto'
+
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -67,14 +69,18 @@ function requireRole(...allowed: NuphosTeamRole[]): MiddlewareHandler<{ Variable
   return (c, next) => (isPersonal(c) ? next() : teamGate(c, next))
 }
 
-/** The client may send its request id, so a replay key also names who did what, and where. */
-function mutationContext(c: PackContext, operation: string) {
+/**
+ * The client may send its request id, so a replay key also names who did what,
+ * where, and with which request body: a reused id never stands for other content.
+ */
+function mutationContext(c: PackContext, operation: string, input: unknown) {
   const requestId = c.get('requestId')
+  const body = createHash('sha256').update(JSON.stringify(input)).digest('hex').slice(0, 32)
 
   return {
     mutationId:
       requestId &&
-      `mexerica-skill-pack:${operation}:${scopeOf(c)}:${c.get('userId')}:${c.req.param('id')}:${requestId}`,
+      `mexerica-skill-pack:${operation}:${scopeOf(c)}:${c.get('userId')}:${c.req.param('id')}:${body}:${requestId}`,
     actor: { userId: c.get('userId'), source: 'import' as const, requestId },
   }
 }
@@ -115,7 +121,7 @@ export function createSkillPackRoutes(
         scopeOf(c),
         c.req.param('id'),
         c.req.valid('json'),
-        mutationContext(c, 'install'),
+        mutationContext(c, 'install', c.req.valid('json')),
         deps,
       )
 
@@ -136,7 +142,7 @@ export function createSkillPackRoutes(
         scopeOf(c),
         c.req.param('id'),
         c.req.valid('json'),
-        mutationContext(c, 'update'),
+        mutationContext(c, 'update', c.req.valid('json')),
         deps,
       )
 
@@ -151,7 +157,7 @@ export function createSkillPackRoutes(
         scopeOf(c),
         c.req.param('id'),
         c.req.valid('json'),
-        mutationContext(c, 'remove'),
+        mutationContext(c, 'remove', c.req.valid('json')),
         deps,
       ),
     ),

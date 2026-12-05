@@ -10,7 +10,7 @@ import { zv } from '@/lib/validate'
 import { requireAuth } from '@/middleware/auth/core'
 
 import { skillPacksEnabled } from './flag'
-import { SKILL_PACK_SOURCES } from './sources'
+import { fromPack, SKILL_PACK_SOURCES } from './sources'
 import { storedScopeOrigins } from './stored-origins'
 import { scopeUpdates } from './watch'
 
@@ -66,7 +66,11 @@ export async function unseenNotices(userId: string, deps: NoticeDeps = defaults)
     const pack = SKILL_PACK_SOURCES.find((source) => source.id === update.packId)
 
     if (!pack || !(await deps.member(userId, update.teamId))) continue
-    const names = stillBehind(update, await deps.origins(update.scope))
+    const origins = await deps.origins(update.scope)
+    const names = stillBehind(
+      update,
+      origins.filter((origin) => fromPack(origin, pack)),
+    )
 
     if (names.length === 0) continue
     notices.push({

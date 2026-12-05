@@ -13,11 +13,11 @@ async function isStoredOrigin(origin: SkillOrigin): Promise<boolean> {
   return !createdAt || createdAt <= origin.installedAt
 }
 
-/** Origins of skills from `repo` still stored, across every scope. */
+/** Origins of skills from `repo` at its default branch still stored, across every scope. */
 export async function storedOrigins(repo: string): Promise<SkillOrigin[]> {
   const origins = await db()
     .collection<SkillOrigin>(SKILL_ORIGINS_COLLECTION)
-    .find({ repo })
+    .find({ repo, ref: null })
     .toArray()
   const stored = await Promise.all(origins.map(isStoredOrigin))
 

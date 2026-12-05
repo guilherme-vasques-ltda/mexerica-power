@@ -92,7 +92,11 @@ function deps(overrides: Partial<SkillPackDeps> = {}): SkillPackDeps & { downloa
 
       return archive()
     },
-    origins: async () => [origin('tdd'), origin('other', 'someone/else')],
+    origins: async () => [
+      origin('tdd'),
+      origin('other', 'someone/else'),
+      { ...origin('tagged'), ref: 'v1' },
+    ],
     preview: async (_scope, source, download) => {
       const read = await given(download)(parseGithubSource(source), null)
 
@@ -123,16 +127,22 @@ function deps(overrides: Partial<SkillPackDeps> = {}): SkillPackDeps & { downloa
     checkUpdates: async (_scope, download) => {
       const reports = []
 
-      for (const repo of ['acme/skills', 'someone/else']) {
+      const tracked = [
+        { name: 'tdd', repo: 'acme/skills', ref: null },
+        { name: 'other', repo: 'someone/else', ref: null },
+        { name: 'tagged', repo: 'acme/skills', ref: 'v1' },
+      ]
+
+      for (const { name, repo, ref } of tracked) {
         try {
-          await given(download)(parseGithubSource(repo), null)
+          await given(download)(parseGithubSource(repo), ref)
         } catch (err) {
           if (!(err instanceof AppError) || err.code !== 'source_not_found') throw err
         }
         reports.push({
-          name: repo === 'acme/skills' ? 'tdd' : 'other',
+          name,
           repo,
-          ref: null,
+          ref,
           path: 'skills/tdd',
           installedCommit: 'b'.repeat(40),
           latestCommit: SHA,
@@ -247,6 +257,19 @@ describe('skill packs', () => {
     ).rejects.toMatchObject({ code: 'skill_not_in_pack' })
   })
 
+  test('a skill added at a branch or tag of the same repository is not part of the pack', async () => {
+    const d = deps()
+    const [listed] = await listSkillPacks('scope', d)
+
+    expect(listed?.installed.map((s) => s.name)).toEqual(['tdd'])
+    expect((await checkSkillPackUpdates('scope', 'test-pack', d)).map((u) => u.name)).toEqual([
+      'tdd',
+    ])
+    await expect(
+      removeSkillPack('scope', 'test-pack', { names: ['tagged'] }, context, d),
+    ).rejects.toMatchObject({ code: 'skill_not_in_pack' })
+  })
+
   test('remove without names uninstalls every skill of the pack', async () => {
     const removed: string[] = []
     const d = deps({ remove: async (_scope, name) => removed.push(name) })
@@ -258,18 +281,19 @@ describe('skill packs', () => {
   })
 })
 
-function server(enabled: boolean, role: string) {
+function server(enabled: boolean, role: string, overrides: Partial<SkillPackDeps> = {}) {
   const app = new Hono()
 
   app.use('*', async (c, next) => {
     c.set('teamId' as never, TEAM)
     c.set('userId' as never, USER)
     c.set('teamRole' as never, role)
+    c.set('requestId' as never, c.req.header('x-request-id'))
     await next()
   })
   app.route(
     '/packs',
-    createSkillPackRoutes(() => enabled, deps()),
+    createSkillPackRoutes(() => enabled, deps(overrides)),
   )
   app.onError(errorHandler)
 
@@ -329,6 +353,30 @@ describe('skill pack routes', () => {
 
     expect((await post('EDITOR')).status).toBe(403)
     expect((await post('ADMINISTRATOR')).status).toBe(200)
+  })
+
+  test('a reused request id with another body is another mutation', async () => {
+    const keys: (string | undefined)[] = []
+    const app = server(true, 'EDITOR', {
+      install: async (_scope, _input, context) => {
+        keys.push(context.mutationId)
+
+        return []
+      },
+    })
+    const install = (names: string[]) =>
+      app.request('/packs/test-pack/install', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-request-id': 'same' },
+        body: JSON.stringify({ commitSha: SHA, names }),
+      })
+
+    await install(['tdd'])
+    await install(['tdd'])
+    await install(['other'])
+    expect(keys[0]).toBe(keys[1])
+    expect(keys[0]).not.toBe(keys[2])
+    expect(keys[0]).toContain('mexerica-skill-pack:install:')
   })
 
   test('an install needs a full commit id', async () => {

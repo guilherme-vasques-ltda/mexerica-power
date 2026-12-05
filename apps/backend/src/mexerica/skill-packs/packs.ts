@@ -10,7 +10,7 @@ import { AppError } from '@/lib/errors'
 import { executablesAmong, executablesIn } from './executables'
 import { offered } from './offered'
 import { stillBehind } from './notices'
-import { packRepo, SKILL_PACK_SOURCES, skillPackSource } from './sources'
+import { fromPack, packRepo, SKILL_PACK_SOURCES, skillPackSource } from './sources'
 import { storedScopeOrigins } from './stored-origins'
 import { scopeUpdateId, scopeUpdates } from './watch'
 
@@ -91,11 +91,20 @@ function packSummary(pack: SkillPackSource) {
  * and hands each archive to `seen`. Any other repository reads as missing, so an
  * update check never downloads skills that are not part of the pack.
  */
-function packDownload(pack: SkillPackSource, deps: SkillPackDeps, seen?: (a: Archive) => void) {
+function packDownload(
+  pack: SkillPackSource,
+  deps: SkillPackDeps,
+  seen?: (a: Archive) => void,
+  refs: 'pinned' | 'head' = 'pinned',
+) {
   return async (...args: Parameters<Download>): Promise<Archive> => {
     const [source, ref] = args
 
-    if (!sameRepo(`${source.owner}/${source.repo}`, packRepo(pack)))
+    // A check reads the default branch only: a skill added at a branch or tag is not the pack's.
+    if (
+      !sameRepo(`${source.owner}/${source.repo}`, packRepo(pack)) ||
+      (refs === 'head' && ref !== null)
+    )
       throw new AppError(404, 'source_not_found', 'Not part of this skill pack')
     if (ref !== null && !(await deps.offered.has(pack, ref)))
       throw new AppError(
@@ -131,7 +140,7 @@ function licenseOf(pack: SkillPackSource, archive: Archive) {
 }
 
 async function packOrigins(scope: string, pack: SkillPackSource, deps: SkillPackDeps) {
-  return (await deps.origins(scope)).filter((origin) => sameRepo(origin.repo, packRepo(pack)))
+  return (await deps.origins(scope)).filter((origin) => fromPack(origin, pack))
 }
 
 export async function listSkillPacks(scope: string, deps = defaultSkillPackDeps) {
@@ -139,7 +148,7 @@ export async function listSkillPacks(scope: string, deps = defaultSkillPackDeps)
 
   return Promise.all(
     deps.sources.map(async (pack) => {
-      const own = origins.filter((origin) => sameRepo(origin.repo, packRepo(pack)))
+      const own = origins.filter((origin) => fromPack(origin, pack))
       const pending = await deps.pendingUpdate(scope, pack.id)
       const names = pending ? stillBehind(pending, own) : []
 
@@ -220,11 +229,11 @@ export async function checkSkillPackUpdates(
   const archives = new Map<string, Archive>()
   const reports = await deps.checkUpdates(
     scope,
-    packDownload(pack, deps, (archive) => archives.set(archive.commitSha, archive)),
+    packDownload(pack, deps, (archive) => archives.set(archive.commitSha, archive), 'head'),
   )
 
   return reports
-    .filter((report) => sameRepo(report.repo, packRepo(pack)))
+    .filter((report) => fromPack(report, pack))
     .map((report) => {
       const archive = report.latestCommit ? archives.get(report.latestCommit) : undefined
       const touched = [...report.changes.added, ...report.changes.changed]

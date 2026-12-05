@@ -201,6 +201,17 @@ describe('skill pack notices', () => {
     expect(await unseenNotices(ALICE, deps(false))).toEqual([])
   })
 
+  test('a skill of the same name from another repository is not behind', async () => {
+    const deps = {
+      pending: async () => [update],
+      member: async () => true,
+      origins: async () => [origin('tdd', 'x', { repo: 'someone/else' })],
+      markSeen: async () => {},
+    }
+
+    expect(await unseenNotices(ALICE, deps)).toEqual([])
+  })
+
   test('only a notice the person can read now, at its commit, is marked seen', async () => {
     const marked: unknown[] = []
     const deps = (member: boolean) => ({
