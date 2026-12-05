@@ -93,7 +93,12 @@ enum BotAvatarTests {
         precondition(BotAvatars.asset(named: "base") == "mexeriquinha-base")
         precondition(BotAvatars.asset(named: "07-ada") == nil)
         precondition(BotAvatars.asset(for: "agent-0") == BotAvatars.asset(named: BotAvatars.derived(for: "agent-0")))
-        precondition(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "07-ada"]]) == nil)
+        // A server without the Mexeriquinhas pushes only an old face: it shows one Mexeriquinha per old face.
+        let previousServer = BotAvatars.notificationIdentity(["sessionId": "chat", "agentIdentity": ["isBot": true, "avatar": "07-ada", "background": "mint", "provider": "codex"]])!
+        precondition(previousServer.avatar == BotAvatars.legacyMexeriquinha("07-ada") && previousServer.avatar == MexeriquinhaCatalog.defaults[6])
+        precondition(previousServer.background == "mint" && previousServer.provider == "codex")
+        precondition(BotAvatars.legacyFaces.allSatisfy { BotAvatars.asset(named: BotAvatars.legacyMexeriquinha($0)!) != nil })
+        precondition(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "99-custom"]]) == nil)
         // A server with the Mexeriquinhas sends the face beside the upstream name older apps read.
         precondition(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "07-ada", "mexeriquinha": "codaba"]])?.avatar == "codaba")
         precondition(BotAvatars.notificationIdentity(["agentIdentity": ["isBot": true, "avatar": "berga", "mexeriquinha": "99-future"]])?.avatar == "berga")

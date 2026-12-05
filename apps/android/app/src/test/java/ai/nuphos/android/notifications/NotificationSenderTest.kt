@@ -3,6 +3,8 @@ package ai.nuphos.android.notifications
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import ai.nuphos.android.model.BotAvatars
 import org.junit.Test
 
 class NotificationSenderTest {
@@ -44,7 +46,11 @@ class NotificationSenderTest {
     @Test fun theMexeriquinhaAServerSendsWinsOverTheUpstreamName() {
         assertEquals(NotificationSender("Ada", "mexeriquinha-developer.webp"),
             NotificationSender.from(mapOf("botAvatar" to "07-ada", "botMexeriquinha" to "codaba", "title" to "Ada")))
-        assertNull(NotificationSender.from(mapOf("botAvatar" to "07-ada", "title" to "Ada")))
+        val previousServer = NotificationSender.from(mapOf("botAvatar" to "07-ada", "title" to "Ada", "botBackground" to "mint", "botProvider" to "codex", "sessionId" to "chat"))
+        assertEquals(NotificationSender("Ada", BotAvatars.named(BotAvatars.legacyMexeriquinha("07-ada")!!), "codex", "mint"), previousServer)
+        assertEquals(BotAvatars.choices[6], BotAvatars.legacyMexeriquinha("07-ada"))
+        assertTrue(BotAvatars.legacyFaces.all { BotAvatars.named(BotAvatars.legacyMexeriquinha(it)!!) != null })
+        assertNull(NotificationSender.from(mapOf("botAvatar" to "99-custom", "title" to "Ada")))
         assertEquals(NotificationSender("Ada", "mexeriquinha-berga.webp"),
             NotificationSender.from(mapOf("botAvatar" to "berga", "botMexeriquinha" to "99-future", "title" to "Ada")))
     }

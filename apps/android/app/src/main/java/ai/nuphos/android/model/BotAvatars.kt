@@ -36,6 +36,18 @@ object BotAvatars {
     /** The asset of the face an id selects. */
     fun file(id: String): String = asset(MexeriquinhaCatalog.art.getValue(derived(id)))
 
+    /** The faces before the Mexeriquinhas, which a server without them still pushes. */
+    val legacyFaces = listOf(
+        "01-vermeer-girl", "02-leonardo", "03-mona-lisa", "04-venus", "05-rembrandt", "06-beethoven", "07-ada", "08-socrates", "09-frida", "10-van-gogh", "11-mozart", "12-newton", "13-shakespeare", "14-napoleon", "15-cleopatra", "16-athena", "17-the-scream", "18-american-gothic", "19-the-fifer", "20-son-of-man", "21-the-milkmaid", "22-lady-with-an-ermine", "23-girl-with-peaches", "24-the-blue-boy", "25-infanta", "26-the-swing", "27-the-astronomer", "28-the-sleeping-gypsy", "29-amelia-earhart",
+    )
+
+    /**
+     * The Mexeriquinha a push carrying only a face from before them shows: one per old face,
+     * so a Bot keeps one face across its pushes without its id.
+     */
+    fun legacyMexeriquinha(avatar: String): String? =
+        legacyFaces.indexOf(avatar).takeIf { it >= 0 }?.let { MexeriquinhaCatalog.defaults[it % DERIVED_COUNT] }
+
     /** A face's name as a person reads it. */
     fun label(avatar: String): String = MexeriquinhaCatalog.names[avatar] ?: avatar
 
