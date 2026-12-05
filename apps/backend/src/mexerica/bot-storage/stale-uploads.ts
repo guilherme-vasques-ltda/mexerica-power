@@ -31,7 +31,11 @@ export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Pro
     if (!claimed) continue
     try {
       await ctx.provider.remove(claimed.objectKey)
-      const gone = await storageFiles().deleteOne({ _id: claimed._id, state: 'discarding', updatedAt: at })
+      const gone = await storageFiles().deleteOne({
+        _id: claimed._id,
+        state: 'discarding',
+        updatedAt: at,
+      })
 
       dropped += gone.deletedCount
     } catch {

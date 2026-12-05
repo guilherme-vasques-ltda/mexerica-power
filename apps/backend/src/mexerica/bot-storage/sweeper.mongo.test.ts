@@ -171,7 +171,9 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       { $set: { status: 'ready' } },
     )
     await sweepTransfers({ ...deps(), now: () => new Date(Date.now() + 3 * 60_000) })
-    expect((await copies(early)).map((f) => f.name).toSorted((x, y) => x.localeCompare(y))).toEqual(['a.txt', 'b.txt'])
+    expect((await copies(early)).map((f) => f.name).toSorted((x, y) => x.localeCompare(y))).toEqual(
+      ['a.txt', 'b.txt'],
+    )
   })
 
   test('a batch with no items yet is not done', async () => {
@@ -329,7 +331,9 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect((await storageFiles().findOne({ _id: id }))?.state).toBe('discarding')
     const later = new Date(first.getTime() + 2 * 3_600_000)
 
-    expect(await dropStaleUploads({ ...deps().context, now: () => later })).toBeGreaterThanOrEqual(1)
+    expect(await dropStaleUploads({ ...deps().context, now: () => later })).toBeGreaterThanOrEqual(
+      1,
+    )
     expect(await storageFiles().findOne({ _id: id })).toBeNull()
   })
 })
