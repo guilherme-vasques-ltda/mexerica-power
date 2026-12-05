@@ -123,6 +123,7 @@ final class LiveCall: Identifiable {
         startedAt = Date()
         lastSound = Date()
         phase = .live
+        trackMessages()
         tasks.append(Task { await watch() })
     }
 
@@ -159,8 +160,7 @@ final class LiveCall: Identifiable {
         switch event {
         case .speechStarted:
             personSpeaking = true
-            noticeCardChange()
-            turn.speechStarted(waiting: waitingCards().map(\.id))
+            turn.speechStarted(waiting: liveCards().map(\.id))
             lastSound = Date()
             audio.interrupt()
             playing = false
@@ -173,8 +173,8 @@ final class LiveCall: Identifiable {
             lastSound = Date()
         case .committed:
             personSpeaking = false
-            noticeCardChange()
-            turn.committed(waiting: waitingCards().map(\.id))
+            _ = liveCards()
+            turn.committed()
             lastSound = Date()
         case .responseCreated(let id):
             activeResponse = id ?? ""
@@ -220,7 +220,7 @@ final class LiveCall: Identifiable {
                 answer(callId, ["sent": true])
             }
         case "bot_status":
-            answer(callId, LiveCallRead.status(working: chat.isStreaming || chat.submitting, waiting: waitingCards()))
+            answer(callId, LiveCallRead.status(working: chat.isStreaming || chat.submitting, waiting: liveCards()))
         case "recent_messages":
             answer(callId, LiveCallRead.recentMessages(lines(), count: (arguments["count"] as? NSNumber)?.intValue))
         case "answer_approval":
@@ -292,11 +292,12 @@ final class LiveCall: Identifiable {
     /// `answer_approval`, judged on the live chat. The heard turn is used up before anything is sent, and the
     /// card is checked again to be still waiting right before it is allowed once.
     private func allowOnce(_ card: String) -> LiveCallApprovalVerdict {
-        let verdict = LiveCallApprovalVerdict.decide(card: card, waiting: waitingCards(), heard: turn.heard)
+        let waiting = liveCards()
+        let verdict = LiveCallApprovalVerdict.decide(card: card, waiting: waiting, heard: turn.heard)
         guard verdict == .allow else { return verdict }
         turn.clear()
         guard chat.canReply else { return .appOnly }
-        guard waitingCards().map(\.id) == [card] else { return .noSuchCard }
+        guard liveCards().map(\.id) == [card] else { return .noSuchCard }
         chat.decide(toolCallId: card, .once)
         return .allow
     }
@@ -314,7 +315,7 @@ final class LiveCall: Identifiable {
         playing = audio.isPlaying
         if playing { lastSound = Date() }
 
-        noticeCardChange()
+        _ = liveCards()
         if !chat.isStreaming, !chat.submitting, let answer = latestAnswer(), answer != lastAnswer {
             lastAnswer = answer
             updates.append("The Bot answered: " + (answer.split(separator: "\u{0}", maxSplits: 1).last.map(String.init) ?? ""))
@@ -339,16 +340,37 @@ final class LiveCall: Identifiable {
         requestResponse()
     }
 
-    /// Any card added, removed or answered drops the turn being heard and queues news of the new cards.
-    private func noticeCardChange() {
+    /// Reads the waiting cards from the live chat. Any card added, removed or answered since the last read moves
+    /// the turn revision, so the turn being heard cannot allow, and queues news of the new cards.
+    private func liveCards() -> [LiveCallCard] {
         let waiting = waitingCards()
-        guard waiting.map(\.id) != cardIDs else { return }
+        guard waiting.map(\.id) != cardIDs else { return waiting }
         let known = Set(cardIDs)
         cardIDs = waiting.map(\.id)
         turn.cardsChanged()
         for card in waiting where !known.contains(card.id) {
             updates.append("An approval card is waiting. card: \(card.id); what: \(card.what); "
                            + "voice_can_allow: \(card.voiceCanAllow && waiting.count == 1)")
+        }
+        return waiting
+    }
+
+    /// Reads the cards on every change of the chat's messages, between the 250 ms polls. The hook runs just before
+    /// each change, so it sees the state every earlier change left; the read after the last change is scheduled.
+    private func trackMessages() {
+        guard phase == .live else { return }
+        withObservationTracking {
+            _ = chat.messages
+        } onChange: { [weak self] in
+            MainActor.assumeIsolated {
+                guard let self, self.phase == .live else { return }
+                _ = self.liveCards()
+                self.trackMessages()
+            }
+            Task { @MainActor [weak self] in
+                guard let self, self.phase == .live else { return }
+                _ = self.liveCards()
+            }
         }
     }
 }

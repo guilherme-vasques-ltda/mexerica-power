@@ -350,31 +350,41 @@ nonisolated enum LiveCallApprovalVerdict: Equatable {
     }
 }
 
-/// Binds a turn of the person to the one card waiting when they started to speak. The capture is dropped when
-/// the waiting cards change before the turn is committed, so that turn can never allow anything.
+/// Binds a turn of the person to the one card waiting when they started to speak. Every observed change of the
+/// waiting cards moves the revision, so a turn that saw any change (even one that came back, A → AB → A) can
+/// never allow anything.
 nonisolated struct LiveCallHeardTurn: Equatable {
-    private var captured: [String]?
-    /// The card the person's last committed turn was bound to.
-    private(set) var heard: String?
+    private struct Bound: Equatable { let card: String; let revision: Int }
 
-    mutating func speechStarted(waiting: [String]) {
-        captured = waiting.count == 1 ? waiting : nil
-        heard = nil
+    private(set) var revision = 0
+    private var captured: Bound?
+    private var committedTurn: Bound?
+
+    /// The card the person's last committed turn was bound to, while the waiting cards have not changed since
+    /// that turn started.
+    var heard: String? {
+        guard let committedTurn, committedTurn.revision == revision else { return nil }
+        return committedTurn.card
     }
 
     mutating func cardsChanged() {
-        captured = nil
-        heard = nil
+        revision += 1
     }
 
-    mutating func committed(waiting: [String]) {
-        heard = captured != nil && captured == waiting ? waiting[0] : nil
+    /// A new utterance cancels the old turn, heard or not.
+    mutating func speechStarted(waiting: [String]) {
+        committedTurn = nil
+        captured = waiting.count == 1 ? Bound(card: waiting[0], revision: revision) : nil
+    }
+
+    mutating func committed() {
+        committedTurn = captured?.revision == revision ? captured : nil
         captured = nil
     }
 
     /// Clears what was heard, for a Bot update or before an answer is sent.
     mutating func clear() {
-        heard = nil
+        committedTurn = nil
     }
 }
 
