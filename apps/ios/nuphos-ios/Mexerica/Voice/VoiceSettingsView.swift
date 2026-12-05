@@ -1,23 +1,15 @@
 import SwiftUI
 
 /// Settings -> Voice, listed only when the server offers voice.
+/// The offer is loaded by `mexericaVoiceOffer()` on the section that holds this link.
 struct VoiceSettingsLink: View {
-    @Environment(AuthSession.self) private var session
-    @State private var voice: VoiceCapabilities?
-
     var body: some View {
-        Group {
-            if let voice {
-                NavigationLink {
-                    VoiceSettingsView(voice: voice)
-                } label: {
-                    Label { Text("Voice") } icon: { Image(systemName: "waveform") }
-                }
+        if let voice = VoiceOffer.shared.capabilities {
+            NavigationLink {
+                VoiceSettingsView(voice: voice)
+            } label: {
+                Label { Text("Voice") } icon: { Image(systemName: "waveform") }
             }
-        }
-        .task(id: "\(session.token ?? "")|\(session.aiConsentAccepted)") {
-            guard let token = session.token, session.aiConsentAccepted else { voice = nil; return }
-            voice = try? await VoiceAPI.capabilities(token: token)
         }
     }
 }
