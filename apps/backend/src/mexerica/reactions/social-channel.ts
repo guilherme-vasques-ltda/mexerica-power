@@ -1,5 +1,7 @@
 // A person's one-to-one chat with their bot (Bots in the app): a social post there gets the
 // bot's reaction instead of waking it, under the same rules as in the bot's own conversation.
+import { MongoError } from 'mongodb'
+
 import { isBotChat } from '@/lib/agent/db/archive'
 import { isChannel } from '@/lib/agent/db/channels'
 import {
@@ -55,35 +57,69 @@ export async function readAndReact(index: number, args: ReactArgs): Promise<Reac
   const mine = { emoji: args.emoji, 'by.id': args.actor.id }
   let result: ReactionResult = { ok: false, reason: 'not_found' }
 
-  await withTransaction(async (session) => {
-    const message = await agentMessages().findOne(filter, { session })
-    const reactions = message?.reactions ?? []
-    const there = reactions.some((r) => r.emoji === args.emoji && r.by.id === args.actor.id)
-    const refused = refusal(message, args.emoji, there)
+  try {
+    await withTransaction(async (session) => {
+      const message = await agentMessages().findOne(filter, { session })
+      const reactions = message?.reactions ?? []
+      const there = reactions.some((r) => r.emoji === args.emoji && r.by.id === args.actor.id)
+      const refused = refusal(message, args.emoji, there)
 
-    result = refused ?? { ok: true, changed: !there }
-    if (refused) return
-    const read = { [`agentReadIndex.${args.actor.id}`]: index }
-    const reminded = { [`agentRemindedIndex.${args.actor.id}`]: index }
+      result = refused ?? { ok: true, changed: !there }
+      if (refused) return
+      const read = { [`agentReadIndex.${args.actor.id}`]: index }
+      const reminded = { [`agentRemindedIndex.${args.actor.id}`]: index }
 
-    await agentConversations().updateOne(
-      { sessionId: args.sessionId },
-      { $max: { ...read, ...reminded } },
-      { session },
-    )
-    if (!there) {
-      const reaction = { emoji: args.emoji, by: args.actor, at: new Date() }
-
-      await agentMessages().updateOne(
-        { ...filter, reactions: { $not: { $elemMatch: mine } } },
-        { $push: { reactions: reaction } },
+      await agentConversations().updateOne(
+        { sessionId: args.sessionId },
+        { $max: { ...read, ...reminded } },
         { session },
       )
-      await touchTranscript(args.sessionId, session)
-    }
-  })
+      if (!there) {
+        const reaction = { emoji: args.emoji, by: args.actor, at: new Date() }
+
+        await agentMessages().updateOne(
+          { ...filter, reactions: { $not: { $elemMatch: mine } } },
+          { $push: { reactions: reaction } },
+          { session },
+        )
+        await touchTranscript(args.sessionId, session)
+      }
+    })
+  } catch (error) {
+    if (!unknownCommit(error) || !(await landed(index, args))) throw error
+
+    return { ok: true, changed: true }
+  }
 
   return result
+}
+
+const unknownCommit = (error: unknown) =>
+  error instanceof MongoError && error.hasErrorLabel('UnknownTransactionCommitResult')
+
+/** Whether a write whose commit went unanswered landed: the exact reaction and the places. */
+export async function landed(index: number, args: ReactArgs) {
+  const [reaction, places] = await Promise.all([
+    agentMessages().findOne(
+      {
+        sessionId: args.sessionId,
+        userId: args.ownerUserId,
+        messageId: args.messageId,
+        reactions: { $elemMatch: { emoji: args.emoji, 'by.id': args.actor.id } },
+      },
+      { projection: { _id: 1 } },
+    ),
+    agentConversations().findOne(
+      {
+        sessionId: args.sessionId,
+        [`agentReadIndex.${args.actor.id}`]: { $gte: index },
+        [`agentRemindedIndex.${args.actor.id}`]: { $gte: index },
+      },
+      { projection: { _id: 1 } },
+    ),
+  ])
+
+  return reaction !== null && places !== null
 }
 
 /** Why the bot may not add the emoji to the message, as the reaction's own write says; null if it may. */
@@ -198,7 +234,8 @@ export async function reactInChannelInstead(
     { id: post.id, text: post.text, actorUserId: channel.userId },
     (before) =>
       before.metadata?.sender.type === 'agent' && before.metadata.sender.id === bot.sessionId,
-    { ...given, react: (args) => write(index, args) },
+    given,
+    (args) => write(index, args),
   )
 }
 

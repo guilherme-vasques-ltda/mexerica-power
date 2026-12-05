@@ -171,6 +171,8 @@ export async function reactToNote(
   note: Note,
   isBots: (message: Stored) => boolean,
   given?: SocialDeps,
+  /** How the reaction is written, when not as the bot's own conversation writes it. */
+  write?: typeof setMessageReaction,
 ): Promise<boolean> {
   const social = socialReaction(note.text)
   const emoji = social ? normalizeReactionEmoji(social.emoji) : null
@@ -185,7 +187,7 @@ export async function reactToNote(
 
   if (social.kind === 'greeting' && (await deps.greetedSince(place, bot, note.actorUserId, since)))
     return false
-  const result = await deps.react({
+  const result = await (write ?? deps.react)({
     sessionId: place.sessionId,
     ownerUserId: place.ownerUserId,
     messageId: note.id,
