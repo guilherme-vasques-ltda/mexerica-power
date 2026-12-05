@@ -58,7 +58,7 @@ export function toUiMessages(messages: Message[]): unknown[] {
         if (p.type === 'memory-provenance') return []
         if (p.type === 'turn-interrupted') return []
         // Runtime-acknowledged user input must survive subsequent transcript syncs.
-        if (p.type === 'data-steering') return [p]
+        if (p.type === 'data-steering' || p.type === 'data-model-context') return [p]
         if (p.type === 'step-start') return [{ type: 'step-start' }]
 
         return [

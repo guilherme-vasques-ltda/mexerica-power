@@ -86,3 +86,17 @@ test('the chat draws only the visible line: no id, path, command or tool name', 
   for (const secret of HIDDEN) assert.ok(!shown.includes(secret), secret)
   await act(async () => root.unmount())
 })
+
+test('a conversation copied from the server keeps the model-context part and still hides it', () => {
+  const part = { type: 'data-model-context', data: { text: cloudSetupInstruction(handoff) } }
+
+  assert.deepEqual(normalizePersistedPart(part), part)
+  assert.equal(normalizePersistedPart({ type: 'data-model-context', data: {} }), null)
+  const [sent] = toUiMessages([
+    { id: 'm2', role: 'user', parts: [{ type: 'text', text: visible }, part] } as Message,
+  ]) as {
+    parts: unknown[]
+  }[]
+
+  assert.deepEqual(sent!.parts[1], part)
+})

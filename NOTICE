@@ -1094,6 +1094,7 @@ files modified for them:
 - apps/backend/src/routes/agent.ts
 - apps/backend/src/routes/agent/chat-post-run.ts
 - apps/backend/src/routes/agent/chat-preview-prepare.ts
+- apps/backend/src/routes/mcp/transcript.ts
 - apps/backend/src/routes/agent/routes-channels.ts
 - apps/backend/src/routes/agent/routes-chat-post.ts
 - apps/backend/src/routes/agent/routes-message-reactions.test.ts

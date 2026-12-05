@@ -215,8 +215,11 @@ export type SteeringPart = {
   type: 'data-steering'
   data: { id: string; text: string; upload?: TransferUploadPart; metadata?: AgentMessageMetadata }
 }
+// Text for the model that the chat never draws (see mexerica/cloud-setup-handoff.ts).
+export type ModelContextPart = { type: 'data-model-context'; data: { text: string } }
 export type Part =
   | SteeringPart
+  | ModelContextPart
   | TextPart
   | ReasoningPart
   | LocalFilePart

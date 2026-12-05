@@ -35,6 +35,13 @@ export function normalizePersistedPart(part: unknown): Part | null {
     }
   }
   if (value.type === 'cloud-setup-handoff') return readCloudSetupHandoff(value)
+  if (value.type === 'data-model-context') {
+    const data = value.data as { text?: unknown } | undefined
+
+    return typeof data?.text === 'string'
+      ? { type: 'data-model-context', data: { text: data.text } }
+      : null
+  }
   if (value.type === 'local-file' && typeof value.path === 'string') {
     return { type: 'local-file', path: value.path }
   }

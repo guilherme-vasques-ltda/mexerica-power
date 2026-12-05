@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 
 import { compactTranscriptLine } from '@/lib/agent/db/transcript-read'
 import { previewHistoryPreamble } from '@/lib/claude-code-preview/preview-history-preamble'
+import { persistedMessageToUiMessage } from '@/routes/mcp/transcript'
 import { turnPrompt } from '@/routes/agent/chat-preview-prepare'
 import {
   getFirstTranscriptMessage,
@@ -72,4 +73,19 @@ test('a fresh session keeps the instruction in its history preamble, and a trans
     expect(line).not.toContain(secret)
   }
   expect(line).toContain(visible)
+})
+
+test('a turn rebuilt from stored history (MCP, Slack, triggers) keeps the instruction for a new session', () => {
+  const rebuilt = persistedMessageToUiMessage({
+    messageId: 'm1',
+    role: 'user',
+    parts: wire[0]!.parts,
+  })
+  const preamble =
+    previewHistoryPreamble([
+      rebuilt,
+      { id: 'm2', role: 'user', parts: [{ type: 'text', text: 'Continue.' }] },
+    ] as UIMessage[]) ?? ''
+
+  for (const secret of hidden) expect(preamble).toContain(secret)
 })
