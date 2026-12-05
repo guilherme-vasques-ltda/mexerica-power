@@ -104,6 +104,20 @@ export async function applyBridgeState(
   return next
 }
 
+/**
+ * How the number of a gone bot or owner retires: a socket stopped without the bridge waits for the
+ * bridge to confirm it, and one that is off, or whose id the bridge refused, needs no bridge.
+ */
+export function leaving(number: WhatsappNumber): 'wait' | 'here' | 'bridge' {
+  const socketless = !vaultBot(number.botId)
+
+  if (number.pendingStop != null && !socketless) return 'wait'
+
+  return socketless || number.state === 'off' || number.state === 'needs-reconnect'
+    ? 'here'
+    : 'bridge'
+}
+
 /** Retires one attempt's session; a bot id the bridge refuses never had one, so its key is left. */
 export async function retireOwnSession(
   deps: Pick<ServiceDeps, 'vault'>,
