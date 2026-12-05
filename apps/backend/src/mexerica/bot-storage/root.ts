@@ -1,4 +1,4 @@
-import { realpathSync } from 'node:fs'
+import { lstatSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { basename, dirname, isAbsolute, join, resolve, sep } from 'node:path'
 
@@ -16,6 +16,9 @@ function physical(path: string): string {
     try {
       return join(realpathSync(existing), rest)
     } catch {
+      // A link whose target does not exist yet could later point anywhere: refuse it.
+      if (lstatSync(existing, { throwIfNoEntry: false })?.isSymbolicLink())
+        throw new Error('MEXERICA_BOT_STORAGE_DIR must not go through a broken link')
       const parent = dirname(existing)
 
       if (parent === existing) return path
