@@ -75,20 +75,36 @@ export function mexericaToolNoun(toolName: string): string {
 }
 
 const IDENTIFIER = /^[\w.-]+$/u
+const WORD_CHAR = /\w/u
+
+function containsWord(text: string, word: string): boolean {
+  for (let at = text.indexOf(word); at !== -1; at = text.indexOf(word, at + 1)) {
+    const before = text.charAt(at - 1)
+    const after = text.charAt(at + word.length)
+
+    if (!WORD_CHAR.test(before) && !WORD_CHAR.test(after)) return true
+  }
+
+  return false
+}
 
 /**
- * A label the call brought with it, unless it is only an identifier (the tool's own name, an
- * `mcp__` name or any word joined by underscores): then the app's own label for the tool.
+ * A label the call brought with it, unless it shows an identifier (the tool's own name, an
+ * `mcp__` name, a word joined by underscores, or the tool's underscored name inside a sentence):
+ * then the app's own label for the tool.
  */
 export function shownToolLabel(label: string, toolName: string): string
 export function shownToolLabel(label: string | null | undefined, toolName: unknown): string | null
 export function shownToolLabel(label: string | null | undefined, toolName: unknown): string | null {
   if (label == null) return null
   const text = label.trim()
+  const lower = text.toLowerCase()
+  const name = typeof toolName === 'string' ? toolName.toLowerCase() : ''
   const identifier =
     text === toolName ||
-    text.toLowerCase().includes('mcp__') ||
-    (IDENTIFIER.test(text) && text.includes('_'))
+    lower.includes('mcp__') ||
+    (IDENTIFIER.test(text) && text.includes('_')) ||
+    (name.includes('_') && containsWord(lower, name))
 
   return identifier ? mexericaToolLabel(typeof toolName === 'string' ? toolName : '') : label
 }
