@@ -8,8 +8,10 @@ import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
 
 import { skillsBusy } from './locks'
+import { packInstallOf } from './provenance'
 
 import type { Locks } from './locks'
+
 import type { PackOrigin, Provenance } from './provenance'
 
 export type LockTiming = { leaseMs: number; renewMs: number }
@@ -21,6 +23,7 @@ export const STALE_WRITE_MS = 60 * 60 * 1000
 
 type WriteDeps = {
   origins: (scope: string) => Promise<PackOrigin[]>
+  skillExists: (scope: string, name: string) => Promise<boolean>
   provenance: Provenance
   locks: Locks
   timing?: LockTiming
@@ -68,29 +71,52 @@ export async function holdSkills(
   }
 }
 
+type SettleDeps = Pick<WriteDeps, 'origins' | 'provenance' | 'skillExists'>
+
 /**
  * Under the locks: settles a pack write another operation left unsettled once
- * it is surely over, and refuses the skills while it may still be running.
+ * it is surely over, and refuses the skills while it may still be running. A
+ * write whose files were stored but whose origin was not stays unsettled and
+ * keeps the skill refused, unless the skill was deleted since, or (for a pack
+ * write, `takeOver`) the pack's earlier install still marks it, which the new
+ * write then replaces. Returns the writes taken over.
  */
 async function settleOthers(
   scope: string,
   names: string[],
-  deps: Pick<WriteDeps, 'origins' | 'provenance'>,
+  deps: SettleDeps,
   now: Date,
-) {
+  takeOver = false,
+): Promise<string[]> {
   const unsettled = await deps.provenance.unsettled(scope, names)
 
   if (unsettled.some(({ write }) => write!.until.getTime() + STALE_WRITE_MS > now.getTime()))
     throw skillsBusy()
+  if (unsettled.length === 0) return []
+  const origins = await deps.origins(scope)
+
   for (const { name, write } of unsettled)
-    await deps.provenance.finish(scope, write!.opId, [name], await deps.origins(scope))
+    await deps.provenance.finish(scope, write!.opId, [name], origins)
+  const taken: string[] = []
+
+  for (const install of await deps.provenance.unsettled(scope, names)) {
+    const origin = origins.find((o) => o.name === install.name)
+
+    if (!(await deps.skillExists(scope, install.name)))
+      await deps.provenance.forget(scope, [install.name])
+    else if (takeOver && packInstallOf({ ...install, write: null }, origin))
+      taken.push(install.write!.opId)
+    else throw skillsBusy()
+  }
+
+  return taken
 }
 
 /** Runs `write` holding the named skills, after any earlier pack write on them is settled. */
 export async function withSkillLocks<T>(
   scope: string,
   names: string[],
-  deps: Pick<WriteDeps, 'origins' | 'provenance' | 'locks' | 'timing'>,
+  deps: Pick<WriteDeps, 'origins' | 'provenance' | 'skillExists' | 'locks' | 'timing'>,
   write: () => Promise<T>,
   now: () => Date = () => new Date(),
 ): Promise<T> {
@@ -116,7 +142,7 @@ export async function writeAsPack<T>(
 ): Promise<T> {
   const names = Object.keys(commits)
   const opId = randomUUID()
-  const mutationId = requestMutationId ?? `mexerica-skill-pack:\${opId}`
+  const mutationId = requestMutationId ?? `mexerica-skill-pack:${opId}`
   const { leaseMs } = deps.timing ?? LOCK_TIMING
 
   await using _held = await holdSkills(scope, names, deps, (until) =>
@@ -124,13 +150,15 @@ export async function writeAsPack<T>(
   )
   const since = new Date()
 
-  await settleOthers(scope, names, deps, since)
+  const taken = await settleOthers(scope, names, deps, since, true)
+
   await deps.provenance.begin(
     scope,
     packId,
     { opId, mutationId, since, until: new Date(since.getTime() + leaseMs) },
     commits,
     await deps.origins(scope),
+    taken,
   )
   try {
     return await write(mutationId)
@@ -147,7 +175,7 @@ export async function writeAsPack<T>(
 export async function holdPlainSkills(
   scope: string,
   names: string[],
-  deps: Pick<WriteDeps, 'origins' | 'locks' | 'timing' | 'provenance'>,
+  deps: Pick<WriteDeps, 'origins' | 'locks' | 'timing' | 'provenance' | 'skillExists'>,
   enabled: () => boolean,
   now: () => Date = () => new Date(),
 ): Promise<AsyncDisposable> {

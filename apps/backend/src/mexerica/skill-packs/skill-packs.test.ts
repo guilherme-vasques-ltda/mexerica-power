@@ -131,8 +131,12 @@ function memoryProvenance() {
       op: Omit<PackWrite, 'commitSha'>,
       commits: Record<string, string>,
       origins: SkillOrigin[],
+      takeOver: string[] = [],
     ) => {
       for (const [name, commitSha] of Object.entries(commits)) {
+        const current = installs.get(installId(scope, name))?.write
+
+        if (current && !takeOver.includes(current.opId)) throw new Error('E11000 duplicate key')
         const id = installId(scope, name)
         const had = installs.get(id)
         const kept = had ? packInstallOf(had, stored(origins, name)) : null
@@ -157,6 +161,16 @@ function memoryProvenance() {
         if (install?.write?.opId !== opId) continue
         const settled = packInstallOf(install, stored(origins, name), wrote(install))
 
+        const origin = stored(origins, name)
+
+        if (
+          wrote(install) &&
+          !(
+            origin?.commitSha === install.write.commitSha &&
+            origin.installedAt >= install.write.since
+          )
+        )
+          continue
         if (settled) installs.set(id, { ...install, ...settled, write: null })
         else if (install.commitSha === null) installs.delete(id)
         else installs.set(id, { ...install, write: null })
@@ -326,6 +340,7 @@ function deps(
     },
     update: async () => [],
     remove: async () => ({}),
+    skillExists: async (_scope, name) => name !== 'deleted',
     offered: offeredStub([SHA, 'c'.repeat(40)]),
     pendingUpdate: async (scope, packId) => ({
       _id: `${scope}|${packId}`,
@@ -690,6 +705,87 @@ describe('skill packs', () => {
     const held = await holdPlainSkills('scope', ['fresh'], d, () => true, later)
 
     await held[Symbol.asyncDispose]()
+  })
+
+  test('files stored without their origin stay unresolved until the skill is deleted or the pack repairs it', async () => {
+    const d = deps()
+    const since = new Date('2026-12-05T01:00:00Z')
+    const op = (opId: string) => ({
+      opId,
+      mutationId: `m-${opId}`,
+      since,
+      until: new Date('2026-12-05T01:10:00Z'),
+    })
+    const later = () => new Date('2026-12-05T03:00:00Z')
+
+    // tdd: an update stored its files, not its origin (still the pack's earlier install).
+    d.provenance.installs.set(installId('scope', 'tdd'), {
+      _id: installId('scope', 'tdd'),
+      scope: 'scope',
+      name: 'tdd',
+      packId: 'test-pack',
+      commitSha: SHA,
+      installedAt: origin('tdd').installedAt,
+      write: null,
+      recordedAt: since,
+    })
+    await d.provenance.begin('scope', 'test-pack', op('u'), { tdd: 'c'.repeat(40) }, [
+      { ...origin('tdd'), scope: 'scope' },
+    ])
+    d.provenance.applied.add('m-u:tdd:put')
+    // fresh and deleted: an install stored its files and no origin.
+    await d.provenance.begin('scope', 'test-pack', op('i'), { fresh: SHA, deleted: SHA }, [])
+    d.provenance.applied.add('m-i:fresh')
+    d.provenance.applied.add('m-i:deleted')
+
+    for (const name of ['tdd', 'fresh'])
+      await expect(holdPlainSkills('scope', [name], d, () => true, later)).rejects.toMatchObject({
+        code: 'skill_pack_busy',
+      })
+    expect(d.provenance.installs.get(installId('scope', 'tdd'))?.write?.opId).toBe('u')
+    expect(d.provenance.installs.get(installId('scope', 'fresh'))?.write?.opId).toBe('i')
+    const held = await holdPlainSkills('scope', ['deleted'], d, () => true, later)
+
+    expect(d.provenance.installs.has(installId('scope', 'deleted'))).toBe(false)
+    await held[Symbol.asyncDispose]()
+    const reviewId = await d.reviews.issue({
+      userId: USER,
+      scope: 'scope',
+      packId: 'test-pack',
+      kind: 'update',
+      commits: { tdd: 'c'.repeat(40) },
+    })
+
+    await updateSkillPack(
+      'scope',
+      'test-pack',
+      { names: ['tdd'], overwriteEdited: [], commits: { tdd: 'c'.repeat(40) }, reviewId },
+      context,
+      d,
+    )
+    expect(d.provenance.installs.get(installId('scope', 'tdd'))?.write).toBeNull()
+  })
+
+  test('a pack write without a request id writes under its own mutation id', async () => {
+    const d = deps()
+    const ids: (string | undefined)[] = []
+    const base = d.install
+
+    d.install = async (scope, input, mutation, download) => {
+      ids.push(mutation.mutationId)
+
+      return base(scope, input, mutation, download)
+    }
+    for (let i = 0; i < 2; i++)
+      await installSkillPack(
+        'scope',
+        'test-pack',
+        { commitSha: SHA, names: ['tdd'], reviewId: await reviewed(d) },
+        context,
+        d,
+      )
+    expect(ids[0]).toMatch(/^mexerica-skill-pack:[0-9a-f-]{36}$/)
+    expect(ids[1]).not.toBe(ids[0])
   })
 
   test('another pack write or removal waits for an unsettled one instead of replacing it', async () => {

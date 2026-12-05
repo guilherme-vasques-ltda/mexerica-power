@@ -46,6 +46,6 @@ export const holdSkillPackSkills = (scope: string, names: string[]) =>
   holdPlainSkills(
     scope,
     names,
-    { origins: storedScopeOrigins, locks, provenance },
+    { origins: storedScopeOrigins, locks, provenance, skillExists: skillPackageExists },
     skillPacksEnabled,
   )

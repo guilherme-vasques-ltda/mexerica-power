@@ -68,6 +68,15 @@ export function packInstallOf(mark: Mark, origin: SkillOrigin | undefined, writt
   return null
 }
 
+/** Whether the origin is the one the pending write stored, at its commit. */
+const landed = (install: Mark, origin: SkillOrigin | undefined) =>
+  Boolean(
+    install.write &&
+    origin &&
+    origin.commitSha === install.write.commitSha &&
+    origin.installedAt >= install.write.since,
+  )
+
 export function withPackIds(
   origins: SkillOrigin[],
   installs: Map<string, Pick<PackInstall, 'packId'> & Mark>,
@@ -91,6 +100,8 @@ export type Provenance = {
     op: Omit<PackWrite, 'commitSha'>,
     commits: Record<string, string>,
     origins: SkillOrigin[],
+    /** Unsettled writes this one replaces (pack-writes.ts settles or takes them first). */
+    takeOver?: string[],
   ) => Promise<void>
   /** Moves the end of `opId`'s lease as its lock is renewed. */
   extend: (scope: string, opId: string, names: string[], until: Date) => Promise<void>
@@ -131,7 +142,7 @@ async function wrote(install: PackInstall): Promise<boolean> {
 }
 
 export const provenance: Provenance = {
-  begin: async (scope, packId, op, commits, origins) => {
+  begin: async (scope, packId, op, commits, origins, takeOver = []) => {
     const names = Object.keys(commits)
 
     if (names.length === 0) return
@@ -146,8 +157,11 @@ export const provenance: Provenance = {
 
         return {
           replaceOne: {
-            // Only over a settled record: an unsettled write is settled first (pack-writes.ts).
-            filter: { _id: installId(scope, name), write: null },
+            // Never over an unsettled write, unless this operation took it over.
+            filter: {
+              _id: installId(scope, name),
+              $or: [{ write: null }, { 'write.opId': { $in: takeOver } }],
+            },
             replacement: {
               scope: normalizeSkillScope(scope),
               name,
@@ -176,9 +190,12 @@ export const provenance: Provenance = {
     const mine = (await findInstalls(scope, names)).filter((i) => i.write?.opId === opId)
 
     for (const install of mine) {
-      const settled = packInstallOf(install, stored.get(install.name), await wrote(install))
+      const written = await wrote(install)
+      const settled = packInstallOf(install, stored.get(install.name), written)
       const filter = { _id: install._id, 'write.opId': opId }
 
+      // Files stored but not their origin: unresolved, so the skill stays refused.
+      if (written && !landed(install, stored.get(install.name))) continue
       if (settled)
         await packInstalls().updateOne(filter, {
           $set: { ...settled, packId: install.packId, write: null },

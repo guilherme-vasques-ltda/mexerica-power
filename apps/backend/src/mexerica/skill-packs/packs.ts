@@ -4,7 +4,7 @@ import {
   previewGithubSkills,
 } from '@/lib/agent/skill-store/github/install'
 import { checkGithubSkillUpdates, updateGithubSkills } from '@/lib/agent/skill-store/github/updates'
-import { deleteSkillByName } from '@/lib/agent/skill-store/service'
+import { deleteSkillByName, skillPackageExists } from '@/lib/agent/skill-store/service'
 import { AppError } from '@/lib/errors'
 
 import { executablesIn } from './executables'
@@ -39,6 +39,7 @@ export type SkillPackDeps = {
   checkUpdates: typeof checkGithubSkillUpdates
   update: typeof updateGithubSkills
   remove: (scope: string, name: string, context: SkillMutationContext) => Promise<unknown>
+  skillExists: (scope: string, name: string) => Promise<boolean>
   /** Commits downloaded from the source's default branch by this server. */
   offered: typeof offered
   reviews: Reviews
@@ -57,6 +58,7 @@ export const defaultSkillPackDeps: SkillPackDeps = {
   checkUpdates: checkGithubSkillUpdates,
   update: updateGithubSkills,
   remove: deleteSkillByName,
+  skillExists: skillPackageExists,
   offered,
   reviews,
   provenance,
