@@ -12,7 +12,7 @@ import {
   SDP_MAX_CHARS,
 } from '../../src/mexerica/voice/realtime-contract.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
-import { buildAtlasError } from '../atlas/error.ts'
+import { atlasErrorInfo, buildAtlasError } from '../atlas/error.ts'
 import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
@@ -96,11 +96,20 @@ export async function connectLiveCall(
   const provider = providerOf(providerName)
 
   if (!isSdp(offerSdp)) throw providerFailed()
-  const session = parseRealtimeSession(
-    await voiceRequest('POST', realtimePath(provider, 'session'), {
-      model: choiceText(choice.model),
-      voice: choiceText(choice.voice),
+  const ask = (picked: boolean) =>
+    voiceRequest('POST', realtimePath(provider, 'session'), {
+      model: picked ? choiceText(choice.model) : undefined,
+      voice: picked ? choiceText(choice.voice) : undefined,
       language: languageText(choice.language),
+    })
+  // A saved model or voice the account no longer has: once more with the server's own defaults.
+  const session = parseRealtimeSession(
+    await ask(true).catch((error: unknown) => {
+      const { code } = atlasErrorInfo(error)
+
+      if (code === 'voice_model_unavailable' || code === 'voice_voice_unavailable')
+        return ask(false)
+      throw error
     }),
   )
   let res: Response

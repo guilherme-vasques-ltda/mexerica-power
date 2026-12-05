@@ -1,5 +1,7 @@
 import { waitingCard, waitingSet } from './approval.ts'
+import { functionCalls } from './events.ts'
 
+import type { FunctionCall } from './events.ts'
 import type { Message } from '../../../components/agent/panel/model'
 
 /**
@@ -19,11 +21,14 @@ export type CallConversation = {
 }
 
 export { waitingCard, voiceMayAllow } from './approval.ts'
+export { functionCalls, toolOutputItem } from './events.ts'
+export type { FunctionCall, ProviderEvent } from './events.ts'
 export type { WaitingCard } from './approval.ts'
 
 export type CallBridge = {
   conversation(): CallConversation
-  send(text: string): void
+  /** False when the chat did not take the message. */
+  send(text: string): boolean
   /** Allows the waiting card once; the same as the card's own button. */
   allowOnce(card: string): void
 }
@@ -45,13 +50,20 @@ export function messageText(message: Message): string {
     .trim()
 }
 
+/** All a card that only the app may answer says about itself to the voice provider. */
+export const APP_ONLY_WHAT = 'a request the person must answer in the app'
+
 export function botStatus(conversation: CallConversation) {
   const card = waitingCard(conversation.messages)
 
   if (card) {
     return {
       state: 'waiting_approval' as const,
-      approval: { card: card.card, what: card.what, voice_can_allow: card.voiceCanAllow },
+      approval: {
+        card: card.card,
+        what: card.voiceCanAllow ? card.what : APP_ONLY_WHAT,
+        voice_can_allow: card.voiceCanAllow,
+      },
     }
   }
 
@@ -92,13 +104,6 @@ export function botUpdateItem(text: string) {
   }
 }
 
-export function toolOutputItem(callId: string, output: unknown) {
-  return {
-    type: 'conversation.item.create',
-    item: { type: 'function_call_output', call_id: callId, output: JSON.stringify(output) },
-  }
-}
-
 /**
  * The operator's memory of the call: what the Bot already said, which card was announced, and
  * whether the person spoke since the last thing the call heard from the Bot.
@@ -109,7 +114,9 @@ export class CallOperator {
   /** The person spoke after the last Bot update and the last card: only then may voice allow. */
   private heardPerson = false
   private turn = 0
-  private response: { id: string; turn: number } | undefined
+  /** A turn of the person was confirmed since the last Bot update: only then may a response run tools. */
+  private confirmed = false
+  private response: { id: string; turn: number; confirmed: boolean } | undefined
   /** The cards waiting, and a count that moves each time they change, however briefly. */
   private cards = ''
   private revision = 0
@@ -158,6 +165,7 @@ export class CallOperator {
     const unchanged = this.observe() === this.speechRevision
 
     this.turn++
+    this.confirmed = true
     this.heardPerson = true
     this.heardOn = unchanged ? this.speechOn : undefined
     this.speechOn = undefined
@@ -167,7 +175,17 @@ export class CallOperator {
   responseStarted(response: unknown) {
     const id = (response as { id?: unknown } | null)?.id
 
-    this.response = typeof id === 'string' ? { id, turn: this.turn } : undefined
+    this.response =
+      typeof id === 'string' ? { id, turn: this.turn, confirmed: this.confirmed } : undefined
+  }
+
+  /** The Bot's news goes in: nothing heard before it counts, and its answer may call no tool. */
+  botUpdateResponse() {
+    this.confirmed = false
+    this.heardPerson = false
+    this.heardOn = undefined
+
+    return { type: 'response.create', response: { tool_choice: 'none' } }
   }
 
   /** A finished response's tools: none unless it completed and is still this turn's current one. */
@@ -178,7 +196,7 @@ export class CallOperator {
     if (current && current.id === done?.id) this.response = undefined
     if (
       done?.status !== 'completed' ||
-      !current ||
+      !current?.confirmed ||
       current.id !== done.id ||
       current.turn !== this.turn
     ) {
@@ -200,7 +218,7 @@ export class CallOperator {
       found.push(
         card.voiceCanAllow
           ? `The Bot is waiting for an approval (card ${card.card}): ${card.what}. The person may allow it once by voice.`
-          : `The Bot is waiting for an approval: ${card.what}. This one must be approved in the app.`,
+          : `The Bot is waiting for an approval: ${APP_ONLY_WHAT}.`,
       )
     }
     if (!conversation.working) {
@@ -228,7 +246,7 @@ export class CallOperator {
 
         if (!text) return { error: 'empty_request' }
         if (!conversation.canWrite) return { error: 'read_only_conversation' }
-        this.bridge.send(clip(text, SEND_MAX_CHARS))
+        if (!this.bridge.send(clip(text, SEND_MAX_CHARS))) return { error: 'not_sent' }
 
         return { sent: true }
       }
@@ -266,34 +284,4 @@ export class CallOperator {
         return { error: 'unknown_tool' }
     }
   }
-}
-
-/** A provider event, read only for its type and response. */
-export type ProviderEvent = { type?: string; response?: unknown }
-
-export type FunctionCall = { callId: string; name: string; args: Record<string, unknown> }
-
-/** The tools the voice model called in one finished response. */
-export function functionCalls(response: unknown): FunctionCall[] {
-  const output = (response as { output?: unknown } | null)?.output
-
-  if (!Array.isArray(output)) return []
-
-  return output.flatMap((entry) => {
-    const item = entry as { type?: unknown; name?: unknown; call_id?: unknown; arguments?: unknown }
-
-    if (item.type !== 'function_call' || typeof item.name !== 'string') return []
-    if (typeof item.call_id !== 'string') return []
-    let args: Record<string, unknown> = {}
-
-    try {
-      const parsed: unknown = JSON.parse(typeof item.arguments === 'string' ? item.arguments : '{}')
-
-      if (parsed && typeof parsed === 'object') args = parsed as Record<string, unknown>
-    } catch {
-      // A broken call runs with no arguments and gets the tool's own refusal.
-    }
-
-    return [{ callId: item.call_id, name: item.name, args }]
-  })
 }

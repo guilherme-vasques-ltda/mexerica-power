@@ -225,7 +225,7 @@ export class LiveCall {
     }
     this.send(botUpdateItem(next.join('\n\n')))
     this.responding = true
-    this.send({ type: 'response.create' })
+    this.send(this.operator.botUpdateResponse())
   }
 
   private received(data: string) {

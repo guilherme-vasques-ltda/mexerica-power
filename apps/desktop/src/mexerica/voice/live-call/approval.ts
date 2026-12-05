@@ -139,11 +139,19 @@ const pending = (part: Message['parts'][number] | undefined): part is ToolPart =
 const pendingCards = (messages: Message[]) =>
   messages.flatMap((message) => (message.role === 'assistant' ? message.parts.filter(pending) : []))
 
-/** Every card waiting, in one comparable value: it changes when any card comes, goes or is answered. */
-export const waitingSet = (messages: Message[]) =>
-  pendingCards(messages)
-    .map((part) => part.toolCallId)
+/**
+ * The cards waiting and every tool part in the chat, in one comparable value: it changes when any
+ * card comes, goes or is answered, even a card that came and went between two looks.
+ */
+export const waitingSet = (messages: Message[]) => {
+  const tools = messages.flatMap((message) =>
+    message.parts.filter((part): part is ToolPart => part.type === 'tool'),
+  )
+
+  return [...pendingCards(messages), null, ...tools]
+    .map((part) => part?.toolCallId ?? '|')
     .join('\n')
+}
 
 /**
  * Only reading and searching tools, by their exact name, can be allowed by voice, each with the
@@ -182,7 +190,7 @@ export const VOICE_PATHS = new Map<string, readonly string[]>(
 
 const unsafePath = (value: unknown) => {
   if (typeof value !== 'string') return true
-  const path = voiceNormalize(value).replace(/^ +| +$/gu, '')
+  const path = voiceNormalize(value).replace(/^ /u, '').replace(/ $/u, '')
 
   return /^[/\\~]|^[a-z]:/u.test(path) || path.split(/[/\\]/u).some((part) => part.startsWith('.'))
 }

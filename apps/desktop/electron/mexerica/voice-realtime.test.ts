@@ -22,6 +22,8 @@ mock.module('./voice.ts', {
     voiceErrorFor: () => new Error('refused'),
     voiceRequest: async (method: string, path: string, body?: unknown) => {
       requests.push({ method, path, body })
+      if (typeof sessionReply === 'function')
+        return (sessionReply as (body: unknown) => unknown)(body)
 
       return sessionReply
     },
@@ -123,4 +125,46 @@ test('a voice preview asks for the picked model and voice and plays what comes b
     voice: 'cedar',
     language: 'pt-BR',
   })
+})
+
+test('a saved model the account no longer has is tried once more with the server defaults', async () => {
+  const { buildAtlasError } = await import('../atlas/error.ts')
+  const good = {
+    session: {
+      provider: 'openai',
+      model: 'gpt-realtime',
+      voice: 'marin',
+      secret: SECRET,
+      expiresAt: '2026-12-05T12:02:00.000Z',
+      transport: 'webrtc',
+      limits: { maxCallSeconds: 600, silenceSeconds: 30 },
+    },
+  }
+
+  provider(() => new Response(ANSWER))
+  sessionReply = (body: { model?: string }) => {
+    if (body.model) throw buildAtlasError('gone', 'voice_model_unavailable')
+
+    return good
+  }
+  const before = requests.length
+  const call = await connectLiveCall(
+    'openai',
+    { model: 'gone', voice: 'marin', language: 'en' },
+    OFFER,
+  )
+
+  assert.equal(call.model, 'gpt-realtime')
+  assert.deepEqual(
+    requests.slice(before).map((request) => (request.body as { model?: string }).model),
+    ['gone', undefined],
+  )
+  sessionReply = () => {
+    throw buildAtlasError('limited', 'voice_calls_limited')
+  }
+  const again = requests.length
+
+  await assert.rejects(connectLiveCall('openai', { model: 'gone', language: 'en' }, OFFER))
+  assert.equal(requests.length, again + 1)
+  sessionReply = good
 })

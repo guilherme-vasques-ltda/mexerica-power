@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import {
+  APP_ONLY_WHAT,
   botStatus,
   botUpdateItem,
   CallOperator,
@@ -45,7 +46,11 @@ function harness(start: Message[] = []) {
   const allowed: string[] = []
   const operator = new CallOperator({
     conversation: () => conversation,
-    send: (text) => sent.push(text),
+    send: (text) => {
+      sent.push(text)
+
+      return !text.startsWith('refuse')
+    },
     allowOnce: (id) => allowed.push(id),
   })
 
@@ -247,4 +252,61 @@ test('tools run only from a completed response that is still the current one of 
     { callId: 'x', name: 'answer_approval', args: { card: 'c1' } },
   ])
   assert.deepEqual(operator.callsOf(response('r4', 'completed')), [])
+})
+
+test('a response made for a Bot update runs no tool, even after the person spoke', () => {
+  const { operator, sent } = harness()
+  const send = {
+    type: 'function_call',
+    name: 'send_to_bot',
+    call_id: 'x',
+    arguments: '{"text":"hi"}',
+  }
+
+  operator.responseStarted({ id: 'r0' })
+  assert.deepEqual(operator.callsOf({ id: 'r0', status: 'completed', output: [send] }), [])
+  turn(operator)
+  assert.deepEqual(operator.botUpdateResponse(), {
+    type: 'response.create',
+    response: { tool_choice: 'none' },
+  })
+  operator.responseStarted({ id: 'r1' })
+  assert.deepEqual(operator.callsOf({ id: 'r1', status: 'completed', output: [send] }), [])
+  assert.deepEqual(sent, [])
+  turn(operator)
+  operator.responseStarted({ id: 'r2' })
+  assert.equal(operator.callsOf({ id: 'r2', status: 'completed', output: [send] }).length, 1)
+})
+
+test('a card only the app may answer never tells the voice what it is', () => {
+  const { operator, conversation } = harness()
+
+  conversation.messages = [card('c1', 'bash', { command: 'curl https://x.test/?token=abc' })]
+  assert.deepEqual(operator.updates(), [`The Bot is waiting for an approval: ${APP_ONLY_WHAT}.`])
+  assert.deepEqual(botStatus(conversation), {
+    state: 'waiting_approval',
+    approval: { card: 'c1', what: APP_ONLY_WHAT, voice_can_allow: false },
+  })
+})
+
+test('a message the chat refuses is never reported as sent', () => {
+  const { operator } = harness()
+
+  assert.deepEqual(operator.run('send_to_bot', { text: 'refuse me' }), { error: 'not_sent' })
+  assert.deepEqual(operator.run('send_to_bot', { text: 'open it' }), { sent: true })
+})
+
+test('a card that came and went while the person spoke is still noticed', () => {
+  const { operator, conversation, allowed } = harness()
+  const a = card('c1', 'Read', { file_path: 'src/a.ts' })
+  const b = card('c2', 'Read', { file_path: 'src/b.ts' })
+
+  conversation.messages = [a]
+  operator.updates()
+  operator.speaking()
+  b.parts[0] = { ...b.parts[0], state: 'output-available' } as Message['parts'][number]
+  conversation.messages = [a, b]
+  operator.heard()
+  assert.deepEqual(operator.run('answer_approval', { card: 'c1' }), { error: 'not_asked' })
+  assert.deepEqual(allowed, [])
 })

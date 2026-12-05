@@ -225,7 +225,10 @@ nonisolated enum LiveCallSend {
               "item": ["type": "function_call_output", "call_id": callId, "output": json(output)]])
     }
 
-    static func responseCreate() -> String { json(["type": "response.create"]) }
+    /// Without tools for the Bot's news: the voice only tells it, and can do nothing because of it.
+    static func responseCreate(tools: Bool = true) -> String {
+        tools ? json(["type": "response.create"]) : json(["type": "response.create", "response": ["tool_choice": "none"]])
+    }
 
     static func responseCancel() -> String { json(["type": "response.cancel"]) }
 
@@ -254,6 +257,9 @@ nonisolated struct LiveCallDispatch: Equatable {
     }
 
     private var turn = 0
+    /// A turn of the person was confirmed since the last Bot update: only then may a response run tools.
+    private var confirmed = false
+    private var currentConfirmed = false
     private var currentId: String?
     private var currentTurn = -1
     private var calls: [String: [Call]] = [:]
@@ -261,9 +267,19 @@ nonisolated struct LiveCallDispatch: Equatable {
     /// The person began or ended a spoken turn: a response made before it no longer runs tools.
     mutating func newTurn() { turn += 1 }
 
+    /// The provider confirmed a turn of the person speaking.
+    mutating func personConfirmed() {
+        turn += 1
+        confirmed = true
+    }
+
+    /// The Bot's news went in: the response it starts may run no tool.
+    mutating func botUpdate() { confirmed = false }
+
     mutating func created(_ id: String?) {
         currentId = id
         currentTurn = turn
+        currentConfirmed = confirmed
     }
 
     mutating func called(_ call: Call, response: String?) {
@@ -274,7 +290,7 @@ nonisolated struct LiveCallDispatch: Equatable {
     /// The calls to run now, in order.
     mutating func done(_ id: String?, status: String?) -> [Call] {
         let held = id.flatMap { calls.removeValue(forKey: $0) } ?? []
-        let current = id != nil && id == currentId && currentTurn == turn
+        let current = id != nil && id == currentId && currentTurn == turn && currentConfirmed
         if id != nil, id == currentId { currentId = nil }
         return status == "completed" && current ? held : []
     }
@@ -332,6 +348,31 @@ nonisolated struct LiveCallCard: Equatable, Sendable {
         "websearch": ["query"], "web_search": ["query"],
         "webfetch": ["url"], "web_fetch": ["url"],
     ]
+    /// All a card that only the app may answer says about itself to the voice provider.
+    static let appOnlyWhat = "a request the person must answer in the app"
+
+    /// The input fields of each tool that name a path: only a plain relative path may be allowed by voice.
+    static let paths: [String: [String]] = [
+        "read": ["file_path", "path"],
+        "read_file": ["file_path", "path"],
+        "glob": ["pattern", "path"],
+        "ls": ["path"],
+        "list_files": ["path"],
+        "list_directory": ["path"],
+        "grep": ["path"],
+        "search_files": ["path"],
+    ]
+
+    /// A path voice may not allow: not text, absolute, from home or a drive, or with a hidden or parent segment.
+    static func unsafePath(_ value: Any) -> Bool {
+        guard let text = value as? String else { return true }
+        let path = normalize(text).trimmingCharacters(in: [" "])
+        if path.hasPrefix("/") || path.hasPrefix("\\") || path.hasPrefix("~") { return true }
+        if path.range(of: #"^[a-z]:"#, options: .regularExpression) != nil { return true }
+        return path.split(omittingEmptySubsequences: false, whereSeparator: { $0 == "/" || $0 == "\\" })
+            .contains { $0.hasPrefix(".") }
+    }
+
     /// The same words as mexerica/voice/approval-policy.json, which the tests of every app check against.
     static let sensitive = ["secret", "credential", "password", "passwd", "token", "api_key", "apikey", "api-key", "vault",
                             "ssh", "permission", "grant", "sudo", "setting", "config", "connect", "oauth", "login",
@@ -411,7 +452,8 @@ nonisolated struct LiveCallCard: Equatable, Sendable {
     static func voiceCanAllow(toolName: String, input: String, oneTime: Bool) -> Bool {
         guard oneTime, let fields = voiceTools[toolName.lowercased()] else { return false }
         guard let object = (try? JSONSerialization.jsonObject(with: Data(input.utf8))) as? [String: Any],
-              fields.contains(where: { (object[$0] as? String).map { !normalize($0).trimmingCharacters(in: [" "]).isEmpty } ?? false })
+              fields.contains(where: { (object[$0] as? String).map { !normalize($0).trimmingCharacters(in: [" "]).isEmpty } ?? false }),
+              !(paths[toolName.lowercased()] ?? []).contains(where: { field in object[field].map(unsafePath) ?? false })
         else { return false }
         return !isSensitive(toolName: toolName, input: input)
     }
@@ -514,9 +556,10 @@ nonisolated enum LiveCallRead {
     /// The newest waiting card; voice can allow it only when it is the only one.
     static func status(working: Bool, waiting: [LiveCallCard]) -> [String: Any] {
         if let card = waiting.last {
+            let allowable = card.voiceCanAllow && waiting.count == 1
             return ["state": "waiting_approval",
-                    "approval": ["card": card.id, "what": LiveCallModel.clip(card.what, 300),
-                                 "voice_can_allow": card.voiceCanAllow && waiting.count == 1]]
+                    "approval": ["card": card.id, "what": allowable ? LiveCallModel.clip(card.what, 300) : LiveCallCard.appOnlyWhat,
+                                 "voice_can_allow": allowable]]
         }
         return ["state": working ? "working" : "idle"]
     }

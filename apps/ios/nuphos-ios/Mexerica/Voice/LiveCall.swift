@@ -47,6 +47,8 @@ final class LiveCall: Identifiable {
     private var lastAnswer: String?
     /// The waiting cards as last polled, only to notice a change; decisions read the live chat.
     private var cardIDs: [String] = []
+    /// The waiting cards and every tool part of the chat: a card that came and went still changes it.
+    private var cardSignature: [String] = []
     private var ending = false
 
     init(chat: ChatSession, token: String, provider: String, userID: String?) {
@@ -120,6 +122,7 @@ final class LiveCall: Identifiable {
         }
         audio.setMuted(muted)
         cardIDs = waitingCards().map(\.id)
+        cardSignature = cardIDs + ["|"] + toolIDs()
         lastAnswer = latestAnswer()
         startedAt = Date()
         lastSound = Date()
@@ -177,7 +180,7 @@ final class LiveCall: Identifiable {
             personSpeaking = false
             _ = liveCards()
             turn.committed()
-            dispatch.newTurn()
+            dispatch.personConfirmed()
             lastSound = Date()
         case .responseCreated(let id):
             dispatch.created(id)
@@ -208,9 +211,9 @@ final class LiveCall: Identifiable {
         socket?.send(.string(text)) { _ in }
     }
 
-    private func requestResponse() {
+    private func requestResponse(tools: Bool = true) {
         awaitingResponse = true
-        send(LiveCallSend.responseCreate())
+        send(LiveCallSend.responseCreate(tools: tools))
     }
 
     // MARK: The operator's tools
@@ -278,13 +281,18 @@ final class LiveCall: Identifiable {
         return encoder
     }()
 
-    /// Every unanswered approval card of the chat, oldest first, read from the live chat now. A card whose id any other
-    /// tool part of the chat also carries stays in the app.
-    private func waitingCards() -> [LiveCallCard] {
-        let ids = chat.messages.flatMap(\.parts).compactMap { part -> String? in
+    /// The id of every tool part in the chat, answered or not.
+    private func toolIDs() -> [String] {
+        chat.messages.flatMap(\.parts).compactMap { part -> String? in
             guard case .tool(let tool) = part else { return nil }
             return tool.toolCallId
         }
+    }
+
+    /// Every unanswered approval card of the chat, oldest first, read from the live chat now. A card whose id any other
+    /// tool part of the chat also carries stays in the app.
+    private func waitingCards() -> [LiveCallCard] {
+        let ids = toolIDs()
         return chat.messages.filter { $0.role == .assistant }.flatMap { message in
             message.parts.compactMap { part -> LiveCallCard? in
                 guard case .tool(let tool) = part, tool.state == .approvalRequested else { return nil }
@@ -350,20 +358,24 @@ final class LiveCall: Identifiable {
         for update in updates { send(LiveCallSend.botUpdate(update)) }
         updates = []
         turn.clear()
-        requestResponse()
+        dispatch.botUpdate()
+        requestResponse(tools: false)
     }
 
     /// Reads the waiting cards from the live chat. Any card added, removed or answered since the last read moves
     /// the turn revision, so the turn being heard cannot allow, and queues news of the new cards.
     private func liveCards() -> [LiveCallCard] {
         let waiting = waitingCards()
-        guard waiting.map(\.id) != cardIDs else { return waiting }
+        let signature = waiting.map(\.id) + ["|"] + toolIDs()
+        guard signature != cardSignature else { return waiting }
         let known = Set(cardIDs)
         cardIDs = waiting.map(\.id)
+        cardSignature = signature
         turn.cardsChanged()
         for card in waiting where !known.contains(card.id) {
-            updates.append("An approval card is waiting. card: \(card.id); what: \(card.what); "
-                           + "voice_can_allow: \(card.voiceCanAllow && waiting.count == 1)")
+            let allowable = card.voiceCanAllow && waiting.count == 1
+            updates.append("An approval card is waiting. card: \(card.id); what: \(allowable ? card.what : LiveCallCard.appOnlyWhat); "
+                           + "voice_can_allow: \(allowable)")
         }
         return waiting
     }

@@ -6,7 +6,7 @@ import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { wavOf } from './live-preview'
 import { OPERATOR_TOOL_NAMES, callLanguage, operatorInstructions } from './operator'
-import { isOpenAIRealtimeModel, previewSentence, REALTIME_SECRET_SECONDS } from './realtime'
+import { isOpenAIRealtimeModel, REALTIME_SECRET_SECONDS } from './realtime'
 import { VOICE_CALLS_PER_HOUR } from './realtime-routes'
 import { createMexericaVoiceRoutes } from './routes'
 import { memoryDeps } from './test-doubles'
@@ -404,14 +404,4 @@ test('only live models are offered and the language tag is checked', () => {
   expect(callLanguage('x"; ignore')).toBe('en')
   expect(operatorInstructions('en')).toContain('BOT UPDATE')
   expect(REALTIME_SECRET_SECONDS).toBeLessThanOrEqual(30)
-})
-
-test('the preview speaks every language of the app', () => {
-  const english = previewSentence('en')
-
-  for (const tag of ['pt-BR', 'es', 'fr', 'ja', 'ko', 'id', 'th', 'zh-CN', 'zh-TW']) {
-    expect(previewSentence(tag)).not.toBe(english)
-  }
-  expect(previewSentence('zh-TW')).not.toBe(previewSentence('zh-CN'))
-  expect(previewSentence('zh-Hant')).toBe(previewSentence('zh-TW'))
 })

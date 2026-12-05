@@ -5,11 +5,11 @@ import { AppError } from '@/lib/errors'
 import { voiceCapabilities } from './capabilities'
 import { voiceProvider } from './keys'
 import { speakWithLiveModel } from './live-preview'
+import { previewSentence } from './preview-sentence'
 import { callLanguage } from './operator'
 import {
   mintRealtimeSession,
   PREVIEW_MAX_BYTES,
-  previewSentence,
   previewVoice,
   realtimeModelText,
   realtimeOptions,
