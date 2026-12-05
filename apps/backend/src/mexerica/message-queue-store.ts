@@ -89,20 +89,26 @@ export type RewriteRefusal = 'unavailable' | 'too_large'
 const sha1 = (raw: string) => createHash('sha1').update(raw, 'utf8').digest('hex')
 
 /**
- * The queue read in one step with its budget checked first, inside Redis: a
- * queue over it is refused before any entry leaves Redis. Null when Redis cannot
- * answer (MEMORY refused or renamed included).
+ * The queue read in one step inside Redis, entry by entry, summing each entry's
+ * real length (so list compression does not hide it): a queue over the budget is
+ * refused as soon as it passes, before any entry leaves Redis. Null when Redis
+ * cannot answer.
  */
 async function boundedSnapshot(key: string): Promise<string[] | 'too_large' | null> {
   try {
     const read = await withRedis((c) =>
       c.eval(
         `
-          if redis.call('LLEN', KEYS[1]) > tonumber(ARGV[1]) then return {0} end
-          local bytes = redis.call('MEMORY', 'USAGE', KEYS[1], 'SAMPLES', '0')
-          if bytes and bytes > tonumber(ARGV[2]) then return {0} end
-          local list = redis.call('LRANGE', KEYS[1], 0, -1)
-          table.insert(list, 1, 1)
+          local count = redis.call('LLEN', KEYS[1])
+          if count > tonumber(ARGV[1]) then return {0} end
+          local list = {1}
+          local bytes = 0
+          for i = 0, count - 1 do
+            local entry = redis.call('LINDEX', KEYS[1], i)
+            bytes = bytes + #entry
+            if bytes > tonumber(ARGV[2]) then return {0} end
+            list[#list + 1] = entry
+          end
           return list
         `,
         1,
@@ -139,7 +145,7 @@ function localWithinBytes(messages: PendingUserMessage[]) {
 
 /**
  * Rewrites a session's queue in one step. On Redis the list is checked against
- * the budget before it is read, and the new order is written only while the
+ * the budget while it is read, and the new order is written only while the
  * queue is still the one read (compared by hash, so only the order travels):
  * a message that started or arrived in between is never lost or run twice. A
  * write whose answer was lost is confirmed by reading the queue again.
@@ -180,11 +186,14 @@ async function rewriteQueue<R>(
         `
           local count = tonumber(ARGV[1])
           if redis.call('LLEN', KEYS[1]) ~= count then return 0 end
-          local bytes = redis.call('MEMORY', 'USAGE', KEYS[1], 'SAMPLES', '0')
-          if bytes and bytes > tonumber(ARGV[#ARGV]) then return -1 end
-          local current = redis.call('LRANGE', KEYS[1], 0, -1)
+          local current = {}
+          local bytes = 0
           for i = 1, count do
-            if redis.sha1hex(current[i]) ~= ARGV[i + 1] then return 0 end
+            local entry = redis.call('LINDEX', KEYS[1], i - 1)
+            bytes = bytes + #entry
+            if bytes > tonumber(ARGV[#ARGV]) then return -1 end
+            if redis.sha1hex(entry) ~= ARGV[i + 1] then return 0 end
+            current[i] = entry
           end
           local next = {}
           for i = count + 2, #ARGV - 1 do
