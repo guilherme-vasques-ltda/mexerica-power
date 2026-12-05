@@ -76,38 +76,25 @@ final class MexericaReactions {
         readAt = [:]
     }
 
-    @ObservationIgnored private var server: [String: [MessageReaction]?] = [:]
-
-    /// Notes the server's reactions for a message each time they are read.
-    func read(_ messageId: String, server reactions: [MessageReaction]?) {
-        server[messageId] = .some(reactions)
-        var next = pending
-        next.read(messageId, server: reactions)
-        if next != pending { pending = next }
-    }
-
-    /// Adds or takes away the person's `emoji` at once, and puts it back if the
-    /// server refuses. Whether it adds or takes away follows the server's
-    /// reactions, with a change it has confirmed and not yet sent back; a tap
-    /// while a change to the message is on its way does nothing.
-    func toggle(_ emoji: String, messageId: String, server reactions: [MessageReaction]?, me: MessageReaction.Reactor,
-                token: String, teamId: String, sessionId: String) async {
+    /// Adds or takes away the person's `emoji` at once, then reads the message
+    /// again (`reload`) and shows only what the server says. Whether it adds or
+    /// takes away follows the server's reactions; a tap while a change to the
+    /// message is on its way does nothing. A refused reaction goes back; one the
+    /// server does not take as an emoji (400) goes away without a word.
+    func toggle(_ emoji: String, messageId: String, server: [MessageReaction]?, me: MessageReaction.Reactor,
+                token: String, teamId: String, sessionId: String, reload: () async -> Void = {}) async {
         guard !pending.sending(messageId) else { return }
-        read(messageId, server: reactions)
-        let known = pending.reactions(messageId, server: reactions)
-        let adding = !(known?.first { $0.emoji == emoji }?.by.contains { $0.type == me.type && $0.id == me.id } ?? false)
-        pending.show(MessageReactions.toggled(known, emoji: emoji, me: me, adding: adding), for: messageId, server: reactions)
+        defer { pending.drop(messageId) }
+        let adding = !(server?.first { $0.emoji == emoji }?.by.contains { $0.type == me.type && $0.id == me.id } ?? false)
+        pending.show(MessageReactions.toggled(server, emoji: emoji, me: me, adding: adding), for: messageId, server: server)
         do {
             try await AgentChatAPI.setReaction(token: token, teamId: teamId, sessionId: sessionId, messageId: messageId, emoji: emoji, on: adding)
-            pending.confirmed(messageId, server: server[messageId] ?? nil)
             notice = nil
+            await reload()
+        } catch AgentChatAPI.Conflict.other(let code, _, let status) where code == "too_many_reactions" || status == 400 {
+            notice = status == 400 ? nil : String(localized: "This message has too many reactions.")
         } catch {
-            pending.drop(messageId)
-            if case AgentChatAPI.Conflict.other(let code, _, _) = error, code == "too_many_reactions" {
-                notice = String(localized: "This message has too many reactions.")
-            } else {
-                notice = String(localized: "Couldn't save your reaction.")
-            }
+            notice = String(localized: "Couldn't save your reaction.")
         }
     }
 }

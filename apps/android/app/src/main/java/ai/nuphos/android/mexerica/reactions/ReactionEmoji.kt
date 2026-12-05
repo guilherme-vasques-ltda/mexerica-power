@@ -4,7 +4,9 @@ package ai.nuphos.android.mexerica.reactions
  * One emoji the way the server's `normalizeReactionEmoji` takes it: a single RGI emoji (basic,
  * keycap, flag, tag, skin tone or ZWJ sequence) of at most 32 UTF-16 units. A bare text-style
  * symbol such as ❤ or © gets its emoji presentation selector. The Unicode tables are the
- * Emoji, Emoji_Presentation and Emoji_Modifier_Base properties.
+ * Emoji, Emoji_Presentation and Emoji_Modifier_Base properties, and the flags are the RGI ones.
+ * A ZWJ sequence is checked by its shape only, up to four emoji: one the server does not know
+ * is refused there with a 400, and the reaction goes away.
  */
 object ReactionEmoji {
     fun normalize(value: String): String? {
@@ -22,16 +24,31 @@ object ReactionEmoji {
     private val TAG = 0xE0020..0xE007E
     private const val CANCEL_TAG = 0xE007F
     private const val BLACK_FLAG = 0x1F3F4
+    private const val MAX_ZWJ_ELEMENTS = 4
+
+    /** The region codes whose regional indicator pair is an RGI flag. */
+    private val FLAGS = """
+        AC AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN
+        BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CP CQ CR CU CV CW CX CY
+        CZ DE DG DJ DK DM DO DZ EA EC EE EG EH ER ES ET EU FI FJ FK FM FO FR GA GB GD GE GF GG
+        GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU IC ID IE IL IM IN IO IQ IR IS
+        IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC
+        MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO
+        NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD
+        SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TA TC TD TF TG TH TJ TK TL TM TN TO
+        TR TT TV TW TZ UA UG UM UN US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW
+    """.trim().split(Regex("\\s+")).toSet()
 
     private fun isRgi(text: String): Boolean {
         val cps = text.codePoints().toArray()
-        if (cps.size == 2 && cps.all { it in REGIONAL }) return true
+        if (cps.size == 2 && cps.all { it in REGIONAL })
+            return FLAGS.contains("${'A' + (cps[0] - REGIONAL.first)}${'A' + (cps[1] - REGIONAL.first)}")
         if (cps.size >= 3 && cps[0] == BLACK_FLAG && cps.last() == CANCEL_TAG &&
             cps.drop(1).dropLast(1).all { it in TAG }) return true
         if (cps.size == 3 && isKeycapBase(cps[0]) && cps[1] == VS16 && cps[2] == KEYCAP) return true
         val elements = mutableListOf(mutableListOf<Int>())
         for (cp in cps) if (cp == ZWJ) elements += mutableListOf<Int>() else elements.last() += cp
-        return elements.all(::isElement)
+        return elements.size <= MAX_ZWJ_ELEMENTS && elements.all(::isElement)
     }
 
     private fun isElement(e: List<Int>): Boolean = when (e.size) {

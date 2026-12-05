@@ -81,14 +81,12 @@ enum MessageReactions {
 }
 
 /// What this device shows while its own change to a message's reactions is on
-/// its way, and once the server confirmed it until the server's own reactions
-/// for that message come back changed. An entry is only drawn over the server
-/// state it was made from, so a later change from another device is never covered.
+/// its way: drawn only over the server state it was made from, and gone once
+/// the server has answered and been read again.
 struct PendingReactions: Equatable, Sendable {
     private struct Entry: Equatable, Sendable {
         var base: [MessageReaction]?
         var value: [MessageReaction]?
-        var sending: Bool
     }
 
     private var shown: [String: Entry] = [:]
@@ -100,22 +98,10 @@ struct PendingReactions: Equatable, Sendable {
     }
 
     /// Whether a change to this message is still on its way.
-    func sending(_ messageId: String) -> Bool { shown[messageId]?.sending == true }
+    func sending(_ messageId: String) -> Bool { shown[messageId] != nil }
 
     mutating func show(_ value: [MessageReaction]?, for messageId: String, server: [MessageReaction]?) {
-        shown[messageId] = Entry(base: server, value: value, sending: true)
-    }
-
-    /// The server took the change: it stays only while the server state it was made from is still the one read.
-    mutating func confirmed(_ messageId: String, server: [MessageReaction]?) {
-        guard let entry = shown[messageId] else { return }
-        if entry.base == server { shown[messageId]?.sending = false } else { shown[messageId] = nil }
-    }
-
-    /// The server's reactions for the message as read now; a confirmed change made over other ones goes away.
-    mutating func read(_ messageId: String, server: [MessageReaction]?) {
-        guard let entry = shown[messageId], !entry.sending, entry.base != server else { return }
-        shown[messageId] = nil
+        shown[messageId] = Entry(base: server, value: value)
     }
 
     mutating func drop(_ messageId: String) { shown[messageId] = nil }
@@ -124,7 +110,9 @@ struct PendingReactions: Equatable, Sendable {
 /// One emoji the way the server's `normalizeReactionEmoji` takes it: a single
 /// RGI emoji (basic, keycap, flag, tag, skin tone or ZWJ sequence) of at most 32
 /// UTF-16 units. A bare text-style symbol such as ❤ or © gets its emoji
-/// presentation selector.
+/// presentation selector. The flags are the RGI ones; a ZWJ sequence is checked
+/// by its shape only, up to four emoji: one the server does not know is refused
+/// there with a 400, and the reaction goes away.
 enum ReactionEmoji {
     static func normalize(_ value: String) -> String? {
         guard !value.isEmpty, value.utf16.count <= 32 else { return nil }
@@ -137,14 +125,32 @@ enum ReactionEmoji {
     private static let regional: ClosedRange<UInt32> = 0x1F1E6...0x1F1FF
     private static let modifier: ClosedRange<UInt32> = 0x1F3FB...0x1F3FF
     private static let tag: ClosedRange<UInt32> = 0xE0020...0xE007E
+    private static let maxZWJElements = 4
+
+    /// The region codes whose regional indicator pair is an RGI flag.
+    private static let flags = Set("""
+        AC AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN
+        BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CP CQ CR CU CV CW CX CY
+        CZ DE DG DJ DK DM DO DZ EA EC EE EG EH ER ES ET EU FI FJ FK FM FO FR GA GB GD GE GF GG
+        GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU IC ID IE IL IM IN IO IQ IR IS
+        IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC
+        MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO
+        NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD
+        SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TA TC TD TF TG TH TJ TK TL TM TN TO
+        TR TT TV TW TZ UA UG UM UN US UY UZ VA VC VE VG VI VN VU WF WS XK YE YT ZA ZM ZW
+        """.split(whereSeparator: \.isWhitespace).map(String.init))
 
     private static func isRGI(_ text: String) -> Bool {
         let scalars = text.unicodeScalars.map(\.value)
-        if scalars.count == 2, scalars.allSatisfy(regional.contains) { return true }
+        if scalars.count == 2, scalars.allSatisfy(regional.contains) {
+            let code = String(String.UnicodeScalarView(scalars.compactMap { Unicode.Scalar($0 - regional.lowerBound + 0x41) }))
+            return flags.contains(code)
+        }
         if scalars.count >= 3, scalars.first == 0x1F3F4, scalars.last == 0xE007F,
            scalars.dropFirst().dropLast().allSatisfy(tag.contains) { return true }
         if scalars.count == 3, isKeycapBase(scalars[0]), scalars[1] == vs16, scalars[2] == 0x20E3 { return true }
-        return scalars.split(separator: 0x200D, omittingEmptySubsequences: false).allSatisfy { isElement(Array($0)) }
+        let elements = scalars.split(separator: 0x200D, omittingEmptySubsequences: false)
+        return elements.count <= maxZWJElements && elements.allSatisfy { isElement(Array($0)) }
     }
 
     private static func isElement(_ e: [UInt32]) -> Bool {

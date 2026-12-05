@@ -650,7 +650,8 @@ private struct ChannelPostRow: View {
                 }
                 if !post.sending, !post.isRecord {
                     MexericaReactionBar(sessionId: channel.channelId, teamId: channel.teamId, messageId: post.id, server: post.reactions,
-                                        mayReply: channel.loaded && !channel.readOnly, trailing: mine)
+                                        mayReply: channel.loaded && !channel.readOnly, trailing: mine,
+                                        reload: { await channel.refresh(force: true) })
                 }
             }
             .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))

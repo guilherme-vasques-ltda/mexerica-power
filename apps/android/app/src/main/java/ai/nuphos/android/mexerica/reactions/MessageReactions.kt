@@ -90,13 +90,11 @@ object MessageReactions {
 }
 
 /**
- * What this device shows while its own change to a message's reactions is on its way, and once
- * the server confirmed it until the server's own reactions for that message come back changed.
- * An entry is only ever shown over the server state it was made from, so a later change from
- * another device is never covered.
+ * What this device shows while its own change to a message's reactions is on its way: drawn only
+ * over the server state it was made from, and gone once the server has answered and been read again.
  */
 data class PendingReactions(private val shown: Map<String, Entry> = emptyMap()) {
-    data class Entry(val base: List<MessageReaction>?, val value: List<MessageReaction>?, val sending: Boolean)
+    data class Entry(val base: List<MessageReaction>?, val value: List<MessageReaction>?)
 
     fun reactions(messageId: String, server: List<MessageReaction>?): List<MessageReaction>? {
         val entry = shown[messageId] ?: return server
@@ -104,22 +102,10 @@ data class PendingReactions(private val shown: Map<String, Entry> = emptyMap()) 
     }
 
     /** Whether a change to this message is still on its way. */
-    fun sending(messageId: String) = shown[messageId]?.sending == true
+    fun sending(messageId: String) = messageId in shown
 
     fun show(value: List<MessageReaction>?, messageId: String, server: List<MessageReaction>?) =
-        PendingReactions(shown + (messageId to Entry(server, value, sending = true)))
-
-    /** The server took the change: it stays only while the server state it was made from is still the one read. */
-    fun confirmed(messageId: String, server: List<MessageReaction>?): PendingReactions {
-        val entry = shown[messageId] ?: return this
-        return if (entry.base == server) PendingReactions(shown + (messageId to entry.copy(sending = false))) else drop(messageId)
-    }
-
-    /** The server's reactions for the message as read now; a confirmed change made over other ones goes away. */
-    fun read(messageId: String, server: List<MessageReaction>?): PendingReactions {
-        val entry = shown[messageId] ?: return this
-        return if (!entry.sending && entry.base != server) drop(messageId) else this
-    }
+        PendingReactions(shown + (messageId to Entry(server, value)))
 
     fun drop(messageId: String) = PendingReactions(shown - messageId)
 }

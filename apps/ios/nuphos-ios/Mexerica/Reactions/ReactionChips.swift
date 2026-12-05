@@ -22,7 +22,7 @@ private struct MexericaChatReactionBar: View {
     var body: some View {
         if let message = session.messages.first(where: { $0.id == messageId }), textRow.map(message.isLastTextRow) ?? true {
             MexericaReactionBar(sessionId: session.sessionId, teamId: session.teamId, messageId: messageId, server: message.reactions,
-                                mayReply: session.loaded && !session.readOnly, trailing: trailing)
+                                mayReply: session.loaded && !session.readOnly, trailing: trailing, reload: { await session.revalidate() })
         }
     }
 }
@@ -37,6 +37,7 @@ struct MexericaReactionBar: View {
     let server: [MessageReaction]?
     let mayReply: Bool
     var trailing = false
+    var reload: () async -> Void = {}
     @State private var picking = false
     private var reactions: MexericaReactions { .shared }
 
@@ -57,7 +58,6 @@ struct MexericaReactionBar: View {
             }
         }
         .task(id: auth.token) { await reactions.refresh(token: auth.token, teamId: teamId) }
-        .onChange(of: server, initial: true) { reactions.read(messageId, server: server) }
         .alert("Reactions", isPresented: Binding(get: { reactions.notice != nil }, set: { if !$0 { reactions.notice = nil } })) {
             Button("OK", role: .cancel) {}
         } message: {
@@ -119,7 +119,7 @@ struct MexericaReactionBar: View {
         if onlyAdd, shown?.first(where: { $0.emoji == emoji })?.includes(userId: user.id) == true { return }
         Task {
             await reactions.toggle(emoji, messageId: messageId, server: server, me: me,
-                                   token: token, teamId: teamId, sessionId: sessionId)
+                                   token: token, teamId: teamId, sessionId: sessionId, reload: reload)
         }
     }
 }

@@ -130,26 +130,25 @@ class MexericaReactionsTest {
         assertNull(pending.reactions("other", null))
         assertEquals(mine, pending.reactions("m", mine))
         assertNull(pending.reactions("m", null))
-        val confirmed = pending.confirmed("m", server)
-        assertFalse(confirmed.sending("m"))
-        assertEquals(mine, confirmed.reactions("m", server))
-        assertEquals(PendingReactions(), confirmed.read("m", mine))
-        assertEquals(PendingReactions(), pending.confirmed("m", null))
+        assertEquals(PendingReactions(), pending.drop("m"))
     }
 
-    @Test fun aConfirmedChangeNeverCoversAnotherDevice() = runTest {
-        val server = listOf(MessageReaction("👍", listOf(bot)))
+    /** The phone adds 👍, the desktop takes it away, and the server is back where it started. */
+    @Test fun afterTheServerAnswersOnlyItsReactionsShow() = runTest {
+        var server: List<MessageReaction>? = null
         val s = store { _, _ -> """{"ok":true}""" }
-        s.toggle("🎉", "m", server, ana, "token", "team", "s")
-        val mine = s.pending.reactions("m", server)
-        assertEquals(listOf("👍", "🎉"), mine?.map { it.emoji })
-        // The server sends the change back, then another device takes 🎉 away again.
-        s.read("m", mine)
-        s.read("m", server)
+        var shownWhileReading: List<MessageReaction>? = null
+        s.toggle("👍", "m", server, ana, "token", "team", "s", reload = {
+            shownWhileReading = s.pending.reactions("m", server)
+            server = listOf(MessageReaction("👍", listOf(ana)))
+        })
+        assertEquals(listOf(MessageReaction("👍", listOf(ana))), shownWhileReading)
+        assertFalse(s.pending.sending("m"))
         assertEquals(server, s.pending.reactions("m", server))
-        // Whether a tap adds or takes away follows the server.
-        s.toggle("🎉", "m", server, ana, "token", "team", "s")
-        assertEquals("PUT agent/conversations/s/messages/m/reactions/🎉 teamId=team", calls.last())
+        server = null
+        assertNull(s.pending.reactions("m", server))
+        s.toggle("👍", "m", server, ana, "token", "team", "s")
+        assertEquals("PUT agent/conversations/s/messages/m/reactions/👍 teamId=team", calls.last())
     }
 
     @Test fun aTapWaitsForTheChangeOnItsWay() = runTest {
@@ -159,12 +158,13 @@ class MexericaReactionsTest {
         val first = launch { s.toggle("👍", "m", server, ana, "token", "team", "s") }
         testScheduler.runCurrent()
         assertTrue(s.pending.sending("m"))
+        assertEquals(listOf(bot, ana), s.pending.reactions("m", server)?.first()?.by)
         s.toggle("👍", "m", server, ana, "token", "team", "s")
         assertEquals(1, calls.size)
         gate.complete(Unit)
         first.join()
         assertFalse(s.pending.sending("m"))
-        assertEquals(listOf(bot, ana), s.pending.reactions("m", server)?.first()?.by)
+        assertEquals(server, s.pending.reactions("m", server))
     }
 
     @Test fun aRefusedReactionGoesBack() = runTest {
@@ -180,12 +180,21 @@ class MexericaReactionsTest {
         assertEquals(R.string.mexerica_reactions_failed, s.notice)
         answer = { """{"ok":true}""" }
         s.toggle("👍", "m", server, ana, "token", "team", "s")
-        assertEquals(listOf(bot, ana), s.pending.reactions("m", server)?.first()?.by)
         assertNull(s.notice)
         assertEquals("PUT agent/conversations/s/messages/m/reactions/👍 teamId=team", calls.last())
-        s.toggle("👍", "m", server, ana, "token", "team", "s")
+        val mine = listOf(MessageReaction("👍", listOf(bot, ana)))
+        s.toggle("👍", "m", mine, ana, "token", "team", "s")
         assertEquals("DELETE agent/conversations/s/messages/m/reactions/👍 teamId=team", calls.last())
-        assertEquals(server, s.pending.reactions("m", server))
+    }
+
+    /** An emoji the server does not know (a ZWJ pair of two faces) goes away without a word. */
+    @Test fun anEmojiTheServerRefusesGoesAwayQuietly() = runTest {
+        val odd = "😀\u200D😀"
+        assertEquals(odd, MessageReactions.single(odd))
+        val s = store { _, _ -> throw AgentChatApi.conflict(400, """{"error":{"code":"invalid_request","message":"emoji must be a single emoji"}}""") }
+        s.toggle(odd, "m", null, ana, "token", "team", "s")
+        assertNull(s.pending.reactions("m", null))
+        assertNull(s.notice)
     }
 
     @Test fun aReactionIsOneEncodedPathSegment() {
@@ -199,11 +208,12 @@ class MexericaReactionsTest {
 
     /** The same cases as the server's `normalizeReactionEmoji` test, and a few more. */
     @Test fun anEmojiIsWhatTheServerTakes() {
-        for (emoji in listOf("👍", "👍🏽", "🧑‍💻", "🇹🇼", "1️⃣", "❤️", "©️", "🏳️‍🌈", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "👨‍👩‍👧", "🦊"))
+        for (emoji in listOf("👍", "👍🏽", "🧑‍💻", "🇹🇼", "1️⃣", "❤️", "©️", "🏳️‍🌈", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "👨‍👩‍👧", "🦊", "🇧🇷", "🇪🇺", "🇺🇳"))
             assertEquals(emoji, MessageReactions.single(emoji))
         assertEquals("❤️", MessageReactions.single("❤"))
         assertEquals("©️", MessageReactions.single("©"))
-        for (value in listOf("", "ok", "👍👍", "👍 ", "<script>", "👍".repeat(20), "⌘", "a", "1", "1️", "🇧🇷🇧🇷", "👍️", "🇧"))
+        for (value in listOf("", "ok", "👍👍", "👍 ", "<script>", "👍".repeat(20), "⌘", "a", "1", "1️", "🇧🇷🇧🇷", "👍️", "🇧", "🇦🇦", "🇿🇿",
+                "👨\u200D👩\u200D👧\u200D👦\u200D👦", "😀\u200D", "\u200D😀"))
             assertNull(value, MessageReactions.single(value))
         assertEquals(8, MessageReactions.COMMON.size)
         MessageReactions.COMMON.forEach { assertEquals(it, MessageReactions.single(it)) }

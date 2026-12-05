@@ -54,19 +54,18 @@ fun MexericaReactionBar(session: ChatSession, messageId: String, alignEnd: Boole
     val message = session.messages.firstOrNull { it.id == messageId } ?: return
     if (textRow != null && MessageReactions.lastTextRow(message) != textRow) return
     MexericaReactionBar(session.sessionId, session.teamId, messageId, message.reactions,
-        session.loaded && !session.readOnly, alignEnd)
+        session.loaded && !session.readOnly, alignEnd, reload = { session.reloadFromServer() })
 }
 
 /** The same bar under a post in a chat with Bots or people, which keeps its own posts. */
 @OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun MexericaReactionBar(sessionId: String, teamId: String, messageId: String, reactions: List<MessageReaction>?,
-                        mayReply: Boolean, alignEnd: Boolean = false) {
+                        mayReply: Boolean, alignEnd: Boolean = false, reload: suspend () -> Unit = {}) {
     val auth = LocalAuthSession.current
     val token = auth.token
     val store = MexericaReactionsStore.shared
     LaunchedEffect(token) { store.refresh(token, teamId) }
-    LaunchedEffect(messageId, reactions) { store.read(messageId, reactions) }
     if (!store.capabilities(token).reactions) return
     val user = auth.user
     val groups = store.pending.reactions(messageId, reactions).orEmpty()
@@ -78,7 +77,7 @@ fun MexericaReactionBar(sessionId: String, teamId: String, messageId: String, re
     fun toggle(emoji: String) {
         if (user == null || token == null) return
         val me = MessageReaction.Reactor("user", user.id, user.displayName)
-        scope.launch { store.toggle(emoji, messageId, reactions, me, token, teamId, sessionId) }
+        scope.launch { store.toggle(emoji, messageId, reactions, me, token, teamId, sessionId, reload) }
     }
     FlowRow(
         Modifier.fillMaxWidth().padding(top = 4.dp).testTag("mexerica-reactions"),

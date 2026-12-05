@@ -44,36 +44,31 @@ class MexericaReactionsStore(
         if (announced[key] != read) announced[key] = read
     }
 
-    private val server = mutableMapOf<String, List<MessageReaction>?>()
-
-    /** Notes the server's reactions for a message each time they are read. */
-    fun read(messageId: String, reactions: List<MessageReaction>?) {
-        server[messageId] = reactions
-        val next = pending.read(messageId, reactions)
-        if (next != pending) pending = next
-    }
-
     /**
-     * Adds or takes away the person's [emoji] at once, and puts it back if the server refuses. Whether
-     * it adds or takes away follows the server's reactions, with a change it has confirmed and not yet
-     * sent back; a tap while a change to the message is on its way does nothing.
+     * Adds or takes away the person's [emoji] at once, then reads the message again ([reload]) and
+     * shows only what the server says. Whether it adds or takes away follows the server's reactions;
+     * a tap while a change to the message is on its way does nothing. A refused reaction goes back;
+     * one the server does not take as an emoji (400) goes away without a word.
      */
     suspend fun toggle(emoji: String, messageId: String, reactions: List<MessageReaction>?, me: MessageReaction.Reactor,
-                       token: String, teamId: String, sessionId: String) {
+                       token: String, teamId: String, sessionId: String, reload: suspend () -> Unit = {}) {
         if (pending.sending(messageId)) return
-        read(messageId, reactions)
-        val known = pending.reactions(messageId, reactions)
-        val adding = known?.firstOrNull { it.emoji == emoji }?.by?.any { it.type == me.type && it.id == me.id } != true
-        pending = pending.show(MessageReactions.toggled(known, emoji, me, adding), messageId, reactions)
+        val adding = reactions?.firstOrNull { it.emoji == emoji }?.by?.any { it.type == me.type && it.id == me.id } != true
+        pending = pending.show(MessageReactions.toggled(reactions, emoji, me, adding), messageId, reactions)
         try {
             http(if (adding) "PUT" else "DELETE", MessageReactions.path(sessionId, messageId, emoji), token, listOf("teamId" to teamId), null)
-            pending = pending.confirmed(messageId, server[messageId])
             notice = null
-        } catch (e: CancellationException) { pending = pending.drop(messageId); throw e }
+            try { reload() } catch (e: CancellationException) { throw e } catch (_: Exception) {}
+        } catch (e: CancellationException) { throw e }
         catch (e: Exception) {
+            val refused = e as? AgentChatApi.Conflict.Other
+            notice = when {
+                refused?.code == "too_many_reactions" -> R.string.mexerica_reactions_too_many
+                refused?.status == 400 -> null
+                else -> R.string.mexerica_reactions_failed
+            }
+        } finally {
             pending = pending.drop(messageId)
-            notice = if ((e as? AgentChatApi.Conflict.Other)?.code == "too_many_reactions") R.string.mexerica_reactions_too_many
-                else R.string.mexerica_reactions_failed
         }
     }
 
