@@ -10,9 +10,14 @@
     <string name="mexerica_voice_key_save">儲存</string>
     <string name="mexerica_voice_key_test">測試</string>
     <string name="mexerica_voice_key_remove">移除</string>
-    <string name="mexerica_voice_key_get">取得 %1$s 金鑰</string>
     <string name="mexerica_voice_key_invalid">服務商不接受此金鑰。</string>
     <string name="mexerica_voice_key_malformed">這看起來不像 API 金鑰。</string>
     <string name="mexerica_voice_key_limited">金鑰檢查次數過多，請稍後再試。</string>
     <string name="mexerica_voice_key_unreachable">無法連線到語音服務商，請重試。</string>
+    <string name="mexerica_voice_key_testing">正在測試…</string>
+    <string name="mexerica_voice_key_works">此金鑰可用。</string>
+    <string name="mexerica_voice_key_test_failed">無法測試金鑰，請重試。</string>
+    <string name="mexerica_voice_key_get_openai">取得 OpenAI 金鑰</string>
+    <string name="mexerica_voice_key_get_google">取得 Google 金鑰</string>
+    <string name="mexerica_voice_key_get_xai">取得 Grok (xAI) 金鑰</string>
 </resources>

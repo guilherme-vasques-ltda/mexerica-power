@@ -332,6 +332,8 @@ export class Accounts {
    * the number stops, no media reference is kept and nothing can be downloaded.
    */
   media(id: unknown, generation: unknown, types: unknown): { types: MediaType[] } {
+    if (typeof generation !== 'number')
+      throw new ProtocolError('bad_request', 'generation required')
     const account = this.running(id, generation)
     const allowed = mediaTypesOf(types)
 
@@ -356,6 +358,8 @@ export class Accounts {
       uploadUrl,
       maxBytes,
     } = (params ?? {}) as Record<string, unknown>
+    if (typeof generation !== 'number')
+      throw new ProtocolError('bad_request', 'generation required')
     const account = this.running(id, generation)
 
     if (typeof messageId !== 'string' || !/^[0-9A-Za-z_-]{1,128}$/.test(messageId)) {

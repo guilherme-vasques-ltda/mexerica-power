@@ -259,6 +259,20 @@ describe('media upload', () => {
     expect(puts).toEqual([])
   })
 
+  test('both media calls are refused without the attempt they belong to', async () => {
+    const { accounts, open, receive, upload, puts } = harness()
+    const socket = await open()
+
+    expect(() => accounts.media('bot_1', undefined, ['audio'])).toThrow('generation required')
+    accounts.media('bot_1', 1, ['audio'])
+    receive(socket, 'A1', voiceNote)
+    await expect(upload('A1', { generation: undefined })).rejects.toMatchObject({
+      code: 'bad_request',
+    })
+    expect(await upload('A1')).toEqual({ bytes: 4 })
+    expect(puts).toHaveLength(1)
+  })
+
   test('the media list accepts only audio and video', async () => {
     const { accounts, open } = harness()
 
