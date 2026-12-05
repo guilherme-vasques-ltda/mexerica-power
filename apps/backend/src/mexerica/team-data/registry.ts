@@ -50,12 +50,49 @@ async function revoked(filter: { teamId: string } | { userId: string }) {
     throw new Error('Sign-in revocations are still pending at the provider')
 }
 
+type NameLists = { _id: string; revision: number; entries: { id: string }[] }
+
+/**
+ * Takes names out of every person's names list. The revision moves, so a rename that read the
+ * list before cannot write the names back.
+ */
+async function pullNames(ids: RegExp | string[]) {
+  const entry = { id: ids instanceof RegExp ? ids : { $in: ids } }
+
+  await db()
+    .collection<NameLists>('mexerica_connection_names')
+    .updateMany(
+      { entries: { $elemMatch: entry } },
+      { $pull: { entries: entry }, $inc: { revision: 1 } },
+    )
+}
+
+/** The names a person gave the team's connections, found through the connections. */
+async function pullConnectionNames(teamId: string) {
+  let ids: string[] = []
+
+  for await (const { _id } of composioConnections().find({ teamId }, { projection: { _id: 1 } })) {
+    ids.push(
+      _id.toHexString(),
+      `personal:${_id.toHexString()}`,
+      `team:${teamId}:${_id.toHexString()}`,
+    )
+    if (ids.length >= 1000) {
+      await pullNames(ids)
+      ids = []
+    }
+  }
+  if (ids.length) await pullNames(ids)
+}
+
 /** Erasers for the sign-ins, given what removes them at the provider. */
 export const signInErasers = (
   removeTeam: (teamId: string) => Promise<unknown>,
   removeAll: (userId: string) => Promise<unknown>,
 ) => ({
   eraseTeam: async (teamId: string) => {
+    // The names first: once a connection is gone, nothing says which names were its.
+    await pullConnectionNames(teamId)
     await removeTeam(teamId)
     await revoked({ teamId })
   },
@@ -73,28 +110,17 @@ export const identityGone = async (userId: string) =>
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
-  // First: a team's names are found through its connections, which the next entries remove.
   {
     collection: 'mexerica_connection_names',
     holds: 'The names people give their connections',
     exported: false,
     why: 'Each name belongs to a connection, and connections are not migrated',
     eraseTeam: async (teamId) => {
-      const connections = await composioConnections()
-        .find({ teamId }, { projection: { _id: 1 } })
-        .toArray()
-      const ids = connections.map(({ _id }) => _id.toHexString())
-      const entry = {
-        id: new RegExp(`^(team:${escape(teamId)}:.*|(personal:)?(${ids.join('|') || '(?!)'}))$`),
-      }
-
       await collection('mexerica_connection_names').deleteMany({
         _id: { $in: [prefix(`team:${teamId}:`), new RegExp(`^mcp:${escape(teamId)}$`)] },
       })
       // A person's own names list holds the names of their connections in every team.
-      await db()
-        .collection<{ _id: string; entries: { id: string }[] }>('mexerica_connection_names')
-        .updateMany({ entries: { $elemMatch: entry } }, { $pull: { entries: entry } })
+      await pullNames(prefix(`team:${teamId}:`))
     },
     eraseAccount: (userId) =>
       collection('mexerica_connection_names').deleteMany({

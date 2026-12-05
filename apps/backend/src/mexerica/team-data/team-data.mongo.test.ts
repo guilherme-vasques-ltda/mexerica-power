@@ -39,6 +39,7 @@ const entries = MEXERICA_TEAM_DATA.map((entry) =>
     : entry,
 )
 const savedDb = config.mongoDb
+const testDb = `mexerica_team_data_${new ObjectId().toHexString()}`
 
 const named = (name: string) => db().collection<{ _id: string } & Record<string, unknown>>(name)
 const count = (name: string, filter: Record<string, unknown>) =>
@@ -169,12 +170,15 @@ const receipt = (key: string) =>
 // team and account, so it must not reach another suite's.
 describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
   beforeAll(async () => {
-    Object.assign(config, { mongoDb: `mexerica_team_data_${new ObjectId().toHexString()}` })
+    // A connection another suite left open would keep its database: start a new one.
+    await closeDb()
+    Object.assign(config, { mongoDb: testDb })
     await connectDb()
+    if (db().databaseName !== testDb) throw new Error('Not on this suite’s own database')
   })
 
   afterAll(async () => {
-    await db().dropDatabase()
+    if (db().databaseName === testDb) await db().dropDatabase()
     await closeDb()
     Object.assign(config, { mongoDb: savedDb })
   })
@@ -260,6 +264,9 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS - DAY), entries)
     expect(await teamRows(teamId)).toEqual([1, 1, 2, 1, 1, 1])
 
+    const before = await named('mexerica_connection_names').findOne({
+      _id: `personal:${owner}:notion`,
+    })
     const erased = await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + DAY), entries)
 
     expect(erased.failed).toBe(0)
@@ -275,6 +282,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       `team:${other.teamId}:x`,
       'elsewhere',
     ])
+    // A rename that read the list before cannot write the names back.
+    expect(names?.revision).toBeGreaterThan(before?.revision as number)
     // The person's own data outside the team stays until their account goes.
     expect(await accountRows(owner)).toEqual([0, 1, 0, 0, 1, 1, 1])
   })
@@ -360,5 +369,43 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       .deleteOne({ _id: `state-${failing.teamId}` } as never)
     await eraseDueMexericaData(new Date(due.getTime() + 2 * DAY), entries)
     expect(await receipt(`team:${failing.teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+  })
+
+  test('an account that goes during a run gets one more full pass before it is final', async () => {
+    const { owner } = await ownedTeam()
+    const now = Date.now()
+    const due = new Date(now + TEAM_RETENTION_MS + DAY)
+    // The operator erases the account while the run goes, after the members' mark was kept.
+    const racing = [
+      ...entries,
+      {
+        collection: 'race',
+        holds: '',
+        exported: false as const,
+        why: '',
+        eraseAccount: async (userId: string) => {
+          await users().deleteOne({ _id: new ObjectId(userId) })
+          await named('mexerica_reaction_preferences').insertOne({ _id: userId, mode: 'off' })
+        },
+      },
+    ]
+
+    await named('account_deletion_requests').insertOne({
+      _id: owner,
+      email: '',
+      requestedAt: new Date(now),
+      dueAt: new Date(now + TEAM_RETENTION_MS),
+      status: 'requested',
+      updatedAt: new Date(now),
+    })
+    await eraseDueMexericaData(due, racing)
+    expect(await receipt(`account:${owner}`)).not.toMatchObject({ erasedAt: expect.anything() })
+    expect(await named('mexerica_composio_members').countDocuments({ _id: owner })).toBe(1)
+
+    // The next run starts with the account gone, so nothing is left after it.
+    await eraseDueMexericaData(due, entries)
+    expect(await accountRows(owner)).toEqual([0, 0, 0, 0, 0, 0, 0])
+    expect(await named('mexerica_reaction_preferences').countDocuments({ _id: owner })).toBe(0)
+    expect(await receipt(`account:${owner}`)).toMatchObject({ erasedAt: expect.any(Date) })
   })
 })
