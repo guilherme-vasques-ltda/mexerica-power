@@ -25,7 +25,7 @@
     <string name="convtext_delivery_unconfirmed">La remise du message n’a pas été confirmée. Reprenez la connexion d’origine.</string>
     <string name="convtext_task_reloaded">Cette tâche a été modifiée ailleurs et a été rechargée. Réessayez d’envoyer votre message.</string>
     <string name="convtext_connection_quiet">La connexion ne répondait plus ; veuillez réessayer.</string>
-    <string name="convtext_connection_lost">Connexion à Nuphos perdue.</string>
+    <string name="convtext_connection_lost">Connexion à Mexerica perdue.</string>
     <string name="convtext_agent_error">L’agent a rencontré une erreur.</string>
     <string name="convtext_phase_waiting_runtime">En attente de l’environnement d’exécution…</string>
     <string name="convtext_phase_reconnecting">Reconnexion…</string>
@@ -54,15 +54,15 @@
     <string name="convtext_conflict_not_resumable">La réponse précédente ne peut plus être reprise.</string>
     <string name="convtext_conflict_stream">Ce flux appartient à une autre tâche.</string>
     <string name="convtext_conflict_busy">Cette tâche est occupée par une autre réponse.</string>
-    <string name="convtext_runtime_signed_out">Cet environnement d’exécution est déconnecté. Connectez-le depuis Nuphos sur l’ordinateur où il tourne, ou passez à un autre environnement d’exécution.</string>
+    <string name="convtext_runtime_signed_out">Cet environnement d’exécution est déconnecté. Connectez-le depuis Mexerica sur l’ordinateur où il tourne, ou passez à un autre environnement d’exécution.</string>
     <string name="convtext_runtime_disabled">L’environnement d’exécution de cette tâche est désactivé. Passez à un autre environnement d’exécution pour continuer.</string>
     <string name="convtext_runtime_not_found">Cet environnement d’exécution n’est plus disponible dans cette équipe. Passez à un autre environnement d’exécution pour continuer.</string>
-    <string name="convtext_runtime_offline">L’ordinateur qui exécute cet environnement d’exécution est hors ligne. Ouvrez Nuphos dessus, ou passez à un autre environnement d’exécution.</string>
+    <string name="convtext_runtime_offline">L’ordinateur qui exécute cet environnement d’exécution est hors ligne. Ouvrez Mexerica dessus, ou passez à un autre environnement d’exécution.</string>
     <string name="convtext_runtime_paused">%1$s est en pause. Elle reprendra à votre prochain envoi.</string>
     <string name="convtext_runtime_starting">%1$s démarre. Il sera prêt dans quelques secondes.</string>
     <string name="convtext_ask_owner">Demander au propriétaire</string>
     <string name="convtext_ask_admin">Demander à un admin</string>
-    <string name="convtext_server_status">Nuphos a renvoyé le statut %1$d.</string>
+    <string name="convtext_server_status">Mexerica a renvoyé le statut %1$d.</string>
     <string name="convtext_attachments_count">Sélectionnez de 1 à %1$d pièces jointes.</string>
     <string name="convtext_attachment_name_length">Le nom du fichier joint doit comporter de 1 à 512 caractères.</string>
     <string name="convtext_attachment_size">%1$s doit contenir de 1 à %2$d octets.</string>

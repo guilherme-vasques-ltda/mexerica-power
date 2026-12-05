@@ -48,7 +48,7 @@
     <string name="storetext_account_delete_password_or_code">Utilisez soit votre mot de passe, soit un code par e-mail.</string>
     <string name="storetext_account_delete_password_length">Saisissez un mot de passe d’au moins 12 caractères.</string>
     <string name="storetext_account_delete_code_length">Saisissez le code à six caractères reçu par e-mail.</string>
-    <string name="storetext_signin_web">Connexion web (nuphos.ai)</string>
+    <string name="storetext_signin_web">Connexion web (mexerica.app)</string>
     <string name="storetext_signin_browser_on_system">%1$s sur %2$s</string>
     <string name="storetext_signin_browser_on">Un navigateur sur %1$s</string>
     <string name="storetext_signin_unknown_device">Appareil inconnu</string>

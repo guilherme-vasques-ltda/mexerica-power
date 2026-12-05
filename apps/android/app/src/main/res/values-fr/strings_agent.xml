@@ -69,7 +69,7 @@
     <string name="agent_working">En cours…</string>
     <string name="agent_ok">OK</string>
     <string name="agent_first_runtime_title">Connectez votre premier environnement d’exécution</string>
-    <string name="agent_first_runtime_body">Ouvrez Nuphos sur votre ordinateur pour ajouter une Box ou connecter votre propre ordinateur, ou demandez à un administrateur de l’équipe d’en connecter un.</string>
+    <string name="agent_first_runtime_body">Ouvrez Mexerica sur votre ordinateur pour ajouter une Box ou connecter votre propre ordinateur, ou demandez à un administrateur de l’équipe d’en connecter un.</string>
     <string name="agent_first_runtime_starting_title">%1$s est en cours de préparation</string>
     <string name="agent_first_runtime_starting_body">Il apparaîtra ici dès qu’il sera en ligne. Cela peut prendre une ou deux minutes.</string>
     <string name="agent_cloud">Cloud</string>
@@ -96,7 +96,7 @@
     <string name="agent_percent">%1$d %%</string>
     <string name="agent_couldnt_load_runtimes">Impossible de charger les environnements d’exécution</string>
     <string name="agent_no_runtimes">Aucun environnement d’exécution</string>
-    <string name="agent_no_runtimes_body">Ouvrez Nuphos sur votre ordinateur pour le connecter et ajouter un environnement d’exécution.</string>
+    <string name="agent_no_runtimes_body">Ouvrez Mexerica sur votre ordinateur pour le connecter et ajouter un environnement d’exécution.</string>
     <string name="agent_deleting">Suppression</string>
     <string name="agent_disabled">Désactivé</string>
     <string name="agent_offline">Hors ligne</string>
@@ -114,9 +114,9 @@
     <string name="agent_ask_admin_sign_in">Demandez à un administrateur de se connecter</string>
     <string name="agent_runtime_gone_body">Cet environnement d’exécution ne fait plus partie de l’équipe actuelle. Actualisez les environnements d’exécution avant de continuer.</string>
     <string name="agent_runtime_disabled_body">Cet environnement d’exécution est désactivé ou en cours de suppression. Demandez à un administrateur de vérifier son état enregistré.</string>
-    <string name="agent_teammate_sign_in_body">%1$s appartient à un coéquipier : lui seul peut le connecter. Demandez-lui d’y ouvrir Nuphos et de choisir Se connecter sur la page Environnements d’exécution.</string>
-    <string name="agent_host_sign_in_body">Sur %1$s, ouvrez Nuphos, accédez à la page Environnements d’exécution et choisissez Se connecter pour cet environnement d’exécution.</string>
-    <string name="agent_admin_sign_in_body">Un administrateur de l’équipe peut le connecter depuis la page Environnements d’exécution de Nuphos sur son ordinateur.</string>
+    <string name="agent_teammate_sign_in_body">%1$s appartient à un coéquipier : lui seul peut le connecter. Demandez-lui d’y ouvrir Mexerica et de choisir Se connecter sur la page Environnements d’exécution.</string>
+    <string name="agent_host_sign_in_body">Sur %1$s, ouvrez Mexerica, accédez à la page Environnements d’exécution et choisissez Se connecter pour cet environnement d’exécution.</string>
+    <string name="agent_admin_sign_in_body">Un administrateur de l’équipe peut le connecter depuis la page Environnements d’exécution de Mexerica sur son ordinateur.</string>
     <string name="agent_back_to_runtimes">Retour aux environnements d’exécution</string>
     <string name="agent_runtime">Runtime</string>
     <string name="agent_runtime_removed">Cet environnement d’exécution a été retiré.</string>
@@ -136,8 +136,8 @@
     <string name="agent_unreconciled">Une requête a peut-être atteint le serveur. Actualisez l’état enregistré avant toute autre modification.</string>
     <string name="agent_refresh_runtime">Actualiser l’environnement d’exécution</string>
     <string name="agent_remove_named">Retirer %1$s ?</string>
-    <string name="agent_remove_managed_body">Cette action arrête l’environnement d’exécution et supprime définitivement ses fichiers et sa connexion. Votre historique de tâches reste dans Nuphos.</string>
-    <string name="agent_remove_body">Cette action déconnecte l’environnement d’exécution. Vos tâches restent dans Nuphos.</string>
+    <string name="agent_remove_managed_body">Cette action arrête l’environnement d’exécution et supprime définitivement ses fichiers et sa connexion. Votre historique de tâches reste dans Mexerica.</string>
+    <string name="agent_remove_body">Cette action déconnecte l’environnement d’exécution. Vos tâches restent dans Mexerica.</string>
     <string name="agent_runtime_details">Détails de l’environnement d’exécution</string>
     <string name="agent_manage_runtimes">Gérer les environnements d’exécution</string>
     <string name="agent_for_new_tasks">Pour les nouvelles tâches. Les tâches existantes conservent leur environnement d’exécution actuel.</string>

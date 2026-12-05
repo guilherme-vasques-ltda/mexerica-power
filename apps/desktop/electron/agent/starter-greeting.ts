@@ -132,8 +132,9 @@ const WORDS: Record<string, Words> = {
   },
   fr: {
     list: [', ', ' et ', ' et '],
-    introduction:
+    introduction: brandText(
       'Bienvenue ! Voici votre première Box, un ordinateur fourni par Nuphos. Elle inclut des crédits d’essai IA gratuits : confiez-moi une petite tâche pour voir ce qu’un Bot sait faire.',
+    ),
     trial:
       'Cette Box est à vous pour l’essayer. Quand vous voudrez continuer, je vous aiderai à connecter votre propre abonnement IA ou à utiliser l’ordinateur sur lequel vous êtes en ce moment.',
     none: 'Que voulez-vous essayer en premier ?',

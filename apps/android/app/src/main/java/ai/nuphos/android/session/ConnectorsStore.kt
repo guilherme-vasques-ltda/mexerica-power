@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import ai.nuphos.android.R
@@ -20,7 +21,7 @@ interface ConnectorPendingStorage {
     fun read(): ConnectorPending?
     fun write(pending: ConnectorPending?)
 }
-/** The member's own sign-in waiting for its `nuphos://personal-credential` return, kept as [ConnectorPending]. */
+/** The member's own sign-in waiting for its `mexerica://personal-credential` return, kept as [ConnectorPending]. */
 data class PersonalPending(val teamId: String, val provider: String, val state: String, val expiresAt: Long)
 interface PersonalPendingStorage {
     fun read(): PersonalPending?
@@ -190,7 +191,7 @@ class ConnectorsStore(
      * `ConnectorsStore.connectPersonal` and the desktop's Connectors page: `start` names the team whose
      * Google OAuth client it uses and returns the authorize URL to open, or null with the failure in
      * [personalOutcome]. The sign-in stays pending, stored as a team sign-in is, until its
-     * `nuphos://personal-credential` return reaches [handlePersonalCallback], [cancelPersonal] or
+     * `mexerica://personal-credential` return reaches [handlePersonalCallback], [cancelPersonal] or
      * [expire]. Any member may do this, unlike a team connector. Both routes need step-up, which
      * [ai.nuphos.android.data.StepUpInterceptor] asks for.
      */

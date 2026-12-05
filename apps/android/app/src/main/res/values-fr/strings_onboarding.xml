@@ -52,13 +52,13 @@
     <string name="onboarding_tools_docs">Docs et connaissances</string>
     <string name="onboarding_tools_code">Code</string>
     <string name="onboarding_tools_monitoring">Supervision</string>
-    <string name="onboarding_tools_more">AWS, Grafana, bases de données et plus de 20 autres se connectent depuis Nuphos sur votre ordinateur.</string>
+    <string name="onboarding_tools_more">AWS, Grafana, bases de données et plus de 20 autres se connectent depuis Mexerica sur votre ordinateur.</string>
     <string name="onboarding_notifications_title">Sachez quand votre Bot a besoin de vous</string>
     <string name="onboarding_notifications_detail">Recevez une notification quand le travail de votre Bot est terminé ou attend une réponse, et répondez directement depuis celle-ci.</string>
     <string name="onboarding_notifications_standup_done">Terminé. 5 points clés et 2 actions à mener.</string>
     <string name="onboarding_notifications_frida">J’ai rédigé des réponses à 3 e-mails. Voulez-vous les relire avant que je les envoie ?</string>
     <string name="onboarding_notifications_on">Les notifications sont activées</string>
-    <string name="onboarding_notifications_off">Les notifications sont désactivées pour Nuphos. Activez-les dans les Paramètres.</string>
+    <string name="onboarding_notifications_off">Les notifications sont désactivées pour Mexerica. Activez-les dans les Paramètres.</string>
     <string name="onboarding_notifications_later">Plus tard</string>
     <string name="onboarding_notifications_open_settings">Ouvrir les paramètres</string>
     <string name="onboarding_notifications_turn_on">Activer</string>
@@ -79,7 +79,7 @@
     <string name="onboarding_claim_creating">Configuration de votre Bot…</string>
     <string name="onboarding_claim_start_chatting">Commencer à discuter</string>
     <string name="onboarding_claim_skip">J’utiliserai mon propre ordinateur</string>
-    <string name="onboarding_claim_computer">Votre ordinateur Nuphos</string>
+    <string name="onboarding_claim_computer">Votre ordinateur Mexerica</string>
     <string name="onboarding_claim_powered_by">Propulsé par [InstaBox](https://instabox.sh)</string>
     <string name="onboarding_claim_face">Le visage de votre premier Bot</string>
     <string name="onboarding_claim_name_field">Nommez votre Bot</string>
@@ -90,9 +90,9 @@
     <string name="onboarding_claim_idea_meeting">Préparer une réunion</string>
     <string name="onboarding_claim_check_allocating">Attribution de votre ordinateur</string>
     <string name="onboarding_claim_check_installing">Installation d’OpenCode</string>
-    <string name="onboarding_claim_check_connecting">Connexion à Nuphos</string>
+    <string name="onboarding_claim_check_connecting">Connexion à Mexerica</string>
     <string name="onboarding_claim_ready">Prêt</string>
-    <string name="onboarding_claim_instabox_body">InstaBox fait tourner des ordinateurs. Votre ordinateur Nuphos en fait partie : vos Bots gardent leurs fichiers et leurs outils au même endroit et continuent de travailler quand votre téléphone est verrouillé.</string>
+    <string name="onboarding_claim_instabox_body">InstaBox fait tourner des ordinateurs. Votre ordinateur Mexerica en fait partie : vos Bots gardent leurs fichiers et leurs outils au même endroit et continuent de travailler quand votre téléphone est verrouillé.</string>
     <string name="onboarding_claim_instabox_visit">Visiter instabox.sh</string>
     <string name="onboarding_claim_failed">Votre ordinateur gratuit n’a pas démarré. Vous pouvez utiliser votre propre ordinateur à la place.</string>
     <string name="onboarding_claim_nubie_failed">Impossible de configurer Nubie. Réessayez.</string>

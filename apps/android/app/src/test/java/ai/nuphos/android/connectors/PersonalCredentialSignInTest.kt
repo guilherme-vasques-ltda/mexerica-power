@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.connectors
 
 import ai.nuphos.android.data.ConnectorHttpFailure
@@ -23,7 +24,7 @@ import org.junit.Test
 
 /**
  * Signing in to the member's own Google account (#5851), as iOS `ConnectorsStore.connectPersonal`:
- * `start` with the team, the browser, a `nuphos://personal-credential` return checked for its
+ * `start` with the team, the browser, a `mexerica://personal-credential` return checked for its
  * provider and state, then `complete` with the one-time code. The store holds the sign-in while the
  * browser is up, stored as a team sign-in is, so its return completes with no screen waiting.
  */
@@ -65,7 +66,7 @@ class PersonalCredentialSignInTest {
     @After fun clear() { PersonalCredentialIntents.callback.value = null }
 
     @Test fun aMatchingReturnIsClaimedWithItsCode() = runTest {
-        assertEquals(PersonalSignIn.Saved, signIn("nuphos://personal-credential?provider=gmail&state=s1&code=c%2B1"))
+        assertEquals(PersonalSignIn.Saved, signIn("mexerica://personal-credential?provider=gmail&state=s1&code=c%2B1"))
         assertEquals(PersonalOutcome("team1", "gmail", PersonalSignIn.Saved), store.personalOutcome)
         assertEquals(listOf(
             "POST personal-credentials/gmail/start {teamId=team1}",
@@ -83,7 +84,7 @@ class PersonalCredentialSignInTest {
         val result = store.connectPersonal("gmail", "team1") { url ->
             opened += url
             // Back from the browser with the return, as Home hands it to the store.
-            store.handlePersonalCallback("nuphos://personal-credential?provider=gmail&state=s1&code=c1")
+            store.handlePersonalCallback("mexerica://personal-credential?provider=gmail&state=s1&code=c1")
         }
         assertEquals(PersonalSignIn.Saved, result)
         assertEquals(listOf("https://accounts.example/o/oauth2/auth?x=1"), opened)
@@ -117,14 +118,14 @@ class PersonalCredentialSignInTest {
         val rebuilt = newStore()
         assertEquals(PersonalPending("team1", "gmail", "s1", 601_000), rebuilt.personalPending)
         assertEquals("gmail", rebuilt.connectingPersonal)
-        rebuilt.handlePersonalCallback("nuphos://personal-credential?provider=gmail&state=s1&code=c1")
+        rebuilt.handlePersonalCallback("mexerica://personal-credential?provider=gmail&state=s1&code=c1")
         assertEquals(PersonalOutcome("team1", "gmail", PersonalSignIn.Saved), rebuilt.personalOutcome)
         assertTrue(calls.contains("POST personal-credentials/gmail/complete {code=c1,state=s1}"))
         assertNull(saved.value)
     }
 
     @Test fun aReplayedReturnIsNotClaimedTwice() = runTest {
-        val uri = "nuphos://personal-credential?provider=gmail&state=s1&code=c1"
+        val uri = "mexerica://personal-credential?provider=gmail&state=s1&code=c1"
         signIn(uri)
         store.consumePersonalOutcome()
         store.handlePersonalCallback(uri)
@@ -133,42 +134,42 @@ class PersonalCredentialSignInTest {
     }
 
     @Test fun aReturnWithoutASignInIsIgnored() = runTest {
-        store.handlePersonalCallback("nuphos://personal-credential?provider=gmail&state=s1&code=c1")
+        store.handlePersonalCallback("mexerica://personal-credential?provider=gmail&state=s1&code=c1")
         assertTrue(calls.isEmpty())
         assertNull(store.personalOutcome)
     }
 
     @Test fun aReturnForAnotherStateIsRefusedWithoutClaiming() = runTest {
-        assertEquals(mismatch(), signIn("nuphos://personal-credential?provider=gmail&state=other&code=c1"))
+        assertEquals(mismatch(), signIn("mexerica://personal-credential?provider=gmail&state=other&code=c1"))
         assertFalse(calls.any { it.contains("/complete") })
         assertNull(store.personalPending)
     }
 
     @Test fun aReturnForAnotherProviderIsRefusedWithoutClaiming() = runTest {
-        assertEquals(mismatch(), signIn("nuphos://personal-credential?provider=google-drive&state=s1&code=c1"))
+        assertEquals(mismatch(), signIn("mexerica://personal-credential?provider=google-drive&state=s1&code=c1"))
         assertFalse(calls.any { it.contains("/complete") })
     }
 
     @Test fun aRepeatedKeyIsRefused() = runTest {
-        assertEquals(mismatch(), signIn("nuphos://personal-credential?provider=gmail&state=s1&state=s2&code=c1"))
+        assertEquals(mismatch(), signIn("mexerica://personal-credential?provider=gmail&state=s1&state=s2&code=c1"))
         assertFalse(calls.any { it.contains("/complete") })
     }
 
     @Test fun aReturnWithoutCodeSaysSo() = runTest {
         assertEquals(PersonalSignIn.Failed("The provider came back without a confirmation code. Please try again."),
-            signIn("nuphos://personal-credential?provider=gmail&state=s1"))
+            signIn("mexerica://personal-credential?provider=gmail&state=s1"))
         assertFalse(calls.any { it.contains("/complete") })
     }
 
     @Test fun theProvidersRefusalReadsAsCancelled() = runTest {
         assertEquals(PersonalSignIn.Failed("Authorization canceled. Refreshed connectors show the current saved state."),
-            signIn("nuphos://personal-credential?provider=gmail&error=access_denied&error_description=Shown+by+anyone"))
+            signIn("mexerica://personal-credential?provider=gmail&error=access_denied&error_description=Shown+by+anyone"))
         assertFalse(calls.any { it.contains("/complete") })
     }
 
     @Test fun anotherErrorCodeReadsAsUnconfirmedNotAsItsText() = runTest {
         assertEquals(PersonalSignIn.Failed("Could not confirm authorization. Refresh and review connectors before starting again."),
-            signIn("nuphos://personal-credential?provider=gmail&error=exchange_failed&error_description=Shown+by+anyone"))
+            signIn("mexerica://personal-credential?provider=gmail&error=exchange_failed&error_description=Shown+by+anyone"))
         assertFalse(calls.any { it.contains("/complete") })
     }
 
@@ -179,7 +180,7 @@ class PersonalCredentialSignInTest {
         assertNull(store.connectingPersonal)
         assertNull(saved.value)
         // Its late return is not claimed.
-        store.handlePersonalCallback("nuphos://personal-credential?provider=gmail&state=s1&code=c1")
+        store.handlePersonalCallback("mexerica://personal-credential?provider=gmail&state=s1&code=c1")
         assertFalse(calls.any { it.contains("/complete") })
     }
 
@@ -207,7 +208,7 @@ class PersonalCredentialSignInTest {
     @Test fun aClaimThatFailsSaysSo() = runTest {
         completeFails = true
         assertEquals(PersonalSignIn.Failed("Could not confirm authorization. Refresh and review connectors before starting again."),
-            signIn("nuphos://personal-credential?provider=gmail&state=s1&code=c1"))
+            signIn("mexerica://personal-credential?provider=gmail&state=s1&code=c1"))
         assertNull(store.connectingPersonal)
     }
 
@@ -226,13 +227,13 @@ class PersonalCredentialSignInTest {
     }
 
     @Test fun onlyThePersonalReturnReachesThePersonalSignIn() {
-        val uri = "nuphos://personal-credential?provider=gmail&state=s1&code=c1"
+        val uri = "mexerica://personal-credential?provider=gmail&state=s1&code=c1"
         assertFalse(ConnectorCallback.isConnectorUri(uri))
         assertFalse(ConnectorIntents.dispatch(uri))
-        assertFalse(PersonalCredentialIntents.dispatch("nuphos://linear-callback?state=s1"))
+        assertFalse(PersonalCredentialIntents.dispatch("mexerica://linear-callback?state=s1"))
         assertTrue(PersonalCredentialIntents.dispatch(uri))
         assertEquals(uri, PersonalCredentialIntents.callback.value)
-        assertNull(PersonalCredentialCallback.query("nuphos://personal-credential/extra?state=s1"))
+        assertNull(PersonalCredentialCallback.query("mexerica://personal-credential/extra?state=s1"))
         assertNull(PersonalCredentialCallback.query("https://personal-credential?state=s1"))
     }
 }

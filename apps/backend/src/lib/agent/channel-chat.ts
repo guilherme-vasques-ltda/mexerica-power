@@ -1,7 +1,9 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { getTeamMembership } from '@/lib/identity'
 import { logError } from '@/lib/observability'
+import { BRAND_NAME } from '@/mexerica/brand'
 
 import { agentMessages, appendConversationMessages, getConversationBySessionId } from './db'
 import { channelNotice } from './db/channel-notes'
@@ -205,7 +207,7 @@ export async function notifyAgent(
 export const wakeName = (channel: AgentConversation) =>
   channel.external === 'slack'
     ? `Slack #${(channel.title ?? '').replace(/^#/, '')}`
-    : channel.title || 'Nuphos channel'
+    : channel.title || `${BRAND_NAME} channel`
 
 /** Starts the notice's turn, or queues it: the id of a queued notice. */
 async function startNotice(

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.accessibilityservice.AccessibilityService
@@ -233,7 +234,7 @@ class OnboardingPersonalConnectLiveDeviceTest {
         val state = connect()
         // Stand-in for Google's consent and code exchange.
         val code = stand("stage?state=${Uri.encode(state)}").getString("code")
-        returnToApp("nuphos://personal-credential?provider=gmail&state=${Uri.encode(state)}&code=${Uri.encode(code)}")
+        returnToApp("mexerica://personal-credential?provider=gmail&state=${Uri.encode(state)}&code=${Uri.encode(code)}")
         compose.waitUntil(30_000) { compose.onAllNodes(hasText(string(R.string.onboarding_connector_try, "Gmail"))).fetchSemanticsNodes().isNotEmpty() }
         assertTrue(requests.contains("POST /personal-credentials/gmail/complete"))
         val db = stand("saved")
@@ -258,7 +259,7 @@ class OnboardingPersonalConnectLiveDeviceTest {
             .url("http://127.0.0.1:$port/personal-credentials/gmail/callback?state=${Uri.encode(state)}&error=access_denied").build())
             .execute().use { it.body.string() }
         val link = Regex("""<a class="btn" href="([^"]+)">""").find(page)!!.groupValues[1].replace("&amp;", "&")
-        assertEquals("nuphos://personal-credential?provider=gmail&error=access_denied", link)
+        assertEquals("mexerica://personal-credential?provider=gmail&error=access_denied", link)
         returnToApp(link)
         compose.waitUntil(20_000) { compose.onAllNodes(hasText(string(R.string.onboarding_connector_failed))).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(1, compose.onAllNodes(hasText(string(R.string.storetext_connectors_auth_canceled))).fetchSemanticsNodes().size)

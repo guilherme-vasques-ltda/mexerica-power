@@ -10,8 +10,8 @@
     <string name="widget_bot_not_found">Bot introuvable</string>
     <string name="widget_pick_another">Appuyez de manière prolongée pour choisir un autre Bot.</string>
     <string name="widget_no_bots">Aucun Bot pour l’instant</string>
-    <string name="widget_create_bot">Créez un Bot dans Nuphos pour voir ses dernières publications ici.</string>
-    <string name="widget_sign_in">Se connecter à Nuphos</string>
+    <string name="widget_create_bot">Créez un Bot dans Mexerica pour voir ses dernières publications ici.</string>
+    <string name="widget_sign_in">Se connecter à Mexerica</string>
     <string name="widget_signed_out_message">Vos Bots et leurs dernières publications apparaissent ici.</string>
     <string name="widget_working">En cours…</string>
     <string name="widget_new_post">Nouvelle publication</string>

@@ -4,7 +4,7 @@
     <string name="sign_in">Se connecter</string>
     <string name="signing_in">Connexion…</string>
     <string name="sign_out">Se déconnecter</string>
-    <string name="sign_out_confirm">Se déconnecter de Nuphos ?</string>
+    <string name="sign_out_confirm">Se déconnecter de Mexerica ?</string>
     <string name="account">Compte</string>
     <string name="done">Terminé</string>
     <string name="cancel">Annuler</string>
@@ -16,11 +16,11 @@
     <string name="my_chats">Mes tâches</string>
     <string name="team_chats">Tâches de l’équipe</string>
     <string name="show_dismissed">Afficher les éléments ignorés</string>
-    <string name="ask_nuphos">Demandez n’importe quoi à Nuphos…</string>
+    <string name="ask_nuphos">Demandez n’importe quoi à Mexerica…</string>
     <string name="queue_message">Mettre un message en file d’attente…</string>
     <string name="send">Envoyer</string>
     <string name="stop">Arrêter</string>
-    <string name="coming_soon">Bientôt disponible dans l’app Nuphos.</string>
+    <string name="coming_soon">Bientôt disponible dans l’app Mexerica.</string>
     <string name="no_chats">Aucune tâche pour l’instant</string>
     <string name="no_chats_body">Lancez une tâche depuis la barre ci-dessous.</string>
     <string name="no_matches">Aucun résultat</string>

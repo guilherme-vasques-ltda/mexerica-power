@@ -10,8 +10,8 @@
     <string name="widget_bot_not_found">Bot을 찾을 수 없습니다</string>
     <string name="widget_pick_another">길게 눌러 다른 Bot을 선택하세요.</string>
     <string name="widget_no_bots">아직 Bot이 없습니다</string>
-    <string name="widget_create_bot">Nuphos에서 Bot을 만들면 최근 게시물이 여기에 표시됩니다.</string>
-    <string name="widget_sign_in">Nuphos에 로그인</string>
+    <string name="widget_create_bot">Mexerica에서 Bot을 만들면 최근 게시물이 여기에 표시됩니다.</string>
+    <string name="widget_sign_in">Mexerica에 로그인</string>
     <string name="widget_signed_out_message">내 Bot과 최근 게시물이 여기에 표시됩니다.</string>
     <string name="widget_working">작업 중…</string>
     <string name="widget_new_post">새 게시물</string>

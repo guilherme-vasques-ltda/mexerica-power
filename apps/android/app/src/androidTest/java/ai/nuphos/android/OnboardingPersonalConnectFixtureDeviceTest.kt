@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.app.Activity
@@ -58,7 +59,7 @@ import java.util.concurrent.CopyOnWriteArrayList
 /**
  * The first Bot's Connect Gmail (#5851) end to end on a device, with the backend stubbed: the
  * member's own sign-in starts, asks for the browser, comes back through the manifest's
- * `nuphos://personal-credential` and MainActivity, is claimed, and the Bot's session is given the
+ * `mexerica://personal-credential` and MainActivity, is claimed, and the Bot's session is given the
  * new Personal Credential, so the button turns into Try. The browser is intercepted, so no browser
  * or Google page is involved; the test sends the return itself.
  */
@@ -195,7 +196,7 @@ class OnboardingPersonalConnectFixtureDeviceTest {
         render(dark)
         compose.onNodeWithTag("onboarding.connect.gmail").performClick()
         browserAsked()
-        returnToApp("nuphos://personal-credential?provider=gmail&state=fixture-state&code=fixture-code")
+        returnToApp("mexerica://personal-credential?provider=gmail&state=fixture-state&code=fixture-code")
         tryShown()
         capture("onboarding-personal-connect-${if (dark) "dark" else "light"}.png")
     }
@@ -211,7 +212,7 @@ class OnboardingPersonalConnectFixtureDeviceTest {
         // The system destroyed the Activity behind the browser: its chat and store are gone.
         compose.activityRule.scenario.recreate()
         render()
-        returnToApp("nuphos://personal-credential?provider=gmail&state=fixture-state&code=fixture-code")
+        returnToApp("mexerica://personal-credential?provider=gmail&state=fixture-state&code=fixture-code")
         tryShown()
     }
 
@@ -241,7 +242,7 @@ class OnboardingPersonalConnectFixtureDeviceTest {
         render()
         compose.onNodeWithTag("onboarding.connect.gmail").performClick()
         browserAsked()
-        returnToApp("nuphos://personal-credential?provider=gmail&state=someone-else&code=fixture-code")
+        returnToApp("mexerica://personal-credential?provider=gmail&state=someone-else&code=fixture-code")
         val failed = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.onboarding_connector_failed)
         compose.waitUntil(15_000) { compose.onAllNodes(hasText(failed)).fetchSemanticsNodes().isNotEmpty() }
         val mismatch = InstrumentationRegistry.getInstrumentation().targetContext.getString(R.string.storetext_personal_credential_mismatch)

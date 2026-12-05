@@ -10,8 +10,8 @@
     <string name="widget_bot_not_found">Bot が見つかりません</string>
     <string name="widget_pick_another">長押しして別の Bot を選択します。</string>
     <string name="widget_no_bots">Bot はまだありません</string>
-    <string name="widget_create_bot">Nuphos で Bot を作成すると、最新の投稿がここに表示されます。</string>
-    <string name="widget_sign_in">Nuphos にサインイン</string>
+    <string name="widget_create_bot">Mexerica で Bot を作成すると、最新の投稿がここに表示されます。</string>
+    <string name="widget_sign_in">Mexerica にサインイン</string>
     <string name="widget_signed_out_message">Bot と最新の投稿がここに表示されます。</string>
     <string name="widget_working">作業中…</string>
     <string name="widget_new_post">新しい投稿</string>

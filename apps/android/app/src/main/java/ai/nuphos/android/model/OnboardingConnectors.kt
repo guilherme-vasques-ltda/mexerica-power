@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.model
 
 import androidx.annotation.StringRes
@@ -114,8 +115,8 @@ object OnboardingConnectors {
      */
     fun greeting(traditionalChinese: Boolean, connectors: List<Tool>): String {
         val introduction = if (traditionalChinese)
-            "歡迎！這是 Nuphos 送你的第一台 Box，也就是一台雲端電腦。它附有免費 AI 試用額度，讓你先交給我一件小事，看看 Bot 能怎麼幫你。"
-        else "Welcome! This is your first Box, a cloud computer from Nuphos. It comes with free AI trial credit, so you can give me a small task and see what a Bot can do."
+            "歡迎！這是 Mexerica 送你的第一台 Box，也就是一台雲端電腦。它附有免費 AI 試用額度，讓你先交給我一件小事，看看 Bot 能怎麼幫你。"
+        else "Welcome! This is your first Box, a cloud computer from Mexerica. It comes with free AI trial credit, so you can give me a small task and see what a Bot can do."
         val trial = if (traditionalChinese) "這台 Box 是暫時給你試用的。等你想繼續使用，我再帶你連接自己的 AI 訂閱或電腦。"
         else "This Box is for a limited trial. When you’re ready to keep going, I can help you connect your own AI subscription or computer."
         return listOf(introduction, trial, invitation(traditionalChinese, connectors)).joinToString("\n\n")

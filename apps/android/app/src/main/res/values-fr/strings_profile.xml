@@ -66,7 +66,7 @@
     <string name="profile_two_factor_remove">Retirer</string>
     <string name="profile_two_factor_add_passkey">Ajouter une clé d’accès</string>
     <string name="profile_two_factor_turn_on">Activer</string>
-    <string name="profile_two_factor_setup_step_add">1. Ajoutez Nuphos à votre app d’authentification</string>
+    <string name="profile_two_factor_setup_step_add">1. Ajoutez Mexerica à votre app d’authentification</string>
     <string name="profile_two_factor_open_authenticator">Ouvrir dans l’app d’authentification</string>
     <string name="profile_two_factor_enter_key">Ou saisissez cette clé :</string>
     <string name="profile_two_factor_setup_step_code">2. Saisissez le code à 6 chiffres affiché</string>

@@ -37,7 +37,7 @@
     <string name="composer_credentials_count">Identifiants · %1$d</string>
     <string name="composer_computers_count">Ordinateurs · %1$d</string>
     <string name="composer_queue_a_message">Mettre un message en file d’attente</string>
-    <string name="composer_ask_nuphos">Demandez ce que vous voulez à Nuphos</string>
+    <string name="composer_ask_nuphos">Demandez ce que vous voulez à Mexerica</string>
     <string name="composer_remove_attachment_failed">Impossible de retirer cette pièce jointe enregistrée. Vérifiez le stockage et réessayez.</string>
     <string name="composer_photos">Photos</string>
     <string name="composer_files">Fichiers</string>
@@ -55,8 +55,8 @@
     <string name="composer_clear">Effacer</string>
     <string name="composer_retry">Réessayer</string>
     <string name="composer_loading_iam">Chargement d’IAM…</string>
-    <string name="composer_no_computers">Aucun ordinateur disponible. Connectez un ordinateur dans Nuphos pour l’utiliser ici.</string>
-    <string name="composer_no_computers_or_iam">Aucun ordinateur ni IAM disponible. Connectez un ordinateur ou un compte cloud dans Nuphos pour l’utiliser ici.</string>
+    <string name="composer_no_computers">Aucun ordinateur disponible. Connectez un ordinateur dans Mexerica pour l’utiliser ici.</string>
+    <string name="composer_no_computers_or_iam">Aucun ordinateur ni IAM disponible. Connectez un ordinateur ou un compte cloud dans Mexerica pour l’utiliser ici.</string>
     <string name="composer_allow_computers">Autorisez cet agent IA à utiliser les ordinateurs que vous sélectionnez.</string>
     <string name="composer_permission_mode">Mode d’autorisation</string>
     <string name="composer_load_runtimes_failed">Impossible de charger les environnements d’exécution.</string>
@@ -66,7 +66,7 @@
     <string name="composer_runtime_wait">Attendez la fin de l’envoi du message ou du fichier, puis changez d’environnement d’exécution.</string>
     <string name="composer_loading_runtimes">Chargement des environnements d’exécution…</string>
     <string name="composer_no_runtimes">Aucun environnement d’exécution disponible.</string>
-    <string name="composer_no_runtimes_body">Ouvrez Nuphos sur votre ordinateur pour ajouter une Box ou connecter votre propre ordinateur.</string>
+    <string name="composer_no_runtimes_body">Ouvrez Mexerica sur votre ordinateur pour ajouter une Box ou connecter votre propre ordinateur.</string>
     <string name="composer_manage_runtimes">Gérer les ordinateurs et les environnements d’exécution</string>
     <string name="composer_refresh_runtimes">Actualiser les environnements d’exécution</string>
     <string name="composer_move_to">Déplacer vers %1$s ?</string>

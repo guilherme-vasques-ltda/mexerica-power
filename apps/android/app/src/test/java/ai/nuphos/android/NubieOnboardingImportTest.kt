@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import ai.nuphos.android.data.NubieOnboardingImport
@@ -46,7 +47,7 @@ class NubieOnboardingImportTest {
         val bot = bot(manifest)
         assertEquals("Nubie the First", bot["name"]!!.jsonPrimitive.content)
         assertEquals(
-            "Welcome! This is your first Box, a cloud computer from Nuphos. It comes with free AI trial credit, so you can give me a small task and see what a Bot can do.\n\n" +
+            "Welcome! This is your first Box, a cloud computer from Mexerica. It comes with free AI trial credit, so you can give me a small task and see what a Bot can do.\n\n" +
                 "This Box is for a limited trial. When you’re ready to keep going, I can help you connect your own AI subscription or computer.\n\n" +
                 "What would you like to try first?",
             bot["greeting"]!!.jsonPrimitive.content,

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import android.app.Activity
@@ -178,7 +179,7 @@ class OwnCredentialCardFixtureDeviceTest {
         assertEquals(1, browser.hits)
         assertTrue(requests.any { it.startsWith("POST /personal-credentials/gmail/start") && it.contains(team.id) })
 
-        returnToApp("nuphos://personal-credential?provider=gmail&state=fixture-state&code=fixture-code")
+        returnToApp("mexerica://personal-credential?provider=gmail&state=fixture-state&code=fixture-code")
         compose.waitUntil(20_000) { transport.saved.isNotEmpty() }
         assertTrue(requests.any { it.startsWith("POST /personal-credentials/gmail/complete") && it.contains("fixture-code") })
         assertEquals(listOf("gmail"), transport.saved.single()["personalCredentialIds"]?.arrayValue?.mapNotNull { it.stringValue })
