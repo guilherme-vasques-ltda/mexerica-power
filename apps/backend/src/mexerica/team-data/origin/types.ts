@@ -59,14 +59,13 @@ export type Parent = {
     session?: ClientSession,
   ) => Promise<ParentCheck>
   /**
-   * Writes on the generation's own row, in the job's transaction, so a restore or a cancellation
-   * meanwhile conflicts with it. False when the generation no longer holds.
+   * Changes the generation's own row in every batch, in the job's transaction, so a restore or a
+   * cancellation meanwhile conflicts with it. False when the generation no longer holds.
    */
   fence: (
     target: Target,
     generation: Date,
     parentsDone: boolean,
-    token: string,
     session: ClientSession,
   ) => Promise<boolean>
   erase: (target: Target, generation: Date, session: ClientSession) => Promise<void>

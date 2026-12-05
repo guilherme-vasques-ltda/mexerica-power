@@ -8,6 +8,28 @@ import { TEAM_RETENTION_MS } from '../retention'
 import { deletionRequests } from './account-teams'
 
 import type { Parent } from './types'
+import type { ClientSession, Collection, Document, Filter } from 'mongodb'
+
+/**
+ * A write that changes the row in every batch, so a write to it meanwhile waits for the batch or
+ * aborts it, and leaves nothing on it: the mark is added and removed in the same transaction.
+ */
+async function fenceRow<T extends Document>(
+  rows: Collection<T>,
+  filter: Filter<T>,
+  session: ClientSession,
+) {
+  const { matchedCount } = await rows.updateOne(
+    filter,
+    { $inc: { mexericaErasureFence: 1 } } as never,
+    { session },
+  )
+
+  if (matchedCount !== 1) return false
+  await rows.updateOne(filter, { $unset: { mexericaErasureFence: '' } } as never, { session })
+
+  return true
+}
 
 export const teamParent: Parent = {
   kind: 'team',
@@ -23,16 +45,8 @@ export const teamParent: Parent = {
 
     return team.deletedAt?.getTime() === generation.getTime() ? 'ok' : 'superseded'
   },
-  fence: async (target, generation, parentsDone, token, session) => {
-    if (parentsDone) return true
-    const { matchedCount } = await teams().updateOne(
-      { _id: target.oid, deletedAt: generation },
-      { $set: { erasureFence: token } },
-      { session },
-    )
-
-    return matchedCount === 1
-  },
+  fence: async (target, generation, parentsDone, session) =>
+    parentsDone || fenceRow(teams(), { _id: target.oid, deletedAt: generation }, session),
   erase: async (target, generation, session) => {
     await teams().deleteOne({ _id: target.oid, deletedAt: generation }, { session })
   },
@@ -57,15 +71,8 @@ export const accountParent: Parent = {
 
     return 'ok'
   },
-  fence: async (target, generation, _parentsDone, token, session) => {
-    const { matchedCount } = await deletionRequests().updateOne(
-      { _id: target.id, requestedAt: generation },
-      { $set: { erasureFence: token } },
-      { session },
-    )
-
-    return matchedCount === 1
-  },
+  fence: (target, generation, _parentsDone, session) =>
+    fenceRow(deletionRequests(), { _id: target.id, requestedAt: generation }, session),
   erase: async (target, _generation, session) => {
     await users().deleteOne({ _id: target.oid }, { session })
   },

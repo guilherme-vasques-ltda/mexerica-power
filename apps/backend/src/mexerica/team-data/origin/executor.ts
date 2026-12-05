@@ -93,7 +93,7 @@ function destroy(job: Job, token: string, plan: Plan, target: Target) {
 
       const fenced =
         check === 'ok' &&
-        (await plan.parent.fence(target, job.generation, Boolean(job.parentsDone), token, session))
+        (await plan.parent.fence(target, job.generation, Boolean(job.parentsDone), session))
 
       if (!fenced) throw new Error(`The job's generation no longer holds: ${check}`)
       await body(session)

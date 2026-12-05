@@ -6,12 +6,31 @@ import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
+import { ANY_CASE, normalizeId } from '@/mexerica/composio-departure-marks'
 import { revokeComposioOnTeamDeletion } from '@/mexerica/composio-departures'
 
 import { jobId, jobs, linkChild } from './store'
 
 import type { Domain, Target } from './types'
 import type { NuphosTeamDoc } from '@/lib/identity/shared'
+
+const COMPOSIO_STORES = [
+  'mexerica_composio_connections',
+  'mexerica_composio_connection_pending',
+  'mexerica_composio_revocations',
+]
+
+async function composioLeft(teamId: string) {
+  for (const name of COMPOSIO_STORES)
+    if (
+      await db()
+        .collection(name)
+        .countDocuments({ teamId: normalizeId(teamId) }, { collation: ANY_CASE, limit: 1 })
+    )
+      return true
+
+  return false
+}
 
 const othersActive = (oid: ObjectId) => ({
   members: { $elemMatch: { userId: { $ne: oid }, deletedAt: { $exists: false } } },
@@ -88,7 +107,8 @@ export const accountTeams: Domain = {
     }
   },
   // A team this job marked deleted has its Mexerica Plugins connections revoked, as a team deleted
-  // by hand does. A team that was never marked has nothing to revoke.
+  // by hand does. The revocation queues and can fail quietly, so only an empty store proves it:
+  // no connection, attempt or revocation of the team is left. A team never marked has none.
   effects: (target, manifest) =>
     (manifest.refs?.owned ?? []).map(({ teamId }) => ({
       key: `composio:${teamId!}`,
@@ -98,9 +118,10 @@ export const accountTeams: Domain = {
           { projection: { deletedAt: 1 } },
         )
 
-        if (team?.deletedAt) await revokeComposioOnTeamDeletion(teamId!)
+        if (team && !team.deletedAt) return true
+        if (team) await revokeComposioOnTeamDeletion(teamId!)
 
-        return true
+        return !(await composioLeft(teamId!))
       },
     })),
   // A team the person created after the manifest: found again, so its revocation is not skipped.

@@ -99,8 +99,11 @@ const teamBox = (target: Target) => ({
   'box.provider': { $ne: 'k8s' as const },
 })
 
-const boxIds = (manifest: Manifest) =>
-  (manifest.refs?.boxes ?? []).map((ref) => departureId(ref.userId!, ref.deviceId!))
+/** A Box with the key it carries: a key made after the manifest is another reference. */
+const refKey = (userId: string, deviceId: string, keyHash?: string) =>
+  `${departureId(userId, deviceId)}#${keyHash ?? ''}`
+
+const boxRefs = (manifest: Manifest) => manifest.refs?.boxes ?? []
 
 /**
  * The team's Boxes, found by `box.teamId`, never by the user who carries the transport: a Box of
@@ -128,8 +131,8 @@ export const boxesDomain = (
     const refs = new Map<string, Ref>()
 
     for (const { userId, deviceId, box } of [...boxes, ...gone])
-      if (!refs.has(departureId(userId, deviceId)))
-        refs.set(departureId(userId, deviceId), {
+      if (!refs.has(refKey(userId, deviceId, box?.openRouterKeyHash)))
+        refs.set(refKey(userId, deviceId, box?.openRouterKeyHash), {
           userId,
           deviceId,
           ...(box?.openRouterKeyHash ? { keyHash: box.openRouterKeyHash } : {}),
@@ -144,54 +147,71 @@ export const boxesDomain = (
       refs: { boxes: [...refs.values()] },
     }
   },
-  effects: (target, manifest) =>
-    (manifest.refs?.boxes ?? []).flatMap(({ userId, deviceId, keyHash }) => [
-      {
-        key: `box:${userId!}:${deviceId!}`,
-        run: async () => {
-          const box = await agentDevices().findOne({
-            userId: userId!,
-            deviceId: deviceId!,
-            ...teamBox(target),
-          })
+  effects: (target, manifest) => [
+    ...new Map(
+      boxRefs(manifest).map(({ userId, deviceId }) => [
+        departureId(userId!, deviceId!),
+        {
+          key: `box:${userId!}:${deviceId!}`,
+          run: async () => {
+            const box = await agentDevices().findOne({
+              userId: userId!,
+              deviceId: deviceId!,
+              ...teamBox(target),
+            })
 
-          // The references stay until the kill is confirmed, even once the row is gone.
-          if (box && !(await keepBoxDeparture(box))) return false
-          const kept = await boxDepartures().findOne({
-            _id: departureId(userId!, deviceId!),
-            teamId: sameId(target.id),
-          })
+            // The references stay until the kill is confirmed, even once the row is gone, and
+            // with the key the Box carries now: one made after the manifest is found again.
+            if (box && !(await keepBoxDeparture(box))) return false
+            if (box?.box)
+              await boxDepartures().updateOne(
+                { _id: departureId(userId!, deviceId!) },
+                { $set: { box: box.box } },
+              )
+            const kept = await boxDepartures().findOne({
+              _id: departureId(userId!, deviceId!),
+              teamId: sameId(target.id),
+            })
 
-          if (!kept || !(await departed(kept))) return false
-          // The kill is proven: the row and its credential go the way the product deletes a Box.
-          if (box) await machine(userId!, deviceId!)
+            if (!kept || !(await departed(kept))) return false
+            // The kill is proven: the row and its credential go the way the product deletes a Box.
+            if (box) await machine(userId!, deviceId!)
 
-          return true
+            return true
+          },
         },
-      },
-      ...(keyHash ? [{ key: `openrouter:${keyHash}`, run: () => key(keyHash) }] : []),
-    ]),
-  // The references of the manifest's Boxes go, each kill and key confirmed; any other is new.
+      ]),
+    ).values(),
+    ...[...new Set(boxRefs(manifest).flatMap((ref) => (ref.keyHash ? [ref.keyHash] : [])))].map(
+      (keyHash) => ({ key: `openrouter:${keyHash}`, run: () => key(keyHash) }),
+    ),
+  ],
+  // A reference goes only as the manifest names it, key included: its kill and key are confirmed.
+  // Any other, or a key the Box got since, is new.
   erase: async (target, manifest, session) => {
     await runSteps(usage(target), session)
-    await boxDepartures().deleteMany(
-      { _id: { $in: boxIds(manifest) }, teamId: sameId(target.id) },
-      { session },
-    )
+    const named = boxRefs(manifest).map(({ userId, deviceId, keyHash }) => ({
+      _id: departureId(userId!, deviceId!),
+      'box.openRouterKeyHash': keyHash ?? null,
+    }))
+
+    if (named.length)
+      await boxDepartures().deleteMany({ $or: named, teamId: sameId(target.id) }, { session })
   },
   stale: async (target, manifest) => {
-    const known = new Set(boxIds(manifest))
+    const known = new Set(
+      boxRefs(manifest).map((ref) => refKey(ref.userId!, ref.deviceId!, ref.keyHash)),
+    )
     const rows = await agentDevices()
-      .find(teamBox(target), { projection: { userId: 1, deviceId: 1 } })
+      .find(teamBox(target), { projection: { userId: 1, deviceId: 1, 'box.openRouterKeyHash': 1 } })
       .toArray()
     const kept = await boxDepartures()
-      .find({ teamId: sameId(target.id) }, { projection: { _id: 1 } })
+      .find({ teamId: sameId(target.id) })
       .toArray()
 
-    return [
-      ...rows.map((row) => departureId(row.userId, row.deviceId)),
-      ...kept.map((row) => row._id),
-    ].some((id) => !known.has(id))
+    return [...rows, ...kept]
+      .map((row) => refKey(row.userId, row.deviceId, row.box?.openRouterKeyHash))
+      .some((id) => !known.has(id))
   },
   residue: async (target) => ({
     agent_devices: await agentDevices().countDocuments(teamBox(target)),

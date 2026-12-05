@@ -101,8 +101,10 @@ export const accountIdentity = stepsDomain(
   {
     refs: identityRefs,
     // A disabled account cannot sign in again, and no session or token issued before now is
-    // accepted (auth.ts refuses `deletedAt` and `sessionsInvalidBefore`). Their rows go in erase.
+    // accepted (auth.ts refuses `deletedAt` and `sessionsInvalidBefore`). The session rows go now,
+    // with the lease: an open runtime tunnel rechecks only its row. Token rows go in erase.
     block: async (target, _manifest, session) => {
+      await collection('user_sessions').deleteMany({ userId: target.id }, { session })
       await users().updateOne(
         { _id: target.oid, deletedAt: { $exists: false } },
         {
