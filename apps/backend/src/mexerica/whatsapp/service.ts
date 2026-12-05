@@ -1,5 +1,12 @@
 import { BridgeClient, BridgeError } from './bridge-client'
-import { applyBridgeState, PAIRING_WINDOW_MS, PairingFeed, turnOff } from './service-types'
+import {
+  applyBridgeState,
+  liveAttempt,
+  PAIRING_WINDOW_MS,
+  PairingFeed,
+  stopPending,
+  turnOff,
+} from './service-types'
 import { sessionAccount } from './session-vault'
 
 import type { BridgeEvents } from './bridge-client'
@@ -107,12 +114,9 @@ export class WhatsappService {
     return { unlinked }
   }
 
-  /**
-   * Turns the number off here without the bridge: the session of this generation is deleted and
-   * the device may stay listed on the phone until the person removes it there.
-   */
+  /** Turns the number off here only; the phone may still list the device until removed there. */
   async forget(number: WhatsappNumber, wipe = false): Promise<void> {
-    await turnOff(this.deps, number, wipe)
+    await turnOff(this.deps, number, wipe, !this.client)
     this.feed.forget(number.botId)
     this.feed.publish(number.botId, {
       type: 'state',
@@ -172,6 +176,7 @@ export class WhatsappService {
       dial: this.deps.dial,
       token: this.deps.token,
       vault: this.deps.vault,
+      admit: liveAttempt(this.deps.numbers),
     })
 
     client.on('account.qr', (event) => void this.onQr(event))
@@ -223,7 +228,7 @@ export class WhatsappService {
 
   /** After a (re)link, the bridge gets back every number that was linked or pairing. */
   private async resume(client: BridgeClient): Promise<boolean> {
-    let done = true
+    let done = await stopPending(this.deps.numbers, client)
 
     for (const number of await this.deps.numbers.live()) {
       try {
@@ -258,10 +263,7 @@ export class WhatsappService {
     this.feed.publish(account, { type: 'qr', generation, qr })
   }
 
-  /**
-   * Every server copy gets every event: one of an earlier generation is ignored, and the change
-   * itself is conditional (see `applyBridgeState`).
-   */
+  /** Every copy gets every event: an earlier generation's is ignored; see `applyBridgeState`. */
   private async onState(event: BridgeEvents['account.state']): Promise<void> {
     const number = await this.deps.numbers.get(event.account)
     const generation = event.generation ?? 0

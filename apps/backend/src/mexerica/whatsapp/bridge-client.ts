@@ -84,6 +84,11 @@ export class BridgeClient {
       dial: BridgeDial
       token: string
       vault: SessionVault
+      /**
+       * Whether reads and writes of this attempt's session are still allowed; a retired attempt
+       * (a number turned off or paired again) is refused, whichever server copy turned it off.
+       */
+      admit?: (bot: string, generation: number) => Promise<boolean>
       timeoutMs?: number
     },
   ) {}
@@ -268,8 +273,19 @@ export class BridgeClient {
     const request = sessionRequest(this.options.vault, method, params)
 
     if (request instanceof BridgeError) return Promise.reject(request)
+    const { admit } = this.options
+    const run =
+      admit && method !== 'auth.clear'
+        ? async () => {
+            if (!(await admit(request.bot, request.generation))) {
+              throw new BridgeError('retired', 'session retired')
+            }
+
+            return request.run()
+          }
+        : request.run
     const previous = this.queues.get(request.account) ?? Promise.resolve()
-    const next = previous.then(request.run, request.run)
+    const next = previous.then(run, run)
     const settled = next.catch(() => {})
 
     this.queues.set(request.account, settled)

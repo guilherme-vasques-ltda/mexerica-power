@@ -49,7 +49,11 @@ function setup(settings = on, clock = { now: new Date('2026-12-05T12:00:00Z') })
   const numbers = memoryNumberStore()
   const calls: string[] = []
   const listeners = new Set<(event: PairingEvent) => void>()
-  const bridge = { connected: true, unlinked: true, owns: true }
+  const bridge: { connected: boolean; unlinked: boolean; owns: boolean; allow?: () => boolean } = {
+    connected: true,
+    unlinked: true,
+    owns: true,
+  }
   const link: WhatsappLink = {
     connected: () => bridge.connected,
     async startPairing(number) {
@@ -81,11 +85,14 @@ function setup(settings = on, clock = { now: new Date('2026-12-05T12:00:00Z') })
       return () => listeners.delete(listener)
     },
   }
+  const ownBot = async (userId: string, teamId: string, botId: string) =>
+    bridge.owns && userId === owner && teamId === team && botId === bot
   const app = createMexericaWhatsappRoutes(settings, {
     numbers,
     link: () => link,
-    ownBot: async (userId, teamId, botId) =>
-      bridge.owns && userId === owner && teamId === team && botId === bot,
+    ownBot,
+    stillAllowed: async (access) =>
+      bridge.allow ? bridge.allow() : stillAllowedOf(ownBot)(access),
     now: () => clock.now,
   }).onError(errorHandler)
   const call = async (method: string, path: string, token = 'owner', body?: unknown) => {
@@ -331,5 +338,29 @@ describe('WhatsApp routes', () => {
     members.add(owner)
     expect(await stillAllowedOf(async () => true)(access)).toBe(true)
     expect(await stillAllowedOf(async () => true)({ ...access, sessionId: 'other' })).toBe(false)
+  })
+
+  test('access is checked again before each QR, so a revocation between two writes stops the second', async () => {
+    const ctx = setup()
+    let checks = 0
+
+    await ctx.call('POST', `${base}/risk`, 'owner', { version: RISK_NOTICE_VERSION })
+    await ctx.call('POST', `${base}/pair`)
+    ctx.bridge.allow = () => ++checks <= 2
+    const response = await ctx.app.request(`${base}/pair/events`, {
+      headers: { Authorization: 'Bearer owner' },
+    })
+
+    await new Promise((resolve) => setTimeout(resolve, 10))
+    for (const listener of ctx.listeners) {
+      listener({ type: 'qr', generation: 0, qr: 'QR-ONE' })
+      listener({ type: 'qr', generation: 0, qr: 'QR-TWO' })
+    }
+    const text = await response.text()
+
+    expect(text).toContain('QR-ONE')
+    expect(text).not.toContain('QR-TWO')
+    expect(text).toContain('event: closed')
+    expect(checks).toBe(3)
   })
 })

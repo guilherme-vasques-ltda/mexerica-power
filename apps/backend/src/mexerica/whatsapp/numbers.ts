@@ -28,6 +28,8 @@ export type WhatsappNumber = {
   risk: { version: number; acceptedAt: Date } | null
   /** Grows with every pairing and every disconnect; bridge events carry the one they belong to. */
   generation: number
+  /** A generation turned off here without the bridge: its socket is stopped on the next link. */
+  pendingStop?: number | null
   updatedAt: Date
 }
 

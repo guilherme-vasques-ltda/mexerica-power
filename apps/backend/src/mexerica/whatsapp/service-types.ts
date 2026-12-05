@@ -2,7 +2,7 @@ import { NUMBER_STATES } from './numbers'
 import { sessionAccount } from './session-vault'
 import { maskNumber } from './settings'
 
-import type { BridgeDial, BridgeEvents } from './bridge-client'
+import type { BridgeClient, BridgeDial, BridgeEvents } from './bridge-client'
 import type { NumberStore, WhatsappNumber } from './numbers'
 import type { SessionVault } from './session-vault'
 
@@ -112,6 +112,7 @@ export async function turnOff(
   deps: Pick<ServiceDeps, 'numbers' | 'vault'>,
   number: WhatsappNumber,
   wipe: boolean,
+  bridgeAway = false,
 ): Promise<void> {
   await deps.vault.clear(sessionAccount(number.botId, number.generation))
   if (wipe) return deps.numbers.remove(number.botId, number.generation)
@@ -124,6 +125,38 @@ export async function turnOff(
       pairedAt: null,
       pairingUntil: null,
       generation: number.generation + 1,
+      ...(bridgeAway ? { pendingStop: number.generation } : {}),
     },
   )
 }
+
+/** Stops the sockets of generations turned off while the bridge was away; false if one failed. */
+export async function stopPending(
+  numbers: NumberStore,
+  client: Pick<BridgeClient, 'request'>,
+): Promise<boolean> {
+  let done = true
+
+  for await (const number of numbers.all()) {
+    if (number.pendingStop == null) continue
+    const target = { account: number.botId, generation: number.pendingStop }
+
+    try {
+      await client.request('account.stop', target)
+      await numbers.update(number.botId, { pendingStop: null })
+    } catch {
+      done = false
+    }
+  }
+
+  return done
+}
+
+/** A session is read or written only for the number's current attempt, while it is not off. */
+export const liveAttempt =
+  (numbers: NumberStore) =>
+  async (bot: string, generation: number): Promise<boolean> => {
+    const number = await numbers.get(bot)
+
+    return number?.generation === generation && number.state !== 'off'
+  }

@@ -27,12 +27,19 @@ function validValues(values: unknown): Record<string, string | null> | undefined
     : undefined
 }
 
+export type SessionRequest = {
+  account: string
+  bot: string
+  generation: number
+  run: () => Promise<unknown>
+}
+
 /** Checks one `auth.*` request from the bridge and returns the vault call it maps to. */
 export function sessionRequest(
   vault: SessionVault,
   method: string,
   params: unknown,
-): { account: string; run: () => Promise<unknown> } | BridgeError {
+): SessionRequest | BridgeError {
   const p = (params ?? {}) as Record<string, unknown>
   const bot = p.account
 
@@ -53,7 +60,12 @@ export function sessionRequest(
       return new BridgeError('bad_request', 'invalid keys')
     }
 
-    return { account, run: async () => ({ values: await vault.read(account, keys) }) }
+    return {
+      account,
+      bot,
+      generation: generation as number,
+      run: async () => ({ values: await vault.read(account, keys) }),
+    }
   }
   const seq = p.seq
 
@@ -70,6 +82,8 @@ export function sessionRequest(
 
     return {
       account,
+      bot,
+      generation: generation as number,
       run: async () => {
         await vault.write(account, values, seq as number)
 
@@ -80,6 +94,8 @@ export function sessionRequest(
   if (method === 'auth.clear') {
     return {
       account,
+      bot,
+      generation: generation as number,
       run: async () => {
         await vault.clear(account, seq as number)
 

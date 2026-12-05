@@ -47,7 +47,22 @@ function fakeBridge() {
   }
   const event = (e: string, p: unknown) => send({ t: 'evt', e, p })
 
-  return { dial, sent, event, methods: () => sent.filter((f) => f.t === 'req').map((f) => f.m) }
+  let nextId = 1000
+  const ask = (m: string, p: unknown) => {
+    const id = nextId++
+
+    send({ t: 'req', id, m, p })
+
+    return () => sent.find((f) => f.t === 'res' && f.id === id) as any
+  }
+
+  return {
+    dial,
+    sent,
+    event,
+    ask,
+    methods: () => sent.filter((f) => f.t === 'req').map((f) => f.m),
+  }
 }
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 10))
@@ -134,6 +149,43 @@ describe('WhatsApp service', () => {
     expect(bridge.sent.find((f) => f.m === 'account.logout')?.p.account).toBe('bot_b')
     expect(await numbers.get('bot_b')).toBeNull()
     expect(await vault.read('bot_b', ['creds'])).toEqual({ creds: null })
+    service.stop()
+  })
+
+  test('a session turned off by another server copy stays gone: its reads and writes are refused', async () => {
+    const { bridge, numbers, vault, service } = await setup([
+      { botId: 'bot_a', state: 'connected' },
+    ])
+
+    await vault.write('bot_a', { creds: 'C' }, 1)
+    await service.forget((await numbers.get('bot_a'))!)
+    const write = bridge.ask('auth.write', {
+      account: 'bot_a',
+      generation: 0,
+      values: { creds: 'NEW' },
+      seq: 99,
+    })
+    const read = bridge.ask('auth.read', { account: 'bot_a', generation: 0, keys: ['creds'] })
+
+    await tick()
+    expect(write()).toMatchObject({ ok: false, e: { code: 'retired' } })
+    expect(read()).toMatchObject({ ok: false, e: { code: 'retired' } })
+    expect(await vault.read('bot_a', ['creds'])).toEqual({ creds: null })
+    service.stop()
+  })
+
+  test('turned off while the bridge was away: its socket is stopped on the next link', async () => {
+    const { bridge, numbers, service } = await setup([{ botId: 'bot_a', state: 'connected' }])
+
+    service.stop()
+    await service.forget((await numbers.get('bot_a'))!)
+    expect((await numbers.get('bot_a'))?.pendingStop).toBe(0)
+    service.start()
+    await tick()
+    expect(bridge.sent.filter((f) => f.m === 'account.stop').map((f) => f.p)).toEqual([
+      { account: 'bot_a', generation: 0 },
+    ])
+    expect((await numbers.get('bot_a'))?.pendingStop).toBeNull()
     service.stop()
   })
 

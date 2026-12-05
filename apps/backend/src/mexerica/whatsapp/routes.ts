@@ -7,16 +7,17 @@ import { config } from '@/config'
 import { getConversation } from '@/lib/agent/db'
 import { isLiveBotOf } from '@/lib/agent/db/read-state'
 import { AppError } from '@/lib/errors'
-import { authenticateToken, getTeamMembership } from '@/lib/identity'
 import { zv } from '@/lib/validate'
 import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
 
 import { BridgeError } from './bridge-client'
 import { whatsappCapabilities, whatsappReady } from './capabilities'
 import { readSettings, RISK_NOTICE_VERSION, settingsBody } from './settings'
+import { stillAllowedOf } from './stream-access'
 
 import type { NumberStore, WhatsappNumber } from './numbers'
 import type { PairingEvent } from './service-types'
+import type { StreamAccess } from './stream-access'
 import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -37,14 +38,6 @@ export type WhatsappRouteDeps = {
   /** Rechecked while a pairing stream is open: the same app session, still a member, still owner. */
   stillAllowed?: (access: StreamAccess) => Promise<boolean>
   now?: () => Date
-}
-
-export type StreamAccess = {
-  token: string
-  sessionId: string
-  userId: string
-  teamId: string
-  botId: string
 }
 
 const riskBody = z.object({ version: z.number().int().positive() }).strict()
@@ -73,6 +66,9 @@ export function numberView(number: WhatsappNumber | null) {
  * to an app, reaches a bot's number; a CLI token, a bot or a task's run token cannot, so a bot
  * never links or configures itself. With the area off, every route answers as an older server.
  */
+export { stillAllowedOf }
+export type { StreamAccess }
+
 export function createMexericaWhatsappRoutes(
   settings: MexericaWhatsappSettings,
   deps: WhatsappRouteDeps,
@@ -231,15 +227,19 @@ export function createMexericaWhatsappRoutes(
       })
       try {
         while (!done) {
+          // Checked again before every event, so no QR leaves after access or the window ends.
           if (!(await allowed())) {
             await stream.writeSSE({ event: 'closed', data: '{"reason":"access"}' })
             break
           }
-          for (const event of queue.splice(0)) {
+          if (done) break
+          const event = queue.shift()
+
+          if (event) {
             await stream.writeSSE({ event: event.type, data: JSON.stringify(event) })
             if (event.type === 'state' && event.state !== 'pairing') done = true
+            continue
           }
-          if (done) break
           await new Promise<void>((resolve) => {
             wake = resolve
             setTimeout(resolve, 15_000)
@@ -278,20 +278,5 @@ export function createMexericaWhatsappRoutes(
 
 export const ownBotOf: WhatsappRouteDeps['ownBot'] = async (userId, teamId, botId) =>
   isLiveBotOf(await getConversation(botId, userId, teamId), userId, teamId)
-
-/** The default recheck: the same live app session, team membership and bot ownership. */
-export const stillAllowedOf =
-  (ownBot: WhatsappRouteDeps['ownBot']) =>
-  async ({ token, sessionId, userId, teamId, botId }: StreamAccess): Promise<boolean> => {
-    const identity = await authenticateToken(token)
-
-    return (
-      identity?.user.id === userId &&
-      'sessionId' in identity &&
-      identity.sessionId === sessionId &&
-      Boolean(await getTeamMembership(userId, teamId)) &&
-      (await ownBot(userId, teamId, botId))
-    )
-  }
 
 export const defaultWhatsappSettings = () => config.mexericaWhatsapp
