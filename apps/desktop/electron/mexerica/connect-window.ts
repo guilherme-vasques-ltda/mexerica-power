@@ -178,7 +178,9 @@ export function openConnectWindow(
       if (outcome !== null) return
       outcome = next
       // Not inside the event of a view about to be closed with the window.
-      setImmediate(() => win.close())
+      setImmediate(() => {
+        if (!win.isDestroyed()) win.close()
+      })
     }
     const guard = (event: { url: string; isMainFrame: boolean; preventDefault: () => void }) => {
       if (!event.isMainFrame) {

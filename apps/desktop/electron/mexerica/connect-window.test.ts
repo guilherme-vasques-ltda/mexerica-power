@@ -80,6 +80,7 @@ class FakeWindow extends EventEmitter {
     return this.destroyed
   }
   close() {
+    if (this.destroyed) throw new TypeError('Object has been destroyed')
     this.destroyed = true
     this.emit('closed')
   }
@@ -396,6 +397,16 @@ test('"Open in browser" in the bar ends the window with the browser; closing wip
   assert.deepEqual(await done, { browser: true })
   assert.equal(bar.closed && page.closed, true)
   assert.equal(bar.session.cleared && page.session.cleared, true)
+})
+
+test('a window closed between the return and its own close keeps the return and throws nothing', async () => {
+  const { done, page, win } = open()
+
+  page.emit('will-redirect', nav('mexerica://composio-connection?state=s&code=c'))
+  // The parent window closes it first, before the close the return scheduled.
+  win.close()
+  assert.deepEqual(await done, { returned: 'mexerica://composio-connection?state=s&code=c' })
+  await new Promise((resolve) => setImmediate(resolve))
 })
 
 test('closing the window first resolves null', async () => {
