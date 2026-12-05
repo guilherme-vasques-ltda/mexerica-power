@@ -258,16 +258,14 @@ class ConnectorsStore(
         if (!PersonalCredentialCallback.isUri(uri)) return
         val query = PersonalCredentialCallback.query(uri)
         if (query?.get("state") in retiredPersonalStates) return
+        // A return that names another sign-in, or none, leaves the pending one as it is.
+        val pendingNow = personalPending ?: return
+        if (query == null || query["provider"] != pendingNow.provider || query["state"] != pendingNow.state) return
         // Consume once before `complete`; a replayed return cannot claim again.
         val value = clearPersonal() ?: return
         fun end(result: PersonalSignIn) { personalOutcome = PersonalOutcome(value.teamId, value.provider, result) }
-        if (query == null) return end(PersonalSignIn.Failed(Words(R.string.storetext_personal_credential_mismatch)))
-        // The provider's refusal, or the callback's own error code, in the app's words: the return
-        // carries no state, so its text is not the app's to show.
+        // The provider's refusal, or the callback's own error code, in the app's words, not its text.
         query["error"]?.let { return end(PersonalSignIn.Failed(Words(personalErrorText(it)))) }
-        if (query["provider"] != value.provider || query["state"] != value.state) {
-            return end(PersonalSignIn.Failed(Words(R.string.storetext_personal_credential_mismatch)))
-        }
         val code = query["code"]?.takeIf(String::isNotEmpty) ?: return end(PersonalSignIn.Failed(Words(R.string.storetext_personal_credential_no_code)))
         personalCompleting = value.provider
         try {

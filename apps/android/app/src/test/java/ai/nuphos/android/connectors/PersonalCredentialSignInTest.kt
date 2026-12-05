@@ -54,8 +54,6 @@ class PersonalCredentialSignInTest {
     private fun render(value: JsonValue): String =
         (value as JsonValue.Obj).value.entries.sortedBy { it.key }.joinToString(",", "{", "}") { "${it.key}=${it.value.stringValue}" }
 
-    private fun mismatch() = PersonalSignIn.Failed("The provider came back with a mismatched request. Please try again.")
-
     /** Starts, then the return reaches the store with no screen involved, as Home hands it over. */
     private suspend fun signIn(returnUri: String): PersonalSignIn? {
         assertEquals("https://accounts.example/o/oauth2/auth?x=1", store.startPersonal("gmail", "team1"))
@@ -139,19 +137,29 @@ class PersonalCredentialSignInTest {
         assertNull(store.personalOutcome)
     }
 
-    @Test fun aReturnForAnotherStateIsRefusedWithoutClaiming() = runTest {
-        assertEquals(mismatch(), signIn("mexerica://personal-credential?provider=gmail&state=other&code=c1"))
+    @Test fun aReturnForAnotherStateIsIgnoredAndTheSignInStaysPending() = runTest {
+        assertNull(signIn("mexerica://personal-credential?provider=gmail&state=other&code=c1"))
         assertFalse(calls.any { it.contains("/complete") })
-        assertNull(store.personalPending)
+        assertEquals("s1", store.personalPending?.state)
     }
 
-    @Test fun aReturnForAnotherProviderIsRefusedWithoutClaiming() = runTest {
-        assertEquals(mismatch(), signIn("mexerica://personal-credential?provider=google-drive&state=s1&code=c1"))
+    @Test fun anUnrelatedReturnDoesNotStopTheRealOneFromCompleting() = runTest {
+        assertNull(signIn("mexerica://personal-credential?provider=gmail&error=access_denied"))
+        store.handlePersonalCallback("mexerica://personal-credential?provider=gmail&state=other&error=exchange_failed")
+        store.handlePersonalCallback("mexerica://personal-credential?provider=gmail&state=other&code=c9")
+        assertNull(store.personalOutcome)
+        store.handlePersonalCallback("mexerica://personal-credential?provider=gmail&state=s1&code=c1")
+        assertEquals(PersonalSignIn.Saved, store.personalOutcome?.result)
+        assertEquals(listOf("POST personal-credentials/gmail/complete {code=c1,state=s1}"), calls.filter { it.contains("/complete") })
+    }
+
+    @Test fun aReturnForAnotherProviderIsIgnoredWithoutClaiming() = runTest {
+        assertNull(signIn("mexerica://personal-credential?provider=google-drive&state=s1&code=c1"))
         assertFalse(calls.any { it.contains("/complete") })
     }
 
-    @Test fun aRepeatedKeyIsRefused() = runTest {
-        assertEquals(mismatch(), signIn("mexerica://personal-credential?provider=gmail&state=s1&state=s2&code=c1"))
+    @Test fun aRepeatedKeyIsIgnored() = runTest {
+        assertNull(signIn("mexerica://personal-credential?provider=gmail&state=s1&state=s2&code=c1"))
         assertFalse(calls.any { it.contains("/complete") })
     }
 
@@ -163,13 +171,13 @@ class PersonalCredentialSignInTest {
 
     @Test fun theProvidersRefusalReadsAsCancelled() = runTest {
         assertEquals(PersonalSignIn.Failed("Authorization canceled. Refreshed connectors show the current saved state."),
-            signIn("mexerica://personal-credential?provider=gmail&error=access_denied&error_description=Shown+by+anyone"))
+            signIn("mexerica://personal-credential?provider=gmail&state=s1&error=access_denied&error_description=Shown+by+anyone"))
         assertFalse(calls.any { it.contains("/complete") })
     }
 
     @Test fun anotherErrorCodeReadsAsUnconfirmedNotAsItsText() = runTest {
         assertEquals(PersonalSignIn.Failed("Could not confirm authorization. Refresh and review connectors before starting again."),
-            signIn("mexerica://personal-credential?provider=gmail&error=exchange_failed&error_description=Shown+by+anyone"))
+            signIn("mexerica://personal-credential?provider=gmail&state=s1&error=exchange_failed&error_description=Shown+by+anyone"))
         assertFalse(calls.any { it.contains("/complete") })
     }
 
