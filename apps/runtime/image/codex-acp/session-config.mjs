@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { nuphosSessionHomeEnv } from '../session-home.mjs'
 
 // Applied to thread/start and thread/resume on every ACP new/load/resume.
@@ -63,7 +64,9 @@ export function nuphosCodexSessionConfig(config, meta, processEnv = process.env)
     // a session asks for Codex's own ceiling instead; a catalog past it is still shared
     // fairly, and every name and locator is kept. Thread config outranks the account's
     // config.toml, and unlike a baked one it survives the home volume.
-    skills: { ...config.skills, max_context_tokens: 10_000 },
+    // The provider skills the backend names as unselected for this conversation
+    // (NUPHOS_HIDDEN_SKILLS) are turned off, as the Claude Code session leaves them out.
+    skills: { ...config.skills, max_context_tokens: 10_000, ...hiddenSkills(config, context) },
     shell_environment_policy: {
       inherit: 'none',
       set: { ...baseline, ...env, ...nuphosSessionHomeEnv(env, processEnv) },
@@ -85,6 +88,16 @@ export function nuphosCodexSessionConfig(config, meta, processEnv = process.env)
         { ...server, tool_timeout_sec: 1800 },
       ]),
     ),
+  }
+}
+
+function hiddenSkills(config, context) {
+  const hidden = String(context.env?.NUPHOS_HIDDEN_SKILLS ?? '')
+    .split(',')
+    .filter(Boolean)
+  if (!hidden.length) return {}
+  return {
+    config: [...(config.skills?.config ?? []), ...hidden.map((name) => ({ name, enabled: false }))],
   }
 }
 

@@ -98,7 +98,12 @@ export const PROVIDERS = {
   opencode: {
     name: 'OpenCode',
     command: ['opencode', 'acp'],
-    home: (_, __, env) => ({ OPENCODE_DISABLE_AUTOUPDATE: '1', ...openCodeSessionConfig(env) }),
+    home: (_, __, env, session) => ({
+      OPENCODE_DISABLE_AUTOUPDATE: '1',
+      ...openCodeSessionConfig(env, session?.NUPHOS_HIDDEN_SKILLS),
+    }),
+    // The hidden skills are read when OpenCode starts: another list needs another process.
+    boundTo: (session) => session?.NUPHOS_HIDDEN_SKILLS ?? '',
     // OpenCode keeps its login (auth.json) and its sessions in XDG_DATA_HOME/opencode,
     // and provider settings such as Bedrock's region in XDG_CONFIG_HOME/opencode. Only
     // those directories are shared with the runtime home; the rest of the XDG
@@ -208,7 +213,12 @@ export function agentEnv(provider, context, runtimeEnv = process.env) {
     ...runtimeEnv,
     ...env,
     ...sessionHome,
-    ...PROVIDERS[provider].home(runtimeHome, sessionHome.NUPHOS_SESSION_HOME, runtimeEnv),
+    ...PROVIDERS[provider].home(
+      runtimeHome,
+      sessionHome.NUPHOS_SESSION_HOME,
+      runtimeEnv,
+      context?.env,
+    ),
   }
 }
 
@@ -745,7 +755,8 @@ export function runShim({
     if (spawnEnv) Object.assign(runtimeEnv, spawnEnv)
     const env = context?.env || spawnEnv ? agentEnv(provider, context, runtimeEnv) : undefined
     const cwd = typeof message.params?.cwd === 'string' ? message.params.cwd : process.cwd()
-    if (env && (spawnEnv || (env.NUPHOS_SESSION_HOME ?? '') !== boundHome)) {
+    const bound = `${env?.NUPHOS_SESSION_HOME ?? ''}\n${spec.boundTo?.(context?.env) ?? ''}`
+    if (env && (spawnEnv || bound !== boundHome)) {
       // The agent runs under the runtime's own env (a warmed one under the pool's), or
       // the previous actor's when a teammate now acts in the conversation; restart it
       // under this one's before it opens the session. The client already holds the
@@ -755,7 +766,7 @@ export function runShim({
         if (restarting) await restarting
         if (initialize) await request('initialize', initialize.params)
       }
-      boundHome = env.NUPHOS_SESSION_HOME ?? ''
+      boundHome = bound
     } else if (validateCompatible) {
       await validateCompatible(cwd)
     }
