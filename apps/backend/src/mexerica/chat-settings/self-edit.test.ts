@@ -212,3 +212,20 @@ test("the team's name and an automation's switch go through the screen's routes"
     body: { teamId: 'team-1', enabled: true },
   })
 })
+
+test("a team instruction's text goes through the screen's route, up to 500 characters", () => {
+  const scope = { userId: 'owner', teamId: 'team-1', sessionId: 'bot-1' }
+  const rule = editableById('team.instructions')
+  const current = { targetName: 'Tone', value: 'Be brief.', display: 'Be brief.', botId: 'rule-1' }
+
+  expect(rule?.key?.name).toBe('instructionId')
+  expect(rule?.canonical(' Be kind. ')).toBe('Be kind.')
+  expect(rule?.canonical('   ')).toBeNull()
+  expect(rule?.canonical('x'.repeat(501))).toBeNull()
+  expect(rule?.check('Be brief.', current)).toBe('That is already its text.')
+  expect(rule?.request(scope, current, 'Be kind.', 'rule-1')).toEqual({
+    method: 'PATCH',
+    path: '/teams/team-1/instructions/rule-1',
+    body: { content: 'Be kind.' },
+  })
+})

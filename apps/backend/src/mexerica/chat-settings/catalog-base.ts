@@ -39,7 +39,7 @@ export type Editable = {
   /** What the model is told the setting is and which values it takes. */
   about: string
   /** Extra target the model passes, e.g. which model option. */
-  key?: { name: 'configId' | 'triggerId'; about: string }
+  key?: { name: 'configId' | 'instructionId' | 'triggerId'; about: string }
   /** What the read tool tells the model about it now. */
   read(scope: SettingScope): Promise<Record<string, unknown> | string>
   resolve(scope: SettingScope, key?: string): Promise<ResolvedSetting | string>

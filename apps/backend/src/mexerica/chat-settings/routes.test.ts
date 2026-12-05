@@ -377,13 +377,32 @@ test('a person who left the team cannot apply a proposal they had', async () => 
   expect(res.status).toBe(403)
   expect(dispatched).toHaveLength(0)
   expect(state.value).toBe('Old name')
-  expect(store.rows.get(id)).toMatchObject({
-    status: 'failed',
-    result: { status: 403, code: 'not_team_member' },
-  })
+  expect(store.rows.get(id)?.status).toBe('open')
+  expect(store.rows.get(id)?.decidedBy).toBeUndefined()
   expect(answers).toHaveLength(0)
-  expect(withdrawn).toEqual(['card-1'])
-  expect(cards).toHaveLength(0)
+  expect(withdrawn).toHaveLength(0)
+})
+
+test('a person who leaves the team while deciding runs nothing and the proposal stays open', async () => {
+  let reads = 0
+  const call = setup({
+    member: () => {
+      reads += 1
+
+      return Promise.resolve(reads === 1)
+    },
+  })
+  const id = await proposal()
+  const res = await call(`/proposals/${id}/approve`, decide)
+
+  expect(res.status).toBe(403)
+  expect(reads).toBe(2)
+  expect(dispatched).toHaveLength(0)
+  expect(state.value).toBe('Old name')
+  expect(store.rows.get(id)).toMatchObject({ status: 'open' })
+  expect(store.rows.get(id)?.running).toBeUndefined()
+  expect(answers).toHaveLength(0)
+  expect(withdrawn).toHaveLength(0)
 })
 
 test('when membership cannot be read, nothing is applied', async () => {
@@ -393,7 +412,7 @@ test('when membership cannot be read, nothing is applied', async () => {
 
   expect(res.status).toBe(403)
   expect(dispatched).toHaveLength(0)
-  expect(store.rows.get(id)?.status).toBe('failed')
+  expect(store.rows.get(id)?.status).toBe('open')
 })
 
 test('someone who left the team no longer reads the card', async () => {

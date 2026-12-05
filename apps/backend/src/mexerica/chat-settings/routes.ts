@@ -208,13 +208,14 @@ export function createChatSettingsRoutes(
     const userId = c.get('userId')
     const body = c.req.valid('json')
     const proposal = await mine(c, c.req.param('id'))
+
+    if (!(await member(userId, proposal.teamId))) throw notMember()
     const conversation = await openCard(proposal, userId, body)
     const locale = localeOf(c, conversation)
     const now = deps.now()
     const id = proposal._id.toHexString()
 
     if (proposal.status === 'open' && proposal.expiresAt <= now) {
-      if (!(await member(userId, proposal.teamId))) throw notMember()
       await answer(conversation, proposal, body.requestId, 'expired', locale)
       throw new AppError(410, 'chat_settings_expired', 'This proposal expired: nothing changed')
     }
@@ -233,11 +234,9 @@ export function createChatSettingsRoutes(
       )
     if (!claimed)
       throw new AppError(409, 'chat_settings_decided', 'This proposal was already decided')
+    // Membership is read again once held: a person who left meanwhile runs nothing, the card stays.
     if (!(await member(userId, claimed.teamId))) {
-      await settle(id, 'failed', { status: 403, code: 'not_team_member' })
-      await deps
-        .withdraw(conversation.sessionId, conversation.userId, body.requestId)
-        .catch(() => false)
+      await deps.store.reopen(id)
       throw notMember()
     }
     // The card is read again once the proposal is held: one closed meanwhile runs nothing.

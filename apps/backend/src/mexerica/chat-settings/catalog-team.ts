@@ -4,6 +4,8 @@ import { canManageTrigger } from '@/lib/agent/trigger-access'
 import { agentTriggers } from '@/lib/agent/trigger-db'
 import { triggerListFilter } from '@/lib/agent/trigger-service/list-filter'
 import { getTeamMembership } from '@/lib/identity/teams'
+import { canManageTeamInstructions } from '@/lib/instructions/schema'
+import { findScopeInstructions } from '@/lib/instructions/service'
 
 import { clean } from './catalog-base'
 import { say, SWITCH_WORDS } from './words'
@@ -152,4 +154,87 @@ export const automationEnabled: Editable = {
   shownIn(display, locale) {
     return display === 'on' || display === 'off' ? say(SWITCH_WORDS[display], locale) : display
   },
+}
+
+/** Longer team instructions are changed in Settings until every app reads longer cards. */
+const TEAM_INSTRUCTION_MAX = 500
+
+/** The team's instructions, when the person may change them; a reason otherwise. */
+async function teamInstructions(scope: SettingScope) {
+  if (!ObjectId.isValid(scope.teamId)) return 'You are not in this team.'
+  const membership = await getTeamMembership(scope.userId, scope.teamId)
+
+  if (!membership) return 'You are not in this team.'
+  if (!canManageTeamInstructions(membership.role))
+    return "Only the team's administrators and editors can change its instructions."
+
+  return findScopeInstructions(new ObjectId(scope.teamId), 'team', scope.userId)
+}
+
+export const teamInstruction: Editable = {
+  id: 'team.instructions',
+  kind: 'propose',
+  label: {
+    en: 'Team instruction',
+    pt: 'Instrução do time',
+    es: 'Instrucción del equipo',
+    fr: 'Instruction de l’équipe',
+    id: 'Instruksi tim',
+    ja: 'チームの指示',
+    ko: '팀 지침',
+    th: 'คำสั่งของทีม',
+    zhCN: '团队指令',
+    zhTW: '團隊指示',
+  },
+  about: `The text of one of this team's instructions, complete, up to ${String(TEAM_INSTRUCTION_MAX)} characters: the new text replaces the old one. Read it first: pass \`key\` with the \`instructionId\`. New or deleted instructions are made in Settings.`,
+  key: {
+    name: 'instructionId',
+    about: 'The team instruction to change, as `instructionId` from the read.',
+  },
+  async read(scope) {
+    const rows = await teamInstructions(scope)
+
+    if (typeof rows === 'string') return rows
+
+    return {
+      instructions: rows.map((row) => ({
+        instructionId: row._id.toHexString(),
+        title: clean(row.title, 120),
+        enabled: row.enabled,
+        current: row.content.length > TEAM_INSTRUCTION_MAX ? null : row.content,
+      })),
+    }
+  },
+  async resolve(scope, key) {
+    if (!key) return 'Pass `key` with the `instructionId` from the read.'
+    const rows = await teamInstructions(scope)
+
+    if (typeof rows === 'string') return rows
+    const row = rows.find((entry) => entry._id.toHexString() === key)
+
+    if (!row) return 'This team has no instruction with that `instructionId`.'
+    if (row.content.length > TEAM_INSTRUCTION_MAX)
+      return 'This instruction is longer than the card can show: the person changes it in Settings.'
+
+    return {
+      targetName: clean(row.title, 120) || '—',
+      value: row.content,
+      display: row.content,
+      botId: key,
+    }
+  },
+  canonical(next) {
+    const text = next.trim()
+
+    return text && text.length <= TEAM_INSTRUCTION_MAX ? text : null
+  },
+  check: (next, current) => (next === current.value.trim() ? 'That is already its text.' : null),
+  request(scope, _current, next, key) {
+    return {
+      method: 'PATCH',
+      path: `/teams/${encodeURIComponent(scope.teamId)}/instructions/${encodeURIComponent(key ?? '')}`,
+      body: { content: next },
+    }
+  },
+  displayOf: (next) => next,
 }

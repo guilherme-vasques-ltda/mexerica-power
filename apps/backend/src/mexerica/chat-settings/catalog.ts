@@ -2,7 +2,7 @@ import { conversationSessionConfig } from '@/lib/claude-code-preview/session-con
 
 import { clean, ownConversation } from './catalog-base'
 import { botAvatar, botInstructionsSetting, botName } from './catalog-bot'
-import { automationEnabled, teamName } from './catalog-team'
+import { automationEnabled, teamInstruction, teamName } from './catalog-team'
 import { say } from './words'
 
 import type { Editable, ScreenOnly, SettingDefinition } from './catalog-base'
@@ -107,6 +107,7 @@ export const SETTINGS: readonly SettingDefinition[] = [
   modelConfig,
   botInstructionsSetting,
   teamName,
+  teamInstruction,
   automationEnabled,
   screen(
     'account.security',
