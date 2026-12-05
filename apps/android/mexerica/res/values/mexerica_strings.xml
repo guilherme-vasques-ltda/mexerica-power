@@ -7,4 +7,6 @@
     <string name="mexerica_mfa_confirm_title" tools:ignore="MissingTranslation">Confirm it’s you</string>
     <string name="mexerica_mfa_confirm_body" tools:ignore="MissingTranslation">Enter a code from your authenticator app to continue.</string>
     <string name="mexerica_mfa_continue" tools:ignore="MissingTranslation">Continue</string>
+    <string name="mexerica_github_account_organization">Organization</string>
+    <string name="mexerica_github_account_user">User</string>
 </resources>

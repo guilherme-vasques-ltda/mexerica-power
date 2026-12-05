@@ -119,7 +119,9 @@ final class AuthSession {
             }
             aiConsentAccepted = !CommandLine.arguments.contains("-preview-consent")
             aiConsentVersion = AccountAPI.aiConsentVersion
-            state = .signedIn(.preview)
+            let previewName = UserDefaults.standard.string(forKey: "previewUserName")
+            state = .signedIn(previewName.map { NuphosUser(id: NuphosUser.preview.id, email: NuphosUser.preview.email, name: $0,
+                                                           username: NuphosUser.preview.username, avatarURL: "") } ?? .preview)
             if CommandLine.arguments.contains("-preview-saved-account") {
                 try? savedAccounts.save(user: .preview, token: "preview-only", origin: NuphosAPI.baseURL.absoluteString)
             }

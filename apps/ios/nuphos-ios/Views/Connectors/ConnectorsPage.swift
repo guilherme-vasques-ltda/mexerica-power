@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// The team's connectors: what is bound, grouped the way the desktop's
@@ -126,7 +127,7 @@ private struct BindingRow: View {
                 Text(binding.label)
                     .font(.system(size: 15))
                     .foregroundStyle(Theme.heading)
-                Text(binding.detail ?? connector.title)
+                Text(binding.detail.map(Self.accountType) ?? connector.title)
                     .font(.system(size: 12))
                     .foregroundStyle(Theme.muted)
                     .lineLimit(1)
@@ -135,5 +136,13 @@ private struct BindingRow: View {
             Spacer(minLength: 0)
         }
         .padding(.vertical, 2)
+    }
+
+    private static func accountType(_ detail: String) -> String {
+        switch detail {
+        case "Organization": String(localized: "Organization")
+        case "User": String(localized: "User")
+        default: detail
+        }
     }
 }

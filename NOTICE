@@ -1035,6 +1035,11 @@ apps/backend/src/mexerica/opencode-usage-program.ts adapt the opencodeQuota
 function of Tucano (github.com/eduwxyz/tucano, src/core/engines/opencode-v2.ts,
 release 0.3.3), used under the Apache License, Version 2.0.
 
+Modified paths for the connector category and GitHub account names on the phones:
+
+- apps/android/app/src/main/java/ai/nuphos/android/ui/connectors/ConnectorsPage.kt
+- apps/ios/nuphos-ios/Views/Connectors/ConnectorsPage.swift
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
