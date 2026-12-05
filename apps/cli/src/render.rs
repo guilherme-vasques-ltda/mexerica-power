@@ -42,13 +42,21 @@ pub fn tool_label(name: &str) -> String {
         .join(", ")
 }
 
-/// Prose with the product name people know; text between backticks is code and stays as written.
+/// Prose with the product name people know; code between backtick runs stays as written.
 pub fn branded_prose(text: &str) -> String {
-    text.split('`')
-        .enumerate()
-        .map(|(i, part)| if i % 2 == 0 { branded(part) } else { part.to_string() })
-        .collect::<Vec<_>>()
-        .join("`")
+    let mut out = String::new();
+    let mut rest = text;
+    let mut in_code = false;
+    while let Some(start) = rest.find('`') {
+        let (before, after) = rest.split_at(start);
+        out.push_str(&if in_code { before.to_string() } else { branded(before) });
+        let run = after.len() - after.trim_start_matches('`').len();
+        out.push_str(&after[..run]);
+        in_code = !in_code;
+        rest = &after[run..];
+    }
+    out.push_str(&if in_code { rest.to_string() } else { branded(rest) });
+    out
 }
 
 /// Whether a call is one of our own tools, whose error text is ours to word.
@@ -70,7 +78,7 @@ pub struct Markdown {
 impl Markdown {
     pub fn line(&mut self, raw: &str) -> Option<Line<'static>> {
         let trimmed = raw.trim_start();
-        if trimmed.starts_with("```") {
+        if trimmed.starts_with("```") || trimmed.starts_with("~~~") {
             self.in_code = !self.in_code;
             return None;
         }
@@ -178,7 +186,7 @@ fn output_text(output: &Value) -> String {
 /// nothing is approved unseen.
 pub fn approval(part: &Value) -> Vec<Line<'static>> {
     let input = &part["input"];
-    let title = tool_label(part["title"].as_str().unwrap_or_else(|| tool_name(part)));
+    let title = branded(&tool_label(part["title"].as_str().unwrap_or_else(|| tool_name(part))));
     let body = input["command"]
         .as_str()
         .map(String::from)
@@ -315,6 +323,7 @@ mod tests {
     #[test]
     fn code_between_backticks_keeps_its_words() {
         assert_eq!(branded_prose("Run `pip show Composio` or ask Composio"), "Run `pip show Composio` or ask Mexerica Plugins");
+        assert_eq!(branded_prose("Run ``pip show Composio`` or Composio"), "Run ``pip show Composio`` or Mexerica Plugins");
         assert!(is_internal_tool("mcp__nuphos-tools__x"));
         assert!(!is_internal_tool("mcp__github__x"));
     }

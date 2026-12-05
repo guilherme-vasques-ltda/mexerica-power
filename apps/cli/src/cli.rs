@@ -454,7 +454,7 @@ fn tool_line(part: &Value) -> String {
         "output-denied" => "⊘",
         _ => "✗",
     };
-    let title = crate::render::tool_label(part["title"].as_str().unwrap_or_else(|| tx::tool_name(part)));
+    let title = crate::render::branded(&crate::render::tool_label(part["title"].as_str().unwrap_or_else(|| tx::tool_name(part))));
     let command = part["input"]["command"].as_str().and_then(|c| c.lines().next()).unwrap_or_default();
     let mut line = clean(&format!("{mark} {title}  {command}"));
     if let Some(error) = part["errorText"].as_str() {
