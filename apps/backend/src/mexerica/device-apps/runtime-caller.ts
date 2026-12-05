@@ -52,9 +52,12 @@ export async function runtimeMovedAt(sessionId: string): Promise<Date | undefine
   return conversation?.runtimeMigration?.movedAt
 }
 
-/** A token minted before the move belongs to the runtime the conversation left. */
+/**
+ * A token minted before the move belongs to the runtime the conversation left. Claims count whole
+ * seconds, so one from the second of the move is refused too: it may be the old runtime's.
+ */
 export function mintedSinceMove(mintedAt: number, movedAt: Date | undefined): boolean {
-  return !movedAt || mintedAt >= Math.floor(movedAt.getTime() / 1000)
+  return !movedAt || mintedAt > Math.floor(movedAt.getTime() / 1000)
 }
 
 /** Whether this tool call comes from the conversation's current runtime, on the person's turn. */

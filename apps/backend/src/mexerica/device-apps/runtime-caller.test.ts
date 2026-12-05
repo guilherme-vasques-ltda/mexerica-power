@@ -80,7 +80,9 @@ describe('the runtime calling the bot tools', () => {
 
     expect(await calls(token, () => before, 2)).toEqual([true, false, true, false])
     expect(await calls(token, () => after)).toEqual([false, false])
-    expect(mintedSinceMove(100, new Date(100_000))).toBe(true)
+    expect(mintedSinceMove(101, new Date(100_999))).toBe(true)
+    expect(mintedSinceMove(100, new Date(100_000))).toBe(false)
+    expect(mintedSinceMove(100, new Date(100_999))).toBe(false)
     expect(mintedSinceMove(99, new Date(100_000))).toBe(false)
   })
 })
