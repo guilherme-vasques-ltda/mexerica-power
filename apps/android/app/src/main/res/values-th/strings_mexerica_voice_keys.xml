@@ -10,9 +10,14 @@
     <string name="mexerica_voice_key_save">บันทึก</string>
     <string name="mexerica_voice_key_test">ทดสอบ</string>
     <string name="mexerica_voice_key_remove">ลบ</string>
-    <string name="mexerica_voice_key_get">รับคีย์ %1$s</string>
     <string name="mexerica_voice_key_invalid">ผู้ให้บริการไม่ยอมรับคีย์นี้</string>
     <string name="mexerica_voice_key_malformed">ดูเหมือนไม่ใช่คีย์ API</string>
     <string name="mexerica_voice_key_limited">ตรวจสอบคีย์บ่อยเกินไป ลองใหม่ภายหลัง</string>
     <string name="mexerica_voice_key_unreachable">ติดต่อผู้ให้บริการเสียงไม่ได้ ลองอีกครั้ง</string>
+    <string name="mexerica_voice_key_testing">กำลังทดสอบ…</string>
+    <string name="mexerica_voice_key_works">คีย์นี้ใช้งานได้</string>
+    <string name="mexerica_voice_key_test_failed">ทดสอบคีย์ไม่ได้ ลองอีกครั้ง</string>
+    <string name="mexerica_voice_key_get_openai">รับคีย์ OpenAI</string>
+    <string name="mexerica_voice_key_get_google">รับคีย์ Google</string>
+    <string name="mexerica_voice_key_get_xai">รับคีย์ Grok (xAI)</string>
 </resources>

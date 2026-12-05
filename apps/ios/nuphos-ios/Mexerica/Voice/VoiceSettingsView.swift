@@ -43,6 +43,9 @@ struct VoiceSettingsView: View {
     @State private var drafts: [String: String] = [:]
     @State private var busy = false
     @State private var failure: String?
+    /// The outcome of the last test of each key, shown under it.
+    @State private var tested: [String: VoiceKeyTest] = [:]
+    @State private var testing: String?
 
     var body: some View {
         List {
@@ -111,10 +114,15 @@ struct VoiceSettingsView: View {
             if let saved {
                 Text(saved.working ? "Key ending in \(saved.last4)" : "Key ending in \(saved.last4) stopped working")
                     .foregroundStyle(saved.working ? Theme.body : Theme.attention)
+                if let result = tested[provider] {
+                    Text(result.text).foregroundStyle(result.ok ? Theme.success : Theme.attention)
+                }
                 HStack {
-                    Button("Test") { run(provider) { try await VoiceAPI.testKey(provider: provider, token: $0) } }
+                    Button(testing == provider ? "Testing…" : "Test") { test(provider) }
+                        .disabled(busy)
                     Spacer()
                     Button("Remove", role: .destructive) { run(provider) { try await VoiceAPI.removeKey(provider: provider, token: $0); return nil } }
+                        .disabled(busy)
                 }
                 .buttonStyle(.borderless)
             } else {
@@ -134,7 +142,7 @@ struct VoiceSettingsView: View {
             }
             .disabled(busy || (drafts[provider] ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             if let page = VoiceKey.keyPages[provider] {
-                Link("Get a \(name) key", destination: page)
+                Link(keyPageLabel(provider), destination: page)
             }
         } header: {
             Text(name)
@@ -146,10 +154,39 @@ struct VoiceSettingsView: View {
         .listRowBackground(Theme.surface)
     }
 
+    /// Each name read the way its language says it: "do Google", "da OpenAI".
+    private func keyPageLabel(_ provider: String) -> LocalizedStringKey {
+        switch provider {
+        case "openai": "Get an OpenAI key"
+        case "google": "Get a Google key"
+        default: "Get a Grok (xAI) key"
+        }
+    }
+
+    /// "Testing…" while the provider is asked, then whether the key works or why it could not be told.
+    private func test(_ provider: String) {
+        guard let token = session.token, !busy else { return }
+        busy = true
+        testing = provider
+        tested[provider] = nil
+        Task {
+            defer { busy = false; testing = nil }
+            do {
+                let key = try await VoiceAPI.testKey(provider: provider, token: token)
+                keys = keys.map { $0.filter { $0.provider != provider } + [key] }
+                tested[provider] = VoiceKeyTest(key)
+            } catch {
+                tested[provider] = VoiceKeyTest(failure: error)
+            }
+            await reload()
+        }
+    }
+
     /// The confirmed answer shows at once, even if reading the list again fails.
     private func run(_ provider: String, _ action: @escaping (String) async throws -> VoiceKey?) {
         guard let token = session.token, !busy else { return }
         busy = true
+        tested[provider] = nil
         Task {
             defer { busy = false }
             do {
