@@ -16,7 +16,7 @@ struct MexericaBotFilesEntry: View {
     }
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
             if let shown {
                 SummaryCard("Files") {
                     Button { open = true } label: {
