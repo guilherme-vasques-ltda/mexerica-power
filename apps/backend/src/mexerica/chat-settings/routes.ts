@@ -226,6 +226,7 @@ export function createChatSettingsRoutes(
       throw new AppError(409, 'chat_settings_decided', 'This proposal was already decided')
     if (!(await deps.member(userId, claimed.teamId).catch(() => false))) {
       await settle(id, 'failed', { status: 403, code: 'not_team_member' })
+      await answer(conversation, claimed, body.requestId, decisionText(claimed, 'failed'))
       throw new AppError(403, 'chat_settings_not_member', 'You are no longer in this team')
     }
     // The card is read again once the proposal is held: one closed meanwhile runs nothing.

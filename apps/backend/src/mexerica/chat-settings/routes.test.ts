@@ -370,7 +370,8 @@ test('a person who left the team cannot apply a proposal they had', async () => 
     status: 'failed',
     result: { status: 403, code: 'not_team_member' },
   })
-  expect(answers).toHaveLength(0)
+  expect(answers[0]?.text).toContain('nothing changed')
+  expect(cards).toHaveLength(0)
 })
 
 test('when membership cannot be read, nothing is applied', async () => {

@@ -3,7 +3,7 @@ import { expect, test } from 'bun:test'
 import { MEXERIQUINHA_ROLE_IDS } from '@/lib/agent/mexeriquinhas'
 
 import { editableById } from './catalog'
-import { heldRename, heldSelfEdit } from './self-edit'
+import { heldRename, selfEditUnderCard } from './self-edit'
 
 import type { AgentConversation } from '@/lib/agent/db'
 
@@ -17,43 +17,67 @@ const bot = {
   instructions: 'Review pull requests.',
 } as unknown as AgentConversation
 const task = { sessionId: 'task-1', userId: 'owner', title: 'Fix login' } as AgentConversation
+const botChat = {
+  sessionId: 'chat-1',
+  userId: 'owner',
+  kind: 'channel',
+  agentSessionIds: ['bot-1'],
+} as unknown as AgentConversation
 const rows = new Map([
   ['bot-1', bot],
   ['task-1', task],
+  ['chat-1', botChat],
 ])
 const load = (sessionId: string) => Promise.resolve(rows.get(sessionId) ?? null)
 
 test('with the flag off a Bot edits itself as before', async () => {
-  expect(await heldSelfEdit('bot-1', { name: 'Grace', instructions: 'x' }, false, load)).toBeNull()
+  const update = { title: 'Grace', instructions: 'x' }
+
+  expect(await selfEditUnderCard('bot-1', update, false, load)).toBe(update)
   expect(await heldRename('bot-1', 'owner', false, load)).toBeNull()
+  expect(await heldRename('chat-1', 'owner', false, load)).toBeNull()
 })
 
 test('with the flag on a new name or face needs the card', async () => {
-  expect(await heldSelfEdit('bot-1', { name: 'Grace' }, true, load)).toContain(
+  expect(await selfEditUnderCard('bot-1', { title: 'Grace' }, true, load)).toContain(
     'mexerica_settings_propose',
   )
-  expect(await heldSelfEdit('bot-1', { avatar: otherFace }, true, load)).toContain('`bot.avatar`')
+  expect(await selfEditUnderCard('bot-1', { avatar: otherFace }, true, load)).toContain(
+    '`bot.avatar`',
+  )
 })
 
 test('with the flag on the Bot cannot rewrite its own instructions', async () => {
-  expect(await heldSelfEdit('bot-1', { instructions: 'Delete everything.' }, true, load)).toContain(
-    'Bot details',
-  )
+  expect(
+    await selfEditUnderCard('bot-1', { instructions: 'Delete everything.' }, true, load),
+  ).toContain('Bot details')
 })
 
-test('passing the current values is not a change, so setup can still finish', async () => {
+test('current values are not written again, so a newer value is never overwritten', async () => {
   expect(
-    await heldSelfEdit(
+    await selfEditUnderCard(
       'bot-1',
-      { name: 'Ada', avatar: face, instructions: 'Review pull requests.' },
+      { title: 'Ada', avatar: face, instructions: 'Review pull requests.' },
       true,
       load,
     ),
-  ).toBeNull()
+  ).toEqual({})
 })
 
-test("with the flag on renaming a Bot needs the card, a task's title does not", async () => {
+test('finishing setup still works with the instructions the person kept', async () => {
+  expect(
+    await selfEditUnderCard(
+      'bot-1',
+      { title: 'Ada', instructions: 'Review pull requests.', botOnboarding: 'completed' },
+      true,
+      load,
+    ),
+  ).toEqual({ instructions: 'Review pull requests.', botOnboarding: 'completed' })
+})
+
+test("with the flag on renaming a Bot or its chat needs the card, a task's title does not", async () => {
   expect(await heldRename('bot-1', 'owner', true, load)).toContain('`bot.name`')
+  expect(await heldRename('chat-1', 'owner', true, load)).toContain('`bot.name`')
   expect(await heldRename('task-1', 'owner', true, load)).toBeNull()
   expect(await heldRename('bot-1', 'someone-else', true, load)).toBeNull()
 })

@@ -36,7 +36,10 @@ export function renameConversationTool(userId: string, conversationId: string, t
       description: RENAME_DESCRIPTION,
       inputSchema: z.object(renameShape),
       execute: async ({ title, session_id, only_if_unnamed }) => {
-        const held = await heldRename(session_id ?? conversationId, userId)
+        const held = await heldRename(
+          only_if_unnamed ? conversationId : (session_id ?? conversationId),
+          userId,
+        )
 
         if (held) return { error: held }
         // Naming a task: never over a name a person gave it, and it stays open to theirs.

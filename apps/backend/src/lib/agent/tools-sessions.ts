@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto'
 import { tool } from 'ai'
 import { z } from 'zod'
 
-import { heldSelfEdit } from '@/mexerica/chat-settings/self-edit'
+import { selfEditUnderCard } from '@/mexerica/chat-settings/self-edit'
 import { inheritConnectionPolicies } from '@/mexerica/connection-policy-store'
 
 import { getSessionBypass } from './auto-mode/store'
@@ -216,17 +216,20 @@ export function createSessionTools(
         }
 
         if (Object.keys(update).length === 0) return { error: 'Pass at least one field to change.' }
-        const held = await heldSelfEdit(conversationId, { name, avatar, instructions })
+        const allowed = await selfEditUnderCard(conversationId, update)
 
-        if (held) return { error: held }
-        if (!(await updateBotSelf(conversationId, userId, teamId, update))) {
+        if (typeof allowed === 'string') return { error: allowed }
+        if (
+          Object.keys(allowed).length > 0 &&
+          !(await updateBotSelf(conversationId, userId, teamId, allowed))
+        ) {
           return {
             error:
               'The Bot could not be updated. It must belong to this person and team; finishing onboarding also requires active setup with no unanswered preference questions.',
           }
         }
 
-        return { updated: Object.keys(update) }
+        return { updated: Object.keys(allowed) }
       },
     }),
     updateSelfShape,
