@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_insecure_server">語音需要使用 HTTPS 的伺服器。此伺服器使用未加密的 HTTP,因此這裡關閉了語音,以保護你的金鑰和訊息。</string>
+</resources>

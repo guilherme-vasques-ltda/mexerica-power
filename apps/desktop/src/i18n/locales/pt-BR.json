@@ -5762,6 +5762,7 @@
   "Voice input could not start": "Não foi possível iniciar a entrada por voz",
   "Voice input failed": "Falha na entrada por voz",
   "Voice input needs a subscription": "A entrada por voz exige uma assinatura",
+  "Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.": "A voz precisa de um servidor com HTTPS. Este servidor usa HTTP sem criptografia, então a voz fica desligada aqui para proteger suas chaves e mensagens.",
   "Volcengine account": "Conta da Volcengine",
   "Volcengine binding": "Vínculo com a Volcengine",
   "Volume": "Volume",

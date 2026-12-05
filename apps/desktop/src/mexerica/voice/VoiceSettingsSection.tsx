@@ -25,6 +25,13 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
           seconds: voice.limits.silenceSeconds,
         })}
       </p>
+      {voice.insecureServer && (
+        <p className="mt-2 text-[12px] text-secondary">
+          {t(
+            'Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.',
+          )}
+        </p>
+      )}
       <VoiceKeys userId={userId} providers={voice.keys} />
     </div>
   )

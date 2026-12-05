@@ -13,6 +13,25 @@ struct VoiceCapabilities: Equatable, Sendable {
     let stt: [String]
     let maxCallSeconds: Int
     let silenceSeconds: Int
+    /// Set by this app, never by the server: the server is on plain HTTP, so voice is off here.
+    var insecureServer = false
+
+    /// Whether a voice key or text read aloud may go to this server: only over HTTPS, or to this
+    /// device itself. Anything else would send them in the clear.
+    static func originIsSafe(_ url: URL) -> Bool {
+        switch url.scheme?.lowercased() {
+        case "https": true
+        case "http": ["localhost", "127.0.0.1", "::1", "[::1]"].contains(url.host?.lowercased() ?? "")
+        default: false
+        }
+    }
+
+    /// On a server that is not safe for voice, the offer stays only to say why: nothing can be used.
+    func forOrigin(_ url: URL) -> VoiceCapabilities {
+        if Self.originIsSafe(url) { return self }
+        return VoiceCapabilities(call: [], keys: [], realtime: [], tts: [], stt: [],
+                                 maxCallSeconds: maxCallSeconds, silenceSeconds: silenceSeconds, insecureServer: true)
+    }
 
     /// Version 1 only. Values this app does not know are dropped, so a newer server stays usable;
     /// an offer without its limits is refused, never guessed.

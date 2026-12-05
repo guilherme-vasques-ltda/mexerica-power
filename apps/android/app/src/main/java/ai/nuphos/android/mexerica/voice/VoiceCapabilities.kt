@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 /**
  * What the server offers for voice (`GET /mexerica-voice/capabilities`). Null on a server
@@ -19,8 +20,25 @@ data class VoiceCapabilities(
     val stt: List<String>,
     val maxCallSeconds: Int,
     val silenceSeconds: Int,
+    /** Set by this app, never by the server: the server is on plain HTTP, so voice is off here. */
+    val insecureServer: Boolean = false,
 ) {
+    /** On a server that is not safe for voice, the offer stays only to say why: nothing can be used. */
+    fun forOrigin(origin: String): VoiceCapabilities = if (originIsSafe(origin)) this
+        else copy(call = emptyList(), keys = emptyList(), realtime = emptyList(), tts = emptyList(), stt = emptyList(), insecureServer = true)
+
     companion object {
+        private val LOOPBACK = setOf("localhost", "127.0.0.1", "::1")
+
+        /**
+         * Whether a voice key or text read aloud may go to this server: only over HTTPS, or to this
+         * device itself. Anything else would send them in the clear.
+         */
+        fun originIsSafe(origin: String): Boolean {
+            val url = origin.toHttpUrlOrNull() ?: return false
+            return url.isHttps || url.host in LOOPBACK
+        }
+
         val PROVIDERS = listOf("openai", "google", "xai")
         val ENGINES = listOf("speech", "realtime")
 

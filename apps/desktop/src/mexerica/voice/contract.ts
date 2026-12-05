@@ -12,6 +12,36 @@ export type VoiceCapabilities = {
   tts: VoiceProvider[]
   stt: VoiceProvider[]
   limits: { maxCallSeconds: number; silenceSeconds: number }
+  /** Set by this app, never by the server: the server is on plain HTTP, so voice is off here. */
+  insecureServer?: true
+}
+
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+/**
+ * Whether a voice key or text read aloud may go to this server: only over HTTPS, or to this
+ * computer itself. Anything else would send them in the clear.
+ */
+export function voiceOriginIsSafe(api: string): boolean {
+  try {
+    const url = new URL(api)
+
+    return (
+      url.protocol === 'https:' || (url.protocol === 'http:' && LOOPBACK_HOSTS.has(url.hostname))
+    )
+  } catch {
+    return false
+  }
+}
+
+/** On a server that is not safe for voice, the offer stays only to say why: nothing can be used. */
+export function offerForOrigin(
+  api: string,
+  offer: VoiceCapabilities | null,
+): VoiceCapabilities | null {
+  if (!offer || voiceOriginIsSafe(api)) return offer
+
+  return { ...offer, call: [], keys: [], realtime: [], tts: [], stt: [], insecureServer: true }
 }
 
 const known = <T extends string>(values: readonly T[], value: unknown): T[] =>

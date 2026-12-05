@@ -5762,6 +5762,7 @@
   "Voice input could not start": "Input suara tidak dapat dimulai",
   "Voice input failed": "Input suara gagal",
   "Voice input needs a subscription": "Input suara memerlukan langganan",
+  "Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.": "Suara memerlukan server dengan HTTPS. Server ini memakai HTTP tanpa enkripsi, jadi suara dimatikan di sini agar kunci dan pesan Anda tetap pribadi.",
   "Volcengine account": "Akun Volcengine",
   "Volcengine binding": "Pengikatan Volcengine",
   "Volume": "Volume",

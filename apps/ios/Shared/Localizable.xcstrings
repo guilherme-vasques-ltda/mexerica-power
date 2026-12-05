@@ -58170,6 +58170,64 @@
         }
       }
     },
+    "Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La voz necesita un servidor con HTTPS. Este servidor usa HTTP sin cifrar, así que la voz está desactivada aquí para proteger tus claves y mensajes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "La voix nécessite un serveur en HTTPS. Ce serveur utilise HTTP non chiffré : la voix est donc désactivée ici pour protéger vos clés et vos messages."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suara memerlukan server dengan HTTPS. Server ini memakai HTTP tanpa enkripsi, jadi suara dimatikan di sini agar kunci dan pesan Anda tetap pribadi."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "音声には HTTPS のサーバーが必要です。このサーバーは暗号化されていない HTTP を使っているため、キーとメッセージを守るためにここでは音声をオフにしています。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "음성에는 HTTPS 서버가 필요합니다. 이 서버는 암호화되지 않은 HTTP를 사용하므로 키와 메시지를 보호하기 위해 여기서는 음성이 꺼져 있습니다."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A voz precisa de um servidor com HTTPS. Este servidor usa HTTP sem criptografia, então a voz fica desligada aqui para proteger suas chaves e mensagens."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "เสียงต้องใช้เซิร์ฟเวอร์ที่มี HTTPS เซิร์ฟเวอร์นี้ใช้ HTTP ที่ไม่เข้ารหัส จึงปิดเสียงไว้ที่นี่เพื่อปกป้องคีย์และข้อความของคุณ"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "语音需要使用 HTTPS 的服务器。此服务器使用未加密的 HTTP,因此这里关闭了语音,以保护你的密钥和消息。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "語音需要使用 HTTPS 的伺服器。此伺服器使用未加密的 HTTP,因此這裡關閉了語音,以保護你的金鑰和訊息。"
+          }
+        }
+      }
+    },
     "Wait for the current reply to finish before changing model settings." : {
       "localizations" : {
         "es" : {

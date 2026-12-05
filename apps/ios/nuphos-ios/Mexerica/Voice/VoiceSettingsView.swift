@@ -36,6 +36,12 @@ struct VoiceSettingsView: View {
             }
             .listRowBackground(Theme.surface)
 
+            if voice.insecureServer {
+                Text("Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.")
+                    .foregroundStyle(.secondary)
+                    .listRowBackground(Theme.surface)
+            }
+
             if !voice.keys.isEmpty {
                 if keysFailed {
                     Section {
