@@ -22,7 +22,14 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** The voice routes of a Mexerica server. Kept apart from the app's other clients. */
-class VoiceApi(private val token: String, private val client: OkHttpClient = Http.client, private val origin: String = BackendOrigin.forToken(token)) {
+class VoiceApi(private val token: String, private val client: OkHttpClient = Http.client, private val origin: String = BackendOrigin.forToken(token), private val maxSpeechBytes: Long = MAX_SPEECH_BYTES) {
+    companion object {
+        /** The most audio one read-aloud answer may carry, the same 32 MiB the server allows. */
+        const val MAX_SPEECH_BYTES = 32L * 1024 * 1024
+        /** Any other voice answer is a small JSON object. */
+        const val MAX_ANSWER_BYTES = 256L * 1024
+    }
+
     /** Why the server refused; only its code, never what a provider said. */
     class Refused(val code: String?) : IOException("voice: ${code ?: "failed"}")
 
@@ -54,6 +61,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
 
     /** The audio of [text] in the provider's voice, made with the person's own key. Kept in memory only. */
     suspend fun speech(provider: String, text: String): ByteArray {
+        if (!VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
         val json = buildJsonObject { put("provider", provider); put("text", text) }.toString().toByteArray()
         // Sent once: a retry by the HTTP client would ask the provider again and bill the person twice.
         val body = object : okhttp3.RequestBody() {
@@ -78,8 +86,8 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
                 override fun onResponse(call: Call, response: Response) {
                     val audio = runCatching {
                         response.use {
-                            if (!it.isSuccessful) throw Refused(refusal(it.body.string()))
-                            it.body.bytes()
+                            if (!it.isSuccessful) throw Refused(refusal(it.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString()))
+                            it.body.bytesUpTo(maxSpeechBytes)
                         }
                     }
                     audio.onSuccess { reading.resume(it) }.onFailure { reading.resumeWithException(it) }
@@ -110,7 +118,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             .header("x-atlas-client", Http.clientHeader())
             .build()
         client.newCall(request).execute().use { response ->
-            val text = response.body.string()
+            val text = response.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString()
             if (!response.isSuccessful) throw Refused(refusal(text))
             // A proxy page answering 200 is not the server's answer: only the status it promises counts.
             if (expect != null && response.code != expect) throw IOException("voice: unexpected HTTP ${response.code}")
@@ -128,4 +136,15 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             override fun writeTo(sink: BufferedSink) = inner.writeTo(sink)
         }
     }
+}
+
+/** Reads an answer up to [max] bytes and stops there: a declared or actual size above it is refused. */
+internal fun okhttp3.ResponseBody.bytesUpTo(max: Long): ByteArray {
+    if (contentLength() > max) throw VoiceApi.Refused("voice_audio_too_large")
+    val buffer = okio.Buffer()
+    val source = source()
+    while (source.read(buffer, 64L * 1024) != -1L) {
+        if (buffer.size > max) throw VoiceApi.Refused("voice_audio_too_large")
+    }
+    return buffer.readByteArray()
 }

@@ -10,6 +10,13 @@ export const SPEECH_TIMEOUT_MS = 85_000
 export const SPEECH_MAX_CHARS = 4000
 
 /**
+ * The most audio one read-aloud answer may carry: 32 MiB, about 11 minutes of 24 kHz WAV, almost
+ * twice what the longest text takes when read slowly. The server stops reading the provider above it,
+ * and the apps refuse an answer above it.
+ */
+export const SPEECH_MAX_AUDIO_BYTES = 32 * 1024 * 1024
+
+/**
  * Each provider's text-to-speech call. Models and voices are the providers' current defaults and
  * are checked again in the listening test; a fourth provider (ElevenLabs) fits as another entry.
  */
@@ -118,6 +125,54 @@ export function pcmToWav(pcm: Uint8Array, sampleRate = 24_000): Uint8Array<Array
 const unreachable = () =>
   new AppError(502, 'voice_provider_unreachable', 'Could not reach the voice provider')
 
+const tooLarge = () =>
+  new AppError(502, 'voice_audio_too_large', 'The audio for this text was too large')
+
+/** A body that declares more than the limit is refused before any of it is read. */
+const declaredOver = (response: Response, max: number) => {
+  const length = Number(response.headers.get('content-length') ?? '')
+
+  return Number.isFinite(length) && length > max
+}
+
+/** Reads a whole body, stopping and cancelling the provider's answer once it passes `max`. */
+async function readCapped(body: ReadableStream<Uint8Array>, max: number): Promise<Uint8Array> {
+  const reader = body.getReader()
+  const parts: Uint8Array[] = []
+  let size = 0
+
+  for (;;) {
+    const { done, value } = await reader.read().catch(() => {
+      throw unreachable()
+    })
+
+    if (done) break
+    size += value.byteLength
+    if (size > max) {
+      await reader.cancel().catch(() => undefined)
+      throw tooLarge()
+    }
+    parts.push(value)
+  }
+
+  return Buffer.concat(parts)
+}
+
+/** Passes the provider's audio on as it arrives, and breaks it off once it passes `max`. */
+function capped(body: ReadableStream<Uint8Array>, max: number) {
+  let size = 0
+
+  return body.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array<ArrayBuffer>>({
+      transform(chunk, controller) {
+        size += chunk.byteLength
+        if (size > max) controller.error(tooLarge())
+        else controller.enqueue(Uint8Array.from(chunk))
+      },
+    }),
+  )
+}
+
 /**
  * Asks the provider for the audio of `text` with the person's key and hands it straight back.
  * Nothing is kept; the provider's own error text is never read or passed on.
@@ -128,6 +183,7 @@ export async function synthesize(
   text: string,
   upstream: Upstream,
   signal?: AbortSignal,
+  maxBytes = SPEECH_MAX_AUDIO_BYTES,
 ): Promise<{
   body: ReadableStream<Uint8Array<ArrayBuffer>> | Uint8Array<ArrayBuffer>
   type: string
@@ -157,12 +213,23 @@ export async function synthesize(
     }
     throw unreachable()
   }
-  if (provider !== 'google') {
-    if (!response.body) throw unreachable()
+  // Google sends the audio as Base64 inside JSON: a third more, plus room for the rest of the JSON.
+  const maxBody = provider === 'google' ? Math.ceil((maxBytes * 4) / 3) + 64 * 1024 : maxBytes
 
-    return { body: response.body, type: 'audio/mpeg' }
+  if (!response.body) throw unreachable()
+  if (declaredOver(response, maxBody)) {
+    await response.body.cancel().catch(() => undefined)
+    throw tooLarge()
   }
-  const json = (await response.json().catch(() => null)) as {
+  if (provider !== 'google') return { body: capped(response.body, maxBytes), type: 'audio/mpeg' }
+  const raw = await readCapped(response.body, maxBody)
+  const json = (() => {
+    try {
+      return JSON.parse(Buffer.from(raw).toString('utf8')) as unknown
+    } catch {
+      return null
+    }
+  })() as {
     steps?: { content?: { data?: string; mime_type?: string; mimeType?: string }[] }[]
   } | null
   const audio = json?.steps
@@ -171,6 +238,8 @@ export async function synthesize(
 
   if (!audio?.data) throw unreachable()
   const bytes = Uint8Array.from(Buffer.from(audio.data, 'base64'))
+
+  if (bytes.byteLength + 44 > maxBytes) throw tooLarge()
 
   if (Buffer.from(bytes.subarray(0, 4)).toString('latin1') === 'RIFF') {
     return { body: bytes, type: 'audio/wav' }

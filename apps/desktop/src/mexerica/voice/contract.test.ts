@@ -7,6 +7,9 @@ import {
   parseVoiceCapabilities,
   parseVoiceKey,
   parseVoiceKeys,
+  readUpTo,
+  VOICE_SPEECH_MAX_BYTES,
+  VoiceAnswerTooLarge,
   voiceOriginIsSafe,
 } from './contract.ts'
 
@@ -121,4 +124,36 @@ test('on a plain HTTP server the offer only says why voice is off, with nothing 
     insecureServer: true,
   })
   assert.equal(offerForOrigin('http://api.example.test', null), null)
+})
+
+test('an answer is read only up to its limit, declared or not', async () => {
+  const chunked = (size: number) => {
+    let left = size
+    let cancelled = false
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (left <= 0) return controller.close()
+        const part = Math.min(left, 5)
+
+        left -= part
+        controller.enqueue(new Uint8Array(part).fill(7))
+      },
+      cancel() {
+        cancelled = true
+      },
+    })
+
+    return { res: new Response(body), cancelled: () => cancelled }
+  }
+
+  assert.equal((await readUpTo(chunked(16).res, 16)).byteLength, 16)
+  const over = chunked(1000)
+
+  await assert.rejects(readUpTo(over.res, 16), VoiceAnswerTooLarge)
+  assert.equal(over.cancelled(), true)
+  await assert.rejects(
+    readUpTo(new Response(new Uint8Array(17), { headers: { 'content-length': '17' } }), 16),
+    VoiceAnswerTooLarge,
+  )
+  assert.equal(VOICE_SPEECH_MAX_BYTES, 32 * 1024 * 1024)
 })

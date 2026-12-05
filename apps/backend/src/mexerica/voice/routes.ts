@@ -114,10 +114,13 @@ export function createMexericaVoiceRoutes(
     return c.body(null, 204)
   })
   app.use('*', requireAuth, requireVoicePerson, requireVoiceConsent(deps.consented))
-  app.use('/keys/*', async (c, next) => {
+  const refuseWhileDeleting = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
     if (await deps.deletionPending(c.get('userId'))) await refuseDeleted(c.get('userId'))
     await next()
   })
+
+  app.use('/keys/*', refuseWhileDeleting)
+  app.use('/speech', refuseWhileDeleting)
 
   app.get('/capabilities', (c) => {
     const voice = voiceCapabilities(

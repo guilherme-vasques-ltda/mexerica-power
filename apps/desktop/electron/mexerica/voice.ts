@@ -5,6 +5,10 @@ import {
   offerForOrigin,
   parseVoiceKey,
   parseVoiceKeys,
+  readUpTo,
+  VOICE_ANSWER_MAX_BYTES,
+  VOICE_SPEECH_MAX_BYTES,
+  VoiceAnswerTooLarge,
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
@@ -45,6 +49,8 @@ const keyPath = (provider: VoiceProvider) => `/mexerica-voice/keys/${encodeURICo
 
 const INSECURE_SERVER =
   'Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.'
+
+const AUDIO_TOO_LARGE = 'The audio for this text was too large to play'
 
 /** The only answers passed to the window; anything else from the server or a proxy is dropped,
  * since a body that echoed the request would carry the key. */
@@ -130,6 +136,9 @@ export const voiceKeys = {
  */
 export async function speakWithProvider(provider: VoiceProvider, text: string, stop?: AbortSignal) {
   const account = await signedIn()
+
+  if (!voiceOriginIsSafe(account.api))
+    throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
   const timeout = accountSignal(account, 90_000)
   const res = await fetch(`${account.api}/mexerica-voice/speech`, {
     method: 'POST',
@@ -147,7 +156,9 @@ export async function speakWithProvider(provider: VoiceProvider, text: string, s
 
   stillCurrent(account)
   if (!res.ok) {
-    const answer = (await res.json().catch(() => null)) as {
+    const answer = (await readUpTo(res, VOICE_ANSWER_MAX_BYTES)
+      .then((bytes) => JSON.parse(new TextDecoder().decode(bytes)) as unknown)
+      .catch(() => null)) as {
       error?: { code?: string }
     } | null
     const code = answer?.error?.code
@@ -158,7 +169,12 @@ export async function speakWithProvider(provider: VoiceProvider, text: string, s
 
   return {
     type: res.headers.get('content-type') ?? 'audio/mpeg',
-    audio: new Uint8Array(await res.arrayBuffer()),
+    audio: await readUpTo(res, VOICE_SPEECH_MAX_BYTES).catch((error: unknown) => {
+      stillCurrent(account)
+      throw error instanceof VoiceAnswerTooLarge
+        ? buildAtlasError(AUDIO_TOO_LARGE, 'voice_audio_too_large')
+        : error
+    }),
   }
 }
 

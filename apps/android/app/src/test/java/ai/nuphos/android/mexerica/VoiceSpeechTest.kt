@@ -9,6 +9,9 @@ import kotlinx.coroutines.runBlocking
 import okhttp3.Call
 import okhttp3.EventListener
 import okhttp3.OkHttpClient
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetSocketAddress
@@ -16,6 +19,45 @@ import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 class VoiceSpeechTest {
+    /** Serves [size] bytes of audio, with or without saying how many. */
+    private fun audioServer(size: Int, declared: Boolean) = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
+        createContext("/mexerica-voice/speech") { exchange ->
+            exchange.requestBody.readBytes()
+            exchange.responseHeaders.add("Content-Type", "audio/mpeg")
+            exchange.sendResponseHeaders(200, if (declared) size.toLong() else 0)
+            runCatching { exchange.responseBody.use { it.write(ByteArray(size) { 7 }) } }
+            exchange.close()
+        }
+        start()
+    }
+
+    @Test fun audioAboveTheLimitIsRefusedWithOrWithoutItsSize() {
+        for (declared in listOf(true, false)) {
+            val server = audioServer(17, declared)
+            try {
+                val api = VoiceApi("token", OkHttpClient(), "http://127.0.0.1:${server.address.port}", maxSpeechBytes = 16)
+                val refused = assertThrows(VoiceApi.Refused::class.java) { runBlocking { api.speech("openai", "Hello") } }
+                assertEquals("voice_audio_too_large", refused.code)
+            } finally {
+                server.stop(0)
+            }
+            val fits = audioServer(16, declared)
+            try {
+                val api = VoiceApi("token", OkHttpClient(), "http://127.0.0.1:${fits.address.port}", maxSpeechBytes = 16)
+                assertArrayEquals(ByteArray(16) { 7 }, runBlocking { api.speech("openai", "Hello") })
+            } finally {
+                fits.stop(0)
+            }
+        }
+        assertEquals(32L * 1024 * 1024, VoiceApi.MAX_SPEECH_BYTES)
+    }
+
+    @Test fun textIsNeverReadAloudThroughAPlainHttpServer() {
+        val api = VoiceApi("token", OkHttpClient(), "http://api.example.test")
+        val refused = assertThrows(VoiceApi.Refused::class.java) { runBlocking { api.speech("openai", "Hello") } }
+        assertEquals("voice_insecure_server", refused.code)
+    }
+
     @Test fun stopCancelsTheRequestWhileTheAudioIsBeingMade() {
         val arrived = CountDownLatch(1)
         val release = CountDownLatch(1)

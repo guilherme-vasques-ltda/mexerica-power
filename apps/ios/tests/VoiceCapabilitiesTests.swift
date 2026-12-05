@@ -8,7 +8,7 @@ private func parse(_ json: String) -> VoiceCapabilities? { VoiceCapabilities.par
 
 @main
 enum VoiceCapabilitiesTests {
-    static func main() {
+    static func main() async {
         let limits = #""limits":{"maxCallSeconds":1800,"silenceSeconds":60}"#
         let offer = parse(#"{"voice":{"version":1,"call":[],"keys":[],"realtime":[],"tts":[],"stt":[],"# + limits + "}}")
         check(offer == VoiceCapabilities(call: [], keys: [], realtime: [], tts: [], stt: [], maxCallSeconds: 1800, silenceSeconds: 60),
@@ -51,6 +51,21 @@ enum VoiceCapabilitiesTests {
               "a key that stopped working is shown as such")
         check(VoiceKey.parseOne(Data("{}".utf8)) == nil, "a broken answer is refused")
         check(VoiceKey.parseList(Data("{}".utf8)) == nil, "a broken list is an error, not \"no key\"")
+        func stream(_ count: Int) -> AsyncStream<UInt8> {
+            AsyncStream { continuation in
+                for _ in 0..<count { continuation.yield(7) }
+                continuation.finish()
+            }
+        }
+        let fits = try? await VoiceAnswer.collect(stream(16), expected: -1, max: 16)
+        check(fits?.count == 16, "an answer up to the limit is read whole")
+        var over = false
+        do { _ = try await VoiceAnswer.collect(stream(17), expected: -1, max: 16) } catch { over = error is VoiceAnswer.TooLarge }
+        check(over, "an answer without its size is cut off once it passes the limit")
+        var declared = false
+        do { _ = try await VoiceAnswer.collect(stream(0), expected: 17, max: 16) } catch { declared = error is VoiceAnswer.TooLarge }
+        check(declared, "an answer that declares more than the limit is refused before it is read")
+        check(VoiceAnswer.maxSpeechBytes == 32 * 1024 * 1024, "the apps allow the same audio size as the server")
         print("VoiceCapabilitiesTests passed")
     }
 }
