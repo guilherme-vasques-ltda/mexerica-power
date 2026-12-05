@@ -493,9 +493,14 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     await grant(firecrawl, 'all')
     try {
       configs.brave_search = undefined
+      await composioConnections().updateOne({ _id: row._id }, { $unset: { authConfigId: '' } })
       await expect(queryOnly.execute(bot, args)).rejects.toMatchObject({
         code: 'connection_policy_denied',
       })
+      await composioConnections().updateOne(
+        { _id: row._id },
+        { $set: { authConfigId: row.authConfigId } },
+      )
       configs.brave_search = row.authConfigId
       await expect(actions.execute(bot, args)).rejects.toMatchObject({
         code: 'connection_policy_denied',

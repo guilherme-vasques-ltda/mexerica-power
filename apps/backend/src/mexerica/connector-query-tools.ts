@@ -46,11 +46,19 @@ export function braveQueryAction(slug: string, args: Record<string, unknown>) {
   }
 }
 
-export const canDispatchBrave = (connection: ComposioConnection, enabled: boolean) =>
-  enabled &&
-  connection.toolkit === 'brave_search' &&
-  configuredPersonalKeyId(config.byos.mexericaComposioPersonalKeyConfigs, 'brave_search') ===
-    connection.authConfigId
+export function canDispatchBrave(connection: ComposioConnection, enabled: boolean) {
+  const prepared = configuredPersonalKeyId(
+    config.byos.mexericaComposioPersonalKeyConfigs,
+    'brave_search',
+  )
+
+  return (
+    enabled &&
+    connection.toolkit === 'brave_search' &&
+    prepared !== undefined &&
+    prepared === connection.authConfigId
+  )
+}
 
 export async function verifyBraveAccount(request: Request, connection: ComposioConnection) {
   await requirePersonalKeyMasking(request)
