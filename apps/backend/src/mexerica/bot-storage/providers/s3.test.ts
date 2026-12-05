@@ -1,0 +1,83 @@
+import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3'
+import { beforeAll, describe, expect, test } from 'bun:test'
+
+import { StorageSizeError } from '../provider'
+
+import { S3BucketProvider } from './s3'
+
+// An S3-compatible server for the tests (MinIO or the like), e.g.
+// TEST_BOT_STORAGE_S3_ENDPOINT=http://127.0.0.1:9000 with its keys in
+// TEST_BOT_STORAGE_S3_ACCESS_KEY_ID and TEST_BOT_STORAGE_S3_SECRET_ACCESS_KEY.
+const endpoint = process.env.TEST_BOT_STORAGE_S3_ENDPOINT
+const accessKeyId = process.env.TEST_BOT_STORAGE_S3_ACCESS_KEY_ID ?? ''
+const secretAccessKey = process.env.TEST_BOT_STORAGE_S3_SECRET_ACCESS_KEY ?? ''
+const bucket = `mexerica-test-${crypto.randomUUID().slice(0, 8)}`
+const key = `mexerica/v1/team/bot/space/${crypto.randomUUID()}`
+const stream = (text: string) => new Blob([text]).stream()
+const options = {
+  kind: 's3' as const,
+  bucket,
+  region: 'us-east-1',
+  endpoint,
+  accessKeyId,
+  secretAccessKey,
+  lookup: 'system' as const,
+}
+
+describe.skipIf(!endpoint)('a bucket on an S3-compatible server', () => {
+  const bucketProvider = new S3BucketProvider(options)
+
+  beforeAll(async () => {
+    const admin = new S3Client({
+      region: 'us-east-1',
+      endpoint,
+      forcePathStyle: true,
+      credentials: { accessKeyId, secretAccessKey },
+    })
+
+    await admin.send(new CreateBucketCommand({ Bucket: bucket }))
+  })
+
+  test('stores, reads and removes the exact bytes', async () => {
+    const { sha256 } = await bucketProvider.write(key, stream('olá'), Buffer.byteLength('olá'))
+
+    expect(sha256).toBe(new Bun.CryptoHasher('sha256').update('olá').digest('hex'))
+    const stored = await bucketProvider.read(key)
+
+    expect(stored?.size).toBe(4)
+    expect(await new Response(stored?.body).text()).toBe('olá')
+    await bucketProvider.remove(key)
+    expect(await bucketProvider.read(key)).toBeNull()
+    await bucketProvider.remove(key)
+  })
+
+  test('keeps nothing when the body is longer or shorter than declared', async () => {
+    const other = `mexerica/v1/team/bot/space/${crypto.randomUUID()}`
+
+    await expect(bucketProvider.write(other, stream('abcdef'), 3)).rejects.toBeInstanceOf(
+      StorageSizeError,
+    )
+    await expect(bucketProvider.write(other, stream('ab'), 3)).rejects.toBeInstanceOf(
+      StorageSizeError,
+    )
+    expect(await bucketProvider.read(other)).toBeNull()
+  })
+
+  test('refuses any key that is not made of ids', async () => {
+    for (const bad of ['../x', 'mexerica/v1/a/b/c/../d', 'other/file'])
+      await expect(bucketProvider.write(bad, stream('x'), 1)).rejects.toThrow('invalid storage key')
+  })
+
+  test('without the operator listing it, a name that resolves to a private address is refused', async () => {
+    const local = new URL(endpoint!)
+
+    local.hostname = 'localhost.'
+    const guarded = new S3BucketProvider({ ...options, endpoint: local.origin, lookup: undefined })
+
+    await expect(guarded.read(key)).rejects.toThrow('not allowed')
+    local.hostname = 'localhost'
+    const listed = new S3BucketProvider({ ...options, endpoint: local.origin })
+
+    expect(await listed.read(key)).toBeNull()
+  })
+})

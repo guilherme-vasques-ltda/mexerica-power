@@ -1,4 +1,4 @@
-import { bool, boundedInt, optional } from './env'
+import { bool, boundedInt, optional, optionalList } from './env'
 
 /**
  * Per-bot storage (MEP-180): a permanent space per bot on top of the temporary transfers. Off
@@ -17,6 +17,15 @@ export type MexericaBotStorageSettings = {
   trashDays: number
   /** Uploads the disk provider receives at once per server; the rest wait for a free slot. */
   concurrentUploads: number
+  /** A person may keep their bots' files in their own bucket (R2, AWS S3, Backblaze B2). */
+  s3: boolean
+  /**
+   * Other S3-compatible servers the operator allows (MinIO and the like), by origin. Only these
+   * may be plain http or sit on a private network; every other address must be a known service.
+   */
+  s3Endpoints: string[]
+  /** The id stamped on sealed bucket keys; the key itself is MEXERICA_BOT_STORAGE_ENCRYPTION_KEY. */
+  encryptionKeyId: string
 }
 
 const MiB = 1024 * 1024
@@ -34,5 +43,12 @@ export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
       min: 1,
       max: 64,
     }),
+    // Without the key that seals a person's bucket keys, the option is not offered at all.
+    s3:
+      enabled &&
+      bool('MEXERICA_BOT_STORAGE_S3', false) &&
+      Boolean(optional('MEXERICA_BOT_STORAGE_ENCRYPTION_KEY')),
+    s3Endpoints: optionalList('MEXERICA_BOT_STORAGE_S3_ENDPOINTS'),
+    encryptionKeyId: optional('MEXERICA_BOT_STORAGE_ENCRYPTION_KEY_ID') ?? 'v1',
   }
 }

@@ -8,10 +8,15 @@ import { StorageSizeError } from './provider'
 import { ensureBotStorageIndexes, storageFiles, storageSpaces, storageUsage } from './store'
 
 import type { BotStorageProvider } from './provider'
-import type { StorageFile, StorageFileOrigin, StorageSpace } from './types'
+import type { StorageFile, StorageFileOrigin, StorageLocation, StorageSpace } from './types'
 
 export type BotStorageContext = {
+  /** The disk, where a space without a bucket of its own keeps its files. */
   provider: BotStorageProvider
+  /** A bucket's provider, for files that live in one. */
+  providers?: (location: StorageLocation) => Promise<BotStorageProvider>
+  /** Where a new file of the space goes: its payer's bucket when they connected one. */
+  place?: (space: StorageSpace) => Promise<StorageLocation>
   maxFileBytes: number
   trashDays: number
   now?: () => Date
@@ -31,6 +36,22 @@ const CONTENT_TYPE = /^[\w.+-]{1,127}\/[\w.+-]{1,127}$/u
 const LIST_LIMIT = 1000
 
 export const now = (ctx: BotStorageContext) => (ctx.now ?? (() => new Date()))()
+
+/** Where a file's bytes are read and written: the disk, or the bucket it was stored in. */
+export async function providerFor(
+  ctx: BotStorageContext,
+  location: StorageLocation,
+): Promise<BotStorageProvider> {
+  if (location.provider === 'local') return ctx.provider
+  if (!ctx.providers)
+    throw new BotStorageError(
+      503,
+      'storage_provider_unavailable',
+      'This storage is not available right now',
+    )
+
+  return ctx.providers(location)
+}
 
 /** A space, made on first use; its payer is fixed when it is made. */
 export async function ensureSpace(
@@ -178,7 +199,7 @@ export async function createPendingFile(
       : 'application/octet-stream',
     origin: input.origin,
     createdBy: input.createdBy,
-    location: space.location,
+    location: ctx.place ? await ctx.place(space) : space.location,
     objectKey: storageObjectKey(space.teamId, space.kind, space._id, id),
     state: 'pending',
     createdAt: at,
@@ -208,7 +229,8 @@ export async function receiveFile(
 
   try {
     if (!space) throw new BotStorageError(404, 'not_found', 'File not found')
-    const { sha256 } = await ctx.provider.write(claimed.objectKey, body, claimed.size)
+    const provider = await providerFor(ctx, claimed.location)
+    const { sha256 } = await provider.write(claimed.objectKey, body, claimed.size)
     const ready = await storageFiles().findOneAndUpdate(
       { _id: fileId, state: 'uploading' },
       { $set: { state: 'ready', sha256, updatedAt: now(ctx) } },

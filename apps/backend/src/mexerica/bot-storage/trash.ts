@@ -1,4 +1,4 @@
-import { BotStorageError, addUsage, freeName, now } from './files'
+import { BotStorageError, addUsage, freeName, now, providerFor } from './files'
 import { storageFiles, storageSpaces } from './store'
 
 import type { BotStorageContext } from './files'
@@ -37,7 +37,7 @@ export async function restoreFile(ctx: BotStorageContext, file: StorageFile) {
 export async function deleteForever(ctx: BotStorageContext, file: StorageFile) {
   if (!file.trashedAt)
     throw new BotStorageError(409, 'storage_not_in_trash', 'Move the file to the trash first')
-  await ctx.provider.remove(file.objectKey)
+  await (await providerFor(ctx, file.location)).remove(file.objectKey)
   const removed = await storageFiles().findOneAndDelete({
     _id: file._id,
     trashedAt: { $exists: true },

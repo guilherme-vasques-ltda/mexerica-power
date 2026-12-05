@@ -1,0 +1,87 @@
+import { expect, test } from 'bun:test'
+
+import { connectionTarget } from './connection-target'
+import { publicConnection } from './connections'
+import { BotStorageError } from './files'
+
+import type { StorageConnection } from './types'
+
+const settings = { s3: true, s3Endpoints: ['http://minio.internal:9000'], encryptionKeyId: 'v1' }
+const R2 = 'https://0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com'
+
+function refused(input: Parameters<typeof connectionTarget>[1]) {
+  try {
+    connectionTarget(settings, input)
+  } catch (error) {
+    return error instanceof BotStorageError ? error.code : 'other'
+  }
+
+  return null
+}
+
+test('each known service may only call its own host, over https', () => {
+  expect(connectionTarget(settings, { service: 'r2', endpoint: R2 })).toEqual({
+    endpoint: R2,
+    region: 'auto',
+  })
+  expect(
+    connectionTarget(settings, {
+      service: 'b2',
+      endpoint: 'https://s3.us-west-004.backblazeb2.com',
+    }),
+  ).toEqual({ endpoint: 'https://s3.us-west-004.backblazeb2.com', region: 'us-west-004' })
+  expect(connectionTarget(settings, { service: 'aws', region: 'sa-east-1' })).toEqual({
+    region: 'sa-east-1',
+  })
+
+  for (const bad of [
+    { service: 'r2', endpoint: R2.replace('https', 'http') },
+    { service: 'r2', endpoint: `${R2}:8443` },
+    { service: 'r2', endpoint: `${R2}/bucket` },
+    {
+      service: 'r2',
+      endpoint: 'https://user:pass@0123456789abcdef0123456789abcdef.r2.cloudflarestorage.com',
+    },
+    { service: 'r2', endpoint: 'https://r2.cloudflarestorage.com.evil.test' },
+    { service: 'r2', endpoint: 'https://169.254.169.254' },
+    { service: 'r2' },
+    { service: 'b2', endpoint: 'https://127.0.0.1' },
+    { service: 'bunny', endpoint: 'https://storage.bunnycdn.com.evil.test' },
+    { service: 'aws', region: 'sa-east-1', endpoint: 'https://s3.amazonaws.com' },
+    { service: 'aws', region: '../x' },
+  ] as const)
+    expect(refused(bad)).toBe('storage_connection_invalid')
+})
+
+test('another S3 server only when the operator listed it, and then on any network', () => {
+  expect(
+    connectionTarget(settings, { service: 's3', endpoint: 'http://minio.internal:9000/' }),
+  ).toEqual({ endpoint: 'http://minio.internal:9000', region: 'us-east-1', lookup: 'system' })
+  expect(refused({ service: 's3', endpoint: 'http://minio.internal:9001' })).toBe(
+    'storage_connection_invalid',
+  )
+  expect(refused({ service: 's3', endpoint: 'https://s3.example.test' })).toBe(
+    'storage_connection_invalid',
+  )
+})
+
+test('an app sees the bucket, never a key', () => {
+  const at = new Date()
+  const shown = publicConnection({
+    _id: 'c1',
+    teamId: 't',
+    userId: 'u',
+    service: 'r2',
+    bucket: 'meus-arquivos',
+    region: 'auto',
+    endpoint: R2,
+    accessKeyIdTail: 'WXYZ',
+    secret: { v: 1, alg: 'A256GCM', keyId: 'v1', iv: 'i', authTag: 'a', ciphertext: 'c' },
+    state: 'ok',
+    createdAt: at,
+    updatedAt: at,
+  } satisfies StorageConnection)
+
+  expect(JSON.stringify(shown)).not.toContain('ciphertext')
+  expect(Object.keys(shown)).not.toContain('secret')
+})

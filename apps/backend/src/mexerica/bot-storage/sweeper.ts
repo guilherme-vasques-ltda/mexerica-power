@@ -13,7 +13,7 @@ import { fileTransferGroups, fileTransferItems } from '@/models'
 
 import { botOfConversation } from './bots'
 import { storageContext } from './context'
-import { botSpace, createPendingFile, receiveFile } from './files'
+import { botSpace, createPendingFile, providerFor, receiveFile } from './files'
 import { fileName } from './names'
 import { ensureBotStorageIndexes, storageFiles, storageTransferSweeps } from './store'
 import { TICKET_TTL_MS } from './ticket'
@@ -171,7 +171,7 @@ export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Pro
     .toArray()
 
   for (const file of stale) {
-    await ctx.provider.remove(file.objectKey)
+    await (await providerFor(ctx, file.location)).remove(file.objectKey)
     await storageFiles().deleteOne({ _id: file._id, state: file.state, updatedAt: file.updatedAt })
   }
 

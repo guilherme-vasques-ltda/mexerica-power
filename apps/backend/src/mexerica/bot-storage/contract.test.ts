@@ -31,6 +31,9 @@ const routes = new Hono()
         maxFileBytes: 1,
         trashDays: 1,
         concurrentUploads: 1,
+        s3: false,
+        s3Endpoints: [],
+        encryptionKeyId: 'v1',
       }),
     }),
   )
