@@ -69,11 +69,19 @@ object MessageReactions {
     fun single(text: String): String? {
         val trimmed = text.trim()
         if (trimmed.isEmpty()) return null
-        val breaker = java.text.BreakIterator.getCharacterInstance()
-        breaker.setText(trimmed)
-        breaker.first()
-        if (breaker.next() != trimmed.length) return null
-        val emoji = trimmed.codePoints().toArray().any { cp ->
+        val cps = trimmed.codePoints().toArray()
+        var i = 1
+        if (cps[0] in 0x1F1E6..0x1F1FF && i < cps.size && cps[i] in 0x1F1E6..0x1F1FF) i++
+        while (i < cps.size) {
+            val next = cps[i]
+            when {
+                next == 0xFE0F || next == 0x20E3 || next in 0x1F3FB..0x1F3FF || next in 0xE0020..0xE007F -> i++
+                next == 0x200D && i + 1 < cps.size -> i += 2
+                else -> break
+            }
+        }
+        if (i != cps.size) return null
+        val emoji = cps.any { cp ->
             Character.getType(cp) == Character.OTHER_SYMBOL.toInt() && cp > 0xFF || cp in 0x1F000..0x1FAFF
         }
         return if (emoji) trimmed else null
