@@ -1091,6 +1091,7 @@ files modified for them:
 - apps/backend/src/config.ts
 - apps/backend/src/lib/claude-code-preview/preview-tools/index.ts
 - apps/backend/src/routes/agent.ts
+- apps/backend/src/routes/agent/chat-post-run.ts
 - apps/backend/src/routes/agent/chat-preview-prepare.ts
 - apps/backend/src/routes/agent/routes-message-reactions.test.ts
 - apps/backend/src/routes/agent/routes-message-reactions.ts

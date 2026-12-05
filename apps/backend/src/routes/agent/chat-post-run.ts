@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // The detached execution of an accepted /agent/chat turn: persist the user
 // turn, run the model, pump its frames into the run, and — for Slack-bound
 // conversations — mirror the turn into the bound thread. Split from
@@ -12,10 +13,10 @@ import { recordRuntimeTurnUsage } from '@/lib/agent/turn-usage-record'
 import { noteLostTurn } from '@/lib/agent/undelivered-send'
 import { runtimeModelCatalog } from '@/lib/claude-code-preview/runtime-models'
 import { offeredSessionConfig } from '@/lib/claude-code-preview/session-config-catalog'
+import { chatTurnOrReaction } from '@/mexerica/reactions/social-turn'
 import { mirrorAppTurnToDiscord } from '@/routes/discord/turn'
 
 import { isFirstTurn } from './chat-permission-mode'
-import { runClaudeCodePreviewChatTurn } from './chat-preview-turn'
 import { beginSlackBoundTurnDelivery } from './chat-slack-bound'
 import { decisionReplyOf } from './decision-reply'
 import {
@@ -202,7 +203,7 @@ export function launchAcceptedChatTurn(args: {
           },
           { $set: { workspace: { kind: 'folder', path: body.workspace.path, runtimeId } } },
         )
-      const outcome = await runClaudeCodePreviewChatTurn({
+      const outcome = await chatTurnOrReaction({
         run,
         sessionId,
         teamId,
