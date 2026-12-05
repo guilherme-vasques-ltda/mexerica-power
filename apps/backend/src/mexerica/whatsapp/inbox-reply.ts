@@ -16,6 +16,7 @@ export type ReplyTarget = {
   contactId: string
   chat: string
   group: boolean
+  marked: boolean
   /** When the contact last wrote, for the reply delay. */
   lastIn: Date | null
   quote?: { id: string; fromMe: boolean; participant?: string }
@@ -57,6 +58,7 @@ export async function replyTarget(
     contactId: contact._id.toHexString(),
     chat: secret.chat,
     group: contact.group,
+    marked: contact.marked,
     lastIn: lastIn?.at ?? null,
     ...(quoted
       ? {

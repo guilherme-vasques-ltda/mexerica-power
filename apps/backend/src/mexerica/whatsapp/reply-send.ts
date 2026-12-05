@@ -34,8 +34,6 @@ export type BotToolDeps = {
     text: string
     quote?: NonNullable<ReplyTarget['quote']>
   }) => Promise<unknown>
-  /** Copies an older server's marked contacts into the number's reply list, once. */
-  ensureReplyList: (botId: string) => Promise<unknown>
   sleep?: (ms: number) => Promise<void>
 }
 
@@ -62,8 +60,8 @@ export async function ownNumber(
 
 /**
  * Why the owner's choices on this one read of the number keep the reply from `target`, or null
- * when they allow it. Only a contact on the number's reply list may be answered; with no list
- * yet, none is.
+ * when they allow it. Only a contact both on the number's reply list and marked in the inbox may
+ * be answered: an older server that unmarked it changed only the inbox. With no list, none is.
  */
 function refusal(number: WhatsappNumber, target: ReplyTarget | null): string | null {
   const { power, sendMode } = readSettings(number.settings)
@@ -78,7 +76,7 @@ function refusal(number: WhatsappNumber, target: ReplyTarget | null): string | n
   if (!target) return 'No such chat in this bot’s WhatsApp.'
   if (target.group && power !== 'reply-groups')
     return 'The owner lets this bot answer one-to-one chats only, not groups.'
-  if (!number.replyTo?.includes(target.contactId))
+  if (!target.marked || !number.replyTo?.includes(target.contactId))
     return 'Replying on its own reaches marked contacts only. Ask the owner to mark it.'
 
   return null
@@ -86,12 +84,7 @@ function refusal(number: WhatsappNumber, target: ReplyTarget | null): string | n
 
 /** Everything that decides whether this reply may go out now, read fresh on every call. */
 async function allowedReply(deps: BotToolDeps, ctx: PreviewToolContext, input: ReplyInput) {
-  let number = await ownNumber(deps, ctx)
-
-  if (!number.replyTo) {
-    await deps.ensureReplyList(number.botId)
-    number = await ownNumber(deps, ctx)
-  }
+  const number = await ownNumber(deps, ctx)
   const target = await deps.target(number.botId, input.contactId, input.inReplyTo)
   const reason = refusal(number, target)
 

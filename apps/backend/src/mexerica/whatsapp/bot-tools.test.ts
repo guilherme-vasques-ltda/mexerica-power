@@ -36,6 +36,7 @@ const chat: ReplyTarget = {
   contactId: 'c1',
   chat: '5511900001111@s.whatsapp.net',
   group: false,
+  marked: true,
   lastIn: null,
 }
 
@@ -53,7 +54,6 @@ function setup(
   const slept: number[] = []
   const pace = [...(options.pace ?? [{ ok: true }])]
   let reads = 0
-  let ensured = 0
   const deps: BotToolDeps = {
     ready: () => true,
     numbers: {
@@ -72,9 +72,6 @@ function setup(
     }),
     target: async () => (options.target === undefined ? chat : options.target),
     reserve: async () => pace.shift() ?? { ok: true },
-    ensureReplyList: async () => {
-      ensured++
-    },
     send: async (params) => {
       sent.push(params)
 
@@ -99,7 +96,7 @@ function setup(
     return { error: result.isError === true, text, body: result.isError ? null : JSON.parse(text) }
   }
 
-  return { deps, call, sent, slept, ensured: () => ensured }
+  return { deps, call, sent, slept }
 }
 
 const reply = { contactId: 'c1', text: 'Olá!' }
@@ -140,15 +137,19 @@ describe('the bot’s WhatsApp tools', () => {
     const unmarked = setup({ number: number({ replyTo: ['c2'] }) })
 
     expect((await unmarked.call('whatsapp_reply', reply)).text).toContain('marked contacts only')
-    // A number from before the list: it is copied once, and while there is none nobody is answered.
+    // No list: nobody, even a contact the inbox shows marked; there is no copy from the inbox.
     const older = setup({ number: number({ replyTo: undefined }) })
 
     expect((await older.call('whatsapp_reply', reply)).text).toContain('marked contacts only')
-    expect(older.ensured()).toBe(1)
+    // On the list but unmarked in the inbox, as an older server leaves it after a rollback.
+    const rolledBack = setup({ target: { ...chat, marked: false } })
+
+    expect((await rolledBack.call('whatsapp_reply', reply)).text).toContain('marked contacts only')
     const missing = setup({ target: null })
 
     expect((await missing.call('whatsapp_reply', reply)).error).toBe(true)
-    for (const { sent } of [view, group, unmarked, older, missing]) expect(sent).toEqual([])
+    for (const { sent } of [view, group, unmarked, older, rolledBack, missing])
+      expect(sent).toEqual([])
   })
 
   test('"ask first" sends nothing until the owner can approve a reply', async () => {

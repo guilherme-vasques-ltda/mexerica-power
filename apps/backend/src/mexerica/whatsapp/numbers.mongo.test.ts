@@ -1,12 +1,9 @@
 import { randomBytes } from 'node:crypto'
 
-import { ObjectId } from 'mongodb'
-
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 
 import { closeDb, connectDb } from '@/lib/db'
 
-import { inboxContacts } from './inbox-docs'
 import { mongoNumberStore, whatsappNumberCollection } from './numbers'
 import { mongoReplyList } from './reply-list'
 
@@ -29,50 +26,23 @@ describe.skipIf(!mongoEnabled)('WhatsApp numbers with MongoDB', () => {
     const numbers = mongoNumberStore()
     const list = mongoReplyList()
     const id = `${bot}_p`
-    const contact = (marked: boolean) => ({
-      _id: new ObjectId(),
-      inboxId: new ObjectId(),
-      botId: id,
-      key: randomBytes(4).toString('hex'),
-      sealed: {} as never,
-      group: false,
-      marked,
-      readAt: null,
-      lastAt: new Date(),
-      touchedAt: new Date(),
-      createdAt: new Date(),
-    })
-    const [marked, other] = [contact(true), contact(false)]
 
-    await inboxContacts().insertMany([marked, other])
     await numbers.ensure({ botId: id, teamId: 'team', ownerId: 'owner' })
-    await whatsappNumberCollection().updateOne({ _id: id }, { $unset: { replyTo: 1 } })
-    // An older server's number: nobody until its marked contacts are copied, once.
+    const before = await numbers.get(id)
+    const rev = before?.policyRev ?? 0
+
+    // No list until the first marking creates it.
+    expect(before?.replyTo).toBeUndefined()
+    await list.remove(id, 'c1')
     expect((await numbers.get(id))?.replyTo).toBeUndefined()
-    await list.ensure(id)
-    const copied = await numbers.get(id)
+    await Promise.all([list.add(id, 'c1'), list.add(id, 'c2')])
+    await list.remove(id, 'c1')
+    const after = await numbers.get(id)
 
-    expect(copied?.replyTo).toEqual([marked._id.toHexString()])
-    await inboxContacts().updateOne({ _id: other._id }, { $set: { marked: true } })
-    await list.ensure(id)
-    expect((await numbers.get(id))?.replyTo).toEqual([marked._id.toHexString()])
-    const rev = copied?.policyRev ?? 0
-
-    await list.add(id, other._id.toHexString())
-    await list.remove(id, marked._id.toHexString())
-    expect(await numbers.get(id)).toMatchObject({
-      replyTo: [other._id.toHexString()],
-      policyRev: rev + 2,
-    })
+    expect([...(after?.replyTo ?? [])]).toEqual(['c2'])
+    expect(after?.policyRev).toBe(rev + 4)
     await list.clear(id)
-    expect(await numbers.get(id)).toMatchObject({ replyTo: [], policyRev: rev + 3 })
-    // A change that lands between the copy's reads raises the revision, and the copy is redone.
-    await whatsappNumberCollection().updateOne({ _id: id }, { $unset: { replyTo: 1 } })
-    await inboxContacts().updateOne({ _id: other._id }, { $set: { marked: false } })
-    const removing = list.remove(id, marked._id.toHexString())
-
-    await Promise.all([removing, list.ensure(id)])
-    expect((await numbers.get(id))?.replyTo).toEqual([])
+    expect(await numbers.get(id)).toMatchObject({ replyTo: [], policyRev: rev + 5 })
   })
 
   test('choices sent at the same time each keep their own path', async () => {

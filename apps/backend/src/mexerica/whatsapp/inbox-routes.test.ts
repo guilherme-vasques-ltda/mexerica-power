@@ -107,7 +107,6 @@ function setup(settings = on, withInbox = true) {
       clear: async (botId) => {
         calls.push(`list:clear:${botId === bot}`)
       },
-      ensure: async () => {},
     },
     link: () => ({ connected: () => false }) as unknown as WhatsappLink,
     ownBot: async (userId, teamId, botId) => userId === owner && teamId === team && botId === bot,
@@ -189,7 +188,7 @@ describe('WhatsApp inbox routes', () => {
     )
     expect((await call('DELETE', `${base}/inbox`)).body).toEqual({ deleted: true })
     // Marking, deleting a conversation and deleting the inbox each change who the bot may answer.
-    // The number's reply list changes first; the inbox only mirrors it.
+    // The number's reply list changes first; the inbox mark follows it.
     expect(
       (await call('PATCH', `${base}/contacts/${contactId}`, 'owner', { marked: false })).status,
     ).toBe(200)

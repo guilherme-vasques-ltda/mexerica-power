@@ -71,7 +71,7 @@ export function addInboxRoutes(
     const body = c.req.valid('json')
     const contactId = c.req.param('contactId')
 
-    // The number decides who the bot may answer; the inbox mirrors it once the number changed.
+    // The number's list changes first; a reply also needs the inbox mark, written after it.
     if (body.marked === false) await replyList().remove(botId, contactId)
     if (body.marked) {
       const found = await inbox().contact(botId, contactId)

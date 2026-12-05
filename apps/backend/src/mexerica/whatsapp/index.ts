@@ -98,7 +98,6 @@ export function whatsappBotTools(ctx: PreviewToolContext, settings = config.mexe
       inbox: () => whatsappInbox(settings),
       target: (botId, contactId, inReplyTo) => replyTarget(keys(), botId, contactId, inReplyTo),
       reserve: reserveReply,
-      ensureReplyList: (botId) => mongoReplyList().ensure(botId),
       send: async (params) => {
         const link = whatsappService(settings)
 
