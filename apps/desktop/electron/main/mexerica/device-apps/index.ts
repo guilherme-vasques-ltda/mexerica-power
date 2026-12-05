@@ -1,11 +1,13 @@
 import { release } from 'node:os'
 
+import { isSystemStatus } from '../../../../src/mexerica/device-apps/contract.ts'
 import { runtimeOverridePath } from '../../../mexerica/cli-host-paths.ts'
 
 import { runHelper } from './helper.ts'
 import { DeviceAppsStream } from './stream.ts'
 
 import type { DeviceAppsDeps } from './stream.ts'
+import type { DeviceAppSystemStatus } from '../../../../src/mexerica/device-apps/contract.ts'
 import type { SocketLike } from '../../local-runtime/tunnel-client.ts'
 
 export const HELPER_NAME = 'device-apps-helper'
@@ -36,11 +38,18 @@ export function deviceAppsStreams(
   platform: () => DeviceAppsPlatform = currentPlatform,
   run: DeviceAppsDeps['run'] = async (request) => runHelper(helperPath(bundleRoot), request),
 ) {
+  knownBundleRoot = bundleRoot
+
   return {
     connectDeviceApps: (): SocketLike =>
       new DeviceAppsStream({ unsupported: () => unsupportedReason(platform()), run }),
   }
 }
+
+let knownBundleRoot: string | null = null
+
+/** Where the runtime bundle with the helper is, once the local runtime started its streams. */
+export const deviceAppsBundleRoot = () => knownBundleRoot
 
 const ACCESS_APPS = ['calendar', 'reminders', 'contacts', 'notes'] as const
 
@@ -66,4 +75,30 @@ export async function requestDeviceAppAccess(
   return answer.ok === true && typeof answer.data?.status === 'string'
     ? answer.data.status
     : 'unsupported'
+}
+
+/**
+ * What macOS says about each app for Desktop's settings screen, read without asking: no prompt
+ * ever comes from here. Null on any other system or a Mac too old for device apps.
+ */
+export async function readDeviceAppsAccess(
+  bundleRoot: string,
+  platform: () => DeviceAppsPlatform = currentPlatform,
+  run: DeviceAppsDeps['run'] = async (request) => runHelper(helperPath(bundleRoot), request),
+): Promise<Partial<Record<AccessApp, DeviceAppSystemStatus>> | null> {
+  if (unsupportedReason(platform())) return null
+  const answer = (await run({ app: 'all', op: 'status', args: {} }).catch(() => null)) as {
+    ok?: boolean
+    data?: { apps?: Record<string, unknown> }
+  } | null
+  const apps = answer?.ok === true ? answer.data?.apps : undefined
+  const out: Partial<Record<AccessApp, DeviceAppSystemStatus>> = {}
+
+  for (const app of ACCESS_APPS) {
+    const status = apps?.[app]
+
+    out[app] = isSystemStatus(status) ? status : 'unsupported'
+  }
+
+  return out
 }

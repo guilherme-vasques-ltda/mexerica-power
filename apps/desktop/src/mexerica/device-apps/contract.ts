@@ -71,3 +71,61 @@ export function deviceAppsFor(
 ): DeviceAppOffer[] {
   return capabilities.apps.filter((offer) => offer.platforms.includes(platform))
 }
+
+/** What a person lets one bot do with one app on one device; `none` is no grant at all. */
+export const DEVICE_APP_ACCESS = ['none', 'read', 'readWrite'] as const
+
+export type DeviceAppAccess = (typeof DEVICE_APP_ACCESS)[number]
+
+export type DeviceAppGrant = {
+  botId: string
+  deviceId: string
+  app: DeviceAppId
+  access: Exclude<DeviceAppAccess, 'none'>
+}
+
+/** The grants the server lists; anything it says that this app does not know is left out. */
+export function parseDeviceAppGrants(value: unknown): DeviceAppGrant[] {
+  const grants = record(value)?.grants
+
+  if (!Array.isArray(grants)) return []
+
+  return grants.flatMap((item) => {
+    const grant = record(item)
+
+    if (
+      !grant ||
+      typeof grant.botId !== 'string' ||
+      typeof grant.deviceId !== 'string' ||
+      !known(DEVICE_APP_IDS, grant.app) ||
+      (grant.access !== 'read' && grant.access !== 'readWrite')
+    )
+      return []
+
+    return [{ botId: grant.botId, deviceId: grant.deviceId, app: grant.app, access: grant.access }]
+  })
+}
+
+/** What the system (macOS's privacy settings, or iOS's) says about this app reaching one app. */
+export const DEVICE_APP_SYSTEM_STATUSES = [
+  'authorized',
+  'write_only',
+  'denied',
+  'restricted',
+  'not_determined',
+  'unsupported',
+] as const
+
+export type DeviceAppSystemStatus = (typeof DEVICE_APP_SYSTEM_STATUSES)[number]
+
+export const isSystemStatus = (value: unknown): value is DeviceAppSystemStatus =>
+  known(DEVICE_APP_SYSTEM_STATUSES, value)
+
+/** This Mac as Desktop's main process sees it: its device id and what macOS allows. */
+export type ThisMac = {
+  deviceId: string
+  apps: Partial<Record<DeviceAppId, DeviceAppSystemStatus>>
+}
+
+/** Answering a card, or asking the system, may only come from the person in the app. */
+export type DeviceAppDecision = 'approve' | 'reject'

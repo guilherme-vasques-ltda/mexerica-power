@@ -2,14 +2,16 @@ import assert from 'node:assert/strict'
 import { mock, test } from 'node:test'
 
 const calls: string[] = []
+const bodies: unknown[] = []
 let answer: () => unknown = () => {
   throw new Error(`__ATLAS_API_ERROR__${JSON.stringify({ code: 'route_not_found', message: 'x' })}`)
 }
 
 mock.module('../agent/http.ts', {
   namedExports: {
-    callJson: async (method: string, route: string) => {
+    callJson: async (method: string, route: string, body?: unknown) => {
       calls.push(`${method} ${route}`)
+      bodies.push(body)
 
       return answer()
     },
@@ -43,4 +45,52 @@ test('a server on announces its apps through the channel', async () => {
   assert.deepEqual(await deviceApps.deviceAppsChannels['agent:mexericaDeviceAppsCapabilities'](), {
     apps: [{ app: 'contacts', platforms: ['macos', 'ios'], write: false }],
   })
+})
+
+test("a bot's grants are read for that bot, and anything unknown is left out", async () => {
+  calls.length = 0
+  answer = () => ({
+    grants: [
+      { botId: 'b 1', deviceId: 'mac-1', app: 'calendar', access: 'read' },
+      { botId: 'b 1', deviceId: 'mac-1', app: 'mail', access: 'read' },
+      { botId: 'b 1', deviceId: 'mac-1', app: 'notes', access: 'admin' },
+    ],
+  })
+  assert.deepEqual(
+    await deviceApps.deviceAppsChannels['agent:mexericaDeviceAppsGrants'](null, 'b 1'),
+    [{ botId: 'b 1', deviceId: 'mac-1', app: 'calendar', access: 'read' }],
+  )
+  assert.deepEqual(calls, ['GET /agent/mexerica-device-apps/grants?botId=b%201'])
+  assert.deepEqual(await deviceApps.readDeviceAppGrants(''), [])
+})
+
+test('a grant is set with the closed set of values only', async () => {
+  calls.length = 0
+  bodies.length = 0
+  answer = () => ({ app: 'calendar', access: 'none' })
+  const input = { botId: 'b', deviceId: 'mac-1', app: 'calendar', access: 'none', extra: 'x' }
+
+  await deviceApps.deviceAppsChannels['agent:mexericaDeviceAppsSetGrant'](null, input)
+  assert.deepEqual(calls, ['PUT /agent/mexerica-device-apps/grants'])
+  assert.deepEqual(bodies, [{ botId: 'b', deviceId: 'mac-1', app: 'calendar', access: 'none' }])
+  for (const bad of [
+    { ...input, access: 'all' },
+    { ...input, app: 'mail' },
+    { ...input, botId: '' },
+  ]) {
+    await assert.rejects(deviceApps.setDeviceAppGrant(bad))
+  }
+  assert.equal(calls.length, 1)
+})
+
+test("a card's answer goes to its own route, approve or reject only", async () => {
+  calls.length = 0
+  bodies.length = 0
+  answer = () => ({ ok: true })
+  await deviceApps.deviceAppsChannels['agent:mexericaDeviceAppsDecide'](null, 'card/1', 'approve')
+  assert.deepEqual(calls, ['POST /agent/mexerica-device-apps/cards/card%2F1/decision'])
+  assert.deepEqual(bodies, [{ decision: 'approve' }])
+  await assert.rejects(deviceApps.decideDeviceAppCard('card', 'always'))
+  await assert.rejects(deviceApps.decideDeviceAppCard('', 'reject'))
+  assert.equal(calls.length, 1)
 })

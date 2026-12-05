@@ -154,7 +154,7 @@ export async function runDeviceApp(
   const args = record(raw.arguments)
 
   if (decision.decision === 'card') {
-    const card = { app: offer.app, operation, device: host.label, arguments: args }
+    const card = { app: offer.app, operation, device: host.label }
 
     if (!(await deps.approve(ctx, { deviceId: host.deviceId }, card)))
       return toolError('The person did not approve this. Nothing was changed.')

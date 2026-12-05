@@ -1,3 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import { DeviceAppToolPart } from '../../../mexerica/device-apps/DeviceAppCard'
+import { isDeviceAppCardPart } from '../../../mexerica/device-apps/model'
 import { ArtifactToolPart } from '../artifacts/ArtifactCard'
 import { PermissionGrantCard } from '../PermissionGrantCard'
 
@@ -45,6 +48,11 @@ export function renderCardToolPart(
   }
   if (part.toolName === 'render_artifact') {
     return <ArtifactToolPart key={key} part={part} now={now} teamId={teamId} onOpen={onOpen} />
+  }
+  if (isDeviceAppCardPart(part)) {
+    const card = { teamId, sessionId, now, canReply }
+
+    return <DeviceAppToolPart key={key} part={part} {...card} />
   }
   if (isDecisionCardPart(part)) {
     return <DecisionToolPart key={key} part={part} now={now} teamId={teamId} canReply={canReply} />
