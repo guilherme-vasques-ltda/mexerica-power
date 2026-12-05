@@ -1,0 +1,36 @@
+import { describe, expect, test } from 'bun:test'
+
+import { hasPublicEmailDomain, isPublicEmailDomain } from '@/lib/email-domains'
+
+describe('public email domains', () => {
+  test.each(['gmail.com', 'outlook.com', 'hotmail.com', 'live.com', 'msn.com'])(
+    'blocks the named provider %s',
+    (domain) => expect(isPublicEmailDomain(domain)).toBe(true),
+  )
+
+  test.each([
+    'bol.com.br',
+    'uol.com.br',
+    'yahoo.com.br',
+    'hotmail.com.br',
+    'hotmail.co.uk',
+    'outlook.fr',
+  ])('blocks the Brazilian or regional provider %s', (domain) =>
+    expect(isPublicEmailDomain(domain)).toBe(true),
+  )
+
+  test.each(['mailinator.com', 'tememail.com'])('blocks the disposable domain %s', (domain) =>
+    expect(isPublicEmailDomain(domain)).toBe(true),
+  )
+
+  test('blocks a subdomain of a public provider', () => {
+    expect(isPublicEmailDomain('mail.gmail.com')).toBe(true)
+    expect(hasPublicEmailDomain('ana@eu.hotmail.com.br')).toBe(true)
+  })
+
+  test('allows a company domain, including one that merely contains a provider name', () => {
+    expect(isPublicEmailDomain('acme.com.br')).toBe(false)
+    expect(isPublicEmailDomain('notgmail.com')).toBe(false)
+    expect(hasPublicEmailDomain('ana@empresa.com.br')).toBe(false)
+  })
+})
