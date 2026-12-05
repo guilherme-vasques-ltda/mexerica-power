@@ -5,7 +5,7 @@ import { AppError } from '@/lib/errors'
 
 import { catalogConnectionKey, classifyTool, toolSchema } from './composio-action-parts'
 import { composioConnections, ownedComposioConnection } from './composio-connections'
-import { redactGenericKeyResult } from './composio-generic-keys'
+import { isLiveConnection, liveStatusOf, redactGenericKeyResult } from './composio-generic-keys'
 import { redactPersonalKeyError } from './composio-personal-key'
 import { executeProjectAction } from './composio-project-tools'
 import {
@@ -192,7 +192,7 @@ export function createCatalogActions(
         'Actions without an account do not run here',
       )
     }
-    if (connection.status !== 'active' || !(await verifyCatalogAccount(request, connection))) {
+    if (!isLiveConnection(connection) || !(await verifyCatalogAccount(request, connection))) {
       await composioConnections().updateOne(
         { _id: connection._id, composioAccountId: connection.composioAccountId },
         { $set: { status: 'needs_reconnect', updatedAt: new Date() } },
@@ -233,7 +233,7 @@ export function createCatalogActions(
         teamId: bot.teamId,
         userId: bot.ownerUserId,
         composioAccountId: connection.composioAccountId,
-        status: 'active',
+        status: liveStatusOf(connection),
         ...(connection.projectBinding
           ? { 'projectBinding.revision': connection.projectBinding.revision }
           : {}),

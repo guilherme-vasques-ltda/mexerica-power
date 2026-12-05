@@ -5280,6 +5280,7 @@
   "The provider turned down this key.": "供应商拒绝了这个密钥。",
   "The public URL of your Uptime Kuma dashboard.": "你的 Uptime Kuma 仪表盘的公开 URL。",
   "The public base URL of your SonarQube instance": "你的 SonarQube 实例的公开基础 URL",
+  "The request could not be sent. Try again.": "无法发送请求。请重试。",
   "The request will carry the typed value, normalized diff, target scope, restart requirement, reason, and risk. It must meet this database's minimum approval policy, then an authorized executor must run it from Changes.": "此请求将包含输入的值、规范化差异、目标范围、重启要求、原因和风险。它必须满足此数据库的最低审批策略，然后由获得授权的执行者从“变更”中执行。",
   "The requester approves their own change.": "由申请人批准自己的变更。",
   "The role Nuphos will assume in your account. Account ID is parsed from the ARN.": "Nuphos 将在你的账号中扮演的角色。账号 ID 会从 ARN 中解析。",

@@ -102,7 +102,7 @@ export async function namedViews(userId: string, rows: ComposioConnection[], nam
       toolkit: row.toolkit,
       serviceName: pluginsBrandText(row.serviceName),
       identity: row.identity,
-      status: row.status,
+      status: row.status === 'active_key' ? ('active' as const) : row.status,
       createdAt: row.createdAt.toISOString(),
       ...((row.toolkit === 'sentry' || row.toolkit === 'posthog') && row.projectCandidate
         ? { project: row.projectBinding ? ('bound' as const) : ('pending' as const) }

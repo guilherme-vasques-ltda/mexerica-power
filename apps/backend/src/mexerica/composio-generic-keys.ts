@@ -82,7 +82,7 @@ async function createGenericKeyConfig(request: Request, toolkit: string) {
     created.auth_config.is_composio_managed === true
   ) {
     // The answer does not prove the created resource is ours, so nothing is deleted from it.
-    logEvent('warn', 'composio.generic_key.unexpected_auth_config', { toolkit })
+    logEvent('warn', 'composio.generic_key.unexpected_auth_config', { toolkit, authConfigId: id })
     throw personalKeyNeedsSetup()
   }
 
@@ -91,7 +91,7 @@ async function createGenericKeyConfig(request: Request, toolkit: string) {
 
 /**
  * The one key-type auth config this server uses for a service: the stored one, or a new one
- * that wins the unique slot. A concurrent loser removes its own copy and uses the winner's.
+ * that wins the unique slot. A concurrent loser uses the winner's and leaves its own copy for a manual cleanup.
  */
 export async function genericKeyConfigFor(request: Request, toolkit: string) {
   const existing = await storedGenericKeyConfigId(toolkit)
@@ -104,13 +104,13 @@ export async function genericKeyConfigFor(request: Request, toolkit: string) {
 
     return id
   } catch (error) {
-    // An uncertain write may have stored this very id: only a proven other winner frees our copy.
     if (!isDuplicateKey(error)) throw error
     const winner = await storedGenericKeyConfigId(toolkit)
 
     if (!winner) throw personalKeyNeedsSetup()
+    // Nothing is ever deleted automatically: the loser's copy is left for a manual cleanup.
     if (winner !== id) {
-      await request('DELETE', `/auth_configs/${encodeURIComponent(id)}`).catch(() => undefined)
+      logEvent('warn', 'composio.generic_key.orphan_config', { toolkit, authConfigId: id })
     }
 
     return winner
@@ -122,10 +122,23 @@ export async function canCompleteGenericKey(
   pending: PendingConnection,
   enabled = genericKeysEnabled(),
 ) {
+  // An attempt started by a build that did not know this flow is refused, never run as a plain one.
+  if (pending.personalKey === true && genericKeyToolkit(pending.toolkit) && !pending.genericKey) {
+    return false
+  }
   if (!isGenericKeyPending(pending)) return true
 
   return enabled && (await storedGenericKeyConfigId(pending.toolkit)) === pending.authConfigId
 }
+
+/** A key connection is live only under its own status; earlier builds read that status as not active. */
+export const isLiveConnection = (connection: Pick<ComposioConnection, 'genericKey' | 'status'>) =>
+  connection.genericKey === true
+    ? connection.status === 'active_key'
+    : connection.status === 'active'
+
+export const liveStatusOf = (connection: Pick<ComposioConnection, 'genericKey'>) =>
+  connection.genericKey === true ? ('active_key' as const) : ('active' as const)
 
 export const canDispatchGenericKey = (
   connection: Pick<ComposioConnection, 'toolkit' | 'genericKey'>,
@@ -156,5 +169,5 @@ export function redactGenericKeyResult<
   const failed =
     result.successful === false || (result.error !== undefined && result.error !== null)
 
-  return failed ? { ...result, data: null, error: GENERIC_KEY_FAILURE } : result
+  return failed ? { ...result, successful: false, data: null, error: GENERIC_KEY_FAILURE } : result
 }

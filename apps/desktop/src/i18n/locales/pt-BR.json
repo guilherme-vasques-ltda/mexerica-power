@@ -5280,6 +5280,7 @@
   "The provider turned down this key.": "O provedor recusou esta chave.",
   "The public URL of your Uptime Kuma dashboard.": "A URL pública do seu painel do Uptime Kuma.",
   "The public base URL of your SonarQube instance": "A URL base pública da sua instância do SonarQube",
+  "The request could not be sent. Try again.": "Não foi possível enviar o pedido. Tente de novo.",
   "The request will carry the typed value, normalized diff, target scope, restart requirement, reason, and risk. It must meet this database's minimum approval policy, then an authorized executor must run it from Changes.": "A solicitação levará o valor digitado, o diff normalizado, o escopo de destino, a necessidade de reinício, o motivo e o risco. Ela precisa cumprir a política mínima de aprovação deste banco de dados, e depois um executor autorizado deve executá-la em Alterações.",
   "The requester approves their own change.": "O solicitante aprova a própria alteração.",
   "The role Nuphos will assume in your account. Account ID is parsed from the ARN.": "O papel que o Nuphos vai assumir na sua conta. O ID da conta é extraído do ARN.",

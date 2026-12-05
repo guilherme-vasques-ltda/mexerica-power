@@ -26,7 +26,8 @@ export type ComposioConnection = {
   genericKey?: true
   projectBinding?: { revision: string; project: ComposioProject }
   identity: string | null
-  status: 'active' | 'needs_reconnect'
+  /** `active_key`: a key connection, a value earlier builds do not treat as active. */
+  status: 'active' | 'active_key' | 'needs_reconnect'
   createdAt: Date
   updatedAt: Date
 }

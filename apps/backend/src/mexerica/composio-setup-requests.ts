@@ -26,11 +26,23 @@ const PAGE_SIZE = 100
 const requests = () => db().collection<SetupRequest>('mexerica_composio_setup_requests')
 let indexes: Promise<unknown> | undefined
 
-function ready() {
-  indexes ??= Promise.all([
+const INDEX_NOT_FOUND = [26, 27]
+
+/** The first shape of this collection was unique per person and service, which a second team would break. */
+export async function ensureSetupRequestIndexes() {
+  await requests()
+    .dropIndex('userId_1_toolkit_1')
+    .catch((error: unknown) => {
+      if (!INDEX_NOT_FOUND.includes((error as { code?: number } | null)?.code ?? 0)) throw error
+    })
+  await Promise.all([
     requests().createIndex({ userId: 1, teamId: 1, toolkit: 1 }, { unique: true }),
     requests().createIndex({ teamId: 1, _id: 1 }),
-  ]).catch((error: unknown) => {
+  ])
+}
+
+function ready() {
+  indexes ??= ensureSetupRequestIndexes().catch((error: unknown) => {
     indexes = undefined
     throw error
   })

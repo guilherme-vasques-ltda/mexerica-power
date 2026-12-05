@@ -5280,6 +5280,7 @@
   "The provider turned down this key.": "Penyedia menolak kunci ini.",
   "The public URL of your Uptime Kuma dashboard.": "URL publik dasbor Uptime Kuma Anda.",
   "The public base URL of your SonarQube instance": "URL dasar publik instans SonarQube Anda",
+  "The request could not be sent. Try again.": "Permintaan tidak dapat dikirim. Coba lagi.",
   "The request will carry the typed value, normalized diff, target scope, restart requirement, reason, and risk. It must meet this database's minimum approval policy, then an authorized executor must run it from Changes.": "Permintaan akan memuat nilai yang diketik, diff ternormalisasi, cakupan target, kebutuhan restart, alasan, dan risiko. Permintaan harus memenuhi kebijakan persetujuan minimum database ini, lalu pelaksana yang berwenang harus menjalankannya dari Perubahan.",
   "The requester approves their own change.": "Pemohon menyetujui perubahannya sendiri.",
   "The role Nuphos will assume in your account. Account ID is parsed from the ARN.": "Peran yang akan diambil Nuphos di akun Anda. ID akun diurai dari ARN.",

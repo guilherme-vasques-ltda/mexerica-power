@@ -8,10 +8,14 @@ Esta etapa estende o [fluxo de chave pessoal](composio-personal-key.md) aos dema
 
 ## Fluxo da chave
 
-1. A pessoa escolhe um serviço `personal_key` e toca em Conectar. O servidor usa **uma** configuração de autenticação por serviço (coleção `mexerica_composio_generic_key_configs`), criada na primeira vez. Se duas criações disputarem, a perdedora apaga a própria cópia e usa a vencedora.
+1. A pessoa escolhe um serviço `personal_key` e toca em Conectar. O servidor usa **uma** configuração de autenticação por serviço (coleção `mexerica_composio_generic_key_configs`), criada na primeira vez. Se duas criações disputarem, a perdedora usa a vencedora e registra o id da sua cópia órfã (`composio.generic_key.orphan_config`). O servidor nunca apaga configuração sozinho.
 2. A chave é digitada somente na página HTTPS do Mexerica Plugins. O servidor e o app nunca a recebem.
-3. Antes de ler a conta, o servidor exige que o projeto mascare chaves e confere que a configuração da conta ainda é a armazenada. Ao concluir, recusa se a flag foi desligada ou se a configuração mudou. A conexão fica marcada `genericKey` e a lista a devolve com `key: true`, para o app reconectar pelo mesmo fluxo.
+3. Antes de ler a conta, o servidor exige que o projeto mascare chaves e confere que a configuração da conta ainda é a armazenada. Ao concluir, recusa se a flag foi desligada ou se a configuração mudou. A conexão é gravada com `genericKey` e com o status próprio `active_key`, que versões anteriores não leem como ativo; a lista a devolve como `active` com `key: true`, para o app reconectar pelo mesmo fluxo. Uma tentativa iniciada pela primeira versão do fluxo (sem `genericKey`) é recusada.
 4. Para usar a conta, o servidor repete essas conferências e esconde do bot qualquer texto de erro vindo do serviço.
+
+## Limpeza manual de configurações
+
+Duas situações deixam uma configuração de autenticação sem uso no fornecedor: a perdedora de uma disputa (`composio.generic_key.orphan_config`) e uma resposta de criação que não confere (`composio.generic_key.unexpected_auth_config`). O log traz o serviço e o id. Confira no painel do fornecedor que a configuração não é a armazenada em `mexerica_composio_generic_key_configs` nem tem contas conectadas, e só então apague à mão.
 
 ## Pedido de preparo
 
@@ -26,7 +30,7 @@ Esta etapa estende o [fluxo de chave pessoal](composio-personal-key.md) aos dema
 
 ## Réplica antiga
 
-Uma réplica de versão anterior não adota uma tentativa de chave própria desta versão: o hash do código fica vazio nos campos que ela lê, então ela não conclui a conexão. Mas ela **usaria** uma conexão por chave já concluída, como conexão comum e sem conferir o mascaramento. Nada no código esconde essa conexão dela; por isso nunca ligue a flag com réplicas antigas no ar e, antes de voltar de versão, siga o passo a passo em `deploy/mexerica/README.md`.
+Uma réplica de versão anterior não adota uma tentativa de chave própria desta versão: o hash do código fica vazio nos campos que ela lê, então ela não conclui a conexão. A conexão já concluída fica com o status `active_key`: a réplica antiga a exibe fora da lista do app e recusa executar (e a marca para reconexão), pois só executa status `active`. Ainda assim, não ligue a flag com réplicas antigas no ar e, antes de voltar de versão, siga o passo a passo em `deploy/mexerica/README.md`.
 
 ## Para reverter
 

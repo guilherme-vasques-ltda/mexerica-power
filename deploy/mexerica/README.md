@@ -206,7 +206,7 @@ Para voltar, devolva o `RUNTIME_TAG` antigo ao `.env`, ponha no override uma lin
 
 ## Chave própria no catálogo do Mexerica Plugins: atualizar e voltar
 
-`MEXERICA_COMPOSIO_GENERIC_KEYS` vem desligada. Uma versão anterior do servidor não conhece as conexões por chave própria e as trataria como conexões comuns, sem conferir o mascaramento da chave. Por isso:
+`MEXERICA_COMPOSIO_GENERIC_KEYS` vem desligada. Uma versão anterior do servidor não conhece as conexões por chave própria: ela não executa nada nelas (o status delas não é `active` para ela), mas as marca para reconexão e as deixa nas listas internas. Por isso:
 
 1. **Antes de ligar a flag**, atualize todas as réplicas do backend para esta versão. Nunca ligue com réplicas antigas no ar.
 2. **Antes de qualquer volta de versão**, desligue a flag, reinicie as réplicas e revogue as conexões por chave: peça a cada pessoa que as remova no app, ou apague as contas no painel do fornecedor e, no Mongo, os documentos de `mexerica_composio_connections` com `genericKey: true` e de `mexerica_composio_connection_pending` com `genericKey: true`. Só então roteie tráfego para a versão antiga.

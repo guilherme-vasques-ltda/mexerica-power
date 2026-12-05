@@ -5280,6 +5280,7 @@
   "The provider turned down this key.": "プロバイダーがこのキーを拒否しました。",
   "The public URL of your Uptime Kuma dashboard.": "Uptime Kuma ダッシュボードの公開 URL。",
   "The public base URL of your SonarQube instance": "SonarQube インスタンスの公開ベース URL",
+  "The request could not be sent. Try again.": "リクエストを送信できませんでした。もう一度お試しください。",
   "The request will carry the typed value, normalized diff, target scope, restart requirement, reason, and risk. It must meet this database's minimum approval policy, then an authorized executor must run it from Changes.": "リクエストには、入力した値、正規化された差分、対象範囲、再起動の要否、理由、リスクが含まれます。このデータベースの最低承認ポリシーを満たした後、権限のある実行者が［変更］から実行する必要があります。",
   "The requester approves their own change.": "申請者が自分の変更を承認します。",
   "The role Nuphos will assume in your account. Account ID is parsed from the ARN.": "Nuphos があなたのアカウントで引き受けるロール。アカウント ID は ARN から解析されます。",

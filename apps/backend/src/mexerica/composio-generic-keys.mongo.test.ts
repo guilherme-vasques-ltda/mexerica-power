@@ -352,7 +352,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect(JSON.stringify(h.calls)).not.toMatch(/api[_-]?key"?\s*:\s*"[^"]/iu)
       })
 
-      test('two starts at once leave one config: the loser removes its own copy', async () => {
+      test('two starts at once leave one config: the loser uses the winner and deletes nothing', async () => {
         const h = harness()
         const app = h.app()
         const body = post({ toolkit: 'acme' })
@@ -368,8 +368,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           .map((c) => (c.body as { auth_config_id: string }).auth_config_id)
 
         expect(new Set(used)).toEqual(new Set([stored]))
-        expect(h.deletedConfigs.every((id) => id !== stored)).toBe(true)
-        expect(h.deletedConfigs.length + 1).toBe(h.state.createdConfigs)
+        expect(h.deletedConfigs).toEqual([])
+        expect(h.state.createdConfigs).toBeGreaterThan(0)
       })
 
       test('a service that signs in or needs setup never gets a key config', async () => {
@@ -469,6 +469,55 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect(h.deletedConfigs).toEqual([])
       })
 
+      test('a lost race logs the orphan config of the loser and deletes nothing', async () => {
+        const h = harness()
+        const warn = spyOn(console, 'warn').mockImplementation(() => undefined)
+
+        try {
+          h.configs.set('ac_winner', { toolkit: 'tavily', scheme: 'API_KEY', managed: false })
+          await genericKeyConfigs().insertOne({
+            _id: 'tavily',
+            authConfigId: 'ac_winner',
+            createdAt: new Date(),
+          })
+          const original = Collection.prototype.findOne
+          let hidden = true
+          const spy = spyOn(Collection.prototype, 'findOne').mockImplementation(async function (
+            this: Collection,
+            ...args: Parameters<Collection['findOne']>
+          ) {
+            if (hidden && this.collectionName === 'mexerica_composio_generic_key_configs') {
+              hidden = false
+
+              return null
+            }
+
+            return original.apply(this, args as never)
+          } as never)
+
+          try {
+            const response = await h
+              .app()
+              .request('/connections/start-personal-key', post({ toolkit: 'tavily' }))
+
+            expect(response.status).toBe(200)
+          } finally {
+            spy.mockRestore()
+          }
+          expect(h.deletedConfigs).toEqual([])
+          expect(
+            h.calls
+              .filter((c) => c.path === '/connected_accounts/link')
+              .map((c) => (c.body as { auth_config_id: string }).auth_config_id),
+          ).toEqual(['ac_winner'])
+          expect(warn.mock.calls.map(([line]) => String(line)).join('\n')).toContain(
+            '"event":"composio.generic_key.orphan_config","toolkit":"tavily","authConfigId":"ac_gen1"',
+          )
+        } finally {
+          warn.mockRestore()
+        }
+      })
+
       test('an uncertain write of the stored config never deletes the config it may have stored', async () => {
         const h = harness()
         const original = Collection.prototype.insertOne
@@ -496,6 +545,54 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         }
         expect(h.deletedConfigs).toEqual([])
         expect((await genericKeyConfigs().findOne({ _id: 'tavily' }))?.authConfigId).toBe('ac_gen1')
+      })
+
+      test('an attempt started by the first key build (no generic mark) is refused, flag on or off', async () => {
+        for (const on of [true, false]) {
+          const h = harness()
+          const state = `old-${String(on)}`
+
+          await pendingConnections().insertOne({
+            _id: state,
+            teamId: team,
+            userId: owner,
+            toolkit: 'tavily',
+            serviceName: 'tavily',
+            composioAccountId: 'ca_old',
+            authConfigId: 'ac_old',
+            personalKey: true,
+            personalKeyAlias: 'mx-old',
+            personalKeyCodeHash: createHash('sha256').update('code-old').digest('hex'),
+            codeHash: '',
+            openedAt: new Date(),
+            expiresAt: new Date(Date.now() + 60_000),
+          })
+          const response = await h
+            .app(owner, { on })
+            .request('/connections/complete', post({ state, code: 'code-old' }))
+
+          expect(response.status).toBe(409)
+          expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+        }
+      })
+
+      test('a finished key connection is stored under a status no earlier build reads as active', async () => {
+        const h = harness()
+        const row = await connect(h)
+
+        expect(row.status).toBe('active_key')
+        const queries = {
+          earlierDispatch: { _id: row._id, teamId: team, userId: owner, status: 'active' },
+          later: { _id: row._id, teamId: team, userId: owner, status: 'active_key' },
+        }
+
+        expect(await composioConnections().countDocuments(queries.earlierDispatch)).toBe(0)
+        expect(await composioConnections().countDocuments(queries.later)).toBe(1)
+        const listed = (await (await h.app().request('/connections')).json()) as {
+          connections: { status: string; key?: boolean }[]
+        }
+
+        expect(listed.connections.map((c) => [c.status, c.key])).toEqual([['active', true]])
       })
 
       test('an attempt of this build can be finished by no earlier build', async () => {
@@ -824,6 +921,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
 
           expect(JSON.stringify(refused)).not.toContain(marker)
           expect(refused.result.data).toBeNull()
+          expect(refused.result.successful).toBe(false)
+          expect(
+            (
+              await db()
+                .collection('mexerica_composio_action_log')
+                .find({ connectionId: row._id })
+                .sort({ _id: -1 })
+                .limit(1)
+                .next()
+            )?.outcome,
+          ).toBe('failed')
           expect(refused.result.error).toBe(GENERIC_KEY_FAILURE)
         }
         h.state.executeError = new AppError(400, 'composio_request_failed', `refused: ${marker}`, {
@@ -911,6 +1019,36 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
         expect([
           ...(await requestedToolkits(owner, new ObjectId().toHexString(), ['zoho'])),
         ]).toEqual([])
+      })
+
+      test('a collection made with the first unique index (person and service) takes a second team', async () => {
+        const { ensureSetupRequestIndexes } = await import('./composio-setup-requests')
+
+        await requestsOf().dropIndexes()
+        await requestsOf().createIndex({ userId: 1, toolkit: 1 }, { unique: true })
+        await requestsOf().insertOne({
+          teamId: team,
+          userId: owner,
+          toolkit: 'zoho',
+          requestedAt: new Date(),
+        })
+        await ensureSetupRequestIndexes()
+        await ensureSetupRequestIndexes()
+        await requestsOf().insertOne({
+          teamId: otherTeam,
+          userId: owner,
+          toolkit: 'zoho',
+          requestedAt: new Date(),
+        })
+        expect(await requestsOf().countDocuments({ userId: owner })).toBe(2)
+        await expect(
+          requestsOf().insertOne({
+            teamId: team,
+            userId: owner,
+            toolkit: 'zoho',
+            requestedAt: new Date(),
+          }),
+        ).rejects.toMatchObject({ code: 11000 })
       })
 
       test('the administrator pages through every request of the team, none is cut off', async () => {

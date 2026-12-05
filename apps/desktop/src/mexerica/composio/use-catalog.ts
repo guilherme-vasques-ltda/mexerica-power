@@ -125,7 +125,7 @@ export function useStartCatalogConnection(teamId: string) {
   )
 }
 
-function setupRequestMessage(reason: Exclude<SetupRequestError, 'failed'>) {
+function setupRequestMessage(reason: SetupRequestError) {
   switch (reason) {
     case 'limit':
       return t('You reached the limit of setup requests.')
@@ -133,6 +133,8 @@ function setupRequestMessage(reason: Exclude<SetupRequestError, 'failed'>) {
       return t('This service no longer needs setup. Refresh the list.')
     case 'unavailable':
       return t('Setup requests are not available on this server.')
+    case 'failed':
+      return t('The request could not be sent. Try again.')
   }
 }
 
@@ -147,10 +149,10 @@ export function useRequestCatalogSetup(teamId: string) {
         return refreshCatalog(teamId)
       },
       onError: (err) => {
-        const reason = setupRequestError(parseAtlasError(err).code)
-
-        if (reason === 'failed') return toast.apiError(t('Could not send the request'), err)
-        toast.error(t('Could not send the request'), setupRequestMessage(reason))
+        toast.error(
+          t('Could not send the request'),
+          setupRequestMessage(setupRequestError(parseAtlasError(err).code)),
+        )
       },
     },
     queryClient,

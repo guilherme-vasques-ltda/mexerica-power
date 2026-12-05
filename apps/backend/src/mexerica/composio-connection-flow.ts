@@ -277,7 +277,7 @@ export function createComposioConnectionStore(
           ? { projectCandidate: true as const }
           : {}),
       identity: verified.identity,
-      status: 'active',
+      status: isGenericKeyPending(pending) ? 'active_key' : 'active',
       createdAt: now,
       updatedAt: now,
     }
