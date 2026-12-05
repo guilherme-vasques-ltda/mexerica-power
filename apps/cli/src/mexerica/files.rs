@@ -9,6 +9,7 @@ use serde_json::{json, Value};
 use tokio::io::AsyncWriteExt;
 
 use crate::api::{Api, Method};
+use crate::mexerica::lang;
 use crate::render::clean;
 
 /// The folders a Bot keeps, in the order a person reads them.
@@ -74,24 +75,60 @@ pub fn format_size(bytes: f64) -> String {
     }
 }
 
-/// "38% used · 380 MB of 1 GB · 620 MB free", with a warning from 90%; None without a limit.
-pub fn quota_lines(quota: &Value) -> Option<Vec<String>> {
+/// "38% used · 380 MB of 1 GB · 620 MB free" in `language`, with a warning from 90%. A zero limit
+/// is a real one with no space at all; None only without a limit (null).
+pub fn quota_lines(quota: &Value, language: Option<&str>) -> Option<Vec<String>> {
     let bytes = quota["bytes"].as_f64()?;
-    let limit = quota["limitBytes"].as_f64().filter(|l| *l > 0.0)?;
+    let limit = quota["limitBytes"].as_f64().filter(|l| *l >= 0.0)?;
+    if limit == 0.0 {
+        return Some(vec![lang::tr_in(
+            language,
+            "No space for files on this account. The Bot cannot keep new files.",
+            &[],
+        )]);
+    }
     let free = quota["freeBytes"].as_f64().unwrap_or(limit - bytes).max(0.0);
     let percent = ((bytes / limit) * 100.0).round().min(100.0);
-    let mut lines = vec![format!(
-        "{percent}% used · {} of {} · {} free",
-        format_size(bytes),
-        format_size(limit),
-        format_size(free)
+    let mut lines = vec![lang::tr_in(
+        language,
+        "{percent}% used · {used} of {limit} · {free} free",
+        &[
+            ("percent", &percent.to_string()),
+            ("used", &format_size(bytes)),
+            ("limit", &format_size(limit)),
+            ("free", &format_size(free)),
+        ],
     )];
     if free <= 0.0 {
-        lines.push("No space left. The Bot cannot keep new files until you free some up.".into());
+        lines.push(lang::tr_in(language, "No space left. The Bot cannot keep new files until you free some up.", &[]));
     } else if percent >= 90.0 {
-        lines.push("Almost out of space. Delete files or empty the trash to free some up.".into());
+        lines.push(lang::tr_in(language, "Almost out of space. Delete files or empty the trash to free some up.", &[]));
     }
     Some(lines)
+}
+
+/// The day of an ISO 8601 date from the server ("2026-12-01T10:00:00.000Z"), or None when the
+/// text is not one: nothing else from the answer reaches the terminal.
+pub fn iso_day(raw: &str) -> Option<&str> {
+    let bytes = raw.as_bytes();
+    if raw.len() < 10 || raw.len() > 40 {
+        return None;
+    }
+    let digits = |range: std::ops::Range<usize>| bytes[range].iter().all(u8::is_ascii_digit);
+    if !(digits(0..4) && bytes[4] == b'-' && digits(5..7) && bytes[7] == b'-' && digits(8..10)) {
+        return None;
+    }
+    let month: u32 = raw[5..7].parse().ok()?;
+    let day: u32 = raw[8..10].parse().ok()?;
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return None;
+    }
+    let time = &raw[10..];
+    let time_ok = time.is_empty()
+        || (time.starts_with('T')
+            && time.len() >= 6
+            && time[1..].bytes().all(|b| b.is_ascii_digit() || matches!(b, b':' | b'.' | b'Z' | b'+' | b'-')));
+    time_ok.then(|| &raw[..10])
 }
 
 fn folder_label(folder: &str) -> String {
@@ -109,9 +146,9 @@ pub fn file_line(file: &Value) -> Option<String> {
     let name = file["name"].as_str()?;
     let id = file["id"].as_str()?;
     let size = format_size(file["size"].as_f64()?);
-    let date = file["createdAt"].as_str().and_then(|d| d.get(..10)).unwrap_or("");
+    let date = file["createdAt"].as_str().and_then(iso_day).unwrap_or("");
     let mut line = format!("{}  {size}  {date}  {}", clean(name), clean(id));
-    if let Some(purge) = file["purgeAfter"].as_str().and_then(|d| d.get(..10)) {
+    if let Some(purge) = file["purgeAfter"].as_str().and_then(iso_day) {
         line.push_str(&format!(
             "  (from {}, deleted for good on {purge})",
             folder_label(file["folder"].as_str().unwrap_or(""))
@@ -163,12 +200,68 @@ pub fn saved_name(name: &str) -> String {
     }
 }
 
-/// Only a web link from the answer is followed, never a file or app link.
-pub fn download_url(answer: &Value) -> Result<url::Url> {
-    let url = answer["url"].as_str().and_then(|u| url::Url::parse(u).ok());
-    match url {
-        Some(url) if matches!(url.scheme(), "https" | "http") => Ok(url),
-        _ => bail!("the server answered without a download link"),
+fn private_v4(ip: std::net::Ipv4Addr) -> bool {
+    let [a, b, ..] = ip.octets();
+    ip.is_private()
+        || ip.is_loopback()
+        || ip.is_link_local()
+        || ip.is_unspecified()
+        || ip.is_broadcast()
+        || ip.is_multicast()
+        || a == 0
+        || a >= 240
+        || (a == 100 && (64..=127).contains(&b))
+}
+
+/// A host that is this machine, its network or a name only a local network resolves.
+pub fn private_host(host: &url::Host<&str>) -> bool {
+    match host {
+        url::Host::Ipv4(ip) => private_v4(*ip),
+        url::Host::Ipv6(ip) => {
+            if let Some(v4) = ip.to_ipv4_mapped() {
+                return private_v4(v4);
+            }
+            let first = ip.segments()[0];
+            ip.is_loopback()
+                || ip.is_unspecified()
+                || first & 0xfe00 == 0xfc00
+                || first & 0xffc0 == 0xfe80
+                || first >= 0xff00
+        }
+        url::Host::Domain(name) => {
+            let name = name.trim_end_matches('.').to_ascii_lowercase();
+            !name.contains('.')
+                || name == "localhost"
+                || [".localhost", ".local", ".internal", ".lan", ".home.arpa"].iter().any(|end| name.ends_with(end))
+        }
+    }
+}
+
+fn on_server(url: &url::Url, server: &url::Url) -> bool {
+    let prefix = server.path().trim_end_matches('/');
+    let Some(rest) = url.path().strip_prefix(prefix).and_then(|r| r.strip_prefix("/mexerica-storage/objects/")) else {
+        return false;
+    };
+    url.query().is_none()
+        && !rest.is_empty()
+        && rest.bytes().all(|b| b.is_ascii_alphanumeric() || matches!(b, b'_' | b'-' | b'.'))
+}
+
+/// Where a download may come from: the app's server at /mexerica-storage/objects/<ticket>, or a
+/// signed https link on a public host. Anything else in the answer is never fetched.
+pub fn download_url(answer: &Value, server: &str) -> Result<url::Url> {
+    let refused = || anyhow!("the server answered without a download link");
+    let url = answer["url"].as_str().and_then(|u| url::Url::parse(u).ok()).ok_or_else(refused)?;
+    let server = url::Url::parse(server).map_err(|_| refused())?;
+    if !url.username().is_empty() || url.password().is_some() || url.fragment().is_some() {
+        return Err(refused());
+    }
+    if url.origin() == server.origin() {
+        return if on_server(&url, &server) { Ok(url) } else { Err(refused()) };
+    }
+    match url.host() {
+        Some(host) if url.scheme() == "https" && !private_host(&host) => Ok(url),
+        _ => Err(refused()),
     }
 }
 
@@ -183,6 +276,8 @@ pub enum Op {
 /// One Bot's space: its session and team, and the signed-in client.
 pub struct Space<'a> {
     pub api: &'a Api,
+    /// The app's server, the only origin a ticket link may point to.
+    pub server: &'a str,
     pub team: &'a str,
     pub session: &'a str,
     pub json: bool,
@@ -254,7 +349,7 @@ impl Space<'_> {
                 if self.json {
                     println!("{}", json!({ "bot": usage, "quota": quota }));
                 } else {
-                    for line in quota.as_ref().and_then(quota_lines).into_iter().flatten() {
+                    for line in quota.as_ref().and_then(|q| quota_lines(q, lang::current())).into_iter().flatten() {
                         println!("{line}");
                     }
                     for line in usage_lines(&usage) {
@@ -264,24 +359,27 @@ impl Space<'_> {
             }
             Op::Trash { file: None } => {
                 let answer = self.call(Method::GET, "files", &[("trash", "true")], None).await?;
-                self.print_files(&answer, "The trash is empty.");
+                self.print_files(&answer, &lang::tr("The trash is empty.", &[]));
             }
             Op::Trash { file: Some(file) } => {
                 let file = self.find(&file).await?;
                 let id = safe_id(file["id"].as_str().unwrap_or_default())?;
                 self.call(Method::POST, &format!("files/{id}/trash"), &[], None).await?;
-                self.done(&format!("Moved {} to the trash.", clean(file["name"].as_str().unwrap_or(id))));
+                let name = clean(file["name"].as_str().unwrap_or(id));
+                self.done(&lang::tr("Moved {name} to the trash.", &[("name", &name)]));
             }
             Op::Restore { file } => {
                 let file = self.find(&file).await?;
                 let id = safe_id(file["id"].as_str().unwrap_or_default())?;
                 self.call(Method::POST, &format!("files/{id}/restore"), &[], None).await?;
-                self.done(&format!("Restored {}.", clean(file["name"].as_str().unwrap_or(id))));
+                let name = clean(file["name"].as_str().unwrap_or(id));
+                self.done(&lang::tr("Restored {name}.", &[("name", &name)]));
             }
             Op::Download { file, out } => {
                 let file = self.find(&file).await?;
                 let id = safe_id(file["id"].as_str().unwrap_or_default())?;
-                let link = download_url(&self.call(Method::GET, &format!("files/{id}/download"), &[], None).await?)?;
+                let answer = self.call(Method::GET, &format!("files/{id}/download"), &[], None).await?;
+                let link = download_url(&answer, self.server)?;
                 let path = out.unwrap_or_else(|| PathBuf::from(saved_name(file["name"].as_str().unwrap_or(id))));
                 let bytes = save(link, &path).await?;
                 self.done(&format!("Saved {} ({}).", path.display(), format_size(bytes as f64)));
@@ -314,21 +412,36 @@ pub async fn command(ctx: &crate::cli::Ctx, bot: &str, op: Op) -> Result<i32> {
     let (bots, _) = ctx.api.bots(team).await?;
     let found = crate::bots::find_bot(&bots, bot)?;
     let session = found["sessionId"].as_str().ok_or_else(|| anyhow!("this Bot has no id"))?;
-    Space { api: &ctx.api, team, session, json: ctx.json }.run(op, caps).await
+    let server = crate::config::api_url();
+    Space { api: &ctx.api, server: &server, team, session, json: ctx.json }.run(op, caps).await
 }
 
-/// Fetches the bytes without the sign-in and writes them to a new file, never over one.
-async fn save(link: url::Url, path: &Path) -> Result<u64> {
-    let response = reqwest::Client::new().get(link).send().await?;
+/// Fetches the bytes without the sign-in and without following a redirect, into a temporary file
+/// beside `path`. Only a complete download is published, never over an existing file; a failed
+/// one leaves nothing behind.
+pub async fn save(link: url::Url, path: &Path) -> Result<u64> {
+    let client = reqwest::Client::builder().redirect(reqwest::redirect::Policy::none()).build()?;
+    let response = client.get(link).send().await?;
     if !response.status().is_success() {
         bail!("could not download the file (status {})", response.status().as_u16());
     }
+    if tokio::fs::try_exists(path).await.unwrap_or(false) {
+        bail!("{} already exists", path.display());
+    }
+    let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let temporary = path.with_file_name(format!(".{name}.{}.partial", uuid::Uuid::new_v4()));
+    let result = write_then_publish(response, &temporary, path).await;
+    let _ = tokio::fs::remove_file(&temporary).await;
+    result
+}
+
+async fn write_then_publish(response: reqwest::Response, temporary: &Path, path: &Path) -> Result<u64> {
     let mut out = tokio::fs::OpenOptions::new()
         .write(true)
         .create_new(true)
-        .open(path)
+        .open(temporary)
         .await
-        .map_err(|e| anyhow!("could not create {}: {e}", path.display()))?;
+        .map_err(|e| anyhow!("could not create {}: {e}", temporary.display()))?;
     let mut stream = response.bytes_stream();
     let mut written = 0u64;
     while let Some(chunk) = stream.next().await {
@@ -337,6 +450,10 @@ async fn save(link: url::Url, path: &Path) -> Result<u64> {
         written += chunk.len() as u64;
     }
     out.flush().await?;
+    out.sync_all().await?;
+    drop(out);
+    // A hard link publishes the whole file at once and fails if the name was taken meanwhile.
+    tokio::fs::hard_link(temporary, path).await.map_err(|e| anyhow!("could not save {}: {e}", path.display()))?;
     Ok(written)
 }
 
@@ -418,7 +535,7 @@ mod tests {
         let api = Api::new(base, "token".into());
         let caps = capabilities(&api).await;
         assert_eq!(caps, Capabilities { bot_storage: true, quota: false });
-        let space = Space { api: &api, team: "team1", session: "bot1", json: true };
+        let space = Space { api: &api, server: "http://unused.invalid", team: "team1", session: "bot1", json: true };
         space.run(Op::List { folder: None }, caps).await.unwrap();
         space.run(Op::Usage, caps).await.unwrap();
         space.run(Op::Trash { file: None }, caps).await.unwrap();
@@ -435,11 +552,11 @@ mod tests {
 
     #[test]
     fn the_quota_bar_reads_like_the_app() {
-        let lines = quota_lines(&json!({ "bytes": 380e6, "limitBytes": 1e9, "freeBytes": 620e6 })).unwrap();
+        let lines = quota_lines(&json!({ "bytes": 380e6, "limitBytes": 1e9, "freeBytes": 620e6 }), None).unwrap();
         assert_eq!(lines, vec!["38% used · 380 MB of 1 GB · 620 MB free"]);
-        let near = quota_lines(&json!({ "bytes": 950e6, "limitBytes": 1e9, "freeBytes": 50e6 })).unwrap();
+        let near = quota_lines(&json!({ "bytes": 950e6, "limitBytes": 1e9, "freeBytes": 50e6 }), None).unwrap();
         assert!(near[1].starts_with("Almost out of space"));
-        assert_eq!(quota_lines(&json!({ "bytes": 5, "limitBytes": null, "freeBytes": null })), None);
+        assert_eq!(quota_lines(&json!({ "bytes": 5, "limitBytes": null, "freeBytes": null }), None), None);
         assert_eq!(format_size(1.5e9), "1.5 GB");
         assert_eq!(format_size(512.0), "512 B");
     }
@@ -460,7 +577,125 @@ mod tests {
         assert!(safe_id("a/b").is_err());
         assert_eq!(saved_name("../../etc/passwd"), "_.._etc_passwd");
         assert_eq!(saved_name(".hidden"), "hidden");
-        assert!(download_url(&json!({ "url": "file:///etc/passwd" })).is_err());
-        assert!(download_url(&json!({ "url": "https://files.example/o/abc" })).is_ok());
+        let server = "https://app.example";
+        assert!(download_url(&json!({ "url": "file:///etc/passwd" }), server).is_err());
+        assert!(download_url(&json!({ "url": "https://files.example/o/abc" }), server).is_ok());
+    }
+
+    #[test]
+    fn downloads_come_only_from_the_server_ticket_or_a_public_https_bucket() {
+        let server = "http://127.0.0.1:4000/api/";
+        let link = |url: &str| download_url(&json!({ "url": url }), server).ok().map(String::from);
+        let ticket = "http://127.0.0.1:4000/api/mexerica-storage/objects/eyJv.c2ln_-";
+        assert_eq!(link(ticket).as_deref(), Some(ticket));
+        let bucket = "https://bucket.example/space/f1?X-Amz-Signature=abc";
+        assert_eq!(link(bucket).as_deref(), Some(bucket));
+        for refused in [
+            "http://127.0.0.1:4000/api/agent/bots",
+            "http://127.0.0.1:4000/mexerica-storage/objects/abc",
+            "http://127.0.0.1:4000/api/mexerica-storage/objects/abc?x=1",
+            "http://127.0.0.1:4001/api/mexerica-storage/objects/abc",
+            "http://bucket.example/space/f1",
+            "https://127.0.0.1/f1",
+            "https://10.1.2.3/f1",
+            "https://172.20.0.1/f1",
+            "https://192.168.0.9/f1",
+            "https://169.254.169.254/latest/meta-data",
+            "https://0x7f.1/f1",
+            "https://[::1]/f1",
+            "https://[fe80::1]/f1",
+            "https://[fd00::1]/f1",
+            "https://[::ffff:10.0.0.1]/f1",
+            "https://localhost/f1",
+            "https://printer.local/f1",
+            "https://intranet/f1",
+            "https://user:pass@bucket.example/f1",
+        ] {
+            assert_eq!(link(refused), None, "{refused}");
+        }
+    }
+
+    #[tokio::test]
+    async fn a_download_never_follows_a_redirect() {
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let mut buffer = vec![0u8; 8192];
+                let read = socket.read(&mut buffer).await.unwrap_or(0);
+                let reply: &[u8] = if String::from_utf8_lossy(&buffer[..read]).starts_with("GET /moved") {
+                    b"HTTP/1.1 302 Found\r\nlocation: /inside\r\ncontent-length: 0\r\nconnection: close\r\n\r\n"
+                } else {
+                    b"HTTP/1.1 200 OK\r\ncontent-length: 6\r\nconnection: close\r\n\r\ninside"
+                };
+                let _ = socket.write_all(reply).await;
+            }
+        });
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("nota.pdf");
+        assert!(save(url::Url::parse(&format!("{base}/moved")).unwrap(), &path).await.is_err());
+        assert!(!path.exists());
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 0);
+    }
+
+    #[test]
+    fn only_iso_dates_reach_the_terminal() {
+        assert_eq!(iso_day("2026-12-01T10:00:00.000Z"), Some("2026-12-01"));
+        assert_eq!(iso_day("2026-12-01"), Some("2026-12-01"));
+        assert_eq!(iso_day("2026-12-01T10:00:00+03:00"), Some("2026-12-01"));
+        for bad in
+            ["\u{1b}]52;c;AAAA\u{7}", "2026-13-01T00:00:00Z", "2026-12-01\u{1b}[2J", "yesterday", "2026-1-01", ""]
+        {
+            assert_eq!(iso_day(bad), None, "{bad:?}");
+        }
+        let file = json!({ "id": "f1", "name": "a.pdf", "size": 1, "createdAt": "\u{1b}[31m2026-12-01", "purgeAfter": "x\u{7}" });
+        let line = file_line(&file).unwrap();
+        assert!(!line.contains('\u{1b}') && !line.contains("deleted for good"), "{line:?}");
+    }
+
+    #[tokio::test]
+    async fn a_cut_download_leaves_nothing_and_a_full_one_never_overwrites() {
+        let (base, _) = fake_server(|_| (200, "bytes".into())).await;
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let cut_base = format!("http://{}", listener.local_addr().unwrap());
+        tokio::spawn(async move {
+            while let Ok((mut socket, _)) = listener.accept().await {
+                let mut buffer = vec![0u8; 8192];
+                let _ = socket.read(&mut buffer).await;
+                let _ = socket.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 1000\r\n\r\nonly a part").await;
+            }
+        });
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("nota.pdf");
+        assert_eq!(save(url::Url::parse(&format!("{base}/ok")).unwrap(), &path).await.unwrap(), 5);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "bytes");
+        assert!(save(url::Url::parse(&format!("{base}/ok")).unwrap(), &path).await.is_err());
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "bytes");
+        let cut = dir.path().join("cortado.pdf");
+        assert!(save(url::Url::parse(&format!("{cut_base}/cut")).unwrap(), &cut).await.is_err());
+        assert!(!cut.exists());
+        let names: Vec<_> = std::fs::read_dir(dir.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
+        assert_eq!(names, vec![std::ffi::OsString::from("nota.pdf")]);
+    }
+
+    #[test]
+    fn a_zero_limit_is_no_space_and_null_is_no_limit() {
+        let zero = quota_lines(&json!({ "bytes": 0, "limitBytes": 0, "freeBytes": 0 }), None).unwrap();
+        assert_eq!(zero, vec!["No space for files on this account. The Bot cannot keep new files."]);
+        let used = quota_lines(&json!({ "bytes": 10, "limitBytes": 0 }), None).unwrap();
+        assert!(!used.iter().any(|l| l.contains("NaN") || l.contains("inf")));
+        assert_eq!(quota_lines(&json!({ "bytes": 10, "limitBytes": null }), None), None);
+    }
+
+    #[test]
+    fn quota_trash_and_restore_follow_the_terminal_language() {
+        let pt = Some("pt-BR");
+        let lines = quota_lines(&json!({ "bytes": 950e6, "limitBytes": 1e9, "freeBytes": 50e6 }), pt).unwrap();
+        assert_eq!(lines[0], "95% usado · 950 MB de 1 GB · 50 MB livres");
+        assert!(lines[1].starts_with("Quase sem espaço"));
+        let zero = quota_lines(&json!({ "bytes": 0, "limitBytes": 0 }), pt).unwrap();
+        assert_eq!(zero[0], "Sem espaço para arquivos nesta conta. O Bot não consegue guardar arquivos novos.");
+        assert_eq!(lang::tr_in(pt, "Moved {name} to the trash.", &[("name", "a.pdf")]), "a.pdf foi para a lixeira.");
+        assert_eq!(lang::tr_in(Some("es"), "The trash is empty.", &[]), "La papelera está vacía.");
     }
 }
