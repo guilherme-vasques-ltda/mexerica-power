@@ -19,7 +19,8 @@ import {
 } from './store'
 import { createPendingFile, receiveFile } from './files'
 import { finishUpload } from './quota'
-import { dropStaleUploads, sweepTransfers } from './sweeper'
+import { dropStaleUploads } from './stale-uploads'
+import { sweepTransfers } from './sweeper'
 
 import type { SweepDeps } from './sweeper'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -200,7 +201,9 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       { $set: { status: 'ready' } },
     )
     await sweepTransfers({ ...deps(), now: () => new Date(Date.now() + 3 * 60_000) })
-    expect((await copies(early)).map((f) => f.name).sort()).toEqual(['a.txt', 'b.txt'])
+    expect((await copies(early)).map((f) => f.name).toSorted((x, y) => x.localeCompare(y))).toEqual(
+      ['a.txt', 'b.txt'],
+    )
   })
 
   test('a batch with no items yet is not done', async () => {
