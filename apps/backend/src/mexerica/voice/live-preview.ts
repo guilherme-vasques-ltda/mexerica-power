@@ -93,7 +93,9 @@ export function speakWithLiveModel(
       if (outcome instanceof AppError) reject(outcome)
       else resolve(outcome)
     }
-    const timer = setTimeout(() => { finish(failed()); }, LIVE_PREVIEW_TIMEOUT_MS)
+    const timer = setTimeout(() => {
+      finish(failed())
+    }, LIVE_PREVIEW_TIMEOUT_MS)
 
     try {
       socket = open(`wss://api.openai.com/v1/realtime?model=${encodeURIComponent(choice.model)}`, {
@@ -143,9 +145,11 @@ export function speakWithLiveModel(
       } catch {
         return
       }
-      if (event.type === 'error') { finish(providerError(event));
+      if (event.type === 'error') {
+        finish(providerError(event))
 
- return; }
+        return
+      }
       if (
         (event.type === 'response.output_audio.delta' || event.type === 'response.audio.delta') &&
         typeof event.delta === 'string'
@@ -153,17 +157,21 @@ export function speakWithLiveModel(
         const chunk = Uint8Array.from(Buffer.from(event.delta, 'base64'))
 
         size += chunk.byteLength
-        if (size + 44 > maxBytes) { finish(failed());
+        if (size + 44 > maxBytes) {
+          finish(failed())
 
- return; }
+          return
+        }
         parts.push(chunk)
 
         return
       }
       if (event.type === 'response.done') {
-        if (size === 0) { finish(failed());
+        if (size === 0) {
+          finish(failed())
 
- return; }
+          return
+        }
         const pcm = new Uint8Array(size)
         let at = 0
 
@@ -174,7 +182,11 @@ export function speakWithLiveModel(
         finish(wavOf(pcm))
       }
     })
-    socket.addEventListener('error', () => { finish(failed()); })
-    socket.addEventListener('close', () => { finish(failed()); })
+    socket.addEventListener('error', () => {
+      finish(failed())
+    })
+    socket.addEventListener('close', () => {
+      finish(failed())
+    })
   })
 }
