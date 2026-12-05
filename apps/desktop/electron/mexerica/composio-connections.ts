@@ -129,18 +129,13 @@ async function begin(teamId: string, toolkit: string, reconnect?: string) {
 }
 
 /** Starts a flow and returns the checked Composio link for the browser. */
-export async function startCatalogConnection(
-  teamId: string,
-  toolkit: string,
-  reconnect?: string,
-): Promise<string> {
-  return (await begin(teamId, toolkit, reconnect)).url
+export async function startCatalogConnection(...args: Parameters<typeof begin>): Promise<string> {
+  return (await begin(...args)).url
 }
 
 /**
- * Starts a flow and runs it in a window over the app, which `open` closes on this flow's own return
- * link (its state); the flow then finishes here, as from the browser. Closing the window first, or a
- * window that fails, ends the flow.
+ * Runs a flow in a window over the app that `open` closes on this flow's own return link (its
+ * state), then finishes it as from the browser. Closing the window first, or one that fails, ends it.
  */
 export async function connectCatalogInWindow(
   teamId: string,
@@ -149,14 +144,14 @@ export async function connectCatalogInWindow(
 ): Promise<CatalogConnectionResult> {
   const { state, url } = await begin(teamId, toolkit)
   const isReturn = (next: string) => parse(next)?.searchParams.get('state') === state
-  let returned: string | null = null
+  let own: string | null = null
 
   try {
-    returned = await open(url, isReturn)
+    own = await open(url, isReturn)
   } finally {
-    if (!returned || !isReturn(returned)) pending.delete(state)
+    if (!own || !isReturn(own)) pending.delete(state)
   }
-  const own = returned !== null && isReturn(returned) ? returned : null
+  if (own && !isReturn(own)) own = null
   const result = own ? await completeCatalogConnectionUrl(own) : null
 
   return result ?? { state, teamId, error: own ? 'complete_failed' : 'access_denied' }

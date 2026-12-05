@@ -61,7 +61,7 @@ export const appChannels = {
     catalog.listCatalogConnections(teamId),
   'atlas:startCatalogConnection': (_e: unknown, teamId: string, toolkit: string, again?: string) =>
     catalog.startCatalogConnection(teamId, toolkit, again).then(openExternal),
-  ...catalog.catalogProjectChannels,
+  ...chatConnectChannels,
   'atlas:catalogConnectionAsNew': (_e: unknown, state: string) =>
     catalog.completeCatalogConnectionAsNew(state),
   'atlas:waitingCatalogConnections': (_e: unknown, teamId: string) =>
@@ -292,7 +292,6 @@ export const appChannels = {
   },
   'changelog:getState': () => getChangelogState(),
   ...updaterChannels,
-  ...chatConnectChannels,
 } as const
 
 // Avatar trust runs during render, so the renderer reads the endpoint synchronously.
