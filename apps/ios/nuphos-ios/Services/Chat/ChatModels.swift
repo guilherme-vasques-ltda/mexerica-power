@@ -316,11 +316,12 @@ enum ChatPart: Equatable, Sendable {
         /// usual fallbacks. `toolName` last: on the Claude Code runtime it is
         /// a display title that can be the command itself.
         var displayLabel: String {
+            if let label = MexericaToolLabels.override(toolName: toolName, title: title) { return label }
             if let t = title, !t.isEmpty { return t }
             for key in ["label", "title", "description", "name", "query", "url", "path", "filePath", "file_path", "pattern", "command"] {
                 if let v = input?[key]?.stringValue, !v.isEmpty { return v }
             }
-            return toolName
+            return MexericaToolLabels.label(toolName)
         }
 
         /// What the call actually is, inferred from the input shape — the
