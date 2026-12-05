@@ -86,8 +86,8 @@ struct SkillPackUpdate: Identifiable, Equatable, Sendable {
     let problem: String?
     let executables: [String]
 
-    /// Only an update the server can apply now is offered.
-    var updatable: Bool { status == .updateAvailable && problem == nil && !(latestCommit ?? "").isEmpty }
+    /// Only an update the server can apply now is offered. A skill edited here is local content: the pack never replaces it.
+    var updatable: Bool { status == .updateAvailable && problem == nil && !edited && !(latestCommit ?? "").isEmpty }
 }
 
 /// What `POST /:id/updates` found, and the review an update must name.
@@ -181,13 +181,13 @@ enum SkillPacks {
         (object(data)?[key] as? [Any] ?? []).compactMap { ($0 as? String) ?? (($0 as? [String: Any])?["name"] as? String) }
     }
 
-    /// What the person chose to update: only updates the server can apply, edited ones only when accepted.
+    /// What the person chose to update: only updates the server can apply, never over an edit.
     static func updateRequest(_ check: SkillPackUpdateCheck, selected: Set<String>) -> SkillPackUpdateRequest? {
         let chosen = check.updates.filter { $0.updatable && selected.contains($0.name) }.prefix(maxNames)
         guard !chosen.isEmpty else { return nil }
         return SkillPackUpdateRequest(
             names: chosen.map(\.name),
-            overwriteEdited: chosen.filter(\.edited).map(\.name),
+            overwriteEdited: [],
             commits: Dictionary(chosen.map { ($0.name, $0.latestCommit ?? "") }, uniquingKeysWith: { first, _ in first }),
             reviewId: check.reviewId)
     }

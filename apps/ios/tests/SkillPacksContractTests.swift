@@ -127,19 +127,18 @@ enum SkillPacksContractTests {
         check(check1.reviewId == "u1", "the update review is read")
         check(check1.updates.count == 5, "an unknown status is dropped")
         check(check1.updates[0].added == ["new.md"] && check1.updates[0].changed == ["SKILL.md"], "changes are read")
-        check(check1.updates.filter(\.updatable).map(\.name) == ["one", "edited"], "only available updates without a problem are offered")
+        check(check1.updates.filter(\.updatable).map(\.name) == ["one"], "only available updates without a problem or an edit are offered")
 
         let all = Set(check1.updates.map(\.name))
         guard let request = SkillPacks.updateRequest(check1, selected: all) else { return check(false, "an update is sent") }
-        check(request.names == ["one", "edited"], "only updatable skills are sent")
-        check(request.overwriteEdited == ["edited"], "an edited skill is overwritten only when chosen")
-        check(request.commits == ["one": commitB, "edited": commitB], "each skill names the reviewed latest commit")
+        check(request.names == ["one"], "only updatable skills are sent")
+        check(request.overwriteEdited == [], "an edited skill is never overwritten")
+        check(request.commits == ["one": commitB], "each skill names the reviewed latest commit")
         check(request.reviewId == "u1", "the update names its review")
         let body = encoded(request)
         check(body["reviewId"] as? String == "u1" && (body["commits"] as? [String: String])?["one"] == commitB,
               "the update body is { names, overwriteEdited, commits, reviewId }")
-        check(SkillPacks.updateRequest(check1, selected: ["one"])?.overwriteEdited == [], "leaving the edited one out keeps its edits")
-        check(SkillPacks.updateRequest(check1, selected: ["same", "gone", "broken"]) == nil, "nothing updatable, nothing to send")
+        check(SkillPacks.updateRequest(check1, selected: ["same", "gone", "broken", "edited"]) == nil, "nothing updatable, nothing to send")
         let old = SkillPacks.updates(data(#"{"updates":[]}"#))
         check(old.reviewId == nil && old.updates.isEmpty, "an older server sends no review")
     }

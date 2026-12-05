@@ -23887,60 +23887,60 @@
         }
       }
     },
-    "Edited here; updating replaces the edits" : {
+    "Edited here; the pack no longer updates it" : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editada aquí; actualizar reemplaza los cambios"
+            "value" : "Editada aquí; el paquete ya no la actualiza"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Modifiée ici ; la mise à jour remplace les modifications"
+            "value" : "Modifiée ici ; le pack ne la met plus à jour"
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Diedit di sini; memperbarui akan mengganti suntingan"
+            "value" : "Diedit di sini; paket tidak lagi memperbaruinya"
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "ここで編集済み。更新すると編集内容は置き換えられます"
+            "value" : "ここで編集済み。スキルパックでは更新されなくなります"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "여기서 편집됨. 업데이트하면 편집 내용이 바뀝니다"
+            "value" : "여기서 편집됨. 스킬 팩으로 더 이상 업데이트되지 않습니다"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Editada aqui; atualizar substitui as edições"
+            "value" : "Editada aqui; o pacote não a atualiza mais"
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "แก้ไขที่นี่แล้ว การอัปเดตจะแทนที่การแก้ไข"
+            "value" : "แก้ไขที่นี่แล้ว แพ็กสกิลจะไม่อัปเดตอีกต่อไป"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已在此处编辑；更新会替换这些编辑"
+            "value" : "已在此处编辑；技能包不再更新它"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "已在此處編輯；更新會取代這些編輯"
+            "value" : "已在此處編輯；技能包不再更新它"
           }
         }
       }
