@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chats
 
 import androidx.compose.animation.AnimatedVisibility
@@ -581,7 +582,7 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
                         is ChannelItem.Typing -> Unit
                         is ChannelItem.Card -> Box(Modifier.padding(top = 12.dp)) { ai.nuphos.android.ui.chat.ToolCardView(item.card) }
                         // A Bot's chat: what the Bot and the agents under it wait on, where it was asked.
-                        is ChannelItem.Question -> item.question.let { question ->
+                        is ChannelItem.Question -> item.question.let { question -> ai.nuphos.android.mexerica.MexericaChatSettingsHost(session.teamId, allowed) {
                             BotQuestionCard(question, onOpen = { onLink(question.link(session.teamId)) },
                                 onAnswer = { option -> if (allowed()) session.answer(question, option, scope) },
                                 onForm = { body -> if (allowed()) session.answer(question, body, scope) },
@@ -589,7 +590,7 @@ internal fun ChannelTranscript(session: ChannelSession, items: List<ChannelItem>
                                 showsFrom = question.sessionId != session.botId, onLink = onLink,
                                 failure = session.answerFailure(question), onConnect = { connect(question) },
                                 onDismiss = { if (allowed()) session.dismiss(question, scope) })
-                        }
+                        } }
                     }
                 }
             }

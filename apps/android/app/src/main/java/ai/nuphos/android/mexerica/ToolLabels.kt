@@ -36,6 +36,17 @@ internal object ToolLabels {
         return words.replaceFirstChar { it.uppercase() }
     }
 
+    /** The calls behind [name]: each item of a `select:` list, or [name] itself. */
+    fun items(name: String): List<String> =
+        if (name.startsWith("select:")) name.removePrefix("select:").split(",").map { it.trim() }.filter { it.isNotEmpty() } else listOf(name)
+
+    /**
+     * The translated labels of the known tools behind [name] (`mcp__<server>__<tool>`, `<server>: <tool>` or a `select:`
+     * list of them), one per item in order and without repeats; null when any item is not a tool known here.
+     */
+    fun knownResources(name: String): List<Int>? =
+        tools(name)?.map { resource(it) ?: return null }?.distinct()
+
     fun isInternal(name: String): Boolean = internal.containsMatchIn(name)
 
     fun resources(name: String): List<Pair<Int?, String>>? =
@@ -56,4 +67,4 @@ internal fun toolLabelText(raw: String): String {
 /** The error of a call: the tool's own text, or for our own tools its label and "failed". */
 @Composable
 internal fun toolErrorText(toolName: String, errorText: String, label: String): String =
-    if (ToolLabels.isInternal(toolName)) stringResource(R.string.mx_tool_failed, label) else PluginsCopy.errorMessage(errorText)
+    ChatSettingsContract.detailText(toolName, null, errorText, failed = true)?.let { stringResource(it) } ?: if (ToolLabels.isInternal(toolName)) stringResource(R.string.mx_tool_failed, label) else PluginsCopy.errorMessage(errorText)
