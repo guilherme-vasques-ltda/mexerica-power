@@ -54949,6 +54949,16 @@
         }
       }
     },
+    "variant %lld" : {
+      "localizations" : {
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "variação %lld"
+          }
+        }
+      }
+    },
     "waiting for %lld more" : {
       "localizations" : {
         "pt-BR" : {

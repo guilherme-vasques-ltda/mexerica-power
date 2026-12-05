@@ -8,7 +8,7 @@ import UIKit
 /// icon set `AppIcon-<id>`.
 struct AppIconPicker: View {
     private static let characters = ["Mexerica 1", "Mexerica 2", "Mexerica 3", "Mexerica 4", "Mexerica 5"]
-    private static let layouts = ["variant 1", "variant 2", "variant 3"]
+    private static let layouts = (1...3).map { String(localized: "variant \($0)") }
     static let icons: [(id: String, name: String)] = [("A", "Mexerica")]
         + zip("BCDEF", characters).flatMap { letter, character in
             layouts.enumerated().map { ("\(letter)\($0.offset + 1)", "\(character), \($0.element)") }
