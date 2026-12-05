@@ -14,6 +14,7 @@ import { createSessionTools } from '@/lib/agent/tools-sessions'
 import { createArtifactTool } from '@/lib/agent/tools-skilled/artifact-tool'
 import { createChartTool } from '@/lib/agent/tools-skilled/chart-tool'
 import { createTeamSkillTools } from '@/lib/agent/tools-team-skills'
+import { botStorageToolModule } from '@/mexerica/bot-storage/tools'
 import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { brandModules } from '@/mexerica/model-brand'
@@ -194,6 +195,7 @@ const EXTRA_MODULES: ModuleFactory[] = [
   localExecToolModule,
   () => Promise.resolve(localCuaToolModule),
   () => Promise.resolve(localBrowserToolModule),
+  (ctx) => botStorageToolModule(ctx),
 ]
 
 /**

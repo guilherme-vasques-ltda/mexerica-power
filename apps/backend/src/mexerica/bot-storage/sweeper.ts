@@ -7,21 +7,19 @@ import { basename } from 'node:path'
 import { MongoServerError } from 'mongodb'
 
 import { config } from '@/config'
-import { getConversationBySessionId } from '@/lib/agent/db'
-import { isBot } from '@/lib/agent/db/access'
-import { isBotChat } from '@/lib/agent/db/archive'
 import { logEvent } from '@/lib/observability'
 import { getStorageProvider } from '@/lib/storage'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
+import { botOfConversation } from './bots'
+import { storageContext } from './context'
 import { botSpace, createPendingFile, receiveFile } from './files'
 import { fileName } from './names'
-import { LocalDiskProvider } from './providers/local'
-import { botStorageRoot } from './root'
 import { dropStaleUploads } from './stale-uploads'
 import { ensureBotStorageIndexes, storageFiles, storageTransferSweeps } from './store'
 import { purgeExpiredTrash } from './trash'
 
+import type { StorageBot } from './bots'
 import type { BotStorageContext } from './files'
 import type { StorageProvider } from '@/lib/storage'
 import type { FileTransferGroup, FileTransferItem } from '@/models'
@@ -40,27 +38,14 @@ export type SweepDeps = {
   now?: () => Date
 }
 
-type Bot = { teamId: string; sessionId: string; userId: string }
+type Bot = StorageBot
 
-/** The bot a batch belongs to: posted in the bot itself or in its owner's 1:1 chat with it. */
+/** The bot a batch belongs to, when the bot's owner made the batch: a bot is its owner's alone. */
 async function botOf(group: FileTransferGroup): Promise<Bot | null> {
   if (!group.sessionId) return null
-  const conversation = await getConversationBySessionId(group.sessionId)
-  const teamId = group.teamId.toHexString()
+  const bot = await botOfConversation(group.sessionId, group.teamId.toHexString())
 
-  if (conversation?.teamId !== teamId) return null
-  let bot = isBot(conversation) ? conversation : null
-
-  if (!bot && isBotChat(conversation)) {
-    const botId = conversation.agentSessionIds?.[0]
-    const found = botId ? await getConversationBySessionId(botId) : null
-
-    bot = found && isBot(found) && found.userId === conversation.userId ? found : null
-  }
-  // A bot is its owner's alone; a batch someone else made is not the owner's to keep.
-  if (bot?.teamId !== teamId || bot.userId !== group.userId) return null
-
-  return { teamId, sessionId: bot.sessionId, userId: bot.userId }
+  return bot?.userId === group.userId ? bot : null
 }
 
 function nameOf(item: FileTransferItem): string {
@@ -232,16 +217,7 @@ export async function sweepTransfers(deps: SweepDeps, limit = 200) {
 const SWEEP_EVERY_MS = 60 * 1000
 
 function liveDeps(): SweepDeps {
-  const settings = config.mexericaBotStorage
-
-  return {
-    context: {
-      provider: new LocalDiskProvider(botStorageRoot(settings.dir)),
-      maxFileBytes: settings.maxFileBytes,
-      trashDays: settings.trashDays,
-    },
-    source: () => getStorageProvider(),
-  }
+  return { context: storageContext(), source: () => getStorageProvider() }
 }
 
 /**

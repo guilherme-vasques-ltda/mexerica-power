@@ -4,13 +4,11 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { config } from '@/config'
-import { getReadableConversation } from '@/lib/agent/db'
-import { conversationAccess, isBot } from '@/lib/agent/db/access'
 import { AppError } from '@/lib/errors'
-import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
+import { storageContext } from './context'
+import { confirmDeletion, dismissDeletion, openDeletions } from './deletions'
 import {
-  BotStorageError,
   botSpace,
   createPendingFile,
   fileInSpace,
@@ -19,15 +17,22 @@ import {
   publicFile,
   receiveFile,
 } from './files'
-import { botFolder, fileName } from './names'
-import { LocalDiskProvider } from './providers/local'
-import { botStorageRoot } from './root'
+import {
+  failed,
+  folderOf,
+  json,
+  nameOf,
+  objectUrl,
+  ownBot,
+  parsed,
+  personOnly,
+  unavailable,
+} from './http'
 import { Semaphore } from './semaphore'
 import { storageFiles } from './store'
 import { startBotStorageSweep } from './sweeper'
 import { signStorageTicket, verifyStorageTicket } from './ticket'
 import { deleteForever, restoreFile, trashFile } from './trash'
-import { objectUrl, personOnly } from './http'
 import { spaceUsage } from './usage'
 
 import type { BotStorageContext } from './files'
@@ -40,15 +45,6 @@ export function botStorageCapabilities(settings: Pick<MexericaBotStorageSettings
   return settings.enabled ? { botStorage: true } : {}
 }
 
-function unavailable(): never {
-  throw new AppError(404, 'mexerica_storage_disabled', 'This server does not support this')
-}
-
-function failed(error: unknown): never {
-  if (error instanceof BotStorageError) throw new AppError(error.status, error.code, error.message)
-  throw error
-}
-
 const uploadBody = z.object({
   folder: z.string().max(1024),
   name: z.string().max(1024),
@@ -58,47 +54,6 @@ const uploadBody = z.object({
 const moveBody = z
   .object({ folder: z.string().max(1024).optional(), name: z.string().max(1024).optional() })
   .refine((body) => body.folder !== undefined || body.name !== undefined)
-const invalid = () => new AppError(400, 'invalid_request', 'Invalid request')
-const json = (c: Context): Promise<unknown> =>
-  c.req.json().catch(() => {
-    throw invalid()
-  })
-
-function parsed<T>(schema: z.ZodType<T>, value: unknown): T {
-  const result = schema.safeParse(value)
-
-  if (!result.success) throw invalid()
-
-  return result.data
-}
-
-function folderOf(value: unknown): string {
-  const folder = botFolder(value)
-
-  if (folder === null) throw new AppError(400, 'storage_invalid_folder', 'Invalid folder')
-
-  return folder
-}
-
-function nameOf(value: unknown): string {
-  const name = fileName(value)
-
-  if (name === null) throw new AppError(400, 'storage_invalid_name', 'Invalid file name')
-
-  return name
-}
-
-/** The caller's own bot; anything else answers as if it did not exist. */
-async function ownBot(c: Context<{ Variables: AuthVariables }>) {
-  const userId = c.get('userId')
-  const teamId = await resolveVerifiedTeamId(c, readTeamIdCandidate(c))
-  const bot = await getReadableConversation(c.req.param('sessionId') ?? '', userId, teamId)
-
-  if (!bot?.teamId || !isBot(bot) || conversationAccess(bot, userId) !== 'owner')
-    throw new AppError(404, 'not_found', 'Bot not found')
-
-  return { userId, bot: { teamId: bot.teamId, sessionId: bot.sessionId, userId: bot.userId } }
-}
 
 export type BotStorageRouteDeps = {
   settings: () => MexericaBotStorageSettings
@@ -109,11 +64,7 @@ const uploads = new Map<number, Semaphore>()
 
 const liveDeps: BotStorageRouteDeps = {
   settings: () => config.mexericaBotStorage,
-  context: (settings) => ({
-    provider: new LocalDiskProvider(botStorageRoot(settings.dir)),
-    maxFileBytes: settings.maxFileBytes,
-    trashDays: settings.trashDays,
-  }),
+  context: storageContext,
 }
 
 /** The signed-in routes, mounted under /agent. */
@@ -215,6 +166,27 @@ export function createBotStorageRoutes(deps: Partial<BotStorageRouteDeps> = {}) 
     const file = await fileInSpace(own, c.req.param('fileId')).catch(failed)
 
     await deleteForever(ctx, file).catch(failed)
+
+    return c.json({ ok: true })
+  })
+
+  app.get('/bots/:sessionId/mexerica-storage/deletions', async (c) => {
+    const { space: own } = await space(c)
+
+    return c.json({ deletions: await openDeletions(own) })
+  })
+
+  app.post('/bots/:sessionId/mexerica-storage/deletions/:requestId/confirm', async (c) => {
+    personOnly(c)
+    const { ctx, space: own } = await space(c)
+
+    return c.json(await confirmDeletion(ctx, own, c.req.param('requestId')).catch(failed))
+  })
+
+  app.post('/bots/:sessionId/mexerica-storage/deletions/:requestId/dismiss', async (c) => {
+    const { space: own } = await space(c)
+
+    await dismissDeletion(own, c.req.param('requestId')).catch(failed)
 
     return c.json({ ok: true })
   })
