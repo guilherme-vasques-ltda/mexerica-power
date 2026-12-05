@@ -71,8 +71,7 @@ export function chatConnectProblem(
   flags: Flags = config.byos,
 ): string | null {
   if (input.mexericaConnect === undefined) return null
-  if (!chatConnectAvailable(flags))
-    return `${PLUGINS_BRAND_NAME} cannot be connected from the chat here.`
+  if (!chatConnectAvailable(flags)) return `${PLUGINS_BRAND_NAME} cannot be connected from the chat here.`
   if (!chatConnectRequest.safeParse(input.mexericaConnect).success)
     return '`mexericaConnect` takes only `service`, a slug from the search.'
   if (input.category !== 'preference') return '`mexericaConnect` belongs to category `preference`.'
