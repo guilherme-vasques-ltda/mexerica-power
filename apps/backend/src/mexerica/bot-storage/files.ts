@@ -6,11 +6,12 @@ import { MongoServerError } from 'mongodb'
 import { BotStorageError } from './errors'
 import { storageObjectKey } from './object-key'
 import { StorageSizeError } from './provider'
-import { counts, dropLateBytes, finishUpload, insertPending, movePayer } from './quota'
+import { dropLateBytes, finishUpload, insertPending, movePayer } from './quota'
 import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
 
 import type { BotStorageProvider } from './provider'
 import type { StorageFile, StorageFileOrigin, StorageLocation, StorageSpace } from './types'
+import type { ClientSession } from 'mongodb'
 
 export type BotStorageContext = {
   /** The disk, where a space without a bucket of its own keeps its files. */
@@ -18,7 +19,7 @@ export type BotStorageContext = {
   /** A bucket's provider, for files that live in one. */
   providers?: (location: StorageLocation) => Promise<BotStorageProvider>
   /** Where a new file of the space goes: its payer's bucket when they connected one. */
-  place?: (space: StorageSpace) => Promise<StorageLocation>
+  place?: (space: StorageSpace, session?: ClientSession) => Promise<StorageLocation>
   /** The most a person may keep in the operator's places; none means no limit. */
   limit?: (userId: string) => Promise<number | null>
   maxFileBytes: number
@@ -183,7 +184,6 @@ export async function createPendingFile(
   const at = now(ctx)
   const id = randomUUID()
   const name = await freeName(space._id, input.folder, input.name)
-  const location = ctx.place ? await ctx.place(space) : space.location
   const file: StorageFile = {
     _id: id,
     spaceId: space._id,
@@ -196,15 +196,14 @@ export async function createPendingFile(
       : 'application/octet-stream',
     origin: input.origin,
     createdBy: input.createdBy,
-    location,
+    location: space.location,
     objectKey: storageObjectKey(space.teamId, space.kind, space._id, id),
     state: 'pending',
-    ...(ctx.limit && counts(location) ? { reserved: true as const } : {}),
     createdAt: at,
     updatedAt: at,
   }
 
-  await insertPending(file, async (payer) => (await ctx.limit?.(payer)) ?? null)
+  await insertPending(file, space, ctx)
 
   return file
 }

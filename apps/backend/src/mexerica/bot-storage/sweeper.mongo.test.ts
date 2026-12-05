@@ -19,7 +19,7 @@ import {
   storageUsage,
 } from './store'
 import { createPendingFile, ensureSpace, receiveFile } from './files'
-import { finishUpload } from './quota'
+import { finishUpload, removeTrashed } from './quota'
 import { dropStaleUploads } from './stale-uploads'
 import { sweepTransfers } from './sweeper'
 
@@ -424,6 +424,67 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     const after = await storageSpaces().findOne({ _id: space._id })
 
     expect(after?.revision ?? 0).toBe((before?.revision ?? 0) + 1)
+  })
+
+  test('a new file’s place and room follow the payer read when it is recorded', async () => {
+    const before = `velho-${crypto.randomUUID()}`
+    const after = `novo-${crypto.randomUUID()}`
+    const key = { teamId: TEAM, kind: 'group' as const, ref: `lugar-${crypto.randomUUID()}` }
+    const stale = await ensureSpace({ ...key, payerUserId: before })
+    let placedFor = ''
+
+    await ensureSpace({ ...key, payerUserId: after })
+    const file = await createPendingFile(
+      {
+        ...deps().context,
+        place: (space) => {
+          placedFor = space.payerUserId
+
+          return Promise.resolve(space.location)
+        },
+        limit: () => Promise.resolve(100),
+      },
+      stale,
+      {
+        folder: 'gerados',
+        name: 'lugar.txt',
+        size: 3,
+        contentType: 'text/plain',
+        origin: { kind: 'upload' },
+        createdBy: { userId: before },
+      },
+    )
+    const held = async (userId: string) =>
+      (await storageUsage().findOne({ _id: userId }))?.reserved ?? 0
+
+    expect(placedFor).toBe(after)
+    expect(file.reserved).toBe(true)
+    expect(await held(after)).toBe(3)
+    expect(await held(before)).toBe(0)
+  })
+
+  test('deleting a trashed file for good takes its bytes off the payer and writes its space', async () => {
+    const payer = `lixo-${crypto.randomUUID()}`
+    const key = { teamId: TEAM, kind: 'group' as const, ref: `lixo-${crypto.randomUUID()}` }
+    const space = await ensureSpace({ ...key, payerUserId: payer })
+    const file = await createPendingFile(deps().context, space, {
+      folder: 'gerados',
+      name: 'lixo.txt',
+      size: 4,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: payer },
+    })
+
+    await receiveFile(deps().context, file._id, new Blob(['lixo']).stream())
+    await storageFiles().updateOne({ _id: file._id }, { $set: { trashedAt: new Date() } })
+    const before = await storageSpaces().findOne({ _id: space._id })
+
+    await removeTrashed(file._id, new Date())
+    expect((await storageUsage().findOne({ _id: payer }))?.bytes).toBe(0)
+    expect((await storageSpaces().findOne({ _id: space._id }))?.revision).toBe(
+      (before?.revision ?? 0) + 1,
+    )
   })
 
   test('bytes that land after their upload was dropped and will not go leave a record to retry', async () => {

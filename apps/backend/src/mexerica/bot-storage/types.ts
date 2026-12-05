@@ -98,6 +98,8 @@ export type StorageConnection = {
   secret: EncryptedEnvelope
   /** 'retired' once disconnected or replaced: no new file goes there, its files still open. */
   state: 'ok' | 'reconnect' | 'retired'
+  /** Bumped by every new file placed in it, so a disconnect running at the same time waits. */
+  revision?: number
   /**
    * Set on every save and when it stops taking new files. A day later, its keys go if no pointer
    * and no file use it, so keys a lost race saved never stay behind.
