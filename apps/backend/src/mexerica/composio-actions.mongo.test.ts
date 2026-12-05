@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'bun:test'
+import { afterAll, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test'
 import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
@@ -14,6 +14,7 @@ import {
   createCatalogActions,
 } from './composio-actions'
 import { composioConnections } from './composio-connections'
+import * as marks from './composio-departure-marks'
 import { bindComposioProject } from './composio-project-tools'
 import { managedConnections } from './connection-policy-routes'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
@@ -985,9 +986,15 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     expect(executed).toHaveLength(0)
   })
 
-  test('an allowed call checks the membership, then reads the permission, then sends, with nothing between', async () => {
+  test('an allowed call reads the permission, then the membership again, then sends, with nothing between', async () => {
     const row = await connection(alice, 'notion')
     const trace: string[] = []
+    const original = marks.currentMembership
+    const spy = spyOn(marks, 'currentMembership').mockImplementation((teamId, userId) => {
+      trace.push('membership')
+
+      return original(teamId, userId)
+    })
     const traced = createCatalogActions({
       request: <T>(method: string, path: string, body?: unknown) => {
         if (path.startsWith('/tools/execute/')) trace.push('send')
@@ -1007,25 +1014,72 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     const checking: CatalogBot = {
       ...bot,
       stillAllowed: () => {
-        trace.push('membership')
+        trace.push('token')
+
+        return Promise.resolve(true)
+      },
+    }
+
+    try {
+      await grant(row, 'all')
+      expect(
+        await traced.execute(checking, {
+          connection: row._id.toHexString(),
+          action: 'NOTION_SEARCH',
+          arguments: {},
+        }),
+      ).toMatchObject({ result: { successful: true } })
+    } finally {
+      spy.mockRestore()
+    }
+    expect(trace.slice(trace.lastIndexOf('token'))).toEqual([
+      'token',
+      'membership',
+      'permission',
+      'membership',
+      'send',
+    ])
+  })
+
+  test('a departure saved between the membership check and the permission read sends nothing', async () => {
+    await seedMembers([{ userId: alice }])
+    const row = await connection(alice, 'notion', { membership: 0 })
+    let checked = false
+    const leaving = createCatalogActions({
+      request,
+      store: {
+        ...store,
+        read: async (pair) => {
+          if (checked) await seedMembers([{ userId: alice, ended: true }])
+
+          return store.read(pair)
+        },
+      },
+      now: () => clock,
+    })
+    const checking: CatalogBot = {
+      ...bot,
+      stillAllowed: () => {
+        checked = true
 
         return Promise.resolve(true)
       },
     }
 
     await grant(row, 'all')
-    expect(
-      await traced.execute(checking, {
+    const refused = await leaving
+      .execute(checking, {
         connection: row._id.toHexString(),
         action: 'NOTION_SEARCH',
         arguments: {},
-      }),
-    ).toMatchObject({ result: { successful: true } })
-    expect(trace.slice(trace.lastIndexOf('membership'))).toEqual([
-      'membership',
-      'permission',
-      'send',
-    ])
+      })
+      .catch((error: unknown) => error)
+
+    expect(refused).toMatchObject({ status: 403, code: 'forbidden' })
+    expect(executed).toHaveLength(0)
+    const log = db().collection('mexerica_composio_action_log')
+
+    expect(await log.find({ teamId: team }).toArray()).toMatchObject([{ outcome: 'denied' }])
   })
 
   test('a departure while the project account is being checked sends no project query', async () => {

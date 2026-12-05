@@ -250,6 +250,7 @@ export function createCatalogActions(
         { teamId: bot.teamId, botId: bot.botId, connection: catalogConnectionKey(connection._id) },
         classified,
         async () => {
+          await recheck(bot, connection, true)
           // Until Composio answers, whether the action ran is unknown.
           outcome = 'started'
           const call = () =>

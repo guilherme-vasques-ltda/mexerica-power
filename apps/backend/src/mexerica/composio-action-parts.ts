@@ -134,15 +134,19 @@ export function boundedResult(result: { successful?: boolean; data?: unknown; er
 }
 
 /**
- * Read after the action's record is saved, before the connection is read again and the
- * permission last; nothing is awaited between that read and the call. Checks that the
- * token, the membership and the connection's own entry in the team still hold, so a change
- * made meanwhile wins. A connection of an entry that ended is refused even before a
- * departure or the sweep removes it.
+ * Read after the action's record is saved, before the connection and the permission are
+ * read. Checks that the token, the membership and the connection's own entry in the team
+ * still hold, so a change made meanwhile wins. A connection of an entry that ended is
+ * refused even before a departure or the sweep removes it. With `membershipOnly`, it is
+ * the last read, after the permission: nothing else is awaited before the call starts.
  */
-export async function recheck(bot: CatalogBot, connection: { membership?: number }) {
+export async function recheck(
+  bot: CatalogBot,
+  connection: { membership?: number },
+  membershipOnly = false,
+) {
   if (
-    !(await bot.stillAllowed()) ||
+    (!membershipOnly && !(await bot.stillAllowed())) ||
     !(await currentMembership(bot.teamId, bot.ownerUserId))(connection)
   ) {
     throw new AppError(403, 'forbidden', 'This conversation can no longer run catalog actions')
