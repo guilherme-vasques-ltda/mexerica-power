@@ -7,12 +7,14 @@ import { dialBridge } from './bridge-client'
 import { whatsappReady } from './capabilities'
 import { whatsappToolModule } from './bot-tools'
 import { mongoInbox } from './inbox'
+import { liveInbox } from './inbox-life'
 import { replyTarget } from './inbox-reply'
 import { mongoNumberStore } from './numbers'
 import { createMexericaWhatsappRoutes, ownBotOf } from './routes'
 import { WhatsappService } from './service'
 import { sessionSealKeys } from './session-crypto'
 import { mongoReplyList } from './reply-list'
+import { startWakeWorker } from './wake-worker'
 import { reserveReply } from './reply-pace'
 import { mongoSealedRows } from './session-rows'
 import { sealedSessionVault } from './session-vault'
@@ -24,6 +26,7 @@ import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-
 
 let service: WhatsappService | undefined
 let inbox: Inbox | undefined
+let stopWakes: (() => void) | undefined
 
 const offline: WhatsappLink = {
   connected: () => false,
@@ -72,11 +75,28 @@ function whatsappService(settings: MexericaWhatsappSettings): WhatsappService | 
 }
 
 /**
+ * Looks for wakes of every linked bot. No restricted runtime is proven yet, so a wake is only
+ * recorded and the message stays in the inbox.
+ */
+function wakeWorker(settings: MexericaWhatsappSettings) {
+  const keys = sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)
+
+  stopWakes ??= startWakeWorker({
+    numbers: mongoNumberStore(),
+    liveInboxId: async (botId) => (await liveInbox(keys, botId, false))?.id ?? null,
+    log: (event) => {
+      console.info(`[mexerica-whatsapp] ${event}`)
+    },
+  })
+}
+
+/**
  * The routes, mounted once at boot. When the area is ready this also links to the bridge and
  * brings back every linked number; when it is off nothing starts.
  */
 export function createWhatsappRoutes(settings = config.mexericaWhatsapp) {
   whatsappService(settings)?.start()
+  if (whatsappReady(settings)) wakeWorker(settings)
 
   return createMexericaWhatsappRoutes(settings, {
     numbers: mongoNumberStore(),
