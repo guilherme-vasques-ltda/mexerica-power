@@ -1130,6 +1130,17 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_storage_deletions', { spaceId: `${teamId}-s` })).toBe(0)
     expect(await count('mexerica_storage_deletions', { spaceId: `${other.teamId}-s` })).toBe(1)
     expect(await count('mexerica_storage_deletions', { reason: 'r' })).toBe(3)
+    // A first use that ran past the receipt leaves a space and a bot's request: the next pass takes
+    // the request before the space that finds it.
+    await named('mexerica_storage_spaces').insertOne({ _id: `${teamId}-late-s`, teamId })
+    await named('mexerica_storage_deletions').insertOne({
+      _id: `${teamId}-late-d`,
+      spaceId: `${teamId}-late-s`,
+      reason: 'tarde',
+    })
+    await eraseDueMexericaData(new Date(due.getTime() + 32 * DAY), entries)
+    expect(await count('mexerica_storage_spaces', { _id: `${teamId}-late-s` })).toBe(0)
+    expect(await count('mexerica_storage_deletions', { _id: `${teamId}-late-d` })).toBe(0)
     for (const app of ['cards', 'grants']) {
       expect(await count(`mexerica_device_app_${app}`, { teamId })).toBe(0)
       expect(await count(`mexerica_device_app_${app}`, { teamId: other.teamId })).toBe(1)

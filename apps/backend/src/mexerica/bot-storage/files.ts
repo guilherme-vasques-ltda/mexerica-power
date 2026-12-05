@@ -219,7 +219,7 @@ export async function receiveFile(
 ): Promise<StorageFile> {
   const claimed = await storageFiles().findOneAndUpdate(
     { _id: fileId, state: 'pending', trashedAt: { $exists: false } },
-    { $set: { state: 'uploading', updatedAt: now(ctx) }, $unset: { sending: '' } },
+    { $set: { state: 'uploading', updatedAt: now(ctx), guarded: true }, $unset: { sending: '' } },
     { returnDocument: 'after' },
   )
 

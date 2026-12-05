@@ -160,7 +160,7 @@ export async function sweepErasedStorage() {
         await eraseAccountStorage(id)
         await collection('mexerica_storage_usage').deleteOne({ _id: id })
       } else {
-        await dropEmptySpaces({ teamId: sameTeam(id) })
+        // Its own erasure takes the bots' requests before the spaces that find them.
         await eraseTeamStorage(id)
       }
     } catch {

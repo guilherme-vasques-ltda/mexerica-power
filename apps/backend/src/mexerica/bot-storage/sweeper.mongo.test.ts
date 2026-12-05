@@ -777,6 +777,7 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
       location: { provider: 'local' as const },
       objectKey: `mexerica/v1/t/bot/s/${id}`,
       state,
+      ...(state === 'uploading' ? { guarded: true as const } : {}),
       createdAt: made,
       updatedAt: old,
     })
@@ -860,7 +861,10 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     })
 
     // Its writer took the upload and then stopped beating, as a paused process does.
-    await storageFiles().updateOne({ _id: file._id }, { $set: { state: 'uploading' } })
+    await storageFiles().updateOne(
+      { _id: file._id },
+      { $set: { state: 'uploading', guarded: true } },
+    )
     await dropStaleUploads(at(2))
     expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('discarding')
     // It wakes, publishes after the clean-up removed its bytes, and dies.
@@ -914,6 +918,35 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     await dropStaleUploads(at(32))
     expect(await disk.read(file.objectKey)).toBeNull()
     expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('discarding')
+    await storageFiles().deleteOne({ _id: file._id })
+  })
+
+  test('an upload whose writer predates the mark is of unknown outcome and holds the receipt', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const disk = new LocalDiskProvider(root)
+    const file = await createPendingFile(deps().context, space!, {
+      folder: 'gerados',
+      name: 'antigo.txt',
+      size: 6,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+    const at = (hours: number) => ({
+      ...deps().context,
+      now: () => new Date(file.createdAt.getTime() + hours * 3_600_000),
+    })
+
+    // Claimed by a writer from before the mark: it could not say whether its last bytes went.
+    await storageFiles().updateOne({ _id: file._id }, { $set: { state: 'uploading' } })
+    for (const hours of [2, 7, 30]) {
+      await dropStaleUploads(at(hours))
+      expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('discarding')
+    }
+    await disk.write(file.objectKey, new Blob(['antigo']).stream(), 6)
+    await dropStaleUploads(at(32))
+    expect(await disk.read(file.objectKey)).toBeNull()
+    expect(await storageFiles().countDocuments({ _id: file._id })).toBe(1)
     await storageFiles().deleteOne({ _id: file._id })
   })
 
