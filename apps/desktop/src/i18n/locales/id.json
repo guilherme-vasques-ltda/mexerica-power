@@ -4738,6 +4738,7 @@
   "Service port": "Port Service",
   "Service role": "Peran layanan",
   "Services": "Services",
+  "Services that need your own key or a one-time setup by whoever runs this server cannot be connected yet.": "Layanan yang memerlukan kunci Anda sendiri atau penyiapan satu kali oleh pengelola server ini belum bisa dihubungkan.",
   "Set as team default": "Jadikan default tim",
   "Set as team default?": "Jadikan bawaan tim?",
   "Set current range as default": "Jadikan rentang saat ini default",

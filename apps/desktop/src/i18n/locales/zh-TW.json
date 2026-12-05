@@ -4738,6 +4738,7 @@
   "Service port": "Service 連接埠",
   "Service role": "服務角色",
   "Services": "Services",
+  "Services that need your own key or a one-time setup by whoever runs this server cannot be connected yet.": "需要你自己的金鑰，或需要本伺服器管理者一次性設定的服務，目前還不能連線。",
   "Set as team default": "設為團隊預設",
   "Set as team default?": "設為團隊預設？",
   "Set current range as default": "將目前範圍設為預設",
