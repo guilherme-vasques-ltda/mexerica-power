@@ -8,6 +8,34 @@ use unicode_width::UnicodeWidthChar;
 
 use crate::transcript::{tool_name, tool_state};
 
+/// Server text shown with the product name people know.
+pub fn branded(text: &str) -> String {
+    crate::api::plugins_copy::error_message(text)
+}
+
+/// A tool name as people read it: no `select:`, server prefix or product word.
+pub fn tool_label(name: &str) -> String {
+    let tools: Vec<Option<&str>> = name
+        .trim_start_matches("select:")
+        .split(',')
+        .map(|part| part.trim().strip_prefix("mcp__").and_then(|rest| rest.split_once("__")).map(|(_, tool)| tool))
+        .collect();
+    if tools.iter().any(Option::is_none) {
+        return name.to_string();
+    }
+    tools
+        .into_iter()
+        .flatten()
+        .map(|tool| {
+            let words = tool.replace("nuphos", "").replace(['_', '-'], " ");
+            let words = words.trim();
+            let mut chars = words.chars();
+            chars.next().map(|c| c.to_uppercase().collect::<String>() + chars.as_str()).unwrap_or_default()
+        })
+        .collect::<Vec<_>>()
+        .join(", ")
+}
+
 pub fn dim() -> Style {
     Style::default().fg(Color::DarkGray)
 }
@@ -20,6 +48,7 @@ pub struct Markdown {
 
 impl Markdown {
     pub fn line(&mut self, raw: &str) -> Option<Line<'static>> {
+        let raw = &branded(raw);
         let trimmed = raw.trim_start();
         if trimmed.starts_with("```") {
             self.in_code = !self.in_code;
@@ -101,11 +130,12 @@ fn tool_summary(part: &Value) -> String {
     let input = &part["input"];
     let detail =
         ["command", "description", "query", "path", "url"].iter().find_map(|k| input[*k].as_str()).map(String::from);
-    let title = part["title"].as_str().unwrap_or_else(|| tool_name(part));
-    match detail {
+    let label = tool_label(part["title"].as_str().unwrap_or_else(|| tool_name(part)));
+    let title = label.as_str();
+    branded(&match detail {
         Some(d) if d != title => format!("{title}  {}", d.lines().next().unwrap_or_default()),
         _ => title.to_string(),
-    }
+    })
 }
 
 fn output_text(output: &Value) -> String {
@@ -125,7 +155,7 @@ fn output_text(output: &Value) -> String {
 /// nothing is approved unseen.
 pub fn approval(part: &Value) -> Vec<Line<'static>> {
     let input = &part["input"];
-    let title = part["title"].as_str().unwrap_or_else(|| tool_name(part)).to_string();
+    let title = tool_label(part["title"].as_str().unwrap_or_else(|| tool_name(part)));
     let body = input["command"]
         .as_str()
         .map(String::from)
@@ -152,11 +182,11 @@ pub fn tool(part: &Value) -> Vec<Line<'static>> {
         Span::styled(format!("{mark} "), Style::default().fg(color).add_modifier(Modifier::BOLD)),
         Span::styled(tool_summary(part), Style::default().add_modifier(Modifier::BOLD)),
     ])];
-    let detail = match state {
+    let detail = branded(&match state {
         "output-error" => part["errorText"].as_str().unwrap_or("failed").to_string(),
         "output-denied" => "denied".to_string(),
         _ => output_text(&part["output"]),
-    };
+    });
     let detail_lines: Vec<&str> = detail.lines().filter(|l| !l.trim().is_empty()).collect();
     for (i, l) in detail_lines.iter().take(4).enumerate() {
         let prefix = if i == 0 { "  └ " } else { "    " };
@@ -237,6 +267,22 @@ mod tests {
         assert_eq!(text(&md.line("ls -la").unwrap()), "  ls -la");
         assert!(md.line("```").is_none());
         assert_eq!(text(&md.line("- **a** `b`").unwrap()), "• a b");
+    }
+
+    #[test]
+    fn server_text_shows_the_plugins_name() {
+        let mut md = Markdown::default();
+        assert_eq!(text(&md.line("Connect through Composio").unwrap()), "Connect through Mexerica Plugins");
+        let part = serde_json::json!({ "state": "output-error", "errorText": "Composio is unavailable", "title": "Composio search" });
+        let lines = tool(&part);
+        assert!(lines.iter().all(|l| !text(l).contains("Composio")));
+    }
+
+    #[test]
+    fn an_internal_tool_shows_a_plain_label() {
+        assert_eq!(tool_label("select:mcp__nuphos-tools__rename_conversation"), "Rename conversation");
+        assert_eq!(tool_label("mcp__nuphos-tools__nuphos_do_thing"), "Do thing");
+        assert_eq!(tool_label("bash"), "bash");
     }
 
     #[test]

@@ -13,7 +13,7 @@ use serde_json::{json, Value};
 use tokio::sync::mpsc::UnboundedSender;
 
 #[path = "../../../brand/plugins-copy.rs"]
-mod plugins_copy;
+pub(crate) mod plugins_copy;
 
 const CLIENT: &str = concat!("nuphos-cli/", env!("CARGO_PKG_VERSION"));
 /// The backend heartbeats every ~5 s; this much silence means a dead socket.

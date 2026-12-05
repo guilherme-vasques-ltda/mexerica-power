@@ -1,0 +1,54 @@
+// What the chat shows for a tool call. The internal tool server keeps its name; the
+// person sees a plain label, in their language, never `mcp__<server>__<tool>`.
+
+import { t } from '../i18n/index.ts'
+
+const MCP_TOOL = /^(?:select:)?mcp__.+?__(.+)$/u
+
+function known(tool: string): string | null {
+  switch (tool) {
+    case 'rename_conversation':
+      return t('Rename conversation')
+    case 'list_recent_conversations':
+      return t('List recent conversations')
+    case 'read_conversation':
+      return t('Read conversation')
+    case 'update_self':
+      return t('Update this Bot')
+    case 'create_bot':
+      return t('Create a Bot')
+    default:
+      return null
+  }
+}
+
+function plain(tool: string): string {
+  const words = tool
+    .replace(/nuphos/giu, '')
+    .replace(/[_-]+/gu, ' ')
+    .trim()
+
+  return words.charAt(0).toUpperCase() + words.slice(1)
+}
+
+/** A tool name as people read it. Anything that is not an internal tool name is returned as is. */
+export function toolDisplayName(name: string): string {
+  const tools = name
+    .replace(/^select:/u, '')
+    .split(',')
+    .map((part) => MCP_TOOL.exec(part.trim())?.[1] ?? null)
+
+  if (tools.length === 0 || tools.some((tool) => tool === null)) return name
+
+  return (tools as string[]).map((tool) => known(tool) ?? plain(tool)).join(', ')
+}
+
+/** Step titles the agent writes in English for its own tools, shown in the person's language. */
+export function stepTitle(title: string): string {
+  switch (title) {
+    case 'Naming this task':
+      return t('Naming this task')
+    default:
+      return title
+  }
+}

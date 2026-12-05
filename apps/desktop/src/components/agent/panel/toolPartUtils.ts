@@ -1,4 +1,5 @@
 import { t } from '../../../i18n/index.ts'
+import { stepTitle, toolDisplayName } from '../../../mexerica/tool-labels.ts'
 
 import { getToolInputDescription } from './model'
 
@@ -7,7 +8,7 @@ import type { ToolPart } from './parts'
 export function getToolLabel(part: ToolPart): string {
   const description = getToolInputDescription(part.input)
 
-  if (description) return description
+  if (description) return stepTitle(description)
   if (part.state === 'input-streaming') {
     if (part.toolName === 'bash' || part.toolName === 'local_exec') {
       return t('Preparing command…')
@@ -16,7 +17,7 @@ export function getToolLabel(part: ToolPart): string {
     return t('Preparing tool…')
   }
 
-  return part.toolName
+  return toolDisplayName(part.toolName)
 }
 
 export function getCommandFromInput(input: unknown): string | null {

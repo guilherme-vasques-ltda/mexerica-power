@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+
+import { MESSAGES } from '../i18n/index.ts'
+import { stepTitle, toolDisplayName } from './tool-labels.ts'
+
+test('an internal tool is shown by a plain label, never its server and tool names', () => {
+  assert.equal(
+    toolDisplayName('select:mcp__nuphos-tools__rename_conversation'),
+    'Rename conversation',
+  )
+  assert.equal(toolDisplayName('mcp__nuphos-tools__nuphos_do_thing'), 'Do thing')
+  assert.equal(
+    toolDisplayName('select:mcp__nuphos-tools__read_conversation,mcp__x__create_bot'),
+    'Read conversation, Create a Bot',
+  )
+})
+
+test('a name that is not an internal tool is left as it is', () => {
+  assert.equal(toolDisplayName('bash'), 'bash')
+  assert.equal(toolDisplayName('select:something'), 'select:something')
+  assert.equal(stepTitle('Run the build'), 'Run the build')
+})
+
+test('the labels are translated in every language', () => {
+  for (const [code, messages] of Object.entries(MESSAGES)) {
+    for (const key of ['Rename conversation', 'Naming this task', 'Create a Bot']) {
+      assert.ok(messages[key], `${code}: ${key}`)
+    }
+  }
+})
