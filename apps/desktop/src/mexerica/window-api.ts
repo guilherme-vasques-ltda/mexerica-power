@@ -17,6 +17,7 @@ import type {
   ConnectionRenameChange,
   NamedConnection,
 } from './connection-names'
+import type { DeviceAppsCapabilities } from './device-apps/contract'
 import type { QueueCapabilities } from './queue/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
@@ -68,4 +69,5 @@ export type MexericaWindowApi = {
   mexericaReactionCapabilities(): Promise<ReactionCapabilities>
   mexericaBotReactions(): Promise<BotReactionsPreference>
   mexericaSetBotReactions(on: boolean): Promise<BotReactionsPreference>
+  mexericaDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities>
 }

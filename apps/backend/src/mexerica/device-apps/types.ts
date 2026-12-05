@@ -20,7 +20,10 @@ export type DeviceAppPlatform = (typeof DEVICE_APP_PLATFORMS)[number]
 export type DeviceAppOffer = {
   app: DeviceAppId
   platforms: DeviceAppPlatform[]
-  /** Creating, editing and deleting, each behind its own card. Off means reading only. */
+  /**
+   * Writing where the person allowed it: creating needs no card, while editing, completing and
+   * deleting ask with a card each time. Off means reading only.
+   */
   write: boolean
 }
 
