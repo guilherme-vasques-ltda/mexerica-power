@@ -103,6 +103,8 @@ test('a prompt waiting when its session is opened again is answered once the ser
   await withGrok('300', async ({ call }) => {
     await call('session/new', { cwd: '/workspace', mcpServers: servers })
     const waiting = call('session/prompt', say('one'))
+    // Opened again while the first connection is still under way: its notice is not this one's.
+    await new Promise((resolve) => setTimeout(resolve, 125))
     await call('session/load', { sessionId: 's1', cwd: '/workspace', mcpServers: servers })
     const reply = await waiting
     assert(reply.result.after >= 300 && reply.result.after < 2000, `after ${reply.result.after} ms`)

@@ -363,8 +363,8 @@ export function runShim({
   const heard = new Map()
   const activityVersion = new Map()
   const sessionDirectories = new Map()
-  // The prompts of sessions whose MCP servers the agent is still connecting, and the sessions
-  // being opened that it already reported settled.
+  // The prompts of sessions whose MCP servers the agent is still connecting, with how many
+  // openings it has yet to report settled, and the sessions being opened that it already did.
   const mcpWaiting = new Map()
   const mcpSettled = new Set()
   const mcpReleased = (sessionId, opened) => {
@@ -372,10 +372,16 @@ export function runShim({
     if (!waiting || (opened && waiting !== opened)) return
     clearTimeout(waiting.timer)
     mcpWaiting.delete(sessionId)
-    for (const prompt of waiting.prompts)
+    for (const prompt of waiting.prompts.splice(0))
       handle(prompt).catch((error) =>
         write({ jsonrpc: '2.0', id: prompt.id, error: { code: -32603, message: error.message } }),
       )
+  }
+  const mcpWait = (sessionId, waiting) => {
+    clearTimeout(waiting.timer)
+    waiting.timer = setTimeout(() => mcpReleased(sessionId, waiting), mcpReadyMs)
+    waiting.timer.unref?.()
+    mcpWaiting.set(sessionId, waiting)
   }
   // The last frames each way and the open tool calls, structure only, for a turn that stalls.
   const frames = []
@@ -542,8 +548,11 @@ export function runShim({
     }
     const kind = message.params?.update?.sessionUpdate
     if (spec.mcpReady && message.method === spec.mcpReady && sessionId) {
-      if (mcpWaiting.has(sessionId)) mcpReleased(sessionId)
-      else if (opening.has(sessionId) || !sessionDirectories.has(sessionId))
+      // Its notice names no opening: a session opened again waits for one per opening.
+      const waiting = mcpWaiting.get(sessionId)
+      if (waiting) {
+        if (--waiting.pending <= 0) mcpReleased(sessionId)
+      } else if (opening.has(sessionId) || !sessionDirectories.has(sessionId))
         mcpSettled.add(sessionId)
     }
     if (message.method && held.has(sessionId)) return void held.get(sessionId).push(message)
@@ -743,21 +752,21 @@ export function runShim({
     spec.mcpServers?.(agentEnvironment, params.mcpServers)
     if (params.sessionId) opening.add(params.sessionId)
     if (params.sessionId) mcpSettled.delete(params.sessionId)
+    const reopened =
+      spec.mcpReady && params.mcpServers.length > 0 ? mcpWaiting.get(params.sessionId) : undefined
+    if (reopened) reopened.pending += 1
     transforms.set(message.id, async (reply) => {
       opening.delete(params.sessionId)
+      if (reply.error && reopened && --reopened.pending <= 0) mcpReleased(params.sessionId)
       if (reply.error) return reply
       // A loaded or resumed session gets the current instructions too.
       const sessionId = reply.result?.sessionId ?? params.sessionId
       if (sessionId && typeof params.cwd === 'string') sessionDirectories.set(sessionId, params.cwd)
       // A session opened again keeps the prompts still waiting for it, in order.
-      if (spec.mcpReady && params.mcpServers.length > 0 && !mcpSettled.delete(sessionId)) {
-        const waiting = mcpWaiting.get(sessionId)
-        clearTimeout(waiting?.timer)
-        const opened = { prompts: waiting?.prompts ?? [] }
-        opened.timer = setTimeout(() => mcpReleased(sessionId, opened), mcpReadyMs)
-        opened.timer.unref?.()
-        mcpWaiting.set(sessionId, opened)
-      } else mcpReleased(sessionId)
+      if (reopened) mcpWait(sessionId, reopened)
+      else if (spec.mcpReady && params.mcpServers.length > 0 && !mcpSettled.delete(sessionId))
+        mcpWait(sessionId, { prompts: [], pending: 1 })
+      else mcpReleased(sessionId)
       if (text && !spec.instruct) pendingInstructions.set(sessionId, text)
       const agentApi = {
         setSessionConfigOption: (options) => request('session/set_config_option', options),
