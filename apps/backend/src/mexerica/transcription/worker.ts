@@ -55,7 +55,10 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
   const write = async (result: JobResult) => {
     try {
       await deps.write(target, media, result)
-      await deps.queue.finish(job, now())
+      // A text whose kind was turned off meanwhile stays only until the next run writes off.
+      if (!(await deps.queue.finish(job, now(), result.state))) {
+        await deps.queue.release(job, {}, now(), now())
+      }
     } catch {
       deps.log?.('transcription.result_not_written')
       await deps.queue
@@ -71,8 +74,18 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
       ...(done ? { language: done.language, text: done.text } : {}),
     }
     const sealed = sealJobResult(deps.keys(), job._id, result)
+    const saved = await deps.queue.checkpoint(
+      job,
+      { step: 'writing', result: sealed, ending: state },
+      now(),
+    )
 
-    if (!(await deps.queue.checkpoint(job, { step: 'writing', result: sealed }, now()))) return
+    // Refused while still held only when cancelled meanwhile: then it ends as off instead.
+    if (!saved) {
+      if (state !== 'off') await end('off')
+
+      return
+    }
     await write(result)
   }
   const retry = async (change: Parameters<JobQueue['release']>[1] = {}) => {
@@ -102,12 +115,13 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
   let phase: 'before' | 'put' | 'create' | 'poll' = 'before'
 
   try {
+    // Cancelled wins over a saved result: the message ends as off, without text.
+    if (job.cancelled && job.ending !== 'off') return await end('off')
     if (job.step === 'writing') {
       ending = true
 
       return await write(openJobResult(deps.keys(), job) ?? { state: 'failed' })
     }
-    if (job.cancelled) return await end('off')
     const first = await allowed(deps, job, opened)
 
     if (!first.ok) return await end(first.state)

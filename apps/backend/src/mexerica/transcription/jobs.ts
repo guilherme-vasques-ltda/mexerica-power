@@ -43,6 +43,8 @@ export type TranscriptionJob = {
   /** Set when its kind was turned off: the record only ends, as `off`, and sends nothing more. */
   cancelled?: true
   result?: SealedValue
+  /** The state of the saved result, in the clear, so a cancelled record keeps only `off`. */
+  ending?: TranscriptState
   attempts: number
   nextAt: Date
   leaseBy?: string
@@ -156,7 +158,7 @@ export async function claimJob(
 type JobChange = Partial<
   Pick<
     TranscriptionJob,
-    'step' | 'uploadKey' | 'transcriptId' | 'keyRevision' | 'result' | 'attempts'
+    'step' | 'uploadKey' | 'transcriptId' | 'keyRevision' | 'result' | 'ending' | 'attempts'
   >
 >
 
@@ -190,14 +192,14 @@ export function openJobResult(keys: SessionSealKeys, job: TranscriptionJob): Job
 
 /** Only the holder of the lease, before it ends. */
 /**
- * Only the holder of the lease, before it ends. Once a record is cancelled, it may only save its
- * result or give the lease back: no step that sends anything can be saved.
+ * Only the holder of the lease, before it ends. Once a record is cancelled, it may only end as
+ * `off` or give the lease back: no step that sends anything, and no text, can be saved.
  */
 const held = (job: TranscriptionJob, now: Date, change: JobChange = {}) => ({
   _id: job._id,
   leaseBy: job.leaseBy,
   leaseUntil: { $gt: now },
-  ...(change.step === 'writing' || Object.keys(change).length === 0
+  ...(change.ending === 'off' || Object.keys(change).length === 0
     ? {}
     : { cancelled: { $ne: true as const } }),
 })
@@ -234,8 +236,14 @@ export async function releaseJob(
  * Removes the record while the lease still holds; true only for the worker that removed it, the
  * one that may then write the result.
  */
-export async function finishJob(job: TranscriptionJob, now: Date): Promise<boolean> {
-  const { deletedCount } = await transcriptionJobs().deleteOne(held(job, now))
+export async function finishJob(
+  job: TranscriptionJob,
+  now: Date,
+  ending?: TranscriptState,
+): Promise<boolean> {
+  const { deletedCount } = await transcriptionJobs().deleteOne(
+    held(job, now, ending && ending !== 'off' ? { ending } : {}),
+  )
 
   return deletedCount > 0
 }

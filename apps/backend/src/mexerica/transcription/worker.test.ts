@@ -102,6 +102,8 @@ type Options = {
   duringUpload?: (live: Live) => void
   /** False once another worker took the record over. */
   holds?: boolean
+  /** The owner turns the kind off while the provider is asked to transcribe. */
+  cancelOnCreate?: boolean
 }
 
 function harness(options: Options = {}) {
@@ -113,6 +115,7 @@ function harness(options: Options = {}) {
     settings: { ...SETTINGS, ...options.settings },
   }
   const holds = options.holds ?? true
+  let cancelled = false
   const provider: string[] = []
   const bridgeCalls: string[] = []
   const writes: { state: string; text?: string; language?: string | null }[] = []
@@ -155,22 +158,25 @@ function harness(options: Options = {}) {
       checkpoint: (_job, change) => {
         checkpoints.push(change)
 
-        return Promise.resolve(holds)
+        return Promise.resolve(holds && !(cancelled && change.ending !== 'off'))
       },
       release: (_job, change) => {
         releases.push(change)
 
         return Promise.resolve(holds)
       },
-      finish: (done) => {
-        if (holds) finished.push(done._id)
+      finish: (done, _now, state) => {
+        const ok = holds && !(cancelled && state !== undefined && state !== 'off')
 
-        return Promise.resolve(holds)
+        if (ok) finished.push(done._id)
+
+        return Promise.resolve(ok)
       },
     },
     upstream: (url) => {
       provider.push(url.replace(API, ''))
       if (url.endsWith('/upload')) options.duringUpload?.(live)
+      if (url.endsWith('?wait=false') && options.cancelOnCreate) cancelled = true
       const [status, body] = answers.shift() ?? [500, null]
 
       return Promise.resolve(new Response(JSON.stringify(body), { status }))
@@ -424,6 +430,28 @@ describe('the transcription worker', () => {
       expect(h.writes).toEqual([{ state: 'off' }])
       expect(h.finished).toEqual(['job-1'])
     }
+  })
+
+  test('turned off while the transcript is on its way: the message ends off, without text', async () => {
+    const h = harness({ answers: [UPLOAD, DONE('segredo')], cancelOnCreate: true })
+
+    await workJob(h.deps, job())
+    expect(h.writes).toEqual([{ state: 'pending' }, { state: 'off' }])
+    expect(JSON.stringify(h.writes)).not.toContain('segredo')
+    expect(h.finished).toEqual(['job-1'])
+
+    const saved = harness()
+
+    await workJob(
+      saved.deps,
+      job({
+        step: 'writing',
+        cancelled: true,
+        ending: 'done',
+        result: sealJobResult(keys, 'job-1', { state: 'done', text: 'segredo' }),
+      }),
+    )
+    expect(saved.writes).toEqual([{ state: 'off' }])
   })
 
   test('a result saved before a crash is written on the next run, without asking the provider', async () => {

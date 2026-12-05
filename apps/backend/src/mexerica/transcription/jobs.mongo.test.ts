@@ -125,8 +125,10 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
     expect(await claimJob(now, 60_000)).toBeNull()
     // Cancelled: no step that sends anything can be saved, only the result.
     expect(await checkpointJob(due!, { step: 'uploading', uploadKey: 'in/x' }, now)).toBe(false)
-    expect(await checkpointJob(due!, { step: 'writing' }, now)).toBe(true)
-    expect(await finishJob(due!, now)).toBe(true)
+    expect(await checkpointJob(due!, { step: 'writing', ending: 'done' }, now)).toBe(false)
+    expect(await finishJob(due!, now, 'done')).toBe(false)
+    expect(await checkpointJob(due!, { step: 'writing', ending: 'off' }, now)).toBe(true)
+    expect(await finishJob(due!, now, 'off')).toBe(true)
     await transcriptionJobs().deleteMany({ botId: bot })
   })
 
