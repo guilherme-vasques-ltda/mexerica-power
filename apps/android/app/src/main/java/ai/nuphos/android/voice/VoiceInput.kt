@@ -99,7 +99,7 @@ class VoiceInput(private val services: VoiceServices, private val scope: Corouti
             } catch (e: CancellationException) { throw e }
             catch (e: Exception) {
                 if (current == generation && access.current()) {
-                    error = if (e is VoiceFailure) e.message else "Voice input failed. Check your connection and try again."
+                    error = if (e is VoiceFailure || e is ai.nuphos.android.mexerica.voice.VoiceToTextFailure) e.message else "Voice input failed. Check your connection and try again."
                     if (e is VoiceFailure && e.status == 401) access.unauthorized()
                 }
 

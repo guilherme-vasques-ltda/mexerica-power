@@ -7,7 +7,15 @@ import { closeDb, connectDb } from '@/lib/db'
 
 import { inboxContacts, inboxMessages, wakeFields } from './inbox-docs'
 import { readSettings, DEFAULT_SETTINGS } from './settings'
-import { batchIds, reserveWakes, settleWakes, WAKE_LEASE_MS, wakeStates } from './wake-queue'
+import {
+  batchIds,
+  claimWake,
+  reserveWakes,
+  settleWakes,
+  WAKE_LEASE_MS,
+  wakeHeld,
+  wakeStates,
+} from './wake-queue'
 import { WAKE_BATCH_LIMIT, wakeBot } from './wake-worker'
 
 import type { ContactDoc } from './inbox-docs'
@@ -368,5 +376,30 @@ describe.skipIf(!hasMongo)('WhatsApp wakes with MongoDB', () => {
 
     expect(await look(30, { numbers: taken })).toBeNull()
     expect((await wakeStates().findOne({ _id: bot }))?.lease?.id).toBe('other')
+  })
+
+  test('a turn gets the wake and its lease, and the lease is freed only when the turn ends', async () => {
+    const maria = await contact()
+    let finish = () => {}
+    const turns: { batch: unknown; leaseId: string; held: boolean }[] = []
+    const runTurn: WakeDeps['runTurn'] = async (batch, leaseId) => {
+      turns.push({ batch, leaseId, held: await wakeHeld(bot, leaseId, clock) })
+      await new Promise<void>((done) => {
+        finish = done
+      })
+    }
+
+    await message(maria, at(1))
+    const recorded = await look(2, { runTurn })
+
+    await Bun.sleep(20)
+    expect(turns).toEqual([{ batch: recorded, leaseId: expect.any(String), held: true }])
+    expect(await claimWake(bot, at(3))).toBeNull()
+    await message(maria, at(4))
+    expect(await look(5, { runTurn })).toBeNull()
+    finish()
+    await Bun.sleep(20)
+    expect(await wakeHeld(bot, turns[0]?.leaseId ?? '', at(6))).toBe(false)
+    expect((await look(7))?.contactIds).toEqual([maria.toHexString()])
   })
 })

@@ -1,7 +1,7 @@
 // Decides when the bot is woken by its WhatsApp: on each message of a contact it may answer, or
-// at most once per interval while there is something new. Nothing here runs the bot: no
-// restricted runtime is proven yet, so a wake is only recorded and the message stays in the
-// inbox. Running it, with a lease checked and held for the whole turn, is the next part's.
+// at most once per interval while there is something new. A wake is recorded on its messages;
+// only with `runTurn` (the restricted runtime, wake-turn.ts) is the bot run for it, and the
+// wake's lease then passes to that turn, which holds it until the turn ends.
 import { inboxContacts } from './inbox-docs'
 import { readSettings } from './settings'
 import {
@@ -32,6 +32,8 @@ export type WakeDeps = {
   numbers: Pick<NumberStore, 'all' | 'get'>
   /** The bot's live inbox, or null when it has none. */
   liveInboxId: (botId: string) => Promise<ObjectId | null>
+  /** Runs the bot for a recorded wake, under the wake's lease; absent, a wake is only recorded. */
+  runTurn?: (batch: WakeBatch, leaseId: string) => Promise<unknown>
   now?: () => Date
   log?: (event: string) => void
 }
@@ -89,6 +91,12 @@ async function batchOf(
   }
 }
 
+/** Lets the lease go; a number retired meanwhile had its wake record erased, so none is left behind. */
+async function letGo(deps: WakeDeps, botId: string, leaseId: string) {
+  if (await deps.numbers.get(botId).then(Boolean, () => true)) await releaseWake(botId, leaseId)
+  else await wakeStates().deleteOne({ _id: botId, 'lease.id': leaseId })
+}
+
 /** One look at one bot: the wake it records, or null. Each message is decided once. */
 export async function wakeBot(deps: WakeDeps, number: WhatsappNumber): Promise<WakeBatch | null> {
   const clock = deps.now ?? (() => new Date())
@@ -100,6 +108,7 @@ export async function wakeBot(deps: WakeDeps, number: WhatsappNumber): Promise<W
 
   if (!inboxId || !claim) return null
   let reserved: ObjectId[] = []
+  let handedOff = false
 
   try {
     const fresh = await deps.numbers.get(number.botId)
@@ -146,14 +155,18 @@ export async function wakeBot(deps: WakeDeps, number: WhatsappNumber): Promise<W
 
     if (!recorded?.messageIds.length) return null
     deps.log?.('whatsapp.wake_recorded')
+    if (deps.runTurn) {
+      handedOff = true
+      void deps
+        .runTurn(recorded, claim.leaseId)
+        .catch(() => deps.log?.('whatsapp.turn_failed'))
+        .finally(() => letGo(deps, number.botId, claim.leaseId).catch(() => {}))
+    }
 
     return recorded
   } finally {
     if (reserved.length) await unreserveWakes(reserved, claim.leaseId).catch(() => {})
-    // A number retired meanwhile had its wake record erased; this look must not leave one behind.
-    if (await deps.numbers.get(number.botId).then(Boolean, () => true))
-      await releaseWake(number.botId, claim.leaseId)
-    else await wakeStates().deleteOne({ _id: number.botId, 'lease.id': claim.leaseId })
+    if (!handedOff) await letGo(deps, number.botId, claim.leaseId)
   }
 }
 

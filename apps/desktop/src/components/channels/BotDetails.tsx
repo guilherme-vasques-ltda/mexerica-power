@@ -11,6 +11,7 @@ import {
   useBotDetailsOpen,
 } from '../../lib/botDetailsPanel'
 import { useChatSummaryDocked } from '../../lib/chatSummaryPanel'
+import { BotFilesSection } from '../../mexerica/files/BotFiles'
 import { selectInboxQuestion } from '../../views/inbox/inboxSelection'
 import { EditableConversationTitle } from '../agent/panel/ConversationTitleEditor'
 import { useBypassControl } from '../agent/panel/sessionBypass'
@@ -236,6 +237,7 @@ export function BotDetailsPanel({
               listed={listed}
               owned={owned}
             />
+            <BotFilesSection teamId={teamId} bot={bot} owned={owned} />
           </>
         }
       />

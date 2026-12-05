@@ -68,6 +68,9 @@ object VoiceOffer {
         running.await()
     }
 
+    /** Whether this sign-in's server answered the last read; a failed one leaves the offer unknown. */
+    fun confirmed(token: String?): Boolean = token != null && session == token && loadedAt != 0L
+
     private suspend fun load(token: String) {
         val api = VoiceApi(token)
         val offered = try { api.capabilities() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { return }

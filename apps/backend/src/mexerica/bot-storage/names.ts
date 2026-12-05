@@ -38,6 +38,17 @@ export function fileName(input: unknown): string | null {
   return validSegment(name) ? name : null
 }
 
+/** A folder inside a group's or team's space: free, "" being its top. */
+export function sharedFolder(input: unknown): string | null {
+  if (input === '') return ''
+  if (typeof input !== 'string') return null
+  const segments = input.normalize('NFC').split('/')
+
+  if (segments.length > MAX_DEPTH || !segments.every(validSegment)) return null
+
+  return segments.join('/')
+}
+
 /**
  * A folder inside a bot's space: a fixed folder, and free subfolders only under "gerados". The
  * folder lives in the database alone and never becomes part of a path or object key.

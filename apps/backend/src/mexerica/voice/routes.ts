@@ -13,6 +13,14 @@ import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
 import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
 import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
 import { speechText, synthesize } from './speech'
+import { transcribe } from './transcription'
+import {
+  recordingChecked,
+  recordingOf,
+  transcriptionBodyLimit,
+  transcriptionQuotaFor,
+  transcriptionPrompt,
+} from './transcription-upload'
 
 import type { VoiceProvider } from './capabilities'
 import type { Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
@@ -79,6 +87,8 @@ export type VoiceRouteDeps = {
 export const VOICE_KEY_CHECKS_PER_HOUR = 30
 /** Read-aloud requests one person may send per hour, each billed to their own key. */
 export const VOICE_SPEECH_PER_HOUR = 300
+/** Dictations one person may send to a provider per hour. */
+export const VOICE_TRANSCRIPTIONS_PER_HOUR = 300
 const HOUR_MS = 60 * 60 * 1000
 
 const defaultDeps = (): VoiceRouteDeps => ({
@@ -145,6 +155,7 @@ export function createMexericaVoiceRoutes(
 
   app.use('/keys/*', refuseWhileDeleting)
   app.use('/speech', refuseWhileDeleting)
+  app.use('/transcription', refuseWhileDeleting)
 
   app.get('/capabilities', (c) => {
     const voice = voiceCapabilities(
@@ -242,6 +253,46 @@ export function createMexericaVoiceRoutes(
 
     return c.body(audio.body, 200, { 'Content-Type': audio.type, 'Cache-Control': 'no-store' })
   })
+
+  const transcriptionQuota = transcriptionQuotaFor(settings.stt, (userId) =>
+    deps.store.reserve(`transcription:${userId}`, VOICE_TRANSCRIPTIONS_PER_HOUR, HOUR_MS),
+  )
+
+  app.post(
+    '/transcription',
+    requireEnabled,
+    transcriptionQuota,
+    transcriptionBodyLimit,
+    async (c) => {
+      const userId = c.get('userId')
+      const body = await c.req.parseBody().catch(() => {
+        throw new AppError(400, 'invalid_input', 'A recording is required')
+      })
+      const provider = providerOf(typeof body.provider === 'string' ? body.provider : '')
+      const checked = recordingChecked(body.file, provider)
+      const stored = await deps.store.get(userId, provider)
+
+      if (stored?.status !== 'ok') {
+        throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
+      }
+      const audio = await recordingOf(checked.file, provider)
+      const transcript = await transcribe(
+        provider,
+        deps.sealer.open(stored.secret),
+        audio,
+        deps.upstream,
+        transcriptionPrompt(body.prompt),
+        c.req.raw.signal,
+      ).catch(async (error: unknown) => {
+        if ((error as { code?: unknown }).code === 'voice_key_invalid') {
+          await deps.store.mark(userId, provider, stored.revision, 'invalid', deps.now())
+        }
+        throw error
+      })
+
+      return c.json(transcript)
+    },
+  )
 
   return app
 }

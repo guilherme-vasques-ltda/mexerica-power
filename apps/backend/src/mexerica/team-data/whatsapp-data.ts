@@ -98,10 +98,10 @@ const LATE_WRITES =
 /**
  * Pace and wake records of a bot whose number is retired or gone: a writer stopped between its
  * write and its own check can leave one. Each goes only as it was read, so a number paired again
- * keeps what it wrote since. Returns how many went.
+ * keeps what it wrote since. Returns how many it found, even one that changed while read.
  */
 export async function eraseLateWrites() {
-  let gone = 0
+  let found = 0
 
   for (const [name, mark] of [
     ['mexerica_whatsapp_pace', 'by'],
@@ -115,12 +115,13 @@ export async function eraseLateWrites() {
         { projection: { _id: 1 } },
       )
 
-      if (!live)
-        gone += (await rows.deleteOne({ _id: row._id, [mark]: row[mark] ?? null })).deletedCount
+      if (live) continue
+      found++
+      await rows.deleteOne({ _id: row._id, [mark]: row[mark] ?? null })
     }
   }
 
-  return gone
+  return found
 }
 
 /** The inboxes go, and the erasure holds until a pass finds no late reply or wake left anywhere. */
