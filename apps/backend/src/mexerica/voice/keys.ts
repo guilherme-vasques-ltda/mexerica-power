@@ -138,6 +138,8 @@ export async function checkVoiceKey(
     throw new AppError(429, 'voice_provider_limited', 'The voice provider is limiting requests')
   }
   if (status >= 200 && status < 300) return 'ok'
+  // An OpenAI key limited to audio is real but may not list models: it signed in, so it is kept.
+  if (provider === 'openai' && status === 403) return 'ok'
   if (status === 400 || status === 401 || status === 403) return 'invalid'
   throw new AppError(502, 'voice_provider_unreachable', 'Could not reach the voice provider')
 }
