@@ -19,18 +19,49 @@ private final class FakeServer: MexericaChatConnect.Server {
     var renamed: [(String, String, Int)] = []
     var written: [(String, [String], Int)] = []
     var answers: [Connect.Answer] = []
+    var servers: [Connect.McpServer] = []
+    var added: [Connect.McpServerInput] = []
+    var connections: [String] = []
+    /// Every call, with all it sends, as the wire would carry it.
+    var requests: [(call: String, sent: String)] = []
 
-    func policies(teamId: String, botId: String) async throws -> [Connect.PolicyEntry]? { policies[botId] }
-    func names(service: String) async throws -> [Connect.NamedConnection]? { names }
-    func rename(service: String, id: String, name: String, revision: Int) async throws { renamed.append((id, name, revision)) }
+    private func record(_ call: String, _ sent: some Encodable) {
+        let body = (try? JSONEncoder().encode(sent)).flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        requests.append((call, body))
+    }
+
+    func policies(teamId: String, botId: String) async throws -> [Connect.PolicyEntry]? {
+        record("GET policies", [teamId, botId])
+        return policies[botId]
+    }
+    func names(service: String) async throws -> [Connect.NamedConnection]? {
+        record("GET names", [service])
+        return names
+    }
+    func rename(service: String, id: String, name: String, revision: Int) async throws {
+        record("PATCH names", [service, id, name, String(revision)])
+        renamed.append((id, name, revision))
+    }
     func writePolicy(teamId: String, botId: String, connection: String, effects: [String], revision: Int) async throws {
+        record("PUT policy", [teamId, botId, connection, String(revision)] + effects)
         if let limit = failWriteAfter, written.count >= limit { throw Failed() }
         written.append((botId, effects, revision))
+        connections.append(connection)
     }
     func answer(teamId: String, _ answer: Connect.Answer) async throws -> Connect.Answered {
+        record("POST chat-answer", answer)
         if failAnswer { throw Failed() }
         answers.append(answer)
         return Connect.Answered(connection: answer.connection, bots: answer.botIds, forThisBot: answer.botIds.contains("bot-a"))
+    }
+    func mcpServers(teamId: String) async throws -> [Connect.McpServer] {
+        record("GET mcp-servers", [teamId])
+        return servers
+    }
+    func addMcpServer(teamId: String, _ input: Connect.McpServerInput) async throws -> Connect.McpServer {
+        record("POST mcp-servers", input)
+        added.append(input)
+        return Connect.McpServer(id: "abcdef0123456789abcdef01", name: input.name, url: input.url, headers: input.headers.map(\.name))
     }
 }
 
@@ -200,6 +231,76 @@ enum MexericaChatConnectTests {
 
         server = FakeServer()
         check(await run(server, bots: []) == .answered(.init(connection: key, bots: [], forThisBot: false)), "no Bots still answers")
+
+        // The own-MCP-server step: a card naming no service, once the server answers the card.
+        let ready = Connect.parseCapabilities(json(#"{"composioCatalog":true,"composioConnections":true,"chatConnect":2}"#))
+        let notionService = Connect.Service(slug: "notion", name: "Notion", authState: "composio_managed")
+        check(Connect.mode(Connect.parseCard(category: "preference", mexericaConnect: json("{}")), capabilities: ready, services: [],
+                           sameTeam: true) == .ownServer, "{} opens the own-server step")
+        check(Connect.mode(Connect.Card(), capabilities: Connect.Capabilities.none, services: [], sameTeam: true) == nil, "an older server keeps the plain question")
+        check(Connect.mode(Connect.Card(), capabilities: ready, services: [], sameTeam: false) == nil, "another team keeps the plain question")
+        check(Connect.mode(nil, capabilities: ready, services: [], sameTeam: true) == nil, "no card, no step")
+        check(Connect.mode(Connect.Card(service: "notion"), capabilities: ready, services: [notionService], sameTeam: true) == .service(notionService),
+              "a catalog service keeps its card")
+        check(Connect.mode(Connect.Card(service: "notion"), capabilities: ready, services: [], sameTeam: true) == nil,
+              "a service missing from the catalog keeps the plain question")
+        check(Connect.mcpConnectionKey("abcdef0123456789abcdef01") == "mcp:abcdef0123456789abcdef01", "the MCP connection key")
+
+        let listed = Connect.parseMcpServers(json(#"{"mcpServers":[{"id":"abcdef0123456789abcdef01","name":"Homelab","url":"https://mcp.example.com/mcp","headers":["Authorization"]},{"id":"bad","name":"X","url":"https://x"}]}"#))
+        check(listed == [.init(id: "abcdef0123456789abcdef01", name: "Homelab", url: "https://mcp.example.com/mcp", headers: ["Authorization"])],
+              "the list keeps the rows it can read")
+        check(Connect.parseMcpServers(json(#"{"servers":[]}"#)) == nil, "an unknown shape is refused")
+
+        check(Connect.mcpAccess(isAdministrator: true) == .admin && Connect.mcpAccess(isAdministrator: false) == .adminOnly
+              && Connect.mcpAccess(isAdministrator: nil) == .unknown, "who may add a server")
+
+        func draft(_ url: String = "https://mcp.example.com/mcp", headers: [(String, String)] = []) -> Connect.McpDraft {
+            Connect.McpDraft(name: " Homelab ", url: url, headers: headers.map { Connect.McpHeader(name: $0.0, value: $0.1) })
+        }
+        check(draft().input?.name == "Homelab", "the name is trimmed")
+        for url in ["http://mcp.example.com/mcp", "https://", "mcp.example.com", "https://u:p@mcp.example.com/mcp",
+                    "https://mcp.example.com/mcp?token=x", "https://mcp.example.com/mcp#x", "ftp://mcp.example.com"] {
+            check(draft(url).input == nil, "refuses \(url)")
+        }
+        check(Connect.McpDraft(name: "  ", url: "https://mcp.example.com").input == nil, "a name is needed")
+        check(draft(headers: (1...11).map { ("X-\($0)", "v") }).input == nil, "at most 10 headers")
+        check(draft(headers: (1...10).map { ("X-\($0)", "v") }).input?.headers.count == 10, "10 headers are fine")
+        check(draft(headers: [("Content-Type", "v")]).input == nil, "a reserved header is refused")
+        check(draft(headers: [("X-Key", "a\r\nb")]).input == nil, "a value with a newline is refused")
+        check(draft(headers: [("X Key", "v")]).input == nil, "a bad header name is refused")
+        check(draft(headers: [("X-Key", "")]).input == nil, "a header without a value is refused")
+        check(draft(headers: [("X-Key", "a"), ("x-key", "b")]).input == nil, "a duplicate header is refused")
+        check(draft(headers: [("", ""), ("X-Key", "a")]).input?.headers.map(\.name) == ["X-Key"], "an empty row is left out")
+
+        // A non-administrator lists and adds nothing.
+        server = FakeServer()
+        let input = Connect.McpServerInput(name: "Homelab", url: "https://mcp.example.com/mcp", headers: [])
+        for access in [Connect.McpAccess.adminOnly, .unknown] {
+            check((try? await Connect.mcpServers(server: server, teamId: "t", access: access)) == [], "no listing without the role")
+            check((try? await Connect.addMcpServer(server: server, teamId: "t", access: access, input)) == .some(nil), "no add without the role")
+        }
+        check(server.requests.isEmpty && server.added.isEmpty, "a non-administrator sends nothing")
+
+        // An administrator adds a server; the header value goes only in its create call.
+        let marker = "MARKER-7f3a9c-secret-value"
+        server = FakeServer()
+        let mcpKey = Connect.mcpConnectionKey("abcdef0123456789abcdef01")
+        server.policies = ["bot-a": [.init(connection: mcpKey, applicableEffects: Connect.effects, revision: 4)]]
+        var form = draft(headers: [("Authorization", "Bearer \(marker)")])
+        let taken = form.take()
+        check(form.headers.map(\.value) == [""] && form.headers.map(\.name) == ["Authorization"], "sending clears the value from the form")
+        check(!String(describing: form).contains(marker), "nothing of the value stays in the form")
+        let created = try? await Connect.addMcpServer(server: server, teamId: "t", access: .admin, taken!)
+        let finished = try? await Connect.enableAndAnswer(server: server, teamId: "t", sessionId: "s", requestId: "r",
+                                                          key: Connect.mcpConnectionKey(created!.id), botIds: ["bot-a"],
+                                                          effects: Connect.defaultEffects)
+        check(finished == .answered(.init(connection: mcpKey, bots: ["bot-a"], forThisBot: true)), "the card answers with mcp:<id>")
+        check(server.connections == [mcpKey] && server.answers.map(\.connection) == [mcpKey], "the Bot is enabled for mcp:<id>")
+        let carrying = server.requests.filter { $0.sent.contains(marker) }
+        check(carrying.count == 1 && carrying[0].call == "POST mcp-servers", "the value is only in the create call")
+        check(server.requests.map(\.call) == ["POST mcp-servers", "GET policies", "PUT policy", "POST chat-answer"], "the calls, in order")
+        check(!String(describing: created as Any).contains(marker) && !String(describing: finished as Any).contains(marker)
+              && !String(describing: form).contains(marker), "the card's final state holds no value")
 
         print("MexericaChatConnectTests passed")
     }

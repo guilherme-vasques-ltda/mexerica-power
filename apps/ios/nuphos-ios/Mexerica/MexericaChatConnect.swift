@@ -293,7 +293,11 @@ enum MexericaChatConnect {
     private static func isConnectionKey(_ key: String) -> Bool {
         let parts = key.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)
         guard parts.count == 2, parts[0] == "composio" || parts[0] == "mcp" else { return false }
-        return parts[1].count == 24 && parts[1].unicodeScalars.allSatisfy { ("0"..."9").contains($0) || ("a"..."f").contains($0) }
+        return isObjectId(String(parts[1]))
+    }
+
+    private static func isObjectId(_ id: String) -> Bool {
+        id.count == 24 && id.unicodeScalars.allSatisfy { ("0"..."9").contains($0) || ("a"..."f").contains($0) }
     }
 
     /// The card's answer: the connection it made, and who it names.
@@ -311,6 +315,8 @@ enum MexericaChatConnect {
         func rename(service: String, id: String, name: String, revision: Int) async throws
         func writePolicy(teamId: String, botId: String, connection: String, effects: [String], revision: Int) async throws
         func answer(teamId: String, _ answer: Answer) async throws -> Answered
+        func mcpServers(teamId: String) async throws -> [McpServer]
+        func addMcpServer(teamId: String, _ input: McpServerInput) async throws -> McpServer
     }
 
     enum FinishResult: Equatable, Sendable {
@@ -321,14 +327,31 @@ enum MexericaChatConnect {
         case saved(Int)
     }
 
-    /// Checks every chosen Bot first, so nothing is enabled when one of them cannot use the connection;
-    /// then names the connection, enables it for each Bot and has the server answer the card. A failure
-    /// after a Bot was enabled is not thrown: the result says how many were, for the card to tell.
+    /// Names the catalog connection the person picked, then enables it and answers as `enableAndAnswer`.
     static func finish(
         server: Server, teamId: String, sessionId: String, requestId: String, connection: Connection,
         name: String, botIds: [String], effects chosen: [String]
     ) async throws -> FinishResult {
-        let key = connectionKey(connection.id)
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        return try await enableAndAnswer(
+            server: server, teamId: teamId, sessionId: sessionId, requestId: requestId, key: connectionKey(connection.id),
+            botIds: botIds, effects: chosen
+        ) {
+            guard !name.isEmpty, name != connection.displayName else { return }
+            let service = nameService(connection.toolkit)
+            if let named = try await server.names(service: service)?.first(where: { $0.id == connection.id }), named.editable {
+                try await server.rename(service: service, id: named.id, name: name, revision: named.revision)
+            }
+        }
+    }
+
+    /// Checks every chosen Bot first, so nothing is enabled when one of them cannot use the connection
+    /// `key`; then runs `beforeWrites`, enables it for each Bot and has the server answer the card. A
+    /// failure after a Bot was enabled is not thrown: the result says how many were, for the card to tell.
+    static func enableAndAnswer(
+        server: Server, teamId: String, sessionId: String, requestId: String, key: String,
+        botIds: [String], effects chosen: [String], beforeWrites: () async throws -> Void = {}
+    ) async throws -> FinishResult {
         var writes: [(botId: String, effects: [String], revision: Int)] = []
         for botId in botIds {
             let entry = try await server.policies(teamId: teamId, botId: botId)?.first { $0.connection == key }
@@ -336,13 +359,7 @@ enum MexericaChatConnect {
             guard let entry, !effects.isEmpty else { return .refused }
             writes.append((botId, effects, entry.revision))
         }
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !name.isEmpty, name != connection.displayName {
-            let service = nameService(connection.toolkit)
-            if let named = try await server.names(service: service)?.first(where: { $0.id == connection.id }), named.editable {
-                try await server.rename(service: service, id: named.id, name: name, revision: named.revision)
-            }
-        }
+        try await beforeWrites()
         var saved = 0
         do {
             for write in writes {
@@ -355,5 +372,137 @@ enum MexericaChatConnect {
             if saved == 0 { throw error }
             return .saved(saved)
         }
+    }
+
+    // MARK: - Own MCP server
+
+    /// What the card draws for a question it may answer: the catalog service, or the own-server step
+    /// when the question names no service.
+    enum Mode: Equatable, Sendable {
+        case service(Service)
+        case ownServer
+    }
+
+    static func mode(_ card: Card?, capabilities: Capabilities?, services: [Service], sameTeam: Bool) -> Mode? {
+        guard let card, sameTeam, ready(capabilities) else { return nil }
+        guard card.service != nil else { return .ownServer }
+        return cardService(card, capabilities: capabilities, services: services, sameTeam: sameTeam).map(Mode.service)
+    }
+
+    /// The connection a team's own MCP server is, as the Bot permissions and the card's answer name it.
+    static func mcpConnectionKey(_ id: String) -> String { "mcp:\(id)" }
+
+    /// Only a team administrator lists or adds MCP servers; until the team's role is known, neither.
+    enum McpAccess: Equatable, Sendable {
+        case unknown, adminOnly, admin
+    }
+
+    static func mcpAccess(isAdministrator: Bool?) -> McpAccess {
+        switch isAdministrator {
+        case nil: .unknown
+        case true?: .admin
+        case false?: .adminOnly
+        }
+    }
+
+    /// A team's MCP server as the server returns it: header names only, never their values.
+    struct McpServer: Equatable, Identifiable, Sendable {
+        let id: String
+        let name: String
+        let url: String
+        let headers: [String]
+    }
+
+    static func parseMcpServer(_ row: JSONValue?) -> McpServer? {
+        guard let id = row?["id"]?.stringValue, isObjectId(id), let name = row?["name"]?.stringValue, !name.isEmpty,
+              let url = row?["url"]?.stringValue else { return nil }
+        return McpServer(id: id, name: name, url: url, headers: row?["headers"]?.arrayValue?.compactMap(\.stringValue) ?? [])
+    }
+
+    /// `GET /teams/:id/mcp-servers`; rows this app cannot read are left out.
+    static func parseMcpServers(_ body: JSONValue?) -> [McpServer]? {
+        body?["mcpServers"]?.arrayValue?.compactMap(parseMcpServer)
+    }
+
+    static let maxHeaders = 10
+
+    /// One header row of the add form. The value is typed in a secure field and leaves the app only in
+    /// the create call.
+    struct McpHeader: Equatable, Identifiable, Sendable {
+        let id = UUID()
+        var name = ""
+        var value = ""
+    }
+
+    /// The create call's body, the same as Settings sends.
+    struct McpServerInput: Encodable, Sendable {
+        struct Header: Encodable, Sendable {
+            let name: String
+            let value: String
+        }
+
+        let name: String
+        let url: String
+        let headers: [Header]
+    }
+
+    /// The add form. `take()` hands the body to send and clears every header value from the form.
+    struct McpDraft: Equatable, Sendable {
+        var name = ""
+        var url = ""
+        var headers: [McpHeader] = []
+
+        var input: McpServerInput? {
+            let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+            let url = url.trimmingCharacters(in: .whitespacesAndNewlines)
+            let rows = headers.filter { !$0.name.isEmpty || !$0.value.isEmpty }
+            guard !name.isEmpty, name.count <= 64, isMcpURL(url), rows.count <= maxHeaders,
+                  rows.allSatisfy({ isHeaderName($0.name) && isHeaderValue($0.value) }),
+                  Set(rows.map { $0.name.lowercased() }).count == rows.count else { return nil }
+            return McpServerInput(name: name, url: url, headers: rows.map { .init(name: $0.name, value: $0.value) })
+        }
+
+        mutating func take() -> McpServerInput? {
+            guard let input else { return nil }
+            clearValues()
+            return input
+        }
+
+        mutating func clearValues() {
+            headers = headers.map { McpHeader(name: $0.name) }
+        }
+    }
+
+    /// An https address with a host and nothing a token could hide in (a user, a query, a fragment).
+    /// The server checks the rest, such as private addresses.
+    static func isMcpURL(_ text: String) -> Bool {
+        guard text.count <= 2048, let parts = URLComponents(string: text), parts.scheme?.lowercased() == "https",
+              let host = parts.host, !host.isEmpty, parts.user == nil, parts.password == nil,
+              parts.query == nil, parts.fragment == nil else { return false }
+        return true
+    }
+
+    private static let headerNameCharacters = Set("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&'*+.^_`|~-")
+    private static let reservedHeaders: Set = ["host", "content-length", "content-type", "transfer-encoding", "connection",
+                                               "user-agent", "accept-encoding"]
+
+    static func isHeaderName(_ name: String) -> Bool {
+        (1...64).contains(name.count) && name.allSatisfy(headerNameCharacters.contains) && !reservedHeaders.contains(name.lowercased())
+    }
+
+    static func isHeaderValue(_ value: String) -> Bool {
+        (1...4096).contains(value.count) && !value.unicodeScalars.contains { $0 == "\r" || $0 == "\n" || $0 == "\0" }
+    }
+
+    /// The team's servers, read only by an administrator: anyone else makes no call.
+    static func mcpServers(server: Server, teamId: String, access: McpAccess) async throws -> [McpServer] {
+        guard access == .admin else { return [] }
+        return try await server.mcpServers(teamId: teamId)
+    }
+
+    /// Adds the server, only for an administrator: anyone else sends nothing and gets nil.
+    static func addMcpServer(server: Server, teamId: String, access: McpAccess, _ input: McpServerInput) async throws -> McpServer? {
+        guard access == .admin else { return nil }
+        return try await server.addMcpServer(teamId: teamId, input)
     }
 }

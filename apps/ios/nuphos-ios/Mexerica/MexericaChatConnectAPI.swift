@@ -88,4 +88,18 @@ struct MexericaChatConnectAPI: MexericaChatConnect.Server {
         else { throw NuphosAPI.Failure.invalidResponse }
         return answered
     }
+
+    /// `GET /teams/:id/mcp-servers` (administrators only): header names, never their values.
+    func mcpServers(teamId: String) async throws -> [MexericaChatConnect.McpServer] {
+        guard let servers = MexericaChatConnect.parseMcpServers(try await get("teams/\(teamId)/mcp-servers"))
+        else { throw NuphosAPI.Failure.invalidResponse }
+        return servers
+    }
+
+    /// `POST /teams/:id/mcp-servers`, the one call a header value is sent in; the server stores it encrypted.
+    func addMcpServer(teamId: String, _ input: MexericaChatConnect.McpServerInput) async throws -> MexericaChatConnect.McpServer {
+        guard let server = MexericaChatConnect.parseMcpServer(try await post("teams/\(teamId)/mcp-servers", input)?["mcpServer"])
+        else { throw NuphosAPI.Failure.invalidResponse }
+        return server
+    }
 }
