@@ -9,7 +9,14 @@ import {
   sessionSealKeys,
   SessionKeyError,
 } from './session-crypto'
-import { memorySealedRows, sealedSessionVault, sessionAccount, sessionSeq } from './session-vault'
+import {
+  memorySealedRows,
+  RETIRED_SEQ,
+  retireSession,
+  sealedSessionVault,
+  sessionAccount,
+  sessionSeq,
+} from './session-vault'
 
 const keyA = randomBytes(32).toString('hex')
 const keyB = randomBytes(32).toString('base64')
@@ -162,5 +169,21 @@ describe('session vault', () => {
       ).toBeInstanceOf(Error)
       expect(sessionAccount('bot_a', 0)).toBe('bot_a')
     })
+  })
+
+  test('the retirement mark is reserved: the bridge cannot send it, and nothing writes at it', async () => {
+    const vault = sealedSessionVault(memorySealedRows(), () =>
+      sessionSealKeys(randomBytes(32).toString('hex')),
+    )
+    const values = { creds: 'C' }
+
+    for (const method of ['auth.write', 'auth.clear']) {
+      expect(
+        sessionRequest(vault, method, { account: 'bot_a', values, seq: RETIRED_SEQ }),
+      ).toBeInstanceOf(Error)
+    }
+    await retireSession(vault, 'bot_a', 0)
+    await vault.write('bot_a', values, RETIRED_SEQ)
+    expect(await vault.read('bot_a', ['creds'])).toEqual({ creds: null })
   })
 })

@@ -91,7 +91,7 @@ export function sealedSessionVault(rows: SealedRows, keys: () => SessionSealKeys
     async write(account, values, seq) {
       const sealKeys = keys()
 
-      if ((await rows.clearedSeq(account)) > seq) return
+      if (seq >= RETIRED_SEQ || (await rows.clearedSeq(account)) > seq) return
 
       for (const [key, value] of Object.entries(values)) {
         const sealed =

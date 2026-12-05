@@ -1,5 +1,5 @@
 import { BridgeError } from './bridge-wire'
-import { sessionAccount } from './session-vault'
+import { RETIRED_SEQ, sessionAccount } from './session-vault'
 
 import type { SessionVault } from './session-vault'
 
@@ -71,7 +71,7 @@ export function sessionRequest(
 
   if (
     (method === 'auth.write' || method === 'auth.clear') &&
-    (!Number.isSafeInteger(seq) || (seq as number) <= 0)
+    (!Number.isSafeInteger(seq) || (seq as number) <= 0 || (seq as number) >= RETIRED_SEQ)
   ) {
     return new BridgeError('bad_request', 'invalid sequence')
   }
