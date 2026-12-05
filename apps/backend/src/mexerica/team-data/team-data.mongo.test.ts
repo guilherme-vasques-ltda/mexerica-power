@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs'
 
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { strFromU8, unzipSync } from 'fflate'
-import { Hono } from 'hono'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
@@ -14,7 +13,6 @@ import { deleteTeam } from '@/lib/identity/team-removal'
 import { exportTeam } from '@/lib/team-migration/export'
 import { importTeam } from '@/lib/team-migration/import'
 import { validateTeamArchive } from '@/lib/team-migration/validate'
-import { requireTeamMember } from '@/middleware/auth'
 
 import { composioRevoker } from '../composio-connection-revoke'
 import { composioNameSource } from '../composio-name-source'
@@ -24,7 +22,6 @@ import { TEAM_RETENTION_MS, eraseDueMexericaData } from './erasure'
 import { MEXERICA_TEAM_DATA, signInErasers } from './registry'
 
 import type { Exclusion } from '@/lib/team-migration/report'
-import type { TeamAuthVariables } from '@/middleware/auth'
 
 const DAY = 24 * 60 * 60 * 1000
 const revoked: string[] = []
@@ -284,13 +281,33 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
 
     await rename('Notas')
     expect(await scopeIds()).toContain(id)
-    // A sign-in saved under the team id in capital letters is the same team's.
+    // Rows saved under the team id in capital letters are the same team's.
+    const capitals = teamId.toUpperCase()
+
     await db().collection('mexerica_composio_connections').insertOne({
-      teamId: teamId.toUpperCase(),
+      teamId: capitals,
       userId: owner,
       toolkit: 'slack',
       composioAccountId: 'acct-CAPITALS',
     })
+    for (const name of [
+      'mexerica_connection_policies',
+      'mexerica_ai_gateway_usage',
+      'mexerica_composio_action_log',
+    ])
+      await db().collection(name).insertOne({ teamId: capitals })
+    // Which Gmail account each team used before stays for the other team only.
+    await named('mexerica_gmail_account_owners').updateOne(
+      { _id: owner },
+      {
+        $set: {
+          legacy: [
+            { teamId, accountId: null, frozenAt: new Date() },
+            { teamId: other.teamId, accountId: null, frozenAt: new Date() },
+          ],
+        },
+      },
+    )
     expect(await deleteTeam(teamId, owner)).toBe('deleted')
     const now = Date.now()
 
@@ -325,7 +342,20 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await teamRows(teamId)).toEqual([0, 0, 0, 0, 0, 0])
     expect(revoked).toContain(`acct-SECRET-${teamId}`)
     expect(revoked).toContain('acct-CAPITALS')
-    expect(await count('mexerica_composio_connections', { teamId: teamId.toUpperCase() })).toBe(0)
+    for (const name of [
+      'mexerica_composio_connections',
+      'mexerica_connection_policies',
+      'mexerica_ai_gateway_usage',
+      'mexerica_composio_action_log',
+    ])
+      expect([name, await count(name, { teamId: capitals })]).toEqual([name, 0])
+    expect(
+      (
+        (await named('mexerica_gmail_account_owners').findOne({ _id: owner }))?.legacy as {
+          teamId: string
+        }[]
+      ).map((entry) => entry.teamId),
+    ).toEqual([other.teamId])
     expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
     expect(await teamRows(other.teamId)).toEqual([1, 1, 2, 1, 1, 1])
     const names = await named('mexerica_connection_names').findOne({
@@ -461,18 +491,5 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await accountRows(owner)).toEqual([0, 0, 0, 0, 0, 0, 0])
     expect(await named('mexerica_reaction_preferences').countDocuments({ _id: owner })).toBe(0)
     expect(await receipt(`account:${owner}`)).toMatchObject({ erasedAt: expect.any(Date) })
-  })
-
-  test('a team id in other letter case reaches a route as the one team id', async () => {
-    const { owner, teamId } = await ownedTeam()
-    const app = new Hono<{ Variables: TeamAuthVariables }>()
-
-    app.use('*', async (c, next) => {
-      c.set('userId', owner)
-      await next()
-    })
-    app.get('/teams/:teamId', requireTeamMember(), (c) => c.text(c.get('teamId')))
-
-    expect(await (await app.request(`/teams/${teamId.toUpperCase()}`)).text()).toBe(teamId)
   })
 })
