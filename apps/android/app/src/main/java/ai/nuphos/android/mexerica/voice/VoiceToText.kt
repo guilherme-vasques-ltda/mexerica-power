@@ -103,16 +103,22 @@ fun chosenVoiceTransport(context: Context): WhisperTransport {
 class ChosenVoiceTransport(
     private val server: WhisperTransport,
     private val chosen: () -> String?,
-    private val offer: suspend (String) -> Pair<VoiceCapabilities?, List<VoiceKey>> = { token ->
+    /** Null when the server could not be asked: the offer is unknown, not absent. */
+    private val offer: suspend (String) -> Pair<VoiceCapabilities?, List<VoiceKey>>? = { token ->
         VoiceOffer.refresh(token)
-        VoiceOffer.capabilities to VoiceOffer.keys
+        if (VoiceOffer.confirmed(token)) VoiceOffer.capabilities to VoiceOffer.keys else null
     },
     private val api: (String) -> VoiceApi = { VoiceApi(it) },
     private val explain: (String?, VoiceCapabilities?) -> String? = { _, _ -> null },
 ) : WhisperTransport {
     override suspend fun transcribe(file: File, token: String, teamId: String, prompt: String): Transcript {
         val choice = chosen()
-        val (offered, keys) = offer(token)
+        val read = offer(token)
+        // A picked provider is never swapped for the server's dictation on an offer that could not be read.
+        if (read == null && choice != null && choice != VoiceToText.SERVER) {
+            throw explain(VoiceToText.OFFLINE, null)?.let(::VoiceToTextFailure) ?: VoiceFailure(0)
+        }
+        val (offered, keys) = read ?: (null to emptyList())
         val provider = VoiceToText.provider(choice, offered, keys)
         if (VoiceToText.lost(choice, offered, keys)) {
             throw explain(VoiceToText.LOST, offered)?.let(::VoiceToTextFailure) ?: VoiceFailure(409, VoiceToText.LOST)

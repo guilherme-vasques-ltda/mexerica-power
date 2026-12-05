@@ -96,8 +96,10 @@ private fun VoiceToTextPicker(offer: VoiceCapabilities, userId: String?) {
     val context = LocalContext.current
     var chosen by remember(userId) { mutableStateOf(VoiceToText.chosen(context, userId)) }
     val usable = offer.stt.filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
-    val options = listOf(VoiceToText.SERVER) + usable
-    val selected = VoiceToText.provider(chosen, offer, VoiceOffer.keys) ?: VoiceToText.SERVER
+    val lost = VoiceToText.lost(chosen, offer, VoiceOffer.keys)
+    // A lost pick stays shown as picked, so standard dictation is only marked when it is used.
+    val options = listOf(VoiceToText.SERVER) + usable + listOfNotNull(chosen?.takeIf { lost })
+    val selected = (if (lost) chosen else VoiceToText.provider(chosen, offer, VoiceOffer.keys)) ?: VoiceToText.SERVER
     Text(stringResource(R.string.mexerica_voice_stt_title), style = MaterialTheme.typography.titleSmall)
     Column(Modifier.selectableGroup()) {
         options.forEach { option ->
@@ -117,7 +119,7 @@ private fun VoiceToTextPicker(offer: VoiceCapabilities, userId: String?) {
             }
         }
     }
-    if (VoiceToText.lost(chosen, offer, VoiceOffer.keys)) {
+    if (lost) {
         Text(
             stringResource(R.string.mexerica_voice_stt_key_lost),
             style = MaterialTheme.typography.bodySmall,

@@ -73,6 +73,10 @@ final class VoiceOffer {
         if session == token, let loading { await loading.value }
         guard session == token, let account, account.token == token else { return nil }
         let chosen = VoiceToText.chosen(for: account.userID)
+        // A picked provider is never swapped for the server's dictation on an offer that could not be read.
+        if !loaded, let chosen, chosen != VoiceToTextChoice.server {
+            throw Whisper.Failure(errorDescription: String(localized: "Could not reach the voice provider. Try again."))
+        }
         if VoiceToTextChoice.lost(chosen: chosen, offered: capabilities, keys: keys) {
             throw Whisper.Failure(errorDescription: String(localized: "The voice key you chose is not working. Change it in Account > Voice."))
         }

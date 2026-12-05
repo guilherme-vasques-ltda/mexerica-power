@@ -26,13 +26,16 @@ export function VoiceToTextSetting({
   keys: VoiceKey[] | undefined
 }) {
   const [chosen, setChosen] = useState<VoiceToText | null>(() => savedVoiceToText(userId))
-  const shown = voiceToTextProvider(chosen, voice, keys) ?? 'server'
+  const lost = voiceToTextLost(chosen, voice, keys)
+  // A lost pick stays shown as picked, so standard dictation is only marked when it is used.
+  const shown = lost && chosen ? chosen : (voiceToTextProvider(chosen, voice, keys) ?? 'server')
   const usable = voice.stt.filter((provider) =>
     keys?.some((key) => key.provider === provider && key.status === 'ok'),
   )
+  const listed = lost && chosen && chosen !== 'server' ? [...usable, chosen] : usable
   const options = [
     { value: 'server', label: t('Standard dictation') },
-    ...usable.map((provider) => ({ value: provider, label: VOICE_PROVIDER_INFO[provider].name })),
+    ...listed.map((provider) => ({ value: provider, label: VOICE_PROVIDER_INFO[provider].name })),
   ]
 
   return (
@@ -47,7 +50,7 @@ export function VoiceToTextSetting({
         }}
         ariaLabel={t('Voice to text')}
       />
-      {voiceToTextLost(chosen, voice, keys) && (
+      {lost && (
         <p role="status" className="text-[12px] text-error">
           {t('The voice key you chose is not working. Change it in Settings > Voice.')}
         </p>

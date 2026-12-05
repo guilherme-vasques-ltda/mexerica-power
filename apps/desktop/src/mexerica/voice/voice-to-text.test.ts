@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { voiceToTextFailure, voiceToTextLost, voiceToTextProvider } from './voice-to-text.ts'
+import {
+  voiceToTextFailure,
+  voiceToTextHeld,
+  voiceToTextLost,
+  voiceToTextProvider,
+} from './voice-to-text.ts'
 
 import type { VoiceCapabilities, VoiceKey } from './contract.ts'
 
@@ -80,4 +85,16 @@ test('a failed take says what to do, by its code only', () => {
   )
   assert.equal(voiceToTextFailure('voice_offline', voice), null)
   assert.equal(voiceToTextFailure(undefined, voice), null)
+})
+
+test('a take is held, with nothing sent, while a picked provider cannot be confirmed', () => {
+  assert.equal(voiceToTextHeld('openai', null, undefined, true), 'voice_provider_unreachable')
+  assert.equal(
+    voiceToTextHeld('openai', voice, [key('openai', 'invalid')], false),
+    'voice_key_lost',
+  )
+  assert.equal(voiceToTextHeld('openai', voice, [key('openai')], false), null)
+  assert.equal(voiceToTextHeld('openai', null, undefined, false), null)
+  assert.equal(voiceToTextHeld(null, null, undefined, true), null)
+  assert.equal(voiceToTextHeld('server', null, undefined, true), null)
 })

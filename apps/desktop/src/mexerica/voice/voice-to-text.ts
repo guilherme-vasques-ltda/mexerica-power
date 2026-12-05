@@ -46,6 +46,22 @@ export function voiceToTextProvider(
 }
 
 /**
+ * Why a take is refused before anything is sent, or null to send it. A picked provider is never
+ * swapped: not when its key is lost, nor when the offer could not be read (`unknown`), since the
+ * server's dictation may go to another provider.
+ */
+export function voiceToTextHeld(
+  chosen: VoiceToText | null,
+  voice: VoiceCapabilities | null | undefined,
+  keys: VoiceKey[] | undefined,
+  unknown: boolean,
+): 'voice_key_lost' | 'voice_provider_unreachable' | null {
+  if (voiceToTextLost(chosen, voice, keys)) return 'voice_key_lost'
+
+  return unknown && chosen && chosen !== 'server' ? 'voice_provider_unreachable' : null
+}
+
+/**
  * A provider the person picked that cannot be used now, its key broken or gone or the server no
  * longer transcribing with it: dictation is refused until they pick again, never sent elsewhere.
  */

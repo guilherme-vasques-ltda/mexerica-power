@@ -131,6 +131,16 @@ class VoiceToTextTest {
             assertEquals(3, posts.get())
             assertEquals(2, fallback.used)
 
+            chosen = "openai"
+            val unknown = ChosenVoiceTransport(fallback, { chosen }, { null }, { VoiceApi(it, OkHttpClient(), origin) }, explain = { code, _ -> code })
+            val unread = assertThrows(VoiceToTextFailure::class.java) { runBlocking { unknown.transcribe(recording(), "token", "team", "") } }
+            assertEquals(VoiceToText.OFFLINE, unread.message)
+            assertEquals(3, posts.get())
+            assertEquals(2, fallback.used)
+            chosen = null
+            assertEquals("server", runBlocking { unknown.transcribe(recording(), "token", "team", "") }.text)
+            assertEquals(3, fallback.used)
+
             val plain = ChosenVoiceTransport(fallback, { "openai" }, { offer to keys }, { VoiceApi(it, OkHttpClient(), "http://api.example.test") })
             assertThrows(VoiceFailure::class.java) { runBlocking { plain.transcribe(recording(), "token", "team", "") } }
             assertEquals(3, posts.get())

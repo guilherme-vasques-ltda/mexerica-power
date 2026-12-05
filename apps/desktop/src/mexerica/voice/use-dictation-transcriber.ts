@@ -9,6 +9,7 @@ import { voiceKey } from './use-voice'
 import {
   savedVoiceToText,
   voiceToTextFailure,
+  voiceToTextHeld,
   voiceToTextLost,
   voiceToTextProvider,
 } from './voice-to-text'
@@ -17,10 +18,14 @@ import type { VoiceCapabilities, VoiceKey } from './contract'
 
 type Recording = { filename: string; bytes: Uint8Array; contentType?: string }
 
-/** The offer and the keys, from the cache while fresh; a failed read leaves the server's dictation. */
+/**
+ * The offer and the keys, from the cache while fresh. `voice` is null when the server confirmed it
+ * has no voice; `unknown` when it could not be asked, which only a person with no pick passes.
+ */
 async function voiceOffer(
   userId: string,
-): Promise<{ voice: VoiceCapabilities | null; keys: VoiceKey[] | undefined }> {
+): Promise<{ voice: VoiceCapabilities | null; keys: VoiceKey[] | undefined; unknown: boolean }> {
+  let unknown = false
   const [voice, keys] = await Promise.all([
     queryClient
       .fetchQuery({
@@ -28,7 +33,11 @@ async function voiceOffer(
         queryFn: () => window.api.mexericaVoiceCapabilities(),
         staleTime: 5 * 60 * 1000,
       })
-      .catch(() => null),
+      .catch(() => {
+        unknown = true
+
+        return null
+      }),
     queryClient
       .fetchQuery({
         queryKey: [...voiceKey(userId), 'keys'],
@@ -38,7 +47,7 @@ async function voiceOffer(
       .catch(() => undefined),
   ])
 
-  return { voice, keys }
+  return { voice, keys, unknown }
 }
 
 /** A failure the person can act on, in their language, shown like a server error. */
@@ -74,15 +83,17 @@ export function useDictationTranscriber() {
     if (!at || signed?.safe === false) return api.voiceTranscribe(teamId, file, prompt)
     if (!signed) throw new Error('Not signed in')
     const as = signed.account
-    const { voice, keys } = await voiceOffer(at)
+    const { voice, keys, unknown } = await voiceOffer(at)
 
     if (at !== userId.current) throw new Error('The account changed while the take was sent')
     const chosen = savedVoiceToText(at)
     const provider = voiceToTextProvider(chosen, voice, keys)
 
-    if (voiceToTextLost(chosen, voice, keys))
+    const held = voiceToTextHeld(chosen, voice, keys, unknown)
+
+    if (held)
       throw explained(
-        new Error(`__ATLAS_API_ERROR__${JSON.stringify({ message: '', code: 'voice_key_lost' })}`),
+        new Error(`__ATLAS_API_ERROR__${JSON.stringify({ message: '', code: held })}`),
         voice,
       )
 

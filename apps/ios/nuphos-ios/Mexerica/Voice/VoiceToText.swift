@@ -37,21 +37,24 @@ struct VoiceToTextPicker: View {
     @State private var saved: String?
 
     var body: some View {
+        let chosen = saved ?? VoiceToText.chosen(for: userID)
+        let lost = VoiceToTextChoice.lost(chosen: chosen, offered: voice, keys: keys)
         let usable = voice.stt.filter { provider in keys.contains { $0.provider == provider && $0.working } }
-        let shown = VoiceToTextChoice.provider(chosen: saved ?? VoiceToText.chosen(for: userID), offered: voice, keys: keys)
-            ?? VoiceToTextChoice.server
+        // A lost pick stays shown as picked, so standard dictation is only marked when it is used.
+        let listed = lost ? usable + [chosen].compactMap { $0 } : usable
+        let shown = (lost ? chosen : VoiceToTextChoice.provider(chosen: chosen, offered: voice, keys: keys)) ?? VoiceToTextChoice.server
         Section {
             Picker("Voice to text", selection: Binding(get: { shown }, set: { value in
                 VoiceToText.choose(value, for: userID)
                 saved = value
             })) {
                 Text("Standard dictation").tag(VoiceToTextChoice.server)
-                ForEach(usable, id: \.self) { provider in
+                ForEach(listed, id: \.self) { provider in
                     Text(VoiceKey.names[provider] ?? provider).tag(provider)
                 }
             }
         } footer: {
-            if VoiceToTextChoice.lost(chosen: saved ?? VoiceToText.chosen(for: userID), offered: voice, keys: keys) {
+            if lost {
                 Text("The voice key you chose is not working. Change it in Account > Voice.").foregroundStyle(.red)
             }
             Text("Used by the microphone in the message box. A provider is billed to your key and gets the recording through this server, which keeps nothing.")
