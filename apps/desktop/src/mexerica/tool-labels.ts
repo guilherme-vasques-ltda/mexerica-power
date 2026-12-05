@@ -52,3 +52,10 @@ export function stepTitle(title: string): string {
       return title
   }
 }
+
+/** The error a call shows: the tool's own text, or for an internal tool its label and "failed". */
+export function toolErrorText(toolName: string, errorText: string, label: string): string {
+  return toolName.replace(/^select:/u, '').startsWith('mcp__')
+    ? t('{label} failed', { label })
+    : errorText
+}

@@ -6445,6 +6445,7 @@
   "{label} - Unsaved changes": "{label} - 저장되지 않은 변경 사항",
   "{label} did not come back": "{label} 컴퓨터가 다시 연결되지 않았습니다",
   "{label} exceeds the supported size limit": "{label}이(가) 지원되는 크기 제한을 초과합니다",
+  "{label} failed": "{label} 실패",
   "{label} is back": "{label} 컴퓨터가 다시 연결되었습니다",
   "{label} is required.": "{label}은(는) 필수입니다.",
   "{label} moved to position {position} of {total}": "{label} 항목을 {total}개 중 {position}번째 위치로 이동했습니다",

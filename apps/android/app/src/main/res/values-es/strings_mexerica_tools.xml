@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_tool_rename_conversation">Renombrar conversación</string>
+    <string name="mx_tool_list_recent_conversations">Listar conversaciones recientes</string>
+    <string name="mx_tool_read_conversation">Leer conversación</string>
+    <string name="mx_tool_update_self">Actualizar este Bot</string>
+    <string name="mx_tool_create_bot">Crear un Bot</string>
+    <string name="mx_step_naming_this_task">Nombrando esta tarea</string>
+</resources>

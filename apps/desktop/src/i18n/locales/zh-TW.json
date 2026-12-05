@@ -6445,6 +6445,7 @@
   "{label} - Unsaved changes": "{label} - 未儲存的變更",
   "{label} did not come back": "{label} 未恢復連線",
   "{label} exceeds the supported size limit": "{label} 超出支援的大小上限",
+  "{label} failed": "{label}失敗",
   "{label} is back": "{label} 已恢復連線",
   "{label} is required.": "{label} 為必填。",
   "{label} moved to position {position} of {total}": "已將 {label} 移至第 {position} 個位置（共 {total} 個）",

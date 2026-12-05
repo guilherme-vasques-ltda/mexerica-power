@@ -6445,6 +6445,7 @@
   "{label} - Unsaved changes": "{label} - 未保存の変更",
   "{label} did not come back": "{label} が復帰しませんでした",
   "{label} exceeds the supported size limit": "{label} が、サポートされるサイズ上限を超えています",
+  "{label} failed": "{label}に失敗しました",
   "{label} is back": "{label} が復帰しました",
   "{label} is required.": "{label} は必須です。",
   "{label} moved to position {position} of {total}": "{label} を {total} 中 {position} 番目に移動しました",

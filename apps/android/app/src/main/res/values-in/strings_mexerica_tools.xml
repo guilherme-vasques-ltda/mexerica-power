@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_tool_rename_conversation">Ganti nama percakapan</string>
+    <string name="mx_tool_list_recent_conversations">Daftar percakapan terbaru</string>
+    <string name="mx_tool_read_conversation">Baca percakapan</string>
+    <string name="mx_tool_update_self">Perbarui Bot ini</string>
+    <string name="mx_tool_create_bot">Buat Bot</string>
+    <string name="mx_step_naming_this_task">Memberi nama tugas ini</string>
+</resources>

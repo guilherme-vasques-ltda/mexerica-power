@@ -6445,6 +6445,7 @@
   "{label} - Unsaved changes": "{label} - 未保存的更改",
   "{label} did not come back": "{label} 未能恢复",
   "{label} exceeds the supported size limit": "{label} 超出支持的大小上限",
+  "{label} failed": "{label}失败",
   "{label} is back": "{label} 已恢复",
   "{label} is required.": "{label} 为必填项。",
   "{label} moved to position {position} of {total}": "{label} 已移至第 {position} 位（共 {total} 位）",

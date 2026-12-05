@@ -6445,6 +6445,7 @@
   "{label} - Unsaved changes": "{label} - การเปลี่ยนแปลงที่ยังไม่บันทึก",
   "{label} did not come back": "{label} ไม่กลับมาออนไลน์",
   "{label} exceeds the supported size limit": "{label} มีขนาดเกินขีดจำกัดที่รองรับ",
+  "{label} failed": "{label} ไม่สำเร็จ",
   "{label} is back": "{label} กลับมาแล้ว",
   "{label} is required.": "ต้องระบุ {label}",
   "{label} moved to position {position} of {total}": "ย้าย {label} ไปยังตำแหน่งที่ {position} จาก {total} แล้ว",

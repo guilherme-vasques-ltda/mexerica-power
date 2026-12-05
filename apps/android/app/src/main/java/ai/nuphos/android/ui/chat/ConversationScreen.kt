@@ -823,6 +823,7 @@ private fun ToolCallRow(
             border = BorderStroke(1.dp, tint.copy(alpha = 0.18f)),
         ) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 9.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                val label = ai.nuphos.android.mexerica.toolLabelText(part.displayLabel)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(when (part.state) {
                         ChatPart.Tool.State.ApprovalRequested -> Icons.Outlined.PanTool
@@ -830,12 +831,12 @@ private fun ToolCallRow(
                         ChatPart.Tool.State.OutputError -> Icons.Outlined.Error
                         else -> Icons.Outlined.Handyman
                     }, null, tint = tint, modifier = Modifier.size(16.dp))
-                    Text(part.displayLabel, modifier = Modifier.padding(start = 8.dp).weight(1f),
+                    Text(label, modifier = Modifier.padding(start = 8.dp).weight(1f),
                         style = MaterialTheme.typography.bodyMedium, maxLines = 1)
                     val duration = part.startedAt?.let { start -> part.completedAt?.let { end -> (end - start) / 1000 } }
                     duration?.takeIf { it >= 0 }?.let { Text(stringResource(R.string.chat_duration_seconds, it.toInt()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                part.input?.get("command")?.stringValue?.takeIf { it.isNotBlank() && it != part.displayLabel }?.let {
+                part.input?.get("command")?.stringValue?.takeIf { it.isNotBlank() && it != part.displayLabel && it != label }?.let {
                     Text(it, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                 }
@@ -896,7 +897,7 @@ private fun ToolRunGroup(
         else -> R.plurals.chat_tool_run_calls
     }, calls.size, calls.size)
     Column {
-        TranscriptDisclosure(calls.last().part.displayLabel, expanded, { expanded = !expanded }, " $detail")
+        TranscriptDisclosure(ai.nuphos.android.mexerica.toolLabelText(calls.last().part.displayLabel), expanded, { expanded = !expanded }, " $detail")
         if (expanded) Column(Modifier.padding(start = 12.dp, top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             row.rows.forEach { child -> key(child.id) { ChatRowView(child, session, onLink, onAlwaysAllow, onOpenTool) } }
         }

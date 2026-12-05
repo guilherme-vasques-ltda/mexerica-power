@@ -6445,6 +6445,7 @@
   "{label} - Unsaved changes": "{label} - Modifications non enregistrées",
   "{label} did not come back": "{label} n’est pas revenu",
   "{label} exceeds the supported size limit": "{label} dépasse la taille maximale prise en charge",
+  "{label} failed": "{label} a échoué",
   "{label} is back": "{label} est de retour",
   "{label} is required.": "{label} est obligatoire.",
   "{label} moved to position {position} of {total}": "{label} déplacé en position {position} sur {total}",

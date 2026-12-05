@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_tool_rename_conversation">เปลี่ยนชื่อการสนทนา</string>
+    <string name="mx_tool_list_recent_conversations">แสดงรายการการสนทนาล่าสุด</string>
+    <string name="mx_tool_read_conversation">อ่านการสนทนา</string>
+    <string name="mx_tool_update_self">อัปเดต Bot นี้</string>
+    <string name="mx_tool_create_bot">สร้าง Bot</string>
+    <string name="mx_step_naming_this_task">กำลังตั้งชื่องานนี้</string>
+</resources>

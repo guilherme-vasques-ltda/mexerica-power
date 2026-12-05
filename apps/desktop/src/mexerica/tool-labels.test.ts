@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 
 import { MESSAGES } from '../i18n/index.ts'
-import { stepTitle, toolDisplayName } from './tool-labels.ts'
+import { stepTitle, toolDisplayName, toolErrorText } from './tool-labels.ts'
 
 test('an internal tool is shown by a plain label, never its server and tool names', () => {
   assert.equal(
@@ -28,4 +28,16 @@ test('the labels are translated in every language', () => {
       assert.ok(messages[key], `${code}: ${key}`)
     }
   }
+})
+
+test('an internal tool failure shows its label and "failed", other tools keep their own text', () => {
+  assert.equal(
+    toolErrorText(
+      'select:mcp__nuphos-tools__rename_conversation',
+      'raw error',
+      'Rename conversation',
+    ),
+    'Rename conversation failed',
+  )
+  assert.equal(toolErrorText('bash', 'raw error', 'bash'), 'raw error')
 })

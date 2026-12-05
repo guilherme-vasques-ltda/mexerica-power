@@ -6445,6 +6445,7 @@
   "{label} - Unsaved changes": "{label}: cambios sin guardar",
   "{label} did not come back": "{label} no volvió a conectarse",
   "{label} exceeds the supported size limit": "{label} supera el límite de tamaño admitido",
+  "{label} failed": "{label} falló",
   "{label} is back": "{label} volvió a conectarse",
   "{label} is required.": "{label} es obligatorio.",
   "{label} moved to position {position} of {total}": "{label} se movió a la posición {position} de {total}",

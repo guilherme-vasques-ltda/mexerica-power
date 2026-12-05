@@ -6445,6 +6445,7 @@
   "{label} - Unsaved changes": "{label} - Perubahan belum disimpan",
   "{label} did not come back": "{label} tidak aktif kembali",
   "{label} exceeds the supported size limit": "{label} melebihi batas ukuran yang didukung",
+  "{label} failed": "{label} gagal",
   "{label} is back": "{label} sudah aktif kembali",
   "{label} is required.": "{label} wajib diisi.",
   "{label} moved to position {position} of {total}": "{label} dipindahkan ke posisi {position} dari {total}",

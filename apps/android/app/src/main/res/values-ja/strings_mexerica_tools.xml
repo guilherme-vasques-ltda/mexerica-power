@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mx_tool_rename_conversation">会話の名前を変更</string>
+    <string name="mx_tool_list_recent_conversations">最近の会話を一覧表示</string>
+    <string name="mx_tool_read_conversation">会話を読む</string>
+    <string name="mx_tool_update_self">このBotを更新</string>
+    <string name="mx_tool_create_bot">Botを作成</string>
+    <string name="mx_step_naming_this_task">このタスクに名前を付けています</string>
+</resources>

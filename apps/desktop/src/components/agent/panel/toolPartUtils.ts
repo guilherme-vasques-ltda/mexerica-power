@@ -1,5 +1,5 @@
 import { t } from '../../../i18n/index.ts'
-import { stepTitle, toolDisplayName } from '../../../mexerica/tool-labels.ts'
+import { stepTitle, toolDisplayName, toolErrorText } from '../../../mexerica/tool-labels.ts'
 
 import { getToolInputDescription } from './model'
 
@@ -77,4 +77,9 @@ export function extractCommandOutput(output: unknown): CommandOutput {
   }
 
   return { stdout: '', stderr: '', exitCode: null }
+}
+
+/** The error a call shows: the tool's own text, or for an internal tool the translated label and "failed". */
+export function getToolErrorText(part: ToolPart): string {
+  return toolErrorText(part.toolName, part.errorText ?? '', getToolLabel(part))
 }

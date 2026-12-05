@@ -1,0 +1,24 @@
+package ai.nuphos.android.mexerica
+
+import org.junit.Test
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+
+class ToolLabelsTest {
+    @Test
+    fun anInternalToolNameLosesItsServerPrefix() {
+        assertEquals(listOf("rename_conversation"), ToolLabels.tools("select:mcp__nuphos-tools__rename_conversation"))
+        assertEquals(listOf("a", "b"), ToolLabels.tools("select:mcp__x__a,mcp__y__b"))
+    }
+
+    @Test
+    fun aNameThatIsNotAnInternalToolIsLeftAlone() {
+        assertNull(ToolLabels.tools("bash"))
+        assertNull(ToolLabels.tools("select:something"))
+    }
+
+    @Test
+    fun anUnknownToolIsShownWithoutTheProductWord() {
+        assertEquals("Do thing", ToolLabels.plain("nuphos_do_thing"))
+    }
+}
