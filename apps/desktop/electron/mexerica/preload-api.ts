@@ -96,5 +96,9 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       names: string[] | undefined,
       scope?: SkillPackScope,
     ) => ipcRenderer.invoke('mexerica:skillPackRemove', teamId, id, names, scope),
+    mexericaReactionCapabilities: () => ipcRenderer.invoke('agent:mexericaReactionCapabilities'),
+    mexericaBotReactions: () => ipcRenderer.invoke('agent:mexericaBotReactions'),
+    mexericaSetBotReactions: (on: boolean) =>
+      ipcRenderer.invoke('agent:mexericaSetBotReactions', on),
   }
 }

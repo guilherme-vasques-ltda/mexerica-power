@@ -64,22 +64,23 @@ import { startDevBackendHealthProbe } from './main/dev-backend-health'
 import { isDev } from './main/env'
 import { prepareFirstLaunch } from './main/first-launch'
 import './main/account-leave'
-import { applyAppIcon, readAppIcon, setDockBadge } from './main/app-icon'
-import { initBrowserSessions } from './main/browser-sessions'
-import { initMainLocale, onMainLocaleChange } from './main/i18n-electron.ts'
 import { initLocalRuntime, stopLocalRuntime } from './main/local-runtime'
 import { resumeLocalSetupSync } from './main/local-setup-watch'
+import { initMainLocale, onMainLocaleChange } from './main/i18n-electron.ts'
 import { installApplicationMenu } from './main/menu'
-import { installTray } from './main/mexerica/tray.ts'
+import { applyAppIcon, readAppIcon, setDockBadge } from './main/app-icon'
 import { teardownOnQuit } from './main/quit-teardown'
 import { readPersistedThemeSource } from './main/theme'
 import { initAutoUpdaterEvents, startUpdatePolling, stopUpdatePolling } from './main/updater'
+import { initBrowserSessions } from './main/browser-sessions'
 import { initWindowChannels } from './main/window-channels'
+import { installTray } from './main/mexerica/tray.ts'
+import { mexericaAgentChannels } from './mexerica/agent-channels'
+import { mexericaChannels, startSkillPackNotices } from './mexerica/main-channels'
 import { markAppQuitting } from './main/window-session'
 import { focusedAppWindow, restoreWindows, showMainWindow } from './main/windows'
-import { mexericaChannels, startSkillPackNotices } from './mexerica/main-channels'
-import * as plaudInstall from './plaud-install'
 import * as podExec from './pod-exec'
+import * as plaudInstall from './plaud-install'
 import * as posthogInstall from './posthog-install'
 import * as sentryInstall from './sentry-install'
 import { resolveShellEnv } from './shell-env'
@@ -272,6 +273,7 @@ const channels = {
   ...k8sChannels,
   ...appChannels,
   ...mexericaChannels,
+  ...mexericaAgentChannels,
   ...localTerminalChannels,
   ...teamChannels,
   ...accountsChannels,
