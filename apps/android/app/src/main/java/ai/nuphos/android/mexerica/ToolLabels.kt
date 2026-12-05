@@ -36,6 +36,10 @@ internal object ToolLabels {
         return words.replaceFirstChar { it.uppercase() }
     }
 
+    /** The translated label of a single known tool behind [name] (`mcp__<server>__<tool>` or `<server>: <tool>`), else null. */
+    @StringRes
+    fun knownResource(name: String): Int? = tools(name)?.singleOrNull()?.let(::resource)
+
     fun isInternal(name: String): Boolean = internal.containsMatchIn(name)
 
     fun resources(name: String): List<Pair<Int?, String>>? =

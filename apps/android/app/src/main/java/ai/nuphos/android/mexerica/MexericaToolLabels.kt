@@ -20,6 +20,7 @@ object MexericaToolLabels {
 
     fun labelRes(toolName: String): Int {
         ChatSettingsContract.toolLabel(toolName)?.let { return it }
+        ToolLabels.knownResource(toolName)?.let { return it }
         val lower = toolName.lowercase()
         return when {
             lower.startsWith("mcp__") ->

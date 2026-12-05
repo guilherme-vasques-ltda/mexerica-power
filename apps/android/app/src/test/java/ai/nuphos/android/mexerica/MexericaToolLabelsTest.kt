@@ -87,6 +87,15 @@ class MexericaToolLabelsTest {
         assertEquals("https://example.com", MexericaToolLabels.shownInput("url", "https://example.com", "WebFetch"))
     }
 
+    // One label per tool: a tool ToolLabels knows keeps its translated label; any other follows this rule.
+    @Test fun aKnownToolKeepsItsOwnLabel() {
+        assertEquals(R.string.mx_tool_rename_conversation, MexericaToolLabels.labelRes("mcp__nuphos-tools__rename_conversation"))
+        assertEquals("Rename conversation", tool("mcp__nuphos-tools__rename_conversation").displayLabel)
+        assertEquals("Rename conversation", tool("mcp__nuphos-tools__rename_conversation", title = "nuphos-tools: rename_conversation").displayLabel)
+        assertEquals(R.string.mexerica_tool_using_connected_app, MexericaToolLabels.labelRes("mcp__nuphos-credentials__list_credentials"))
+        assertEquals(R.string.mexerica_tool_using_connected_app, MexericaToolLabels.labelRes("mcp__linear__create_issue"))
+    }
+
     @Test fun everyTextIsTranslated() {
         val res = java.io.File(System.getProperty("nuphos.strings")!!).parentFile
         val names = Regex("""<string name="(\w+)"""")
