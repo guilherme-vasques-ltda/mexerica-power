@@ -32,11 +32,19 @@ final class MexericaCatalogModel {
     var api: MexericaChatConnectAPI { MexericaChatConnectAPI(token: token) }
 
     func load(token: String, teamId: String) async {
-        if self.teamId != teamId { overview = nil }
+        if self.teamId != teamId {
+            overview = nil
+            otherAccount = nil
+            renaming = nil
+            removing = nil
+            picking = false
+        }
         self.token = token
         self.teamId = teamId
         do {
-            switch try await MexericaCatalog.load(server: api, teamId: teamId) {
+            let result = try await MexericaCatalog.load(server: api, teamId: teamId)
+            guard self.teamId == teamId else { return }
+            switch result {
             case .unavailable: overview = nil
             case .ready(let loaded): overview = loaded
             }
@@ -55,7 +63,16 @@ final class MexericaCatalogModel {
         }
     }
 
+    private var tryAgain: String { String(localized: "The connection could not be finished. Try again.") }
+
+    /// The catalog is not there for this server (404): the page drops it and the picker closes.
+    func unavailable() {
+        overview = nil
+        picking = false
+    }
+
     func rename(_ row: MexericaCatalog.Row, to text: String) async {
+        let team = teamId
         busy = row.id
         defer { busy = nil }
         let title = String(localized: "Could not rename connection")
@@ -65,9 +82,12 @@ final class MexericaCatalogModel {
             }
         } catch {
             let reason = MexericaCatalog.renameError(api.errorCode(error))
-            notice = Notice(title: title, message: MexericaCatalog.message(reason, fallback: error.localizedDescription))
+            notice = Notice(title: title, message: MexericaCatalog.message(reason, fallback: tryAgain))
         }
-        if let current = overview { overview = await MexericaCatalog.refreshNames(server: api, current) }
+        if let current = overview {
+            let refreshed = await MexericaCatalog.refreshNames(server: api, current)
+            if teamId == team { overview = refreshed }
+        }
     }
 
     func remove(_ row: MexericaCatalog.Row) async {
@@ -76,7 +96,7 @@ final class MexericaCatalogModel {
         do {
             try await api.remove(teamId: teamId, id: row.id)
         } catch {
-            notice = Notice(title: String(localized: "Could not remove the connection"), message: error.localizedDescription)
+            notice = Notice(title: String(localized: "Could not remove the connection"), message: tryAgain)
         }
         await reload()
     }
@@ -91,8 +111,7 @@ final class MexericaCatalogModel {
         await finish(outcome)
     }
 
-    func keepAsNew() async {
-        guard let other = otherAccount else { return }
+    func keepAsNew(_ other: OtherAccount) async {
         otherAccount = nil
         busy = other.state
         defer { busy = nil }
@@ -188,10 +207,11 @@ private struct MexericaCatalogPrompts: ViewModifier {
             } message: { row in
                 Text("Bots lose access to \(row.label) right away, and the account is disconnected at the service.")
             }
-            .alert("Another account was connected", isPresented: Binding(get: { model.otherAccount != nil }, set: { if !$0 { model.otherAccount = nil } })) {
+            .alert("Another account was connected", isPresented: Binding(get: { model.otherAccount != nil }, set: { if !$0 { model.otherAccount = nil } }),
+                   presenting: model.otherAccount) { other in
                 Button("Cancel", role: .cancel) {}
-                Button("Add as new") { Task { await model.keepAsNew() } }
-            } message: {
+                Button("Add as new") { Task { await model.keepAsNew(other) } }
+            } message: { _ in
                 Text("The account that came back is not the one you were reconnecting. Add it as a new connection?")
             }
             .alert(model.notice?.title ?? "", isPresented: Binding(get: { model.notice != nil }, set: { if !$0 { model.notice = nil } })) {
@@ -381,8 +401,12 @@ struct MexericaCatalogPicker: View {
         do {
             let page = try await api.services(query: query, cursor: nil)
             guard !Task.isCancelled else { return }
-            entries = page?.items ?? []
-            cursor = page?.nextCursor
+            guard let page else {
+                model.unavailable()
+                return
+            }
+            entries = MexericaCatalog.appending(page, to: [])
+            cursor = page.nextCursor
             phase = .loaded
         } catch {
             guard !Task.isCancelled else { return }
@@ -396,10 +420,16 @@ struct MexericaCatalogPicker: View {
         let query = MexericaCatalog.trimmedQuery(search)
         loadingMore = true
         defer { loadingMore = false }
-        guard let page = try? await api.services(query: query, cursor: next), query == MexericaCatalog.trimmedQuery(search), cursor == next
-        else { return }
-        entries = MexericaCatalog.appending(page, to: entries)
-        cursor = page.nextCursor
+        do {
+            let page = try await api.services(query: query, cursor: next)
+            guard query == MexericaCatalog.trimmedQuery(search), cursor == next else { return }
+            guard let page else {
+                cursor = nil
+                return
+            }
+            entries = MexericaCatalog.appending(page, to: entries)
+            cursor = page.nextCursor
+        } catch {}
     }
 
     private func connect(_ entry: MexericaCatalog.Entry, route: String?) async {

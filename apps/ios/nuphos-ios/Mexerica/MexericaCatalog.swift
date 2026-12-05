@@ -68,8 +68,8 @@ enum MexericaCatalog {
 
     /// `current` with the next page after it, the services already shown left out of it.
     static func appending(_ page: Page, to current: [Entry]) -> [Entry] {
-        let shown = Set(current.map(\.slug))
-        return current + page.items.filter { !shown.contains($0.slug) }
+        var shown = Set(current.map(\.slug))
+        return current + page.items.filter { shown.insert($0.slug).inserted }
     }
 
     static func trimmedQuery(_ text: String) -> String {

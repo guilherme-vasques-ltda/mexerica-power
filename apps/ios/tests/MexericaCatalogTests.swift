@@ -149,6 +149,8 @@ enum MexericaCatalogTests {
         // Show more: the next page follows the first, without repeats.
         let more = Catalog.appending(Catalog.Page(items: [entry("b"), entry("c")], nextCursor: nil), to: [entry("a"), entry("b")])
         check(more.map(\.slug) == ["a", "b", "c"], "a service already shown is not shown again")
+        let twice = Catalog.appending(Catalog.Page(items: [entry("a"), entry("a"), entry("b")], nextCursor: nil), to: [])
+        check(twice.map(\.slug) == ["a", "b"], "a service repeated in one page is shown once")
         check(Catalog.trimmedQuery("  notion \n") == "notion" && Catalog.trimmedQuery(String(repeating: "a", count: 300)).count == 120, "the search is trimmed to 120")
 
         // Connecting: start with the route, open the page, finish with the code of the return.
