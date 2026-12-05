@@ -44,7 +44,7 @@ describe.skipIf(!mongoEnabled)('transcription keys with MongoDB', () => {
     await closeDb()
   })
 
-  test('a candidate is unreadable and expires on its own; confirmed, it replaces the key in use', async () => {
+  test('a candidate is unreadable; confirmed, it replaces the key in use', async () => {
     const store = mongoTranscriptionKeyStore()
     const first = key('rev-1', '2026-12-05T12:00:00Z')
     const second = key('rev-2', '2026-12-05T12:05:00Z')
@@ -55,10 +55,12 @@ describe.skipIf(!mongoEnabled)('transcription keys with MongoDB', () => {
     expect(await store.get(person, 'mamute')).toEqual(first)
     expect(await store.list(person)).toEqual([first])
     expect(await store.mark(person, 'mamute', 'rev-2', 'invalid', new Date())).toBe(false)
-    const candidate = (await keysOf()).find((doc) => doc.revision === 'rev-2')
+    const [staged] = await keysOf()
 
-    expect(candidate?.pending).toBe(true)
-    expect(candidate?.expiresAt).toEqual(expiresAt)
+    expect(staged?.revision).toBe('rev-1')
+    expect(staged?.candidate?.revision).toBe('rev-2')
+    expect(staged?.candidate?.expiresAt).toEqual(expiresAt)
+    expect(staged).not.toHaveProperty('expiresAt')
     const ttl = (await db().collection('mexerica_transcription_keys').indexes()).find(
       (index) => index.key.expiresAt === 1,
     )
@@ -70,7 +72,7 @@ describe.skipIf(!mongoEnabled)('transcription keys with MongoDB', () => {
     const left = await keysOf()
 
     expect(left.map((doc) => doc.revision)).toEqual(['rev-2'])
-    expect(left[0]).not.toHaveProperty('pending')
+    expect(left[0]).not.toHaveProperty('candidate')
     expect(left[0]).not.toHaveProperty('expiresAt')
     expect(await store.remove(person, 'mamute')).toBe(true)
     expect(await keysOf()).toEqual([])
@@ -90,6 +92,28 @@ describe.skipIf(!mongoEnabled)('transcription keys with MongoDB', () => {
     await store.remove(person, 'mamute')
   })
 
+  test('a first key waits in a document the database drops if the save never completes', async () => {
+    const store = mongoTranscriptionKeyStore()
+    const expiresAt = later()
+
+    await store.stage(key('rev-0', '2026-12-05T11:00:00Z'), expiresAt)
+    expect(await store.get(person, 'mamute')).toBeNull()
+    const [doc] = await keysOf()
+
+    expect(doc?.expiresAt).toEqual(expiresAt)
+    const retried = new Date(expiresAt.getTime() + 60_000)
+
+    await store.stage({ ...key('rev-00', '2026-12-05T11:01:00Z'), last4: '$abc' }, retried)
+    const [again] = await keysOf()
+
+    expect(again?.expiresAt).toEqual(retried)
+    expect(again?.candidate?.last4).toBe('$abc')
+    expect(await store.confirm(person, 'mamute', 'rev-00')).toBe(true)
+    expect(await keysOf()).toMatchObject([{ revision: 'rev-00', last4: '$abc' }])
+    expect((await keysOf())[0]).not.toHaveProperty('expiresAt')
+    await store.remove(person, 'mamute')
+  })
+
   test('an account deletion between staging and confirming leaves no key, candidate or saved', async () => {
     const store = mongoTranscriptionKeyStore()
 
@@ -102,5 +126,52 @@ describe.skipIf(!mongoEnabled)('transcription keys with MongoDB', () => {
     expect(await accountDeletionRequested(person)).toBe(true)
     expect(await store.confirm(person, 'mamute', 'rev-6')).toBe(false)
     expect(await keysOf()).toEqual([])
+  })
+
+  test('two saves racing leave exactly one saved key: the superseded candidate cannot confirm', async () => {
+    const store = mongoTranscriptionKeyStore()
+    const at = '2026-12-05T15:00:00Z'
+
+    await store.stage(key('rev-A', at), later())
+    await store.stage(key('rev-B', at), later())
+    expect(await store.confirm(person, 'mamute', 'rev-B')).toBe(true)
+    expect(await store.confirm(person, 'mamute', 'rev-A')).toBe(false)
+    let docs = await keysOf()
+
+    expect(docs).toHaveLength(1)
+    expect(docs[0]?.revision).toBe('rev-B')
+    expect(docs[0]).not.toHaveProperty('candidate')
+    expect(docs[0]).not.toHaveProperty('expiresAt')
+
+    await store.stage(key('rev-C', at), later())
+    await store.stage(key('rev-D', at), later())
+    const results = await Promise.all([
+      store.confirm(person, 'mamute', 'rev-C'),
+      store.confirm(person, 'mamute', 'rev-D'),
+    ])
+
+    expect(results).toEqual([false, true])
+    docs = await keysOf()
+    expect(docs).toHaveLength(1)
+    expect(docs[0]?.revision).toBe('rev-D')
+    expect(await store.get(person, 'mamute')).toEqual(key('rev-D', at))
+    await store.remove(person, 'mamute')
+  })
+
+  test('a candidate left by a save that never completed goes on the next read', async () => {
+    let now = new Date('2026-12-05T16:00:00Z')
+    const store = mongoTranscriptionKeyStore(() => now)
+    const first = key('rev-E', '2026-12-05T16:00:00Z')
+
+    await store.put(first)
+    await store.stage(key('rev-F', '2026-12-05T16:01:00Z'), new Date('2026-12-05T16:11:00Z'))
+    now = new Date('2026-12-05T16:12:00Z')
+    expect(await store.get(person, 'mamute')).toEqual(first)
+    const docs = await keysOf()
+
+    expect(docs).toHaveLength(1)
+    expect(docs[0]).not.toHaveProperty('candidate')
+    expect(await store.confirm(person, 'mamute', 'rev-F')).toBe(false)
+    await store.remove(person, 'mamute')
   })
 })
