@@ -45,11 +45,7 @@ export async function providerFor(
 ): Promise<BotStorageProvider> {
   if (location.provider === 'local') return ctx.provider
   if (!ctx.providers)
-    throw new BotStorageError(
-      503,
-      'storage_provider_unavailable',
-      'This storage is not available right now',
-    )
+    throw new BotStorageError(503, 'storage_provider_unavailable', 'This storage is not available')
 
   return ctx.providers(location)
 }
@@ -240,17 +236,16 @@ export async function receiveFile(
     const ready = await finishReady(fileId, sha256, now(ctx))
 
     if (!ready) {
-      // The record went while the bytes came in: they go now, or a record the clean-up picks up on
-      // its next pass keeps them from being left behind.
-      await provider.remove(claimed.objectKey).catch(async () => {
-        await storageFiles().insertOne({
+      // The record went while the bytes came in: they go now, or the clean-up retries them later.
+      await provider.remove(claimed.objectKey).catch(() =>
+        storageFiles().insertOne({
           ...claimed,
           _id: randomUUID(),
           origin: { kind: 'upload' },
           state: 'discarding',
           updatedAt: new Date(0),
-        })
-      })
+        }),
+      )
       throw new BotStorageError(409, 'storage_upload_used', 'This upload link was already used')
     }
 

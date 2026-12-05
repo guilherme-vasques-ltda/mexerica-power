@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { bucketLookup } from './bucket-lookup'
 
-import type { LookupAddress } from 'node:net'
+import type { LookupAddress } from 'node:dns'
 
 const answer = (addresses: string[]) => () =>
   Promise.resolve(addresses.map((address): LookupAddress => ({ address, family: 4 })))

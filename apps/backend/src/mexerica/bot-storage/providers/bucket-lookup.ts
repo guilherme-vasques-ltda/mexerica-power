@@ -3,7 +3,8 @@ import net from 'node:net'
 
 import { isBlockedAddress, privateHostReason } from '@/lib/net/safe-outbound'
 
-import type { LookupAddress, LookupFunction } from 'node:net'
+import type { LookupAddress } from 'node:dns'
+import type { LookupFunction } from 'node:net'
 
 type Resolve = (hostname: string) => Promise<LookupAddress[]>
 
@@ -11,7 +12,7 @@ const systemResolve: Resolve = async (hostname) =>
   await dns.promises.lookup(hostname, { all: true, verbatim: true })
 
 function refused(hostname: string): NodeJS.ErrnoException {
-  const error: NodeJS.ErrnoException = new Error(`Host ${hostname} is not reachable from here`)
+  const error: NodeJS.ErrnoException = new Error(`Host ${hostname} is not allowed for a bucket`)
 
   error.code = 'EACCES'
 
