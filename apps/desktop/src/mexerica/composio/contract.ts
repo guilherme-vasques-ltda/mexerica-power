@@ -1,4 +1,5 @@
 import { parseAtlasError } from '../../api/errors.ts'
+import { pluginsBrandText } from '../brand.ts'
 
 export type CatalogAuthState = 'composio_managed' | 'personal_key' | 'needs_setup'
 
@@ -68,8 +69,8 @@ function catalogService(value: unknown): CatalogService | null {
 
   return {
     slug: row.slug,
-    name: row.name,
-    description: row.description,
+    name: pluginsBrandText(row.name),
+    description: pluginsBrandText(row.description),
     logoUrl: logo?.protocol === 'https:' ? logo.href : null,
     authState: row.authState as CatalogAuthState,
   }

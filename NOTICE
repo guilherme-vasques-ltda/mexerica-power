@@ -930,6 +930,16 @@ Modified paths for the phone file citations, sign-in text and passkey change:
 - apps/android/app/src/main/java/ai/nuphos/android/ui/profile/TwoFactorSheet.kt
 - apps/ios/tests/MarkdownImagesTests.swift
 
+Inherited files modified to show the Mexerica Plugins brand in connector copy:
+
+- apps/backend/src/lib/agent/builtin-skills/skills/figma/SKILL.md
+- apps/backend/src/lib/agent/builtin-skills/skills/supabase/SKILL.md
+- apps/backend/src/lib/agent/builtin-skills/skills/trello/SKILL.md
+- apps/backend/src/lib/agent/builtin-skills/skills/vercel/SKILL.md
+- apps/backend/src/lib/errors.ts
+- apps/desktop/electron/atlas/error.ts
+- apps/desktop/src/views/connector-info/trelloLoader.ts
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

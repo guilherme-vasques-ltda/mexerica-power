@@ -6,6 +6,8 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { isTokenRevoked } from '@/lib/internal-token/revocation'
 
+import { pluginsBrandText } from './brand'
+
 import type { ConnectionEffect } from './connection-policy'
 import type { ObjectId } from 'mongodb'
 
@@ -109,7 +111,8 @@ export async function resolveCatalogBot(authorization: string): Promise<CatalogB
 
 export function boundedResult(result: { successful?: boolean; data?: unknown; error?: unknown }) {
   const text = JSON.stringify(result.data ?? null)
-  const error = typeof result.error === 'string' ? result.error.slice(0, 2000) : null
+  const error =
+    typeof result.error === 'string' ? pluginsBrandText(result.error).slice(0, 2000) : null
 
   if (text.length <= MAX_RESULT_CHARS) {
     return {
