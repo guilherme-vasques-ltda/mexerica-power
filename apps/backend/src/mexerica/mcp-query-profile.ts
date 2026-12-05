@@ -14,6 +14,8 @@ const endpoints = {
   firecrawl: 'https://mcp.firecrawl.dev/v2/mcp',
 } satisfies Record<McpQueryProfile, string>
 
+export const isContext7Bearer = (header: string) => /^Bearer [A-Za-z0-9._~+/-]{8,}=*$/u.test(header)
+
 export function isQueryProviderUrl(url: string): boolean {
   const labels = URL.parse(url)?.hostname.toLowerCase().split('.')
 

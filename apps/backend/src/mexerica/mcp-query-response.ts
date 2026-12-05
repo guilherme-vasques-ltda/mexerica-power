@@ -220,7 +220,9 @@ async function readReplyBody(response: Response, collect: ReturnType<typeof repl
 function secretEncodings(secret: string) {
   const bytes = Buffer.from(secret)
 
-  if (bytes.length < 8) return [secret]
+  if (bytes.length < 8) {
+    return [secret, bytes.toString('base64'), bytes.toString('base64url')]
+  }
 
   return [
     secret,

@@ -15,7 +15,7 @@ function sessionKey() {
 
 const algorithms = { alg: 'dir', enc: 'A256GCM' } as const
 const isSessionId = (value: unknown): value is string =>
-  typeof value === 'string' && /^[\x21-\x7e]{1,256}$/u.test(value)
+  typeof value === 'string' && /^[\x21-\x7e]{8,256}$/u.test(value)
 
 export async function wrapQuerySession(audience: string, sid: string) {
   if (!isSessionId(sid)) throw new AppError(502, 'mcp_upstream_error', 'Invalid upstream session')

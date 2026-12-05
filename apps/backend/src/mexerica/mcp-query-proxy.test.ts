@@ -9,9 +9,14 @@ import { createTeamMcpProxyHandler } from '@/lib/mcp/proxy'
 import { assembleConversationMcpServers } from '@/lib/mcp/session-servers'
 import { useDb } from '@/lib/test/doubles/db'
 
-import { queryRegistrationRevision, queryServerBoundary } from './mcp-query-profile'
+import {
+  isContext7Bearer,
+  queryRegistrationRevision,
+  queryServerBoundary,
+} from './mcp-query-profile'
 import { queryMcpResponse } from './mcp-query-response'
 import { parseQueryRpc } from './mcp-query-rpc'
+import { wrapQuerySession } from './mcp-query-session'
 
 import type { McpQueryId, McpQueryReply } from './mcp-query-rpc'
 import type { TeamMcpServer } from '@/lib/mcp/team-servers'
@@ -128,6 +133,7 @@ test('strips upstream HTTP, JSON-RPC, and SSE errors and protects successful con
       'fixture-private-marker',
       'fixture-private-marker~~~',
       'Bearer fixture-private-marker~~~',
+      'mockkey',
     ],
   }
   const echo = { jsonrpc: '2.0', id: 1, error: { code: -32000, message: 'fixture-private-marker' } }
@@ -181,6 +187,8 @@ test('strips upstream HTTP, JSON-RPC, and SSE errors and protects successful con
     Buffer.from('Bearer fixture-private-marker~~~').toString('base64url'),
     Buffer.from('authorization: Bearer fixture-private-marker~~~').toString('base64'),
     Buffer.from('x-echo: Bearer fixture-private-marker~~~').toString('base64url'),
+    Buffer.from('mockkey').toString('base64'),
+    Buffer.from('mockkey').toString('base64url'),
   ]) {
     expect(await (await queryMcpResponse({ ...args, response: success(text) })).json()).toEqual(
       expected,
@@ -266,7 +274,7 @@ test('requires the exact official endpoint and a permitted revision without trus
   expect(queryServerBoundary(row).kind).toBe('blocked')
 })
 
-test('Context7 accepts only the documented authorization header on its exact endpoint', () => {
+test('Context7 accepts only the documented authorization header on its exact endpoint', async () => {
   enableFixtureProfile()
   config.byos.mexericaMcpContext7Query = true
   process.env.CUSTOM_MCP_BYOK_ENCRYPTION_KEY = 'e'.repeat(64)
@@ -279,6 +287,11 @@ test('Context7 accepts only the documented authorization header on its exact end
     'blocked',
   )
   expect(queryServerBoundary({ ...row, url: `${row.url}/oauth` }).kind).toBe('blocked')
+  expect(isContext7Bearer('Bearer mockkey')).toBe(false)
+  expect(isContext7Bearer('Bearer fixture-context')).toBe(true)
+  await expect(wrapQuerySession('fixture-audience', 'short')).rejects.toMatchObject({
+    code: 'mcp_upstream_error',
+  })
 })
 
 test('hands off only the proxy, and never reads an upstream declaration', async () => {

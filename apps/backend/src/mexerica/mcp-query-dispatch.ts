@@ -4,7 +4,7 @@ import { AppError } from '@/lib/errors'
 import { teamMcpServers } from '@/lib/mcp/team-servers'
 
 import { authorizeConnectionDispatch } from './connection-policy-store'
-import { queryMcpDeclaration, queryServerBoundary } from './mcp-query-profile'
+import { isContext7Bearer, queryMcpDeclaration, queryServerBoundary } from './mcp-query-profile'
 import { queryMcpResponse } from './mcp-query-response'
 import { parseQueryRpc } from './mcp-query-rpc'
 import { openQuerySession, wrapQuerySession } from './mcp-query-session'
@@ -55,7 +55,7 @@ export async function runQueryMcp(args: {
   const authorization = headers.get('authorization') ?? ''
 
   headers.delete('last-event-id')
-  if (boundary.profile === 'context7' && !/^Bearer [A-Za-z0-9._~+/-]+=*$/u.test(authorization)) {
+  if (boundary.profile === 'context7' && !isContext7Bearer(authorization)) {
     throw denied()
   }
   headers.set('content-type', 'application/json')
