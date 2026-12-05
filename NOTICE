@@ -1120,6 +1120,12 @@ Modified paths for skill packs from official sources:
 - apps/backend/src/index.ts
 - apps/desktop/src/views/skills/GithubSkillActions.tsx
 - apps/backend/src/routes/team-skills.ts
+- apps/backend/src/lib/agent/skill-store/github/updates.test.ts
+- apps/backend/src/lib/agent/skill-store/github/updates.ts
+- apps/backend/src/lib/agent/skill-store/service/delete.ts
+- apps/backend/src/lib/agent/skill-store/skills-s3.ts
+- apps/backend/src/lib/agent/tools-team-skills.e2e.test.ts
+- apps/backend/src/lib/agent/tools-team-skills.ts
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

@@ -138,15 +138,16 @@ export async function withoutLocalEdits(
 }
 
 export type Provenance = {
-  /** Records that `op` writes each named skill at its commit; call holding the locks. */
+  /**
+   * Records that `op` writes each named skill at its commit; call holding the
+   * locks. Never over a write not settled yet (pack-writes.ts settles or refuses it first).
+   */
   begin: (
     scope: string,
     packId: string,
     op: Omit<PackWrite, 'commitSha'>,
     commits: Record<string, string>,
     origins: SkillOrigin[],
-    /** Unsettled writes this one replaces (pack-writes.ts settles or takes them first). */
-    takeOver?: string[],
   ) => Promise<void>
   /** Moves the end of `opId`'s lease as its lock is renewed. */
   extend: (scope: string, opId: string, names: string[], until: Date) => Promise<void>
@@ -187,7 +188,7 @@ async function wrote(install: PackInstall): Promise<boolean> {
 }
 
 export const provenance: Provenance = {
-  begin: async (scope, packId, op, commits, origins, takeOver = []) => {
+  begin: async (scope, packId, op, commits, origins) => {
     const names = Object.keys(commits)
 
     if (names.length === 0) return
@@ -202,11 +203,8 @@ export const provenance: Provenance = {
 
         return {
           replaceOne: {
-            // Never over an unsettled write, unless this operation took it over.
-            filter: {
-              _id: installId(scope, name),
-              $or: [{ write: null }, { 'write.opId': { $in: takeOver } }],
-            },
+            // Never over an unsettled write: the upsert then collides on _id.
+            filter: { _id: installId(scope, name), write: null },
             replacement: {
               scope: normalizeSkillScope(scope),
               name,

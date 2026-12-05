@@ -2,9 +2,10 @@ import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { parseGithubSource } from '@/lib/agent/skill-store/github/source'
-import { teamSkillsScope } from '@/lib/agent/skill-store/service'
+import { skillNameFromObjectKey, teamSkillsScope } from '@/lib/agent/skill-store/service'
 import { AppError, errorHandler } from '@/lib/errors'
 
+import { heldSkillWrites } from './agent-writes'
 import { checkSkillPackUpdates, removeSkillPack, updateSkillPack } from './pack-updates'
 import { installSkillPack, listSkillPacks, previewSkillPack } from './packs'
 import { holdPlainSkills } from './pack-writes'
@@ -131,12 +132,9 @@ function memoryProvenance() {
       op: Omit<PackWrite, 'commitSha'>,
       commits: Record<string, string>,
       origins: SkillOrigin[],
-      takeOver: string[] = [],
     ) => {
       for (const [name, commitSha] of Object.entries(commits)) {
-        const current = installs.get(installId(scope, name))?.write
-
-        if (current && !takeOver.includes(current.opId)) throw new Error('E11000 duplicate key')
+        if (installs.get(installId(scope, name))?.write) throw new Error('E11000 duplicate key')
         const id = installId(scope, name)
         const had = installs.get(id)
         const kept = had ? packInstallOf(had, stored(origins, name)) : null
@@ -659,6 +657,79 @@ describe('skill packs', () => {
     await holdPlainSkills(tdd.scope, ['tdd'], d, () => true).then((h) => h[Symbol.asyncDispose]())
   })
 
+  test("the agent's skill tools hold the skill as the Skills page does", async () => {
+    const d = deps()
+    const tdd = { ...origin('tdd'), packId: undefined }
+    const id = installId(tdd.scope, 'tdd')
+    const key = 'skills/tdd/notes.md'
+    const calls: string[] = []
+    let during = 0
+    let fail = false
+    const agent = heldSkillWrites(
+      (scope, target) =>
+        holdPlainSkills(
+          scope,
+          [target.name ?? skillNameFromObjectKey(target.key ?? '') ?? ''],
+          d,
+          () => true,
+          undefined,
+          { abandon: Boolean(target.name) },
+        ),
+      {
+        putSkillObjects: async (_scope, writes) => {
+          during = d.locks.held.size
+          if (fail) throw new Error('store failed')
+          d.files.set('tdd', { ...d.files.get('tdd'), [writes[0]!.key]: 'agent' })
+          calls.push(writes[0]!.key)
+
+          return []
+        },
+        deleteSkillByName: async (_scope, name) => {
+          d.files.delete(name)
+          calls.push(`delete:${name}`)
+
+          return { name, deletedCount: 1, keys: [] }
+        },
+      },
+    )
+    const save = () => agent.putSkillObjects(tdd.scope, [{ key, body: Buffer.from('n') }], context)
+
+    d.stored.set('tdd', tdd)
+    d.provenance.installs.set(id, {
+      _id: id,
+      scope: tdd.scope,
+      name: 'tdd',
+      packId: 'test-pack',
+      commitSha: SHA,
+      installedAt: tdd.installedAt,
+      write: null,
+      recordedAt: tdd.installedAt,
+    })
+    // While a pack or GitHub update holds the skill, the agent's save and delete store nothing.
+    expect(await d.locks.acquire(tdd.scope, ['tdd'], 'an-update', 60_000)).toBe(true)
+    await expect(save()).rejects.toMatchObject({ status: 409, code: 'skill_pack_busy' })
+    await expect(agent.deleteSkillByName(tdd.scope, 'tdd', context)).rejects.toMatchObject({
+      code: 'skill_pack_busy',
+    })
+    expect(calls).toEqual([])
+    await d.locks.release(tdd.scope, ['tdd'], 'an-update')
+
+    fail = true
+    await expect(save()).rejects.toThrow('store failed')
+    expect(d.locks.held.size).toBe(0)
+    expect(d.provenance.installs.has(id)).toBe(true)
+    fail = false
+    await save()
+    expect(calls).toEqual([key])
+    expect(during).toBe(1)
+    expect(d.locks.held.size).toBe(0)
+    // What the agent saved is local content: the pack no longer updates the skill.
+    expect(d.provenance.installs.has(id)).toBe(false)
+    await agent.deleteSkillByName(tdd.scope, 'tdd', context)
+    expect(calls).toEqual([key, 'delete:tdd'])
+    expect(d.locks.held.size).toBe(0)
+  })
+
   test('an edit that fails half way still makes the skill local, and frees it', async () => {
     const d = deps()
     const tdd = { ...origin('tdd'), packId: undefined }
@@ -689,7 +760,7 @@ describe('skill packs', () => {
     expect(d.locks.held.size).toBe(0)
   })
 
-  test('a pack write left half way, then edited by the agent, shows as edited and is never written over', async () => {
+  test('a pack write left half way, then edited, shows as edited and stays unsettled when an update is refused', async () => {
     const d = deps()
     const tdd = { ...origin('tdd'), packId: undefined }
     const id = installId(tdd.scope, 'tdd')
@@ -716,15 +787,20 @@ describe('skill packs', () => {
       [tdd],
     )
     d.provenance.applied.add('m-u:tdd:put')
-    // The agent's skill tool writes without the lock.
+    // A file saved by a writer that does not hold the skill, on top of the half-written ones.
     d.files.set('tdd', { 'skills/tdd/SKILL.md': 'from-the-pack', 'skills/tdd/notes.md': 'agent' })
     d.checkUpdates = async (...args) =>
       (await check(...args)).map((r) => (r.name === 'tdd' ? { ...r, edited: true } : r))
+    // As the skill store answers an update of an edited skill nobody confirmed.
     d.update = async (_scope, input) => {
       asked.push(input.overwriteEdited)
-
-      return []
+      throw new AppError(
+        409,
+        'skill_edited',
+        'tdd was edited in Nuphos; confirm to replace the edits',
+      )
     }
+    const unsettled = () => d.provenance.installs.get(id)?.write?.opId
 
     expect((await d.origins(tdd.scope)).find((o) => o.name === 'tdd')).toMatchObject({
       packId: 'test-pack',
@@ -736,16 +812,75 @@ describe('skill packs', () => {
     const { updates, reviewId } = await checkSkillPackUpdates(tdd.scope, 'test-pack', USER, d)
 
     expect(updates.find((u) => u.name === 'tdd')).toMatchObject({ edited: true })
-    await updateSkillPack(
-      tdd.scope,
-      'test-pack',
-      { names: ['tdd'], overwriteEdited: ['tdd'], commits: { tdd: SHA }, reviewId },
-      context,
-      d,
-    )
-    expect(asked).toEqual([[]])
+    await expect(
+      updateSkillPack(
+        tdd.scope,
+        'test-pack',
+        { names: ['tdd'], overwriteEdited: ['tdd'], commits: { tdd: SHA }, reviewId },
+        context,
+        d,
+      ),
+    ).rejects.toMatchObject({ status: 409, code: 'skill_edited' })
+    // Refused before the pack records a write of its own: the earlier one is still there.
+    expect(asked).toEqual([])
+    expect(unsettled()).toBe('u')
+    expect(d.locks.held.size).toBe(0)
+    expect((await d.origins(tdd.scope)).find((o) => o.name === 'tdd')).toMatchObject({
+      packId: 'test-pack',
+      pending: true,
+    })
+    // So the Skills page still refuses the skill: its GitHub update, and an edit.
+    await expect(holdPlainSkills(tdd.scope, ['tdd'], d, () => true)).rejects.toMatchObject({
+      code: 'skill_pack_busy',
+    })
+    await expect(
+      holdPlainSkills(tdd.scope, ['tdd'], d, () => true, undefined, { abandon: false }),
+    ).rejects.toMatchObject({ code: 'skill_pack_busy' })
+    expect(unsettled()).toBe('u')
     await removeSkillPack(tdd.scope, 'test-pack', { names: ['tdd'] }, context, d)
     expect(d.provenance.installs.has(id)).toBe(false)
+  })
+
+  test('an update the skill store refuses leaves the pack skill settled as it was', async () => {
+    const d = deps()
+    const tdd = { ...origin('tdd'), packId: undefined }
+    const id = installId(tdd.scope, 'tdd')
+    const settled = {
+      _id: id,
+      scope: tdd.scope,
+      name: 'tdd',
+      packId: 'test-pack',
+      commitSha: SHA,
+      installedAt: tdd.installedAt,
+      write: null,
+      recordedAt: tdd.installedAt,
+    }
+
+    d.stored.set('tdd', tdd)
+    d.provenance.installs.set(id, settled)
+    d.update = async () => {
+      throw new AppError(
+        409,
+        'skill_edited',
+        'tdd was edited in Nuphos; confirm to replace the edits',
+      )
+    }
+    const { reviewId } = await checkSkillPackUpdates(tdd.scope, 'test-pack', USER, d)
+
+    await expect(
+      updateSkillPack(
+        tdd.scope,
+        'test-pack',
+        { names: ['tdd'], overwriteEdited: [], commits: { tdd: SHA }, reviewId },
+        context,
+        d,
+      ),
+    ).rejects.toMatchObject({ status: 409, code: 'skill_edited' })
+    expect(d.provenance.installs.get(id)).toMatchObject({
+      ...settled,
+      recordedAt: expect.any(Date),
+    })
+    expect(d.locks.held.size).toBe(0)
   })
 
   test('deleting the skill on the Skills page clears a pack write abandoned half way', async () => {
@@ -879,7 +1014,7 @@ describe('skill packs', () => {
     await held[Symbol.asyncDispose]()
   })
 
-  test('files stored without their origin stay unresolved until the skill is deleted or the pack repairs it', async () => {
+  test('files stored without their origin stay unresolved until the skill is deleted: the pack never repairs it', async () => {
     const d = deps()
     const since = new Date('2026-12-05T01:00:00Z')
     const op = (opId: string) => ({
@@ -928,14 +1063,58 @@ describe('skill packs', () => {
       commits: { tdd: 'c'.repeat(40) },
     })
 
-    await updateSkillPack(
-      'scope',
-      'test-pack',
-      { names: ['tdd'], overwriteEdited: [], commits: { tdd: 'c'.repeat(40) }, reviewId },
-      context,
-      d,
-    )
-    expect(d.provenance.installs.get(installId('scope', 'tdd'))?.write).toBeNull()
+    const asked: string[] = []
+
+    d.update = async () => {
+      asked.push('update')
+
+      return []
+    }
+    d.install = async () => {
+      asked.push('install')
+
+      return []
+    }
+    await expect(
+      updateSkillPack(
+        'scope',
+        'test-pack',
+        { names: ['tdd'], overwriteEdited: [], commits: { tdd: 'c'.repeat(40) }, reviewId },
+        context,
+        d,
+      ),
+    ).rejects.toMatchObject({ status: 409, code: 'skill_edited' })
+    const installReview = await d.reviews.issue({
+      userId: USER,
+      scope: 'scope',
+      packId: 'test-pack',
+      kind: 'install',
+      commits: { tdd: SHA, fresh: SHA },
+    })
+
+    for (const name of ['tdd', 'fresh'])
+      await expect(
+        installSkillPack(
+          'scope',
+          'test-pack',
+          { commitSha: SHA, names: [name], reviewId: installReview },
+          context,
+          d,
+        ),
+      ).rejects.toMatchObject({ status: 409, code: 'skill_edited' })
+    expect(asked).toEqual([])
+    expect(d.provenance.installs.get(installId('scope', 'tdd'))?.write?.opId).toBe('u')
+    expect(d.provenance.installs.get(installId('scope', 'fresh'))?.write?.opId).toBe('i')
+    expect(d.locks.held.size).toBe(0)
+    // Deleting the skill ends it: by removing it from the pack, or on the Skills page.
+    await removeSkillPack('scope', 'test-pack', { names: ['tdd'] }, context, d)
+    expect(d.provenance.installs.has(installId('scope', 'tdd'))).toBe(false)
+    d.files.set('fresh', { 'skills/fresh/SKILL.md': 'half' })
+    const gone = await holdPlainSkills('scope', ['fresh'], d, () => true, later, { abandon: true })
+
+    d.files.delete('fresh')
+    await gone[Symbol.asyncDispose]()
+    expect(d.provenance.installs.has(installId('scope', 'fresh'))).toBe(false)
   })
 
   test('a pack write without a request id writes under its own mutation id', async () => {
