@@ -182,3 +182,27 @@ test('a part that plays to its end moves on to the next one', async () => {
   stopReading()
   await reading
 })
+
+test('the computer voice interrupted from outside ends the reading', async () => {
+  const spoken: { onerror: ((event: { error: string }) => void) | null }[] = []
+
+  Object.assign(globalThis, {
+    SpeechSynthesisUtterance: class {
+      onend: (() => void) | null = null
+      onerror: ((event: { error: string }) => void) | null = null
+    },
+    window: {
+      speechSynthesis: {
+        getVoices: () => [{ lang: 'en-US', localService: true, default: true }],
+        speak: (utterance: (typeof spoken)[number]) => spoken.push(utterance),
+        cancel: () => undefined,
+      },
+    },
+  })
+  const reading = readAloud('reply', long, 'device')
+
+  await tick()
+  spoken[0]?.onerror?.({ error: 'interrupted' })
+  await reading
+  assert.equal(spoken.length, 1)
+})

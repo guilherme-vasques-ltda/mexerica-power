@@ -169,9 +169,12 @@ export async function readAloud(id: string, text: string, voice: ReadAloudVoice)
           utterance.lang = own.lang
           utterance.onend = () => resolve()
           utterance.onerror = (event) => {
-            if (state.stopped || event.error === 'interrupted' || event.error === 'canceled')
+            if (state.stopped) resolve()
+            // Interrupted from outside: the whole reading ends, only onend moves to the next part.
+            else if (event.error === 'interrupted' || event.error === 'canceled') {
+              playback.stop()
               resolve()
-            else reject(new Error('speech failed'))
+            } else reject(new Error('speech failed'))
           }
           window.speechSynthesis.speak(utterance)
         })

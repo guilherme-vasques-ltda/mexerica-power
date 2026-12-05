@@ -4,6 +4,8 @@ import ai.nuphos.android.R
 import ai.nuphos.android.ui.LocalAuthSession
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioFocusRequest
+import android.media.AudioManager
 import android.media.MediaDataSource
 import android.media.MediaPlayer
 import android.speech.tts.TextToSpeech
@@ -85,6 +87,8 @@ object ReadAloud {
     private var job: Job? = null
     private var tts: TextToSpeech? = null
     private var player: MediaPlayer? = null
+    private val SPEECH = AudioAttributes.Builder()
+        .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build()
     var readingId by mutableStateOf<String?>(null)
         private set
 
@@ -110,12 +114,24 @@ object ReadAloud {
         val app = context.applicationContext
         readingId = id
         job = scope.launch {
+            val mine = coroutineContext[Job]
             // Signing out or switching accounts stops the reading, so the next person never hears it.
             val watch = launch {
                 snapshotFlow { session.user?.id to session.token }.first { it != userId to token }
                 stop()
             }
+            // Another app taking the sound stops the reading, so it never talks over it or asks for the next part.
+            val audio = app.getSystemService(AudioManager::class.java)
+            val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(SPEECH)
+                .setOnAudioFocusChangeListener { change ->
+                    if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                        scope.launch { if (job === mine) stop() }
+                    }
+                }
+                .build()
             try {
+                if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) return@launch
                 for (part in parts) {
                     ensureActive()
                     if (session.token != token) return@launch
@@ -127,6 +143,7 @@ object ReadAloud {
             } catch (e: Exception) {
                 onError(e)
             } finally {
+                audio.abandonAudioFocusRequest(focus)
                 watch.cancel()
                 if (readingId == id) readingId = null
             }
@@ -183,7 +200,8 @@ object ReadAloud {
                 private fun fail(utteranceId: String?) {
                     if (utteranceId == utterance && continuation.isActive) continuation.resumeWithException(IllegalStateException("text to speech failed"))
                 }
-                override fun onStop(utteranceId: String?, interrupted: Boolean) { if (utteranceId == utterance && continuation.isActive) continuation.resume(Unit) }
+                // Stopped from outside: the whole reading ends, only onDone moves to the next part.
+                override fun onStop(utteranceId: String?, interrupted: Boolean) { if (utteranceId == utterance && continuation.isActive) continuation.cancel() }
             })
             continuation.invokeOnCancellation { engine.stop() }
             if (engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utterance) == TextToSpeech.ERROR && continuation.isActive) {
@@ -197,8 +215,7 @@ object ReadAloud {
         player = media
         try {
             suspendCancellableCoroutine { continuation ->
-                media.setAudioAttributes(AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                media.setAudioAttributes(SPEECH)
                 media.setDataSource(MemoryAudio(audio))
                 media.setOnCompletionListener { if (continuation.isActive) continuation.resume(Unit) }
                 media.setOnErrorListener { _, _, _ ->
