@@ -1,10 +1,18 @@
+import { BrowserWindow } from 'electron'
+
 import {
   capabilitiesFromResponse,
   offerForOrigin,
   parseVoiceKey,
   isVoiceKeyOwnerRequest,
   parseVoiceKeys,
+  readJsonUpTo,
+  readUpTo,
+  speechAudioType,
+  VOICE_ANSWER_MAX_BYTES,
   VOICE_OFFLINE,
+  VOICE_SPEECH_MAX_BYTES,
+  VoiceAnswerTooLarge,
   unknownVoiceFailure,
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
@@ -14,6 +22,7 @@ import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
 import type { VoiceProvider } from '../../src/mexerica/voice/contract.ts'
+import type { IpcMainInvokeEvent } from 'electron'
 
 /** Read by status, not by body, so a server without voice behind any proxy leaves it hidden. */
 export async function readVoiceCapabilities() {
@@ -34,7 +43,11 @@ export async function readVoiceCapabilities() {
 
     return null
   }
-  const text = res.ok ? await res.text() : ''
+  const text = res.ok
+    ? await readUpTo(res, VOICE_ANSWER_MAX_BYTES)
+        .then((bytes) => new TextDecoder().decode(bytes))
+        .catch(() => '')
+    : ''
 
   stillCurrent(account)
 
@@ -45,6 +58,8 @@ const keyPath = (provider: VoiceProvider) => `/mexerica-voice/keys/${encodeURICo
 
 const INSECURE_SERVER =
   'Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.'
+
+const AUDIO_TOO_LARGE = 'The audio for this text was too large to play'
 
 /** The only answers passed to the window; anything else from the server or a proxy is dropped,
  * since a body that echoed the request would carry the key. */
@@ -58,6 +73,7 @@ const VOICE_ERRORS: Record<string, string> = {
   voice_key_checks_limited: 'Too many key checks; try again later',
   voice_provider_limited: 'The provider is limiting requests; wait a few minutes and try again',
   voice_provider_unreachable: 'Could not reach the voice provider',
+  voice_speech_limited: 'Too many read-aloud requests; try again later',
 }
 
 /**
@@ -97,7 +113,7 @@ async function voiceRequest(
     throw buildAtlasError('Could not reach the server; try again', VOICE_OFFLINE)
   }
   stillCurrent(account)
-  const answer: unknown = await res.json().catch(() => null)
+  const answer = await readJsonUpTo(res)
 
   // A proxy page answering 200 is not the server's answer: only the status it promises counts.
   if (res.ok && expectStatus !== undefined && res.status !== expectStatus)
@@ -126,6 +142,74 @@ export const voiceKeys = {
   },
 }
 
+/**
+ * The audio of `text` in the provider's voice, made with the person's own key on the server and
+ * handed straight back. Nothing is kept here either; the window plays it from memory.
+ */
+export async function speakWithProvider(provider: VoiceProvider, text: string, stop?: AbortSignal) {
+  const account = await signedIn()
+
+  if (!voiceOriginIsSafe(account.api))
+    throw buildAtlasError(INSECURE_SERVER, 'voice_insecure_server')
+  const timeout = accountSignal(account, 90_000)
+  const res = await fetch(`${account.api}/mexerica-voice/speech`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${account.token}`,
+      'content-type': 'application/json',
+      [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+      'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
+    },
+    body: JSON.stringify({ provider, text }),
+    // The text of the conversation goes to this server only, never to where it redirects.
+    redirect: 'error',
+    signal: stop ? AbortSignal.any([timeout, stop]) : timeout,
+  })
+
+  stillCurrent(account)
+  if (!res.ok) {
+    const answer = (await readJsonUpTo(res)) as {
+      error?: { code?: string }
+    } | null
+    const code = answer?.error?.code
+    const known = code === undefined ? undefined : VOICE_ERRORS[code]
+
+    throw known ? buildAtlasError(known, code) : new Error(`HTTP ${String(res.status)}`)
+  }
+
+  const type = speechAudioType(res.headers.get('content-type'))
+
+  // Only audio is read with the audio limit; a page or JSON answering 200 is not the server's audio.
+  if (!type) {
+    await res.body?.cancel().catch(() => undefined)
+    throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
+  }
+
+  return {
+    type,
+    audio: await readUpTo(res, VOICE_SPEECH_MAX_BYTES).catch((error: unknown) => {
+      stillCurrent(account)
+      throw error instanceof VoiceAnswerTooLarge
+        ? buildAtlasError(AUDIO_TOO_LARGE, 'voice_audio_too_large')
+        : error
+    }),
+  }
+}
+
+/** Readings still waiting for audio, so Stop reaches the request and the server stops asking the provider. */
+const speaking = new Map<string, AbortController>()
+
+async function speakFor(requestId: string, provider: VoiceProvider, text: string) {
+  const stop = new AbortController()
+
+  speaking.set(requestId, stop)
+  try {
+    return await speakWithProvider(provider, text, stop.signal)
+  } finally {
+    speaking.delete(requestId)
+  }
+}
+
 /** The calls the Desktop window makes for voice; registered with the app's other channels. */
 export const voiceChannels = {
   'mexerica:voiceCapabilities': () => readVoiceCapabilities(),
@@ -134,4 +218,16 @@ export const voiceChannels = {
     voiceKeys.save(provider, key),
   'mexerica:testVoiceKey': (_e: unknown, provider: VoiceProvider) => voiceKeys.test(provider),
   'mexerica:removeVoiceKey': (_e: unknown, provider: VoiceProvider) => voiceKeys.remove(provider),
+  'mexerica:speak': (_e: unknown, requestId: string, provider: VoiceProvider, text: string) =>
+    speakFor(requestId, provider, text),
+  'mexerica:stopSpeaking': (_e: unknown, requestId: string) => {
+    speaking.get(requestId)?.abort()
+  },
+  // One reading at a time across windows: the others stop theirs, pending audio included.
+  'mexerica:readingStarted': (e: IpcMainInvokeEvent) => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.isDestroyed() && window.webContents.id !== e.sender.id)
+        window.webContents.send('mexerica:stopReading')
+    }
+  },
 }

@@ -16,6 +16,68 @@ export type VoiceCapabilities = {
   insecureServer?: true
 }
 
+/** The most audio one read-aloud answer may carry, the same 32 MiB the server allows. */
+export const VOICE_SPEECH_MAX_BYTES = 32 * 1024 * 1024
+/** Any other voice answer is a small JSON object. */
+export const VOICE_ANSWER_MAX_BYTES = 256 * 1024
+
+export class VoiceAnswerTooLarge extends Error {
+  constructor() {
+    super('The voice answer was too large')
+  }
+}
+
+/** Reads an answer up to `max` bytes and stops there: a declared or actual size above it is refused. */
+export async function readUpTo(res: Response, max: number): Promise<Uint8Array<ArrayBuffer>> {
+  const declared = Number(res.headers.get('content-length') ?? '')
+
+  if (Number.isFinite(declared) && declared > max) {
+    await res.body?.cancel().catch(() => undefined)
+    throw new VoiceAnswerTooLarge()
+  }
+  if (!res.body) return new Uint8Array()
+  const reader = res.body.getReader()
+  const parts: Uint8Array[] = []
+  let size = 0
+
+  for (;;) {
+    const { done, value } = await reader.read()
+
+    if (done) break
+    size += value.byteLength
+    if (size > max) {
+      await reader.cancel().catch(() => undefined)
+      throw new VoiceAnswerTooLarge()
+    }
+    parts.push(value)
+  }
+  const whole = new Uint8Array(size)
+  let at = 0
+
+  for (const part of parts) {
+    whole.set(part, at)
+    at += part.byteLength
+  }
+
+  return whole
+}
+
+/** A small JSON answer, read up to its limit; anything else, too large or broken, is null. */
+export async function readJsonUpTo(res: Response): Promise<unknown> {
+  try {
+    return JSON.parse(new TextDecoder().decode(await readUpTo(res, VOICE_ANSWER_MAX_BYTES)))
+  } catch {
+    return null
+  }
+}
+
+/** The audio type of a read-aloud answer; anything that is not audio, like a JSON page, is null. */
+export function speechAudioType(contentType: string | null): string | null {
+  const type = contentType?.trim().toLowerCase() ?? ''
+
+  return type.startsWith('audio/') ? type : null
+}
+
 /**
  * The saved keys shown only to be removed: where the offer has no keys to manage, because voice is
  * off, AI sharing was withdrawn or the server is on plain HTTP.

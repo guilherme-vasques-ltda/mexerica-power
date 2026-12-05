@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_read_aloud">Read aloud</string>
+    <string name="mexerica_voice_read_stop">Stop reading</string>
+    <string name="mexerica_voice_read_failed">Could not read the reply aloud</string>
+    <string name="mexerica_voice_read_device">This phone’s voice (free)</string>
+    <string name="mexerica_voice_read_help">Used by the listen button under each reply. A provider voice is billed to your key; the phone’s voice is free and stays on this phone.</string>
+    <string name="mexerica_voice_read_key_missing">Add a working key for this voice in Settings > Voice.</string>
+    <string name="mexerica_voice_read_busy">The voice provider is busy. Try again later.</string>
+</resources>

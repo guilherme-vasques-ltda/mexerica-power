@@ -60,3 +60,32 @@ struct VoiceCapabilities: Equatable, Sendable {
         return Int(double)
     }
 }
+
+/// How much of an answer the voice routes may hand back.
+enum VoiceAnswer {
+    /// The most audio one read-aloud answer may carry, the same 32 MiB the server allows.
+    static let maxSpeechBytes = 32 * 1024 * 1024
+    /// Any other voice answer is a small JSON object.
+    static let maxBytes = 256 * 1024
+
+    struct TooLarge: Error {}
+
+    /// How much of an answer may be read. Audio gets its own limit only on success and only when it is
+    /// audio; an error or any JSON gets the small one; a success that should be audio and is not is refused (nil).
+    static func limit(status: Int, mimeType: String?, audio: Bool) -> Int? {
+        guard audio, (200..<300).contains(status) else { return maxBytes }
+        return mimeType?.lowercased().hasPrefix("audio/") == true ? maxSpeechBytes : nil
+    }
+
+    /// Reads an answer up to `max` bytes and stops there: a declared or actual size above it is refused.
+    static func collect<S: AsyncSequence>(_ bytes: S, expected: Int64, max: Int) async throws -> Data where S.Element == UInt8 {
+        if expected > Int64(max) { throw TooLarge() }
+        var data = Data()
+        if expected > 0 { data.reserveCapacity(Int(expected)) }
+        for try await byte in bytes {
+            data.append(byte)
+            if data.count > max { throw TooLarge() }
+        }
+        return data
+    }
+}

@@ -536,10 +536,13 @@ struct ConversationView: View {
             TimestampLabel(date: date)
         case .user(_, _, let text, let images, let sender, let transfers):
             UserBubble(text: text, images: images, sender: sender, transfers: transfers, session: session)
-        case .assistantText(_, _, let text, let streaming):
-            AssistantMarkdown(text: text, streaming: streaming, onLink: open(link:),
-                              resolveTransfer: { try await session.transferGroup($0) })
-                .frame(maxWidth: .infinity, alignment: .leading)
+        case .assistantText(let id, _, let text, let streaming):
+            VStack(alignment: .leading, spacing: 2) {
+                AssistantMarkdown(text: text, streaming: streaming, onLink: open(link:),
+                                  resolveTransfer: { try await session.transferGroup($0) })
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                if !streaming { ReadAloudButton(id: id, text: text) }
+            }
         case .reasoning(_, let part):
             ReasoningTile(part: part)
         case .tool(_, let messageId, let part, let canDecide):

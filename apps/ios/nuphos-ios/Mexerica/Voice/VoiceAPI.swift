@@ -10,8 +10,10 @@ enum VoiceAPI {
             case "voice_key_invalid": String(localized: "The provider did not accept this key.")
             case "voice_key_malformed": String(localized: "This does not look like an API key.")
             case "voice_key_checks_limited": String(localized: "Too many key checks. Try again later.")
+            case "voice_key_missing": String(localized: "Add a working key for this voice in Settings > Voice.")
             case "voice_insecure_server": String(localized: "Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.")
             case "voice_provider_limited": String(localized: "The provider is limiting requests. Wait a few minutes and try again.")
+            case "voice_speech_limited": String(localized: "The voice provider is busy. Try again later.")
             default: String(localized: "Could not reach the voice provider. Try again.")
             }
         }
@@ -53,8 +55,15 @@ enum VoiceAPI {
         _ = try await checked("DELETE", "mexerica-voice/keys/\(provider)", token: token, expect: 204)
     }
 
-    private static func checked(_ method: String, _ path: String, token: String, body: Data? = nil, expect: Int? = nil) async throws -> Data {
-        let (data, status) = try await send(method, path, token: token, body: body)
+    /// The audio of `text` in the provider's voice, made with the person's own key. Kept in memory only.
+    static func speech(text: String, provider: String, token: String) async throws -> Data {
+        let body = try JSONSerialization.data(withJSONObject: ["provider": provider, "text": text])
+        return try await checked("POST", "mexerica-voice/speech", token: token, body: body, timeout: 90, audio: true)
+    }
+
+    private static func checked(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
+                                expect: Int? = nil, audio: Bool = false) async throws -> Data {
+        let (data, status) = try await send(method, path, token: token, body: body, timeout: timeout, audio: audio)
         guard (200..<300).contains(status) else {
             let error = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? [String: Any]
             throw Refused(code: error?["code"] as? String, status: status)
@@ -64,12 +73,13 @@ enum VoiceAPI {
         return data
     }
 
-    static func send(_ method: String, _ path: String, token: String, body: Data? = nil) async throws -> (Data, Int) {
+    static func send(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30,
+                     audio: Bool = false) async throws -> (Data, Int) {
         let origin = NuphosAPI.baseURL(for: token)
         if body != nil, !VoiceCapabilities.originIsSafe(origin) { throw Refused(code: "voice_insecure_server") }
         var request = URLRequest(url: origin.appending(path: path))
         request.httpMethod = method
-        request.timeoutInterval = 30
+        request.timeoutInterval = timeout
         request.cachePolicy = .reloadIgnoringLocalCacheData
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -81,9 +91,20 @@ enum VoiceAPI {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = body
         }
-        let (data, response) = try await URLSession.shared.data(for: request, delegate: NoRedirect.shared)
-        guard let http = response as? HTTPURLResponse else { throw NuphosAPI.Failure.invalidResponse }
-        if http.statusCode == 401 { throw NuphosAPI.Failure.unauthorized }
+        let (bytes, response) = try await URLSession.shared.bytes(for: request, delegate: NoRedirect.shared)
+        guard let http = response as? HTTPURLResponse else { bytes.task.cancel(); throw NuphosAPI.Failure.invalidResponse }
+        if http.statusCode == 401 { bytes.task.cancel(); throw NuphosAPI.Failure.unauthorized }
+        guard let limit = VoiceAnswer.limit(status: http.statusCode, mimeType: http.mimeType, audio: audio) else {
+            bytes.task.cancel()
+            throw NuphosAPI.Failure.invalidResponse
+        }
+        let data: Data
+        do {
+            data = try await VoiceAnswer.collect(bytes, expected: http.expectedContentLength, max: limit)
+        } catch {
+            bytes.task.cancel()
+            throw error is VoiceAnswer.TooLarge ? Refused(code: "voice_audio_too_large") : error
+        }
         return (data, http.statusCode)
     }
 }

@@ -7,6 +7,8 @@ import SwiftUI
 final class VoiceOffer {
     static let shared = VoiceOffer()
     private var capabilities: VoiceCapabilities?
+    /// The person's saved keys, read only when the server takes keys.
+    private var keys: [VoiceKey] = []
     private var session: String?
     /// Bumped on every sign-in change, so a reply asked for an earlier one, even with the same token, is dropped.
     private var generation = 0
@@ -62,11 +64,19 @@ final class VoiceOffer {
         return capabilities
     }
 
+    /// The saved keys of this sign-in only.
+    func keys(for token: String?, consent: Bool) -> [VoiceKey] {
+        capabilities(for: token, consent: consent) == nil ? [] : keys
+    }
+
     private func load(_ token: String, generation asked: Int) async {
         let offered: VoiceCapabilities?
         do { offered = try await VoiceAPI.capabilities(token: token) } catch { return }
         guard session == token, generation == asked else { return }
+        let saved = offered?.keys.isEmpty == false ? (try? await VoiceAPI.keys(token: token)) ?? [] : []
+        guard session == token, generation == asked else { return }
         capabilities = offered
+        keys = saved
         loaded = true
         loadedAt = Date()
     }
@@ -74,6 +84,7 @@ final class VoiceOffer {
     private func clear() {
         generation += 1
         capabilities = nil
+        keys = []
         session = nil
         loaded = false
         loading = nil

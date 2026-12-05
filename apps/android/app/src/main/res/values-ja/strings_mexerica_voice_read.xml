@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_read_aloud">読み上げ</string>
+    <string name="mexerica_voice_read_stop">読み上げを停止</string>
+    <string name="mexerica_voice_read_failed">返信を読み上げられませんでした</string>
+    <string name="mexerica_voice_read_device">この電話の音声（無料）</string>
+    <string name="mexerica_voice_read_help">各返信の下にある再生ボタンで使われます。プロバイダーの音声はあなたのキーに課金されます。電話の音声は無料で、この電話の外には出ません。</string>
+    <string name="mexerica_voice_read_key_missing">設定 > 音声 で、この音声に使える有効なキーを追加してください。</string>
+    <string name="mexerica_voice_read_busy">音声プロバイダーが混み合っています。後でもう一度お試しください。</string>
+</resources>

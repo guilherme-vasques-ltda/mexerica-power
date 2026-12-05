@@ -53,6 +53,11 @@ struct VoiceSettingsView: View {
                     .listRowBackground(Theme.surface)
             }
 
+            if !voice.tts.isEmpty {
+                ReadAloudPicker(voice: voice, keys: keys ?? [], userID: session.user?.id)
+                    .listRowBackground(Theme.surface)
+            }
+
             if voice.keys.isEmpty {
                 SavedVoiceKeysSection()
             }
@@ -151,6 +156,7 @@ struct VoiceSettingsView: View {
         } else {
             keysFailed = true
         }
+        await VoiceOffer.shared.refresh(token: token, consent: session.aiConsentAccepted, force: true)
     }
 }
 

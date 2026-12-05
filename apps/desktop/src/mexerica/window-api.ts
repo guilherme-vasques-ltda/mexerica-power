@@ -36,6 +36,14 @@ export type MexericaWindowApi = {
   mexericaSaveVoiceKey(provider: VoiceProvider, key: string): Promise<VoiceKey>
   mexericaTestVoiceKey(provider: VoiceProvider): Promise<VoiceKey>
   mexericaRemoveVoiceKey(provider: VoiceProvider): Promise<void>
+  mexericaSpeak(
+    requestId: string,
+    provider: VoiceProvider,
+    text: string,
+  ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
+  mexericaStopSpeaking(requestId: string): Promise<void>
+  mexericaReadingStarted(): Promise<void>
+  onMexericaStopReading(cb: () => void): () => void
   mexericaQueueCapabilities(): Promise<QueueCapabilities>
   mexericaReorderQueue(
     sessionId: string,

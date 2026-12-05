@@ -6,9 +6,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -19,10 +23,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -35,6 +42,7 @@ fun MexericaVoiceSettings() {
     var voice by remember(token) { mutableStateOf<VoiceCapabilities?>(null) }
     LaunchedEffect(token) {
         voice = token?.let { runCatching { VoiceApi(it).capabilities() }.getOrNull() }
+        VoiceOffer.refresh(token, force = true)
     }
     val api = remember(token) { token?.let(::VoiceApi) }
     val offer = voice
@@ -48,7 +56,37 @@ fun MexericaVoiceSettings() {
     Text(stringResource(R.string.mexerica_voice_limits, maxOf(1, offer.maxCallSeconds / 60), offer.silenceSeconds),
         style = MaterialTheme.typography.bodySmall)
     if (offer.insecureServer) Text(stringResource(R.string.mexerica_voice_insecure_server), style = MaterialTheme.typography.bodySmall)
-    if (api != null) { if (offer.keys.isNotEmpty()) VoiceKeys(api, offer.keys) else SavedVoiceKeys(api, offer) }
+    if (offer.tts.isNotEmpty()) ReadAloudPicker(offer, LocalAuthSession.current.user?.id)
+    if (api != null) { if (offer.keys.isNotEmpty()) VoiceKeys(api, offer.keys) { VoiceOffer.refresh(token, force = true) } else SavedVoiceKeys(api, offer) }
+}
+
+/** Who reads replies aloud on this phone: its own voice, or a provider the person has a working key for. */
+@Composable
+private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?) {
+    val context = LocalContext.current
+    var chosen by remember(userId) { mutableStateOf(ReadAloud.chosen(context, userId)) }
+    val usable = offer.tts.filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
+    val options = listOf(ReadAloudText.DEVICE) + usable
+    Text(stringResource(R.string.mexerica_voice_read_aloud), style = MaterialTheme.typography.titleSmall)
+    Column(Modifier.selectableGroup()) {
+        options.forEach { option ->
+            Row(
+                Modifier.fillMaxWidth().selectable(
+                    selected = (chosen.takeIf { it in options } ?: ReadAloudText.DEVICE) == option,
+                    role = Role.RadioButton,
+                    onClick = { chosen = option; ReadAloud.choose(context, userId, option) },
+                ).testTag("mexerica-read-aloud-$option"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                RadioButton(selected = (chosen.takeIf { it in options } ?: ReadAloudText.DEVICE) == option, onClick = null)
+                Text(
+                    if (option == ReadAloudText.DEVICE) stringResource(R.string.mexerica_voice_read_device) else VoiceKey.NAMES[option] ?: option,
+                    modifier = Modifier.padding(start = 8.dp),
+                )
+            }
+        }
+    }
+    Text(stringResource(R.string.mexerica_voice_read_help), style = MaterialTheme.typography.bodySmall)
 }
 
 /**
@@ -100,7 +138,7 @@ private fun SavedVoiceKeys(api: VoiceApi, offer: VoiceCapabilities?) {
 }
 
 @Composable
-private fun VoiceKeys(api: VoiceApi, providers: List<String>) {
+private fun VoiceKeys(api: VoiceApi, providers: List<String>, onChanged: suspend () -> Unit) {
     val scope = rememberCoroutineScope()
     var keys by remember(api) { mutableStateOf<List<VoiceKey>?>(null) }
     var failed by remember(api) { mutableStateOf(false) }
@@ -133,6 +171,7 @@ private fun VoiceKeys(api: VoiceApi, providers: List<String>) {
             val fresh = runCatching { api.keys() }.getOrNull()
             if (fresh != null) keys = fresh
             failed = fresh == null
+            onChanged()
             busy = false
         }
     }

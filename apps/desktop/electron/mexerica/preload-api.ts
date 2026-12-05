@@ -47,6 +47,20 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:testVoiceKey', provider),
     mexericaRemoveVoiceKey: (provider: string) =>
       ipcRenderer.invoke('mexerica:removeVoiceKey', provider),
+    mexericaSpeak: (requestId: string, provider: string, text: string) =>
+      ipcRenderer.invoke('mexerica:speak', requestId, provider, text),
+    mexericaStopSpeaking: (requestId: string) =>
+      ipcRenderer.invoke('mexerica:stopSpeaking', requestId),
+    mexericaReadingStarted: () => ipcRenderer.invoke('mexerica:readingStarted'),
+    onMexericaStopReading: (cb: () => void) => {
+      const handler = () => cb()
+
+      ipcRenderer.on('mexerica:stopReading', handler)
+
+      return () => {
+        ipcRenderer.removeListener('mexerica:stopReading', handler)
+      }
+    },
     mexericaQueueCapabilities: () => ipcRenderer.invoke('agent:mexericaQueueCapabilities'),
     mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
       ipcRenderer.invoke('agent:mexericaReorderQueue', sessionId, ids, teamId),
