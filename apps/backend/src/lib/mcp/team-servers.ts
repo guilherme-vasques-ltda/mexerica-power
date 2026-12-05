@@ -26,6 +26,7 @@ export type TeamMcpServer = {
   url: string
   /** Sent on later requests to this server; values are never returned by the API. */
   headers: { name: string; value: EncryptedSecret }[]
+  mexericaQueryRevision?: string
   createdBy: string
   createdAt: Date
   updatedAt: Date

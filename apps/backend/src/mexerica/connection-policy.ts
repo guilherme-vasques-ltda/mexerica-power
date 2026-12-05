@@ -29,11 +29,15 @@ export type ConnectionReach = 'dispatch' | 'handout'
  * has classified them. Elsewhere it is all actions or none, so no category is
  * offered that would release nothing.
  */
-export const applicableEffects = (connection: {
+export function applicableEffects(connection: {
   reach: ConnectionReach
   classified?: boolean
-}): ConnectionEffect[] =>
-  connection.reach === 'dispatch' && connection.classified ? [...CONNECTION_EFFECTS] : []
+  readOnly?: boolean
+}): ConnectionEffect[] {
+  if (connection.reach !== 'dispatch' || !connection.classified) return []
+
+  return connection.readOnly ? ['read'] : [...CONNECTION_EFFECTS]
+}
 
 /**
  * An action as the server classified it for the exact version it is about to run.
@@ -61,6 +65,15 @@ export function decideConnectionAction(
   })
 
   if (!policy || policy.mode === 'none') return deny('not_granted')
+  if (
+    !(policy.mode === 'selected' || policy.mode === 'all') ||
+    !Number.isSafeInteger(revision) ||
+    revision < 1 ||
+    !Array.isArray(policy.effects) ||
+    !policy.effects.every((effect) => CONNECTION_EFFECTS.includes(effect))
+  ) {
+    return deny('unverifiable')
+  }
   if (policy.mode === 'selected' && !policy.effects.length) return deny('empty_selection')
   if (!action.verified) return deny('unverifiable')
   if (policy.mode === 'all') return { allowed: true, revision }
@@ -112,7 +125,7 @@ export function policyFromWrite(
 /** Stable connection reference: the source and its own id, never a name or number. */
 export const connectionRef = z
   .string()
-  .regex(/^(personal|mcp|composio):[0-9a-f]{24}$/u)
+  .regex(/^(?:(?:personal|mcp|composio):[0-9a-f]{24}|mcp:[0-9a-f]{24}:[0-9a-f]{64})$/u)
   .transform((value) => {
     const [source, id] = value.split(':') as ['personal' | 'mcp' | 'composio', string]
 

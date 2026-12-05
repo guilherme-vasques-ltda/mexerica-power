@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android
 
 import ai.nuphos.android.data.BotActions
@@ -185,7 +186,10 @@ class BotsTest {
         BotFaces.learn("member", null)
     }
     @Test fun aFaceThisBuildDoesNotShipIsNotNamed() {
-        assertEquals("05-rembrandt.svg", BotAvatars.named("05-rembrandt"))
+        assertEquals("mexeriquinha-developer.webp", BotAvatars.named("codaba"))
+        assertEquals("mexeriquinha-base.webp", BotAvatars.named("base"))
+        assertNull(BotAvatars.named("05-rembrandt"))
         assertNull(BotAvatars.named("99-unknown"))
+        assertEquals(BotAvatars.named(BotAvatars.derived("agent-0")), BotAvatars.file("agent-0"))
     }
 }

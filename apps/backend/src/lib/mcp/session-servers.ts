@@ -4,6 +4,7 @@ import { credentialSourceOf } from '@/lib/agent/db/credential-source'
 import { decryptCustomMcpSecret } from '@/lib/byos/secrets'
 import { OutboundBlockedError, resolvePublicTarget } from '@/lib/net/safe-outbound'
 import { logError, logEvent } from '@/lib/observability'
+import { queryServerHandoff } from '@/mexerica/mcp-query-profile'
 
 import {
   ANTIGRAVITY_DECLARATION_BUDGET,
@@ -195,12 +196,15 @@ export async function assembleConversationMcpServers(
       notices.push(`MCP server ${id} is selected but is not registered for this team.`)
       continue
     }
-    // Stored before the name was reserved; it could pass for a Nuphos server.
-    if (reservedMcpServerName(server.name)) {
-      notices.push(`${server.name} was not added: its name is reserved for Nuphos. Rename it.`)
+    const { notice, load } = queryServerHandoff(server, !!args.proxy)
+
+    if (notice || reservedMcpServerName(server.name)) {
+      notices.push(
+        notice ?? `${server.name} was not added: its name is reserved for Nuphos. Rename it.`,
+      )
       continue
     }
-    const headers = openHeaders(server)
+    const headers = load ? [] : openHeaders(server)
 
     if (!headers) {
       notices.push(
@@ -209,13 +213,13 @@ export async function assembleConversationMcpServers(
       continue
     }
     try {
-      await checkEgress(server.url)
+      if (!load) await checkEgress(server.url)
     } catch (err) {
       notices.push(egressNotice(server.name, err))
       continue
     }
     if (antigravity) {
-      const room = await antigravityRoom(server, headers, used ?? 0, listDeclaration)
+      const room = await antigravityRoom(server, headers, used ?? 0, load ?? listDeclaration)
 
       if (room.notice) {
         notices.push(room.notice)

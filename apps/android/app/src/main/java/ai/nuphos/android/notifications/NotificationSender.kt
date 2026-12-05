@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.notifications
 
 import android.graphics.Bitmap
@@ -23,7 +24,8 @@ data class NotificationSender(
             val name = data["title"]?.trim()?.takeIf { it.isNotEmpty() }?.take(100) ?: return null
             val provider = { key: String -> data[key]?.takeIf { RuntimeIdentity.logo(it) != null } }
             val avatar = data["botAvatar"] ?: return provider("taskProvider")?.let { NotificationSender(name, null, it) }
-            val file = BotAvatars.named(avatar) ?: return null
+            val file = data["botMexeriquinha"]?.let(BotAvatars::named) ?: BotAvatars.named(avatar)
+                ?: BotAvatars.legacyMexeriquinha(avatar)?.let(BotAvatars::named) ?: return null
             return NotificationSender(name, file, provider("botProvider"), data["botBackground"])
         }
     }

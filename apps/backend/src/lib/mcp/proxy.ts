@@ -4,6 +4,8 @@ import { AppError } from '@/lib/errors'
 import { OutboundBlockedError, pinnedFetch } from '@/lib/net/safe-outbound'
 import { parseObjectId } from '@/lib/objectid'
 import { enforceMcpConnectionPolicy } from '@/mexerica/connection-policy-mcp'
+import { runQueryMcp } from '@/mexerica/mcp-query-dispatch'
+import { queryServerBoundary } from '@/mexerica/mcp-query-profile'
 import { getAgentCredentialAccess } from '@/routes/agent-sessions/shared'
 
 import { mcpServerUrlReason, teamMcpServers } from './team-servers'
@@ -96,6 +98,11 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     if (!server) {
       throw new AppError(404, 'mcp_server_not_found', 'MCP server not found.')
     }
+    const boundary = queryServerBoundary(server)
+
+    if (boundary.kind === 'blocked') {
+      throw new AppError(403, 'connection_policy_denied', 'MCP query profile is unavailable.')
+    }
 
     const blocked = mcpServerUrlReason(server.url)
 
@@ -124,47 +131,84 @@ export function createTeamMcpProxyHandler(deps: TeamMcpProxyDeps = {}) {
     }
 
     const method = c.req.method.toUpperCase()
+
+    if (boundary.kind === 'query' && method !== 'POST') {
+      return new Response(null, { status: 405, headers: { Allow: 'POST' } })
+    }
     const body =
       method === 'POST' ? await readBoundedBody(c.req.raw, MAX_PROXY_BODY_BYTES) : undefined
 
+    const forward = (upstreamHeaders: Headers, upstreamBody: Uint8Array | undefined) =>
+      forwardMcp(
+        fetchUpstream,
+        server.url,
+        method,
+        upstreamHeaders,
+        upstreamBody,
+        boundary.kind === 'query'
+          ? AbortSignal.any([c.req.raw.signal, AbortSignal.timeout(20_000)])
+          : c.req.raw.signal,
+      )
+
+    if (boundary.kind === 'query') {
+      return runQueryMcp({
+        agent: c.get('agent'),
+        server,
+        boundary,
+        body,
+        headers,
+        stillSelected: async () =>
+          (await getAccess(c.get('agent'), teamId)).mcpServerIds.some(
+            (id) => id.toLowerCase() === serverObjectId.toHexString(),
+          ),
+        forward,
+      })
+    }
+
     await enforceMcpConnectionPolicy(teamId, c.get('agent'), serverObjectId.toHexString(), body)
 
-    let upstream: Response
-
-    try {
-      upstream = await fetchUpstream(server.url, {
-        method,
-        headers,
-        body,
-        signal: c.req.raw.signal,
-      })
-    } catch (err) {
-      if (err instanceof OutboundBlockedError) {
-        throw new AppError(err.status, 'outbound_blocked', err.message)
-      }
-      throw new AppError(502, 'mcp_upstream_error', 'Remote MCP server request failed.')
-    }
-
-    if (upstream.status >= 300 && upstream.status < 400) {
-      await upstream.body?.cancel().catch(() => undefined)
-      throw new AppError(
-        502,
-        'upstream_redirect_blocked',
-        'Remote MCP server returned a redirect, which is not allowed.',
-      )
-    }
-
-    const responseHeaders = new Headers()
-
-    for (const name of PASSTHROUGH_RESPONSE_HEADERS) {
-      const value = upstream.headers.get(name)
-
-      if (value) responseHeaders.set(name, value)
-    }
-
-    return new Response(upstream.body, {
-      status: upstream.status,
-      headers: responseHeaders,
-    })
+    return forward(headers, body)
   }
+}
+
+async function forwardMcp(
+  fetchUpstream: McpProxyFetch,
+  url: string,
+  method: string,
+  headers: Headers,
+  body: Uint8Array | undefined,
+  signal: AbortSignal,
+): Promise<Response> {
+  let upstream: Response
+
+  try {
+    upstream = await fetchUpstream(url, { method, headers, body, signal })
+  } catch (err) {
+    if (err instanceof OutboundBlockedError) {
+      throw new AppError(err.status, 'outbound_blocked', err.message)
+    }
+    throw new AppError(502, 'mcp_upstream_error', 'Remote MCP server request failed.')
+  }
+
+  if (upstream.status >= 300 && upstream.status < 400) {
+    await upstream.body?.cancel().catch(() => undefined)
+    throw new AppError(
+      502,
+      'upstream_redirect_blocked',
+      'Remote MCP server returned a redirect, which is not allowed.',
+    )
+  }
+
+  const responseHeaders = new Headers()
+
+  for (const name of PASSTHROUGH_RESPONSE_HEADERS) {
+    const value = upstream.headers.get(name)
+
+    if (value) responseHeaders.set(name, value)
+  }
+
+  return new Response(upstream.body, {
+    status: upstream.status,
+    headers: responseHeaders,
+  })
 }

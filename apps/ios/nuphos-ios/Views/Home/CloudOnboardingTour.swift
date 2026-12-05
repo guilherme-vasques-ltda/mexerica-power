@@ -294,7 +294,7 @@ private struct BotFace: View {
     var size: CGFloat
 
     var body: some View {
-        Image(BotAvatars.asset(named: face) ?? "bot-avatar-09-frida")
+        Image(BotAvatars.asset(named: face) ?? BotAvatars.asset(named: BotAvatars.base)!)
             .resizable().scaledToFit()
             .frame(width: size, height: size)
             .accessibilityHidden(true)
@@ -1246,18 +1246,13 @@ private struct ClaimFlow: View {
     private var side: CGFloat { short ? 128 : Self.side }
     private static let sticker: CGFloat = 42
     private static let face: CGFloat = 104
-    private static let faces = BotAvatars.files.map { $0.replacingOccurrences(of: ".svg", with: "") }
+    private static let faces = BotAvatars.choices
     private static let checks: [LocalizedStringKey] = [
         "Allocating your computer", "Installing OpenCode", "Connecting to Mexerica",
     ]
 
-    /// "09-frida" is Frida; "01-vermeer-girl" is Vermeer Girl.
-    private static func defaultName(_ face: String) -> String {
-        let small: Set<String> = ["of", "the", "with", "an", "a"]
-        return face.split(separator: "-").dropFirst().enumerated().map { index, word in
-            index > 0 && small.contains(String(word)) ? String(word) : word.capitalized
-        }.joined(separator: " ")
-    }
+    /// A face's name, which a new Bot takes until it is given one.
+    private static func defaultName(_ face: String) -> String { BotAvatars.label(face) }
 
     private var title: LocalizedStringKey {
         if created { return "Say hi to \(name)" }
