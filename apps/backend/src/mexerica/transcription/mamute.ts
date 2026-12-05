@@ -14,6 +14,18 @@ const TIMEOUT_MS = 15_000
 const MAX_TEXT = 200_000
 const UPLOAD_KEY = /^[A-Za-z0-9._/-]{1,512}$/
 const TRANSCRIPT_ID = /^[A-Za-z0-9-]{1,64}$/
+/** The provider may inline word timings up to 4 MB; anything far larger is refused unread. */
+const MAX_RESPONSE_BYTES = 8 * 1024 * 1024
+const PENDING = new Set(['queued', 'processing'])
+const FAILED = new Set(['error', 'failed'])
+/** The pre-signed formats accepted: S3 Signature V4 and Google Cloud Storage V4. */
+const SIGNATURES = [
+  ['X-Amz-Algorithm', 'X-Amz-Credential', 'X-Amz-Date', 'X-Amz-Expires', 'X-Amz-Signature'],
+  ['X-Goog-Algorithm', 'X-Goog-Credential', 'X-Goog-Date', 'X-Goog-Expires', 'X-Goog-Signature'],
+] as const
+
+const signed = (url: URL) =>
+  SIGNATURES.some((fields) => fields.every((field) => Boolean(url.searchParams.get(field)?.trim())))
 
 const unavailable = () =>
   new AppError(
@@ -46,12 +58,44 @@ export function signedUploadUrl(value: unknown, hosts: readonly string[]): URL {
     url.password ||
     url.hash ||
     !hosts.includes(url.hostname) ||
-    url.searchParams.size === 0
+    !signed(url)
   ) {
     throw refuse()
   }
 
   return url
+}
+
+/** Reads a JSON answer without ever holding more than `MAX_RESPONSE_BYTES` of it. */
+async function boundedJson(response: Response): Promise<{ data?: unknown } | null> {
+  if (Number(response.headers.get('content-length') ?? 0) > MAX_RESPONSE_BYTES) {
+    await response.body?.cancel().catch(() => undefined)
+    throw unavailable()
+  }
+  const reader = response.body?.getReader() as ReadableStreamDefaultReader<Uint8Array> | undefined
+
+  if (!reader) return null
+  const chunks: Uint8Array[] = []
+  let total = 0
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+
+      if (done) break
+      total += value.length
+      if (total > MAX_RESPONSE_BYTES) throw unavailable()
+      chunks.push(value)
+    }
+  } catch {
+    await reader.cancel().catch(() => undefined)
+    throw unavailable()
+  }
+  try {
+    return JSON.parse(Buffer.concat(chunks, total).toString('utf8')) as { data?: unknown } | null
+  } catch {
+    return null
+  }
 }
 
 async function call(
@@ -89,7 +133,7 @@ async function call(
     await response.body?.cancel().catch(() => undefined)
     throw unavailable()
   }
-  const body = (await response.json().catch(() => null)) as { data?: unknown } | null
+  const body = await boundedJson(response)
   const data =
     body?.data && typeof body.data === 'object' ? (body.data as Record<string, unknown>) : null
 
@@ -111,11 +155,22 @@ export async function requestUpload(
   return { uploadUrl: signedUploadUrl(data?.uploadUrl, hosts), uploadKey }
 }
 
+/**
+ * A transcript the provider described. A malformed answer, an unknown state or another transcript's
+ * id is an error, never "still running" and never someone else's text.
+ */
 function stateOf(data: Record<string, unknown> | null, id?: string): TranscriptState {
-  const found = typeof data?.id === 'string' && TRANSCRIPT_ID.test(data.id) ? data.id : id
+  if (!data || typeof data.status !== 'string') throw unavailable()
+  const given = data.id
 
-  if (!found) throw unavailable()
-  if (data?.status === 'done') {
+  if (given !== undefined && (typeof given !== 'string' || !TRANSCRIPT_ID.test(given))) {
+    throw unavailable()
+  }
+  if (id !== undefined && given !== undefined && given !== id) throw unavailable()
+  const found = id ?? given
+
+  if (typeof found !== 'string') throw unavailable()
+  if (data.status === 'done') {
     const text = typeof data.text === 'string' ? data.text.slice(0, MAX_TEXT) : ''
     const language =
       typeof data.language === 'string' && /^[a-z]{2,3}$/.test(data.language) ? data.language : null
@@ -126,7 +181,7 @@ function stateOf(data: Record<string, unknown> | null, id?: string): TranscriptS
 
     return { status: 'done', id: found, text, language, seconds }
   }
-  if (data?.status === 'error' || data?.status === 'failed') {
+  if (FAILED.has(data.status)) {
     const message = typeof data.error === 'string' ? data.error : ''
 
     return {
@@ -136,7 +191,8 @@ function stateOf(data: Record<string, unknown> | null, id?: string): TranscriptS
     }
   }
 
-  return { status: 'pending', id: found }
+  if (PENDING.has(data.status)) return { status: 'pending', id: found }
+  throw unavailable()
 }
 
 /** Starts the transcript of what was uploaded; it answers at once and is read later. */

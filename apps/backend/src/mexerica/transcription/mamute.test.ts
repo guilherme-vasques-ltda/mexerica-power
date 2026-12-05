@@ -4,7 +4,8 @@ import { createTranscript, readTranscript, requestUpload, signedUploadUrl } from
 
 const API = 'https://api.example.test'
 const HOSTS = ['uploads.example.test']
-const SIGNED = 'https://uploads.example.test/in/uploads/abc?X-Amz-Signature=1&X-Amz-Expires=3600'
+const SIGNED =
+  'https://uploads.example.test/in/uploads/abc?X-Amz-Algorithm=AWS4-HMAC-SHA256&X-Amz-Credential=c&X-Amz-Date=20261205T000000Z&X-Amz-Expires=3600&X-Amz-Signature=abc'
 
 function provider(answers: [number, unknown][]) {
   const seen: { url: string; init: RequestInit }[] = []
@@ -30,12 +31,21 @@ describe('signed upload links', () => {
       SIGNED.split('?')[0],
       `${SIGNED}#x`,
       'https://uploads.example.test.evil.test/in?sig=1',
+      'https://uploads.example.test/in?anything=1',
+      SIGNED.replace('X-Amz-Signature=abc', 'X-Amz-Signature='),
+      SIGNED.replace('&X-Amz-Credential=c', ''),
       'nope',
       7,
     ]) {
       expect(() => signedUploadUrl(bad, HOSTS)).toThrow('unexpected upload link')
     }
     expect(() => signedUploadUrl(SIGNED, [])).toThrow('unexpected upload link')
+    expect(
+      signedUploadUrl(
+        'https://uploads.example.test/x?X-Goog-Algorithm=a&X-Goog-Credential=c&X-Goog-Date=d&X-Goog-Expires=1&X-Goog-Signature=s',
+        HOSTS,
+      ).hostname,
+    ).toBe('uploads.example.test')
   })
 })
 
@@ -114,5 +124,48 @@ describe('the provider client', () => {
     await expect(readTranscript(API, 'k', '../keys', provider([]).upstream)).rejects.toMatchObject({
       code: 'transcription_provider_unreachable',
     })
+  })
+
+  test('another transcript, an unknown state or a malformed answer is an error, never pending', async () => {
+    for (const body of [
+      { data: { id: 'other-1', status: 'done', text: 'texto de outra pessoa' } },
+      { data: { id: 'abc-1', status: 'weird' } },
+      { data: { id: 'abc-1' } },
+      { nope: true },
+      'not json',
+    ]) {
+      await expect(
+        readTranscript(API, 'k', 'abc-1', provider([[200, body]]).upstream),
+      ).rejects.toMatchObject({ code: 'transcription_provider_unreachable' })
+    }
+    await expect(
+      createTranscript(
+        API,
+        'k',
+        'in/x',
+        provider([[202, { data: { status: 'queued' } }]]).upstream,
+      ),
+    ).rejects.toMatchObject({ code: 'transcription_provider_unreachable' })
+  })
+
+  test('an oversized answer is refused while it is read, with or without a declared length', async () => {
+    const huge = () =>
+      new ReadableStream({
+        start(controller) {
+          for (let i = 0; i < 10; i++) controller.enqueue(new Uint8Array(1024 * 1024))
+          controller.close()
+        },
+      })
+
+    await expect(
+      readTranscript(API, 'k', 'abc-1', () => Promise.resolve(new Response(huge()))),
+    ).rejects.toMatchObject({ code: 'transcription_provider_unreachable' })
+    await expect(
+      readTranscript(API, 'k', 'abc-1', () =>
+        Promise.resolve(
+          new Response('{}', { headers: { 'Content-Length': String(64 * 1024 * 1024) } }),
+        ),
+      ),
+    ).rejects.toMatchObject({ code: 'transcription_provider_unreachable' })
   })
 })

@@ -1,3 +1,5 @@
+import { AppError } from '@/lib/errors'
+
 import { signedUploadUrl } from './mamute'
 
 import type { TranscriptionMedia } from './settings'
@@ -41,6 +43,13 @@ export async function uploadThroughBridge(
   },
   hosts: readonly string[],
 ): Promise<number> {
+  if (!bridgeUploadsMedia(bridge)) {
+    throw new AppError(
+      409,
+      'transcription_bridge_outdated',
+      'The WhatsApp bridge cannot send media',
+    )
+  }
   const uploadUrl = signedUploadUrl(upload.uploadUrl.toString(), hosts)
   const answer = (await bridge.request(
     'media.upload',
@@ -55,5 +64,16 @@ export async function uploadThroughBridge(
     UPLOAD_TIMEOUT_MS,
   )) as { bytes?: unknown } | null
 
-  return typeof answer?.bytes === 'number' && Number.isSafeInteger(answer.bytes) ? answer.bytes : 0
+  const bytes = answer?.bytes
+
+  if (
+    typeof bytes !== 'number' ||
+    !Number.isSafeInteger(bytes) ||
+    bytes < 1 ||
+    bytes > upload.maxBytes
+  ) {
+    throw new AppError(502, 'transcription_upload_failed', 'The media did not reach the provider')
+  }
+
+  return bytes
 }
