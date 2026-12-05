@@ -1,6 +1,8 @@
 // What bot storage keeps, for the registry: its rows go only once their bytes are gone (MEP-180).
 import { db } from '@/lib/db'
 
+import { forgetConnection } from '../bot-storage/connections'
+
 import { noteOwnBuckets } from './receipt-note'
 import { sameTeam } from './sign-in-erasure'
 
@@ -41,6 +43,7 @@ export async function eraseTeamStorage(teamId: string) {
   await storage('spaces').deleteMany({ teamId: sameTeam(teamId) })
   await storage('connection_heads').deleteMany({ teamId: sameTeam(teamId) })
   await storage('connections').deleteMany({ teamId: sameTeam(teamId) })
+  for (const id of buckets) forgetConnection(id)
 }
 
 /**
@@ -72,6 +75,7 @@ export async function eraseAccountStorage(userId: string) {
   if (left) throw new Error(`A team's storage still holds this person's data. ${STORAGE_FIRST}`)
   await storage('connection_heads').deleteMany({ userId })
   await storage('connections').deleteMany({ userId })
+  for (const id of buckets) forgetConnection(id)
 }
 
 /** A space nothing is kept in goes; one that changed since it was read stays for the next pass. */
@@ -101,7 +105,10 @@ export async function sweepErasedStorage() {
     storage('connections').distinct('teamId'),
   ])
   const users = [...new Set([...authors, ...payers, ...owners, ...counted, ...(await usageIds())])]
-  const teamIds = [...new Set([...spaceTeams, ...bucketTeams])]
+  // Receipts name a team by its lowercase id; rows may keep the case a route was given.
+  const teamIds = [
+    ...new Set([...spaceTeams, ...bucketTeams].map((id) => String(id).toLowerCase())),
+  ]
   const receipts = await db()
     .collection<{ _id: string }>('mexerica_data_erasures')
     .find(

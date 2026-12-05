@@ -89,7 +89,12 @@ export async function deleteForever(ctx: BotStorageContext, file: StorageFile) {
  */
 export async function purgeExpiredTrash(ctx: BotStorageContext, limit = 200): Promise<number> {
   const due = await storageFiles()
-    .find({ purgeAfter: { $lte: now(ctx) }, trashedAt: { $exists: true } })
+    .find({
+      purgeAfter: { $lte: now(ctx) },
+      trashedAt: { $exists: true },
+      // Only what deleteForever may take, so uploads still settling never fill the batch.
+      state: { $in: ['pending', 'ready', 'unavailable'] },
+    })
     .limit(limit)
     .toArray()
 
