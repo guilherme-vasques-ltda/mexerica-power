@@ -1,0 +1,38 @@
+package ai.nuphos.android.mexerica
+
+import ai.nuphos.android.mexerica.voice.ReadAloudText
+import ai.nuphos.android.mexerica.voice.VoiceCapabilities
+import ai.nuphos.android.mexerica.voice.VoiceKey
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ReadAloudTextTest {
+    private val offered = VoiceCapabilities(emptyList(), listOf("openai", "google", "xai"), emptyList(), listOf("openai", "google"), emptyList(), 1800, 60)
+    private val openai = VoiceKey("openai", "WXYZ", true)
+
+    @Test
+    fun providerReadsOnlyWhenChosenOfferedAndWorking() {
+        assertEquals("openai", ReadAloudText.voice("openai", offered, listOf(openai)))
+        assertEquals("device", ReadAloudText.voice("device", offered, listOf(openai)))
+        assertEquals("device", ReadAloudText.voice("xai", offered, listOf(VoiceKey("xai", "ABCD", true))))
+        assertEquals("device", ReadAloudText.voice("google", offered, listOf(VoiceKey("google", "ABCD", false))))
+        assertEquals("device", ReadAloudText.voice("openai", null, listOf(openai)))
+    }
+
+    @Test
+    fun codeAndLinkTargetsAreLeftOut() {
+        assertEquals(
+            "Pronto\nVeja o PR e rode bun test:\nfeito",
+            ReadAloudText.speakable("## Pronto\n\nVeja [o PR](https://example.test/1) e rode `bun test`:\n\n```sh\nbun test\n```\n\n- **feito**"),
+        )
+    }
+
+    @Test
+    fun longTextSplitsAtSentenceEnds() {
+        val text = "Uma frase curta. ".repeat(400)
+        val parts = ReadAloudText.chunks(text, 1000)
+        assertTrue(parts.all { it.length <= 1000 && it.endsWith(".") })
+        assertEquals(text.trim(), parts.joinToString(" "))
+    }
+}

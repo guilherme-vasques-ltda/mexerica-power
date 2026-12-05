@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
 import androidx.compose.material3.ModalBottomSheet
@@ -105,6 +106,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import ai.nuphos.android.R
+import ai.nuphos.android.mexerica.voice.ReadAloudButton
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
 
@@ -618,7 +620,10 @@ private fun ChatRowView(
         }
         is ChatRow.Answered -> AnsweredLine(row, onLink)
         is ChatRow.User -> UserMessageContent(row.sender, row.text) { UserAttachments(row, session) }
-        is ChatRow.AssistantText -> MarkdownText(row.text, streaming = row.streaming, onLink = onLink)
+        is ChatRow.AssistantText -> Column {
+            MarkdownText(row.text, streaming = row.streaming, onLink = onLink)
+            if (!row.streaming) ReadAloudButton(row.id, row.text)
+        }
         is ChatRow.Downloads -> {
             val agents = LocalAgentStore.current
             val auth = LocalAuthSession.current

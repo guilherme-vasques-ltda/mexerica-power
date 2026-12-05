@@ -1,0 +1,174 @@
+import { AppError } from '@/lib/errors'
+
+import type { VoiceProvider } from './capabilities'
+
+/** The longest text one read-aloud request may carry; a longer reply is read in parts. */
+export const SPEECH_MAX_CHARS = 4000
+
+/**
+ * Each provider's text-to-speech call. Models and voices are the providers' current defaults and
+ * are checked again in the listening test; a fourth provider (ElevenLabs) fits as another entry.
+ */
+export const SPEECH: Record<
+  VoiceProvider,
+  {
+    model?: string
+    voice: string
+    request: (key: string, text: string) => { url: string; init: RequestInit }
+  }
+> = {
+  openai: {
+    model: 'gpt-4o-mini-tts',
+    voice: 'marin',
+    request: (key, text) => ({
+      url: 'https://api.openai.com/v1/audio/speech',
+      init: {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: SPEECH.openai.model,
+          voice: SPEECH.openai.voice,
+          input: text,
+          response_format: 'mp3',
+        }),
+      },
+    }),
+  },
+  google: {
+    model: 'gemini-3.8-flash-tts',
+    voice: 'Kore',
+    request: (key, text) => ({
+      url: `https://generativelanguage.googleapis.com/v1beta/models/${SPEECH.google.model}:generateContent`,
+      init: {
+        method: 'POST',
+        headers: { 'x-goog-api-key': key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text }] }],
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: {
+              voiceConfig: { prebuiltVoiceConfig: { voiceName: SPEECH.google.voice } },
+            },
+          },
+        }),
+      },
+    }),
+  },
+  xai: {
+    voice: 'eve',
+    request: (key, text) => ({
+      url: 'https://api.x.ai/v1/tts',
+      init: {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text,
+          voice_id: SPEECH.xai.voice,
+          language: 'auto',
+          output_format: { codec: 'mp3' },
+        }),
+      },
+    }),
+  },
+}
+
+export function speechText(value: unknown): string {
+  const text = typeof value === 'string' ? value.trim() : ''
+
+  if (!text || text.length > SPEECH_MAX_CHARS) {
+    throw new AppError(
+      422,
+      'voice_text_invalid',
+      `Text must be 1 to ${SPEECH_MAX_CHARS} characters`,
+    )
+  }
+
+  return text
+}
+
+/** A 16-bit mono PCM buffer with the WAV header players need. */
+export function pcmToWav(pcm: Uint8Array, sampleRate = 24_000): Uint8Array {
+  const header = new DataView(new ArrayBuffer(44))
+  const ascii = (offset: number, text: string) =>
+    [...text].forEach((char, i) => header.setUint8(offset + i, char.charCodeAt(0)))
+
+  ascii(0, 'RIFF')
+  header.setUint32(4, 36 + pcm.length, true)
+  ascii(8, 'WAVE')
+  ascii(12, 'fmt ')
+  header.setUint32(16, 16, true)
+  header.setUint16(20, 1, true)
+  header.setUint16(22, 1, true)
+  header.setUint32(24, sampleRate, true)
+  header.setUint32(28, sampleRate * 2, true)
+  header.setUint16(32, 2, true)
+  header.setUint16(34, 16, true)
+  ascii(36, 'data')
+  header.setUint32(40, pcm.length, true)
+  const wav = new Uint8Array(44 + pcm.length)
+
+  wav.set(new Uint8Array(header.buffer), 0)
+  wav.set(pcm, 44)
+
+  return wav
+}
+
+const unreachable = () =>
+  new AppError(502, 'voice_provider_unreachable', 'Could not reach the voice provider')
+
+/**
+ * Asks the provider for the audio of `text` with the person's key and hands it straight back.
+ * Nothing is kept; the provider's own error text is never read or passed on.
+ */
+export async function synthesize(
+  provider: VoiceProvider,
+  key: string,
+  text: string,
+  upstream: typeof fetch,
+  signal?: AbortSignal,
+): Promise<{ body: ReadableStream<Uint8Array> | Uint8Array; type: string }> {
+  const { url, init } = SPEECH[provider].request(key, text)
+  let response: Response
+
+  try {
+    response = await upstream(url, {
+      ...init,
+      redirect: 'error',
+      signal: signal
+        ? AbortSignal.any([signal, AbortSignal.timeout(60_000)])
+        : AbortSignal.timeout(60_000),
+    })
+  } catch {
+    throw unreachable()
+  }
+  if (!response.ok) {
+    await response.body?.cancel().catch(() => undefined)
+    if (response.status === 401 || response.status === 403) {
+      throw new AppError(409, 'voice_key_invalid', 'The saved key stopped working')
+    }
+    if (response.status === 429) {
+      throw new AppError(429, 'voice_provider_limited', 'The voice provider is limiting requests')
+    }
+    throw unreachable()
+  }
+  if (provider !== 'google') {
+    if (!response.body) throw unreachable()
+
+    return { body: response.body, type: 'audio/mpeg' }
+  }
+  const json = (await response.json().catch(() => null)) as {
+    candidates?: { content?: { parts?: { inlineData?: { mimeType?: string; data?: string } }[] } }[]
+  } | null
+  const inline = json?.candidates?.[0]?.content?.parts?.find((part) => part.inlineData)?.inlineData
+
+  if (!inline?.data) throw unreachable()
+  const bytes = Uint8Array.from(Buffer.from(inline.data, 'base64'))
+  const mime = inline.mimeType?.toLowerCase() ?? ''
+
+  if (mime.startsWith('audio/wav') || mime.startsWith('audio/x-wav')) {
+    return { body: bytes, type: 'audio/wav' }
+  }
+  const rate = Number(/rate=(\d+)/u.exec(mime)?.[1] ?? 24_000)
+
+  return { body: pcmToWav(bytes, rate), type: 'audio/wav' }
+}

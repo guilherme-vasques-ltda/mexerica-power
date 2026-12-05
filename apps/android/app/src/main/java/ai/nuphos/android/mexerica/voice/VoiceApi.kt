@@ -39,6 +39,26 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
 
     suspend fun removeKey(provider: String) { send("DELETE", "keys/$provider") }
 
+    /** The audio of [text] in the provider's voice, made with the person's own key. Kept in memory only. */
+    suspend fun speech(provider: String, text: String): ByteArray = withContext(Dispatchers.IO) {
+        val body = buildJsonObject { put("provider", provider); put("text", text) }.toString()
+        val request = Request.Builder()
+            .url("$origin/mexerica-voice/speech")
+            .post(body.toRequestBody(Http.jsonMedia))
+            .header("Authorization", "Bearer $token")
+            .header("x-atlas-client", Http.clientHeader())
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) throw Refused(refusal(response.body.string()))
+            response.body.bytes()
+        }
+    }
+
+    private fun refusal(text: String): String? {
+        val error = (runCatching { Http.json.parseToJsonElement(text) }.getOrNull() as? JsonObject)?.get("error") as? JsonObject
+        return (error?.get("code") as? JsonPrimitive)?.content
+    }
+
     private suspend fun send(method: String, path: String, body: String? = null): String = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url("$origin/mexerica-voice/$path")
@@ -49,10 +69,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             .build()
         client.newCall(request).execute().use { response ->
             val text = response.body.string()
-            if (!response.isSuccessful) {
-                val error = (runCatching { Http.json.parseToJsonElement(text) }.getOrNull() as? JsonObject)?.get("error") as? JsonObject
-                throw Refused((error?.get("code") as? JsonPrimitive)?.content)
-            }
+            if (!response.isSuccessful) throw Refused(refusal(text))
             text
         }
     }

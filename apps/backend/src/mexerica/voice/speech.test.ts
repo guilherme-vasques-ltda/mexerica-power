@@ -1,0 +1,149 @@
+import { expect, test } from 'bun:test'
+import { ObjectId } from 'mongodb'
+
+import { errorHandler } from '@/lib/errors'
+import { useIdentity } from '@/lib/test/doubles/identity'
+
+import { VOICE_SPEECH_PER_HOUR, createMexericaVoiceRoutes } from './routes'
+import { SPEECH_MAX_CHARS, pcmToWav } from './speech'
+import { memoryDeps } from './test-doubles'
+
+import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
+
+const person = new ObjectId().toHexString()
+
+useIdentity({
+  authenticateToken: (token) =>
+    Promise.resolve(
+      token === 'fixture-person' ? { user: { id: person }, sessionId: 'fixture-app' } : null,
+    ),
+})
+
+const on: MexericaVoiceSettings = {
+  enabled: true,
+  realtime: false,
+  tts: true,
+  stt: false,
+  maxCallSeconds: 1800,
+  silenceSeconds: 60,
+}
+const KEY = 'sk-fixture-0123456789abcdefWXYZ'
+
+function harness(answer: (url: string, init?: RequestInit) => Response, settings = on) {
+  const calls: { url: string; init?: RequestInit }[] = []
+  const deps = memoryDeps({
+    upstream: (input, init) => {
+      calls.push({ url: String(input), init })
+
+      return Promise.resolve(
+        String(input).endsWith('/models') || String(input).includes('/models?')
+          ? new Response('{}')
+          : answer(String(input), init),
+      )
+    },
+  })
+  const app = createMexericaVoiceRoutes(settings, deps).onError(errorHandler)
+  const send = (method: string, path: string, body?: unknown) =>
+    app.request(path, {
+      method,
+      headers: { Authorization: 'Bearer fixture-person', 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+
+  return { calls, deps, send }
+}
+
+const mp3 = () =>
+  new Response(new Uint8Array([0xff, 0xfb, 1, 2]), { headers: { 'Content-Type': 'audio/mpeg' } })
+
+test('OpenAI and xAI audio is handed straight back with the person’s own key', async () => {
+  for (const provider of ['openai', 'xai'] as const) {
+    const { calls, send } = harness(mp3)
+
+    await send('PUT', `/keys/${provider}`, { key: KEY })
+    const spoken = await send('POST', '/speech', { provider, text: 'Olá, tudo bem?' })
+
+    expect(spoken.status).toBe(200)
+    expect(spoken.headers.get('Content-Type')).toBe('audio/mpeg')
+    expect(spoken.headers.get('Cache-Control')).toBe('no-store')
+    expect([...new Uint8Array(await spoken.arrayBuffer())]).toEqual([0xff, 0xfb, 1, 2])
+    const call = calls.at(-1)!
+
+    expect(call.url).toBe(
+      provider === 'openai' ? 'https://api.openai.com/v1/audio/speech' : 'https://api.x.ai/v1/tts',
+    )
+    expect((call.init?.headers as Record<string, string>).Authorization).toBe(`Bearer ${KEY}`)
+    expect(String(call.init?.body)).toContain('Olá, tudo bem?')
+    expect(String(call.init?.body)).not.toContain(KEY)
+  }
+})
+
+test('Google PCM comes back as a playable WAV', async () => {
+  const pcm = new Uint8Array([1, 0, 2, 0])
+  const { calls, send } = harness(() =>
+    Response.json({
+      candidates: [
+        {
+          content: {
+            parts: [
+              {
+                inlineData: {
+                  mimeType: 'audio/L16;codec=pcm;rate=24000',
+                  data: Buffer.from(pcm).toString('base64'),
+                },
+              },
+            ],
+          },
+        },
+      ],
+    }),
+  )
+
+  await send('PUT', '/keys/google', { key: KEY })
+  const spoken = await send('POST', '/speech', { provider: 'google', text: 'Bom dia' })
+
+  expect(spoken.headers.get('Content-Type')).toBe('audio/wav')
+  expect(new Uint8Array(await spoken.arrayBuffer())).toEqual(pcmToWav(pcm, 24_000))
+  expect(calls.at(-1)?.url).toContain('generativelanguage.googleapis.com')
+  expect(calls.at(-1)?.url).not.toContain(KEY)
+})
+
+test('no key, a broken key or text out of bounds never reach the provider', async () => {
+  const { calls, deps, send } = harness(mp3)
+
+  expect((await send('POST', '/speech', { provider: 'openai', text: 'oi' })).status).toBe(409)
+  await send('PUT', '/keys/openai', { key: KEY })
+  for (const text of ['', '   ', 'x'.repeat(SPEECH_MAX_CHARS + 1), 42]) {
+    expect((await send('POST', '/speech', { provider: 'openai', text })).status).toBe(422)
+  }
+  expect((await send('POST', '/speech', { provider: 'elevenlabs', text: 'oi' })).status).toBe(404)
+  await deps.store.mark(person, 'openai', 'invalid', new Date())
+  expect((await send('POST', '/speech', { provider: 'openai', text: 'oi' })).status).toBe(409)
+  expect(calls.filter((call) => call.url.includes('/speech'))).toHaveLength(0)
+})
+
+test('a key the provider stops accepting is marked, and its answer is not passed on', async () => {
+  const { deps, send } = harness(() => new Response(`{"error":"bad key ${KEY}"}`, { status: 401 }))
+
+  await send('PUT', '/keys/xai', { key: KEY })
+  const refused = await send('POST', '/speech', { provider: 'xai', text: 'oi' })
+
+  expect(refused.status).toBe(409)
+  expect(await refused.text()).not.toContain(KEY)
+  expect(deps.keys.get(`${person}:xai`)?.status).toBe('invalid')
+})
+
+test('read aloud is limited per person and off without its switch', async () => {
+  const { send } = harness(mp3)
+
+  await send('PUT', '/keys/openai', { key: KEY })
+  for (let i = 0; i < VOICE_SPEECH_PER_HOUR; i++) {
+    await (await send('POST', '/speech', { provider: 'openai', text: 'oi' })).arrayBuffer()
+  }
+  expect((await send('POST', '/speech', { provider: 'openai', text: 'oi' })).status).toBe(429)
+
+  const off = harness(mp3, { ...on, tts: false })
+
+  await off.send('PUT', '/keys/openai', { key: KEY })
+  expect((await off.send('POST', '/speech', { provider: 'openai', text: 'oi' })).status).toBe(404)
+})

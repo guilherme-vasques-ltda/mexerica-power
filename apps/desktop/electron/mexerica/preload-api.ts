@@ -39,5 +39,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:testVoiceKey', provider),
     mexericaRemoveVoiceKey: (provider: string) =>
       ipcRenderer.invoke('mexerica:removeVoiceKey', provider),
+    mexericaSpeak: (provider: string, text: string) =>
+      ipcRenderer.invoke('mexerica:speak', provider, text),
   }
 }

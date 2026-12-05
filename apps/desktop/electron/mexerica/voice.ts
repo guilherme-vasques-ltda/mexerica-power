@@ -4,7 +4,10 @@ import {
   parseVoiceKeys,
   voiceUnavailable,
 } from '../../src/mexerica/voice/contract.ts'
+import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { call } from '../atlas/client.ts'
+import { buildAtlasError } from '../atlas/error.ts'
+import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
 import type { VoiceProvider } from '../../src/mexerica/voice/contract.ts'
 
@@ -31,6 +34,41 @@ export const voiceKeys = {
   },
 }
 
+/**
+ * The audio of `text` in the provider's voice, made with the person's own key on the server and
+ * handed straight back. Nothing is kept here either; the window plays it from memory.
+ */
+export async function speakWithProvider(provider: VoiceProvider, text: string) {
+  const account = await signedIn()
+  const res = await fetch(`${account.api}/mexerica-voice/speech`, {
+    method: 'POST',
+    headers: {
+      authorization: `Bearer ${account.token}`,
+      'content-type': 'application/json',
+      [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
+    },
+    body: JSON.stringify({ provider, text }),
+    signal: accountSignal(account, 90_000),
+  })
+
+  stillCurrent(account)
+  if (!res.ok) {
+    const answer = (await res.json().catch(() => null)) as {
+      error?: { code?: string; message?: string }
+    } | null
+
+    throw buildAtlasError(
+      answer?.error?.message ?? `HTTP ${String(res.status)}`,
+      answer?.error?.code,
+    )
+  }
+
+  return {
+    type: res.headers.get('content-type') ?? 'audio/mpeg',
+    audio: new Uint8Array(await res.arrayBuffer()),
+  }
+}
+
 /** The calls the Desktop window makes for voice; registered with the app's other channels. */
 export const voiceChannels = {
   'mexerica:voiceCapabilities': () => readVoiceCapabilities(),
@@ -39,4 +77,6 @@ export const voiceChannels = {
     voiceKeys.save(provider, key),
   'mexerica:testVoiceKey': (_e: unknown, provider: VoiceProvider) => voiceKeys.test(provider),
   'mexerica:removeVoiceKey': (_e: unknown, provider: VoiceProvider) => voiceKeys.remove(provider),
+  'mexerica:speak': (_e: unknown, provider: VoiceProvider, text: string) =>
+    speakWithProvider(provider, text),
 }

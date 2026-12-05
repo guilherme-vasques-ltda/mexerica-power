@@ -1,0 +1,61 @@
+import { Square, Volume2 } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+
+import { toast } from '../../components/ui/toast'
+import { useCurrentUser } from '../../hooks/useCurrentUser'
+import { t } from '../../i18n'
+
+import { readAloud, readAloudVoice, savedReadAloudVoice, stopReading } from './read-aloud'
+import { useVoiceCapabilities, useVoiceKeys } from './use-voice'
+
+/** "Listen" under a Bot's reply, shown only while the server offers voice. */
+export function ReadAloudButton({ text }: { text: string }) {
+  const user = useCurrentUser()
+  const voice = useVoiceCapabilities(user?.id ?? '')
+  const chosen = savedReadAloudVoice()
+  const keys = useVoiceKeys(user?.id ?? '', Boolean(voice) && chosen !== 'device')
+  const [reading, setReading] = useState(false)
+  const mounted = useRef(true)
+
+  useEffect(
+    () => () => {
+      mounted.current = false
+    },
+    [],
+  )
+
+  if (!user || !voice || !text.trim()) return null
+  const label = reading ? t('Stop reading') : t('Read aloud')
+
+  const toggle = () => {
+    if (reading) {
+      stopReading()
+      setReading(false)
+
+      return
+    }
+    setReading(true)
+    readAloud(text, readAloudVoice(chosen, voice, keys))
+      .catch((err: unknown) => toast.apiError(t('Could not read the reply aloud'), err))
+      .finally(() => {
+        if (mounted.current) setReading(false)
+      })
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      title={label}
+      aria-label={label}
+      aria-pressed={reading}
+      className="flex h-7 w-7 items-center justify-center rounded-md text-tertiary transition-colors hover:bg-state-hover hover:text-main outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-line-focus"
+    >
+      {reading ? (
+        <Square className="h-3.5 w-3.5" strokeWidth={1.8} />
+      ) : (
+        <Volume2 className="h-3.5 w-3.5" strokeWidth={1.8} />
+      )}
+    </button>
+  )
+}

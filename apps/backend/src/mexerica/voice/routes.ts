@@ -9,6 +9,7 @@ import { requireAuth } from '@/middleware/auth/core'
 import { voiceCapabilities } from './capabilities'
 import { mongoVoiceKeyStore } from './key-store'
 import { checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
+import { speechText, synthesize } from './speech'
 
 import type { VoiceProvider } from './capabilities'
 import type { VoiceKeySealer, VoiceKeyStore } from './keys'
@@ -35,6 +36,8 @@ export type VoiceRouteDeps = {
 
 /** Key checks one person may run per hour; each one is a call to the provider. */
 export const VOICE_KEY_CHECKS_PER_HOUR = 30
+/** Read-aloud requests one person may send per hour, each billed to their own key. */
+export const VOICE_SPEECH_PER_HOUR = 300
 const HOUR_MS = 60 * 60 * 1000
 
 const defaultDeps = (): VoiceRouteDeps => ({
@@ -119,6 +122,44 @@ export function createMexericaVoiceRoutes(
     await deps.store.mark(userId, provider, status, checkedAt)
 
     return c.json({ key: voiceKeyView({ ...stored, status, checkedAt }) })
+  })
+
+  /** Reads text aloud with the person's own key; the audio is handed straight back, never kept. */
+  app.post('/speech', requireEnabled, async (c) => {
+    if (!settings.tts) throw new AppError(404, 'not_found', 'Read aloud is not available')
+    const userId = c.get('userId')
+    const body = (await c.req.json().catch(() => null)) as {
+      provider?: unknown
+      text?: unknown
+    } | null
+    const provider = providerOf(typeof body?.provider === 'string' ? body.provider : '')
+    const text = speechText(body?.text)
+    const stored = await deps.store.get(userId, provider)
+
+    if (stored?.status !== 'ok') {
+      throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
+    }
+    if (!(await deps.store.reserve(`speech:${userId}`, VOICE_SPEECH_PER_HOUR, HOUR_MS))) {
+      throw new AppError(
+        429,
+        'voice_speech_limited',
+        'Too many read-aloud requests; try again later',
+      )
+    }
+    const audio = await synthesize(
+      provider,
+      deps.sealer.open(stored.secret),
+      text,
+      deps.upstream,
+      c.req.raw.signal,
+    ).catch(async (error: unknown) => {
+      if ((error as { code?: unknown }).code === 'voice_key_invalid') {
+        await deps.store.mark(userId, provider, 'invalid', deps.now())
+      }
+      throw error
+    })
+
+    return c.body(audio.body, 200, { 'Content-Type': audio.type, 'Cache-Control': 'no-store' })
   })
 
   app.delete('/keys/:provider', requireEnabled, async (c) => {

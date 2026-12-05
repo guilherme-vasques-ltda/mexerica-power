@@ -1,0 +1,139 @@
+import { locale } from '../../i18n/index.ts'
+
+import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './contract'
+
+/** Who reads replies aloud on this computer: its own voice, or a provider with the person's key. */
+export type ReadAloudVoice = 'device' | VoiceProvider
+
+const KEY = 'mexerica.voice.readAloud'
+
+/** One request carries at most this much; the server refuses more. */
+export const READ_ALOUD_CHUNK = 3800
+
+export function savedReadAloudVoice(): ReadAloudVoice {
+  const saved = typeof localStorage === 'undefined' ? null : localStorage.getItem(KEY)
+
+  return saved === 'openai' || saved === 'google' || saved === 'xai' ? saved : 'device'
+}
+
+export function saveReadAloudVoice(voice: ReadAloudVoice) {
+  localStorage.setItem(KEY, voice)
+}
+
+/**
+ * The voice actually used: a provider only while the server reads with it and the person's key
+ * for it works. Otherwise the computer's own voice, never a paid provider nobody picked.
+ */
+export function readAloudVoice(
+  chosen: ReadAloudVoice,
+  voice: VoiceCapabilities | null,
+  keys: VoiceKey[] | undefined,
+): ReadAloudVoice {
+  if (chosen === 'device' || !voice?.tts.includes(chosen)) return 'device'
+
+  return keys?.some((key) => key.provider === chosen && key.status === 'ok') ? chosen : 'device'
+}
+
+/** Markdown reduced to what is worth hearing: no code blocks, links read by their text. */
+export function speakableText(markdown: string): string {
+  return markdown
+    .replace(/```[\s\S]*?```/gu, ' ')
+    .replace(/`([^`]*)`/gu, '$1')
+    .replace(/!\[[^\]\n]{0,300}\]\([^)\s]{0,2000}\)/gu, ' ')
+    .replace(/\[([^\]\n]{0,300})\]\([^)\s]{0,2000}\)/gu, '$1')
+    .replace(/^\s{0,3}(#{1,6}|>|[-*+]|\d+\.)\s+/gmu, '')
+    .replace(/[*_~]{1,3}([^*_~]+)[*_~]{1,3}/gu, '$1')
+    .replace(/\|/gu, ' ')
+    .replace(/[ \t]+/gu, ' ')
+    .replace(/\n{2,}/gu, '\n')
+    .trim()
+}
+
+/** Splits text at sentence ends so each part fits one request. */
+export function speechChunks(text: string, size = READ_ALOUD_CHUNK): string[] {
+  const parts: string[] = []
+  let rest = text
+
+  while (rest.length > size) {
+    const window = rest.slice(0, size)
+    const cut = Math.max(
+      window.lastIndexOf('. '),
+      window.lastIndexOf('\n'),
+      window.lastIndexOf('? '),
+      window.lastIndexOf('! '),
+    )
+    const end = cut > size / 2 ? cut + 1 : size
+
+    parts.push(rest.slice(0, end).trim())
+    rest = rest.slice(end)
+  }
+  if (rest.trim()) parts.push(rest.trim())
+
+  return parts
+}
+
+type Playback = { stop: () => void }
+let current: Playback | null = null
+
+export function stopReading() {
+  current?.stop()
+  current = null
+}
+
+/** Reads text aloud, stopping whatever was being read. Resolves when it ends or is stopped. */
+export async function readAloud(text: string, voice: ReadAloudVoice): Promise<void> {
+  stopReading()
+  const speakable = speakableText(text)
+
+  if (!speakable) return
+  const state: { stopped: boolean; audio: HTMLAudioElement | null } = {
+    stopped: false,
+    audio: null,
+  }
+  const playback: Playback = {
+    stop: () => {
+      state.stopped = true
+      state.audio?.pause()
+      if (voice === 'device') window.speechSynthesis.cancel()
+    },
+  }
+
+  current = playback
+  try {
+    for (const chunk of speechChunks(speakable)) {
+      if (state.stopped) return
+      if (voice === 'device') {
+        await new Promise<void>((resolve) => {
+          const utterance = new SpeechSynthesisUtterance(chunk)
+
+          utterance.lang = locale === 'en' ? 'en-US' : locale
+          utterance.onend = () => resolve()
+          utterance.onerror = () => resolve()
+          window.speechSynthesis.speak(utterance)
+        })
+        continue
+      }
+      const spoken = await window.api.mexericaSpeak(voice, chunk)
+
+      if (state.stopped) return
+      const url = URL.createObjectURL(
+        new Blob([new Uint8Array(spoken.audio)], { type: spoken.type }),
+      )
+      const audio = new Audio(url)
+
+      state.audio = audio
+      try {
+        await new Promise<void>((resolve, reject) => {
+          audio.onended = () => resolve()
+          audio.onpause = () => resolve()
+          audio.onerror = () => reject(new Error('audio playback failed'))
+          void audio.play().catch(reject)
+        })
+      } finally {
+        URL.revokeObjectURL(url)
+      }
+    }
+  } finally {
+    if (current === playback) current = null
+  }
+}

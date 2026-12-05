@@ -1,9 +1,12 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+
 import clsx from 'clsx'
 import { Check, Copy, Pencil, ThumbsDown, ThumbsUp } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { t } from '../../../i18n'
 import { comboText, isMac } from '../../../lib/platform'
+import { ReadAloudButton } from '../../../mexerica/voice/ReadAloudButton'
 import { toast } from '../../ui/toast'
 
 import { isCopyReplyKey } from './copyReplyKey'
@@ -142,6 +145,7 @@ export function AssistantMessageActions({
       )}
     >
       <CopyMessageButton text={text} label={t('Copy response')} shortcut={alwaysVisible} />
+      <ReadAloudButton text={text} />
       {onSelectRating && ratingButton('up')}
       {onSelectRating && ratingButton('down')}
       {typeof createdAt === 'number' && (

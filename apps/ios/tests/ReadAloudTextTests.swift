@@ -1,0 +1,30 @@
+import Foundation
+
+private func check(_ condition: Bool, _ message: String) {
+    if !condition { print("FAIL: \(message)"); exit(1) }
+}
+
+@main
+enum ReadAloudTextTests {
+    static func main() {
+        let offered = VoiceCapabilities(call: [], keys: ["openai", "google", "xai"], realtime: [], tts: ["openai", "google"], stt: [],
+                                        maxCallSeconds: 1800, silenceSeconds: 60)
+        let openai = VoiceKey(provider: "openai", last4: "WXYZ", working: true)
+        check(ReadAloudText.voice(chosen: "openai", offered: offered, keys: [openai]) == "openai", "a chosen provider with a working key reads")
+        check(ReadAloudText.voice(chosen: "device", offered: offered, keys: [openai]) == "device", "the phone's voice stays when chosen")
+        check(ReadAloudText.voice(chosen: "xai", offered: offered, keys: [VoiceKey(provider: "xai", last4: "ABCD", working: true)]) == "device",
+              "a provider the server does not read with falls back to the phone")
+        check(ReadAloudText.voice(chosen: "google", offered: offered, keys: [VoiceKey(provider: "google", last4: "ABCD", working: false)]) == "device",
+              "a key that stopped working falls back to the phone")
+        check(ReadAloudText.voice(chosen: "openai", offered: nil, keys: [openai]) == "device", "no voice on the server, no provider")
+
+        let heard = ReadAloudText.speakable("## Pronto\n\nVeja [o PR](https://example.test/1) e rode `bun test`:\n\n```sh\nbun test\n```\n\n- **feito**")
+        check(heard == "Pronto\nVeja o PR e rode bun test:\nfeito", "code and link targets are left out: \(heard)")
+
+        let text = String(repeating: "Uma frase curta. ", count: 400)
+        let parts = ReadAloudText.chunks(text, size: 1000)
+        check(parts.allSatisfy { $0.count <= 1000 && $0.hasSuffix(".") }, "parts fit and end at a sentence")
+        check(parts.joined(separator: " ") == text.trimmingCharacters(in: .whitespaces), "nothing is lost between parts")
+        print("read-aloud text tests passed")
+    }
+}

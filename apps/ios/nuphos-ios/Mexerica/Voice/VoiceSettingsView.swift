@@ -40,6 +40,11 @@ struct VoiceSettingsView: View {
             }
             .listRowBackground(Theme.surface)
 
+            if !voice.tts.isEmpty {
+                ReadAloudPicker(voice: voice, keys: keys)
+                    .listRowBackground(Theme.surface)
+            }
+
             if !voice.keys.isEmpty {
                 ForEach(voice.keys, id: \.self) { provider in
                     keySection(provider)
@@ -113,5 +118,6 @@ struct VoiceSettingsView: View {
     private func reload() async {
         guard let token = session.token else { return }
         if let fresh = try? await VoiceAPI.keys(token: token) { keys = fresh }
+        await VoiceOffer.shared.refresh(token: token, force: true)
     }
 }
