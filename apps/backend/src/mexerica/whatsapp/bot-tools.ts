@@ -6,6 +6,7 @@ import { toolInputJsonSchema } from '@/lib/claude-code-preview/preview-tools/ai-
 import { toolError, toolResult } from '@/lib/mcp/protocol'
 
 import { parseCursor } from './inbox-docs'
+import { fitTranscripts } from './inbox-transcript'
 import { MAX_REPLY_TEXT, ownNumber, Refused, reply } from './reply-send'
 
 import type { BotToolDeps } from './reply-send'
@@ -134,7 +135,7 @@ export async function whatsappToolModule(
         if (!page) throw new Refused('No such chat in this bot’s WhatsApp.')
         if (input.markRead) await inbox?.update(number.botId, input.contactId, { read: true })
 
-        return { note: EXTERNAL, ...page }
+        return { note: EXTERNAL, ...fitTranscripts(page) }
       }),
       [REPLY_TOOL]: handle(replyInput, (input) => reply(deps, call, input)),
     }),

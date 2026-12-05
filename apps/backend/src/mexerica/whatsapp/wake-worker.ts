@@ -42,6 +42,8 @@ export type WakeDeps = {
 
 export const WAKE_TICK_MS = 15_000
 export const WAKE_BATCH_LIMIT = 50
+/** The longest the oldest waiting message waits for a transcript before the bot is woken. */
+export const MAX_HOLD_MS = 60_000
 
 /** Contacts of these messages the bot may answer now: marked in the inbox and on the number. */
 export async function eligibleContacts(
@@ -119,11 +121,14 @@ export async function wakeBot(deps: WakeDeps, number: WhatsappNumber): Promise<W
     const { wake, intervalMinutes } = readSettings(fresh.settings)
 
     if (wake === 'interval' && claim.nextWakeAt && claim.nextWakeAt > now) return null
-    if (await deps.holdFor?.(number.botId, now)) return null
     const taken = await reserveWakes(inboxId, claim.leaseId, WAKE_BATCH_LIMIT, now)
 
     reserved = taken.map((m) => m._id)
     if (!taken.length) return null
+    // A transcript on its way is waited for, at most a minute from the oldest message waiting.
+    const waited = now.getTime() - taken[0]!.receivedAt.getTime()
+
+    if (waited < MAX_HOLD_MS && (await deps.holdFor?.(number.botId, now))) return null
     const batch = await batchOf(fresh, inboxId, taken)
     const inBatch = new Set(batch?.messageIds ?? [])
     const [wakes, dropped] = [

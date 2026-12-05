@@ -1,7 +1,16 @@
 // The transcript of a received audio or video, kept on the message itself as optional fields that
 // an older server ignores. Written only here, by one update, sealed to the message.
+import { ObjectId } from 'mongodb'
+
 import { liveInbox, transcriptContext } from './inbox-life'
-import { contactKey, inboxContacts, inboxMessages, open, TRANSCRIPT_STATES } from './inbox-docs'
+import {
+  contactKey,
+  cursorOf,
+  inboxContacts,
+  inboxMessages,
+  open,
+  TRANSCRIPT_STATES,
+} from './inbox-docs'
 import { sealSessionValue } from './session-crypto'
 
 import type {
@@ -12,7 +21,6 @@ import type {
   TranscriptState,
 } from './inbox-docs'
 import type { SessionSealKeys } from './session-crypto'
-import type { ObjectId } from 'mongodb'
 
 export { TRANSCRIPT_STATES }
 export type { MessageMedia, TranscriptField, TranscriptState } from './inbox-docs'
@@ -144,4 +152,32 @@ export function transcriptView(
     transcript:
       text === null ? { state: 'failed', language: null } : { state: 'done', language, text },
   }
+}
+
+/** The most transcript text one page hands the bot; the rest comes with `next`. */
+export const PAGE_TRANSCRIPT_CHARS = 60_000
+
+/**
+ * Cuts a page of messages, newest first, once its transcripts pass the budget; `next` then goes
+ * on from the last message kept, so nothing is skipped. The first message always fits.
+ */
+export function fitTranscripts(page: { messages: MessageView[]; next: string | null }): {
+  messages: MessageView[]
+  next: string | null
+} {
+  let used = 0
+
+  for (const [index, message] of page.messages.entries()) {
+    used += message.transcript?.text?.length ?? 0
+    if (index > 0 && used > PAGE_TRANSCRIPT_CHARS) {
+      const last = page.messages[index - 1]!
+
+      return {
+        messages: page.messages.slice(0, index),
+        next: cursorOf(new Date(last.at), new ObjectId(last.id)),
+      }
+    }
+  }
+
+  return page
 }

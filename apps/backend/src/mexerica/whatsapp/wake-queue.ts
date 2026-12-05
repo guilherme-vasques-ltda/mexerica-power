@@ -87,7 +87,7 @@ export async function releaseWake(botId: string, leaseId: string): Promise<void>
   await wakeStates().updateOne({ _id: botId, 'lease.id': leaseId }, { $set: { lease: null } })
 }
 
-export type PendingWake = Pick<MessageDoc, '_id' | 'contactId' | 'wake'>
+export type PendingWake = Pick<MessageDoc, '_id' | 'contactId' | 'wake' | 'receivedAt'>
 
 /**
  * Reserves the oldest messages still waiting to wake the bot for this look, each for one look
@@ -122,7 +122,7 @@ export async function reserveWakes(
   return inboxMessages()
     .find(
       { _id: { $in: ids }, 'wake.takenBy': leaseId },
-      { projection: { _id: 1, contactId: 1, wake: 1 } },
+      { projection: { _id: 1, contactId: 1, wake: 1, receivedAt: 1 } },
     )
     .sort({ receivedAt: 1, _id: 1 })
     .toArray()
