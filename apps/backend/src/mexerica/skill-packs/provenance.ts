@@ -1,17 +1,25 @@
-// Which skills a skill pack installed. Only the pack routes write it, holding
-// the skill's lock (locks.ts): before writing, the record takes the operation
-// and the commit it writes; after, it is settled from what was stored. A skill
-// is the pack's while its stored origin is the install the pack recorded, or
-// the one an operation wrote at its target commit even if the server stopped
-// before settling. Deleting a skill and adding it again on the Skills page is
-// another install, and is not the pack's.
+// Which skills a skill pack installed. Only pack operations write it, holding
+// the skill's lock (pack-writes.ts): before writing, the record takes the
+// operation, its mutation id and the commit it writes; after, it is settled from
+// what was stored. A write counts only by its own identity: the skill store
+// records, under the operation's mutation id, the files it wrote. A record with a
+// write not settled yet keeps every other writer off the skill. A skill is the
+// pack's while its stored origin is the install the pack recorded; deleting it
+// and adding it again on the Skills page is another install.
+import { skillMetadataRepository } from '@/lib/agent/skill-store/metadata'
 import { normalizeSkillScope } from '@/lib/agent/skill-store/scope'
 import { db } from '@/lib/db'
 
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 
-/** An operation writing this skill: the commit it moves to, and while it holds the lock. */
-export type PackWrite = { opId: string; commitSha: string; since: Date; until: Date }
+/** An operation writing this skill, and until when its lock was last renewed. */
+export type PackWrite = {
+  opId: string
+  mutationId: string
+  commitSha: string
+  since: Date
+  until: Date
+}
 
 export type PackInstall = {
   _id: string
@@ -34,17 +42,22 @@ const packInstalls = () => db().collection<PackInstall>('mexerica_skill_pack_ins
 
 export const installId = (scope: string, name: string) => `${normalizeSkillScope(scope)}|${name}`
 
-/** The install of `origin` the pack can stand behind, or null. */
-export function packInstallOf(mark: Mark, origin: SkillOrigin | undefined) {
+/** The skill store's mutation ids for one skill's files: an install's, then an update's. */
+export const writtenKeys = (mutationId: string, name: string) => [
+  `${mutationId}:${name}`,
+  `${mutationId}:${name}:put`,
+]
+
+/**
+ * The install of `origin` the pack stands behind, or null: the one its pending
+ * write stored (`written`: the store recorded that write's files) at its
+ * commit, or else the one it recorded.
+ */
+export function packInstallOf(mark: Mark, origin: SkillOrigin | undefined, written = false) {
   if (!origin) return null
   const { write } = mark
 
-  if (
-    write &&
-    origin.commitSha === write.commitSha &&
-    origin.installedAt >= write.since &&
-    origin.installedAt <= write.until
-  )
+  if (write && written && origin.commitSha === write.commitSha && origin.installedAt >= write.since)
     return { commitSha: origin.commitSha, installedAt: origin.installedAt }
   if (
     mark.commitSha === origin.commitSha &&
@@ -55,18 +68,16 @@ export function packInstallOf(mark: Mark, origin: SkillOrigin | undefined) {
   return null
 }
 
-/** At the end of a write, what it stored at its commit from its start until `end` is the write's. */
-export const finishedInstall = (install: Mark, origin: SkillOrigin | undefined, now: Date) =>
-  packInstallOf({ ...install, write: install.write && { ...install.write, until: now } }, origin)
-
 export function withPackIds(
   origins: SkillOrigin[],
   installs: Map<string, Pick<PackInstall, 'packId'> & Mark>,
+  written: ReadonlySet<string> = new Set(),
 ): PackOrigin[] {
   return origins.map((origin) => {
-    const install = installs.get(installId(origin.scope, origin.name))
+    const id = installId(origin.scope, origin.name)
+    const install = installs.get(id)
 
-    return install && packInstallOf(install, origin)
+    return install && packInstallOf(install, origin, written.has(id))
       ? { ...origin, packId: install.packId }
       : origin
   })
@@ -81,20 +92,14 @@ export type Provenance = {
     commits: Record<string, string>,
     origins: SkillOrigin[],
   ) => Promise<void>
-  /** Moves the end of `opId`'s write as its lock is renewed. */
+  /** Moves the end of `opId`'s lease as its lock is renewed. */
   extend: (scope: string, opId: string, names: string[], until: Date) => Promise<void>
   /**
-   * Settles what `opId` wrote up to `end`: by the writer when its write ends, or
-   * for a writer that never came back, once its write is surely over. A record
-   * another operation took since is left alone.
+   * Settles what `opId` wrote, by the store's record of its files: by the writer
+   * when its write ends, or by the next writer once that write is surely over.
+   * A record another operation took since is left alone.
    */
-  finish: (
-    scope: string,
-    opId: string,
-    names: string[],
-    origins: SkillOrigin[],
-    end: Date,
-  ) => Promise<void>
+  finish: (scope: string, opId: string, names: string[], origins: SkillOrigin[]) => Promise<void>
   /** Records of `names` with a write not settled yet. */
   unsettled: (scope: string, names: string[]) => Promise<PackInstall[]>
   forget: (scope: string, names: string[]) => Promise<void>
@@ -113,6 +118,18 @@ const findInstalls = (scope: string, names: string[]) =>
     .find({ _id: { $in: names.map((name) => installId(scope, name)) } })
     .toArray()
 
+/** Whether the skill store recorded this pending write's files as written. */
+async function wrote(install: PackInstall): Promise<boolean> {
+  if (!install.write) return false
+  const results = await Promise.all(
+    writtenKeys(install.write.mutationId, install.name).map((key) =>
+      skillMetadataRepository().getResult(key),
+    ),
+  )
+
+  return results.some((result) => result?.status === 'applied')
+}
+
 export const provenance: Provenance = {
   begin: async (scope, packId, op, commits, origins) => {
     const names = Object.keys(commits)
@@ -129,7 +146,8 @@ export const provenance: Provenance = {
 
         return {
           replaceOne: {
-            filter: { _id: installId(scope, name) },
+            // Only over a settled record: an unsettled write is settled first (pack-writes.ts).
+            filter: { _id: installId(scope, name), write: null },
             replacement: {
               scope: normalizeSkillScope(scope),
               name,
@@ -145,34 +163,29 @@ export const provenance: Provenance = {
       }),
     )
   },
-  finish: async (scope, opId, names, origins, end) => {
-    if (names.length === 0) return
-    const stored = byName(origins, scope)
-    const mine = (await findInstalls(scope, names)).filter((i) => i.write?.opId === opId)
-
-    if (mine.length === 0) return
-    await packInstalls().bulkWrite(
-      mine.map((install) => {
-        const settled = finishedInstall(install, stored.get(install.name), end)
-        const filter = { _id: install._id, 'write.opId': opId }
-
-        return settled
-          ? {
-              updateOne: {
-                filter,
-                update: { $set: { ...settled, packId: install.packId, write: null } },
-              },
-            }
-          : { deleteOne: { filter } }
-      }),
-    )
-  },
   extend: async (scope, opId, names, until) => {
     if (names.length === 0) return
     await packInstalls().updateMany(
       { _id: { $in: names.map((name) => installId(scope, name)) }, 'write.opId': opId },
       { $set: { 'write.until': until } },
     )
+  },
+  finish: async (scope, opId, names, origins) => {
+    if (names.length === 0) return
+    const stored = byName(origins, scope)
+    const mine = (await findInstalls(scope, names)).filter((i) => i.write?.opId === opId)
+
+    for (const install of mine) {
+      const settled = packInstallOf(install, stored.get(install.name), await wrote(install))
+      const filter = { _id: install._id, 'write.opId': opId }
+
+      if (settled)
+        await packInstalls().updateOne(filter, {
+          $set: { ...settled, packId: install.packId, write: null },
+        })
+      else if (install.commitSha === null) await packInstalls().deleteOne(filter)
+      else await packInstalls().updateOne(filter, { $set: { write: null } })
+    }
   },
   unsettled: async (scope, names) =>
     names.length === 0
@@ -192,7 +205,10 @@ export const provenance: Provenance = {
     const found = await packInstalls()
       .find({ _id: { $in: origins.map((o) => installId(o.scope, o.name)) } })
       .toArray()
+    const written = new Set<string>()
 
-    return withPackIds(origins, new Map(found.map((r) => [r._id, r])))
+    for (const install of found) if (await wrote(install)) written.add(install._id)
+
+    return withPackIds(origins, new Map(found.map((r) => [r._id, r])), written)
   },
 }

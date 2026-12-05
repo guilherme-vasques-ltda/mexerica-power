@@ -68,43 +68,74 @@ export async function holdSkills(
   }
 }
 
+/**
+ * Under the locks: settles a pack write another operation left unsettled once
+ * it is surely over, and refuses the skills while it may still be running.
+ */
+async function settleOthers(
+  scope: string,
+  names: string[],
+  deps: Pick<WriteDeps, 'origins' | 'provenance'>,
+  now: Date,
+) {
+  const unsettled = await deps.provenance.unsettled(scope, names)
+
+  if (unsettled.some(({ write }) => write!.until.getTime() + STALE_WRITE_MS > now.getTime()))
+    throw skillsBusy()
+  for (const { name, write } of unsettled)
+    await deps.provenance.finish(scope, write!.opId, [name], await deps.origins(scope))
+}
+
+/** Runs `write` holding the named skills, after any earlier pack write on them is settled. */
 export async function withSkillLocks<T>(
   scope: string,
   names: string[],
-  deps: Pick<WriteDeps, 'locks' | 'timing'>,
+  deps: Pick<WriteDeps, 'origins' | 'provenance' | 'locks' | 'timing'>,
   write: () => Promise<T>,
+  now: () => Date = () => new Date(),
 ): Promise<T> {
   await using _held = await holdSkills(scope, names, deps)
+
+  await settleOthers(scope, names, deps, now())
 
   return await write()
 }
 
 /**
- * Writes the named skills, each to its commit, as the pack's. A skill written
- * by this operation at its commit is the pack's; any other keeps the mark it had.
+ * Writes the named skills, each to its commit, as the pack's, under the mutation
+ * id it passes to `write`. A skill the store records as written by it, stored
+ * at its commit, is the pack's; any other keeps the mark it had.
  */
 export async function writeAsPack<T>(
   scope: string,
   packId: string,
   commits: Record<string, string>,
   deps: WriteDeps,
-  write: () => Promise<T>,
+  write: (mutationId: string) => Promise<T>,
+  requestMutationId?: string,
 ): Promise<T> {
   const names = Object.keys(commits)
-  const since = new Date()
   const opId = randomUUID()
+  const mutationId = requestMutationId ?? `mexerica-skill-pack:\${opId}`
   const { leaseMs } = deps.timing ?? LOCK_TIMING
 
   await using _held = await holdSkills(scope, names, deps, (until) =>
     deps.provenance.extend(scope, opId, names, until),
   )
-  const op = { opId, since, until: new Date(since.getTime() + leaseMs) }
+  const since = new Date()
 
-  await deps.provenance.begin(scope, packId, op, commits, await deps.origins(scope))
+  await settleOthers(scope, names, deps, since)
+  await deps.provenance.begin(
+    scope,
+    packId,
+    { opId, mutationId, since, until: new Date(since.getTime() + leaseMs) },
+    commits,
+    await deps.origins(scope),
+  )
   try {
-    return await write()
+    return await write(mutationId)
   } finally {
-    await deps.provenance.finish(scope, opId, names, await deps.origins(scope), new Date())
+    await deps.provenance.finish(scope, opId, names, await deps.origins(scope))
   }
 }
 
@@ -124,19 +155,7 @@ export async function holdPlainSkills(
   const held = await holdSkills(scope, names, deps)
 
   try {
-    for (const install of await deps.provenance.unsettled(scope, names)) {
-      const write = install.write!
-
-      // A pack write still running, or one whose server stopped: refused until it is surely over.
-      if (write.until.getTime() + STALE_WRITE_MS > now().getTime()) throw skillsBusy()
-      await deps.provenance.finish(
-        scope,
-        write.opId,
-        [install.name],
-        await deps.origins(scope),
-        write.until,
-      )
-    }
+    await settleOthers(scope, names, deps, now())
     const managed = (await deps.origins(scope)).find((o) => o.packId && names.includes(o.name))
 
     if (managed)

@@ -98,8 +98,14 @@ export async function updateSkillPack(
   const { reviewId: _reviewId, ...update } = input
   const commits = Object.fromEntries(input.names.map((n) => [n, input.commits[n] ?? '']))
 
-  return writeAsPack(scope, pack.id, commits, deps, () =>
-    deps.update(scope, update, context, packDownload(pack, deps)),
+  return writeAsPack(
+    scope,
+    pack.id,
+    commits,
+    deps,
+    (mutationId) =>
+      deps.update(scope, update, { ...context, mutationId }, packDownload(pack, deps)),
+    context.mutationId,
   )
 }
 

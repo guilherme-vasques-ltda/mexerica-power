@@ -251,13 +251,19 @@ export async function installSkillPack(
   if (input.names.some((name) => reviewed[name] !== input.commitSha)) throw reviewAgain()
   const commits = Object.fromEntries(input.names.map((name) => [name, input.commitSha]))
 
-  return writeAsPack(scope, pack.id, commits, deps, () =>
-    deps.install(
-      scope,
-      { source: packRepo(pack), commitSha: input.commitSha, names: input.names },
-      context,
-      packDownload(pack, deps),
-    ),
+  return writeAsPack(
+    scope,
+    pack.id,
+    commits,
+    deps,
+    (mutationId) =>
+      deps.install(
+        scope,
+        { source: packRepo(pack), commitSha: input.commitSha, names: input.names },
+        { ...context, mutationId },
+        packDownload(pack, deps),
+      ),
+    context.mutationId,
   )
 }
 

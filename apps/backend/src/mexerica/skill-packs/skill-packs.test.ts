@@ -8,7 +8,7 @@ import { AppError, errorHandler } from '@/lib/errors'
 import { checkSkillPackUpdates, removeSkillPack, updateSkillPack } from './pack-updates'
 import { installSkillPack, listSkillPacks, previewSkillPack } from './packs'
 import { holdPlainSkills } from './pack-writes'
-import { finishedInstall, installId, packInstallOf, withPackIds } from './provenance'
+import { installId, packInstallOf, withPackIds, writtenKeys } from './provenance'
 import { createSkillPackRoutes, skillPackCapabilities } from './routes'
 import { SKILL_PACK_SOURCES } from './sources'
 
@@ -114,11 +114,17 @@ function memoryLocks() {
 function memoryProvenance() {
   const installs = new Map<string, PackInstall>()
   const forgotten: string[] = []
+  /** Mutation ids the skill store recorded as applied. */
+  const applied = new Set<string>()
   const stored = (origins: SkillOrigin[], name: string) => origins.find((o) => o.name === name)
+  const wrote = (install: PackInstall) =>
+    Boolean(install.write) &&
+    writtenKeys(install.write!.mutationId, install.name).some((key) => applied.has(key))
 
   return {
     installs,
     forgotten,
+    applied,
     begin: async (
       scope: string,
       packId: string,
@@ -143,22 +149,17 @@ function memoryProvenance() {
         })
       }
     },
-    finish: async (
-      scope: string,
-      opId: string,
-      names: string[],
-      origins: SkillOrigin[],
-      end: Date,
-    ) => {
+    finish: async (scope: string, opId: string, names: string[], origins: SkillOrigin[]) => {
       for (const name of names) {
         const id = installId(scope, name)
         const install = installs.get(id)
 
         if (install?.write?.opId !== opId) continue
-        const settled = finishedInstall(install, stored(origins, name), end)
+        const settled = packInstallOf(install, stored(origins, name), wrote(install))
 
         if (settled) installs.set(id, { ...install, ...settled, write: null })
-        else installs.delete(id)
+        else if (install.commitSha === null) installs.delete(id)
+        else installs.set(id, { ...install, write: null })
       }
     },
     extend: async (scope: string, opId: string, names: string[], until: Date) => {
@@ -178,7 +179,12 @@ function memoryProvenance() {
       forgotten.push(...names)
       for (const name of names) installs.delete(installId(scope, name))
     },
-    attach: async (origins: SkillOrigin[]) => withPackIds(origins, installs),
+    attach: async (origins: SkillOrigin[]) =>
+      withPackIds(
+        origins,
+        installs,
+        new Set([...installs.values()].filter(wrote).map((install) => install._id)),
+      ),
   }
 }
 
@@ -239,6 +245,7 @@ function deps(
 
       return archive()
     },
+    stored,
     origins: async () => provenance.attach([...stored.values()]),
     preview: async (_scope, source, download) => {
       const read = await given(download)(parseGithubSource(source), null)
@@ -262,10 +269,11 @@ function deps(
         truncated: false,
       }
     },
-    install: async (scope, input, _context, download) => {
+    install: async (scope, input, mutation, download) => {
       await given(download)(parseGithubSource(input.source), input.commitSha)
       for (const name of input.names) {
         if (name === 'broken') throw new AppError(502, 'source_unavailable', 'Download failed')
+        provenance.applied.add(`${mutation.mutationId}:${name}`)
         stored.set(name, {
           ...origin(name),
           scope,
@@ -332,7 +340,7 @@ function deps(
       checkedAt: new Date('2026-12-05T06:00:00Z'),
     }),
     ...overrides,
-  } satisfies SkillPackDeps & { downloads: string[] }
+  } satisfies SkillPackDeps & { downloads: string[]; stored: typeof stored }
 }
 
 /** A preview by USER in `scope`, as the app shows it before installing. */
@@ -650,33 +658,66 @@ describe('skill packs', () => {
     })
   })
 
-  test('a pack write whose server stopped is settled by the Skills page once surely over', async () => {
+  test('a pack write whose server stopped is settled by what it wrote, once surely over', async () => {
     const d = deps()
     const since = new Date('2026-12-05T01:00:00Z')
     const until = new Date('2026-12-05T01:10:00Z')
-
-    await d.provenance.begin(
-      'scope',
-      'test-pack',
-      { opId: 'gone', since, until },
-      { fresh: SHA },
-      [],
-    )
+    const op = (opId: string) => ({ opId, mutationId: `m-${opId}`, since, until })
     const at = (time: string) => () => new Date(time)
+    const later = at('2026-12-05T03:00:00Z')
+
+    await d.provenance.begin('scope', 'test-pack', op('lost'), { fresh: SHA, landed: SHA }, [])
+    // "landed" reached its commit after the lease ended, and the store recorded its files.
+    d.provenance.applied.add('m-lost:landed')
+    d.stored.set('landed', {
+      ...origin('landed'),
+      scope: 'scope',
+      packId: undefined,
+      installedAt: new Date('2026-12-05T01:40:00Z'),
+    })
 
     await expect(
       holdPlainSkills('scope', ['fresh'], d, () => true, at('2026-12-05T01:30:00Z')),
     ).rejects.toMatchObject({ code: 'skill_pack_busy' })
-    const held = await holdPlainSkills(
-      'scope',
-      ['fresh'],
-      d,
-      () => true,
-      at('2026-12-05T03:00:00Z'),
-    )
-
+    await expect(
+      holdPlainSkills('scope', ['fresh', 'landed'], d, () => true, later),
+    ).rejects.toMatchObject({ code: 'skill_pack_managed' })
     expect(d.provenance.installs.has(installId('scope', 'fresh'))).toBe(false)
+    expect(d.provenance.installs.get(installId('scope', 'landed'))).toMatchObject({
+      commitSha: SHA,
+      write: null,
+    })
+    const held = await holdPlainSkills('scope', ['fresh'], d, () => true, later)
+
     await held[Symbol.asyncDispose]()
+  })
+
+  test('another pack write or removal waits for an unsettled one instead of replacing it', async () => {
+    const d = deps()
+    const now = new Date()
+
+    await d.provenance.begin(
+      'scope',
+      'test-pack',
+      { opId: 'running', mutationId: 'm-running', since: now, until: now },
+      { tdd: SHA },
+      [],
+    )
+    const reviewId = await reviewed(d)
+
+    await expect(
+      installSkillPack(
+        'scope',
+        'test-pack',
+        { commitSha: SHA, names: ['tdd'], reviewId },
+        context,
+        d,
+      ),
+    ).rejects.toMatchObject({ code: 'skill_pack_busy' })
+    await expect(
+      removeSkillPack('scope', 'test-pack', { names: ['tdd'] }, context, d),
+    ).rejects.toMatchObject({ code: 'skill_pack_busy' })
+    expect(d.provenance.installs.get(installId('scope', 'tdd'))?.write?.opId).toBe('running')
   })
 
   test('a write longer than its lease renews it, and still marks what it stored', async () => {

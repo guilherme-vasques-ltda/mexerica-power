@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test'
 
 import { readLimited } from './github'
-import { finishedInstall, installId, packInstallOf, withPackIds } from './provenance'
+import { installId, packInstallOf, withPackIds, writtenKeys } from './provenance'
 
 import type { PackInstall } from './provenance'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
@@ -62,32 +62,29 @@ describe('skill pack provenance', () => {
     expect(again?.packId).toBeUndefined()
   })
 
-  test('a write the server stopped before settling still counts, while its lock lasted', () => {
+  test('a pending write counts by what the store recorded it wrote, not by time', () => {
     const since = new Date('2026-12-05T01:00:00Z')
-    const until = new Date('2026-12-05T01:15:00Z')
-    const pending = { ...mark('tdd', null), write: { opId: 'op', commitSha: SHA, since, until } }
-    const at = (time: string) => ({ ...origin('tdd'), installedAt: new Date(time) })
-
-    expect(packInstallOf(pending, at('2026-12-05T01:05:00Z'))).toEqual({
+    const write = {
+      opId: 'op',
+      mutationId: 'm',
       commitSha: SHA,
-      installedAt: new Date('2026-12-05T01:05:00Z'),
+      since,
+      until: new Date('2026-12-05T01:02:00Z'),
+    }
+    const pending = { ...mark('tdd', null), write }
+    const late = { ...origin('tdd'), installedAt: new Date('2026-12-05T01:30:00Z') }
+
+    expect(packInstallOf(pending, late, true)).toEqual({
+      commitSha: SHA,
+      installedAt: late.installedAt,
     })
-    expect(packInstallOf(pending, at('2026-12-05T02:00:00Z'))).toBeNull()
-    expect(packInstallOf(pending, origin('tdd'))).toBeNull()
-    expect(packInstallOf({ ...mark('tdd'), write: pending.write }, origin('tdd'))).toEqual({
+    expect(packInstallOf(pending, late, false)).toBeNull()
+    expect(packInstallOf(pending, origin('tdd'), true)).toBeNull()
+    expect(packInstallOf({ ...mark('tdd'), write }, origin('tdd'))).toEqual({
       commitSha: SHA,
       installedAt: INSTALLED,
     })
-  })
-
-  test('a write that ends after its first lease still owns what it stored', () => {
-    const since = new Date('2026-12-05T01:00:00Z')
-    const write = { opId: 'op', commitSha: SHA, since, until: new Date('2026-12-05T01:02:00Z') }
-    const late = { ...origin('tdd'), installedAt: new Date('2026-12-05T01:30:00Z') }
-
-    expect(
-      finishedInstall({ ...mark('tdd', null), write }, late, new Date('2026-12-05T01:31:00Z')),
-    ).toEqual({ commitSha: SHA, installedAt: late.installedAt })
+    expect(writtenKeys('m', 'tdd')).toEqual(['m:tdd', 'm:tdd:put'])
   })
 })
 
