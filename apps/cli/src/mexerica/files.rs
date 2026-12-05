@@ -448,12 +448,12 @@ async fn write_then_publish(
     let at = |text: &str, file: &Path, error: &dyn std::fmt::Display| {
         anyhow!(lang::tr_in(language, text, &[("path", &file.display().to_string()), ("error", &error.to_string())]))
     };
-    let mut out = tokio::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(temporary)
-        .await
-        .map_err(|e| at("Could not create {path}: {error}", temporary, &e))?;
+    let mut options = tokio::fs::OpenOptions::new();
+    options.write(true).create_new(true);
+    // Private from the first byte: the published name is a hard link, so it keeps this mode.
+    #[cfg(unix)]
+    options.mode(0o600);
+    let mut out = options.open(temporary).await.map_err(|e| at("Could not create {path}: {error}", temporary, &e))?;
     let mut stream = response.bytes_stream();
     let mut written = 0u64;
     while let Some(chunk) = stream.next().await {
@@ -675,6 +675,27 @@ mod tests {
         let file = json!({ "id": "f1", "name": "a.pdf", "size": 1, "createdAt": "\u{1b}[31m2026-12-01", "purgeAfter": "x\u{7}" });
         let line = file_line(&file, None).unwrap();
         assert!(!line.contains('\u{1b}') && !line.contains("deleted for good"), "{line:?}");
+    }
+
+    #[cfg(any(target_os = "linux", target_os = "macos"))]
+    #[tokio::test]
+    async fn a_download_is_private_even_under_a_permissive_umask() {
+        use std::os::unix::fs::PermissionsExt;
+        #[cfg(target_os = "linux")]
+        type Mode = u32;
+        #[cfg(target_os = "macos")]
+        type Mode = u16;
+        extern "C" {
+            fn umask(mask: Mode) -> Mode;
+        }
+        let (base, _) = fake_server(|_| (200, "bytes".into())).await;
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("privado.pdf");
+        let previous = unsafe { umask(0) };
+        let saved = save(url::Url::parse(&format!("{base}/ok")).unwrap(), &path, None).await;
+        unsafe { umask(previous) };
+        assert_eq!(saved.unwrap(), 5);
+        assert_eq!(std::fs::metadata(&path).unwrap().permissions().mode() & 0o777, 0o600);
     }
 
     #[tokio::test]
