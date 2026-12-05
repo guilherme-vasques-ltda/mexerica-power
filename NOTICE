@@ -1035,6 +1035,14 @@ apps/backend/src/mexerica/opencode-usage-program.ts adapt the opencodeQuota
 function of Tucano (github.com/eduwxyz/tucano, src/core/engines/opencode-v2.ts,
 release 0.3.3), used under the Apache License, Version 2.0.
 
+Inherited files modified for the chat message queue (queue first and reorder
+what waits):
+
+- apps/backend/.env.example
+- apps/backend/src/config.ts
+- apps/backend/src/routes/agent.ts
+- apps/backend/src/routes/route-access.json
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 
