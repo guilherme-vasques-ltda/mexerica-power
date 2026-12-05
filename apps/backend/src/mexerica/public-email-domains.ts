@@ -172,47 +172,37 @@ const MORE_PUBLIC_EMAIL_DOMAINS = [
   'gmx.ch',
 ]
 
-const SECOND_LEVELS = new Set(['com', 'co', 'net', 'org', 'ne', 'or'])
-
 const BLOCKED_DOMAINS = new Set<string>([
   ...EXTRA_PUBLIC_EMAIL_DOMAINS,
   ...MORE_PUBLIC_EMAIL_DOMAINS,
   ...disposable.domains,
 ])
 
-// Country codes that really sell registrations under com/co/net/org (yahoo.com.au, live.co.uk).
-const SECOND_LEVEL_COUNTRIES = new Set([
-  'ar',
-  'au',
-  'br',
-  'cn',
-  'co',
-  'hk',
-  'id',
-  'il',
-  'in',
-  'jp',
-  'kr',
-  'mx',
-  'my',
-  'nz',
-  'pe',
-  'ph',
-  'pk',
-  'pl',
-  'sa',
-  'sg',
-  'th',
-  'tr',
-  'tw',
-  'ua',
-  'uk',
-  'vn',
-  'za',
-  've',
-  'eg',
-  'ng',
-  'bd',
+// Real second-level registries used by mailbox brands (yahoo.com.au, live.co.uk), checked as exact pairs.
+const SECOND_LEVEL_SUFFIXES = new Set([
+  ...[
+    'ar',
+    'au',
+    'br',
+    'co',
+    'eg',
+    'hk',
+    'mx',
+    'my',
+    'ng',
+    'pe',
+    'ph',
+    'pk',
+    'sa',
+    'sg',
+    'tr',
+    'tw',
+    'ua',
+    've',
+    'vn',
+    'bd',
+  ].map((cc) => `com.${cc}`),
+  ...['id', 'il', 'in', 'jp', 'kr', 'nz', 'th', 'uk', 'za'].map((cc) => `co.${cc}`),
 ])
 
 const COUNTRY_TLD = /^[a-z]{2}$/
@@ -222,7 +212,7 @@ function isBrandSuffix(rest: string[]): boolean {
   const [first = '', second = ''] = rest
 
   if (rest.length === 1) return first === 'com' || first === 'net' || COUNTRY_TLD.test(first)
-  if (rest.length === 2) return SECOND_LEVELS.has(first) && SECOND_LEVEL_COUNTRIES.has(second)
+  if (rest.length === 2) return SECOND_LEVEL_SUFFIXES.has(`${first}.${second}`)
 
   return false
 }
