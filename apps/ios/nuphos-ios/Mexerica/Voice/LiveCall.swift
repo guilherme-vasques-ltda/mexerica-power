@@ -282,9 +282,10 @@ final class LiveCall: Identifiable {
                 let kind = tool.kind
                 let oneTime = tool.secretRequest == nil && kind != .plan && kind != .question
                     && tool.input?["category"] == nil && tool.approval?.approved == nil
-                let input = (tool.input.flatMap { try? Self.inputEncoder.encode($0) }).map { String(decoding: $0, as: UTF8.self) } ?? tool.inputText
-                return LiveCallCard(id: tool.toolCallId, what: LiveCallModel.clip(what, 300),
-                                    voiceCanAllow: LiveCallCard.voiceCanAllow(toolName: tool.toolName, input: input, oneTime: oneTime))
+                let encoded = (tool.input.flatMap { try? Self.inputEncoder.encode($0) }).map { String(decoding: $0, as: UTF8.self) }
+                let allowed = LiveCallCard.voiceCanAllow(toolName: tool.toolName, input: encoded ?? tool.inputText,
+                                                         rawText: encoded == nil ? "" : tool.inputText, oneTime: oneTime)
+                return LiveCallCard(id: tool.toolCallId, what: LiveCallModel.clip(what, 300), voiceCanAllow: allowed)
             }
         }
     }

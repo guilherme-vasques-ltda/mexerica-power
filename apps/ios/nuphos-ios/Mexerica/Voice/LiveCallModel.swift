@@ -322,11 +322,14 @@ nonisolated struct LiveCallCard: Equatable, Sendable {
         return []
     }
 
-    /// Whether the tool name, its raw input or any key or text inside the input holds a sensitive word, once normalized.
+    /// Whether the tool name, the raw input or any key or text inside the input, each normalized on its own, holds a
+    /// sensitive word.
     static func isSensitive(toolName: String, input: String) -> Bool {
         let object = (try? JSONSerialization.jsonObject(with: Data(input.utf8))) ?? [:]
-        let text = normalize(([toolName, input] + strings(object)).joined(separator: " "))
-        return sensitive.contains { text.contains($0) }
+        return ([toolName, input] + strings(object)).contains { fragment in
+            let text = normalize(fragment)
+            return sensitive.contains { text.contains($0) }
+        }
     }
 
     /// Voice may allow a card once only for a listed read-only tool whose input carries its expected field as a
@@ -338,6 +341,17 @@ nonisolated struct LiveCallCard: Equatable, Sendable {
               fields.contains(where: { (object[$0] as? String).map { !normalize($0).trimmingCharacters(in: [" "]).isEmpty } ?? false })
         else { return false }
         return !isSensitive(toolName: toolName, input: input)
+    }
+
+    /// The same, for a card that also carries its raw input text: that text must be the same object, and is checked too.
+    static func voiceCanAllow(toolName: String, input: String, rawText: String, oneTime: Bool) -> Bool {
+        guard voiceCanAllow(toolName: toolName, input: input, oneTime: oneTime) else { return false }
+        if rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return true }
+        guard let parsed = (try? JSONSerialization.jsonObject(with: Data(input.utf8))) as? [String: Any],
+              let raw = (try? JSONSerialization.jsonObject(with: Data(rawText.utf8))) as? [String: Any],
+              NSDictionary(dictionary: parsed).isEqual(to: raw)
+        else { return false }
+        return !isSensitive(toolName: toolName, input: rawText)
     }
 }
 

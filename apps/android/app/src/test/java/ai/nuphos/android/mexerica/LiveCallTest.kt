@@ -206,6 +206,7 @@ class LiveCallTest {
         assertTrue(LiveCallApproval.voiceCanAllow(card("{\"file_path\": \"src/a.ts\"}")))
         assertFalse(LiveCallApproval.voiceCanAllow(card("{\"file_path\":\"src/a.ts\",\"x\":\"secret")))
         assertFalse(LiveCallApproval.voiceCanAllow(card("{\"file_path\":\"~/.env\"}")))
+        assertFalse(LiveCallApproval.voiceCanAllow(card("{\"file_path\":\"secret\",\"file_path\":\"src/a.ts\"}")))
     }
 
     @Test fun theAndroidPolicyEqualsTheSharedFileAndPassesEverySharedCase() {

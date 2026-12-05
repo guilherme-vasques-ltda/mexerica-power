@@ -282,7 +282,9 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
         fun voiceCanAllow(part: ChatPart.Tool): Boolean {
             if (part.state != ChatPart.Tool.State.ApprovalRequested) return false
             if (part.secretRequest != null || part.isQuestionCard) return false
-            if (part.inputText.isNotBlank() && JsonValue.parse(part.inputText) != part.input) return false
+            if (part.inputText.isNotBlank() && (JsonValue.parse(part.inputText) != part.input || sensitive(part.inputText))) {
+                return false
+            }
             return voiceCanAllow(part.toolName, part.input)
         }
 
@@ -291,8 +293,13 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
             val fields = VOICE_TOOLS[toolName.lowercase()] ?: return false
             if (input !is JsonValue.Obj) return false
             if (fields.none { field -> input[field]?.stringValue?.let { normalize(it).trim(' ').isNotEmpty() } == true }) return false
-            val words = normalize((listOf(toolName, input.compact) + strings(input)).joinToString(" "))
-            return SENSITIVE.none(words::contains)
+            return (listOf(toolName, input.compact) + strings(input)).none(::sensitive)
+        }
+
+        /** One fragment, normalized on its own, so no word is made across two fields. */
+        private fun sensitive(fragment: String): Boolean {
+            val text = normalize(fragment)
+            return SENSITIVE.any(text::contains)
         }
 
         /** A short line of what the Bot wants to do, without the tool's internal name. */

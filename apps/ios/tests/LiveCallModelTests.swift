@@ -226,6 +226,18 @@ enum LiveCallModelTests {
                   "shared policy case \(tool) \(raw)")
         }
 
+        // Raw input text beside the input: it must be the same object, and it is checked too.
+        let readA = #"{"file_path":"src/a.ts"}"#
+        check(LiveCallCard.voiceCanAllow(toolName: "Read", input: readA, rawText: "", oneTime: true), "no raw text, the input decides")
+        check(LiveCallCard.voiceCanAllow(toolName: "Read", input: readA, rawText: #"{ "file_path": "src/a.ts" }"#, oneTime: true),
+              "the same object as raw text")
+        check(!LiveCallCard.voiceCanAllow(toolName: "Read", input: readA, rawText: #"{"file_path":"~/.env"}"#, oneTime: true),
+              "raw text that differs goes to the app")
+        check(!LiveCallCard.voiceCanAllow(toolName: "Read", input: readA, rawText: #"{"file_path":"src/a.ts","x":"secret"#, oneTime: true),
+              "raw text not understood goes to the app")
+        check(!LiveCallCard.voiceCanAllow(toolName: "Read", input: readA, rawText: #"{"file_path":"secret","file_path":"src/a.ts"}"#,
+                                          oneTime: true), "a repeated key in the raw text cannot hide a sensitive word")
+
         // Shared cases every platform must pass.
         let shared: [(String, String, Bool)] = [
             ("Read", #"{"file_path":"src/a.ts"}"#, true),

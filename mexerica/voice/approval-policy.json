@@ -1,5 +1,5 @@
 {
-  "about": "What voice may allow once in a live call. Desktop, Android and iOS each keep these lists in code, and a test on each checks them against this file and runs these cases. The rule on every platform: the tool name, lower-cased, must be a key of 'tools'; the input must be a JSON object where one of those fields is a string that is not blank. Text is normalized as NFKC, then lower case, then every code point in 'spaces' becomes one space and runs of spaces become one. A field is blank when it normalizes to nothing but a space. The card stays in the app when the normalized text of the tool name, the raw input JSON and every key and string value inside the input contains any word of 'sensitive'.",
+  "about": "What voice may allow once in a live call. Desktop, Android and iOS each keep these lists in code, and a test on each checks them against this file and runs these cases. The rule on every platform: the tool name, lower-cased, must be a key of 'tools'; the input must be a JSON object where one of those fields is a string that is not blank. Text is normalized as NFKC, then lower case, then every code point in 'spaces' becomes one space and runs of spaces become one. A field is blank when it normalizes to nothing but a space. The card stays in the app when any one of these fragments, each normalized on its own, contains a word of 'sensitive': the tool name, the raw input JSON, and every key and string value inside the input. When a card also carries raw input text, that text must parse to the same object and is one more fragment.",
   "tools": {
     "read": ["file_path", "path"],
     "read_file": ["file_path", "path"],
@@ -276,6 +276,22 @@
       "tool": "Read",
       "input": {
         "file_path": "src/\u00e9t\u00e9.md"
+      },
+      "allowed": true
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "path": "src/form",
+        "depth": 1
+      },
+      "allowed": true
+    },
+    {
+      "tool": "Read",
+      "input": {
+        "depth": 1,
+        "path": "src/form"
       },
       "allowed": true
     }

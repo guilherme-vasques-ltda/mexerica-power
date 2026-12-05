@@ -109,9 +109,13 @@ const strings = (value: unknown): string[] => {
 }
 
 const sensitive = (toolName: string, input: Record<string, unknown>) => {
-  const text = voiceNormalize([toolName, JSON.stringify(input), ...strings(input)].join(' '))
+  const fragments = [toolName, JSON.stringify(input), ...strings(input)]
 
-  return VOICE_SENSITIVE.some((word) => text.includes(word))
+  return fragments.some((fragment) => {
+    const text = voiceNormalize(fragment)
+
+    return VOICE_SENSITIVE.some((word) => text.includes(word))
+  })
 }
 
 function cardWhat(part: ToolPart): string {
