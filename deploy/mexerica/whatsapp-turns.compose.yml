@@ -21,12 +21,13 @@
 #   pela rede whatsapp-egress, que nao tem nenhum outro servico; ela nao entra
 #   na rede default nem na data.
 # - O home e o /workspace sao tmpfs: o que a runtime grava nao vai para o
-#   disco do servidor, mas fica na memoria ate o conteiner parar. O perfil das
-#   imagens novas tambem desliga o historico do Claude Code (persistSession);
-#   o digest abaixo e anterior a isso e ainda grava o historico de cada turno.
+#   disco do servidor, mas fica na memoria ate o conteiner parar. O perfil
+#   desliga o historico do Claude Code (persistSession), e o smoke do openab
+#   (apps/runtime/test/claude-whatsapp-openab-smoke.mjs) confere, neste
+#   digest, que nada do turno sobra depois de fechar a sessao.
 # - Os turnos ficam desligados neste arquivo, sem ligar pelo .env. Liga-los e
-#   um PR que troca o digest por uma imagem que passa no smoke do openab
-#   (apps/runtime/test/claude-whatsapp-openab-smoke.mjs) e muda a linha abaixo.
+#   um PR que muda a linha abaixo, depois da decisao sobre a conta que paga
+#   o modelo.
 #
 # No .env (veja env.exemplo):
 # - MEXERICA_WHATSAPP_RUNTIME_KEY: senha da runtime (openssl rand -hex 32);
@@ -34,7 +35,7 @@
 #   (claude setup-token);
 services:
   whatsapp-runtime:
-    image: ghcr.io/guilherme-vasques-ltda/mexerica-runtime@sha256:eb15b5c4dc26ae307b5b3c42626207a429a1fe0c5d9b1055a2c71235e81128d2
+    image: ghcr.io/guilherme-vasques-ltda/mexerica-runtime@sha256:07ebffa7373330ff1f8a815228e6c0b5a987a34c47fc4dfd225bc2da5671dbdb
     restart: unless-stopped
     security_opt: [no-new-privileges:true]
     tmpfs:
