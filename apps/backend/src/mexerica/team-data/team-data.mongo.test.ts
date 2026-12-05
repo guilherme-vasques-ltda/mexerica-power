@@ -434,6 +434,36 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await accountRows(other.owner)).toEqual([1, 1, 1, 1, 1, 1, 1])
   })
 
+  test("deleting a team after a member's erasure is final leaves nothing of them past the team's", async () => {
+    const { owner, teamId } = await ownedTeam()
+    const gone = await person()
+    const now = Date.now()
+    const at = (days: number) => new Date(now + TEAM_RETENTION_MS + days * DAY)
+
+    await teams().updateOne({ _id: new ObjectId(teamId) }, {
+      $push: { members: { userId: new ObjectId(gone), role: 'member', joinedAt: new Date() } },
+    } as never)
+    await users().deleteOne({ _id: new ObjectId(gone) })
+    await named('account_deletion_requests').insertOne({
+      _id: gone,
+      email: '',
+      requestedAt: new Date(now),
+      dueAt: new Date(now),
+      status: 'requested',
+      updatedAt: new Date(now),
+    })
+    await eraseDueMexericaData(new Date(now + DAY), entries)
+    await eraseDueMexericaData(new Date(now + 3 * DAY), entries)
+    expect(await receipt(`account:${gone}`)).toMatchObject({ erasedAt: expect.any(Date) })
+
+    expect(await deleteTeam(teamId, owner)).toBe('deleted')
+    expect((await eraseDueMexericaData(at(1), entries)).failed).toBe(0)
+    expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    expect(await count('mexerica_composio_members', { _id: gone })).toBe(0)
+    expect(await count('mexerica_composio_departures', { userId: gone })).toBe(0)
+    expect(await count('mexerica_composio_members', { _id: owner })).toBe(1)
+  })
+
   test('a failing eraser holds back neither the others nor the next team', async () => {
     const failing = await ownedTeam()
     const next = await ownedTeam()

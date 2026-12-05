@@ -15,7 +15,16 @@ import { composioConnections } from '../composio-connections'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
 import { FEATURE_TEAM_DATA } from './feature-data'
-import { escape, prefix, pullNames, sameTeam, signInErasers, teamPrefix } from './sign-in-erasure'
+import {
+  eraseDepartureMarks,
+  escape,
+  noRevocationLeft,
+  prefix,
+  pullNames,
+  sameTeam,
+  signInErasers,
+  teamPrefix,
+} from './sign-in-erasure'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
 
 import type { Exclusion } from '@/lib/team-migration/report'
@@ -59,12 +68,6 @@ const signIns = signInErasers(deleteTeamComposioConnections, deleteAllComposioCo
 export const identityGone = async (userId: string) =>
   ObjectId.isValid(userId) &&
   !(await users().findOne({ _id: new ObjectId(userId) }, { projection: { _id: 1 } }))
-
-/** The provider still has to confirm a revocation: the erasure waits for it. */
-async function noRevocationLeft(filter: Record<string, RegExp>) {
-  if (await collection('mexerica_composio_revocations').findOne(filter, { projection: { _id: 1 } }))
-    throw new Error(`A ${PLUGINS_BRAND_NAME} revocation is not confirmed yet`)
-}
 
 export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   {
@@ -126,8 +129,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     holds: 'When each person left each team, so a late sign-in is refused',
     exported: false,
     why: 'Internal guard',
-    eraseTeam: (teamId) =>
-      collection('mexerica_composio_departures').deleteMany({ teamId: sameTeam(teamId) }),
+    eraseTeam: eraseDepartureMarks,
     eraseAccount: async (userId) => {
       if (await identityGone(userId))
         await collection('mexerica_composio_departures').deleteMany({ userId: sameTeam(userId) })

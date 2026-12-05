@@ -2,8 +2,9 @@
 import { ObjectId } from 'mongodb'
 
 import { db } from '@/lib/db'
-import { teams } from '@/lib/identity/shared'
+import { teams, users } from '@/lib/identity/shared'
 
+import { PLUGINS_BRAND_NAME } from '../brand'
 import { composioConnections, pendingConnections } from '../composio-connections'
 
 export const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -141,3 +142,39 @@ export const signInErasers = (
     await revoked({ userId })
   },
 })
+
+/**
+ * A team's departure marks, and the sign-in counter of each person in them whose account is gone:
+ * deleting a team marks every member it ever had, even one whose own erasure was already final.
+ */
+export async function eraseDepartureMarks(teamId: string) {
+  const marks = db().collection('mexerica_composio_departures')
+  const named = (await marks.distinct('userId', { teamId: sameTeam(teamId) })).map(String)
+  const valid = named.filter((userId) => ObjectId.isValid(userId))
+  const live = new Set(
+    (
+      await users()
+        .find(
+          { _id: { $in: valid.map((userId) => new ObjectId(userId)) } },
+          { projection: { _id: 1 } },
+        )
+        .toArray()
+    ).map((row) => row._id.toHexString()),
+  )
+  const gone = valid.filter((userId) => !live.has(userId.toLowerCase()))
+
+  await db()
+    .collection<{ _id: string }>('mexerica_composio_members')
+    .deleteMany({ _id: { $in: gone } })
+  await marks.deleteMany({ teamId: sameTeam(teamId) })
+}
+
+/** The provider still has to confirm a revocation: the erasure waits for it. */
+export async function noRevocationLeft(filter: Record<string, RegExp>) {
+  if (
+    await db()
+      .collection('mexerica_composio_revocations')
+      .findOne(filter, { projection: { _id: 1 } })
+  )
+    throw new Error(`A ${PLUGINS_BRAND_NAME} revocation is not confirmed yet`)
+}
