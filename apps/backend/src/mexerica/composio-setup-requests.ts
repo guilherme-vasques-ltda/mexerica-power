@@ -120,9 +120,6 @@ export async function requestedToolkits(userId: string, teamId: string, toolkits
 
 export const deleteSetupRequestsOf = (userId: string) => requests().deleteMany({ userId })
 
-export const deleteSetupRequests = (filter: { teamId: string; userId?: string }) =>
-  requests().deleteMany(filter)
-
 const body = z.strictObject({ toolkit: toolkitSlug })
 const listQuery = z.strictObject({
   cursor: z

@@ -191,14 +191,11 @@ export function composioRevoker(
   }
 
   async function removeAll(userId: string) {
+    const filter = { userId }
+
     // The user is marked first, so no request still in flight takes a slot or adopts
     // one; then attempts are stopped, and a late account is revoked by its start.
     await markMemberRemoved(userId)
-    await removeMatching({ userId })
-  }
-
-  /** Attempts stopped and accounts revoked for one filter, such as a member of one team or a whole team. */
-  async function removeMatching(filter: { teamId?: string; userId?: string }) {
     for (const row of await pendingConnections()
       .find(filter, { projection: { _id: 1 } })
       .toArray()) {
@@ -218,5 +215,5 @@ export function composioRevoker(
     await revokePending(filter)
   }
 
-  return { revokePending, retire, recordAccount, removeAll, removeMatching }
+  return { revokePending, retire, recordAccount, removeAll }
 }

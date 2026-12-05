@@ -17,9 +17,15 @@ Esta etapa estende o [fluxo de chave pessoal](composio-personal-key.md) aos dema
 
 Duas situações deixam uma configuração de autenticação sem uso no fornecedor: a perdedora de uma disputa (`composio.generic_key.orphan_config`) e uma resposta de criação que não confere (`composio.generic_key.unexpected_auth_config`). O log traz o serviço e o id. Confira no painel do fornecedor que a configuração não é a armazenada em `mexerica_composio_generic_key_configs` nem tem contas conectadas, e só então apague à mão.
 
-## Saída da equipe
+## Lacuna conhecida: saída da equipe
 
-Ao sair da equipe, ser removida ou ter a equipe excluída (inclusive pelo painel administrativo), as conexões e tentativas do catálogo da pessoa naquela equipe, ou de toda a equipe, são removidas, e as contas são revogadas no fornecedor, junto com os pedidos de preparo. Uma falha do fornecedor é registrada (`composio.connections.member_departure_failed` ou `composio.connections.team_deletion_failed`) e não impede a saída; a conta que falhou fica registrada para revogação manual.
+Sair da equipe, excluir a equipe ou excluir a pessoa pelo administrador **NÃO revoga as contas do catálogo no fornecedor**. Isso vale para todos os serviços do catálogo; a exclusão global da pessoa pelo próprio fluxo normal revoga. Com chave própria isso importa mais, porque a conta guarda a chave da pessoa no fornecedor. Por isso a flag `MEXERICA_COMPOSIO_GENERIC_KEYS` só deve ser ligada em produção depois da frente de revogação na saída da equipe.
+
+O desenho dessa frente precisa cumprir três condições:
+
+1. **Revogação durável com nova tentativa:** uma falha do fornecedor não pode perder a conta; a revogação fica registrada e é repetida até o fornecedor confirmar.
+2. **Sincronia com gravações já autorizadas pelo vínculo pessoa-equipe:** uma conexão ou pedido em andamento, autorizado antes da saída, não pode gravar depois dela.
+3. **Ids normalizados:** o id da pessoa e o da equipe têm de ser comparados na mesma forma (caixa e formato) em todos os pontos, para a remoção achar tudo.
 
 ## Pedido de preparo
 

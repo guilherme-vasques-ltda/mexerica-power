@@ -20,7 +20,6 @@ import {
 } from '@/lib/identity'
 import { setTeamAvatar } from '@/lib/identity/avatar-upload'
 import { zv } from '@/lib/validate'
-import { deleteComposioConnectionsOfTeam } from '@/mexerica/composio-connection-flow'
 import { requireTeamRole } from '@/middleware/auth'
 import { avatarBodyLimit } from '@/routes/auth'
 
@@ -237,7 +236,6 @@ export function registerTeamManagementRoutes(teamScoped: Hono<{ Variables: TeamA
 
     if (result === 'deleted') {
       await deleteTeamBoxes(c.get('teamId'), boxes)
-      await deleteComposioConnectionsOfTeam(c.get('teamId'))
 
       return c.body(null, 204)
     }
