@@ -31,7 +31,7 @@ function fakeOpencode(version: string, body: unknown, exit = 0) {
     cli,
     [
       '#!/bin/sh',
-      `echo "$@" >> "${dir}/calls"`,
+      `echo "$@ home=$USERPROFILE" >> "${dir}/calls"`,
       `if [ "$1" = "--version" ]; then echo "${version}"; exit 0; fi`,
       'echo "a log line OpenCode wrote" >&2',
       `cat "${dir}/answer.json"`,
@@ -53,8 +53,13 @@ const posix = { skip: process.platform === 'win32' }
 test('a computer reads its OpenCode Go allowance through its own OpenCode 2', posix, async () => {
   const fake = fakeOpencode('2.4.5', { data: { workspace: { id: 'w' }, budgets: [], go: GO } })
 
-  assert.deepEqual(await readAgentUsage('opencode', fake.env), { go: GO })
+  assert.deepEqual(
+    await readAgentUsage('opencode', { ...fake.env, USERPROFILE: '/the/person/profile' }),
+    { go: GO },
+  )
   assert.match(fake.calls(), /api --standalone GET \/api\/experimental\/usage\/limits/u)
+  // On Windows OpenCode finds its home through USERPROFILE: the agent's, never the person's.
+  assert.match(fake.calls(), new RegExp(`home=${fake.home}$`, 'mu'))
 })
 
 test('OpenCode 1.x is never asked, since it would open the word as a project', posix, async () => {

@@ -33,9 +33,10 @@ const GO_WINDOWS = [
 ] as const
 
 function resetAt(value: number | string | null | undefined): string | null {
-  const ms = typeof value === 'string' ? Date.parse(value) : value
+  if (value === null || value === undefined) return null
+  const date = new Date(value)
 
-  return typeof ms === 'number' && Number.isFinite(ms) && ms > 0 ? new Date(ms).toISOString() : null
+  return Number.isFinite(date.getTime()) && date.getTime() > 0 ? date.toISOString() : null
 }
 
 /** The OpenCode Go allowance's windows. A limited one reads as used up whatever its

@@ -12,12 +12,14 @@ const MAX_USAGE_CHARS = 200_000
  * broken, and the key it may read never reaches a log.
  */
 export function readOpenCodeUsage(env: NodeJS.ProcessEnv): Promise<unknown> {
+  const home = env.NUPHOS_AGENT_HOME ?? env.HOME
   const program = `${OPENCODE_USAGE}
 process.stdout.write(JSON.stringify(await opencodeUsage(process.env.NUPHOS_AGENT_EXECUTABLE || 'opencode')))`
 
   return new Promise((resolve) => {
     const child = spawn(process.execPath, ['--input-type=module', '-e', program], {
-      env: { ...env, ELECTRON_RUN_AS_NODE: '1' },
+      // Node's homedir() reads USERPROFILE on Windows, which still names the person's own profile.
+      env: { ...env, ...(home ? { USERPROFILE: home } : {}), ELECTRON_RUN_AS_NODE: '1' },
       stdio: ['ignore', 'pipe', 'ignore'],
       windowsHide: true,
     })

@@ -44,10 +44,12 @@ async function opencodeUsage(command) {
     return { usage: { go: data.go }, plan: 'go', ...(accountKey ? { accountKey } : {}) };
   }
   // The agent runs with HOME as its own home and no XDG override, on every platform.
-  const auth = await readFile(join(homedir(), '.local', 'share', 'opencode', 'auth.json'), 'utf8').then(JSON.parse, () => null);
+  // A parse error quotes the file, so neither error leaves this reader.
+  let auth = null;
+  try { auth = JSON.parse(await readFile(join(homedir(), '.local', 'share', 'opencode', 'auth.json'), 'utf8')); } catch {}
   const entry = auth && (auth['opencode-go'] || auth.opencode);
   const key = entry && entry.type === 'api' && typeof entry.key === 'string' ? entry.key : '';
-  if (!key) return { error: 'OpenCode reports usage only for OpenCode Go', asked: true };
+  if (!key) return { error: 'OpenCode reports usage only for OpenCode Go' };
   let response;
   try {
     response = await fetch('${OPENCODE_GO_USAGE_URL}', {
@@ -59,7 +61,8 @@ async function opencodeUsage(command) {
   }
   // Go refuses a key whose account does not subscribe to it.
   if (response.status === 403) return { error: 'No OpenCode Go subscription on this OpenCode key', asked: true };
-  if (!response.ok) return { error: 'HTTP ' + response.status, asked: true };
+  // Not 'Sign in required': the agent may still run on another provider it is signed in to.
+  if (!response.ok) return { error: 'OpenCode Go refused the key (HTTP ' + response.status + ')', asked: true };
   const body = await response.json().catch(() => null);
   const usage = body && body.usage;
   if (!usage || typeof usage !== 'object') return { error: 'OpenCode reported unreadable usage', asked: true };

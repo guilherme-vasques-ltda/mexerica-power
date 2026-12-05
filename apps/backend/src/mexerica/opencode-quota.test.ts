@@ -13,6 +13,7 @@ import {
 } from '@/lib/claude-code-preview/runtime-quota-probe'
 
 import { normalizeOpenCodeUsage } from './opencode-quota'
+import { quotaSpentByTurn } from './opencode-turn-quota'
 
 import type { RuntimeInstance } from '@/lib/claude-code-preview/runtime-instances'
 import type { RuntimeQuotaReading } from '@/lib/claude-code-preview/runtime-quota-probe'
@@ -110,7 +111,7 @@ test('an agent on a computer reports its OpenCode Go allowance with its presence
 function probe(
   version: string,
   answer: { body?: unknown; exit?: number },
-  go?: { key: string; status: number; body: unknown },
+  go?: { key: string; status: number; body: unknown; raw?: string },
 ) {
   const dir = mkdtempSync(join(tmpdir(), 'opencode-quota-'))
 
@@ -140,7 +141,7 @@ function probe(
     mkdirSync(join(dir, '.local', 'share', 'opencode'), { recursive: true })
     writeFileSync(
       join(dir, '.local', 'share', 'opencode', 'auth.json'),
-      JSON.stringify({ 'opencode-go': { type: 'api', key: go.key } }),
+      go.raw ?? JSON.stringify({ 'opencode-go': { type: 'api', key: go.key } }),
     )
   }
   // Bun preloads the stand-in for OpenCode Go before the probe runs.
@@ -173,7 +174,7 @@ test('the probe asks OpenCode 2 for its limits and names the allowance by a hash
 test('the probe never runs the api command on OpenCode 1.x, which would open it as a project', () => {
   const { reading, calls } = probe('1.18.35', { body: LIMITS })
 
-  expect(reading).toEqual({ error: 'OpenCode reports usage only for OpenCode Go', asked: true })
+  expect(reading).toEqual({ error: 'OpenCode reports usage only for OpenCode Go' })
   expect(calls).not.toContain('api')
   expect(calls).not.toContain('fetch')
 })
@@ -238,7 +239,54 @@ test('an OpenCode key with no Go subscription says so, and a refusal is held', (
     asked: true,
   })
   expect(probe('1.18.35', {}, { key: 'k', status: 401, body: {} }).reading).toEqual({
-    error: 'HTTP 401',
+    error: 'OpenCode Go refused the key (HTTP 401)',
     asked: true,
   })
+})
+
+test('an auth.json OpenCode cannot parse never quotes the key back', () => {
+  const key = 'sk-fixture-broken'
+  const { reading } = probe(
+    '1.18.35',
+    {},
+    { key, status: 200, body: GO_KEY_USAGE, raw: `{"opencode-go":{"type":"api","key":"${key}"` },
+  )
+
+  expect(reading).toEqual({ error: 'OpenCode reports usage only for OpenCode Go' })
+  expect(JSON.stringify(reading)).not.toContain(key)
+})
+
+test('a reset OpenCode cannot date is unknown rather than a failed reading', () => {
+  const odd = { rolling: { percent: 5, resetsAt: 9e20 }, weekly: { percent: 5, resetsAt: 'soon' } }
+
+  expect(normalizeOpenCodeUsage(opencode, { go: odd }, fetchedAt).windows).toEqual([
+    { id: 'rolling', label: '5-hour', usedPercent: 5, resetsAt: null },
+    { id: 'weekly', label: 'Weekly', usedPercent: 5, resetsAt: null },
+  ])
+})
+
+/** A conversation as the fallback reads its model: the pick it was given before a session. */
+const onModel = (model?: string) => ({
+  sessionId: 's',
+  runtimeId: opencode.id,
+  ...(model ? { initialSessionConfig: { model } } : {}),
+})
+
+test('a low OpenCode Go allowance moves a turn only off an OpenCode Go model', () => {
+  const low = normalizeOpenCodeUsage(opencode, { go: GO }, fetchedAt)
+  const now = Date.parse(fetchedAt)
+
+  expect(lowOnUsage(quotaSpentByTurn(low, onModel('opencode-go/glm-5.3')), now)).toBe(true)
+  expect(lowOnUsage(quotaSpentByTurn(low, onModel('anthropic/claude-sonnet-5')), now)).toBe(false)
+  expect(lowOnUsage(quotaSpentByTurn(low, onModel()), now)).toBe(false)
+})
+
+test("other agents' readings count for the turn as before", () => {
+  const claude = {
+    ...normalizeOpenCodeUsage(opencode, { go: GO }, fetchedAt),
+    provider: 'claude-code' as const,
+  }
+
+  expect(quotaSpentByTurn(claude, onModel())).toBe(claude)
+  expect(quotaSpentByTurn(undefined, onModel())).toBeUndefined()
 })

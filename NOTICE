@@ -932,6 +932,7 @@ Modified paths for the phone file citations, sign-in text and passkey change:
 
 Modified inherited paths for OpenCode usage in the usage meter:
 
+- apps/backend/src/lib/claude-code-preview/runtime-fallback.ts
 - apps/backend/src/lib/claude-code-preview/runtime-quota-probe.ts
 - apps/backend/src/lib/claude-code-preview/runtime-quota.ts
 - apps/desktop/electron/main/local-runtime/agent-cli-usage.ts
