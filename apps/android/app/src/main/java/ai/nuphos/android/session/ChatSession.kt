@@ -320,8 +320,10 @@ class ChatSession(
         reloadFromServer()
     }
     val canReply get() = permissions.reply && (!isNative || runtimeObservation?.allows("reply", RuntimeObservation.now()) == true) && !submissionPending
-    val canEnqueueSteering get() = !steeringUnconfirmed && permissions.reply && isNative && runtimeObservation?.allows("reply", RuntimeObservation.now()) != true && runtimeObservation?.allows("steer", RuntimeObservation.now()) == true
-    val canSteer get() = canEnqueueSteering && !steeringPending
+    internal val mexericaQueue = ai.nuphos.android.mexerica.MexericaQueue(token, teamId, sessionId)
+    private val runtimeSteers get() = !steeringUnconfirmed && permissions.reply && isNative && runtimeObservation?.allows("reply", RuntimeObservation.now()) != true && runtimeObservation?.allows("steer", RuntimeObservation.now()) == true
+    val canEnqueueSteering get() = !mexericaQueue.queueFirst && runtimeSteers
+    val canSteer get() = runtimeSteers && !steeringPending
     // Missing runtime observations may still queue; the server owns admission, as on iOS/Desktop.
     val sendQueues get() = isNative && !canReply && !canEnqueueSteering && runtimeObservation?.allows("send", RuntimeObservation.now()) != true && (runtimeObservation?.mayAcceptLater ?: true)
     private var queueCurrent: () -> Boolean = { false }
@@ -329,7 +331,7 @@ class ChatSession(
         current = { queueCurrent() && hasAiAccess && loaded && loadError == null && isNative },
         writable = { permissions.writable && !movingAgent && !isArchived },
         canSteer = { canSteer },
-        read = { AgentChatApi.queue(token, teamId, sessionId) },
+        read = { mexericaQueue.read() },
         remove = { AgentChatApi.unqueue(token, teamId, sessionId, it) },
         steer = { RuntimeApi.steerQueued(token, teamId, sessionId, it.text, it.id); reloadFromServer() },
     )

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <string name="mexerica_queue_send_now" tools:ignore="MissingTranslation">Send now</string>
+    <string name="mexerica_queue_send_now_hint" tools:ignore="MissingTranslation">Send now joins the turn in progress and may interrupt the tool that is running.</string>
+</resources>
