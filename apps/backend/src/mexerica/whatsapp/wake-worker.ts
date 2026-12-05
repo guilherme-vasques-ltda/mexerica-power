@@ -111,21 +111,32 @@ export async function wakeBot(deps: WakeDeps, number: WhatsappNumber): Promise<W
     reserved = taken.map((m) => m._id)
     if (!taken.length) return null
     const batch = await batchOf(fresh, inboxId, taken)
+    const period = new Date(now.getTime() + intervalMinutes * 60_000)
 
-    await settleWakes(reserved, claim.leaseId)
+    // The period starts before the messages are settled: a failure in between delays them, never
+    // loses them. A look that lost its lease stops here and gives its reservation back.
+    if (
+      batch &&
+      wake === 'interval' &&
+      !(await setNextWake(number.botId, claim.leaseId, period, now))
+    )
+      return null
+    const settled = new Set((await settleWakes(reserved, claim.leaseId, now)).map(String))
+
     reserved = []
-    if (!batch) return null
-    if (wake === 'interval') {
-      await setNextWake(
-        number.botId,
-        claim.leaseId,
-        new Date(now.getTime() + intervalMinutes * 60_000),
-        now,
-      )
+    const kept = taken.filter((m) => settled.has(String(m._id)))
+    const recorded = batch && {
+      ...batch,
+      contactIds: batch.contactIds.filter((id) =>
+        kept.some((m) => m.contactId.toHexString() === id),
+      ),
+      messageIds: batch.messageIds.filter((id) => settled.has(id)),
     }
+
+    if (!recorded?.messageIds.length) return null
     deps.log?.('whatsapp.wake_recorded')
 
-    return batch
+    return recorded
   } finally {
     if (reserved.length) await unreserveWakes(reserved, claim.leaseId).catch(() => {})
     await releaseWake(number.botId, claim.leaseId)

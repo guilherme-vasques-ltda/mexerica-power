@@ -7,7 +7,7 @@ import { closeDb, connectDb } from '@/lib/db'
 
 import { inboxContacts, inboxMessages, wakeFields } from './inbox-docs'
 import { readSettings, DEFAULT_SETTINGS } from './settings'
-import { WAKE_LEASE_MS, wakeStates } from './wake-queue'
+import { reserveWakes, settleWakes, WAKE_LEASE_MS, wakeStates } from './wake-queue'
 import { WAKE_BATCH_LIMIT, wakeBot } from './wake-worker'
 
 import type { ContactDoc } from './inbox-docs'
@@ -209,10 +209,12 @@ describe.skipIf(!hasMongo)('WhatsApp wakes with MongoDB', () => {
 
   test('the interval records at most once per period, and only an eligible batch counts', async () => {
     const maria = await contact()
-    const stranger = await contact({ marked: false, listed: false })
+    const stranger = await contact()
 
     settings({ wake: 'interval', intervalMinutes: 15 })
     for (let i = 0; i < WAKE_BATCH_LIMIT; i++) await message(stranger, at(1))
+    // They asked for a wake as they arrived; the contact was unmarked before the look.
+    await mark(stranger, false)
     // A batch of nothing eligible does not start the period.
     expect(await look(30)).toBeNull()
     await message(maria, at(31))
@@ -247,6 +249,44 @@ describe.skipIf(!hasMongo)('WhatsApp wakes with MongoDB', () => {
     clock = at(61)
     await expect(wakeBot(broken, number)).rejects.toThrow('read failed')
     expect((await look(62))?.contactIds).toEqual([maria.toHexString()])
+  })
+
+  test('a look whose reservation ran out and went to another settles nothing of it', async () => {
+    const maria = await contact()
+    const id = new ObjectId(await message(maria, at(1)))
+    const slow = await reserveWakes(inboxId, 'slow', WAKE_BATCH_LIMIT, at(2))
+    const later = at(3 + WAKE_LEASE_MS / 1000)
+
+    expect(slow.map((m) => m._id)).toEqual([id])
+    expect(
+      (await reserveWakes(inboxId, 'next', WAKE_BATCH_LIMIT, later)).map((m) => m._id),
+    ).toEqual([id])
+    expect(await settleWakes([id], 'slow', at(4))).toEqual([])
+    expect(await settleWakes([id], 'next', later)).toEqual([id])
+    expect(await reserveWakes(inboxId, 'third', WAKE_BATCH_LIMIT, later)).toEqual([])
+  })
+
+  test('an interval look that lost its lease before starting the period gives everything back', async () => {
+    const maria = await contact()
+
+    settings({ wake: 'interval', intervalMinutes: 15 })
+    await message(maria, at(1))
+    const stolen = deps({
+      numbers: {
+        ...deps().numbers,
+        get: async () => {
+          await wakeStates().updateOne({ _id: bot }, { $set: { 'lease.id': 'other' } })
+
+          return number
+        },
+      },
+    })
+
+    clock = at(30)
+    expect(await wakeBot(stolen, number)).toBeNull()
+    expect((await wakeStates().findOne({ _id: bot }))?.nextWakeAt).toBeNull()
+    await wakeStates().updateOne({ _id: bot }, { $set: { lease: null } })
+    expect((await look(31))?.contactIds).toEqual([maria.toHexString()])
   })
 
   test('a look that died leaves its lease and its messages to a later one', async () => {

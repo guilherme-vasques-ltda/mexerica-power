@@ -48,11 +48,19 @@ export async function claimWake(
   return doc ? { ...doc, leaseId } : null
 }
 
-export async function setNextWake(botId: string, leaseId: string, at: Date, now: Date) {
-  await wakeStates().updateOne(
-    { _id: botId, 'lease.id': leaseId },
+/** Starts the next interval period; false when this look no longer holds the lease. */
+export async function setNextWake(
+  botId: string,
+  leaseId: string,
+  at: Date,
+  now: Date,
+): Promise<boolean> {
+  const { matchedCount } = await wakeStates().updateOne(
+    { _id: botId, 'lease.id': leaseId, 'lease.until': { $gt: now } },
     { $set: { nextWakeAt: at, updatedAt: now } },
   )
+
+  return matchedCount === 1
 }
 
 export async function releaseWake(botId: string, leaseId: string): Promise<void> {
@@ -100,12 +108,32 @@ export async function reserveWakes(
     .toArray()
 }
 
-/** Settles what this look reserved: it never wakes the bot again. */
-export async function settleWakes(ids: ObjectId[], leaseId: string): Promise<void> {
-  await inboxMessages().updateMany(
-    { _id: { $in: ids }, 'wake.takenBy': leaseId },
-    { $set: { 'wake.done': true } },
-  )
+/**
+ * Settles what this look still holds: those never wake the bot again. Returns the ids it settled;
+ * a reservation that ran out and went to another look is not among them.
+ */
+export async function settleWakes(
+  ids: ObjectId[],
+  leaseId: string,
+  now: Date,
+): Promise<ObjectId[]> {
+  const held = {
+    _id: { $in: ids },
+    'wake.takenBy': leaseId,
+    'wake.takenUntil': { $gt: now },
+    'wake.done': { $exists: false },
+  }
+
+  await inboxMessages().updateMany(held, { $set: { 'wake.done': true, 'wake.takenUntil': now } })
+
+  return (
+    await inboxMessages()
+      .find(
+        { _id: { $in: ids }, 'wake.takenBy': leaseId, 'wake.done': true, 'wake.takenUntil': now },
+        { projection: { _id: 1 } },
+      )
+      .toArray()
+  ).map((m) => m._id)
 }
 
 /** Gives back what a failed look reserved, for the next look. */
