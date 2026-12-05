@@ -53,12 +53,17 @@ export function openCodeSessionConfig(env, hiddenSkills = '') {
         skill[pattern] = action
       }
   for (const name of hidden) delete skill[name]
+  // A name such as `365` always comes first in a JSON object, before any rule it followed:
+  // then the order cannot be kept, and the policy stays as it was.
+  const hides =
+    hidden.length > 0 &&
+    ![...Object.keys(skill), ...hidden].some((name) => /^(0|[1-9]\d*)$/.test(name))
 
   return {
     OPENCODE_CONFIG_CONTENT: JSON.stringify({
       ...config,
       agent: { ...agent, title: { ...agent.title, disable: true } },
-      ...(hidden.length
+      ...(hides
         ? {
             permission: {
               ...permission,

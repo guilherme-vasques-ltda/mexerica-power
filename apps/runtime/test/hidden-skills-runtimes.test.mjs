@@ -94,6 +94,17 @@ test('OpenCode decides every other skill as before and the hidden ones as denied
   }
 })
 
+test('OpenCode keeps a policy whose order a numeric skill name would change', () => {
+  const permission = { skill: 'allow', 's*': { 365: 'deny' } }
+  const after = JSON.parse(
+    openCodeSessionConfig({ OPENCODE_CONFIG_CONTENT: JSON.stringify({ permission }) }, 'aws')
+      .OPENCODE_CONFIG_CONTENT,
+  ).permission
+
+  assert.deepEqual(after, permission)
+  assert.equal(decide(after, '365'), 'deny')
+})
+
 test("the OpenCode agent starts with the session's hidden skills denied", () => {
   const env = agentEnv('opencode', { env: { ...hidden } }, runtimeEnv)
 
