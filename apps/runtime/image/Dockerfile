@@ -99,6 +99,8 @@ FROM claude-code AS claude-code-whatsapp
 COPY mexerica/whatsapp-profile.mjs /opt/nuphos-claude-agent-acp/
 RUN node /opt/nuphos-claude-agent-acp/whatsapp-profile.mjs \
       /opt/nuphos-claude-agent-acp/node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js
+# The backend runs a WhatsApp turn only on a runtime that reports this mark on initialize.
+ENV OPENAB_ADAPTER_VERSION="${OPENAB_ADAPTER_VERSION}+mexerica-whatsapp"
 
 FROM common AS codex
 COPY codex-acp/package.json codex-acp/package-lock.json \

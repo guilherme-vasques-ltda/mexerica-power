@@ -236,7 +236,8 @@ const whatsapp = {
 }
 const out = {}
 try {
-  await call('initialize', { protocolVersion: 1, clientCapabilities: {} })
+  const init = await call('initialize', { protocolVersion: 1, clientCapabilities: {} })
+  out.runtime = init.agentCapabilities?._meta ?? null
   const meta = {
     systemPrompt: { append: 'MAGIC_SESSION_PROMPT=heron-23' },
     claudeCode: {
