@@ -33,19 +33,36 @@ nonisolated enum MexericaNoRedirect {
         return request
     }
 
-    /// The network task of one download, cancelled with the Swift task that awaits it, even before it starts.
+    /// The network task of one download, cancelled with the Swift task that awaits it; one already cancelled never starts.
     final class Running: @unchecked Sendable {
         private let lock = NSLock()
         private var task: URLSessionTask?
+        private var continuation: CheckedContinuation<HTTPURLResponse, Error>?
         private var cancelled = false
 
-        func start(_ task: URLSessionTask) {
+        func start(_ task: URLSessionTask, _ continuation: CheckedContinuation<HTTPURLResponse, Error>) {
             lock.lock()
-            self.task = task
             let stop = cancelled
+            if !stop {
+                self.task = task
+                self.continuation = continuation
+            }
             lock.unlock()
-            task.resume()
-            if stop { task.cancel() }
+            if stop {
+                task.cancel()
+                continuation.resume(throwing: CancellationError())
+            } else {
+                task.resume()
+            }
+        }
+
+        /// Answers the awaiting task once; an answer after a cancel that never started the task is dropped.
+        func finish(_ result: Result<HTTPURLResponse, Error>) {
+            lock.lock()
+            let continuation = continuation
+            self.continuation = nil
+            lock.unlock()
+            continuation?.resume(with: result)
         }
 
         func cancel() {
@@ -66,23 +83,23 @@ nonisolated enum MexericaNoRedirect {
             try await withCheckedThrowingContinuation { continuation in
                 running.start(session.downloadTask(with: request) { file, response, error in
                     if let error {
-                        continuation.resume(throwing: error)
+                        running.finish(.failure(error))
                     } else if let http = response as? HTTPURLResponse, let file {
                         if (300..<400).contains(http.statusCode) {
-                            continuation.resume(throwing: Redirected(status: http.statusCode))
+                            running.finish(.failure(Redirected(status: http.statusCode)))
                         } else if (200..<300).contains(http.statusCode) {
                             do {
                                 if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
                                 try FileManager.default.moveItem(at: file, to: target)
-                                continuation.resume(returning: http)
-                            } catch { continuation.resume(throwing: error) }
+                                running.finish(.success(http))
+                            } catch { running.finish(.failure(error)) }
                         } else {
-                            continuation.resume(returning: http)
+                            running.finish(.success(http))
                         }
                     } else {
-                        continuation.resume(throwing: URLError(.badServerResponse))
+                        running.finish(.failure(URLError(.badServerResponse)))
                     }
-                })
+                }, continuation)
             }
         } onCancel: {
             running.cancel()

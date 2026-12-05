@@ -216,6 +216,19 @@ enum BotStorageTests {
         try? FileManager.default.removeItem(at: slowFolder)
         StubServer.delays = [:]
 
+        // A download whose task is already cancelled never starts its network task.
+        StubServer.seen = []
+        let early = folder.appendingPathComponent("early.bin")
+        let born = Task {
+            withUnsafeCurrentTask { $0?.cancel() }
+            return try await MexericaNoRedirect.download(for: URLRequest(url: URL(string: "https://files.example.test/mexerica-storage/objects/t1")!),
+                                                         to: early, session: session)
+        }
+        let bornResult = await born.result
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        check((try? bornResult.get()) == nil && StubServer.seen.isEmpty && !FileManager.default.fileExists(atPath: early.path),
+              "a download already cancelled never starts")
+
         // Each export has its own folder and its own cleanup: two at once never share one.
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
         func landing(after delay: UInt64) -> @MainActor (URL) async throws -> URL {
