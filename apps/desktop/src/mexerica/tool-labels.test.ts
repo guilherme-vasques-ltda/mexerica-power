@@ -42,6 +42,10 @@ test('an internal tool failure shows its label and "failed", other tools keep th
   )
   assert.equal(toolErrorText('bash', 'raw error', 'bash'), 'raw error')
   assert.equal(toolErrorText('mcp__github__create_issue', 'reconnect', 'Create issue'), 'reconnect')
+  assert.equal(
+    toolErrorText('mcp__github__create_issue', 'Reconnect via Composio', 'Create issue'),
+    'Reconnect via Mexerica Plugins',
+  )
   assert.equal(toolDisplayName('nuphos-credentials: list_credentials'), 'List credentials')
   assert.equal(
     toolDisplayName('select:Read,mcp__nuphos-tools__rename_conversation'),

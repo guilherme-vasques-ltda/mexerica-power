@@ -56,4 +56,4 @@ internal fun toolLabelText(raw: String): String {
 /** The error of a call: the tool's own text, or for our own tools its label and "failed". */
 @Composable
 internal fun toolErrorText(toolName: String, errorText: String, label: String): String =
-    if (ToolLabels.isInternal(toolName)) stringResource(R.string.mx_tool_failed, label) else errorText
+    if (ToolLabels.isInternal(toolName)) stringResource(R.string.mx_tool_failed, label) else PluginsCopy.errorMessage(errorText)

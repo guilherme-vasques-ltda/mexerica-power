@@ -64,5 +64,5 @@ export function stepTitle(title: string): string {
 
 /** The error a call shows: the tool's own text, or for an internal tool its label and "failed". */
 export function toolErrorText(toolName: string, errorText: string, label: string): string {
-  return INTERNAL.test(toolName) ? t('{label} failed', { label }) : errorText
+  return INTERNAL.test(toolName) ? t('{label} failed', { label }) : brandText(errorText)
 }

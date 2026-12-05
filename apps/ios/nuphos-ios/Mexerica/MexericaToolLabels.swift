@@ -34,7 +34,7 @@ enum MexericaToolLabels {
 
     /// The error of a call: the tool's own text, or for our own tools its label and "failed".
     static func errorText(toolName: String, errorText: String, label: String) -> String {
-        isInternal(toolName) ? String(localized: "\(label) failed") : errorText
+        isInternal(toolName) ? String(localized: "\(label) failed") : PluginsCopy.errorMessage(errorText)
     }
 
     static func plain(_ tool: String) -> String {
