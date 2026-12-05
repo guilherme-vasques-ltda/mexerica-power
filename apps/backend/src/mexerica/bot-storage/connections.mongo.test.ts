@@ -17,6 +17,7 @@ import { requireAuth } from '@/middleware/auth'
 import { dropRetiredConnections } from './connection-cleanup'
 import { connectionProvider, placeFile } from './connections'
 import { storageContext } from './context'
+import { createPendingFile } from './files'
 import { S3BucketProvider } from './providers/s3'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from './routes'
 import {
@@ -28,6 +29,7 @@ import {
 } from './store'
 
 import type { ConnectionDeps } from './connections'
+import type { BotStorageContext } from './files'
 import type { BotStorageRouteDeps } from './routes'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
 import type { AgentConversation } from '@/lib/agent/db'
@@ -372,6 +374,70 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
 
     expect(await placeFile(settings(), space)).toMatchObject({ connectionId: payer })
     expect((await storageConnections().findOne({ _id: payer }))?.revision).toBe(1)
+    await storageConnectionHeads().deleteOne({ _id: `${TEAM}:${payer}` })
+    await storageConnections().deleteOne({ _id: payer })
+  })
+
+  test('a new file goes to the bucket of whoever pays for its space when it is recorded', async () => {
+    const at = new Date()
+    const payer = `novo-${crypto.randomUUID()}`
+    const spaceId = crypto.randomUUID()
+
+    await storageConnections().insertOne({
+      _id: payer,
+      teamId: TEAM,
+      userId: payer,
+      service: 's3',
+      bucket: payer,
+      region: 'us-east-1',
+      accessKeyIdTail: 'abcd',
+      secret: {} as never,
+      state: 'ok',
+      createdAt: at,
+      updatedAt: at,
+    })
+    await storageConnectionHeads().insertOne({
+      _id: `${TEAM}:${payer}`,
+      teamId: TEAM,
+      userId: payer,
+      connectionId: payer,
+      updatedAt: at,
+    })
+    const space = {
+      _id: spaceId,
+      teamId: TEAM,
+      kind: 'group',
+      ref: spaceId,
+      payerUserId: payer,
+      location: { provider: 'local' },
+      createdAt: at,
+      updatedAt: at,
+    } as never
+
+    await storageSpaces().insertOne(space)
+    const ctx: BotStorageContext = {
+      provider: {} as never,
+      place: (current, session) => placeFile(settings(), current, session),
+      maxFileBytes: 1024,
+      trashDays: 30,
+    }
+    const file = await createPendingFile(
+      ctx,
+      { ...(space as object), payerUserId: 'antigo-titular' } as never,
+      {
+        folder: '/',
+        name: 'a.txt',
+        size: 3,
+        contentType: 'text/plain',
+        origin: { kind: 'upload' },
+        createdBy: { userId: payer },
+      },
+    )
+
+    expect(file.location).toMatchObject({ provider: 's3', connectionId: payer })
+    expect((await storageSpaces().findOne({ _id: spaceId }))?.revision).toBe(1)
+    await storageFiles().deleteOne({ _id: file._id })
+    await storageSpaces().deleteOne({ _id: spaceId })
     await storageConnectionHeads().deleteOne({ _id: `${TEAM}:${payer}` })
     await storageConnections().deleteOne({ _id: payer })
   })

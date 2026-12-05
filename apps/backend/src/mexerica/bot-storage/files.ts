@@ -7,7 +7,7 @@ import { withTransaction } from '@/lib/db'
 
 import { BotStorageError } from './errors'
 import { storageObjectKey } from './object-key'
-import { finishReady, movePayer } from './payer'
+import { claimSpace, finishReady, movePayer } from './payer'
 import { StorageSizeError } from './provider'
 import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
 
@@ -204,7 +204,10 @@ export async function createPendingFile(
   }
 
   await withTransaction(async (session) => {
-    if (ctx.place) file.location = await ctx.place(space, session)
+    const current = await claimSpace(space._id, session)
+
+    if (!current) throw new BotStorageError(404, 'not_found', 'Space not found')
+    if (ctx.place) file.location = await ctx.place(current, session)
     await storageFiles().insertOne(file, { session })
   })
 
