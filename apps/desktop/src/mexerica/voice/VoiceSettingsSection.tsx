@@ -5,7 +5,7 @@ import { ReadAloudSetting } from './ReadAloudSetting'
 import { useVoiceCapabilities, useVoiceKeys } from './use-voice'
 import { VoiceKeys } from './VoiceKeys'
 
-const minutes = (seconds: number) => Math.max(1, Math.round(seconds / 60))
+const minutes = (seconds: number) => Math.max(1, Math.floor(seconds / 60))
 
 export function VoiceSettingsSection({ userId }: { userId: string }) {
   const voice = useVoiceCapabilities(userId)

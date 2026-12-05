@@ -53,6 +53,8 @@ describe('mexericaVoiceConfig', () => {
     process.env.MEXERICA_VOICE_MAX_CALL_SECONDS = '600'
     process.env.MEXERICA_VOICE_SILENCE_SECONDS = '30'
     expect(mexericaVoiceConfig()).toMatchObject({ maxCallSeconds: 600, silenceSeconds: 30 })
+    process.env.MEXERICA_VOICE_MAX_CALL_SECONDS = '90'
+    expect(mexericaVoiceConfig().maxCallSeconds).toBe(60)
     process.env.MEXERICA_VOICE_MAX_CALL_SECONDS = '86400'
     expect(() => mexericaVoiceConfig()).toThrow()
   })

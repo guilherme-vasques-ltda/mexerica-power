@@ -1,6 +1,7 @@
 import { AppError } from '@/lib/errors'
 
 import type { VoiceProvider } from './capabilities'
+import type { Upstream } from './keys'
 
 /** The longest text one read-aloud request may carry; a longer reply is read in parts. */
 export const SPEECH_MAX_CHARS = 4000
@@ -121,7 +122,7 @@ export async function synthesize(
   provider: VoiceProvider,
   key: string,
   text: string,
-  upstream: typeof fetch,
+  upstream: Upstream,
   signal?: AbortSignal,
 ): Promise<{ body: ReadableStream<Uint8Array> | Uint8Array; type: string }> {
   const { url, init } = SPEECH[provider].request(key, text)

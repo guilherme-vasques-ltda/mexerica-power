@@ -86,6 +86,9 @@ export const VOICE_PROVIDER_HOSTS = Object.values(CHECKS).map(
   (check) => new URL(check('x').url).host,
 )
 
+/** How the server reaches a provider: `fetch`, or a stand-in in tests. */
+export type Upstream = (input: string, init: RequestInit) => Promise<Response>
+
 /**
  * Asks the provider whether the key works. Only the outcome comes back: the provider's own
  * answer may echo the key, so it is never read, logged or passed on.
@@ -93,7 +96,7 @@ export const VOICE_PROVIDER_HOSTS = Object.values(CHECKS).map(
 export async function checkVoiceKey(
   provider: VoiceProvider,
   key: string,
-  upstream: typeof fetch = fetch,
+  upstream: Upstream = fetch,
 ): Promise<VoiceKeyStatus> {
   const { url, headers } = CHECKS[provider](key)
   let status: number

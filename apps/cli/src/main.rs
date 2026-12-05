@@ -180,6 +180,7 @@ enum Command {
     /// Install the newest release over this binary.
     Update,
     /// Voice calls and voice settings, which live in the app.
+    #[command(hide = true)]
     Voice,
 }
 
@@ -312,7 +313,7 @@ async fn run(args: Args) -> Result<i32> {
         }
         Some(Command::Update) => return update::update().await,
         Some(Command::Voice) => {
-            println!("{}", voice::OPEN_THE_APP);
+            println!("{}", voice::answer(args.json));
             return Ok(0);
         }
         Some(Command::Auth { command }) => return auth(command, args.json).await,
