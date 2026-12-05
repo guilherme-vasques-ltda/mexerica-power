@@ -37,6 +37,14 @@ function brandDescriptions(value: unknown): unknown {
   )
 }
 
+/** Tool modules whose definitions the model reads with every description branded. */
+export function brandModules<M extends { definitions: readonly unknown[] }>(modules: M[]): M[] {
+  return modules.map((module) => ({
+    ...module,
+    definitions: module.definitions.map(brandDescriptions),
+  }))
+}
+
 /** An MCP surface as the model reads it: its instructions and every description branded. */
 export function brandSurface<
   S extends { instructions: string; toolDefinitions: readonly unknown[] },

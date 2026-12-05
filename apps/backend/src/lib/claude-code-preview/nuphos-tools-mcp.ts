@@ -11,7 +11,6 @@ import { resolvePreviewToolContext } from './preview-tool-context-resolve'
 import { previewToolModules } from './preview-tools'
 import { DISPATCH_INSTRUCTIONS } from './preview-tools/antigravity-dispatcher'
 
-
 import type { PreviewToolContext, PreviewToolModule } from './preview-tool-context'
 import type { McpSurface, ToolHandler } from '@/lib/mcp/protocol'
 

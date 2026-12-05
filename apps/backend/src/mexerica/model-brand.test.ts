@@ -1,9 +1,17 @@
 import { describe, expect, test } from 'bun:test'
 
 import { getSystemPrompt } from '@/lib/agent/system-prompt'
+import { DISPATCH_TOOL } from '@/lib/claude-code-preview/preview-tools/antigravity-dispatcher'
+import { toolModulesForRuntime } from '@/lib/claude-code-preview/preview-tools/index'
+import { toolResult } from '@/lib/mcp/protocol'
 
 import { BRAND_NAME } from './brand'
-import { brandForModel, brandSurface } from './model-brand'
+import { brandForModel, brandModules, brandSurface } from './model-brand'
+
+import type {
+  PreviewToolContext,
+  PreviewToolModule,
+} from '@/lib/claude-code-preview/preview-tool-context'
 
 describe('brandForModel', () => {
   test('names the product from the brand and keeps every identifier', () => {
@@ -71,4 +79,17 @@ test('an MCP surface reaches the model branded, tool names and identifiers untou
       },
     },
   ])
+})
+
+test("the Antigravity dispatcher answers a tool's schema branded", async () => {
+  const channel: PreviewToolModule = {
+    definitions: [{ name: 'channel_post', description: 'Post in a Nuphos channel.' }],
+    handlers: () => ({ channel_post: () => Promise.resolve(toolResult({ ok: true })) }),
+  }
+  const [dispatcher] = toolModulesForRuntime(brandModules([channel]), 'antigravity')
+  const dispatch = dispatcher!.handlers({} as PreviewToolContext)[DISPATCH_TOOL]!
+
+  expect(await dispatch({ tool: 'channel_post' })).toMatchObject({
+    structuredContent: { name: 'channel_post', description: `Post in a ${BRAND_NAME} channel.` },
+  })
 })
