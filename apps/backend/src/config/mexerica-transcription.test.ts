@@ -76,6 +76,7 @@ describe('mexericaTranscriptionConfig', () => {
     process.env.MEXERICA_TRANSCRIPTION_MAX_FILE_MB = '16'
     process.env.MEXERICA_TRANSCRIPTION_ALERT_HOURS = '5'
     process.env.MEXERICA_TRANSCRIPTION_API_URL = 'http://127.0.0.1:9/'
+    process.env.NODE_ENV = 'test'
 
     expect(mexericaTranscriptionConfig()).toMatchObject({
       freeMinutes: 30,
@@ -86,12 +87,14 @@ describe('mexericaTranscriptionConfig', () => {
     })
   })
 
-  test('production always talks to the provider over TLS, whatever the override says', () => {
-    clear()
-    process.env.NODE_ENV = 'production'
-    process.env.MEXERICA_TRANSCRIPTION_API_URL = 'http://127.0.0.1:9'
+  test('outside tests the server always talks to the provider over TLS, whatever the override says', () => {
+    for (const env of ['production', 'development', undefined]) {
+      clear()
+      if (env) process.env.NODE_ENV = env
+      process.env.MEXERICA_TRANSCRIPTION_API_URL = 'http://127.0.0.1:9'
 
-    expect(mexericaTranscriptionConfig().apiUrl).toBe('https://api.mamutecloud.com')
+      expect(mexericaTranscriptionConfig().apiUrl).toBe('https://api.mamutecloud.com')
+    }
   })
 
   test('a malformed value fails at boot naming the setting, never echoing what was typed', () => {
@@ -101,6 +104,8 @@ describe('mexericaTranscriptionConfig', () => {
       'MEXERICA_TRANSCRIPTION_OVERAGE_USD_PER_HOUR',
       'MEXERICA_TRANSCRIPTION_FREE_MINUTES',
       'MEXERICA_TRANSCRIPTION_ALERT_HOURS',
+      'MEXERICA_TRANSCRIPTION_MAX_FILE_MINUTES',
+      'MEXERICA_TRANSCRIPTION_MAX_FILE_MB',
     ]) {
       clear()
       process.env.MEXERICA_TRANSCRIPTION = 'true'
