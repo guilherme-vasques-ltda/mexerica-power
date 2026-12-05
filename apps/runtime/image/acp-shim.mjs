@@ -369,11 +369,13 @@ export function runShim({
   // times out still counts, and a late notice cannot release a later opening early.
   const mcpWaiting = new Map()
   const mcpOwed = new Map()
+  // How many openings of each session the agent has yet to answer.
+  const mcpOpening = new Map()
   const mcpOwe = (sessionId, change) => {
     const owed = (mcpOwed.get(sessionId) ?? 0) + change
     if (owed) mcpOwed.set(sessionId, owed)
     else mcpOwed.delete(sessionId)
-    if (owed <= 0 && !opening.has(sessionId)) mcpReleased(sessionId)
+    if (owed <= 0 && !mcpOpening.has(sessionId)) mcpReleased(sessionId)
   }
   const mcpReleased = (sessionId, opened) => {
     const waiting = mcpWaiting.get(sessionId)
@@ -387,6 +389,7 @@ export function runShim({
   }
   // An opening without MCP servers waits for nothing.
   const mcpOpened = (sessionId, connects) => {
+    if (mcpOpening.has(sessionId)) return
     if (connects && mcpOwed.get(sessionId) > 0) mcpWait(sessionId)
     else mcpReleased(sessionId)
   }
@@ -767,6 +770,8 @@ export function runShim({
     spec.mcpServers?.(agentEnvironment, params.mcpServers)
     if (params.sessionId) opening.add(params.sessionId)
     const connects = Boolean(spec.mcpReady) && params.mcpServers.length > 0
+    if (params.sessionId)
+      mcpOpening.set(params.sessionId, (mcpOpening.get(params.sessionId) ?? 0) + 1)
     // Opened again: its prompts wait, with no deadline until the agent answers this opening.
     if (connects && params.sessionId) {
       mcpOwed.set(params.sessionId, (mcpOwed.get(params.sessionId) ?? 0) + 1)
@@ -776,10 +781,12 @@ export function runShim({
     }
     transforms.set(message.id, async (reply) => {
       opening.delete(params.sessionId)
-      if (reply.error && connects && params.sessionId) {
-        mcpOwe(params.sessionId, -1)
-        mcpOpened(params.sessionId, true)
-      }
+      if (params.sessionId && mcpOpening.get(params.sessionId) > 1)
+        mcpOpening.set(params.sessionId, mcpOpening.get(params.sessionId) - 1)
+      else mcpOpening.delete(params.sessionId)
+      if (reply.error && connects && params.sessionId) mcpOwe(params.sessionId, -1)
+      if (reply.error && params.sessionId)
+        mcpOpened(params.sessionId, mcpWaiting.has(params.sessionId))
       if (reply.error) return reply
       // A loaded or resumed session gets the current instructions too.
       const sessionId = reply.result?.sessionId ?? params.sessionId

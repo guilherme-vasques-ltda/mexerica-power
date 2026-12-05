@@ -254,3 +254,21 @@ test("a late notice for a new session without MCP servers is that session's own"
     { mcpReadyMs: 200 },
   )
 })
+
+test('two reopenings in flight hold the prompt until the last is answered', async () => {
+  await withGrok(
+    '0',
+    async ({ call }) => {
+      await call('session/new', { cwd: '/workspace', mcpServers: servers })
+      const load = () =>
+        call('session/load', { sessionId: 's1', cwd: '/workspace', mcpServers: servers })
+      const first = load()
+      await new Promise((resolve) => setTimeout(resolve, 100))
+      const second = load()
+      const reply = call('session/prompt', say('one'))
+      await Promise.all([first, second])
+      assert((await reply).result.after >= 170, `after ${(await reply).result.after} ms`)
+    },
+    { loadDelay: '175' },
+  )
+})
