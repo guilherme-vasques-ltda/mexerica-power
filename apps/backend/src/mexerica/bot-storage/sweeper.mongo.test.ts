@@ -426,6 +426,43 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect(after?.revision ?? 0).toBe((before?.revision ?? 0) + 1)
   })
 
+  test('a new file’s place and room follow the payer read when it is recorded', async () => {
+    const before = `velho-${crypto.randomUUID()}`
+    const after = `novo-${crypto.randomUUID()}`
+    const key = { teamId: TEAM, kind: 'group' as const, ref: `lugar-${crypto.randomUUID()}` }
+    const stale = await ensureSpace({ ...key, payerUserId: before })
+    let placedFor = ''
+
+    await ensureSpace({ ...key, payerUserId: after })
+    const file = await createPendingFile(
+      {
+        ...deps().context,
+        place: (space) => {
+          placedFor = space.payerUserId
+
+          return Promise.resolve(space.location)
+        },
+        limit: () => Promise.resolve(100),
+      },
+      stale,
+      {
+        folder: 'gerados',
+        name: 'lugar.txt',
+        size: 3,
+        contentType: 'text/plain',
+        origin: { kind: 'upload' },
+        createdBy: { userId: before },
+      },
+    )
+    const held = async (userId: string) =>
+      (await storageUsage().findOne({ _id: userId }))?.reserved ?? 0
+
+    expect(placedFor).toBe(after)
+    expect(file.reserved).toBe(true)
+    expect(await held(after)).toBe(3)
+    expect(await held(before)).toBe(0)
+  })
+
   test('deleting a trashed file for good takes its bytes off the payer and writes its space', async () => {
     const payer = `lixo-${crypto.randomUUID()}`
     const key = { teamId: TEAM, kind: 'group' as const, ref: `lixo-${crypto.randomUUID()}` }
