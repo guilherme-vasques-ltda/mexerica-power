@@ -183,8 +183,15 @@ export class Bridge {
       'message.send': (p: unknown) => this.accounts.send(p),
       'message.reply': (p: unknown) => this.accounts.reply(p),
       'account.media': (p: unknown) =>
-        this.accounts.media(field(p, 'account'), field(p, 'generation'), field(p, 'types')),
-      'media.upload': (p: unknown) => this.accounts.uploadMedia(p),
+        this.accounts.media(
+          field(p, 'account'),
+          field(p, 'generation'),
+          field(p, 'types'),
+          field(p, 'rev'),
+        ),
+      'media.fetch': (p: unknown) => this.accounts.fetchMedia(p),
+      'media.put': (p: unknown) => this.accounts.sendMedia(p),
+      'media.drop': (p: unknown) => this.accounts.dropMedia(p),
       stats: () => ({
         rss: process.memoryUsage().rss,
         heapUsed: process.memoryUsage().heapUsed,

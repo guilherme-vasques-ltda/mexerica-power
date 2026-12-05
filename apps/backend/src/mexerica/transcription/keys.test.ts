@@ -10,6 +10,7 @@ import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
 
 import { createTranscriptionRoutes } from './routes'
 
+import type { TranscriptionKeyDeps } from './routes'
 import type { MexericaTranscriptionSettings } from '@/config/mexerica-transcription'
 import type { Upstream } from '@/mexerica/voice/keys'
 
@@ -115,6 +116,20 @@ describe("a person's own transcription key", () => {
 
     expect(stored?.secret.ciphertext).toBe(Buffer.from(KEY).toString('base64'))
     expect((await call('GET', '/keys')).body).toEqual({ keys: [saved.body?.key] })
+  })
+
+  test("saving or removing the key has the owner's bots send their media choice again", async () => {
+    const { call, deps } = setup()
+    const changed: string[] = []
+
+    ;(deps as TranscriptionKeyDeps).keyChanged = (userId) => {
+      changed.push(userId)
+
+      return Promise.resolve()
+    }
+    expect((await call('PUT', '/keys/mamute', { key: KEY })).status).toBe(200)
+    expect((await call('DELETE', '/keys/mamute')).status).toBe(204)
+    expect(changed).toEqual([owner.id, owner.id])
   })
 
   test('a key the provider refuses is never stored', async () => {

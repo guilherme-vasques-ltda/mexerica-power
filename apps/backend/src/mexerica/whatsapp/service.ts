@@ -183,6 +183,7 @@ export class WhatsappService {
 
     client.on('account.qr', (event) => void this.onQr(event))
     client.on('account.state', (event) => void this.onState(event).catch(() => {}))
+    client.on('account.state', (event) => this.deps.onAccountState?.(client, event))
     client.on('message.received', intakeOf(this.deps))
     client.onClose = () => {
       if (this.client !== client) return

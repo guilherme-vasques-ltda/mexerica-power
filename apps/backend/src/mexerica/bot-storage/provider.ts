@@ -5,7 +5,13 @@
 export type BotStorageProvider = {
   readonly kind: 'local' | 's3' | 'managed'
   /** Stores exactly `size` bytes from the stream, or throws and keeps nothing. */
-  write(key: string, body: ReadableStream<Uint8Array>, size: number): Promise<{ sha256: string }>
+  /** `signal` stops the write, and a write it stopped publishes nothing. */
+  write(
+    key: string,
+    body: ReadableStream<Uint8Array>,
+    size: number,
+    signal?: AbortSignal,
+  ): Promise<{ sha256: string }>
   /** The stored bytes, or null when the object is gone. */
   read(key: string): Promise<{ body: ReadableStream<Uint8Array>; size: number } | null>
   /** Removes the object; a missing one is not an error. */

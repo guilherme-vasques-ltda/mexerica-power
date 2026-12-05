@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import type { AgentProvider } from '../../../types/runtime'
 import type {
   AgentConversation,
@@ -17,6 +18,7 @@ import type { TextStreamBuffer } from './streamBuffer'
 import type { PermissionMode } from '../../../lib/permissionMode'
 import type { SessionConfigPick } from '../../../api/session-config-types'
 import type { UserInfo } from '../../../types'
+import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { RuntimeInstance, RuntimeQuota } from '../../../types/runtime'
 import type { Dispatch, DragEvent, SetStateAction } from 'react'
 
@@ -217,6 +219,7 @@ export type PanelCtx = {
     decisionReplyTo?: string,
     mentions?: AgentMessageMention[],
     mode?: 'queue',
+    handoff?: CloudSetupHandoffPart,
   ) => boolean
   steerQueued: (tabId: string, queuedId: string) => Promise<void>
   decideAuthorization: (toolCallId: string, decision: AuthorizationDecisionAction) => void
