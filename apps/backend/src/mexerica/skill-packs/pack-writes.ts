@@ -1,40 +1,77 @@
-// Writing a pack's skills: under their locks, with the provenance record
-// taken before the write and settled after it, even when the write fails.
+// Writing skills under their locks. A pack install, update or removal and the
+// plain GitHub install or update on the Skills page hold the same lock on scope
+// and name from before they check until their write ends, renewing it while
+// they run; a server that stops lets it lapse within a lease.
 import { randomUUID } from 'node:crypto'
 
-import { PACK_LOCK_MS, skillsBusy } from './locks'
+import { AppError } from '@/lib/errors'
+import { logError } from '@/lib/observability'
+
+import { skillsBusy } from './locks'
 
 import type { Locks } from './locks'
 import type { PackOrigin, Provenance } from './provenance'
+
+export type LockTiming = { leaseMs: number; renewMs: number }
+
+export const LOCK_TIMING: LockTiming = { leaseMs: 2 * 60 * 1000, renewMs: 30 * 1000 }
 
 type WriteDeps = {
   origins: (scope: string) => Promise<PackOrigin[]>
   provenance: Provenance
   locks: Locks
+  timing?: LockTiming
 }
 
-/** Runs `write` holding the named skills' locks; refuses when someone else holds one. */
+/** Holds the named skills' locks until disposed; refuses when someone else holds one. */
+export async function holdSkills(
+  scope: string,
+  names: string[],
+  deps: Pick<WriteDeps, 'locks' | 'timing'>,
+  onRenew: (until: Date) => Promise<void> = async () => {},
+): Promise<AsyncDisposable> {
+  const { leaseMs, renewMs } = deps.timing ?? LOCK_TIMING
+  const owner = randomUUID()
+
+  if (!(await deps.locks.acquire(scope, names, owner, leaseMs))) throw skillsBusy()
+  const renew = async () => {
+    try {
+      const until = new Date(Date.now() + leaseMs)
+
+      await deps.locks.renew(scope, names, owner, leaseMs)
+      await onRenew(until)
+    } catch (error) {
+      logError('mexerica.skill_packs.lock_renew_failed', error)
+    }
+  }
+  const timer = setInterval(() => void renew(), renewMs)
+
+  timer.unref()
+
+  return {
+    [Symbol.asyncDispose]: async () => {
+      clearInterval(timer)
+      await deps.locks.release(scope, names, owner)
+    },
+  }
+}
+
 export async function withSkillLocks<T>(
   scope: string,
   names: string[],
-  deps: Pick<WriteDeps, 'locks'>,
+  deps: Pick<WriteDeps, 'locks' | 'timing'>,
   write: () => Promise<T>,
 ): Promise<T> {
-  const owner = `pack:${randomUUID()}`
+  await using _held = await holdSkills(scope, names, deps)
 
-  if (!(await deps.locks.acquire(scope, names, owner, PACK_LOCK_MS))) throw skillsBusy()
-  try {
-    return await write()
-  } finally {
-    await deps.locks.release(scope, names, owner)
-  }
+  return await write()
 }
 
 /**
  * Writes the named skills, each to its commit, as the pack's. A skill written
- * now at its commit is the pack's; any other keeps the mark it had.
+ * by this operation at its commit is the pack's; any other keeps the mark it had.
  */
-export function writeAsPack<T>(
+export async function writeAsPack<T>(
   scope: string,
   packId: string,
   commits: Record<string, string>,
@@ -42,16 +79,46 @@ export function writeAsPack<T>(
   write: () => Promise<T>,
 ): Promise<T> {
   const names = Object.keys(commits)
+  const since = new Date()
+  const opId = randomUUID()
+  const { leaseMs } = deps.timing ?? LOCK_TIMING
 
-  return withSkillLocks(scope, names, deps, async () => {
-    const since = new Date()
-    const op = { opId: randomUUID(), since, until: new Date(since.getTime() + PACK_LOCK_MS) }
+  await using _held = await holdSkills(scope, names, deps, (until) =>
+    deps.provenance.extend(scope, opId, names, until),
+  )
+  const op = { opId, since, until: new Date(since.getTime() + leaseMs) }
 
-    await deps.provenance.begin(scope, packId, op, commits, await deps.origins(scope))
-    try {
-      return await write()
-    } finally {
-      await deps.provenance.finish(scope, op.opId, names, await deps.origins(scope))
-    }
-  })
+  await deps.provenance.begin(scope, packId, op, commits, await deps.origins(scope))
+  try {
+    return await write()
+  } finally {
+    await deps.provenance.finish(scope, opId, names, await deps.origins(scope))
+  }
+}
+
+/**
+ * For the plain GitHub install and update on the Skills page: holds the skills
+ * for the whole write, and refuses a pack's skill, so none moves to a commit the
+ * pack did not offer and review, and none is written while a pack writes it.
+ */
+export async function holdPlainSkills(
+  scope: string,
+  names: string[],
+  deps: Pick<WriteDeps, 'origins' | 'locks' | 'timing'>,
+  enabled: () => boolean,
+): Promise<AsyncDisposable> {
+  if (!enabled() || names.length === 0) return { [Symbol.asyncDispose]: async () => {} }
+  const held = await holdSkills(scope, names, deps)
+  const managed = (await deps.origins(scope)).find((o) => o.packId && names.includes(o.name))
+
+  if (managed) {
+    await held[Symbol.asyncDispose]()
+    throw new AppError(
+      409,
+      'skill_pack_managed',
+      `${managed.name} came from a skill pack; update or remove it from Skill packs`,
+    )
+  }
+
+  return held
 }

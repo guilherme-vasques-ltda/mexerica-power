@@ -23,7 +23,7 @@ import { skillUploadBodyLimit } from '@/lib/agent/skill-store/upload-body-limit'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
-import { refuseSkillPackSkills } from '@/mexerica/skill-packs/stored-origins'
+import { holdSkillPackSkills } from '@/mexerica/skill-packs/stored-origins'
 import { requireTeamRole } from '@/middleware/auth'
 
 import type { NuphosTeamRole } from '@/lib/identity'
@@ -223,7 +223,7 @@ teamSkillsRoutes.post(
     const input = c.req.valid('json')
     const context = mutationContext(c)
 
-    await refuseSkillPackSkills(resolveScope(c), input.names)
+    await using _skillPackHold = await holdSkillPackSkills(resolveScope(c), input.names)
     const installed = await installGithubSkills(resolveScope(c), input, {
       ...context,
       actor: { ...context.actor, source: 'import' },
@@ -247,7 +247,10 @@ teamSkillsRoutes.post(
   async (c) => {
     const context = mutationContext(c)
 
-    await refuseSkillPackSkills(resolveScope(c), c.req.valid('json').names)
+    await using _skillPackHold = await holdSkillPackSkills(
+      resolveScope(c),
+      c.req.valid('json').names,
+    )
     const updated = await updateGithubSkills(resolveScope(c), c.req.valid('json'), {
       ...context,
       actor: { ...context.actor, source: 'import' },

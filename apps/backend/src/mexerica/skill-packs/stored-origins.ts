@@ -3,8 +3,10 @@ import { getSkillRecord } from '@/lib/agent/skill-store/metadata'
 import { skillPackageExists } from '@/lib/agent/skill-store/service'
 import { db } from '@/lib/db'
 
-import { locks, PLAIN_LOCK_MS } from './locks'
-import { provenance, refusePackSkills } from './provenance'
+import { skillPacksEnabled } from './flag'
+import { locks } from './locks'
+import { holdPlainSkills } from './pack-writes'
+import { provenance } from './provenance'
 
 import type { PackOrigin } from './provenance'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
@@ -36,10 +38,9 @@ export async function storedScopeOrigins(scope: string): Promise<PackOrigin[]> {
   return provenance.attach(origins.filter((_, i) => stored[i]))
 }
 
-/** For the plain GitHub routes on the Skills page: refuses to touch a skill pack's skills. */
-export const refuseSkillPackSkills = (scope: string, names: string[]) =>
-  refusePackSkills(scope, names, {
-    origins: storedScopeOrigins,
-    locks,
-    lockMs: PLAIN_LOCK_MS,
-  })
+/**
+ * For the plain GitHub install and update on the Skills page: `await using` it
+ * before writing. Holds the skills until the write ends, and refuses a pack's.
+ */
+export const holdSkillPackSkills = (scope: string, names: string[]) =>
+  holdPlainSkills(scope, names, { origins: storedScopeOrigins, locks }, skillPacksEnabled)

@@ -1,9 +1,9 @@
 import { describe, expect, test } from 'bun:test'
 
 import { readLimited } from './github'
-import { installId, packInstallOf, refusePackSkills, withPackIds } from './provenance'
+import { finishedInstall, installId, packInstallOf, withPackIds } from './provenance'
 
-import type { PackInstall, PackOrigin } from './provenance'
+import type { PackInstall } from './provenance'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 
 const SHA = 'a'.repeat(40)
@@ -80,27 +80,14 @@ describe('skill pack provenance', () => {
     })
   })
 
-  test('the plain GitHub install and update refuse a pack skill, or one held by a write', async () => {
-    const origins = async (): Promise<PackOrigin[]> => [
-      { ...origin('tdd'), packId: 'mattpocock-skills' },
-      origin('mine'),
-    ]
-    const held = new Set<string>()
-    const locks = {
-      acquire: async (_scope: string, names: string[]) => !names.some((name) => held.has(name)),
-      release: async () => {},
-    }
-    const sources = { origins, locks, lockMs: 1000 }
+  test('a write that ends after its first lease still owns what it stored', () => {
+    const since = new Date('2026-12-05T01:00:00Z')
+    const write = { opId: 'op', commitSha: SHA, since, until: new Date('2026-12-05T01:02:00Z') }
+    const late = { ...origin('tdd'), installedAt: new Date('2026-12-05T01:30:00Z') }
 
-    await expect(
-      refusePackSkills(SCOPE, ['mine', 'tdd'], sources, () => true),
-    ).rejects.toMatchObject({ status: 409, code: 'skill_pack_managed' })
-    await refusePackSkills(SCOPE, ['mine', 'new'], sources, () => true)
-    await refusePackSkills(SCOPE, ['tdd'], sources, () => false)
-    held.add('mine')
-    await expect(refusePackSkills(SCOPE, ['mine'], sources, () => true)).rejects.toMatchObject({
-      code: 'skill_pack_managed',
-    })
+    expect(
+      finishedInstall({ ...mark('tdd', null), write }, late, new Date('2026-12-05T01:31:00Z')),
+    ).toEqual({ commitSha: SHA, installedAt: late.installedAt })
   })
 })
 

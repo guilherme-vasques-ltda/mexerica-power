@@ -7,11 +7,7 @@
 // another install, and is not the pack's.
 import { normalizeSkillScope } from '@/lib/agent/skill-store/scope'
 import { db } from '@/lib/db'
-import { AppError } from '@/lib/errors'
 
-import { skillPacksEnabled } from './flag'
-
-import type { Locks } from './locks'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 
 /** An operation writing this skill: the commit it moves to, and while it holds the lock. */
@@ -59,6 +55,10 @@ export function packInstallOf(mark: Mark, origin: SkillOrigin | undefined) {
   return null
 }
 
+/** At the end of its own write, under the lock, everything stored until now is the write's. */
+export const finishedInstall = (install: Mark, origin: SkillOrigin | undefined, now: Date) =>
+  packInstallOf({ ...install, write: install.write && { ...install.write, until: now } }, origin)
+
 export function withPackIds(
   origins: SkillOrigin[],
   installs: Map<string, Pick<PackInstall, 'packId'> & Mark>,
@@ -81,7 +81,9 @@ export type Provenance = {
     commits: Record<string, string>,
     origins: SkillOrigin[],
   ) => Promise<void>
-  /** Settles what `opId` wrote; records another operation took are left alone. */
+  /** Moves the end of `opId`'s write as its lock is renewed. */
+  extend: (scope: string, opId: string, names: string[], until: Date) => Promise<void>
+  /** Settles what `opId` wrote, while still holding the locks; others' records are left alone. */
   finish: (scope: string, opId: string, names: string[], origins: SkillOrigin[]) => Promise<void>
   forget: (scope: string, names: string[]) => Promise<void>
   attach: (origins: SkillOrigin[]) => Promise<PackOrigin[]>
@@ -139,7 +141,7 @@ export const provenance: Provenance = {
     if (mine.length === 0) return
     await packInstalls().bulkWrite(
       mine.map((install) => {
-        const settled = packInstallOf(install, stored.get(install.name))
+        const settled = finishedInstall(install, stored.get(install.name), new Date())
         const filter = { _id: install._id, 'write.opId': opId }
 
         return settled
@@ -151,6 +153,13 @@ export const provenance: Provenance = {
             }
           : { deleteOne: { filter } }
       }),
+    )
+  },
+  extend: async (scope, opId, names, until) => {
+    if (names.length === 0) return
+    await packInstalls().updateMany(
+      { _id: { $in: names.map((name) => installId(scope, name)) }, 'write.opId': opId },
+      { $set: { 'write.until': until } },
     )
   },
   forget: async (scope, names) => {
@@ -165,32 +174,4 @@ export const provenance: Provenance = {
 
     return withPackIds(origins, new Map(found.map((r) => [r._id, r])))
   },
-}
-
-/**
- * The plain GitHub install and update on the Skills page take the skills' locks,
- * then leave a pack's skills alone, so none moves to a commit the pack did not
- * offer and review, and none is written while a pack writes it.
- */
-export async function refusePackSkills(
-  scope: string,
-  names: string[],
-  sources: { origins: (scope: string) => Promise<PackOrigin[]>; locks: Locks; lockMs: number },
-  enabled: () => boolean = skillPacksEnabled,
-): Promise<void> {
-  if (!enabled() || names.length === 0) return
-  const owner = `plain:${crypto.randomUUID()}`
-
-  if (!(await sources.locks.acquire(scope, names, owner, sources.lockMs)))
-    throw new AppError(409, 'skill_pack_managed', 'A skill pack is changing these skills')
-  const managed = (await sources.origins(scope)).find((o) => o.packId && names.includes(o.name))
-
-  if (managed) {
-    await sources.locks.release(scope, names, owner)
-    throw new AppError(
-      409,
-      'skill_pack_managed',
-      `${managed.name} came from a skill pack; update or remove it from Skill packs`,
-    )
-  }
 }

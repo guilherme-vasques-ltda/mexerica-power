@@ -7,7 +7,8 @@ import { AppError, errorHandler } from '@/lib/errors'
 
 import { checkSkillPackUpdates, removeSkillPack, updateSkillPack } from './pack-updates'
 import { installSkillPack, listSkillPacks, previewSkillPack } from './packs'
-import { installId, packInstallOf, refusePackSkills, withPackIds } from './provenance'
+import { holdPlainSkills } from './pack-writes'
+import { finishedInstall, installId, packInstallOf, withPackIds } from './provenance'
 import { createSkillPackRoutes, skillPackCapabilities } from './routes'
 import { SKILL_PACK_SOURCES } from './sources'
 
@@ -86,6 +87,13 @@ function memoryLocks() {
 
       return true
     },
+    renew: async (scope: string, names: string[], owner: string, ms: number) => {
+      for (const name of names) {
+        const lock = held.get(installId(scope, name))
+
+        if (lock?.owner === owner) lock.until = Date.now() + ms
+      }
+    },
     release: async (scope: string, names: string[], owner: string) => {
       for (const name of names) {
         const id = installId(scope, name)
@@ -134,10 +142,17 @@ function memoryProvenance() {
         const install = installs.get(id)
 
         if (install?.write?.opId !== opId) continue
-        const settled = packInstallOf(install, stored(origins, name))
+        const settled = finishedInstall(install, stored(origins, name), new Date())
 
         if (settled) installs.set(id, { ...install, ...settled, write: null })
         else installs.delete(id)
+      }
+    },
+    extend: async (scope: string, opId: string, names: string[], until: Date) => {
+      for (const name of names) {
+        const write = installs.get(installId(scope, name))?.write
+
+        if (write?.opId === opId) write.until = until
       }
     },
     forget: async (scope: string, names: string[]) => {
@@ -501,10 +516,8 @@ describe('skill packs', () => {
 
     await atGate
     await expect(install()).rejects.toMatchObject({ code: 'skill_pack_busy' })
-    const plain = { origins: d.origins, locks: d.locks, lockMs: 60_000 }
-
-    await expect(refusePackSkills('scope', ['tdd'], plain, () => true)).rejects.toMatchObject({
-      code: 'skill_pack_managed',
+    await expect(holdPlainSkills('scope', ['tdd'], d, () => true)).rejects.toMatchObject({
+      code: 'skill_pack_busy',
     })
     finish()
     await first
@@ -515,11 +528,16 @@ describe('skill packs', () => {
     expect(d.locks.held.size).toBe(0)
   })
 
-  test('a plain GitHub write holds the skill, so a pack cannot write it meanwhile', async () => {
+  test('a plain GitHub write holds the skill until it ends, and refuses a pack skill', async () => {
     const d = deps()
-    const plain = { origins: d.origins, locks: d.locks, lockMs: 60_000 }
 
-    await refusePackSkills('scope', ['fresh'], plain, () => true)
+    await expect(holdPlainSkills('scope', ['tdd'], d, () => true)).rejects.toMatchObject({
+      status: 409,
+      code: 'skill_pack_managed',
+    })
+    await using _off = await holdPlainSkills('scope', ['tdd'], d, () => false)
+    expect(d.locks.held.size).toBe(0)
+    const plain = await holdPlainSkills('scope', ['fresh'], d, () => true)
     const reviewId = await d.reviews.issue({
       userId: USER,
       scope: 'scope',
@@ -537,6 +555,43 @@ describe('skill packs', () => {
         d,
       ),
     ).rejects.toMatchObject({ code: 'skill_pack_busy' })
+    await plain[Symbol.asyncDispose]()
+    expect(d.locks.held.size).toBe(0)
+    await holdPlainSkills('scope', ['fresh'], d, () => true).then((h) => h[Symbol.asyncDispose]())
+  })
+
+  test('a write longer than its lease renews it, and still marks what it stored', async () => {
+    let finish = () => {}
+    const gate = new Promise<void>((resolve) => {
+      finish = resolve
+    })
+    const d = { ...deps(), timing: { leaseMs: 20, renewMs: 5 } }
+    const base = d.install
+    const started = Date.now()
+
+    d.install = async (...args) => {
+      await gate
+
+      return base(...args)
+    }
+    const reviewId = await reviewed(d)
+    const first = installSkillPack(
+      'scope',
+      'test-pack',
+      { commitSha: SHA, names: ['tdd'], reviewId },
+      context,
+      d,
+    )
+
+    await Bun.sleep(60)
+    expect(await d.locks.acquire('scope', ['tdd'], 'someone', 20)).toBe(false)
+    expect(Date.now() - started).toBeGreaterThan(20)
+    finish()
+    await first
+    const install = d.provenance.installs.get(installId('scope', 'tdd'))
+
+    expect(install).toMatchObject({ commitSha: SHA, write: null })
+    expect(install?.installedAt?.getTime()).toBeGreaterThan(started + 20)
   })
 
   test('an expired preview no longer installs', async () => {
