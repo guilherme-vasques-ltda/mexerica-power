@@ -8,6 +8,7 @@ import { requireAuth } from '@/middleware/auth/core'
 import { catalogQuery, createComposioCatalog, toolkitSlug } from './composio-catalog'
 import { composioConnectionCallbackUrl } from './composio-connections'
 import { configuredPersonalKeyToolkits } from './composio-personal-key'
+import { braveInputSchema, braveToolSlug, isMcpOnlyCatalogToolkit } from './connector-query-tools'
 
 import type { PersonalKeyConfigs } from './composio-personal-key'
 import type { AuthVariables } from '@/middleware/auth'
@@ -23,6 +24,7 @@ export function createComposioCatalogRoutes(
   flags: {
     mexericaComposioCatalog: boolean
     mexericaComposioProjectConnectors?: boolean
+    mexericaComposioBraveQuery?: boolean
     mexericaComposioPersonalKeyConfigs?: PersonalKeyConfigs
     composio: { apiKey?: string }
   } = config.byos,
@@ -51,6 +53,9 @@ export function createComposioCatalogRoutes(
               ? { composioProjectConnectors: true }
               : {}),
             ...(personalKey.length ? { composioHostedPersonalKey: personalKey } : {}),
+            ...(flags.mexericaComposioBraveQuery && personalKey.includes('brave_search')
+              ? { composioBraveQuery: true }
+              : {}),
           }
         : {},
     )
@@ -69,12 +74,27 @@ export function createComposioCatalogRoutes(
       throw new AppError(404, 'composio_catalog_disabled', 'The Composio catalog is not available')
     }
 
-    return c.json(
-      await catalog.listActions(
-        toolkitSlug.parse(c.req.param('slug')),
-        catalogQuery.parse(c.req.query()),
-      ),
-    )
+    const slug = toolkitSlug.parse(c.req.param('slug'))
+    const { q, cursor } = catalogQuery.parse(c.req.query())
+
+    if (isMcpOnlyCatalogToolkit(slug)) return c.json({ items: [], nextCursor: null })
+    if (slug === 'brave_search') {
+      const enabled =
+        flags.mexericaComposioBraveQuery &&
+        configuredPersonalKeyToolkits(flags.mexericaComposioPersonalKeyConfigs).includes(slug)
+      const name = 'Search the public web index'
+      const match = !q || `${name} ${braveToolSlug}`.toLowerCase().includes(q.toLowerCase())
+
+      return c.json({
+        items:
+          enabled && match && !cursor
+            ? [{ slug: braveToolSlug, name, description: name, inputSchema: braveInputSchema }]
+            : [],
+        nextCursor: null,
+      })
+    }
+
+    return c.json(await catalog.listActions(slug, { q, cursor }))
   })
 
   return app

@@ -477,6 +477,52 @@ describe.skipIf(!mongoEnabled)('catalog actions (C3) with MongoDB', () => {
     }
   })
 
+  test('Brave needs both configuration gates and never executes other operations under all', async () => {
+    const row = await connection(alice, 'brave_search')
+    const firecrawl = await connection(alice, 'firecrawl')
+    const configs = config.byos.mexericaComposioPersonalKeyConfigs
+    const original = configs.brave_search
+    const queryOnly = createCatalogActions({ request, store, now: () => clock, braveQuery: true })
+    const args = {
+      connection: row._id.toHexString(),
+      action: 'BRAVE_SEARCH_SEARCH_WEB_GET',
+      arguments: { query: 'fixture' },
+    }
+
+    await grant(row, 'all')
+    await grant(firecrawl, 'all')
+    try {
+      configs.brave_search = undefined
+      await expect(queryOnly.execute(bot, args)).rejects.toMatchObject({
+        code: 'connection_policy_denied',
+      })
+      configs.brave_search = row.authConfigId
+      await expect(actions.execute(bot, args)).rejects.toMatchObject({
+        code: 'connection_policy_denied',
+      })
+      await expect(
+        queryOnly.execute(bot, { ...args, action: 'BRAVE_SEARCH_UNKNOWN' }),
+      ).rejects.toMatchObject({ code: 'connection_policy_denied' })
+      await expect(
+        queryOnly.execute(bot, {
+          connection: firecrawl._id.toHexString(),
+          action: 'FIRECRAWL_SCRAPE',
+          arguments: {},
+        }),
+      ).rejects.toMatchObject({ code: 'connection_policy_denied' })
+      expect(executed).toHaveLength(0)
+      const allowed = await queryOnly.execute(bot, args)
+
+      expect(allowed.effects).toEqual(['read'])
+      expect(executed[0]?.body).toMatchObject({
+        version: '00000000_00',
+        arguments: { query: 'fixture', count: 5, offset: 0 },
+      })
+    } finally {
+      configs.brave_search = original
+    }
+  })
+
   test('condition 6: the Composio account must be active and this member, service and config', async () => {
     for (const change of [
       { status: 'EXPIRED' },

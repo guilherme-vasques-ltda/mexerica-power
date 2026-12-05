@@ -12,6 +12,7 @@ export function byosIntegrationsConfig() {
     mexericaGoogleDirectOAuth: bool('MEXERICA_GOOGLE_DIRECT_OAUTH', false),
     mexericaComposioCatalog: bool('MEXERICA_COMPOSIO_CATALOG', false),
     mexericaComposioProjectConnectors: bool('MEXERICA_COMPOSIO_PROJECT_CONNECTORS', false),
+    mexericaComposioBraveQuery: bool('MEXERICA_COMPOSIO_BRAVE_QUERY', false),
     mexericaComposioPersonalKeyConfigs: {
       posthog: optional('MEXERICA_COMPOSIO_POSTHOG_AUTH_CONFIG_ID'),
       brave_search: optional('MEXERICA_COMPOSIO_BRAVE_SEARCH_AUTH_CONFIG_ID'),
