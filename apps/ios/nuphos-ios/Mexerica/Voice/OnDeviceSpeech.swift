@@ -55,7 +55,7 @@ enum OnDeviceSpeech {
     }
 
     /// One answer per take, whichever comes first: the result, an error or a cancel.
-    private final class Reading: @unchecked Sendable {
+    private nonisolated final class Reading: @unchecked Sendable {
         private let lock = NSLock()
         private var continuation: CheckedContinuation<String, Error>?
         private var task: SFSpeechRecognitionTask?
