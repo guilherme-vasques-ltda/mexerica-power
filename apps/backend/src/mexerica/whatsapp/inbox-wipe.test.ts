@@ -22,15 +22,15 @@ describe('removing a number retires its inbox', () => {
       },
       vault: sealedSessionVault(memorySealedRows(), () => keys),
       inbox: {
-        wipe: async (botId: string) => {
-          steps.push(`wipe:${botId}`)
+        wipe: async (botId: string, upTo?: number) => {
+          steps.push(`wipe:${botId}:${upTo}`)
         },
       } as never,
     }
     const number = await numbers.ensure({ botId: 'bot1', teamId: 't', ownerId: 'o' })
 
     await turnOff(deps, number, true)
-    expect(steps).toEqual(['wipe:bot1', 'remove'])
+    expect(steps).toEqual(['wipe:bot1:0', 'remove'])
     expect(await numbers.get('bot1')).toBeNull()
     steps.length = 0
     await turnOff(deps, { ...number, generation: 1 }, false)

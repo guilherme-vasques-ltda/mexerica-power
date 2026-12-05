@@ -42,7 +42,10 @@ export async function receiveMessage(
 
   const stillLive = async () => admitsMessage(await deps.numbers.get(event.account), event)
 
-  return deps.inbox.receive(number.botId, event, (deps.now ?? (() => new Date()))(), stillLive)
+  return deps.inbox.receive(number.botId, event, (deps.now ?? (() => new Date()))(), {
+    stillLive,
+    generation: number.generation,
+  })
 }
 
 /** The bridge listener that feeds the inbox; it drops everything when there is no inbox. */
@@ -54,11 +57,22 @@ export function intakeOf(deps: Omit<IntakeDeps, 'inbox'> & { inbox?: IntakeDeps[
   }
 }
 
-/** Deletes what passed the number's retention; part of the sweep, whose other checks still run. */
-export async function expireInbox(
-  deps: { inbox?: Pick<Inbox, 'expire'> },
-  number: WhatsappNumber,
+/**
+ * The sweep's inbox upkeep, run once per sweep even with no number left: finishes deleting retired
+ * inboxes, then applies each number's retention. A failure never stops the rest of the sweep.
+ */
+export async function sweepInbox(
+  deps: {
+    numbers: { all(): AsyncIterable<WhatsappNumber> }
+    inbox?: Pick<Inbox, 'expire' | 'cleanRetired'>
+  },
   now: Date,
 ): Promise<void> {
-  await deps.inbox?.expire(number.botId, retentionOf(number), now).catch(() => {})
+  const { inbox } = deps
+
+  if (!inbox) return
+  await inbox.cleanRetired(now).catch(() => {})
+  for await (const number of deps.numbers.all()) {
+    await inbox.expire(number.botId, retentionOf(number), now).catch(() => {})
+  }
 }

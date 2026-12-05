@@ -28,7 +28,7 @@ const RETIRED_KEPT_MS = 86_400_000
 export async function liveInbox(
   keys: SessionSealKeys,
   botId: string,
-  create: boolean,
+  create: false | { generation: number },
 ): Promise<LiveInbox | null> {
   await readyInbox()
   const opened = (doc: InboxDoc | null) => {
@@ -45,6 +45,7 @@ export async function liveInbox(
     await inboxes().insertOne({
       _id,
       botId,
+      generation: create.generation,
       key: newInboxKey(keys, _id),
       retired: false,
       retiredAt: null,
@@ -70,12 +71,14 @@ async function clean(inboxId: ObjectId): Promise<void> {
 }
 
 /**
- * Retires the bot's live inbox in one write, then deletes its data. When this stops halfway,
- * `cleanRetired` finishes it; the bot's next inbox is a new one and is never touched.
+ * Retires the bot's live inbox in one write, then deletes its data. With `upTo`, only an inbox
+ * begun by that generation or earlier: a late removal of a number never reaches the inbox of the
+ * bot's next life, which starts on a later generation. When this stops halfway, `cleanRetired`
+ * finishes it; the bot's next inbox is a new one and is never touched.
  */
-export async function retireInbox(botId: string, now: Date): Promise<void> {
+export async function retireInbox(botId: string, now: Date, upTo?: number): Promise<void> {
   const retired = await inboxes().findOneAndUpdate(
-    { botId, retired: false },
+    { botId, retired: false, ...(upTo === undefined ? {} : { generation: { $lte: upTo } }) },
     { $set: { retired: true, retiredAt: now } },
   )
 
@@ -84,15 +87,18 @@ export async function retireInbox(botId: string, now: Date): Promise<void> {
   await inboxes().updateOne({ _id: retired._id }, { $set: { cleanedAt: now } })
 }
 
-/** Deletes the data of every retired inbox again, catching a crash or a raced delivery. */
+/**
+ * Deletes the data of every retired inbox again, catching a crash or a raced delivery. A
+ * retired inbox's record goes only in the same pass that cleaned it, a day after retiring.
+ */
 export async function cleanRetired(now: Date): Promise<void> {
-  await inboxes().deleteMany({
-    retired: true,
-    cleanedAt: { $lt: new Date(now.getTime() - RETIRED_KEPT_MS) },
-  })
   for await (const inbox of inboxes().find({ retired: true })) {
     await clean(inbox._id)
-    await inboxes().updateOne({ _id: inbox._id, cleanedAt: null }, { $set: { cleanedAt: now } })
+    if ((inbox.retiredAt?.getTime() ?? 0) < now.getTime() - RETIRED_KEPT_MS) {
+      await inboxes().deleteOne({ _id: inbox._id })
+    } else {
+      await inboxes().updateOne({ _id: inbox._id }, { $set: { cleanedAt: now } })
+    }
   }
 }
 

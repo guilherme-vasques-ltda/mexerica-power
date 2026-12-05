@@ -126,9 +126,9 @@ export function mongoInbox(keys: () => SessionSealKeys) {
       botId: string,
       message: InboxIncoming,
       now: Date,
-      stillLive: () => Promise<boolean> = async () => true,
+      { stillLive = async () => true, generation = 0 }: ReceiveOptions = {},
     ): Promise<boolean> {
-      const inbox = await liveInbox(keys(), botId, true)
+      const inbox = await liveInbox(keys(), botId, { generation })
 
       if (!inbox) return false
       const at = new Date(Math.min(message.timestamp * 1000, now.getTime()))
@@ -260,20 +260,23 @@ export function mongoInbox(keys: () => SessionSealKeys) {
       return true
     },
 
-    /** Retires the bot's inbox and deletes its data; a crash halfway is finished by the sweep. */
-    async wipe(botId: string): Promise<void> {
-      await retireInbox(botId, new Date())
+    /**
+     * Retires the bot's inbox and deletes its data; a crash halfway is finished by the sweep.
+     * With `upTo`, only an inbox begun by that number generation or earlier.
+     */
+    async wipe(botId: string, upTo?: number): Promise<void> {
+      await retireInbox(botId, new Date(), upTo)
     },
+
+    cleanRetired,
 
     /**
      * The sweep's upkeep for one bot: re-seals what a rotated key still seals, then deletes
      * messages older than the bot's retention and unmarked contacts left empty and untouched.
-     * Also finishes the deletion of retired inboxes, whoever's they were.
      */
     async expire(botId: string, retentionDays: number, now: Date): Promise<void> {
       const cut = new Date(now.getTime() - retentionDays * 86_400_000)
 
-      await cleanRetired(now)
       await rekeyInbox(keys(), botId)
       const inbox = await liveInbox(keys(), botId, false)
 
@@ -290,3 +293,6 @@ export function mongoInbox(keys: () => SessionSealKeys) {
 }
 
 export type Inbox = ReturnType<typeof mongoInbox>
+
+/** `stillLive` is asked after the write; `generation` is the number's, for a new inbox. */
+export type ReceiveOptions = { stillLive?: () => Promise<boolean>; generation?: number }

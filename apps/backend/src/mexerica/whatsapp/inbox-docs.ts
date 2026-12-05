@@ -50,6 +50,8 @@ export type MessageView = {
 export type InboxDoc = {
   _id: ObjectId
   botId: string
+  /** The number's generation when the inbox began; removing a later generation retires it. */
+  generation: number
   key: SealedValue
   retired: boolean
   retiredAt: Date | null

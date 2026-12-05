@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 
-import { admitsMessage, expireInbox, intakeOf, receiveMessage } from './inbox-intake'
+import { admitsMessage, intakeOf, receiveMessage, sweepInbox } from './inbox-intake'
 
 import type { BridgeEvents } from './bridge-client'
 import type { WhatsappNumber } from './numbers'
@@ -88,10 +88,11 @@ describe('WhatsApp inbox intake', () => {
           _bot: string,
           _m: unknown,
           _now: Date,
-          stillLive?: () => Promise<boolean>,
+          options?: { stillLive?: () => Promise<boolean>; generation?: number },
         ) => {
           live.value = false
-          checked.push(await stillLive!())
+          checked.push(await options!.stillLive!())
+          expect(options?.generation).toBe(3)
 
           return false
         },
@@ -106,31 +107,39 @@ describe('WhatsApp inbox intake', () => {
     expect(received).toEqual(['bot1', 'bot1'])
   })
 
-  test('the sweep expires by the number’s retention and survives an inbox failure', async () => {
-    const calls: number[] = []
-
-    await expireInbox(
-      {
-        inbox: {
-          expire: async (_bot: string, days: number) => {
-            calls.push(days)
-          },
-        },
+  test('the sweep cleans retired inboxes even with no number, then applies each retention', async () => {
+    const calls: string[] = []
+    const numbers = (rows: WhatsappNumber[]) => ({
+      async *all() {
+        yield* rows
       },
-      number({ retentionDays: 7 }),
-      new Date(),
-    )
-    await expireInbox(
+    })
+    const inbox = {
+      cleanRetired: async () => {
+        calls.push('clean')
+      },
+      expire: async (botId: string, days: number) => {
+        calls.push(`${botId}:${days}`)
+        if (botId === 'bot1') throw new Error('down')
+      },
+    }
+
+    await sweepInbox({ numbers: numbers([]), inbox }, new Date())
+    expect(calls).toEqual(['clean'])
+    calls.length = 0
+    await sweepInbox(
       {
+        numbers: numbers([number(), number({ botId: 'bot2', retentionDays: 7 })]),
         inbox: {
-          expire: async () => {
+          ...inbox,
+          cleanRetired: async () => {
             throw new Error('down')
           },
         },
       },
-      number(),
       new Date(),
     )
-    expect(calls).toEqual([7])
+    expect(calls).toEqual(['bot1:30', 'bot2:7'])
+    await sweepInbox({ numbers: numbers([number()]) }, new Date())
   })
 })

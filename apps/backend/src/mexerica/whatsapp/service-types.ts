@@ -24,7 +24,7 @@ export type ServiceDeps = {
   vault: SessionVault
   numbers: NumberStore
   /** The bot's inbox; without it, received messages are dropped. */
-  inbox?: Pick<Inbox, 'receive' | 'wipe' | 'expire'>
+  inbox?: Pick<Inbox, 'receive' | 'wipe' | 'expire' | 'cleanRetired'>
   /** Whether the bot still exists and its owner is still in the team. */
   botAlive(number: WhatsappNumber): Promise<boolean>
   now?: () => Date
@@ -120,7 +120,7 @@ export async function turnOff(
   await retireSession(deps.vault, number.botId, number.generation)
   if (wipe) {
     // The inbox is retired first, in one write; a bot linked again later starts a new one.
-    await deps.inbox?.wipe(number.botId)
+    await deps.inbox?.wipe(number.botId, number.generation)
     await deps.numbers.remove(number.botId, number.generation)
 
     return

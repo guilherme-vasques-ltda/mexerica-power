@@ -210,9 +210,44 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
     // A copy that retired the new inbox and stopped before deleting its data.
     await inboxes().updateOne({ _id: fresh!._id }, { $set: { retired: true, retiredAt: now } })
     expect(await inboxMessages().countDocuments({ inboxId: fresh!._id })).toBe(1)
-    await inbox.expire(newBot(), 30, now)
+    await inbox.cleanRetired(now)
     expect(await inboxMessages().countDocuments({ inboxId: fresh!._id })).toBe(0)
     expect(await inboxContacts().countDocuments({ inboxId: fresh!._id })).toBe(0)
+    expect(await inboxes().countDocuments({ _id: fresh!._id })).toBe(1)
+  })
+
+  test('a late removal of an old generation never retires the inbox of the bot linked again', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    await inbox.receive(bot, message(), now, { generation: 2 })
+    await inbox.wipe(bot, 3)
+    await inbox.receive(bot, message({ text: 'vida nova' }), now, { generation: 4 })
+    // The second copy finishing the same old removal.
+    await inbox.wipe(bot, 3)
+    const { contacts } = await inbox.contacts(bot)
+
+    expect(contacts).toHaveLength(1)
+    expect((await inbox.messages(bot, contacts[0]!.id))?.messages.map((m) => m.text)).toEqual([
+      'vida nova',
+    ])
+  })
+
+  test('a retired inbox left with data after a day is cleaned before its record goes', async () => {
+    const bot = newBot()
+    const inbox = mongoInbox(onlyA)
+
+    await inbox.receive(bot, message(), now)
+    const doc = await inboxes().findOne({ botId: bot, retired: false })
+
+    await inboxes().updateOne(
+      { _id: doc!._id },
+      { $set: { retired: true, retiredAt: now, cleanedAt: now } },
+    )
+    await inbox.cleanRetired(at(3))
+    expect(await inboxMessages().countDocuments({ inboxId: doc!._id })).toBe(0)
+    expect(await inboxContacts().countDocuments({ inboxId: doc!._id })).toBe(0)
+    expect(await inboxes().countDocuments({ _id: doc!._id })).toBe(0)
   })
 
   test('a delivery that lands while the inbox is deleted takes its write back', async () => {
@@ -220,10 +255,12 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
     const inbox = mongoInbox(onlyA)
 
     await inbox.receive(bot, message(), now)
-    const late = await inbox.receive(bot, message({ text: 'atrasada' }), now, async () => {
-      await inbox.wipe(bot)
+    const late = await inbox.receive(bot, message({ text: 'atrasada' }), now, {
+      stillLive: async () => {
+        await inbox.wipe(bot)
 
-      return true
+        return true
+      },
     })
 
     expect(late).toBe(false)
@@ -273,7 +310,7 @@ describe.skipIf(!mongoEnabled)('WhatsApp inbox with MongoDB', () => {
     const bot = newBot()
     const inbox = mongoInbox(onlyA)
 
-    expect(await inbox.receive(bot, message(), now, async () => false)).toBe(false)
+    expect(await inbox.receive(bot, message(), now, { stillLive: async () => false })).toBe(false)
     expect(await inboxMessages().countDocuments({ botId: bot })).toBe(0)
     expect(await inboxContacts().countDocuments({ botId: bot })).toBe(0)
   })
