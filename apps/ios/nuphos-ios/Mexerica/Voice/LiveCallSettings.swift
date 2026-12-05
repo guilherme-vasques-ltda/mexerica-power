@@ -1,0 +1,109 @@
+import AVFoundation
+import SwiftUI
+
+/// Settings -> Voice -> Live calls: the provider, model and voice of a call with a Bot, saved on this phone
+/// per account. Only providers with live calls on the server and a working key are listed.
+struct LiveCallSettingsSection: View {
+    @Environment(AuthSession.self) private var session
+    let voice: VoiceCapabilities
+    let keys: [VoiceKey]
+
+    @State private var provider: String?
+    @State private var options: LiveCallOptions?
+    @State private var model: String?
+    @State private var chosenVoice: String?
+    @State private var failure: String?
+    @State private var loading = false
+    @State private var previewing = false
+    @State private var player: AVAudioPlayer?
+
+    private var userID: String? { session.user?.id }
+
+    var body: some View {
+        let providers = LiveCallModel.providers(offer: voice, keys: keys)
+        if !providers.isEmpty {
+            let current = provider.flatMap { providers.contains($0) ? $0 : nil } ?? LiveCallChoice.provider(for: userID, offered: providers)
+            Section {
+                if providers.count > 1 {
+                    Picker("Provider", selection: Binding(get: { current ?? "" }, set: { value in
+                        LiveCallChoice.setProvider(value, for: userID)
+                        provider = value
+                    })) {
+                        ForEach(providers, id: \.self) { Text(VoiceKey.names[$0] ?? $0).tag($0) }
+                    }
+                } else if let current {
+                    LabeledContent("Provider", value: VoiceKey.names[current] ?? current)
+                }
+                if let options, options.provider == current, let current {
+                    Picker("Model", selection: Binding(get: { model ?? options.model(saved: nil) ?? "" }, set: { value in
+                        LiveCallChoice(userID: userID, provider: current).setModel(value)
+                        model = value
+                    })) {
+                        ForEach(options.models, id: \.self) { Text($0).tag($0) }
+                    }
+                    HStack {
+                        Picker("Voice", selection: Binding(get: { chosenVoice ?? options.voice(saved: nil) ?? "" }, set: { value in
+                            LiveCallChoice(userID: userID, provider: current).setVoice(value)
+                            chosenVoice = value
+                        })) {
+                            ForEach(options.voices, id: \.self) { Text($0.capitalized).tag($0) }
+                        }
+                        Button(previewing ? "Playing…" : "Hear a sample") { preview(current) }
+                            .buttonStyle(.borderless)
+                            .disabled(previewing)
+                    }
+                } else if loading {
+                    Text("Loading the models of your account…").foregroundStyle(.secondary)
+                }
+                if let failure {
+                    Text(failure).foregroundStyle(Theme.attention)
+                    Button("Try again") { Task { await load(current) } }
+                }
+            } header: {
+                Text("Live calls")
+            } footer: {
+                Text("Call the Bot of a chat with the phone button beside the microphone. Calls and voice samples are billed by the provider to your own key.")
+            }
+            .listRowBackground(Theme.surface)
+            .task(id: current) { await load(current) }
+            .onDisappear { player?.stop(); player = nil }
+        }
+    }
+
+    private func load(_ provider: String?) async {
+        guard let provider, let token = session.token else { return }
+        loading = true
+        failure = nil
+        defer { loading = false }
+        do {
+            let fresh = try await LiveCallAPI.options(provider: provider, token: token)
+            guard provider == (self.provider ?? LiveCallChoice.provider(for: userID, offered: LiveCallModel.providers(offer: voice, keys: keys))) else { return }
+            let saved = LiveCallChoice(userID: userID, provider: provider)
+            options = fresh
+            model = fresh.model(saved: saved.model)
+            chosenVoice = fresh.voice(saved: saved.voice)
+        } catch {
+            options = nil
+            failure = (error as? LiveCallRefusal)?.errorDescription ?? String(localized: "Could not load the models of your account.")
+        }
+    }
+
+    private func preview(_ provider: String) {
+        guard let token = session.token, let voice = chosenVoice ?? options?.defaultVoice else { return }
+        previewing = true
+        failure = nil
+        Task {
+            defer { previewing = false }
+            do {
+                let audio = try await LiveCallAPI.preview(provider: provider, model: model ?? options?.defaultModel, voice: voice, language: LiveCallAPI.language, token: token)
+                try AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+                try AVAudioSession.sharedInstance().setActive(true)
+                let player = try AVAudioPlayer(data: audio)
+                self.player = player
+                player.play()
+            } catch {
+                failure = (error as? LiveCallRefusal)?.errorDescription ?? String(localized: "Could not play the voice preview.")
+            }
+        }
+    }
+}

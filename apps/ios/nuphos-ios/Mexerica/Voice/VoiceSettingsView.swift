@@ -58,6 +58,10 @@ struct VoiceSettingsView: View {
                     .listRowBackground(Theme.surface)
             }
 
+            if let keys {
+                LiveCallSettingsSection(voice: voice, keys: keys)
+            }
+
             if voice.keys.isEmpty {
                 SavedVoiceKeysSection()
             }

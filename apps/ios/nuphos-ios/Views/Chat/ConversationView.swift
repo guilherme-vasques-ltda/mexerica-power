@@ -465,6 +465,7 @@ struct ConversationView: View {
                     switchRuntime: { showRuntimes = true }
                 ) }
             }
+            .mexericaLiveCall(session)
         }
     }
 
