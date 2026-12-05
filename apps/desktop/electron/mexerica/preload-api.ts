@@ -74,7 +74,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaSkillPackInstall: (
       teamId: string,
       id: string,
-      input: { commitSha: string; names: string[] },
+      input: { commitSha: string; names: string[]; reviewId: string },
       scope?: SkillPackScope,
     ) => ipcRenderer.invoke('mexerica:skillPackInstall', teamId, id, input, scope),
     mexericaSkillPackUpdates: (teamId: string, id: string, scope?: SkillPackScope) =>
@@ -82,7 +82,12 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaSkillPackUpdate: (
       teamId: string,
       id: string,
-      input: { names: string[]; overwriteEdited: string[]; commits: Record<string, string> },
+      input: {
+        names: string[]
+        overwriteEdited: string[]
+        commits: Record<string, string>
+        reviewId: string
+      },
       scope?: SkillPackScope,
     ) => ipcRenderer.invoke('mexerica:skillPackUpdate', teamId, id, input, scope),
     mexericaSkillPackRemove: (

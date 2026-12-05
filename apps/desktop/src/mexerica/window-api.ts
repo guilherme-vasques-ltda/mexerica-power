@@ -66,18 +66,23 @@ export type MexericaWindowApi = {
   mexericaSkillPackInstall(
     teamId: string,
     id: string,
-    input: { commitSha: string; names: string[] },
+    input: { commitSha: string; names: string[]; reviewId: string },
     scope?: SkillPackScope,
   ): Promise<{ installed: SkillPackPreview['skills'] }>
   mexericaSkillPackUpdates(
     teamId: string,
     id: string,
     scope?: SkillPackScope,
-  ): Promise<{ updates: SkillPackUpdate[] }>
+  ): Promise<{ updates: SkillPackUpdate[]; reviewId: string }>
   mexericaSkillPackUpdate(
     teamId: string,
     id: string,
-    input: { names: string[]; overwriteEdited: string[]; commits: Record<string, string> },
+    input: {
+      names: string[]
+      overwriteEdited: string[]
+      commits: Record<string, string>
+      reviewId: string
+    },
     scope?: SkillPackScope,
   ): Promise<{ updated: SkillPackUpdate[] }>
   mexericaSkillPackRemove(

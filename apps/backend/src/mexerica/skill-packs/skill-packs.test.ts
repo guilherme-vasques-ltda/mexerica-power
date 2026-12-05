@@ -2,20 +2,16 @@ import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
 import { parseGithubSource } from '@/lib/agent/skill-store/github/source'
+import { teamSkillsScope } from '@/lib/agent/skill-store/service'
 import { AppError, errorHandler } from '@/lib/errors'
 
-import {
-  checkSkillPackUpdates,
-  installSkillPack,
-  listSkillPacks,
-  previewSkillPack,
-  removeSkillPack,
-  updateSkillPack,
-} from './packs'
+import { checkSkillPackUpdates, removeSkillPack, updateSkillPack } from './pack-updates'
+import { installSkillPack, listSkillPacks, previewSkillPack } from './packs'
 import { createSkillPackRoutes, skillPackCapabilities } from './routes'
 import { SKILL_PACK_SOURCES } from './sources'
 
 import type { SkillPackDeps } from './packs'
+import type { PackReview, Reviews } from './reviews'
 import type { SkillPackSource } from './sources'
 import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 
@@ -54,8 +50,46 @@ function archive(extra: Record<string, string> = {}) {
   }
 }
 
-function origin(name: string, repo = 'acme/skills'): SkillOrigin {
+function memoryReviews(seed: PackReview[] = []): Reviews & { all: PackReview[] } {
+  const all = [...seed]
+
   return {
+    all,
+    issue: async (review) => {
+      const _id = `r${String(all.length + 1)}`
+
+      all.push({ ...review, _id, expiresAt: new Date(Date.now() + 60_000) })
+
+      return _id
+    },
+    find: async (id) => all.find((review) => review._id === id) ?? null,
+  }
+}
+
+function memoryProvenance() {
+  const recorded: { scope: string; packId: string; name: string; commitSha: string }[] = []
+  const forgotten: string[] = []
+
+  return {
+    recorded,
+    forgotten,
+    record: async (
+      scope: string,
+      packId: string,
+      skills: { name: string; commitSha: string }[],
+    ) => {
+      recorded.push(...skills.map((skill) => ({ scope, packId, ...skill })))
+    },
+    forget: async (_scope: string, names: string[]) => {
+      forgotten.push(...names)
+    },
+    attach: async (origins: SkillOrigin[]) => origins,
+  }
+}
+
+function origin(name: string, repo = 'acme/skills'): SkillOrigin & { packId?: string } {
+  return {
+    packId: repo === 'acme/skills' ? 'test-pack' : undefined,
     _id: name,
     scope: `teams/${TEAM}`,
     name,
@@ -81,11 +115,19 @@ function offeredStub(known: string[]) {
   }
 }
 
-function deps(overrides: Partial<SkillPackDeps> = {}): SkillPackDeps & { downloads: string[] } {
+function deps(
+  overrides: Partial<Omit<SkillPackDeps, 'reviews' | 'provenance'>> & {
+    reviews?: ReturnType<typeof memoryReviews>
+  } = {},
+) {
   const downloads: string[] = []
+  const reviews = memoryReviews()
+  const provenance = memoryProvenance()
 
   return {
     downloads,
+    reviews,
+    provenance,
     sources: [pack],
     download: async (source) => {
       downloads.push(`${source.owner}/${source.repo}`)
@@ -96,6 +138,7 @@ function deps(overrides: Partial<SkillPackDeps> = {}): SkillPackDeps & { downloa
       origin('tdd'),
       origin('other', 'someone/else'),
       { ...origin('tagged'), ref: 'v1' },
+      { ...origin('unproven'), packId: undefined },
     ],
     preview: async (_scope, source, download) => {
       const read = await given(download)(parseGithubSource(source), null)
@@ -122,7 +165,15 @@ function deps(overrides: Partial<SkillPackDeps> = {}): SkillPackDeps & { downloa
     install: async (_scope, input, _context, download) => {
       await given(download)(parseGithubSource(input.source), input.commitSha)
 
-      return []
+      return input.names.map((name) => ({
+        name,
+        description: null,
+        path: `skills/${name}`,
+        fileCount: 1,
+        totalBytes: 1,
+        skipped: [],
+        problem: null,
+      }))
     },
     checkUpdates: async (_scope, download) => {
       const reports = []
@@ -171,8 +222,12 @@ function deps(overrides: Partial<SkillPackDeps> = {}): SkillPackDeps & { downloa
       checkedAt: new Date('2026-12-05T06:00:00Z'),
     }),
     ...overrides,
-  }
+  } satisfies SkillPackDeps & { downloads: string[] }
 }
+
+/** A preview by USER in `scope`, as the app shows it before installing. */
+const reviewed = async (d: SkillPackDeps, scope = 'scope') =>
+  (await previewSkillPack(scope, 'test-pack', USER, d)).reviewId
 
 const context = { actor: { userId: USER, source: 'import' as const } }
 
@@ -192,7 +247,7 @@ describe('skill packs', () => {
   })
 
   test('a preview pins the commit, reads the license and flags executables', async () => {
-    const preview = await previewSkillPack('scope', 'test-pack', deps())
+    const preview = await previewSkillPack('scope', 'test-pack', USER, deps())
 
     expect(preview.commitSha).toBe(SHA)
     expect(preview.license).toMatchObject({ spdx: 'MIT', file: 'LICENSE', matches: true })
@@ -204,11 +259,13 @@ describe('skill packs', () => {
       download: async () => archive({ LICENSE: 'All rights reserved' }),
     })
 
-    expect((await previewSkillPack('scope', 'test-pack', changed)).license.matches).toBe(false)
+    expect((await previewSkillPack('scope', 'test-pack', USER, changed)).license.matches).toBe(
+      false,
+    )
   })
 
   test('an unknown pack is refused', async () => {
-    await expect(previewSkillPack('scope', 'nope', deps())).rejects.toMatchObject({
+    await expect(previewSkillPack('scope', 'nope', USER, deps())).rejects.toMatchObject({
       code: 'skill_pack_not_found',
     })
   })
@@ -216,40 +273,138 @@ describe('skill packs', () => {
   test('a pack larger than its limit is refused before anything is installed', async () => {
     const big = deps({ download: async () => archive({ 'big.bin': 'x'.repeat(20_000) }) })
 
-    await expect(
-      installSkillPack('scope', 'test-pack', { commitSha: SHA, names: ['tdd'] }, context, big),
-    ).rejects.toMatchObject({ code: 'skill_pack_too_large' })
+    await expect(previewSkillPack('scope', 'test-pack', USER, big)).rejects.toMatchObject({
+      code: 'skill_pack_too_large',
+    })
   })
 
   test('only the pack repository is downloaded', async () => {
     const d = deps()
 
-    await installSkillPack('scope', 'test-pack', { commitSha: SHA, names: ['tdd'] }, context, d)
-    const updates = await checkSkillPackUpdates('scope', 'test-pack', d)
+    const reviewId = await reviewed(d)
 
-    expect(d.downloads).toEqual(['acme/skills', 'acme/skills'])
+    await installSkillPack(
+      'scope',
+      'test-pack',
+      { commitSha: SHA, names: ['tdd'], reviewId },
+      context,
+      d,
+    )
+    const { updates } = await checkSkillPackUpdates('scope', 'test-pack', USER, d)
+
+    expect(d.downloads).toEqual(['acme/skills', 'acme/skills', 'acme/skills'])
     expect(updates.map((u) => u.name)).toEqual(['tdd'])
     expect(updates[0]?.executables).toEqual(['helper', 'scripts/run.sh'])
   })
 
   test('only a commit this server read at the official head can be installed', async () => {
     const d = deps({ offered: offeredStub([]) })
+    const forged = await d.reviews.issue({
+      userId: USER,
+      scope: 'scope',
+      packId: 'test-pack',
+      kind: 'install',
+      commits: { tdd: SHA },
+    })
 
     await expect(
-      installSkillPack('scope', 'test-pack', { commitSha: SHA, names: ['tdd'] }, context, d),
+      installSkillPack(
+        'scope',
+        'test-pack',
+        { commitSha: SHA, names: ['tdd'], reviewId: forged },
+        context,
+        d,
+      ),
     ).rejects.toMatchObject({ code: 'skill_pack_unknown_commit' })
     expect(d.downloads).toEqual([])
-    await previewSkillPack('scope', 'test-pack', d)
-    await installSkillPack('scope', 'test-pack', { commitSha: SHA, names: ['tdd'] }, context, d)
+    const reviewId = await reviewed(d)
+
+    await installSkillPack(
+      'scope',
+      'test-pack',
+      { commitSha: SHA, names: ['tdd'], reviewId },
+      context,
+      d,
+    )
     expect(d.downloads).toEqual(['acme/skills', 'acme/skills'])
   })
 
-  test('update and remove refuse skills the pack did not install', async () => {
-    const input = { names: ['other'], overwriteEdited: [], commits: { other: SHA } }
+  test("an install needs this person's preview, in this scope, at this commit", async () => {
+    const d = deps()
+    const reviewId = await reviewed(d)
+    const install = (
+      input: { commitSha?: string; reviewId?: string },
+      scope = 'scope',
+      userId = USER,
+    ) =>
+      installSkillPack(
+        scope,
+        'test-pack',
+        { commitSha: SHA, names: ['tdd'], reviewId, ...input },
+        { actor: { userId, source: 'import' as const } },
+        d,
+      )
 
+    for (const refused of [
+      () => install({ reviewId: 'unknown' }),
+      () => install({}, 'other-scope'),
+      () => install({}, 'scope', '64b5f1c2e4b0a1d2c3e4f5ff'),
+      () => install({ commitSha: 'c'.repeat(40) }),
+    ])
+      await expect(refused()).rejects.toMatchObject({ code: 'skill_pack_review_required' })
+    expect(d.downloads).toEqual(['acme/skills'])
+    await install({})
+    expect(d.provenance.recorded).toEqual([
+      { scope: 'scope', packId: 'test-pack', name: 'tdd', commitSha: SHA },
+    ])
+  })
+
+  test('an expired preview no longer installs', async () => {
+    const d = deps()
+    const reviewId = await reviewed(d)
+
+    d.reviews.all[0]!.expiresAt = new Date(0)
     await expect(
-      updateSkillPack('scope', 'test-pack', input, context, deps()),
-    ).rejects.toMatchObject({
+      installSkillPack(
+        'scope',
+        'test-pack',
+        { commitSha: SHA, names: ['tdd'], reviewId },
+        context,
+        d,
+      ),
+    ).rejects.toMatchObject({ code: 'skill_pack_review_required' })
+  })
+
+  test('an update needs the update list this person reviewed, at its commits', async () => {
+    const d = deps()
+    const { reviewId } = await checkSkillPackUpdates('scope', 'test-pack', USER, d)
+    const update = (commit: string) =>
+      updateSkillPack(
+        'scope',
+        'test-pack',
+        { names: ['tdd'], overwriteEdited: [], commits: { tdd: commit }, reviewId },
+        context,
+        d,
+      )
+
+    await expect(update('c'.repeat(40))).rejects.toMatchObject({
+      code: 'skill_pack_review_required',
+    })
+    await update(SHA)
+  })
+
+  test('update and remove refuse skills the pack did not install', async () => {
+    const d = deps()
+    const reviewId = await d.reviews.issue({
+      userId: USER,
+      scope: 'scope',
+      packId: 'test-pack',
+      kind: 'update',
+      commits: { other: SHA },
+    })
+    const input = { names: ['other'], overwriteEdited: [], commits: { other: SHA }, reviewId }
+
+    await expect(updateSkillPack('scope', 'test-pack', input, context, d)).rejects.toMatchObject({
       code: 'skill_not_in_pack',
     })
     await expect(
@@ -262,9 +417,9 @@ describe('skill packs', () => {
     const [listed] = await listSkillPacks('scope', d)
 
     expect(listed?.installed.map((s) => s.name)).toEqual(['tdd'])
-    expect((await checkSkillPackUpdates('scope', 'test-pack', d)).map((u) => u.name)).toEqual([
-      'tdd',
-    ])
+    expect(
+      (await checkSkillPackUpdates('scope', 'test-pack', USER, d)).updates.map((u) => u.name),
+    ).toEqual(['tdd'])
     await expect(
       removeSkillPack('scope', 'test-pack', { names: ['tagged'] }, context, d),
     ).rejects.toMatchObject({ code: 'skill_not_in_pack' })
@@ -278,10 +433,11 @@ describe('skill packs', () => {
       removed: ['tdd'],
     })
     expect(removed).toEqual(['tdd'])
+    expect(d.provenance.forgotten).toEqual(['tdd'])
   })
 })
 
-function server(enabled: boolean, role: string, overrides: Partial<SkillPackDeps> = {}) {
+function server(enabled: boolean, role: string, overrides: Parameters<typeof deps>[0] = {}) {
   const app = new Hono()
 
   app.use('*', async (c, next) => {
@@ -289,6 +445,8 @@ function server(enabled: boolean, role: string, overrides: Partial<SkillPackDeps
     c.set('userId' as never, USER)
     c.set('teamRole' as never, role)
     c.set('requestId' as never, c.req.header('x-request-id'))
+    if (c.req.header('x-as') !== 'cli') c.set('sessionId' as never, 's1')
+    if (c.req.header('x-as') === 'run') c.set('agentRun' as never, true)
     await next()
   })
   app.route(
@@ -358,6 +516,17 @@ describe('skill pack routes', () => {
   test('a reused request id with another body is another mutation', async () => {
     const keys: (string | undefined)[] = []
     const app = server(true, 'EDITOR', {
+      reviews: memoryReviews([
+        {
+          _id: 'seen',
+          userId: USER,
+          scope: teamSkillsScope(TEAM),
+          packId: 'test-pack',
+          kind: 'install',
+          commits: { tdd: SHA, other: SHA },
+          expiresAt: new Date(Date.now() + 60_000),
+        },
+      ]),
       install: async (_scope, _input, context) => {
         keys.push(context.mutationId)
 
@@ -368,7 +537,7 @@ describe('skill pack routes', () => {
       app.request('/packs/test-pack/install', {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-request-id': 'same' },
-        body: JSON.stringify({ commitSha: SHA, names }),
+        body: JSON.stringify({ commitSha: SHA, names, reviewId: 'seen' }),
       })
 
     await install(['tdd'])
@@ -377,6 +546,28 @@ describe('skill pack routes', () => {
     expect(keys[0]).toBe(keys[1])
     expect(keys[0]).not.toBe(keys[2])
     expect(keys[0]).toContain('mexerica-skill-pack:install:')
+  })
+
+  test('only a person signed in to the app can preview, install, update or remove', async () => {
+    for (const as of ['cli', 'run']) {
+      const app = server(true, 'ADMINISTRATOR')
+      const post = (path: string, body = '{}') =>
+        app.request(`/packs/test-pack/${path}`, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-as': as },
+          body,
+        })
+
+      expect((await app.request('/packs', { headers: { 'x-as': as } })).status).toBe(200)
+      for (const path of ['preview', 'install', 'updates', 'update', 'remove']) {
+        const response = await post(path)
+
+        expect(response.status).toBe(403)
+        expect(((await response.json()) as { error: { code: string } }).error.code).toBe(
+          'session_required',
+        )
+      }
+    }
   })
 
   test('an install needs a full commit id', async () => {

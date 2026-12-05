@@ -42,11 +42,14 @@ export const SKILL_PACK_SOURCES: readonly SkillPackSource[] = [
 export const packRepo = (pack: SkillPackSource) => `${pack.owner}/${pack.repo}`
 
 /**
- * A skill installed from the pack: its repository at the default branch. One added
- * on the Skills page at a branch or tag stays with the plain GitHub install.
+ * A skill this pack installed: the pack routes recorded it, and its origin still
+ * sits on that commit of the source's default branch. One added on the Skills
+ * page, at any branch, tag or commit, stays with the plain GitHub install.
  */
-export const fromPack = (origin: { repo: string; ref: string | null }, pack: SkillPackSource) =>
-  origin.repo === packRepo(pack) && origin.ref === null
+export const fromPack = (
+  origin: { repo: string; ref: string | null; packId?: string },
+  pack: SkillPackSource,
+) => origin.packId === pack.id && origin.repo === packRepo(pack) && origin.ref === null
 
 export function skillPackSource(
   id: string,

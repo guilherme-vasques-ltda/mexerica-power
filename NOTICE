@@ -1073,6 +1073,7 @@ Modified paths for skill packs from official sources:
 
 - apps/backend/src/index.ts
 - apps/desktop/src/views/skills/GithubSkillActions.tsx
+- apps/backend/src/routes/team-skills.ts
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

@@ -5301,6 +5301,7 @@
   "The server address is the one that works {inside} the cluster. It never has to be publicly resolvable.": "Alamat server adalah alamat yang berfungsi {inside} klaster. Alamat ini tidak perlu dapat di-resolve secara publik.",
   "The shared gateway is live for MongoDB first. PostgreSQL read-only transactions will follow in the same gateway.": "Gateway bersama sudah aktif untuk MongoDB terlebih dahulu. Transaksi hanya-baca PostgreSQL akan menyusul di gateway yang sama.",
   "The sizes could not be loaded, so the new computer will be the smallest size.": "Ukuran tidak dapat dimuat, jadi komputer baru akan memakai ukuran terkecil.",
+  "The skill pack changed or the review expired. Review it again.": "Paket skill berubah atau tinjauannya kedaluwarsa. Tinjau lagi.",
   "The skills store is not configured. Set {name} and related S3 credentials on the backend to enable team-shared skills.": "Penyimpanan skill belum dikonfigurasi. Atur {name} dan kredensial S3 terkait di backend untuk mengaktifkan skill yang dibagikan tim.",
   "The stop request did not reach the server. Your next message may be refused while the turn is still running.": "Permintaan penghentian tidak sampai ke server. Pesan Anda berikutnya mungkin ditolak selama giliran masih berjalan.",
   "The subscription you assigned the role on.": "Langganan tempat Anda menetapkan peran.",

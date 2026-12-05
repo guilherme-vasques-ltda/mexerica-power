@@ -1,0 +1,137 @@
+// Updating and removing a skill pack's skills: the update list is a review the
+// person confirms, and only skills the pack installed can be updated or removed.
+import { AppError } from '@/lib/errors'
+
+import { executablesAmong } from './executables'
+import {
+  defaultSkillPackDeps,
+  packDownload,
+  packOrigins,
+  recordInstalls,
+  reviewAgain,
+} from './packs'
+import { reviewedCommits } from './reviews'
+import { packRepo, skillPackSource } from './sources'
+
+import type { Archive, SkillPackDeps, SkillPackUpdate } from './packs'
+import type { SkillPackSource } from './sources'
+import type { SkillMutationContext } from '@/lib/agent/skill-store/service'
+
+export async function checkSkillPackUpdates(
+  scope: string,
+  id: string,
+  userId: string,
+  deps = defaultSkillPackDeps,
+): Promise<{ updates: SkillPackUpdate[]; reviewId: string }> {
+  const pack = skillPackSource(id, deps.sources)
+  const own = new Set((await packOrigins(scope, pack, deps)).map((origin) => origin.name))
+  const archives = new Map<string, Archive>()
+  const reports = await deps.checkUpdates(
+    scope,
+    packDownload(pack, deps, (archive) => archives.set(archive.commitSha, archive), 'head'),
+  )
+
+  const updates = reports
+    .filter((report) => own.has(report.name) && report.repo === packRepo(pack) && !report.ref)
+    .map((report) => {
+      const archive = report.latestCommit ? archives.get(report.latestCommit) : undefined
+      const touched = [...report.changes.added, ...report.changes.changed]
+
+      return {
+        ...report,
+        executables: archive ? executablesAmong(archive.files, report.path, touched) : [],
+      }
+    })
+  const reviewId = await deps.reviews.issue({
+    userId,
+    scope,
+    packId: pack.id,
+    kind: 'update',
+    commits: Object.fromEntries(
+      updates.flatMap((u) =>
+        u.status === 'update_available' && !u.problem && u.latestCommit
+          ? [[u.name, u.latestCommit]]
+          : [],
+      ),
+    ),
+  })
+
+  return { updates, reviewId }
+}
+
+/** Names that are not skills this pack installed in `scope` are refused. */
+async function assertPackSkills(
+  scope: string,
+  pack: SkillPackSource,
+  names: string[],
+  deps: SkillPackDeps,
+) {
+  const owned = new Set((await packOrigins(scope, pack, deps)).map((origin) => origin.name))
+  const stranger = names.find((name) => !owned.has(name))
+
+  if (stranger)
+    throw new AppError(
+      404,
+      'skill_not_in_pack',
+      `${stranger} was not installed from this skill pack`,
+    )
+}
+
+export async function updateSkillPack(
+  scope: string,
+  id: string,
+  input: {
+    names: string[]
+    overwriteEdited: string[]
+    commits: Record<string, string>
+    reviewId: string
+  },
+  context: SkillMutationContext,
+  deps = defaultSkillPackDeps,
+) {
+  const pack = skillPackSource(id, deps.sources)
+  const expected = {
+    userId: context.actor.userId,
+    scope,
+    packId: pack.id,
+    kind: 'update' as const,
+  }
+  const reviewed = await reviewedCommits(deps.reviews, input.reviewId, expected, input.names)
+
+  if (input.names.some((name) => reviewed[name] !== input.commits[name])) throw reviewAgain()
+  await assertPackSkills(scope, pack, input.names, deps)
+  const { reviewId: _reviewId, ...update } = input
+  const updated = await deps.update(scope, update, context, packDownload(pack, deps))
+
+  await recordInstalls(
+    scope,
+    pack,
+    Object.fromEntries(input.names.map((n) => [n, input.commits[n] ?? ''])),
+    deps,
+  )
+
+  return updated
+}
+
+/** Uninstalls the named skills of a pack, or all of them when `names` is absent. */
+export async function removeSkillPack(
+  scope: string,
+  id: string,
+  input: { names?: string[] },
+  context: SkillMutationContext,
+  deps = defaultSkillPackDeps,
+) {
+  const pack = skillPackSource(id, deps.sources)
+  const names = input.names ?? (await packOrigins(scope, pack, deps)).map((origin) => origin.name)
+
+  await assertPackSkills(scope, pack, names, deps)
+  for (const name of names)
+    await deps.remove(scope, name, {
+      ...context,
+      mutationId: context.mutationId && `${context.mutationId}:${name}`,
+    })
+
+  await deps.provenance.forget(scope, names)
+
+  return { removed: names }
+}

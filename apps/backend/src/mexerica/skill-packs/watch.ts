@@ -14,11 +14,11 @@ import { logError, logEvent } from '@/lib/observability'
 
 import { latestCommit } from './github'
 import { pushSkillPackUpdate } from './push'
-import { packRepo, SKILL_PACK_SOURCES } from './sources'
+import { fromPack, packRepo, SKILL_PACK_SOURCES } from './sources'
 import { storedOrigins } from './stored-origins'
 
+import type { PackOrigin } from './provenance'
 import type { SkillPackSource } from './sources'
-import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 
 export const CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
 const FIRST_CHECK_MS = 2 * 60 * 1000
@@ -67,7 +67,7 @@ export type WatchDeps = {
   latest: typeof latestCommit
   download: typeof fetchRepoArchive
   /** Origins of skills from this repository that are still stored, across every scope. */
-  origins: (repo: string) => Promise<SkillOrigin[]>
+  origins: (repo: string) => Promise<PackOrigin[]>
   existing: (packId: string) => Promise<ScopeUpdate[]>
   write: (update: ScopeUpdate) => Promise<void>
   drop: (ids: string[]) => Promise<void>
@@ -165,7 +165,7 @@ async function packHashes(
 async function changedOrigins(
   pack: SkillPackSource,
   sha: string,
-  origins: SkillOrigin[],
+  origins: PackOrigin[],
   cached: PackCheck['hashes'],
   deps: WatchDeps,
 ) {
@@ -175,7 +175,8 @@ async function changedOrigins(
   const paths = [...new Set(behind.map((origin) => origin.path))]
   const byPath = await packHashes(pack, sha, paths, cached, deps)
 
-  if (!byPath) return []
+  // Past the size limit the archive tells nothing: the last answer stands.
+  if (!byPath) return null
 
   return behind.filter((origin) => {
     const hash = byPath[origin.path]
@@ -188,7 +189,7 @@ async function changedOrigins(
 async function recordScope(
   round: { pack: SkillPackSource; sha: string; now: Date; deps: WatchDeps },
   scope: string,
-  origins: SkillOrigin[],
+  origins: PackOrigin[],
   prior: ScopeUpdate | undefined,
 ) {
   const { pack, sha, now, deps } = round
@@ -240,8 +241,10 @@ export async function checkPack(pack: SkillPackSource, deps: WatchDeps = default
     latestCommit: sha,
     checkedAt: now,
   })
-  const origins = await deps.origins(packRepo(pack))
+  const origins = (await deps.origins(packRepo(pack))).filter((origin) => fromPack(origin, pack))
   const changed = await changedOrigins(pack, sha, origins, previous.hashes ?? null, deps)
+
+  if (!changed) return null
   const byScope = Map.groupBy(changed, (origin) => origin.scope)
   const before = new Map((await deps.existing(pack.id)).map((u) => [u._id, u]))
 

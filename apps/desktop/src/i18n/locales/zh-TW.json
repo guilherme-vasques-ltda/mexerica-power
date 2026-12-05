@@ -5301,6 +5301,7 @@
   "The server address is the one that works {inside} the cluster. It never has to be publicly resolvable.": "伺服器位址是在叢集{inside}可用的位址，不需要能被公開解析。",
   "The shared gateway is live for MongoDB first. PostgreSQL read-only transactions will follow in the same gateway.": "共用閘道已先支援 MongoDB。PostgreSQL 唯讀交易之後也會透過同一個閘道提供。",
   "The sizes could not be loaded, so the new computer will be the smallest size.": "無法載入規格清單，新電腦將使用最小規格。",
+  "The skill pack changed or the review expired. Review it again.": "技能包已變更或審核已過期。請重新審核。",
   "The skills store is not configured. Set {name} and related S3 credentials on the backend to enable team-shared skills.": "未設定技能儲存區。請在後端設定 {name} 與相關的 S3 憑證，以啟用團隊共用的技能。",
   "The stop request did not reach the server. Your next message may be refused while the turn is still running.": "停止請求未送達伺服器。在這一輪結束前，你的下一則訊息可能會遭到拒絕。",
   "The subscription you assigned the role on.": "你指派角色時所在的訂閱。",

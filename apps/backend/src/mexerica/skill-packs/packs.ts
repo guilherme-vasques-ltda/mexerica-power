@@ -7,27 +7,30 @@ import { checkGithubSkillUpdates, updateGithubSkills } from '@/lib/agent/skill-s
 import { deleteSkillByName } from '@/lib/agent/skill-store/service'
 import { AppError } from '@/lib/errors'
 
-import { executablesAmong, executablesIn } from './executables'
-import { offered } from './offered'
+import { executablesIn } from './executables'
 import { stillBehind } from './notices'
+import { offered } from './offered'
+import { provenance } from './provenance'
+import { reviewedCommits, reviews } from './reviews'
 import { fromPack, packRepo, SKILL_PACK_SOURCES, skillPackSource } from './sources'
 import { storedScopeOrigins } from './stored-origins'
 import { scopeUpdateId, scopeUpdates } from './watch'
 
+import type { PackOrigin, Provenance } from './provenance'
+import type { Reviews } from './reviews'
 import type { SkillPackSource } from './sources'
 import type { ScopeUpdate } from './watch'
 import type { GithubSkillCandidate } from '@/lib/agent/skill-store/github/install'
-import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 import type { GithubSkillUpdate } from '@/lib/agent/skill-store/github/updates'
 import type { SkillMutationContext } from '@/lib/agent/skill-store/service'
 
 type Download = typeof fetchRepoArchive
-type Archive = Awaited<ReturnType<Download>>
+export type Archive = Awaited<ReturnType<Download>>
 
 export type SkillPackDeps = {
   sources: readonly SkillPackSource[]
   download: Download
-  origins: (scope: string) => Promise<SkillOrigin[]>
+  origins: (scope: string) => Promise<PackOrigin[]>
   preview: typeof previewGithubSkills
   install: typeof installGithubSkills
   checkUpdates: typeof checkGithubSkillUpdates
@@ -35,6 +38,8 @@ export type SkillPackDeps = {
   remove: (scope: string, name: string, context: SkillMutationContext) => Promise<unknown>
   /** Commits downloaded from the source's default branch by this server. */
   offered: typeof offered
+  reviews: Reviews
+  provenance: Provenance
   /** What the last background check found for this pack in this scope. */
   pendingUpdate: (scope: string, packId: string) => Promise<ScopeUpdate | null>
 }
@@ -49,6 +54,8 @@ export const defaultSkillPackDeps: SkillPackDeps = {
   update: updateGithubSkills,
   remove: deleteSkillByName,
   offered,
+  reviews,
+  provenance,
   pendingUpdate: (scope, packId) => scopeUpdates().findOne({ _id: scopeUpdateId(scope, packId) }),
 }
 
@@ -91,7 +98,7 @@ function packSummary(pack: SkillPackSource) {
  * and hands each archive to `seen`. Any other repository reads as missing, so an
  * update check never downloads skills that are not part of the pack.
  */
-function packDownload(
+export function packDownload(
   pack: SkillPackSource,
   deps: SkillPackDeps,
   seen?: (a: Archive) => void,
@@ -139,7 +146,7 @@ function licenseOf(pack: SkillPackSource, archive: Archive) {
   }
 }
 
-async function packOrigins(scope: string, pack: SkillPackSource, deps: SkillPackDeps) {
+export async function packOrigins(scope: string, pack: SkillPackSource, deps: SkillPackDeps) {
   return (await deps.origins(scope)).filter((origin) => fromPack(origin, pack))
 }
 
@@ -176,7 +183,12 @@ export async function listSkillPacks(scope: string, deps = defaultSkillPackDeps)
   )
 }
 
-export async function previewSkillPack(scope: string, id: string, deps = defaultSkillPackDeps) {
+export async function previewSkillPack(
+  scope: string,
+  id: string,
+  userId: string,
+  deps = defaultSkillPackDeps,
+) {
   const pack = skillPackSource(id, deps.sources)
   let archive: Archive | null = null
   const preview = await deps.preview(
@@ -194,106 +206,79 @@ export async function previewSkillPack(scope: string, id: string, deps = default
     executables: executablesIn(read.files, skill.path),
   }))
 
+  const reviewId = await deps.reviews.issue({
+    userId,
+    scope,
+    packId: pack.id,
+    kind: 'install',
+    commits: Object.fromEntries(
+      skills.filter((s) => s.problem === null).map((s) => [s.name, preview.commitSha]),
+    ),
+  })
+
   return {
     ...packSummary(pack),
     commitSha: preview.commitSha,
     license: licenseOf(pack, read),
     skills,
     truncated: preview.truncated,
+    /** Names this preview, for the install that follows it. */
+    reviewId,
   }
 }
 
 export async function installSkillPack(
   scope: string,
   id: string,
-  input: { commitSha: string; names: string[] },
+  input: { commitSha: string; names: string[]; reviewId: string },
   context: SkillMutationContext,
   deps = defaultSkillPackDeps,
 ) {
   const pack = skillPackSource(id, deps.sources)
+  const expected = {
+    userId: context.actor.userId,
+    scope,
+    packId: pack.id,
+    kind: 'install' as const,
+  }
+  const reviewed = await reviewedCommits(deps.reviews, input.reviewId, expected, input.names)
 
-  return deps.install(
+  if (input.names.some((name) => reviewed[name] !== input.commitSha)) throw reviewAgain()
+  const installed = await deps.install(
     scope,
     { source: packRepo(pack), commitSha: input.commitSha, names: input.names },
     context,
     packDownload(pack, deps),
   )
-}
 
-export async function checkSkillPackUpdates(
-  scope: string,
-  id: string,
-  deps = defaultSkillPackDeps,
-): Promise<SkillPackUpdate[]> {
-  const pack = skillPackSource(id, deps.sources)
-  const archives = new Map<string, Archive>()
-  const reports = await deps.checkUpdates(
+  await recordInstalls(
     scope,
-    packDownload(pack, deps, (archive) => archives.set(archive.commitSha, archive), 'head'),
+    pack,
+    Object.fromEntries(installed.map((s) => [s.name, input.commitSha])),
+    deps,
   )
 
-  return reports
-    .filter((report) => fromPack(report, pack))
-    .map((report) => {
-      const archive = report.latestCommit ? archives.get(report.latestCommit) : undefined
-      const touched = [...report.changes.added, ...report.changes.changed]
-
-      return {
-        ...report,
-        executables: archive ? executablesAmong(archive.files, report.path, touched) : [],
-      }
-    })
+  return installed
 }
 
-/** Names that are not skills this pack installed in `scope` are refused. */
-async function assertPackSkills(
+export const reviewAgain = () =>
+  new AppError(409, 'skill_pack_review_required', 'Review the skill pack again before confirming')
+
+/** Marks the named skills as the pack's, where the stored origin is at the commit reviewed. */
+export async function recordInstalls(
   scope: string,
   pack: SkillPackSource,
-  names: string[],
+  commits: Record<string, string>,
   deps: SkillPackDeps,
 ) {
-  const owned = new Set((await packOrigins(scope, pack, deps)).map((origin) => origin.name))
-  const stranger = names.find((name) => !owned.has(name))
+  const stored = await deps.origins(scope)
+  const landed = stored.filter(
+    (o) => o.repo === packRepo(pack) && o.ref === null && commits[o.name] === o.commitSha,
+  )
 
-  if (stranger)
-    throw new AppError(
-      404,
-      'skill_not_in_pack',
-      `${stranger} was not installed from this skill pack`,
-    )
-}
-
-export async function updateSkillPack(
-  scope: string,
-  id: string,
-  input: { names: string[]; overwriteEdited: string[]; commits: Record<string, string> },
-  context: SkillMutationContext,
-  deps = defaultSkillPackDeps,
-) {
-  const pack = skillPackSource(id, deps.sources)
-
-  await assertPackSkills(scope, pack, input.names, deps)
-
-  return deps.update(scope, input, context, packDownload(pack, deps))
-}
-
-/** Uninstalls the named skills of a pack, or all of them when `names` is absent. */
-export async function removeSkillPack(
-  scope: string,
-  id: string,
-  input: { names?: string[] },
-  context: SkillMutationContext,
-  deps = defaultSkillPackDeps,
-) {
-  const pack = skillPackSource(id, deps.sources)
-  const names = input.names ?? (await packOrigins(scope, pack, deps)).map((origin) => origin.name)
-
-  await assertPackSkills(scope, pack, names, deps)
-  for (const name of names)
-    await deps.remove(scope, name, {
-      ...context,
-      mutationId: context.mutationId && `${context.mutationId}:${name}`,
-    })
-
-  return { removed: names }
+  await deps.provenance.record(
+    scope,
+    pack.id,
+    landed.map((o) => ({ name: o.name, commitSha: o.commitSha })),
+  )
 }

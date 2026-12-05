@@ -44,6 +44,8 @@ export type SkillPackPreview = Omit<SkillPack, 'installed' | 'license'> & {
   license: { spdx: string; file: string | null; text: string | null; matches: boolean }
   skills: SkillPackCandidate[]
   truncated: boolean
+  /** Names this preview; the install that follows sends it back. */
+  reviewId: string
 }
 
 export type SkillPackUpdate = GithubSkillUpdate & { executables: string[] }

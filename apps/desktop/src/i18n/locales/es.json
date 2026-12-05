@@ -5301,6 +5301,7 @@
   "The server address is the one that works {inside} the cluster. It never has to be publicly resolvable.": "La dirección del servidor es la que funciona {inside} del clúster. No tiene que poder resolverse públicamente.",
   "The shared gateway is live for MongoDB first. PostgreSQL read-only transactions will follow in the same gateway.": "El gateway compartido ya funciona primero con MongoDB. Las transacciones de solo lectura de PostgreSQL llegarán en el mismo gateway.",
   "The sizes could not be loaded, so the new computer will be the smallest size.": "No se pudieron cargar los tamaños, así que la computadora nueva tendrá el tamaño más pequeño.",
+  "The skill pack changed or the review expired. Review it again.": "El paquete de skills cambió o la revisión caducó. Revísalo de nuevo.",
   "The skills store is not configured. Set {name} and related S3 credentials on the backend to enable team-shared skills.": "El almacén de habilidades no está configurado. Define {name} y las credenciales de S3 relacionadas en el backend para habilitar las habilidades compartidas por el equipo.",
   "The stop request did not reach the server. Your next message may be refused while the turn is still running.": "La solicitud de detención no llegó al servidor. Es posible que tu próximo mensaje se rechace mientras el turno siga en curso.",
   "The subscription you assigned the role on.": "La suscripción en la que asignaste el rol.",

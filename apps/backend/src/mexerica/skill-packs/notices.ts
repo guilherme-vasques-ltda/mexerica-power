@@ -14,8 +14,8 @@ import { fromPack, SKILL_PACK_SOURCES } from './sources'
 import { storedScopeOrigins } from './stored-origins'
 import { scopeUpdates } from './watch'
 
+import type { PackOrigin } from './provenance'
 import type { ScopeUpdate } from './watch'
-import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 import type { AuthVariables } from '@/middleware/auth'
 
 /** A notice is seen for one commit: a newer commit is news again. */
@@ -24,7 +24,7 @@ export type SeenNotice = { id: string; latestCommit: string }
 export type NoticeDeps = {
   pending: (userId: string) => Promise<ScopeUpdate[]>
   member: (userId: string, teamId: string) => Promise<boolean>
-  origins: (scope: string) => Promise<SkillOrigin[]>
+  origins: (scope: string) => Promise<PackOrigin[]>
   markSeen: (userId: string, seen: SeenNotice[]) => Promise<void>
 }
 
@@ -51,7 +51,7 @@ const defaults: NoticeDeps = {
 /** Skills of `update` still behind its latest commit: an update applied meanwhile clears them. */
 export function stillBehind(
   update: Pick<ScopeUpdate, 'names' | 'latestCommit'>,
-  origins: SkillOrigin[],
+  origins: PackOrigin[],
 ) {
   return origins
     .filter((o) => update.names.includes(o.name) && o.commitSha !== update.latestCommit)

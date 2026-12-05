@@ -5301,6 +5301,7 @@
   "The server address is the one that works {inside} the cluster. It never has to be publicly resolvable.": "ที่อยู่เซิร์ฟเวอร์คือที่อยู่ที่ใช้ได้{inside}คลัสเตอร์ ไม่จำเป็นต้องระบุได้จากสาธารณะ",
   "The shared gateway is live for MongoDB first. PostgreSQL read-only transactions will follow in the same gateway.": "เกตเวย์ที่ใช้ร่วมกันเปิดใช้กับ MongoDB ก่อน ธุรกรรมแบบอ่านอย่างเดียวของ PostgreSQL จะตามมาในเกตเวย์เดียวกัน",
   "The sizes could not be loaded, so the new computer will be the smallest size.": "ไม่สามารถโหลดขนาดได้ คอมพิวเตอร์ใหม่จึงจะใช้ขนาดเล็กที่สุด",
+  "The skill pack changed or the review expired. Review it again.": "แพ็กสกิลเปลี่ยนไปหรือการตรวจสอบหมดอายุแล้ว โปรดตรวจสอบอีกครั้ง",
   "The skills store is not configured. Set {name} and related S3 credentials on the backend to enable team-shared skills.": "ยังไม่ได้กำหนดค่าที่เก็บทักษะ ตั้งค่า {name} และข้อมูลรับรอง S3 ที่เกี่ยวข้องบนแบ็กเอนด์เพื่อเปิดใช้ทักษะที่แชร์ในทีม",
   "The stop request did not reach the server. Your next message may be refused while the turn is still running.": "คำขอหยุดไปไม่ถึงเซิร์ฟเวอร์ ข้อความถัดไปของคุณอาจถูกปฏิเสธขณะที่รอบยังทำงานอยู่",
   "The subscription you assigned the role on.": "การสมัครใช้งานที่คุณกำหนดบทบาทไว้",

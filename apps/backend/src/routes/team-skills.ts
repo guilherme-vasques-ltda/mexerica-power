@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { Hono } from 'hono'
 import { z } from 'zod'
 
@@ -22,6 +23,7 @@ import { skillUploadBodyLimit } from '@/lib/agent/skill-store/upload-body-limit'
 import { AppError } from '@/lib/errors'
 import { parseObjectId } from '@/lib/objectid'
 import { zv } from '@/lib/validate'
+import { refuseSkillPackSkills } from '@/mexerica/skill-packs/stored-origins'
 import { requireTeamRole } from '@/middleware/auth'
 
 import type { NuphosTeamRole } from '@/lib/identity'
@@ -220,6 +222,8 @@ teamSkillsRoutes.post(
   async (c) => {
     const input = c.req.valid('json')
     const context = mutationContext(c)
+
+    await refuseSkillPackSkills(resolveScope(c), input.names)
     const installed = await installGithubSkills(resolveScope(c), input, {
       ...context,
       actor: { ...context.actor, source: 'import' },
@@ -242,6 +246,8 @@ teamSkillsRoutes.post(
   zv('json', githubUpdateSchema),
   async (c) => {
     const context = mutationContext(c)
+
+    await refuseSkillPackSkills(resolveScope(c), c.req.valid('json').names)
     const updated = await updateGithubSkills(resolveScope(c), c.req.valid('json'), {
       ...context,
       actor: { ...context.actor, source: 'import' },
