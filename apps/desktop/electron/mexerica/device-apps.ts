@@ -1,23 +1,81 @@
 import {
+  DEVICE_APP_ACCESS,
+  DEVICE_APP_IDS,
   NO_DEVICE_APPS,
+  parseDeviceAppGrants,
   parseDeviceAppsCapabilities,
 } from '../../src/mexerica/device-apps/contract.ts'
 import { callJson } from '../agent/http.ts'
 
-import type { DeviceAppsCapabilities } from '../../src/mexerica/device-apps/contract.ts'
+import type {
+  DeviceAppAccess,
+  DeviceAppGrant,
+  DeviceAppId,
+  DeviceAppsCapabilities,
+} from '../../src/mexerica/device-apps/contract.ts'
+
+const ROOT = '/agent/mexerica-device-apps'
 
 /** What the server announces; an old server (404), or any failure, offers no device app. */
 export async function readDeviceAppsCapabilities(): Promise<DeviceAppsCapabilities> {
   try {
-    return parseDeviceAppsCapabilities(
-      await callJson('GET', '/agent/mexerica-device-apps/capabilities'),
-    )
+    return parseDeviceAppsCapabilities(await callJson('GET', `${ROOT}/capabilities`))
   } catch {
     return NO_DEVICE_APPS
   }
 }
 
+const text = (value: unknown, max: number) =>
+  typeof value === 'string' && value.length > 0 && value.length <= max ? value : null
+
+/** The person's grants for one bot; the server answers only their own. */
+export async function readDeviceAppGrants(botId: unknown): Promise<DeviceAppGrant[]> {
+  const bot = text(botId, 200)
+
+  if (!bot) return []
+
+  return parseDeviceAppGrants(
+    await callJson('GET', `${ROOT}/grants?botId=${encodeURIComponent(bot)}`),
+  )
+}
+
+/** Sets what one bot may do with one app on one device; `none` takes it away. */
+export async function setDeviceAppGrant(input: unknown) {
+  const value = (input ?? {}) as Record<string, unknown>
+  const botId = text(value.botId, 200)
+  const deviceId = text(value.deviceId, 200)
+  const app = DEVICE_APP_IDS.find((id) => id === value.app)
+  const access = DEVICE_APP_ACCESS.find((a) => a === value.access)
+
+  if (!botId || !deviceId || !app || !access) throw new Error('invalid device app grant')
+
+  return await callJson<{ app: DeviceAppId; access: DeviceAppAccess }>('PUT', `${ROOT}/grants`, {
+    botId,
+    deviceId,
+    app,
+    access,
+  })
+}
+
+/** The person's answer to one card, from the app only. */
+export async function decideDeviceAppCard(cardId: unknown, decision: unknown) {
+  const id = text(cardId, 100)
+
+  if (!id || (decision !== 'approve' && decision !== 'reject'))
+    throw new Error('invalid device app decision')
+
+  return await callJson<{ ok: boolean }>(
+    'POST',
+    `${ROOT}/cards/${encodeURIComponent(id)}/decision`,
+    { decision },
+  )
+}
+
 /** The device apps IPC channels, spread into the app's (main.ts). */
 export const deviceAppsChannels = {
   'agent:mexericaDeviceAppsCapabilities': () => readDeviceAppsCapabilities(),
+  'agent:mexericaDeviceAppsGrants': (_e: unknown, botId: unknown) => readDeviceAppGrants(botId),
+  'agent:mexericaDeviceAppsSetGrant': (_e: unknown, input: unknown) => setDeviceAppGrant(input),
+  'agent:mexericaDeviceAppsDecide': (_e: unknown, cardId: unknown, decision: unknown) =>
+    decideDeviceAppCard(cardId, decision),
 }

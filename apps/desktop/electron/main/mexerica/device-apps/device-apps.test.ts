@@ -7,7 +7,12 @@ import { test } from 'node:test'
 import { connectLocalStream } from '../../local-runtime/tunnel-streams.ts'
 
 import { runHelper } from './helper.ts'
-import { deviceAppsStreams, requestDeviceAppAccess, unsupportedReason } from './index.ts'
+import {
+  deviceAppsStreams,
+  readDeviceAppsAccess,
+  requestDeviceAppAccess,
+  unsupportedReason,
+} from './index.ts'
 import { MAX_TEXT } from './protocol.ts'
 import { answerCall, DeviceAppsStream } from './stream.ts'
 
@@ -412,4 +417,31 @@ test('the tunnel routes a deviceApps stream to its connector, and a build withou
 
   assert.ok(connectLocalStream(served, 'deviceApps') instanceof DeviceAppsStream)
   assert.equal(connectLocalStream(base as unknown as TunnelClientDeps, 'deviceApps'), undefined)
+})
+
+test("Desktop's screen reads what macOS allows with status, never request_access", async () => {
+  const { value, calls } = deps({
+    ok: true,
+    data: {
+      apps: {
+        calendar: 'authorized',
+        reminders: 'odd',
+        contacts: 'denied',
+        notes: 'not_determined',
+      },
+    },
+  })
+
+  assert.deepEqual(await readDeviceAppsAccess('/bundle', () => mac, value.run), {
+    calendar: 'authorized',
+    reminders: 'unsupported',
+    contacts: 'denied',
+    notes: 'not_determined',
+  })
+  assert.deepEqual(calls, [{ app: 'all', op: 'status', args: {} }])
+  assert.equal(
+    await readDeviceAppsAccess('/bundle', () => ({ platform: 'linux', darwinMajor: 0 }), value.run),
+    null,
+  )
+  assert.equal(calls.length, 1)
 })

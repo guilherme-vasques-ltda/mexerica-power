@@ -1,4 +1,5 @@
 import {
+  credentialDeadline,
   credentialMatches,
   hashInstallationCredential,
   newInstallationCredential,
@@ -93,8 +94,10 @@ const tick = () =>
     setTimeout(resolve, 0)
   })
 
+/** `clock` stands in for the database's own clock, read as a write happens. */
 export function memoryInstallationStore(
   initial: DeviceAppInstallation[] = [],
+  clock: () => Date = () => new Date(),
 ): DeviceAppInstallationStore & { rows: DeviceAppInstallation[] } {
   const rows = initial.map((row) => ({ ...row }))
   const find = (userId: string, id: string) =>
@@ -119,6 +122,7 @@ export function memoryInstallationStore(
         platform: 'ios' as const,
         ...fields,
         credentialHash: hashInstallationCredential(credential),
+        credentialExpiresAt: credentialDeadline(now),
         createdAt: now,
         lastSeenAt: now,
       }
@@ -149,8 +153,43 @@ export function memoryInstallationStore(
 
       return Promise.resolve()
     },
+    rotate: (userId, id, oldHash, now) => {
+      const row = find(userId, id)
+      const writing = clock()
+
+      if (row?.credentialHash !== oldHash || (row.credentialExpiresAt ?? writing) <= writing)
+        return Promise.resolve(null)
+      const credential = newInstallationCredential()
+
+      row.credentialHash = hashInstallationCredential(credential)
+      row.credentialExpiresAt = credentialDeadline(now)
+
+      return Promise.resolve({ install: row, credential })
+    },
+    setExpiry: (userId, id, oldHash, expiresAt) => {
+      const row = find(userId, id)
+
+      if (row?.credentialHash === oldHash && !row.credentialExpiresAt)
+        row.credentialExpiresAt = expiresAt
+
+      return Promise.resolve()
+    },
     revoke: (userId, id) => {
       const index = rows.findIndex((row) => row._id === id && row.userId === userId)
+
+      if (index >= 0) rows.splice(index, 1)
+
+      return Promise.resolve(index >= 0)
+    },
+    revokeExpired: (userId, id, seen, now) => {
+      const index = rows.findIndex(
+        (row) =>
+          row._id === id &&
+          row.userId === userId &&
+          row.credentialHash === seen.hash &&
+          row.credentialExpiresAt?.getTime() === seen.expiresAt.getTime() &&
+          seen.expiresAt <= now,
+      )
 
       if (index >= 0) rows.splice(index, 1)
 

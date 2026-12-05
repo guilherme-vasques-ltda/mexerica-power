@@ -118,6 +118,32 @@ final class MexericaDeviceAppsRunner {
         ]
     }
 
+    /// What iOS allows for each app, read without ever asking.
+    func systemStatus() -> [String: String] {
+        (status()["apps"] as? [String: String]) ?? [:]
+    }
+
+    /// The system prompt, only from the screen's own button with the app in front; a Bot's call
+    /// never reaches here. iOS shows it once: after that the answer comes back without a prompt.
+    func requestAccess(_ app: String) async -> String {
+        switch app {
+        case "calendar":
+            _ = try? await store.requestFullAccessToEvents()
+            return eventKitStatus(.event)
+        case "reminders":
+            _ = try? await store.requestFullAccessToReminders()
+            return eventKitStatus(.reminder)
+        case "contacts":
+            _ = try? await CNContactStore().requestAccess(for: .contacts)
+            return contactsStatus()
+        case "location":
+            await MexericaLocationAsk().ask()
+            return locationStatus()
+        default:
+            return "unsupported"
+        }
+    }
+
     // MARK: Calendar and Reminders
 
     private func requireFull(_ type: EKEntityType) throws {
@@ -493,6 +519,31 @@ private final class MexericaOneLocation: NSObject, CLLocationManagerDelegate {
             self.finish(.failure(MexericaDeviceAppsWire.Failure(
                 code: denied ? "not_authorized" : "failed",
                 message: denied ? "iOS has not given Mexerica access" : "no location")))
+        }
+    }
+}
+
+/// The When In Use prompt, waiting for iOS's answer.
+@MainActor
+private final class MexericaLocationAsk: NSObject, CLLocationManagerDelegate {
+    private let manager = CLLocationManager()
+    private var waiting: CheckedContinuation<Void, Never>?
+
+    func ask() async {
+        guard manager.authorizationStatus == .notDetermined else { return }
+        manager.delegate = self
+        await withCheckedContinuation { continuation in
+            waiting = continuation
+            manager.requestWhenInUseAuthorization()
+        }
+    }
+
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let status = manager.authorizationStatus
+        Task { @MainActor in
+            guard status != .notDetermined, let waiting = self.waiting else { return }
+            self.waiting = nil
+            waiting.resume()
         }
     }
 }
