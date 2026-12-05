@@ -20,6 +20,7 @@ mock.module('../atlas/client.ts', {
       followsRedirects.push(opts?.noRedirect !== true)
       if (route.endsWith('/capabilities') && capabilitiesReply !== undefined)
         return capabilitiesReply
+      if (route.endsWith('/setup-requests')) return { requested: true }
       if (route.endsWith('/start')) return startReply
       if (route.endsWith('/start-personal-key') || route.endsWith('/start-project'))
         return startReply
@@ -358,4 +359,61 @@ test('"Open in browser" hands the first link to the browser and waits for that f
     'mexerica://composio-connection?state=s13&error=access_denied',
   )
   assert.deepEqual(await first, { state: 's13', teamId: 'team1', error: 'access_denied' })
+})
+
+test('a key connection starts only on a server that announced key services', async () => {
+  startReply = { state: 'key-1', authorizeUrl: 'https://connect.composio.dev/link/key' }
+  try {
+    capabilitiesReply = { composioCatalog: true, composioConnections: true }
+    await assert.rejects(flow.startCatalogConnection('team1', 'tavily', undefined, 'key'))
+    assert.notEqual(calls.at(-1)?.method, 'POST')
+    capabilitiesReply = {
+      composioCatalog: true,
+      composioConnections: true,
+      composioGenericKeys: true,
+    }
+    await flow.startCatalogConnection('team1', 'tavily', undefined, 'key')
+    assert.deepEqual(calls.at(-1), {
+      method: 'POST',
+      route: '/teams/team1/composio-connections/start-personal-key',
+      body: { toolkit: 'tavily' },
+    })
+    await flow.startCatalogConnection('team1', 'tavily', 'old-connection', 'key')
+    assert.deepEqual(calls.at(-1)?.body, { toolkit: 'tavily', reconnect: 'old-connection' })
+    await flow.startCatalogConnection('team1', 'notes_app')
+    assert.equal(calls.at(-1)?.route, '/teams/team1/composio-connections/start')
+  } finally {
+    flow.forgetCatalogConnection('key-1')
+    capabilitiesReply = undefined
+  }
+})
+
+test('with no server answer the key connection never reaches a start route', async () => {
+  const before = calls.length
+
+  await assert.rejects(flow.startCatalogConnection('team1', 'tavily', undefined, 'key'))
+  assert.equal(
+    calls.slice(before).some(({ method }) => method === 'POST'),
+    false,
+  )
+})
+
+test('a setup request carries only the service and refuses a malformed one', async () => {
+  await flow.requestCatalogSetup('team1', 'zoho')
+  assert.deepEqual(calls.at(-1), {
+    method: 'POST',
+    route: '/teams/team1/composio-connections/setup-requests',
+    body: { toolkit: 'zoho' },
+  })
+  const count = calls.length
+
+  await assert.rejects(flow.requestCatalogSetup('team1', '../x'))
+  assert.equal(calls.length, count)
+})
+
+test('the list of services names the team, so "requested" is read per team', async () => {
+  await flow.listCatalogServices({ q: ' zo ', team: 'team1' })
+  assert.equal(calls.at(-1)?.route, '/composio-catalog/services?q=zo&team=team1')
+  await flow.listCatalogServices({})
+  assert.equal(calls.at(-1)?.route, '/composio-catalog/services')
 })

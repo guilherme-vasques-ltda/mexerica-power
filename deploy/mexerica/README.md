@@ -204,6 +204,16 @@ Servidor que ainda usa `ghcr.io/nuphos/runtime`: a troca passa para a imagem mon
 
 Para voltar, devolva o `RUNTIME_TAG` antigo ao `.env`, ponha no override uma linha `image: ghcr.io/nuphos/runtime:${RUNTIME_TAG}` no serviço `runtime` e repita o passo 4. Cada versão nova do runtime é a mesma troca: mude o `RUNTIME_TAG`, faça o `podman pull` e o passo 4.
 
+## Chave própria no catálogo do Mexerica Plugins: atualizar e voltar
+
+`MEXERICA_COMPOSIO_GENERIC_KEYS` vem desligada. Uma versão anterior do servidor não conhece as conexões por chave própria: ela as lista no prompt do bot e pode marcá-las como `needs_reconnect`; ela não executa nada nelas, porque o status delas não é `active` para ela. Por isso o passo abaixo é obrigatório. **Lacuna conhecida:** sair da equipe, excluir a equipe ou excluir a pessoa pelo administrador NÃO revoga as contas do catálogo no fornecedor (vale para todos os serviços do catálogo; a exclusão global da pessoa pelo próprio fluxo normal revoga). Com chave própria isso importa mais; por isso a flag `MEXERICA_COMPOSIO_GENERIC_KEYS` só deve ser ligada em produção depois da frente de revogação na saída da equipe (detalhes em `docs/mexerica/composio-generic-keys.md`).
+
+Os passos:
+
+1. **Antes de ligar a flag**, atualize todas as réplicas do backend para esta versão. Nunca ligue com réplicas antigas no ar.
+2. **Antes de qualquer volta de versão**, desligue a flag, reinicie as réplicas e revogue as conexões por chave: peça a cada pessoa que as remova no app, ou apague as contas no painel do fornecedor e, no Mongo, os documentos de `mexerica_composio_connections` com `genericKey: true` e de `mexerica_composio_connection_pending` com `genericKey: true`. Só então roteie tráfego para a versão antiga.
+3. Desligar a flag sozinha basta para esta versão parar de usar essas conexões, mas não protege uma réplica antiga.
+
 ## Armadilhas já vistas
 
 - Dentro de `ssh ... 'bash -s' <<EOF`, o `docker compose exec` consome a entrada do script. Use `< /dev/null` em cada comando do compose.
