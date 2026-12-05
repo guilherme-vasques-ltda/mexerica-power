@@ -11,6 +11,7 @@ import {
 import { inMembership, normalizeId, pairMembership } from './composio-departure-marks'
 import { countedCatalogRows } from './composio-google-toolkits'
 import { canonicalIds } from './composio-id-case'
+import { leavingAmong } from './composio-team-connections'
 
 import type { ComposioConnection, PendingConnection } from './composio-connections'
 import type { ClientSession } from 'mongodb'
@@ -19,6 +20,7 @@ const members = () =>
   db().collection<{ _id: string; revision: number; removedAt?: Date }>('mexerica_composio_members')
 
 const removed = () => new AppError(404, 'composio_connection_not_found', 'No connection is waiting')
+const deleting = () => new AppError(403, 'forbidden', 'This account is being deleted')
 const departed = () =>
   new AppError(403, 'composio_team_membership_ended', 'You are no longer a member of this team')
 
@@ -134,7 +136,11 @@ export async function reserveSlot(slot: PendingConnection) {
   await ensureTeamRow(slot)
 
   return withMemberLock(userId, async (session) => {
-    if (slot.space === 'team') await holdTeamRow(teamId, session)
+    if (slot.space === 'team') {
+      await holdTeamRow(teamId, session)
+      // A deletion asked for while the provider answered still stops it here.
+      if ((await leavingAmong([userId], session)).size) throw deleting()
+    }
     const current = await membershipFor(teamId, userId, session)
 
     if (current) slot.membership = current.generation
@@ -177,7 +183,14 @@ export async function adoptSlot(pending: PendingConnection, connection: Composio
   await ensureTeamRow(pending)
   await withMemberLock(pending.userId, async (session) => {
     refused = undefined
-    if (pending.space === 'team') await holdTeamRow(pending.teamId, session)
+    if (pending.space === 'team') {
+      await holdTeamRow(pending.teamId, session)
+      if ((await leavingAmong([pending.userId], session)).size) {
+        refused = deleting()
+
+        return
+      }
+    }
     const claimed = await pendingConnections().findOne(
       {
         _id: pending._id,

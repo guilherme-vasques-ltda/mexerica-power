@@ -40,7 +40,14 @@ const completeBody = z
     asNew: z.boolean().optional(),
   })
   .strict()
-const membersBody = z.object({ memberAllowList: z.array(objectId).max(MAX_LISTED) }).strict()
+// The list's revision the screen read: a list saved from an older one is refused, so a member
+// taken off is only listed again by a choice made on the current list.
+const membersBody = z
+  .object({
+    memberAllowList: z.array(objectId).max(MAX_LISTED),
+    listRevision: z.number().int().min(0),
+  })
+  .strict()
 
 const notFound = () => new AppError(404, 'composio_connection_not_found', 'Connection not found')
 
@@ -101,6 +108,7 @@ export function createTeamConnectionRoutes(deps: {
       return {
         ...view,
         memberAllowList: listedNowIn(doc, row),
+        listRevision: row.listRevision ?? 0,
         authorizedBy: row.authorizedBy ?? null,
         ...(row.orphanedAt ? { orphanedAt: row.orphanedAt.toISOString() } : {}),
       }
@@ -176,7 +184,8 @@ export function createTeamConnectionRoutes(deps: {
     const teamId = normalizeId(c.get('teamId'))
     const id = c.req.param('id')
     const userId = c.get('userId')
-    const listed = [...new Set(c.req.valid('json').memberAllowList.map(normalizeId))]
+    const body = c.req.valid('json')
+    const listed = [...new Set(body.memberAllowList.map(normalizeId))]
     let updated: ComposioConnection | null = null
 
     if (!ObjectId.isValid(id)) throw notFound()
@@ -190,6 +199,9 @@ export function createTeamConnectionRoutes(deps: {
       )
 
       if (!row) return
+      if ((row.listRevision ?? 0) !== body.listRevision) {
+        throw new AppError(409, 'composio_team_list_changed', 'The list changed; read it again')
+      }
       const doc = await teamMembers(teamId, session)
       const leaving = await leavingAmong(listed, session)
       const listedAs: Record<string, number> = {}
@@ -216,6 +228,7 @@ export function createTeamConnectionRoutes(deps: {
             listedAs,
             updatedAt: new Date(),
           },
+          $inc: { listRevision: 1 },
         },
         { session, returnDocument: 'after' },
       )

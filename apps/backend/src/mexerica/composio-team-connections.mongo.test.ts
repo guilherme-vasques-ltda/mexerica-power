@@ -55,6 +55,8 @@ let executed: string[] = []
 let nextAccount = 0
 let identityForNext: string | undefined
 let onAccountDelete: ((id: string) => Promise<void>) | undefined
+/** Runs while the provider is asked, before anything is reserved or adopted. */
+let onProviderAsked: (() => Promise<void>) | undefined
 
 const request = <T>(method: string, path: string, body?: unknown): Promise<T> => {
   if (method === 'POST' && path === '/connected_accounts/link') {
@@ -99,6 +101,8 @@ const request = <T>(method: string, path: string, body?: unknown): Promise<T> =>
     }
     const account = accounts.get(id)
 
+    if (onProviderAsked) return onProviderAsked().then(() => request<T>(method, path, body))
+
     return account
       ? Promise.resolve(account as unknown as T)
       : Promise.reject(
@@ -110,14 +114,17 @@ const request = <T>(method: string, path: string, body?: unknown): Promise<T> =>
 }
 
 const catalog = {
-  findService: (slug: string) =>
-    Promise.resolve({
+  findService: async (slug: string) => {
+    await onProviderAsked?.()
+
+    return {
       slug,
       name: slug[0]!.toUpperCase() + slug.slice(1),
       description: '',
       logoUrl: null,
       authState: 'composio_managed' as const,
-    }),
+    }
+  },
 }
 const flags = {
   mexericaComposioCatalog: true,
@@ -209,8 +216,15 @@ async function teamConnection(options: { identity?: string; by?: string } = {}) 
   return { ...flow, id: view.id }
 }
 
-const listMembers = (id: string, list: string[], userId = admin) =>
-  teamApp(userId).request(`/c/team/${id}/members`, json({ memberAllowList: list }, 'PATCH'))
+const revisionOf = async (id: string) =>
+  (await composioConnections().findOne({ _id: new ObjectId(id) }))?.listRevision ?? 0
+
+/** Saves a list read at this revision; without one, from the list as it is now. */
+const listMembers = async (id: string, list: string[], userId = admin, revision?: number) =>
+  teamApp(userId).request(
+    `/c/team/${id}/members`,
+    json({ memberAllowList: list, listRevision: revision ?? (await revisionOf(id)) }, 'PATCH'),
+  )
 
 const botOf = (owner: string): CatalogBot => ({
   teamId: team,
@@ -318,6 +332,7 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     executed = []
     identityForNext = undefined
     onAccountDelete = undefined
+    onProviderAsked = undefined
     onDispatchRead = undefined
     reads = 0
     config.byos.mexericaComposioTeam = true
@@ -658,6 +673,13 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     const before = await composioConnections().findOne({ _id: new ObjectId(id) })
 
     await requests.insertOne({ _id: admin, status: 'requested' } as never)
+    let asked = 0
+
+    onProviderAsked = () => {
+      asked += 1
+
+      return Promise.resolve()
+    }
     try {
       const app = teamApp(admin)
       const refused = [
@@ -667,8 +689,46 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
       ]
 
       expect(refused.map((res) => res.status)).toEqual([403, 403, 403])
+      expect(asked).toBe(0)
       expect(await composioConnections().findOne({ _id: new ObjectId(id) })).toEqual(before)
       expect(await revocations().countDocuments({ teamId: team })).toBe(0)
+    } finally {
+      await requests.deleteOne({ _id: admin } as never)
+    }
+  })
+
+  test('race: a deletion asked for while the provider answers stops /start and /complete', async () => {
+    const requests = db().collection('account_deletion_requests')
+    const ask = () => {
+      onProviderAsked = undefined
+
+      return requests.insertOne({ _id: admin, status: 'requested' } as never).then(() => undefined)
+    }
+
+    try {
+      onProviderAsked = ask
+      const started = await teamApp(admin).request('/c/team/start', json({ toolkit: 'notion' }))
+
+      expect(started.status).toBe(403)
+      expect(
+        await db()
+          .collection('mexerica_composio_connection_pending')
+          .countDocuments({ teamId: team }),
+      ).toBe(0)
+      expect(accounts.size).toBe(0)
+      await requests.deleteOne({ _id: admin } as never)
+
+      const flow = await connectTeam()
+
+      onProviderAsked = ask
+      const done = await flow.app.request(
+        '/c/team/complete',
+        json({ state: flow.state, code: flow.code }),
+      )
+
+      expect(done.status).toBe(403)
+      expect(await composioConnections().countDocuments({ teamId: team, space: 'team' })).toBe(0)
+      expect(deleted).toEqual([flow.accountId])
     } finally {
       await requests.deleteOne({ _id: admin } as never)
     }
@@ -758,6 +818,28 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     expect(await errorCode(run(id))).toBe('ran')
   })
 
+  test('a list saved from an older revision is refused, a new member included', async () => {
+    const { id } = await teamConnection()
+    const second = new ObjectId().toHexString()
+
+    await seedMembers([{ userId: admin }, { userId: member }, { userId: second }])
+    const read = (
+      (await (await teamApp(admin).request('/c/team')).json()) as {
+        connections: { listRevision: number }[]
+      }
+    ).connections[0]!.listRevision
+
+    expect((await listMembers(id, [member], admin, read)).status).toBe(200)
+    const stale = await listMembers(id, [member, second], admin, read)
+
+    expect(stale.status).toBe(409)
+    expect((await composioConnections().findOne({ _id: new ObjectId(id) }))!).toMatchObject({
+      memberAllowList: [member],
+      listRevision: read + 1,
+    })
+    expect((await listMembers(id, [member, second], admin, read + 1)).status).toBe(200)
+  })
+
   test('a member who left and joined again is no longer listed until listed again', async () => {
     config.byos.mexericaConnectionNames = true
     const { id, accountId } = await teamConnection()
@@ -773,9 +855,24 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     expect(await listedTeamConnections(team, member)).toEqual([])
     expect(await namedIds(member)).toEqual([])
 
-    expect((await listMembers(id, [member])).status).toBe(200)
+    // Two screens read the list before: the first takes the member off, the second is refused.
+    const read = await revisionOf(id)
+    const first = await listMembers(id, [member], admin, read)
+
+    expect(first.status).toBe(200)
+    const saved = (await first.json()) as { memberAllowList: string[]; listRevision: number }
+
+    expect(saved).toMatchObject({ memberAllowList: [], listRevision: read + 1 })
     expect(await errorCode(run(id))).toBe('connection_policy_denied')
-    expect((await listMembers(id, [member])).status).toBe(200)
+    const second = await listMembers(id, [member], admin, read)
+
+    expect(second.status).toBe(409)
+    expect(((await second.json()) as { error: { code: string } }).error.code).toBe(
+      'composio_team_list_changed',
+    )
+    expect(await errorCode(run(id))).toBe('connection_policy_denied')
+    // Listed again on the current list, they are back.
+    expect((await listMembers(id, [member], admin, saved.listRevision)).status).toBe(200)
     expect(await errorCode(run(id))).toBe('ran')
     expect(await namedIds(member)).toEqual([id])
     expect(executed).toEqual([accountId, accountId])
@@ -1023,9 +1120,10 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     expect(
       await composioConnections().countDocuments({ [`listedAs.${member}`]: { $exists: true } }),
     ).toBe(0)
-    expect(
-      (await composioConnections().findOne({ _id: new ObjectId(id) }))?.memberAllowList,
-    ).toEqual([])
+    expect(await composioConnections().findOne({ _id: new ObjectId(id) })).toMatchObject({
+      memberAllowList: [],
+      listRevision: 2,
+    })
     expect(await composioConnections().countDocuments({ teamId: team })).toBe(2)
     await store.removeAll(admin)
 

@@ -36,6 +36,8 @@ export type ComposioConnection = {
   memberAllowList?: string[]
   /** The team entry each listed member had when listed: once they leave, even if they come back, they are out. */
   listedAs?: Record<string, number>
+  /** Counts the changes to a team connection's list; a list saved from an older one is refused. */
+  listRevision?: number
   /** When the administrator who authorized a team connection left; it waits for a reconnection. */
   orphanedAt?: Date
   /** Who authorized a team connection, kept apart so no server reads the row as their own. */
