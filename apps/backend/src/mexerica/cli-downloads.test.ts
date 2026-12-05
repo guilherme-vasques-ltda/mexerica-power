@@ -31,7 +31,7 @@ describe('latestPublishedCli', () => {
       url: `${CLI_DOWNLOADS_URL}/v0.36.3`,
       body: '',
     })
-    expect(String(fetchSpy.mock.calls[0]?.[0])).toBe('https://download.mexerica.app/cli/latest')
+    expect(fetchSpy.mock.calls[0]?.[0]).toBe('https://download.mexerica.app/cli/latest')
     expect(fetchSpy.mock.calls[0]?.[1]?.redirect).toBe('error')
   })
 

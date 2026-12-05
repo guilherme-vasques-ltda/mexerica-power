@@ -1069,6 +1069,12 @@ Mexerica app group, and Bot widgets that show a Bot's state, never its posts):
 - apps/android/app/src/main/java/ai/nuphos/android/widget/BotWidgetViews.kt
 - apps/ios/nuphos-ios/Services/BotShareSuggestions.swift
 
+Modified inherited paths for the Mexerica download site (download.mexerica.app),
+where Desktop updates and CLI releases are published:
+
+- apps/backend/src/routes/cli.ts
+- apps/cli/tests/update_backend.rs
+
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.
 

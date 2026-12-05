@@ -223,6 +223,18 @@ export function signedRequest({
   }
 }
 
+/** A large upload can drop on the way; the same signed request is sent again, up to three times. */
+async function retried(send) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await send()
+    } catch (error) {
+      if (attempt === 3) throw error
+      console.log(`network error (${error.message}), trying again`)
+    }
+  }
+}
+
 async function put(item, cacheControl) {
   const bytes = item.bytes ?? readFileSync(item.path)
   const name = item.key.split('/').pop()
@@ -247,7 +259,7 @@ async function put(item, cacheControl) {
       'x-amz-meta-sha512': sha512,
     },
   })
-  const response = await fetch(request.url, request.init)
+  const response = await retried(() => fetch(request.url, request.init))
 
   if (!response.ok)
     fail(

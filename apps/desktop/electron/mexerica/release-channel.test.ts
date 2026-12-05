@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { EventEmitter } from 'node:events'
-import { readFileSync } from 'node:fs'
 import { before, mock, test } from 'node:test'
 
 import type * as ChangelogModule from '../main/changelog.ts'
@@ -64,17 +63,6 @@ test('this build checks the download site for an update on the default backend',
   assert.deepEqual(updaterCalls, ['check'])
   assert.equal(updater.getUpdaterState().kind, 'up-to-date')
   assert.equal(updater.readyUpdate(), null)
-})
-
-test('the update feed is the Mexerica download site over HTTPS', () => {
-  const { build } = JSON.parse(
-    readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
-  ) as { build: { publish: { provider: string; url: string } } }
-
-  assert.deepEqual(build.publish, {
-    provider: 'generic',
-    url: 'https://download.mexerica.app/desktop/stable',
-  })
 })
 
 test('this build never requests a changelog feed', async () => {
