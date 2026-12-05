@@ -10,8 +10,12 @@ import { teams } from '@/lib/identity/shared'
 import { catalogConnectionKey, createCatalogActions } from './composio-actions'
 import { createComposioConnectionStore } from './composio-connection-flow'
 import { createComposioConnectionRoutes } from './composio-connection-routes'
-import { markMemberRemoved } from './composio-connection-slots'
-import { MAX_CONNECTIONS_PER_TEAM, composioConnections } from './composio-connections'
+import { markMemberRemoved, reserveSlot } from './composio-connection-slots'
+import {
+  MAX_CONNECTIONS_PER_TEAM,
+  MAX_PENDING_PER_MEMBER,
+  composioConnections,
+} from './composio-connections'
 import { departPair, reconcileDepartures } from './composio-departures'
 import { assertCurrentConnection } from './composio-google-migrated'
 import { revocations } from './composio-revocation-queue'
@@ -57,11 +61,17 @@ let identityForNext: string | undefined
 let onAccountDelete: ((id: string) => Promise<void>) | undefined
 /** Runs while the provider is asked, before anything is reserved or adopted. */
 let onProviderAsked: (() => Promise<void>) | undefined
+/** Runs while the provider makes the sign-in link, after the attempt is reserved. */
+let onLinkMade: (() => Promise<void>) | undefined
 
 const request = <T>(method: string, path: string, body?: unknown): Promise<T> => {
   if (method === 'POST' && path === '/connected_accounts/link') {
     const { user_id, auth_config_id } = body as { user_id: string; auth_config_id: string }
     const id = `ca_team${String(++nextAccount)}`
+    const hook = onLinkMade
+
+    onLinkMade = undefined
+    if (hook) return hook().then(() => request<T>(method, path, body))
 
     accounts.set(id, {
       status: 'INITIATED',
@@ -333,6 +343,7 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     identityForNext = undefined
     onAccountDelete = undefined
     onProviderAsked = undefined
+    onLinkMade = undefined
     onDispatchRead = undefined
     reads = 0
     config.byos.mexericaComposioTeam = true
@@ -531,6 +542,34 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     // Nor do the team's connections fill the administrator's own cap.
     await composioConnections().deleteMany({ teamId: team, space: 'personal' })
     expect((await teamApp(admin).request('/c/start', json({ toolkit: 'notion' }))).status).toBe(200)
+    // An attempt saved under the same ids in upper case counts the same connections.
+    await composioConnections().insertMany(Array.from({ length: 50 }, (_, i) => row(i, 'personal')))
+    const upper = await errorCode(
+      reserveSlot({
+        _id: `upper-${new ObjectId().toHexString()}`,
+        teamId: team.toUpperCase(),
+        userId: admin.toUpperCase(),
+        toolkit: 'notion',
+        serviceName: 'Notion',
+        composioAccountId: '',
+        authConfigId: 'ac_notion',
+        openedAt: now,
+        expiresAt: new Date(now.getTime() + 60_000),
+      }),
+    )
+
+    expect(upper).toBe('composio_connection_limit')
+  })
+
+  test("team attempts in progress never use up the administrator's own allowance", async () => {
+    const app = teamApp(admin)
+
+    for (let i = 0; i < MAX_PENDING_PER_MEMBER; i++) {
+      expect((await app.request('/c/team/start', json({ toolkit: 'notion' }))).status).toBe(200)
+    }
+    expect((await app.request('/c/team/start', json({ toolkit: 'notion' }))).status).toBe(429)
+    config.byos.mexericaComposioTeam = false
+    expect((await app.request('/c/start', json({ toolkit: 'notion' }))).status).toBe(200)
   })
 
   test('removing one queues its account in the same step and drops its name', async () => {
@@ -729,6 +768,55 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
       expect(done.status).toBe(403)
       expect(await composioConnections().countDocuments({ teamId: team, space: 'team' })).toBe(0)
       expect(deleted).toEqual([flow.accountId])
+    } finally {
+      await requests.deleteOne({ _id: admin } as never)
+    }
+  })
+
+  test('race: a deletion asked for while the link is made or the row adopted sends the account away', async () => {
+    const requests = db().collection('account_deletion_requests')
+    const ask = () =>
+      requests.insertOne({ _id: admin, status: 'requested' } as never).then(() => undefined)
+
+    try {
+      onLinkMade = ask
+      const started = await teamApp(admin).request('/c/team/start', json({ toolkit: 'notion' }))
+
+      expect(started.status).toBe(403)
+      expect(deleted).toHaveLength(1)
+      await requests.deleteOne({ _id: admin } as never)
+
+      const flow = await connectTeam()
+      const original = Reflect.get(Collection.prototype, 'insertOne') as (
+        ...args: unknown[]
+      ) => unknown
+
+      Collection.prototype.insertOne = function (this: Collection, ...args: unknown[]) {
+        if (this.collectionName === 'mexerica_composio_connections') {
+          Collection.prototype.insertOne = original as never
+
+          // Saved outside the adoption, after it read the requests.
+          return ask().then(() => original.apply(this, args as never))
+        }
+
+        return original.apply(this, args as never)
+      } as never
+      let done: Response
+
+      try {
+        done = await flow.app.request(
+          '/c/team/complete',
+          json({ state: flow.state, code: flow.code }),
+        )
+      } finally {
+        Collection.prototype.insertOne = original as never
+      }
+
+      expect(done.status).toBe(403)
+      expect(await composioConnections().countDocuments({ teamId: team, space: 'team' })).toBe(0)
+      expect(await revocations().findOne({ _id: flow.accountId } as never)).toEqual(
+        expect.objectContaining({ via: 'account_deleted' }),
+      )
     } finally {
       await requests.deleteOne({ _id: admin } as never)
     }
@@ -1190,8 +1278,16 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
       expect(await composioConnections().countDocuments({ _id: new ObjectId(id) })).toBe(0)
       expect(await revocations().countDocuments({ _id: accountId } as never)).toBe(1)
       expect(deleted).toEqual([])
+      // The sweep marks no one: the request alone keeps them out, and their own sign-ins are not its business.
+      const marks = db().collection<{ _id: string; removedAt?: Date }>('mexerica_composio_members')
+
+      expect((await marks.findOne({ _id: admin }))?.removedAt).toBeUndefined()
+      // An account with nothing left gets no row written for it.
+      await requests.insertOne({ _id: outsider, status: 'requested' } as never)
+      await entry!.sweep!(new Date(0))
+      expect(await marks.countDocuments({ _id: outsider })).toBe(0)
     } finally {
-      await requests.deleteOne({ _id: admin } as never)
+      await requests.deleteMany({ _id: { $in: [admin, outsider] } } as never)
     }
   })
 

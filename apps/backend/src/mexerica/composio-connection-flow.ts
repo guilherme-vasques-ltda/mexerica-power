@@ -50,6 +50,8 @@ import {
   requirePersonalKeyConfig,
 } from './composio-personal-key'
 import { isRestrictedCatalogToolkit } from './composio-project-tools'
+import { leavingAmong } from './composio-team-connections'
+import { closeAuthorizedBy } from './team-data/sign-in-erasure'
 
 import type {
   Catalog,
@@ -187,8 +189,14 @@ export function createComposioConnectionStore(
 
     const slot = accountId ? await recordAccount(reserved, accountId) : null
 
-    if (!opened || !slot) {
+    // The deletion request is saved without the member's lock: one saved while the link was
+    // made sends the new account to be revoked. One saved after this check still leaves a row
+    // no bot can use, which the hourly sweep closes and revokes.
+    const leaving = Boolean(slot && args.space && (await leavingAmong([userId])).size)
+
+    if (!opened || !slot || leaving) {
       if (slot) await retire(slot)
+      if (leaving) throw new AppError(403, 'forbidden', 'This account is being deleted')
       if (!accountId && !reserved.personalKeyAlias) await discardReservation(state)
       throw (
         invalid ?? new AppError(404, 'composio_connection_not_found', 'No connection is waiting')
@@ -314,6 +322,12 @@ export function createComposioConnectionStore(
     if (refused) {
       await retire(pending)
       throw refused
+    }
+    // A deletion request saved while it was adopted: the row is closed and its account queued.
+    // One saved after this check leaves a row no bot can use until the hourly sweep closes it.
+    if (team && (await leavingAmong([pending.userId])).size) {
+      await closeAuthorizedBy(pending.userId)
+      throw new AppError(403, 'forbidden', 'This account is being deleted')
     }
 
     return connection

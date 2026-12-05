@@ -85,7 +85,8 @@ const ensureTeamRow = (slot: { space?: 'team'; teamId: string }) =>
 
 /** Whether one more connection fits: a team's own cap for a team attempt, else the member's. */
 async function atLimit(slot: PendingConnection, session: ClientSession) {
-  const { teamId, userId } = slot
+  const teamId = normalizeId(slot.teamId)
+  const userId = normalizeId(slot.userId)
 
   return slot.space === 'team'
     ? (await composioConnections().countDocuments({ teamId, space: 'team' }, { session })) >=
@@ -152,6 +153,8 @@ export async function reserveSlot(slot: PendingConnection) {
         {
           teamId,
           userId,
+          // Team attempts have their own allowance, so they never use up a personal one.
+          space: slot.space === 'team' ? 'team' : { $exists: false },
           cancelled: { $ne: true },
           $or: [
             { expiresAt: { $gt: new Date() } },

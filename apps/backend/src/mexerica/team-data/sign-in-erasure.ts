@@ -5,7 +5,7 @@ import { db } from '@/lib/db'
 import { teams, users } from '@/lib/identity/shared'
 
 import { PLUGINS_BRAND_NAME } from '../brand'
-import { markMemberRemoved, withMemberRow } from '../composio-connection-slots'
+import { withMemberRow } from '../composio-connection-slots'
 import {
   COMPOSIO_NAME_PREFIX,
   composioConnections,
@@ -285,12 +285,15 @@ export async function closeAuthorizedBy(userId: string) {
   return queued
 }
 
-/** Account deletions still open: what their first pass may not have closed is closed again. */
+/**
+ * Account deletions still open: what their first pass may not have closed is closed again.
+ * It sets no removal mark: the request itself already keeps the account out of every team
+ * write, and an account with nothing left gets no row written for it.
+ */
 export async function closeRequestedDeletions() {
   for await (const { _id } of db()
     .collection<{ _id: string }>('account_deletion_requests')
     .find({ status: { $ne: 'completed' } }, { projection: { _id: 1 } })) {
-    await markMemberRemoved(_id)
     await closeAuthorizedBy(_id)
   }
 }
