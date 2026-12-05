@@ -1,0 +1,218 @@
+import { Hono } from 'hono'
+import { createMiddleware } from 'hono/factory'
+import { streamSSE } from 'hono/streaming'
+import { z } from 'zod'
+
+import { config } from '@/config'
+import { getConversation } from '@/lib/agent/db'
+import { isLiveBotOf } from '@/lib/agent/db/read-state'
+import { AppError } from '@/lib/errors'
+import { zv } from '@/lib/validate'
+import { requireAuth } from '@/middleware/auth/core'
+
+import { BridgeError } from './bridge-client'
+import { whatsappCapabilities, whatsappReady } from './capabilities'
+import { readSettings, RISK_NOTICE_VERSION, settingsBody } from './settings'
+
+import type { NumberStore, WhatsappNumber } from './numbers'
+import type { PairingEvent } from './service'
+import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
+import type { AuthVariables } from '@/middleware/auth'
+
+/** What the routes need from the WhatsApp service; the real one is `WhatsappService`. */
+export type WhatsappLink = {
+  connected(): boolean
+  startPairing(number: WhatsappNumber): Promise<WhatsappNumber>
+  pairingCode(botId: string, phone: string): Promise<string>
+  disconnect(number: WhatsappNumber, wipe: boolean): Promise<{ unlinked: boolean }>
+  subscribe(botId: string, listener: (event: PairingEvent) => void): () => void
+}
+
+export type WhatsappRouteDeps = {
+  numbers: NumberStore
+  link: () => WhatsappLink
+  ownBot: (userId: string, teamId: string, botId: string) => Promise<boolean>
+  now?: () => Date
+}
+
+const riskBody = z.object({ version: z.number().int().positive() }).strict()
+const codeBody = z.object({ phone: z.string().regex(/^\d{8,15}$/) }).strict()
+
+/** What the app sees of a number: never the session, the QR history or the full number. */
+export function numberView(number: WhatsappNumber | null) {
+  return {
+    state: number?.state ?? 'off',
+    maskedNumber: number?.maskedNumber ?? null,
+    pairedAt: number?.pairedAt?.toISOString() ?? null,
+    settings: readSettings(number?.settings),
+    riskAccepted: number?.risk?.version === RISK_NOTICE_VERSION,
+  }
+}
+
+/**
+ * WhatsApp by bot, through the unofficial WhatsApp Web client. Only the bot's owner, signed in
+ * to an app, reaches a bot's number; a CLI token, a bot or a task's run token cannot, so a bot
+ * never links or configures itself. With the area off, every route answers as an older server.
+ */
+export function createMexericaWhatsappRoutes(
+  settings: MexericaWhatsappSettings,
+  deps: WhatsappRouteDeps,
+) {
+  const app = new Hono<{ Variables: AuthVariables }>()
+  const now = deps.now ?? (() => new Date())
+  const requireReady = createMiddleware(async (_c, next) => {
+    if (!whatsappReady(settings)) throw new AppError(404, 'not_found', 'Not found')
+    await next()
+  })
+  const requireSession = createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
+    if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun')) {
+      throw new AppError(403, 'session_required', 'Open the app to manage WhatsApp')
+    }
+    await next()
+  })
+  const owned = async (c: { get(key: 'userId'): string; req: { param(name: string): string } }) => {
+    const teamId = c.req.param('teamId')
+    const botId = c.req.param('botId')
+    const userId = c.get('userId')
+
+    if (!(await deps.ownBot(userId, teamId, botId))) {
+      throw new AppError(404, 'not_found', 'Bot not found')
+    }
+
+    return { teamId, botId, userId }
+  }
+  const linked = () => {
+    const link = deps.link()
+
+    if (!link.connected()) {
+      throw new AppError(503, 'whatsapp_unavailable', 'WhatsApp is not available right now')
+    }
+
+    return link
+  }
+  const bridgeFailure = (error: unknown): never => {
+    if (error instanceof BridgeError) {
+      throw new AppError(502, 'whatsapp_failed', 'WhatsApp did not answer; try again')
+    }
+    throw error
+  }
+
+  app.use('*', async (c, next) => {
+    c.header('Cache-Control', 'no-store')
+    await next()
+  })
+  app.use('*', requireAuth, requireReady)
+  app.get('/capabilities', (c) => c.json(whatsappCapabilities(settings)))
+  app.use('/:teamId/*', requireSession)
+
+  app.get('/:teamId/bots/:botId', async (c) => {
+    const { botId } = await owned(c)
+
+    return c.json(numberView(await deps.numbers.get(botId)))
+  })
+
+  app.post('/:teamId/bots/:botId/risk', zv('json', riskBody), async (c) => {
+    const { teamId, botId, userId } = await owned(c)
+
+    if (c.req.valid('json').version !== RISK_NOTICE_VERSION) {
+      throw new AppError(409, 'risk_notice_outdated', 'Read the current notice first')
+    }
+    await deps.numbers.ensure({ botId, teamId, ownerId: userId })
+    const number = await deps.numbers.update(botId, {
+      risk: { version: RISK_NOTICE_VERSION, acceptedAt: now() },
+    })
+
+    return c.json(numberView(number))
+  })
+
+  app.patch('/:teamId/bots/:botId/settings', zv('json', settingsBody), async (c) => {
+    const { teamId, botId, userId } = await owned(c)
+    const current = await deps.numbers.ensure({ botId, teamId, ownerId: userId })
+    const number = await deps.numbers.update(botId, {
+      settings: { ...readSettings(current.settings), ...c.req.valid('json') },
+    })
+
+    return c.json(numberView(number))
+  })
+
+  app.post('/:teamId/bots/:botId/pair', async (c) => {
+    const { teamId, botId, userId } = await owned(c)
+    const number = await deps.numbers.ensure({ botId, teamId, ownerId: userId })
+
+    if (number.risk?.version !== RISK_NOTICE_VERSION) {
+      throw new AppError(409, 'risk_notice_required', 'Accept the notice before linking')
+    }
+    if (number.state === 'connected' || number.state === 'reconnecting') {
+      throw new AppError(409, 'already_linked', 'Disconnect the current number first')
+    }
+    const started = await linked().startPairing(number).catch(bridgeFailure)
+
+    return c.json(numberView(started))
+  })
+
+  app.post('/:teamId/bots/:botId/pair/code', zv('json', codeBody), async (c) => {
+    const { botId } = await owned(c)
+    const number = await deps.numbers.get(botId)
+
+    if (number?.state !== 'pairing') {
+      throw new AppError(409, 'not_pairing', 'Start linking first')
+    }
+    const code = await linked().pairingCode(botId, c.req.valid('json').phone).catch(bridgeFailure)
+
+    return c.json({ code })
+  })
+
+  // The QR and state changes while linking; the QR never leaves this stream.
+  app.get('/:teamId/bots/:botId/pair/events', async (c) => {
+    const { botId } = await owned(c)
+    const link = linked()
+
+    return streamSSE(c, async (stream) => {
+      let done = false
+      let wake: () => void = () => {}
+      const queue: PairingEvent[] = []
+      const stop = link.subscribe(botId, (event) => {
+        queue.push(event)
+        wake()
+      })
+
+      stream.onAbort(() => {
+        done = true
+        wake()
+      })
+      try {
+        while (!done) {
+          for (const event of queue.splice(0)) {
+            await stream.writeSSE({ event: event.type, data: JSON.stringify(event) })
+            if (event.type === 'state' && event.state !== 'pairing') done = true
+          }
+          if (done) break
+          await new Promise<void>((resolve) => {
+            wake = resolve
+            setTimeout(resolve, 15_000)
+          })
+          if (!queue.length && !done) await stream.writeSSE({ event: 'ping', data: '{}' })
+        }
+      } finally {
+        stop()
+      }
+    })
+  })
+
+  app.delete('/:teamId/bots/:botId', async (c) => {
+    const { botId } = await owned(c)
+    const number = await deps.numbers.get(botId)
+
+    if (!number || number.state === 'off') return c.json(numberView(number))
+    await deps.link().disconnect(number, false)
+
+    return c.json(numberView(await deps.numbers.get(botId)))
+  })
+
+  return app
+}
+
+export const ownBotOf: WhatsappRouteDeps['ownBot'] = async (userId, teamId, botId) =>
+  isLiveBotOf(await getConversation(botId, userId, teamId), userId, teamId)
+
+export const defaultWhatsappSettings = () => config.mexericaWhatsapp

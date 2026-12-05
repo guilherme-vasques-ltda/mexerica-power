@@ -20,7 +20,7 @@ export type BridgeAccountState = 'connecting' | 'open' | 'closed' | 'logged-out'
 
 export type BridgeEvents = {
   'account.qr': { account: string; qr: string }
-  'account.state': { account: string; state: BridgeAccountState; reason?: number }
+  'account.state': { account: string; state: BridgeAccountState; reason?: number; me?: string }
   'message.received': {
     account: string
     id: string

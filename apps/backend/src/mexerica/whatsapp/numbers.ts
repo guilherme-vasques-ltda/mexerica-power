@@ -1,0 +1,161 @@
+import { db } from '@/lib/db'
+
+import type { WhatsappSettings } from './settings'
+
+/**
+ * One bot's WhatsApp number. `off`: nothing linked. `pairing`: a QR or code is open. `connected`
+ * and `reconnecting`: linked; the bridge holds or is reopening the socket. `needs-reconnect`: the
+ * phone unlinked the device or WhatsApp refused it; the old session is gone.
+ */
+export const NUMBER_STATES = [
+  'off',
+  'pairing',
+  'connected',
+  'reconnecting',
+  'needs-reconnect',
+] as const
+export type NumberState = (typeof NUMBER_STATES)[number]
+
+export type WhatsappNumber = {
+  botId: string
+  teamId: string
+  ownerId: string
+  state: NumberState
+  maskedNumber: string | null
+  pairedAt: Date | null
+  pairingUntil: Date | null
+  settings: Partial<WhatsappSettings>
+  risk: { version: number; acceptedAt: Date } | null
+  updatedAt: Date
+}
+
+export type NumberStore = {
+  get(botId: string): Promise<WhatsappNumber | null>
+  /** Creates the record on first use, keeping what exists. */
+  ensure(base: Pick<WhatsappNumber, 'botId' | 'teamId' | 'ownerId'>): Promise<WhatsappNumber>
+  update(
+    botId: string,
+    patch: Partial<Omit<WhatsappNumber, 'botId' | 'teamId' | 'ownerId'>>,
+  ): Promise<WhatsappNumber | null>
+  remove(botId: string): Promise<void>
+  /** Numbers the bridge should hold after a restart, or whose pairing must be closed. */
+  live(): Promise<WhatsappNumber[]>
+  /** Every record, for the periodic check of deleted bots and owners who left. */
+  all(): AsyncIterable<WhatsappNumber>
+}
+
+const LIVE: NumberState[] = ['pairing', 'connected', 'reconnecting']
+
+function blank(base: Pick<WhatsappNumber, 'botId' | 'teamId' | 'ownerId'>): WhatsappNumber {
+  return {
+    ...base,
+    state: 'off',
+    maskedNumber: null,
+    pairedAt: null,
+    pairingUntil: null,
+    settings: {},
+    risk: null,
+    updatedAt: new Date(),
+  }
+}
+
+type NumberDoc = Omit<WhatsappNumber, 'botId'> & { _id: string }
+
+const toNumber = ({ _id, ...rest }: NumberDoc): WhatsappNumber => ({ botId: _id, ...rest })
+
+export const whatsappNumberCollection = () =>
+  db().collection<NumberDoc>('mexerica_whatsapp_numbers')
+
+let indexes: Promise<unknown> | undefined
+
+export function mongoNumberStore(): NumberStore {
+  const ready = () => {
+    indexes ??= whatsappNumberCollection()
+      .createIndex({ state: 1 })
+      .catch((error: unknown) => {
+        indexes = undefined
+        throw error
+      })
+
+    return indexes
+  }
+
+  return {
+    async get(botId) {
+      const doc = await whatsappNumberCollection().findOne({ _id: botId })
+
+      return doc ? toNumber(doc) : null
+    },
+    async ensure(base) {
+      await ready()
+      const { botId, ...fresh } = blank(base)
+      const doc = await whatsappNumberCollection().findOneAndUpdate(
+        { _id: botId },
+        { $setOnInsert: fresh },
+        { upsert: true, returnDocument: 'after' },
+      )
+
+      return toNumber(doc ?? { _id: botId, ...fresh })
+    },
+    async update(botId, patch) {
+      const doc = await whatsappNumberCollection().findOneAndUpdate(
+        { _id: botId },
+        { $set: { ...patch, updatedAt: new Date() } },
+        { returnDocument: 'after' },
+      )
+
+      return doc ? toNumber(doc) : null
+    },
+    async remove(botId) {
+      await whatsappNumberCollection().deleteOne({ _id: botId })
+    },
+    async live() {
+      await ready()
+
+      return (
+        await whatsappNumberCollection()
+          .find({ state: { $in: LIVE } })
+          .toArray()
+      ).map(toNumber)
+    },
+    async *all() {
+      for await (const doc of whatsappNumberCollection().find({})) yield toNumber(doc)
+    },
+  }
+}
+
+export function memoryNumberStore(): NumberStore & { rows: Map<string, WhatsappNumber> } {
+  const rows = new Map<string, WhatsappNumber>()
+
+  return {
+    rows,
+    get: async (botId) => structuredClone(rows.get(botId) ?? null),
+    async ensure(base) {
+      const existing = rows.get(base.botId)
+
+      if (existing) return structuredClone(existing)
+      const fresh = blank(base)
+
+      rows.set(base.botId, fresh)
+
+      return structuredClone(fresh)
+    },
+    async update(botId, patch) {
+      const existing = rows.get(botId)
+
+      if (!existing) return null
+      const next = { ...existing, ...patch, updatedAt: new Date() }
+
+      rows.set(botId, next)
+
+      return structuredClone(next)
+    },
+    async remove(botId) {
+      rows.delete(botId)
+    },
+    live: async () => [...rows.values()].filter((row) => LIVE.includes(row.state)),
+    async *all() {
+      for (const row of rows.values()) yield structuredClone(row)
+    },
+  }
+}

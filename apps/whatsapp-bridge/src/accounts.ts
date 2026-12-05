@@ -18,6 +18,7 @@ export type SocketLike = {
   logout(): Promise<void>
   end(error: Error | undefined): void | Promise<void>
   sendMessage(jid: string, content: { text: string }, options?: { quoted?: unknown }): Promise<any>
+  user?: { id?: string }
 }
 
 export type Connect = (account: string, keys: SessionKeys) => Promise<SocketLike>
@@ -295,7 +296,7 @@ export class Accounts {
     if (update?.connection === 'open') {
       account.attempts = 0
       account.registered = true
-      this.setState(account, 'open')
+      this.setState(account, 'open', undefined, socket.user?.id)
     }
     if (update?.connection !== 'close') return
     const code = statusCode(update)
@@ -353,12 +354,13 @@ export class Accounts {
     }, delay)
   }
 
-  private setState(account: Account, state: AccountState, reason?: number): void {
+  private setState(account: Account, state: AccountState, reason?: number, me?: string): void {
     account.state = state
     this.emit('account.state', {
       account: account.id,
       state,
       ...(reason === undefined ? {} : { reason }),
+      ...(typeof me === 'string' ? { me } : {}),
     })
   }
 }

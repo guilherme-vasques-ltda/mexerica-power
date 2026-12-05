@@ -202,7 +202,7 @@ describe('hello', () => {
       },
     }
 
-    return { feed: bridge.open(connection), out, state }
+    return { feed: bridge.open(connection), out, state, connection }
   }
 
   test('a wrong token is refused and the socket closed', () => {
@@ -226,8 +226,17 @@ describe('hello', () => {
     expect(client.state.closed).toBe(true)
   })
 
-  test('the right token is served, and a newer client replaces the older', async () => {
-    const bridge = new Bridge(TOKEN, async () => new FakeSocket(), codec)
+  test('the right token is served, and every server copy is served side by side', async () => {
+    const sockets: FakeSocket[] = []
+    const bridge = new Bridge(
+      TOKEN,
+      async () => {
+        sockets.push(new FakeSocket())
+
+        return sockets.at(-1)!
+      },
+      codec,
+    )
     const first = connect(bridge)
     const hello = encodeFrame({ t: 'req', id: 1, m: 'hello', p: { token: TOKEN, protocol: 1 } })
 
@@ -240,8 +249,22 @@ describe('hello', () => {
     const second = connect(bridge)
 
     second.feed(bytes(hello))
-    expect(first.state.closed).toBe(true)
+    expect(first.state.closed).toBe(false)
     expect(second.state.closed).toBe(false)
+    first.feed(bytes(encodeFrame({ t: 'req', id: 3, m: 'account.start', p: { account: 'bot_1' } })))
+    await tick()
+    const states = (out: string[]) =>
+      out.map((line) => JSON.parse(line)).filter((frame) => frame.e === 'account.state')
+
+    expect(bridge.accounts.list()).toHaveLength(1)
+    sockets[0]!.fire('connection.update', { connection: 'open' })
+    bridge.closed(first.connection)
+    expect(bridge.accounts.list()).toHaveLength(1)
+    bridge.closed(second.connection)
+    await tick()
+    expect(bridge.accounts.list()).toEqual([])
+    expect(states(first.out)).toHaveLength(1)
+    expect(states(second.out)).toEqual(states(first.out))
   })
 })
 
