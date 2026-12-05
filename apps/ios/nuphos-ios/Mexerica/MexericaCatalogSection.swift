@@ -14,6 +14,7 @@ final class MexericaCatalogModel {
     struct OtherAccount: Equatable {
         let state: String
         let code: String
+        let team: String
     }
 
     private(set) var overview: MexericaCatalog.Overview?
@@ -103,26 +104,30 @@ final class MexericaCatalogModel {
 
     func reconnect(_ row: MexericaCatalog.Row) async {
         guard let route = row.reconnectRoute else { return }
+        let team = teamId
         busy = row.id
         defer { busy = nil }
         let outcome = await MexericaCatalog.connect(
-            server: api, teamId: teamId, toolkit: row.connection.toolkit, route: route, reconnect: row.id,
+            server: api, teamId: team, toolkit: row.connection.toolkit, route: route, reconnect: row.id,
             open: { await sheet($0) })
-        await finish(outcome)
+        await finish(outcome, team: team)
     }
 
     func keepAsNew(_ other: OtherAccount) async {
         otherAccount = nil
+        guard other.team == teamId else { return }
         busy = other.state
         defer { busy = nil }
-        await finish(await MexericaCatalog.complete(server: api, teamId: teamId, state: other.state, code: other.code, asNew: true))
+        await finish(await MexericaCatalog.complete(server: api, teamId: other.team, state: other.state, code: other.code, asNew: true), team: other.team)
     }
 
-    private func finish(_ outcome: MexericaCatalog.Outcome) async {
+    /// Shows what a connect or reconnect came to, unless the person moved to another team meanwhile.
+    private func finish(_ outcome: MexericaCatalog.Outcome, team: String) async {
+        guard teamId == team else { return }
         switch outcome {
         case .connected: await reload()
         case .cancelled: break
-        case .otherAccount(let state, let code): otherAccount = OtherAccount(state: state, code: code)
+        case .otherAccount(let state, let code): otherAccount = OtherAccount(state: state, code: code, team: team)
         case .failed(let reason): fail(reason)
         }
     }
