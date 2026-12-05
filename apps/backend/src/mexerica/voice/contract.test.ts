@@ -39,8 +39,14 @@ const off: MexericaVoiceSettings = {
   silenceSeconds: 60,
 }
 const on = { ...off, enabled: true }
+const consented = new Set<string>()
+
+for (const fixture of Object.values(tokens))
+  consented.add((fixture as { user: { id: string } }).user.id)
 const read = async (settings: MexericaVoiceSettings, token = 'fixture-session') => {
-  const response = await createMexericaVoiceRoutes(settings)
+  const response = await createMexericaVoiceRoutes(settings, (userId) =>
+    Promise.resolve(consented.has(userId)),
+  )
     .onError(errorHandler)
     .request('/capabilities', {
       headers: { Authorization: `Bearer ${token}` },
@@ -113,4 +119,18 @@ test('a token without an app sign-in and anyone signed out are refused', async (
     expect(answer.body).not.toHaveProperty('voice')
   }
   expect((await read(on, 'nobody')).status).toBe(401)
+})
+
+test('voice needs the AI sharing consent, even when the client sends no notice version', async () => {
+  const fixture = tokens['fixture-session'] as { user: { id: string } }
+
+  consented.delete(fixture.user.id)
+  try {
+    const { status, body } = await read(on)
+
+    expect(status).toBe(403)
+    expect(body).toMatchObject({ error: { code: 'ai_consent_required' } })
+  } finally {
+    consented.add(fixture.user.id)
+  }
 })
