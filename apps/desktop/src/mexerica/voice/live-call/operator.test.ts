@@ -90,6 +90,14 @@ test('voice may allow only a known reading tool; anything else, known or not, go
   // A card still unanswered waits, even under a newer message.
   assert.equal(waitingCard([card('c5', 'bash', {}), say('9', 'assistant', 'done')])?.card, 'c5')
   assert.equal(waitingCard([card('c6', 'constructor', { path: 'a' })])?.voiceCanAllow, false)
+  // Another tool part with the same id, even answered, keeps the card in the app.
+  const twin = card('c7', 'bash', { command: 'ls' })
+
+  twin.parts[0] = { ...twin.parts[0], state: 'output-denied' } as Message['parts'][number]
+  const waiting = waitingCard([card('c7', 'Read', { file_path: 'src/a.ts' }), twin])
+
+  assert.equal(waiting?.card, 'c7')
+  assert.equal(waiting?.voiceCanAllow, false)
 })
 
 test('a card is allowed once only after the person spoke following its announcement', () => {

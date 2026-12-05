@@ -184,9 +184,18 @@ export function voiceMayAllow(part: Pick<ToolPart, 'toolName' | 'input'>): boole
   return named && !sensitive(part.toolName, input)
 }
 
+/** How many tool parts in the whole chat, answered or not, carry this id. */
+const sameId = (messages: Message[], id: string) =>
+  messages.reduce(
+    (count, message) =>
+      count + message.parts.filter((part) => part.type === 'tool' && part.toolCallId === id).length,
+    0,
+  )
+
 /**
  * The card waiting for the person now, if any: the newest one-time tool card without an answer.
- * With more than one unanswered, voice allows none of them, so a plain "yes" never picks one.
+ * With more than one unanswered, voice allows none of them, so a plain "yes" never picks one. A
+ * card whose id any other tool part in the chat also carries stays in the app too.
  */
 export function waitingCard(messages: Message[]): WaitingCard | undefined {
   const cards = pendingCards(messages)
@@ -197,7 +206,8 @@ export function waitingCard(messages: Message[]): WaitingCard | undefined {
   return {
     card: last.toolCallId,
     what: cardWhat(last),
-    voiceCanAllow: cards.length === 1 && voiceMayAllow(last),
+    voiceCanAllow:
+      cards.length === 1 && sameId(messages, last.toolCallId) === 1 && voiceMayAllow(last),
     count: cards.length,
   }
 }

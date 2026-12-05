@@ -272,9 +272,14 @@ final class LiveCall: Identifiable {
         return encoder
     }()
 
-    /// Every unanswered approval card of the chat, oldest first, read from the live chat now.
+    /// Every unanswered approval card of the chat, oldest first, read from the live chat now. A card whose id any other
+    /// tool part of the chat also carries stays in the app.
     private func waitingCards() -> [LiveCallCard] {
-        chat.messages.filter { $0.role == .assistant }.flatMap { message in
+        let ids = chat.messages.flatMap(\.parts).compactMap { part -> String? in
+            guard case .tool(let tool) = part else { return nil }
+            return tool.toolCallId
+        }
+        return chat.messages.filter { $0.role == .assistant }.flatMap { message in
             message.parts.compactMap { part -> LiveCallCard? in
                 guard case .tool(let tool) = part, tool.state == .approvalRequested else { return nil }
                 let reason = tool.authorization?["reason"]?.stringValue
@@ -285,7 +290,8 @@ final class LiveCall: Identifiable {
                 let encoded = (tool.input.flatMap { try? Self.inputEncoder.encode($0) }).map { String(decoding: $0, as: UTF8.self) }
                 let allowed = LiveCallCard.voiceCanAllow(toolName: tool.toolName, input: encoded ?? tool.inputText,
                                                          rawText: encoded == nil ? "" : tool.inputText, oneTime: oneTime)
-                return LiveCallCard(id: tool.toolCallId, what: LiveCallModel.clip(what, 300), voiceCanAllow: allowed)
+                let unique = ids.filter { $0 == tool.toolCallId }.count == 1
+                return LiveCallCard(id: tool.toolCallId, what: LiveCallModel.clip(what, 300), voiceCanAllow: allowed && unique)
             }
         }
     }

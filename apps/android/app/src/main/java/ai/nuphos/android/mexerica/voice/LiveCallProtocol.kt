@@ -264,16 +264,19 @@ data class LiveCallApproval(val card: String, val what: String, val voiceCanAllo
 
         /**
          * Every card still waiting for an answer in the conversation, oldest first. Two cards with the
-         * same id both stay, so voice never answers either of them.
+         * same id both stay, so voice never answers either of them, and a card whose id any other tool
+         * part of the chat also carries stays in the app.
          */
-        fun waiting(messages: List<ChatMessage>): List<LiveCallApproval> =
-            messages.asSequence()
+        fun waiting(messages: List<ChatMessage>): List<LiveCallApproval> {
+            val ids = messages.flatMap { it.parts }.filterIsInstance<ChatPart.Tool>().groupingBy { it.toolCallId }.eachCount()
+            return messages.asSequence()
                 .filter { it.role == ChatMessage.Role.Assistant }
                 .flatMap { it.parts.asSequence() }
                 .filterIsInstance<ChatPart.Tool>()
                 .filter { it.state == ChatPart.Tool.State.ApprovalRequested }
-                .map { LiveCallApproval(it.toolCallId, describe(it), voiceCanAllow(it)) }
+                .map { LiveCallApproval(it.toolCallId, describe(it), voiceCanAllow(it) && ids[it.toolCallId] == 1) }
                 .toList()
+        }
 
         /**
          * Only a one-time card for a tool on the allowlist, by its exact name, whose expected input
