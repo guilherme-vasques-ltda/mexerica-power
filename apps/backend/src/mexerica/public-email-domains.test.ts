@@ -23,6 +23,21 @@ describe('public email domains', () => {
     expect(isPublicEmailDomain(domain)).toBe(true),
   )
 
+  test.each(['gmx.de', 'web.de', 'yahoo.com.au', 'hotmail.nl', 'outlook.sa', 'live.com.mx'])(
+    'blocks the country variant %s',
+    (domain) => expect(isPublicEmailDomain(domain)).toBe(true),
+  )
+
+  test('does not block company domains that only contain a brand word', () => {
+    expect(isPublicEmailDomain('live.acme.com')).toBe(false)
+    expect(isPublicEmailDomain('outlookpartners.com')).toBe(false)
+    expect(isPublicEmailDomain('yahoo-fan.com.br')).toBe(false)
+    expect(isPublicEmailDomain('livestream.com')).toBe(false)
+    expect(isPublicEmailDomain('gmxcorp.com.br')).toBe(false)
+    expect(isPublicEmailDomain('live.org')).toBe(false)
+    expect(isPublicEmailDomain('msn.acme.com.br')).toBe(false)
+  })
+
   test('blocks a subdomain of a public provider', () => {
     expect(isPublicEmailDomain('mail.gmail.com')).toBe(true)
     expect(hasPublicEmailDomain('ana@eu.hotmail.com.br')).toBe(true)

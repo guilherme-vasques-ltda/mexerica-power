@@ -56,7 +56,79 @@ const EXTRA_PUBLIC_EMAIL_DOMAINS = [
   '10minutemail.com',
 ]
 
-const BLOCKED_DOMAINS = new Set<string>([...EXTRA_PUBLIC_EMAIL_DOMAINS, ...disposable.domains])
+// Brands that sell mailboxes under many country domains (yahoo.com.au, hotmail.nl,
+// gmx.at, outlook.sa...). Any registrable domain with one of these as its name is public.
+const PUBLIC_PROVIDER_BRANDS = new Set([
+  'gmail',
+  'googlemail',
+  'yahoo',
+  'ymail',
+  'rocketmail',
+  'hotmail',
+  'outlook',
+  'live',
+  'msn',
+  'gmx',
+  'aol',
+  'icloud',
+  'protonmail',
+  'yandex',
+])
+
+const MORE_PUBLIC_EMAIL_DOMAINS = [
+  'web.de',
+  't-online.de',
+  'freenet.de',
+  'orange.fr',
+  'free.fr',
+  'wanadoo.fr',
+  'laposte.net',
+  'libero.it',
+  'virgilio.it',
+  'tiscali.it',
+  'seznam.cz',
+  'wp.pl',
+  'o2.pl',
+  'interia.pl',
+  'onet.pl',
+  'abv.bg',
+  'rambler.ru',
+  'bk.ru',
+  'list.ru',
+  'inbox.ru',
+  'rediffmail.com',
+  'comcast.net',
+  'verizon.net',
+  'att.net',
+  'sbcglobal.net',
+  'btinternet.com',
+  'cox.net',
+  'zoho.eu',
+  'mail.com',
+  'email.com',
+  'gmx.at',
+  'gmx.ch',
+]
+
+const SECOND_LEVELS = new Set(['com', 'co', 'net', 'org', 'ne', 'or'])
+
+const BLOCKED_DOMAINS = new Set<string>([
+  ...EXTRA_PUBLIC_EMAIL_DOMAINS,
+  ...MORE_PUBLIC_EMAIL_DOMAINS,
+  ...disposable.domains,
+])
+
+const COUNTRY_TLD = /^[a-z]{2}$/
+
+// What may follow a provider brand: com, net, a country code, or a second level plus a country code.
+function isBrandSuffix(rest: string[]): boolean {
+  const [first = '', second = ''] = rest
+
+  if (rest.length === 1) return first === 'com' || first === 'net' || COUNTRY_TLD.test(first)
+  if (rest.length === 2) return SECOND_LEVELS.has(first) && COUNTRY_TLD.test(second)
+
+  return false
+}
 
 /** True when the domain, or any parent domain of it, is a public or disposable mail provider. */
 export function isMexericaPublicEmailDomain(
@@ -64,6 +136,9 @@ export function isMexericaPublicEmailDomain(
   baseDomains: ReadonlySet<string>,
 ): boolean {
   const labels = domain.toLowerCase().split('.')
+  const brandIndex = labels.findIndex((label) => PUBLIC_PROVIDER_BRANDS.has(label))
+
+  if (brandIndex >= 0 && isBrandSuffix(labels.slice(brandIndex + 1))) return true
 
   for (let i = 0; i < labels.length - 1; i += 1) {
     const candidate = labels.slice(i).join('.')
