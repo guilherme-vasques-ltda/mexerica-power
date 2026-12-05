@@ -7,9 +7,9 @@ import { ObjectId } from 'mongodb'
 
 import { closeDb, connectDb } from '@/lib/db'
 import { useAgentDb } from '@/lib/test/doubles/agent-db'
+import { useIdentity } from '@/lib/test/doubles/identity'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
-import { createPendingFile, receiveFile } from './files'
 import { LocalDiskProvider } from './providers/local'
 import {
   ensureBotStorageIndexes,
@@ -18,6 +18,8 @@ import {
   storageTransferSweeps,
   storageUsage,
 } from './store'
+import { createPendingFile, ensureSpace, receiveFile } from './files'
+import { finishUpload, removeTrashed } from './quota'
 import { dropStaleUploads } from './stale-uploads'
 import { sweepTransfers } from './sweeper'
 
@@ -34,6 +36,11 @@ const OTHER = `other-${crypto.randomUUID()}`
 const BOT = `bot-${crypto.randomUUID()}`
 const CHAT = `chat-${crypto.randomUUID()}`
 const PLAIN = `plain-${crypto.randomUUID()}`
+const GROUP = `group-${crypto.randomUUID()}`
+const MEMBER = `member-${crypto.randomUUID()}`
+const READER = `reader-${crypto.randomUUID()}`
+const READONLY = `readonly-${crypto.randomUUID()}`
+const LEFT = `left-${crypto.randomUUID()}`
 const conversations: Record<string, AgentConversation> = {
   [BOT]: { sessionId: BOT, userId: OWNER, teamId: TEAM, avatar: 'a' } as AgentConversation,
   [CHAT]: {
@@ -45,12 +52,35 @@ const conversations: Record<string, AgentConversation> = {
     participantIds: [OWNER],
   } as AgentConversation,
   [PLAIN]: { sessionId: PLAIN, userId: OWNER, teamId: TEAM } as AgentConversation,
+  [GROUP]: {
+    sessionId: GROUP,
+    userId: OWNER,
+    teamId: TEAM,
+    kind: 'channel',
+    title: 'Equipe',
+    agentSessionIds: [BOT],
+    participantIds: [OWNER, MEMBER, LEFT],
+  } as AgentConversation,
+  [READONLY]: {
+    sessionId: READONLY,
+    userId: OWNER,
+    teamId: TEAM,
+    kind: 'channel',
+    title: 'Avisos',
+    generalAccess: 'view',
+    agentSessionIds: [BOT],
+    participantIds: [OWNER],
+  } as AgentConversation,
 }
 const objects = new Map<string, string>()
 let root = ''
 
 useAgentDb({
   getConversationBySessionId: (id: string) => Promise.resolve(conversations[id] ?? null),
+})
+useIdentity({
+  getTeamMembership: (userId: string, teamId: string) =>
+    Promise.resolve(teamId === TEAM && userId !== LEFT ? ({ role: 'member' } as never) : null),
 })
 
 const source = {
@@ -61,7 +91,12 @@ const source = {
     Promise.resolve({ url: `https://store.test/${ref.key}`, expiresAt: new Date() }),
 } as unknown as StorageProvider
 const deps = (): SweepDeps => ({
-  context: { provider: new LocalDiskProvider(root), maxFileBytes: 64, trashDays: 1 },
+  context: {
+    provider: new LocalDiskProvider(root),
+    limit: () => Promise.resolve(null),
+    maxFileBytes: 64,
+    trashDays: 1,
+  },
   source: () => source,
   fetch: ((url: string) => {
     const text = objects.get(decodeURIComponent(new URL(url).pathname.slice(1)))
@@ -275,6 +310,34 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     ).toBeDate()
   })
 
+  test('a group’s files go to the group’s space when group spaces are on', async () => {
+    const sent = await batch(GROUP, 'upload', { 'ata.txt': 'ata' }, MEMBER)
+    const stranger = await batch(GROUP, 'upload', { 'x.txt': 'x' }, OTHER)
+
+    await sweepTransfers(deps())
+    expect(await copies(sent)).toHaveLength(0)
+    await storageTransferSweeps().deleteOne({ _id: sent._id.toHexString() })
+    await sweepTransfers({ ...deps(), shared: true })
+    const [copy] = await copies(sent)
+    const space = await storageSpaces().findOne({ _id: copy!.spaceId })
+
+    expect(space).toMatchObject({ kind: 'group', ref: GROUP, payerUserId: OWNER })
+    expect([copy!.folder, copy!.name, copy!.createdBy]).toEqual([
+      'recebidos',
+      'ata.txt',
+      { userId: MEMBER },
+    ])
+    expect(await copies(stranger)).toHaveLength(0)
+    const gone = await batch(GROUP, 'upload', { 'saiu.txt': 's' }, LEFT)
+
+    await sweepTransfers({ ...deps(), shared: true })
+    expect(await copies(gone)).toHaveLength(0)
+    const read = await batch(READONLY, 'upload', { 'r.txt': 'r' }, READER)
+
+    await sweepTransfers({ ...deps(), shared: true })
+    expect(await copies(read)).toHaveLength(0)
+  })
+
   test('an upload that never arrived is dropped after an hour', async () => {
     const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
     const now = new Date()
@@ -297,6 +360,151 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     })
     expect(await dropStaleUploads(deps().context)).toBe(1)
     expect(await storageFiles().countDocuments({ teamId: TEAM, state: 'pending' })).toBe(0)
+  })
+
+  test('a file that lands while its space changes hands counts for the new payer', async () => {
+    const before = `antes-${crypto.randomUUID()}`
+    const after = `depois-${crypto.randomUUID()}`
+    const key = { teamId: TEAM, kind: 'group' as const, ref: `troca-${crypto.randomUUID()}` }
+    const space = await ensureSpace({ ...key, payerUserId: before })
+    const disk = new LocalDiskProvider(root)
+    let open = () => {}
+    let entered = () => {}
+    const gate = new Promise<void>((resolve) => {
+      open = resolve
+    })
+    const writing = new Promise<void>((resolve) => {
+      entered = resolve
+    })
+    const slow = Object.assign(Object.create(disk) as LocalDiskProvider, {
+      write: async (...args: Parameters<LocalDiskProvider['write']>) => {
+        entered()
+        await gate
+
+        return await disk.write(...args)
+      },
+    })
+    const ctx = { ...deps().context, provider: slow }
+    const file = await createPendingFile(ctx, space, {
+      folder: 'gerados',
+      name: 'troca.txt',
+      size: 5,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: before },
+    })
+    const upload = receiveFile(ctx, file._id, new Blob(['troca']).stream())
+
+    await writing
+    await ensureSpace({ ...key, payerUserId: after })
+    open()
+    await upload
+    const bytes = async (userId: string) => (await storageUsage().findOne({ _id: userId }))?.bytes
+
+    expect(await bytes(after)).toBe(5)
+    expect((await bytes(before)) ?? 0).toBe(0)
+  })
+
+  test('finishing an upload always writes its space, even within the same millisecond', async () => {
+    const key = { teamId: TEAM, kind: 'group' as const, ref: `mesmo-${crypto.randomUUID()}` }
+    const space = await ensureSpace({ ...key, payerUserId: OWNER })
+    const file = await createPendingFile(deps().context, space, {
+      folder: 'gerados',
+      name: 'mesmo.txt',
+      size: 1,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+
+    await storageFiles().updateOne({ _id: file._id }, { $set: { state: 'uploading' } })
+    const before = await storageSpaces().findOne({ _id: space._id })
+
+    expect(await finishUpload(file._id, 'abc', before!.updatedAt)).not.toBeNull()
+    const after = await storageSpaces().findOne({ _id: space._id })
+
+    expect(after?.revision ?? 0).toBe((before?.revision ?? 0) + 1)
+  })
+
+  test('a new file’s place and room follow the payer read when it is recorded', async () => {
+    const before = `velho-${crypto.randomUUID()}`
+    const after = `novo-${crypto.randomUUID()}`
+    const key = { teamId: TEAM, kind: 'group' as const, ref: `lugar-${crypto.randomUUID()}` }
+    const stale = await ensureSpace({ ...key, payerUserId: before })
+    let placedFor = ''
+
+    await ensureSpace({ ...key, payerUserId: after })
+    const file = await createPendingFile(
+      {
+        ...deps().context,
+        place: (space) => {
+          placedFor = space.payerUserId
+
+          return Promise.resolve(space.location)
+        },
+        limit: () => Promise.resolve(100),
+      },
+      stale,
+      {
+        folder: 'gerados',
+        name: 'lugar.txt',
+        size: 3,
+        contentType: 'text/plain',
+        origin: { kind: 'upload' },
+        createdBy: { userId: before },
+      },
+    )
+    const held = async (userId: string) =>
+      (await storageUsage().findOne({ _id: userId }))?.reserved ?? 0
+
+    expect(placedFor).toBe(after)
+    expect(file.reserved).toBe(true)
+    expect(await held(after)).toBe(3)
+    expect(await held(before)).toBe(0)
+  })
+
+  test('deleting a trashed file for good takes its bytes off the payer and writes its space', async () => {
+    const payer = `lixo-${crypto.randomUUID()}`
+    const key = { teamId: TEAM, kind: 'group' as const, ref: `lixo-${crypto.randomUUID()}` }
+    const space = await ensureSpace({ ...key, payerUserId: payer })
+    const file = await createPendingFile(deps().context, space, {
+      folder: 'gerados',
+      name: 'lixo.txt',
+      size: 4,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: payer },
+    })
+
+    await receiveFile(deps().context, file._id, new Blob(['lixo']).stream())
+    await storageFiles().updateOne({ _id: file._id }, { $set: { trashedAt: new Date() } })
+    const before = await storageSpaces().findOne({ _id: space._id })
+
+    await removeTrashed(file._id, new Date())
+    expect((await storageUsage().findOne({ _id: payer }))?.bytes).toBe(0)
+    expect((await storageSpaces().findOne({ _id: space._id }))?.revision).toBe(
+      (before?.revision ?? 0) + 1,
+    )
+  })
+
+  test('deleting a trashed upload that never finished gives its room back', async () => {
+    const payer = `pendente-${crypto.randomUUID()}`
+    const key = { teamId: TEAM, kind: 'group' as const, ref: `pendente-${crypto.randomUUID()}` }
+    const space = await ensureSpace({ ...key, payerUserId: payer })
+    const file = await createPendingFile(deps().context, space, {
+      folder: 'gerados',
+      name: 'pendente.txt',
+      size: 5,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: payer },
+    })
+
+    expect((await storageUsage().findOne({ _id: payer }))?.reserved).toBe(5)
+    await storageFiles().updateOne({ _id: file._id }, { $set: { trashedAt: new Date() } })
+    await removeTrashed(file._id, new Date())
+    expect(await storageFiles().countDocuments({ _id: file._id })).toBe(0)
+    expect(await storageUsage().findOne({ _id: payer })).toMatchObject({ bytes: 0, reserved: 0 })
   })
 
   test('bytes that land after their upload was dropped and will not go leave a record to retry', async () => {
@@ -349,42 +557,100 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect(await storageFiles().findOne({ objectKey: file.objectKey })).toBeNull()
   })
 
-  test('an upload whose bytes would not go stays claimed and is retried', async () => {
-    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
-    const old = new Date(Date.now() - 2 * 3_600_000)
-    const id = `stuck-${crypto.randomUUID()}`
-    const disk = new LocalDiskProvider(root)
-    const down = Object.assign(Object.create(disk) as LocalDiskProvider, {
-      remove: async () => {
-        throw new Error('bucket down')
-      },
+  test('a copy that fails or finds no room keeps no room held and stops no other batch', async () => {
+    const held = async () => (await storageUsage().findOne({ _id: OWNER }))?.reserved ?? 0
+    const before = await held()
+    const failing = await batch(BOT, 'upload', { 'falha.txt': 'f' })
+
+    objects.delete(`transfers/${TEAM}/${failing._id.toHexString()}/falha.txt`)
+    await sweepTransfers(deps())
+    expect(await held()).toBe(before)
+    const full = await batch(BOT, 'upload', { 'cheio.txt': 'c' })
+    const result = await sweepTransfers({
+      ...deps(),
+      context: { ...deps().context, limit: () => Promise.resolve(0) },
     })
 
-    await storageFiles().insertOne({
+    expect(result.retry).toBeGreaterThan(0)
+    expect(await copies(full)).toHaveLength(0)
+    expect(await held()).toBe(before)
+  })
+
+  test('a late upload cannot finish once claimed, and one stuck file holds back no other', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const old = new Date(Date.now() - 2 * 3_600_000)
+    const stale = (id: string, state: 'pending' | 'uploading') => ({
       _id: id,
       spaceId: space?._id ?? '',
       teamId: TEAM,
       folder: 'gerados',
-      name: 'preso.txt',
+      name: `${id}.txt`,
       size: 1,
       contentType: 'text/plain',
-      origin: { kind: 'upload' },
+      origin: { kind: 'upload' as const },
       createdBy: { userId: OWNER },
-      location: { provider: 'local' },
+      location: { provider: 'local' as const },
       objectKey: `mexerica/v1/t/bot/s/${id}`,
-      state: 'uploading',
+      state,
       createdAt: old,
       updatedAt: old,
     })
-    const first = new Date(Date.now() + 2 * 3_600_000)
+    const late = `late-${crypto.randomUUID()}`
+    const stuck = `stuck-${crypto.randomUUID()}`
+    const disk = new LocalDiskProvider(root)
+    let finished: unknown = 'not tried'
 
-    expect(await dropStaleUploads({ ...deps().context, provider: down, now: () => first })).toBe(0)
-    expect((await storageFiles().findOne({ _id: id }))?.state).toBe('discarding')
-    const later = new Date(first.getTime() + 2 * 3_600_000)
+    await storageFiles().insertMany([stale(stuck, 'pending'), stale(late, 'uploading')])
+    const provider = Object.assign(Object.create(disk) as LocalDiskProvider, {
+      remove: async (key: string) => {
+        if (key.endsWith(stuck)) throw new Error('bucket down')
+        finished = await finishUpload(late, 'abc', new Date())
+        await disk.remove(key)
+      },
+    })
 
-    expect(await dropStaleUploads({ ...deps().context, now: () => later })).toBeGreaterThanOrEqual(
-      1,
-    )
-    expect(await storageFiles().findOne({ _id: id })).toBeNull()
+    expect(await dropStaleUploads({ ...deps().context, provider })).toBe(1)
+    expect(finished).toBeNull()
+    expect(await storageFiles().findOne({ _id: late })).toBeNull()
+    expect((await storageFiles().findOne({ _id: stuck }))?.state).toBe('discarding')
+    await storageFiles().deleteOne({ _id: stuck })
+  })
+
+  test('bytes that land after their upload was dropped do not stay behind', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const disk = new LocalDiskProvider(root)
+    let open = () => {}
+    let entered = () => {}
+    const gate = new Promise<void>((resolve) => {
+      open = resolve
+    })
+    const writing = new Promise<void>((resolve) => {
+      entered = resolve
+    })
+    const slow = Object.assign(Object.create(disk) as LocalDiskProvider, {
+      write: async (...args: Parameters<LocalDiskProvider['write']>) => {
+        entered()
+        await gate
+
+        return await disk.write(...args)
+      },
+    })
+    const ctx = { ...deps().context, provider: slow }
+    const file = await createPendingFile(ctx, space!, {
+      folder: 'gerados',
+      name: 'lento.txt',
+      size: 5,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+    const upload = receiveFile(ctx, file._id, new Blob(['lento']).stream())
+
+    await writing
+    await dropStaleUploads({ ...ctx, now: () => new Date(Date.now() + 2 * 3_600_000) })
+    open()
+    await expect(upload).rejects.toMatchObject({ status: 409 })
+    expect(await disk.read(file.objectKey)).toBeNull()
+    expect(await storageFiles().findOne({ _id: file._id })).toBeNull()
   })
 })

@@ -1,5 +1,7 @@
 import { logEvent } from '@/lib/observability'
 
+import { providerFor } from './files'
+import { discardUpload } from './quota'
 import { storageFiles } from './store'
 import { TICKET_TTL_MS } from './ticket'
 
@@ -9,7 +11,8 @@ const STALE_UPLOAD_MS = Math.max(TICKET_TTL_MS, 60 * 60 * 1000)
 
 /**
  * Drops uploads that never arrived. The record is claimed as 'discarding' first, so a late finish
- * loses the race, and it only goes once its bytes are gone: a failed remove is retried next sweep.
+ * loses the race, and it only goes, with its held room, once its bytes are gone: a failed remove is
+ * retried next sweep.
  */
 export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Promise<number> {
   const at = (ctx.now ?? (() => new Date()))()
@@ -30,14 +33,8 @@ export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Pro
 
     if (!claimed) continue
     try {
-      await ctx.provider.remove(claimed.objectKey)
-      const gone = await storageFiles().deleteOne({
-        _id: claimed._id,
-        state: 'discarding',
-        updatedAt: at,
-      })
-
-      dropped += gone.deletedCount
+      await (await providerFor(ctx, claimed.location)).remove(claimed.objectKey)
+      if (await discardUpload(claimed, { state: 'discarding', updatedAt: at })) dropped++
     } catch {
       logEvent('warn', 'mexerica.bot_storage.stale_upload_kept', {})
     }

@@ -84,7 +84,7 @@ pub async fn bots(
 }
 
 /// The Bot a name means: its id, or its name in any case.
-fn find_bot<'a>(bots: &'a [Value], wanted: &str) -> Result<&'a Value> {
+pub(crate) fn find_bot<'a>(bots: &'a [Value], wanted: &str) -> Result<&'a Value> {
     let lower = wanted.to_lowercase();
     bots.iter()
         .find(|b| b["sessionId"] == wanted || b["title"].as_str().is_some_and(|t| t.to_lowercase() == lower))

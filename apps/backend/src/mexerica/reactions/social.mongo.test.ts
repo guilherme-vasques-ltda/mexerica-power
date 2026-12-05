@@ -3,13 +3,15 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { ObjectId } from 'mongodb'
 
+import { config } from '@/config'
 import { remindUnanswered } from '@/lib/agent/channel-unanswered'
 import { CHANNEL_SENDER_PREFIX } from '@/lib/agent/db/channel-notes'
 import { agentConversations, agentMessages } from '@/lib/agent/db/shared'
 import { closeDb, connectDb } from '@/lib/db'
+import { teams } from '@/lib/identity/shared'
 
 import { reactInsteadOfTurn } from './social'
-import { reactInChannelInstead } from './social-channel'
+import { landed, reactedInChannel, reactInChannelInstead } from './social-channel'
 
 import type { SocialTurn } from './social'
 
@@ -137,6 +139,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the social reaction on MongoDB',
       id,
       text: words,
       metadata: sender('user', OWNER) as never,
+      signedIn: true,
     })
 
     await store(CHAT, 'c1', 'user', 'Pronto, publiquei.', sender('agent', BOT))
@@ -185,6 +188,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the social reaction on MongoDB',
       id,
       text: words,
       metadata: sender('user', OWNER) as never,
+      signedIn: true,
     })
 
     await store(CHAT, 'd1', 'user', 'Pronto, publiquei.', sender('agent', BOT))
@@ -209,5 +213,111 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)('the social reaction on MongoDB',
 
     await store(BOT, 'reply-late', 'assistant', 'Pronto, publiquei.')
     expect(await reactInsteadOfTurn(turn, deps(0))).toBe(false)
+  })
+
+  test('a reaction that does not land leaves the chat’s places, nor do they move without it', async () => {
+    const post = (id: string, words: string) => ({
+      id,
+      text: words,
+      metadata: sender('user', OWNER) as never,
+      signedIn: true,
+    })
+    const places = async () => {
+      const chat = await agentConversations().findOne({ sessionId: CHAT })
+
+      return [chat?.agentReadIndex?.[BOT], chat?.agentRemindedIndex?.[BOT]]
+    }
+
+    await store(CHAT, 'e1', 'user', 'Pronto, publiquei.', sender('agent', BOT))
+    const before = index - 1
+
+    await agentConversations().updateOne(
+      { sessionId: CHAT },
+      { $set: { [`agentReadIndex.${BOT}`]: before, [`agentRemindedIndex.${BOT}`]: before } },
+    )
+    await store(CHAT, 'e2', 'user', 'valeu', sender('user', OWNER))
+    const chat = { ...(await agentConversations().findOne({ sessionId: CHAT }))!, teamId: TEAM }
+    const faces = ['😀', '😁', '😂', '🤣', '😃', '😄', '😅', '😆', '😉', '😊']
+    const more = ['😋', '😎', '😍', '😘', '🥰', '😗', '😙', '😚', '🙂', '🤗']
+    const full = [...faces, ...more].map((emoji) => ({
+      emoji,
+      by: { type: 'user' as const, id: OWNER, name: 'x' },
+      at: at(0),
+    }))
+
+    await agentMessages().updateOne(
+      { sessionId: CHAT, messageId: 'e2' },
+      { $set: { reactions: full } },
+    )
+    expect(await reactInChannelInstead(chat, post('e2', 'valeu'), deps(0) as never)).toBe(false)
+    expect(await places()).toEqual([before, before])
+
+    const messages = agentMessages().collectionName
+    const refuseBot = { $nor: [{ 'reactions.by.id': BOT }] }
+
+    await agentMessages().updateOne(
+      { sessionId: CHAT, messageId: 'e2' },
+      { $unset: { reactions: '' } },
+    )
+    await agentMessages().db.command({ collMod: messages, validator: refuseBot })
+    try {
+      await expect(
+        reactInChannelInstead(chat, post('e2', 'valeu'), deps(0) as never),
+      ).rejects.toThrow()
+    } finally {
+      await agentMessages().db.command({ collMod: messages, validator: {} })
+    }
+    expect(await places()).toEqual([before, before])
+    expect(await reactionsOf(CHAT, 'e2')).toBeUndefined()
+
+    expect(await reactInChannelInstead(chat, post('e2', 'valeu'), deps(0) as never)).toBe(true)
+    expect(await places()).toEqual([index - 1, index - 1])
+  })
+
+  test('the chat’s post path reacts with the server’s own settings', async () => {
+    const was = config.mexericaReactions.enabled
+
+    await store(CHAT, 'f1', 'user', 'Pronto, publiquei.', sender('agent', BOT))
+    await agentConversations().updateOne(
+      { sessionId: CHAT },
+      { $set: { [`agentReadIndex.${BOT}`]: index - 1, [`agentRemindedIndex.${BOT}`]: index - 1 } },
+    )
+    await store(CHAT, 'f2', 'user', 'valeu', sender('user', OWNER))
+    const chat = { ...(await agentConversations().findOne({ sessionId: CHAT }))!, teamId: TEAM }
+    const args = {
+      sessionId: CHAT,
+      ownerUserId: OWNER,
+      messageId: 'f2',
+      emoji: '🙏',
+      actor: { type: 'agent' as const, id: BOT, name: 'Berga' },
+      action: 'add' as const,
+    }
+
+    await teams().insertOne({
+      _id: new ObjectId(TEAM),
+      name: 'Pomar',
+      ownerID: new ObjectId(OWNER),
+      createdAt: at(0),
+      members: [{ userId: new ObjectId(OWNER), role: 'ADMINISTRATOR' }],
+    } as never)
+    config.mexericaReactions.enabled = true
+    try {
+      expect(await landed(index - 1, args)).toBe(false)
+      expect(
+        await reactedInChannel(chat, {
+          id: 'f2',
+          text: 'valeu',
+          metadata: sender('user', OWNER) as never,
+          signedIn: true,
+        }),
+      ).toBe(true)
+    } finally {
+      config.mexericaReactions.enabled = was
+      await teams().deleteOne({ _id: new ObjectId(TEAM) })
+    }
+    expect(await reactionsOf(CHAT, 'f2')).toEqual([
+      { emoji: '🙏', by: { type: 'agent', id: BOT, name: 'Berga' } },
+    ])
+    expect(await landed(index - 1, args)).toBe(true)
   })
 })

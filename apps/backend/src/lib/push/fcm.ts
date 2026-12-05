@@ -117,7 +117,7 @@ export async function sendFcm(projectId: string, request: FcmRequest): Promise<F
   return sendMessage(projectId, fcmMessage(request))
 }
 
-async function sendMessage(projectId: string, message: unknown): Promise<FcmResponse> {
+export async function sendMessage(projectId: string, message: unknown): Promise<FcmResponse> {
   const token = await auth.getAccessToken()
 
   if (!token) throw new Error('FCM ADC authentication unavailable')
