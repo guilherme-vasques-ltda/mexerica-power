@@ -77,8 +77,8 @@ enum SkillPacksAPI {
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue(AgentChatAPI.clientVersion, forHTTPHeaderField: "x-atlas-client")
         request.setValue(AccountAPI.aiConsentVersion, forHTTPHeaderField: "x-nuphos-ai-consent-version")
-        // Downloading a pack from its source can take a while.
-        request.timeoutInterval = 90
+        // Downloading a pack from its source, or reading every skill for updates, can take a while, as on Desktop.
+        request.timeoutInterval = path.hasSuffix("updates") || path.hasSuffix("update") ? 180 : 120
         if let body {
             request.setValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try JSONEncoder().encode(body)

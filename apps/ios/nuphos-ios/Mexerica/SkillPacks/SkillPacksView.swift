@@ -188,6 +188,8 @@ struct SkillPacksSheet: View {
                 await load()
             } catch {
                 failure = (title, error.localizedDescription)
+                // A write with no answer may still finish on the server: read the list again.
+                if error is URLError { await load() }
             }
         }
     }
@@ -221,7 +223,7 @@ struct SkillPacksSheet: View {
         let scope = scope
         run(String(localized: "Couldn't check for updates")) {
             let check = try await SkillPacksAPI.updates(token: token, teamId: teamId, scope: scope, packId: pack.id)
-            step = .update(pack, check, selected: Set(check.updates.filter(\.updatable).map(\.name)))
+            step = .update(pack, check, selected: Set(check.updates.filter(\.updatable).prefix(SkillPacks.maxNames).map(\.name)))
         }
     }
 
