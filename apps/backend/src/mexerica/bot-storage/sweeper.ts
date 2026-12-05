@@ -94,8 +94,15 @@ async function copyItem(
         group.direction === 'upload' ? { userId: group.userId } : { botSessionId: bot.sessionId },
     })
   } catch (error) {
-    // Another sweep already holds this item.
-    if (error instanceof MongoServerError && error.code === 11000) return true
+    // Another sweep holds this item: it only counts as copied once that copy is in.
+    if (error instanceof MongoServerError && error.code === 11000) {
+      const held = await storageFiles().findOne({
+        spaceId: space._id,
+        'origin.transferItemId': item._id.toHexString(),
+      })
+
+      return held?.state === 'ready'
+    }
     throw error
   }
   try {
@@ -119,58 +126,80 @@ async function copyItem(
   }
 }
 
+async function sweepGroup(
+  deps: SweepDeps,
+  group: FileTransferGroup,
+  at: Date,
+  result: { copied: number; retry: number; lagging: number },
+) {
+  const bot = await botOf(group)
+  let complete = true
+
+  if (bot) {
+    const items = await fileTransferItems().find({ groupId: group._id, status: 'ready' }).toArray()
+
+    for (const item of items) {
+      if (await copyItem(deps, bot, group, item)) result.copied++
+      else complete = false
+    }
+  }
+  if (complete) {
+    await storageTransferSweeps().updateOne(
+      { _id: group._id.toHexString() },
+      { $setOnInsert: { at, expiresAt: new Date(at.getTime() + 2 * WINDOW_MS) } },
+      { upsert: true },
+    )
+  } else {
+    result.retry++
+    if (at.getTime() - group.createdAt.getTime() > LAGGING_MS) result.lagging++
+  }
+}
+
 /** One pass over the last day's finished batches; returns what it did, counts only. */
 export async function sweepTransfers(deps: SweepDeps, limit = 200) {
   const at = (deps.now ?? (() => new Date()))()
-  const groups = await fileTransferGroups()
+  const result = { copied: 0, retry: 0, lagging: 0 }
+  // Batches already copied are skipped before the limit counts, so a long day never makes the
+  // sweep read the same finished batches over and over.
+  const cursor = fileTransferGroups()
     .find({
       status: { $in: ['ready', 'partial'] },
       sessionId: { $exists: true },
       createdAt: { $gte: new Date(at.getTime() - WINDOW_MS) },
     })
-    .sort({ createdAt: 1 })
-    .limit(limit)
-    .toArray()
-  const done = new Set(
-    (
-      await storageTransferSweeps()
-        .find(
-          { _id: { $in: groups.map((group) => group._id.toHexString()) } },
-          { projection: { _id: 1 } },
-        )
-        .toArray()
-    ).map((row) => row._id),
-  )
-  const result = { copied: 0, retry: 0, lagging: 0 }
+    .sort({ createdAt: 1, _id: 1 })
+    .batchSize(limit)
+  let handled = 0
+  let page: FileTransferGroup[] = []
 
-  for (const group of groups) {
-    const id = group._id.toHexString()
+  const flush = async () => {
+    const done = new Set(
+      (
+        await storageTransferSweeps()
+          .find(
+            { _id: { $in: page.map((group) => group._id.toHexString()) } },
+            { projection: { _id: 1 } },
+          )
+          .toArray()
+      ).map((row) => row._id),
+    )
 
-    if (done.has(id)) continue
-    const bot = await botOf(group)
-    let complete = true
-
-    if (bot) {
-      const items = await fileTransferItems()
-        .find({ groupId: group._id, status: 'ready' })
-        .toArray()
-
-      for (const item of items) {
-        if (await copyItem(deps, bot, group, item)) result.copied++
-        else complete = false
-      }
+    for (const group of page) {
+      if (handled >= limit) break
+      if (done.has(group._id.toHexString())) continue
+      handled++
+      await sweepGroup(deps, group, at, result)
     }
-    if (complete) {
-      await storageTransferSweeps().updateOne(
-        { _id: id },
-        { $setOnInsert: { at, expiresAt: new Date(at.getTime() + 2 * WINDOW_MS) } },
-        { upsert: true },
-      )
-    } else {
-      result.retry++
-      if (at.getTime() - group.createdAt.getTime() > LAGGING_MS) result.lagging++
-    }
+    page = []
   }
+
+  for await (const group of cursor) {
+    page.push(group)
+    if (page.length >= limit) await flush()
+    if (handled >= limit) break
+  }
+  if (page.length > 0 && handled < limit) await flush()
+  await cursor.close()
   if (result.lagging > 0)
     logEvent('warn', 'mexerica.bot_storage.copy_lagging', { batches: result.lagging })
 

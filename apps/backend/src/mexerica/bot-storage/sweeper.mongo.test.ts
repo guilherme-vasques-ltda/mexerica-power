@@ -190,6 +190,43 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect(await copies(old)).toHaveLength(0)
   })
 
+  test('batches already copied do not use up the limit of a sweep', async () => {
+    const fresh = await batch(BOT, 'upload', { 'novo.txt': 'n' })
+
+    await sweepTransfers(deps(), 1)
+    expect(await copies(fresh)).toHaveLength(1)
+  })
+
+  test('an item another sweep holds counts only once its copy is in', async () => {
+    const held = await batch(BOT, 'upload', { 'h.txt': 'h' })
+    const item = await fileTransferItems().findOne({ groupId: held._id })
+    const at = new Date()
+    const space = await storageSpaces().findOne({ teamId: TEAM, kind: 'bot', ref: BOT })
+
+    await storageFiles().insertOne({
+      _id: crypto.randomUUID(),
+      spaceId: space!._id,
+      teamId: TEAM,
+      folder: 'recebidos',
+      name: 'h.txt',
+      size: 1,
+      contentType: 'text/plain',
+      origin: {
+        kind: 'transfer',
+        transferGroupId: held._id.toHexString(),
+        transferItemId: item!._id.toHexString(),
+      },
+      createdBy: { userId: OWNER },
+      location: { provider: 'local' },
+      objectKey: 'mexerica/v1/x/bot/y/z',
+      state: 'uploading',
+      createdAt: at,
+      updatedAt: at,
+    })
+    await sweepTransfers(deps())
+    expect(await storageTransferSweeps().findOne({ _id: held._id.toHexString() })).toBeNull()
+  })
+
   test('an upload that never arrived is dropped after an hour', async () => {
     const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
     const now = new Date()
