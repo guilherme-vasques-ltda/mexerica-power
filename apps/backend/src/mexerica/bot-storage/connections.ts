@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { MongoServerError } from 'mongodb'
 
 import { createSealer } from '@/lib/byos/secrets/shared'
+import { withTransaction } from '@/lib/db'
 
 import { testBucket } from './bucket-test'
 import { connectionTarget } from './connection-target'
@@ -13,12 +14,7 @@ import { ensureBotStorageIndexes, storageConnectionHeads, storageConnections } f
 import type { ConnectionInput } from './connection-target'
 import type { BotStorageProvider } from './provider'
 import type { S3BucketOptions } from './providers/s3'
-import type {
-  StorageConnection,
-  StorageConnectionHead,
-  StorageLocation,
-  StorageSpace,
-} from './types'
+import type { StorageConnection, StorageLocation, StorageSpace } from './types'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
 
 type Settings = Pick<MexericaBotStorageSettings, 's3' | 's3Endpoints' | 'encryptionKeyId'>
@@ -84,7 +80,8 @@ export async function findConnection(teamId: string, userId: string) {
  * Connects the person's bucket after a test. A connection is one bucket of one person in one team
  * and never points anywhere else: new keys replace the old ones in place, even on a bucket the
  * person left, so every file kept there opens with them. Which bucket takes new files is a single
- * pointer, switched in one write, so no upload ever lands between the old and the new bucket.
+ * pointer. The keys and the pointer change in one transaction, against what was read before the
+ * test, so a save either lands whole or answers 409 and leaves nothing behind.
  */
 export async function saveConnection(
   settings: Settings,
@@ -111,90 +108,67 @@ export async function saveConnection(
 
   await testBucket((deps.open ?? openBucket)(options))
   const at = (deps.now ?? (() => new Date()))()
-  const fields = {
+  const connection: StorageConnection = {
+    _id: prior?._id ?? randomUUID(),
+    ...target,
+    ...(options.endpoint ? { endpoint: options.endpoint } : {}),
     accessKeyIdTail: input.accessKeyId.slice(-4),
     secret: sealer(settings).seal(JSON.stringify(keys)),
-    state: 'ok' as const,
+    state: 'ok',
+    createdAt: prior?.createdAt ?? at,
     updatedAt: at,
     idleSince: at,
   }
-  const connection = prior
-    ? await storageConnections().findOneAndUpdate(
-        { _id: prior._id, updatedAt: prior.updatedAt },
-        { $set: fields },
-        { returnDocument: 'after' },
-      )
-    : await insertConnection({
-        _id: randomUUID(),
-        ...target,
-        ...(options.endpoint ? { endpoint: options.endpoint } : {}),
-        ...fields,
-        createdAt: at,
-      })
 
-  if (!connection) throw busy()
+  await withTransaction(async (session) => {
+    if (prior) {
+      const saved = await storageConnections().replaceOne(
+        { _id: prior._id, updatedAt: prior.updatedAt },
+        connection,
+        { session },
+      )
+
+      if (saved.modifiedCount !== 1) throw busy()
+    } else await insertOrBusy(() => storageConnections().insertOne(connection, { session }))
+    if (head) {
+      const moved = await storageConnectionHeads().updateOne(
+        { _id: head._id, connectionId: head.connectionId, updatedAt: head.updatedAt },
+        { $set: { connectionId: connection._id, updatedAt: at } },
+        { session },
+      )
+
+      if (moved.modifiedCount !== 1) throw busy()
+    } else
+      await insertOrBusy(() =>
+        storageConnectionHeads().insertOne(
+          {
+            _id: headId(owner.teamId, owner.userId),
+            ...owner,
+            connectionId: connection._id,
+            updatedAt: at,
+          },
+          { session },
+        ),
+      )
+    if (head && head.connectionId !== connection._id)
+      await storageConnections().updateOne(
+        { _id: head.connectionId },
+        { $set: { state: 'retired', idleSince: at } },
+        { session },
+      )
+  })
   cache.delete(connection._id)
-  try {
-    await pointTo(owner, head, connection._id, at)
-  } catch (error) {
-    if (prior) await putBack(prior, at)
-    throw error
-  }
-  if (head && head.connectionId !== connection._id) await markLeft(head.connectionId, at)
 
   return connection
 }
 
-async function insertConnection(connection: StorageConnection) {
+async function insertOrBusy(insert: () => Promise<unknown>) {
   try {
-    await storageConnections().insertOne(connection)
-
-    return connection
+    await insert()
   } catch (error) {
     if (error instanceof MongoServerError && error.code === 11000) throw busy()
     throw error
   }
-}
-
-/** Gives a connection back the keys it had when a save lost its race, unless saved again since. */
-async function putBack(prior: StorageConnection, at: Date) {
-  const { accessKeyIdTail, secret, state } = prior
-
-  await storageConnections().updateOne(
-    { _id: prior._id, updatedAt: at },
-    { $set: { accessKeyIdTail, secret, state, updatedAt: new Date(), idleSince: at } },
-  )
-  cache.delete(prior._id)
-}
-
-/** Moves the pointer from what the caller saw to `connectionId`, or fails if it moved since. */
-async function pointTo(
-  owner: { teamId: string; userId: string },
-  seen: StorageConnectionHead | null,
-  connectionId: string,
-  at: Date,
-) {
-  if (!seen) {
-    try {
-      await storageConnectionHeads().insertOne({
-        _id: headId(owner.teamId, owner.userId),
-        ...owner,
-        connectionId,
-        updatedAt: at,
-      })
-    } catch (error) {
-      if (error instanceof MongoServerError && error.code === 11000) throw busy()
-      throw error
-    }
-
-    return
-  }
-  const moved = await storageConnectionHeads().updateOne(
-    { _id: seen._id, connectionId: seen.connectionId, updatedAt: seen.updatedAt },
-    { $set: { connectionId, updatedAt: at } },
-  )
-
-  if (moved.modifiedCount !== 1) throw busy()
 }
 
 /** Marks a connection no new file goes to; its files keep opening until none is left. */

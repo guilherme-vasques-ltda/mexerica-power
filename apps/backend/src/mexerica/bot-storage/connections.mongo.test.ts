@@ -335,4 +335,28 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
 
     expect(stored?.accessKeyIdTail).toBe(shown.connection.accessKeyIdTail)
   })
+
+  test('key changes that lose to a disconnect leave the keys the files use as they were', async () => {
+    const before = (await (await call(connection)).json()) as {
+      connection: { id: string; accessKeyIdTail: string }
+    }
+    const answers = await Promise.all([
+      call(connection, 'PUT', { ...keys, accessKeyId: `${accessKeyId}CCCC` }),
+      call(connection, 'DELETE'),
+      call(connection, 'PUT', { ...keys, accessKeyId: `${accessKeyId}DDDD` }),
+    ])
+    const yes = await Promise.all(
+      [answers[0]!, answers[2]!]
+        .filter((answer) => answer.status === 200)
+        .map(
+          async (answer) =>
+            ((await answer.json()) as { connection: { accessKeyIdTail: string } }).connection
+              .accessKeyIdTail,
+        ),
+    )
+    const stored = await storageConnections().findOne({ _id: before.connection.id })
+
+    expect([before.connection.accessKeyIdTail, ...yes]).toContain(stored!.accessKeyIdTail)
+    if (yes.length === 0) expect(stored!.accessKeyIdTail).toBe(before.connection.accessKeyIdTail)
+  })
 })
