@@ -19,7 +19,7 @@ import {
   storageUsage,
 } from './store'
 import { createPendingFile, ensureSpace, receiveFile } from './files'
-import { finishUpload, removeTrashed } from './quota'
+import { discardUpload, finishUpload, removeTrashed } from './quota'
 import { deleteForever } from './trash'
 import { dropStaleUploads } from './stale-uploads'
 import { sweepTransfers } from './sweeper'
@@ -680,6 +680,35 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     await Bun.sleep(60)
     expect(await failed).toBeInstanceOf(Error)
     expect(await new LocalDiskProvider(root).read(file.objectKey)).toBeNull()
+    await storageFiles().deleteOne({ _id: file._id })
+  })
+
+  test('a write that failed once its bytes went out waits for the clean-up to remove them', async () => {
+    const space = await ensureSpace({
+      teamId: TEAM,
+      kind: 'group',
+      ref: `incerto-${crypto.randomUUID()}`,
+      payerUserId: OWNER,
+    })
+    const disk = new LocalDiskProvider(root)
+    const failing = Object.assign(Object.create(disk) as LocalDiskProvider, {
+      write: () => Promise.reject(new Error('connection reset')),
+    })
+    const ctx = { ...deps().context, provider: failing }
+    const file = await createPendingFile(ctx, space, {
+      folder: 'gerados',
+      name: 'incerto.txt',
+      size: 5,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+
+    await expect(receiveFile(ctx, file._id, new Blob(['tarde']).stream())).rejects.toThrow()
+    expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('discarding')
+    // Nothing that only drops pending uploads takes it before its bytes are confirmed gone.
+    await discardUpload(file, { state: 'pending' })
+    expect(await storageFiles().countDocuments({ _id: file._id })).toBe(1)
     await storageFiles().deleteOne({ _id: file._id })
   })
 

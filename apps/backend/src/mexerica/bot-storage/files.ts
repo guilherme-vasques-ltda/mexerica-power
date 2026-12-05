@@ -227,10 +227,13 @@ export async function receiveFile(
     throw new BotStorageError(409, 'storage_upload_used', 'This upload link was already used')
   const space = await storageSpaces().findOne({ _id: claimed.spaceId })
   const alive = keepAlive(fileId, () => now(ctx), ctx.uploadBeatMs)
+  let sent = false
 
   try {
     if (!space) throw new BotStorageError(404, 'not_found', 'File not found')
     const provider = await providerFor(ctx, claimed.location)
+
+    sent = true
     const { sha256 } = await provider.write(
       claimed.objectKey,
       alive.guard(body),
@@ -246,9 +249,11 @@ export async function receiveFile(
 
     return ready
   } catch (error) {
+    const unsure = sent && !(error instanceof StorageSizeError)
+
     await storageFiles().updateOne(
       { _id: fileId, state: 'uploading' },
-      { $set: { state: 'pending', updatedAt: now(ctx) } },
+      { $set: { state: unsure ? 'discarding' : 'pending', updatedAt: now(ctx) } },
     )
     if (error instanceof StorageSizeError)
       throw new BotStorageError(
