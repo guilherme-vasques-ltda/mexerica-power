@@ -106,6 +106,11 @@ describe('public email domains', () => {
     (domain) => expect(isPublicEmailDomain(domain)).toBe(true),
   )
 
+  test.each(['engineer.com', 'consultant.com', 'myfastmail.com'])(
+    'blocks the free alias domain %s',
+    (domain) => expect(isPublicEmailDomain(domain)).toBe(true),
+  )
+
   test('blocks when an earlier label is also a brand word', () => {
     expect(isPublicEmailDomain('mail.live.yahoo.com.au')).toBe(true)
     expect(isPublicEmailDomain('msn.gmx.de')).toBe(true)
