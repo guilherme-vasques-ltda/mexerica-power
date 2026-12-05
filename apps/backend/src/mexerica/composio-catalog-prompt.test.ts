@@ -251,6 +251,15 @@ test('the skill finds a service to connect and stops plainly where chatting to c
   expect(`${disabled.stdout.toString()}${disabled.stderr.toString()}`.toLowerCase()).not.toContain(
     'composio',
   )
+  for (const [status, body] of [
+    [404, '{"error":{"code":"route_not_found"}}'],
+    [403, '{"error":{"code":"conversation_api_forbidden"}}'],
+  ] as const) {
+    const older = script(status, body, [team, 'services', 'notion'])
+
+    expect(older.exitCode).toBe(3)
+    expect(older.stderr.toString()).toContain('connect it in Mexerica Plugins in the Mexerica app')
+  }
   expect(script(200, '{}', [team, 'services', '']).exitCode).toBe(2)
   expect(script(200, '{}', [team, 'services']).exitCode).toBe(2)
 })
