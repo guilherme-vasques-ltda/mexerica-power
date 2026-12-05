@@ -18,16 +18,54 @@ const clip = (text: string, max: number) =>
   text.length > max ? `${text.slice(0, max - 1).trimEnd()}…` : text
 
 /**
- * Even an allowed tool stays in the app when its input touches secrets, credentials, permissions,
- * accounts, settings or deleting.
+ * Even an allowed tool stays in the app when its name or input, in lower case, holds any of these:
+ * secrets, credentials, permissions, accounts, settings, payments or deleting. The same list is in
+ * mexerica/voice/approval-policy.json, which the tests of every app check against.
  */
-const SENSITIVE = [
-  /secret|credential|password|passwd|token|api[_-]?key|vault|ssh/iu,
-  /\.env|id_rsa|id_ed25519|\.aws|\.npmrc|\.netrc|\.pem|\.p12|keychain/iu,
-  /permission|grant|sudo|setting|connect|oauth|login|sign[_-]?in/iu,
-  /\brm\s|delete|destroy|drop\s+(?:table|database)|payment|billing/iu,
+export const VOICE_SENSITIVE: readonly string[] = [
+  'secret',
+  'credential',
+  'password',
+  'passwd',
+  'token',
+  'api_key',
+  'apikey',
+  'api-key',
+  'vault',
+  'ssh',
+  'permission',
+  'grant',
+  'sudo',
+  'setting',
+  'config',
+  'connect',
+  'oauth',
+  'login',
+  'signin',
+  'sign_in',
+  'sign-in',
+  'rm ',
+  'delete',
+  'destroy',
+  'drop table',
+  'drop database',
+  'payment',
+  'billing',
+  '.env',
+  'id_rsa',
+  'id_ed25519',
+  '.aws',
+  '.npmrc',
+  '.netrc',
+  '.pem',
+  '.p12',
+  'keychain',
 ]
-const sensitive = (text: string) => SENSITIVE.some((pattern) => pattern.test(text))
+const sensitive = (text: string) => {
+  const lower = text.toLowerCase()
+
+  return VOICE_SENSITIVE.some((word) => lower.includes(word))
+}
 
 function cardWhat(part: ToolPart): string {
   const input = part.input as { command?: unknown; description?: unknown } | undefined
@@ -60,7 +98,7 @@ export const waitingSet = (messages: Message[]) =>
  * Only reading and searching tools, by their exact name, can be allowed by voice, each with the
  * input it must carry as a non-empty text. Every other tool, known or not, is approved in the app.
  */
-const TARGET = new Map<string, readonly string[]>(
+export const VOICE_TOOLS = new Map<string, readonly string[]>(
   Object.entries({
     read: ['file_path', 'path'],
     read_file: ['file_path', 'path'],
@@ -81,11 +119,11 @@ const TARGET = new Map<string, readonly string[]>(
  * Whether voice may allow this card once: a reading tool with the input it is known to take, and
  * nothing sensitive in it. Anything else, or anything unclear, is approved in the app.
  */
-export function voiceMayAllow(part: ToolPart): boolean {
-  const fields = TARGET.get(part.toolName.toLowerCase())
+export function voiceMayAllow(part: Pick<ToolPart, 'toolName' | 'input'>): boolean {
+  const fields = VOICE_TOOLS.get(part.toolName.toLowerCase())
   const input = part.input as Record<string, unknown> | null | undefined
 
-  if (!fields || !input || typeof input !== 'object') return false
+  if (!fields || !input || typeof input !== 'object' || Array.isArray(input)) return false
   const named = fields.some((field) => {
     const value = input[field]
 

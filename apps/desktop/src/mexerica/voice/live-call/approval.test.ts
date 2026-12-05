@@ -1,0 +1,33 @@
+import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
+import { test } from 'node:test'
+
+import { VOICE_SENSITIVE, VOICE_TOOLS, voiceMayAllow } from './approval.ts'
+
+type Policy = {
+  tools: Record<string, string[]>
+  sensitive: string[]
+  cases: { tool: string; input: unknown; allowed: boolean }[]
+}
+
+const policy = JSON.parse(
+  readFileSync(
+    new URL('../../../../../../mexerica/voice/approval-policy.json', import.meta.url),
+    'utf8',
+  ),
+) as Policy
+
+test('the lists match the one policy every app shares', () => {
+  assert.deepEqual(Object.fromEntries(VOICE_TOOLS), policy.tools)
+  assert.deepEqual([...VOICE_SENSITIVE], policy.sensitive)
+})
+
+test('every shared case gets the same answer here', () => {
+  for (const { tool, input, allowed } of policy.cases) {
+    assert.equal(
+      voiceMayAllow({ toolName: tool, input }),
+      allowed,
+      `${tool} ${JSON.stringify(input)}`,
+    )
+  }
+})
