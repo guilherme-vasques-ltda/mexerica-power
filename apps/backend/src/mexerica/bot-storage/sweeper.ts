@@ -8,8 +8,8 @@ import { MongoServerError } from 'mongodb'
 
 import { config } from '@/config'
 import { getConversationBySessionId } from '@/lib/agent/db'
-import { conversationAccess } from '@/lib/agent/db/access'
 import { isBotChat } from '@/lib/agent/db/archive'
+import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { logEvent } from '@/lib/observability'
 import { getStorageProvider } from '@/lib/storage'
 import { fileTransferGroups, fileTransferItems } from '@/models'
@@ -31,6 +31,8 @@ import type { FileTransferGroup, FileTransferItem } from '@/models'
 const HOUR_MS = 60 * 60 * 1000
 const WINDOW_MS = 24 * HOUR_MS
 const LAGGING_MS = 6 * HOUR_MS
+// A batch whose copy failed waits this long, doubling up to an hour, before it is tried again.
+const RETRY_MS = 2 * 60 * 1000
 // Past the link's life, and long enough for a slow upload that is still arriving.
 const STALE_UPLOAD_MS = Math.max(TICKET_TTL_MS, HOUR_MS)
 
@@ -48,7 +50,7 @@ type Target = { space: () => Promise<StorageSpace>; author: StorageFile['created
 
 /**
  * A batch's target: the bot's private space when its owner made it in the bot's chat, or the
- * group's space when one of the group's people made it there; else none.
+ * group's space when someone who may post in the group made it there; else none.
  */
 async function targetOf(deps: SweepDeps, group: FileTransferGroup): Promise<Target | null> {
   if (!group.sessionId) return null
@@ -72,7 +74,7 @@ async function targetOf(deps: SweepDeps, group: FileTransferGroup): Promise<Targ
     channel?.teamId !== teamId ||
     channel.kind !== 'channel' ||
     isBotChat(channel) ||
-    conversationAccess(channel, group.userId, false) === null
+    !(await canReplyIn(channel, group.userId))
   )
     return null
 
@@ -163,13 +165,28 @@ async function sweepGroup(
       else complete = false
     }
   }
+  const id = group._id.toHexString()
+  const expiresAt = new Date(at.getTime() + 2 * WINDOW_MS)
+
   if (complete) {
     await storageTransferSweeps().updateOne(
-      { _id: group._id.toHexString() },
-      { $setOnInsert: { at, expiresAt: new Date(at.getTime() + 2 * WINDOW_MS) } },
+      { _id: id },
+      { $set: { at }, $unset: { retryAfter: '', attempts: '' }, $setOnInsert: { expiresAt } },
       { upsert: true },
     )
   } else {
+    const previous = await storageTransferSweeps().findOne({ _id: id })
+    const attempts = (previous?.attempts ?? 0) + 1
+    const wait = Math.min(RETRY_MS * 2 ** (attempts - 1), HOUR_MS)
+
+    await storageTransferSweeps().updateOne(
+      { _id: id },
+      {
+        $set: { at, retryAfter: new Date(at.getTime() + wait), attempts },
+        $setOnInsert: { expiresAt },
+      },
+      { upsert: true },
+    )
     result.retry++
     if (at.getTime() - group.createdAt.getTime() > LAGGING_MS) result.lagging++
   }
@@ -197,7 +214,10 @@ export async function sweepTransfers(deps: SweepDeps, limit = 200) {
       (
         await storageTransferSweeps()
           .find(
-            { _id: { $in: page.map((group) => group._id.toHexString()) } },
+            {
+              _id: { $in: page.map((group) => group._id.toHexString()) },
+              $or: [{ retryAfter: { $exists: false } }, { retryAfter: { $gt: at } }],
+            },
             { projection: { _id: 1 } },
           )
           .toArray()

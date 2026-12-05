@@ -1,6 +1,5 @@
-// Routes for per-bot storage (MEP-180), announced on /agent/mexerica-storage/capabilities. An app
-// asks before showing anything; a server without them answers 404 and the app shows nothing new.
-// A bot's private space is its owner's alone: nobody else, a team admin included, lists or opens it.
+// Per-bot storage (MEP-180), announced on /agent/mexerica-storage/capabilities; an old server answers
+// 404. A bot's private space is its owner's alone: nobody else, a team admin included, opens it.
 import { Hono } from 'hono'
 
 import { config } from '@/config'
