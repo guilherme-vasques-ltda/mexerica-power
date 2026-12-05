@@ -55,8 +55,6 @@ async function deferBodyLimit(
 
 const exceptions: { method: string; path: RegExp; maxMiB?: number }[] = [
   { method: 'POST', path: /^\/agent\/chat$/, maxMiB: 40 },
-  // An edited queued message may be as long as the send it replaces.
-  { method: 'PATCH', path: /^\/agent\/conversations\/[^/]+\/mexerica-queue\/[^/]+$/, maxMiB: 40 },
   { method: 'POST', path: /^\/mexerica-ai\/v1\/chat\/completions$/, maxMiB: 16 },
   {
     method: 'POST',

@@ -1,26 +1,18 @@
-// The chat's message queue as Mexerica runs it (MEP-162): a sender reorders and
-// edits their own waiting messages. The queue itself stays the one in pending-messages.
-import { randomUUID } from 'node:crypto'
-
+// The chat's message queue as Mexerica runs it (MEP-162): a sender reorders
+// their own waiting messages. The queue itself stays the one in pending-messages.
 import { config } from '@/config'
 import { TRANSCRIPT_SOURCES } from '@/lib/agent/pending-message-types'
 import { localQueues, pendingKey } from '@/lib/agent/pending-messages'
-import { AppError } from '@/lib/errors'
 import { withRedis } from '@/lib/redis'
 
 import type { PendingUserMessage } from '@/lib/agent/pending-message-types'
-import type { UIMessage } from 'ai'
 import type { Redis } from 'ioredis'
 
 /** Sources a person sends themselves: theirs to reorder. */
 export const PERSON_SOURCES = new Set(['app', 'mcp'])
-const PENDING_TEXT_CHARS = 4_000
-
-// As long as a queued send may be (MAX_QUEUED_MESSAGE_CHARS, session-queue-turn.ts).
-export const MAX_EDITED_TEXT_CHARS = 12_000_000
 const REWRITE_TRIES = 5
 
-type Entry = { raw: string; message: PendingUserMessage | null; changed?: boolean }
+type Entry = { raw: string; message: PendingUserMessage | null }
 
 export type QueueOwner = { userId: string; sessionId: string }
 
@@ -40,20 +32,6 @@ function parse(raw: string): PendingUserMessage | null {
   } catch {
     return null
   }
-}
-
-/** The session's queue as stored, or a 503 when it cannot be read: never an empty queue by mistake. */
-async function readQueueStrict(queue: QueueOwner): Promise<PendingUserMessage[]> {
-  const key = pendingKey(queue.userId, queue.sessionId)
-  const local = localQueues.get(key) ?? []
-
-  if (!config.redis.enabled) return [...local]
-  const raw = await tryRedis((c) => c.lrange(key, 0, -1))
-
-  if (!Array.isArray(raw))
-    throw new AppError(503, 'message_queue_unavailable', 'The queue could not be read. Try again.')
-
-  return [...local, ...raw.map(parse).filter((message) => message !== null)]
 }
 
 export const inTranscript = (message: PendingUserMessage | null): message is PendingUserMessage =>
@@ -95,68 +73,6 @@ export function reorderEntries<T extends { message: PendingUserMessage | null }>
   return next
 }
 
-/** The text a waiting app message runs with: its text parts, as the queue renders them. */
-export function chatText(message: UIMessage): string {
-  return message.parts
-    .flatMap((part) => (part.type === 'text' && part.text ? [part.text] : []))
-    .join('\n\n')
-}
-
-/** The message with `text` in place of its text parts, where the first one was; other parts stay. */
-export function withText(message: UIMessage, text: string): UIMessage {
-  const first = message.parts.findIndex((part) => part.type === 'text')
-  const at = first < 0 ? 0 : first
-  const others = message.parts.filter((part) => part.type !== 'text')
-  const before = message.parts.slice(0, at).filter((part) => part.type !== 'text').length
-  const replaced = text ? [{ type: 'text' as const, text }] : []
-
-  return { ...message, parts: [...others.slice(0, before), ...replaced, ...others.slice(before)] }
-}
-
-export type EditRefusal = 'not_found' | 'not_sender' | 'changed' | 'empty' | 'too_long'
-export type EditResult = { ok: true; id: string; text: string } | { ok: false; reason: EditRefusal }
-
-/** Whether `userId` sent this app message and so may read and edit its text. */
-const editableBy = (message: PendingUserMessage, owner: string, userId: string) =>
-  Boolean(message.chat) && message.source === 'app' && (message.actorUserId ?? owner) === userId
-
-/**
- * The waiting app message edited. It waits under a new id, its version: a
- * starter that already copied the old one finds it gone when its agent starts
- * and stops that turn, as when a sender takes a message back, so the edited
- * one runs next instead. `expectedText`, when given, must still be its text.
- */
-export function editEntry(
-  message: PendingUserMessage,
-  owner: string,
-  userId: string,
-  text: string,
-  expectedText?: string,
-  newId: string = randomUUID(),
-): { ok: true; message: PendingUserMessage; text: string } | { ok: false; reason: EditRefusal } {
-  if (!message.chat || !editableBy(message, owner, userId))
-    return { ok: false, reason: 'not_sender' }
-  if (expectedText !== undefined && chatText(message.chat.message) !== expectedText)
-    return { ok: false, reason: 'changed' }
-  const edited = { ...withText(message.chat.message, text.trim() ? text : ''), id: newId }
-
-  if (edited.parts.length === 0) return { ok: false, reason: 'empty' }
-  if (JSON.stringify(edited).length > MAX_EDITED_TEXT_CHARS)
-    return { ok: false, reason: 'too_long' }
-
-  return {
-    ok: true,
-    text: chatText(edited),
-    message: {
-      ...message,
-      id: newId,
-      renderedText: chatText(edited).slice(0, PENDING_TEXT_CHARS),
-      // A fresh stream too: the turn a starter stopped for the old copy keeps its own.
-      chat: { ...message.chat, streamId: randomUUID(), message: edited },
-    },
-  }
-}
-
 type Rewrite<R> = { entries: Entry[]; result: R } | { result: R }
 
 /**
@@ -189,9 +105,7 @@ async function rewriteQueue<R>(
     const outcome = rewrite(raw.map((value) => ({ raw: value, message: parse(value) })))
 
     if (!('entries' in outcome)) return outcome.result
-    const next = outcome.entries.map((entry) =>
-      entry.changed && entry.message ? JSON.stringify(entry.message) : entry.raw,
-    )
+    const next = outcome.entries.map((entry) => entry.raw)
     const written = await tryRedis((c) =>
       c.eval(
         `
@@ -238,49 +152,4 @@ export async function reorderOwnQueued(
       ? { result: order }
       : { entries: next, result: order }
   })
-}
-
-/** Edits the text of the sender's own waiting app message. Null when the queue is unavailable. */
-export async function editOwnQueued(
-  queue: QueueOwner,
-  userId: string,
-  messageId: string,
-  text: string,
-  expectedText?: string,
-): Promise<EditResult | null> {
-  const newId = randomUUID()
-
-  return await rewriteQueue<EditResult>(queue, (entries) => {
-    const index = entries.findIndex(
-      (entry) => entry.message?.id === messageId && inTranscript(entry.message),
-    )
-    const found = entries[index]?.message
-
-    if (!found) return { result: { ok: false, reason: 'not_found' } }
-    const edited = editEntry(found, queue.userId, userId, text, expectedText, newId)
-
-    if (!edited.ok) return { result: edited }
-    const next = [...entries]
-
-    next[index] = { raw: '', message: edited.message, changed: true }
-
-    return { entries: next, result: { ok: true, id: newId, text: edited.text } }
-  })
-}
-
-/** The full text of the sender's own waiting app message, which the queue lists only in part. */
-export async function readOwnQueued(
-  queue: QueueOwner,
-  userId: string,
-  messageId: string,
-): Promise<EditResult> {
-  const found = (await readQueueStrict(queue)).find(
-    (message) => message.id === messageId && inTranscript(message),
-  )
-
-  if (!found) return { ok: false, reason: 'not_found' }
-  if (!found.chat || !editableBy(found, queue.userId, userId))
-    return { ok: false, reason: 'not_sender' }
-
-  return { ok: true, id: found.id, text: chatText(found.chat.message) }
 }

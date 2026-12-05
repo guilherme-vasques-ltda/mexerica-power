@@ -959,8 +959,8 @@ Modified paths for the Mexeriquinha Bot faces on the phones:
 - apps/ios/nuphos-ios/Views/Home/OnboardingBoxModel.swift
 - apps/ios/tests/BotAvatarTests.swift
 
-Inherited files modified for the chat message queue (reorder and edit what
-waits):
+Inherited files modified for the chat message queue (queue first and reorder
+what waits):
 
 - apps/backend/.env.example
 - apps/backend/src/config.ts

@@ -11,40 +11,22 @@ import { canReplyIn } from '@/lib/agent/devices/conversation-computer'
 import { AppError } from '@/lib/errors'
 import { readTeamIdCandidate, resolveVerifiedTeamId } from '@/routes/agent/team-scope'
 
-import {
-  editOwnQueued,
-  MAX_EDITED_TEXT_CHARS,
-  readOwnQueued,
-  reorderOwnQueued,
-} from './message-queue-store'
+import { reorderOwnQueued } from './message-queue-store'
 
 import type { AuthVariables } from '@/middleware/auth'
 import type { Context } from 'hono'
 
-export type MessageQueueFlags = { queueFirst: boolean; reorder: boolean; edit: boolean }
+export type MessageQueueFlags = { queueFirst: boolean; reorder: boolean }
 
 /** What this server supports, each key present only when on: an old app reads none of them. */
 export function messageQueueCapabilities(flags: MessageQueueFlags) {
   return {
     ...(flags.queueFirst ? { queueFirst: true } : {}),
     ...(flags.reorder ? { queueReorder: true } : {}),
-    ...(flags.edit ? { queueEdit: true } : {}),
   }
 }
 
 const orderBody = z.object({ ids: z.array(z.string().min(1).max(128)).max(500) })
-const editBody = z.object({
-  text: z.string().max(MAX_EDITED_TEXT_CHARS),
-  expectedText: z.string().max(MAX_EDITED_TEXT_CHARS).optional(),
-})
-
-const EDIT_REFUSALS = {
-  not_found: [404, 'not_found', 'This message changed or is no longer waiting'],
-  not_sender: [403, 'not_sender', 'Only the person who sent a message can edit it'],
-  changed: [409, 'queue_message_changed', 'This message changed; read it again'],
-  empty: [400, 'invalid_request', 'A message needs text or an attachment'],
-  too_long: [413, 'message_too_long', 'This message is too long'],
-} as const
 
 function unavailable(): never {
   throw new AppError(404, 'mexerica_queue_disabled', 'This server does not support this')
@@ -64,12 +46,6 @@ async function json(c: Context): Promise<unknown> {
   } catch {
     throw new AppError(400, 'invalid_request', 'Invalid request')
   }
-}
-
-function refuse(reason: keyof typeof EDIT_REFUSALS): never {
-  const [status, code, message] = EDIT_REFUSALS[reason]
-
-  throw new AppError(status, code, message)
 }
 
 function parsed<T>(schema: z.ZodType<T>, value: unknown): T {
@@ -113,40 +89,6 @@ export function createMessageQueueRoutes(
     if (!order) unreadable()
 
     return c.json({ ok: true, ids: order })
-  })
-
-  // The edited message waits under a new id, its version: an edit from a stale view finds 404.
-  app.patch('/conversations/:sessionId/mexerica-queue/:messageId', async (c) => {
-    if (!flags().edit) unavailable()
-    const { userId, conversation } = await sendableConversation(c)
-    const { text, expectedText } = parsed(editBody, await json(c))
-    const result = await editOwnQueued(
-      { userId: conversation.userId, sessionId: conversation.sessionId },
-      userId,
-      c.req.param('messageId'),
-      text,
-      expectedText,
-    )
-
-    if (!result) unreadable()
-    if (!result.ok) refuse(result.reason)
-
-    return c.json({ ok: true, id: result.id, text: result.text })
-  })
-
-  // The full text to edit: the queue lists only the start of a long message.
-  app.get('/conversations/:sessionId/mexerica-queue/:messageId', async (c) => {
-    if (!flags().edit) unavailable()
-    const { userId, conversation } = await sendableConversation(c)
-    const result = await readOwnQueued(
-      { userId: conversation.userId, sessionId: conversation.sessionId },
-      userId,
-      c.req.param('messageId'),
-    )
-
-    if (!result.ok) refuse(result.reason)
-
-    return c.json({ id: result.id, text: result.text })
   })
 
   return app

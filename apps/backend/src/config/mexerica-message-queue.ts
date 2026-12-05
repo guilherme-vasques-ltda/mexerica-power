@@ -7,7 +7,5 @@ export function mexericaMessageQueueConfig() {
     queueFirst: bool('MEXERICA_QUEUE_FIRST', false),
     /** A sender can reorder their own waiting messages. */
     reorder: bool('MEXERICA_QUEUE_REORDER', false),
-    /** A sender can edit the text of their own waiting message. */
-    edit: bool('MEXERICA_QUEUE_EDIT', false),
   }
 }
