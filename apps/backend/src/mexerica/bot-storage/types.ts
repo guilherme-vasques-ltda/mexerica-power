@@ -78,6 +78,10 @@ export type StorageFile = {
   purgingAt?: Date
   /** Room held against the payer's limit until the bytes are in or the upload is dropped. */
   reserved?: true
+  /** Set once an upload's writer let its last bytes go: whether they landed is then unknown. */
+  sending?: true
+  /** Set by writers that mark `sending`; an upload claimed without it is of unknown outcome. */
+  guarded?: true
   createdAt: Date
   updatedAt: Date
 }

@@ -164,6 +164,9 @@ test("the owner sees Files, the Bot's request to delete, and can decline it", as
     assert.ok(text.includes('Takes up 3 KB'), 'without a limit only the total shows')
     assert.ok(text.includes('Espaço de backups antigos'))
     assert.ok(text.includes('What will be lost: 2 files, 2.5 KB. This cannot be undone.'))
+    assert.ok(
+      text.includes('older versions and copies left there stay with whoever owns that bucket'),
+    )
     assert.ok(text.includes('nota.pdf · 2 KB'))
     assert.ok(text.includes('and 1 more'))
     assert.equal(view.container.querySelectorAll('[data-testid="file-row"]').length, 1)

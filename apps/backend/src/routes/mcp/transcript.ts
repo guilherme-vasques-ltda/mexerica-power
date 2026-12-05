@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getLatestAssistantMessage, getReadableConversation } from '@/lib/agent/db'
 import { parseMessageMetadata } from '@/lib/agent/message-metadata'
 import { parseAgentMessageOrigin } from '@/lib/agent/message-origin'
+import { MODEL_CONTEXT_PART, modelContextText } from '@/mexerica/model-context'
 
 import type { UIMessage } from 'ai'
 
@@ -29,6 +31,11 @@ export function persistedPartToUiMessagePart(part: unknown): unknown[] {
     return [{ type: 'text', text: value.text }]
   }
   if (value.type === 'step-start') return [{ type: 'step-start' }]
+  if (value.type === MODEL_CONTEXT_PART) {
+    const text = modelContextText(value)
+
+    return text === null ? [] : [{ type: MODEL_CONTEXT_PART, data: { text } }]
+  }
   if (
     value.type === 'tool' &&
     typeof value.toolName === 'string' &&

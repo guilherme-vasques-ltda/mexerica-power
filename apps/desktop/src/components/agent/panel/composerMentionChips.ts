@@ -1,9 +1,11 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { renderMentionChip } from '../../../lib/atlasLinkMention'
 
 import { sessionMentionUrl } from './composerMention'
 
 import type { AgentCredentialOptions } from '../../../api/agent-credential-types'
 import type { AgentConversation, AgentMessageMention } from '../../../api/agent-types'
+import type { CloudSetupHandoffPart } from '../../../mexerica/cloud-setup-handoff.ts'
 import type { TeamMember } from '../../../types'
 
 export const MENTION_ATTR = 'data-mention-user-id'
@@ -15,7 +17,11 @@ export type ComposerSend = (
   text: string,
   filePaths: string[],
   mentions?: AgentMessageMention[],
-  options?: { mode?: 'queue'; imageThumbs?: Readonly<Record<string, string>> },
+  options?: {
+    mode?: 'queue'
+    imageThumbs?: Readonly<Record<string, string>>
+    handoff?: CloudSetupHandoffPart
+  },
 ) => boolean
 
 /** The teammates the editor's chips mention, once each, named as the chip shows them. */
