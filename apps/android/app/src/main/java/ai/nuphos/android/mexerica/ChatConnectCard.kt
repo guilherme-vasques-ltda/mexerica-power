@@ -77,9 +77,23 @@ private object ChatConnectCapabilities {
 }
 
 /** A decided question: its card, or null when the plain question stays. */
-private class ChatConnectDecided(val gate: ChatConnectGate?)
+internal class ChatConnectDecided(val gate: ChatConnectGate?)
 
-private val gates = mutableMapOf<String, ChatConnectDecided>()
+/**
+ * What each question decided, kept for the signed-in account. A failure on the way (offline, a timeout)
+ * shows the plain question on the current screen only, so reopening the question asks again.
+ */
+internal object ChatConnectGates {
+    private val decided = mutableMapOf<String, ChatConnectDecided>()
+
+    @Synchronized operator fun get(key: String) = decided[key]
+    @Synchronized private fun keep(key: String, value: ChatConnectDecided) { decided[key] = value }
+    @Synchronized fun clear() = decided.clear()
+
+    suspend fun decide(key: String, load: suspend () -> ChatConnectGate?): ChatConnectDecided = try {
+        ChatConnectDecided(load()).also { keep(key, it) }
+    } catch (e: CancellationException) { throw e } catch (_: Exception) { ChatConnectDecided(null) }
+}
 
 /** What the cards keep belongs to the signed-in account: signing out, or in as someone else, drops it. */
 private object ChatConnectSession {
@@ -87,7 +101,7 @@ private object ChatConnectSession {
 
     @Synchronized fun account(id: String?) {
         if (ChatConnectReturns.account(id)) {
-            gates.clear()
+            ChatConnectGates.clear()
             ChatConnectCapabilities.clear()
         }
     }
@@ -116,12 +130,9 @@ internal fun mexericaChatConnectCard(question: BotQuestion): Boolean {
     ChatConnectSession.account(auth.signedInId() ?: return false)
     val teamId = LocalAgentStore.current.selectedTeam?.id ?: return false
     val key = "$teamId|${question.id}"
-    val decided by produceState(gates[key], key, token) {
+    val decided by produceState(ChatConnectGates[key], key, token) {
         if (value != null) return@produceState
-        value = ChatConnectDecided(try {
-            loadGate(ChatConnectApi(token), "$teamId|${token.hashCode()}", teamId, question)
-        } catch (e: CancellationException) { throw e } catch (_: Exception) { null })
-        value?.let { gates[key] = it }
+        value = ChatConnectGates.decide(key) { loadGate(ChatConnectApi(token), "$teamId|${token.hashCode()}", teamId, question) }
     }
     val display = ChatConnectContract.display(question.request.category, question.request.mexericaConnect, decided?.let { it.gate != null })
     when (display) {
@@ -137,7 +148,7 @@ internal fun mexericaChatConnectCard(question: BotQuestion): Boolean {
     return true
 }
 
-private suspend fun loadGate(api: ChatConnectApi, cacheKey: String, teamId: String, question: BotQuestion): ChatConnectGate? {
+internal suspend fun loadGate(api: ChatConnectApi, cacheKey: String, teamId: String, question: BotQuestion): ChatConnectGate? {
     val capabilities = ChatConnectCapabilities.read(api, cacheKey)
     if (!ChatConnectContract.ready(capabilities)) return null
     val conversation = api.conversation(teamId, question.sessionId)
