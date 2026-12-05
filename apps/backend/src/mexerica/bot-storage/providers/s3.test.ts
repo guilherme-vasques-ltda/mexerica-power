@@ -1,4 +1,9 @@
-import { CreateBucketCommand, S3Client } from '@aws-sdk/client-s3'
+import {
+  CreateBucketCommand,
+  ListObjectVersionsCommand,
+  PutBucketVersioningCommand,
+  S3Client,
+} from '@aws-sdk/client-s3'
 import { beforeAll, describe, expect, test } from 'bun:test'
 
 import { connectionTarget } from '../connection-target'
@@ -62,6 +67,56 @@ describe.skipIf(!endpoint)('a bucket on an S3-compatible server', () => {
       StorageSizeError,
     )
     expect(await bucketProvider.read(other)).toBeNull()
+  })
+
+  test('a body longer than declared never hands the server all the declared bytes', async () => {
+    const other = `mexerica/v1/team/bot/space/${crypto.randomUUID()}`
+    const noRemove = Object.assign(new S3BucketProvider(options), { remove: async () => {} })
+    const parts = ['abc', 'd']
+    const chunks = new ReadableStream<Uint8Array>({
+      async pull(controller) {
+        const part = parts.shift()
+
+        if (part === undefined) return controller.close()
+        if (part === 'd') await Bun.sleep(300)
+        controller.enqueue(new TextEncoder().encode(part))
+      },
+    })
+
+    await expect(noRemove.write(other, chunks, 3)).rejects.toBeInstanceOf(StorageSizeError)
+    expect(await bucketProvider.read(other)).toBeNull()
+  })
+
+  test('in a versioned bucket every version of the key goes, and only of that key', async () => {
+    const admin = new S3Client({
+      region: 'us-east-1',
+      endpoint,
+      forcePathStyle: true,
+      credentials: { accessKeyId, secretAccessKey },
+    })
+    const versioned = `${bucket}-v`
+    const provider = new S3BucketProvider({ ...options, bucket: versioned })
+    const mine = `mexerica/v1/team/bot/space/${crypto.randomUUID()}`
+    const neighbour = `${mine}x`
+    const left = async (Prefix: string) => {
+      const page = await admin.send(new ListObjectVersionsCommand({ Bucket: versioned, Prefix }))
+
+      return [...(page.Versions ?? []), ...(page.DeleteMarkers ?? [])].map((entry) => entry.Key)
+    }
+
+    await admin.send(new CreateBucketCommand({ Bucket: versioned }))
+    await admin.send(
+      new PutBucketVersioningCommand({
+        Bucket: versioned,
+        VersioningConfiguration: { Status: 'Enabled' },
+      }),
+    )
+    await provider.write(mine, stream('um'), 2)
+    await provider.write(mine, stream('dois'), 4)
+    await provider.write(neighbour, stream('vizinho'), 7)
+    await provider.remove(mine)
+    expect(await left(mine)).toEqual([neighbour])
+    expect(await provider.read(mine)).toBeNull()
   })
 
   test('refuses any key that is not made of ids', async () => {

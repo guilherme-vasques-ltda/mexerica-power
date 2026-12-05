@@ -58,7 +58,7 @@ export async function deleteForever(ctx: BotStorageContext, file: StorageFile) {
       _id: file._id,
       trashedAt: { $exists: true },
       // Bytes on their way in would land after the record went; the upload settles first.
-      state: { $ne: 'uploading' },
+      state: { $in: ['pending', 'ready', 'unavailable'] },
       $or: [
         { purgingAt: { $exists: false } },
         { purgingAt: { $lte: new Date(at.getTime() - PURGE_RETRY_MS) } },

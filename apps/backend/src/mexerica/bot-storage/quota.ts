@@ -165,7 +165,11 @@ export async function discardUpload(file: StorageFile, filter: Filter<StorageFil
 export async function removeTrashed(fileId: string, at: Date) {
   await withTransaction(async (session) => {
     const removed = await storageFiles().findOneAndDelete(
-      { _id: fileId, trashedAt: { $exists: true }, state: { $ne: 'uploading' } },
+      {
+        _id: fileId,
+        trashedAt: { $exists: true },
+        state: { $in: ['pending', 'ready', 'unavailable'] },
+      },
       { session },
     )
 

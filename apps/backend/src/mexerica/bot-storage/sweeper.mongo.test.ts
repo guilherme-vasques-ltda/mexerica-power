@@ -532,6 +532,31 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect(await storageFiles().countDocuments({ _id: file._id })).toBe(1)
   })
 
+  test('bytes the clean-up still has to confirm gone are not purged from the trash', async () => {
+    const payer = `descartando-${crypto.randomUUID()}`
+    const key = { teamId: TEAM, kind: 'group' as const, ref: `descartando-${crypto.randomUUID()}` }
+    const space = await ensureSpace({ ...key, payerUserId: payer })
+    const file = await createPendingFile(deps().context, space, {
+      folder: 'gerados',
+      name: 'descartando.txt',
+      size: 5,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: payer },
+    })
+
+    await storageFiles().updateOne(
+      { _id: file._id },
+      { $set: { state: 'discarding', trashedAt: new Date() } },
+    )
+    const trashed = (await storageFiles().findOne({ _id: file._id }))!
+
+    await expect(deleteForever(deps().context, trashed)).rejects.toMatchObject({ status: 409 })
+    await removeTrashed(file._id, new Date())
+    expect(await storageFiles().findOne({ _id: file._id })).toMatchObject({ state: 'discarding' })
+    await storageFiles().deleteOne({ _id: file._id })
+  })
+
   test('a file in the trash takes no upload, so none lands after its purge', async () => {
     const payer = `lixeira-${crypto.randomUUID()}`
     const key = { teamId: TEAM, kind: 'group' as const, ref: `lixeira-${crypto.randomUUID()}` }

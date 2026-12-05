@@ -6,6 +6,8 @@ import { Readable } from 'node:stream'
 import {
   DeleteObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
+  ListObjectVersionsCommand,
   NoSuchKey,
   PutObjectCommand,
   S3Client,
@@ -123,12 +125,28 @@ export class S3BucketProvider implements BotStorageProvider {
 
     // A body that turns out longer or shorter than declared stops the upload instead of
     // failing inside the HTTP client, which would leave the request waiting for bytes.
+    // The last declared bytes go only once the body is seen to end there, so a longer body never
+    // hands the server the full length it would store.
     async function* counted() {
-      for await (const chunk of body as AsyncIterable<Uint8Array>) {
-        received += chunk.byteLength
+      const chunks = (body as AsyncIterable<Uint8Array>)[Symbol.asyncIterator]()
+
+      for (;;) {
+        const next = await chunks.next()
+
+        if (next.done) break
+        received += next.value.byteLength
         if (received > size) break
-        hash.update(chunk)
-        yield chunk
+        hash.update(next.value)
+        if (received === size) {
+          let more = await chunks.next()
+
+          while (!more.done && more.value.byteLength === 0) more = await chunks.next()
+          if (!more.done) {
+            received += more.value.byteLength
+            break
+          }
+        }
+        yield next.value
       }
       if (received !== size) stop.abort()
     }
@@ -170,11 +188,62 @@ export class S3BucketProvider implements BotStorageProvider {
     }
   }
 
+  /**
+   * Resolves only once no version of the key is left. A versioned bucket keeps the old bytes
+   * behind a plain delete, so every version of this exact key goes; a server without a versions
+   * API keeps none. Anything else (no permission, a version that stays) throws and holds the record.
+   */
   async remove(key: string) {
+    const target = this.key(key)
+    const versions = await this.versions(target)
+
+    if (versions === null) {
+      try {
+        await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: target }))
+      } catch (error) {
+        if (!missing(error)) throw error
+      }
+      try {
+        await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: target }))
+      } catch (error) {
+        if (missing(error)) return
+        throw error
+      }
+      throw new Error('storage object still present after delete')
+    }
+    for (const VersionId of versions)
+      await this.client.send(
+        new DeleteObjectCommand({ Bucket: this.bucket, Key: target, VersionId }),
+      )
+    if ((await this.versions(target))?.length) throw new Error('storage object version still kept')
+  }
+
+  /** Every version and delete marker of exactly this key, or null where the server has no versions. */
+  private async versions(target: string): Promise<string[] | null> {
+    const ids: string[] = []
+    let KeyMarker: string | undefined
+    let VersionIdMarker: string | undefined
+
     try {
-      await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: this.key(key) }))
+      for (;;) {
+        const page = await this.client.send(
+          new ListObjectVersionsCommand({
+            Bucket: this.bucket,
+            Prefix: target,
+            KeyMarker,
+            VersionIdMarker,
+          }),
+        )
+
+        for (const entry of [...(page.Versions ?? []), ...(page.DeleteMarkers ?? [])])
+          if (entry.Key === target && entry.VersionId) ids.push(entry.VersionId)
+        if (!page.IsTruncated) return ids
+        KeyMarker = page.NextKeyMarker
+        VersionIdMarker = page.NextVersionIdMarker
+      }
     } catch (error) {
-      if (!missing(error)) throw error
+      if (error instanceof S3ServiceException && error.$metadata.httpStatusCode === 501) return null
+      throw error
     }
   }
 }
