@@ -1,29 +1,17 @@
 // The transcript of a received audio or video, kept on the message itself as optional fields that
 // an older server ignores. Written only here, by one update, sealed to the message.
-import { ObjectId } from 'mongodb'
-
 import { liveInbox, transcriptContext } from './inbox-life'
-import {
-  contactKey,
-  cursorOf,
-  inboxContacts,
-  inboxMessages,
-  open,
-  TRANSCRIPT_STATES,
-} from './inbox-docs'
+import { contactKey, cursorOf, inboxContacts, inboxMessages, open, PAGE_LIMIT } from './inbox-docs'
 import { sealSessionValue } from './session-crypto'
+import { TRANSCRIPT_STATES } from './transcript-field'
 
-import type {
-  MessageDoc,
-  MessageMedia,
-  MessageView,
-  TranscriptField,
-  TranscriptState,
-} from './inbox-docs'
+import type { Cursor, MessageDoc, MessageView } from './inbox-docs'
 import type { SessionSealKeys } from './session-crypto'
+import type { MessageMedia, TranscriptField, TranscriptState } from './transcript-field'
+import type { ObjectId } from 'mongodb'
 
 export { TRANSCRIPT_STATES }
-export type { MessageMedia, TranscriptField, TranscriptState } from './inbox-docs'
+export type { MessageMedia, TranscriptField, TranscriptState } from './transcript-field'
 
 /** A received message, found again by its chat and id in the bot's live inbox. */
 export type TranscriptTarget = {
@@ -154,30 +142,59 @@ export function transcriptView(
   }
 }
 
-/** The most transcript text one page hands the bot; the rest comes with `next`. */
+/** The most transcript text one page carries; the rest comes with `next`. */
 export const PAGE_TRANSCRIPT_CHARS = 60_000
 
 /**
- * Cuts a page of messages, newest first, once its transcripts pass the budget; `next` then goes
- * on from the last message kept, so nothing is skipped. The first message always fits.
+ * A page of messages, newest first, with their media and transcripts, holding at most
+ * `PAGE_TRANSCRIPT_CHARS` of transcript text. A transcript is opened only while the page has
+ * room; one too long goes on in the next page from where this one stopped, and the older
+ * messages after it, so following `next` gives every text once, whole.
  */
-export function fitTranscripts(page: { messages: MessageView[]; next: string | null }): {
-  messages: MessageView[]
-  next: string | null
-} {
-  let used = 0
+export function transcriptPage(
+  keys: SessionSealKeys,
+  botId: string,
+  contactId: ObjectId,
+  docs: Pick<MessageDoc, '_id' | 'at' | 'waId' | 'media' | 'transcript'>[],
+  messages: MessageView[],
+  cursor?: Cursor,
+): { messages: MessageView[]; next: string | null } {
+  const page: MessageView[] = []
+  let left = PAGE_TRANSCRIPT_CHARS
 
-  for (const [index, message] of page.messages.entries()) {
-    used += message.transcript?.text?.length ?? 0
-    if (index > 0 && used > PAGE_TRANSCRIPT_CHARS) {
-      const last = page.messages[index - 1]!
-
-      return {
-        messages: page.messages.slice(0, index),
-        next: cursorOf(new Date(last.at), new ObjectId(last.id)),
-      }
+  for (const [index, doc] of docs.entries()) {
+    const view: MessageView = {
+      ...messages[index]!,
+      ...transcriptView(keys, botId, contactId, doc),
     }
-  }
+    const { transcript } = view
+    const text = transcript?.text
 
-  return page
+    if (!transcript || text === undefined) {
+      page.push(view)
+      continue
+    }
+    const from = index === 0 && cursor?.offset && doc._id.equals(cursor.id) ? cursor.offset : 0
+
+    // A page out of room stops before this text, unless it holds nothing yet.
+    if (left === 0)
+      return { messages: page, next: cursorOf(docs[index - 1]!.at, docs[index - 1]!._id) }
+    const part = text.slice(from, from + left)
+    const more = from + part.length < text.length
+
+    left -= part.length
+    page.push({
+      ...view,
+      transcript: {
+        ...transcript,
+        text: part,
+        ...(from ? { from } : {}),
+        ...(more ? { more } : {}),
+      },
+    })
+    if (more) return { messages: page, next: cursorOf(doc.at, doc._id, from + part.length) }
+  }
+  const last = docs.length === PAGE_LIMIT ? docs.at(-1) : undefined
+
+  return { messages: page, next: last ? cursorOf(last.at, last._id) : null }
 }

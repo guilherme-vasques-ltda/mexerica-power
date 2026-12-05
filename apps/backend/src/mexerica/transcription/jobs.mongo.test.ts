@@ -5,10 +5,12 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { closeDb, connectDb } from '@/lib/db'
 import { inboxContacts, inboxes, inboxMessages, mongoInbox } from '@/mexerica/whatsapp/inbox'
 import { FEATURE_TEAM_DATA } from '@/mexerica/team-data/feature-data'
+import { parseCursor } from '@/mexerica/whatsapp/inbox-docs'
 import { rekeyInbox } from '@/mexerica/whatsapp/inbox-life'
 import {
   findTranscriptTarget,
   openTranscript,
+  PAGE_TRANSCRIPT_CHARS,
   transcriptView,
   writeTranscript,
 } from '@/mexerica/whatsapp/inbox-transcript'
@@ -356,4 +358,87 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
     expect(await transcriptJustAsked(asked.botId, now)).toBe(false)
     await transcriptionJobs().deleteMany({ botId: asked.botId })
   })
+
+  test.if(mongoEnabled)(
+    'long transcripts come in pages within the budget, each text whole once',
+    async () => {
+      const pageBot = `${bot}_page`
+      const inbox = mongoInbox(() => keys)
+      const textOf = (n: number, seed: number) =>
+        Array.from({ length: n }, (_, i) => String.fromCharCode(97 + ((i * 7 + seed) % 26))).join(
+          '',
+        )
+      const sizes = [150_000, 30_000, 0, 70_000, 10]
+      const written = new Map<string, string>()
+
+      for (const [index, size] of sizes.entries()) {
+        const waId = `PG${index}${run}`
+        const sent = new Date(now.getTime() - index * 60_000)
+
+        await inbox.receive(
+          pageBot,
+          {
+            id: waId,
+            chat: CHAT,
+            sender: CHAT,
+            fromMe: false,
+            group: false,
+            kind: 'other',
+            timestamp: Math.floor(sent.getTime() / 1000),
+          },
+          sent,
+          { generation: 3 },
+        )
+        const target = await findTranscriptTarget(keys, pageBot, CHAT, waId)
+        const text = textOf(size, index)
+
+        await writeTranscript(
+          keys,
+          target!,
+          { type: 'audio', seconds: 60 },
+          size ? { state: 'done', language: 'pt', text } : { state: 'pending' },
+          now,
+        )
+        if (size) written.set(waId, text)
+      }
+      const contactId = (await findTranscriptTarget(keys, pageBot, CHAT, `PG0${run}`))!.contactId
+      const read = new Map<string, string>()
+      const order: string[] = []
+      let cursor: string | null | undefined
+      let pages = 0
+
+      do {
+        const page = await inbox.messages(
+          pageBot,
+          contactId.toHexString(),
+          parseCursor(cursor ?? undefined),
+        )
+        let used = 0
+
+        for (const m of page!.messages) {
+          const t = m.transcript
+
+          used += t?.text?.length ?? 0
+          if (t?.text === undefined) continue
+          expect(t.from ?? 0).toBe(read.get(m.id)?.length ?? 0)
+          read.set(m.id, (read.get(m.id) ?? '') + t.text)
+          if (!t.from) order.push(m.id)
+        }
+        expect(used).toBeLessThanOrEqual(PAGE_TRANSCRIPT_CHARS)
+        cursor = page!.next
+        pages++
+      } while (cursor && pages < 20)
+      const stored = await inboxMessages()
+        .find({ botId: pageBot }, { projection: { _id: 1, waId: 1 } })
+        .toArray()
+      const idOf = new Map(stored.map((m) => [m.waId, m._id.toHexString()]))
+
+      expect(pages).toBe(5)
+      expect(order).toHaveLength(written.size)
+      for (const [waId, text] of written) expect(read.get(idOf.get(waId)!)).toBe(text)
+      await inboxMessages().deleteMany({ botId: pageBot })
+      await inboxContacts().deleteMany({ botId: pageBot })
+      await inboxes().deleteMany({ botId: pageBot })
+    },
+  )
 })

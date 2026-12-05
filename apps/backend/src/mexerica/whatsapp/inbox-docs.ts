@@ -7,22 +7,7 @@ import { db } from '@/lib/db'
 import { openSessionValue, SessionKeyError, sealSessionValue } from './session-crypto'
 
 import type { SealedValue, SessionSealKeys } from './session-crypto'
-
-export const TRANSCRIPT_STATES = ['pending', 'done', 'too_long', 'failed', 'off'] as const
-export type TranscriptState = (typeof TRANSCRIPT_STATES)[number]
-
-/** The media of a message, without its bytes: what the bot is told even with no transcript. */
-export type MessageMedia = { type: 'audio' | 'video'; seconds: number }
-
-/** Stored beside `sealed`; the text opens only as the transcript of this very message. */
-export type TranscriptField = {
-  state: TranscriptState
-  language?: string
-  sealed?: SealedValue
-  /** The claim of the queue record that wrote it; a worker with an older claim cannot overwrite. */
-  fence?: number
-  at: Date
-}
+import type { MessageMedia, TranscriptField, TranscriptState } from './transcript-field'
 
 /** The inbox's stored shapes and helpers; the reads and writes are in `inbox.ts`. */
 export type InboxIncoming = {
@@ -56,7 +41,15 @@ export type MessageView = {
   at: string
   /** An audio or video; with its transcript when the owner turned transcription on. */
   media?: MessageMedia
-  transcript?: { state: TranscriptState; language: string | null; text?: string }
+  transcript?: {
+    state: TranscriptState
+    language: string | null
+    text?: string
+    /** Where `text` starts in the whole transcript, when it is not the beginning. */
+    from?: number
+    /** The text goes on in the next page. */
+    more?: true
+  }
 }
 
 /**
@@ -236,21 +229,38 @@ export function parseObjectId(id: string): ObjectId | null {
   return /^[a-f0-9]{24}$/.test(id) ? new ObjectId(id) : null
 }
 
-/** A page position: the time and id of the last item seen, so equal times never drop items. */
-export type Cursor = { at: Date; id: ObjectId }
+/**
+ * A page position: the time and id of the last item seen, so equal times never drop items. With
+ * `offset`, that message's transcript goes on from there before the older messages.
+ */
+export type Cursor = { at: Date; id: ObjectId; offset?: number }
+
+export const CURSOR_PATTERN = /^(\d{1,15})\.([a-f0-9]{24})(?:\.([1-9]\d{0,6}))?$/
 
 export function parseCursor(value: string | undefined): Cursor | undefined {
-  const match = value ? /^(\d{1,15})\.([a-f0-9]{24})$/.exec(value) : null
+  const match = value ? CURSOR_PATTERN.exec(value) : null
 
-  return match ? { at: new Date(Number(match[1])), id: new ObjectId(match[2]) } : undefined
+  if (!match) return undefined
+
+  return {
+    at: new Date(Number(match[1])),
+    id: new ObjectId(match[2]),
+    ...(match[3] ? { offset: Number(match[3]) } : {}),
+  }
 }
 
-export const cursorOf = (at: Date, id: ObjectId) => `${at.getTime()}.${id.toHexString()}`
+export const cursorOf = (at: Date, id: ObjectId, offset?: number) =>
+  [at.getTime(), id.toHexString(), ...(offset ? [offset] : [])].join('.')
 
 /** Items strictly after the cursor in (time desc, id desc) order. */
 export const afterCursor = (field: string, cursor?: Cursor) =>
   cursor
-    ? { $or: [{ [field]: { $lt: cursor.at } }, { [field]: cursor.at, _id: { $lt: cursor.id } }] }
+    ? {
+        $or: [
+          { [field]: { $lt: cursor.at } },
+          { [field]: cursor.at, _id: { [cursor.offset ? '$lte' : '$lt']: cursor.id } },
+        ],
+      }
     : {}
 
 /** Keeps the newest name the contact gave itself, sealed to the contact. */

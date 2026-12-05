@@ -154,6 +154,11 @@ describe('WhatsApp inbox routes', () => {
     await call('GET', `${base}/contacts?cursor=1764932400000.${contactId}`)
     expect(calls).toEqual(['contacts:true:1764932400000'])
     expect((await call('GET', `${base}/contacts?cursor=ontem`)).status).toBe(400)
+    // A cursor inside a long transcript carries where its text goes on.
+    const inside = `${base}/contacts/${contactId}/messages?cursor=1764932400000.${contactId}`
+
+    expect((await call('GET', `${inside}.60000`)).status).toBe(200)
+    expect((await call('GET', `${inside}.0`)).status).toBe(400)
     const read = await call('GET', `${base}/contacts/${contactId}/messages`)
 
     expect(read.body.contact).toEqual(contact)
