@@ -461,3 +461,56 @@ test('nuphos login uses its configured approval page with or without OIDC', asyn
     config.auth.publicBaseUrl = saved
   }
 })
+
+for (const native of [true, false]) {
+  test(`a temporary email is refused at the ${native ? 'native' : 'browser'} callback, and says why`, async () => {
+    const registration = await registerNativeSession({
+      redirectUri: 'mexerica://google-callback',
+      codeChallenge: createHash('sha256').update('v'.repeat(43)).digest('base64url'),
+      codeChallengeMethod: 'S256',
+      clientState: 'ios-state',
+    })
+    const start = await app.request(
+      native ? `/google/start?handle=${registration.handle}` : '/google/start',
+    )
+    const authorization = new URL(start.headers.get('location')!)
+    const state = authorization.searchParams.get('state')!
+    const rsa = generateKeyPairSync('rsa', { modulusLength: 2048 })
+    const kid = `temporary-${native}`
+    const payload = {
+      iss: 'https://accounts.google.com',
+      aud: 'test-client',
+      sub: 'temporary-subject',
+      email: 'ana@mailinator.com',
+      email_verified: true,
+      nonce: authorization.searchParams.get('nonce'),
+      iat: Math.floor(Date.now() / 1000),
+      exp: Math.floor(Date.now() / 1000) + 300,
+    }
+    const unsigned = `${Buffer.from(JSON.stringify({ alg: 'RS256', kid })).toString('base64url')}.${Buffer.from(JSON.stringify(payload)).toString('base64url')}`
+    const token = `${unsigned}.${sign('RSA-SHA256', Buffer.from(unsigned), rsa.privateKey).toString('base64url')}`
+
+    globalThis.fetch = (async (url: unknown) =>
+      Response.json(
+        String(url).endsWith('/token')
+          ? { id_token: token }
+          : { keys: [{ ...rsa.publicKey.export({ format: 'jwk' }), kid, alg: 'RS256' }] },
+      )) as typeof fetch
+    const response = await app.request(`/google/callback?state=${state}&code=provider-code`, {
+      headers: { cookie: `__Host-nuphos-oauth=${state}` },
+    })
+
+    expect(docs.get('users') ?? []).toHaveLength(0)
+    if (native) {
+      expect(response.status).toBe(302)
+      expect(new URL(response.headers.get('location')!).searchParams.get('error')).toBe(
+        'disposable_email_not_allowed',
+      )
+    } else {
+      expect(response.status).toBe(400)
+      expect(await response.json()).toMatchObject({
+        error: { code: 'disposable_email_not_allowed' },
+      })
+    }
+  })
+}

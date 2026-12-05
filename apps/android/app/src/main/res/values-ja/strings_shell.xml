@@ -38,6 +38,7 @@
     <string name="shell_sign_in_expired">このサインインは期限切れです。再度サインインしてください。</string>
     <string name="shell_back_to_sign_in">サインインに戻る</string>
     <string name="shell_email_invalid">有効なメールアドレスを入力してください。</string>
+    <string name="shell_email_disposable">使い捨てのメールアドレスは使用できません。別のメールアドレスを使ってください。</string>
     <string name="shell_email_too_many_codes">コードのリクエストが多すぎます。しばらく待ってから再度お試しください。</string>
     <string name="shell_email_send_failed">コードを送信できませんでした。接続を確認して、もう一度お試しください。</string>
     <string name="shell_email_delivery_unconfirmed">送信を確認できませんでした。しばらく待ってから再度お試しください。</string>

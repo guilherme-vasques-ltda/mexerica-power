@@ -64,6 +64,7 @@ class NuphosLogicTest {
         val code = "c".repeat(43)
         assertEquals(NuphosWeb.CallbackResult.Code(code), NuphosWeb.parseDelivery("/callback?state=pending&code=$code", "pending"))
         assertTrue(NuphosWeb.parseDelivery("/callback?state=pending&error=denied", "pending") is NuphosWeb.CallbackResult.Failure)
+        assertEquals(NuphosWeb.CallbackResult.DisposableEmail, NuphosWeb.parseDelivery("/callback?state=pending&error=disposable_email_not_allowed", "pending"))
     }
 
     @Test

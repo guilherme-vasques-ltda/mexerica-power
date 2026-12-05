@@ -54028,6 +54028,64 @@
         }
       }
     },
+    "Temporary email addresses are not accepted. Use another email address." : {
+      "localizations" : {
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No se aceptan direcciones de correo temporales. Usa otra dirección de correo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les adresses e-mail temporaires ne sont pas acceptées. Utilisez une autre adresse e-mail."
+          }
+        },
+        "id" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alamat email sementara tidak diterima. Gunakan alamat email lain."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "使い捨てのメールアドレスは使用できません。別のメールアドレスを使ってください。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "임시 이메일 주소는 사용할 수 없습니다. 다른 이메일 주소를 사용하세요."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Endereços de e-mail temporários não são aceitos. Use outro endereço de e-mail."
+          }
+        },
+        "th" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ไม่รองรับที่อยู่อีเมลชั่วคราว โปรดใช้ที่อยู่อีเมลอื่น"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不接受临时邮箱地址。请使用其他邮箱地址。"
+          }
+        },
+        "zh-Hant" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "不接受臨時電子郵件地址。請使用其他電子郵件地址。"
+          }
+        }
+      }
+    },
     "Terminal" : {
       "localizations" : {
         "es" : {
