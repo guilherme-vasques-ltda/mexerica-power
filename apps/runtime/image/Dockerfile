@@ -221,7 +221,9 @@ COPY --from=openab /usr/local/bin/openab /usr/local/bin/openab
 ARG NUPHOS_AGENT_VERSION
 ARG TARGETARCH
 COPY --from=nuphos-agent /linux-${TARGETARCH}/ /opt/nuphos-agent/
-RUN chmod -R a+rX /opt/nuphos-agent
+# Mexerica: the WhatsApp variant never joins as a device, whose host runs an unrestricted adapter.
+RUN chmod -R a+rX /opt/nuphos-agent \
+ && case "${RUNTIME_PROVIDER}" in *-whatsapp) rm -rf /opt/nuphos-agent ;; esac
 ENV NUPHOS_LOCAL_RUNTIME_DIR=/opt/nuphos-agent \
     NUPHOS_CLI_VERSION="${NUPHOS_AGENT_VERSION}"
 

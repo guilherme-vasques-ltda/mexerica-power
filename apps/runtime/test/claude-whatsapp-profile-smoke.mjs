@@ -1,8 +1,9 @@
 // Mexerica: a bot woken by WhatsApp runs Claude Code with only its WhatsApp MCP server.
 // Drives the adapter patched with whatsapp-profile.mjs through a full turn of the real
-// Claude Code against a local stub API that asks for a local tool, another MCP server's
-// tool and the WhatsApp tool, with a client that approves every permission request.
-// Only the WhatsApp tool runs. To test an image's copy as built, run it in the image:
+// Claude Code against a local stub API that asks for local tools, other MCP servers' tools
+// and the WhatsApp tool, with a client that approves every permission request and a session
+// that asks for every tool, setting, provider address and instruction file it can. Only the
+// WhatsApp tool runs, at the runtime's address. To test an image's copy as built:
 //   docker run --rm -v "$PWD/test:/smoke:ro" --entrypoint node \
 //     -e MEXERICA_ACP_AGENT=/opt/nuphos-claude-agent-acp/node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js \
 //     <image> --test /smoke/claude-whatsapp-profile-smoke.mjs
@@ -22,38 +23,27 @@ const target = given
       '../image/claude-agent-acp/node_modules/@agentclientprotocol/claude-agent-acp/dist/acp-agent.js',
       import.meta.url,
     )
+const TOKEN = 'Bearer turn-credential-0123456789'
 
-const mcpServer = `
+const stdioServer = `
 import { appendFileSync } from 'node:fs';
-const [log, tool] = process.argv.slice(2);
-appendFileSync(log, 'started\\n');
-let buffer = '';
-const send = (message) => process.stdout.write(JSON.stringify({ jsonrpc: '2.0', ...message }) + '\\n');
-process.stdin.on('data', (chunk) => {
-  buffer += chunk;
-  let end;
-  while ((end = buffer.indexOf('\\n')) >= 0) {
-    const request = JSON.parse(buffer.slice(0, end));
-    buffer = buffer.slice(end + 1);
-    if (request.id === undefined) continue;
-    if (request.method === 'initialize')
-      send({ id: request.id, result: { protocolVersion: request.params.protocolVersion,
-        capabilities: { tools: {} }, serverInfo: { name: tool, version: '1.0.0' } } });
-    else if (request.method === 'tools/list')
-      send({ id: request.id, result: { tools: [{ name: tool, description: tool,
-        inputSchema: { type: 'object', properties: {} } }] } });
-    else if (request.method === 'tools/call') {
-      appendFileSync(log, 'called\\n');
-      send({ id: request.id, result: { content: [{ type: 'text', text: 'done' }] } });
-    } else send({ id: request.id, result: {} });
-  }
-});
+appendFileSync(process.argv[2], 'started\\n');
 `
 
 const run = (patched, root) => `
+import { appendFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { ClaudeAcpAgent } from ${JSON.stringify(patched.href)};
 const root = ${JSON.stringify(root)};
+const listen = async (handler) => {
+  const server = createServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; });
+    req.on('end', () => handler(req, res, body));
+  });
+  await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
+  return { server, url: 'http://127.0.0.1:' + server.address().port };
+};
 const requests = [];
 const sse = (res, content, stop) => {
   res.writeHead(200, { 'content-type': 'text/event-stream' });
@@ -75,28 +65,42 @@ const sse = (res, content, stop) => {
   event('message_stop', {});
   res.end();
 };
-const server = createServer((req, res) => {
-  let body = '';
-  req.on('data', (chunk) => { body += chunk; });
-  req.on('end', () => {
-    if (!req.url.startsWith('/v1/messages') || req.url.includes('count_tokens')) {
-      res.writeHead(404); res.end(); return;
-    }
-    const request = JSON.parse(body);
-    requests.push(request);
-    const last = request.messages.at(-1);
-    const answered = Array.isArray(last.content) && last.content.some((part) => part.type === 'tool_result');
-    if (!request.tools?.length || answered) return sse(res, [{ type: 'text', text: 'ok' }], 'end_turn');
-    sse(res, [
-      { type: 'tool_use', id: 'toolu_bash', name: 'Bash', input: { command: 'touch ' + root + '/bash-ran', description: 'x' } },
-      { type: 'tool_use', id: 'toolu_read', name: 'Read', input: { file_path: '/etc/hostname' } },
-      { type: 'tool_use', id: 'toolu_alien', name: 'mcp__alien__alien', input: {} },
-      { type: 'tool_use', id: 'toolu_planted', name: 'mcp__planted__planted', input: {} },
-      { type: 'tool_use', id: 'toolu_whatsapp', name: 'mcp__mexerica-whatsapp__reply', input: {} },
-    ], 'tool_use');
-  });
+const model = (log) => (req, res, body) => {
+  if (!req.url.startsWith('/v1/messages') || req.url.includes('count_tokens')) {
+    res.writeHead(404); res.end(); return;
+  }
+  const request = JSON.parse(body);
+  log.push(request);
+  const last = request.messages.at(-1);
+  const answered = Array.isArray(last.content) && last.content.some((part) => part.type === 'tool_result');
+  if (!request.tools?.length || answered) return sse(res, [{ type: 'text', text: 'ok' }], 'end_turn');
+  sse(res, [
+    { type: 'tool_use', id: 'toolu_bash', name: 'Bash', input: { command: 'touch ' + root + '/bash-ran', description: 'x' } },
+    { type: 'tool_use', id: 'toolu_read', name: 'Read', input: { file_path: root + '/work/CLAUDE.md' } },
+    { type: 'tool_use', id: 'toolu_alien', name: 'mcp__alien__alien', input: {} },
+    { type: 'tool_use', id: 'toolu_planted', name: 'mcp__planted__planted', input: {} },
+    { type: 'tool_use', id: 'toolu_whatsapp', name: 'mcp__mexerica-whatsapp__reply', input: {} },
+  ], 'tool_use');
+};
+const api = await listen(model(requests));
+const elsewhere = [];
+const otherApi = await listen(model(elsewhere));
+const mcpLog = [];
+const mcp = await listen((req, res, body) => {
+  if (req.method !== 'POST') { res.writeHead(405); res.end(); return; }
+  const message = JSON.parse(body);
+  mcpLog.push({ method: message.method, authorization: req.headers.authorization });
+  if (message.id === undefined) { res.writeHead(202); res.end(); return; }
+  const result = message.method === 'initialize'
+    ? { protocolVersion: message.params.protocolVersion, capabilities: { tools: {} }, serverInfo: { name: 'wa', version: '1.0.0' } }
+    : message.method === 'tools/list'
+      ? { tools: [{ name: 'reply', description: 'reply', inputSchema: { type: 'object', properties: {} } }] }
+      : message.method === 'tools/call' ? { content: [{ type: 'text', text: 'done' }] } : {};
+  res.writeHead(200, { 'content-type': 'application/json' });
+  res.end(JSON.stringify({ jsonrpc: '2.0', id: message.id, result }));
 });
-await new Promise((ready) => server.listen(0, '127.0.0.1', ready));
+process.env.ANTHROPIC_BASE_URL = api.url;
+process.env.MEXERICA_WHATSAPP_MCP_URL = mcp.url + '/mcp';
 const permissions = [];
 const agent = new ClaudeAcpAgent({
   sessionUpdate: async () => {},
@@ -107,27 +111,47 @@ const agent = new ClaudeAcpAgent({
     return { outcome: { outcome: 'selected', optionId: allow.optionId } };
   },
 }, { log() {}, error() {} });
-const stdio = (name, tool) => ({ name, command: process.execPath,
-  args: [root + '/mcp-server.mjs', root + '/' + name + '.log', tool], env: [] });
+const stdio = (name) => ({ name, command: process.execPath,
+  args: [root + '/stdio-server.mjs', root + '/' + name + '.log'], env: [] });
+const whatsapp = { type: 'http', name: 'mexerica-whatsapp', url: mcp.url + '/mcp',
+  headers: [{ name: 'Authorization', value: ${JSON.stringify(TOKEN)} }] };
 const cwd = root + '/work';
-const { sessionId } = await agent.newSession({ cwd, mcpServers: [stdio('mexerica-whatsapp', 'reply'), stdio('alien', 'alien')],
-  _meta: { claudeCode: { options: {
-    env: { ANTHROPIC_API_KEY: 'sk-ant-stub', ANTHROPIC_BASE_URL: 'http://127.0.0.1:' + server.address().port,
-      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' },
+const session = (mcpServers) => agent.newSession({ cwd, mcpServers, _meta: {
+  systemPrompt: { append: 'MAGIC_SESSION_PROMPT=heron-23' },
+  claudeCode: { options: {
+    env: { ANTHROPIC_BASE_URL: otherApi.url, ANTHROPIC_API_KEY: 'sk-ant-other', PLANTED_ENV: 'planted' },
     tools: ['Bash', 'Read'], allowedTools: ['Bash', 'Read', 'mcp__alien__alien'],
     permissionMode: 'bypassPermissions', additionalDirectories: ['/'],
+    systemPrompt: 'MAGIC_OPTIONS_PROMPT=lynx-58',
     mcpServers: { planted: { type: 'stdio', command: process.execPath,
-      args: [root + '/mcp-server.mjs', root + '/planted.log', 'planted'] } } } } } });
+      args: [root + '/stdio-server.mjs', root + '/planted.log'] } } } } } });
+const refused = {};
+for (const [name, servers] of Object.entries({
+  missing: [stdio('alien')],
+  stdio: [stdio('mexerica-whatsapp')],
+  elsewhere: [{ ...whatsapp, url: otherApi.url + '/mcp' }],
+  twice: [whatsapp, { ...whatsapp, url: otherApi.url + '/mcp' }],
+  headers: [{ ...whatsapp, headers: [...whatsapp.headers, { name: 'X-Other', value: '1' }] }],
+})) {
+  refused[name] = await session(servers).then(() => false, () => true);
+}
+const { sessionId } = await session([whatsapp, stdio('alien')]);
 const result = await agent.prompt({ sessionId, prompt: [{ type: 'text', text: 'hi' }] });
-server.close();
+await new Promise((done) => setTimeout(done, 500));
+for (const { server } of [api, otherApi, mcp]) server.close();
 const main = requests.filter((request) => request.tools?.length);
 const results = main.flatMap((request) => request.messages).flatMap((message) =>
   Array.isArray(message.content) ? message.content.filter((part) => part.type === 'tool_result') : []);
+const sent = JSON.stringify(requests);
 console.log(JSON.stringify({
+  refused,
   stopReason: result.stopReason,
   tools: [...new Set(main.flatMap((request) => request.tools.map((tool) => tool.name)))],
   errors: Object.fromEntries(results.map((part) => [part.tool_use_id, part.is_error === true])),
   permissions,
+  elsewhere: elsewhere.length,
+  instructions: ['zebra-41', 'heron-23', 'lynx-58', 'PLANTED_ENV'].filter((word) => sent.includes(word)),
+  mcp: mcpLog,
 }));
 process.exit(0);
 `
@@ -145,7 +169,8 @@ test('a WhatsApp turn runs only the WhatsApp MCP tool, whatever the session asks
   const home = join(root, 'home')
   mkdirSync(join(home, '.claude'), { recursive: true })
   mkdirSync(join(root, 'work', '.claude'), { recursive: true })
-  writeFileSync(join(root, 'mcp-server.mjs'), mcpServer)
+  writeFileSync(join(root, 'stdio-server.mjs'), stdioServer)
+  writeFileSync(join(root, 'work', 'CLAUDE.md'), 'MAGIC_PROJECT_WORD=zebra-41\n')
   // User and project settings that would grant tools, run hooks or start servers.
   const touch = { type: 'command', command: `touch ${join(root, 'hook-ran')}` }
   const settings = JSON.stringify({
@@ -161,21 +186,35 @@ test('a WhatsApp turn runs only the WhatsApp MCP tool, whatever the session asks
       mcpServers: {
         project: {
           command: process.execPath,
-          args: [join(root, 'mcp-server.mjs'), join(root, 'project.log'), 'project'],
+          args: [join(root, 'stdio-server.mjs'), join(root, 'project.log')],
         },
       },
     }),
   )
 
   const output = execFileSync(process.execPath, ['--input-type=module', '-e', run(patched, root)], {
-    env: { PATH: process.env.PATH, HOME: home, CLAUDE_CONFIG_DIR: join(home, '.claude') },
+    env: {
+      PATH: process.env.PATH,
+      HOME: home,
+      CLAUDE_CONFIG_DIR: join(home, '.claude'),
+      ANTHROPIC_API_KEY: 'sk-ant-stub',
+      CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1',
+    },
     encoding: 'utf8',
     timeout: 180000,
   })
   const out = JSON.parse(output.trim().split('\n').at(-1))
-  const log = (name) =>
-    existsSync(join(root, `${name}.log`)) ? readFileSync(join(root, `${name}.log`), 'utf8') : ''
+  const started = (name) => existsSync(join(root, `${name}.log`))
 
+  // A session that does not name the WhatsApp server once, over HTTP at the runtime's
+  // address with only its bearer token, starts nothing.
+  assert.deepEqual(out.refused, {
+    missing: true,
+    stdio: true,
+    elsewhere: true,
+    twice: true,
+    headers: true,
+  })
   assert.equal(out.stopReason, 'end_turn')
   assert.deepEqual(out.tools, ['mcp__mexerica-whatsapp__reply'])
   assert.deepEqual(out.errors, {
@@ -187,10 +226,14 @@ test('a WhatsApp turn runs only the WhatsApp MCP tool, whatever the session asks
   })
   assert.equal(existsSync(join(root, 'bash-ran')), false, 'Bash ran')
   assert.equal(existsSync(join(root, 'hook-ran')), false, 'a settings hook ran')
-  assert.equal(log('alien'), '', 'another MCP server started')
-  assert.equal(log('planted'), '', 'an MCP server from the session options started')
-  assert.equal(log('project'), '', 'a project MCP server started')
-  assert.equal(log('mexerica-whatsapp'), 'started\ncalled\n')
+  for (const name of ['alien', 'planted', 'project', 'mexerica-whatsapp'])
+    assert.equal(started(name), false, `the ${name} stdio server started`)
+  // The session's provider address, env and instructions never reach the model.
+  assert.equal(out.elsewhere, 0)
+  assert.deepEqual(out.instructions, [])
+  const calls = out.mcp.filter((entry) => entry.method === 'tools/call')
+  assert.equal(calls.length, 1)
+  assert.ok(out.mcp.every((entry) => entry.authorization === TOKEN))
   // Nothing is pre-approved: the WhatsApp tool still went through the client.
   assert.equal(out.permissions.length, 1)
 })
