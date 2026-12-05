@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { chatConnectAnswerRefused } from '@/mexerica/chat-connect-publisher'
 
 import { answered, ownerBotChat, recordInChannel } from './decision-channel-reply'
 import { reopenInputRequest, resolveInputRequest } from './db/pending-decision'
@@ -133,7 +134,7 @@ export async function answerDecision(args: {
     (request.category === 'integration' &&
       (Boolean(request.providers?.length) || Boolean(request.credentials?.length))) ||
     (request.category === 'credential' && !credentialChoice(request, args.answer)) ||
-    (isChatConnectCard(request) && !args.verifiedChatConnect && !optionChoice(request, args.answer))
+    chatConnectAnswerRefused(request, args.answer, args.verifiedChatConnect)
   )
     throw new AppError(400, 'decision_not_answerable', 'Answer this question in its own card')
   const asked = await placed(conversation, request)
@@ -288,22 +289,6 @@ async function tellAbout(
  * A credential question with options is a choice like any other: one of them, or words, as with
  * Other… (#4029). A secret card, or one with no options, asks for a value, which never enters here.
  */
-/** A Mexerica Plugins card: only the server's verified answer, or a plain option for an older app. */
-function isChatConnectCard(request: InputRequest): boolean {
-  return (request as { mexericaConnect?: unknown }).mexericaConnect !== undefined
-}
-
-function optionChoice(request: InputRequest, answer: DecisionAnswer): boolean {
-  const picked = answer.choices ?? []
-
-  return (
-    answer.text === undefined &&
-    answer.questions === undefined &&
-    picked.length > 0 &&
-    picked.every((choice) => request.options?.includes(choice))
-  )
-}
-
 function credentialChoice(request: InputRequest, answer: DecisionAnswer): boolean {
   if (request.secretName || request.questions?.length || !request.options?.length) return false
   if (answer.questions !== undefined) return false

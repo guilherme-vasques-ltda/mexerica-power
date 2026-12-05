@@ -1,4 +1,5 @@
 import type { ChatAnswerDeps } from './chat-connect-answer'
+import type { DecisionAnswer } from '@/lib/agent/decision-channel-reply'
 
 type Publish = ChatAnswerDeps['publish']
 
@@ -14,4 +15,24 @@ export function setChatConnectPublisher(publish: Publish | null): void {
 
 export function chatConnectPublisher(): Publish | null {
   return publisher
+}
+
+/**
+ * A Mexerica Plugins card takes words only from the server, once it checked them; an older app
+ * still answers it by picking one of its options.
+ */
+export function chatConnectAnswerRefused(
+  request: { mexericaConnect?: unknown; options?: string[] },
+  answer: DecisionAnswer,
+  verified?: true,
+): boolean {
+  if (request.mexericaConnect === undefined || verified) return false
+  const picked = answer.choices ?? []
+
+  return (
+    answer.text !== undefined ||
+    answer.questions !== undefined ||
+    picked.length === 0 ||
+    !picked.every((choice) => request.options?.includes(choice))
+  )
 }

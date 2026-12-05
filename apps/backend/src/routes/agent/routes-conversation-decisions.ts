@@ -149,15 +149,15 @@ agent.post('/conversations/:sessionId/decisions/:requestId/answer', async (c) =>
 })
 
 // A Mexerica Plugins card is answered here too, once the server checked what the answer says.
-setChatConnectPublisher(async ({ conversation, requestId, text, userId, teamId }) => {
-  const { sender } = await createMessageMetadata(userId, 'nuphos')
+setChatConnectPublisher(async (args) => {
+  const { sender } = await createMessageMetadata(args.userId, 'nuphos')
 
   await answerDecision({
-    conversation,
-    requestId,
-    answer: { text },
-    actor: { id: userId, displayName: sender.displayName, avatarURL: sender.avatarURL },
-    teamId,
+    conversation: args.conversation,
+    requestId: args.requestId,
+    answer: { text: args.text },
+    actor: { id: args.userId, displayName: sender.displayName, avatarURL: sender.avatarURL },
+    teamId: args.teamId,
     verifiedChatConnect: true,
   })
 })
