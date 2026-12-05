@@ -11,9 +11,13 @@ import { logEvent } from '@/lib/observability'
 import { getStorageProvider } from '@/lib/storage'
 import { fileTransferGroups, fileTransferItems } from '@/models'
 
+import { getConversationBySessionId } from '@/lib/agent/db'
+import { conversationAccess } from '@/lib/agent/db/access'
+import { isBotChat } from '@/lib/agent/db/archive'
+
 import { botOfConversation } from './bots'
 import { storageContext } from './context'
-import { botSpace, createPendingFile, receiveFile } from './files'
+import { botSpace, createPendingFile, ensureSpace, receiveFile } from './files'
 import { fileName } from './names'
 import { ensureBotStorageIndexes, storageFiles, storageTransferSweeps } from './store'
 import { TICKET_TTL_MS } from './ticket'
@@ -21,6 +25,7 @@ import { purgeExpiredTrash } from './trash'
 
 import type { StorageBot } from './bots'
 import type { BotStorageContext } from './files'
+import type { StorageFile, StorageSpace } from './types'
 import type { StorageProvider } from '@/lib/storage'
 import type { FileTransferGroup, FileTransferItem } from '@/models'
 
@@ -35,16 +40,48 @@ export type SweepDeps = {
   source: () => StorageProvider
   fetch?: typeof fetch
   now?: () => Date
+  /** Group spaces are on: a group's files go to the group. */
+  shared?: boolean
 }
 
-type Bot = StorageBot
+/** Where a batch's files go, and who is named as having made them. */
+type Target = { space: () => Promise<StorageSpace>; author: StorageFile['createdBy'] }
 
-/** The bot a batch belongs to, when the bot's owner made the batch: a bot is its owner's alone. */
-async function botOf(group: FileTransferGroup): Promise<Bot | null> {
+/**
+ * A batch's target: the bot's private space when its owner made it in the bot's chat, or the
+ * group's space when one of the group's people made it there; else none.
+ */
+async function targetOf(deps: SweepDeps, group: FileTransferGroup): Promise<Target | null> {
   if (!group.sessionId) return null
-  const bot = await botOfConversation(group.sessionId, group.teamId.toHexString())
+  const teamId = group.teamId.toHexString()
+  const bot: StorageBot | null = await botOfConversation(group.sessionId, teamId)
 
-  return bot?.userId === group.userId ? bot : null
+  if (bot)
+    return bot.userId === group.userId
+      ? {
+          space: () => botSpace(bot),
+          author:
+            group.direction === 'upload'
+              ? { userId: group.userId }
+              : { botSessionId: bot.sessionId },
+        }
+      : null
+  if (!deps.shared) return null
+  const channel = await getConversationBySessionId(group.sessionId)
+
+  if (
+    channel?.teamId !== teamId ||
+    channel.kind !== 'channel' ||
+    isBotChat(channel) ||
+    conversationAccess(channel, group.userId, false) === null
+  )
+    return null
+
+  return {
+    space: () =>
+      ensureSpace({ teamId, kind: 'group', ref: channel.sessionId, payerUserId: channel.userId }),
+    author: { userId: group.userId },
+  }
 }
 
 function nameOf(item: FileTransferItem): string {
@@ -54,14 +91,14 @@ function nameOf(item: FileTransferItem): string {
 /** Copies one item once; false when it must be tried again on a later sweep. */
 async function copyItem(
   deps: SweepDeps,
-  bot: Bot,
+  target: Target,
   group: FileTransferGroup,
   item: FileTransferItem,
 ): Promise<boolean> {
   const size = item.actualSize ?? item.declaredSize
 
   if (size > deps.context.maxFileBytes) return true
-  const space = await botSpace(bot)
+  const space = await target.space()
   let file
 
   try {
@@ -75,8 +112,7 @@ async function copyItem(
         transferGroupId: group._id.toHexString(),
         transferItemId: item._id.toHexString(),
       },
-      createdBy:
-        group.direction === 'upload' ? { userId: group.userId } : { botSessionId: bot.sessionId },
+      createdBy: target.author,
     })
   } catch (error) {
     // Another sweep holds this item: it only counts as copied once that copy is in.
@@ -117,14 +153,14 @@ async function sweepGroup(
   at: Date,
   result: { copied: number; retry: number; lagging: number },
 ) {
-  const bot = await botOf(group)
+  const target = await targetOf(deps, group)
   let complete = true
 
-  if (bot) {
+  if (target) {
     const items = await fileTransferItems().find({ groupId: group._id, status: 'ready' }).toArray()
 
     for (const item of items) {
-      if (await copyItem(deps, bot, group, item)) result.copied++
+      if (await copyItem(deps, target, group, item)) result.copied++
       else complete = false
     }
   }
@@ -210,7 +246,11 @@ export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Pro
 const SWEEP_EVERY_MS = 60 * 1000
 
 function liveDeps(): SweepDeps {
-  return { context: storageContext(), source: () => getStorageProvider() }
+  return {
+    context: storageContext(),
+    source: () => getStorageProvider(),
+    shared: config.mexericaBotStorage.shared,
+  }
 }
 
 /**

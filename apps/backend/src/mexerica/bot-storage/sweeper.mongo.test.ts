@@ -32,6 +32,8 @@ const OTHER = `other-${crypto.randomUUID()}`
 const BOT = `bot-${crypto.randomUUID()}`
 const CHAT = `chat-${crypto.randomUUID()}`
 const PLAIN = `plain-${crypto.randomUUID()}`
+const GROUP = `group-${crypto.randomUUID()}`
+const MEMBER = `member-${crypto.randomUUID()}`
 const conversations: Record<string, AgentConversation> = {
   [BOT]: { sessionId: BOT, userId: OWNER, teamId: TEAM, avatar: 'a' } as AgentConversation,
   [CHAT]: {
@@ -43,6 +45,15 @@ const conversations: Record<string, AgentConversation> = {
     participantIds: [OWNER],
   } as AgentConversation,
   [PLAIN]: { sessionId: PLAIN, userId: OWNER, teamId: TEAM } as AgentConversation,
+  [GROUP]: {
+    sessionId: GROUP,
+    userId: OWNER,
+    teamId: TEAM,
+    kind: 'channel',
+    title: 'Equipe',
+    agentSessionIds: [BOT],
+    participantIds: [OWNER, MEMBER],
+  } as AgentConversation,
 }
 const objects = new Map<string, string>()
 let root = ''
@@ -225,6 +236,26 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     })
     await sweepTransfers(deps())
     expect(await storageTransferSweeps().findOne({ _id: held._id.toHexString() })).toBeNull()
+  })
+
+  test('a group’s files go to the group’s space when group spaces are on', async () => {
+    const sent = await batch(GROUP, 'upload', { 'ata.txt': 'ata' }, MEMBER)
+    const stranger = await batch(GROUP, 'upload', { 'x.txt': 'x' }, OTHER)
+
+    await sweepTransfers(deps())
+    expect(await copies(sent)).toHaveLength(0)
+    await storageTransferSweeps().deleteOne({ _id: sent._id.toHexString() })
+    await sweepTransfers({ ...deps(), shared: true })
+    const [copy] = await copies(sent)
+    const space = await storageSpaces().findOne({ _id: copy!.spaceId })
+
+    expect(space).toMatchObject({ kind: 'group', ref: GROUP, payerUserId: OWNER })
+    expect([copy!.folder, copy!.name, copy!.createdBy]).toEqual([
+      'recebidos',
+      'ata.txt',
+      { userId: MEMBER },
+    ])
+    expect(await copies(stranger)).toHaveLength(0)
   })
 
   test('an upload that never arrived is dropped after an hour', async () => {
