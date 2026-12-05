@@ -16,10 +16,19 @@ struct VoiceKey: Equatable, Sendable, Identifiable {
         return VoiceKey(provider: provider, last4: last4, working: status == "ok")
     }
 
-    /// Nil for a broken answer, which is never shown as "no key".
+    /// Nil for a broken answer, which is never shown as "no key". A provider this app does not know
+    /// is left out; a broken entry for one it knows fails the whole list.
     static func parseList(_ data: Data) -> [VoiceKey]? {
         let root = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
-        return (root?["keys"] as? [Any])?.compactMap(parse)
+        guard let entries = root?["keys"] as? [Any] else { return nil }
+        var keys: [VoiceKey] = []
+        for entry in entries {
+            guard let provider = (entry as? [String: Any])?["provider"] as? String,
+                  VoiceCapabilities.providers.contains(provider) else { continue }
+            guard let key = parse(entry) else { return nil }
+            keys.append(key)
+        }
+        return keys
     }
 
     static func parseOne(_ data: Data) -> VoiceKey? {

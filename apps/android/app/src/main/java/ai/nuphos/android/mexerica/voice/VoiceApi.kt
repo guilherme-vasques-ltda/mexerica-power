@@ -10,7 +10,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okio.BufferedSink
 import java.io.IOException
 
 /** The voice routes of a Mexerica server. Kept apart from the app's other clients. */
@@ -31,18 +33,23 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
 
     suspend fun keys(): List<VoiceKey> = VoiceKey.parseList(send("GET", "keys")) ?: throw java.io.IOException("unexpected voice keys answer")
 
-    /** The key goes to the server once, to be checked and sealed there; it never comes back. */
-    suspend fun saveKey(provider: String, key: String): VoiceKey? =
+    /**
+     * The key goes to the server once, to be checked and sealed there; it never comes back. A broken
+     * answer throws, so it is never taken for a removed key.
+     */
+    suspend fun saveKey(provider: String, key: String): VoiceKey =
         VoiceKey.parseOne(send("PUT", "keys/$provider", buildJsonObject { put("key", key) }.toString()))
+            ?: throw java.io.IOException("unexpected voice key answer")
 
-    suspend fun testKey(provider: String): VoiceKey? = VoiceKey.parseOne(send("POST", "keys/$provider/test", ""))
+    suspend fun testKey(provider: String): VoiceKey =
+        VoiceKey.parseOne(send("POST", "keys/$provider/test", "")) ?: throw java.io.IOException("unexpected voice key answer")
 
     suspend fun removeKey(provider: String) { send("DELETE", "keys/$provider") }
 
     private suspend fun send(method: String, path: String, body: String? = null): String = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url("$origin/mexerica-voice/$path")
-            .method(method, body?.toRequestBody(Http.jsonMedia))
+            .method(method, body?.let(::oneShot))
             .header("Authorization", "Bearer $token")
             .header("Accept", "application/json")
             .header("x-atlas-client", Http.clientHeader())
@@ -54,6 +61,17 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
                 throw Refused((error?.get("code") as? JsonPrimitive)?.content)
             }
             text
+        }
+    }
+
+    /** Sent once: each check of a key counts against the person's quota, so the HTTP client never resends it. */
+    private fun oneShot(text: String): RequestBody {
+        val inner = text.toRequestBody(Http.jsonMedia)
+        return object : RequestBody() {
+            override fun contentType() = inner.contentType()
+            override fun contentLength() = inner.contentLength()
+            override fun isOneShot() = true
+            override fun writeTo(sink: BufferedSink) = inner.writeTo(sink)
         }
     }
 }

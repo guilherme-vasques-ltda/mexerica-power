@@ -76,10 +76,12 @@ test('saved keys show only what the server shows, and an unknown provider is lef
 
   assert.deepEqual(
     parseVoiceKeys({
-      keys: [key, { ...key, provider: 'elevenlabs' }, { ...key, last4: 'sk-whole-key' }],
+      keys: [key, { ...key, provider: 'elevenlabs' }],
     }),
     [key],
   )
+  assert.throws(() => parseVoiceKeys({ keys: [key, { ...key, last4: 'sk-whole-key' }] }))
+  assert.throws(() => parseVoiceKeys({ keys: [{ ...key, checkedAt: undefined }] }))
   assert.throws(() => parseVoiceKeys({}))
   assert.deepEqual(parseVoiceKey({ key }), key)
   assert.throws(() => parseVoiceKey({ key: { ...key, status: 'unknown' } }))
