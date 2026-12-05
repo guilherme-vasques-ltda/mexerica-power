@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
@@ -24,7 +25,7 @@ test('an invoke that never settles rejects instead of parking the turn forever',
       deadlineMs: 10,
       onDeadline: (i) => seen.push(i),
     }),
-    /local_exec did not respond after 0s on this computer\./,
+    /Command did not respond after 0s on this computer\./,
   )
   assert.deepEqual(seen, [{ toolName: 'local_exec', deadlineMs: 10 }])
 })
