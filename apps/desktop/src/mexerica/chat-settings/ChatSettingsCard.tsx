@@ -4,7 +4,7 @@ import { useContext, useState } from 'react'
 import { CardConversationContext } from '../../components/agent/panel/connectCardContext'
 import { Button } from '../../components/ui/button'
 import { toast } from '../../components/ui/toast'
-import { t } from '../../i18n'
+import { locale, t } from '../../i18n'
 import { queryClient } from '../../lib/query/client'
 
 import { chatSettingsReady } from './contract'
@@ -16,6 +16,7 @@ import type { ReactNode } from 'react'
 const settingLabel = (proposal: SettingProposal) =>
   ({
     'bot.name': t('Bot name|chat settings'),
+    'bot.avatar': t('Bot face|chat settings'),
     'bot.model_config': t('Model settings|chat settings'),
     'bot.instructions': t('Bot instructions|chat settings'),
     'team.name': t('Team name|chat settings'),
@@ -98,10 +99,12 @@ export function ChatSettingsCard({
   const decide = async (decision: 'approve' | 'refuse') => {
     setBusy(true)
     try {
-      const next = await window.api.mexericaDecideSettingProposal(proposal.id, decision, {
-        sessionId,
-        requestId,
-      })
+      const next = await window.api.mexericaDecideSettingProposal(
+        proposal.id,
+        decision,
+        { sessionId, requestId },
+        locale,
+      )
 
       queryClient.setQueryData(proposalKey(next.id), next)
     } catch (err) {
