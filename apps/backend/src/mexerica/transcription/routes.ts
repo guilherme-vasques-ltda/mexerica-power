@@ -12,6 +12,7 @@ import { accountDeletionRequested, deleteAllVoiceKeys } from '@/mexerica/voice/k
 import { canSeal, voiceKeyView } from '@/mexerica/voice/keys'
 import { requireKeyOwner } from '@/mexerica/voice/routes'
 
+import { unconfirmOwnerBots } from './bot-settings'
 import { mongoTranscriptionKeyStore, startCandidateSweep } from './key-store'
 import { checkTranscriptionKey, TRANSCRIPTION_KEY_PROVIDER, transcriptionKeyText } from './keys'
 import {
@@ -70,7 +71,11 @@ export function transcriptionCapabilities(
 export type TranscriptionKeyDeps = Pick<
   VoiceRouteDeps,
   'sealer' | 'upstream' | 'now' | 'deletionPending' | 'removeAll'
-> & { store: StagedKeyStore }
+> & {
+  store: StagedKeyStore
+  /** Called once the person's key was saved or removed, so their bots' media are sent again. */
+  keyChanged?: (userId: string) => Promise<void>
+}
 
 /** Key checks one person may run per hour; each one is a call to the provider. */
 export const TRANSCRIPTION_KEY_CHECKS_PER_HOUR = 30
@@ -93,6 +98,7 @@ const defaultDeps = (): TranscriptionKeyDeps => ({
   now: () => new Date(),
   deletionPending: accountDeletionRequested,
   removeAll: deleteAllVoiceKeys,
+  keyChanged: unconfirmOwnerBots,
 })
 
 export function createTranscriptionRoutes(
@@ -150,6 +156,7 @@ export function createTranscriptionRoutes(
 
   app.delete(keyPath, requireKeyOwner, async (c) => {
     await deps.store.remove(c.get('userId'), provider)
+    await deps.keyChanged?.(c.get('userId'))
 
     return c.body(null, 204)
   })
@@ -182,6 +189,7 @@ export function createTranscriptionRoutes(
     if (!(await deps.store.confirm(userId, provider, entry.revision))) {
       throw new AppError(409, 'transcription_key_changed', 'The key changed while it was saved')
     }
+    await deps.keyChanged?.(userId)
 
     return c.json({ key: voiceKeyView(entry) })
   })
