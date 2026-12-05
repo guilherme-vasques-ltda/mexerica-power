@@ -28,4 +28,9 @@ export type MexericaWindowApi = {
   atlasConnectionNames(target: ConnectionNameTarget): Promise<NamedConnection[] | null>
   atlasRenameConnection(target: ConnectionNameTarget, change: ConnectionRenameChange): Promise<void>
   mexericaQueueCapabilities(): Promise<QueueCapabilities>
+  mexericaReorderQueue(
+    sessionId: string,
+    ids: string[],
+    teamId?: string,
+  ): Promise<{ ok: boolean; ids: string[] }>
 }

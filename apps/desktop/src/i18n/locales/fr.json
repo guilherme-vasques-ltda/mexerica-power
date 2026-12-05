@@ -1369,6 +1369,7 @@
   "Could not rename runtime": "Impossible de renommer l’environnement d’exécution",
   "Could not rename task": "Impossible de renommer la tâche",
   "Could not rename this computer": "Impossible de renommer cet ordinateur",
+  "Could not reorder the queue": "Impossible de réorganiser la file d’attente",
   "Could not replace the API key": "Impossible de remplacer la clé d’API",
   "Could not restore memory": "Impossible de restaurer la mémoire",
   "Could not resume computer": "Impossible de réactiver l’ordinateur",

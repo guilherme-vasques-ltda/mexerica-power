@@ -3,8 +3,10 @@ package ai.nuphos.android.mexerica
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import ai.nuphos.android.R
 import ai.nuphos.android.data.AgentChatApi
 import ai.nuphos.android.data.JsonValue
+import ai.nuphos.android.data.NuphosApi
 import kotlinx.coroutines.CancellationException
 
 /** What the server announces on `/agent/mexerica-queue/capabilities`; every key off when it says nothing. */
@@ -85,6 +87,21 @@ class MexericaQueue(
         return AgentChatApi.decodeQueue(http("GET", "agent/conversations/$sessionId/queue", null))
     }
 
+    /** Puts the person's own waiting messages in [ids] order; the server's actual order, or null when it refused. */
+    suspend fun reorder(ids: List<String>): List<String>? {
+        if (!capabilities.queueReorder || busy) return null
+        busy = true
+        notice = null
+        return try {
+            val body = JsonValue.obj("ids" to JsonValue.Arr(ids.map { JsonValue.Str(it) }))
+            val response = JsonValue.parse(http("POST", "agent/conversations/$sessionId/mexerica-queue/order", body))
+            if (response?.get("ok")?.boolValue != true) throw NuphosApi.Failure.InvalidResponse
+            response["ids"]?.arrayValue?.mapNotNull { it.stringValue } ?: throw NuphosApi.Failure.InvalidResponse
+        } catch (e: CancellationException) { throw e }
+        catch (_: Exception) { notice = R.string.mexerica_queue_reorder_failed; null }
+        finally { busy = false }
+    }
+
     companion object {
         const val TTL_MILLIS = 5 * 60 * 1000L
         /** The server keeps this many UTF-16 units of a waiting message's text; a longer one reads cut short. */
@@ -92,5 +109,19 @@ class MexericaQueue(
         private val cache = java.util.concurrent.ConcurrentHashMap<String, Pair<MexericaQueueCapabilities, Long>>()
 
         internal fun clearCache() = cache.clear()
+
+        /** [items] in [order] where it names them; anything it does not name keeps its place after. */
+        fun arranged(items: List<AgentChatApi.QueuedMessage>, order: List<String>?): List<AgentChatApi.QueuedMessage> {
+            order ?: return items
+            val byId = items.associateBy { it.id }
+            val first = order.mapNotNull { byId[it] }
+            return first + items.filterNot { it in first }
+        }
+
+        /** [ids] with the one at [from] moved to [to]. */
+        fun moved(ids: List<String>, from: Int, to: Int): List<String> {
+            if (from !in ids.indices || to !in ids.indices || from == to) return ids
+            return ids.toMutableList().apply { add(to, removeAt(from)) }
+        }
     }
 }

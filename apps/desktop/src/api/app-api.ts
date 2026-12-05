@@ -57,6 +57,8 @@ export const appApi = {
   atlasRenameConnection: (target: ConnectionNameTarget, change: ConnectionRenameChange) =>
     window.api.atlasRenameConnection(target, change),
   mexericaQueueCapabilities: () => window.api.mexericaQueueCapabilities(),
+  mexericaReorderQueue: (sessionId: string, ids: string[], teamId?: string) =>
+    window.api.mexericaReorderQueue(sessionId, ids, teamId),
   atlasConnectionPolicies: (teamId: string, botId: string) =>
     window.api.atlasConnectionPolicies(teamId, botId),
   atlasWriteConnectionPolicy: (teamId: string, change: ConnectionPolicyChange) =>
