@@ -7,13 +7,12 @@ import { basename } from 'node:path'
 import { MongoServerError } from 'mongodb'
 
 import { config } from '@/config'
-import { logEvent } from '@/lib/observability'
-import { getStorageProvider } from '@/lib/storage'
-import { fileTransferGroups, fileTransferItems } from '@/models'
-
 import { getConversationBySessionId } from '@/lib/agent/db'
 import { conversationAccess } from '@/lib/agent/db/access'
 import { isBotChat } from '@/lib/agent/db/archive'
+import { logEvent } from '@/lib/observability'
+import { getStorageProvider } from '@/lib/storage'
+import { fileTransferGroups, fileTransferItems } from '@/models'
 
 import { botOfConversation } from './bots'
 import { storageContext } from './context'
