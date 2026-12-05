@@ -383,11 +383,16 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
     const disk = new LocalDiskProvider(root)
     let open = () => {}
+    let entered = () => {}
     const gate = new Promise<void>((resolve) => {
       open = resolve
     })
+    const writing = new Promise<void>((resolve) => {
+      entered = resolve
+    })
     const slow = Object.assign(Object.create(disk) as LocalDiskProvider, {
       write: async (...args: Parameters<LocalDiskProvider['write']>) => {
+        entered()
         await gate
 
         return await disk.write(...args)
@@ -404,7 +409,7 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     })
     const upload = receiveFile(ctx, file._id, new Blob(['lento']).stream())
 
-    await Bun.sleep(20)
+    await writing
     await dropStaleUploads({ ...ctx, now: () => new Date(Date.now() + 2 * 3_600_000) })
     open()
     await expect(upload).rejects.toMatchObject({ status: 409 })
