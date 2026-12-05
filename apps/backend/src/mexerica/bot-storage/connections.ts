@@ -94,36 +94,6 @@ export async function saveConnection(
 ): Promise<StorageConnection> {
   const keys = { accessKeyId: input.accessKeyId, secretAccessKey: input.secretAccessKey }
   const options = bucketOptions(settings, input, keys)
-
-  await ensureBotStorageIndexes()
-  const head = await storageConnectionHeads().findOne({ _id: headId(owner.teamId, owner.userId) })
-
-  await testBucket((deps.open ?? openBucket)(options))
-  const at = (deps.now ?? (() => new Date()))()
-  const connection = await keepKeys({ owner, input, options, keys, settings, at })
-
-  cache.delete(connection._id)
-  await pointTo(owner, head, connection._id, at)
-  if (head && head.connectionId !== connection._id) await markLeft(head.connectionId, at)
-
-  return connection
-}
-
-async function keepKeys({
-  owner,
-  input,
-  options,
-  keys,
-  settings,
-  at,
-}: {
-  owner: { teamId: string; userId: string }
-  input: ConnectionInput
-  options: S3BucketOptions
-  keys: SealedKeys
-  settings: Settings
-  at: Date
-}): Promise<StorageConnection> {
   const target = {
     teamId: owner.teamId,
     userId: owner.userId,
@@ -131,34 +101,70 @@ async function keepKeys({
     bucket: input.bucket,
     region: options.region,
   }
-  const save = () =>
-    storageConnections().findOneAndUpdate(
-      { ...target, endpoint: options.endpoint ?? { $exists: false } },
-      {
-        $set: {
-          accessKeyIdTail: input.accessKeyId.slice(-4),
-          secret: sealer(settings).seal(JSON.stringify(keys)),
-          state: 'ok',
-          updatedAt: at,
-          idleSince: at,
-        },
-        $setOnInsert: {
-          _id: randomUUID(),
-          ...target,
-          ...(options.endpoint ? { endpoint: options.endpoint } : {}),
-          createdAt: at,
-        },
-      },
-      { upsert: true, returnDocument: 'after' },
-    )
-  const saved = await save().catch(async (error: unknown) => {
-    if (error instanceof MongoServerError && error.code === 11000) return await save()
-    throw error
+
+  await ensureBotStorageIndexes()
+  const head = await storageConnectionHeads().findOne({ _id: headId(owner.teamId, owner.userId) })
+  const prior = await storageConnections().findOne({
+    ...target,
+    endpoint: options.endpoint ?? { $exists: false },
   })
 
-  if (!saved) throw busy()
+  await testBucket((deps.open ?? openBucket)(options))
+  const at = (deps.now ?? (() => new Date()))()
+  const fields = {
+    accessKeyIdTail: input.accessKeyId.slice(-4),
+    secret: sealer(settings).seal(JSON.stringify(keys)),
+    state: 'ok' as const,
+    updatedAt: at,
+    idleSince: at,
+  }
+  const connection = prior
+    ? await storageConnections().findOneAndUpdate(
+        { _id: prior._id, updatedAt: prior.updatedAt },
+        { $set: fields },
+        { returnDocument: 'after' },
+      )
+    : await insertConnection({
+        _id: randomUUID(),
+        ...target,
+        ...(options.endpoint ? { endpoint: options.endpoint } : {}),
+        ...fields,
+        createdAt: at,
+      })
 
-  return saved
+  if (!connection) throw busy()
+  cache.delete(connection._id)
+  try {
+    await pointTo(owner, head, connection._id, at)
+  } catch (error) {
+    if (prior) await putBack(prior, at)
+    throw error
+  }
+  if (head && head.connectionId !== connection._id) await markLeft(head.connectionId, at)
+
+  return connection
+}
+
+async function insertConnection(connection: StorageConnection) {
+  try {
+    await storageConnections().insertOne(connection)
+
+    return connection
+  } catch (error) {
+    if (error instanceof MongoServerError && error.code === 11000) throw busy()
+    throw error
+  }
+}
+
+/** Gives a connection back the keys it had when a save lost its race, unless saved again since. */
+async function putBack(prior: StorageConnection, at: Date) {
+  const { accessKeyIdTail, secret, state } = prior
+
+  await storageConnections().updateOne(
+    { _id: prior._id, updatedAt: at },
+    { $set: { accessKeyIdTail, secret, state, updatedAt: new Date(), idleSince: at } },
+  )
+  cache.delete(prior._id)
 }
 
 /** Moves the pointer from what the caller saw to `connectionId`, or fails if it moved since. */

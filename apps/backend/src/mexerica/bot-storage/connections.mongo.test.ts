@@ -309,4 +309,30 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
     for (const kept of await storageConnections().find({ teamId: TEAM }).toArray())
       expect(kept._id === head!.connectionId || used.has(kept._id)).toBe(true)
   })
+
+  test('of two key changes at once, the keys in use are the ones that got a yes', async () => {
+    const answers = await Promise.all(
+      ['AAAA', 'BBBB'].map((tail) =>
+        call(connection, 'PUT', { ...keys, accessKeyId: `${accessKeyId}${tail}` }),
+      ),
+    )
+    const accepted = await Promise.all(
+      answers
+        .filter((answer) => answer.status === 200)
+        .map(
+          async (answer) => (await answer.json()) as { connection: { accessKeyIdTail: string } },
+        ),
+    )
+    const shown = (await (await call(connection)).json()) as {
+      connection: { id: string; accessKeyIdTail: string }
+    }
+
+    expect(accepted.length).toBeGreaterThan(0)
+    expect(answers.every((answer) => [200, 409].includes(answer.status))).toBe(true)
+    if (accepted.length === 1)
+      expect(shown.connection.accessKeyIdTail).toBe(accepted[0]!.connection.accessKeyIdTail)
+    const stored = await storageConnections().findOne({ _id: shown.connection.id })
+
+    expect(stored?.accessKeyIdTail).toBe(shown.connection.accessKeyIdTail)
+  })
 })
