@@ -1,4 +1,6 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { getSessionBypass } from '@/lib/agent/auto-mode/store'
+import { whatsappReplyAsksFirst } from '@/mexerica/whatsapp/reply-approval'
 import { hasWaitingMessageFrom } from '@/lib/agent/pending-queue'
 import { logEvent } from '@/lib/observability'
 import { capture } from '@/lib/posthog'
@@ -127,10 +129,12 @@ export async function handleOpenAbPermissionRequest(
 
     return cancelled()
   }
-  const bypass = await deps.getSessionBypass(
-    args.conversationId,
-    args.conversationOwnerUserId ?? args.userId,
-  )
+  // Mexerica: a WhatsApp reply in "ask first" waits for its owner even in Full Access.
+  const bypass =
+    (await deps.getSessionBypass(
+      args.conversationId,
+      args.conversationOwnerUserId ?? args.userId,
+    )) && !(await whatsappReplyAsksFirst(args.conversationId, request.toolCall, args.knownTool))
 
   // Nuphos MCP tool cards are normally hidden (the handler renders its own);
   // an approval request has nowhere to attach unless this card is visible.

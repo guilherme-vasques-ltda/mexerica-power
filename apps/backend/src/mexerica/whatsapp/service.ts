@@ -167,7 +167,7 @@ export class WhatsappService {
     return !number.pairingUntil || number.pairingUntil.getTime() <= this.now().getTime()
   }
 
-  private bridge(): BridgeClient {
+  bridge(): BridgeClient {
     if (!this.client) throw new BridgeError('bridge_unavailable', 'WhatsApp bridge not connected')
 
     return this.client

@@ -12,6 +12,7 @@ import { BridgeError } from './bridge-client'
 import { whatsappCapabilities } from './capabilities'
 import { addInboxRoutes } from './inbox-routes'
 import { guardWhatsappRoutes, ownedBy } from './route-guards'
+import { replyLimitsOf } from './reply-limits'
 import { readSettings, retentionOf, RISK_NOTICE_VERSION, settingsBody } from './settings'
 import { stillAllowedOf } from './stream-access'
 
@@ -58,7 +59,11 @@ export function numberView(number: WhatsappNumber | null) {
     state: number?.state ?? 'off',
     maskedNumber: number?.maskedNumber ?? null,
     pairedAt: number?.pairedAt?.toISOString() ?? null,
-    settings: { ...readSettings(number?.settings), retentionDays: retentionOf(number) },
+    settings: {
+      ...readSettings(number?.settings),
+      retentionDays: retentionOf(number),
+      replyLimits: replyLimitsOf(number),
+    },
     riskAccepted: number?.risk?.version === RISK_NOTICE_VERSION,
   }
 }
@@ -137,10 +142,11 @@ export function createMexericaWhatsappRoutes(
   app.patch('/:teamId/bots/:botId/settings', zv('json', settingsBody), async (c) => {
     const { teamId, botId, userId } = await owned(c)
     const current = await deps.numbers.ensure({ botId, teamId, ownerId: userId })
-    const { retentionDays, ...rest } = c.req.valid('json')
+    const { retentionDays, replyLimits, ...rest } = c.req.valid('json')
     const number = await deps.numbers.update(botId, {
       settings: { ...readSettings(current.settings), ...rest },
       ...(retentionDays ? { retentionDays } : {}),
+      ...(replyLimits ? { replyLimits: { ...replyLimitsOf(current), ...replyLimits } } : {}),
     })
 
     return c.json(numberView(number))

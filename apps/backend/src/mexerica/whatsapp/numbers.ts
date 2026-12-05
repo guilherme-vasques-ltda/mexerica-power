@@ -27,6 +27,8 @@ export type WhatsappNumber = {
   settings: Partial<WhatsappSettings>
   /** Days the inbox keeps messages (7, 30 or 90); read through `retentionOf`. */
   retentionDays?: number | null
+  /** The reply pace the person set; read through `replyLimitsOf`. */
+  replyLimits?: Partial<Record<string, number>> | null
   risk: { version: number; acceptedAt: Date } | null
   /** Grows with every pairing and every disconnect; bridge events carry the one they belong to. */
   generation: number

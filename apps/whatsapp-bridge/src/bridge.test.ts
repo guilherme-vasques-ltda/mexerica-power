@@ -391,6 +391,15 @@ describe('accounts', () => {
         quote: { id: 'M1', text: 'oi' },
       }),
     ).toEqual({ id: 'SENT1' })
+    await expect(
+      accounts.send({
+        account: 'bot_1',
+        to: '5511888880000@s.whatsapp.net',
+        text: 'resposta',
+        generation: 999,
+      }),
+    ).rejects.toThrow('another pairing attempt')
+    expect(sockets[0]!.sent).toHaveLength(1)
     expect(sockets[0]!.sent[0]).toMatchObject({
       text: 'resposta',
       quoted: { key: { id: 'M1', fromMe: false, remoteJid: '5511888880000@s.whatsapp.net' } },

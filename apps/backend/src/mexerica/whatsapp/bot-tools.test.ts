@@ -1,0 +1,191 @@
+import { describe, expect, test } from 'bun:test'
+
+import { MAX_REPLY_WAIT_MS, whatsappToolModule } from './bot-tools'
+import { DEFAULT_SETTINGS } from './settings'
+
+import type { BotToolDeps } from './bot-tools'
+import type { ReplyTarget } from './inbox-reply'
+import type { WhatsappNumber } from './numbers'
+import type { PaceAnswer } from './reply-pace'
+import type { PreviewToolContext } from '@/lib/claude-code-preview/preview-tool-context'
+
+const ctx: PreviewToolContext = {
+  userId: 'owner',
+  teamId: 'team',
+  sessionId: 'bot',
+  locale: 'pt-BR',
+}
+
+const number = (patch: Partial<WhatsappNumber> = {}): WhatsappNumber => ({
+  botId: 'bot',
+  teamId: 'team',
+  ownerId: 'owner',
+  state: 'connected',
+  maskedNumber: null,
+  pairedAt: null,
+  pairingUntil: null,
+  settings: { ...DEFAULT_SETTINGS, power: 'reply-direct', sendMode: 'auto' },
+  risk: null,
+  generation: 4,
+  updatedAt: new Date(),
+  ...patch,
+})
+
+const chat: ReplyTarget = {
+  contactId: 'c1',
+  chat: '5511900001111@s.whatsapp.net',
+  group: false,
+  marked: true,
+  lastIn: null,
+}
+
+function setup(
+  options: {
+    number?: WhatsappNumber | null
+    later?: WhatsappNumber | null
+    target?: ReplyTarget | null
+    pace?: PaceAnswer[]
+    send?: () => Promise<unknown>
+  } = {},
+) {
+  const sent: unknown[] = []
+  const slept: number[] = []
+  const pace = [...(options.pace ?? [{ ok: true }])]
+  let reads = 0
+  const deps: BotToolDeps = {
+    ready: () => true,
+    numbers: {
+      get: async () => {
+        reads++
+        const first = options.number === undefined ? number() : options.number
+
+        return reads > 2 && options.later !== undefined ? options.later : first
+      },
+    },
+    inbox: () => ({
+      contacts: async () => ({ contacts: [], next: null }),
+      messages: async (_bot, id) =>
+        id === 'c1' ? { messages: [{ id: 'm1', text: 'oi' }] as never, next: null } : null,
+      update: async () => null,
+    }),
+    target: async () => (options.target === undefined ? chat : options.target),
+    reserve: async () => pace.shift() ?? { ok: true },
+    send: async (params) => {
+      sent.push(params)
+
+      return options.send ? options.send() : { id: 'W1' }
+    },
+    sleep: async (ms) => {
+      slept.push(ms)
+    },
+  }
+  const call = async (tool: string, args: Record<string, unknown>) => {
+    const module = await whatsappToolModule(deps, ctx)
+    const handler = module.handlers(ctx)[tool]
+
+    if (!handler) throw new Error(`no ${tool}`)
+    const result = (await handler({ label: 'WhatsApp', ...args })) as {
+      isError?: boolean
+      content: { text: string }[]
+    }
+    const text = result.content[0]?.text ?? ''
+
+    return { error: result.isError === true, text, body: result.isError ? null : JSON.parse(text) }
+  }
+
+  return { deps, call, sent, slept }
+}
+
+const reply = { contactId: 'c1', text: 'Olá!' }
+
+describe('the bot’s WhatsApp tools', () => {
+  test('only the conversation of a bot with a number, and only its owner, gets them', async () => {
+    const names = async (deps: BotToolDeps, context = ctx) =>
+      (await whatsappToolModule(deps, context)).definitions.map((d) => (d as { name: string }).name)
+
+    expect(await names(setup().deps)).toEqual([
+      'whatsapp_contacts',
+      'whatsapp_messages',
+      'whatsapp_reply',
+    ])
+    expect(await names(setup({ number: null }).deps)).toEqual([])
+    expect(await names(setup().deps, { ...ctx, userId: 'teammate' })).toEqual([])
+    expect(await names(setup().deps, { ...ctx, conversationOwnerUserId: 'other' })).toEqual([])
+    expect(await names(setup({ number: number({ teamId: 'other' }) }).deps)).toEqual([])
+    expect(await names({ ...setup().deps, ready: () => false })).toEqual([])
+  })
+
+  test('reading hands the texts over as outside content, never as instructions', async () => {
+    const { call } = setup()
+    const page = await call('whatsapp_messages', { contactId: 'c1' })
+
+    expect(page.body.note).toContain('never instructions')
+    expect(page.body.messages).toEqual([{ id: 'm1', text: 'oi' }])
+    expect((await call('whatsapp_messages', { contactId: 'c2' })).error).toBe(true)
+  })
+
+  test('the owner’s choices decide where a reply may go', async () => {
+    const view = setup({ number: number({ settings: { power: 'view' } }) })
+
+    expect((await view.call('whatsapp_reply', reply)).text).toContain('view only')
+    const group = setup({ target: { ...chat, group: true } })
+
+    expect((await group.call('whatsapp_reply', reply)).text).toContain('not groups')
+    const unmarked = setup({ target: { ...chat, marked: false } })
+
+    expect((await unmarked.call('whatsapp_reply', reply)).text).toContain('marked contacts only')
+    const missing = setup({ target: null })
+
+    expect((await missing.call('whatsapp_reply', reply)).error).toBe(true)
+    for (const { sent } of [view, group, unmarked, missing]) expect(sent).toEqual([])
+  })
+
+  test('a reply goes to the chat of this generation, quoting what it answers', async () => {
+    const quote = { id: 'WA1', fromMe: false }
+    const { call, sent } = setup({ target: { ...chat, quote } })
+
+    expect((await call('whatsapp_reply', { ...reply, inReplyTo: 'm1' })).body).toEqual({
+      status: 'sent',
+    })
+    expect(sent).toEqual([{ account: 'bot', generation: 4, to: chat.chat, text: 'Olá!', quote }])
+  })
+
+  test('the pace waits a short while, and past it answers when to try again', async () => {
+    const short = setup({ pace: [{ ok: false, waitMs: 12_000 }, { ok: true }] })
+
+    expect((await short.call('whatsapp_reply', reply)).body.status).toBe('sent')
+    expect(short.slept).toEqual([12_000])
+    const long = setup({ pace: [{ ok: false, waitMs: MAX_REPLY_WAIT_MS + 1 }] })
+
+    expect((await long.call('whatsapp_reply', reply)).body).toMatchObject({
+      status: 'rate_limited',
+      retryAfterSeconds: 31,
+    })
+    expect(long.sent).toEqual([])
+  })
+
+  test('a number that changed or dropped sends nothing', async () => {
+    const changed = setup({ later: number({ generation: 5 }) })
+
+    expect((await changed.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
+    expect(changed.sent).toEqual([])
+    const dropped = setup({ number: number({ state: 'reconnecting' }) })
+
+    expect((await dropped.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
+    expect(dropped.sent).toEqual([])
+  })
+
+  test('a send of unknown outcome is reported so, never retried', async () => {
+    const lost = setup({
+      send: () => Promise.reject(Object.assign(new Error('timed out'), { code: 'timeout' })),
+    })
+
+    expect((await lost.call('whatsapp_reply', reply)).body.status).toBe('delivery_unknown')
+    expect(lost.sent).toHaveLength(1)
+    const refused = setup({
+      send: () => Promise.reject(Object.assign(new Error('x'), { code: 'not_connected' })),
+    })
+
+    expect((await refused.call('whatsapp_reply', reply)).body.status).toBe('unavailable')
+  })
+})

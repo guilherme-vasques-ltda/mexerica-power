@@ -261,8 +261,12 @@ export class Accounts {
   }
 
   async send(params: unknown): Promise<{ id: string }> {
-    const { account: id, to, text, quote } = (params ?? {}) as Record<string, unknown>
+    const { account: id, to, text, quote, generation } = (params ?? {}) as Record<string, unknown>
     const account = this.running(id)
+
+    if (generation !== undefined && generation !== account.generation) {
+      throw new ProtocolError('stale_generation', 'another pairing attempt')
+    }
 
     if (!isJid(to)) throw new ProtocolError('bad_request', 'invalid recipient')
     if (typeof text !== 'string' || !text.trim() || text.length > MAX_TEXT_LENGTH) {

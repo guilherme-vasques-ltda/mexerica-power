@@ -18,6 +18,7 @@ import { chatSettingsToolModule } from '@/mexerica/chat-settings/tools'
 import { leanToolModules } from '@/mexerica/lean-tools'
 import { brandModules } from '@/mexerica/model-brand'
 import { withReactionTools } from '@/mexerica/reactions/tools'
+import { whatsappBotTools } from '@/mexerica/whatsapp'
 
 import { publishPreviewFrame } from '../run-frame-bridge'
 
@@ -187,6 +188,7 @@ const EXTRA_MODULES: ModuleFactory[] = [
   (ctx) => Promise.resolve(boxToolModule(ctx)),
   () => Promise.resolve(decisionToolModule()),
   () => Promise.resolve(chatSettingsToolModule()),
+  (ctx) => whatsappBotTools(ctx),
   () => Promise.resolve(kubeconfigToolModule()),
   slackPreviewToolModule,
   localExecToolModule,
