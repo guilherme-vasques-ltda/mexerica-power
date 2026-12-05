@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { strFromU8, unzipSync } from 'fflate'
 import { Hono } from 'hono'
-import { ObjectId } from 'mongodb'
+import { Collection, ObjectId } from 'mongodb'
 
 import { config } from '@/config'
 import { closeDb, connectDb, db } from '@/lib/db'
@@ -1221,5 +1221,105 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_device_app_human_turns', { userId: other.owner })).toBe(1)
     expect(await count('mexerica_device_app_grants', { userId: other.owner })).toBe(1)
     expect(await count('mexerica_transcription_usage', { userId: other.owner })).toBe(1)
+  })
+
+  test('a receipt from before an entry joined the registry gets that eraser once, and no one else is touched', async () => {
+    const team = new ObjectId().toHexString()
+    const other = new ObjectId().toHexString()
+    const user = new ObjectId().toHexString()
+    const now = new Date()
+    const teamWide = entries.filter((entry) => entry.eraseTeam).map((entry) => entry.collection)
+
+    await named('mexerica_data_erasures').insertMany([
+      { _id: `team:${team}`, erasedAt: now },
+      { _id: `team:${other}`, erasedAt: now, covered: teamWide },
+      { _id: `account:${user}`, erasedAt: now, covered: ['mexerica_transcription_keys'] },
+    ])
+    await named('mexerica_device_app_cards').insertMany([
+      { _id: `${team}-old`, teamId: team, userId: user },
+      { _id: `${other}-old`, teamId: other, userId: 'someone' },
+    ])
+    await named('mexerica_device_app_human_turns').insertOne({ _id: `${user}/old`, userId: user })
+
+    expect((await eraseDueMexericaData(now, entries)).failed).toBe(0)
+    expect(await count('mexerica_device_app_cards', { teamId: team })).toBe(0)
+    expect(await count('mexerica_device_app_cards', { teamId: other })).toBe(1)
+    expect(await count('mexerica_device_app_human_turns', { userId: user })).toBe(0)
+    expect(
+      (await named('mexerica_data_erasures').findOne({ _id: `team:${team}` }))?.covered,
+    ).toEqual(expect.arrayContaining(teamWide))
+    // Once covered, a receipt is not swept again by this pass.
+    await named('mexerica_device_app_cards').insertOne({ _id: `${team}-new`, teamId: team })
+    expect((await eraseDueMexericaData(now, entries)).failed).toBe(0)
+    expect(await count('mexerica_device_app_cards', { teamId: team })).toBe(1)
+  })
+
+  test('a reply or wake written after its number retired holds the receipt until a pass finds none', async () => {
+    const { owner, teamId } = await ownedTeam()
+    const stray = `bot${new ObjectId().toHexString()}`
+    const live = `bot${new ObjectId().toHexString()}`
+
+    await named('mexerica_whatsapp_numbers').insertMany([
+      { _id: stray, retired: true, generation: 1 },
+      { _id: live, teamId: 'elsewhere', ownerId: 'someone', state: 'connected', generation: 0 },
+    ])
+    await named('mexerica_whatsapp_pace').insertMany([
+      { _id: stray, v: 1, by: 'late', recent: [], chats: { c: new Date() } },
+      { _id: live, v: 1, by: 'kept', recent: [], chats: {} },
+    ])
+    await named('mexerica_whatsapp_wakes').insertOne({ _id: stray, nextWakeAt: null, lease: null })
+    expect(await deleteTeam(teamId, owner)).toBe('deleted')
+    const due = new Date(Date.now() + TEAM_RETENTION_MS + DAY)
+
+    expect((await eraseDueMexericaData(due, entries)).failed).toBeGreaterThan(0)
+    expect(await receipt(`team:${teamId}`)).not.toMatchObject({ erasedAt: expect.anything() })
+    expect(await count('mexerica_whatsapp_pace', { _id: stray })).toBe(0)
+    expect(await count('mexerica_whatsapp_wakes', { _id: stray })).toBe(0)
+    expect(await count('mexerica_whatsapp_pace', { _id: live })).toBe(1)
+
+    expect((await eraseDueMexericaData(new Date(due.getTime() + 30 * DAY), entries)).failed).toBe(0)
+    expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    // One left after the receipt by a writer that stopped goes on the next pass.
+    await named('mexerica_whatsapp_pace').insertOne({ _id: stray, v: 1, by: 'later', recent: [] })
+    await eraseDueMexericaData(new Date(due.getTime() + 31 * DAY), entries)
+    expect(await count('mexerica_whatsapp_pace', { _id: stray })).toBe(0)
+    expect(await count('mexerica_whatsapp_pace', { _id: live })).toBe(1)
+  })
+
+  test("a person's reason and the fields that find it go in one write", async () => {
+    const user = new ObjectId().toHexString()
+    const eraseAccount = entries.find(
+      (entry) => entry.collection === 'mexerica_storage_deletions',
+    )?.eraseAccount
+    const write = Object.getOwnPropertyDescriptor(Collection.prototype, 'updateMany')?.value as (
+      ...args: never[]
+    ) => unknown
+    let writes = 0
+
+    await named('mexerica_storage_deletions').insertMany([
+      { _id: `${user}-d`, spaceId: 'gone', reason: 'r', payerUserId: user, connectionId: 'c' },
+      { _id: `${user}-o`, spaceId: 'gone', reason: 'r', payerUserId: 'someone' },
+    ])
+    Collection.prototype.updateMany = function (this: Collection, ...args: never[]) {
+      if (this.collectionName === 'mexerica_storage_deletions') writes++
+
+      return write.apply(this, args)
+    } as never
+    try {
+      await eraseAccount?.(user)
+    } finally {
+      Collection.prototype.updateMany = write as never
+    }
+    expect(writes).toBe(1)
+    expect(await named('mexerica_storage_deletions').findOne({ _id: `${user}-d` })).toEqual({
+      _id: `${user}-d`,
+      spaceId: 'gone',
+      reason: '',
+      connectionId: 'c',
+    })
+    expect(await named('mexerica_storage_deletions').findOne({ _id: `${user}-o` })).toMatchObject({
+      reason: 'r',
+      payerUserId: 'someone',
+    })
   })
 })

@@ -54,6 +54,7 @@ async function eraseAccountStorage(userId: string) {
     .toArray()
 
   // A bot's reason may name the person, and the request outlives a space handed to someone else.
+  // One write per request: the reason never stays once the fields that find it are gone.
   await storage('deletions').updateMany(
     {
       $or: [
@@ -62,12 +63,17 @@ async function eraseAccountStorage(userId: string) {
         { connectionId: { $in: buckets } },
       ],
     },
-    { $set: { reason: '' } },
-  )
-  await storage('deletions').updateMany({ payerUserId: userId }, { $unset: { payerUserId: '' } })
-  await storage('deletions').updateMany(
-    { connectionId: { $in: buckets } },
-    { $unset: { connectionId: '' } },
+    [
+      {
+        $set: {
+          reason: '',
+          payerUserId: { $cond: [{ $eq: ['$payerUserId', userId] }, '$$REMOVE', '$payerUserId'] },
+          connectionId: {
+            $cond: [{ $in: ['$connectionId', buckets] }, '$$REMOVE', '$connectionId'],
+          },
+        },
+      },
+    ],
   )
   const left =
     (await storage('spaces').findOne(theirs, { projection: { _id: 1 } })) ??

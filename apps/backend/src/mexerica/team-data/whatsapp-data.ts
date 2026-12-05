@@ -92,6 +92,43 @@ async function eraseInboxesOf(owner: Owner) {
   }
 }
 
+const LATE_WRITES =
+  'A WhatsApp reply or wake was written after its number retired; next pass checks again'
+
+/**
+ * Pace and wake records of a bot whose number is retired or gone: a writer stopped between its
+ * write and its own check can leave one. Each goes only as it was read, so a number paired again
+ * keeps what it wrote since. Returns how many went.
+ */
+export async function eraseLateWrites() {
+  let gone = 0
+
+  for (const [name, mark] of [
+    ['mexerica_whatsapp_pace', 'by'],
+    ['mexerica_whatsapp_wakes', 'lease'],
+  ] as const) {
+    const rows = db().collection<{ _id: string } & Record<string, unknown>>(name)
+
+    for await (const row of rows.find({}, { projection: { _id: 1, [mark]: 1 } })) {
+      const live = await whatsappNumberCollection().findOne(
+        { _id: row._id, retired: { $ne: true } },
+        { projection: { _id: 1 } },
+      )
+
+      if (!live)
+        gone += (await rows.deleteOne({ _id: row._id, [mark]: row[mark] ?? null })).deletedCount
+    }
+  }
+
+  return gone
+}
+
+/** The inboxes go, and the erasure holds until a pass finds no late reply or wake left anywhere. */
+async function inboxesAndLateWrites(owner: Owner) {
+  await eraseInboxesOf(owner)
+  if (await eraseLateWrites()) throw new Error(LATE_WRITES)
+}
+
 const eraseTeamSessions = async (teamId: string) => {
   await signedOut({ teamId: sameTeam(teamId) })
   await eraseSessionsOf({ teamId: sameTeam(teamId) })
@@ -102,11 +139,11 @@ const eraseAccountSessions = async (userId: string) => {
 }
 const eraseTeamInboxes = async (teamId: string) => {
   await signedOut({ teamId: sameTeam(teamId) })
-  await eraseInboxesOf({ teamId: sameTeam(teamId) })
+  await inboxesAndLateWrites({ teamId: sameTeam(teamId) })
 }
 const eraseAccountInboxes = async (userId: string) => {
   await signedOut({ ownerId: userId })
-  await eraseInboxesOf({ userId })
+  await inboxesAndLateWrites({ userId })
 }
 
 const RETIRED =
@@ -177,6 +214,7 @@ export const WHATSAPP_TEAM_DATA: TeamDataEntry[] = [
     why: 'Messages and contacts of a WhatsApp number are personal data of people outside the team',
     eraseTeam: eraseTeamInboxes,
     eraseAccount: eraseAccountInboxes,
+    sweep: eraseLateWrites,
   },
   {
     collection: 'mexerica_whatsapp_wakes',
@@ -185,5 +223,6 @@ export const WHATSAPP_TEAM_DATA: TeamDataEntry[] = [
     why: 'Internal state of a bot',
     eraseTeam: eraseTeamInboxes,
     eraseAccount: eraseAccountInboxes,
+    sweep: eraseLateWrites,
   },
 ]
