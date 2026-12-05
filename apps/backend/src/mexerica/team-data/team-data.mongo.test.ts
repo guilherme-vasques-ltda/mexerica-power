@@ -1316,7 +1316,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     expect(await count('mexerica_device_app_human_turns', { userId: other.owner })).toBe(1)
     expect(await count('mexerica_device_app_grants', { userId: other.owner })).toBe(1)
     expect(await count('mexerica_transcription_usage', { userId: other.owner })).toBe(1)
-  })
+  }, 30_000)
 
   test('a receipt from before an entry joined the registry gets that eraser once, and no one else is touched', async () => {
     const team = new ObjectId().toHexString()

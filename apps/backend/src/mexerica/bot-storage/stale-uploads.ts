@@ -1,10 +1,11 @@
 import { logEvent } from '@/lib/observability'
 
 import { providerFor } from './files'
+import { LocalDiskProvider } from './providers/local'
 import { discardUpload } from './quota'
 import { storageFiles } from './store'
 import { TICKET_TTL_MS } from './ticket'
-import { UPLOAD_BEAT_MS, writerDeadline } from './upload-beat'
+import { UPLOAD_BEAT_MS, UPLOAD_MAX_MS, writerDeadline } from './upload-beat'
 
 import type { BotStorageContext } from './files'
 
@@ -53,4 +54,15 @@ export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Pro
   }
 
   return dropped
+}
+
+/**
+ * A write the server had already scheduled on its disk can land after the last removal, and its
+ * writer can die before taking it back: once no writer can still own them, those bytes go too.
+ */
+export async function dropAbandonedPartials(ctx: BotStorageContext): Promise<number> {
+  if (!(ctx.provider instanceof LocalDiskProvider)) return 0
+  const at = (ctx.now ?? (() => new Date()))()
+
+  return ctx.provider.dropAbandonedPartials(new Date(at.getTime() - UPLOAD_MAX_MS - UPLOAD_BEAT_MS))
 }

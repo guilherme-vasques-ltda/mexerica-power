@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -21,7 +21,7 @@ import {
 import { createPendingFile, ensureSpace, receiveFile } from './files'
 import { discardUpload, finishUpload, removeTrashed } from './quota'
 import { deleteForever, restoreFile } from './trash'
-import { dropStaleUploads } from './stale-uploads'
+import { dropAbandonedPartials, dropStaleUploads } from './stale-uploads'
 import { sweepTransfers } from './sweeper'
 
 import type { SweepDeps } from './sweeper'
@@ -880,6 +880,48 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     await dropStaleUploads(at(7))
     expect(await disk.read(file.objectKey)).toBeNull()
     expect(await storageFiles().findOne({ _id: file._id })).toBeNull()
+  })
+
+  test('a disk write scheduled before the last removal and landing after it, by a writer that dies, does not stay', async () => {
+    const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
+    const file = await createPendingFile(deps().context, space!, {
+      folder: 'gerados',
+      name: 'agendado.txt',
+      size: 5,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: OWNER },
+    })
+    const at = (hours: number) => ({
+      ...deps().context,
+      now: () => new Date(file.createdAt.getTime() + hours * 3_600_000),
+    })
+    const folder = join(root, ...file.objectKey.split('/').slice(0, -1))
+    const name = `.${file.objectKey.split('/').at(-1)}.partial`
+
+    // Its writer took the upload, scheduled a write to its disk, and then stopped, as a paused process does.
+    await storageFiles().updateOne(
+      { _id: file._id },
+      { $set: { state: 'uploading', guarded: true } },
+    )
+    await dropStaleUploads(at(2))
+    await dropStaleUploads(at(5))
+    expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('discarding')
+    // Past its deadline, the last removal finds nothing and the record goes.
+    await dropStaleUploads(at(7))
+    expect(await storageFiles().findOne({ _id: file._id })).toBeNull()
+    // The scheduled write lands after that removal, and the writer dies without taking it back.
+    await mkdir(folder, { recursive: true })
+    await writeFile(join(folder, name), 'meio')
+    const landed = Date.now()
+    const sweep = (ms: number) =>
+      dropAbandonedPartials({ ...deps().context, now: () => new Date(ms) })
+
+    // A writer could still own it until its deadline has passed since it was last touched.
+    expect(await sweep(landed + 5 * 3_600_000)).toBe(0)
+    expect(await readdir(folder)).toContain(name)
+    expect(await sweep(landed + 7 * 3_600_000)).toBe(1)
+    expect(await readdir(folder)).not.toContain(name)
   })
 
   test('a server that got the whole body and may still store it keeps the record and the receipt', async () => {

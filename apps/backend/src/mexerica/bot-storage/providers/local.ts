@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { createWriteStream } from 'node:fs'
-import { mkdir, rename, rm, stat } from 'node:fs/promises'
+import { mkdir, readdir, rename, rm, stat } from 'node:fs/promises'
 import { basename, join } from 'node:path'
 import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
@@ -10,6 +10,7 @@ import { StorageSizeError } from '../provider'
 import type { BotStorageProvider } from '../provider'
 
 const KEY = /^mexerica\/v1(?:\/[A-Za-z0-9_-]{1,128}){4}$/u
+const PARTIAL = /^\.[A-Za-z0-9_-]{1,128}\.partial$/u
 
 /** Files on the server's disk, under the operator's folder or ~/.mexerica/storage. */
 export class LocalDiskProvider implements BotStorageProvider {
@@ -30,6 +31,7 @@ export class LocalDiskProvider implements BotStorageProvider {
     const hash = createHash('sha256')
     let received = 0
 
+    signal?.throwIfAborted()
     await mkdir(folder, { recursive: true, mode: 0o700 })
     const counted = Readable.fromWeb(body as never).map((chunk: Uint8Array) => {
       received += chunk.byteLength
@@ -71,5 +73,30 @@ export class LocalDiskProvider implements BotStorageProvider {
 
     await rm(target, { force: true })
     await rm(this.partial(target), { force: true })
+  }
+
+  /**
+   * Bytes on their way in that no writer can still own. A write the process had already scheduled
+   * can land after the last removal of its file and outlive its record; a writer stops at its
+   * deadline, so a partial untouched since `before` is one of those, record or not.
+   */
+  async dropAbandonedPartials(before: Date): Promise<number> {
+    const entries = await readdir(join(this.root, 'mexerica', 'v1'), {
+      recursive: true,
+      withFileTypes: true,
+    }).catch(() => [])
+    let dropped = 0
+
+    for (const entry of entries) {
+      if (!entry.isFile() || !PARTIAL.test(entry.name)) continue
+      const path = join(entry.parentPath, entry.name)
+      const info = await stat(path).catch(() => null)
+
+      if (!info || info.mtimeMs >= before.getTime()) continue
+      await rm(path, { force: true })
+      dropped++
+    }
+
+    return dropped
   }
 }

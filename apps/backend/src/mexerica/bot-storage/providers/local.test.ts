@@ -1,4 +1,4 @@
-import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -68,6 +68,28 @@ test('a write stopped by its signal publishes nothing, even with every byte in h
   await expect(disk.write(stopped, stream('cinco'), 5, signal)).rejects.toThrow()
   expect(await disk.read(stopped)).toBeNull()
   expect(await readdir(join(root, 'mexerica/v1/team/bot/space'))).not.toContain('.parado.partial')
+})
+
+test('the bytes on their way in that no writer can own any more go, and nothing else', async () => {
+  const folder = join(root, 'mexerica/v1/team/bot/orphans')
+  const old = new Date(Date.now() - 60_000)
+
+  await mkdir(folder, { recursive: true })
+  await writeFile(join(folder, '.velho.partial'), 'meio')
+  await writeFile(join(folder, '.novo.partial'), 'meio')
+  await writeFile(join(folder, 'pronto'), 'tudo')
+  await writeFile(join(folder, '.pronto.txt'), 'outro')
+  await utimes(join(folder, '.velho.partial'), old, old)
+  await utimes(join(folder, 'pronto'), old, old)
+  await utimes(join(folder, '.pronto.txt'), old, old)
+
+  expect(await disk.dropAbandonedPartials(new Date(Date.now() - 30_000))).toBe(1)
+  expect((await readdir(folder)).sort((a, b) => a.localeCompare(b))).toEqual([
+    '.novo.partial',
+    '.pronto.txt',
+    'pronto',
+  ])
+  expect(await new LocalDiskProvider(join(root, 'nada')).dropAbandonedPartials(new Date())).toBe(0)
 })
 
 test('refuses any key that is not made of ids', async () => {
