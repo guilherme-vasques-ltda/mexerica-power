@@ -25,7 +25,7 @@ enum SkillPacksAPI {
         case "skill_pack_not_found": String(localized: "This skill pack is no longer offered.")
         case "skill_pack_too_large", "too_large", "too_many_files": String(localized: "This is too large to install.")
         case "skill_pack_managed": String(localized: "These skills come from a pack and can't be changed here.")
-        case "skill_edited": String(localized: "A skill was edited here in the meantime. Check for updates again.")
+        case "skill_edited": String(localized: "A skill changed or was left half written. Check for updates again; if this keeps happening, remove the pack and install it again.")
         case "skill_not_in_pack": String(localized: "This skill is no longer in the pack.")
         case "source_unavailable", "source_not_found": String(localized: "The official source can't be reached right now. Try again later.")
         case "exists": String(localized: "A skill with this name already exists.")
