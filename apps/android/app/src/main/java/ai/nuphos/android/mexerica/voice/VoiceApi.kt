@@ -50,7 +50,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
     suspend fun testKey(provider: String): VoiceKey =
         VoiceKey.parseOne(send("POST", "keys/$provider/test", "")) ?: throw java.io.IOException("unexpected voice key answer")
 
-    suspend fun removeKey(provider: String) { send("DELETE", "keys/$provider") }
+    suspend fun removeKey(provider: String) { send("DELETE", "keys/$provider", expect = 204) }
 
     /** The audio of [text] in the provider's voice, made with the person's own key. Kept in memory only. */
     suspend fun speech(provider: String, text: String): ByteArray {
@@ -100,7 +100,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
         return (error?.get("code") as? JsonPrimitive)?.content
     }
 
-    private suspend fun send(method: String, path: String, body: String? = null): String = withContext(Dispatchers.IO) {
+    private suspend fun send(method: String, path: String, body: String? = null, expect: Int? = null): String = withContext(Dispatchers.IO) {
         val request = Request.Builder()
             .url("$origin/mexerica-voice/$path")
             .method(method, body?.let(::oneShot))
@@ -111,6 +111,8 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
         client.newCall(request).execute().use { response ->
             val text = response.body.string()
             if (!response.isSuccessful) throw Refused(refusal(text))
+            // A proxy page answering 200 is not the server's answer: only the status it promises counts.
+            if (expect != null && response.code != expect) throw IOException("voice: unexpected HTTP ${response.code}")
             text
         }
     }

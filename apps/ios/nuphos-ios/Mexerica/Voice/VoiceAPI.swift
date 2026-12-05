@@ -50,7 +50,7 @@ enum VoiceAPI {
     }
 
     static func removeKey(provider: String, token: String) async throws {
-        _ = try await checked("DELETE", "mexerica-voice/keys/\(provider)", token: token)
+        _ = try await checked("DELETE", "mexerica-voice/keys/\(provider)", token: token, expect: 204)
     }
 
     /// The audio of `text` in the provider's voice, made with the person's own key. Kept in memory only.
@@ -59,12 +59,14 @@ enum VoiceAPI {
         return try await checked("POST", "mexerica-voice/speech", token: token, body: body, timeout: 90)
     }
 
-    private static func checked(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30) async throws -> Data {
+    private static func checked(_ method: String, _ path: String, token: String, body: Data? = nil, timeout: TimeInterval = 30, expect: Int? = nil) async throws -> Data {
         let (data, status) = try await send(method, path, token: token, body: body, timeout: timeout)
         guard (200..<300).contains(status) else {
             let error = ((try? JSONSerialization.jsonObject(with: data)) as? [String: Any])?["error"] as? [String: Any]
             throw Refused(code: error?["code"] as? String)
         }
+        // A proxy page answering 200 is not the server's answer: only the status it promises counts.
+        if let expect, status != expect { throw NuphosAPI.Failure.invalidResponse }
         return data
     }
 

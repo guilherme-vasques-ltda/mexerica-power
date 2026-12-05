@@ -57,7 +57,12 @@ const VOICE_ERRORS: Record<string, string> = {
  * One call to the voice routes: the AI sharing notice this build shows, no redirect, no retry.
  * Only a known error code reaches the window, never the body.
  */
-async function voiceRequest(method: string, path: string, body?: unknown): Promise<unknown> {
+async function voiceRequest(
+  method: string,
+  path: string,
+  body?: unknown,
+  expectStatus?: number,
+): Promise<unknown> {
   const account = await signedIn()
   let res: Response
 
@@ -82,6 +87,9 @@ async function voiceRequest(method: string, path: string, body?: unknown): Promi
   stillCurrent(account)
   const answer: unknown = await res.json().catch(() => null)
 
+  // A proxy page answering 200 is not the server's answer: only the status it promises counts.
+  if (res.ok && expectStatus !== undefined && res.status !== expectStatus)
+    throw buildAtlasError('Could not reach the server; try again', 'voice_unreachable')
   if (!res.ok) {
     const code = (answer as { error?: { code?: unknown } } | null)?.error?.code
     const known = typeof code === 'string' ? VOICE_ERRORS[code] : undefined
@@ -102,7 +110,7 @@ export const voiceKeys = {
   test: async (provider: VoiceProvider) =>
     parseVoiceKey(await voiceRequest('POST', `${keyPath(provider)}/test`)),
   remove: async (provider: VoiceProvider) => {
-    await voiceRequest('DELETE', keyPath(provider))
+    await voiceRequest('DELETE', keyPath(provider), undefined, 204)
   },
 }
 
