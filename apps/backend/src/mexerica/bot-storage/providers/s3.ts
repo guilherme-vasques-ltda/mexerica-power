@@ -30,8 +30,8 @@ export type S3BucketOptions = {
   accessKeyId: string
   secretAccessKey: string
   /**
-   * How the host is resolved. By default every connection is checked and refused when it lands on
-   * a private, loopback or metadata address; only an endpoint the operator listed skips it.
+   * How the host is resolved. Every connection is checked and refused when it lands on a private,
+   * loopback or metadata address, an endpoint the operator listed included; 'system' is for tests.
    */
   lookup?: LookupFunction | 'system'
 }

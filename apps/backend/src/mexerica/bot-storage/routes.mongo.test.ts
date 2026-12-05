@@ -41,7 +41,7 @@ let root = ''
 useIdentity({
   authenticateToken: async () => ({
     user: { id: caller },
-    ...(agentRun ? { agentRun: true } : {}),
+    ...(agentRun ? { agentRun: true } : { sessionId: 'sign-in' }),
   }),
 })
 useAgentDb({

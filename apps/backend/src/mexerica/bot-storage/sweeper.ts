@@ -119,9 +119,12 @@ async function sweepGroup(
   let complete = true
 
   if (target) {
-    const items = await fileTransferItems().find({ groupId: group._id, status: 'ready' }).toArray()
+    const items = await fileTransferItems().find({ groupId: group._id }).toArray()
 
-    for (const item of items) {
+    // The batch turns ready before its items are written; until every item is settled, or when
+    // none is there yet, it is not done.
+    if (items.length === 0 || items.some((item) => item.status === 'pending')) complete = false
+    for (const item of items.filter((each) => each.status === 'ready')) {
       if (await copyItem(deps, target, group, item)) result.copied++
       else complete = false
     }
