@@ -1,13 +1,26 @@
-import { labelOf } from './catalog'
+import { editableById, labelOf } from './catalog'
+import { DECISION_WORDS, say } from './words'
 
 import type { ScreenRequest } from './catalog'
 import type { SettingProposal } from './store'
+import type { Outcome } from './words'
+import type { AgentConversation } from '@/lib/agent/db'
 
 /** Sends a request through the app's own routes, as a person's app would. */
 export type Dispatch = (path: string, init: RequestInit) => Promise<Response>
 
+/** The app's language when it says it (header or `?locale=`), else the one the chat began in. */
+export const localeOf = (
+  c: { req: { header(name: string): string | undefined; query(name: string): string | undefined } },
+  chat?: AgentConversation | null,
+) => c.req.header('X-Atlas-Locale') ?? c.req.query('locale') ?? chat?.metadata?.locale
+
 export function view(proposal: SettingProposal, locale: string | undefined, now: Date) {
-  const expired = proposal.status === 'open' && proposal.expiresAt <= now
+  const expired =
+    (proposal.status === 'open' && proposal.expiresAt <= now) ||
+    (proposal.status === 'failed' && proposal.result?.code === 'expired')
+  const shown = (display: string) =>
+    editableById(proposal.setting)?.shownIn?.(display, locale) ?? display
 
   return {
     id: proposal._id.toHexString(),
@@ -15,8 +28,8 @@ export function view(proposal: SettingProposal, locale: string | undefined, now:
     setting: proposal.setting,
     label: labelOf(proposal.setting, locale),
     target: proposal.targetName,
-    before: proposal.beforeDisplay,
-    after: proposal.afterDisplay,
+    before: shown(proposal.beforeDisplay),
+    after: shown(proposal.afterDisplay),
     status: expired ? 'expired' : proposal.status,
     expiresAt: proposal.expiresAt.toISOString(),
     ...(proposal.decidedAt ? { decidedAt: proposal.decidedAt.toISOString() } : {}),
@@ -24,27 +37,15 @@ export function view(proposal: SettingProposal, locale: string | undefined, now:
 }
 
 /**
- * What the Bot is told about the card, always written by the server. It names only the setting's
- * fixed id, never a value a person or a Bot typed: the values stay in the card, as data.
+ * The card's answer, always written by the server: the person sees it in the conversation and the
+ * Bot is woken with it, so it is plain words in the person's language. It names only the setting's
+ * fixed label, never a value a person or a Bot typed: the values stay in the card, as data.
  */
-export function decisionText(
-  proposal: SettingProposal,
-  outcome: 'done' | 'failed' | 'refused' | 'expired' | 'changed',
-): string {
-  const setting = proposal.setting
-
-  switch (outcome) {
-    case 'done':
-      return `The person authorized the proposed change to ${setting} in the card, and it is done. Read it again with mexerica_settings_read if you need the new value.`
-    case 'refused':
-      return `The person chose to keep ${setting} as it is: nothing changed.`
-    case 'expired':
-      return 'The proposal expired before it was authorized: nothing changed. Propose it again if they still want it.'
-    case 'changed':
-      return `${setting} changed since you proposed it, or the card was closed: nothing changed. Read it again and propose anew if they still want it.`
-    case 'failed':
-      return `The person authorized the proposed change to ${setting}, but Mexerica refused it: nothing changed. Tell them to try it in the app's settings.`
-  }
+export function decisionText(proposal: SettingProposal, outcome: Outcome, locale?: string): string {
+  return say(DECISION_WORDS[outcome], locale).replace(
+    '{setting}',
+    labelOf(proposal.setting, locale),
+  )
 }
 
 /** Runs the screen route with the headers that carry the person's own session. */

@@ -9,8 +9,10 @@ import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { createMexericaAiRoutes } from '@/mexerica/ai-gateway-routes'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
+import { createBotStorageObjectRoutes } from '@/mexerica/bot-storage/routes'
 import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
+import { runtimeCallerScope } from '@/mexerica/device-apps/runtime-caller'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
@@ -125,6 +127,7 @@ app.route('/composio-connections', composioConnectionRoutes.callback)
 app.route('/connection-policies', createConnectionPolicyRoutes())
 app.route('/mexerica-ai', createMexericaAiRoutes())
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
+app.route('/mexerica-storage', createBotStorageObjectRoutes())
 app.route(
   '/mexerica-settings',
   createChatSettingsRoutes(async (path, init) => await app.request(path, init)),
@@ -142,6 +145,7 @@ app.route('/agent', agent)
 
 app.route('/agent-journal', agentJournal)
 app.route('/webhooks', webhooksRoutes)
+app.use('/agent-sessions/*', runtimeCallerScope)
 app.route('/agent-sessions', agentSessions)
 // MCP (Model Context Protocol) server — lets external MCP clients (Claude Code,
 // Codex, …) talk to the Nuphos Agent. See routes/mcp.ts.

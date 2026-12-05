@@ -1,6 +1,8 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { ObjectId as MongoObjectId } from 'mongodb'
 
 import { teams } from '@/lib/identity/shared'
+import { revokeComposioOnTeamDeletion } from '@/mexerica/composio-departures'
 
 export type RemoveUserFromTeamResult =
   'removed' | 'team_not_found' | 'member_not_found' | 'owner' | 'self' | 'forbidden' | 'last_admin'
@@ -98,6 +100,8 @@ export async function deleteTeam(teamId: string, actorUserId: string): Promise<D
     { _id: teamObjectId, deletedAt: { $exists: false }, ownerID: actorObjectId },
     { $set: { deletedAt: new Date(), updatedAt: new Date() } },
   )
+
+  if (result.modifiedCount > 0) await revokeComposioOnTeamDeletion(teamId)
 
   return result.modifiedCount > 0 ? 'deleted' : 'team_not_found'
 }

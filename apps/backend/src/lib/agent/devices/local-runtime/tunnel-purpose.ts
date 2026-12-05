@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 /** What a stream through a computer's tunnel is for. */
 export type TunnelPurpose =
   | 'transport'
@@ -13,3 +14,4 @@ export type TunnelPurpose =
   | 'browserView'
   | 'vnc'
   | 'instances'
+  | 'deviceApps'

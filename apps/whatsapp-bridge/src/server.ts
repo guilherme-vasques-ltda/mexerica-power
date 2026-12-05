@@ -181,6 +181,7 @@ export class Bridge {
       'account.logout': (p: unknown) =>
         this.accounts.logout(field(p, 'account'), field(p, 'generation')),
       'message.send': (p: unknown) => this.accounts.send(p),
+      'message.reply': (p: unknown) => this.accounts.reply(p),
       'account.media': (p: unknown) =>
         this.accounts.media(field(p, 'account'), field(p, 'generation'), field(p, 'types')),
       'media.upload': (p: unknown) => this.accounts.uploadMedia(p),

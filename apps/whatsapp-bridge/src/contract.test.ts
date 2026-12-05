@@ -138,6 +138,20 @@ describe('server client and bridge', () => {
       }),
     ).toEqual({ id: 'OUT1' })
     expect(socket.sent).toEqual([{ jid: '5511888880000@s.whatsapp.net', text: 'olá' }])
+    const reply = { account: 'bot_1', to: '5511888880000@s.whatsapp.net', text: 'oi de novo' }
+
+    const refusal = (params: object) =>
+      client.request('message.reply', params).then(
+        () => 'sent',
+        (error: { code?: string }) => error.code,
+      )
+
+    expect(await refusal({ ...reply, generation: 1 })).toBe('stale_generation')
+    expect(await refusal(reply)).toBe('bad_request')
+    expect(await client.request('message.reply', { ...reply, generation: 0 })).toEqual({
+      id: 'OUT1',
+    })
+    expect(socket.sent).toHaveLength(2)
 
     const stored = [...rows.rows.entries()]
 

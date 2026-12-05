@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_tool_using_plugins">Mexerica Plugins 사용 중</string>
+    <string name="mexerica_tool_using_connected_app">연결된 앱 사용 중</string>
+    <string name="mexerica_tool_reading_file">파일 읽는 중</string>
+    <string name="mexerica_tool_editing_file">파일 편집 중</string>
+    <string name="mexerica_tool_running_command">명령 실행 중</string>
+    <string name="mexerica_tool_searching_files">파일 검색 중</string>
+    <string name="mexerica_tool_opening_page">웹 페이지 여는 중</string>
+    <string name="mexerica_tool_searching_web">웹 검색 중</string>
+    <string name="mexerica_tool_running_subtask">하위 작업 실행 중</string>
+    <string name="mexerica_tool_updating_todos">할 일 목록 업데이트 중</string>
+    <string name="mexerica_tool_using_tool">도구 사용 중</string>
+</resources>

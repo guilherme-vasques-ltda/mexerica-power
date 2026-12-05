@@ -24,6 +24,7 @@ struct ChatMessage: Identifiable, Equatable, Sendable {
     var turnOrigin: String?
     var stoppedByUser: Bool?
     var feedback: String?
+    var reactions: [MessageReaction]?
     /// Holds the place of a message that couldn't be decoded. It's never shown or sent, and never comes from the wire.
     var isUnreadable = false
 
@@ -534,7 +535,7 @@ enum ChatPart: Equatable, Sendable {
 
 extension ChatMessage: Codable {
     private enum CodingKeys: String, CodingKey {
-        case id, role, parts, createdAt, metadata, turnOrigin, stoppedByUser, feedback
+        case id, role, parts, createdAt, metadata, turnOrigin, stoppedByUser, feedback, reactions
     }
 
     init(from decoder: Decoder) throws {
@@ -547,6 +548,7 @@ extension ChatMessage: Codable {
         turnOrigin = try c.decodeIfPresent(String.self, forKey: .turnOrigin)
         stoppedByUser = try c.decodeIfPresent(Bool.self, forKey: .stoppedByUser)
         feedback = try c.decodeIfPresent(String.self, forKey: .feedback)
+        reactions = MessageReactions.decode(try? c.decodeIfPresent(JSONValue.self, forKey: .reactions))
     }
 
     func encode(to encoder: Encoder) throws {

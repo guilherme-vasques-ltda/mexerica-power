@@ -189,6 +189,8 @@ data class InputRequest(
     val desktop: ComputerDesktop? = null,
     /** Mexerica: the Mexerica Plugins card this question asks to draw (`mexerica/ChatConnectContract.kt`). */
     val mexericaConnect: JsonValue? = null,
+    /** Mexerica: the settings card this question asks to draw (`mexerica/ChatSettingsContract.kt`). */
+    val mexericaSettings: JsonValue? = null,
 )
 
 @Serializable

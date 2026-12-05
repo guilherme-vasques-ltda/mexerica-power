@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_tool_using_plugins">Using Mexerica Plugins</string>
+    <string name="mexerica_tool_using_connected_app">Using a connected app</string>
+    <string name="mexerica_tool_reading_file">Reading a file</string>
+    <string name="mexerica_tool_editing_file">Editing a file</string>
+    <string name="mexerica_tool_running_command">Running a command</string>
+    <string name="mexerica_tool_searching_files">Searching files</string>
+    <string name="mexerica_tool_opening_page">Opening a web page</string>
+    <string name="mexerica_tool_searching_web">Searching the web</string>
+    <string name="mexerica_tool_running_subtask">Running a subtask</string>
+    <string name="mexerica_tool_updating_todos">Updating the to-do list</string>
+    <string name="mexerica_tool_using_tool">Using a tool</string>
+</resources>

@@ -11,12 +11,14 @@ import { zv } from '@/lib/validate'
 import { BridgeError } from './bridge-client'
 import { whatsappCapabilities } from './capabilities'
 import { addInboxRoutes } from './inbox-routes'
+import { replyLimitsOf } from './reply-limits'
 import { guardWhatsappRoutes, ownedBy } from './route-guards'
 import { readSettings, retentionOf, RISK_NOTICE_VERSION, settingsBody } from './settings'
 import { stillAllowedOf } from './stream-access'
 
 import type { InboxRoutesStore } from './inbox-routes'
 import type { NumberStore, WhatsappNumber } from './numbers'
+import type { ReplyList } from './reply-list'
 import type { PairingEvent } from './service-types'
 import type { StreamAccess } from './stream-access'
 import type { MexericaWhatsappSettings } from '@/config/mexerica-whatsapp'
@@ -36,6 +38,7 @@ export type WhatsappRouteDeps = {
   numbers: NumberStore
   link: () => WhatsappLink
   inbox?: InboxRoutesStore
+  replyList?: ReplyList
   ownBot: (userId: string, teamId: string, botId: string) => Promise<boolean>
   /** Rechecked while a pairing stream is open: the same app session, still a member, still owner. */
   stillAllowed?: (access: StreamAccess) => Promise<boolean>
@@ -58,7 +61,11 @@ export function numberView(number: WhatsappNumber | null) {
     state: number?.state ?? 'off',
     maskedNumber: number?.maskedNumber ?? null,
     pairedAt: number?.pairedAt?.toISOString() ?? null,
-    settings: { ...readSettings(number?.settings), retentionDays: retentionOf(number) },
+    settings: {
+      ...readSettings(number?.settings),
+      retentionDays: retentionOf(number),
+      replyLimits: replyLimitsOf(number),
+    },
     riskAccepted: number?.risk?.version === RISK_NOTICE_VERSION,
   }
 }
@@ -136,12 +143,10 @@ export function createMexericaWhatsappRoutes(
 
   app.patch('/:teamId/bots/:botId/settings', zv('json', settingsBody), async (c) => {
     const { teamId, botId, userId } = await owned(c)
-    const current = await deps.numbers.ensure({ botId, teamId, ownerId: userId })
-    const { retentionDays, ...rest } = c.req.valid('json')
-    const number = await deps.numbers.update(botId, {
-      settings: { ...readSettings(current.settings), ...rest },
-      ...(retentionDays ? { retentionDays } : {}),
-    })
+
+    await deps.numbers.ensure({ botId, teamId, ownerId: userId })
+    const { retentionDays, replyLimits, ...settings } = c.req.valid('json')
+    const number = await deps.numbers.setChoices(botId, { settings, replyLimits, retentionDays })
 
     return c.json(numberView(number))
   })
@@ -252,7 +257,7 @@ export function createMexericaWhatsappRoutes(
 
     return answer(unlinked ? 'unlinked' : 'stopped')
   })
-  addInboxRoutes(app, { inbox: deps.inbox, owned })
+  addInboxRoutes(app, { inbox: deps.inbox, owned, replyList: deps.replyList })
 
   return app
 }
