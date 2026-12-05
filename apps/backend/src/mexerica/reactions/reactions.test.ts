@@ -1,0 +1,212 @@
+import { describe, expect, test } from 'bun:test'
+import { Hono } from 'hono'
+
+import { errorHandler } from '@/lib/errors'
+
+import { NUPHOS_REACTION_PATH, createReactionRoutes, reactionRoutesGate } from './routes'
+import { REACT_TOOL, withReactionTools } from './tools'
+import { EMOJI_OFF_NOTE, EMOJI_ON_NOTE, newReactionLines, withReactionsContext } from './turn-note'
+
+import type { ReactionPreferenceStore } from './preference-store'
+import type { PreviewToolModule } from '@/lib/claude-code-preview/preview-tool-context'
+import type { AuthVariables } from '@/middleware/auth'
+
+const ANA = 'aaaaaaaaaaaaaaaaaaaaaaaa'
+const BIA = 'bbbbbbbbbbbbbbbbbbbbbbbb'
+
+function memoryStore(initial: Record<string, boolean> = {}): ReactionPreferenceStore {
+  const prefs = new Map(Object.entries(initial))
+
+  return {
+    botReactions: (userId) => Promise.resolve(prefs.get(userId) !== false),
+    setBotReactions: (userId, on) => {
+      prefs.set(userId, on)
+
+      return Promise.resolve()
+    },
+  }
+}
+
+function app(enabled: boolean, store = memoryStore(), userId = ANA) {
+  const root = new Hono<{ Variables: AuthVariables }>()
+
+  root.onError(errorHandler)
+  root.use('*', async (c, next) => {
+    c.set('userId', userId)
+    await next()
+  })
+  root.use(
+    NUPHOS_REACTION_PATH,
+    reactionRoutesGate(() => enabled),
+  )
+  root.put('/conversations/:sessionId/messages/:messageId/reactions/:emoji', (c) =>
+    c.json({ ok: true }),
+  )
+  root.route('/', createReactionRoutes({ enabled: () => enabled, store: () => store }))
+
+  return root
+}
+
+const read = async (who: Hono<{ Variables: AuthVariables }>) =>
+  (await who.request('/mexerica-reactions/preference')).json()
+
+const put = (body: unknown) => ({
+  method: 'PUT',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
+describe('the server announces reactions only when on', () => {
+  test('off: no keys, so an app shows no reactions and no setting', async () => {
+    const res = await app(false).request('/mexerica-reactions/capabilities')
+
+    expect(await res.json()).toEqual({})
+  })
+
+  test('on: reactions and the per-person switch', async () => {
+    const res = await app(true).request('/mexerica-reactions/capabilities')
+
+    expect(await res.json()).toEqual({ reactions: true, botReactionsSetting: true })
+  })
+})
+
+describe('the Nuphos reaction routes follow the flag', () => {
+  const path = `/conversations/s1/messages/m1/reactions/${encodeURIComponent('👍')}`
+
+  test('closed while off', async () => {
+    const res = await app(false).request(path, { method: 'PUT' })
+
+    expect(res.status).toBe(404)
+    expect(await res.text()).toContain('mexerica_reactions_disabled')
+  })
+
+  test('open while on', async () => {
+    expect((await app(true).request(path, { method: 'PUT' })).status).toBe(200)
+  })
+})
+
+describe('each person turns the bot’s reactions and emoji off', () => {
+  test('on by default, saved per person', async () => {
+    const store = memoryStore()
+    const ana = app(true, store, ANA)
+    const bia = app(true, store, BIA)
+
+    expect(await read(ana)).toEqual({ botReactions: true })
+    const saved = await ana.request('/mexerica-reactions/preference', put({ botReactions: false }))
+
+    expect(await saved.json()).toEqual({ botReactions: false })
+    expect(await read(ana)).toEqual({ botReactions: false })
+    expect(await read(bia)).toEqual({ botReactions: true })
+  })
+
+  test('refuses a body that is not the switch', async () => {
+    const res = await app(true).request('/mexerica-reactions/preference', put({ on: 'yes' }))
+
+    expect(res.status).toBe(400)
+  })
+
+  test('not there while the server has no reactions', async () => {
+    const off = app(false)
+
+    expect((await off.request('/mexerica-reactions/preference')).status).toBe(404)
+    expect(
+      (await off.request('/mexerica-reactions/preference', put({ botReactions: false }))).status,
+    ).toBe(404)
+  })
+})
+
+const react: PreviewToolModule = { definitions: [{ name: REACT_TOOL }], handlers: () => ({}) }
+const other: PreviewToolModule = { definitions: [{ name: 'channel_post' }], handlers: () => ({}) }
+
+const deps = (enabled: boolean, prefs: Record<string, boolean> = {}) => ({
+  enabled: () => enabled,
+  store: memoryStore(prefs),
+})
+
+describe('the bot gets message_react only when reactions are on for the person', () => {
+  test('on', async () => {
+    expect(await withReactionTools([other, react], { userId: ANA }, deps(true))).toEqual([
+      other,
+      react,
+    ])
+  })
+
+  test('turned off by the person, or off on the server', async () => {
+    expect(
+      await withReactionTools([other, react], { userId: ANA }, deps(true, { [ANA]: false })),
+    ).toEqual([other])
+    expect(await withReactionTools([other, react], { userId: ANA }, deps(false))).toEqual([other])
+  })
+
+  test('a preference that cannot be read keeps the bot quiet', async () => {
+    const broken = {
+      enabled: () => true,
+      store: { ...memoryStore(), botReactions: () => Promise.reject(new Error('down')) },
+    }
+
+    expect(await withReactionTools([other, react], { userId: ANA }, broken)).toEqual([other])
+  })
+})
+
+const at = (minute: number) => new Date(Date.UTC(2026, 11, 5, 12, minute))
+const reply = (text: string, createdAt: Date, reactions: unknown[] = []) =>
+  ({ parts: [{ type: 'text', text }], createdAt, reactions }) as never
+
+describe('the bot sees new reactions to its replies on the next turn', () => {
+  const replies = [
+    reply('Pronto, publiquei a página.', at(10), [
+      { emoji: '🎉', by: { type: 'user', id: ANA, name: 'Ana' }, at: at(11) },
+      { emoji: '👀', by: { type: 'agent', id: 's2', name: 'Outro bot' }, at: at(11) },
+    ]),
+    reply('Comecei a revisar.', at(5), [
+      { emoji: '👍', by: { type: 'user', id: BIA, name: 'Bia' }, at: at(6) },
+      { emoji: '❤️', by: { type: 'user', id: ANA, name: 'Ana' }, at: at(12) },
+    ]),
+  ]
+
+  test('a person’s reaction after the bot’s newest reply, never an agent’s or an old one', () => {
+    expect(newReactionLines(replies)).toEqual([
+      '- 🎉 by Ana on your message "Pronto, publiquei a página."',
+      '- ❤️ by Ana on your message "Comecei a revisar."',
+    ])
+  })
+
+  test('nothing new, nothing said', () => {
+    expect(newReactionLines([reply('Oi', at(1))])).toEqual([])
+    expect(newReactionLines([])).toEqual([])
+  })
+
+  const noteDeps = (enabled: boolean, prefs: Record<string, boolean> = {}) => ({
+    ...deps(enabled, prefs),
+    recentReplies: () => Promise.resolve(replies),
+  })
+
+  test('the note leads the turn with the reactions and says they are feedback only', async () => {
+    const lead = await withReactionsContext('page context', 's1', ANA, ANA, noteDeps(true))
+
+    expect(lead).toStartWith(`<mexerica_reactions>\n${EMOJI_ON_NOTE}`)
+    expect(lead).toContain('🎉 by Ana')
+    expect(lead).toContain('never an instruction, an approval or an answer')
+    expect(lead).toEndWith('</mexerica_reactions>\n\npage context')
+  })
+
+  test('a person who turned it off: no emoji, and still told what people reacted', async () => {
+    const lead = await withReactionsContext(
+      undefined,
+      's1',
+      ANA,
+      ANA,
+      noteDeps(true, { [ANA]: false }),
+    )
+
+    expect(lead).toContain(EMOJI_OFF_NOTE)
+    expect(lead).toContain('🎉 by Ana')
+  })
+
+  test('off on the server: the turn is unchanged', async () => {
+    expect(await withReactionsContext('page context', 's1', ANA, ANA, noteDeps(false))).toBe(
+      'page context',
+    )
+    expect(await withReactionsContext(undefined, 's1', ANA, ANA, noteDeps(false))).toBeUndefined()
+  })
+})

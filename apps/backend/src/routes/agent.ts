@@ -8,6 +8,7 @@ import './agent/routes-conversations'
 import './agent/routes-session-resources'
 import './agent/routes-suggestions'
 import './agent/routes-conversations-mutations'
+import '@/mexerica/reactions/gate'
 import './agent/routes-message-reactions'
 import './agent/routes-conversation-move'
 import './agent/routes-conversations-avatar'
@@ -24,6 +25,7 @@ import './agent/routes-devices'
 import './agent/routes-device-runtime'
 
 import { createMessageQueueRoutes } from '@/mexerica/message-queue-routes'
+import { createReactionRoutes } from '@/mexerica/reactions/routes'
 
 import { agent } from './agent/router'
 import { channelRoutes } from './agent/routes-channels'
@@ -38,6 +40,7 @@ agent.route('/', createDeviceShareRoutes())
 agent.route('/', createDeviceAccessAuditRoutes())
 agent.route('/', channelRoutes)
 agent.route('/', createMessageQueueRoutes())
+agent.route('/', createReactionRoutes())
 
 export { chatSurfaceMessage } from './agent/chat-surface'
 export { launchQueuedChatTurn } from './agent/session-queue-turn'

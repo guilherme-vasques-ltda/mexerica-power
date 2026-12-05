@@ -26,6 +26,7 @@ import { buildPreviewSystemPrompt, withPageContext } from '@/lib/claude-code-pre
 import { previewCompactionSummary } from '@/lib/claude-code-preview/preview-transcript'
 import { runtimeAttachments } from '@/lib/claude-code-preview/runtime-attachments'
 import { resolveTurnReply, takenWithReply as reply } from '@/mexerica/chat-connect-reply'
+import { withReactionsContext } from '@/mexerica/reactions/turn-note'
 
 import { resolvePreviewTurnMemory } from './chat-preview-memory'
 import { responseLanguageLine } from './chat-system-messages'
@@ -240,10 +241,10 @@ export async function preparePreviewTurn(
   const { lead, text } = turnPrompt({
     resume: resumeMessage(args.resume),
     inputs,
-    turnContext: await withPageContext(args.turnContext, {
-      ...args,
-      provider: args.endpoint.provider,
-    }),
+    turnContext: await withPageContext(
+      await withReactionsContext(args.turnContext, sessionId, userId, actorUserId),
+      { ...args, provider: args.endpoint.provider },
+    ),
     carried: carried.length > 0 ? renderInjectedUserMessages(carried) : '',
     language,
   })
