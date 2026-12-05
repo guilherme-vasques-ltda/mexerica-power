@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 import { catalogConnectionKey, classifyTool, recheck, toolSchema } from './composio-action-parts'
 import { composioConnections, ownedComposioConnection } from './composio-connections'
 import { isLiveConnection, liveStatusOf, redactGenericKeyResult } from './composio-generic-keys'
+import { allowedCatalogAction } from './composio-google-toolkits'
 import { catalogOwner } from './composio-id-case'
 import { redactPersonalKeyError } from './composio-personal-key'
 import { executeProjectAction } from './composio-project-tools'
@@ -72,14 +73,16 @@ export function createCatalogActions(
     projectConnectors?: boolean
     braveQuery?: boolean
     genericKeys?: boolean
+    migrated?: readonly string[]
   } = {},
 ) {
   const request: Request = deps.request ?? composioRequest
   const store = deps.store ?? mongoConnectionPolicyStore
   const now = deps.now ?? Date.now
   const projectConnectors = deps.projectConnectors ?? config.byos.mexericaComposioProjectConnectors
+  const { braveQuery, genericKeys, migrated } = deps
   const reachableToolkit = (row: ComposioConnection) =>
-    reachableCatalogConnection(row, projectConnectors, deps.braveQuery, deps.genericKeys)
+    reachableCatalogConnection(row, projectConnectors, braveQuery, genericKeys, migrated)
 
   /**
    * Every attempt takes a slot first, refused ones too, in one atomic counter that every
@@ -168,7 +171,7 @@ export function createCatalogActions(
     args: { connection: string; action: string; arguments: Record<string, unknown> },
   ) {
     await rateLimit(bot)
-    const connection = await reachable(bot, args.connection)
+    const connection = allowedCatalogAction(await reachable(bot, args.connection), args.action)
     const restricted = restrictedCatalogAction(connection, args.action, args.arguments)
     const action: CatalogTool = restricted
       ? {

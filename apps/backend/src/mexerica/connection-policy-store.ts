@@ -216,3 +216,50 @@ export async function inheritConnectionPolicies(
     })),
   )
 }
+
+/**
+ * Gives `to` every bot's choice for `from`, in the same mode and categories, inside the
+ * caller's transaction. A bot without a choice for `from` gets none; a bot that already
+ * has one for `to` keeps it.
+ */
+export async function copyConnectionPolicies(
+  teamId: string,
+  from: string,
+  to: string,
+  actor: string,
+  session: ClientSession,
+): Promise<void> {
+  const choices = await collection()
+    .find({ teamId, connection: from }, { projection: { botId: 1, mode: 1, effects: 1 }, session })
+    .toArray()
+
+  for (const { botId, mode, effects } of choices) {
+    await collection().updateOne(
+      { teamId, botId, connection: to },
+      {
+        $setOnInsert: {
+          teamId,
+          botId,
+          connection: to,
+          mode,
+          effects,
+          revision: 1,
+          updatedBy: actor,
+          updatedAt: new Date(),
+        },
+      },
+      { upsert: true, session },
+    )
+  }
+}
+
+/** Closes one bot's choice for `connection`, when it has one that is not closed already. */
+export async function closeConnectionPolicy(pair: ConnectionPair, actor: string): Promise<void> {
+  await collection().updateOne(
+    { ...pairFilter(pair), mode: { $ne: 'none' } },
+    {
+      $set: { mode: 'none', effects: [], updatedBy: actor, updatedAt: new Date() },
+      $inc: { revision: 1 },
+    },
+  )
+}

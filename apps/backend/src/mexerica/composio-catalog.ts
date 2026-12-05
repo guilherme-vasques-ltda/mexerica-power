@@ -6,6 +6,7 @@ import { AppError } from '@/lib/errors'
 
 import { pluginsBrandText } from './brand'
 import { isRestrictedCatalogToolkit } from './composio-project-tools'
+import { migratedGoogleToolkits, refusedCatalogAction } from './composio-google-toolkits'
 import { PAUSED_CONNECTOR_PROVIDERS } from './connector-availability'
 import { isMcpOnlyCatalogToolkit } from './connector-query-tools'
 
@@ -80,12 +81,16 @@ const unavailable = () =>
 const serviceNotFound = () =>
   new AppError(404, 'composio_catalog_service_not_found', 'Catalog service not found')
 
-function service(row: z.infer<typeof toolkitSchema>, genericKeys: boolean) {
+function service(
+  row: z.infer<typeof toolkitSchema>,
+  genericKeys: boolean,
+  migrated: readonly string[],
+) {
   const schemes = (row.auth_schemes ?? []).map((scheme) => scheme.toUpperCase())
   const managed = (row.composio_managed_auth_schemes ?? []).map((scheme) => scheme.toUpperCase())
 
   if (
-    excluded.has(row.slug) ||
+    (excluded.has(row.slug) && !migrated.includes(row.slug)) ||
     isMcpOnlyCatalogToolkit(row.slug) ||
     row.type !== 'native' ||
     row.no_auth === true ||
@@ -122,10 +127,11 @@ function service(row: z.infer<typeof toolkitSchema>, genericKeys: boolean) {
 
 export function createComposioCatalog(
   request = composioRequest<unknown>,
-  options: { genericKeys?: () => boolean } = {},
+  options: { genericKeys?: () => boolean; migrated?: () => readonly string[] } = {},
 ) {
   const genericKeys =
     options.genericKeys ?? (() => config.byos.mexericaComposioGenericKeys === true)
+  const migrated = options.migrated ?? (() => migratedGoogleToolkits())
 
   type Services = { items: ReturnType<typeof service>; nextCursor: string | null }
   type Actions = {
@@ -200,7 +206,7 @@ export function createComposioCatalog(
       pageSchema(toolkitSchema, limit),
       (rows, nextCursor) => ({
         items: rows.flatMap((row) =>
-          limit === lookupSize && row.slug !== q ? [] : service(row, genericKeys()),
+          limit === lookupSize && row.slug !== q ? [] : service(row, genericKeys(), migrated()),
         ),
         nextCursor,
       }),
@@ -229,7 +235,9 @@ export function createComposioCatalog(
   }
 
   async function findService(slug: string) {
-    if (excluded.has(slug) || isMcpOnlyCatalogToolkit(slug)) throw serviceNotFound()
+    if ((excluded.has(slug) && !migrated().includes(slug)) || isMcpOnlyCatalogToolkit(slug)) {
+      throw serviceNotFound()
+    }
     const page = await listServicesPage({ q: slug }, lookupSize)
     const found = page.items.find((row) => row.slug === slug)
 
@@ -258,7 +266,10 @@ export function createComposioCatalog(
         pageSchema(toolSchema, pageSize),
         (rows, nextCursor) => ({
           items: rows
-            .filter((row) => row.toolkit.slug === slug && !row.no_auth)
+            .filter(
+              (row) =>
+                row.toolkit.slug === slug && !row.no_auth && !refusedCatalogAction(slug, row.slug),
+            )
             .map((row) => ({
               slug: row.slug,
               name: pluginsBrandText(row.name),

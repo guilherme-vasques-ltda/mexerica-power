@@ -18,6 +18,7 @@ import { chatConnectPublisher } from './chat-connect-publisher'
 import { catalogConnectionKey } from './composio-action-parts'
 import { namedViews } from './composio-connection-routes'
 import { composioConnections } from './composio-connections'
+import { closingMigratedStore, migrateGooglePersonalQuietly } from './composio-google-migration'
 import { reachableCatalogConnection } from './composio-restricted-tools'
 import {
   applicableEffects,
@@ -72,6 +73,7 @@ export async function managedConnections(
   teamId: string,
   role: string,
 ): Promise<ManagedConnection[]> {
+  await migrateGooglePersonalQuietly(teamId, userId)
   const personal = await personalCredentials()
     .find(
       { userId, provider: { $in: ['gmail', 'google-drive', 'google-calendar'] }, teamId },
@@ -136,7 +138,7 @@ export async function managedConnections(
 }
 
 export const defaultConnectionPolicyDeps: ConnectionPolicyDeps = {
-  store: mongoConnectionPolicyStore,
+  store: closingMigratedStore(mongoConnectionPolicyStore),
   role: async (userId, teamId) => (await getTeamMembership(userId, teamId))?.role ?? null,
   ownBot: async (userId, teamId, botId) =>
     isLiveBotOf(await getConversation(botId, userId, teamId), userId, teamId),

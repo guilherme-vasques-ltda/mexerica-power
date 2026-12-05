@@ -3,8 +3,11 @@ import { randomBytes } from 'node:crypto'
 import { ObjectId } from 'mongodb'
 
 import { config } from '@/config'
+import { pauseComposioTriggersForAccount } from '@/lib/agent/trigger-service/composio'
 import { composioAuthConfigId, composioRequest } from '@/lib/composio'
 import { AppError } from '@/lib/errors'
+import { logError } from '@/lib/observability'
+import { personalCredentials } from '@/models'
 
 import { createComposioCatalog } from './composio-catalog'
 import { composioRevoker } from './composio-connection-revoke'
@@ -35,6 +38,7 @@ import {
   genericKeysEnabled,
   isGenericKeyPending,
 } from './composio-generic-keys'
+import { googleToolkitOpen } from './composio-google-toolkits'
 import { deleteSetupRequestsOf } from './composio-setup-requests'
 import {
   canCompletePersonalKey,
@@ -303,10 +307,28 @@ export function createComposioConnectionStore(
   async function remove(teamId: string, userId: string, id: string) {
     const connection = await ownedComposioConnection(teamId, userId, id)
 
-    if (!connection) {
+    // A moved Google row whose switch is off stays out of reach, so it is not removed here.
+    if (!connection || (connection.migratedFrom && !googleToolkitOpen(connection.toolkit))) {
       throw new AppError(404, 'composio_connection_not_found', 'Connection not found')
     }
+    if (connection.migratedFrom) {
+      // The older record watched the same account for triggers: they pause before it goes.
+      await pauseComposioTriggersForAccount(
+        connection.composioAccountId,
+        'The account this Trigger watched was disconnected. The Trigger was paused.',
+      ).catch((error: unknown) => {
+        logError('composio_trigger.pause_on_disconnect_failed', error, {
+          provider: connection.toolkit,
+        })
+      })
+    }
     await deleteAccount(connection.composioAccountId)
+    if (connection.migratedFrom) {
+      await personalCredentials().deleteOne({
+        _id: connection.migratedFrom.id,
+        composioAccountId: connection.composioAccountId,
+      })
+    }
     await composioConnections().deleteOne({ _id: connection._id })
   }
 
