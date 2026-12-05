@@ -1,5 +1,6 @@
 // The cards a bot's device app change or location read waits on (MEP-194), in a collection of
-// Mexerica's own. Only the person, in the app, answers one; each answer is used once.
+// Mexerica's own. Only the person, in the app, answers one; each answer is used once. A card
+// keeps only who, where and its state, never what it changes, and is gone soon after it expires.
 import { db } from '@/lib/db'
 
 import type { DeviceAppId } from './types'
@@ -19,7 +20,6 @@ export type DeviceAppCardDoc = {
   teamId: string
   botId: string
   deviceId: string
-  card: DeviceAppCard
   status: DeviceAppCardStatus
   createdAt: Date
   expiresAt: Date
@@ -37,9 +37,23 @@ export type DeviceAppCardStore = {
 
 const cards = () => db().collection<DeviceAppCardDoc>('mexerica_device_app_cards')
 
+let indexed: Promise<unknown> | null = null
+
+function ensureIndexes(): Promise<unknown> {
+  indexed ??= cards()
+    .createIndex({ expiresAt: 1 }, { expireAfterSeconds: 10 * 60 })
+    .catch((error: unknown) => {
+      indexed = null
+      throw error
+    })
+
+  return indexed
+}
+
 export function mongoDeviceAppCardStore(): DeviceAppCardStore {
   return {
     create: async (doc) => {
+      await ensureIndexes()
       await cards().insertOne(doc)
     },
     status: async (id) =>

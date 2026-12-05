@@ -56,7 +56,6 @@ export async function approveDeviceAppCall(
     teamId: ctx.teamId,
     botId: ctx.sessionId,
     deviceId: target.deviceId,
-    card,
     status: 'open',
     createdAt,
     expiresAt,

@@ -143,7 +143,6 @@ const open = (id: string, userId = ANA) => ({
   teamId: 'team-1',
   botId: 'bot-1',
   deviceId: 'mac-1',
-  card: { app: 'calendar' as const, operation: 'delete_event', device: 'Mac', arguments: {} },
   status: 'open' as const,
   createdAt: new Date(0),
   expiresAt: new Date(60_000),

@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import './agent/routes-chat'
+import '@/mexerica/device-apps/human-turn-gate'
 import './agent/routes-chat-post'
 import './agent/routes-memories'
 import './agent/routes-memories-insights'
