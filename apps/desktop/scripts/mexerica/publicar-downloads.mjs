@@ -352,7 +352,8 @@ async function retried(send) {
 
 /** What the bucket holds at a key now: its ETag and bytes, or null when the key is free. */
 export async function current(key, send = fetch) {
-  const request = signedRequest({ method: 'GET', key })
+  // A compressed answer carries a weak ETag (W/"..."), which If-Match never matches.
+  const request = signedRequest({ method: 'GET', key, headers: { 'accept-encoding': 'identity' } })
   const response = await retried(() => send(request.url, request.init))
 
   if (response.status === 404) return null

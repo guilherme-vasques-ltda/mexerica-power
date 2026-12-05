@@ -1,5 +1,10 @@
 import type { ChatConnectAnswer, ChatConnectAnswered } from './chat-connect/contract'
 import type {
+  ChatSettingsCapabilities,
+  ChatSettingsDecision,
+  SettingProposal,
+} from './chat-settings/contract'
+import type {
   CatalogCapabilities,
   CatalogConnection,
   CatalogConnectionResult,
@@ -32,6 +37,13 @@ export type MexericaWindowApi = {
   atlasStartCatalogKeyConnection(teamId: string, toolkit: string, again?: string): Promise<void>
   atlasRequestCatalogSetup(teamId: string, toolkit: string): Promise<void>
   atlasChatConnectAnswer(teamId: string, answer: ChatConnectAnswer): Promise<ChatConnectAnswered>
+  mexericaChatSettingsCapabilities(): Promise<ChatSettingsCapabilities>
+  mexericaSettingProposal(id: string): Promise<SettingProposal>
+  mexericaDecideSettingProposal(
+    id: string,
+    decision: 'approve' | 'refuse',
+    card: ChatSettingsDecision,
+  ): Promise<SettingProposal>
   atlasBindCatalogProject(teamId: string, id: string, project: CatalogProject): Promise<void>
   atlasCatalogConnectionAsNew(state: string): Promise<CatalogConnectionResult>
   atlasWaitingCatalogConnections(teamId: string): Promise<CatalogWaitingChoice[]>

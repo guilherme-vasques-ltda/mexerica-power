@@ -3,6 +3,7 @@ import { retireSession } from './session-vault'
 import { maskNumber } from './settings'
 
 import type { BridgeClient, BridgeDial, BridgeEvents } from './bridge-client'
+import type { Inbox } from './inbox'
 import type { NumberStore, WhatsappNumber } from './numbers'
 import type { SessionVault } from './session-vault'
 
@@ -22,6 +23,8 @@ export type ServiceDeps = {
   token: string
   vault: SessionVault
   numbers: NumberStore
+  /** The bot's inbox; without it, received messages are dropped. */
+  inbox?: Pick<Inbox, 'receive' | 'wipe' | 'expire' | 'cleanRetired'>
   /** Whether the bot still exists and its owner is still in the team. */
   botAlive(number: WhatsappNumber): Promise<boolean>
   now?: () => Date
@@ -109,13 +112,19 @@ export async function applyBridgeState(
  * it (`wipe`); a record already past this generation is left alone.
  */
 export async function turnOff(
-  deps: Pick<ServiceDeps, 'numbers' | 'vault'>,
+  deps: Pick<ServiceDeps, 'numbers' | 'vault' | 'inbox'>,
   number: WhatsappNumber,
   wipe: boolean,
   bridgeAway = false,
 ): Promise<void> {
   await retireSession(deps.vault, number.botId, number.generation)
-  if (wipe) return deps.numbers.remove(number.botId, number.generation)
+  if (wipe) {
+    // The inbox is retired first, in one write; a bot linked again later starts a new one.
+    await deps.inbox?.wipe(number.botId, number.generation)
+    await deps.numbers.remove(number.botId, number.generation)
+
+    return
+  }
   await deps.numbers.updateIf(
     number.botId,
     { states: NUMBER_STATES, generation: number.generation },

@@ -27,6 +27,8 @@ export type AccountState = 'connecting' | 'open' | 'closed' | 'logged-out'
 
 export type IncomingMessage = {
   account: string
+  /** The pairing attempt whose socket heard it. */
+  generation?: number
   id: string
   chat: string
   sender: string
