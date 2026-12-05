@@ -72,8 +72,7 @@ pub fn branded_prose(text: &str) -> String {
         rest = &after[run..];
     }
     if open.is_some() {
-        out.push_str(&code);
-        out.push_str(rest);
+        out.push_str(&branded(&(code + rest)));
     } else {
         out.push_str(&branded(rest));
     }
@@ -189,12 +188,13 @@ pub fn user(text: &str) -> Vec<Line<'static>> {
 /// What the call does in one line: its command when it has one.
 fn tool_summary(part: &Value) -> String {
     let input = &part["input"];
-    let detail =
-        ["command", "description", "query", "path", "url"].iter().find_map(|k| input[*k].as_str()).map(String::from);
+    let detail = ["command", "description", "query", "path", "url"]
+        .iter()
+        .find_map(|k| input[*k].as_str().map(|v| if *k == "description" { branded(v) } else { v.to_string() }));
     let label = branded(&tool_label(part["title"].as_str().unwrap_or_else(|| tool_name(part))));
     let title = label.as_str();
     match detail {
-        Some(d) if branded(&d).as_str() != title => format!("{title}  {}", d.lines().next().unwrap_or_default()),
+        Some(d) if d != title => format!("{title}  {}", d.lines().next().unwrap_or_default()),
         _ => title.to_string(),
     }
 }
@@ -361,6 +361,9 @@ mod tests {
         assert_eq!(text(&md.line("pip show Composio").unwrap()), "  pip show Composio");
         assert!(md.line("```").is_none());
         assert_eq!(text(&md.line("ask Composio").unwrap()), "ask Mexerica Plugins");
+        assert_eq!(branded_prose("Use ` to open. Connect via Composio."), "Use ` to open. Connect via Mexerica Plugins.");
+        let part = serde_json::json!({ "title": "Search", "input": { "description": "Search via Composio" } });
+        assert_eq!(tool_summary(&part), "Search  Search via Mexerica Plugins");
         assert!(is_internal_tool("mcp__nuphos-tools__x"));
         assert!(!is_internal_tool("mcp__github__x"));
     }
