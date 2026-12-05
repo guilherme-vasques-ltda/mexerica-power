@@ -67,22 +67,21 @@ async function pullNames(ids: RegExp | string[]) {
     )
 }
 
-/** The names a person gave the team's connections, found through the connections. */
-async function pullConnectionNames(teamId: string) {
-  let ids: string[] = []
+/** The ids under which people named the team's connections, found through the connections. */
+async function connectionNameIds(teamId: string) {
+  const ids: string[] = []
 
   for await (const { _id } of composioConnections().find({ teamId }, { projection: { _id: 1 } })) {
-    ids.push(
-      _id.toHexString(),
-      `personal:${_id.toHexString()}`,
-      `team:${teamId}:${_id.toHexString()}`,
-    )
-    if (ids.length >= 1000) {
-      await pullNames(ids)
-      ids = []
-    }
+    const id = _id.toHexString()
+
+    ids.push(id, `personal:${id}`, `team:${teamId}:${id}`)
   }
-  if (ids.length) await pullNames(ids)
+
+  return ids
+}
+
+async function pullConnectionNames(ids: string[]) {
+  for (let at = 0; at < ids.length; at += 1000) await pullNames(ids.slice(at, at + 1000))
 }
 
 /** Erasers for the sign-ins, given what removes them at the provider. */
@@ -91,9 +90,13 @@ export const signInErasers = (
   removeAll: (userId: string) => Promise<unknown>,
 ) => ({
   eraseTeam: async (teamId: string) => {
-    // The names first: once a connection is gone, nothing says which names were its.
-    await pullConnectionNames(teamId)
+    // The names first: once a connection is gone, nothing says which names were its. Again
+    // after, for a rename that was under way while the provider revoked it.
+    const ids = await connectionNameIds(teamId)
+
+    await pullConnectionNames(ids)
     await removeTeam(teamId)
+    await pullConnectionNames(ids)
     await revoked({ teamId })
   },
   eraseAccount: async (userId: string) => {

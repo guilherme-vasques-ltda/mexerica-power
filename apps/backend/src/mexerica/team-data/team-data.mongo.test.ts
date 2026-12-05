@@ -15,6 +15,8 @@ import { importTeam } from '@/lib/team-migration/import'
 import { validateTeamArchive } from '@/lib/team-migration/validate'
 
 import { composioRevoker } from '../composio-connection-revoke'
+import { composioNameSource } from '../composio-connections'
+import { connectionNames } from '../connection-names'
 
 import { TEAM_RETENTION_MS, eraseDueMexericaData } from './erasure'
 import { MEXERICA_TEAM_DATA, signInErasers } from './registry'
@@ -23,11 +25,11 @@ import type { Exclusion } from '@/lib/team-migration/report'
 
 const DAY = 24 * 60 * 60 * 1000
 const revoked: string[] = []
+let whileRevoking: (() => Promise<unknown>) | undefined
 const revoker = composioRevoker(
-  (accountId) => {
+  async (accountId) => {
     revoked.push(accountId)
-
-    return Promise.resolve()
+    await whileRevoking?.()
   },
   () => Promise.reject(new Error('no Composio in tests')),
 )
@@ -258,6 +260,27 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
         },
       },
     )
+    // A name given through the person's own list, which reads every team's connections.
+    const scope = `personal:${owner}:composio-notion`
+    const rename = async (name: string) => {
+      const source = await composioNameSource('composio-notion', owner)
+      const revision =
+        (
+          (await named('mexerica_connection_names').findOne({ _id: scope }))?.entries as
+            { id: string; revision: number }[] | undefined
+        )?.find((entry) => entry.id === id)?.revision ?? 0
+
+      return connectionNames(scope, source!.label, source!.load, { id, name, revision })
+    }
+    const scopeIds = async () =>
+      (
+        ((await named('mexerica_connection_names').findOne({ _id: scope }))?.entries ?? []) as {
+          id: string
+        }[]
+      ).map((entry) => entry.id)
+
+    await rename('Notas')
+    expect(await scopeIds()).toContain(id)
     expect(await deleteTeam(teamId, owner)).toBe('deleted')
     const now = Date.now()
 
@@ -267,8 +290,18 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     const before = await named('mexerica_connection_names').findOne({
       _id: `personal:${owner}:notion`,
     })
+    // A rename that comes while the provider revokes the connection finds nothing to name.
+    let renamed: unknown
+
+    whileRevoking = () =>
+      rename('Outro').catch((error: unknown) => {
+        renamed = error
+      })
     const erased = await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + DAY), entries)
 
+    whileRevoking = undefined
+    expect(renamed).toMatchObject({ code: 'connection_not_found' })
+    expect(await scopeIds()).not.toContain(id)
     expect(erased.failed).toBe(0)
     expect(await teamRows(teamId)).toEqual([0, 0, 0, 0, 0, 0])
     expect(revoked).toContain(`acct-SECRET-${teamId}`)
