@@ -86,6 +86,12 @@ function isSafeQueryText(profile: McpQueryProfile, text: string, hidden: string[
   return false
 }
 
+function canPublishBlocks(profile: McpQueryProfile, blocks: string[], hidden: string[]) {
+  const forms = [...blocks, blocks.join(''), blocks.join('\n')]
+
+  return forms.every((text) => isSafeQueryText(profile, text, hidden))
+}
+
 function projectReply(
   profile: McpQueryProfile,
   method: McpQueryReply,
@@ -112,12 +118,10 @@ function projectReply(
   }
   const parsed = textResult.safeParse(item.result)
 
-  if (
-    !parsed.success ||
-    parsed.data.content.some(({ text }) => !isSafeQueryText(profile, text, hidden))
-  ) {
-    return rpcError(item.id)
-  }
+  if (!parsed.success) return rpcError(item.id)
+  const blocks = parsed.data.content.map(({ text }) => text)
+
+  if (!canPublishBlocks(profile, blocks, hidden)) return rpcError(item.id)
 
   return { ...base, result: { content: parsed.data.content } }
 }
@@ -146,7 +150,17 @@ function replyCollector(
       }
     },
     complete: () => replies.size === expected.size,
-    values: () => [...expected.keys()].map((id) => replies.get(id) ?? rpcError(id)),
+    values() {
+      const ids = [...expected.keys()]
+      const results = ids.map((id) => replies.get(id) ?? rpcError(id))
+      const blocks = results.flatMap(({ result }) =>
+        result && 'content' in result && result.content
+          ? result.content.map(({ text }) => text)
+          : [],
+      )
+
+      return canPublishBlocks(profile, blocks, hidden) ? results : ids.map(rpcError)
+    },
   }
 }
 
@@ -220,7 +234,14 @@ export async function queryMcpResponse(args: {
   const protectedValues = args.protectedValues.filter(Boolean)
   const hidden = protectedValues.flatMap((secret) =>
     secret.length >= 8
-      ? [secret, Buffer.from(secret).toString('base64'), Buffer.from(secret).toString('base64url')]
+      ? [
+          secret,
+          Buffer.from(secret).toString('base64'),
+          Buffer.from(secret)
+            .toString('base64')
+            .replace(/={1,2}$/u, ''),
+          Buffer.from(secret).toString('base64url'),
+        ]
       : [secret],
   )
   const collect = replyCollector(args.profile, expected, hidden)

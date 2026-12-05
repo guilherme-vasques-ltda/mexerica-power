@@ -124,7 +124,7 @@ test('strips upstream HTTP, JSON-RPC, and SSE errors and protects successful con
     profile: 'context7' as const,
     expected: new Map<McpQueryId, McpQueryReply>([[1, 'tools/call']]),
     batch: false,
-    protectedValues: ['fixture-private-marker'],
+    protectedValues: ['fixture-private-marker', 'fixture-private-marker~~~'],
   }
   const echo = { jsonrpc: '2.0', id: 1, error: { code: -32000, message: 'fixture-private-marker' } }
   const expected = {
@@ -171,11 +171,51 @@ test('strips upstream HTTP, JSON-RPC, and SSE errors and protects successful con
     'Read https://example.org/oauth/authorize?redirect_uri=https%3A%2F%2Fexample.org',
     'Read https://example.org/docs?api%5Fkey=unrelated',
     'Error: Invalid API key; open the account panel.',
+    Buffer.from('fixture-private-marker').toString('base64'),
+    Buffer.from('fixture-private-marker~~~').toString('base64url'),
   ]) {
     expect(await (await queryMcpResponse({ ...args, response: success(text) })).json()).toEqual(
       expected,
     )
   }
+  for (const texts of [
+    ['fixture-', 'private-marker'],
+    ['Read https://example.org/docs?ref=fixture%25', '2dprivate%252dmarker'],
+    [
+      Buffer.from('fixture-private-marker').toString('base64').slice(0, 9),
+      Buffer.from('fixture-private-marker').toString('base64').slice(9),
+    ],
+    [
+      Buffer.from('fixture-private-marker~~~').toString('base64url').slice(0, 10),
+      Buffer.from('fixture-private-marker~~~').toString('base64url').slice(10),
+    ],
+  ]) {
+    const response = Response.json({
+      jsonrpc: '2.0',
+      id: 1,
+      result: { content: texts.map((text) => ({ type: 'text', text })) },
+    })
+
+    expect(await (await queryMcpResponse({ ...args, response })).json()).toEqual(expected)
+  }
+  const batch = Response.json(
+    ['fixture-', 'private-marker'].map((text, index) => ({
+      jsonrpc: '2.0',
+      id: index + 1,
+      result: { content: [{ type: 'text', text }] },
+    })),
+  )
+  const checkedBatch = await queryMcpResponse({
+    ...args,
+    response: batch,
+    batch: true,
+    expected: new Map([
+      [1, 'tools/call'],
+      [2, 'tools/call'],
+    ]),
+  })
+
+  expect(await checkedBatch.json()).toEqual([expected, { ...expected, id: 2 }])
 })
 
 test('requires the exact official endpoint and a permitted revision without trusting the name', () => {
