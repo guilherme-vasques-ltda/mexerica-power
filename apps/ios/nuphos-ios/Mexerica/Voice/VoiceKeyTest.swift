@@ -13,7 +13,8 @@ struct VoiceKeyTest: Equatable {
 
     init(failure: Error) {
         ok = false
-        if let refused = failure as? VoiceAPI.Refused, refused.code != nil {
+        let known: Set<String> = ["voice_key_invalid", "voice_key_checks_limited", "voice_provider_limited", "voice_provider_unreachable"]
+        if let refused = failure as? VoiceAPI.Refused, let code = refused.code, known.contains(code) {
             text = refused.localizedDescription
         } else {
             text = String(localized: "Could not test the key. Try again.")
