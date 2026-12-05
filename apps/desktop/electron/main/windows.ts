@@ -195,7 +195,7 @@ export function createWindow(
   // A Mac app outlives its last window, so closing that one hides it: the agents' browser tabs in
   // its dock, and their sign-ins, live on, and clicking the app in the Dock shows it again.
   win.on('close', (event) => {
-    if (isAppQuitting() || appWindows.size > 1 || !closeHidesLastWindow()) return
+    if (isAppQuitting() || appWindows.size > 1 || !closeHidesLastWindow(win)) return
     event.preventDefault()
     win.hide()
   })

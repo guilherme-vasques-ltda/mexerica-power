@@ -1,7 +1,7 @@
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 
-import { app, BrowserWindow, Menu, nativeImage, Tray } from 'electron'
+import { app, Menu, nativeImage, Tray } from 'electron'
 
 import { BRAND_NAME } from '../../../src/mexerica/brand.ts'
 import { onMainLocaleChange } from '../i18n-electron.ts'
@@ -10,34 +10,35 @@ import { t } from '../i18n.ts'
 import { appIconPath, onAppIconApplied, readAppIcon } from './app-icon.ts'
 
 import type { AppIconId } from '../../../src/mexerica/appIcons.ts'
+import type { BrowserWindow } from 'electron'
 
 let tray: Tray | null = null
 let installing = false
 let probing: Promise<boolean> | null = null
 let hasHost: () => Promise<boolean> = () => Promise.resolve(true)
-let hidOnClose = false
+let hiddenWindow: BrowserWindow | null = null
 let quitting = false
 let watch: ReturnType<typeof setInterval> | null = null
 
 const WATCH_HIDDEN_MS = 30_000
-const anyVisible = () =>
-  BrowserWindow.getAllWindows().some((win) => !win.isDestroyed() && win.isVisible())
+const appHidden = () =>
+  hiddenWindow !== null && !hiddenWindow.isDestroyed() && !hiddenWindow.isVisible()
 
 /**
- * Whether closing the last window hides the app instead of quitting it. A Mac app always
- * outlives its windows; on Windows and Linux only while its icon sits in the tray, where
- * the person can open it again or quit it. On Linux the tray can be gone, or not known yet
- * at launch: the window hides, and the app quits if no tray turns out to show the icon,
- * then or later while it stays hidden.
+ * Whether closing `win`, the last app window, hides the app instead of quitting it. A Mac
+ * app always outlives its windows; on Windows and Linux only while its icon sits in the
+ * tray, where the person can open it again or quit it. On Linux the tray can be gone, or not
+ * known yet at launch: the window hides, and the app quits if no tray turns out to show the
+ * icon, then or later while that window stays hidden.
  */
-export function closeHidesLastWindow(): boolean {
+export function closeHidesLastWindow(win: BrowserWindow): boolean {
   if (process.platform === 'darwin') return true
   if (process.platform !== 'linux') return tray !== null
   if (!tray && !probing) return false
-  hidOnClose = true
+  hiddenWindow = win
   if (!probing) void probeTrayHost()
   watch ??= setInterval(() => {
-    if (anyVisible()) stopWatch()
+    if (!appHidden()) stopWatch()
     else if (!probing) void probeTrayHost()
   }, WATCH_HIDDEN_MS)
   watch.unref?.()
@@ -68,9 +69,7 @@ function dropTray() {
   tray = null
   console.warn('[tray] no tray on this desktop; closing the last window quits the app')
   // A quit under way, the update restart included, closes the windows on its own.
-  const hidden = BrowserWindow.getAllWindows().length > 0 && !anyVisible()
-
-  if (hidOnClose && hidden && !quitting) app.quit()
+  if (appHidden() && !quitting) app.quit()
 }
 
 const run = async (file: string, args: string[]) =>
