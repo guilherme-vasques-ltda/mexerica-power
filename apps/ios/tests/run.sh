@@ -17,6 +17,10 @@ swiftc -parse-as-library nuphos-ios/Mexerica/RemoteImages.swift tests/OriginHost
 swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Services/Chat/JSONValue.swift nuphos-ios/Services/NuphosAPIBase.swift \
   nuphos-ios/Mexerica/MexericaChatConnect.swift tests/support/LinuxLocalized.swift tests/MexericaChatConnectTests.swift -o "$test_dir/mexerica-chat-connect-tests"
 "$test_dir/mexerica-chat-connect-tests"
+# Calls that carry a secret refuse redirects, against a local server (MEP-159).
+swiftc -parse-as-library -default-isolation MainActor nuphos-ios/Mexerica/MexericaNoRedirect.swift tests/MexericaNoRedirectTests.swift \
+  -o "$test_dir/mexerica-no-redirect-tests"
+"$test_dir/mexerica-no-redirect-tests"
 swiftc tests/StringCatalogTests.swift -o "$test_dir/string-catalog-tests"
 "$test_dir/string-catalog-tests" Shared/Localizable.xcstrings
 "$test_dir/string-catalog-tests" nuphos-ios/InfoPlist.xcstrings

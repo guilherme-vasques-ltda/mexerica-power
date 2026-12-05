@@ -20,6 +20,25 @@ struct MexericaChatConnectAPI: MexericaChatConnect.Server {
         return try? JSONDecoder().decode(JSONValue.self, from: data)
     }
 
+    /// A POST whose body is a secret: sent through `MexericaNoRedirect`, so a redirect fails instead of
+    /// carrying the body to another address. The same headers and errors as `AgentChatAPI.send`.
+    private func postSecret<B: Encodable>(_ path: String, _ body: B) async throws -> JSONValue? {
+        let data = try await StepUp.retrying(token: token) {
+            let request = MexericaNoRedirect.request(
+                "POST", NuphosAPI.baseURL(for: token).appending(path: path), token: token,
+                headers: ["x-atlas-client": AgentChatAPI.clientVersion, "x-nuphos-ai-consent-version": AccountAPI.aiConsentVersion],
+                body: try AgentChatAPI.encoder.encode(body))
+            let (data, http) = try await MexericaNoRedirect.data(for: request)
+            switch http.statusCode {
+            case 200..<300: return data
+            case 401: throw NuphosAPI.Failure.unauthorized
+            case 403 where NuphosAPI.needsStepUp(data): throw NuphosAPI.Failure.reauthRequired
+            default: throw AgentChatAPI.conflict(status: http.statusCode, body: String(data: data, encoding: .utf8))
+            }
+        }
+        return try? JSONDecoder().decode(JSONValue.self, from: data)
+    }
+
     private func connectionsPath(_ teamId: String) -> String { "teams/\(teamId)/composio-connections" }
     private func policyPath(_ teamId: String, _ botId: String) -> String { "connection-policies/\(teamId)/bots/\(botId)/connections" }
 
@@ -52,7 +71,8 @@ struct MexericaChatConnectAPI: MexericaChatConnect.Server {
         struct Body: Encodable { let state: String; let code: String }
         struct AsNew: Encodable { let state: String; let code: String; let asNew = true }
         let path = "\(connectionsPath(teamId))/complete"
-        let view = asNew ? try await post(path, AsNew(state: state, code: code)) : try await post(path, Body(state: state, code: code))
+        let view = asNew ? try await postSecret(path, AsNew(state: state, code: code))
+            : try await postSecret(path, Body(state: state, code: code))
         guard let connection = MexericaChatConnect.parseConnection(view) else { throw NuphosAPI.Failure.invalidResponse }
         return connection
     }
