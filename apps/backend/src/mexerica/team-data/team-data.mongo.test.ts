@@ -763,4 +763,126 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     ).toBe(0)
     expect((await named('mexerica_connection_names').findOne({ _id: scope }))?.entries).toEqual([])
   })
+
+  test("newer Mexerica data goes with its team or its person, and no one else's", async () => {
+    const { owner, teamId } = await ownedTeam()
+    const other = await ownedTeam()
+    const bot = `bot${new ObjectId().toHexString()}`
+    const otherBot = `bot${new ObjectId().toHexString()}`
+    const ours = `teams/${teamId}`
+    const theirs = `teams/${other.teamId}`
+    const raw = (name: string) => db().collection(name)
+
+    await raw('agent_conversations').insertMany([
+      { sessionId: bot, teamId, userId: owner },
+      { sessionId: otherBot, teamId: other.teamId, userId: other.owner },
+    ])
+    await named('mexerica_whatsapp_numbers').insertMany([
+      { _id: bot, teamId, ownerId: owner, state: 'connected', generation: 1 },
+      {
+        _id: otherBot,
+        teamId: other.teamId,
+        ownerId: other.owner,
+        state: 'connected',
+        generation: 0,
+      },
+    ])
+    for (const botId of [bot, otherBot]) {
+      const inboxId = new ObjectId()
+
+      await raw('mexerica_whatsapp_inboxes').insertOne({ _id: inboxId, botId, generation: 0 })
+      await raw('mexerica_whatsapp_contacts').insertOne({ inboxId, botId, key: 'k' })
+      await raw('mexerica_whatsapp_messages').insertOne({ inboxId, botId, waId: 'w' })
+    }
+    await named('mexerica_chat_setting_proposals').insertMany([
+      { _id: `${teamId}-p`, teamId, forUserId: owner },
+      { _id: `${other.teamId}-p`, teamId: other.teamId, forUserId: other.owner, decidedBy: owner },
+    ])
+    await named('mexerica_skill_pack_installs').insertMany([
+      { _id: `${ours}|a` },
+      { _id: `${ours}/users/${owner}|b` },
+      { _id: `${theirs}|a` },
+      { _id: `${theirs}/users/${owner}|c` },
+      { _id: `${theirs}/users/${other.owner}|d` },
+    ])
+    await named('mexerica_skill_pack_updates').insertMany([
+      { _id: `${ours}|p`, teamId, userIds: [owner], seenBy: [] },
+      {
+        _id: `${theirs}|p`,
+        teamId: other.teamId,
+        userIds: [owner, other.owner],
+        seenBy: [owner],
+      },
+    ])
+    await named('mexerica_storage_spaces').insertOne({ _id: `${teamId}-s`, teamId })
+    await named('mexerica_storage_files').insertOne({ _id: `${teamId}-f`, teamId })
+    await named('mexerica_storage_connections').insertMany([
+      { _id: `${teamId}-c`, teamId, userId: other.owner },
+      { _id: `${other.teamId}-c`, teamId: other.teamId, userId: other.owner },
+    ])
+    await named('mexerica_transcription_usage').insertMany([
+      { _id: `${owner}:2026-12`, userId: owner },
+      { _id: `${other.owner}:2026-12`, userId: other.owner },
+    ])
+
+    expect(await deleteTeam(teamId, owner)).toBe('deleted')
+    const due = new Date(Date.now() + TEAM_RETENTION_MS + DAY)
+
+    // Still signed in, and a stored file waits for storage to remove its bytes.
+    expect((await eraseDueMexericaData(due, entries)).failed).toBe(1)
+    expect(await count('mexerica_whatsapp_messages', { botId: bot })).toBe(1)
+    expect(await count('mexerica_storage_spaces', { teamId })).toBe(1)
+    expect(await count('mexerica_chat_setting_proposals', { teamId })).toBe(0)
+
+    await named('mexerica_whatsapp_numbers').replaceOne(
+      { _id: bot },
+      { retired: true, generation: 2 },
+    )
+    await named('mexerica_storage_files').deleteOne({ _id: `${teamId}-f` })
+    expect((await eraseDueMexericaData(new Date(due.getTime() + 30 * DAY), entries)).failed).toBe(0)
+    expect(await receipt(`team:${teamId}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    for (const name of ['inboxes', 'contacts', 'messages']) {
+      expect(await count(`mexerica_whatsapp_${name}`, { botId: bot })).toBe(0)
+      expect(await count(`mexerica_whatsapp_${name}`, { botId: otherBot })).toBe(1)
+    }
+    expect(await count('mexerica_storage_spaces', { teamId })).toBe(0)
+    expect(await count('mexerica_storage_connections', { userId: other.owner })).toBe(1)
+    expect(await count('mexerica_skill_pack_installs', { _id: { $regex: `^${ours}` } })).toBe(0)
+    expect(await count('mexerica_skill_pack_updates', { teamId })).toBe(0)
+
+    // The person's account: only their own rows and mentions go, in a team that lives on.
+    const now = Date.now()
+
+    await named('account_deletion_requests').insertOne({
+      _id: owner,
+      email: '',
+      requestedAt: new Date(now),
+      dueAt: new Date(now + TEAM_RETENTION_MS),
+      status: 'requested',
+      updatedAt: new Date(now),
+    })
+    await users().deleteOne({ _id: new ObjectId(owner) })
+    await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + DAY), entries)
+    expect(await receipt(`account:${owner}`)).toMatchObject({ erasedAt: expect.any(Date) })
+    expect(
+      (
+        await named('mexerica_skill_pack_installs')
+          .find({ _id: { $regex: `^${theirs}` } })
+          .toArray()
+      )
+        .map((row) => row._id)
+        .sort((a, b) => a.localeCompare(b)),
+    ).toEqual([`${theirs}/users/${other.owner}|d`, `${theirs}|a`])
+    expect(
+      await named('mexerica_skill_pack_updates').findOne({ _id: `${theirs}|p` }),
+    ).toMatchObject({
+      userIds: [other.owner],
+      seenBy: [],
+    })
+    expect(
+      await named('mexerica_chat_setting_proposals').findOne({ _id: `${other.teamId}-p` }),
+    ).not.toHaveProperty('decidedBy')
+    expect(await count('mexerica_transcription_usage', { userId: owner })).toBe(0)
+    expect(await count('mexerica_transcription_usage', { userId: other.owner })).toBe(1)
+  })
 })

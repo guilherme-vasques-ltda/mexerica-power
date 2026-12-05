@@ -14,6 +14,7 @@ import {
 import { composioConnections } from '../composio-connections'
 import { deleteAllVoiceKeys } from '../voice/key-store'
 
+import { FEATURE_TEAM_DATA } from './feature-data'
 import { escape, prefix, pullNames, sameTeam, signInErasers, teamPrefix } from './sign-in-erasure'
 import { WHATSAPP_TEAM_DATA } from './whatsapp-data'
 
@@ -240,6 +241,7 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
     keptBecause: "It holds only a service name and the server's own setup id",
   },
   ...WHATSAPP_TEAM_DATA,
+  ...FEATURE_TEAM_DATA,
   {
     collection: 'mexerica_data_erasures',
     holds: 'Which deleted team or account already had this data erased, and when',
