@@ -7,6 +7,7 @@ import { LocalDiskProvider } from './providers/local'
 import { limitFor } from './quota'
 import { botStorageRoot } from './root'
 
+import type { ConnectionDeps } from './connections'
 import type { BotStorageContext } from './files'
 import type { BotStorageProvider } from './provider'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
@@ -39,6 +40,7 @@ function managedProvider(settings: MexericaBotStorageSettings, location: Storage
 /** Where files go and the limits they follow, from the operator's settings. */
 export function storageContext(
   settings: MexericaBotStorageSettings = config.mexericaBotStorage,
+  deps: ConnectionDeps = {},
 ): BotStorageContext {
   const free = settings.managed ? settings.freeBytes : null
 
@@ -47,7 +49,7 @@ export function storageContext(
     providers: async (location) =>
       location.provider === 'managed'
         ? managedProvider(settings, location)
-        : await connectionProvider(settings, location),
+        : await connectionProvider(settings, location, deps),
     ...(settings.s3 || settings.managed ? { place: (space) => placeFile(settings, space) } : {}),
     limit: (userId) => limitFor(userId, free),
     maxFileBytes: settings.maxFileBytes,
