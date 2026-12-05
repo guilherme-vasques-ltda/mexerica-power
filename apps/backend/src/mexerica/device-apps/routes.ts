@@ -11,12 +11,13 @@ import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity'
 import { logEvent } from '@/lib/observability'
 
-import { redisDeviceAppBodyStore } from './bodies'
+import { busDeviceAppBodyRelay } from './bodies'
 import { mongoDeviceAppCardStore } from './cards'
 import { deviceAppHosts } from './devices'
 import { mongoDeviceAppGrantStore } from './grants'
 import { mountInstallationRoutes } from './installation-routes'
 import { mongoDeviceAppInstallationStore } from './installations'
+import { turnStillLive } from './live-turn'
 import { mongoPendingCallStore } from './pending'
 import { DEVICE_APP_IDS, DEVICE_APP_INSTALLATIONS_VERSION, DEVICE_APPS_VERSION } from './types'
 
@@ -75,8 +76,9 @@ const liveDeps: DeviceAppsRouteDeps = {
   now: () => new Date(),
   installations: mongoDeviceAppInstallationStore,
   pending: mongoPendingCallStore,
-  bodies: redisDeviceAppBodyStore,
+  bodies: busDeviceAppBodyRelay,
   member: async (userId, teamId) => Boolean(await getTeamMembership(userId, teamId)),
+  turnLive: (turn) => turnStillLive(turn),
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   pollMs: 1000,
 }

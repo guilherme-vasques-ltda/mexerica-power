@@ -42,6 +42,34 @@ enum MexericaDeviceAppsWire {
         return version >= installationsVersion
     }
 
+    /// A server's origin: scheme, host and port, lowercased; nil without a host.
+    static func origin(_ url: URL) -> String? {
+        guard let scheme = url.scheme?.lowercased(), let host = url.host?.lowercased(), !host.isEmpty
+        else { return nil }
+        return "\(scheme)://\(host)\(url.port.map { ":\($0)" } ?? "")"
+    }
+
+    struct KeychainKeys: Equatable {
+        let installation: String
+        let credential: String
+    }
+
+    /// Where an install's id and secret are kept: one place per server and account, so a secret
+    /// only ever goes back to the server that gave it, for the person it was given to.
+    static func keychainKeys(server: URL, userId: String) -> KeychainKeys? {
+        guard let origin = origin(server), !userId.isEmpty else { return nil }
+        let scope = "\(origin)/\(userId)"
+        return .init(
+            installation: "mexerica.device-apps.installation.\(scope)",
+            credential: "mexerica.device-apps.credential.\(scope)")
+    }
+
+    /// A request may carry an install's secret only to the server that gave it.
+    static func mayCarrySecret(to url: URL, givenBy server: URL) -> Bool {
+        guard let given = origin(server) else { return false }
+        return origin(url) == given
+    }
+
     struct Registration: Encodable {
         var installationId: String?
         /// The install's secret, sent back only with its own id.

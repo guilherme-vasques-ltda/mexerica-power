@@ -1,22 +1,32 @@
 import { describe, expect, test } from 'bun:test'
 import { Hono } from 'hono'
 
+import { createLocalTunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 import { errorHandler } from '@/lib/errors'
 
+import { busBodyRelay, FETCH_MS } from './bodies'
 import { deviceAppHosts } from './devices'
 import { CREDENTIAL_HEADER } from './installation-routes'
 import { hashInstallationCredential, MAX_INSTALLATIONS } from './installations'
-import { ALIVE_MS, CLAIM_WINDOW_MS, iphoneTransport, LEASE_MS } from './iphone-transport'
+import {
+  ALIVE_MS,
+  CLAIM_WINDOW_MS,
+  iphoneTransport,
+  LEASE_MS,
+  PURGE_AFTER_MS,
+} from './iphone-transport'
 import { createDeviceAppsRoutes } from './routes'
 import {
-  memoryBodyStore,
   memoryCardStore,
   memoryGrantStore,
   memoryInstallationStore,
   memoryPendingStore,
+  recordingBus,
 } from './test-doubles'
 import { platformTransport } from './transport'
 
+import type { LiveTurn } from './live-turn'
+import type { PendingStatus } from './pending'
 import type { DeviceAppCall, DeviceAppResult } from './transport'
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -34,14 +44,21 @@ const PRIVATE = 'Dentist with Dr. Lima'
 type Caller = { userId?: string; cliToken?: boolean; agentRun?: boolean; session?: boolean }
 type Server = Hono<{ Variables: AuthVariables }>
 
+type BusHooks = Parameters<typeof recordingBus>[1] & object
+
 function world(enabled = true, redis = true) {
   let clock = 1_000_000
   const installations = memoryInstallationStore()
   const pending = memoryPendingStore()
   const grants = memoryGrantStore()
   const now = () => new Date(clock)
-  const bodies = memoryBodyStore(now, redis)
+  // Two replicas: the tool's keeps the bodies, the one the iPhone reaches asks it over pub/sub.
+  const hooks: BusHooks = {}
+  const bus = recordingBus(createLocalTunnelBus(), hooks)
+  const bodies = busBodyRelay(bus, { available: () => redis })
+  const phoneSide = busBodyRelay(bus, { available: () => redis })
   const left = new Set<string>()
+  const ended = new Set<string>()
   const advance = (ms: number) => {
     clock += ms
   }
@@ -69,8 +86,9 @@ function world(enabled = true, redis = true) {
         now,
         installations: () => installations,
         pending: () => pending,
-        bodies: () => bodies,
+        bodies: () => phoneSide,
         member: (userId) => Promise.resolve(!left.has(userId)),
+        turnLive: (turn) => Promise.resolve(!ended.has(turn.turnKey)),
         sleep: (ms) => {
           advance(ms)
 
@@ -85,7 +103,21 @@ function world(enabled = true, redis = true) {
   const allow = (deviceId: string, access: 'read' | 'readWrite' | null = 'readWrite') =>
     grants.set({ userId: ANA, teamId: TEAM, botId: BOT, deviceId, app: 'calendar' }, access)
 
-  return { installations, pending, grants, bodies, left, now, advance, server, allow }
+  return {
+    installations,
+    pending,
+    grants,
+    bodies,
+    bus,
+    hooks,
+    held: bodies.holding,
+    left,
+    ended,
+    now,
+    advance,
+    server,
+    allow,
+  }
 }
 
 type World = ReturnType<typeof world>
@@ -162,22 +194,40 @@ const answer = (root: Server, phone: Partial<Phone> & { id: string }, callId: st
 const remove = (root: Server, id: string) =>
   root.request(`/mexerica-device-apps/installations/${id}`, { method: 'DELETE' })
 
-/** The tool's side, whose every wait gives the phone a turn. */
+/** The tool's side, whose every wait gives the phone a turn; `idle` waits for the phone to finish. */
 function tool(w: World, phone: (tick: number) => Promise<void>) {
   let tick = 0
+  const turns: Promise<void>[] = []
 
-  return iphoneTransport({
-    installations: w.installations,
-    pending: w.pending,
-    bodies: w.bodies,
-    now: w.now,
-    pollMs: 500,
-    sleep: async (ms) => {
-      w.advance(ms)
-      tick += 1
-      await phone(tick)
-    },
-  })
+  return {
+    ...iphoneTransport({
+      installations: w.installations,
+      pending: w.pending,
+      bodies: w.bodies,
+      now: w.now,
+      pollMs: 500,
+      sleep: (ms) => {
+        w.advance(ms)
+        tick += 1
+        const turn = phone(tick)
+
+        turns.push(turn)
+
+        return turn
+      },
+    }),
+    idle: () => Promise.all(turns),
+  }
+}
+
+const TURN: LiveTurn = {
+  userId: ANA,
+  teamId: TEAM,
+  sessionId: BOT,
+  turnKey: 'turn-1',
+  jti: 'token-1',
+  mintedAt: 1_000,
+  messageId: 'm1',
 }
 
 const target = (deviceId: string) => ({
@@ -185,6 +235,7 @@ const target = (deviceId: string) => ({
   teamId: TEAM,
   deviceId,
   platform: 'ios' as const,
+  turn: TURN,
 })
 
 const ok: DeviceAppResult = { ok: true, data: { events: [{ title: PRIVATE }] } }
@@ -331,22 +382,22 @@ describe('a call reaches the iPhone through a pending call', () => {
     const w = world()
     const root = w.server()
     const phone = await enroll(w, root)
-    let duplicate = 0
+    let taken = ''
     const transport = tool(w, async (tick) => {
       if (tick !== 1) return
-      const taken = await take(root, phone)
+      const sent = await take(root, phone)
 
-      expect(taken).toMatchObject({ t: 'call', v: 1, app: 'calendar', op: 'list_events' })
-      expect(taken.args.query).toBe(PRIVATE)
+      taken = sent.id
+      expect(sent).toMatchObject({ t: 'call', v: 1, app: 'calendar', op: 'list_events' })
+      expect(sent.args.query).toBe(PRIVATE)
       expect((await next(root, phone)).status).toBe(204)
-      expect((await answer(root, phone, taken.id)).status).toBe(200)
-      duplicate = (await answer(root, phone, taken.id)).status
+      expect((await answer(root, phone, sent.id)).status).toBe(200)
     })
 
     expect(await transport.call(target(phone.id), call())).toEqual(ok)
-    expect(duplicate).toBe(409)
+    expect((await answer(root, phone, taken)).status).toBe(409)
     expect(w.pending.docs).toEqual([])
-    expect(w.bodies.keys()).toEqual([])
+    expect(w.held()).toBe(0)
   })
 
   test('two iPhones of the same person each take only their own call', async () => {
@@ -385,7 +436,7 @@ describe('a call reaches the iPhone through a pending call', () => {
     expect(result).toMatchObject({ ok: false, error: { code: 'busy' } })
     expect(result.ok ? '' : result.error.message).toContain('open on the iPhone')
     expect(w.pending.docs).toEqual([])
-    expect(w.bodies.keys()).toEqual([])
+    expect(w.held()).toBe(0)
     expect((await next(w.server(), phone)).status).toBe(204)
   })
 
@@ -472,7 +523,7 @@ describe('a call reaches the iPhone through a pending call', () => {
 
     expect(
       await transport.call(
-        { userId: ANA, teamId: TEAM, deviceId: 'mac-1', platform: 'macos' },
+        { userId: ANA, teamId: TEAM, deviceId: 'mac-1', platform: 'macos', turn: TURN },
         call(),
       ),
     ).toMatchObject({ ok: false, error: { code: 'unsupported' } })
@@ -494,6 +545,7 @@ describe('the person’s content never reaches the database', () => {
     'installationId',
     'app',
     'op',
+    'turn',
     'status',
     'createdAt',
     'expiresAt',
@@ -526,22 +578,23 @@ describe('the person’s content never reaches the database', () => {
     expect(snapshots.join('')).not.toContain(PRIVATE)
     expect(snapshots.join('')).not.toContain('2026-12-01T00:00:00Z')
     expect([...fields].every((f) => STATE_FIELDS.has(f))).toBe(true)
-    expect(w.bodies.keys()).toEqual([])
+    expect(w.held()).toBe(0)
   })
 
-  test('the bodies expire on their own: a call nobody took leaves nothing in Redis', async () => {
+  test('the body stays in the sending replica’s memory only while the call is open', async () => {
     const w = world()
     const phone = await enroll(w)
-    let during: string[] = []
+    let during = 0
 
     await tool(w, (tick) => {
-      if (tick === 1) during = w.bodies.keys()
+      if (tick === 1) during = w.held()
 
       return Promise.resolve()
     }).call(target(phone.id), call())
 
-    expect(during).toHaveLength(1)
-    expect(w.bodies.keys()).toEqual([])
+    expect(during).toBe(1)
+    expect(w.held()).toBe(0)
+    expect(w.bus.published).toEqual([])
   })
 
   test('without Redis the iPhone is unsupported and nothing is written', async () => {
@@ -569,7 +622,7 @@ describe('the grant, the team and the turn are checked again on taking and on an
     expect(status).toBe(204)
     expect(result).toMatchObject({ ok: false, error: { code: 'failed' } })
     expect(w.pending.docs).toEqual([])
-    expect(w.bodies.keys()).toEqual([])
+    expect(w.held()).toBe(0)
   })
 
   test('leaving the team before the iPhone asks: the call is closed, never handed out', async () => {
@@ -617,7 +670,7 @@ describe('the grant, the team and the turn are checked again on taking and on an
 
     expect(status).toBe(409)
     expect(result).toMatchObject({ ok: false, error: { code: 'failed' } })
-    expect(w.bodies.keys()).toEqual([])
+    expect(w.held()).toBe(0)
   })
 
   test('leaving the team after the iPhone took it: its answer is refused', async () => {
@@ -653,7 +706,7 @@ describe('the grant, the team and the turn are checked again on taking and on an
     expect(result.ok ? '' : result.error.message).toContain('not used')
     expect((await answer(root, phone, taken)).status).toBe(409)
     expect(w.pending.docs).toEqual([])
-    expect(w.bodies.keys()).toEqual([])
+    expect(w.held()).toBe(0)
   })
 
   test('the turn ends right after the iPhone answered: the answer is thrown away', async () => {
@@ -662,18 +715,21 @@ describe('the grant, the team and the turn are checked again on taking and on an
     const phone = await enroll(w, root)
     let live = true
     let status = 0
-    const result = await tool(w, async (tick) => {
+    const transport = tool(w, async (tick) => {
       if (tick !== 1) return
       const taken = await take(root, phone)
 
-      status = (await answer(root, phone, taken.id)).status
       live = false
-    }).call(target(phone.id), call(), () => Promise.resolve(live))
+      status = (await answer(root, phone, taken.id)).status
+    })
+    const result = await transport.call(target(phone.id), call(), () => Promise.resolve(live))
+
+    await transport.idle()
 
     expect(status).toBe(200)
     expect(result).toMatchObject({ ok: false, error: { code: 'failed' } })
     expect(JSON.stringify(result)).not.toContain(PRIVATE)
-    expect(w.bodies.keys()).toEqual([])
+    expect(w.held()).toBe(0)
   })
 })
 
@@ -702,5 +758,219 @@ describe('the limit of iPhones holds under any race', () => {
     expect((await register(root)).status).toBe(409)
     await remove(root, ids[3] ?? '')
     expect((await register(root)).status).toBe(200)
+  })
+})
+
+/** A call left by a tool whose replica is gone: nobody keeps its body or waits for its answer. */
+async function orphan(w: World, phone: Phone, status: PendingStatus) {
+  const at = w.now().getTime()
+
+  await w.pending.create({
+    _id: 'orphan-1',
+    userId: ANA,
+    teamId: TEAM,
+    botId: BOT,
+    installationId: phone.id,
+    app: 'calendar',
+    op: 'list_events',
+    turn: TURN,
+    status,
+    createdAt: new Date(at),
+    expiresAt: new Date(at + CLAIM_WINDOW_MS),
+    aliveUntil: new Date(at + ALIVE_MS),
+    ...(status === 'claimed' ? { leaseUntil: new Date(at + LEASE_MS) } : {}),
+    purgeAt: new Date(at + PURGE_AFTER_MS),
+  })
+}
+
+const BODY_SOURCE = new URL('./bodies.ts', import.meta.url)
+
+describe('the arguments and the answer travel only over pub/sub, never stored', () => {
+  test('they go between the two replicas as published messages, and nothing is written', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    const result = await tool(w, async (tick) => {
+      if (tick !== 1) return
+      await answer(root, phone, (await take(root, phone)).id)
+    }).call(target(phone.id), call())
+    const kinds = w.bus.published.map(({ channel, message }) => [
+      channel.split(':').slice(0, 3).join(':'),
+      (JSON.parse(message) as { t?: string }).t ?? 'body',
+    ])
+
+    expect(result).toEqual(ok)
+    expect(kinds).toEqual([
+      ['mexerica:device-app:call', 'want'],
+      ['mexerica:device-app:body', 'body'],
+      ['mexerica:device-app:call', 'result'],
+    ])
+    expect(JSON.stringify(w.pending.docs)).not.toContain(PRIVATE)
+    expect(w.held()).toBe(0)
+  })
+
+  test('the relay has no way to store a body: no Redis client, no SET or GET', async () => {
+    const source = await Bun.file(BODY_SOURCE).text()
+
+    expect(source).not.toMatch(/withRedis|getRedis|\.set\(|\.get\(|getdel|setex|hset/iu)
+    expect(source).toContain('tunnelBus()')
+  })
+
+  test('the replica that sent the call is gone: the take fails and closes the call', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+
+    await orphan(w, phone, 'pending')
+
+    expect((await next(root, phone)).status).toBe(204)
+    expect(w.pending.docs).toEqual([])
+  })
+
+  test('an answer for a replica that is gone is refused and closes the call', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+
+    await orphan(w, phone, 'claimed')
+
+    expect((await answer(root, phone, 'orphan-1')).status).toBe(409)
+    expect(w.pending.docs).toEqual([])
+  })
+
+  test('a body is handed out once; nobody listening answers null', async () => {
+    const bus = createLocalTunnelBus()
+    const origin = busBodyRelay(bus, { available: () => true, fetchMs: 20 })
+    const other = busBodyRelay(bus, { available: () => true, fetchMs: 20 })
+    const sent = call()
+    const held = await origin.hold(sent)
+
+    expect(await other.fetch(sent.id)).toEqual(sent)
+    expect(await other.fetch(sent.id)).toBeNull()
+    held.release()
+    expect(await other.fetch(sent.id)).toBeNull()
+    expect(await other.deliver(sent.id, ok)).toBe(false)
+    expect(FETCH_MS).toBeLessThanOrEqual(5_000)
+  })
+})
+
+describe('the turn the call was sent from is checked in the database on taking and answering', () => {
+  test('the call keeps the turn’s identity: session, turn, token and message', async () => {
+    const w = world()
+    const phone = await enroll(w)
+    let kept: unknown
+
+    await tool(w, (tick) => {
+      if (tick === 1) kept = w.pending.docs[0]?.turn
+
+      return Promise.resolve()
+    }).call(target(phone.id), call())
+
+    expect(kept).toEqual({
+      sessionId: BOT,
+      turnKey: 'turn-1',
+      jti: 'token-1',
+      mintedAt: 1_000,
+      messageId: 'm1',
+    })
+  })
+
+  test('a turn no longer active or tied when the iPhone asks: never handed out', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    let status = 0
+    const result = await tool(w, async (tick) => {
+      if (tick !== 1) return
+      w.ended.add('turn-1')
+      status = (await next(root, phone)).status
+    }).call(target(phone.id), call())
+
+    expect(status).toBe(204)
+    expect(result).toMatchObject({ ok: false, error: { code: 'failed' } })
+    expect(w.pending.docs).toEqual([])
+    expect(w.bus.published.some((m) => m.message.includes(PRIVATE))).toBe(false)
+  })
+
+  test('a turn that ended after the take: the answer is refused and never reaches the tool', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    let status = 0
+    const transport = tool(w, async (tick) => {
+      if (tick !== 1) return
+      const taken = await take(root, phone)
+
+      w.ended.add('turn-1')
+      status = (await answer(root, phone, taken.id)).status
+    })
+    const result = await transport.call(target(phone.id), call())
+
+    await transport.idle()
+    expect(status).toBe(409)
+    expect(result).toMatchObject({ ok: false, error: { code: 'failed' } })
+    expect(w.bus.published.filter((m) => m.message.includes('"result"'))).toEqual([])
+    expect(w.pending.docs).toEqual([])
+  })
+})
+
+describe('two answers at once', () => {
+  test('only one reserves the answer and hands it back; the other is refused', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    let statuses: number[] = []
+    const transport = tool(w, async (tick) => {
+      if (tick !== 1) return
+      const taken = await take(root, phone)
+
+      statuses = (
+        await Promise.all([answer(root, phone, taken.id), answer(root, phone, taken.id)])
+      ).map((res) => res.status)
+    })
+    const result = await transport.call(target(phone.id), call())
+
+    await transport.idle()
+    expect(statuses.toSorted((a, b) => a - b)).toEqual([200, 409])
+    expect(result).toEqual(ok)
+    expect(w.bus.published.filter((m) => m.message.includes('"result"'))).toHaveLength(1)
+    expect(w.pending.docs).toEqual([])
+  })
+})
+
+describe('the call is offered only once its body can be asked for', () => {
+  test('nothing can be taken before the body is held', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+    const before: { docs: number; status: number }[] = []
+    const { hooks } = w
+
+    hooks.beforeSubscribe = async (channel) => {
+      if (channel.startsWith('mexerica:device-app:call:'))
+        before.push({ docs: w.pending.docs.length, status: (await next(root, phone)).status })
+    }
+    const result = await tool(w, async (tick) => {
+      if (tick === 1) await answer(root, phone, (await take(root, phone)).id)
+    }).call(target(phone.id), call())
+
+    expect(before).toEqual([{ docs: 0, status: 204 }])
+    expect(result).toEqual(ok)
+  })
+
+  test('a body still on its way does not close a valid call', async () => {
+    const w = world()
+    const root = w.server()
+    const phone = await enroll(w, root)
+
+    w.hooks.beforePublish = async (channel) => {
+      if (channel.startsWith('mexerica:device-app:body:'))
+        await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+    const result = await tool(w, async (tick) => {
+      if (tick === 1) await answer(root, phone, (await take(root, phone)).id)
+    }).call(target(phone.id), call())
+
+    expect(result).toEqual(ok)
   })
 })

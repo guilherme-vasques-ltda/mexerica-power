@@ -66,7 +66,7 @@ export const DEVICE_APPS_TEAM_DATA: TeamDataEntry[] = [
   {
     collection: 'mexerica_device_app_calls',
     holds:
-      'Calls waiting for a person’s iPhone: references and state only; arguments and answers stay in Redis',
+      'Calls waiting for a person’s iPhone: references, the turn they came from and state; arguments and answers never stored',
     exported: false,
     why: 'Work in progress on a device',
     eraseAccount: (userId) => collection('mexerica_device_app_calls').deleteMany({ userId }),

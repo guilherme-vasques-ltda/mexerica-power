@@ -20,6 +20,7 @@ import { platformTransport } from './transport'
 import type { DeviceAppCard } from './approval'
 import type { DeviceAppHost } from './devices'
 import type { DeviceAppGrantStore } from './grants'
+import type { LiveTurn } from './live-turn'
 import type { OperationKind } from './policy'
 import type { DeviceAppsTransport } from './transport'
 import type { DeviceAppOffer } from './types'
@@ -34,8 +35,8 @@ export type DeviceAppToolDeps = {
   ready: readonly DeviceAppOffer[]
   hosts: (userId: string) => Promise<DeviceAppHost[]>
   grants: DeviceAppGrantStore
-  /** Whether the runtime token of the person's own turn calls, and that turn is still live. */
-  liveTurn: (ctx: PreviewToolContext) => Promise<boolean>
+  /** The person's own turn whose runtime token calls, while it is still live; null otherwise. */
+  liveTurn: (ctx: PreviewToolContext) => Promise<LiveTurn | null>
   /** Whether the person still belongs to the conversation's team. */
   member: (ctx: PreviewToolContext) => Promise<boolean>
   approve: (
@@ -129,7 +130,9 @@ export async function runDeviceApp(
   if ('problem' in picked) return toolError(picked.problem)
   const { host } = picked
 
-  if (!(await deps.liveTurn(ctx)))
+  const turn = await deps.liveTurn(ctx)
+
+  if (!turn)
     return toolError(
       'Device apps answer only a message the person typed in this conversation, not one from another agent, a bridge or a token.',
     )
@@ -166,11 +169,17 @@ export async function runDeviceApp(
   // Asked again while the device is on its way: an answer after any of them ends is never used.
   const stillValid = async () =>
     (await deps.hosts(ctx.userId)).some((h) => h.deviceId === host.deviceId) &&
-    (await deps.liveTurn(ctx)) &&
+    Boolean(await deps.liveTurn(ctx)) &&
     (await deps.member(ctx)) &&
     decideAccess(kind, await deps.grants.access(key)).decision !== 'deny'
   const result = await deps.transport.call(
-    { userId: ctx.userId, teamId: ctx.teamId, deviceId: host.deviceId, platform: host.platform },
+    {
+      userId: ctx.userId,
+      teamId: ctx.teamId,
+      deviceId: host.deviceId,
+      platform: host.platform,
+      turn,
+    },
     {
       id: randomUUID(),
       session: ctx.sessionId,

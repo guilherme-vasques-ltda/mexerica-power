@@ -6,12 +6,11 @@ import {
   placeInFreeSlot,
 } from './installations'
 
-import type { DeviceAppBodyStore } from './bodies'
 import type { DeviceAppCardDoc, DeviceAppCardStore } from './cards'
 import type { DeviceAppGrant, DeviceAppGrantKey, DeviceAppGrantStore } from './grants'
 import type { DeviceAppInstallation, DeviceAppInstallationStore } from './installations'
 import type { PendingCallStore, PendingDeviceAppCall } from './pending'
-import type { DeviceAppCall, DeviceAppResult } from './transport'
+import type { TunnelBus } from '@/lib/agent/devices/local-runtime/bus'
 
 const same = (a: DeviceAppGrantKey, b: DeviceAppGrantKey) =>
   a.userId === b.userId &&
@@ -195,7 +194,7 @@ export function memoryPendingStore(): PendingCallStore & { docs: PendingDeviceAp
 
       return Promise.resolve({ ...doc })
     },
-    answer: (userId, installationId, id, now) => {
+    reserve: (userId, installationId, id, now) => {
       const doc = docs.find(
         (d) =>
           d._id === id &&
@@ -206,7 +205,7 @@ export function memoryPendingStore(): PendingCallStore & { docs: PendingDeviceAp
       )
 
       if (!doc) return Promise.resolve(false)
-      doc.status = 'answered'
+      doc.status = 'answering'
 
       return Promise.resolve(true)
     },
@@ -235,39 +234,28 @@ export function memoryPendingStore(): PendingCallStore & { docs: PendingDeviceAp
   }
 }
 
-/** Redis in memory: each body kept as the JSON Redis would hold, until it is taken or expires. */
-export function memoryBodyStore(
-  now: () => Date = () => new Date(),
-  available = true,
-): DeviceAppBodyStore & { keys: () => string[] } {
-  const kept = new Map<string, { raw: string; until: number }>()
-  const put = (key: string, value: unknown, ttlMs: number) => {
-    kept.set(key, { raw: JSON.stringify(value), until: now().getTime() + ttlMs })
-
-    return Promise.resolve(true)
-  }
-  const take = <T>(key: string): Promise<T | null> => {
-    const entry = kept.get(key)
-
-    kept.delete(key)
-
-    return Promise.resolve(
-      entry && entry.until > now().getTime() ? (JSON.parse(entry.raw) as T) : null,
-    )
-  }
+/** A bus that notes each message published on it, to see what travels and that nothing is kept. */
+export function recordingBus(
+  bus: TunnelBus,
+  hooks: {
+    beforeSubscribe?: (channel: string) => Promise<void>
+    beforePublish?: (channel: string) => Promise<void>
+  } = {},
+): TunnelBus & { published: { channel: string; message: string }[] } {
+  const published: { channel: string; message: string }[] = []
 
   return {
-    keys: () => [...kept.entries()].filter(([, e]) => e.until > now().getTime()).map(([k]) => k),
-    available: () => available,
-    putCall: (call, ttlMs) => put(`call:${call.id}`, call, ttlMs),
-    takeCall: (id) => take<DeviceAppCall>(`call:${id}`),
-    putResult: (id, result, ttlMs) => put(`result:${id}`, result, ttlMs),
-    takeResult: (id) => take<DeviceAppResult>(`result:${id}`),
-    drop: (id) => {
-      kept.delete(`call:${id}`)
-      kept.delete(`result:${id}`)
+    published,
+    publish: async (channel, message) => {
+      await hooks.beforePublish?.(channel)
+      published.push({ channel, message })
 
-      return Promise.resolve()
+      return await bus.publish(channel, message)
+    },
+    subscribe: async (channel, handler) => {
+      await hooks.beforeSubscribe?.(channel)
+
+      return await bus.subscribe(channel, handler)
     },
   }
 }

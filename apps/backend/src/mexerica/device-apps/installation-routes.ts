@@ -3,20 +3,22 @@
 // app session reaches them, never a CLI token, a bot or a runtime, and only for their own installs.
 // Waiting and answering also take the install's own secret, so a session alone never stands in for
 // the iPhone. Before a call is handed out and again before its answer is taken, the grant, the
-// person's team and the waiting tool are checked; a call that fails any of them is closed.
+// person's team, the turn it was sent from and the waiting tool are checked; a call that fails any
+// of them is closed. Its arguments and its answer go to and from the replica whose tool sent it.
 import { z } from 'zod'
 
 import { AppError } from '@/lib/errors'
 import { logEvent } from '@/lib/observability'
 
 import { credentialMatches, iphoneOperations } from './installations'
-import { LEASE_MS, RESULT_TTL_MS } from './iphone-transport'
+import { LEASE_MS } from './iphone-transport'
 import { decideAccess, operationKind } from './policy'
 import { parseDeviceAppResult } from './transport'
 
-import type { DeviceAppBodyStore } from './bodies'
+import type { DeviceAppBodyRelay } from './bodies'
 import type { DeviceAppGrantStore } from './grants'
 import type { DeviceAppInstallation, DeviceAppInstallationStore } from './installations'
+import type { LiveTurn } from './live-turn'
 import type { PendingCallStore, PendingDeviceAppCall } from './pending'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Hono, MiddlewareHandler } from 'hono'
@@ -24,10 +26,12 @@ import type { Hono, MiddlewareHandler } from 'hono'
 export type InstallationRouteDeps = {
   installations: () => DeviceAppInstallationStore
   pending: () => PendingCallStore
-  bodies: () => DeviceAppBodyStore
+  bodies: () => DeviceAppBodyRelay
   store: () => DeviceAppGrantStore
   /** Whether the person still belongs to this team. */
   member: (userId: string, teamId: string) => Promise<boolean>
+  /** Whether the turn a call was sent from is still the conversation's active one, still tied. */
+  turnLive: (turn: LiveTurn) => Promise<boolean>
   now: () => Date
   sleep: (ms: number) => Promise<void>
   pollMs: number
@@ -80,12 +84,14 @@ export function mountInstallationRoutes(
 
     return install
   }
-  /** The tool still waits, the person is still in the team and the grant still allows it. */
+  /** The tool still waits, its turn still holds, the person is in the team and the grant allows it. */
   const stillAllowed = async (doc: PendingDeviceAppCall) => {
     if (doc.aliveUntil <= deps.now()) return false
     const kind = operationKind(doc.app, doc.op)
 
     if (!kind || !(await deps.member(doc.userId, doc.teamId))) return false
+    if (!(await deps.turnLive({ ...doc.turn, userId: doc.userId, teamId: doc.teamId })))
+      return false
     const access = await deps.store().access({
       userId: doc.userId,
       teamId: doc.teamId,
@@ -97,7 +103,7 @@ export function mountInstallationRoutes(
     return decideAccess(kind, access).decision !== 'deny'
   }
   const closeCall = async (doc: PendingDeviceAppCall) => {
-    if (await deps.pending().drop(doc._id, doc.status)) await deps.bodies().drop(doc._id)
+    await deps.pending().drop(doc._id, doc.status)
   }
 
   app.get('/mexerica-device-apps/installations', guard, async (c) => {
@@ -177,7 +183,8 @@ export function mountInstallationRoutes(
       const doc = await deps.pending().claim(userId, id, deps.now(), LEASE_MS)
 
       if (doc) {
-        const call = (await stillAllowed(doc)) ? await deps.bodies().takeCall(doc._id) : null
+        // The replica that sent the call keeps its body; gone, the call cannot run.
+        const call = (await stillAllowed(doc)) ? await deps.bodies().fetch(doc._id) : null
 
         if (call) return c.json({ call: { t: 'call', v: 1, ...call } })
         await closeCall(doc)
@@ -216,14 +223,12 @@ export function mountInstallationRoutes(
         doc.leaseUntil <= deps.now()
       )
         throw closed()
-      if (!(await stillAllowed(doc))) {
-        await closeCall(doc)
-        throw closed()
-      }
-      if (!(await deps.bodies().putResult(callId, result, RESULT_TTL_MS)))
-        throw new AppError(503, 'device_app_unavailable', 'Try again')
-      if (!(await deps.pending().answer(userId, id, callId, deps.now()))) {
-        await deps.bodies().drop(callId)
+      // Only the one request that reserves the answer may hand it back or close the call.
+      if (!(await deps.pending().reserve(userId, id, callId, deps.now()))) throw closed()
+      const reserved = { ...doc, status: 'answering' as const }
+
+      if (!(await stillAllowed(reserved)) || !(await deps.bodies().deliver(callId, result))) {
+        await closeCall(reserved)
         throw closed()
       }
 

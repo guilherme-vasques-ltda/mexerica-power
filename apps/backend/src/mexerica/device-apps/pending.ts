@@ -1,13 +1,17 @@
 // The calls waiting for an iPhone (MEP-194). The bot's tool leaves one here; the app, while open,
-// asks for the next one and takes it once, with a short lease; its single answer is noted here and
-// read once by the tool. This record holds only references and state: who, which iPhone, which
-// bot, team and app, the deadlines and the status. The arguments and the answer never come here
-// (see bodies.ts), and a TTL removes whatever is left behind.
+// asks for the next one and takes it once, with a short lease; its single answer is reserved here
+// once, so only one request ever hands it back. This record holds only references and state: who,
+// which iPhone, which bot, team, turn and app, the deadlines and the status. The arguments and the
+// answer never come here (see bodies.ts), and a TTL removes whatever is left behind.
 import { db } from '@/lib/db'
 
+import type { LiveTurn } from './live-turn'
 import type { DeviceAppId } from './types'
 
-export type PendingStatus = 'pending' | 'claimed' | 'answered'
+export type PendingStatus = 'pending' | 'claimed' | 'answering'
+
+/** The turn the call was sent from, checked again before it is taken and before its answer. */
+export type PendingTurn = Pick<LiveTurn, 'sessionId' | 'turnKey' | 'jti' | 'mintedAt' | 'messageId'>
 
 export type PendingDeviceAppCall = {
   _id: string
@@ -17,6 +21,7 @@ export type PendingDeviceAppCall = {
   installationId: string
   app: DeviceAppId
   op: string
+  turn: PendingTurn
   status: PendingStatus
   createdAt: Date
   /** Until when the iPhone may take it. */
@@ -39,8 +44,8 @@ export type PendingCallStore = {
     now: Date,
     leaseMs: number,
   ) => Promise<PendingDeviceAppCall | null>
-  /** Notes the answer of the install that took the call, while its lease runs; once. */
-  answer: (userId: string, installationId: string, id: string, now: Date) => Promise<boolean>
+  /** Reserves the answer for the install that took the call, while its lease runs; once. */
+  reserve: (userId: string, installationId: string, id: string, now: Date) => Promise<boolean>
   /** The tool checked again: the call stays deliverable until then. */
   alive: (id: string, until: Date) => Promise<void>
   /** Removes the call only while it is still in this state; true when this caller removed it. */
@@ -84,11 +89,11 @@ export function mongoPendingCallStore(): PendingCallStore {
         { $set: { status: 'claimed', leaseUntil: new Date(now.getTime() + leaseMs) } },
         { sort: { createdAt: 1 }, returnDocument: 'after' },
       ),
-    answer: async (userId, installationId, id, now) =>
+    reserve: async (userId, installationId, id, now) =>
       (
         await calls().updateOne(
           { _id: id, userId, installationId, status: 'claimed', leaseUntil: { $gt: now } },
-          { $set: { status: 'answered' } },
+          { $set: { status: 'answering' } },
         )
       ).modifiedCount === 1,
     alive: async (id, until) => {

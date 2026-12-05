@@ -4,7 +4,8 @@ import UIKit
 
 /// Keeps this iPhone answering device app calls while the app is open (MEP-194). Once signed in and
 /// in the foreground, it asks whether the server takes iPhones, registers this install under an
-/// id and a secret kept in the Keychain, and waits for one call at a time; in the background, or
+/// id and a secret kept in the Keychain for that server and account only, and waits for one call
+/// at a time; the secret never goes to another server. In the background, or
 /// for another account, it stops, a reading under way included, and nothing is answered; the
 /// bot hears that Mexerica may need to be open. An older server, or one with the feature off,
 /// never gets a request past the capabilities.
@@ -32,10 +33,8 @@ final class MexericaDeviceAppsClient {
         task = Task { await self.serve(next) }
     }
 
-    private func keychainKey(_ userId: String) -> String { "mexerica.device-apps.installation.\(userId)" }
-    private func credentialKey(_ userId: String) -> String { "mexerica.device-apps.credential.\(userId)" }
-
     private struct Install {
+        let server: URL
         let id: String
         let credential: String
     }
@@ -52,7 +51,7 @@ final class MexericaDeviceAppsClient {
                 let (data, status) = try await send(
                     "GET", "\(Wire.installationsPath)/\(install.id)/next",
                     query: [URLQueryItem(name: "wait", value: String(Wire.waitSeconds))],
-                    token: person.token, credential: install.credential, timeout: Wire.requestTimeout)
+                    token: person.token, install: install, timeout: Wire.requestTimeout)
                 // Removed, the feature went off, the session ended or the secret is no longer this
                 // install's: the next time the app opens it asks and registers again.
                 if [401, 403, 404].contains(status) { return }
@@ -77,51 +76,63 @@ final class MexericaDeviceAppsClient {
         return Wire.supportsInstallations(data)
     }
 
-    /// Keeps the id and secret in the Keychain; a new install's secret is given only this once.
+    /// Keeps the id and secret in the Keychain, under this server and account; a new install's
+    /// secret is given only this once, and a saved one goes back only to the server that gave it.
     private func register(_ person: Running) async -> Install? {
-        let idKey = keychainKey(person.userId)
-        let secretKey = credentialKey(person.userId)
-        let saved = Keychain.read(idKey)
-        let savedSecret = saved == nil ? nil : Keychain.read(secretKey)
+        let server = NuphosAPI.baseURL(for: person.token)
+        guard let keys = Wire.keychainKeys(server: server, userId: person.userId) else { return nil }
+        let saved = Keychain.read(keys.installation)
+        let savedSecret = saved == nil ? nil : Keychain.read(keys.credential)
         let body = Wire.Registration(installationId: saved, credential: savedSecret, label: UIDevice.current.name)
         guard let payload = try? JSONEncoder().encode(body),
               let response = try? await send(
-                  "POST", Wire.installationsPath, token: person.token, credential: nil, body: payload, timeout: 15),
+                  "POST", Wire.installationsPath, server: server, token: person.token, credential: nil,
+                  body: payload, timeout: 15),
               (200..<300).contains(response.1), !Task.isCancelled,
               let enrolled = Wire.enrolled(response.0)
         else { return nil }
         if let fresh = enrolled.credential {
             do {
-                try Keychain.write(enrolled.id, for: idKey)
-                try Keychain.write(fresh, for: secretKey)
+                try Keychain.write(enrolled.id, for: keys.installation)
+                try Keychain.write(fresh, for: keys.credential)
             } catch {
                 return nil
             }
-            return Install(id: enrolled.id, credential: fresh)
+            return Install(server: server, id: enrolled.id, credential: fresh)
         }
         guard enrolled.id == saved, let savedSecret else { return nil }
-        return Install(id: enrolled.id, credential: savedSecret)
+        return Install(server: server, id: enrolled.id, credential: savedSecret)
     }
 
     /// The frame goes as it was encoded: numbers stay numbers and nothing is read twice.
     private func answer(_ token: String, _ install: Install, _ callId: String, _ frame: Data) async throws {
         let (_, status) = try await send(
             "POST", "\(Wire.installationsPath)/\(install.id)/results/\(callId)",
-            token: token, credential: install.credential, body: frame, timeout: 30)
+            token: token, install: install, body: frame, timeout: 30)
         if status == 401 { throw NuphosAPI.Failure.unauthorized }
         // 409: the call closed before this answer; the bot already heard it timed out or ended.
         guard (200..<300).contains(status) || status == 409 else { throw Refused(status: status) }
     }
 
-    /// A request that carries the install's secret, and so never follows a redirect.
+    /// A request that carries the install's secret, only to the server that gave it.
     private func send(
-        _ method: String, _ path: String, query: [URLQueryItem] = [], token: String, credential: String?,
+        _ method: String, _ path: String, query: [URLQueryItem] = [], token: String, install: Install,
         body: Data? = nil, timeout: TimeInterval
     ) async throws -> (Data, Int) {
-        var components = URLComponents(
-            url: NuphosAPI.baseURL(for: token).appending(path: path), resolvingAgainstBaseURL: false)
+        try await send(
+            method, path, query: query, server: install.server, token: token, credential: install.credential,
+            body: body, timeout: timeout)
+    }
+
+    /// A request to one server that never follows a redirect, and never takes a secret elsewhere.
+    private func send(
+        _ method: String, _ path: String, query: [URLQueryItem] = [], server: URL, token: String,
+        credential: String?, body: Data? = nil, timeout: TimeInterval
+    ) async throws -> (Data, Int) {
+        var components = URLComponents(url: server.appending(path: path), resolvingAgainstBaseURL: false)
         if !query.isEmpty { components?.queryItems = query }
         guard let url = components?.url else { throw URLError(.badURL) }
+        if credential != nil, !Wire.mayCarrySecret(to: url, givenBy: server) { throw URLError(.badURL) }
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.timeoutInterval = timeout

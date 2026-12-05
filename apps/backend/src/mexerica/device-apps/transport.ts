@@ -1,6 +1,7 @@
 // How one call reaches a device and its single answer comes back (protocol v1, see the plan's
 // protocolo.md). The Mac answers through its tunnel, in the change that brings it; until then it
 // answers `unsupported`. The iPhone answers through pending calls (iphone-transport.ts).
+import type { LiveTurn } from './live-turn'
 import type { DeviceAppId, DeviceAppPlatform } from './types'
 
 export type DeviceAppCall = {
@@ -32,6 +33,8 @@ export type DeviceAppTarget = {
   teamId: string
   deviceId: string
   platform: DeviceAppPlatform
+  /** The person's turn the call is sent from. */
+  turn: LiveTurn
 }
 
 /** Whether the turn, the person's team and the grant still hold; asked again while waiting. */

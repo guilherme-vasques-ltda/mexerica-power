@@ -52,6 +52,23 @@ struct MexericaDeviceAppsTests {
         check(Wire.enrolled(Data(#"{"credential":"idc_s"}"#.utf8)) == nil, "no id, no install")
         check(Wire.credentialHeader == "x-mexerica-device-credential", "the header the server reads")
 
+        // The id and secret are kept per server and account; a secret goes back only where it came from.
+        let cloud = URL(string: "https://api.mexerica.app")!
+        let own = URL(string: "https://mexerica.example.org:8443/api")!
+        let ana = Wire.keychainKeys(server: cloud, userId: "user-ana")
+        check(ana != nil && ana!.installation != ana!.credential, "an id key and a secret key")
+        check(ana!.installation.contains("https://api.mexerica.app") && ana!.installation.contains("user-ana"), "the key names the server and the account")
+        check(ana == Wire.keychainKeys(server: URL(string: "HTTPS://API.mexerica.app/v1")!, userId: "user-ana"), "the same origin, whatever the path or case")
+        check(ana != Wire.keychainKeys(server: own, userId: "user-ana"), "another server keeps its own")
+        check(ana != Wire.keychainKeys(server: URL(string: "http://api.mexerica.app")!, userId: "user-ana"), "another scheme keeps its own")
+        check(ana != Wire.keychainKeys(server: URL(string: "https://api.mexerica.app:444")!, userId: "user-ana"), "another port keeps its own")
+        check(ana != Wire.keychainKeys(server: cloud, userId: "user-bia"), "another account keeps its own")
+        check(Wire.keychainKeys(server: URL(string: "file:///tmp")!, userId: "user-ana") == nil, "no host, no key")
+        check(Wire.keychainKeys(server: cloud, userId: "") == nil, "no account, no key")
+        check(Wire.mayCarrySecret(to: cloud.appending(path: "agent/x"), givenBy: cloud), "the secret goes to its own server")
+        check(!Wire.mayCarrySecret(to: own.appending(path: "agent/x"), givenBy: cloud), "never to another server")
+        check(!Wire.mayCarrySecret(to: URL(string: "https://api.mexerica.app.evil.test/agent")!, givenBy: cloud), "never to a look-alike host")
+
         // A change or removal needs the id and the whole expected set, the same as the Mac's helper.
         func code(_ op: String, _ args: [String: Any]) -> String? {
             do { _ = try Wire.expected(op, args); return nil } catch let failure as Wire.Failure { return failure.code } catch { return "?" }
