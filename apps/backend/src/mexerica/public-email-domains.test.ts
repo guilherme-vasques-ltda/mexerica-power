@@ -35,6 +35,7 @@ describe('public email domains', () => {
     expect(isPublicEmailDomain('livestream.com')).toBe(false)
     expect(isPublicEmailDomain('gmxcorp.com.br')).toBe(false)
     expect(isPublicEmailDomain('live.org')).toBe(false)
+    expect(isPublicEmailDomain('live.net.de')).toBe(false)
     expect(isPublicEmailDomain('msn.acme.com.br')).toBe(false)
   })
 

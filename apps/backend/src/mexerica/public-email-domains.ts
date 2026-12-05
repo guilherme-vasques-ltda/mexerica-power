@@ -180,6 +180,41 @@ const BLOCKED_DOMAINS = new Set<string>([
   ...disposable.domains,
 ])
 
+// Country codes that really sell registrations under com/co/net/org (yahoo.com.au, live.co.uk).
+const SECOND_LEVEL_COUNTRIES = new Set([
+  'ar',
+  'au',
+  'br',
+  'cn',
+  'co',
+  'hk',
+  'id',
+  'il',
+  'in',
+  'jp',
+  'kr',
+  'mx',
+  'my',
+  'nz',
+  'pe',
+  'ph',
+  'pk',
+  'pl',
+  'sa',
+  'sg',
+  'th',
+  'tr',
+  'tw',
+  'ua',
+  'uk',
+  'vn',
+  'za',
+  've',
+  'eg',
+  'ng',
+  'bd',
+])
+
 const COUNTRY_TLD = /^[a-z]{2}$/
 
 // What may follow a provider brand: com, net, a country code, or a second level plus a country code.
@@ -187,7 +222,7 @@ function isBrandSuffix(rest: string[]): boolean {
   const [first = '', second = ''] = rest
 
   if (rest.length === 1) return first === 'com' || first === 'net' || COUNTRY_TLD.test(first)
-  if (rest.length === 2) return SECOND_LEVELS.has(first) && COUNTRY_TLD.test(second)
+  if (rest.length === 2) return SECOND_LEVELS.has(first) && SECOND_LEVEL_COUNTRIES.has(second)
 
   return false
 }
