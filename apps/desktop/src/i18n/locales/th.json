@@ -5159,7 +5159,7 @@
   "Take back": "ดึงกลับ",
   "Take over": "เข้าควบคุม",
   "Take over the desktop in the card below, then press I’m done.": "ควบคุมเดสก์ท็อปในการ์ดด้านล่าง แล้วกด เสร็จแล้ว",
-  "Talk with your Bots and hear their replies. Audio goes straight from this device to the voice provider and is never stored by Mexerica; only the text joins the conversation.": "คุยกับ Bot ของคุณและฟังคำตอบ เสียงส่งตรงจากอุปกรณ์นี้ไปยังผู้ให้บริการเสียงและ Mexerica ไม่เก็บไว้ มีเพียงข้อความที่เข้าสู่การสนทนา",
+  "Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.": "คุยกับ Bot ของคุณและฟังคำตอบ ในการโทร เสียงจะส่งจากอุปกรณ์นี้ไปยังผู้ให้บริการเสียงโดยตรง ส่วนการพิมพ์ด้วยเสียงและการอ่านออกเสียงด้วยคีย์ของคุณจะผ่านเซิร์ฟเวอร์นี้ ซึ่งไม่เก็บสิ่งใดไว้ Mexerica ไม่เก็บเสียงเลย มีเพียงข้อความที่เข้าร่วมการสนทนา",
   "Target": "เป้าหมาย",
   "Target port": "พอร์ตปลายทาง",
   "Task": "งาน",

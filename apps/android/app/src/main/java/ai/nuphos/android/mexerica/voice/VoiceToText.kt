@@ -35,14 +35,26 @@ object VoiceToText {
     private const val PREFS = "mexerica_voice"
     private const val CHOSEN = "voiceToText"
 
-    /** Saved per account, so a paid provider one person picked is never used for another. Null: never picked. */
-    fun chosen(context: Context, userId: String?): String? =
-        userId?.takeIf { it.isNotEmpty() }
-            ?.let { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("$CHOSEN.$it", null) }
+    /**
+     * The account a pick belongs to, `<user>@<server>`: the same user id on another server is
+     * another person. Null when signed out.
+     */
+    fun account(userId: String?, origin: String): String? =
+        userId?.takeIf { it.isNotEmpty() }?.let { "$it@${origin.trim().trimEnd('/')}" }
 
-    fun choose(context: Context, userId: String?, choice: String) {
-        if (userId.isNullOrEmpty()) return
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("$CHOSEN.$userId", choice).apply()
+    /** The account a token signs in to. */
+    fun accountFor(userId: String?, token: String?): String? =
+        token?.let { account(userId, ai.nuphos.android.data.BackendOrigin.forToken(it)) }
+
+    internal fun keyFor(account: String?): String? = account?.takeIf { it.isNotEmpty() }?.let { "$CHOSEN.$it" }
+
+    /** Saved per account, so a paid provider one person picked is never used for another. Null: never picked. */
+    fun chosen(context: Context, account: String?): String? =
+        keyFor(account)?.let { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(it, null) }
+
+    fun choose(context: Context, account: String?, choice: String) {
+        val key = keyFor(account) ?: return
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(key, choice).apply()
     }
 
     /**
@@ -92,7 +104,7 @@ fun chosenVoiceTransport(context: Context): WhisperTransport {
     val app = context.applicationContext
     return ChosenVoiceTransport(
         NuphosWhisperTransport(),
-        { VoiceToText.chosen(app, (app as? NuphosApplication)?.authSession?.user?.id) },
+        { token -> VoiceToText.chosen(app, VoiceToText.accountFor((app as? NuphosApplication)?.authSession?.user?.id, token)) },
         explain = { code, offered -> VoiceToText.failure(app, code, offered) },
     )
 }
@@ -103,7 +115,8 @@ fun chosenVoiceTransport(context: Context): WhisperTransport {
  */
 class ChosenVoiceTransport(
     private val server: WhisperTransport,
-    private val chosen: () -> String?,
+    /** The pick of the account `token` signs in to. */
+    private val chosen: (String) -> String?,
     /** Null when the server could not be asked: the offer is unknown, not absent. */
     private val offer: suspend (String) -> Pair<VoiceCapabilities?, List<VoiceKey>>? = { token ->
         VoiceOffer.refresh(token)
@@ -113,7 +126,7 @@ class ChosenVoiceTransport(
     private val explain: (String?, VoiceCapabilities?) -> String? = { _, _ -> null },
 ) : WhisperTransport {
     override suspend fun transcribe(file: File, token: String, teamId: String, prompt: String): Transcript {
-        val choice = chosen()
+        val choice = chosen(token)
         val read = offer(token)
         // A picked provider is never swapped for the server's dictation on an offer that could not be read.
         if (read == null && choice != null && choice != VoiceToText.SERVER) {

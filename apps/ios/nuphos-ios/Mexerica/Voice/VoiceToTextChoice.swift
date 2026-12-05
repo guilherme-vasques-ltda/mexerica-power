@@ -4,6 +4,25 @@ import Foundation
 /// Kept free of UI so it is tested alone.
 enum VoiceToTextChoice {
     static let server = "server"
+    static let savedKey = "mexerica.voice.voiceToText"
+
+    /// The account a pick belongs to, `<user>@<server>`: the same user id on another server is another
+    /// person. Nil when signed out.
+    static func account(userID: String?, server url: URL) -> String? {
+        guard let userID, !userID.isEmpty, let scheme = url.scheme?.lowercased(), let host = url.host?.lowercased() else { return nil }
+        return "\(userID)@\(scheme)://\(host)\(url.port.map { ":\($0)" } ?? "")"
+    }
+
+    /// The pick saved for `account`, nil until the person picks.
+    static func chosen(for account: String?, in defaults: UserDefaults) -> String? {
+        guard let account else { return nil }
+        return defaults.string(forKey: "\(savedKey).\(account)")
+    }
+
+    static func choose(_ provider: String, for account: String?, in defaults: UserDefaults) {
+        guard let account else { return }
+        defaults.set(provider, forKey: "\(savedKey).\(account)")
+    }
 
     /// A provider only while the server transcribes with it and the person's key for it works. Until the
     /// person picks (nil), a saved key that works is used, since the server's own dictation needs a key
@@ -21,6 +40,25 @@ enum VoiceToTextChoice {
     static func lost(chosen: String?, offered: VoiceCapabilities?, keys: [VoiceKey]) -> Bool {
         guard let chosen, chosen != server else { return false }
         return provider(chosen: chosen, offered: offered, keys: keys) == nil
+    }
+
+    enum Route: Equatable {
+        /// The server's own dictation.
+        case server
+        case provider(String)
+        /// Nothing is sent: whose pick applies is not confirmed, or its offer could not be read.
+        case unconfirmed
+        /// Nothing is sent: the picked provider cannot be used now.
+        case lost
+    }
+
+    /// Where one take goes. `confirmed`: the sign-in's account is known; `read`: this sign-in's offer
+    /// was read. Without an account nothing is sent, since the pick that applies is unknown.
+    static func route(confirmed: Bool, read: Bool, chosen: String?, offered: VoiceCapabilities?, keys: [VoiceKey]) -> Route {
+        guard confirmed else { return .unconfirmed }
+        if !read { return chosen != nil && chosen != server ? .unconfirmed : .server }
+        if lost(chosen: chosen, offered: offered, keys: keys) { return .lost }
+        return provider(chosen: chosen, offered: offered, keys: keys).map(Route.provider) ?? .server
     }
 
     private static func usable(_ offered: VoiceCapabilities, _ keys: [VoiceKey]) -> [String] {

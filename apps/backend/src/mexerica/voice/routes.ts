@@ -13,12 +13,14 @@ import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
 import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
 import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
 import { speechText, synthesize } from './speech'
+import { transcribe } from './transcription'
 import {
+  recordingChecked,
   recordingOf,
-  transcribe,
   transcriptionBodyLimit,
+  transcriptionQuotaFor,
   transcriptionPrompt,
-} from './transcription'
+} from './transcription-upload'
 
 import type { VoiceProvider } from './capabilities'
 import type { Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
@@ -248,44 +250,45 @@ export function createMexericaVoiceRoutes(
     return c.body(audio.body, 200, { 'Content-Type': audio.type, 'Cache-Control': 'no-store' })
   })
 
-  app.post('/transcription', requireEnabled, transcriptionBodyLimit, async (c) => {
-    if (!settings.stt) throw new AppError(404, 'not_found', 'Voice to text is not available')
-    const userId = c.get('userId')
-    const body = await c.req.parseBody().catch(() => {
-      throw new AppError(400, 'invalid_input', 'A recording is required')
-    })
-    const provider = providerOf(typeof body.provider === 'string' ? body.provider : '')
-    const audio = await recordingOf(body.file, provider)
-    const stored = await deps.store.get(userId, provider)
+  const transcriptionQuota = transcriptionQuotaFor(settings.stt, (userId) =>
+    deps.store.reserve(`transcription:${userId}`, VOICE_TRANSCRIPTIONS_PER_HOUR, HOUR_MS),
+  )
 
-    if (stored?.status !== 'ok') {
-      throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
-    }
-    if (
-      !(await deps.store.reserve(`transcription:${userId}`, VOICE_TRANSCRIPTIONS_PER_HOUR, HOUR_MS))
-    ) {
-      throw new AppError(
-        429,
-        'voice_transcription_limited',
-        'Too many voice-to-text requests; try again later',
-      )
-    }
-    const transcript = await transcribe(
-      provider,
-      deps.sealer.open(stored.secret),
-      audio,
-      deps.upstream,
-      transcriptionPrompt(body.prompt),
-      c.req.raw.signal,
-    ).catch(async (error: unknown) => {
-      if ((error as { code?: unknown }).code === 'voice_key_invalid') {
-        await deps.store.mark(userId, provider, stored.revision, 'invalid', deps.now())
+  app.post(
+    '/transcription',
+    requireEnabled,
+    transcriptionQuota,
+    transcriptionBodyLimit,
+    async (c) => {
+      const userId = c.get('userId')
+      const body = await c.req.parseBody().catch(() => {
+        throw new AppError(400, 'invalid_input', 'A recording is required')
+      })
+      const provider = providerOf(typeof body.provider === 'string' ? body.provider : '')
+      const checked = recordingChecked(body.file, provider)
+      const stored = await deps.store.get(userId, provider)
+
+      if (stored?.status !== 'ok') {
+        throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
       }
-      throw error
-    })
+      const audio = await recordingOf(checked.file, provider)
+      const transcript = await transcribe(
+        provider,
+        deps.sealer.open(stored.secret),
+        audio,
+        deps.upstream,
+        transcriptionPrompt(body.prompt),
+        c.req.raw.signal,
+      ).catch(async (error: unknown) => {
+        if ((error as { code?: unknown }).code === 'voice_key_invalid') {
+          await deps.store.mark(userId, provider, stored.revision, 'invalid', deps.now())
+        }
+        throw error
+      })
 
-    return c.json(transcript)
-  })
+      return c.json(transcript)
+    },
+  )
 
   return app
 }

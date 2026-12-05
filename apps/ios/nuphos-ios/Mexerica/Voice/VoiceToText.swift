@@ -2,23 +2,25 @@ import SwiftUI
 
 /// The person's pick for dictation, saved per account so a paid provider one person picked is never used for another.
 enum VoiceToText {
-    private static let savedKey = "mexerica.voice.voiceToText"
+    /// The account `token` signs in to, `<user>@<server>`.
+    static func account(_ userID: String?, token: String?) -> String? {
+        guard let token else { return nil }
+        return VoiceToTextChoice.account(userID: userID, server: NuphosAPI.baseURL(for: token))
+    }
 
     /// Nil until the person picks.
-    static func chosen(for userID: String?) -> String? {
-        guard let userID, !userID.isEmpty else { return nil }
-        return UserDefaults.standard.string(forKey: "\(savedKey).\(userID)")
+    static func chosen(for account: String?) -> String? {
+        VoiceToTextChoice.chosen(for: account, in: .standard)
     }
 
     /// Whether the person picked a provider, not standard dictation.
-    static func pickedProvider(for userID: String?) -> Bool {
-        guard let chosen = chosen(for: userID) else { return false }
+    static func pickedProvider(for account: String?) -> Bool {
+        guard let chosen = chosen(for: account) else { return false }
         return chosen != VoiceToTextChoice.server
     }
 
-    static func choose(_ provider: String, for userID: String?) {
-        guard let userID, !userID.isEmpty else { return }
-        UserDefaults.standard.set(provider, forKey: "\(savedKey).\(userID)")
+    static func choose(_ provider: String, for account: String?) {
+        VoiceToTextChoice.choose(provider, for: account, in: .standard)
     }
 
     /// The text from the chosen provider, or nil to keep the server's own dictation.
@@ -39,11 +41,11 @@ enum VoiceToText {
 struct VoiceToTextPicker: View {
     let voice: VoiceCapabilities?
     let keys: [VoiceKey]
-    let userID: String?
+    let account: String?
     @State private var saved: String?
 
     var body: some View {
-        let chosen = saved ?? VoiceToText.chosen(for: userID)
+        let chosen = saved ?? VoiceToText.chosen(for: account)
         let lost = VoiceToTextChoice.lost(chosen: chosen, offered: voice, keys: keys)
         let usable = (voice?.stt ?? []).filter { provider in keys.contains { $0.provider == provider && $0.working } }
         // A lost pick stays shown as picked, so standard dictation is only marked when it is used.
@@ -51,7 +53,7 @@ struct VoiceToTextPicker: View {
         let shown = (lost ? chosen : VoiceToTextChoice.provider(chosen: chosen, offered: voice, keys: keys)) ?? VoiceToTextChoice.server
         Section {
             Picker("Voice to text", selection: Binding(get: { shown }, set: { value in
-                VoiceToText.choose(value, for: userID)
+                VoiceToText.choose(value, for: account)
                 saved = value
             })) {
                 Text("Standard dictation").tag(VoiceToTextChoice.server)

@@ -5,7 +5,7 @@ import { keysOnlyToRemove } from './contract'
 import { ReadAloudSetting } from './ReadAloudSetting'
 import { useSavedVoiceKeys, useVoiceCapabilities, useVoiceKeys } from './use-voice'
 import { SavedVoiceKeys, VoiceKeys } from './VoiceKeys'
-import { savedVoiceToText } from './voice-to-text'
+import { currentVoiceToTextAccount, pickedVoiceProvider, savedVoiceToText } from './voice-to-text'
 import { VoiceToTextSetting } from './VoiceToTextSetting'
 
 const minutes = (seconds: number) => Math.max(1, Math.floor(seconds / 60))
@@ -23,10 +23,10 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
     />
   )
 
-  const picked = savedVoiceToText(userId)
+  const picked = savedVoiceToText(currentVoiceToTextAccount(userId))
   // A provider picked earlier keeps the choice reachable, so the person can go back to standard
   // dictation even where the server no longer offers voice to text.
-  const pickedProvider = !!picked && picked !== 'server'
+  const pickedProvider = pickedVoiceProvider(picked)
 
   if (!voice)
     return pickedProvider ? (
@@ -43,7 +43,7 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
       <SectionHeader
         title={t('Voice')}
         description={t(
-          'Talk with your Bots and hear their replies. Audio goes straight from this device to the voice provider and is never stored by Mexerica; only the text joins the conversation.',
+          'Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.',
         )}
       />
       <p className="text-[12px] text-tertiary">

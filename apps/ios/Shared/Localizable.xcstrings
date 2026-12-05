@@ -53036,60 +53036,60 @@
         }
       }
     },
-    "Talk with your Bots and hear their replies. Audio goes straight from this device to the voice provider and is never stored by Mexerica; only the text joins the conversation." : {
+    "Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation." : {
       "localizations" : {
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Habla con tus Bots y escucha sus respuestas. El audio va directo de este dispositivo al proveedor de voz y Mexerica nunca lo guarda; solo el texto entra en la conversación."
+            "value" : "Habla con tus Bots y escucha sus respuestas. En una llamada, el audio va directo de este dispositivo al proveedor de voz; el dictado y la lectura en voz alta con tu clave pasan por este servidor, que no guarda nada. Mexerica nunca guarda el audio; solo el texto entra en la conversación."
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Parlez avec vos Bots et écoutez leurs réponses. L’audio va directement de cet appareil au fournisseur de voix et n’est jamais stocké par Mexerica ; seul le texte rejoint la conversation."
+            "value" : "Parlez avec vos Bots et écoutez leurs réponses. En appel, l’audio va directement de cet appareil au fournisseur de voix ; la dictée et la lecture à voix haute avec votre clé passent par ce serveur, qui ne garde rien. Mexerica ne stocke jamais l’audio ; seul le texte rejoint la conversation."
           }
         },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bicaralah dengan Bot Anda dan dengarkan balasannya. Audio dikirim langsung dari perangkat ini ke penyedia suara dan tidak pernah disimpan oleh Mexerica; hanya teksnya yang masuk ke percakapan."
+            "value" : "Bicara dengan Bot Anda dan dengarkan balasannya. Dalam panggilan, audio langsung dari perangkat ini ke penyedia suara; dikte dan bacakan dengan kunci Anda melewati server ini, yang tidak menyimpan apa pun. Mexerica tidak pernah menyimpan audio; hanya teks yang masuk ke percakapan."
           }
         },
         "ja" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot と話して返信を聞けます。音声はこのデバイスから音声プロバイダーへ直接送られ、Mexerica には保存されません。会話に残るのはテキストだけです。"
+            "value" : "Bot と話して返信を聞けます。通話では音声はこのデバイスから音声プロバイダーへ直接送られます。あなたのキーを使う音声入力と読み上げはこのサーバーを経由しますが、サーバーは何も保存しません。Mexerica は音声を保存しません。会話に加わるのはテキストだけです。"
           }
         },
         "ko" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bot과 대화하고 답변을 들어 보세요. 오디오는 이 기기에서 음성 제공업체로 바로 전송되며 Mexerica에 저장되지 않습니다. 대화에는 텍스트만 남습니다."
+            "value" : "Bot과 대화하고 답변을 들어 보세요. 통화에서는 오디오가 이 기기에서 음성 제공업체로 바로 전송됩니다. 내 키를 사용하는 받아쓰기와 소리 내어 읽기는 이 서버를 거치며, 서버는 아무것도 저장하지 않습니다. Mexerica는 오디오를 저장하지 않으며 텍스트만 대화에 추가됩니다."
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Converse com seus Bots e ouça as respostas. O áudio vai direto deste aparelho para o provedor de voz e nunca é guardado pelo Mexerica; só o texto entra na conversa."
+            "value" : "Converse com seus Bots e ouça as respostas. Na chamada, o áudio vai direto deste aparelho para o provedor de voz; o ditado e a leitura em voz alta com a sua chave passam por este servidor, que não guarda nada. O Mexerica nunca guarda o áudio; só o texto entra na conversa."
           }
         },
         "th" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "คุยกับ Bot ของคุณและฟังคำตอบ เสียงส่งตรงจากอุปกรณ์นี้ไปยังผู้ให้บริการเสียงและ Mexerica ไม่เก็บไว้ มีเพียงข้อความที่เข้าสู่การสนทนา"
+            "value" : "คุยกับ Bot ของคุณและฟังคำตอบ ในการโทร เสียงจะส่งจากอุปกรณ์นี้ไปยังผู้ให้บริการเสียงโดยตรง ส่วนการพิมพ์ด้วยเสียงและการอ่านออกเสียงด้วยคีย์ของคุณจะผ่านเซิร์ฟเวอร์นี้ ซึ่งไม่เก็บสิ่งใดไว้ Mexerica ไม่เก็บเสียงเลย มีเพียงข้อความที่เข้าร่วมการสนทนา"
           }
         },
         "zh-Hans" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "与你的 Bot 对话并收听回复。音频直接从此设备发送到语音服务商，Mexerica 不会保存；只有文字会进入对话。"
+            "value" : "与你的 Bot 交谈并收听回复。通话时，音频直接从此设备发送到语音提供商；使用你的密钥进行的听写和朗读会经过此服务器，服务器不保留任何内容。Mexerica 从不存储音频，只有文字会加入对话。"
           }
         },
         "zh-Hant" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "與你的 Bot 對話並聆聽回覆。音訊直接從此裝置傳送到語音服務商，Mexerica 不會保存；只有文字會進入對話。"
+            "value" : "與你的 Bot 交談並聆聽回覆。通話時，音訊直接從此裝置傳送到語音供應商；使用你的金鑰進行的聽寫和朗讀會經過此伺服器，伺服器不會保留任何內容。Mexerica 從不儲存音訊，只有文字會加入對話。"
           }
         }
       }

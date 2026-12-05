@@ -214,6 +214,7 @@ export function useVoiceDictation({
             teamId,
             { filename: recordingFilename(type), bytes: new Uint8Array(buffer), contentType: type },
             VOICE_PROMPT,
+            () => !takes.isCurrent(id),
           ),
         )
         .then((reply) => dictationText(reply, locale))

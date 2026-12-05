@@ -26,6 +26,19 @@ class VoiceToTextTest {
     private val offer = VoiceCapabilities(emptyList(), listOf("openai", "google", "xai"), emptyList(), emptyList(), listOf("openai", "google"), 1800, 60)
     private val keys = listOf(VoiceKey("openai", "WXYZ", true), VoiceKey("google", "ABCD", false))
 
+    @Test fun aPickBelongsToTheUserOnOneServerSoAThenBThenAKeepsAsPick() {
+        val saved = mutableMapOf<String, String>()
+        val a = VoiceToText.account("u1", "https://a.example/")
+        val b = VoiceToText.account("u1", "https://b.example")
+        saved[VoiceToText.keyFor(a)!!] = "google"
+        saved[VoiceToText.keyFor(b)!!] = VoiceToText.SERVER
+        assertEquals("google", saved[VoiceToText.keyFor(a)])
+        assertEquals(VoiceToText.SERVER, saved[VoiceToText.keyFor(b)])
+        assertEquals("u1@https://a.example", a)
+        assertNull(VoiceToText.account(null, "https://a.example"))
+        assertNull(VoiceToText.keyFor(null))
+    }
+
     @Test fun dictationGoesToTheChosenProviderWhileOfferedWithAWorkingKey() {
         assertEquals("openai", VoiceToText.provider("openai", offer, keys))
         assertEquals("google", VoiceToText.provider("google", offer, listOf(VoiceKey("openai", "WXYZ", true), VoiceKey("google", "ABCD", true))))

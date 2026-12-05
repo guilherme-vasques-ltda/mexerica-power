@@ -5159,7 +5159,7 @@
   "Take back": "Retirar",
   "Take over": "Tomar el control",
   "Take over the desktop in the card below, then press I’m done.": "Toma el control del escritorio en la tarjeta de abajo y pulsa Ya terminé.",
-  "Talk with your Bots and hear their replies. Audio goes straight from this device to the voice provider and is never stored by Mexerica; only the text joins the conversation.": "Habla con tus Bots y escucha sus respuestas. El audio va directo de este dispositivo al proveedor de voz y Mexerica nunca lo guarda; solo el texto entra en la conversación.",
+  "Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.": "Habla con tus Bots y escucha sus respuestas. En una llamada, el audio va directo de este dispositivo al proveedor de voz; el dictado y la lectura en voz alta con tu clave pasan por este servidor, que no guarda nada. Mexerica nunca guarda el audio; solo el texto entra en la conversación.",
   "Target": "Destino",
   "Target port": "Puerto de destino",
   "Task": "Tarea",

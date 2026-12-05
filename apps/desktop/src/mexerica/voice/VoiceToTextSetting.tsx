@@ -6,6 +6,7 @@ import { SubHeader } from '../../views/settings/shared'
 
 import { VOICE_PROVIDER_INFO } from './providers'
 import {
+  currentVoiceToTextAccount,
   saveVoiceToText,
   savedVoiceToText,
   voiceToTextLost,
@@ -25,7 +26,9 @@ export function VoiceToTextSetting({
   voice: VoiceCapabilities | null
   keys: VoiceKey[] | undefined
 }) {
-  const [chosen, setChosen] = useState<VoiceToText | null>(() => savedVoiceToText(userId))
+  const [chosen, setChosen] = useState<VoiceToText | null>(() =>
+    savedVoiceToText(currentVoiceToTextAccount(userId)),
+  )
   const lost = voiceToTextLost(chosen, voice, keys)
   // A lost pick stays shown as picked, so standard dictation is only marked when it is used.
   const shown = lost && chosen ? chosen : (voiceToTextProvider(chosen, voice, keys) ?? 'server')
@@ -45,7 +48,7 @@ export function VoiceToTextSetting({
         value={shown}
         options={options}
         onValueChange={(value) => {
-          saveVoiceToText(userId, value as VoiceToText)
+          saveVoiceToText(currentVoiceToTextAccount(userId), value as VoiceToText)
           setChosen(value as VoiceToText)
         }}
         ariaLabel={t('Voice to text')}

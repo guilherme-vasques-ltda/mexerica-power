@@ -5159,7 +5159,7 @@
   "Take back": "회수",
   "Take over": "인수",
   "Take over the desktop in the card below, then press I’m done.": "아래 카드에서 데스크톱을 조작한 후 '완료했습니다'를 누르세요.",
-  "Talk with your Bots and hear their replies. Audio goes straight from this device to the voice provider and is never stored by Mexerica; only the text joins the conversation.": "Bot과 대화하고 답변을 들어 보세요. 오디오는 이 기기에서 음성 제공업체로 바로 전송되며 Mexerica에 저장되지 않습니다. 대화에는 텍스트만 남습니다.",
+  "Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.": "Bot과 대화하고 답변을 들어 보세요. 통화에서는 오디오가 이 기기에서 음성 제공업체로 바로 전송됩니다. 내 키를 사용하는 받아쓰기와 소리 내어 읽기는 이 서버를 거치며, 서버는 아무것도 저장하지 않습니다. Mexerica는 오디오를 저장하지 않으며 텍스트만 대화에 추가됩니다.",
   "Target": "대상",
   "Target port": "대상 포트",
   "Task": "작업",

@@ -1,102 +1,14 @@
-import { bodyLimit } from 'hono/body-limit'
-
 import { AppError } from '@/lib/errors'
 
 import type { VoiceProvider } from './capabilities'
+import type { Recording } from './transcription-upload'
 import type { Upstream } from './keys'
 
 /** How long the provider gets to transcribe: the apps wait 90 s for the answer. */
 export const TRANSCRIPTION_TIMEOUT_MS = 85_000
 
-/**
- * The longest recording one request may carry: OpenAI's own 25 MB upload limit, the same as the
- * server's dictation. Google takes the audio inside JSON as Base64, capped at 20 MB in all, so it
- * takes less. The apps record far below it: ten minutes of Opus is about 2 MB.
- */
-export const TRANSCRIPTION_MAX_AUDIO_BYTES = 25 * 1024 * 1024
-const GOOGLE_MAX_AUDIO_BYTES = 14 * 1024 * 1024
-
 /** The answer is a small JSON object; anything larger is not one. */
 export const TRANSCRIPTION_MAX_ANSWER_BYTES = 1024 * 1024
-
-/** Spelling hints, at most this long, so a request cannot grow the provider call. */
-export const TRANSCRIPTION_MAX_PROMPT_CHARS = 500
-
-/** The recordings the apps make, by type and by file name; a provider reads the format from both. */
-const AUDIO_TYPES: Record<string, string> = {
-  'audio/webm': 'webm',
-  'audio/ogg': 'ogg',
-  'audio/mp4': 'm4a',
-  'audio/m4a': 'm4a',
-  'audio/x-m4a': 'm4a',
-  'audio/aac': 'aac',
-  'audio/mpeg': 'mp3',
-  'audio/wav': 'wav',
-  'audio/x-wav': 'wav',
-  'audio/flac': 'flac',
-}
-const EXTENSION_TYPES: Record<string, string> = {
-  webm: 'audio/webm',
-  ogg: 'audio/ogg',
-  m4a: 'audio/mp4',
-  mp4: 'audio/mp4',
-  aac: 'audio/aac',
-  mp3: 'audio/mpeg',
-  wav: 'audio/wav',
-  flac: 'audio/flac',
-}
-
-export type Recording = { bytes: Uint8Array<ArrayBuffer>; type: string; extension: string }
-
-/**
- * The audio type of an upload. A sound-only WebM or MP4 may be labelled as video, and some clients
- * label nothing: then the file name says which it is.
- */
-function audioType(file: File): string | undefined {
-  const type = file.type
-    .split(';')[0]!
-    .trim()
-    .toLowerCase()
-    .replace(/^video\//u, 'audio/')
-
-  if (AUDIO_TYPES[type]) return type
-  if (type && type !== 'application/octet-stream' && type !== 'audio/') return undefined
-  const extension = /\.([a-z0-9]+)$/iu.exec(file.name)?.[1]?.toLowerCase()
-
-  return extension ? EXTENSION_TYPES[extension] : undefined
-}
-
-/** Only a recording in a format the providers read, and only up to the provider's limit. */
-export async function recordingOf(file: unknown, provider: VoiceProvider): Promise<Recording> {
-  if (!(file instanceof File)) throw new AppError(400, 'invalid_input', 'file is required')
-  const type = audioType(file)
-
-  if (!type) {
-    throw new AppError(415, 'voice_audio_invalid', 'This recording format is not supported')
-  }
-  if (file.size === 0) throw new AppError(400, 'invalid_input', 'The recording is empty')
-  const max = provider === 'google' ? GOOGLE_MAX_AUDIO_BYTES : TRANSCRIPTION_MAX_AUDIO_BYTES
-
-  if (file.size > max) {
-    throw new AppError(413, 'recording_too_large', 'The recording is too long to transcribe.')
-  }
-
-  return { bytes: new Uint8Array(await file.arrayBuffer()), type, extension: AUDIO_TYPES[type]! }
-}
-
-/** Refuses an upload above the largest recording before it is read. */
-export const transcriptionBodyLimit = bodyLimit({
-  maxSize: TRANSCRIPTION_MAX_AUDIO_BYTES + 64 * 1024,
-  onError: () => {
-    throw new AppError(413, 'recording_too_large', 'The recording is too long to transcribe.')
-  },
-})
-
-export function transcriptionPrompt(value: unknown): string | undefined {
-  const prompt = typeof value === 'string' ? value.trim() : ''
-
-  return prompt ? prompt.slice(0, TRANSCRIPTION_MAX_PROMPT_CHARS) : undefined
-}
 
 /**
  * Each provider's speech-to-text call for a finished recording. Models are the providers' current

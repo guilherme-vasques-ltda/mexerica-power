@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="mexerica_voice_title">Suara</string>
-    <string name="mexerica_voice_privacy">Bicaralah dengan Bot Anda dan dengarkan balasannya. Audio dikirim langsung dari perangkat ini ke penyedia suara dan tidak pernah disimpan oleh Mexerica; hanya teksnya yang masuk ke percakapan.</string>
+    <string name="mexerica_voice_privacy">Bicara dengan Bot Anda dan dengarkan balasannya. Dalam panggilan, audio langsung dari perangkat ini ke penyedia suara; dikte dan bacakan dengan kunci Anda melewati server ini, yang tidak menyimpan apa pun. Mexerica tidak pernah menyimpan audio; hanya teks yang masuk ke percakapan.</string>
     <string name="mexerica_voice_limits">Panggilan berakhir setelah %1$d menit, atau setelah %2$d detik hening.</string>
 </resources>

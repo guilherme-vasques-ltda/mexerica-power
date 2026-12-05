@@ -27,9 +27,9 @@ enum VoiceToTextChoiceTests {
         check(!VoiceToTextChoice.lost(chosen: VoiceToTextChoice.server, offered: offered, keys: []), "the server's dictation is never lost")
         // {}, 403 and 404 read as no offer (VoiceCapabilitiesTests); an offer without stt has none to send to.
         check(VoiceToTextChoice.lost(chosen: "openai", offered: nil, keys: [openai]), "no offer: a picked provider refuses, never the server's dictation")
-        let bare = VoiceCapabilities(call: [], keys: ["openai", "google", "xai"], realtime: [], tts: [], stt: [],
+        let noStt = VoiceCapabilities(call: [], keys: ["openai", "google", "xai"], realtime: [], tts: [], stt: [],
                                      maxCallSeconds: 1800, silenceSeconds: 60)
-        check(VoiceToTextChoice.lost(chosen: "openai", offered: bare, keys: [openai]), "an offer without stt: a picked provider refuses")
+        check(VoiceToTextChoice.lost(chosen: "openai", offered: noStt, keys: [openai]), "an offer without stt: a picked provider refuses")
         check(VoiceToTextChoice.lost(chosen: "openai", offered: offered.forOrigin(URL(string: "http://api.example.test")!), keys: [openai]),
               "a plain-HTTP server: a picked provider refuses")
         check(!VoiceToTextChoice.lost(chosen: nil, offered: nil, keys: []), "no pick keeps the standard dictation")
@@ -53,6 +53,26 @@ enum VoiceToTextChoiceTests {
         check(form.hasSuffix("\r\n--B--\r\n"), "the form is closed")
         let bare = String(decoding: VoiceToTextChoice.form(boundary: "B", provider: "openai", prompt: "", audio: Data()), as: UTF8.self)
         check(!bare.contains("name=\"prompt\""), "an empty prompt is left out")
+
+        let a = VoiceToTextChoice.account(userID: "u1", server: URL(string: "https://a.example/")!)
+        let b = VoiceToTextChoice.account(userID: "u1", server: URL(string: "https://b.example:8443")!)
+        check(a == "u1@https://a.example" && b == "u1@https://b.example:8443", "a pick belongs to <user>@<server>")
+        check(VoiceToTextChoice.account(userID: nil, server: URL(string: "https://a.example")!) == nil, "no user: no account")
+        let defaults = UserDefaults(suiteName: "voice-to-text-choice-tests")!
+        defaults.removePersistentDomain(forName: "voice-to-text-choice-tests")
+        VoiceToTextChoice.choose("google", for: a, in: defaults)
+        VoiceToTextChoice.choose(VoiceToTextChoice.server, for: b, in: defaults)
+        check(VoiceToTextChoice.chosen(for: b, in: defaults) == VoiceToTextChoice.server, "B keeps its own pick")
+        check(VoiceToTextChoice.chosen(for: a, in: defaults) == "google", "A, then B with the same user id, then A: A keeps its pick")
+        defaults.removePersistentDomain(forName: "voice-to-text-choice-tests")
+
+        check(VoiceToTextChoice.route(confirmed: false, read: true, chosen: nil, offered: offered, keys: [openai]) == .unconfirmed,
+              "a sign-in whose account is not confirmed sends nothing, not even to the server's dictation")
+        check(VoiceToTextChoice.route(confirmed: true, read: false, chosen: "openai", offered: nil, keys: []) == .unconfirmed,
+              "a pick with an offer not read sends nothing")
+        check(VoiceToTextChoice.route(confirmed: true, read: false, chosen: nil, offered: nil, keys: []) == .server, "no pick and no offer: the server's dictation")
+        check(VoiceToTextChoice.route(confirmed: true, read: true, chosen: "xai", offered: offered, keys: [openai]) == .lost, "a lost pick refuses")
+        check(VoiceToTextChoice.route(confirmed: true, read: true, chosen: "openai", offered: offered, keys: [openai]) == .provider("openai"), "a working pick sends to it")
         print("VoiceToTextChoiceTests passed")
     }
 }

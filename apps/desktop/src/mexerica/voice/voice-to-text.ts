@@ -7,19 +7,59 @@ export type VoiceToText = 'server' | VoiceProvider
 
 const KEY = 'mexerica.voice.voiceToText'
 
+const browserStorage = (): Storage | undefined =>
+  typeof localStorage === 'undefined' ? undefined : localStorage
+
+const LOOPBACK = new Set(['localhost', '127.0.0.1', '[::1]'])
+
+/**
+ * The account a pick belongs to, `<user>@<server>` as electron/auth/accounts.ts `accountKey`: the
+ * same user id on another server is another person.
+ */
+export function voiceToTextAccount(userId: string | undefined, api: string): string | null {
+  if (!userId) return null
+  let server = api.trim()
+
+  try {
+    const url = new URL(server)
+
+    if (LOOPBACK.has(url.hostname)) url.hostname = '127.0.0.1'
+    server = url.origin
+  } catch {
+    while (server.endsWith('/')) server = server.slice(0, -1)
+  }
+
+  return `${userId}@${server}`
+}
+
+/** The account in use in this window, or null when signed out. */
+export function currentVoiceToTextAccount(userId: string | undefined): string | null {
+  return voiceToTextAccount(userId, window.api.apiUrlSync())
+}
+
 /** Saved per account, so a paid provider one person picked is never used for another. Null: never picked. */
-export function savedVoiceToText(userId: string | undefined): VoiceToText | null {
-  const saved =
-    typeof localStorage === 'undefined' || !userId ? null : localStorage.getItem(`${KEY}.${userId}`)
+export function savedVoiceToText(
+  account: string | null | undefined,
+  storage: Pick<Storage, 'getItem'> | undefined = browserStorage(),
+): VoiceToText | null {
+  const saved = !storage || !account ? null : storage.getItem(`${KEY}.${account}`)
 
   return saved === 'server' || saved === 'openai' || saved === 'google' || saved === 'xai'
     ? saved
     : null
 }
 
-export function saveVoiceToText(userId: string, choice: VoiceToText) {
-  if (userId) localStorage.setItem(`${KEY}.${userId}`, choice)
+export function saveVoiceToText(
+  account: string | null | undefined,
+  choice: VoiceToText,
+  storage: Pick<Storage, 'setItem'> | undefined = browserStorage(),
+) {
+  if (account && storage) storage.setItem(`${KEY}.${account}`, choice)
 }
+
+/** Whether a provider was picked, which keeps Settings > Voice reachable to change it. */
+export const pickedVoiceProvider = (chosen: VoiceToText | null): boolean =>
+  chosen !== null && chosen !== 'server'
 
 const usableFor = (voice: VoiceCapabilities, keys: VoiceKey[] | undefined) =>
   voice.stt.filter((provider) =>

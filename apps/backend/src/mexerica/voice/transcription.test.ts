@@ -5,12 +5,8 @@ import { errorHandler } from '@/lib/errors'
 import { useIdentity } from '@/lib/test/doubles/identity'
 
 import { VOICE_TRANSCRIPTIONS_PER_HOUR, createMexericaVoiceRoutes } from './routes'
-import {
-  TRANSCRIPTION_MAX_ANSWER_BYTES,
-  TRANSCRIPTION_MAX_PROMPT_CHARS,
-  recordingOf,
-  transcriptOf,
-} from './transcription'
+import { TRANSCRIPTION_MAX_ANSWER_BYTES, transcriptOf } from './transcription'
+import { TRANSCRIPTION_MAX_PROMPT_CHARS, recordingOf } from './transcription-upload'
 import { memoryDeps } from './test-doubles'
 
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
@@ -276,6 +272,30 @@ test('voice to text is limited per person and off without its switch', async () 
     expect((await off.dictate({ provider: 'openai' })).status).toBe(404)
     expect(off.calls.filter((call) => !call.url.includes('/models'))).toHaveLength(0)
   }
+})
+
+test('the per-person limit counts every upload before it is parsed, with or without a key', async () => {
+  const { app, calls, dictate } = (() => {
+    const made = harness(json({ text: 'oi' }))
+
+    return { ...made, app: createMexericaVoiceRoutes(on, made.deps).onError(errorHandler) }
+  })()
+
+  for (let i = 0; i < VOICE_TRANSCRIPTIONS_PER_HOUR; i++) {
+    expect((await dictate({ provider: 'openai' })).status).toBe(409)
+  }
+  // Not a form at all: parsed, it would be a 400.
+  const refused = await app.request('/transcription', {
+    method: 'POST',
+    headers: {
+      Authorization: 'Bearer fixture-person',
+      'Content-Type': 'multipart/form-data; boundary=B',
+    },
+    body: 'not a form',
+  })
+
+  expect(refused.status).toBe(429)
+  expect(calls.filter((call) => !call.url.includes('/models'))).toHaveLength(0)
 })
 
 test('without AI sharing consent nothing is sent', async () => {

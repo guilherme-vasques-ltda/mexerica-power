@@ -14,13 +14,13 @@ struct VoiceSettingsLink: View {
                 Label { Text("Voice") } icon: { Image(systemName: "waveform") }
             }
         } else if !VoiceKey.onlyToRemove(offer: nil, saved: VoiceOffer.shared.savedKeys(for: session.token)).isEmpty
-                    || VoiceOffer.shared.savedKeysOffline(for: session.token) || VoiceToText.pickedProvider(for: session.user?.id) {
+                    || VoiceOffer.shared.savedKeysOffline(for: session.token) || VoiceToText.pickedProvider(for: VoiceToText.account(session.user?.id, token: session.token)) {
             NavigationLink {
                 List {
                     // A provider picked earlier keeps the choice reachable, so the person can go back to
                     // standard dictation even where the server no longer offers voice to text.
-                    if VoiceToText.pickedProvider(for: session.user?.id) {
-                        VoiceToTextPicker(voice: nil, keys: [], userID: session.user?.id).listRowBackground(Theme.surface)
+                    if VoiceToText.pickedProvider(for: VoiceToText.account(session.user?.id, token: session.token)) {
+                        VoiceToTextPicker(voice: nil, keys: [], account: VoiceToText.account(session.user?.id, token: session.token)).listRowBackground(Theme.surface)
                     }
                     SavedVoiceKeysSection()
                 }
@@ -50,7 +50,7 @@ struct VoiceSettingsView: View {
                 Text("Calls end after \(max(1, voice.maxCallSeconds / 60)) min, or after \(voice.silenceSeconds) s of silence.")
                     .foregroundStyle(.secondary)
             } footer: {
-                Text("Talk with your Bots and hear their replies. Audio goes straight from this device to the voice provider and is never stored by Mexerica; only the text joins the conversation.")
+                Text("Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.")
             }
             .listRowBackground(Theme.surface)
 
@@ -65,8 +65,8 @@ struct VoiceSettingsView: View {
                     .listRowBackground(Theme.surface)
             }
 
-            if !voice.stt.isEmpty || VoiceToText.pickedProvider(for: session.user?.id) {
-                VoiceToTextPicker(voice: voice, keys: keys ?? [], userID: session.user?.id)
+            if !voice.stt.isEmpty || VoiceToText.pickedProvider(for: VoiceToText.account(session.user?.id, token: session.token)) {
+                VoiceToTextPicker(voice: voice, keys: keys ?? [], account: VoiceToText.account(session.user?.id, token: session.token))
                     .listRowBackground(Theme.surface)
             }
 

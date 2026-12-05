@@ -5159,7 +5159,7 @@
   "Take back": "取り消す",
   "Take over": "引き継ぐ",
   "Take over the desktop in the card below, then press I’m done.": "下のカードでデスクトップを操作し、終わったら「完了しました」を押してください。",
-  "Talk with your Bots and hear their replies. Audio goes straight from this device to the voice provider and is never stored by Mexerica; only the text joins the conversation.": "Bot と話して返信を聞けます。音声はこのデバイスから音声プロバイダーへ直接送られ、Mexerica には保存されません。会話に残るのはテキストだけです。",
+  "Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.": "Bot と話して返信を聞けます。通話では音声はこのデバイスから音声プロバイダーへ直接送られます。あなたのキーを使う音声入力と読み上げはこのサーバーを経由しますが、サーバーは何も保存しません。Mexerica は音声を保存しません。会話に加わるのはテキストだけです。",
   "Target": "対象",
   "Target port": "ターゲットポート",
   "Task": "タスク",
