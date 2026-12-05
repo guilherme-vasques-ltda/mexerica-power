@@ -1,12 +1,16 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import assert from 'node:assert/strict'
 import { createServer } from 'node:http'
+import { tmpdir } from 'node:os'
 import { test } from 'node:test'
 import { setTimeout } from 'node:timers/promises'
 
+import { agentEnv } from '../image/acp-shim.mjs'
 import {
   openCodeCompatibleSession,
   openCodeRefusal,
   openCodeStatusRefusal,
+  openCodeSessionConfig,
 } from '../image/opencode-session.mjs'
 
 test('a free-tier retry for the requested session returns its message', () => {
@@ -106,4 +110,38 @@ test('a compatible lease stays open while idle and closes when released', async 
   assert.equal(dropped, false)
   lease.close()
   await closed
+})
+
+test('OpenCode never generates a title, and the rest of its config is kept', () => {
+  assert.deepEqual(JSON.parse(openCodeSessionConfig({}).OPENCODE_CONFIG_CONTENT), {
+    agent: { title: { disable: true } },
+  })
+  const kept = { model: 'a/b', agent: { build: { temperature: 0.2 }, title: { model: 'a/c' } } }
+
+  assert.deepEqual(
+    JSON.parse(
+      openCodeSessionConfig({ OPENCODE_CONFIG_CONTENT: JSON.stringify(kept) })
+        .OPENCODE_CONFIG_CONTENT,
+    ),
+    {
+      model: 'a/b',
+      agent: { build: { temperature: 0.2 }, title: { model: 'a/c', disable: true } },
+    },
+  )
+  // A config OpenCode itself would refuse is left for it to report.
+  assert.deepEqual(openCodeSessionConfig({ OPENCODE_CONFIG_CONTENT: '{' }), {})
+})
+
+test('the OpenCode agent is started with its title turned off', () => {
+  const env = agentEnv('opencode', undefined, {
+    HOME: tmpdir(),
+    OPENCODE_CONFIG_CONTENT: JSON.stringify({ model: 'a/b' }),
+  })
+
+  assert.deepEqual(JSON.parse(env.OPENCODE_CONFIG_CONTENT), {
+    model: 'a/b',
+    agent: { title: { disable: true } },
+  })
+  assert.equal(env.OPENCODE_DISABLE_AUTOUPDATE, '1')
+  assert.equal(agentEnv('grok', undefined, { HOME: tmpdir() }).OPENCODE_CONFIG_CONTENT, undefined)
 })

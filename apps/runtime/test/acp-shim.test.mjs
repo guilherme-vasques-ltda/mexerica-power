@@ -233,6 +233,30 @@ test('a teammate reloading the session restarts the agent in their own home, and
   })
 })
 
+test('OpenCode restarts when the session hides other skills, and only then', async () => {
+  await withShim('opencode', async ({ call }) => {
+    const load = (hidden) => {
+      const params = session('Be Nuphos.')
+      const env = { ...params._meta[SESSION_META].env, NUPHOS_HIDDEN_SKILLS: hidden }
+      return call('session/load', {
+        ...params,
+        sessionId: 's1',
+        _meta: { [SESSION_META]: { ...params._meta[SESSION_META], env } },
+      })
+    }
+    await call('initialize', { protocolVersion: 1 })
+    const first = (await load('aws')).result.seen
+    const again = (await load('aws')).result.seen
+    const other = (await load('jira')).result.seen
+    const denied = (seen) => JSON.parse(seen.env.OPENCODE_CONFIG_CONTENT).permission.skill
+
+    assert.equal(again.pid, first.pid)
+    assert.notEqual(other.pid, first.pid)
+    assert.deepEqual(denied(first), { aws: 'deny' })
+    assert.deepEqual(denied(other), { jira: 'deny' })
+  })
+})
+
 test('opencode shares only its own data directory with the runtime home', async () => {
   await withShim('opencode', async ({ call, children, home }) => {
     await call('initialize', { protocolVersion: 1 })

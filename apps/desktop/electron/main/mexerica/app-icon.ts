@@ -40,6 +40,12 @@ export function readAppIcon(): AppIconId {
 
 let applied: AppIconId = APP_ICON_DEFAULT
 let followingWindows = false
+const appliedListeners = new Set<(icon: AppIconId) => void>()
+
+/** Runs after each change of the icon on Windows and Linux, so the tray follows it. */
+export function onAppIconApplied(listener: (icon: AppIconId) => void) {
+  appliedListeners.add(listener)
+}
 
 /**
  * Shows the icon while the app runs: on the Dock on macOS, on every window (and so the
@@ -66,6 +72,7 @@ export function applyAppIcon(icon: AppIconId) {
   }
   for (const win of BrowserWindow.getAllWindows()) win.setIcon(appIconPath(icon))
   applied = icon
+  for (const listener of appliedListeners) listener(icon)
 }
 
 export function setAppIcon(icon: unknown) {

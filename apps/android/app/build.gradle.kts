@@ -100,6 +100,7 @@ android {
         // Mexerica art over the upstream resources of the same name (mexerica/render-brand-art.py).
         getByName("debug").res.srcDir("../mexerica/res")
         getByName("release").res.srcDir("../mexerica/res")
+        getByName("main").assets.srcDir("../mexerica/assets")
         getByName("test").kotlin.srcDir("src/testSupport/java")
         getByName("androidTest").kotlin.srcDir("src/testSupport/java")
     }
@@ -124,6 +125,8 @@ dependencies {
     implementation("androidx.compose.material3.adaptive:adaptive-layout:1.3.0")
     implementation(libs.androidx.compose.material.icons.extended)
     implementation(libs.androidx.navigation.compose)
+    // Home screen Bot widgets (#5803): RemoteViews from Compose-style code, Jetpack's supported way.
+    implementation(libs.androidx.glance.appwidget)
     implementation(libs.androidx.browser)
     implementation(libs.androidx.credentials)
     // Passkeys on Android 13, which predates the platform Credential Manager.

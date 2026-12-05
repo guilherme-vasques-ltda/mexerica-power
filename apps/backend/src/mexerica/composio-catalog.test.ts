@@ -175,7 +175,13 @@ test('search projects the three auth states and filters existing, paused and no-
       Promise.resolve({
         ...headers,
         items: [
-          toolkit('notion', { auth_schemes: ['API_KEY', 'OAUTH2'] }),
+          toolkit('notion', {
+            auth_schemes: ['API_KEY', 'OAUTH2'],
+            meta: {
+              description: 'Find notes through Composio',
+              logo: 'https://example.com/logo.png',
+            },
+          }),
           toolkit('resend', { auth_schemes: ['api_key'], composio_managed_auth_schemes: [] }),
           toolkit('example-key', { auth_schemes: ['API_KEY'], composio_managed_auth_schemes: [] }),
           toolkit('example-token', {
@@ -215,7 +221,7 @@ test('search projects the three auth states and filters existing, paused and no-
   expect(data.items[0]).toEqual({
     slug: 'notion',
     name: 'notion',
-    description: 'Example integration',
+    description: 'Find notes through Mexerica Plugins',
     logoUrl: 'https://example.com/logo.png',
     authState: 'composio_managed',
   })
@@ -232,7 +238,10 @@ test('actions require a catalog service and stay scoped to its exact toolkit', a
         ? {
             ...headers,
             items: [
-              tool('NOTION_FIND', 'notion'),
+              {
+                ...tool('NOTION_FIND', 'notion'),
+                description: 'Search using Composio',
+              },
               tool('OTHER_FIND', 'other'),
               tool('NOTION_WITHOUT_LOGIN', 'notion', true),
             ],
@@ -262,7 +271,7 @@ test('actions require a catalog service and stay scoped to its exact toolkit', a
       {
         slug: 'NOTION_FIND',
         name: 'Find records',
-        description: 'Find records by title',
+        description: 'Search using Mexerica Plugins',
         inputSchema: { type: 'object', properties: { title: { type: 'string' } } },
       },
     ],
@@ -320,7 +329,7 @@ test('upstream errors and invalid data are sanitized and not cached', async () =
     expect(await response.json()).toEqual({
       error: {
         code: 'composio_catalog_unavailable',
-        message: 'Could not read the Composio catalog',
+        message: 'Could not read the Mexerica Plugins catalog',
       },
     })
   }

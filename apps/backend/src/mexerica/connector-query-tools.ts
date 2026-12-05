@@ -150,8 +150,12 @@ export const mcpQueryTools = {
 
 export type McpQueryProfile = keyof typeof mcpQueryTools
 
-export function isMcpQueryRead(profile: McpQueryProfile, name: string, args: unknown): boolean {
+export function parseMcpQueryArgs(profile: McpQueryProfile, name: string, args: unknown) {
   const tools = mcpQueryTools[profile] as Record<string, z.ZodType>
+  const result = Object.hasOwn(tools, name) ? tools[name]?.safeParse(args) : undefined
 
-  return Object.hasOwn(tools, name) && tools[name]?.safeParse(args).success === true
+  return result?.success ? (result.data as Record<string, unknown>) : null
 }
+
+export const isMcpQueryRead = (profile: McpQueryProfile, name: string, args: unknown) =>
+  parseMcpQueryArgs(profile, name, args) !== null
