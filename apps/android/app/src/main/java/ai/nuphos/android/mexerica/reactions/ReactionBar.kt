@@ -49,19 +49,28 @@ import kotlinx.coroutines.launch
  * The reactions under one message, once the server announces them: one chip per emoji, and a way
  * to add one for anyone who may reply. A reply drawn in several text rows shows them under its last ([textRow]).
  */
-@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun MexericaReactionBar(session: ChatSession, messageId: String, alignEnd: Boolean = false, textRow: String? = null) {
+    val message = session.messages.firstOrNull { it.id == messageId } ?: return
+    if (textRow != null && MessageReactions.lastTextRow(message) != textRow) return
+    MexericaReactionBar(session.sessionId, session.teamId, messageId, message.reactions,
+        session.loaded && !session.readOnly, alignEnd)
+}
+
+/** The same bar under a post in a chat with Bots or people, which keeps its own posts. */
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
+@Composable
+fun MexericaReactionBar(sessionId: String, teamId: String, messageId: String, reactions: List<MessageReaction>?,
+                        mayReply: Boolean, alignEnd: Boolean = false) {
     val auth = LocalAuthSession.current
     val token = auth.token
     val store = MexericaReactionsStore.shared
-    LaunchedEffect(token) { store.refresh(token, session.teamId) }
+    LaunchedEffect(token) { store.refresh(token, teamId) }
+    LaunchedEffect(messageId, reactions) { store.read(messageId, reactions) }
     if (!store.capabilities(token).reactions) return
-    val message = session.messages.firstOrNull { it.id == messageId } ?: return
-    if (textRow != null && MessageReactions.lastTextRow(message) != textRow) return
     val user = auth.user
-    val groups = store.pending.reactions(messageId, message.reactions).orEmpty()
-    val canReact = session.loaded && !session.readOnly && user != null && token != null
+    val groups = store.pending.reactions(messageId, reactions).orEmpty()
+    val canReact = mayReply && user != null && token != null
     if (groups.isEmpty() && !canReact) return
     val scope = rememberCoroutineScope()
     var picking by remember { mutableStateOf(false) }
@@ -69,7 +78,7 @@ fun MexericaReactionBar(session: ChatSession, messageId: String, alignEnd: Boole
     fun toggle(emoji: String) {
         if (user == null || token == null) return
         val me = MessageReaction.Reactor("user", user.id, user.displayName)
-        scope.launch { store.toggle(emoji, messageId, message.reactions, me, token, session.teamId, session.sessionId) }
+        scope.launch { store.toggle(emoji, messageId, reactions, me, token, teamId, sessionId) }
     }
     FlowRow(
         Modifier.fillMaxWidth().padding(top = 4.dp).testTag("mexerica-reactions"),
@@ -104,7 +113,7 @@ fun MexericaReactionBar(session: ChatSession, messageId: String, alignEnd: Boole
     }
     if (picking) ReactionPicker(onDismiss = { picking = false }) { emoji ->
         picking = false
-        val shown = store.pending.reactions(messageId, message.reactions)
+        val shown = store.pending.reactions(messageId, reactions)
         if (shown?.firstOrNull { it.emoji == emoji }?.includes(user?.id) != true) toggle(emoji)
     }
     who?.let { group ->
@@ -125,7 +134,7 @@ fun MexericaReactionBar(session: ChatSession, messageId: String, alignEnd: Boole
 @Composable
 private fun ReactionPicker(onDismiss: () -> Unit, onPick: (String) -> Unit) {
     var other by remember { mutableStateOf("") }
-    val typed = MessageReactions.single(other)
+    val typed = MessageReactions.single(other.trim())
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.mexerica_reactions_add)) },
@@ -159,7 +168,9 @@ fun BotReactionsSetting(teamId: String? = null) {
     var saving by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    LaunchedEffect(token) { on = runCatching { store.botReactions(token) }.getOrNull() ?: on }
+    LaunchedEffect(token) { on = store.botReactionsOrNull(token) }
+    // Until the server gives the person's choice (no session, an older server, an error) there is no switch to show.
+    if (on == null) return
     val label = stringResource(R.string.mexerica_reactions_bot_setting)
     Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -168,7 +179,7 @@ fun BotReactionsSetting(teamId: String? = null) {
             if (failed) Text(stringResource(R.string.mexerica_reactions_setting_failed), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error)
         }
-        Switch(checked = on ?: true, enabled = on != null && !saving, onCheckedChange = { value ->
+        Switch(checked = on == true, enabled = !saving, onCheckedChange = { value ->
             val before = on
             on = value; saving = true; failed = false
             scope.launch {

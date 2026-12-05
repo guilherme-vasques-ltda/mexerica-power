@@ -65,27 +65,8 @@ object MessageReactions {
         return result.ifEmpty { null }
     }
 
-    /** One emoji typed by hand: a single grapheme that shows as an emoji. */
-    fun single(text: String): String? {
-        val trimmed = text.trim()
-        if (trimmed.isEmpty()) return null
-        val cps = trimmed.codePoints().toArray()
-        var i = 1
-        if (cps[0] in 0x1F1E6..0x1F1FF && i < cps.size && cps[i] in 0x1F1E6..0x1F1FF) i++
-        while (i < cps.size) {
-            val next = cps[i]
-            when {
-                next == 0xFE0F || next == 0x20E3 || next in 0x1F3FB..0x1F3FF || next in 0xE0020..0xE007F -> i++
-                next == 0x200D && i + 1 < cps.size -> i += 2
-                else -> break
-            }
-        }
-        if (i != cps.size) return null
-        val emoji = cps.any { cp ->
-            Character.getType(cp) == Character.OTHER_SYMBOL.toInt() && cp > 0xFF || cp in 0x1F000..0x1FAFF
-        }
-        return if (emoji) trimmed else null
-    }
+    /** One emoji exactly as the server takes it (see [ReactionEmoji]), or null. */
+    fun single(text: String): String? = ReactionEmoji.normalize(text)
 
     /** The person's bot reactions setting: on unless the server says `false`. */
     fun botReactions(data: String?): Boolean =
@@ -109,17 +90,36 @@ object MessageReactions {
 }
 
 /**
- * What this device shows while its own change to a message's reactions is on its way:
- * kept until the server's reactions for that message change.
+ * What this device shows while its own change to a message's reactions is on its way, and once
+ * the server confirmed it until the server's own reactions for that message come back changed.
+ * An entry is only ever shown over the server state it was made from, so a later change from
+ * another device is never covered.
  */
-data class PendingReactions(private val shown: Map<String, Pair<List<MessageReaction>?, List<MessageReaction>?>> = emptyMap()) {
+data class PendingReactions(private val shown: Map<String, Entry> = emptyMap()) {
+    data class Entry(val base: List<MessageReaction>?, val value: List<MessageReaction>?, val sending: Boolean)
+
     fun reactions(messageId: String, server: List<MessageReaction>?): List<MessageReaction>? {
         val entry = shown[messageId] ?: return server
-        return if (entry.first == server) entry.second else server
+        return if (entry.base == server) entry.value else server
     }
 
+    /** Whether a change to this message is still on its way. */
+    fun sending(messageId: String) = shown[messageId]?.sending == true
+
     fun show(value: List<MessageReaction>?, messageId: String, server: List<MessageReaction>?) =
-        PendingReactions(shown + (messageId to (server to value)))
+        PendingReactions(shown + (messageId to Entry(server, value, sending = true)))
+
+    /** The server took the change: it stays only while the server state it was made from is still the one read. */
+    fun confirmed(messageId: String, server: List<MessageReaction>?): PendingReactions {
+        val entry = shown[messageId] ?: return this
+        return if (entry.base == server) PendingReactions(shown + (messageId to entry.copy(sending = false))) else drop(messageId)
+    }
+
+    /** The server's reactions for the message as read now; a confirmed change made over other ones goes away. */
+    fun read(messageId: String, server: List<MessageReaction>?): PendingReactions {
+        val entry = shown[messageId] ?: return this
+        return if (!entry.sending && entry.base != server) drop(messageId) else this
+    }
 
     fun drop(messageId: String) = PendingReactions(shown - messageId)
 }

@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chats
 
 import androidx.compose.animation.AnimatedVisibility
@@ -691,6 +692,8 @@ private fun PostRow(session: ChannelSession, post: ChannelPost, first: Boolean, 
             if (post.downloads.isNotEmpty()) Box(Modifier.padding(top = 6.dp)) {
                 ChannelFiles(post.downloads.map { TransferUpload(it, emptyList()) }, mine, session::transferGroup, allowed, downloads)
             }
+            if (!post.sending) ai.nuphos.android.mexerica.reactions.MexericaReactionBar(session.channelId, session.teamId, post.id,
+                post.reactions, session.loaded && !session.readOnly, alignEnd = mine)
         }
         if (!mine) Spacer(Modifier.weight(1f).widthIn(min = 48.dp))
     }

@@ -26,6 +26,11 @@ extension AgentChatAPI {
         MessageReactions.botReactions(try await send("GET", "agent/mexerica-reactions/preference", token: token, body: Optional<Int>.none))
     }
 
+    /// The person's setting, or nil when the server does not give it (no session, an older server, an error).
+    static func botReactionsIfGiven(token: String) async -> Bool? {
+        try? await botReactions(token: token)
+    }
+
     /// `PUT /agent/mexerica-reactions/preference`.
     static func setBotReactions(token: String, on: Bool) async throws -> Bool {
         struct Body: Encodable { var botReactions: Bool }
@@ -71,14 +76,30 @@ final class MexericaReactions {
         readAt = [:]
     }
 
-    /// Adds or takes away the person's `emoji` at once, and puts it back if the server refuses.
-    func toggle(_ emoji: String, messageId: String, server: [MessageReaction]?, me: MessageReaction.Reactor,
+    @ObservationIgnored private var server: [String: [MessageReaction]?] = [:]
+
+    /// Notes the server's reactions for a message each time they are read.
+    func read(_ messageId: String, server reactions: [MessageReaction]?) {
+        server[messageId] = .some(reactions)
+        var next = pending
+        next.read(messageId, server: reactions)
+        if next != pending { pending = next }
+    }
+
+    /// Adds or takes away the person's `emoji` at once, and puts it back if the
+    /// server refuses. Whether it adds or takes away follows the server's
+    /// reactions, with a change it has confirmed and not yet sent back; a tap
+    /// while a change to the message is on its way does nothing.
+    func toggle(_ emoji: String, messageId: String, server reactions: [MessageReaction]?, me: MessageReaction.Reactor,
                 token: String, teamId: String, sessionId: String) async {
-        let shown = pending.reactions(messageId, server: server)
-        let adding = !(shown?.first { $0.emoji == emoji }?.by.contains { $0.type == me.type && $0.id == me.id } ?? false)
-        pending.show(MessageReactions.toggled(shown, emoji: emoji, me: me, adding: adding), for: messageId, server: server)
+        guard !pending.sending(messageId) else { return }
+        read(messageId, server: reactions)
+        let known = pending.reactions(messageId, server: reactions)
+        let adding = !(known?.first { $0.emoji == emoji }?.by.contains { $0.type == me.type && $0.id == me.id } ?? false)
+        pending.show(MessageReactions.toggled(known, emoji: emoji, me: me, adding: adding), for: messageId, server: reactions)
         do {
             try await AgentChatAPI.setReaction(token: token, teamId: teamId, sessionId: sessionId, messageId: messageId, emoji: emoji, on: adding)
+            pending.confirmed(messageId, server: server[messageId] ?? nil)
             notice = nil
         } catch {
             pending.drop(messageId)

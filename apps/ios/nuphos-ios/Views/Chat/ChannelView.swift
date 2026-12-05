@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// A chat: people and agents talking, as the desktop's `ChannelPane` shows it.
@@ -646,6 +647,10 @@ private struct ChannelPostRow: View {
                 if let upload { UploadProgressBar(progress: upload.progress) }
                 if !downloads.isEmpty {
                     TransferCard(groupIds: downloads, fromUser: false, files: read(downloads), resolve: channel.transferGroup)
+                }
+                if !post.sending, !post.isRecord {
+                    MexericaReactionBar(sessionId: channel.channelId, teamId: channel.teamId, messageId: post.id, server: post.reactions,
+                                        mayReply: channel.loaded && !channel.readOnly, trailing: mine)
                 }
             }
             .contentShape(.contextMenuPreview, RoundedRectangle(cornerRadius: 18, style: .continuous))

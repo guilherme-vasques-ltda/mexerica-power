@@ -44,14 +44,30 @@ class MexericaReactionsStore(
         if (announced[key] != read) announced[key] = read
     }
 
-    /** Adds or takes away the person's [emoji] at once, and puts it back if the server refuses. */
-    suspend fun toggle(emoji: String, messageId: String, server: List<MessageReaction>?, me: MessageReaction.Reactor,
+    private val server = mutableMapOf<String, List<MessageReaction>?>()
+
+    /** Notes the server's reactions for a message each time they are read. */
+    fun read(messageId: String, reactions: List<MessageReaction>?) {
+        server[messageId] = reactions
+        val next = pending.read(messageId, reactions)
+        if (next != pending) pending = next
+    }
+
+    /**
+     * Adds or takes away the person's [emoji] at once, and puts it back if the server refuses. Whether
+     * it adds or takes away follows the server's reactions, with a change it has confirmed and not yet
+     * sent back; a tap while a change to the message is on its way does nothing.
+     */
+    suspend fun toggle(emoji: String, messageId: String, reactions: List<MessageReaction>?, me: MessageReaction.Reactor,
                        token: String, teamId: String, sessionId: String) {
-        val shown = pending.reactions(messageId, server)
-        val adding = shown?.firstOrNull { it.emoji == emoji }?.by?.any { it.type == me.type && it.id == me.id } != true
-        pending = pending.show(MessageReactions.toggled(shown, emoji, me, adding), messageId, server)
+        if (pending.sending(messageId)) return
+        read(messageId, reactions)
+        val known = pending.reactions(messageId, reactions)
+        val adding = known?.firstOrNull { it.emoji == emoji }?.by?.any { it.type == me.type && it.id == me.id } != true
+        pending = pending.show(MessageReactions.toggled(known, emoji, me, adding), messageId, reactions)
         try {
             http(if (adding) "PUT" else "DELETE", MessageReactions.path(sessionId, messageId, emoji), token, listOf("teamId" to teamId), null)
+            pending = pending.confirmed(messageId, server[messageId])
             notice = null
         } catch (e: CancellationException) { pending = pending.drop(messageId); throw e }
         catch (e: Exception) {
@@ -60,6 +76,11 @@ class MexericaReactionsStore(
                 else R.string.mexerica_reactions_failed
         }
     }
+
+    /** The person's setting, or null when the server does not give it (no session, an older server, an error). */
+    suspend fun botReactionsOrNull(token: String): Boolean? = try {
+        botReactions(token)
+    } catch (e: CancellationException) { throw e } catch (_: Exception) { null }
 
     suspend fun botReactions(token: String): Boolean =
         MessageReactions.botReactions(http("GET", "agent/mexerica-reactions/preference", token, emptyList(), null))

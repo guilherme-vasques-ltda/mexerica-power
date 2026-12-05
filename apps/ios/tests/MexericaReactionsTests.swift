@@ -56,7 +56,10 @@ enum MexericaReactionsTests {
         showsAChangeUntilTheServerAnswers()
         await aRefusedReactionGoesBack()
         await aReactionIsOneEncodedPathSegment()
-        readsOneEmojiTypedByHand()
+        anEmojiIsWhatTheServerTakes()
+        aConfirmedChangeStaysOnlyOverItsBase()
+        await aConfirmedChangeNeverCoversAnotherDevice()
+        await aPreferenceTheServerDoesNotGiveIsNoSwitch()
         reactionsGoUnderTheLastText()
         print("Mexerica reactions passed")
     }
@@ -207,14 +210,72 @@ enum MexericaReactionsTests {
               "DELETE keeps the emoji's presentation selector: \(ReactionsBackend.requests[1])")
     }
 
-    private static func readsOneEmojiTypedByHand() {
-        check(MessageReactions.single(" 🦊 ") == "🦊", "one emoji, trimmed")
-        check(MessageReactions.single("👍🏽") == "👍🏽", "with a skin tone")
-        check(MessageReactions.single("❤️") == "❤️", "with its presentation selector")
-        check(MessageReactions.single("👨‍👩‍👧") == "👨‍👩‍👧", "a family is one emoji")
-        check(MessageReactions.single("a") == nil && MessageReactions.single("1") == nil && MessageReactions.single("") == nil, "letters and digits are not")
-        check(MessageReactions.single("👍👍") == nil, "two emoji are not one")
+    /// The same cases as the server's `normalizeReactionEmoji` test, and a few more.
+    private static func anEmojiIsWhatTheServerTakes() {
+        for emoji in ["👍", "👍🏽", "🧑‍💻", "🇹🇼", "1️⃣", "❤️", "©️", "🏳️‍🌈", "🏴\u{E0067}\u{E0062}\u{E0073}\u{E0063}\u{E0074}\u{E007F}", "👨‍👩‍👧", "🦊"] {
+            check(MessageReactions.single(emoji)?.unicodeScalars.elementsEqual(emoji.unicodeScalars) == true, "\(emoji) is one emoji")
+        }
+        check(MessageReactions.single("❤")?.unicodeScalars.map(\.value) == [0x2764, 0xFE0F], "a text-style heart takes its emoji presentation")
+        check(MessageReactions.single("©")?.unicodeScalars.map(\.value) == [0xA9, 0xFE0F], "so does ©")
+        for value in ["", "ok", "👍👍", "👍 ", "<script>", String(repeating: "👍", count: 20), "⌘", "a", "1", "1\u{FE0F}",
+                      "🇧🇷🇧🇷", "👍\u{FE0F}", "\u{1F1E7}"] {
+            check(MessageReactions.single(value) == nil, "\(value.unicodeScalars.map { String($0.value, radix: 16) }) is not one emoji")
+        }
         check(MessageReactions.common.count == 8 && MessageReactions.common.allSatisfy { MessageReactions.single($0) == $0 }, "the common row is eight emoji")
+    }
+
+    private static func aConfirmedChangeStaysOnlyOverItsBase() {
+        var pending = PendingReactions()
+        let server = [MessageReaction(emoji: "👍", by: [bot])]
+        let mine = MessageReactions.toggled(server, emoji: "👍", me: ana, adding: true)
+        pending.show(mine, for: "m", server: server)
+        check(pending.sending("m"), "a change on its way is sending")
+        var confirmed = pending
+        confirmed.confirmed("m", server: server)
+        check(!confirmed.sending("m") && confirmed.reactions("m", server: server) == mine, "a confirmed change shows until the server sends it back")
+        confirmed.read("m", server: mine)
+        check(confirmed == PendingReactions(), "once the server's reactions change, it goes away")
+        var moved = pending
+        moved.confirmed("m", server: nil)
+        check(moved == PendingReactions(), "a change confirmed after the server moved on goes away")
+    }
+
+    @MainActor
+    private static func aConfirmedChangeNeverCoversAnotherDevice() async {
+        let store = MexericaReactions()
+        let server = [MessageReaction(emoji: "👍", by: [bot])]
+        ReactionsBackend.offline = false
+        ReactionsBackend.status = 200
+        ReactionsBackend.body = #"{"ok":true}"#
+        await store.toggle("🎉", messageId: "m", server: server, me: ana, token: "token", teamId: "team", sessionId: "s")
+        let mine = store.pending.reactions("m", server: server)
+        check(mine?.map(\.emoji) == ["👍", "🎉"], "the change shows")
+        store.read("m", server: mine)
+        store.read("m", server: server)
+        check(store.pending.reactions("m", server: server) == server, "another device taking it away is shown")
+        ReactionsBackend.requests = []
+        await store.toggle("🎉", messageId: "m", server: server, me: ana, token: "token", teamId: "team", sessionId: "s")
+        check(ReactionsBackend.requests.first?.hasPrefix("PUT ") == true, "whether a tap adds follows the server")
+    }
+
+    @MainActor
+    private static func aPreferenceTheServerDoesNotGiveIsNoSwitch() async {
+        ReactionsBackend.offline = false
+        for (status, body) in [(403, #"{"error":{"code":"session_required","message":"Sign in"}}"#),
+                               (404, #"{"error":{"code":"not_found","message":"No"}}"#),
+                               (500, #"{"error":{"code":"internal","message":"Oops"}}"#)] {
+            ReactionsBackend.status = status
+            ReactionsBackend.body = body
+            check(await AgentChatAPI.botReactionsIfGiven(token: "token") == nil, "a \(status) gives no setting")
+        }
+        ReactionsBackend.offline = true
+        check(await AgentChatAPI.botReactionsIfGiven(token: "token") == nil, "no network gives no setting")
+        ReactionsBackend.offline = false
+        ReactionsBackend.status = 200
+        ReactionsBackend.body = #"{"botReactions":false}"#
+        check(await AgentChatAPI.botReactionsIfGiven(token: "token") == false, "off is off")
+        ReactionsBackend.body = #"{"botReactions":true}"#
+        check(await AgentChatAPI.botReactionsIfGiven(token: "token") == true, "on is on")
     }
 
     private static func reactionsGoUnderTheLastText() {

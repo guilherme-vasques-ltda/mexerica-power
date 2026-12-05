@@ -65,13 +65,8 @@ enum MessageReactions {
         return result.isEmpty ? nil : result
     }
 
-    /// One emoji typed by hand: a single character that shows as an emoji.
-    static func single(_ text: String) -> String? {
-        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard trimmed.count == 1, let character = trimmed.first,
-              character.unicodeScalars.contains(where: { $0.properties.isEmojiPresentation || $0.properties.isEmoji && $0.value > 0xFF }) else { return nil }
-        return trimmed
-    }
+    /// One emoji exactly as the server takes it (see `ReactionEmoji`), or nil.
+    static func single(_ text: String) -> String? { ReactionEmoji.normalize(text) }
 
     /// `…/messages/:id/reactions/:emoji`; the request percent-encodes the emoji as one path segment.
     static func path(sessionId: String, messageId: String, emoji: String) -> String {
@@ -86,11 +81,14 @@ enum MessageReactions {
 }
 
 /// What this device shows while its own change to a message's reactions is on
-/// its way: kept until the server's reactions for that message change.
+/// its way, and once the server confirmed it until the server's own reactions
+/// for that message come back changed. An entry is only drawn over the server
+/// state it was made from, so a later change from another device is never covered.
 struct PendingReactions: Equatable, Sendable {
     private struct Entry: Equatable, Sendable {
         var base: [MessageReaction]?
         var value: [MessageReaction]?
+        var sending: Bool
     }
 
     private var shown: [String: Entry] = [:]
@@ -101,11 +99,69 @@ struct PendingReactions: Equatable, Sendable {
         return entry.value
     }
 
+    /// Whether a change to this message is still on its way.
+    func sending(_ messageId: String) -> Bool { shown[messageId]?.sending == true }
+
     mutating func show(_ value: [MessageReaction]?, for messageId: String, server: [MessageReaction]?) {
-        shown[messageId] = Entry(base: server, value: value)
+        shown[messageId] = Entry(base: server, value: value, sending: true)
+    }
+
+    /// The server took the change: it stays only while the server state it was made from is still the one read.
+    mutating func confirmed(_ messageId: String, server: [MessageReaction]?) {
+        guard let entry = shown[messageId] else { return }
+        if entry.base == server { shown[messageId]?.sending = false } else { shown[messageId] = nil }
+    }
+
+    /// The server's reactions for the message as read now; a confirmed change made over other ones goes away.
+    mutating func read(_ messageId: String, server: [MessageReaction]?) {
+        guard let entry = shown[messageId], !entry.sending, entry.base != server else { return }
+        shown[messageId] = nil
     }
 
     mutating func drop(_ messageId: String) { shown[messageId] = nil }
+}
+
+/// One emoji the way the server's `normalizeReactionEmoji` takes it: a single
+/// RGI emoji (basic, keycap, flag, tag, skin tone or ZWJ sequence) of at most 32
+/// UTF-16 units. A bare text-style symbol such as ❤ or © gets its emoji
+/// presentation selector.
+enum ReactionEmoji {
+    static func normalize(_ value: String) -> String? {
+        guard !value.isEmpty, value.utf16.count <= 32 else { return nil }
+        if isRGI(value) { return value }
+        let presented = value + "\u{FE0F}"
+        return isRGI(presented) ? presented : nil
+    }
+
+    private static let vs16: UInt32 = 0xFE0F
+    private static let regional: ClosedRange<UInt32> = 0x1F1E6...0x1F1FF
+    private static let modifier: ClosedRange<UInt32> = 0x1F3FB...0x1F3FF
+    private static let tag: ClosedRange<UInt32> = 0xE0020...0xE007E
+
+    private static func isRGI(_ text: String) -> Bool {
+        let scalars = text.unicodeScalars.map(\.value)
+        if scalars.count == 2, scalars.allSatisfy(regional.contains) { return true }
+        if scalars.count >= 3, scalars.first == 0x1F3F4, scalars.last == 0xE007F,
+           scalars.dropFirst().dropLast().allSatisfy(tag.contains) { return true }
+        if scalars.count == 3, isKeycapBase(scalars[0]), scalars[1] == vs16, scalars[2] == 0x20E3 { return true }
+        return scalars.split(separator: 0x200D, omittingEmptySubsequences: false).allSatisfy { isElement(Array($0)) }
+    }
+
+    private static func isElement(_ e: [UInt32]) -> Bool {
+        guard let first = e.first, let scalar = Unicode.Scalar(first) else { return false }
+        let p = scalar.properties
+        switch e.count {
+        case 1: return p.isEmojiPresentation && !regional.contains(first)
+        case 2:
+            if e[1] == vs16 { return p.isEmoji && !p.isEmojiPresentation && !isKeycapBase(first) }
+            return modifier.contains(e[1]) && p.isEmojiModifierBase
+        default: return false
+        }
+    }
+
+    private static func isKeycapBase(_ value: UInt32) -> Bool {
+        (0x30...0x39).contains(value) || value == 0x23 || value == 0x2A
+    }
 }
 
 extension ChatMessage {

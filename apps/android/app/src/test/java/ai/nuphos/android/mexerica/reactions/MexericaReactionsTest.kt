@@ -6,6 +6,7 @@ import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.model.ChatMessage
 import ai.nuphos.android.model.ChatMessageSerializer
 import ai.nuphos.android.model.ChatPart
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.junit.Assert.*
@@ -94,6 +95,16 @@ class MexericaReactionsTest {
         assertTrue(MessageReactions.botReactions(null))
     }
 
+    @Test fun aPreferenceTheServerDoesNotGiveIsNoSwitch() = runTest {
+        for (failure in listOf(
+            AgentChatApi.conflict(403, """{"error":{"code":"session_required","message":"Sign in"}}"""),
+            AgentChatApi.conflict(404, """{"error":{"code":"not_found","message":"No"}}"""),
+            java.io.IOException("offline"),
+        )) assertNull(store { _, _ -> throw failure }.botReactionsOrNull("token"))
+        assertEquals(false, store { _, _ -> """{"botReactions":false}""" }.botReactionsOrNull("token"))
+        assertEquals(true, store { _, _ -> """{"botReactions":true}""" }.botReactionsOrNull("token"))
+    }
+
     @Test fun savesThePreference() = runTest {
         val s = store { _, _ -> """{"botReactions":false}""" }
         assertFalse(s.setBotReactions("token", false))
@@ -115,9 +126,45 @@ class MexericaReactionsTest {
         val mine = MessageReactions.toggled(server, "👍", ana, adding = true)
         val pending = PendingReactions().show(mine, "m", server)
         assertEquals(mine, pending.reactions("m", server))
+        assertTrue(pending.sending("m"))
         assertNull(pending.reactions("other", null))
         assertEquals(mine, pending.reactions("m", mine))
         assertNull(pending.reactions("m", null))
+        val confirmed = pending.confirmed("m", server)
+        assertFalse(confirmed.sending("m"))
+        assertEquals(mine, confirmed.reactions("m", server))
+        assertEquals(PendingReactions(), confirmed.read("m", mine))
+        assertEquals(PendingReactions(), pending.confirmed("m", null))
+    }
+
+    @Test fun aConfirmedChangeNeverCoversAnotherDevice() = runTest {
+        val server = listOf(MessageReaction("👍", listOf(bot)))
+        val s = store { _, _ -> """{"ok":true}""" }
+        s.toggle("🎉", "m", server, ana, "token", "team", "s")
+        val mine = s.pending.reactions("m", server)
+        assertEquals(listOf("👍", "🎉"), mine?.map { it.emoji })
+        // The server sends the change back, then another device takes 🎉 away again.
+        s.read("m", mine)
+        s.read("m", server)
+        assertEquals(server, s.pending.reactions("m", server))
+        // Whether a tap adds or takes away follows the server.
+        s.toggle("🎉", "m", server, ana, "token", "team", "s")
+        assertEquals("PUT agent/conversations/s/messages/m/reactions/🎉 teamId=team", calls.last())
+    }
+
+    @Test fun aTapWaitsForTheChangeOnItsWay() = runTest {
+        val server = listOf(MessageReaction("👍", listOf(bot)))
+        val gate = kotlinx.coroutines.CompletableDeferred<Unit>()
+        val s = MexericaReactionsStore(http = { method, path, _, _, _ -> calls += "$method $path"; gate.await(); """{"ok":true}""" })
+        val first = launch { s.toggle("👍", "m", server, ana, "token", "team", "s") }
+        testScheduler.runCurrent()
+        assertTrue(s.pending.sending("m"))
+        s.toggle("👍", "m", server, ana, "token", "team", "s")
+        assertEquals(1, calls.size)
+        gate.complete(Unit)
+        first.join()
+        assertFalse(s.pending.sending("m"))
+        assertEquals(listOf(bot, ana), s.pending.reactions("m", server)?.first()?.by)
     }
 
     @Test fun aRefusedReactionGoesBack() = runTest {
@@ -150,14 +197,14 @@ class MexericaReactionsTest {
         assertEquals("/agent/conversations/s1/messages/m1/reactions/%F0%9F%91%8D", thumbs.encodedPath)
     }
 
-    @Test fun readsOneEmojiTypedByHand() {
-        assertEquals("🦊", MessageReactions.single(" 🦊 "))
-        assertEquals("👍🏽", MessageReactions.single("👍🏽"))
-        assertEquals("❤️", MessageReactions.single("❤️"))
-        assertNull(MessageReactions.single("a"))
-        assertNull(MessageReactions.single("1"))
-        assertNull(MessageReactions.single(""))
-        assertNull(MessageReactions.single("👍👍"))
+    /** The same cases as the server's `normalizeReactionEmoji` test, and a few more. */
+    @Test fun anEmojiIsWhatTheServerTakes() {
+        for (emoji in listOf("👍", "👍🏽", "🧑‍💻", "🇹🇼", "1️⃣", "❤️", "©️", "🏳️‍🌈", "🏴󠁧󠁢󠁳󠁣󠁴󠁿", "👨‍👩‍👧", "🦊"))
+            assertEquals(emoji, MessageReactions.single(emoji))
+        assertEquals("❤️", MessageReactions.single("❤"))
+        assertEquals("©️", MessageReactions.single("©"))
+        for (value in listOf("", "ok", "👍👍", "👍 ", "<script>", "👍".repeat(20), "⌘", "a", "1", "1️", "🇧🇷🇧🇷", "👍️", "🇧"))
+            assertNull(value, MessageReactions.single(value))
         assertEquals(8, MessageReactions.COMMON.size)
         MessageReactions.COMMON.forEach { assertEquals(it, MessageReactions.single(it)) }
     }
