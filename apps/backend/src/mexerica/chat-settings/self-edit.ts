@@ -1,0 +1,119 @@
+import { getConversationBySessionId } from '@/lib/agent/db'
+import { isBotChat } from '@/lib/agent/db/archive'
+import { agentConversations, withTeamScope } from '@/lib/agent/db/shared'
+import { isUnnamedTask } from '@/lib/agent/title-fallback'
+
+import { chatSettingsAvailable } from './catalog'
+
+import type { AgentConversation } from '@/lib/agent/db'
+import type { BotSelfUpdate } from '@/lib/agent/db/maintenance'
+
+type Scope = { sessionId: string; userId: string; teamId: string | undefined }
+
+export type SelfEditDeps = {
+  available: () => boolean
+  load: (sessionId: string) => Promise<AgentConversation | null>
+  /** Writes `$set` only while the filter still holds; false when it no longer does. */
+  write: (filter: Record<string, unknown>, set: Record<string, unknown>) => Promise<boolean>
+}
+
+const defaults: SelfEditDeps = {
+  available: () => chatSettingsAvailable(),
+  load: getConversationBySessionId,
+  write: async (filter, set) =>
+    (await agentConversations().updateOne(filter, { $set: set })).matchedCount > 0,
+}
+
+const NEEDS_CARD =
+  'Changing your name or face needs the approval of the person you work for: propose it with mexerica_settings_propose (setting `bot.name` or `bot.avatar`) and they decide in a card.'
+const SCREEN_ONLY =
+  'Your standing instructions are changed by the person you work for in Bot details: tell them what to write there.'
+const RENAME_NEEDS_CARD =
+  "This conversation is a Bot or a Bot's chat, and the Bot's name is a setting: propose it with mexerica_settings_propose (setting `bot.name`) from that Bot's chat, and the person decides in a card."
+const NOT_FINISHED =
+  'Setup could not be finished: your instructions changed meanwhile, setup is not active, or a preference question is still open.'
+
+const changes = (field: string | undefined, now: string | undefined) =>
+  field !== undefined && field !== (now ?? '').trim()
+
+/**
+ * With chat settings on, a Bot no longer changes its own name, face or instructions by itself:
+ * the name and face go through the authorization card, the instructions through Bot details.
+ * Nothing it passed is written again; finishing setup only marks it finished, and only while the
+ * instructions are still the ones it saw. Returns the update to apply, or why it is refused.
+ */
+export async function selfEditUnderCard(
+  scope: Scope,
+  update: BotSelfUpdate,
+  deps: SelfEditDeps = defaults,
+): Promise<BotSelfUpdate | string> {
+  if (!deps.available()) return update
+  const bot = await deps.load(scope.sessionId)
+
+  if (changes(update.instructions, bot?.instructions)) return SCREEN_ONLY
+  if (changes(update.title, bot?.title) || changes(update.avatar, bot?.avatar)) return NEEDS_CARD
+  if (!update.botOnboarding) return {}
+  const finished = await deps.write(
+    withTeamScope(
+      {
+        sessionId: scope.sessionId,
+        userId: scope.userId,
+        avatar: { $exists: true },
+        botOnboarding: 'active',
+        instructions: bot?.instructions,
+        inputRequests: { $not: { $elemMatch: { status: 'open', category: 'preference' } } },
+      },
+      scope.teamId,
+    ),
+    { botOnboarding: 'completed' },
+  )
+
+  return finished ? {} : NOT_FINISHED
+}
+
+/**
+ * With chat settings on, a Bot's name is a setting: a Bot or its chat is never renamed here, and
+ * the rename itself only writes while its target is still not a Bot. Null with the flag off, where
+ * the rename runs as before.
+ */
+export async function renameUnderCard(
+  args: Scope & { title: string; onlyIfUnnamed: boolean },
+  deps: SelfEditDeps = defaults,
+): Promise<Record<string, unknown> | null> {
+  if (!deps.available()) return null
+  const { sessionId, userId, title } = args
+  const target = await deps.load(sessionId)
+
+  if (target?.userId === userId && (target.avatar || isBotChat(target)))
+    return { error: RENAME_NEEDS_CARD }
+  const notBot = {
+    sessionId,
+    userId,
+    avatar: { $exists: false },
+    $nor: [
+      {
+        kind: 'channel',
+        group: { $ne: true },
+        title: { $in: [null, ''] },
+        agentSessionIds: { $size: 1 },
+        participantIds: { $not: { $elemMatch: { $ne: userId } } },
+      },
+    ],
+  }
+
+  if (args.onlyIfUnnamed)
+    return target &&
+      isUnnamedTask(target) &&
+      (await deps.write({ ...notBot, titleManuallySet: { $ne: true } }, { title }))
+      ? { session_id: sessionId, title }
+      : { session_id: sessionId, kept: 'It already has a name someone chose.' }
+  const next = title.trim()
+  const renamed =
+    next.length > 0 &&
+    next.length <= 120 &&
+    (await deps.write(withTeamScope(notBot, args.teamId), { title: next, titleManuallySet: true }))
+
+  return renamed
+    ? { session_id: sessionId, title }
+    : { error: 'Conversation not found or not owned by the user in this workspace.' }
+}

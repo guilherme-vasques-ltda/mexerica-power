@@ -17,6 +17,7 @@ export function byosIntegrationsConfig() {
     mexericaMcpContext7Query: bool('MEXERICA_MCP_CONTEXT7_QUERY', false),
     mexericaMcpFirecrawlQuery: bool('MEXERICA_MCP_FIRECRAWL_QUERY', false),
     mexericaChatConnect: bool('MEXERICA_CHAT_CONNECT', false),
+    mexericaChatSettings: bool('MEXERICA_CHAT_SETTINGS', false),
     mexericaComposioPersonalKeyConfigs: {
       posthog: optional('MEXERICA_COMPOSIO_POSTHOG_AUTH_CONFIG_ID'),
       brave_search: optional('MEXERICA_COMPOSIO_BRAVE_SEARCH_AUTH_CONFIG_ID'),
