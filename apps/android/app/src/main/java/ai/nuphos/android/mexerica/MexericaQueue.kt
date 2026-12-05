@@ -52,6 +52,20 @@ class MexericaQueue(
     /** A message sent while the agent works waits in the server queue; steering is only "Send now". */
     val queueFirst get() = capabilities.queueFirst
 
+    /** Messages this app queued with text alone: "Send now" can hand the runtime all of them. */
+    var textOnly by mutableStateOf(emptySet<String>())
+        private set
+
+    /** Records what this app queued: steering sends text only, so a message with attachments never steers. */
+    fun noteQueued(id: String, attachments: Boolean) {
+        textOnly = if (attachments) textOnly - id else textOnly + id
+    }
+
+    /** "Send now" only for a message whose whole content the app holds: queued here with text alone,
+     *  and short enough that the queue did not cut it. Any other stays in the queue. */
+    fun canSendNow(item: AgentChatApi.QueuedMessage): Boolean =
+        item.id in textOnly && item.text.isNotEmpty() && item.text.length < QUEUED_TEXT_LIMIT
+
     /** Reads the capabilities once per account and team, kept for five minutes; a failure is "all off". */
     suspend fun ensureCapabilities() {
         val key = "$teamId|${token.hashCode()}"
@@ -73,6 +87,8 @@ class MexericaQueue(
 
     companion object {
         const val TTL_MILLIS = 5 * 60 * 1000L
+        /** The server keeps this many UTF-16 units of a waiting message's text; a longer one reads cut short. */
+        const val QUEUED_TEXT_LIMIT = 4_000
         private val cache = java.util.concurrent.ConcurrentHashMap<String, Pair<MexericaQueueCapabilities, Long>>()
 
         internal fun clearCache() = cache.clear()

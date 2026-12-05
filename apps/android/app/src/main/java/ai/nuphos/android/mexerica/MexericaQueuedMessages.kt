@@ -60,7 +60,8 @@ internal fun MexericaQueuedMessages(
                         val available = writable && queue.busy.isEmpty() && !mexerica.busy
                         TextButton(enabled = available && queue.recoveredText == null, onClick = { scope.launch { queue.take(item.id, onRecall) } }) { Text(stringResource(R.string.composer_edit)) }
                         TextButton(enabled = available, onClick = { scope.launch { queue.take(item.id) } }) { Text(stringResource(R.string.composer_remove)) }
-                        TextButton(enabled = available && canSteer, onClick = { scope.launch { queue.sendIntoTurn(item.id) } }) {
+                        if (mexerica.canSendNow(item)) TextButton(enabled = available && canSteer, onClick = { scope.launch { queue.sendIntoTurn(item.id) } },
+                            modifier = Modifier.testTag("mexerica-queue-send-now:${item.id}")) {
                             Text(stringResource(if (capabilities.queueFirst) R.string.mexerica_queue_send_now else R.string.composer_send_into_turn))
                         }
                     }

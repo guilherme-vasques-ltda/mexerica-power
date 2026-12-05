@@ -909,6 +909,7 @@ class ChatSession(
                         queuedSends += 1
                         submissionAccepted = true // HTTP 202 transfers ownership even without an SSE frame.
                         pendingUserMessage?.let { pending -> messages = messages.filterNot { it.id == pending.id } }
+                        pendingUserMessage?.let { mexericaQueue.noteQueued(it.id, attachments = pendingSubmission?.attachments.orEmpty().isNotEmpty()) }
                         releaseAcceptedAttachmentCopies()
                         pendingSubmission = null
                         pendingUserMessage = null
