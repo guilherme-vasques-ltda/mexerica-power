@@ -17,7 +17,7 @@ export type WakeDoc = {
   updatedAt: Date
 }
 
-/** How long a lease lasts unless renewed; the copy that holds it renews it while it works. */
+/** Longer than one look takes; a lease or reservation older than this was left by a dead copy. */
 export const WAKE_LEASE_MS = 10 * 60_000
 
 export const wakeStates = () => db().collection<WakeDoc>('mexerica_whatsapp_wakes')
@@ -48,17 +48,7 @@ export async function claimWake(
   return doc ? { ...doc, leaseId } : null
 }
 
-/** Keeps the lease while the copy still works; false once another copy took it. */
-export async function renewWake(botId: string, leaseId: string, now: Date): Promise<boolean> {
-  const { matchedCount } = await wakeStates().updateOne(
-    { _id: botId, 'lease.id': leaseId },
-    { $set: { 'lease.until': leaseUntil(now) } },
-  )
-
-  return matchedCount === 1
-}
-
-export async function setNextWake(botId: string, leaseId: string, at: Date | null, now: Date) {
+export async function setNextWake(botId: string, leaseId: string, at: Date, now: Date) {
   await wakeStates().updateOne(
     { _id: botId, 'lease.id': leaseId },
     { $set: { nextWakeAt: at, updatedAt: now } },
@@ -69,18 +59,24 @@ export async function releaseWake(botId: string, leaseId: string): Promise<void>
   await wakeStates().updateOne({ _id: botId, 'lease.id': leaseId }, { $set: { lease: null } })
 }
 
-type Pending = Pick<MessageDoc, '_id' | 'contactId' | 'wake'>
+export type PendingWake = Pick<MessageDoc, '_id' | 'contactId' | 'wake'>
 
 /**
- * Hands the oldest messages still waiting to wake the bot to this look, each to one look only,
- * whatever order other copies stored them in. Returns those this look took.
+ * Reserves the oldest messages still waiting to wake the bot for this look, each for one look
+ * only, whatever order other copies stored them in. Returns those this look reserved.
  */
-export async function takeWakes(
+export async function reserveWakes(
   inboxId: ObjectId,
   leaseId: string,
   limit: number,
-): Promise<Pending[]> {
-  const waiting = { inboxId, wake: { $exists: true }, 'wake.takenBy': { $exists: false } }
+  now: Date,
+): Promise<PendingWake[]> {
+  const waiting = {
+    inboxId,
+    wake: { $exists: true },
+    'wake.done': { $exists: false },
+    $or: [{ 'wake.takenUntil': { $exists: false } }, { 'wake.takenUntil': { $lte: now } }],
+  }
   const ids = (
     await inboxMessages()
       .find(waiting, { projection: { _id: 1 } })
@@ -92,7 +88,7 @@ export async function takeWakes(
   if (!ids.length) return []
   await inboxMessages().updateMany(
     { ...waiting, _id: { $in: ids } },
-    { $set: { 'wake.takenBy': leaseId } },
+    { $set: { 'wake.takenBy': leaseId, 'wake.takenUntil': leaseUntil(now) } },
   )
 
   return inboxMessages()
@@ -102,4 +98,20 @@ export async function takeWakes(
     )
     .sort({ receivedAt: 1, _id: 1 })
     .toArray()
+}
+
+/** Settles what this look reserved: it never wakes the bot again. */
+export async function settleWakes(ids: ObjectId[], leaseId: string): Promise<void> {
+  await inboxMessages().updateMany(
+    { _id: { $in: ids }, 'wake.takenBy': leaseId },
+    { $set: { 'wake.done': true } },
+  )
+}
+
+/** Gives back what a failed look reserved, for the next look. */
+export async function unreserveWakes(ids: ObjectId[], leaseId: string): Promise<void> {
+  await inboxMessages().updateMany(
+    { _id: { $in: ids }, 'wake.takenBy': leaseId, 'wake.done': { $exists: false } },
+    { $unset: { 'wake.takenBy': 1, 'wake.takenUntil': 1 } },
+  )
 }

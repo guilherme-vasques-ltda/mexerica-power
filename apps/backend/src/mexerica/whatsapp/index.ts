@@ -75,8 +75,8 @@ function whatsappService(settings: MexericaWhatsappSettings): WhatsappService | 
 }
 
 /**
- * Looks for wakes of every linked bot. No restricted runtime is proven yet, so there is no
- * `dispatch`: a wake is only recorded and the message stays in the inbox.
+ * Looks for wakes of every linked bot. No restricted runtime is proven yet, so a wake is only
+ * recorded and the message stays in the inbox.
  */
 function wakeWorker(settings: MexericaWhatsappSettings) {
   const keys = sessionSealKeys(settings.sessionKey, settings.sessionKeyPrevious)

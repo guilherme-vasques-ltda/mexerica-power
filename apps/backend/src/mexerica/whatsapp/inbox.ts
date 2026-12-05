@@ -14,6 +14,7 @@ import {
   PAGE_LIMIT,
   parseObjectId,
   renameContact,
+  wakeFields,
 } from './inbox-docs'
 import { cleanRetired, inboxIsLive, liveInbox, rekeyInbox, retireInbox } from './inbox-life'
 import { sealSessionValue } from './session-crypto'
@@ -161,7 +162,7 @@ export function mongoInbox(keys: () => SessionSealKeys) {
           sealed,
           at,
           receivedAt: now,
-          ...(wake && !message.fromMe ? { wake } : {}),
+          ...wakeFields(wake, contact, message.fromMe),
         })
       } catch (error) {
         if (isDuplicate(error)) return false

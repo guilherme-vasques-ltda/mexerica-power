@@ -76,12 +76,26 @@ export type ContactDoc = {
 
 /**
  * A wake the message asked for when it was stored: the number's attempt and wake mode then.
- * `takenBy` marks it handed to one look; a message without it never wakes the bot.
+ * A look reserves it (`takenBy`, until `takenUntil`) and marks it `done` once decided; a look
+ * that fails leaves it to the next once the reservation ends.
  */
 export type WakeIntent = {
   generation: number
   mode: 'each-message' | 'interval'
   takenBy?: string
+  takenUntil?: Date
+  done?: true
+}
+
+/** What the intake knows as a message arrives; `replyTo` is the number's list at that moment. */
+export type WakeRequest = Pick<WakeIntent, 'generation' | 'mode'> & { replyTo: string[] }
+
+/** The wake a stored message asks for: only from others, of a contact the bot may answer now. */
+export function wakeFields(request: WakeRequest | undefined, contact: ContactDoc, fromMe: boolean) {
+  const asks =
+    request && !fromMe && contact.marked && request.replyTo.includes(contact._id.toHexString())
+
+  return asks ? { wake: { generation: request.generation, mode: request.mode } } : {}
 }
 
 /** `stillLive` is asked after the write; `generation` is the number's, for a new inbox. */
@@ -89,7 +103,7 @@ export type ReceiveOptions = {
   stillLive?: () => Promise<boolean>
   generation?: number
   /** Whether this message may wake the bot, decided as it arrives. */
-  wake?: WakeIntent
+  wake?: WakeRequest
 }
 
 export type MessageDoc = {

@@ -41,12 +41,15 @@ export async function receiveMessage(
   if (!admitsMessage(number, event)) return false
 
   const stillLive = async () => admitsMessage(await deps.numbers.get(event.account), event)
-  const { wake: mode } = readSettings(number.settings)
+  const { wake: mode, power } = readSettings(number.settings)
+  const wakes = mode !== 'on-demand' && power !== 'view'
 
   return deps.inbox.receive(number.botId, event, (deps.now ?? (() => new Date()))(), {
     stillLive,
     generation: number.generation,
-    ...(mode === 'on-demand' ? {} : { wake: { generation: number.generation, mode } }),
+    ...(wakes
+      ? { wake: { generation: number.generation, mode, replyTo: number.replyTo ?? [] } }
+      : {}),
   })
 }
 

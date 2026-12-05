@@ -110,7 +110,7 @@ describe('WhatsApp inbox intake', () => {
   test('a message asks to wake the bot as it arrives, with the attempt and mode of that moment', async () => {
     const asked: unknown[] = []
     const deps = (settings: WhatsappNumber['settings']) => ({
-      numbers: { get: async () => number({ settings }) },
+      numbers: { get: async () => number({ settings, replyTo: ['c1'] }) },
       inbox: {
         receive: async (_bot: string, _m: unknown, _now: Date, options?: { wake?: unknown }) => {
           asked.push(options?.wake ?? null)
@@ -120,13 +120,16 @@ describe('WhatsApp inbox intake', () => {
       },
     })
 
-    await receiveMessage(deps({}), event())
+    await receiveMessage(deps({ power: 'reply-direct' }), event())
     await receiveMessage(deps({ wake: 'each-message' }), event())
-    await receiveMessage(deps({ wake: 'interval' }), event())
+    await receiveMessage(deps({ wake: 'each-message', power: 'reply-direct' }), event())
+    await receiveMessage(deps({ wake: 'interval', power: 'reply-direct' }), event())
+    // On demand or view only: nothing asks. Whether the contact counts is decided as it is stored.
     expect(asked).toEqual([
       null,
-      { generation: 3, mode: 'each-message' },
-      { generation: 3, mode: 'interval' },
+      null,
+      { generation: 3, mode: 'each-message', replyTo: ['c1'] },
+      { generation: 3, mode: 'interval', replyTo: ['c1'] },
     ])
   })
 
