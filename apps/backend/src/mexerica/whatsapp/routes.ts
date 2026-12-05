@@ -12,6 +12,7 @@ import { requireAuth, requireTeamMember } from '@/middleware/auth/core'
 
 import { BridgeError } from './bridge-client'
 import { whatsappCapabilities, whatsappReady } from './capabilities'
+import { vaultBot } from './session-vault'
 import { readSettings, RISK_NOTICE_VERSION, settingsBody } from './settings'
 import { stillAllowedOf } from './stream-access'
 
@@ -90,8 +91,8 @@ export function createMexericaWhatsappRoutes(
     const botId = c.req.param('botId')
     const userId = c.get('userId')
 
-    // A session account is `<bot>#<attempt>`, so a bot id with '#' could read another's.
-    if (botId.includes('#') || !(await deps.ownBot(userId, teamId, botId))) {
+    // A session account is `<bot>#<attempt>`: only a bot id the bridge accepts gets a number.
+    if (!vaultBot(botId) || !(await deps.ownBot(userId, teamId, botId))) {
       throw new AppError(404, 'not_found', 'Bot not found')
     }
 

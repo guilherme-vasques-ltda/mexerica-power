@@ -1,5 +1,5 @@
 import { NUMBER_STATES } from './numbers'
-import { accountTwin, retireSession } from './session-vault'
+import { retireSession, vaultBot } from './session-vault'
 import { maskNumber } from './settings'
 
 import type { BridgeClient, BridgeDial, BridgeEvents } from './bridge-client'
@@ -104,16 +104,13 @@ export async function applyBridgeState(
   return next
 }
 
-/** Retires one attempt's session, unless a live number's attempt spells the same account. */
+/** Retires one attempt's session; a bot id the bridge refuses never had one, so its key is left. */
 export async function retireOwnSession(
-  deps: Pick<ServiceDeps, 'numbers' | 'vault'>,
+  deps: Pick<ServiceDeps, 'vault'>,
   botId: string,
   generation: number,
 ): Promise<void> {
-  const twin = accountTwin(botId, generation)
-
-  if (twin && (await deps.numbers.get(twin))) return
-  await retireSession(deps.vault, botId, generation)
+  if (vaultBot(botId)) await retireSession(deps.vault, botId, generation)
 }
 
 /**

@@ -647,6 +647,8 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     await named('mexerica_whatsapp_numbers').insertMany([
       { _id: bot, teamId: teamId.toUpperCase(), ownerId: owner, state: 'connected', generation: 2 },
       { _id: near, teamId: other.teamId, ownerId: other.owner, state: 'connected', generation: 1 },
+      // A legacy record named like the conversation, which the bridge never let write a session.
+      { _id: `${near}#1`, retired: true, generation: 0 },
     ])
     for (const account of [bot, `${bot}#1`, `${bot}#2`, `${bot}#3`, near, `${near}#1`])
       await named('mexerica_whatsapp_sessions').insertOne({ _id: account, account, key: 'creds' })
@@ -701,7 +703,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
     await named('mexerica_whatsapp_numbers').insertMany([
       // Retired before every attempt was cleared: a cut pairing left attempt 2.
       { _id: bot, retired: true, generation: 4 },
-      // Kept from before ids with '#' were refused: its attempt 0 spells the bot's attempt 1.
+      // Saved before ids with '#' were refused; the bridge never let it write a session.
       {
         _id: `${bot}#1`,
         teamId: other.teamId,
@@ -729,7 +731,7 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
           .find({ account: { $regex: `^${bot}` } })
           .toArray()
       ).map((row) => row.account),
-    ).toEqual([`${bot}#1`])
+    ).toEqual([])
     expect(await receipt(`account:${owner}`)).toMatchObject({ erasedAt: expect.any(Date) })
   })
 

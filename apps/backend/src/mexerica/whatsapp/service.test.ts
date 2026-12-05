@@ -322,7 +322,7 @@ describe('WhatsApp service', () => {
     service.stop()
   })
 
-  test("retiring never clears an account that a live number's attempt also spells", async () => {
+  test('a bot id the bridge refuses never clears a key, and a real bot clears all of its own', async () => {
     const { numbers, vault, alive, service } = await setup([
       { botId: 'bot_a', state: 'off', generation: 1 },
       { botId: 'bot_a#1', state: 'connected' },
@@ -337,7 +337,8 @@ describe('WhatsApp service', () => {
     await service.sweep()
     expect(await numbers.get('bot_a')).toBeNull()
     expect(await numbers.get('bot_b#2')).toBeNull()
-    expect(await vault.read('bot_a#1', ['creds'])).toEqual({ creds: 'A' })
+    // Only bot_a could have written its attempt 1; the record named like it never had a session.
+    expect(await vault.read('bot_a#1', ['creds'])).toEqual({ creds: null })
     expect(await vault.read('bot_b#2', ['creds'])).toEqual({ creds: 'B' })
     service.stop()
   })
