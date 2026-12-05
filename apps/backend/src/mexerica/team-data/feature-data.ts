@@ -93,14 +93,15 @@ async function dropEmptySpaces(filter: Record<string, unknown>) {
  * that bytes still need stay, and the pass reports them.
  */
 async function sweepErasedStorage() {
-  const [payers, owners, counted, spaceTeams, bucketTeams] = await Promise.all([
+  const [authors, payers, owners, counted, spaceTeams, bucketTeams] = await Promise.all([
+    storage('files').distinct('createdBy.userId'),
     storage('spaces').distinct('payerUserId'),
     storage('connections').distinct('userId'),
     storage('connection_heads').distinct('userId'),
     storage('spaces').distinct('teamId'),
     storage('connections').distinct('teamId'),
   ])
-  const users = [...new Set([...payers, ...owners, ...counted, ...(await usageIds())])]
+  const users = [...new Set([...authors, ...payers, ...owners, ...counted, ...(await usageIds())])]
   const teamIds = [...new Set([...spaceTeams, ...bucketTeams])]
   const receipts = await db()
     .collection<{ _id: string }>('mexerica_data_erasures')

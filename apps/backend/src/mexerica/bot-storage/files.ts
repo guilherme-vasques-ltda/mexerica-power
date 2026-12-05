@@ -8,6 +8,7 @@ import { storageObjectKey } from './object-key'
 import { StorageSizeError } from './provider'
 import { dropLateBytes, finishUpload, insertPending, movePayer } from './quota'
 import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
+import { withDeadline } from './upload-deadline'
 
 import type { BotStorageProvider } from './provider'
 import type { StorageFile, StorageFileOrigin, StorageLocation, StorageSpace } from './types'
@@ -215,7 +216,7 @@ export async function receiveFile(
   body: ReadableStream<Uint8Array>,
 ): Promise<StorageFile> {
   const claimed = await storageFiles().findOneAndUpdate(
-    { _id: fileId, state: 'pending' },
+    { _id: fileId, state: 'pending', trashedAt: { $exists: false } },
     { $set: { state: 'uploading', updatedAt: now(ctx) } },
     { returnDocument: 'after' },
   )
@@ -227,7 +228,7 @@ export async function receiveFile(
   try {
     if (!space) throw new BotStorageError(404, 'not_found', 'File not found')
     const provider = await providerFor(ctx, claimed.location)
-    const { sha256 } = await provider.write(claimed.objectKey, body, claimed.size)
+    const { sha256 } = await provider.write(claimed.objectKey, withDeadline(body), claimed.size)
     const ready = await finishUpload(fileId, sha256, now(ctx))
 
     if (!ready) {

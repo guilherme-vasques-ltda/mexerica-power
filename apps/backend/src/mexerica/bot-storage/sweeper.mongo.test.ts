@@ -532,6 +532,26 @@ describe.skipIf(!mongoEnabled)('keeping a bot’s chat files', () => {
     expect(await storageFiles().countDocuments({ _id: file._id })).toBe(1)
   })
 
+  test('a file in the trash takes no upload, so none lands after its purge', async () => {
+    const payer = `lixeira-${crypto.randomUUID()}`
+    const key = { teamId: TEAM, kind: 'group' as const, ref: `lixeira-${crypto.randomUUID()}` }
+    const space = await ensureSpace({ ...key, payerUserId: payer })
+    const file = await createPendingFile(deps().context, space, {
+      folder: 'gerados',
+      name: 'lixeira.txt',
+      size: 5,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: payer },
+    })
+
+    await storageFiles().updateOne({ _id: file._id }, { $set: { trashedAt: new Date() } })
+    await expect(
+      receiveFile(deps().context, file._id, new Blob(['tarde']).stream()),
+    ).rejects.toMatchObject({ status: 409 })
+    expect((await storageFiles().findOne({ _id: file._id }))?.state).toBe('pending')
+  })
+
   test('bytes that land after their upload was dropped and will not go leave a record to retry', async () => {
     const [space] = await storageSpaces().find({ teamId: TEAM }).toArray()
     const disk = new LocalDiskProvider(root)
