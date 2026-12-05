@@ -1063,6 +1063,12 @@ Modified paths for the connector category and GitHub account names on the phones
 - apps/android/app/src/main/java/ai/nuphos/android/ui/connectors/ConnectorsPage.kt
 - apps/ios/nuphos-ios/Views/Connectors/ConnectorsPage.swift
 
+Modified paths for the runtime 0.1.91 update (share suggestions kept in the
+Mexerica app group, and Bot widgets that show a Bot's state, never its posts):
+
+- apps/android/app/src/main/java/ai/nuphos/android/widget/BotWidgetViews.kt
+- apps/ios/nuphos-ios/Services/BotShareSuggestions.swift
+
 Emoji reactions on messages (backend). The reaction routes, the reactions
 field, the message_react tool and their tests come from the Nuphos pull request
 nuphos/nuphos#5989 at commit 9d7b7cf5819549e1ccbdecb4e912148eb8f58379,
@@ -1077,6 +1083,8 @@ files modified for them:
 - apps/backend/src/lib/claude-code-preview/preview-tools/index.ts
 - apps/backend/src/routes/agent.ts
 - apps/backend/src/routes/agent/chat-preview-prepare.ts
+- apps/backend/src/routes/agent/routes-message-reactions.test.ts
+- apps/backend/src/routes/agent/routes-message-reactions.ts
 - apps/backend/src/routes/route-access.json
 - apps/backend/src/test-preload.ts
 

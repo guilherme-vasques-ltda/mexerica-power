@@ -241,10 +241,10 @@ export async function preparePreviewTurn(
   const { lead, text } = turnPrompt({
     resume: resumeMessage(args.resume),
     inputs,
-    turnContext: await withPageContext(
-      await withReactionsContext(args.turnContext, sessionId, userId, actorUserId),
-      { ...args, provider: args.endpoint.provider },
-    ),
+    turnContext: await withPageContext(await withReactionsContext(args), {
+      ...args,
+      provider: args.endpoint.provider,
+    }),
     carried: carried.length > 0 ? renderInjectedUserMessages(carried) : '',
     language,
   })
