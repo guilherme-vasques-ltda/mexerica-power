@@ -27,5 +27,9 @@
     <string name="mexerica_chat_settings_tool_propose">Proponiendo un cambio de ajustes</string>
     <string name="mexerica_chat_settings_unknown">No pudimos confirmar qué pasó con este cambio.</string>
     <string name="mexerica_chat_settings_other_team">Abre el equipo de esta conversación para ver este cambio.</string>
+    <string name="mexerica_chat_settings_detail_read">Configuración leída.</string>
+    <string name="mexerica_chat_settings_detail_proposed">Cambio propuesto. Mira la tarjeta para autorizarlo.</string>
+    <string name="mexerica_chat_settings_detail_read_failed">No se pudo leer la configuración.</string>
+    <string name="mexerica_chat_settings_detail_propose_failed">No se pudo proponer el cambio.</string>
     <string name="mexerica_chat_settings_check_again">Consultar de nuevo</string>
 </resources>

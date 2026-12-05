@@ -986,7 +986,7 @@ private fun ToolDetailDialog(part: ChatPart.Tool, onDismiss: () -> Unit) {
             }, style = MaterialTheme.typography.labelLarge)
             for ((label, content) in listOf(
                 stringResource(R.string.chat_tool_input) to (part.input?.takeUnless { it.isNull }?.prettyPrinted ?: part.inputText.takeIf { it.isNotBlank() } ?: stringResource(R.string.chat_tool_no_input)),
-                stringResource(R.string.chat_tool_output) to (ai.nuphos.android.mexerica.ChatSettingsContract.shownOutput(part.toolName, part.output)?.takeUnless { it.isNull }?.prettyPrinted ?: if (part.state == ChatPart.Tool.State.OutputDenied) stringResource(R.string.chat_tool_execution_denied) else stringResource(R.string.chat_tool_no_output)),
+                stringResource(R.string.chat_tool_output) to (ai.nuphos.android.mexerica.chatSettingsDetailText(part) ?: part.output?.takeUnless { it.isNull }?.prettyPrinted ?: if (part.state == ChatPart.Tool.State.OutputDenied) stringResource(R.string.chat_tool_execution_denied) else stringResource(R.string.chat_tool_no_output)),
             )) {
                 Text(label, style = MaterialTheme.typography.titleSmall)
                 androidx.compose.foundation.text.selection.SelectionContainer {

@@ -99,6 +99,12 @@ fun MexericaChatSettingsHost(teamId: String?, allowed: () -> Boolean, content: @
     CompositionLocalProvider(LocalChatSettingsHost provides ChatSettingsHost(teamId, allowed), content = content)
 }
 
+/** A settings tool's details in the app's language instead of its raw result; null for any other tool. */
+@Composable
+internal fun chatSettingsDetailText(part: ai.nuphos.android.model.ChatPart.Tool): String? =
+    ChatSettingsContract.detailText(part.toolName, part.output, part.errorText, part.state == ai.nuphos.android.model.ChatPart.Tool.State.OutputError)
+        ?.let { stringResource(it) }
+
 /** The proposal the card shows, or why it cannot. */
 internal sealed class ChatSettingsLoad {
     data object Loading : ChatSettingsLoad()

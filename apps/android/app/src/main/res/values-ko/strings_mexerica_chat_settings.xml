@@ -27,5 +27,9 @@
     <string name="mexerica_chat_settings_tool_propose">설정 변경 제안 중</string>
     <string name="mexerica_chat_settings_unknown">이 변경이 어떻게 되었는지 확인하지 못했습니다.</string>
     <string name="mexerica_chat_settings_other_team">이 변경 사항을 보려면 이 대화의 팀을 여세요.</string>
+    <string name="mexerica_chat_settings_detail_read">설정을 읽었습니다.</string>
+    <string name="mexerica_chat_settings_detail_proposed">변경을 제안했습니다. 승인하려면 카드를 확인하세요.</string>
+    <string name="mexerica_chat_settings_detail_read_failed">설정을 읽을 수 없습니다.</string>
+    <string name="mexerica_chat_settings_detail_propose_failed">변경을 제안할 수 없습니다.</string>
     <string name="mexerica_chat_settings_check_again">다시 확인</string>
 </resources>

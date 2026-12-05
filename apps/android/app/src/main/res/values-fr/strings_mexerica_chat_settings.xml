@@ -27,5 +27,9 @@
     <string name="mexerica_chat_settings_tool_propose">Proposition d’une modification de réglage</string>
     <string name="mexerica_chat_settings_unknown">Impossible de confirmer ce qu’il est advenu de ce changement.</string>
     <string name="mexerica_chat_settings_other_team">Ouvrez l’équipe de cette conversation pour voir ce changement.</string>
+    <string name="mexerica_chat_settings_detail_read">Paramètres lus.</string>
+    <string name="mexerica_chat_settings_detail_proposed">Modification proposée. Consultez la carte pour l’autoriser.</string>
+    <string name="mexerica_chat_settings_detail_read_failed">Impossible de lire les paramètres.</string>
+    <string name="mexerica_chat_settings_detail_propose_failed">Impossible de proposer la modification.</string>
     <string name="mexerica_chat_settings_check_again">Vérifier à nouveau</string>
 </resources>

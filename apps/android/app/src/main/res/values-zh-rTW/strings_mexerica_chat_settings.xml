@@ -27,5 +27,9 @@
     <string name="mexerica_chat_settings_tool_propose">正在提議設定變更</string>
     <string name="mexerica_chat_settings_unknown">無法確認此變更的結果。</string>
     <string name="mexerica_chat_settings_other_team">開啟此對話所在的團隊以查看此變更。</string>
+    <string name="mexerica_chat_settings_detail_read">已讀取設定。</string>
+    <string name="mexerica_chat_settings_detail_proposed">已提出變更。請查看卡片以授權。</string>
+    <string name="mexerica_chat_settings_detail_read_failed">無法讀取設定。</string>
+    <string name="mexerica_chat_settings_detail_propose_failed">無法提出變更。</string>
     <string name="mexerica_chat_settings_check_again">再次檢查</string>
 </resources>

@@ -517,20 +517,34 @@ class ChatSettingsTest {
         assertNull(card.heading("Rename the Bot to Ajudante 2?"))
     }
 
-    // Round 4, item 2: a settings tool's details keep the setting's values and drop what only the agent reads.
-    @Test fun settingsToolDetailsDropTheAgentsInstructions() {
-        val proposed = json("""{"proposalId":"p1","setting":"bot.name","target":"Ajudante","before":"Ajudante","after":"Ajudante 2","expiresAt":"2026-12-05T12:10:00.000Z","next":"Nothing changed yet. Call request_user_decision now"}""")
-        val expected = json("""{"proposalId":"p1","setting":"bot.name","target":"Ajudante","before":"Ajudante","after":"Ajudante 2","expiresAt":"2026-12-05T12:10:00.000Z"}""")
-        assertEquals(expected, ChatSettingsContract.shownOutput("mcp__mexerica__mexerica_settings_propose", proposed))
-        val mcp = JsonValue.obj("content" to JsonValue.arr(JsonValue.obj("type" to JsonValue.Str("text"), "text" to JsonValue.Str(proposed.prettyPrinted))))
-        val shown = ChatSettingsContract.shownOutput("mexerica_settings_propose", mcp)!!.prettyPrinted
-        assertFalse(shown, "request_user_decision" in shown || "\"next\"" in shown)
-        assertTrue(shown, "Ajudante 2" in shown)
-        val read = json("""{"settings":[{"id":"bot.name","change":"propose","about":"This Bot's name, 1 to 120 characters.","value":"Ajudante"},{"id":"team.billing","change":"screen_only","where":"Settings"}]}""")
-        assertEquals(json("""{"settings":[{"id":"bot.name","change":"propose","value":"Ajudante"},{"id":"team.billing","change":"screen_only"}]}"""),
-            ChatSettingsContract.shownOutput("nuphos-settings: mexerica_settings_read", read))
-        assertEquals(proposed, ChatSettingsContract.shownOutput("Bash", proposed))
-        assertNull(ChatSettingsContract.shownOutput("mexerica_settings_read", null))
+    // Round 5: a settings tool's details show a short text in the app's language, never its raw result.
+    @Test fun settingsToolDetailsShowAShortText() {
+        val proposed = json("""{"proposalId":"p1","setting":"bot.name","before":"Ajudante","after":"Ajudante 2","next":"Call request_user_decision now"}""")
+        fun mcp(text: String, error: Boolean = false) = JsonValue.obj("content" to JsonValue.arr(JsonValue.obj("type" to JsonValue.Str("text"),
+            "text" to JsonValue.Str(text))), "isError" to JsonValue.Bool(error))
+        val read = "mcp__mexerica__mexerica_settings_read"
+        val propose = "nuphos-settings: mexerica_settings_propose"
+        // Success.
+        assertEquals(R.string.mexerica_chat_settings_detail_read, ChatSettingsContract.detailText(read, json("""{"settings":[]}"""), null, false))
+        assertEquals(R.string.mexerica_chat_settings_detail_proposed, ChatSettingsContract.detailText(propose, proposed, null, false))
+        assertEquals(R.string.mexerica_chat_settings_detail_proposed, ChatSettingsContract.detailText(propose, mcp(proposed.prettyPrinted), null, false))
+        // An error with isError.
+        assertEquals(R.string.mexerica_chat_settings_detail_propose_failed,
+            ChatSettingsContract.detailText(propose, mcp("Pass `value` as a string.", error = true), null, false))
+        assertEquals(R.string.mexerica_chat_settings_detail_read_failed,
+            ChatSettingsContract.detailText(read, mcp("Unknown setting.", error = true), null, false))
+        // An error text, or a failed call.
+        assertEquals(R.string.mexerica_chat_settings_detail_propose_failed, ChatSettingsContract.detailText(propose, null, "Pass `value` as a string.", false))
+        assertEquals(R.string.mexerica_chat_settings_detail_read_failed, ChatSettingsContract.detailText(read, null, null, failed = true))
+        // A literal value that looks like JSON: nothing raw is shown, so nothing of it is hidden or changed.
+        val literal = json("""{"proposalId":"p1","setting":"bot.name","before":"Ajudante","after":"{\"hint\":\"azul\"}"}""")
+        assertEquals(R.string.mexerica_chat_settings_detail_proposed, ChatSettingsContract.detailText(propose, literal, null, false))
+        // No result yet: the details say so as for any tool.
+        assertNull(ChatSettingsContract.detailText(read, null, null, false))
+        // Any other tool keeps its own output and error.
+        assertNull(ChatSettingsContract.detailText("Bash", proposed, null, false))
+        assertNull(ChatSettingsContract.detailText("mcp__linear__create_issue", mcp("x", error = true), "boom", true))
+        assertNull(ChatSettingsContract.detailText("select:mcp__nuphos-tools__rename_conversation,mcp__mexerica__mexerica_settings_read", proposed, null, false))
     }
 
     // Every text the card shows exists in every language the app has.
