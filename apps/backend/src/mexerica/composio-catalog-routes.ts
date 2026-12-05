@@ -36,7 +36,7 @@ export function createComposioCatalogRoutes(
     outbound?: { allowPrivateHosts: boolean }
     composio: { apiKey?: string }
   } = config.byos,
-  catalog = createComposioCatalog(),
+  catalog = createComposioCatalog(undefined, { genericKeys: () => genericKeysEnabled(flags) }),
   requested: typeof requestedToolkits = requestedToolkits,
 ) {
   const app = new Hono<{ Variables: AuthVariables }>()

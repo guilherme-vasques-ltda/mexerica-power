@@ -17,6 +17,10 @@ Esta etapa estende o [fluxo de chave pessoal](composio-personal-key.md) aos dema
 
 Duas situações deixam uma configuração de autenticação sem uso no fornecedor: a perdedora de uma disputa (`composio.generic_key.orphan_config`) e uma resposta de criação que não confere (`composio.generic_key.unexpected_auth_config`). O log traz o serviço e o id. Confira no painel do fornecedor que a configuração não é a armazenada em `mexerica_composio_generic_key_configs` nem tem contas conectadas, e só então apague à mão.
 
+## Serviços só com token
+
+O fluxo de chave própria sempre pede o esquema `API_KEY`. Com a flag ligada, o catálogo só anuncia como `personal_key` (conectável) o serviço cujo esquema inclui `API_KEY`; o que oferece só `BEARER_TOKEN` é anunciado como `needs_setup` (o app oferece "Pedir preparo") e a rota de início recusa com 409 `composio_service_needs_setup`. Com a flag desligada nada muda. Os serviços com fluxo próprio (posthog, brave_search, sentry e semelhantes) não mudam.
+
 ## Lacuna conhecida: saída da equipe
 
 Sair da equipe, excluir a equipe ou excluir a pessoa pelo administrador **NÃO revoga as contas do catálogo no fornecedor**. Isso vale para todos os serviços do catálogo; a exclusão global da pessoa pelo próprio fluxo normal revoga. Com chave própria isso importa mais, porque a conta guarda a chave da pessoa no fornecedor. Por isso a flag `MEXERICA_COMPOSIO_GENERIC_KEYS` só deve ser ligada em produção depois da frente de revogação na saída da equipe.

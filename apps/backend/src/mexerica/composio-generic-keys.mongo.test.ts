@@ -9,6 +9,7 @@ import { closeDb, connectDb, db } from '@/lib/db'
 import { AppError, errorHandler } from '@/lib/errors'
 
 import { createCatalogActions, catalogConnectionKey } from './composio-actions'
+import { createComposioCatalog } from './composio-catalog'
 import { createComposioConnectionStore } from './composio-connection-flow'
 import { createComposioConnectionRoutes } from './composio-connection-routes'
 import { composioConnections, pendingConnections } from './composio-connections'
@@ -384,6 +385,51 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)(
           expect(await error(response)).toBe('composio_service_needs_setup')
         }
         expect(h.calls.some((c) => c.path === '/auth_configs')).toBe(false)
+      })
+
+      test('a service that only offers a bearer token is refused by the real catalog before any config', async () => {
+        const h = harness()
+        const asked: string[] = []
+        const toolkit = (slug: string, schemes: string[]) => ({
+          slug,
+          name: slug,
+          type: 'native',
+          toolkit_type: 'api',
+          auth_schemes: schemes,
+          composio_managed_auth_schemes: [],
+          no_auth: false,
+          meta: { description: '', logo: 'https://example.com/logo.png' },
+        })
+        const listed = (_method: string, path: string) => {
+          asked.push(path)
+
+          return Promise.resolve({
+            items: [toolkit('token-only', ['BEARER_TOKEN']), toolkit('key-only', ['API_KEY'])],
+            next_cursor: null,
+          })
+        }
+        const refusing = createComposioConnectionStore({
+          request: h.request,
+          genericKeys: true,
+          personalKeyConfigs: {},
+          authConfigId: (slug) => Promise.resolve(`ac_${slug}`),
+          catalog: createComposioCatalog(listed, { genericKeys: () => true }),
+        })
+
+        await expect(
+          refusing.start({ teamId: team, userId: owner, toolkit: 'token-only', personalKey: true }),
+        ).rejects.toMatchObject({ status: 409, code: 'composio_service_needs_setup' })
+        expect(h.calls.some((c) => c.path === '/auth_configs')).toBe(false)
+        expect(asked.length).toBeGreaterThan(0)
+        await expect(
+          createComposioConnectionStore({
+            request: h.request,
+            genericKeys: true,
+            personalKeyConfigs: {},
+            authConfigId: (slug) => Promise.resolve(`ac_${slug}`),
+            catalog: createComposioCatalog(listed, { genericKeys: () => true }),
+          }).start({ teamId: team, userId: owner, toolkit: 'key-only', personalKey: true }),
+        ).resolves.toMatchObject({ state: expect.any(String) })
       })
 
       test('an app that does not know the key flow cannot open one through the sign-in route', async () => {

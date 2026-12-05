@@ -63,7 +63,11 @@ export function createComposioConnectionStore(
   } = {},
 ) {
   const request: Request = deps.request ?? composioRequest
-  const catalog = deps.catalog ?? createComposioCatalog()
+  const catalog =
+    deps.catalog ??
+    createComposioCatalog(undefined, {
+      genericKeys: () => deps.genericKeys ?? genericKeysEnabled(),
+    })
   const authConfig = deps.authConfigId ?? composioAuthConfigId
   const keyConfigs = deps.personalKeyConfigs ?? config.byos.mexericaComposioPersonalKeyConfigs
   const genericKeys = () => deps.genericKeys ?? genericKeysEnabled()
