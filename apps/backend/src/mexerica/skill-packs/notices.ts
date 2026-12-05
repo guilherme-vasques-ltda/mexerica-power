@@ -4,7 +4,6 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { listSkillOrigins } from '@/lib/agent/skill-store/github/origin'
 import { AppError } from '@/lib/errors'
 import { getTeamMembership } from '@/lib/identity/teams'
 import { zv } from '@/lib/validate'
@@ -12,6 +11,7 @@ import { requireAuth } from '@/middleware/auth/core'
 
 import { skillPacksEnabled } from './flag'
 import { SKILL_PACK_SOURCES } from './sources'
+import { storedScopeOrigins } from './stored-origins'
 import { scopeUpdates } from './watch'
 
 import type { ScopeUpdate } from './watch'
@@ -35,7 +35,7 @@ const defaults: NoticeDeps = {
       .limit(100)
       .toArray(),
   member: async (userId, teamId) => (await getTeamMembership(userId, teamId)) !== null,
-  origins: listSkillOrigins,
+  origins: storedScopeOrigins,
   markSeen: async (userId, seen) => {
     await scopeUpdates().bulkWrite(
       seen.map(({ id, latestCommit }) => ({
@@ -83,6 +83,15 @@ export async function unseenNotices(userId: string, deps: NoticeDeps = defaults)
   return notices
 }
 
+/** Marks seen only notices this person could read now: their teams, as the token allows. */
+export async function markNoticesSeen(userId: string, seen: SeenNotice[], deps: NoticeDeps) {
+  const key = (n: SeenNotice) => `${n.id}@${n.latestCommit}`
+  const visible = new Set((await unseenNotices(userId, deps)).map(key))
+  const allowed = seen.filter((n) => visible.has(key(n)))
+
+  if (allowed.length > 0) await deps.markSeen(userId, allowed)
+}
+
 export function createSkillPackNoticeRoutes(
   enabled: () => boolean = skillPacksEnabled,
   deps: NoticeDeps = defaults,
@@ -114,7 +123,7 @@ export function createSkillPackNoticeRoutes(
       }),
     ),
     async (c) => {
-      await deps.markSeen(c.get('userId'), c.req.valid('json').notices)
+      await markNoticesSeen(c.get('userId'), c.req.valid('json').notices, deps)
 
       return c.body(null, 204)
     },

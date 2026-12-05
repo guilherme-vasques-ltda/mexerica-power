@@ -1,4 +1,4 @@
-import { SKILL_ORIGINS_COLLECTION } from '@/lib/agent/skill-store/github/origin'
+import { listSkillOrigins, SKILL_ORIGINS_COLLECTION } from '@/lib/agent/skill-store/github/origin'
 import { getSkillRecord } from '@/lib/agent/skill-store/metadata'
 import { skillPackageExists } from '@/lib/agent/skill-store/service'
 import { db } from '@/lib/db'
@@ -20,6 +20,14 @@ export async function storedOrigins(repo: string): Promise<SkillOrigin[]> {
     .find({ repo })
     .toArray()
   const stored = await Promise.all(origins.map(isStoredOrigin))
+
+  return origins.filter((_, i) => stored[i])
+}
+
+/** Origins whose skill is still stored: deleting a skill keeps its origin record. */
+export async function storedScopeOrigins(scope: string): Promise<SkillOrigin[]> {
+  const origins = await listSkillOrigins(scope)
+  const stored = await Promise.all(origins.map((origin) => skillPackageExists(scope, origin.name)))
 
   return origins.filter((_, i) => stored[i])
 }

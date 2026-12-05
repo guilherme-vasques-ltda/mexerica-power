@@ -67,11 +67,14 @@ function requireRole(...allowed: NuphosTeamRole[]): MiddlewareHandler<{ Variable
   return (c, next) => (isPersonal(c) ? next() : teamGate(c, next))
 }
 
-function mutationContext(c: PackContext) {
+/** The client may send its request id, so a replay key also names who did what, and where. */
+function mutationContext(c: PackContext, operation: string) {
   const requestId = c.get('requestId')
 
   return {
-    mutationId: requestId,
+    mutationId:
+      requestId &&
+      `mexerica-skill-pack:${operation}:${scopeOf(c)}:${c.get('userId')}:${c.req.param('id')}:${requestId}`,
     actor: { userId: c.get('userId'), source: 'import' as const, requestId },
   }
 }
@@ -112,7 +115,7 @@ export function createSkillPackRoutes(
         scopeOf(c),
         c.req.param('id'),
         c.req.valid('json'),
-        mutationContext(c),
+        mutationContext(c, 'install'),
         deps,
       )
 
@@ -133,7 +136,7 @@ export function createSkillPackRoutes(
         scopeOf(c),
         c.req.param('id'),
         c.req.valid('json'),
-        mutationContext(c),
+        mutationContext(c, 'update'),
         deps,
       )
 
@@ -148,7 +151,7 @@ export function createSkillPackRoutes(
         scopeOf(c),
         c.req.param('id'),
         c.req.valid('json'),
-        mutationContext(c),
+        mutationContext(c, 'remove'),
         deps,
       ),
     ),

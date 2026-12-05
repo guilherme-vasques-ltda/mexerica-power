@@ -2,7 +2,7 @@ import { describe, expect, test } from 'bun:test'
 
 import { skillContentHash } from '@/lib/agent/skill-store/github/origin'
 
-import { stillBehind, unseenNotices } from './notices'
+import { markNoticesSeen, stillBehind, unseenNotices } from './notices'
 import { createSkillPackPush, skillPackAlert } from './push'
 import { SKILL_PACK_SOURCES } from './sources'
 import { checkPack, scopeUpdateId } from './watch'
@@ -199,6 +199,24 @@ describe('skill pack notices', () => {
       { id: 'u1', teamId: TEAM, title: pack.title, count: 1, personal: false },
     ])
     expect(await unseenNotices(ALICE, deps(false))).toEqual([])
+  })
+
+  test('only a notice the person can read now, at its commit, is marked seen', async () => {
+    const marked: unknown[] = []
+    const deps = (member: boolean) => ({
+      pending: async () => [update],
+      member: async () => member,
+      origins: async () => [origin('tdd', 'x')],
+      markSeen: async (_userId: string, seen: unknown[]) => {
+        marked.push(...seen)
+      },
+    })
+
+    await markNoticesSeen(ALICE, [{ id: 'u1', latestCommit: NEW }], deps(false))
+    await markNoticesSeen(ALICE, [{ id: 'u1', latestCommit: OLD }], deps(true))
+    expect(marked).toEqual([])
+    await markNoticesSeen(ALICE, [{ id: 'u1', latestCommit: NEW }], deps(true))
+    expect(marked).toEqual([{ id: 'u1', latestCommit: NEW }])
   })
 
   test('the phone alert goes to iOS devices only, and not without APNs', async () => {

@@ -70,6 +70,17 @@ function origin(name: string, repo = 'acme/skills'): SkillOrigin {
   }
 }
 
+function offeredStub(known: string[]) {
+  const shas = new Set(known)
+
+  return {
+    record: async (_pack: SkillPackSource, sha: string) => {
+      shas.add(sha)
+    },
+    has: async (_pack: SkillPackSource, sha: string) => shas.has(sha),
+  }
+}
+
 function deps(overrides: Partial<SkillPackDeps> = {}): SkillPackDeps & { downloads: string[] } {
   const downloads: string[] = []
 
@@ -136,7 +147,7 @@ function deps(overrides: Partial<SkillPackDeps> = {}): SkillPackDeps & { downloa
     },
     update: async () => [],
     remove: async () => ({}),
-    onDefaultBranch: async () => true,
+    offered: offeredStub([SHA, 'c'.repeat(40)]),
     pendingUpdate: async (scope, packId) => ({
       _id: `${scope}|${packId}`,
       scope,
@@ -211,13 +222,16 @@ describe('skill packs', () => {
     expect(updates[0]?.executables).toEqual(['helper', 'scripts/run.sh'])
   })
 
-  test('a commit off the official default branch is refused before downloading', async () => {
-    const d = deps({ onDefaultBranch: async () => false })
+  test('only a commit this server read at the official head can be installed', async () => {
+    const d = deps({ offered: offeredStub([]) })
 
     await expect(
       installSkillPack('scope', 'test-pack', { commitSha: SHA, names: ['tdd'] }, context, d),
     ).rejects.toMatchObject({ code: 'skill_pack_unknown_commit' })
     expect(d.downloads).toEqual([])
+    await previewSkillPack('scope', 'test-pack', d)
+    await installSkillPack('scope', 'test-pack', { commitSha: SHA, names: ['tdd'] }, context, d)
+    expect(d.downloads).toEqual(['acme/skills', 'acme/skills'])
   })
 
   test('update and remove refuse skills the pack did not install', async () => {

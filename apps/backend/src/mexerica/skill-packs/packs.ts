@@ -3,15 +3,15 @@ import {
   installGithubSkills,
   previewGithubSkills,
 } from '@/lib/agent/skill-store/github/install'
-import { listSkillOrigins } from '@/lib/agent/skill-store/github/origin'
 import { checkGithubSkillUpdates, updateGithubSkills } from '@/lib/agent/skill-store/github/updates'
-import { deleteSkillByName, skillPackageExists } from '@/lib/agent/skill-store/service'
+import { deleteSkillByName } from '@/lib/agent/skill-store/service'
 import { AppError } from '@/lib/errors'
 
 import { executablesAmong, executablesIn } from './executables'
-import { onDefaultBranch } from './github'
+import { offered } from './offered'
 import { stillBehind } from './notices'
 import { packRepo, SKILL_PACK_SOURCES, skillPackSource } from './sources'
+import { storedScopeOrigins } from './stored-origins'
 import { scopeUpdateId, scopeUpdates } from './watch'
 
 import type { SkillPackSource } from './sources'
@@ -33,30 +33,22 @@ export type SkillPackDeps = {
   checkUpdates: typeof checkGithubSkillUpdates
   update: typeof updateGithubSkills
   remove: (scope: string, name: string, context: SkillMutationContext) => Promise<unknown>
-  /** Whether a commit is on the source's default branch, not only reachable under its name. */
-  onDefaultBranch: (pack: SkillPackSource, sha: string) => Promise<boolean>
+  /** Commits downloaded from the source's default branch by this server. */
+  offered: typeof offered
   /** What the last background check found for this pack in this scope. */
   pendingUpdate: (scope: string, packId: string) => Promise<ScopeUpdate | null>
-}
-
-/** Origins whose skill is still stored: deleting a skill keeps its origin record. */
-async function storedOrigins(scope: string): Promise<SkillOrigin[]> {
-  const origins = await listSkillOrigins(scope)
-  const stored = await Promise.all(origins.map((origin) => skillPackageExists(scope, origin.name)))
-
-  return origins.filter((_, i) => stored[i])
 }
 
 export const defaultSkillPackDeps: SkillPackDeps = {
   sources: SKILL_PACK_SOURCES,
   download: fetchRepoArchive,
-  origins: storedOrigins,
+  origins: storedScopeOrigins,
   preview: previewGithubSkills,
   install: installGithubSkills,
   checkUpdates: checkGithubSkillUpdates,
   update: updateGithubSkills,
   remove: deleteSkillByName,
-  onDefaultBranch,
+  offered,
   pendingUpdate: (scope, packId) => scopeUpdates().findOne({ _id: scopeUpdateId(scope, packId) }),
 }
 
@@ -105,7 +97,7 @@ function packDownload(pack: SkillPackSource, deps: SkillPackDeps, seen?: (a: Arc
 
     if (!sameRepo(`${source.owner}/${source.repo}`, packRepo(pack)))
       throw new AppError(404, 'source_not_found', 'Not part of this skill pack')
-    if (ref !== null && !(await deps.onDefaultBranch(pack, ref)))
+    if (ref !== null && !(await deps.offered.has(pack, ref)))
       throw new AppError(
         409,
         'skill_pack_unknown_commit',
@@ -116,6 +108,7 @@ function packDownload(pack: SkillPackSource, deps: SkillPackDeps, seen?: (a: Arc
 
     if (bytes > pack.maxBytes)
       throw new AppError(413, 'skill_pack_too_large', 'This skill pack is larger than allowed')
+    if (ref === null) await deps.offered.record(pack, archive.commitSha)
     seen?.(archive)
 
     return archive
