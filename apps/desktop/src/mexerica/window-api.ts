@@ -29,6 +29,7 @@ import type {
 } from './skill-packs/contract'
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
+import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = {
@@ -61,11 +62,15 @@ export type MexericaWindowApi = {
   mexericaSaveVoiceKey(provider: VoiceProvider, key: string): Promise<VoiceKey>
   mexericaTestVoiceKey(provider: VoiceProvider): Promise<VoiceKey>
   mexericaRemoveVoiceKey(provider: VoiceProvider): Promise<void>
+  /** With a choice, reads in that model and voice without saving it, as the preview does. */
   mexericaSpeak(
     requestId: string,
     provider: VoiceProvider,
     text: string,
+    choice?: SpeechChoice,
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
+  mexericaSpeechVoices(): Promise<Partial<Record<VoiceProvider, SpeechVoiceOffer>>>
+  mexericaSaveSpeechVoice(provider: VoiceProvider, choice: SpeechChoice): Promise<SpeechChoice>
   /** Refused when `account` is no longer the signed-in one: a take never goes out under another. */
   mexericaTranscribe(
     account: string,

@@ -62,10 +62,24 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
 
     suspend fun removeKey(provider: String) { send("DELETE", "keys/$provider", expect = 204) }
 
-    /** The audio of [text] in the provider's voice, made with the person's own key. Kept in memory only. */
-    suspend fun speech(provider: String, text: String): ByteArray {
+    /** The models and voices each provider offers to read aloud, and the one the person picked. */
+    suspend fun speechVoices(): Map<String, SpeechVoiceOffer> =
+        SpeechVoices.parse(send("GET", "speech/voices", expect = 200)) ?: throw IOException("unexpected voice choice answer")
+
+    suspend fun saveSpeechVoice(provider: String, choice: SpeechChoice): SpeechChoice =
+        SpeechVoices.parseChoice(send("PUT", "speech/voices/$provider", choice.json().toString(), expect = 200))
+            ?: throw IOException("unexpected voice choice answer")
+
+    /**
+     * The audio of [text] in the provider's voice, made with the person's own key. Kept in memory only.
+     * With a [choice], reads in that model and voice without saving it, as the preview does.
+     */
+    suspend fun speech(provider: String, text: String, choice: SpeechChoice? = null): ByteArray {
         if (!VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
-        val json = buildJsonObject { put("provider", provider); put("text", text) }.toString().toByteArray()
+        val json = buildJsonObject {
+            put("provider", provider); put("text", text)
+            if (choice != null) { put("model", choice.model); put("voice", choice.voice) }
+        }.toString().toByteArray()
         // Sent once: a retry by the HTTP client would ask the provider again and bill the person twice.
         val body = object : okhttp3.RequestBody() {
             override fun contentType() = Http.jsonMedia

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_model">โมเดล</string>
+    <string name="mexerica_voice_voice">เสียง</string>
+    <string name="mexerica_voice_preview">ฟังตัวอย่าง</string>
+    <string name="mexerica_voice_preview_stop">หยุดฟังตัวอย่าง</string>
+    <string name="mexerica_voice_preview_text">สวัสดี! นี่คือเสียงที่จะอ่านคำตอบให้คุณฟัง</string>
+    <string name="mexerica_voice_choice_failed">บันทึกเสียงไม่ได้</string>
+    <string name="mexerica_voice_choices_failed">โหลดรายการเสียงไม่ได้</string>
+    <string name="mexerica_voice_choices_retry">ลองอีกครั้ง</string>
+    <string name="mexerica_voice_preview_failed">เล่นตัวอย่างไม่ได้</string>
+</resources>

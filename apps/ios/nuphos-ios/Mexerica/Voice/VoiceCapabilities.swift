@@ -13,6 +13,8 @@ struct VoiceCapabilities: Equatable, Sendable {
     let stt: [String]
     let maxCallSeconds: Int
     let silenceSeconds: Int
+    /// Where the person picks the model and voice that read aloud; empty on servers before it.
+    var speechVoices: [String] = []
     /// Set by this app, never by the server: the server is on plain HTTP, so voice is off here.
     var insecureServer = false
 
@@ -42,7 +44,7 @@ struct VoiceCapabilities: Equatable, Sendable {
         if let root, root.isEmpty { return nil }
         // Each list the offer carries, when present, is a list of names: a malformed one confirms nothing.
         let voice = root?["voice"] as? [String: Any]
-        let whole = ["call", "keys", "realtime", "tts", "stt"].allSatisfy { field in
+        let whole = ["call", "keys", "realtime", "tts", "stt", "speechVoices"].allSatisfy { field in
             guard let list = voice?[field] else { return true }
             return (list as? [Any])?.allSatisfy { $0 is String } ?? false
         }
@@ -64,7 +66,7 @@ struct VoiceCapabilities: Equatable, Sendable {
         return VoiceCapabilities(
             call: known("call", engines), keys: known("keys", providers),
             realtime: known("realtime", providers), tts: known("tts", providers), stt: known("stt", providers),
-            maxCallSeconds: maxCall, silenceSeconds: silence
+            maxCallSeconds: maxCall, silenceSeconds: silence, speechVoices: known("speechVoices", providers)
         )
     }
 

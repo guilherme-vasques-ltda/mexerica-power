@@ -18,6 +18,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,14 +63,14 @@ fun MexericaVoiceSettings() {
     Text(stringResource(R.string.mexerica_voice_limits, maxOf(1, offer.maxCallSeconds / 60), offer.silenceSeconds),
         style = MaterialTheme.typography.bodySmall)
     if (offer.insecureServer) Text(stringResource(R.string.mexerica_voice_insecure_server), style = MaterialTheme.typography.bodySmall)
-    if (offer.tts.isNotEmpty()) ReadAloudPicker(offer, LocalAuthSession.current.user?.id)
+    if (offer.tts.isNotEmpty()) ReadAloudPicker(offer, LocalAuthSession.current.user?.id, api)
     if (offer.stt.isNotEmpty() || picked) VoiceToTextPicker(offer, account)
     if (api != null) { if (offer.keys.isNotEmpty()) VoiceKeys(api, offer.keys) { VoiceOffer.refresh(token, force = true) } else SavedVoiceKeys(api, offer) }
 }
 
 /** Who reads replies aloud on this phone: its own voice, or a provider the person has a working key for. */
 @Composable
-private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?) {
+private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?, api: VoiceApi?) {
     val context = LocalContext.current
     var chosen by remember(userId) { mutableStateOf(ReadAloud.chosen(context, userId)) }
     val usable = offer.tts.filter { provider -> VoiceOffer.keys.any { it.provider == provider && it.working } }
@@ -93,6 +94,9 @@ private fun ReadAloudPicker(offer: VoiceCapabilities, userId: String?) {
             }
         }
     }
+    val shown = chosen.takeIf { it in options } ?: ReadAloudText.DEVICE
+    // One picker per provider, so a save still on its way for the previous one never shows under the next.
+    if (api != null && shown != ReadAloudText.DEVICE && shown in offer.speechVoices) key(shown) { SpeechVoicePicker(api, shown) }
     Text(stringResource(R.string.mexerica_voice_read_help), style = MaterialTheme.typography.bodySmall)
 }
 

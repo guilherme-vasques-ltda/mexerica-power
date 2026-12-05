@@ -63,8 +63,15 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:testVoiceKey', provider),
     mexericaRemoveVoiceKey: (provider: string) =>
       ipcRenderer.invoke('mexerica:removeVoiceKey', provider),
-    mexericaSpeak: (requestId: string, provider: string, text: string) =>
-      ipcRenderer.invoke('mexerica:speak', requestId, provider, text),
+    mexericaSpeak: (
+      requestId: string,
+      provider: string,
+      text: string,
+      choice?: { model: string | null; voice: string },
+    ) => ipcRenderer.invoke('mexerica:speak', requestId, provider, text, choice),
+    mexericaSpeechVoices: () => ipcRenderer.invoke('mexerica:speechVoices'),
+    mexericaSaveSpeechVoice: (provider: string, choice: { model: string | null; voice: string }) =>
+      ipcRenderer.invoke('mexerica:saveSpeechVoice', provider, choice),
     mexericaTranscribe: (
       account: string,
       provider: string,

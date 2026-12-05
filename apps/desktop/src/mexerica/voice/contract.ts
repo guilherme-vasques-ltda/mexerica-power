@@ -11,6 +11,7 @@ export type VoiceCapabilities = {
   realtime: VoiceProvider[]
   tts: VoiceProvider[]
   stt: VoiceProvider[]
+  speechVoices: VoiceProvider[]
   limits: { maxCallSeconds: number; silenceSeconds: number }
   /** Set by this app, never by the server: the server is on plain HTTP, so voice is off here. */
   insecureServer?: true
@@ -150,7 +151,9 @@ export function offerForOrigin(
 ): VoiceCapabilities | null {
   if (!offer || voiceOriginIsSafe(api)) return offer
 
-  return { ...offer, call: [], keys: [], realtime: [], tts: [], stt: [], insecureServer: true }
+  const none = { call: [], keys: [], realtime: [], tts: [], stt: [], speechVoices: [] }
+
+  return { ...offer, ...none, insecureServer: true }
 }
 
 const known = <T extends string>(values: readonly T[], value: unknown): T[] =>
@@ -181,6 +184,7 @@ export function parseVoiceCapabilities(value: unknown): VoiceCapabilities | null
     realtime: known(VOICE_PROVIDERS, voice.realtime),
     tts: known(VOICE_PROVIDERS, voice.tts),
     stt: known(VOICE_PROVIDERS, voice.stt),
+    speechVoices: known(VOICE_PROVIDERS, voice.speechVoices),
     limits: { maxCallSeconds, silenceSeconds },
   }
 }
@@ -191,7 +195,9 @@ function listsAreWhole(body: unknown): boolean {
   const whole = (list: unknown) =>
     list === undefined || (Array.isArray(list) && list.every((name) => typeof name === 'string'))
 
-  return ['call', 'keys', 'realtime', 'tts', 'stt'].every((field) => whole(voice?.[field]))
+  const lists = ['call', 'keys', 'realtime', 'tts', 'stt', 'speechVoices']
+
+  return lists.every((field) => whole(voice?.[field]))
 }
 
 /**
@@ -282,16 +288,4 @@ export function parseVoiceKey(value: unknown): VoiceKey {
   if (!key) throw new Error('Unexpected voice key answer')
 
   return key
-}
-
-/** The text of a recording as the server gives it; anything else is not its answer. */
-export function parseTranscript(value: unknown): { text: string; language: string | null } | null {
-  const answer = value as { text?: unknown; language?: unknown } | null
-
-  if (typeof answer?.text !== 'string') return null
-
-  return {
-    text: answer.text,
-    language: typeof answer.language === 'string' && answer.language ? answer.language : null,
-  }
 }

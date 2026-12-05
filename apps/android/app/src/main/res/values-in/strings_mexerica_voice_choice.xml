@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_model">Model</string>
+    <string name="mexerica_voice_voice">Suara</string>
+    <string name="mexerica_voice_preview">Dengarkan pratinjau</string>
+    <string name="mexerica_voice_preview_stop">Hentikan pratinjau</string>
+    <string name="mexerica_voice_preview_text">Halo! Ini suara yang akan membacakan balasan untukmu.</string>
+    <string name="mexerica_voice_choice_failed">Tidak dapat menyimpan suara</string>
+    <string name="mexerica_voice_choices_failed">Tidak dapat memuat suara</string>
+    <string name="mexerica_voice_choices_retry">Coba lagi</string>
+    <string name="mexerica_voice_preview_failed">Tidak dapat memutar pratinjau</string>
+</resources>

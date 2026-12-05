@@ -256,31 +256,4 @@ export const FEATURE_TEAM_DATA: TeamDataEntry[] = [
     why: 'A record of this server, not of a team',
     keptBecause: PUBLIC_PACK,
   },
-  {
-    collection: 'mexerica_device_app_cards',
-    holds: "Requests a bot made to change a device app or read a location, and the person's answer",
-    exported: false,
-    why: 'A short-lived request',
-    eraseTeam: (teamId) =>
-      collection('mexerica_device_app_cards').deleteMany({ teamId: sameTeam(teamId) }),
-    eraseAccount: (userId) => collection('mexerica_device_app_cards').deleteMany({ userId }),
-    expiresWithin: '10 minutes after the request expires',
-  },
-  {
-    collection: 'mexerica_device_app_grants',
-    holds: 'What each person allowed each bot on each of their devices',
-    exported: false,
-    why: 'Permissions on a device are not migrated',
-    eraseTeam: (teamId) =>
-      collection('mexerica_device_app_grants').deleteMany({ teamId: sameTeam(teamId) }),
-    eraseAccount: (userId) => collection('mexerica_device_app_grants').deleteMany({ userId }),
-  },
-  {
-    collection: 'mexerica_device_app_human_turns',
-    holds: "Which message started a person's newest turn in a conversation",
-    exported: false,
-    why: 'A short-lived mark',
-    eraseAccount: (userId) => collection('mexerica_device_app_human_turns').deleteMany({ userId }),
-    expiresWithin: '1 day',
-  },
 ]
