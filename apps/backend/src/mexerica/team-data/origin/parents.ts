@@ -23,6 +23,16 @@ export const teamParent: Parent = {
 
     return team.deletedAt?.getTime() === generation.getTime() ? 'ok' : 'superseded'
   },
+  fence: async (target, generation, parentsDone, token, session) => {
+    if (parentsDone) return true
+    const { matchedCount } = await teams().updateOne(
+      { _id: target.oid, deletedAt: generation },
+      { $set: { erasureFence: token } },
+      { session },
+    )
+
+    return matchedCount === 1
+  },
   erase: async (target, generation, session) => {
     await teams().deleteOne({ _id: target.oid, deletedAt: generation }, { session })
   },
@@ -46,6 +56,15 @@ export const accountParent: Parent = {
     if (request.status === 'completed' && !parentsDone) return 'missing'
 
     return 'ok'
+  },
+  fence: async (target, generation, _parentsDone, token, session) => {
+    const { matchedCount } = await deletionRequests().updateOne(
+      { _id: target.id, requestedAt: generation },
+      { $set: { erasureFence: token } },
+      { session },
+    )
+
+    return matchedCount === 1
   },
   erase: async (target, _generation, session) => {
     await users().deleteOne({ _id: target.oid }, { session })

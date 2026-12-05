@@ -43,7 +43,9 @@ export function stepsDomain(
   kind: Kind,
   collections: readonly string[],
   steps: (target: Target, manifest?: Manifest) => Promise<Step[]> | Step[],
-  extra: Pick<Domain, 'block'> & { refs?: (target: Target) => Promise<Manifest['refs']> } = {},
+  extra: Pick<Domain, 'block' | 'effects'> & {
+    refs?: (target: Target) => Promise<Manifest['refs']>
+  } = {},
 ): Domain {
   const { refs, ...rest } = extra
 

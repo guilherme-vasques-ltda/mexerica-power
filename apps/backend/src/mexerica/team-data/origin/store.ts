@@ -181,6 +181,13 @@ export async function saveManifest(id: string, token: string, domain: string, fo
   return (await manifests().findOne({ _id }))!
 }
 
+/** Drops a domain's manifest, so the job finds that domain again from discover. */
+export async function forgetManifest(id: string, token: string, domain: string) {
+  await whileHeld(id, token, async (session) => {
+    await manifests().deleteOne({ _id: `${id}/${domain}` }, { session })
+  })
+}
+
 export const savedManifest = (id: string, domain: string) =>
   manifests().findOne({ _id: `${id}/${domain}` })
 

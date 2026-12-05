@@ -2,9 +2,9 @@
 // filters. A row about someone else, or a team's, is never matched by the person's id alone.
 import { ObjectId } from 'mongodb'
 
-import { revokeAllCliTokens } from '@/lib/identity/cli-tokens'
-import { revokeAllUserSessions } from '@/lib/identity/sessions'
+import { cliTokens } from '@/lib/identity/cli-tokens'
 import { users } from '@/lib/identity/shared'
+import { closeSessionTunnels } from '@/mexerica/session-tunnels'
 import { normalizeInviteeEmail } from '@/lib/team-invitations'
 import { teamInvitations } from '@/models'
 
@@ -37,15 +37,33 @@ async function invitations(target: Target, manifest?: Manifest): Promise<Step[]>
   return [{ collection: 'team_invitations', filter: { _id: { $in: found } } }]
 }
 
-async function invitationRefs(target: Target) {
+async function identityRefs(target: Target) {
   const address = await email(target)
   const rows = address
     ? await teamInvitations()
         .find({ inviteeEmail: normalizeInviteeEmail(address) }, { projection: { _id: 1 } })
         .toArray()
     : []
+  const sessions = await collection('user_sessions')
+    .find({ userId: target.id }, { projection: { _id: 1 } })
+    .toArray()
 
-  return { invitations: rows.map((row) => ({ id: row._id.toHexString() })) }
+  return {
+    invitations: rows.map((row) => ({ id: row._id.toHexString() })),
+    sessions: sessions.map((row) => ({ id: String(row._id) })),
+  }
+}
+
+/** The avatars of the person's CLI tokens are stored under each token's id. */
+async function tokenAvatars(target: Target): Promise<Step> {
+  const tokens = await cliTokens()
+    .find({ userId: target.id }, { projection: { _id: 1 } })
+    .toArray()
+
+  return {
+    collection: 'user_avatars',
+    filter: { userId: { $in: [target.oid, ...tokens.map((token) => token._id)] } },
+  }
 }
 
 /** Sign-ins first: the account is disabled, its sessions and tokens end, then the rest goes. */
@@ -66,8 +84,8 @@ export const accountIdentity = stepsDomain(
     'team_home_layouts',
   ],
   async (target, manifest) => [
+    await tokenAvatars(target),
     ...byUser(target, 'user_sessions', 'cli_tokens'),
-    { collection: 'user_avatars', filter: { userId: target.oid } },
     ...byUser(
       target,
       'mfa_challenges',
@@ -81,15 +99,38 @@ export const accountIdentity = stepsDomain(
     ...byUser(target, 'user_team_sidebar_favorites', 'team_home_layouts'),
   ],
   {
-    refs: invitationRefs,
-    block: async (target) => {
-      // A disabled account cannot sign in again (auth.ts refuses `deletedAt`).
+    refs: identityRefs,
+    // A disabled account cannot sign in again, and no session or token issued before now is
+    // accepted (auth.ts refuses `deletedAt` and `sessionsInvalidBefore`). Their rows go in erase.
+    block: async (target, _manifest, session) => {
       await users().updateOne(
         { _id: target.oid, deletedAt: { $exists: false } },
-        { $set: { deletedAt: target.now } },
+        {
+          $set: {
+            deletedAt: target.now,
+            sessionsInvalidBefore: Math.floor(target.now.getTime() / 1000),
+          },
+        },
+        { session },
       )
-      await revokeAllUserSessions(target.id)
-      await revokeAllCliTokens(target.id)
+    },
+    // The runtime tunnels those sessions opened close on every replica; a missed message is
+    // caught by the tunnel's own recheck of its session.
+    effects: (target, manifest) => {
+      const ids = (manifest.refs?.sessions ?? []).map((ref) => ref.id!)
+
+      return ids.length
+        ? [
+            {
+              key: `tunnels:${target.id}`,
+              run: async () => {
+                await closeSessionTunnels(target.id, ids)
+
+                return true
+              },
+            },
+          ]
+        : []
     },
   },
 )
@@ -129,12 +170,12 @@ export const accountVault = stepsDomain(
     { collection: 'vault_locks', filter: { _id: target.id } },
   ],
   {
-    block: async (target) => {
+    block: async (target, _manifest, session) => {
       // A held lock makes every vault write refuse (vault.ts `exclusive`).
       await collection('vault_locks').updateOne(
         { _id: target.id as never },
         { $set: { token: `erasure:${target.jobId}`, until: LOCKED_UNTIL } },
-        { upsert: true },
+        { upsert: true, session },
       )
     },
   },

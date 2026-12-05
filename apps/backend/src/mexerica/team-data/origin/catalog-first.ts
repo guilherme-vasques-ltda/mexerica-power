@@ -46,7 +46,10 @@ export const FIRST_HALF: Record<string, [team: Fate, account: Fate]> = {
     pending('Shares of the person’s computers'),
   ],
   agent_devices: [
-    by('team-boxes', 'Grants (access[]) and sign-ins on computers that are not the team’s Boxes'),
+    by(
+      'team-boxes',
+      'Grants (access[]) and sign-ins on computers that are not the team’s Boxes, and the pods of its managed runtimes (k8s)',
+    ),
     pending('The person’s own computers, their grants and sign-ins'),
   ],
   agent_devices_forgotten: [

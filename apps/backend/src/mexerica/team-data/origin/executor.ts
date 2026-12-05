@@ -16,6 +16,7 @@ import {
   manifests,
   releaseJob,
   saveManifest,
+  forgetManifest,
   savedManifest,
   whileHeld,
 } from './store'
@@ -90,7 +91,11 @@ function destroy(job: Job, token: string, plan: Plan, target: Target) {
         session,
       )
 
-      if (check !== 'ok') throw new Error(`The job's generation no longer holds: ${check}`)
+      const fenced =
+        check === 'ok' &&
+        (await plan.parent.fence(target, job.generation, Boolean(job.parentsDone), token, session))
+
+      if (!fenced) throw new Error(`The job's generation no longer holds: ${check}`)
       await body(session)
     })
 }
@@ -127,8 +132,13 @@ async function step(job: Job, token: string, plan: Plan, target: Target): Promis
       break
     case 'block':
       for (const domain of plan.domains) {
-        const wait = await domain.block?.(target, (await savedManifest(job._id, domain.name))!)
+        if (!domain.block) continue
+        const manifest = (await savedManifest(job._id, domain.name))!
+        let wait: string | undefined
 
+        await destroying(async (session) => {
+          wait = (await domain.block!(target, manifest, session)) ?? undefined
+        })
         if (wait) return { state: 'held', reason: wait as HoldReason }
       }
       break
@@ -149,6 +159,14 @@ async function step(job: Job, token: string, plan: Plan, target: Target): Promis
 
         await destroying((session) => domain.erase(target, manifest, session))
       }
+      // Something the manifest does not name appeared: that domain is found again, from discover.
+      for (const domain of plan.domains) {
+        const manifest = (await savedManifest(job._id, domain.name))!
+
+        if (await domain.stale?.(target, manifest))
+          await forgetManifest(job._id, token, domain.name)
+      }
+      if (await undiscovered(job, plan)) return { state: 'children' }
       const left = await residue(target, plan, job, false)
       const open = left['account-teams.children'] ?? 0
 
@@ -206,7 +224,12 @@ async function verify(job: Job, token: string, plan: Plan, target: Target): Prom
     counts[manifest.domain] = manifest.counts
   // The receipt, the request it completes and the manifests' ids go together: the receipt keeps
   // the counts, and no personal reference outlives it.
-  await whileHeld(job._id, token, async (session) => {
+  await destroy(
+    job,
+    token,
+    plan,
+    target,
+  )(async (session) => {
     const { modifiedCount } = await jobs().updateOne(
       { _id: job._id, state: 'verify' },
       {

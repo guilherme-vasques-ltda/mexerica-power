@@ -2,7 +2,9 @@
 // A team the person owns with another active member waits for a transfer. A team the person
 // owns alone is marked deleted, in the same transaction that links it to this job, and the
 // account waits for that team's own erasure.
-import { db, withTransaction } from '@/lib/db'
+import { ObjectId } from 'mongodb'
+
+import { db } from '@/lib/db'
 import { teams } from '@/lib/identity/shared'
 import { revokeComposioOnTeamDeletion } from '@/mexerica/composio-departures'
 
@@ -10,7 +12,6 @@ import { jobId, jobs, linkChild } from './store'
 
 import type { Domain, Target } from './types'
 import type { NuphosTeamDoc } from '@/lib/identity/shared'
-import type { ObjectId } from 'mongodb'
 
 const othersActive = (oid: ObjectId) => ({
   members: { $elemMatch: { userId: { $ne: oid }, deletedAt: { $exists: false } } },
@@ -38,47 +39,75 @@ async function childrenOpen(target: Target) {
   return children.length - done
 }
 
+const ownedIds = async (target: Target) =>
+  (
+    await teams()
+      .find({ ownerID: target.oid }, { projection: { _id: 1 } })
+      .toArray()
+  ).map((team) => team._id.toHexString())
+
 export const accountTeams: Domain = {
   name: 'account-teams',
   kind: 'account',
   collections: ['teams'],
-  discover: async (target) => ({
-    counts: {
-      teams: await teams().countDocuments(memberElsewhere(target)),
-      owned: await teams().countDocuments({ ownerID: target.oid }),
-    },
-  }),
-  block: async (target) => {
-    if (await teams().countDocuments(ownedShared(target))) return 'waiting_transfer'
-    const owned = await teams().find({ ownerID: target.oid }).toArray()
+  discover: async (target) => {
+    const owned = await ownedIds(target)
+
+    return {
+      counts: {
+        teams: await teams().countDocuments(memberElsewhere(target)),
+        owned: owned.length,
+      },
+      refs: { owned: owned.map((id) => ({ teamId: id })) },
+    }
+  },
+  // In the job's transaction: a team that gains a member before it commits conflicts with it.
+  block: async (target, _manifest, session) => {
+    if (await teams().countDocuments(ownedShared(target), { session })) return 'waiting_transfer'
+    const owned = await teams().find({ ownerID: target.oid }, { session }).toArray()
 
     for (const team of owned) {
       if (team.deletedAt) {
-        await withTransaction((session) => linkChild(target.jobId, childId(team), session))
+        await linkChild(target.jobId, childId(team), session)
         continue
       }
-      let marked = false
+      const { modifiedCount } = await teams().updateOne(
+        {
+          _id: team._id,
+          ownerID: target.oid,
+          deletedAt: { $exists: false },
+          $nor: [othersActive(target.oid)],
+        },
+        { $set: { deletedAt: target.now, updatedAt: target.now } },
+        { session },
+      )
 
-      await withTransaction(async (session) => {
-        const { modifiedCount } = await teams().updateOne(
-          {
-            _id: team._id,
-            ownerID: target.oid,
-            deletedAt: { $exists: false },
-            $nor: [othersActive(target.oid)],
-          },
-          { $set: { deletedAt: target.now, updatedAt: target.now } },
-          { session },
+      // Someone joined between the read and the write: the team now needs a transfer.
+      if (modifiedCount !== 1) return 'waiting_transfer'
+      await linkChild(target.jobId, childId({ ...team, deletedAt: target.now }), session)
+    }
+  },
+  // A team this job marked deleted has its Mexerica Plugins connections revoked, as a team deleted
+  // by hand does. A team that was never marked has nothing to revoke.
+  effects: (target, manifest) =>
+    (manifest.refs?.owned ?? []).map(({ teamId }) => ({
+      key: `composio:${teamId!}`,
+      run: async () => {
+        const team = await teams().findOne(
+          { _id: new ObjectId(teamId), ownerID: target.oid },
+          { projection: { deletedAt: 1 } },
         )
 
-        marked = modifiedCount === 1
-        if (marked)
-          await linkChild(target.jobId, childId({ ...team, deletedAt: target.now }), session)
-      })
-      // Someone joined between the read and the write: the team now needs a transfer.
-      if (!marked) return 'waiting_transfer'
-      await revokeComposioOnTeamDeletion(team._id.toHexString())
-    }
+        if (team?.deletedAt) await revokeComposioOnTeamDeletion(teamId!)
+
+        return true
+      },
+    })),
+  // A team the person created after the manifest: found again, so its revocation is not skipped.
+  stale: async (target, manifest) => {
+    const known = new Set((manifest.refs?.owned ?? []).map((ref) => ref.teamId))
+
+    return (await ownedIds(target)).some((id) => !known.has(id))
   },
   erase: async (target, _manifest, session) => {
     await teams().updateMany(

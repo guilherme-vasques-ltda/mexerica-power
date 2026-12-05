@@ -1,9 +1,10 @@
 // The team domains whose rows hang only off the team, by exact filters (MEP-183). ObjectId fields
 // are compared as ObjectIds; string fields take the team's id in any letter case.
-import { cliTokens, revokeCliToken } from '@/lib/identity/cli-tokens'
+import { cliTokens } from '@/lib/identity/cli-tokens'
 
 import { sameId, stepsDomain } from './steps'
 
+import type { Step } from './steps'
 import type { Target } from './types'
 
 const byOid = (collection: string) => (target: Target) => ({
@@ -26,7 +27,19 @@ const IDENTITY = [
   byString('cli_tokens'),
 ]
 
-/** Invitations, layouts and sign-ins that name the team; its Bot tokens are revoked first. */
+/** A Bot token's avatar is stored under the token's id. */
+async function tokenAvatars(target: Target): Promise<Step> {
+  const tokens = await cliTokens()
+    .find({ teamId: sameId(target.id) }, { projection: { _id: 1 } })
+    .toArray()
+
+  return {
+    collection: 'user_avatars',
+    filter: { userId: { $in: tokens.map((token) => token._id) } },
+  }
+}
+
+/** Invitations, layouts and sign-ins that name the team, and its Bot tokens with their avatars. */
 export const teamIdentity = stepsDomain(
   'team-identity',
   'team',
@@ -35,19 +48,10 @@ export const teamIdentity = stepsDomain(
     'user_team_sidebar_favorites',
     'team_home_layouts',
     'device_logins',
+    'user_avatars',
     'cli_tokens',
   ],
-  (target) => IDENTITY.map((step) => step(target)),
-  {
-    block: async (target) => {
-      const tokens = await cliTokens()
-        .find({ teamId: sameId(target.id) }, { projection: { _id: 1, userId: 1 } })
-        .toArray()
-
-      // Revoking also removes the token's avatar.
-      for (const token of tokens) await revokeCliToken(token.userId, token._id.toHexString())
-    },
-  },
+  async (target) => [await tokenAvatars(target), ...IDENTITY.map((step) => step(target))],
 )
 
 /** Each collection and how its \`teamId\` is stored. */

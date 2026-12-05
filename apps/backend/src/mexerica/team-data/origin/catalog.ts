@@ -143,7 +143,7 @@ export const ORIGIN_CATALOG: Record<string, [team: Fate, account: Fate]> = {
   ],
   telemetry_state: [kept('Installation state'), kept('Installation state')],
   trello_oauth_pending: [pending('Invalidate the state, then D(T)'), pending('D(requester U)')],
-  user_avatars: [none('Personal'), by('account-identity')],
+  user_avatars: [by('team-identity'), by('account-identity')],
   user_sessions: [none('Personal'), by('account-identity')],
   user_team_sidebar_favorites: [by('team-identity'), by('account-identity')],
   users: [none('An account is not a team’s'), parent('The account itself, removed last')],

@@ -29,14 +29,22 @@ export type Domain = {
   collections: readonly string[]
   /** Reads only: what it would erase. A dry run stops here. */
   discover: (target: Target) => Promise<Manifest>
-  /** Stops new writes; a string is a reason to wait, such as an ownership transfer. */
-  block?: (target: Target, manifest: Manifest) => Promise<string | void>
+  /**
+   * Stops new writes; a string is a reason to wait, such as an ownership transfer. Runs in a
+   * transaction that holds the job's lease: every write uses `session`, and anything outside this
+   * database is an effect instead.
+   */
+  block?: (target: Target, manifest: Manifest, session: ClientSession) => Promise<string | void>
   effects?: (target: Target, manifest: Manifest) => Effect[]
-  /** Deletes its rows and fixes the shared documents, after every effect was confirmed. */
-  /** Runs in a transaction that holds the job's lease: every write uses `session`. */
+  /**
+   * Deletes its rows and fixes the shared documents, after every effect was confirmed. Runs in a
+   * transaction that holds the job's lease: every write uses `session`.
+   */
   erase: (target: Target, manifest: Manifest, session: ClientSession) => Promise<void>
   /** Rows still left for the target, by collection; all zero before the receipt. */
   residue: (target: Target, manifest: Manifest) => Promise<Record<string, number>>
+  /** True when something appeared that the manifest does not name: the domain is found again. */
+  stale?: (target: Target, manifest: Manifest) => Promise<boolean>
 }
 
 /** The row a job is about: a deleted team or an account deletion request. */
@@ -50,6 +58,17 @@ export type Parent = {
     parentsDone: boolean,
     session?: ClientSession,
   ) => Promise<ParentCheck>
+  /**
+   * Writes on the generation's own row, in the job's transaction, so a restore or a cancellation
+   * meanwhile conflicts with it. False when the generation no longer holds.
+   */
+  fence: (
+    target: Target,
+    generation: Date,
+    parentsDone: boolean,
+    token: string,
+    session: ClientSession,
+  ) => Promise<boolean>
   erase: (target: Target, generation: Date, session: ClientSession) => Promise<void>
   /** Written with the receipt, in its transaction. */
   complete?: (target: Target, generation: Date, session: ClientSession) => Promise<void>

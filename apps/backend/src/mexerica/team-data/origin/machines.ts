@@ -12,7 +12,7 @@ import { boxDepartures, departureId, keepBoxDeparture, killDepartedBox } from '.
 import { collection, countSteps, runSteps, sameId } from './steps'
 
 import type { Step } from './steps'
-import type { Domain, Ref, Target } from './types'
+import type { Domain, Manifest, Ref, Target } from './types'
 import type { ClaudeCodeRuntimeDoc } from '@/lib/claude-code-preview/runtime-registry'
 
 const runtimes = () => collection('claude_code_runtimes')
@@ -93,9 +93,20 @@ const usage = (target: Target): Step[] => [
   { collection: 'box_usage_samples', filter: { teamId: sameId(target.id) } },
 ]
 
+/** A Box of this team. A pod of a managed runtime (`k8s`) is not a Box the Box provider kills. */
+const teamBox = (target: Target) => ({
+  'box.teamId': sameId(target.id),
+  'box.provider': { $ne: 'k8s' as const },
+})
+
+const boxIds = (manifest: Manifest) =>
+  (manifest.refs?.boxes ?? []).map((ref) => departureId(ref.userId!, ref.deviceId!))
+
 /**
  * The team's Boxes, found by `box.teamId`, never by the user who carries the transport: a Box of
- * another team, or a person's own computer, is not touched.
+ * another team, or a person's own computer, is not touched. A kill counts only as the provider
+ * confirms it from the kept references: deleteBox reports a kill that failed on the deployment's
+ * own account as done, so its answer proves nothing here.
  */
 export const boxesDomain = (
   machine = deleteBox,
@@ -107,10 +118,9 @@ export const boxesDomain = (
   collections: ['agent_devices', 'box_usage_samples'],
   discover: async (target) => {
     const boxes = await agentDevices()
-      .find(
-        { 'box.teamId': sameId(target.id) },
-        { projection: { userId: 1, deviceId: 1, 'box.openRouterKeyHash': 1 } },
-      )
+      .find(teamBox(target), {
+        projection: { userId: 1, deviceId: 1, 'box.openRouterKeyHash': 1 },
+      })
       .toArray()
     const gone = await boxDepartures()
       .find({ teamId: sameId(target.id) })
@@ -139,33 +149,52 @@ export const boxesDomain = (
       {
         key: `box:${userId!}:${deviceId!}`,
         run: async () => {
-          const box = await agentDevices().findOne({ userId: userId!, deviceId: deviceId! })
+          const box = await agentDevices().findOne({
+            userId: userId!,
+            deviceId: deviceId!,
+            ...teamBox(target),
+          })
 
-          if (box) {
-            // Moved to another team: not this team's to kill.
-            if (!sameId(target.id).test(box.box?.teamId ?? '')) return false
-            // The references stay until the kill is confirmed, even once the row is gone.
-            if (!(await keepBoxDeparture(box))) return false
-
-            return machine(userId!, deviceId!)
-          }
+          // The references stay until the kill is confirmed, even once the row is gone.
+          if (box && !(await keepBoxDeparture(box))) return false
           const kept = await boxDepartures().findOne({
             _id: departureId(userId!, deviceId!),
             teamId: sameId(target.id),
           })
 
-          return kept ? departed(kept) : false
+          if (!kept || !(await departed(kept))) return false
+          // The kill is proven: the row and its credential go the way the product deletes a Box.
+          if (box) await machine(userId!, deviceId!)
+
+          return true
         },
       },
       ...(keyHash ? [{ key: `openrouter:${keyHash}`, run: () => key(keyHash) }] : []),
     ]),
-  // Every kill and key was confirmed as an effect: the kept references go with the samples.
-  erase: async (target, _manifest, session) => {
+  // The references of the manifest's Boxes go, each kill and key confirmed; any other is new.
+  erase: async (target, manifest, session) => {
     await runSteps(usage(target), session)
-    await boxDepartures().deleteMany({ teamId: sameId(target.id) }, { session })
+    await boxDepartures().deleteMany(
+      { _id: { $in: boxIds(manifest) }, teamId: sameId(target.id) },
+      { session },
+    )
+  },
+  stale: async (target, manifest) => {
+    const known = new Set(boxIds(manifest))
+    const rows = await agentDevices()
+      .find(teamBox(target), { projection: { userId: 1, deviceId: 1 } })
+      .toArray()
+    const kept = await boxDepartures()
+      .find({ teamId: sameId(target.id) }, { projection: { _id: 1 } })
+      .toArray()
+
+    return [
+      ...rows.map((row) => departureId(row.userId, row.deviceId)),
+      ...kept.map((row) => row._id),
+    ].some((id) => !known.has(id))
   },
   residue: async (target) => ({
-    agent_devices: await agentDevices().countDocuments({ 'box.teamId': sameId(target.id) }),
+    agent_devices: await agentDevices().countDocuments(teamBox(target)),
     mexerica_box_departures: await boxDepartures().countDocuments({ teamId: sameId(target.id) }),
     ...(await countSteps(usage(target))),
   }),

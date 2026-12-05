@@ -19,6 +19,7 @@ const confirmed = ORIGIN_DOMAINS.map((domain) =>
           async (userId, deviceId) =>
             (await col('agent_devices').deleteOne({ userId, deviceId })).deletedCount === 1,
           async () => true,
+          async () => true,
         )
       : domain,
 )
