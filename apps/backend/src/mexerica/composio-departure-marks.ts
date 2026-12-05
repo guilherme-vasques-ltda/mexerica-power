@@ -27,14 +27,17 @@ export const departureKey = (teamId: string, userId: string) =>
 
 export const departures = () => db().collection<Departure>('mexerica_composio_departures')
 
-/** Written under the member's lock, in the transaction that removes the pair's connections. */
-export function markDeparted(
+/**
+ * Written under the member's lock, in the transaction that removes the pair's connections. Their
+ * names go in it too: once a sign-in is gone, nothing says which team its name was in.
+ */
+export async function markDeparted(
   teamId: string,
   userId: string,
   via: DepartureVia,
   session: ClientSession,
 ) {
-  return departures().updateOne(
+  await departures().updateOne(
     { _id: departureKey(teamId, userId) },
     {
       $set: { teamId: normalizeId(teamId), userId: normalizeId(userId), via },
@@ -42,6 +45,22 @@ export function markDeparted(
     },
     { upsert: true, session },
   )
+  const ids = (
+    await db()
+      .collection('mexerica_composio_connections')
+      .find({ teamId, userId }, { session, collation: ANY_CASE, projection: { _id: 1 } })
+      .toArray()
+  ).map((row) => String(row._id))
+  const entry = { id: { $in: ids } }
+
+  if (ids.length)
+    await db()
+      .collection('mexerica_connection_names')
+      .updateMany(
+        { entries: { $elemMatch: entry } },
+        { $pull: { entries: entry }, $inc: { revision: 1 } } as never,
+        { session },
+      )
 }
 
 type TeamMembers = Pick<NuphosTeamDoc, 'members' | 'deletedAt'>
