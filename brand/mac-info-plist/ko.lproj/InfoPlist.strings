@@ -1,0 +1,4 @@
+"NSCalendarsFullAccessUsageDescription" = "Mexerica는 이 Mac에서 캘린더 사용을 허용한 봇을 위해서만 캘린더 이벤트를 읽고 변경합니다.";
+"NSRemindersFullAccessUsageDescription" = "Mexerica는 이 Mac에서 미리 알림 사용을 허용한 봇을 위해서만 미리 알림을 읽고 변경합니다.";
+"NSContactsUsageDescription" = "Mexerica는 이 Mac에서 연락처 사용을 허용한 봇을 위해, 허용한 항목만으로 연락처를 검색합니다.";
+"NSAppleEventsUsageDescription" = "Mexerica는 에이전트의 차례가 끝나면 Computer Use에 알리고, 이 Mac에서 봇의 메모 사용을 허용하면 메모 앱에서 메모를 검색하고 편집하기 위해 자동화를 사용합니다.";

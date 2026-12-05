@@ -1,5 +1,6 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import './agent/routes-chat'
+import '@/mexerica/device-apps/human-turn-gate'
 import './agent/routes-chat-post'
 import './agent/routes-memories'
 import './agent/routes-memories-insights'
@@ -25,6 +26,7 @@ import './agent/routes-devices'
 import './agent/routes-device-runtime'
 
 import { createBotStorageRoutes } from '@/mexerica/bot-storage/routes'
+import { createDeviceAppsRoutes } from '@/mexerica/device-apps/routes'
 import { createMessageQueueRoutes } from '@/mexerica/message-queue-routes'
 import { createReactionRoutes } from '@/mexerica/reactions/routes'
 import { createTranscriptionRoutes } from '@/mexerica/transcription/routes'
@@ -43,6 +45,7 @@ agent.route('/', createDeviceAccessAuditRoutes())
 agent.route('/', channelRoutes)
 agent.route('/', createMessageQueueRoutes())
 agent.route('/', createBotStorageRoutes())
+agent.route('/', createDeviceAppsRoutes())
 agent.route('/', createReactionRoutes())
 agent.route('/', createTranscriptionRoutes())
 

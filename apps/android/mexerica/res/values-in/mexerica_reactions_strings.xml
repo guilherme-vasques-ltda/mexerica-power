@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_reactions_chip">Reaksi %1$s: %2$s</string>
+    <string name="mexerica_reactions_mine">Termasuk reaksi Anda</string>
+    <string name="mexerica_reactions_add">Beri reaksi</string>
+    <string name="mexerica_reactions_add_other">Tambah</string>
+    <string name="mexerica_reactions_other">Emoji lain</string>
+    <string name="mexerica_reactions_someone">Seseorang</string>
+    <string name="mexerica_reactions_too_many">Pesan ini sudah terlalu banyak reaksi.</string>
+    <string name="mexerica_reactions_failed">Tidak dapat menyimpan reaksi Anda.</string>
+    <string name="mexerica_reactions_bot_setting">Reaksi dan emoji Bot</string>
+    <string name="mexerica_reactions_bot_setting_help">Bot bereaksi pada pesan Anda dengan emoji, memakai emoji dalam balasan, dan melihat reaksi Anda pada pesan mereka. Matikan untuk balasan teks saja, tanpa reaksi dari Bot. Anda tetap bisa bereaksi pada pesan.</string>
+    <string name="mexerica_reactions_setting_failed">Tidak dapat menyimpan pengaturan ini.</string>
+</resources>

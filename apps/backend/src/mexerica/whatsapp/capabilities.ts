@@ -1,3 +1,4 @@
+import { REPLY_LIMITS } from './reply-limits'
 import {
   DEFAULT_RETENTION_DAYS,
   DEFAULT_SETTINGS,
@@ -25,6 +26,8 @@ export type WhatsappCapabilities = {
   disconnect: { result: true; local: true }
   /** The bot's inbox routes (`/contacts`), and how long received messages may be kept. */
   inbox: { retentionDays: readonly number[]; defaultRetentionDays: number }
+  /** The bot reads and answers its WhatsApp through tools, at the pace in `replyLimits`. */
+  botTools: { replyLimits: typeof REPLY_LIMITS }
 }
 
 /** Whether this server can hold WhatsApp numbers: on, with a bridge token and a session key. */
@@ -53,5 +56,6 @@ export function whatsappCapabilities(
     defaults: DEFAULT_SETTINGS,
     disconnect: { result: true, local: true },
     inbox: { retentionDays: RETENTION_DAYS, defaultRetentionDays: DEFAULT_RETENTION_DAYS },
+    botTools: { replyLimits: REPLY_LIMITS },
   }
 }

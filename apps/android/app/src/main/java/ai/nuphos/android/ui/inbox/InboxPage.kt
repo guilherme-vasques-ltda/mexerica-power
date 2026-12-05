@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.inbox
 
 import ai.nuphos.android.R
@@ -102,7 +103,7 @@ fun InboxPage(inbox: OpenQuestions?, nav: NavHostController, allowed: () -> Bool
                     TextButton(onClick = { selectedId = null }) {
                         Text(stringResource(R.string.chat_back))
                     }
-                    BotQuestionCard(
+                    ai.nuphos.android.mexerica.MexericaChatSettingsHost(inbox?.workspaceId, allowed) { BotQuestionCard(
                         selected,
                         onOpen = { nav.navigate("conversation/${selected.sessionId}") },
                         onAnswer = { answer -> if (allowed()) {
@@ -125,7 +126,7 @@ fun InboxPage(inbox: OpenQuestions?, nav: NavHostController, allowed: () -> Bool
                             advance()
                             inbox.snooze(selected, until, scope)
                         } },
-                    )
+                    ) }
                 }
             }
             groups.isEmpty() && inbox.snoozed.isEmpty() -> CaughtUp(Modifier.align(Alignment.Center))

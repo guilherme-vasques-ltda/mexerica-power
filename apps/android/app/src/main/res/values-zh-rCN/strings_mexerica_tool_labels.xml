@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_tool_using_plugins">正在使用 Mexerica Plugins</string>
+    <string name="mexerica_tool_using_connected_app">正在使用已连接的应用</string>
+    <string name="mexerica_tool_reading_file">正在读取文件</string>
+    <string name="mexerica_tool_editing_file">正在编辑文件</string>
+    <string name="mexerica_tool_running_command">正在运行命令</string>
+    <string name="mexerica_tool_searching_files">正在搜索文件</string>
+    <string name="mexerica_tool_opening_page">正在打开网页</string>
+    <string name="mexerica_tool_searching_web">正在搜索网络</string>
+    <string name="mexerica_tool_running_subtask">正在运行子任务</string>
+    <string name="mexerica_tool_updating_todos">正在更新待办事项</string>
+    <string name="mexerica_tool_using_tool">正在使用工具</string>
+</resources>

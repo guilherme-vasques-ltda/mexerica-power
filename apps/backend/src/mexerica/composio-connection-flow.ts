@@ -82,7 +82,7 @@ export function createComposioConnectionStore(
       throw redactPersonalKeyError(error)
     })
 
-  const { revokePending, retire, recordAccount, removeAll } = composioRevoker(
+  const { revokePending, retire, recordAccount, removeAll, removeTeam } = composioRevoker(
     deleteAccount,
     request,
   )
@@ -348,6 +348,7 @@ export function createComposioConnectionStore(
     complete,
     remove,
     removeAll: removeEverythingOf,
+    removeTeam,
     sweep,
     catalog,
   }
@@ -359,4 +360,10 @@ export function deleteAllComposioConnections(userId: string) {
   defaultStore ??= createComposioConnectionStore()
 
   return defaultStore.removeAll(userId)
+}
+
+export function deleteTeamComposioConnections(teamId: string) {
+  defaultStore ??= createComposioConnectionStore()
+
+  return defaultStore.removeTeam(teamId)
 }

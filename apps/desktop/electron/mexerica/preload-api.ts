@@ -114,5 +114,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaBotReactions: () => ipcRenderer.invoke('agent:mexericaBotReactions'),
     mexericaSetBotReactions: (on: boolean) =>
       ipcRenderer.invoke('agent:mexericaSetBotReactions', on),
+    mexericaDeviceAppsCapabilities: () =>
+      ipcRenderer.invoke('agent:mexericaDeviceAppsCapabilities'),
   }
 }

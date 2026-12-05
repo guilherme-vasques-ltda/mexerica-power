@@ -6,6 +6,7 @@ import { zv } from '@/lib/validate'
 import { parseCursor } from './inbox'
 
 import type { Inbox } from './inbox'
+import type { ReplyList } from './reply-list'
 import type { Owned } from './route-guards'
 import type { AuthVariables } from '@/middleware/auth'
 import type { Hono } from 'hono'
@@ -35,7 +36,7 @@ const missing = () => new AppError(404, 'not_found', 'Conversation not found')
  */
 export function addInboxRoutes(
   app: Hono<{ Variables: AuthVariables }>,
-  deps: { inbox?: InboxRoutesStore; owned: Owned },
+  deps: { inbox?: InboxRoutesStore; owned: Owned; replyList?: ReplyList },
 ): void {
   const inbox = () => {
     if (!deps.inbox) throw new AppError(404, 'not_found', 'Not found')
@@ -43,6 +44,11 @@ export function addInboxRoutes(
     return deps.inbox
   }
   const base = '/:teamId/bots/:botId'
+  const replyList = () => {
+    if (!deps.replyList) throw new AppError(404, 'not_found', 'Not found')
+
+    return deps.replyList
+  }
 
   app.get(`${base}/contacts`, zv('query', page), async (c) => {
     const { botId } = await deps.owned(c)
@@ -62,7 +68,18 @@ export function addInboxRoutes(
 
   app.patch(`${base}/contacts/:contactId`, zv('json', contactPatch), async (c) => {
     const { botId } = await deps.owned(c)
-    const contact = await inbox().update(botId, c.req.param('contactId'), c.req.valid('json'))
+    const body = c.req.valid('json')
+    const contactId = c.req.param('contactId')
+
+    // The number's list changes first; a reply also needs the inbox mark, written after it.
+    if (body.marked === false) await replyList().remove(botId, contactId)
+    if (body.marked) {
+      const found = await inbox().contact(botId, contactId)
+
+      if (!found) throw missing()
+      await replyList().add(botId, found.id)
+    }
+    const contact = await inbox().update(botId, contactId, body)
 
     if (!contact) throw missing()
 
@@ -73,7 +90,10 @@ export function addInboxRoutes(
   app.delete(`${base}/contacts/:contactId`, async (c) => {
     const { botId } = await deps.owned(c)
 
-    if (!(await inbox().forget(botId, c.req.param('contactId')))) throw missing()
+    const contactId = c.req.param('contactId')
+
+    await replyList().remove(botId, contactId)
+    if (!(await inbox().forget(botId, contactId))) throw missing()
 
     return c.json({ deleted: true })
   })
@@ -81,6 +101,7 @@ export function addInboxRoutes(
   app.delete(`${base}/inbox`, async (c) => {
     const { botId } = await deps.owned(c)
 
+    await replyList().clear(botId)
     await inbox().wipe(botId)
 
     return c.json({ deleted: true })

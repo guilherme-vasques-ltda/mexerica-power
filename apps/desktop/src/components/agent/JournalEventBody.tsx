@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 // Shared narrative rendering for audit journal events — used by the in-chat
 // journal side panel and the standalone Audit log page. Pure display;
 // helpers live in src/lib/journalEvent.ts.
@@ -27,7 +28,7 @@ import {
   ReasoningText,
   ToolOutputBody,
 } from './JournalEventDetail'
-import { toolNameOf, toolResultFailed } from './journalEventTool'
+import { shownToolLabel, toolNameOf, toolResultFailed } from './journalEventTool'
 
 import type { AgentJournalEvent } from '../../api'
 
@@ -82,7 +83,7 @@ export function PairedToolBody({
   // An orphan client result never had an intent — "X call" would send an
   // auditor hunting for a phantom intent event.
   const title =
-    parsed?.label ??
+    shownToolLabel(parsed?.label, intentPayload.toolName) ??
     (isClientReported && !intent
       ? t('{toolName} result reported by desktop', { toolName })
       : t('{toolName} call', { toolName }))
@@ -179,7 +180,8 @@ export function JournalEventBody({
         <>
           <div className="flex items-center gap-1.5 text-[12px] leading-5 text-main/95">
             <span className="min-w-0 truncate">
-              {intent.label ?? t('{toolName} call', { toolName: toolNameOf(payload, 'tool') })}
+              {shownToolLabel(intent.label, payload.toolName) ??
+                t('{toolName} call', { toolName: toolNameOf(payload, 'tool') })}
             </span>
             <AuthorizationChip authorization={payload.authorization} />
             <RedactionChip count={payload.redactionCount} />

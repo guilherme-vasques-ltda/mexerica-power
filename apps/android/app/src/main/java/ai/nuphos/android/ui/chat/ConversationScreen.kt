@@ -619,10 +619,14 @@ private fun ChatRowView(
             UserAttachments(row.content, session)
         }
         is ChatRow.Answered -> AnsweredLine(row, onLink)
-        is ChatRow.User -> UserMessageContent(row.sender, row.text) { UserAttachments(row, session) }
+        is ChatRow.User -> Column {
+            UserMessageContent(row.sender, row.text) { UserAttachments(row, session) }
+            ai.nuphos.android.mexerica.reactions.MexericaReactionBar(session, row.messageId, alignEnd = true)
+        }
         is ChatRow.AssistantText -> Column {
             MarkdownText(row.text, streaming = row.streaming, onLink = onLink)
             if (!row.streaming) ReadAloudButton(row.id, row.text)
+            if (!row.streaming) ai.nuphos.android.mexerica.reactions.MexericaReactionBar(session, row.messageId, textRow = row.id)
         }
         is ChatRow.Downloads -> {
             val agents = LocalAgentStore.current
@@ -836,7 +840,7 @@ private fun ToolCallRow(
                     val duration = part.startedAt?.let { start -> part.completedAt?.let { end -> (end - start) / 1000 } }
                     duration?.takeIf { it >= 0 }?.let { Text(stringResource(R.string.chat_duration_seconds, it.toInt()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                part.input?.get("command")?.stringValue?.takeIf { it.isNotBlank() && it != part.displayLabel && it != label }?.let {
+                part.input?.get("command")?.stringValue?.takeIf { it.isNotBlank() && it != part.displayLabel && it != label }?.let(ai.nuphos.android.mexerica.MexericaToolLabels::shownValue)?.let {
                     Text(it, maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                         style = MaterialTheme.typography.bodySmall, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace)
                 }
@@ -986,7 +990,7 @@ private fun ToolDetailDialog(part: ChatPart.Tool, onDismiss: () -> Unit) {
             }, style = MaterialTheme.typography.labelLarge)
             for ((label, content) in listOf(
                 stringResource(R.string.chat_tool_input) to (part.input?.takeUnless { it.isNull }?.prettyPrinted ?: part.inputText.takeIf { it.isNotBlank() } ?: stringResource(R.string.chat_tool_no_input)),
-                stringResource(R.string.chat_tool_output) to (part.output?.takeUnless { it.isNull }?.prettyPrinted ?: if (part.state == ChatPart.Tool.State.OutputDenied) stringResource(R.string.chat_tool_execution_denied) else stringResource(R.string.chat_tool_no_output)),
+                stringResource(R.string.chat_tool_output) to (ai.nuphos.android.mexerica.chatSettingsDetailText(part) ?: part.output?.takeUnless { it.isNull }?.prettyPrinted ?: if (part.state == ChatPart.Tool.State.OutputDenied) stringResource(R.string.chat_tool_execution_denied) else stringResource(R.string.chat_tool_no_output)),
             )) {
                 Text(label, style = MaterialTheme.typography.titleSmall)
                 androidx.compose.foundation.text.selection.SelectionContainer {

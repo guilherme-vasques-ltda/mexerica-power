@@ -1,64 +1,21 @@
 import { Hono } from 'hono'
 import { createMiddleware } from 'hono/factory'
-import { z } from 'zod'
 
-import { getConversation } from '@/lib/agent/db'
-import { withdrawInputRequest } from '@/lib/agent/db/pending-decision'
 import { AppError } from '@/lib/errors'
-import { getTeamMembership } from '@/lib/identity/teams'
 import { logEvent } from '@/lib/observability'
 import { zv } from '@/lib/validate'
 import { requireAuth } from '@/middleware/auth/core'
 
-import { publishSettingsAnswer } from './conclude'
-import { chatSettingsOf } from './request'
-import { chatSettingsAvailable, editableById } from './catalog'
-import { decisionText, runOnScreen, view } from './outcome'
-import { mongoProposalStore } from './store'
+import { decisionText, localeOf, runOnScreen, view } from './outcome'
+import { defaultChatSettingsRouteDeps } from './route-deps'
+import { chatSettingsOf, decisionBody, notMember, proposalId } from './request'
 
-import type { Editable } from './catalog'
 import type { Dispatch } from './outcome'
-import type { SettingProposal, ProposalStore } from './store'
+import type { ChatSettingsRouteDeps } from './route-deps'
+import type { SettingProposal } from './store'
 import type { AgentConversation } from '@/lib/agent/db'
 import type { AuthVariables } from '@/middleware/auth'
-
-export type ChatSettingsRouteDeps = {
-  store: ProposalStore
-  editable: (id: string) => Editable | undefined
-  now: () => Date
-  available: () => boolean
-  conversation(sessionId: string, userId: string, teamId: string): Promise<AgentConversation | null>
-  /** Whether the person is still in the team when the change runs. */
-  member(userId: string, teamId: string): Promise<boolean>
-  /** Takes a card down without answering it or waking its Bot. */
-  withdraw(sessionId: string, userId: string, requestId: string): Promise<boolean>
-  /** Answers the card with the server's text and wakes the Bot; refused once it closed. */
-  publish(args: {
-    conversation: AgentConversation
-    requestId: string
-    text: string
-    userId: string
-    teamId: string
-  }): Promise<void>
-}
-
-export const defaultChatSettingsRouteDeps: ChatSettingsRouteDeps = {
-  store: mongoProposalStore,
-  editable: editableById,
-  now: () => new Date(),
-  available: () => chatSettingsAvailable(),
-  conversation: (sessionId, userId, teamId) => getConversation(sessionId, userId, teamId),
-  member: async (userId, teamId) => (await getTeamMembership(userId, teamId)) !== null,
-  withdraw: withdrawInputRequest,
-  publish: publishSettingsAnswer,
-}
-
-export const decisionBody = z.strictObject({
-  sessionId: z.string().min(1).max(200),
-  requestId: z.string().min(1).max(200),
-})
-
-const proposalId = z.string().regex(/^[0-9a-f]{24}$/u)
+import type { z } from 'zod'
 
 /**
  * Where a person decides a settings change a Bot proposed. Only a signed-in app session reaches
@@ -109,10 +66,17 @@ export function createChatSettingsRoutes(
     return proposal
   }
 
+  const member = (userId: string, teamId: string) => deps.member(userId, teamId).catch(() => false)
+
   app.get('/proposals/:id', async (c) => {
     const proposal = await mine(c, c.req.param('id'))
+    const { forUserId: userId, sessionId, teamId } = proposal
 
-    return c.json(view(proposal, c.req.header('X-Atlas-Locale'), deps.now()))
+    // Someone who left the team no longer reads what the card holds, nor decides it.
+    if (!(await member(userId, teamId))) throw new AppError(404, 'not_found', 'Proposal not found')
+    const chat = await deps.conversation(sessionId, userId, teamId).catch(() => null)
+
+    return c.json(view(proposal, localeOf(c, chat), deps.now()))
   })
 
   async function openCard(
@@ -154,17 +118,26 @@ export function createChatSettingsRoutes(
     }
   }
 
+  /** A person who left the team decides nothing: the proposal they held goes back to open. */
+  async function left(id: string, userId: string, teamId: string) {
+    if (await member(userId, teamId)) return false
+    await deps.store.reopen(id)
+
+    return true
+  }
+
   async function answer(
     conversation: AgentConversation,
     proposal: SettingProposal,
     requestId: string,
-    text: string,
+    outcome: Parameters<typeof decisionText>[1],
+    locale: string | undefined,
   ): Promise<boolean> {
     return await deps
       .publish({
         conversation,
         requestId,
-        text,
+        text: decisionText(proposal, outcome, locale),
         userId: proposal.forUserId,
         teamId: proposal.teamId,
       })
@@ -183,7 +156,10 @@ export function createChatSettingsRoutes(
     const userId = c.get('userId')
     const body = c.req.valid('json')
     const proposal = await mine(c, c.req.param('id'))
+
+    if (!(await member(userId, proposal.teamId))) throw notMember()
     const conversation = await openCard(proposal, userId, body)
+    const locale = localeOf(c, conversation)
     const now = deps.now()
     const refused = await deps.store.claim(
       proposal._id.toHexString(),
@@ -194,23 +170,31 @@ export function createChatSettingsRoutes(
 
     if (!refused || refused === 'busy')
       throw new AppError(409, 'chat_settings_decided', 'This proposal was already decided')
-    await answer(conversation, refused, body.requestId, decisionText(refused, 'refused'))
+    if (await left(proposal._id.toHexString(), userId, refused.teamId)) throw notMember()
+    await answer(conversation, refused, body.requestId, 'refused', locale)
     logEvent('info', 'mexerica.chat_settings.refused', { proposal_id: c.req.param('id') })
 
-    return c.json(view(refused, c.req.header('X-Atlas-Locale'), now))
+    return c.json(view(refused, locale, now))
   })
 
   app.post('/proposals/:id/approve', zv('json', decisionBody), async (c) => {
     const userId = c.get('userId')
     const body = c.req.valid('json')
-    const locale = c.req.header('X-Atlas-Locale')
     const proposal = await mine(c, c.req.param('id'))
+
+    if (!(await member(userId, proposal.teamId))) throw notMember()
     const conversation = await openCard(proposal, userId, body)
+    const locale = localeOf(c, conversation)
     const now = deps.now()
     const id = proposal._id.toHexString()
 
     if (proposal.status === 'open' && proposal.expiresAt <= now) {
-      await answer(conversation, proposal, body.requestId, decisionText(proposal, 'expired'))
+      if (!(await deps.store.expire(id, now)))
+        throw new AppError(409, 'chat_settings_decided', 'This proposal was already decided')
+      if (await left(id, userId, proposal.teamId)) throw notMember()
+      // Told or not at all: an expiry whose answer did not land is open again, to be told on retry.
+      if (!(await answer(conversation, proposal, body.requestId, 'expired', locale)))
+        await deps.store.reopen(id)
       throw new AppError(410, 'chat_settings_expired', 'This proposal expired: nothing changed')
     }
     const claimed = await deps.store.claim(
@@ -228,13 +212,8 @@ export function createChatSettingsRoutes(
       )
     if (!claimed)
       throw new AppError(409, 'chat_settings_decided', 'This proposal was already decided')
-    if (!(await deps.member(userId, claimed.teamId).catch(() => false))) {
-      await settle(id, 'failed', { status: 403, code: 'not_team_member' })
-      await deps
-        .withdraw(conversation.sessionId, conversation.userId, body.requestId)
-        .catch(() => false)
-      throw new AppError(403, 'chat_settings_not_member', 'You are no longer in this team')
-    }
+    // Membership is read again once held: a person who left meanwhile runs nothing, the card stays.
+    if (await left(id, userId, claimed.teamId)) throw notMember()
     // The card is read again once the proposal is held: one closed meanwhile runs nothing.
     const stillOpen = await openCard(claimed, userId, body).catch(() => null)
 
@@ -254,8 +233,9 @@ export function createChatSettingsRoutes(
       current.value !== claimed.before ||
       current.botId !== claimed.botId
     ) {
+      if (await left(id, userId, claimed.teamId)) throw notMember()
       await settle(id, 'failed', { status: 409, code: 'changed_since_proposed' })
-      await answer(conversation, claimed, body.requestId, decisionText(claimed, 'changed'))
+      await answer(conversation, claimed, body.requestId, 'changed', locale)
       throw new AppError(
         409,
         'chat_settings_changed',
@@ -270,12 +250,15 @@ export function createChatSettingsRoutes(
     const ok = status >= 200 && status < 300
     const result = { status, ...(code ? { code } : {}) }
 
+    if (!ok && (await left(id, userId, claimed.teamId))) throw notMember()
+
     await settle(id, ok ? 'done' : 'failed', result)
     const answered = await answer(
       conversation,
       claimed,
       body.requestId,
-      decisionText(claimed, ok ? 'done' : 'failed'),
+      ok ? 'done' : 'failed',
+      locale,
     )
 
     logEvent('info', 'mexerica.chat_settings.decided', {

@@ -23,6 +23,7 @@ import {
 } from './composio-departure-marks'
 import { queueOrphanedCopies, retireOrigins } from './composio-google-migrated'
 import { departureRevoker, revocations, sweepStep } from './composio-revocation-queue'
+import { notErased } from './live-teams'
 
 import type { Request } from './composio-connections'
 import type { DepartureVia, Membership } from './composio-departure-marks'
@@ -136,7 +137,7 @@ export async function departTeam(teamId: string) {
   await departureIndexes()
   const team = normalizeId(teamId)
   const doc = await teamMembers(team)
-  const users = new Set((doc?.members ?? []).map((member) => member.userId.toHexString()))
+  const users = new Set(await notErased((doc?.members ?? []).map((m) => m.userId.toHexString())))
 
   for (const collection of [composioConnections(), pendingConnections()]) {
     for (const userId of await collection.distinct(

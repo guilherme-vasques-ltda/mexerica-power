@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.ui.chat
 
 import ai.nuphos.android.R
@@ -155,7 +156,7 @@ internal fun TaskSummarySheet(
             }
             if (selected != null) {
                 key(selected.id) {
-                    BotQuestionCard(
+                    ai.nuphos.android.mexerica.MexericaChatSettingsHost(session.teamId, allowed) { BotQuestionCard(
                         selected,
                         showsFrom = selected.sessionId != session.sessionId,
                         onOpen = { onOpen(selected.sessionId) },
@@ -163,7 +164,7 @@ internal fun TaskSummarySheet(
                         onForm = { if (allowed()) inbox.answer(selected, it, scope) },
                         failure = inbox.failures[selected.id],
                         onConnect = { connect(selected) },
-                    )
+                    ) }
                 }
             } else {
                 lead?.invoke()

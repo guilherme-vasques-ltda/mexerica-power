@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_reactions_chip">リアクション %1$s：%2$s</string>
+    <string name="mexerica_reactions_mine">自分のリアクションを含む</string>
+    <string name="mexerica_reactions_add">リアクションを追加</string>
+    <string name="mexerica_reactions_add_other">追加</string>
+    <string name="mexerica_reactions_other">ほかの絵文字</string>
+    <string name="mexerica_reactions_someone">誰か</string>
+    <string name="mexerica_reactions_too_many">このメッセージにはリアクションが多すぎます。</string>
+    <string name="mexerica_reactions_failed">リアクションを保存できませんでした。</string>
+    <string name="mexerica_reactions_bot_setting">Botのリアクションと絵文字</string>
+    <string name="mexerica_reactions_bot_setting_help">Botはあなたのメッセージに絵文字でリアクションし、返信で絵文字を使い、Botのメッセージへのあなたのリアクションを確認します。オフにすると、Botのリアクションなしのテキストだけの返信になります。あなたは引き続きメッセージにリアクションできます。</string>
+    <string name="mexerica_reactions_setting_failed">この設定を保存できませんでした。</string>
+</resources>

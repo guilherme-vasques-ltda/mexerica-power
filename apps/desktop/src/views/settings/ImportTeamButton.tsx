@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { useState } from 'react'
 
 import { api } from '../../api'
@@ -6,6 +7,7 @@ import { Button } from '../../components/ui/button'
 import { AppSelect } from '../../components/ui/select'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
+import { reconnectLine } from '../../mexerica/reconnect-checklist'
 
 import type { TeamImportPreview } from '../../types/team-migration'
 
@@ -77,7 +79,7 @@ export function ImportTeamButton() {
               {preview?.excluded.map((item, index) => (
                 <span key={index} className="block">
                   {item.label ? `${item.label}: ` : ''}
-                  {item.reason} — {item.nextAction}
+                  {reconnectLine(item).reason} — {reconnectLine(item).nextAction}
                 </span>
               ))}
             </span>

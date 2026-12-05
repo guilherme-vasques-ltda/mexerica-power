@@ -15,13 +15,14 @@ import { createComposioConnectionStore } from './composio-connection-flow'
 import {
   COMPOSIO_NAME_PREFIX,
   composioConnectionCallbackUrl,
-  composioNameSource,
+  composioConnections,
   ready,
 } from './composio-connections'
 import { sweepComposioDepartures } from './composio-departures'
 import { genericKeysEnabled } from './composio-generic-keys'
 import { visibleCatalogRows } from './composio-google-migration'
 import { canonicalPair } from './composio-id-case'
+import { composioNameSource, removeNamed } from './composio-name-source'
 import { bindComposioProject, composioProject } from './composio-project-tools'
 import { createSetupRequestRoutes } from './composio-setup-requests'
 import { connectionNames } from './connection-names'
@@ -233,7 +234,7 @@ export function createComposioConnectionRoutes(
   })
 
   team.delete('/:id', async (c) => {
-    await store.remove(c.get('teamId'), c.get('userId'), c.req.param('id'))
+    await removeNamed(store, c.get('teamId'), c.get('userId'), c.req.param('id'))
 
     return c.body(null, 204)
   })

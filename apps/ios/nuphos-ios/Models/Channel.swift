@@ -79,6 +79,7 @@ struct ChannelPost: Equatable, Identifiable, Sendable {
     var isRecord = false
     /// The question card this post answers, when its answer was given in the Inbox (#3548).
     var inboxRequest: String?
+    var reactions: [MessageReaction]?
 
     init(id: String, senderId: String, isAgent: Bool, name: String, avatar: URL? = nil, runtime: String? = nil,
          text: String, uploads: [TransferUpload] = [], downloads: [String] = [], sentAt: Date?,
@@ -127,6 +128,7 @@ struct ChannelPost: Equatable, Identifiable, Sendable {
                   text: text, uploads: uploads, downloads: downloads, sentAt: sentAt, replyTo: replyTo)
         isRecord = type == "system"
         inboxRequest = metadata?["answeredIn"]?.stringValue == "inbox" ? metadata?["requestId"]?.stringValue : nil
+        reactions = message.reactions
     }
 
     /// The senders of the records Nuphos leaves in a chat: an answer to a
