@@ -14,6 +14,18 @@ export async function addUsage(userId: string, bytes: number, at: Date, session?
 }
 
 /**
+ * The space as it is now, read inside the caller's transaction and written too, so a payer change
+ * running at the same time waits for the caller or wins first and is what the caller sees.
+ */
+export async function claimSpace(spaceId: string, session: ClientSession) {
+  return storageSpaces().findOneAndUpdate(
+    { _id: spaceId },
+    { $inc: { revision: 1 } },
+    { returnDocument: 'after', session },
+  )
+}
+
+/**
  * Marks an upload ready and counts it for whoever pays for its space at that moment. The space is
  * written too, so a payer change running at the same time waits for this one or sees the file.
  */
