@@ -410,6 +410,7 @@ final class ChatSession {
             fromDevice = false
             serverTail = ServerTail(detail)
             adopt(detail)
+            ReactionReads.shared.note(sessionId)
             var msgs = detail.messages
             receiveRuntime(detail.runtimeState, observedAt: observedAt)
             Task { await refreshQueue() }
@@ -1171,6 +1172,7 @@ final class ChatSession {
         // Writing it anyway redraws the whole transcript.
         if adopted != messages { messages = adopted }
         if baseIndex != serverBase { baseIndex = serverBase }
+        ReactionReads.shared.note(sessionId)
         adoptRuntime(from: detail)
         lastSyncedSignature = signature()
     }

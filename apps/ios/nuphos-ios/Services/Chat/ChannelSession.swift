@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import Foundation
 import Observation
 
@@ -168,6 +169,7 @@ final class ChannelSession {
                 await resolveFiles(of: read.messages.compactMap(ChannelPost.init).filter { sendingUploads[$0.id] != nil })
                 apply(read, agents: try await listed)
                 reads += 1
+                ReactionReads.shared.note(channelId)
             } else {
                 let people = try await listed
                 if people != agents { agents = people }

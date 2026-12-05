@@ -4,9 +4,8 @@ package ai.nuphos.android.mexerica.reactions
  * One emoji the way the server's `normalizeReactionEmoji` takes it: a single RGI emoji (basic,
  * keycap, flag, tag, skin tone or ZWJ sequence) of at most 32 UTF-16 units. A bare text-style
  * symbol such as ❤ or © gets its emoji presentation selector. The Unicode tables are the
- * Emoji, Emoji_Presentation and Emoji_Modifier_Base properties, and the flags are the RGI ones.
- * A ZWJ sequence is checked by its shape only, up to four emoji: one the server does not know
- * is refused there with a 400, and the reaction goes away.
+ * Emoji, Emoji_Presentation and Emoji_Modifier_Base properties, the flags are the RGI ones,
+ * and a ZWJ sequence must be one of the RGI ones in [ReactionZwj].
  */
 object ReactionEmoji {
     fun normalize(value: String): String? {
@@ -24,7 +23,6 @@ object ReactionEmoji {
     private val TAG = 0xE0020..0xE007E
     private const val CANCEL_TAG = 0xE007F
     private const val BLACK_FLAG = 0x1F3F4
-    private const val MAX_ZWJ_ELEMENTS = 4
 
     /** The region codes whose regional indicator pair is an RGI flag. */
     private val FLAGS = """
@@ -46,9 +44,8 @@ object ReactionEmoji {
         if (cps.size >= 3 && cps[0] == BLACK_FLAG && cps.last() == CANCEL_TAG &&
             cps.drop(1).dropLast(1).all { it in TAG }) return true
         if (cps.size == 3 && isKeycapBase(cps[0]) && cps[1] == VS16 && cps[2] == KEYCAP) return true
-        val elements = mutableListOf(mutableListOf<Int>())
-        for (cp in cps) if (cp == ZWJ) elements += mutableListOf<Int>() else elements.last() += cp
-        return elements.size <= MAX_ZWJ_ELEMENTS && elements.all(::isElement)
+        if (ZWJ in cps) return text in ReactionZwj.SEQUENCES
+        return isElement(cps.toList())
     }
 
     private fun isElement(e: List<Int>): Boolean = when (e.size) {

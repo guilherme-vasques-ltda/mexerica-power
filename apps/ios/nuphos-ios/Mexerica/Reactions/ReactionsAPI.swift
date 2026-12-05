@@ -43,6 +43,10 @@ extension AgentChatAPI {
 final class MexericaReactions {
     static let shared = MexericaReactions()
 
+    @ObservationIgnored private let reads: ReactionReads
+
+    init(reads: ReactionReads = .shared) { self.reads = reads }
+
     private var announced: [String: MexericaReactionCapabilities] = [:]
     @ObservationIgnored private var readAt: [String: Date] = [:]
     static let lifetime: TimeInterval = 5 * 60
@@ -76,19 +80,28 @@ final class MexericaReactions {
         readAt = [:]
     }
 
+    /// The reactions to draw for `messageId`: the server's, with this device's changes not yet read back.
+    func shown(_ messageId: String, server: [MessageReaction]?, sessionId: String) -> [MessageReaction]? {
+        pending.reactions(messageId, server: server, read: reads.of(sessionId))
+    }
+
     /// Adds or takes away the person's `emoji` at once, then reads the message
-    /// again (`reload`) and shows only what the server says. Whether it adds or
-    /// takes away follows the server's reactions; a tap while a change to the
-    /// message is on its way does nothing. A refused reaction goes back; one the
-    /// server does not take as an emoji (400) goes away without a word.
+    /// again (`reload`). The confirmed change stays drawn over the server's
+    /// reactions until the session has read them after the confirmation; from
+    /// then on only the server counts. Whether a tap adds or takes away follows
+    /// what is drawn; a tap while a change to the message is on its way does
+    /// nothing. A refused reaction goes back; one the server does not take as an
+    /// emoji (400) goes away without a word.
     func toggle(_ emoji: String, messageId: String, server: [MessageReaction]?, me: MessageReaction.Reactor,
                 token: String, teamId: String, sessionId: String, reload: () async -> Void = {}) async {
         guard !pending.sending(messageId) else { return }
         defer { pending.drop(messageId) }
-        let adding = !(server?.first { $0.emoji == emoji }?.by.contains { $0.type == me.type && $0.id == me.id } ?? false)
-        pending.show(MessageReactions.toggled(server, emoji: emoji, me: me, adding: adding), for: messageId, server: server)
+        let adding = !(shown(messageId, server: server, sessionId: sessionId)?.first { $0.emoji == emoji }?
+            .by.contains { $0.type == me.type && $0.id == me.id } ?? false)
+        pending.show(.init(emoji: emoji, me: me, adding: adding), for: messageId, read: reads.of(sessionId))
         do {
             try await AgentChatAPI.setReaction(token: token, teamId: teamId, sessionId: sessionId, messageId: messageId, emoji: emoji, on: adding)
+            pending.confirm(messageId, read: reads.of(sessionId))
             notice = nil
             await reload()
         } catch AgentChatAPI.Conflict.other(let code, _, let status) where code == "too_many_reactions" || status == 400 {

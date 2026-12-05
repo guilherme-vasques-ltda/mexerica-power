@@ -44,7 +44,7 @@ struct MexericaReactionBar: View {
     var body: some View {
         Group {
             if reactions.capabilities(for: auth.token).reactions {
-                let groups = reactions.pending.reactions(messageId, server: server) ?? []
+                let groups = reactions.shown(messageId, server: server, sessionId: sessionId) ?? []
                 let canReact = mayReply && auth.user != nil
                 if !groups.isEmpty || canReact {
                     HStack(spacing: 6) {
@@ -115,7 +115,7 @@ struct MexericaReactionBar: View {
     private func toggle(_ emoji: String, onlyAdd: Bool = false) {
         guard let user = auth.user, let token = auth.token else { return }
         let me = MessageReaction.Reactor(type: "user", id: user.id, name: user.displayName)
-        let shown = reactions.pending.reactions(messageId, server: server)
+        let shown = reactions.shown(messageId, server: server, sessionId: sessionId)
         if onlyAdd, shown?.first(where: { $0.emoji == emoji })?.includes(userId: user.id) == true { return }
         Task {
             await reactions.toggle(emoji, messageId: messageId, server: server, me: me,

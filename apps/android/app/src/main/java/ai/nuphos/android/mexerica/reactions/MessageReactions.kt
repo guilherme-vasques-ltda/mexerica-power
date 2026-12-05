@@ -4,6 +4,7 @@ import ai.nuphos.android.data.JsonValue
 import ai.nuphos.android.model.ChatMessage
 import ai.nuphos.android.model.ChatPart
 import ai.nuphos.android.model.ReplyFiles
+import androidx.compose.runtime.mutableStateMapOf
 
 /**
  * What the server announces on `/agent/mexerica-reactions/capabilities`. Each key is present only
@@ -90,22 +91,46 @@ object MessageReactions {
 }
 
 /**
- * What this device shows while its own change to a message's reactions is on its way: drawn only
- * over the server state it was made from, and gone once the server has answered and been read again.
+ * This device's own changes to a message's reactions, drawn over what the server sends: one on its
+ * way, and one the server confirmed, until the session reads its messages again after that. A
+ * change's [Change.confirmedAt] is the session's read count ([ReactionReads]) when the server
+ * confirmed it; a later read shows only what the server says.
  */
-data class PendingReactions(private val shown: Map<String, Entry> = emptyMap()) {
-    data class Entry(val base: List<MessageReaction>?, val value: List<MessageReaction>?)
+data class PendingReactions(private val changes: Map<String, List<Change>> = emptyMap()) {
+    data class Change(val emoji: String, val me: MessageReaction.Reactor, val adding: Boolean, val confirmedAt: Long? = null)
 
-    fun reactions(messageId: String, server: List<MessageReaction>?): List<MessageReaction>? {
-        val entry = shown[messageId] ?: return server
-        return if (entry.base == server) entry.value else server
-    }
+    private fun live(messageId: String, read: Long) =
+        changes[messageId].orEmpty().filter { it.confirmedAt == null || it.confirmedAt >= read }
+
+    /** The reactions to draw for [messageId]: the server's [server], read [read] times, with this device's changes. */
+    fun reactions(messageId: String, server: List<MessageReaction>?, read: Long): List<MessageReaction>? =
+        live(messageId, read).fold(server) { list, change -> MessageReactions.toggled(list, change.emoji, change.me, change.adding) }
 
     /** Whether a change to this message is still on its way. */
-    fun sending(messageId: String) = messageId in shown
+    fun sending(messageId: String) = changes[messageId].orEmpty().any { it.confirmedAt == null }
 
-    fun show(value: List<MessageReaction>?, messageId: String, server: List<MessageReaction>?) =
-        PendingReactions(shown + (messageId to Entry(server, value)))
+    fun show(change: Change, messageId: String, read: Long) =
+        put(messageId, live(messageId, read).filterNot { it.emoji == change.emoji } + change)
 
-    fun drop(messageId: String) = PendingReactions(shown - messageId)
+    fun confirm(messageId: String, read: Long) =
+        put(messageId, changes[messageId].orEmpty().map { if (it.confirmedAt == null) it.copy(confirmedAt = read) else it })
+
+    /** Takes back the change still on its way. */
+    fun drop(messageId: String) = put(messageId, changes[messageId].orEmpty().filter { it.confirmedAt != null })
+
+    private fun put(messageId: String, list: List<Change>) =
+        PendingReactions(if (list.isEmpty()) changes - messageId else changes + (messageId to list))
+}
+
+/** How many times each session (by its id) has taken its messages from the server. */
+class ReactionReads {
+    private val reads = mutableStateMapOf<String, Long>()
+
+    fun of(sessionId: String): Long = reads[sessionId] ?: 0L
+
+    fun note(sessionId: String) { reads[sessionId] = of(sessionId) + 1 }
+
+    companion object {
+        val shared = ReactionReads()
+    }
 }

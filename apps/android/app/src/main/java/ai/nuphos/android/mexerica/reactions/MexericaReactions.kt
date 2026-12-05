@@ -14,6 +14,7 @@ class MexericaReactionsStore(
     private val http: suspend (method: String, path: String, token: String, query: List<Pair<String, String>>, body: JsonValue?) -> String =
         { method, path, token, query, body -> AgentChatApi.send(method, path, token, query, body) },
     private val clock: () -> Long = System::currentTimeMillis,
+    private val reads: ReactionReads = ReactionReads.shared,
 ) {
     private val announced = mutableStateMapOf<String, MexericaReactionCapabilities>()
     private val readAt = mutableMapOf<String, Long>()
@@ -44,19 +45,26 @@ class MexericaReactionsStore(
         if (announced[key] != read) announced[key] = read
     }
 
+    /** The reactions to draw for [messageId]: the server's, with this device's changes not yet read back. */
+    fun shown(messageId: String, server: List<MessageReaction>?, sessionId: String): List<MessageReaction>? =
+        pending.reactions(messageId, server, reads.of(sessionId))
+
     /**
-     * Adds or takes away the person's [emoji] at once, then reads the message again ([reload]) and
-     * shows only what the server says. Whether it adds or takes away follows the server's reactions;
-     * a tap while a change to the message is on its way does nothing. A refused reaction goes back;
-     * one the server does not take as an emoji (400) goes away without a word.
+     * Adds or takes away the person's [emoji] at once, then reads the message again ([reload]). The
+     * confirmed change stays drawn over the server's reactions until the session has read them after
+     * the confirmation; from then on only the server counts. Whether a tap adds or takes away follows
+     * what is drawn; a tap while a change to the message is on its way does nothing. A refused
+     * reaction goes back; one the server does not take as an emoji (400) goes away without a word.
      */
     suspend fun toggle(emoji: String, messageId: String, reactions: List<MessageReaction>?, me: MessageReaction.Reactor,
                        token: String, teamId: String, sessionId: String, reload: suspend () -> Unit = {}) {
         if (pending.sending(messageId)) return
-        val adding = reactions?.firstOrNull { it.emoji == emoji }?.by?.any { it.type == me.type && it.id == me.id } != true
-        pending = pending.show(MessageReactions.toggled(reactions, emoji, me, adding), messageId, reactions)
+        val adding = shown(messageId, reactions, sessionId)?.firstOrNull { it.emoji == emoji }?.by
+            ?.any { it.type == me.type && it.id == me.id } != true
+        pending = pending.show(PendingReactions.Change(emoji, me, adding), messageId, reads.of(sessionId))
         try {
             http(if (adding) "PUT" else "DELETE", MessageReactions.path(sessionId, messageId, emoji), token, listOf("teamId" to teamId), null)
+            pending = pending.confirm(messageId, reads.of(sessionId))
             notice = null
             try { reload() } catch (e: CancellationException) { throw e } catch (_: Exception) {}
         } catch (e: CancellationException) { throw e }

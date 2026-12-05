@@ -68,7 +68,7 @@ fun MexericaReactionBar(sessionId: String, teamId: String, messageId: String, re
     LaunchedEffect(token) { store.refresh(token, teamId) }
     if (!store.capabilities(token).reactions) return
     val user = auth.user
-    val groups = store.pending.reactions(messageId, reactions).orEmpty()
+    val groups = store.shown(messageId, reactions, sessionId).orEmpty()
     val canReact = mayReply && user != null && token != null
     if (groups.isEmpty() && !canReact) return
     val scope = rememberCoroutineScope()
@@ -112,7 +112,7 @@ fun MexericaReactionBar(sessionId: String, teamId: String, messageId: String, re
     }
     if (picking) ReactionPicker(onDismiss = { picking = false }) { emoji ->
         picking = false
-        val shown = store.pending.reactions(messageId, reactions)
+        val shown = store.shown(messageId, reactions, sessionId)
         if (shown?.firstOrNull { it.emoji == emoji }?.includes(user?.id) != true) toggle(emoji)
     }
     who?.let { group ->

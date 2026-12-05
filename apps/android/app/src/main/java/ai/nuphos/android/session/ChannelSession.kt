@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.session
 
 import androidx.compose.runtime.getValue
@@ -272,6 +273,7 @@ class ChannelSession(
                     val detail = transport.detail(TAIL)
                     val present = listed.await()
                     apply(detail, present)
+                    ai.nuphos.android.mexerica.reactions.ReactionReads.shared.note(channelId)
                     fromDevice = false
                     keep(detail, present)
                 }

@@ -457,6 +457,7 @@ class ChatSession(
                 loaded = true
             }
             loadError = null
+            ai.nuphos.android.mexerica.reactions.ReactionReads.shared.note(sessionId)
             recordReadTranscript(detail)
             lastSyncedSignature = signature()
             runCatching { readBypass(token, sessionId) }.getOrNull()?.let {
@@ -1202,6 +1203,7 @@ class ChatSession(
         }
         baseIndex = serverBase
         reconcileSteeringReceipts()
+        ai.nuphos.android.mexerica.reactions.ReactionReads.shared.note(sessionId)
     }
 
     private fun reconcileAdmission(detail: AgentConversationDetail) {

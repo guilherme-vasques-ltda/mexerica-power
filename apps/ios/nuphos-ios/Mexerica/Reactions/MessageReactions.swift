@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 /// What a Mexerica server announces for emoji reactions. Each key is present
 /// only when on. An older server answers 404; that, any other error, or an
@@ -80,39 +81,68 @@ enum MessageReactions {
     }
 }
 
-/// What this device shows while its own change to a message's reactions is on
-/// its way: drawn only over the server state it was made from, and gone once
-/// the server has answered and been read again.
+/// This device's own changes to a message's reactions, drawn over what the
+/// server sends: one on its way, and one the server confirmed, until the session
+/// reads its messages again after that. A change's `confirmedAt` is the session's
+/// read count (`ReactionReads`) when the server confirmed it; a later read shows
+/// only what the server says.
 struct PendingReactions: Equatable, Sendable {
-    private struct Entry: Equatable, Sendable {
-        var base: [MessageReaction]?
-        var value: [MessageReaction]?
+    struct Change: Equatable, Sendable {
+        var emoji: String
+        var me: MessageReaction.Reactor
+        var adding: Bool
+        var confirmedAt: Int?
     }
 
-    private var shown: [String: Entry] = [:]
+    private var changes: [String: [Change]] = [:]
 
-    /// The reactions to draw for `messageId` while the server still answers `server`.
-    func reactions(_ messageId: String, server: [MessageReaction]?) -> [MessageReaction]? {
-        guard let entry = shown[messageId], entry.base == server else { return server }
-        return entry.value
+    private func live(_ messageId: String, read: Int) -> [Change] {
+        (changes[messageId] ?? []).filter { $0.confirmedAt.map { $0 >= read } ?? true }
+    }
+
+    /// The reactions to draw for `messageId`: the server's, read `read` times, with this device's changes.
+    func reactions(_ messageId: String, server: [MessageReaction]?, read: Int) -> [MessageReaction]? {
+        live(messageId, read: read).reduce(server) { MessageReactions.toggled($0, emoji: $1.emoji, me: $1.me, adding: $1.adding) }
     }
 
     /// Whether a change to this message is still on its way.
-    func sending(_ messageId: String) -> Bool { shown[messageId] != nil }
+    func sending(_ messageId: String) -> Bool { (changes[messageId] ?? []).contains { $0.confirmedAt == nil } }
 
-    mutating func show(_ value: [MessageReaction]?, for messageId: String, server: [MessageReaction]?) {
-        shown[messageId] = Entry(base: server, value: value)
+    mutating func show(_ change: Change, for messageId: String, read: Int) {
+        put(messageId, live(messageId, read: read).filter { $0.emoji != change.emoji } + [change])
     }
 
-    mutating func drop(_ messageId: String) { shown[messageId] = nil }
+    mutating func confirm(_ messageId: String, read: Int) {
+        put(messageId, (changes[messageId] ?? []).map { var c = $0; if c.confirmedAt == nil { c.confirmedAt = read }; return c })
+    }
+
+    /// Takes back the change still on its way.
+    mutating func drop(_ messageId: String) {
+        put(messageId, (changes[messageId] ?? []).filter { $0.confirmedAt != nil })
+    }
+
+    private mutating func put(_ messageId: String, _ list: [Change]) {
+        changes[messageId] = list.isEmpty ? nil : list
+    }
+}
+
+/// How many times each session (by its id) has taken its messages from the server.
+@Observable
+final class ReactionReads {
+    static let shared = ReactionReads()
+
+    private var reads: [String: Int] = [:]
+
+    func of(_ sessionId: String) -> Int { reads[sessionId] ?? 0 }
+
+    func note(_ sessionId: String) { reads[sessionId, default: 0] += 1 }
 }
 
 /// One emoji the way the server's `normalizeReactionEmoji` takes it: a single
 /// RGI emoji (basic, keycap, flag, tag, skin tone or ZWJ sequence) of at most 32
 /// UTF-16 units. A bare text-style symbol such as ❤ or © gets its emoji
-/// presentation selector. The flags are the RGI ones; a ZWJ sequence is checked
-/// by its shape only, up to four emoji: one the server does not know is refused
-/// there with a 400, and the reaction goes away.
+/// presentation selector. The flags are the RGI ones, and a ZWJ sequence must be
+/// one of the RGI ones in `ReactionZWJ`.
 enum ReactionEmoji {
     static func normalize(_ value: String) -> String? {
         guard !value.isEmpty, value.utf16.count <= 32 else { return nil }
@@ -125,7 +155,6 @@ enum ReactionEmoji {
     private static let regional: ClosedRange<UInt32> = 0x1F1E6...0x1F1FF
     private static let modifier: ClosedRange<UInt32> = 0x1F3FB...0x1F3FF
     private static let tag: ClosedRange<UInt32> = 0xE0020...0xE007E
-    private static let maxZWJElements = 4
 
     /// The region codes whose regional indicator pair is an RGI flag.
     private static let flags = Set("""
@@ -149,8 +178,8 @@ enum ReactionEmoji {
         if scalars.count >= 3, scalars.first == 0x1F3F4, scalars.last == 0xE007F,
            scalars.dropFirst().dropLast().allSatisfy(tag.contains) { return true }
         if scalars.count == 3, isKeycapBase(scalars[0]), scalars[1] == vs16, scalars[2] == 0x20E3 { return true }
-        let elements = scalars.split(separator: 0x200D, omittingEmptySubsequences: false)
-        return elements.count <= maxZWJElements && elements.allSatisfy { isElement(Array($0)) }
+        if scalars.contains(0x200D) { return ReactionZWJ.sequences.contains(text) }
+        return isElement(scalars)
     }
 
     private static func isElement(_ e: [UInt32]) -> Bool {

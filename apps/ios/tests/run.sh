@@ -75,6 +75,7 @@ chat_sources=(
   nuphos-ios/Mexerica/MexericaQueueAPI.swift \
   nuphos-ios/Mexerica/Reactions/MessageReactions.swift \
   nuphos-ios/Mexerica/Reactions/ReactionsAPI.swift \
+  nuphos-ios/Mexerica/Reactions/ReactionZWJ.swift \
   nuphos-ios/Services/Chat/SSEClient.swift \
   ShareSupport/SubmissionAdmission.swift \
   ShareSupport/SharedShareSession.swift \
