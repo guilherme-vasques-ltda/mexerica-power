@@ -214,6 +214,22 @@ const botOf = (owner: string): CatalogBot => ({
   stillAllowed: () => Promise.resolve(true),
 })
 
+async function nameIt(id: string, name: string) {
+  const named = new Hono<{ Variables: TeamAuthVariables }>()
+
+  named.onError(errorHandler)
+  named.use('*', async (c, next) => {
+    c.set('userId', admin)
+    c.set('teamId', team)
+    c.set('teamRole', 'ADMINISTRATOR')
+    await next()
+  })
+  named.route('/n', teamConnectionNameRoutes)
+  const res = await named.request('/n/composio-notion', json({ id, name, revision: 0 }, 'PATCH'))
+
+  expect(res.status).toBe(204)
+}
+
 async function release(id: string, owner = member) {
   const pair = { teamId: team, botId: botOf(owner).botId, connection: catalogConnectionKey(id) }
 
@@ -825,20 +841,19 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     expect(await names.countDocuments({ 'entries.id': id })).toBe(0)
   })
 
-  test('a deletion request whose first pass stopped is out at once and closed by the sweep', async () => {
+  test('a saved deletion request alone stops the rows its administrator authorized', async () => {
     const { id, accountId } = await teamConnection()
     const requests = db().collection('account_deletion_requests')
 
     await listMembers(id, [member])
-    const row = await composioConnections().findOne({ _id: new ObjectId(id) })
-
-    expect(await teamRowUsable(team, member, row!)).toBe(true)
-    // The request was saved and the member marked; closing the rows never ran.
-    await markMemberRemoved(admin)
-    expect(await teamRowUsable(team, member, row!)).toBe(false)
-    expect(await listedTeamConnections(team, member)).toEqual([])
+    await release(id)
+    expect(await errorCode(run(id))).toBe('ran')
+    // The request is saved; neither the mark nor the closing ran.
     await requests.insertOne({ _id: admin, status: 'requested' } as never)
     try {
+      expect(await errorCode(run(id))).not.toBe('ran')
+      expect(executed).toHaveLength(1)
+      expect(await listedTeamConnections(team, member)).toEqual([])
       const entry = MEXERICA_TEAM_DATA.find((e) => e.collection === 'mexerica_composio_connections')
 
       await entry!.sweep!(new Date(0))
@@ -848,6 +863,70 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     } finally {
       await requests.deleteOne({ _id: admin } as never)
     }
+  })
+
+  test("the removal mark alone stops the rows, and a leaving member's own bots stop too", async () => {
+    const { id } = await teamConnection()
+    const requests = db().collection('account_deletion_requests')
+
+    await listMembers(id, [member])
+    await release(id)
+    const row = await composioConnections().findOne({ _id: new ObjectId(id) })
+
+    await markMemberRemoved(admin)
+    expect(await teamRowUsable(team, member, row!)).toBe(false)
+    await db()
+      .collection('mexerica_composio_members')
+      .updateOne({ _id: admin } as never, { $unset: { removedAt: '' } })
+    expect(await teamRowUsable(team, member, row!)).toBe(true)
+    await requests.insertOne({ _id: member, status: 'requested' } as never)
+    try {
+      expect(await errorCode(run(id))).not.toBe('ran')
+      expect(await listedTeamConnections(team, member)).toEqual([])
+      const refused = await listMembers(id, [member])
+
+      expect(refused.status).toBe(400)
+      expect(JSON.stringify(await refused.json())).toContain('composio_team_member_unknown')
+    } finally {
+      await requests.deleteOne({ _id: member } as never)
+    }
+    await markMemberRemoved(member)
+    expect(await errorCode(run(id))).not.toBe('ran')
+    expect((await listMembers(id, [member])).status).toBe(400)
+    expect(executed).toEqual([])
+  })
+
+  test('a name leaves in the same step as its row, or neither does', async () => {
+    config.byos.mexericaConnectionNames = true
+    const { id } = await teamConnection()
+    const other = await teamConnection()
+    const names = db().collection('mexerica_connection_names')
+    const freeze = async (on: boolean) => {
+      await names.updateMany(
+        { 'entries.id': { $in: [id, other.id] } } as never,
+        on ? { $set: { frozen: true } } : { $unset: { frozen: '' } },
+      )
+      await db().command({
+        collMod: 'mexerica_connection_names',
+        validator: on ? { frozen: { $exists: false } } : {},
+      })
+    }
+
+    await nameIt(id, 'Ops')
+    await nameIt(other.id, 'Sales')
+    await freeze(true)
+    try {
+      expect((await teamApp(admin).request(`/c/team/${id}`, { method: 'DELETE' })).status).toBe(500)
+      expect(await errorCode(store.removeAll(admin))).not.toBe('ran')
+    } finally {
+      await freeze(false)
+    }
+    expect(await composioConnections().countDocuments({ teamId: team })).toBe(2)
+    expect(await names.countDocuments({ 'entries.id': { $in: [id, other.id] } } as never)).toBe(1)
+    expect((await teamApp(admin).request(`/c/team/${id}`, { method: 'DELETE' })).status).toBe(204)
+    await store.removeAll(admin)
+    expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+    expect(await names.countDocuments({ 'entries.id': { $in: [id, other.id] } } as never)).toBe(0)
   })
 
   test('an erased team leaves no lock row of its own', async () => {

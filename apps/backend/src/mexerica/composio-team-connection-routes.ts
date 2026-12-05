@@ -12,7 +12,7 @@ import { withTeamRow } from './composio-connection-slots'
 import { composioConnections } from './composio-connections'
 import { membershipIn, normalizeId, teamMembers } from './composio-departure-marks'
 import { queueRevocation } from './composio-revocation-queue'
-import { listedTeamConnections, teamConnectionsOn } from './composio-team-connections'
+import { leavingAmong, listedTeamConnections, teamConnectionsOn } from './composio-team-connections'
 import { pullNames } from './team-data/sign-in-erasure'
 
 import type { ComposioConnection } from './composio-connections'
@@ -156,7 +156,11 @@ export function createTeamConnectionRoutes(deps: {
     await withTeamRow(teamId, async (session) => {
       const doc = await teamMembers(teamId, session)
 
-      if (listed.some((member) => membershipIn(doc, member).state !== 'active')) {
+      const leaving = await leavingAmong(listed, session)
+
+      if (
+        listed.some((member) => membershipIn(doc, member).state !== 'active' || leaving.has(member))
+      ) {
         throw new AppError(400, 'composio_team_member_unknown', 'Only team members can be listed')
       }
       updated = await composioConnections().findOneAndUpdate(
@@ -193,9 +197,9 @@ export function createTeamConnectionRoutes(deps: {
         session,
       )
       await composioConnections().deleteOne({ _id: row._id }, { session })
+      await pullNames([row._id.toHexString()], session)
     })
     if (!accountId) throw notFound()
-    await pullNames([new ObjectId(id).toHexString()])
     await store.revokeQueued([accountId]).catch(() => undefined)
 
     return c.body(null, 204)

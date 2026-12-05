@@ -7,6 +7,7 @@ import { COMPOSIO_NAME_PREFIX, composioConnections } from './composio-connection
 import { inMembership, membershipIn, normalizeId, teamMembers } from './composio-departure-marks'
 
 import type { ComposioConnection } from './composio-connections'
+import type { ClientSession } from 'mongodb'
 
 export type TeamFlags = { mexericaComposioCatalog: boolean; mexericaComposioTeam?: boolean }
 
@@ -36,20 +37,34 @@ function usableIn(doc: TeamDoc, ownerUserId: string, row: Partial<TeamFields>) {
 }
 
 /**
- * An administrator who asked to delete their account is out at once: the rows they authorized
- * stop even while their removal, or the provider, still has to finish.
+ * Who among these people asked to delete their account, done or not, or was marked removed.
+ * The request is saved before anything is closed, so it alone already counts.
  */
-async function withoutRemovedAuthorizers<T extends Partial<TeamFields>>(rows: T[]) {
-  const ids = [
-    ...new Set(rows.flatMap((row) => (row.authorizedBy ? [normalizeId(row.authorizedBy)] : []))),
-  ]
+export async function leavingAmong(userIds: string[], session?: ClientSession) {
+  const ids = [...new Set(userIds.map(normalizeId))]
 
-  if (!ids.length) return rows
+  if (!ids.length) return new Set<string>()
+  const requested = await db()
+    .collection<{ _id: string }>('account_deletion_requests')
+    .find({ _id: { $in: ids } }, { session, projection: { _id: 1 } })
+    .toArray()
   const removed = await db()
     .collection<{ _id: string; removedAt?: Date }>('mexerica_composio_members')
-    .find({ _id: { $in: ids }, removedAt: { $exists: true } }, { projection: { _id: 1 } })
+    .find({ _id: { $in: ids }, removedAt: { $exists: true } }, { session, projection: { _id: 1 } })
     .toArray()
-  const gone = new Set(removed.map((member) => member._id))
+
+  return new Set([...requested, ...removed].map((person) => normalizeId(person._id)))
+}
+
+/**
+ * A person leaving is out at once, whether they authorized the rows or own the bot: the rows
+ * stop even while their removal, or the provider, still has to finish.
+ */
+async function withoutLeaving<T extends Partial<TeamFields>>(ownerUserId: string, rows: T[]) {
+  const authorizers = rows.flatMap((row) => (row.authorizedBy ? [row.authorizedBy] : []))
+  const gone = await leavingAmong([ownerUserId, ...authorizers])
+
+  if (gone.has(normalizeId(ownerUserId))) return []
 
   return rows.filter((row) => !gone.has(normalizeId(row.authorizedBy ?? '')))
 }
@@ -59,7 +74,7 @@ export async function teamRowUsable(teamId: string, ownerUserId: string, row: Pa
   return (
     teamConnectionsOn() &&
     usableIn(await teamMembers(teamId), ownerUserId, row) &&
-    (await withoutRemovedAuthorizers([row])).length === 1
+    (await withoutLeaving(ownerUserId, [row])).length === 1
   )
 }
 
@@ -81,7 +96,10 @@ export async function listedTeamConnections(teamId: string, userId: string, tool
   if (!rows.length) return []
   const doc = await teamMembers(teamId)
 
-  return withoutRemovedAuthorizers(rows.filter((row) => usableIn(doc, userId, row)))
+  return withoutLeaving(
+    userId,
+    rows.filter((row) => usableIn(doc, userId, row)),
+  )
 }
 
 /** One team connection this member's bots may use now, or null. */

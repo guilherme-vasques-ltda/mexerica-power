@@ -10,6 +10,8 @@ import { composioConnections, pendingConnections } from '../composio-connections
 import { normalizeId } from '../composio-departure-marks'
 import { queueRevocation } from '../composio-revocation-queue'
 
+import type { ClientSession } from 'mongodb'
+
 export const escape = (value: string) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 export const prefix = (value: string) => new RegExp(`^${escape(value)}`)
 // A team id written in other letter case is the same team.
@@ -33,7 +35,7 @@ type NameLists = { _id: string; revision: number; entries: { id: string }[] }
  * Takes names out of every person's names list. The revision moves, so a rename that read the
  * list before cannot write the names back.
  */
-export async function pullNames(ids: RegExp | string[]) {
+export async function pullNames(ids: RegExp | string[], session?: ClientSession) {
   const entry = { id: ids instanceof RegExp ? ids : { $in: ids } }
 
   await db()
@@ -41,6 +43,7 @@ export async function pullNames(ids: RegExp | string[]) {
     .updateMany(
       { entries: { $elemMatch: entry } },
       { $pull: { entries: entry }, $inc: { revision: 1 } },
+      { session },
     )
 }
 
@@ -222,18 +225,16 @@ export async function sweepErasedAccounts() {
 export async function closeAuthorizedBy(userId: string) {
   const id = normalizeId(userId)
   const authorized = { authorizedBy: id }
-  const ids = (
-    await composioConnections()
-      .find(authorized, { projection: { _id: 1 } })
-      .toArray()
-  ).map((row) => row._id.toHexString())
-  const listed = await composioConnections()
-    .find({ memberAllowList: id }, { projection: { _id: 1 } })
-    .toArray()
   const queued: string[] = []
+  const found = await composioConnections().findOne(
+    { $or: [authorized, { memberAllowList: id }] },
+    { projection: { _id: 1 } },
+  )
 
-  if (!ids.length && !listed.length) return queued
+  if (!found) return queued
   await withMemberRow(id, async (session) => {
+    const closed: string[] = []
+
     queued.length = 0
     for (const row of await composioConnections()
       .find(authorized, { session, projection: { teamId: 1, composioAccountId: 1 } })
@@ -246,15 +247,16 @@ export async function closeAuthorizedBy(userId: string) {
       )
       await composioConnections().deleteOne({ _id: row._id }, { session })
       queued.push(row.composioAccountId)
+      closed.push(row._id.toHexString())
     }
+    // The names they gave in the team's space go with the rows, as one removed by hand.
+    if (closed.length) await pullNames(closed, session)
     await composioConnections().updateMany(
       { memberAllowList: id },
       { $pull: { memberAllowList: id } },
       { session },
     )
   })
-  // The names they gave in the team's space go by connection, as one removed by hand.
-  if (ids.length) await pullNames(ids)
 
   return queued
 }
