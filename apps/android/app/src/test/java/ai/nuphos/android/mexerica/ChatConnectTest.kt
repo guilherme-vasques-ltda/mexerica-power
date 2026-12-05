@@ -316,4 +316,33 @@ class ChatConnectTest {
         assertEquals(ChatConnectFinish.TooManyBots, ChatConnectFinish.run(server.api, "t1", "s1", "r1", connection, "", bots, listOf("read")))
         assertTrue(server.calls.isEmpty())
     }
+
+    // A card still shown after the idle sweep dropped it keeps getting its own sign-in's return.
+    @Test fun aShownCardDroppedWhileIdleStillGetsItsReturn() {
+        val shown = ChatConnectReturns.progress("t1|s1:r1", now = 0)
+        ChatConnectReturns.progress("t1|s2:r2", now = 31 * 60 * 1000L)
+        ChatConnectReturns.begin(shown, "st", now = 31 * 60 * 1000L)
+        assertTrue(ChatConnectReturns.route(ret("state=st&code=c"), now = 31 * 60 * 1000L + 1))
+        assertEquals(ChatConnectReturn("st", "c", null), shown.returned)
+        assertSame(shown, ChatConnectReturns.progress("t1|s1:r1", now = 31 * 60 * 1000L + 2))
+    }
+
+    // A question that asks for a card (a service's, or the MCP server step) shows loading, never its plain answers, until that is decided.
+    @Test fun aCardQuestionLoadsInsteadOfShowingPlainAnswers() {
+        val service = json("""{"service":"github"}""")
+        assertEquals(ChatConnectDisplay.Loading, ChatConnectContract.display("preference", service, null))
+        assertEquals(ChatConnectDisplay.Card, ChatConnectContract.display("preference", service, true))
+        assertEquals(ChatConnectDisplay.Plain, ChatConnectContract.display("preference", service, false))
+        assertEquals(ChatConnectDisplay.Plain, ChatConnectContract.display("preference", null, null))
+        assertEquals(ChatConnectDisplay.Loading, ChatConnectContract.display("preference", json("{}"), null))
+        assertEquals(ChatConnectDisplay.Plain, ChatConnectContract.display("approval", service, null))
+        assertEquals(ChatConnectDisplay.Plain, ChatConnectContract.display("preference", json("""{"service":"BAD SLUG"}"""), null))
+    }
+
+    // The question's own record carries the card it asks for, so it is known before anything loads.
+    @Test fun theQuestionCarriesItsCard() {
+        val request = ai.nuphos.android.data.Http.json.decodeFromString(ai.nuphos.android.model.InputRequest.serializer(),
+            """{"id":"r1","category":"preference","question":"Connect?","options":["Yes"],"mexericaConnect":{"service":"github"}}""")
+        assertEquals(ChatConnectDisplay.Loading, ChatConnectContract.display(request.category, request.mexericaConnect, null))
+    }
 }
