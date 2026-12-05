@@ -33,29 +33,59 @@ nonisolated enum MexericaNoRedirect {
         return request
     }
 
+    /// The network task of one download, cancelled with the Swift task that awaits it, even before it starts.
+    final class Running: @unchecked Sendable {
+        private let lock = NSLock()
+        private var task: URLSessionTask?
+        private var cancelled = false
+
+        func start(_ task: URLSessionTask) {
+            lock.lock()
+            self.task = task
+            let stop = cancelled
+            lock.unlock()
+            task.resume()
+            if stop { task.cancel() }
+        }
+
+        func cancel() {
+            lock.lock()
+            cancelled = true
+            let task = task
+            lock.unlock()
+            task?.cancel()
+        }
+    }
+
     /// Streams the answer to `request` into a temporary file and moves it to `target` only on a 2xx, so a
-    /// large body never sits in memory; a redirect throws `Redirected` and is never followed.
+    /// large body never sits in memory; a redirect throws `Redirected` and is never followed. Cancelling the
+    /// awaiting task cancels the network task, and nothing is moved.
     static func download(for request: URLRequest, to target: URL, session: URLSession = session) async throws -> HTTPURLResponse {
-        try await withCheckedThrowingContinuation { continuation in
-            session.downloadTask(with: request) { file, response, error in
-                if let error {
-                    continuation.resume(throwing: error)
-                } else if let http = response as? HTTPURLResponse, let file {
-                    if (300..<400).contains(http.statusCode) {
-                        continuation.resume(throwing: Redirected(status: http.statusCode))
-                    } else if (200..<300).contains(http.statusCode) {
-                        do {
-                            if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
-                            try FileManager.default.moveItem(at: file, to: target)
+        let running = Running()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                running.start(session.downloadTask(with: request) { file, response, error in
+                    if let error {
+                        continuation.resume(throwing: error)
+                    } else if let http = response as? HTTPURLResponse, let file {
+                        if (300..<400).contains(http.statusCode) {
+                            continuation.resume(throwing: Redirected(status: http.statusCode))
+                        } else if (200..<300).contains(http.statusCode) {
+                            do {
+                                if FileManager.default.fileExists(atPath: target.path) { try FileManager.default.removeItem(at: target) }
+                                try FileManager.default.moveItem(at: file, to: target)
+                                continuation.resume(returning: http)
+                            } catch { continuation.resume(throwing: error) }
+                        } else {
                             continuation.resume(returning: http)
-                        } catch { continuation.resume(throwing: error) }
+                        }
                     } else {
-                        continuation.resume(returning: http)
+                        continuation.resume(throwing: URLError(.badServerResponse))
                     }
-                } else {
-                    continuation.resume(throwing: URLError(.badServerResponse))
-                }
-            }.resume()
+                })
+            }
+        } onCancel: {
+            running.cancel()
         }
     }
 

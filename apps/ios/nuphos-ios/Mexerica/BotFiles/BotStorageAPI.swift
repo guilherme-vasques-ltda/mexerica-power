@@ -85,8 +85,10 @@ nonisolated struct BotStorageAPI: Sendable {
         guard let link = botDownloadURL(answer, server: base) else { throw RefusedLink() }
         var request = URLRequest(url: link)
         request.timeoutInterval = 600
+        try Task.checkCancellation()
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let target = directory.appendingPathComponent(botSavedName(name))
+        try Task.checkCancellation()
         let response = try await MexericaNoRedirect.download(for: request, to: target, session: session)
         guard (200..<300).contains(response.statusCode) else { throw Failed(status: response.statusCode) }
         return target

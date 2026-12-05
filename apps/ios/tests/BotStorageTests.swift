@@ -15,14 +15,40 @@ private func data(_ json: String) -> Data { Data(json.utf8) }
 nonisolated final class StubServer: URLProtocol, @unchecked Sendable {
     nonisolated(unsafe) static var answers: [String: (Int, String, [String: String])] = [:]
     nonisolated(unsafe) static var seen: [URLRequest] = []
+    /// Seconds to wait before answering a path ending; a request stopped meanwhile is never answered and is kept in `stopped`.
+    nonisolated(unsafe) static var delays: [String: Double] = [:]
+    nonisolated(unsafe) static var stopped: [String] = []
+    private let lock = NSLock()
+    private var finished = false
 
     override class func canInit(with request: URLRequest) -> Bool { true }
     override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
-    override func stopLoading() {}
+
+    override func stopLoading() {
+        lock.lock()
+        let early = !finished
+        finished = true
+        lock.unlock()
+        if early { Self.stopped.append(request.url?.path ?? "") }
+    }
 
     override func startLoading() {
         Self.seen.append(request)
         let path = request.url?.path ?? ""
+        let delay = Self.delays.first { path.hasSuffix($0.key) }?.value ?? 0
+        if delay > 0 {
+            DispatchQueue.global().asyncAfter(deadline: .now() + delay) { [self] in answer(path) }
+        } else {
+            answer(path)
+        }
+    }
+
+    private func answer(_ path: String) {
+        lock.lock()
+        let stop = finished
+        finished = true
+        lock.unlock()
+        if stop { return }
         let (status, body, headers) = Self.answers.first { path.hasSuffix($0.key) }?.value ?? (404, "", [:])
         let response = HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)!
         client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
@@ -156,6 +182,39 @@ enum BotStorageTests {
         check(StubServer.seen.last?.value(forHTTPHeaderField: "Authorization") == nil, "the streamed ticket goes without the sign-in")
 
         try? FileManager.default.removeItem(at: folder)
+
+        // Leaving while the ticket is asked: no folder is made and the bytes are never asked for.
+        StubServer.answers["/files/wait/download"] = (200, #"{"url":"https://files.example.test/mexerica-storage/objects/t5"}"#, [:])
+        StubServer.answers["/files/slow/download"] = (200, #"{"url":"https://files.example.test/mexerica-storage/objects/t6"}"#, [:])
+        StubServer.answers["/mexerica-storage/objects/t5"] = (200, "bytes", [:])
+        StubServer.answers["/mexerica-storage/objects/t6"] = (200, "bytes", [:])
+        StubServer.delays = ["/files/wait/download": 0.4, "/mexerica-storage/objects/t6": 0.6]
+        StubServer.seen = []
+        let waiting = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let ticket = Task { try await api.download("wait", name: "w.bin", into: waiting) }
+        try? await Task.sleep(nanoseconds: 100_000_000)
+        ticket.cancel()
+        let ticketResult = await ticket.result
+        try? await Task.sleep(nanoseconds: 500_000_000)
+        check((try? ticketResult.get()) == nil, "leaving while the ticket is asked ends the download")
+        check(!FileManager.default.fileExists(atPath: waiting.path), "leaving while the ticket is asked makes no folder")
+        check(!StubServer.seen.contains { $0.url?.path.hasSuffix("/objects/t5") == true }, "leaving while the ticket is asked never asks for the bytes")
+
+        // Leaving while the bytes come cancels the network task, and nothing lands.
+        StubServer.seen = []
+        StubServer.stopped = []
+        let slowFolder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let slow = Task { try await api.download("slow", name: "s.bin", into: slowFolder) }
+        try? await Task.sleep(nanoseconds: 300_000_000)
+        check(StubServer.seen.contains { $0.url?.path.hasSuffix("/objects/t6") == true }, "the slow download started")
+        slow.cancel()
+        let slowResult = await slow.result
+        try? await Task.sleep(nanoseconds: 700_000_000)
+        check((try? slowResult.get()) == nil, "leaving while the bytes come ends the download")
+        check(StubServer.stopped.contains { $0.hasSuffix("/objects/t6") }, "leaving while the bytes come cancels the network task")
+        check(!FileManager.default.fileExists(atPath: slowFolder.appendingPathComponent("s.bin").path), "leaving while the bytes come lands nothing")
+        try? FileManager.default.removeItem(at: slowFolder)
+        StubServer.delays = [:]
 
         // Each export has its own folder and its own cleanup: two at once never share one.
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
