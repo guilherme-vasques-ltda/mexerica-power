@@ -185,3 +185,32 @@ test('switching account drops the flow: no code goes to the new account', async 
   assert.deepEqual(flow.waitingCatalogConnections('team1'), [])
   assert.equal(calls.length, before)
 })
+
+test('in the app window, the return finishes the flow; the window is handed only the checked link', async () => {
+  startReply = { state: 's7', authorizeUrl: 'https://connect.composio.dev/link/w' }
+  completeReply = () => connection
+  const shown: string[] = []
+  const result = await flow.connectCatalogInWindow('team1', 'notes_app', async (url, isReturn) => {
+    shown.push(url)
+    assert.equal(isReturn('mexerica://composio-connection?state=s7&code=c-7'), true)
+    assert.equal(isReturn('https://evil.example/?state=s7'), false)
+
+    return 'mexerica://composio-connection?state=s7&code=c-7'
+  })
+
+  assert.deepEqual(shown, ['https://connect.composio.dev/link/w'])
+  assert.deepEqual(result, { state: 's7', teamId: 'team1', connection })
+})
+
+test('closing the app window cancels the flow and forgets it', async () => {
+  startReply = { state: 's8', authorizeUrl: 'https://connect.composio.dev/link/v' }
+  const before = calls.length
+  const result = await flow.connectCatalogInWindow('team1', 'notes_app', async () => null)
+
+  assert.deepEqual(result, { state: 's8', teamId: 'team1', error: 'access_denied' })
+  assert.equal(calls.length, before + 1)
+  assert.deepEqual(
+    await flow.completeCatalogConnectionUrl('mexerica://composio-connection?state=s8&code=late'),
+    { state: null, error: 'composio_connection_not_found' },
+  )
+})

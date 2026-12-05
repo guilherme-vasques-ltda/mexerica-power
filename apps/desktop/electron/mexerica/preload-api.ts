@@ -1,5 +1,6 @@
 import { ipcRenderer } from 'electron'
 
+import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
 import type {
   ConnectionNameTarget,
   ConnectionRenameChange,
@@ -17,6 +18,10 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:catalogConnections', teamId),
     atlasStartCatalogConnection: (teamId: string, toolkit: string, again?: string) =>
       ipcRenderer.invoke('atlas:startCatalogConnection', teamId, toolkit, again),
+    atlasConnectCatalogInWindow: (teamId: string, toolkit: string) =>
+      ipcRenderer.invoke('atlas:connectCatalogInWindow', teamId, toolkit),
+    atlasChatConnectAnswer: (teamId: string, answer: ChatConnectAnswer) =>
+      ipcRenderer.invoke('atlas:chatConnectAnswer', teamId, answer),
     atlasCatalogConnectionAsNew: (state: string) =>
       ipcRenderer.invoke('atlas:catalogConnectionAsNew', state),
     atlasWaitingCatalogConnections: (teamId: string) =>

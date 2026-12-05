@@ -85,12 +85,7 @@ export function listCatalogConnections(teamId: string) {
   )
 }
 
-/** Starts a flow and returns the checked Composio link for the browser. */
-export async function startCatalogConnection(
-  teamId: string,
-  toolkit: string,
-  reconnect?: string,
-): Promise<string> {
+async function begin(teamId: string, toolkit: string, reconnect?: string) {
   const account = await signedIn()
   const started = await call<{ state?: unknown; authorizeUrl?: unknown }>(
     'POST',
@@ -115,7 +110,34 @@ export async function startCatalogConnection(
     expiresAt: Date.now() + PENDING_MS,
   })
 
-  return started.authorizeUrl
+  return { state: started.state, url: started.authorizeUrl }
+}
+
+/** Starts a flow and returns the checked Composio link for the browser. */
+export async function startCatalogConnection(
+  teamId: string,
+  toolkit: string,
+  reconnect?: string,
+): Promise<string> {
+  return (await begin(teamId, toolkit, reconnect)).url
+}
+
+/**
+ * Starts a flow and runs it in a window over the app, which `open` closes on the return link; the
+ * flow then finishes here, as from the browser. Closing the window first cancels the flow.
+ */
+export async function connectCatalogInWindow(
+  teamId: string,
+  toolkit: string,
+  open: (url: string, isReturn: (url: string) => boolean) => Promise<string | null>,
+): Promise<CatalogConnectionResult> {
+  const { state, url } = await begin(teamId, toolkit)
+  const returned = await open(url, isCatalogConnectionUrl)
+  const result = returned ? await completeCatalogConnectionUrl(returned) : null
+
+  if (!returned) pending.delete(state)
+
+  return result ?? { state, teamId, error: returned ? 'complete_failed' : 'access_denied' }
 }
 
 export function removeCatalogConnection(teamId: string, id: string): Promise<void> {

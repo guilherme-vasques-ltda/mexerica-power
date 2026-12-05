@@ -23,7 +23,12 @@ export type CatalogConnection = {
   number: number | null
 }
 
-export type CatalogCapabilities = { catalog: boolean; connections: boolean }
+export type CatalogCapabilities = {
+  catalog: boolean
+  connections: boolean
+  /** The chat connect card's version; absent on a server that has none, which gets plain questions. */
+  chatConnect?: number
+}
 
 /**
  * What the main process reports after the browser returns to the app. `teamId` is the team that
@@ -47,8 +52,15 @@ const record = (value: unknown): Record<string, unknown> | null =>
 export function parseCatalogCapabilities(value: unknown): CatalogCapabilities {
   const body = record(value)
   const catalog = body?.composioCatalog === true
+  const connections = catalog && body?.composioConnections === true
+  const chatConnect = body?.chatConnect
 
-  return { catalog, connections: catalog && body?.composioConnections === true }
+  return connections &&
+    typeof chatConnect === 'number' &&
+    Number.isSafeInteger(chatConnect) &&
+    chatConnect > 0
+    ? { catalog, connections, chatConnect }
+    : { catalog, connections }
 }
 
 function catalogService(value: unknown): CatalogService | null {

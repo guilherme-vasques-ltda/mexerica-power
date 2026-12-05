@@ -1,4 +1,5 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
+import type { ChatConnectAnswer } from '../mexerica/chat-connect/contract'
 import type { CatalogConnectionResult } from '../mexerica/composio/contract'
 import type { ConnectionNameTarget, ConnectionRenameChange } from '../mexerica/connection-names'
 import type { ConnectionPolicyChange } from '../mexerica/connection-policy-contract'
@@ -43,6 +44,10 @@ export const appApi = {
   atlasCatalogConnections: (teamId: string) => window.api.atlasCatalogConnections(teamId),
   atlasStartCatalogConnection: (teamId: string, toolkit: string, again?: string) =>
     window.api.atlasStartCatalogConnection(teamId, toolkit, again),
+  atlasConnectCatalogInWindow: (teamId: string, toolkit: string) =>
+    window.api.atlasConnectCatalogInWindow(teamId, toolkit),
+  atlasChatConnectAnswer: (teamId: string, answer: ChatConnectAnswer) =>
+    window.api.atlasChatConnectAnswer(teamId, answer),
   atlasCatalogConnectionAsNew: (state: string) => window.api.atlasCatalogConnectionAsNew(state),
   atlasWaitingCatalogConnections: (teamId: string) =>
     window.api.atlasWaitingCatalogConnections(teamId),

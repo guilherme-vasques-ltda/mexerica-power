@@ -26,6 +26,28 @@ test('reads the version 1 answer of a new server', () => {
   assert.deepEqual(connectionPolicies(answer), answer)
 })
 
+test('a Mexerica Plugins connection from the server is read, not refused', () => {
+  const answer = {
+    version: 1,
+    connections: [
+      {
+        ...entry({ mode: 'selected', effects: ['read'], revision: 1 }),
+        connection: 'composio:64b5f1c2e4b0a1d2c3e4f5c2',
+        source: 'composio' as const,
+        service: 'notion',
+      },
+    ],
+  }
+
+  assert.deepEqual(connectionPolicies(answer), answer)
+  assert.throws(() =>
+    connectionPolicies({
+      version: 1,
+      connections: [{ ...answer.connections[0], source: 'other' }],
+    }),
+  )
+})
+
 test('an unknown version or a missing body leaves the editor hidden', () => {
   assert.equal(connectionPolicies({ version: 2, connections: [] }), null)
   assert.equal(connectionPolicies(null), null)
