@@ -524,3 +524,36 @@ test('an expiry closes the proposal once; one taken meanwhile is not told it exp
   ).toBe(409)
   expect(answers).toHaveLength(0)
 })
+
+test('leaving the team while an expiry is taken tells nothing and keeps the proposal open', async () => {
+  const call = setup({ member: leavesAfter(1) })
+  const id = await proposal()
+
+  now = new Date(now.getTime() + 10 * 60 * 1000 + 1)
+  expect((await call(`/proposals/${id}/approve`, decide)).status).toBe(403)
+  expect(answers).toHaveLength(0)
+  expect(store.rows.get(id)?.status).toBe('open')
+  expect(store.rows.get(id)?.result).toBeUndefined()
+})
+
+test('an expiry whose answer did not land is told again on retry, and never runs the change', async () => {
+  let fails = true
+  const call = setup({
+    publish: (args) => {
+      if (fails) return Promise.reject(new Error('down'))
+      answers.push({ requestId: args.requestId, text: args.text })
+
+      return Promise.resolve()
+    },
+  })
+  const id = await proposal()
+
+  now = new Date(now.getTime() + 10 * 60 * 1000 + 1)
+  expect((await call(`/proposals/${id}/approve`, decide)).status).toBe(410)
+  expect(store.rows.get(id)?.status).toBe('open')
+  fails = false
+  expect((await call(`/proposals/${id}/approve`, decide)).status).toBe(410)
+  expect(answers).toEqual([{ requestId: 'card-1', text: expect.stringContaining('expired') }])
+  expect(store.rows.get(id)).toMatchObject({ status: 'failed', result: { code: 'expired' } })
+  expect(dispatched).toHaveLength(0)
+})

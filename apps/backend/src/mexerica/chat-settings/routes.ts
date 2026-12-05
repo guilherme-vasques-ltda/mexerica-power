@@ -191,7 +191,10 @@ export function createChatSettingsRoutes(
     if (proposal.status === 'open' && proposal.expiresAt <= now) {
       if (!(await deps.store.expire(id, now)))
         throw new AppError(409, 'chat_settings_decided', 'This proposal was already decided')
-      await answer(conversation, proposal, body.requestId, 'expired', locale)
+      if (await left(id, userId, proposal.teamId)) throw notMember()
+      // Told or not at all: an expiry whose answer did not land is open again, to be told on retry.
+      if (!(await answer(conversation, proposal, body.requestId, 'expired', locale)))
+        await deps.store.reopen(id)
       throw new AppError(410, 'chat_settings_expired', 'This proposal expired: nothing changed')
     }
     const claimed = await deps.store.claim(

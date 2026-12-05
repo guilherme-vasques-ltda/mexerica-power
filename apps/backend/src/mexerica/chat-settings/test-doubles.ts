@@ -83,7 +83,10 @@ export function memoryProposalStore(): ProposalStore & { rows: Map<string, Setti
     reopen: (id) => {
       const row = rows.get(id)
 
-      if ((row?.status === 'executing' || row?.status === 'refused') && row.decidedBy) {
+      if (
+        ((row?.status === 'executing' || row?.status === 'refused') && row.decidedBy) ||
+        (row?.status === 'failed' && row.result?.code === 'expired')
+      ) {
         const {
           running: _running,
           requestId: _requestId,
@@ -91,6 +94,7 @@ export function memoryProposalStore(): ProposalStore & { rows: Map<string, Setti
           decidedAt: _decidedAt,
           client: _client,
           finishedAt: _finishedAt,
+          result: _result,
           ...rest
         } = row
 

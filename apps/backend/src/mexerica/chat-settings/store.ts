@@ -73,7 +73,7 @@ export type ProposalStore = {
    * proposal down first; false while an authorized change runs, which then keeps the card.
    */
   release(id: string, now: Date): Promise<boolean>
-  /** A decision its decider may no longer make goes back to open, undecided. */
+  /** A decision its decider may no longer make, or an expiry not told, goes back to open. */
   reopen(id: string): Promise<void>
   /** Closes an open proposal past its time, once; false when it was decided meanwhile. */
   expire(id: string, now: Date): Promise<boolean>
@@ -238,7 +238,13 @@ export const mongoProposalStore: ProposalStore = {
 
     if (!_id) return
     await collection().updateOne(
-      { _id, status: { $in: ['executing', 'refused'] }, decidedBy: { $exists: true } },
+      {
+        _id,
+        $or: [
+          { status: { $in: ['executing', 'refused'] }, decidedBy: { $exists: true } },
+          { status: 'failed', 'result.code': 'expired' },
+        ],
+      },
       {
         $set: { status: 'open' },
         $unset: {
@@ -248,6 +254,7 @@ export const mongoProposalStore: ProposalStore = {
           decidedAt: '',
           client: '',
           finishedAt: '',
+          result: '',
         },
       },
     )
