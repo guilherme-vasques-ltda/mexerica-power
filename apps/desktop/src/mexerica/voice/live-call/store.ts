@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react'
 
-import { LiveCall } from './call'
+import { LiveCall } from './call.ts'
 
-import type { CallOptions, CallState } from './call'
+import type { CallOptions, CallState } from './call.ts'
 
 /** One live call at a time across the window. */
 let call: LiveCall | null = null

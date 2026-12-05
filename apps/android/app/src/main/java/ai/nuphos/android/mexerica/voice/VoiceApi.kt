@@ -114,7 +114,8 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             voice?.takeIf { it.isNotEmpty() }?.let { put("voice", it) }
             put("language", language)
         }.toString()
-        return LiveCallSession.parse(send("POST", "realtime/${liveProvider(provider)}/session", body))
+        // A credential the server made for another provider than the one asked for is never used.
+        return LiveCallSession.parse(send("POST", "realtime/${liveProvider(provider)}/session", body))?.takeIf { it.socketUrl(provider) != null }
             ?: throw IOException("unexpected live session answer")
     }
 
@@ -148,7 +149,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
         }
     }
 
-    private fun liveProvider(provider: String): String = provider.takeIf(VoiceCapabilities.PROVIDERS::contains) ?: throw Refused("not_found", 404)
+    private fun liveProvider(provider: String): String = provider.takeIf(LiveCallChoice.SUPPORTED::contains) ?: throw Refused("not_found", 404)
 
     /** The server may take a minute to make the audio; same interceptors, longer wait, no retry. */
     private fun speechClient() = client.newBuilder()

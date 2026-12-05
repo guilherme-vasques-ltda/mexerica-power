@@ -3,6 +3,7 @@ import { test } from 'node:test'
 
 import {
   isSdp,
+  LIVE_CALL_PROVIDERS,
   liveCallProviders,
   parseRealtimeOptions,
   parseRealtimeSession,
@@ -33,6 +34,17 @@ test('the call button shows only where the server offers live calls and the key 
   assert.deepEqual(liveCallProviders(offer, [key('openai', 'invalid')]), [])
   assert.deepEqual(liveCallProviders(offer, [key('google', 'ok')]), [])
   assert.deepEqual(liveCallProviders({ ...offer, call: [] }, [key('openai', 'ok')]), [])
+  // A provider the server offers but this app cannot call is never shown, even with a good key.
+  assert.deepEqual(LIVE_CALL_PROVIDERS, ['openai'])
+  assert.deepEqual(
+    liveCallProviders({ ...offer, realtime: ['google', 'openai', 'xai'] }, [
+      key('google', 'ok'),
+      key('xai', 'ok'),
+      key('openai', 'ok'),
+    ]),
+    ['openai'],
+  )
+  assert.deepEqual(liveCallProviders({ ...offer, realtime: ['google'] }, [key('google', 'ok')]), [])
   // A server from before live calls has no offer at all.
   assert.deepEqual(liveCallProviders(null, [key('openai', 'ok')]), [])
 })

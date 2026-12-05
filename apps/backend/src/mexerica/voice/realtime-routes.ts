@@ -4,7 +4,7 @@ import { AppError } from '@/lib/errors'
 
 import { voiceCapabilities } from './capabilities'
 import { voiceProvider } from './keys'
-import { speakWithLiveModel } from './live-preview'
+import { previewDoubtsKey, speakWithLiveModel } from './live-preview'
 import { previewSentence } from './preview-sentence'
 import { callLanguage } from './operator'
 import {
@@ -174,7 +174,13 @@ export function mountRealtimeRoutes(
         key,
         { model, voice, sentence: previewSentence(language) },
         PREVIEW_MAX_BYTES,
-      ).catch(markInvalid)
+      ).catch(async (error: unknown) => {
+        // A socket error is not a 401: the key changes state only if the provider's HTTP API,
+        // asked now, answers 401 for it. Anything else leaves the key as it is.
+        if (previewDoubtsKey(error))
+          await realtimeOptions(provider, key, deps.upstream).catch(markInvalid)
+        throw error
+      })
 
       return c.body(Uint8Array.from(audio), 200, {
         'Content-Type': 'audio/wav',

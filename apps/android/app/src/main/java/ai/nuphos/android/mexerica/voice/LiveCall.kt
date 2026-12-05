@@ -67,17 +67,19 @@ class LiveCall(context: Context, private val chat: LiveCallChat, private val api
                 }
             } catch (e: CancellationException) { throw e } catch (e: Exception) { fail(LiveCallProblem.of(e)); return@launch }
             if (phase == Phase.Ended) return@launch
-            open(session)
+            // The secret opens only the socket of the provider asked for and answered for.
+            val url = session.socketUrl(provider) ?: run { fail(LiveCallProblem.NotAvailable); return@launch }
+            open(session, url)
         }
     }
 
-    private suspend fun open(session: LiveCallSession) {
+    private suspend fun open(session: LiveCallSession, url: String) {
         val sound = LiveCallAudio(app, muted = { muted }) { pcm, length -> socket?.send(LiveCallEvents.audio(pcm, length)) }
         audio = sound
         val operator = LiveCallOperator(chat, send = { socket?.send(it) }, play = sound::play, silence = sound::silence,
             now = SystemClock::elapsedRealtime)
         val request = Request.Builder()
-            .url("wss://api.openai.com/v1/realtime?model=${session.model}")
+            .url(url)
             .header("Authorization", "Bearer ${session.secret}")
             .build()
         socket = PROVIDER.newWebSocket(request, object : WebSocketListener() {
@@ -118,6 +120,7 @@ class LiveCall(context: Context, private val chat: LiveCallChat, private val api
                 phase = Phase.Live
             }
             operator.handle(event)
+            if (operator.failed) { fail(LiveCallProblem.ConnectionLost); break }
             if (operator.endRequested) { scope.launch { hangUpAfterVoice(sound) }; }
         }
         lost.get()?.let { fail(if (phase == Phase.Live) LiveCallProblem.ConnectionLost else LiveCallProblem.ofSocket(it.status)) }
@@ -146,7 +149,7 @@ class LiveCall(context: Context, private val chat: LiveCallChat, private val api
         snapshotFlow { Triple(chat.working, chat.latestReply, chat.approvals to chat.toolIds) }.collect { (working, reply, seen) ->
             val (approvals, toolIds) = seen
             val cards = approvals.map { it.card }
-            operator.cardsChanged(cards, toolIds)
+            operator.cardsChanged(approvals.map { it.signature }, toolIds)
             val approval = approvals.lastOrNull()
             if (approval != null && approval.card !in lastCards) LiveCallApproval.announcement(approvals)?.let(operator::botUpdate)
             lastCards = cards

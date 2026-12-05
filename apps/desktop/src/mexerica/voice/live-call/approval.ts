@@ -8,6 +8,8 @@ import type { ToolPart } from '../../../components/agent/panel/parts'
 
 export type WaitingCard = {
   card: string
+  /** The card, its approval, its tool and its input in one value: any change is another card. */
+  signature: string
   what: string
   voiceCanAllow: boolean
   /** How many cards wait in the whole conversation; voice allows only when this is 1. */
@@ -139,18 +141,46 @@ const pending = (part: Message['parts'][number] | undefined): part is ToolPart =
 const pendingCards = (messages: Message[]) =>
   messages.flatMap((message) => (message.role === 'assistant' ? message.parts.filter(pending) : []))
 
+const sortedKeys = (value: unknown): unknown => {
+  if (Array.isArray(value)) return value.map(sortedKeys)
+  if (!value || typeof value !== 'object') return value
+  const object = value as Record<string, unknown>
+
+  return Object.fromEntries(
+    Object.keys(object)
+      .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+      .map((key) => [key, sortedKeys(object[key])]),
+  )
+}
+
+/**
+ * What a waiting card is: its id, the approval it asks for, its tool and its input with sorted
+ * keys. The same id with another approval, tool or input is another card, never the one heard.
+ */
+export const cardSignature = (
+  part: Pick<ToolPart, 'toolCallId' | 'toolName' | 'input' | 'approval'>,
+) =>
+  JSON.stringify([
+    part.toolCallId,
+    part.approval?.id ?? null,
+    part.toolName,
+    sortedKeys(part.input) ?? null,
+  ])
+
 /**
  * The cards waiting and every tool part in the chat, in one comparable value: it changes when any
- * card comes, goes or is answered, even a card that came and went between two looks.
+ * card comes, goes, is answered or is replaced under the same id, even between two looks.
  */
 export const waitingSet = (messages: Message[]) => {
   const tools = messages.flatMap((message) =>
     message.parts.filter((part): part is ToolPart => part.type === 'tool'),
   )
 
-  return [...pendingCards(messages), null, ...tools]
-    .map((part) => part?.toolCallId ?? '|')
-    .join('\n')
+  return [
+    ...pendingCards(messages).map(cardSignature),
+    '|',
+    ...tools.map((p) => p.toolCallId),
+  ].join('\n')
 }
 
 /**
@@ -238,6 +268,7 @@ export function waitingCard(messages: Message[]): WaitingCard | undefined {
 
   return {
     card: last.toolCallId,
+    signature: cardSignature(last),
     what: cardWhat(last),
     voiceCanAllow:
       cards.length === 1 && sameId(messages, last.toolCallId) === 1 && voiceMayAllow(last),

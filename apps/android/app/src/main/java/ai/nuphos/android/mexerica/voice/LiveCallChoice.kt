@@ -6,10 +6,16 @@ import android.content.Context
 object LiveCallChoice {
     private const val PREFS = "mexerica_voice"
 
-    /** Providers a call can use now: offered for live calls by the server and with a working key. */
+    /** The providers this app knows how to place a live call with; a call's secret goes to no other. */
+    val SUPPORTED = listOf(LiveCallSession.OPENAI)
+
+    /**
+     * Providers a call can use now: offered for live calls by the server, placed by this app and
+     * with a working key. A provider the server offers but this app cannot call is never shown.
+     */
     fun usable(offer: VoiceCapabilities?, keys: List<VoiceKey>): List<String> {
         if (offer == null || "realtime" !in offer.call) return emptyList()
-        return offer.realtime.filter { provider -> keys.any { it.provider == provider && it.working } }
+        return offer.realtime.filter { provider -> provider in SUPPORTED && keys.any { it.provider == provider && it.working } }
     }
 
     fun provider(saved: String?, usable: List<String>): String? = saved?.takeIf(usable::contains) ?: usable.firstOrNull()

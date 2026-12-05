@@ -55,6 +55,8 @@ const seconds = (value: unknown, fallback: number) =>
 
 /** The call credential as the server sends it; read only in the main process. */
 export function parseRealtimeSession(value: unknown): {
+  /** The provider the credential is for, when the server says it. */
+  provider?: VoiceProvider
   secret: string
   model: string
   voice: string
@@ -80,6 +82,7 @@ export function parseRealtimeSession(value: unknown): {
   }
 
   return {
+    provider: VOICE_PROVIDERS.find((entry) => entry === session.provider),
     secret,
     model,
     voice,
@@ -97,15 +100,23 @@ export const SDP_MAX_CHARS = 64 * 1024
 export const isSdp = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= SDP_MAX_CHARS && value.startsWith('v=0')
 
-/** The providers this person can call now: offered by the server and with a key that works. */
+/** The providers this app can place a live call with; the main process opens no other. */
+export const LIVE_CALL_PROVIDERS: readonly VoiceProvider[] = ['openai']
+
+/**
+ * The providers this person can call now: offered by the server, placed by this app and with a
+ * key that works. A provider the server offers but this app cannot call is never shown.
+ */
 export function liveCallProviders(
   voice: VoiceCapabilities | null | undefined,
   keys: VoiceKey[] | undefined,
 ): VoiceProvider[] {
   if (!voice?.call.includes('realtime')) return []
 
-  return voice.realtime.filter((provider) =>
-    keys?.some((key) => key.provider === provider && key.status === 'ok'),
+  return voice.realtime.filter(
+    (provider) =>
+      LIVE_CALL_PROVIDERS.includes(provider) &&
+      keys?.some((key) => key.provider === provider && key.status === 'ok'),
   )
 }
 

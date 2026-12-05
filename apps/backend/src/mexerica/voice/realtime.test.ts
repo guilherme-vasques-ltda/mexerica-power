@@ -318,8 +318,8 @@ test('a preview with a model is spoken by that live model and comes back as WAV'
   expect(item.item.content[0]?.text).toContain('Olá')
 })
 
-test('a live preview the provider refuses marks the key and says only the category', async () => {
-  const { send, deps } = harness()
+test('a live preview refused on the socket never marks the key by itself', async () => {
+  const { send, deps, calls } = harness()
 
   deps.openPreviewSocket = fakeSocket((sent) =>
     sent.type === 'response.create'
@@ -327,22 +327,54 @@ test('a live preview the provider refuses marks the key and says only the catego
       : [],
   ).open
   await send('PUT', '/keys/openai', { key: KEY })
+  const before = calls.length
   const res = await send('POST', '/realtime/openai/preview', {
     model: 'gpt-realtime',
     voice: 'marin',
   })
   const text = await res.text()
 
-  expect(res.status).toBe(409)
-  expect(text).toContain('voice_key_invalid')
+  // A socket event is not the provider's HTTP 401: the provider is asked, answers for the key,
+  // and the key stays as it was.
+  expect(calls.slice(before).map((call) => call.url)).toEqual(['https://api.openai.com/v1/models'])
+  expect(res.status).toBe(503)
+  expect(text).toContain('voice_provider_unreachable')
+  expect(text).not.toContain('voice_key_invalid')
   expect(text).not.toContain(KEY)
-  expect(deps.keys.values().next().value?.status).toBe('invalid')
+  expect(deps.keys.values().next().value?.status).toBe('ok')
   deps.openPreviewSocket = fakeSocket(() => []).open
   expect(wavOf(new Uint8Array(0)).byteLength).toBe(44)
   expect(
     (await send('POST', '/realtime/openai/preview', { model: 'bad model!', voice: 'marin' }))
       .status,
   ).toBe(422)
+})
+
+test('a live preview marks the key only when the provider confirms it with a 401', async () => {
+  for (const [status, code, kept] of [
+    [401, 'voice_key_invalid', 'invalid'],
+    [403, 'voice_no_realtime_model', 'ok'],
+    [500, 'voice_provider_unreachable', 'ok'],
+  ] as const) {
+    const { send, deps } = harness()
+
+    await send('PUT', '/keys/openai', { key: KEY })
+    deps.openPreviewSocket = fakeSocket((sent) =>
+      sent.type === 'response.create'
+        ? [{ type: 'error', error: { code: 'invalid_api_key', message: `bad key ${KEY}` } }]
+        : [],
+    ).open
+    deps.upstream = () => Promise.resolve(new Response(`echo ${KEY}`, { status }))
+    const res = await send('POST', '/realtime/openai/preview', {
+      model: 'gpt-realtime',
+      voice: 'marin',
+    })
+    const text = await res.text()
+
+    expect(text).toContain(code)
+    expect(text).not.toContain(KEY)
+    expect(deps.keys.values().next().value?.status).toBe(kept)
+  }
 })
 
 test('a cut-short live preview or a broken request never comes back as a sample', async () => {

@@ -7,6 +7,7 @@ import {
 } from '../../src/mexerica/voice/contract.ts'
 import {
   isSdp,
+  LIVE_CALL_PROVIDERS,
   parseRealtimeOptions,
   parseRealtimeSession,
   SDP_MAX_CHARS,
@@ -40,7 +41,7 @@ const realtimePath = (provider: VoiceProvider, part: string) =>
 const providerOf = (value: unknown): VoiceProvider => {
   const provider = VOICE_PROVIDERS.find((entry) => entry === value)
 
-  if (!provider || !CALL_URLS[provider]) {
+  if (!provider || !LIVE_CALL_PROVIDERS.includes(provider) || !CALL_URLS[provider]) {
     throw buildAtlasError('Voice is not available on this server', 'not_found')
   }
 
@@ -112,10 +113,14 @@ export async function connectLiveCall(
       throw error
     }),
   )
+  const callUrl = CALL_URLS[provider]
+
+  // The credential goes only to the provider that was asked for and that the server made it for.
+  if (!callUrl || session.provider !== provider) throw providerFailed()
   let res: Response
 
   try {
-    res = await fetch(CALL_URLS[provider] ?? '', {
+    res = await fetch(callUrl, {
       method: 'POST',
       headers: { authorization: `Bearer ${session.secret}`, 'content-type': 'application/sdp' },
       body: offerSdp,

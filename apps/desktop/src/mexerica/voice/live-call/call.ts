@@ -1,30 +1,11 @@
-import { botUpdateItem, CallOperator, toolOutputItem } from './operator'
+import { ResponseWait } from './events.ts'
+import { botUpdateItem, CallOperator, toolOutputItem } from './operator.ts'
 
-import type { CallBridge, ProviderEvent } from './operator'
-import type { VoiceProvider } from '../contract'
-import type { RealtimeChoice, RealtimeLimits } from '../realtime-contract'
+import type { ProviderEvent } from './operator.ts'
+import type { CallOptions, CallState } from './state.ts'
+import type { RealtimeLimits } from '../realtime-contract'
 
-export type CallPhase = 'connecting' | 'listening' | 'speaking' | 'ending' | 'ended' | 'failed'
-
-export type CallState = {
-  sessionId: string
-  phase: CallPhase
-  muted: boolean
-  /** The Bot is working on something the call sent. */
-  botWorking: boolean
-  /** Why the call ended on its own, for the person to read. */
-  endedBecause?: 'limit' | 'silence' | 'dropped' | 'failed'
-  error?: unknown
-}
-
-export type CallOptions = {
-  sessionId: string
-  provider: VoiceProvider
-  choice: RealtimeChoice
-  language: string
-  bridge: CallBridge
-  onChange: (state: CallState) => void
-}
+export type { CallOptions, CallPhase, CallState } from './state.ts'
 
 /** How long a goodbye may play, and a broken connection may last, before the call ends anyway. */
 const GOODBYE_MS = 4000
@@ -42,7 +23,9 @@ export class LiveCall {
   private operator: CallOperator
   private state: CallState
   private personSpeaking = false
-  private responding = false
+  private wait = new ResponseWait()
+  /** A response the call asked for was refused: what it would have said is told once more. */
+  private retell = false
   private pending: string[] = []
   private timers: ReturnType<typeof setTimeout>[] = []
   private silence: ReturnType<typeof setInterval> | null = null
@@ -181,7 +164,7 @@ export class LiveCall {
     this.silence = setInterval(() => {
       const quiet =
         !this.personSpeaking &&
-        !this.responding &&
+        !this.wait.busy &&
         this.state.phase !== 'speaking' &&
         !this.state.botWorking
 
@@ -215,17 +198,30 @@ export class LiveCall {
 
   /** Bot updates wait until nobody is talking, so they never cut the person or the voice off. */
   private flush() {
-    if (this.over || this.personSpeaking || this.responding || this.operator.endRequested) return
+    if (this.over || this.personSpeaking || this.wait.busy || this.operator.endRequested) return
+    if (this.events?.readyState !== 'open') return
     const next = this.pending.splice(0)
 
-    if (next.length === 0 || this.events?.readyState !== 'open') {
-      this.pending.unshift(...next)
+    if (next.length === 0 && !this.retell) return
+    if (next.length > 0) this.send(botUpdateItem(next.join('\n\n')))
+    this.retell = false
+    this.ask(this.operator.botUpdateResponse())
+  }
 
-      return
-    }
-    this.send(botUpdateItem(next.join('\n\n')))
-    this.responding = true
-    this.send(this.operator.botUpdateResponse())
+  private ask(response: object) {
+    this.wait.requested()
+    this.send(response)
+  }
+
+  /** A provider error, by its category only: the call stops waiting, and ends when it cannot go on. */
+  private providerError(event: ProviderEvent) {
+    const { end, lost } = this.wait.failed(event)
+
+    if (end) return this.fail('dropped')
+    this.operator.refused()
+    this.retell ||= lost
+    this.lastActivity = Date.now()
+    this.flush()
   }
 
   private received(data: string) {
@@ -252,7 +248,7 @@ export class LiveCall {
         if (!this.state.muted) this.operator.heard()
         break
       case 'response.created':
-        this.responding = true
+        this.wait.created()
         this.operator.responseStarted(event.response)
         break
       case 'output_audio_buffer.started':
@@ -266,12 +262,15 @@ export class LiveCall {
         else if (this.state.phase === 'speaking') this.set({ phase: 'listening' })
         break
       case 'response.done':
-        this.responding = false
+        this.wait.done()
         this.responseDone(event)
+        break
+      case 'error':
+        this.providerError(event)
         break
       case undefined:
       default:
-        // Anything else, errors included, is not read: the provider's text may echo the credential.
+        // Anything else is not read.
         break
     }
   }
@@ -288,12 +287,7 @@ export class LiveCall {
 
       return
     }
-    if (calls.length > 0) {
-      this.responding = true
-      this.send({ type: 'response.create' })
-
-      return
-    }
+    if (calls.length > 0) return this.ask(this.operator.continueResponse(calls))
     this.flush()
   }
 }

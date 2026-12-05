@@ -20,11 +20,25 @@ const LIVE_PREVIEW_TIMEOUT_MS = 30_000
 const failed = () =>
   new AppError(502, 'voice_provider_unreachable', 'The voice provider could not be reached')
 
+const doubted = new WeakSet<object>()
+
+/**
+ * Whether a failed live preview left the key in doubt: the provider's socket said so in an event,
+ * which is not the provider's HTTP 401. The saved key is never marked from it alone; the caller
+ * asks the provider over HTTP and marks the key only on a 401 there.
+ */
+export const previewDoubtsKey = (error: unknown) =>
+  typeof error === 'object' && error !== null && doubted.has(error)
+
 function providerError(event: { error?: { code?: unknown; type?: unknown } }): AppError {
   const code = typeof event.error?.code === 'string' ? event.error.code : ''
 
   if (code === 'invalid_api_key' || event.error?.type === 'invalid_request_error_auth') {
-    return new AppError(409, 'voice_key_invalid', 'The saved key stopped working')
+    const error = failed()
+
+    doubted.add(error)
+
+    return error
   }
   if (code === 'rate_limit_exceeded' || code === 'insufficient_quota') {
     return new AppError(429, 'voice_provider_limited', 'The voice provider is limiting requests')

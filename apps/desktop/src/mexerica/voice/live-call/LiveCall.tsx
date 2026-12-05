@@ -9,6 +9,7 @@ import { runtimeIsExecuting } from '../../../lib/runtimeExecution'
 import { pickedProvider, liveCallProviders, savedLiveCallPicks } from '../realtime-contract'
 import { useVoiceCapabilities, useVoiceKeys } from '../use-voice'
 
+import { endCallWithPanel } from './panel'
 import { liveCalls, useLiveCallState } from './store'
 
 import type { Tab } from '../../../components/agent/panel/model'
@@ -62,7 +63,7 @@ export function MexericaLiveCall({
   panel,
 }: {
   tab: Tab | null
-  panel: Pick<PanelViewCtx, 'sendInActive' | 'authorizationContextValue'>
+  panel: Pick<PanelViewCtx, 'sendInActive' | 'authorizationContextValue' | 'visible'>
 }) {
   const latest = useRef({ tab, panel })
 
@@ -113,6 +114,13 @@ export function MexericaLiveCall({
   }, [sessionId, tab])
   // Another conversation shown, or the chat closed: the call to this one ends.
   useEffect(() => () => liveCalls.end(sessionId), [sessionId])
+  // A closed side panel stays mounted with its bar out of sight: the call ends with it.
+  const { visible } = panel
+
+  useEffect(
+    () => endCallWithPanel({ visible }, sessionId, (id) => liveCalls.end(id)),
+    [visible, sessionId],
+  )
 
   return <div {...{ [MARK]: sessionId }}>{sessionId && <LiveCallBar sessionId={sessionId} />}</div>
 }

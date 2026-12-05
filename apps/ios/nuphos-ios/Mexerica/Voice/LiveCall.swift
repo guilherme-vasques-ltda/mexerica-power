@@ -43,6 +43,9 @@ final class LiveCall: Identifiable {
     private var droppedResponse: String?
     private var toolTurns = LiveCallToolTurns()
     private var dispatch = LiveCallDispatch()
+    private var refusals = LiveCallRefusals()
+    /// A response the call asked for was refused: what it would have said is told once more.
+    private var retell = false
     private var updates: [String] = []
     private var lastAnswer: String?
     /// The waiting cards as last polled, only to notice a change; decisions read the live chat.
@@ -122,7 +125,7 @@ final class LiveCall: Identifiable {
         }
         audio.setMuted(muted)
         cardIDs = waitingCards().map(\.id)
-        cardSignature = cardIDs + ["|"] + toolIDs()
+        cardSignature = waitingCards().map(\.signature) + ["|"] + toolIDs()
         lastAnswer = latestAnswer()
         startedAt = Date()
         lastSound = Date()
@@ -164,7 +167,7 @@ final class LiveCall: Identifiable {
         switch event {
         case .speechStarted:
             personSpeaking = true
-            turn.speechStarted(waiting: liveCards().map(\.id))
+            turn.speechStarted(waiting: liveCards().map(\.signature))
             dispatch.newTurn()
             lastSound = Date()
             audio.interrupt()
@@ -184,14 +187,15 @@ final class LiveCall: Identifiable {
             lastSound = Date()
         case .responseCreated(let id):
             dispatch.created(id)
+            refusals.responseCreated()
             activeResponse = id ?? ""
             awaitingResponse = false
         case .responseDone(let id, let status):
             if activeResponse == (id ?? "") { activeResponse = nil }
             let calls = dispatch.done(id, status: status)
-            for call in calls { toolTurns.called(call.callId, response: id) }
+            for call in calls { toolTurns.called(call.callId, response: id, reads: call.reads) }
             for call in calls { run(call.name, LiveCallRead.arguments(call.arguments), callId: call.callId) }
-            if toolTurns.responseEnded(id) { requestResponse() }
+            if toolTurns.responseEnded(id) { continueResponse() }
             flushUpdates()
         case .audio(let pcm, let response):
             guard response == nil || response != droppedResponse else { return }
@@ -201,7 +205,18 @@ final class LiveCall: Identifiable {
         case .functionCall(let callId, let name, let arguments, let response):
             dispatch.called(.init(callId: callId, name: name, arguments: arguments), response: response)
         case .failure(let failure):
-            if failure == .limited || failure == .refused { hangUp(failure.message) }
+            // Only the category is read. A refused event of ours must not leave the call waiting for a response
+            // that never comes: the Bot's news and the silence limit work again, and a fatal error ends the call.
+            switch refusals.failed(failure) {
+            case .ignore: break
+            case .end: hangUp(failure.endsCall ? failure.message : LiveCallFailure.rejected.message)
+            case .recover:
+                if awaitingResponse { retell = true }
+                awaitingResponse = false
+                dispatch.refused()
+                lastSound = Date()
+                flushUpdates()
+            }
         case .ready, .other:
             break
         }
@@ -214,6 +229,15 @@ final class LiveCall: Identifiable {
     private func requestResponse(tools: Bool = true) {
         awaitingResponse = true
         send(LiveCallSend.responseCreate(tools: tools))
+    }
+
+    /// The response after tool answers. After anything read from the chat or the Bot the voice may only speak:
+    /// what was read is data, and only a new turn of the person leads to an act.
+    private func continueResponse() {
+        let afterRead = toolTurns.finishedAfterRead
+        if afterRead { turn.clear() }
+        dispatch.continued(afterRead: afterRead)
+        requestResponse(tools: !afterRead)
     }
 
     // MARK: The operator's tools
@@ -250,7 +274,7 @@ final class LiveCall: Identifiable {
 
     private func answer(_ callId: String, _ output: [String: Any]) {
         send(LiveCallSend.functionOutput(callId: callId, output: output))
-        if toolTurns.answered(callId) { requestResponse() }
+        if toolTurns.answered(callId) { continueResponse() }
     }
 
     private var canWrite: Bool { chat.loaded && !chat.readOnly && !chat.fromDevice && chat.loadError == nil }
@@ -305,7 +329,10 @@ final class LiveCall: Identifiable {
                 let allowed = LiveCallCard.voiceCanAllow(toolName: tool.toolName, input: encoded ?? tool.inputText,
                                                          rawText: encoded == nil ? "" : tool.inputText, oneTime: oneTime)
                 let unique = ids.filter { $0 == tool.toolCallId }.count == 1
-                return LiveCallCard(id: tool.toolCallId, what: LiveCallModel.clip(what, 300), voiceCanAllow: allowed && unique)
+                let signature = LiveCallCard.signature(id: tool.toolCallId, approval: tool.approval?.id, toolName: tool.toolName,
+                                                       input: encoded, rawText: tool.inputText)
+                return LiveCallCard(id: tool.toolCallId, what: LiveCallModel.clip(what, 300), voiceCanAllow: allowed && unique,
+                                    signature: signature)
             }
         }
     }
@@ -318,7 +345,9 @@ final class LiveCall: Identifiable {
         guard verdict == .allow else { return verdict }
         turn.clear()
         guard chat.canReply else { return .appOnly }
-        guard liveCards().map(\.id) == [card] else { return .noSuchCard }
+        // The same id with another approval, tool or input is not the card the person heard.
+        let last = LiveCallApprovalVerdict.recheck(judged: waiting[0], now: liveCards())
+        guard last == .allow else { return last }
         chat.decide(toolCallId: card, .once)
         return .allow
     }
@@ -353,10 +382,11 @@ final class LiveCall: Identifiable {
 
     /// News from the Bot goes in only while nobody is talking and no answer is being made.
     private func flushUpdates() {
-        guard !updates.isEmpty, phase == .live, !ending, !personSpeaking, activeResponse == nil,
+        guard !updates.isEmpty || retell, phase == .live, !ending, !personSpeaking, activeResponse == nil,
               !awaitingResponse, !toolTurns.waiting else { return }
         for update in updates { send(LiveCallSend.botUpdate(update)) }
         updates = []
+        retell = false
         turn.clear()
         dispatch.botUpdate()
         requestResponse(tools: false)
@@ -366,7 +396,7 @@ final class LiveCall: Identifiable {
     /// the turn revision, so the turn being heard cannot allow, and queues news of the new cards.
     private func liveCards() -> [LiveCallCard] {
         let waiting = waitingCards()
-        let signature = waiting.map(\.id) + ["|"] + toolIDs()
+        let signature = waiting.map(\.signature) + ["|"] + toolIDs()
         guard signature != cardSignature else { return waiting }
         let known = Set(cardIDs)
         cardIDs = waiting.map(\.id)

@@ -168,3 +168,42 @@ test('a saved model the account no longer has is tried once more with the server
   assert.equal(requests.length, again + 1)
   sessionReply = good
 })
+
+test('the short credential goes only to the provider asked for and answered for', async () => {
+  const session = (provider?: string) => ({
+    session: {
+      provider,
+      model: 'gpt-realtime',
+      voice: 'marin',
+      secret: SECRET,
+      transport: 'webrtc',
+      limits: { maxCallSeconds: 600, silenceSeconds: 30 },
+    },
+  })
+  const seen = provider(() => new Response(ANSWER))
+
+  // The server answered for another provider, or for none: nothing is sent anywhere.
+  for (const answered of ['google', 'xai', 'other', undefined]) {
+    sessionReply = session(answered)
+    await assert.rejects(
+      connectLiveCall('openai', { language: 'en' }, OFFER),
+      /voice_provider_unreachable/u,
+    )
+  }
+  assert.equal(seen.length, 0)
+  // A provider this app cannot call is refused before the server is even asked.
+  const before = requests.length
+
+  for (const asked of ['google', 'xai']) {
+    sessionReply = session(asked)
+    await assert.rejects(connectLiveCall(asked, { language: 'en' }, OFFER))
+  }
+  assert.equal(requests.length, before)
+  assert.equal(seen.length, 0)
+  sessionReply = session('openai')
+  await connectLiveCall('openai', { language: 'en' }, OFFER)
+  assert.deepEqual(
+    seen.map((request) => request.url),
+    ['https://api.openai.com/v1/realtime/calls'],
+  )
+})
