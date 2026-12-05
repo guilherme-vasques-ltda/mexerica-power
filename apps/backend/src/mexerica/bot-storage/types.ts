@@ -71,6 +71,8 @@ export type StorageFile = {
   purgeAfter?: Date
   /** Set while the file is being deleted for good; it can no longer be restored. */
   purgingAt?: Date
+  /** Room held against the payer's limit until the bytes are in or the upload is dropped. */
+  reserved?: true
   createdAt: Date
   updatedAt: Date
 }
@@ -110,7 +112,7 @@ export type StorageConnectionHead = {
 }
 
 /** Bytes a user pays for, across every space whose payer they are, trash included. */
-export type StorageUsage = { _id: string; bytes: number; updatedAt: Date }
+export type StorageUsage = { _id: string; bytes: number; reserved?: number; updatedAt: Date }
 
 /** A user's limit, written only by an admin route or the commercial server. None means no limit. */
 export type StorageQuota = {

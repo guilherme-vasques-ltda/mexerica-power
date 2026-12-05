@@ -3,9 +3,11 @@ import { extname } from 'node:path'
 
 import { MongoServerError } from 'mongodb'
 
+import { BotStorageError } from './errors'
 import { storageObjectKey } from './object-key'
 import { StorageSizeError } from './provider'
-import { ensureBotStorageIndexes, storageFiles, storageSpaces, storageUsage } from './store'
+import { counts, reserve, settle } from './quota'
+import { ensureBotStorageIndexes, storageFiles, storageSpaces } from './store'
 
 import type { BotStorageProvider } from './provider'
 import type { StorageFile, StorageFileOrigin, StorageLocation, StorageSpace } from './types'
@@ -17,20 +19,14 @@ export type BotStorageContext = {
   providers?: (location: StorageLocation) => Promise<BotStorageProvider>
   /** Where a new file of the space goes: its payer's bucket when they connected one. */
   place?: (space: StorageSpace) => Promise<StorageLocation>
+  /** The most a person may keep in the operator's places; none means no limit. */
+  limit?: (userId: string) => Promise<number | null>
   maxFileBytes: number
   trashDays: number
   now?: () => Date
 }
 
-export class BotStorageError extends Error {
-  constructor(
-    readonly status: 400 | 404 | 409 | 413 | 503,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message)
-  }
-}
+export { BotStorageError } from './errors'
 
 const CONTENT_TYPE = /^[\w.+-]{1,127}\/[\w.+-]{1,127}$/u
 const LIST_LIMIT = 1000
@@ -204,11 +200,19 @@ export async function createPendingFile(
     location,
     objectKey: storageObjectKey(space.teamId, space.kind, space._id, id),
     state: 'pending',
+    ...(ctx.limit && counts(location) ? { reserved: true as const } : {}),
     createdAt: at,
     updatedAt: at,
   }
 
-  await storageFiles().insertOne(file)
+  if (file.reserved)
+    await reserve(space.payerUserId, file.size, await ctx.limit!(space.payerUserId), at)
+  try {
+    await storageFiles().insertOne(file)
+  } catch (error) {
+    if (file.reserved) await settle(space.payerUserId, file, false, at)
+    throw error
+  }
 
   return file
 }
@@ -241,7 +245,7 @@ export async function receiveFile(
 
     if (!ready)
       throw new BotStorageError(409, 'storage_upload_used', 'This upload link was already used')
-    await addUsage(space.payerUserId, ready.size, now(ctx))
+    await settle(space.payerUserId, ready, true, now(ctx))
 
     return ready
   } catch (error) {
@@ -257,14 +261,6 @@ export async function receiveFile(
       )
     throw error
   }
-}
-
-export async function addUsage(userId: string, bytes: number, at: Date) {
-  await storageUsage().updateOne(
-    { _id: userId },
-    { $inc: { bytes }, $set: { updatedAt: at } },
-    { upsert: true },
-  )
 }
 
 export async function fileInSpace(space: StorageSpace, fileId: string): Promise<StorageFile> {

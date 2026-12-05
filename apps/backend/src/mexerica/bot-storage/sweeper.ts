@@ -18,6 +18,7 @@ import { fileName } from './names'
 import { ensureBotStorageIndexes, storageFiles, storageTransferSweeps } from './store'
 import { targetOf } from './sweep-target'
 import { TICKET_TTL_MS } from './ticket'
+import { releaseHold, warnPastAlert } from './operator-usage'
 import { purgeExpiredTrash } from './trash'
 
 import type { BotStorageContext } from './files'
@@ -213,7 +214,13 @@ export async function dropStaleUploads(ctx: BotStorageContext, limit = 200): Pro
 
   for (const file of stale) {
     await (await providerFor(ctx, file.location)).remove(file.objectKey)
-    await storageFiles().deleteOne({ _id: file._id, state: file.state, updatedAt: file.updatedAt })
+    const gone = await storageFiles().deleteOne({
+      _id: file._id,
+      state: file.state,
+      updatedAt: file.updatedAt,
+    })
+
+    if (gone.deletedCount && file.reserved) await releaseHold(file)
   }
 
   return stale.length
@@ -251,6 +258,7 @@ export function startBotStorageSweep(
       await purgeExpiredTrash(sweep.context)
       await dropStaleUploads(sweep.context)
       await dropRetiredConnections()
+      await warnPastAlert(config.mexericaBotStorage.alertBytes)
     } catch {
       logEvent('warn', 'mexerica.bot_storage.sweep_failed', {})
     } finally {

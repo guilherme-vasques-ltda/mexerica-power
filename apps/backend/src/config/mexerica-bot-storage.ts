@@ -26,9 +26,45 @@ export type MexericaBotStorageSettings = {
   s3Endpoints: string[]
   /** The id stamped on sealed bucket keys; the key itself is MEXERICA_BOT_STORAGE_ENCRYPTION_KEY. */
   encryptionKeyId: string
+  /**
+   * The operator's own bucket, where the files of a person without a bucket of their own go, or
+   * null to keep them on the server's disk.
+   */
+  managed: ManagedBucket | null
+  /** What a person may keep in the operator's places when no quota of theirs says otherwise. */
+  freeBytes: number
+  /** Total bytes kept in the operator's places past which the server warns; null for never. */
+  alertBytes: number | null
+}
+
+export type ManagedBucket = {
+  endpoint: string
+  bucket: string
+  region: string
+  accessKeyId: string
+  secretAccessKey: string
 }
 
 const MiB = 1024 * 1024
+const GiB = 1024 * MiB
+
+function managedBucket(enabled: boolean): ManagedBucket | null {
+  if (!enabled || !bool('MEXERICA_BOT_STORAGE_MANAGED', false)) return null
+  const endpoint = optional('MEXERICA_BOT_STORAGE_MANAGED_ENDPOINT')
+  const bucket = optional('MEXERICA_BOT_STORAGE_MANAGED_BUCKET')
+  const accessKeyId = optional('MEXERICA_BOT_STORAGE_MANAGED_ACCESS_KEY_ID')
+  const secretAccessKey = optional('MEXERICA_BOT_STORAGE_MANAGED_SECRET_ACCESS_KEY')
+
+  if (!endpoint || !bucket || !accessKeyId || !secretAccessKey) return null
+
+  return {
+    endpoint: new URL(endpoint).origin,
+    bucket,
+    region: optional('MEXERICA_BOT_STORAGE_MANAGED_REGION') ?? 'auto',
+    accessKeyId,
+    secretAccessKey,
+  }
+}
 
 export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
   const enabled = bool('MEXERICA_BOT_STORAGE', false)
@@ -50,5 +86,10 @@ export function mexericaBotStorageConfig(): MexericaBotStorageSettings {
       Boolean(optional('MEXERICA_BOT_STORAGE_ENCRYPTION_KEY')),
     s3Endpoints: optionalList('MEXERICA_BOT_STORAGE_S3_ENDPOINTS'),
     encryptionKeyId: optional('MEXERICA_BOT_STORAGE_ENCRYPTION_KEY_ID') ?? 'v1',
+    managed: managedBucket(enabled),
+    freeBytes: boundedInt('MEXERICA_BOT_STORAGE_FREE_MB', 1024, { min: 0, max: 1_048_576 }) * MiB,
+    alertBytes: optional('MEXERICA_BOT_STORAGE_ALERT_GB')
+      ? boundedInt('MEXERICA_BOT_STORAGE_ALERT_GB', 1, { min: 1, max: 1_048_576 }) * GiB
+      : null,
   }
 }

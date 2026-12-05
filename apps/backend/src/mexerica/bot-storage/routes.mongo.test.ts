@@ -64,6 +64,9 @@ const deps = (): Partial<BotStorageRouteDeps> => ({
     s3: false,
     s3Endpoints: [],
     encryptionKeyId: 'v1',
+    managed: null,
+    freeBytes: 0,
+    alertBytes: null,
   }),
   context: (settings) => ({
     provider: new LocalDiskProvider(root),

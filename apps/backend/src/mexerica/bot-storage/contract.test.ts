@@ -34,6 +34,9 @@ const routes = new Hono()
         s3: false,
         s3Endpoints: [],
         encryptionKeyId: 'v1',
+        managed: null,
+        freeBytes: 0,
+        alertBytes: null,
       }),
     }),
   )
@@ -56,7 +59,7 @@ test('capabilities are absent while the flag is off, so an app shows nothing new
 
 test('capabilities announce bot storage once the operator turns it on', async () => {
   enabled = true
-  expect(await (await capabilities()).json()).toEqual({ botStorage: true })
+  expect(await (await capabilities()).json()).toEqual({ botStorage: true, botStorageQuota: true })
 })
 
 test('capabilities need a signed-in caller', async () => {

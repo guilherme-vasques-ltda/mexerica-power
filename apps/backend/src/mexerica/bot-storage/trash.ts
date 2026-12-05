@@ -1,4 +1,5 @@
-import { BotStorageError, addUsage, freeName, now, providerFor } from './files'
+import { BotStorageError, freeName, now, providerFor } from './files'
+import { addUsage, counts } from './quota'
 import { storageFiles, storageSpaces } from './store'
 
 import type { BotStorageContext } from './files'
@@ -84,7 +85,7 @@ export async function deleteForever(ctx: BotStorageContext, file: StorageFile) {
   if (removed?.state !== 'ready') return
   const space = await storageSpaces().findOne({ _id: removed.spaceId })
 
-  if (space) await addUsage(space.payerUserId, -removed.size, now(ctx))
+  if (space && counts(removed.location)) await addUsage(space.payerUserId, -removed.size, now(ctx))
 }
 
 /** Deletes every trashed file whose time is up; returns how many went. */

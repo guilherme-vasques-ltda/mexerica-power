@@ -17,6 +17,7 @@ import { requireAuth } from '@/middleware/auth'
 import { dropRetiredConnections } from './connection-cleanup'
 import { connectionProvider } from './connections'
 import { storageContext } from './context'
+import { botSpace, createPendingFile, receiveFile } from './files'
 import { createBotStorageObjectRoutes, createBotStorageRoutes } from './routes'
 import {
   storageConnectionHeads,
@@ -66,6 +67,9 @@ const settings = (): MexericaBotStorageSettings => ({
   s3: true,
   s3Endpoints: endpoint ? [endpoint] : [],
   encryptionKeyId: 'v1',
+  managed: null,
+  freeBytes: 1024,
+  alertBytes: null,
 })
 const deps: Partial<BotStorageRouteDeps> = { settings, context: storageContext }
 const app = new Hono()
@@ -358,5 +362,55 @@ describe.skipIf(!ready)('a person’s own bucket', () => {
 
     expect([before.connection.accessKeyIdTail, ...yes]).toContain(stored!.accessKeyIdTail)
     if (yes.length === 0) expect(stored!.accessKeyIdTail).toBe(before.connection.accessKeyIdTail)
+  })
+
+  test('a person without a bucket of their own keeps files in the operator bucket', async () => {
+    const managedBucket = `${bucket}-gerido`
+    const payer = `64b5f1c2e4b0a1d2c3e5${crypto.randomUUID().slice(0, 4)}`
+
+    await admin.send(new CreateBucketCommand({ Bucket: managedBucket }))
+    const ctx = storageContext({
+      ...settings(),
+      managed: {
+        endpoint: endpoint!,
+        bucket: managedBucket,
+        region: 'us-east-1',
+        accessKeyId,
+        secretAccessKey,
+      },
+      freeBytes: 8,
+    })
+    const space = await botSpace({ teamId: TEAM, sessionId: `${BOT}-gerido`, userId: payer })
+    const pending = await createPendingFile(ctx, space, {
+      folder: 'gerados',
+      name: 'g.txt',
+      size: 5,
+      contentType: 'text/plain',
+      origin: { kind: 'upload' },
+      createdBy: { userId: payer },
+    } as never)
+
+    expect(pending.location).toEqual({
+      provider: 'managed',
+      bucket: managedBucket,
+      region: 'us-east-1',
+    })
+    await receiveFile(ctx, pending._id, new Blob(['gerid']).stream())
+    const object = await admin.send(
+      new GetObjectCommand({ Bucket: managedBucket, Key: pending.objectKey }),
+    )
+
+    expect(await object.Body?.transformToString()).toBe('gerid')
+    await expect(
+      createPendingFile(ctx, space, {
+        folder: 'gerados',
+        name: 'h.txt',
+        size: 4,
+        contentType: 'text/plain',
+        origin: { kind: 'upload' },
+        createdBy: { userId: payer },
+      } as never),
+    ).rejects.toMatchObject({ status: 507, code: 'storage_quota_exceeded' })
+    await storageUsage().deleteOne({ _id: payer })
   })
 })

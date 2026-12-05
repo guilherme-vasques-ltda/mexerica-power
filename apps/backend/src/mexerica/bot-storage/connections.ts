@@ -17,7 +17,10 @@ import type { S3BucketOptions } from './providers/s3'
 import type { StorageConnection, StorageLocation, StorageSpace } from './types'
 import type { MexericaBotStorageSettings } from '@/config/mexerica-bot-storage'
 
-type Settings = Pick<MexericaBotStorageSettings, 's3' | 's3Endpoints' | 'encryptionKeyId'>
+type Settings = Pick<
+  MexericaBotStorageSettings,
+  's3' | 's3Endpoints' | 'encryptionKeyId' | 'managed'
+>
 
 const sealer = (settings: Settings) =>
   createSealer({
@@ -231,15 +234,22 @@ export async function connectionProvider(
   return provider
 }
 
-/** Where a new file goes: the payer's bucket in the space's team, or the space's own place. */
+/**
+ * Where a new file goes: the payer's bucket in the space's team, else the operator's bucket when
+ * there is one, else the space's own place.
+ */
 export async function placeFile(settings: Settings, space: StorageSpace): Promise<StorageLocation> {
-  if (!settings.s3) return space.location
+  const fallback: StorageLocation = settings.managed
+    ? { provider: 'managed', bucket: settings.managed.bucket, region: settings.managed.region }
+    : space.location
+
+  if (!settings.s3) return fallback
   const head = await storageConnectionHeads().findOne({
     _id: headId(space.teamId, space.payerUserId),
   })
   const connection = head && (await storageConnections().findOne({ _id: head.connectionId }))
 
-  if (!connection || connection.state === 'reconnect') return space.location
+  if (!connection || connection.state === 'reconnect') return fallback
 
   return {
     provider: 's3',
