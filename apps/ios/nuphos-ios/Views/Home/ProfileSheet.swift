@@ -62,6 +62,8 @@ struct ProfileSheet: View {
                 .listRowBackground(Theme.surface)
                 .mexericaVoiceOffer()
 
+                BotReactionsSection(teamId: store?.selectedTeam?.id)
+
                 #if os(iOS)
                 Section {
                     TextField("Transcription prompt", text: $whisperPrompt, axis: .vertical)

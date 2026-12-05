@@ -1,0 +1,225 @@
+import Foundation
+
+private func check(_ condition: Bool, _ message: String) {
+    if !condition { print("FAIL: \(message)"); exit(1) }
+}
+
+/// Answers every request with the status and body the test sets, and keeps what was asked.
+private final class ReactionsBackend: URLProtocol, @unchecked Sendable {
+    nonisolated(unsafe) static var status = 404
+    nonisolated(unsafe) static var body = ""
+    nonisolated(unsafe) static var offline = false
+    nonisolated(unsafe) static var requests: [String] = []
+    override class func canInit(with request: URLRequest) -> Bool { true }
+    override class func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func startLoading() {
+        guard let url = request.url else { return }
+        Self.requests.append("\(request.httpMethod ?? "GET") \(url.absoluteString)")
+        if Self.offline {
+            client?.urlProtocol(self, didFailWithError: URLError(.notConnectedToInternet))
+            return
+        }
+        client?.urlProtocol(self, didReceive: HTTPURLResponse(url: url, statusCode: Self.status, httpVersion: "HTTP/1.1", headerFields: nil)!,
+                            cacheStoragePolicy: .notAllowed)
+        client?.urlProtocol(self, didLoad: Data(Self.body.utf8))
+        client?.urlProtocolDidFinishLoading(self)
+    }
+    override func stopLoading() {}
+}
+
+private func capabilities(_ json: String) -> MexericaReactionCapabilities {
+    MexericaReactionCapabilities.decode(Data(json.utf8))
+}
+
+private func message(_ json: String) -> ChatMessage? {
+    try? JSONDecoder().decode(ChatMessage.self, from: Data(json.utf8))
+}
+
+private let ana = MessageReaction.Reactor(type: "user", id: "u1", name: "Ana")
+private let bot = MessageReaction.Reactor(type: "agent", id: "a1", name: "Bot")
+
+/// Emoji reactions are drawn only when the server announces them; an older
+/// server, or one that cannot be read, leaves the app as it was.
+@main
+enum MexericaReactionsTests {
+    @MainActor
+    static func main() async {
+        URLProtocol.registerClass(ReactionsBackend.self)
+        readsOnlyWhatTheServerAnnounces()
+        await anOldServerTurnsReactionsOff()
+        await aFailedReadIsAskedAgain()
+        readsTheReactionsOfAMessage()
+        aMessageIsSentWithoutReactions()
+        readsThePreference()
+        await savesThePreference()
+        togglesOnlyTheCallersReaction()
+        showsAChangeUntilTheServerAnswers()
+        await aRefusedReactionGoesBack()
+        await aReactionIsOneEncodedPathSegment()
+        readsOneEmojiTypedByHand()
+        reactionsGoUnderTheLastText()
+        print("Mexerica reactions passed")
+    }
+
+    private static func readsOnlyWhatTheServerAnnounces() {
+        check(capabilities("{}") == .off, "an empty answer is everything off")
+        check(capabilities("not json") == .off, "an unreadable answer is everything off")
+        check(capabilities("[true]") == .off, "an answer that is not an object is everything off")
+        check(capabilities(#"{"reactions":"yes","botReactionsSetting":1}"#) == .off, "only true turns a part on")
+        check(capabilities(#"{"reactions":true}"#) == MexericaReactionCapabilities(reactions: true, botReactionsSetting: false), "reactions alone")
+        check(capabilities(#"{"reactions":true,"botReactionsSetting":true,"new":true}"#) == MexericaReactionCapabilities(reactions: true, botReactionsSetting: true),
+              "both parts on, unknown keys ignored")
+    }
+
+    @MainActor
+    private static func anOldServerTurnsReactionsOff() async {
+        ReactionsBackend.offline = false
+        ReactionsBackend.status = 404
+        ReactionsBackend.body = #"{"error":{"code":"not_found","message":"Not found"}}"#
+        check(await AgentChatAPI.mexericaReactionCapabilities(token: "token", teamId: "team") == .off, "a 404 is everything off")
+        let store = MexericaReactions()
+        await store.refresh(token: "token", teamId: "team")
+        check(store.capabilities(for: "token") == .off, "an old server shows no reactions and no setting")
+        ReactionsBackend.status = 200
+        ReactionsBackend.body = #"{"reactions":true,"botReactionsSetting":true}"#
+        ReactionsBackend.requests = []
+        await store.refresh(token: "token", teamId: "team")
+        check(ReactionsBackend.requests.isEmpty, "an answer is kept for five minutes")
+        await store.refresh(token: "token", teamId: "team", now: .now.addingTimeInterval(301))
+        check(store.capabilities(for: "token").reactions && store.capabilities(for: "token").botReactionsSetting, "read again after five minutes")
+        check(store.capabilities(for: nil) == .off, "no account is everything off")
+    }
+
+    @MainActor
+    private static func aFailedReadIsAskedAgain() async {
+        let store = MexericaReactions()
+        ReactionsBackend.offline = true
+        await store.refresh(token: "token", teamId: "team")
+        check(store.capabilities(for: "token") == .off, "a network error is everything off")
+        ReactionsBackend.offline = false
+        ReactionsBackend.status = 200
+        ReactionsBackend.body = #"{"reactions":true}"#
+        await store.refresh(token: "token", teamId: "team")
+        check(store.capabilities(for: "token").reactions, "a network error is not kept: the next read asks again")
+    }
+
+    private static func readsTheReactionsOfAMessage() {
+        check(message(#"{"id":"m","role":"user","parts":[]}"#)?.reactions == nil, "no field, no reactions")
+        check(message(#"{"id":"m","role":"user","parts":[],"reactions":"x"}"#)?.reactions == nil, "a field that is not a list is no reactions, and the message still reads")
+        check(message(#"{"id":"m","role":"user","parts":[],"reactions":[]}"#)?.reactions == nil, "an empty list is no reactions")
+        let read = message(#"""
+        {"id":"m","role":"assistant","parts":[],"reactions":[
+          {"emoji":"👍","by":[{"type":"user","id":"u1","name":"Ana"},{"type":"agent","id":"a1","name":"Bot"}]},
+          {"emoji":"🎉","by":[{"type":"user","id":"u2","name":"Bia"}]},
+          {"emoji":"","by":[{"type":"user","id":"u3","name":"Caio"}]},
+          {"emoji":"👀","by":[]},
+          {"emoji":"✅","by":[{"type":"user","name":"No id"}]}
+        ]}
+        """#)?.reactions
+        check(read?.map(\.emoji) == ["👍", "🎉"], "grouped by emoji, in order, skipping what does not read")
+        check(read?[0].by == [ana, bot], "who reacted, people and Bots")
+        check(read?[0].includes(userId: "u1") == true && read?[0].includes(userId: "a1") == false, "mine is a person's own id")
+    }
+
+    private static func aMessageIsSentWithoutReactions() {
+        guard let read = message(#"{"id":"m","role":"user","parts":[],"reactions":[{"emoji":"👍","by":[{"type":"user","id":"u1","name":"Ana"}]}]}"#),
+              let data = try? ChatMessage.wireEncoder.encode(read) else { return check(false, "the message reads") }
+        check(!String(decoding: data, as: UTF8.self).contains("reactions"), "the app never writes reactions back with the transcript")
+    }
+
+    private static func readsThePreference() {
+        check(MessageReactions.botReactions(Data(#"{"botReactions":false}"#.utf8)) == false, "false turns it off")
+        check(MessageReactions.botReactions(Data(#"{"botReactions":true}"#.utf8)), "true is on")
+        check(MessageReactions.botReactions(Data("{}".utf8)), "on by default")
+        check(MessageReactions.botReactions(Data(#"{"botReactions":"false"}"#.utf8)), "only false turns it off")
+        check(MessageReactions.botReactions(Data("oops".utf8)), "an unreadable answer is on")
+    }
+
+    @MainActor
+    private static func savesThePreference() async {
+        ReactionsBackend.offline = false
+        ReactionsBackend.status = 200
+        ReactionsBackend.body = #"{"botReactions":false}"#
+        ReactionsBackend.requests = []
+        let saved = try? await AgentChatAPI.setBotReactions(token: "token", on: false)
+        check(saved == false, "the saved value is the server's")
+        check(ReactionsBackend.requests.first?.hasPrefix("PUT ") == true && ReactionsBackend.requests.first?.contains("/agent/mexerica-reactions/preference") == true,
+              "the preference is a PUT on its route")
+    }
+
+    private static func togglesOnlyTheCallersReaction() {
+        let start = [MessageReaction(emoji: "👍", by: [bot])]
+        let added = MessageReactions.toggled(start, emoji: "👍", me: ana, adding: true)
+        check(added == [MessageReaction(emoji: "👍", by: [bot, ana])], "joins an emoji already there")
+        check(MessageReactions.toggled(added, emoji: "👍", me: ana, adding: true) == added, "adding twice counts once")
+        check(MessageReactions.toggled(added, emoji: "👍", me: ana, adding: false) == start, "takes back only mine")
+        check(MessageReactions.toggled(start, emoji: "🎉", me: ana, adding: true)?.map(\.emoji) == ["👍", "🎉"], "a new emoji goes last")
+        check(MessageReactions.toggled([MessageReaction(emoji: "🎉", by: [ana])], emoji: "🎉", me: ana, adding: false) == nil, "an emoji no one keeps goes away")
+    }
+
+    private static func showsAChangeUntilTheServerAnswers() {
+        var pending = PendingReactions()
+        let server = [MessageReaction(emoji: "👍", by: [bot])]
+        let mine = MessageReactions.toggled(server, emoji: "👍", me: ana, adding: true)
+        pending.show(mine, for: "m", server: server)
+        check(pending.reactions("m", server: server) == mine, "the change shows at once")
+        check(pending.reactions("other", server: nil) == nil, "other messages show the server's")
+        check(pending.reactions("m", server: mine) == mine, "once the server's reactions change, they are shown")
+        check(pending.reactions("m", server: nil) == nil, "and the change no longer covers them")
+    }
+
+    @MainActor
+    private static func aRefusedReactionGoesBack() async {
+        let store = MexericaReactions()
+        let server = [MessageReaction(emoji: "👍", by: [bot])]
+        ReactionsBackend.offline = false
+        ReactionsBackend.status = 409
+        ReactionsBackend.body = #"{"error":{"code":"too_many_reactions","message":"This message has too many reactions"}}"#
+        await store.toggle("🎉", messageId: "m", server: server, me: ana, token: "token", teamId: "team", sessionId: "s")
+        check(store.pending.reactions("m", server: server) == server, "a refused reaction goes back")
+        check(store.notice == String(localized: "This message has too many reactions."), "and says why")
+        ReactionsBackend.status = 403
+        ReactionsBackend.body = #"{"error":{"code":"forbidden","message":"No"}}"#
+        await store.toggle("🎉", messageId: "m", server: server, me: ana, token: "token", teamId: "team", sessionId: "s")
+        check(store.pending.reactions("m", server: server) == server && store.notice == String(localized: "Couldn't save your reaction."),
+              "a reader's reaction goes back too")
+        ReactionsBackend.status = 200
+        ReactionsBackend.body = #"{"ok":true}"#
+        await store.toggle("👍", messageId: "m", server: server, me: ana, token: "token", teamId: "team", sessionId: "s")
+        check(store.pending.reactions("m", server: server)?.first?.by == [bot, ana] && store.notice == nil, "a saved reaction stays until the next read")
+        ReactionsBackend.requests = []
+        await store.toggle("👍", messageId: "m", server: server, me: ana, token: "token", teamId: "team", sessionId: "s")
+        check(ReactionsBackend.requests.first?.hasPrefix("DELETE ") == true, "tapping my reaction again takes it back")
+        check(store.pending.reactions("m", server: server) == server, "and it shows as before")
+    }
+
+    @MainActor
+    private static func aReactionIsOneEncodedPathSegment() async {
+        ReactionsBackend.status = 200
+        ReactionsBackend.body = #"{"ok":true}"#
+        ReactionsBackend.requests = []
+        try? await AgentChatAPI.setReaction(token: "token", teamId: "team", sessionId: "s1", messageId: "m1", emoji: "👍", on: true)
+        try? await AgentChatAPI.setReaction(token: "token", teamId: "team", sessionId: "s1", messageId: "m1", emoji: "❤️", on: false)
+        check(ReactionsBackend.requests.count == 2, "two requests")
+        check(ReactionsBackend.requests[0].hasPrefix("PUT ") && ReactionsBackend.requests[0].contains("/agent/conversations/s1/messages/m1/reactions/%F0%9F%91%8D?teamId=team"),
+              "PUT with the emoji percent-encoded and the team: \(ReactionsBackend.requests[0])")
+        check(ReactionsBackend.requests[1].hasPrefix("DELETE ") && ReactionsBackend.requests[1].contains("/reactions/%E2%9D%A4%EF%B8%8F?teamId=team"),
+              "DELETE keeps the emoji's presentation selector: \(ReactionsBackend.requests[1])")
+    }
+
+    private static func readsOneEmojiTypedByHand() {
+        check(MessageReactions.single(" 🦊 ") == "🦊", "one emoji, trimmed")
+        check(MessageReactions.single("👍🏽") == "👍🏽", "with a skin tone")
+        check(MessageReactions.single("❤️") == "❤️", "with its presentation selector")
+        check(MessageReactions.single("👨‍👩‍👧") == "👨‍👩‍👧", "a family is one emoji")
+        check(MessageReactions.single("a") == nil && MessageReactions.single("1") == nil && MessageReactions.single("") == nil, "letters and digits are not")
+        check(MessageReactions.single("👍👍") == nil, "two emoji are not one")
+        check(MessageReactions.common.count == 8 && MessageReactions.common.allSatisfy { MessageReactions.single($0) == $0 }, "the common row is eight emoji")
+    }
+
+    private static func reactionsGoUnderTheLastText() {
+        guard let reply = message(#"{"id":"r","role":"assistant","parts":[{"type":"text","text":"one"},{"type":"reasoning","text":"…"},{"type":"text","text":"two"},{"type":"text","text":"  "}]}"#)
+        else { return check(false, "the reply reads") }
+        check(reply.isLastTextRow("text.r.2") && !reply.isLastTextRow("text.r.0") && !reply.isLastTextRow("text.r.3"), "under the last text that shows")
+    }
+}

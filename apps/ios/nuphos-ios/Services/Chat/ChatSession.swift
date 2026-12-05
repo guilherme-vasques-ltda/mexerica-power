@@ -1160,6 +1160,7 @@ final class ChatSession {
                 m.id = server.id
                 m.createdAt = server.createdAt ?? local.createdAt
                 m.feedback = server.feedback ?? local.feedback
+                m.reactions = server.reactions
                 m.metadata = server.metadata
                 return m
             }
