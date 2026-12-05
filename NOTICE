@@ -1210,7 +1210,9 @@ the chat and hands the bot its full instruction in a part the chat never draws
 - apps/desktop/src/i18n/locales/zh-CN.json
 - apps/desktop/src/i18n/locales/zh-TW.json
 - apps/desktop/src/views/BindAccountDialog.tsx
+- apps/desktop/src/views/ConnectorInfoView.tsx
 - apps/desktop/src/views/bind-account/cli-setup.tsx
+- apps/desktop/src/views/cloud/team-home-bind-flow.tsx
 
 The notice below is kept as received, as section 4 of the Apache License,
 Version 2.0 requires.

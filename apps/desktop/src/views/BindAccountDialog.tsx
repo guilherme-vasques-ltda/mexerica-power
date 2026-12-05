@@ -30,7 +30,10 @@ type Props = {
   initialProvider?: Provider
   onClose: () => void
   onBound: () => void
-  onOpenAgentChat?: (prompt: string, options?: { handoff?: CloudSetupHandoffPart }) => void
+  onOpenAgentChat?: (
+    prompt: string,
+    options?: { send?: boolean; handoff?: CloudSetupHandoffPart },
+  ) => void
 }
 
 export function BindAccountDialog({

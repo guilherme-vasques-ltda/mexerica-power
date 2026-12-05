@@ -12,9 +12,9 @@ import org.junit.Test
 /** The Desktop hides a cloud-setup instruction in an extra message part; the phone must show the line only and keep the part. */
 class CloudSetupHandoffTest {
     private val visible = "Connect my Huawei Cloud account to Mexerica."
-    private val handoff = JsonValue.parse(
+    private val handoff = requireNotNull(JsonValue.parse(
         """{"type":"cloud-setup-handoff","provider":"huawei","teamId":"team-1","probe":{"installed":true,"command":"hcloud","path":"/usr/local/bin/hcloud"},"device":{"deviceId":"device-1","label":"My laptop"}}""",
-    )
+    ))
     private val message = ChatMessage(
         id = "m1",
         role = ChatMessage.Role.User,

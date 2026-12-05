@@ -24,7 +24,10 @@ export function CloudCliSetupChoice({
   provider: CloudCliProvider
   teamId: string
   check: ReturnType<typeof useCloudCliCheck>
-  onOpenAgentChat: (prompt: string, options?: { handoff?: CloudSetupHandoffPart }) => void
+  onOpenAgentChat: (
+    prompt: string,
+    options?: { send?: boolean; handoff?: CloudSetupHandoffPart },
+  ) => void
   onStarted: () => void
 }) {
   const [starting, setStarting] = useState(false)
