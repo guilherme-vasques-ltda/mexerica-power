@@ -101,6 +101,7 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
 
     expect(second).toMatchObject({ step: 'uploaded', uploadKey: 'in/x' })
     expect(second!.leaseBy).not.toBe(first!.leaseBy)
+    expect([first!.claims, second!.claims]).toEqual([1, 2])
     // The first worker comes back late: its lease is gone, it can neither save nor remove.
     expect(await checkpointJob(first!, { step: 'creating' }, now)).toBe(false)
     expect(await finishJob(first!, now)).toBe(false)
@@ -187,6 +188,37 @@ describe.skipIf(!mongoEnabled)('transcription queue and transcript with MongoDB'
     }
 
     expect(kept.transcript.state).toBe('done')
+
+    // A worker whose claim was taken over writes nothing over the newer one's result.
+    expect(
+      await writeTranscript(keys, target!, { type: 'audio', seconds: 42 }, { state: 'off' }, now, {
+        fence: 2,
+      }),
+    ).toBe(true)
+    expect(
+      await writeTranscript(
+        keys,
+        target!,
+        { type: 'audio', seconds: 42 },
+        { state: 'done', text: 'atrasado' },
+        now,
+        { fence: 1 },
+      ),
+    ).toBe(false)
+    const fenced = (await inboxMessages().findOne({ botId: bot, waId })) as unknown as {
+      transcript: { state: string; sealed?: unknown }
+    }
+
+    expect(fenced.transcript).toMatchObject({ state: 'off', fence: 2 })
+    expect(fenced.transcript.sealed).toBeUndefined()
+    await writeTranscript(
+      keys,
+      target!,
+      { type: 'audio', seconds: 42 },
+      { state: 'done', language: 'pt', text: 'texto da Maria' },
+      now,
+      { fence: 2 },
+    )
 
     // After a key rotation the transcript opens with the new key alone.
     const rotated = sessionSealKeys(NEXT_KEY, KEY_HEX)

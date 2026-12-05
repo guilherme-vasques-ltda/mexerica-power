@@ -47,7 +47,7 @@ export type WorkerDeps = {
     target: TranscriptTarget,
     media: MessageMedia,
     transcript: { state: TranscriptState; language?: string | null; text?: string },
-    options?: { onlyIfAbsent?: boolean },
+    options?: { onlyIfAbsent?: boolean; fence?: number },
   ): Promise<boolean>
   queue: JobQueue
   upstream?: Upstream

@@ -50,11 +50,12 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
 
     return
   }
+  const fence = job.claims ?? 0
   // The result is saved on the record first, under the lease, so a worker that lost the record
   // writes nothing and a crash before the message write is repaired by the next run.
   const write = async (result: JobResult) => {
     try {
-      await deps.write(target, media, result)
+      await deps.write(target, media, result, { fence })
       // A text whose kind was turned off meanwhile stays only until the next run writes off.
       if (!(await deps.queue.finish(job, now(), result.state))) {
         await deps.queue.release(job, {}, now(), now())
@@ -138,7 +139,7 @@ export async function workJob(deps: WorkerDeps, job: TranscriptionJob): Promise<
 
     if (!uploadKey) {
       if (job.attempts === 0) {
-        await deps.write(target, media, { state: 'pending' }, { onlyIfAbsent: true })
+        await deps.write(target, media, { state: 'pending' }, { onlyIfAbsent: true, fence })
       }
       const bridge = deps.bridge()
 

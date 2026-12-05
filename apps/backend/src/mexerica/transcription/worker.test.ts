@@ -454,6 +454,22 @@ describe('the transcription worker', () => {
     expect(saved.writes).toEqual([{ state: 'off' }])
   })
 
+  test('every message write carries the claim of the record, so a late worker cannot win', async () => {
+    const h = harness({ answers: [UPLOAD, DONE('bom dia')] })
+    const fences: unknown[] = []
+    const deps: WorkerDeps = {
+      ...h.deps,
+      write: (target, media, transcript, options) => {
+        fences.push(options?.fence)
+
+        return h.deps.write(target, media, transcript, options)
+      },
+    }
+
+    await workJob(deps, job({ claims: 3 }))
+    expect(fences).toEqual([3, 3])
+  })
+
   test('a result saved before a crash is written on the next run, without asking the provider', async () => {
     const result = { state: 'done' as const, language: 'pt', text: 'salvo' }
     const saved = job({ step: 'writing', result: sealJobResult(keys, 'job-1', result) })

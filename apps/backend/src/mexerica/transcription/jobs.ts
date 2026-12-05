@@ -49,6 +49,8 @@ export type TranscriptionJob = {
   nextAt: Date
   leaseBy?: string
   leaseUntil?: Date
+  /** Raised on every claim: the message keeps the highest one that wrote it, so a late one loses. */
+  claims?: number
   createdAt: Date
   expiresAt: Date
 }
@@ -150,7 +152,10 @@ export async function claimJob(
       expiresAt: { $gt: now },
       $or: [{ leaseUntil: { $exists: false } }, { leaseUntil: { $lte: now } }],
     },
-    { $set: { leaseBy: randomUUID(), leaseUntil: new Date(now.getTime() + leaseMs) } },
+    {
+      $set: { leaseBy: randomUUID(), leaseUntil: new Date(now.getTime() + leaseMs) },
+      $inc: { claims: 1 },
+    },
     { sort: { nextAt: 1 }, returnDocument: 'after' },
   )
 }

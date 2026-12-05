@@ -18,6 +18,8 @@ export type TranscriptField = {
   state: TranscriptState
   language?: string
   sealed?: SealedValue
+  /** The claim of the queue record that wrote it; a worker with an older claim cannot overwrite. */
+  fence?: number
   at: Date
 }
 
@@ -62,7 +64,8 @@ export async function findTranscriptTarget(
 /**
  * Sets the media and the transcript of one received message. A message deleted meanwhile is not
  * brought back: the update matches nothing. The text is sealed before it is written. With
- * `onlyIfAbsent`, a message that already has a transcript keeps it.
+ * `onlyIfAbsent`, a message that already has a transcript keeps it; with `fence`, one written
+ * under a higher fence keeps it.
  */
 export async function writeTranscript(
   keys: SessionSealKeys,
@@ -70,7 +73,7 @@ export async function writeTranscript(
   media: MessageMedia,
   transcript: { state: TranscriptState; language?: string | null; text?: string },
   now: Date,
-  options: { onlyIfAbsent?: boolean } = {},
+  options: { onlyIfAbsent?: boolean; fence?: number } = {},
 ): Promise<boolean> {
   const field: TranscriptField = {
     state: transcript.state,
@@ -84,6 +87,7 @@ export async function writeTranscript(
           ),
         }
       : {}),
+    ...(options.fence === undefined ? {} : { fence: options.fence }),
     at: now,
   }
   const { matchedCount } = await inboxMessages().updateOne(
@@ -94,6 +98,14 @@ export async function writeTranscript(
       fromMe: false,
       waId: target.waId,
       ...(options.onlyIfAbsent ? { transcript: { $exists: false } } : {}),
+      ...(options.fence === undefined
+        ? {}
+        : {
+            $or: [
+              { 'transcript.fence': { $exists: false } },
+              { 'transcript.fence': { $lte: options.fence } },
+            ],
+          }),
     },
     { $set: { media, transcript: field } },
   )
