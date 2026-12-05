@@ -9,6 +9,30 @@ export type LatestCommit =
   | { status: 'new'; sha: string; etag: string | null }
   | { status: 'unavailable' }
 
+/** At most `limit` bytes of the body: a commit id is 40. */
+export async function readLimited(response: Response, limit: number): Promise<string> {
+  const reader = response.body?.getReader()
+
+  if (!reader) return ''
+  const chunks: Uint8Array[] = []
+  let size = 0
+
+  for (;;) {
+    const { done, value } = (await reader.read()) as { done: boolean; value?: Uint8Array }
+
+    if (done || !value) break
+    size += value.byteLength
+    if (size > limit) {
+      await reader.cancel()
+
+      return ''
+    }
+    chunks.push(value)
+  }
+
+  return new TextDecoder().decode(Buffer.concat(chunks))
+}
+
 /** The default branch's head, from the GitHub API, sending the last ETag. */
 export async function latestCommit(
   pack: SkillPackSource,
@@ -27,7 +51,7 @@ export async function latestCommit(
   if (response.status === 304) return { status: 'same' }
   // Rate limited, or GitHub is down: try again on the next round.
   if (!response.ok) return { status: 'unavailable' }
-  const sha = (await response.text()).trim()
+  const sha = (await readLimited(response, 256)).trim()
 
   if (!/^[0-9a-f]{40}$/.test(sha)) return { status: 'unavailable' }
 

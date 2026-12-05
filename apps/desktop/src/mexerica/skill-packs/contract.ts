@@ -44,6 +44,8 @@ export type SkillPackPreview = Omit<SkillPack, 'installed' | 'license'> & {
   license: { spdx: string; file: string | null; text: string | null; matches: boolean }
   skills: SkillPackCandidate[]
   truncated: boolean
+  /** Names this preview; the install that follows sends it back. */
+  reviewId: string
 }
 
 export type SkillPackUpdate = GithubSkillUpdate & { executables: string[] }
@@ -98,9 +100,12 @@ export function parseSkillPackNotices(value: unknown): SkillPackNotice[] {
 /** Skills one install or update may name, as the server allows. */
 export const MAX_PACK_NAMES = 50
 
-/** An update the person can apply now. */
+/** An update the person can apply now. A skill edited here is local content: the pack never replaces it. */
 export const updatable = (update: SkillPackUpdate) =>
-  update.status === 'update_available' && !update.problem && Boolean(update.latestCommit)
+  update.status === 'update_available' &&
+  !update.problem &&
+  !update.edited &&
+  Boolean(update.latestCommit)
 
 /** How many installed skills of the pack have an update waiting. */
 export const pendingUpdates = (pack: SkillPack): number => pack.update?.names.length ?? 0

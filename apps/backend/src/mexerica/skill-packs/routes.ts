@@ -13,15 +13,8 @@ import { zv } from '@/lib/validate'
 import { requireTeamRole } from '@/middleware/auth'
 
 import { skillPacksEnabled } from './flag'
-import {
-  checkSkillPackUpdates,
-  defaultSkillPackDeps,
-  installSkillPack,
-  listSkillPacks,
-  previewSkillPack,
-  removeSkillPack,
-  updateSkillPack,
-} from './packs'
+import { checkSkillPackUpdates, removeSkillPack, updateSkillPack } from './pack-updates'
+import { defaultSkillPackDeps, installSkillPack, listSkillPacks, previewSkillPack } from './packs'
 
 import type { SkillPackDeps } from './packs'
 import type { NuphosTeamRole } from '@/lib/identity'
@@ -36,12 +29,15 @@ export const skillPackCapabilities = (enabled: boolean) => (enabled ? { skillPac
 
 const sha = z.string().regex(/^[0-9a-f]{40}$/)
 const names = z.array(z.string().trim().min(1).max(100)).min(1).max(50)
-const installSchema = z.object({ commitSha: sha, names })
+const reviewId = z.string().min(1).max(100)
+const installSchema = z.object({ commitSha: sha, names, reviewId })
 const updateSchema = z.object({
   names,
   overwriteEdited: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
   /** The latest commit the person reviewed for each named skill. */
   commits: z.record(sha),
+  /** The update list the person reviewed. */
+  reviewId,
 })
 const removeSchema = z.object({ names: names.optional() })
 
@@ -73,6 +69,16 @@ function requireRole(...allowed: NuphosTeamRole[]): MiddlewareHandler<{ Variable
  * The client may send its request id, so a replay key also names who did what,
  * where, and with which request body: a reused id never stands for other content.
  */
+/**
+ * Installing, updating and removing are a person's choice in the app: a CLI token
+ * or an agent run is refused, as for connections and Bot permissions.
+ */
+const requireAppSession: MiddlewareHandler<{ Variables: Variables }> = async (c, next) => {
+  if (!c.get('sessionId') || c.get('cliToken') || c.get('agentRun'))
+    throw new AppError(403, 'session_required', 'Sign in to the app to manage skill packs')
+  await next()
+}
+
 function mutationContext(c: PackContext, operation: string, input: unknown) {
   const requestId = c.get('requestId')
   const body = createHash('sha256').update(JSON.stringify(input)).digest('hex').slice(0, 32)
@@ -108,12 +114,13 @@ export function createSkillPackRoutes(
   })
 
   /** Downloads the pack at its latest commit; gated like a write, as GitHub previews are. */
-  app.post('/:id/preview', requireRole('ADMINISTRATOR', 'EDITOR'), async (c) =>
-    c.json(await previewSkillPack(scopeOf(c), c.req.param('id'), deps)),
+  app.post('/:id/preview', requireAppSession, requireRole('ADMINISTRATOR', 'EDITOR'), async (c) =>
+    c.json(await previewSkillPack(scopeOf(c), c.req.param('id'), c.get('userId'), deps)),
   )
 
   app.post(
     '/:id/install',
+    requireAppSession,
     requireRole('ADMINISTRATOR', 'EDITOR'),
     zv('json', installSchema),
     async (c) => {
@@ -129,12 +136,13 @@ export function createSkillPackRoutes(
     },
   )
 
-  app.post('/:id/updates', requireRole('ADMINISTRATOR', 'EDITOR'), async (c) =>
-    c.json({ updates: await checkSkillPackUpdates(scopeOf(c), c.req.param('id'), deps) }),
+  app.post('/:id/updates', requireAppSession, requireRole('ADMINISTRATOR', 'EDITOR'), async (c) =>
+    c.json(await checkSkillPackUpdates(scopeOf(c), c.req.param('id'), c.get('userId'), deps)),
   )
 
   app.post(
     '/:id/update',
+    requireAppSession,
     requireRole('ADMINISTRATOR', 'EDITOR'),
     zv('json', updateSchema),
     async (c) => {
@@ -151,16 +159,21 @@ export function createSkillPackRoutes(
   )
 
   /** Deleting team skills is for administrators, as on the Skills page. */
-  app.post('/:id/remove', requireRole('ADMINISTRATOR'), zv('json', removeSchema), async (c) =>
-    c.json(
-      await removeSkillPack(
-        scopeOf(c),
-        c.req.param('id'),
-        c.req.valid('json'),
-        mutationContext(c, 'remove', c.req.valid('json')),
-        deps,
+  app.post(
+    '/:id/remove',
+    requireAppSession,
+    requireRole('ADMINISTRATOR'),
+    zv('json', removeSchema),
+    async (c) =>
+      c.json(
+        await removeSkillPack(
+          scopeOf(c),
+          c.req.param('id'),
+          c.req.valid('json'),
+          mutationContext(c, 'remove', c.req.valid('json')),
+          deps,
+        ),
       ),
-    ),
   )
 
   return app

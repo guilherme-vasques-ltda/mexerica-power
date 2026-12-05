@@ -10,9 +10,10 @@ import {
   pendingUpdates,
   parseSkillPacks,
   skillCategory,
+  updatable,
 } from './contract.ts'
 
-import type { SkillPackPreview } from './contract.ts'
+import type { SkillPackPreview, SkillPackUpdate } from './contract.ts'
 
 const pack = {
   id: 'mattpocock-skills',
@@ -100,6 +101,19 @@ test('an update found by the server is counted; an old server sends none', () =>
     }),
     1,
   )
+})
+
+test('a skill edited here is never offered for update, so its edits are not replaced', () => {
+  const update = {
+    name: 'tdd',
+    status: 'update_available',
+    problem: null,
+    edited: false,
+    latestCommit: 'b'.repeat(40),
+  } as unknown as SkillPackUpdate
+
+  assert.equal(updatable(update), true)
+  assert.equal(updatable({ ...update, edited: true }), false)
 })
 
 test('notices are read, and anything unreadable is dropped', () => {

@@ -1,7 +1,7 @@
 import { api } from '../../api'
 import { catalogNameService } from '../composio/contract'
 
-import { catalogConnectionKey } from './contract'
+import { MAX_CARD_BOTS, catalogConnectionKey } from './contract'
 
 import type { CatalogConnection } from '../composio/contract'
 import type { ConnectionEffect } from '../connection-policy-contract'
@@ -14,6 +14,7 @@ import type { ConnectionEffect } from '../connection-policy-contract'
 export type FinishResult =
   | { answered: Awaited<ReturnType<typeof api.atlasChatConnectAnswer>> }
   | { refused: true }
+  | { tooManyBots: number }
   | { saved: number }
 
 export async function finish(args: {
@@ -25,36 +26,71 @@ export async function finish(args: {
   botIds: string[]
   effects: ConnectionEffect[]
 }): Promise<FinishResult> {
-  const { teamId, connection } = args
-  const key = catalogConnectionKey(connection.id)
+  const { connection } = args
   const name = args.name.trim()
+
+  return enableAndAnswer({
+    ...args,
+    key: catalogConnectionKey(connection.id),
+    beforeWrites: async () => {
+      if (!name || name === connection.displayName) return
+      const target = { kind: 'personal', service: catalogNameService(connection.toolkit) } as const
+      const named = (await api.atlasConnectionNames(target))?.find(
+        (row) => row.id === connection.id,
+      )
+
+      if (named?.editable) {
+        await api.atlasRenameConnection(target, { id: named.id, name, revision: named.revision })
+      }
+    },
+  })
+}
+
+/** The same checks and writes for any connection the Bot permissions name, by its key. */
+export async function enableAndAnswer(args: {
+  teamId: string
+  sessionId: string
+  requestId: string
+  key: string
+  botIds: string[]
+  effects: ConnectionEffect[]
+  /** The person's consent to every action, for a connection whose actions are not classified. */
+  allActions?: boolean
+  beforeWrites?: () => Promise<void>
+}): Promise<FinishResult> {
+  const { teamId, key } = args
+
+  // The server names at most this many Bots: refuse before any is read or enabled.
+  if (new Set(args.botIds).size > MAX_CARD_BOTS) return { tooManyBots: MAX_CARD_BOTS }
   const writes = await Promise.all(
     args.botIds.map(async (botId) => {
       const entry = (await api.atlasConnectionPolicies(teamId, botId))?.connections.find(
         (row) => row.connection === key,
       )
-      const effects = args.effects.filter((effect) => entry?.applicableEffects.includes(effect))
 
-      if (!entry || effects.length === 0) return null
+      if (!entry) return null
+      const { revision } = entry.policy
 
-      return {
-        botId,
-        connection: key,
-        write: { mode: 'selected' as const, effects, revision: entry.policy.revision },
+      if (entry.applicableEffects.length === 0) {
+        return args.allActions
+          ? {
+              botId,
+              connection: key,
+              write: { mode: 'all' as const, confirmAllActions: true as const, revision },
+            }
+          : null
       }
+      const effects = args.effects.filter((effect) => entry.applicableEffects.includes(effect))
+
+      if (effects.length === 0) return null
+
+      return { botId, connection: key, write: { mode: 'selected' as const, effects, revision } }
     }),
   )
 
   if (writes.some((write) => write === null)) return { refused: true }
 
-  if (name && name !== connection.displayName) {
-    const target = { kind: 'personal', service: catalogNameService(connection.toolkit) } as const
-    const named = (await api.atlasConnectionNames(target))?.find((row) => row.id === connection.id)
-
-    if (named?.editable) {
-      await api.atlasRenameConnection(target, { id: named.id, name, revision: named.revision })
-    }
-  }
+  await args.beforeWrites?.()
   let saved = 0
 
   try {

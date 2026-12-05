@@ -1,6 +1,7 @@
 import { ipcRenderer } from 'electron'
 
 import type { ChatConnectAnswer } from '../../src/mexerica/chat-connect/contract'
+import type { ChatSettingsDecision } from '../../src/mexerica/chat-settings/contract'
 import type { CatalogProject } from '../../src/mexerica/composio/contract'
 import type {
   ConnectionNameTarget,
@@ -14,7 +15,7 @@ type Subscribe = (channel: string, cb: (payload: unknown) => void) => () => void
 export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
   return {
     atlasCatalogCapabilities: () => ipcRenderer.invoke('atlas:catalogCapabilities'),
-    atlasCatalogServices: (query: { q?: string; cursor?: string }) =>
+    atlasCatalogServices: (query: { q?: string; cursor?: string; team?: string }) =>
       ipcRenderer.invoke('atlas:catalogServices', query),
     atlasCatalogConnections: (teamId: string) =>
       ipcRenderer.invoke('atlas:catalogConnections', teamId),
@@ -22,8 +23,19 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('atlas:startCatalogConnection', teamId, toolkit, again),
     atlasConnectCatalogInWindow: (teamId: string, toolkit: string) =>
       ipcRenderer.invoke('atlas:connectCatalogInWindow', teamId, toolkit),
+    atlasStartCatalogKeyConnection: (teamId: string, toolkit: string, again?: string) =>
+      ipcRenderer.invoke('atlas:startCatalogKeyConnection', teamId, toolkit, again),
+    atlasRequestCatalogSetup: (teamId: string, toolkit: string) =>
+      ipcRenderer.invoke('atlas:requestCatalogSetup', teamId, toolkit),
     atlasChatConnectAnswer: (teamId: string, answer: ChatConnectAnswer) =>
       ipcRenderer.invoke('atlas:chatConnectAnswer', teamId, answer),
+    mexericaChatSettingsCapabilities: () => ipcRenderer.invoke('mexerica:chatSettingsCapabilities'),
+    mexericaSettingProposal: (id: string) => ipcRenderer.invoke('mexerica:settingProposal', id),
+    mexericaDecideSettingProposal: (
+      id: string,
+      decision: 'approve' | 'refuse',
+      card: ChatSettingsDecision,
+    ) => ipcRenderer.invoke('mexerica:decideSettingProposal', id, decision, card),
     atlasBindCatalogProject: (teamId: string, id: string, project: CatalogProject) =>
       ipcRenderer.invoke('atlas:bindCatalogProject', teamId, id, project),
     atlasCatalogConnectionAsNew: (state: string) =>
@@ -74,7 +86,7 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaSkillPackInstall: (
       teamId: string,
       id: string,
-      input: { commitSha: string; names: string[] },
+      input: { commitSha: string; names: string[]; reviewId: string },
       scope?: SkillPackScope,
     ) => ipcRenderer.invoke('mexerica:skillPackInstall', teamId, id, input, scope),
     mexericaSkillPackUpdates: (teamId: string, id: string, scope?: SkillPackScope) =>
@@ -82,7 +94,12 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
     mexericaSkillPackUpdate: (
       teamId: string,
       id: string,
-      input: { names: string[]; overwriteEdited: string[]; commits: Record<string, string> },
+      input: {
+        names: string[]
+        overwriteEdited: string[]
+        commits: Record<string, string>
+        reviewId: string
+      },
       scope?: SkillPackScope,
     ) => ipcRenderer.invoke('mexerica:skillPackUpdate', teamId, id, input, scope),
     mexericaSkillPackRemove: (
@@ -91,5 +108,9 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       names: string[] | undefined,
       scope?: SkillPackScope,
     ) => ipcRenderer.invoke('mexerica:skillPackRemove', teamId, id, names, scope),
+    mexericaReactionCapabilities: () => ipcRenderer.invoke('agent:mexericaReactionCapabilities'),
+    mexericaBotReactions: () => ipcRenderer.invoke('agent:mexericaBotReactions'),
+    mexericaSetBotReactions: (on: boolean) =>
+      ipcRenderer.invoke('agent:mexericaSetBotReactions', on),
   }
 }

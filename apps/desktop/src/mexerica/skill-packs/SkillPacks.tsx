@@ -4,6 +4,7 @@ import { useState } from 'react'
 
 import { Modal } from '../../components/Modal'
 import { Button } from '../../components/ui/button'
+import { parseAtlasError } from '../../api/errors'
 import { toast } from '../../components/ui/toast'
 import { t } from '../../i18n'
 
@@ -34,7 +35,7 @@ function packsQuery(teamId: string, scope: SkillPackScope, enabled: boolean) {
 type Step =
   | { kind: 'list' }
   | { kind: 'install'; pack: SkillPack; preview: SkillPackPreview }
-  | { kind: 'updates'; pack: SkillPack; updates: SkillPackUpdate[] }
+  | { kind: 'updates'; pack: SkillPack; updates: SkillPackUpdate[]; reviewId: string }
 
 /** The Skills toolbar's skill packs: official sources, downloaded when a person installs them. */
 export function SkillPacks({
@@ -69,6 +70,17 @@ export function SkillPacks({
     try {
       await action()
     } catch (err) {
+      if (parseAtlasError(err).code === 'skill_pack_review_required') {
+        toast.error(title, t('The skill pack changed or the review expired. Review it again.'))
+        setStep({ kind: 'list' })
+
+        return
+      }
+      if (parseAtlasError(err).code === 'skill_pack_busy') {
+        toast.error(title, t('These skills are being changed. Try again in a few minutes.'))
+
+        return
+      }
       toast.apiError(title, err)
     } finally {
       setPending(false)
@@ -88,7 +100,7 @@ export function SkillPacks({
       const { installed } = await window.api.mexericaSkillPackInstall(
         teamId,
         pack.id,
-        { commitSha: preview.commitSha, names: selected },
+        { commitSha: preview.commitSha, names: selected, reviewId: preview.reviewId },
         scope,
       )
 
@@ -99,22 +111,27 @@ export function SkillPacks({
 
   const checkUpdates = (pack: SkillPack) =>
     run(t('Could not check for updates'), async () => {
-      const { updates } = await window.api.mexericaSkillPackUpdates(teamId, pack.id, scope)
+      const { updates, reviewId } = await window.api.mexericaSkillPackUpdates(
+        teamId,
+        pack.id,
+        scope,
+      )
 
-      setSelected(updates.filter((u) => updatable(u) && !u.edited).map((u) => u.name))
-      setStep({ kind: 'updates', pack, updates })
+      setSelected(updates.filter(updatable).map((u) => u.name))
+      setStep({ kind: 'updates', pack, updates, reviewId })
     })
 
-  const update = (pack: SkillPack, updates: SkillPackUpdate[]) =>
+  const update = (pack: SkillPack, updates: SkillPackUpdate[], reviewId: string) =>
     run(t('Could not update the skills'), async () => {
-      const chosen = updates.filter((u) => selected.includes(u.name) && u.latestCommit)
+      const chosen = updates.filter((u) => selected.includes(u.name) && updatable(u))
       const { updated } = await window.api.mexericaSkillPackUpdate(
         teamId,
         pack.id,
         {
           names: chosen.map((u) => u.name),
-          overwriteEdited: chosen.filter((u) => u.edited).map((u) => u.name),
+          overwriteEdited: [],
           commits: Object.fromEntries(chosen.map((u) => [u.name, u.latestCommit ?? ''])),
+          reviewId,
         },
         scope,
       )
@@ -193,7 +210,7 @@ export function SkillPacks({
                   onClick={() =>
                     void (step.kind === 'install'
                       ? install(step.pack, step.preview)
-                      : update(step.pack, step.updates))
+                      : update(step.pack, step.updates, step.reviewId))
                   }
                 >
                   {step.kind === 'install' ? t('Install') : t('Update')}

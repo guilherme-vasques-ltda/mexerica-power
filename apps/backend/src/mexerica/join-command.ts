@@ -5,6 +5,49 @@ export const cliNotDistributed =
   'Installation by command is not yet available. This requires an already provisioned Mexerica CLI.'
 
 const shellValue = (value: string) => `'${value.replaceAll("'", "'\\''")}'`
+
+/**
+ * The public half of the Mexerica release key, which signs the files that
+ * announce a CLI release on the download site, cli/install.sh among them, with
+ * `<file>.sig` (ed25519, checked by OpenSSL 3) and `<file>.sshsig` (checked by
+ * ssh-keygen where OpenSSL is older or LibreSSL) beside each.
+ */
+export type ReleaseKey = { pem: readonly string[]; ssh: string }
+
+export const RELEASE_KEY: ReleaseKey = {
+  pem: [
+    '-----BEGIN PUBLIC KEY-----',
+    'MCowBQYDK2VwAyEAiN5D/AbC+Naup838PgMN0bnkoY038wXjff6fi+89zxw=',
+    '-----END PUBLIC KEY-----',
+  ],
+  ssh: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIjeQ/wGwvjWrqfN/D4DDdG55KGNN/MF433+n4vvPc8c',
+}
+
+/**
+ * Shell commands, joined with `; ` to run under `set -e`, that stop unless the
+ * installer downloaded to `file` (in a private directory, where the check writes
+ * its files beside it) from `url` carries the release signature made
+ * for cli/install.sh. Run before the installer is, so a script written to the
+ * download site without the release key never runs.
+ */
+export function installerSignatureCheck(file: string, url: string, key = RELEASE_KEY): string {
+  const fetch = `curl -q -fsS --max-redirs 0 --proto '=https' -o`
+
+  return [
+    `{ printf 'mexerica-release:cli/install.sh\\n' && cat ${file}; } > ${file}.signed`,
+    [
+      `if openssl version 2>/dev/null | grep -Eq '^OpenSSL [3-9]'; then`,
+      `${fetch} ${file}.sig -- ${url}.sig;`,
+      `printf '%s\\n' ${key.pem.map(shellValue).join(' ')} > ${file}.pem;`,
+      `openssl base64 -d -A -in ${file}.sig -out ${file}.sig.bin;`,
+      `openssl pkeyutl -verify -pubin -inkey ${file}.pem -rawin -in ${file}.signed -sigfile ${file}.sig.bin >/dev/null;`,
+      `else ${fetch} ${file}.sshsig -- ${url}.sshsig;`,
+      `printf 'mexerica-release %s\\n' ${shellValue(key.ssh)} > ${file}.allowed;`,
+      `ssh-keygen -Y verify -f ${file}.allowed -I mexerica-release -n mexerica-release -s ${file}.sshsig < ${file}.signed >/dev/null;`,
+      'fi',
+    ].join(' '),
+  ].join('; ')
+}
 const pathOverrides = 'NUPHOS_CLI_CONFIG NUPHOS_AGENT_HOME NUPHOS_LOCAL_RUNTIME_DIR'
 
 export function privateJoinCommand(token: string, apiUrl: string | null): string {
@@ -35,6 +78,7 @@ export function installAndJoinCommand(
   token: string,
   apiUrl: string | null,
   installer: string | undefined,
+  releaseKey = RELEASE_KEY,
 ): string | null {
   const url = publishedCliInstaller(installer)
 
@@ -43,9 +87,11 @@ export function installAndJoinCommand(
 
   return [
     `(set -e; unset NUPHOS_DOWNLOAD_URL NUPHOS_LATEST_URL NUPHOS_VERSION ${pathOverrides}`,
-    'tmp=$(mktemp); trap \'rm -f "$tmp"\' EXIT',
-    `status=$(curl -q -fsS --globoff --proto '=https' -o "$tmp" -w '%{http_code}' -- ${shellValue(url)})`,
+    // A private directory (mktemp -d is 0700) holds the script and every file its check reads.
+    'tmp=$(mktemp -d); trap \'rm -rf "$tmp"\' EXIT',
+    `status=$(curl -q -fsS --globoff --proto '=https' -o "$tmp/install.sh" -w '%{http_code}' -- ${shellValue(url)})`,
     'test "$status" = 200',
-    `${api}NUPHOS_INSTALL_DIR="$HOME/.local/share/mexerica/bin" NUPHOS_JOIN_TOKEN=${shellValue(token)} sh "$tmp")`,
+    installerSignatureCheck('"$tmp/install.sh"', shellValue(url), releaseKey),
+    `${api}NUPHOS_INSTALL_DIR="$HOME/.local/share/mexerica/bin" NUPHOS_JOIN_TOKEN=${shellValue(token)} sh "$tmp/install.sh")`,
   ].join('; ')
 }

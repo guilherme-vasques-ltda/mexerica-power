@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import {
   deleteSkillObject,
   putSkillObjects,
@@ -50,6 +51,11 @@ function sameEtags(a: Record<string, string>, b: Record<string, string>): boolea
   const keys = Object.keys(a)
 
   return keys.length === Object.keys(b).length && keys.every((key) => a[key] === b[key])
+}
+
+/** A stale file saved again just before its delete stays, as one saved before the check does. */
+function keepIfEdited(err: unknown) {
+  if (!(err instanceof AppError && err.code === 'skill_edited')) throw err
 }
 
 function changesSince(origin: SkillOrigin, hashes: Record<string, string>) {
@@ -240,9 +246,12 @@ export async function updateGithubSkills(
     const after = await skillPackageEtags(scope, origin.name)
 
     // A stale file edited since `now` stays, and the next check reports the skill as edited.
+    // The delete is conditional too: a save landing after `after` was read is kept, not lost.
     for (const stale of Object.keys(now))
       if (!keys.has(stale) && after[stale] === now[stale])
-        await deleteSkillObject(scope, stale, step(`delete:${stale}`))
+        await deleteSkillObject(scope, stale, step(`delete:${stale}`), {
+          expectedEtag: now[stale],
+        }).catch(keepIfEdited)
     await recordSkillOrigin({
       ...origin,
       commitSha: report.latestCommit ?? origin.commitSha,

@@ -4,18 +4,21 @@ import {
   CardConversationContext,
   ConnectCardContext,
 } from '../../components/agent/panel/connectCardContext'
+import { ChatSettingsOr } from '../chat-settings/ChatSettingsCard'
+import { parseChatSettingsCard } from '../chat-settings/contract'
 import { catalogStartRoute } from '../composio/contract'
 import { useCatalogCapabilities, useCatalogServices } from '../composio/use-catalog'
 
 import { ChatConnectCard } from './ChatConnectCard'
-import { chatConnectReady, parseChatConnectCard } from './contract'
+import { ChatConnectMcpCard } from './ChatConnectMcpCard'
+import { chatConnectMcpReady, chatConnectReady, parseChatConnectCard } from './contract'
 import { openRequest } from './open-request'
 
 import type { DecisionCardRef } from '../../components/agent/panel/replyTarget'
 import type { ReactNode } from 'react'
 
 /**
- * Draws the Mexerica Plugins card where the open request this card asked is one (as the server
+ * Draws the Mexerica Plugins card, or the settings authorization card, where the open request this card asked is one (as the server
  * keeps it, so a card rebuilt for the Inbox draws it too), the server answers it (version 2) and
  * the service is in the catalog. Any other case, or once the card is no longer open, shows
  * `fallback`: the plain question an older app draws. The answer names the open request's own id.
@@ -36,8 +39,21 @@ export function ChatConnectOr({
   const asked = request
     ? parseChatConnectCard({ category: 'preference', mexericaConnect: request.mexericaConnect })
     : null
+  const settings = request
+    ? parseChatSettingsCard({ category: 'preference', mexericaSettings: request.mexericaSettings })
+    : null
 
-  if (!request || !asked?.service || !teamId) return <>{fallback}</>
+  if (request && settings)
+    return (
+      <ChatSettingsOr
+        proposalId={settings.proposalId}
+        requestId={request.id}
+        question={card.question}
+        fallback={fallback}
+      />
+    )
+
+  if (!request || !asked || !teamId) return <>{fallback}</>
 
   return (
     <CatalogCard
@@ -60,18 +76,24 @@ function CatalogCard({
   teamId: string
   requestId: string
   question: string
-  slug: string
+  slug: string | undefined
   fallback: ReactNode
 }) {
   const capabilities = useCatalogCapabilities(teamId)
-  // A service with its own steps (a project, a personal key) keeps them on its settings page.
-  const ready = chatConnectReady(capabilities) && catalogStartRoute(slug, capabilities) === 'start'
   const conversation = useContext(CardConversationContext)
-  const service = useCatalogServices(teamId, slug, undefined).data?.items.find(
+  const service = useCatalogServices(teamId, slug ?? '', undefined, Boolean(slug)).data?.items.find(
     (row) => row.slug === slug,
   )
 
-  if (!ready || !service || conversation?.teamId !== teamId) return <>{fallback}</>
+  if (!chatConnectReady(capabilities) || conversation?.teamId !== teamId) return <>{fallback}</>
+  // Nothing found in the catalog: the person's own MCP server, once the server selects it for Bots.
+  if (!slug) {
+    if (!chatConnectMcpReady(capabilities)) return <>{fallback}</>
+
+    return <ChatConnectMcpCard teamId={teamId} requestId={requestId} question={question} />
+  }
+  // A service with its own steps (a project, a personal key) keeps them on its settings page.
+  if (catalogStartRoute(slug, capabilities) !== 'start' || !service) return <>{fallback}</>
 
   return (
     <ChatConnectCard teamId={teamId} requestId={requestId} question={question} service={service} />

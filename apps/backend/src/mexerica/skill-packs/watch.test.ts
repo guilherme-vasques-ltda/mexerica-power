@@ -7,8 +7,8 @@ import { createSkillPackPush, skillPackAlert } from './push'
 import { SKILL_PACK_SOURCES } from './sources'
 import { checkPack, scopeUpdateId } from './watch'
 
+import type { PackOrigin } from './provenance'
 import type { PackCheck, ScopeUpdate, WatchDeps } from './watch'
-import type { SkillOrigin } from '@/lib/agent/skill-store/github/origin'
 
 const TEAM = '64b5f1c2e4b0a1d2c3e4f501'
 const ALICE = '64b5f1c2e4b0a1d2c3e4f502'
@@ -20,9 +20,10 @@ const text = (value: string) => new TextEncoder().encode(value)
 const skillFiles = (body: string) =>
   new Map([['SKILL.md', text(`---\nname: tdd\ndescription: d\n---\n${body}`)]])
 
-function origin(name: string, body: string, extra: Partial<SkillOrigin> = {}): SkillOrigin {
+function origin(name: string, body: string, extra: Partial<PackOrigin> = {}): PackOrigin {
   return {
     _id: name,
+    packId: 'mattpocock-skills',
     scope: `teams/${TEAM}`,
     name,
     repo: 'mattpocock/skills',
@@ -37,7 +38,7 @@ function origin(name: string, body: string, extra: Partial<SkillOrigin> = {}): S
   }
 }
 
-function harness(origins: SkillOrigin[], upstream: string) {
+function harness(origins: PackOrigin[], upstream: string) {
   const store = new Map<string, ScopeUpdate>()
   const pushes: string[] = []
   let downloads = 0
@@ -129,6 +130,18 @@ describe('skill pack watch', () => {
     await checkPack(pack, h.deps)
     await checkPack(pack, h.deps)
     expect(h.downloads()).toBe(1)
+  })
+
+  test('a pack over its size limit keeps the last update and tells no one again', async () => {
+    const h = harness([origin('tdd', 'old')], 'new')
+
+    expect(await checkPack(pack, h.deps)).toBe(1)
+    const before = structuredClone([...h.store.values()])
+
+    h.setLatest({ status: 'new', sha: 'c'.repeat(40), etag: '"e2"' })
+    expect(await checkPack({ ...pack, maxBytes: 1 }, h.deps)).toBeNull()
+    expect([...h.store.values()]).toEqual(before)
+    expect(h.pushes).toEqual([ALICE])
   })
 
   test('someone who left the team is not told', async () => {

@@ -9,10 +9,12 @@ import { errorHandler, notFoundHandler } from '@/lib/errors'
 import { createMexericaAiRoutes } from '@/mexerica/ai-gateway-routes'
 import { createComposioCatalogRoutes } from '@/mexerica/composio-catalog-routes'
 import { composioConnectionRoutes } from '@/mexerica/composio-connection-routes'
+import { createChatSettingsRoutes } from '@/mexerica/chat-settings/routes'
 import { createConnectionPolicyRoutes } from '@/mexerica/connection-policy-routes'
 import { limitRequestBody } from '@/mexerica/request-body-limit'
 import { createSkillPackNoticeRoutes } from '@/mexerica/skill-packs/notices'
 import { createMexericaVoiceRoutes } from '@/mexerica/voice/routes'
+import { createWhatsappRoutes } from '@/mexerica/whatsapp'
 import { analyticsMiddleware } from '@/middleware/analytics'
 import { responseCompression } from '@/middleware/compression'
 import { jsonEtag } from '@/middleware/etag'
@@ -22,8 +24,8 @@ import { adminRoutes } from '@/routes/admin'
 import { agent } from '@/routes/agent'
 import { botImportRoutes } from '@/routes/agent/routes-bot-imports'
 import { agentJournal } from '@/routes/agent-journal'
-import { agentRemindersRoutes } from '@/routes/agent-reminders'
 import { agentSessions } from '@/routes/agent-sessions'
+import { agentRemindersRoutes } from '@/routes/agent-reminders'
 import { agentTriggersRoutes } from '@/routes/agent-triggers'
 import { asanaAppRoutes } from '@/routes/asana-app'
 import { auth } from '@/routes/auth'
@@ -37,7 +39,6 @@ import { discordRoutes } from '@/routes/discord'
 import { discordAppRoutes } from '@/routes/discord-app'
 import { downloadHandoffRateLimitRoutes } from '@/routes/download-handoff-rate-limit'
 import { feedbackRoutes } from '@/routes/feedback'
-import { figmaAppRoutes } from '@/routes/figma-app'
 import { githubAppRoutes } from '@/routes/github-app'
 import { gitlabAppRoutes } from '@/routes/gitlab-app'
 import { health } from '@/routes/health'
@@ -46,8 +47,8 @@ import { inviteLandingRoutes } from '@/routes/invite-landing'
 import { jiraAppRoutes } from '@/routes/jira-app'
 import { larkRoutes } from '@/routes/lark'
 import { linearAppRoutes } from '@/routes/linear-app'
-import { mcp } from '@/routes/mcp'
 import { meetingsRoutes } from '@/routes/meetings'
+import { mcp } from '@/routes/mcp'
 import { oauthRoutes } from '@/routes/oauth'
 import { personalCredentialRoutes } from '@/routes/personal-credentials'
 import { plaudAppRoutes } from '@/routes/plaud-app'
@@ -56,11 +57,12 @@ import { pushRoutes } from '@/routes/push-devices'
 import { sentryAppRoutes } from '@/routes/sentry-app'
 import { slackRoutes } from '@/routes/slack'
 import { slackAppRoutes } from '@/routes/slack-app'
-import { supabaseAppRoutes } from '@/routes/supabase-app'
 import { teamsRoutes } from '@/routes/teams'
 import { trelloAppRoutes } from '@/routes/trello-app'
-import { vaultRoutes } from '@/routes/vault'
+import { figmaAppRoutes } from '@/routes/figma-app'
+import { supabaseAppRoutes } from '@/routes/supabase-app'
 import { vercelAppRoutes } from '@/routes/vercel-app'
+import { vaultRoutes } from '@/routes/vault'
 import { webhooksRoutes } from '@/routes/webhooks'
 import { internalWellKnownRoutes, wellKnownRoutes } from '@/routes/well-known'
 
@@ -123,6 +125,11 @@ app.route('/composio-connections', composioConnectionRoutes.callback)
 app.route('/connection-policies', createConnectionPolicyRoutes())
 app.route('/mexerica-ai', createMexericaAiRoutes())
 app.route('/mexerica-voice', createMexericaVoiceRoutes())
+app.route(
+  '/mexerica-settings',
+  createChatSettingsRoutes(async (path, init) => await app.request(path, init)),
+)
+app.route('/mexerica-whatsapp', createWhatsappRoutes())
 app.route('/mexerica-skill-packs', createSkillPackNoticeRoutes())
 app.route('/feedback', feedbackRoutes)
 app.route('/push', pushRoutes)
