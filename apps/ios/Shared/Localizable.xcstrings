@@ -23659,6 +23659,12 @@
             "value" : "Entra en el turno en curso y puede interrumpir la herramienta que se está ejecutando."
           }
         },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entre dans le tour en cours et peut interrompre l’outil en cours d’exécution."
+          }
+        },
         "id" : {
           "stringUnit" : {
             "state" : "translated",
@@ -42767,6 +42773,12 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Enviar ahora"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Envoyer maintenant"
           }
         },
         "id" : {

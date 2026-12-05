@@ -77,6 +77,10 @@ final class MexericaQueue {
         textOnly.contains(item.id) && !item.text.isEmpty && item.text.utf16.count < Self.queuedTextLimit
     }
 
+    /// Editing takes the message out of the queue and hands back its text alone, so it is offered
+    /// only for the same messages: any other would lose its attachments or the end of its text.
+    func canEdit(_ item: AgentChatAPI.QueuedMessage) -> Bool { canSendNow(item) }
+
     /// Reads the queue, after the server's capabilities; without them it reads as it always did.
     func read() async throws -> AgentChatAPI.Queue {
         let announced = await AgentChatAPI.mexericaQueueCapabilities(token: token, teamId: teamId)

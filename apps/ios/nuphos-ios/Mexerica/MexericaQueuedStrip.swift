@@ -66,26 +66,38 @@ struct MexericaQueuedStrip: View {
         }
     }
 
+    private func summary(_ item: AgentChatAPI.QueuedMessage, number: Int) -> some View {
+        HStack(spacing: 8) {
+            Text("\(number)").font(Theme.Text.micro).monospacedDigit().foregroundStyle(Theme.muted)
+            Text(item.text).lineLimit(1).font(Theme.Text.label)
+            Spacer(minLength: 0)
+        }
+    }
+
     private func row(_ item: AgentChatAPI.QueuedMessage, number: Int) -> some View {
         let steering = session.steeringQueued.contains(item.id)
         return HStack(spacing: 8) {
-            Button {
-                Task {
-                    guard let text = await takeBack(item.id) else { return }
-                    draft = [draft, text].filter { !$0.isEmpty }.joined(separator: "\n\n")
+            if session.mexericaQueue.canEdit(item) {
+                Button {
+                    Task {
+                        guard session.mexericaQueue.canEdit(item), let text = await takeBack(item.id) else { return }
+                        draft = [draft, text].filter { !$0.isEmpty }.joined(separator: "\n\n")
+                    }
+                } label: {
+                    HStack(spacing: 8) {
+                        LucideIcon("text-cursor-input").font(Theme.Text.micro)
+                        summary(item, number: number)
+                    }
+                    .contentShape(Rectangle())
                 }
-            } label: {
-                HStack(spacing: 8) {
-                    LucideIcon("text-cursor-input").font(Theme.Text.micro)
-                    Text("\(number)").font(Theme.Text.micro).monospacedDigit().foregroundStyle(Theme.muted)
-                    Text(item.text).lineLimit(1).font(Theme.Text.label)
-                    Spacer(minLength: 0)
-                }
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
+                .accessibilityLabel("Queued message \(number): \(item.text)")
+                .accessibilityHint("Edit in the composer")
+            } else {
+                summary(item, number: number)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("Queued message \(number): \(item.text)")
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Queued message \(number): \(item.text)")
-            .accessibilityHint("Edit in the composer")
             if session.mexericaQueue.canSendNow(item) {
                 Button { confirmingSendNow = item.id } label: {
                     Group {

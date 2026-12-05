@@ -64,6 +64,7 @@ enum MexericaQueueTests {
         await anAnnouncementIsKeptForFiveMinutes()
         await anOldServerQueueReadsAsToday()
         await sendNowOnlyWhenTheWholeMessageIsHeld()
+        await editOnlyWhenTheWholeMessageComesBack()
         print("Mexerica queue passed")
     }
 
@@ -148,6 +149,30 @@ enum MexericaQueueTests {
         check(!queue.canSendNow(.init(id: "long", mine: true, text: long)), "a text the queue cuts never offers Send now")
         queue.noteQueued("short", attachments: true)
         check(!queue.canSendNow(read[0]), "a message noted with attachments stops offering Send now")
+        QueueBackend.queueBody = #"{"messages":[]}"#
+    }
+
+    /// Editing deletes the queued message and gives back only its text, so a message with
+    /// attachments, cut short by the queue or queued elsewhere is never offered for editing.
+    @MainActor
+    private static func editOnlyWhenTheWholeMessageComesBack() async {
+        AgentChatAPI.forgetMexericaQueueCapabilities()
+        QueueBackend.offline = false
+        QueueBackend.status = 200
+        QueueBackend.body = #"{"queueFirst":true}"#
+        let cut = String(repeating: "y", count: 4000)
+        QueueBackend.queueBody = """
+            {"messages":[{"id":"short","mine":true,"text":"Next"},{"id":"photo","mine":true,"text":"Caption"},\
+            {"id":"long","mine":true,"text":"\(cut)"},{"id":"elsewhere","mine":true,"text":"From another device"}]}
+            """
+        let queue = MexericaQueue(token: "token", teamId: "team", sessionId: "chat")
+        queue.noteQueued("short", attachments: false)
+        queue.noteQueued("photo", attachments: true)
+        queue.noteQueued("long", attachments: false)
+        let read = (try? await queue.read())?.messages ?? []
+        let editable = read.filter(queue.canEdit).map(\.id)
+        check(read.count == 4, "the queue reads every message")
+        check(editable == ["short"], "only the short text-only message queued here offers Edit, got \(editable)")
         QueueBackend.queueBody = #"{"messages":[]}"#
     }
 
