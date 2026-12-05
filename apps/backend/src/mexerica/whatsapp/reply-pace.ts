@@ -86,7 +86,10 @@ export async function reserveReply(
       if (inserted) return { ok: true, by }
       continue
     }
-    const won = await pace().updateOne({ _id: botId, v: doc.v }, { $set: { ...set, v: doc.v + 1 } })
+    const won = await pace().updateOne(
+      { _id: botId, v: doc.v, by: doc.by ?? { $exists: false } },
+      { $set: { ...set, v: doc.v + 1 } },
+    )
 
     if (won.modifiedCount === 1) return { ok: true, by }
   }

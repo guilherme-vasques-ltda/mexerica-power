@@ -1153,9 +1153,15 @@ describe.skipIf(!process.env.TEST_MONGODB_URI)("a team's Mexerica data", () => {
       await named(`mexerica_storage_${name}`).deleteOne({ _id: row._id })
     }
     // A bot's reason in a space on the person's bucket is blanked; another space's stays.
-    expect(await count('mexerica_storage_deletions', { _id: `${other.teamId}-d`, reason: '' })).toBe(1)
-    expect(await count('mexerica_storage_deletions', { _id: `${other.teamId}-d2`, reason: 'r' })).toBe(1)
-    expect(await count('mexerica_storage_deletions', { _id: `${other.teamId}-d3`, reason: '' })).toBe(1)
+    expect(
+      await count('mexerica_storage_deletions', { _id: `${other.teamId}-d`, reason: '' }),
+    ).toBe(1)
+    expect(
+      await count('mexerica_storage_deletions', { _id: `${other.teamId}-d2`, reason: 'r' }),
+    ).toBe(1)
+    expect(
+      await count('mexerica_storage_deletions', { _id: `${other.teamId}-d3`, reason: '' }),
+    ).toBe(1)
     expect(await count('mexerica_storage_deletions', { payerUserId: owner })).toBe(0)
     expect(await count('mexerica_storage_deletions', { payerUserId: other.owner })).toBe(1)
     await eraseDueMexericaData(new Date(now + TEAM_RETENTION_MS + 30 * DAY), entries)

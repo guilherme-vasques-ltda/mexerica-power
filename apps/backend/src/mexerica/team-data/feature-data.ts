@@ -49,7 +49,9 @@ async function eraseAccountStorage(userId: string) {
       .toArray()
   ).map((row) => row._id)
   const theirs = { $or: [{ payerUserId: userId }, { 'location.connectionId': { $in: buckets } }] }
-  const spaces = await storage('spaces').find(theirs, { projection: { _id: 1 } }).toArray()
+  const spaces = await storage('spaces')
+    .find(theirs, { projection: { _id: 1 } })
+    .toArray()
 
   // A bot's reason may name the person, and the request outlives a space handed to someone else.
   await storage('deletions').updateMany(
