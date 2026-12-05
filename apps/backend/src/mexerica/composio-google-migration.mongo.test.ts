@@ -19,6 +19,7 @@ import { createComposioActionRoutes } from './composio-action-routes'
 import { createCatalogActions } from './composio-actions'
 import { createComposioConnectionRoutes } from './composio-connection-routes'
 import { createComposioConnectionStore } from './composio-connection-flow'
+import * as connectionsModule from './composio-connections'
 import { composioConnections } from './composio-connections'
 import { forgetCanonicalIds } from './composio-id-case'
 import { composioNameSource } from './composio-name-source'
@@ -778,18 +779,23 @@ describe.skipIf(!mongoEnabled)(
       expect(await personalCredentials().countDocuments({ _id: calendar._id })).toBe(1)
     })
 
-    test('a close racing the move closes the copy it creates and opens', async () => {
+    test('a close holds the lock from its twin read to its save: a move waits and its copy starts closed', async () => {
       const drive = await credential('google-drive')
       const app = appFor()
-      const lookup = personalCredentialModel.personalCredentials
-      let race: (() => Promise<void>) | undefined = async () => {
+      const lookup = connectionsModule.composioConnections
+      let moved = false
+      let moving: Promise<void> | undefined
+      let barrier: (() => Promise<void>) | undefined = async () => {
         switches('mexericaComposioCatalogGoogledrive')
-        await app.screen()
-        const row = (await migratedRow(drive._id))!
+        moving = app.screen().then(() => {
+          moved = true
+        })
 
-        expect((await app.choose(catalogConnectionKey(row._id), 'all')).status).toBe(200)
+        await Bun.sleep(500)
+        expect(moved).toBe(false)
+        expect(await lookup().countDocuments({ 'migratedFrom.id': drive._id })).toBe(0)
       }
-      const spy = spyOn(personalCredentialModel, 'personalCredentials').mockImplementation(() => {
+      const spy = spyOn(connectionsModule, 'composioConnections').mockImplementation(() => {
         const collection = lookup()
 
         return new Proxy(collection, {
@@ -800,12 +806,19 @@ describe.skipIf(!mongoEnabled)(
             if (key !== 'findOne') return value.bind(target)
 
             return async (...args: unknown[]) => {
-              const run = race
+              const result = await (value as (...a: unknown[]) => Promise<unknown>).apply(
+                target,
+                args,
+              )
+              const filter = args[0] as Record<string, unknown>
+              const run = 'migratedFrom.id' in filter && barrier
 
-              race = undefined
-              if (run) await run()
+              if (run) {
+                barrier = undefined
+                await run()
+              }
 
-              return (value as (...a: unknown[]) => unknown).apply(target, args)
+              return result
             }
           },
         })
@@ -817,8 +830,29 @@ describe.skipIf(!mongoEnabled)(
       } finally {
         spy.mockRestore()
       }
-      expect(race).toBeUndefined()
-      expect(await modes(drive)).toEqual({ older: 'none', catalog: 'none' })
+      expect(barrier).toBeUndefined()
+      await moving
+      expect(moved).toBe(true)
+      expect(await migratedRow(drive._id)).not.toBeNull()
+      expect(await modes(drive)).toEqual({ older: 'none', catalog: 'unset' })
+    })
+
+    test('a record moved in an earlier team entry stops on the older route, switch on or off', async () => {
+      const drive = await credential('google-drive')
+      const app = appFor()
+
+      switches('mexericaComposioCatalogGoogledrive')
+      await app.screen()
+      expect(await migratedRow(drive._id)).not.toBeNull()
+      // In the entry it was moved in, the older route still runs it, also once its switch is off.
+      switches()
+      expect((await app.legacyExecute(drive, 'GOOGLEDRIVE_LIST_FILES')).status).toBe(200)
+      // The member leaves and joins again before any departure clears the copy.
+      await seatAlice([{ deletedAt: new Date() }, {}])
+      expect((await app.legacyExecute(drive, 'GOOGLEDRIVE_LIST_FILES')).status).toBe(404)
+      switches('mexericaComposioCatalogGoogledrive')
+      expect((await app.legacyExecute(drive, 'GOOGLEDRIVE_LIST_FILES')).status).toBe(404)
+      expect(executed).toEqual(['GOOGLEDRIVE_LIST_FILES'])
     })
 
     test('Gmail: permanent delete stays refused on both paths, trash still runs', async () => {

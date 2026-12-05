@@ -6,6 +6,7 @@ import { personalCredentials } from '@/models/personal-credentials'
 
 import { withMemberRow } from './composio-connection-slots'
 import { composioConnections } from './composio-connections'
+import { currentMembership } from './composio-departure-marks'
 import { liveStatusOf } from './composio-generic-keys'
 import { liveCatalogRow } from './composio-google-live'
 import { migratedGoogleServices } from './composio-google-toolkits'
@@ -116,18 +117,29 @@ export async function retireOrigins(
 }
 
 /**
- * The older route's last read before its call, for a service whose switch is on: the record
- * still names the account, so a disconnect made while the policy was read stops the call.
+ * The older route's last read before its call. A record with a moved row is read again, with
+ * or without its switch, and runs only in the team entry it was moved in, so a departure the
+ * sweep has not cleared yet stops it even after the person joins again. Otherwise, with the
+ * switch on, the record still names the account, so a disconnect made meanwhile stops it.
  */
 export async function assertOlderRecordCurrent(credential: {
   _id: ObjectId
   provider: string
   composioAccountId?: string
 }) {
-  if (!migratedGoogleServices().some(({ provider }) => provider === credential.provider)) return
   const { _id, composioAccountId } = credential
+  const copy = await composioConnections().findOne(
+    { 'migratedFrom.id': _id },
+    { projection: { teamId: 1, userId: 1, membership: 1 } },
+  )
 
-  if (!(await personalCredentials().countDocuments({ _id, composioAccountId }))) {
+  if (!copy && !migratedGoogleServices().some(({ provider }) => provider === credential.provider)) {
+    return
+  }
+  if (
+    (copy && !(await currentMembership(copy.teamId, copy.userId))(copy)) ||
+    !(await personalCredentials().countDocuments({ _id, composioAccountId }))
+  ) {
     throw new AppError(404, 'personal_credential_not_connected', 'This account was disconnected')
   }
 }
