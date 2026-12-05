@@ -141,7 +141,7 @@ export async function assertOlderRecordCurrent(credential: {
   )
 
   if (
-    (copy && !(await currentMembership(copy.teamId, copy.userId))(copy)) ||
+    (copy && !(await currentMembership(copy.teamId, copy.userId ?? ''))(copy)) ||
     !(await personalCredentials().countDocuments({ _id, composioAccountId }))
   ) {
     throw new AppError(404, 'personal_credential_not_connected', 'This account was disconnected')
@@ -183,6 +183,7 @@ export async function queueOrphanedCopies(limit = ORPHAN_BATCH) {
     .toArray()
 
   for (const orphan of orphans) {
+    if (!orphan.userId) continue
     await withMemberRow(orphan.userId, async (session) => {
       const { composioAccountId } = orphan
       const row = await composioConnections().findOne(

@@ -18,6 +18,7 @@ import { teamRowUsable } from './composio-team-connections'
 import { teamConnectionNameRoutes } from './connection-name-routes'
 import { managedConnections } from './connection-policy-routes'
 import { mongoConnectionPolicyStore } from './connection-policy-store'
+import { MEXERICA_TEAM_DATA } from './team-data/registry'
 
 import type { CatalogBot } from './composio-actions'
 import type { ComposioConnection } from './composio-connections'
@@ -47,6 +48,7 @@ let deleted: string[] = []
 let executed: string[] = []
 let nextAccount = 0
 let identityForNext: string | undefined
+let onAccountDelete: ((id: string) => Promise<void>) | undefined
 
 const request = <T>(method: string, path: string, body?: unknown): Promise<T> => {
   if (method === 'POST' && path === '/connected_accounts/link') {
@@ -87,7 +89,7 @@ const request = <T>(method: string, path: string, body?: unknown): Promise<T> =>
       deleted.push(id)
       accounts.delete(id)
 
-      return Promise.resolve({} as T)
+      return (onAccountDelete?.(id) ?? Promise.resolve()).then(() => ({}) as T)
     }
     const account = accounts.get(id)
 
@@ -271,6 +273,7 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     deleted = []
     executed = []
     identityForNext = undefined
+    onAccountDelete = undefined
     onDispatchRead = undefined
     reads = 0
     config.byos.mexericaComposioTeam = true
@@ -317,9 +320,10 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     const { app, id, accountId } = await teamConnection({ identity: 'ops@example.test' })
     const row = await composioConnections().findOne({ _id: new ObjectId(id) })
 
+    expect(row).not.toHaveProperty('userId')
     expect(row).toMatchObject({
       space: 'team',
-      userId: admin,
+      authorizedBy: admin,
       composioUserId: `${team}:${admin}`,
       composioAccountId: accountId,
       memberAllowList: [],
@@ -603,84 +607,164 @@ describe.skipIf(!mongoEnabled)('team catalog connections (C6a) with MongoDB', ()
     expect(await composioConnections().countDocuments({ _id: new ObjectId(id) })).toBe(0)
   })
 
-  test('another administrator reconnects the same account in place; another account is refused', async () => {
+  test('a reconnection is never trusted: the same name on another account is a new, closed one', async () => {
     const second = new ObjectId().toHexString()
 
     await seedMembers([{ userId: admin }, { userId: member }, { userId: second }])
     const first = await teamConnection({ identity: 'ops@example.test' })
 
     await listMembers(first.id, [member])
+    await release(first.id)
     await seedMembers([{ userId: admin, ended: true }, { userId: member }, { userId: second }])
     await departPair(team, admin, 'team_leave')
 
-    const other = await connectTeam({
-      identity: 'other@example.test',
-      reconnect: first.id,
-      by: second,
-    })
-    const refused = await other.app.request(
-      '/c/team/complete',
-      json({ state: other.state, code: other.code }),
-    )
-
-    expect(refused.status).toBe(409)
-    expect((await refused.json()) as unknown).toMatchObject({
-      error: { code: 'composio_identity_mismatch' },
-    })
-
-    const same = await connectTeam({
+    const again = await connectTeam({
       identity: 'ops@example.test',
       reconnect: first.id,
       by: second,
     })
-    const done = await same.app.request(
-      '/c/team/complete',
-      json({ state: same.state, code: same.code }),
-    )
-
-    expect(done.status).toBe(200)
-    expect(((await done.json()) as { id: string }).id).toBe(first.id)
-    const row = await composioConnections().findOne({ _id: new ObjectId(first.id) })
-
-    expect(row).toMatchObject({
-      userId: second,
-      composioAccountId: same.accountId,
-      status: 'active',
-      memberAllowList: [member],
-    })
-    expect(row).not.toHaveProperty('orphanedAt')
-    await release(first.id)
-    expect(await errorCode(run(first.id))).toBe('ran')
-    expect(executed).toEqual([same.accountId])
-    await db()
-      .collection('mexerica_composio_members')
-      .deleteOne({ _id: second } as never)
-  })
-
-  test('a reconnection without a known account is refused; as new it is a closed connection', async () => {
-    const first = await teamConnection()
-
-    await listMembers(first.id, [member])
-    const again = await connectTeam({ reconnect: first.id })
-    const refused = await again.app.request(
+    const done = await again.app.request(
       '/c/team/complete',
       json({ state: again.state, code: again.code }),
-    )
-
-    expect(refused.status).toBe(409)
-    const fresh = await connectTeam({ reconnect: first.id })
-    const done = await fresh.app.request(
-      '/c/team/complete',
-      json({ state: fresh.state, code: fresh.code, asNew: true }),
     )
 
     expect(done.status).toBe(200)
     const id = ((await done.json()) as { id: string }).id
 
     expect(id).not.toBe(first.id)
+    expect(await composioConnections().findOne({ _id: new ObjectId(id) })).toMatchObject({
+      authorizedBy: second,
+      composioAccountId: again.accountId,
+      identity: 'ops@example.test',
+      memberAllowList: [],
+    })
+    const old = await composioConnections().findOne({ _id: new ObjectId(first.id) })
+
+    expect(old).toMatchObject({ composioAccountId: first.accountId, memberAllowList: [member] })
+    expect(old?.orphanedAt).toBeInstanceOf(Date)
+    expect(await errorCode(run(id))).toBe('connection_policy_denied')
+    expect(await errorCode(run(first.id))).toBe('connection_policy_denied')
+    expect(executed).toEqual([])
+    await db()
+      .collection('mexerica_composio_members')
+      .deleteOne({ _id: second } as never)
+  })
+
+  test('a server without team connections never reads, removes, runs or departs a team row', async () => {
+    const { id } = await teamConnection()
+
+    await listMembers(id, [member])
+    await release(id)
+    await release(id, admin)
+    const _id = new ObjectId(id)
+
+    // What that server asks, always with the person's own id: here the administrator's.
+    expect(await composioConnections().findOne({ _id, teamId: team, userId: admin })).toBeNull()
+    expect(await composioConnections().find({ teamId: team, userId: admin }).toArray()).toEqual([])
+    expect(
+      await composioConnections()
+        .find({ teamId: team, userId: admin, toolkit: 'notion' })
+        .toArray(),
+    ).toEqual([])
+    expect(
+      (await composioConnections().deleteOne({ _id, teamId: team, userId: admin })).deletedCount,
+    ).toBe(0)
+    // Its team deletion walks the owners it finds; its sweep counts what an owner left behind.
+    const walked = await composioConnections().distinct('userId', { teamId: team })
+
+    expect(walked).toEqual([null] as never)
+    expect(
+      await composioConnections().countDocuments({ teamId: team, userId: String(walked[0]) }),
+    ).toBe(0)
+    const owners = await composioConnections()
+      .aggregate<{ _id: { teamId: string; userId: string } }>([
+        { $match: { teamId: team } },
+        { $group: { _id: { teamId: { $toLower: '$teamId' }, userId: { $toLower: '$userId' } } } },
+      ])
+      .toArray()
+
+    expect(owners).toEqual([{ _id: { teamId: team, userId: '' } }])
+    expect(
+      await composioConnections().countDocuments(owners[0]!._id, {
+        collation: { locale: 'en', strength: 2 },
+      }),
+    ).toBe(0)
+    // Here, the administrator's own bot is refused and the listed member's runs.
+    expect(await errorCode(run(id, admin))).toBe('connection_policy_denied')
+    expect(await errorCode(run(id))).toBe('ran')
+    expect(await composioConnections().countDocuments({ _id })).toBe(1)
+  })
+
+  test('race: a row that gets another account while it is removed keeps it', async () => {
+    const { id, accountId } = await teamConnection()
+    const _id = new ObjectId(id)
+
+    onAccountDelete = async (gone) => {
+      if (gone === accountId)
+        await composioConnections().updateOne({ _id }, { $set: { composioAccountId: 'ca_newer' } })
+    }
+    await store.removeTeam(team)
+
+    expect((await composioConnections().findOne({ _id }))?.composioAccountId).toBe('ca_newer')
+    expect(deleted).toEqual([accountId])
+  })
+
+  test('race: a row that gets another holder while it is removed keeps it', async () => {
+    const own = await composioConnections().insertOne({
+      _id: new ObjectId(),
+      teamId: team,
+      userId: member,
+      space: 'personal',
+      toolkit: 'notion',
+      serviceName: 'Notion',
+      composioUserId: `${team}:${member}`,
+      composioAccountId: 'ca_member_own',
+      authConfigId: 'ac_notion',
+      identity: null,
+      status: 'active',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    })
+
+    onAccountDelete = async () => {
+      await composioConnections().updateOne({ _id: own.insertedId }, { $set: { userId: outsider } })
+    }
+    await store.removeAll(member)
+
+    expect(await composioConnections().findOne({ _id: own.insertedId })).toMatchObject({
+      userId: outsider,
+      composioAccountId: 'ca_member_own',
+    })
+  })
+
+  test('an erased account leaves no team list naming it and takes what it authorized', async () => {
+    const { id, accountId } = await teamConnection()
+    const other = await teamConnection()
+
+    await listMembers(id, [member])
+    await listMembers(other.id, [member])
+    await store.removeAll(member)
+
+    expect(await composioConnections().countDocuments({ memberAllowList: member })).toBe(0)
     expect(
       (await composioConnections().findOne({ _id: new ObjectId(id) }))?.memberAllowList,
     ).toEqual([])
+    expect(await composioConnections().countDocuments({ teamId: team })).toBe(2)
+    await store.removeAll(admin)
+
+    expect(await composioConnections().countDocuments({ teamId: team })).toBe(0)
+    expect(new Set(deleted)).toEqual(new Set([accountId, other.accountId]))
+  })
+
+  test('an erased team leaves no lock row of its own', async () => {
+    await teamConnection()
+    const members = db().collection('mexerica_composio_members')
+
+    expect(await members.countDocuments({ _id: `team:${team}` } as never)).toBe(1)
+    const entry = MEXERICA_TEAM_DATA.find((e) => e.collection === 'mexerica_composio_members')
+
+    await entry!.eraseTeam!(` ${team.toUpperCase()} `)
+    expect(await members.countDocuments({ _id: `team:${team}` } as never)).toBe(0)
   })
 
   test('race: the member taken off the list while the call is being sent is refused', async () => {

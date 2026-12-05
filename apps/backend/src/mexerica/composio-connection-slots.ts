@@ -11,7 +11,6 @@ import {
 import { inMembership, normalizeId, pairMembership } from './composio-departure-marks'
 import { countedCatalogRows } from './composio-google-toolkits'
 import { canonicalIds } from './composio-id-case'
-import { queueRevocation } from './composio-revocation-queue'
 
 import type { ComposioConnection, PendingConnection } from './composio-connections'
 import type { ClientSession } from 'mongodb'
@@ -162,11 +161,7 @@ export async function reserveSlot(slot: PendingConnection) {
  * lock: the limit holds for parallel completions and a crash leaves one or the other.
  * Returns why it was refused; the attempt is then left for the caller to retire.
  */
-export async function adoptSlot(
-  pending: PendingConnection,
-  connection: ComposioConnection,
-  replaces: ComposioConnection | null = null,
-) {
+export async function adoptSlot(pending: PendingConnection, connection: ComposioConnection) {
   let refused: AppError | undefined
 
   await ensureTeamRow(pending)
@@ -204,12 +199,6 @@ export async function adoptSlot(
     const membership = current?.generation ?? claimed.membership
 
     if (membership !== undefined) connection.membership = membership
-    if (replaces) {
-      refused = await replaceTeamRow(replaces, connection, session)
-      if (!refused) await pendingConnections().deleteOne({ _id: pending._id }, { session })
-
-      return
-    }
     if (await atLimit(pending, session)) {
       refused = new AppError(409, 'composio_connection_limit', 'Too many catalog connections')
 
@@ -220,53 +209,6 @@ export async function adoptSlot(
   })
 
   return refused
-}
-
-/**
- * A team connection reconnected with the same account in place: its id, name, number, list
- * and releases stay, it is no longer waiting, and the account it held is queued to go.
- */
-async function replaceTeamRow(
-  previous: ComposioConnection,
-  connection: ComposioConnection,
-  session: ClientSession,
-) {
-  const next = {
-    userId: connection.userId,
-    composioUserId: connection.composioUserId,
-    composioAccountId: connection.composioAccountId,
-    authConfigId: connection.authConfigId,
-    identity: connection.identity,
-    status: connection.status,
-    ...(connection.membership === undefined ? {} : { membership: connection.membership }),
-    updatedAt: connection.updatedAt,
-  }
-  const replaced = await composioConnections().findOneAndUpdate(
-    {
-      _id: previous._id,
-      teamId: previous.teamId,
-      space: 'team',
-      toolkit: connection.toolkit,
-      composioAccountId: previous.composioAccountId,
-      identity: previous.identity,
-    },
-    {
-      $set: next,
-      $unset: {
-        orphanedAt: '',
-        ...(connection.membership === undefined ? { membership: '' } : {}),
-      },
-    },
-    { session, returnDocument: 'after' },
-  )
-
-  if (!replaced) return new AppError(404, 'composio_connection_not_found', 'Connection not found')
-  if (previous.composioAccountId !== connection.composioAccountId) {
-    await queueRevocation(previous.composioAccountId, previous, 'team_replaced', session)
-  }
-  Object.assign(connection, replaced)
-
-  return undefined
 }
 
 /** Gives a claimed attempt back so its member can finish it again. */

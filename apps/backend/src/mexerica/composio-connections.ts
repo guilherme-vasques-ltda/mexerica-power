@@ -15,8 +15,8 @@ import type { ComposioProject } from './composio-project-tools'
 export type ComposioConnection = {
   _id: ObjectId
   teamId: string
-  userId: string
-  /** `team`: a team connection (MEP-96); its `userId` is the administrator who authorized it. */
+  userId?: string
+  /** `team`: a team connection (MEP-96); it has no `userId`, its administrator is `authorizedBy`. */
   space: 'personal' | 'team'
   toolkit: string
   serviceName: string
@@ -36,6 +36,8 @@ export type ComposioConnection = {
   memberAllowList?: string[]
   /** When the administrator who authorized a team connection left; it waits for a reconnection. */
   orphanedAt?: Date
+  /** Who authorized a team connection, kept apart so no server reads the row as their own. */
+  authorizedBy?: string
   identity: string | null
   /** `active_key`: a key connection, a value earlier builds do not treat as active. */
   status: 'active' | 'active_key' | 'needs_reconnect'
@@ -100,7 +102,6 @@ export const discardReservation = (state: string) =>
 
 /** A member's own rows: a team connection is never one of them, whoever authorized it. */
 export const PERSONAL_ROWS = { space: { $ne: 'team' as const } }
-
 export async function ownedComposioConnection(teamId: string, userId: string, id: string) {
   return ObjectId.isValid(id)
     ? composioConnections().findOne({ _id: new ObjectId(id), teamId, userId, ...PERSONAL_ROWS })

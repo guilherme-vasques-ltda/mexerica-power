@@ -147,6 +147,12 @@ export const signInErasers = (
  * A team's departure marks, and the sign-in counter of each person in them whose account is gone:
  * deleting a team marks every member it ever had, even one whose own erasure was already final.
  */
+/** The team's own row next to its members', the lock its team connections take (MEP-96). */
+export const eraseTeamLock = (teamId: string) =>
+  db()
+    .collection<{ _id: string }>('mexerica_composio_members')
+    .deleteOne({ _id: `team:${teamId.trim().toLowerCase()}` })
+
 export async function eraseDepartureMarks(teamId: string) {
   const marks = db().collection('mexerica_composio_departures')
   const named = (await marks.distinct('userId', { teamId: sameTeam(teamId) })).map(String)

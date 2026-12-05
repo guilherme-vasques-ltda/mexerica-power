@@ -16,7 +16,6 @@ import {
   EXPIRED_SWEEP_BATCH,
   PENDING_TTL_MS,
   composioConnectionCallbackUrl,
-  PERSONAL_ROWS,
   composioConnections,
   composioUserIdFor,
   connectLink,
@@ -39,11 +38,7 @@ import {
   isGenericKeyPending,
 } from './composio-generic-keys'
 import { googleToolkitOpen } from './composio-google-toolkits'
-import {
-  reconnectComposioId,
-  reconnectTeamComposioId,
-  sameTeamIdentity,
-} from './composio-reconnect'
+import { reconnectComposioId } from './composio-reconnect'
 import { departureRevoker } from './composio-revocation-queue'
 import { deleteSetupRequestsOf } from './composio-setup-requests'
 import {
@@ -120,9 +115,7 @@ export function createComposioConnectionStore(
     }
     await ready()
 
-    const reconnectOf = args.space
-      ? await reconnectTeamComposioId(args)
-      : await reconnectComposioId(args)
+    const reconnectOf = args.space ? undefined : await reconnectComposioId(args)
 
     await revokePending({}, EXPIRED_SWEEP_BATCH)
     const service = await catalog.findService(toolkit)
@@ -270,19 +263,15 @@ export function createComposioConnectionStore(
         ? await composioConnections().findOne({
             _id: pending.reconnectOf,
             teamId: normalizeId(pending.teamId),
-            ...(team
-              ? { space: 'team' }
-              : { userId: normalizeId(pending.userId), ...PERSONAL_ROWS }),
+            userId: normalizeId(pending.userId),
           })
         : null
 
     if (
       previous &&
-      (team
-        ? !sameTeamIdentity(previous.identity, verified.identity)
-        : previous.identity !== null &&
-          verified.identity !== null &&
-          previous.identity !== verified.identity)
+      previous.identity !== null &&
+      verified.identity !== null &&
+      previous.identity !== verified.identity
     ) {
       await releaseSlot(pending)
       throw new AppError(
@@ -295,9 +284,12 @@ export function createComposioConnectionStore(
     const connection: ComposioConnection = {
       _id: new ObjectId(),
       teamId: normalizeId(pending.teamId),
-      userId: normalizeId(pending.userId),
+      // A team row has no owner: every read of a server without team connections names one,
+      // so it never takes the row for someone's own. Who authorized it is kept apart.
+      ...(team
+        ? { authorizedBy: normalizeId(pending.userId), memberAllowList: [] }
+        : { userId: normalizeId(pending.userId) }),
       space: team ? 'team' : 'personal',
-      ...(team ? { memberAllowList: [] } : {}),
       toolkit: pending.toolkit,
       serviceName: pending.serviceName,
       composioUserId: composioUserIdFor(pending.teamId, pending.userId),
@@ -313,14 +305,11 @@ export function createComposioConnectionStore(
       createdAt: now,
       updatedAt: now,
     }
-    // A reconnection never touches the record it replaces: only the member removes it. A team
-    // one is the exception: the same account, read again, keeps its name, list and releases.
-    const refused = await adoptSlot(pending, connection, team ? previous : null).catch(
-      async (error: unknown) => {
-        await releaseSlot(pending)
-        throw error
-      },
-    )
+    // A reconnection never touches the record it replaces: only the member removes it.
+    const refused = await adoptSlot(pending, connection).catch(async (error: unknown) => {
+      await releaseSlot(pending)
+      throw error
+    })
 
     if (refused) {
       await retire(pending)

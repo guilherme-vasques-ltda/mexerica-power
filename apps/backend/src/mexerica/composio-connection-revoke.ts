@@ -195,6 +195,24 @@ export function composioRevoker(
     // one; then attempts are stopped, and a late account is revoked by its start.
     await markMemberRemoved(userId)
     await removeWhere({ userId })
+    // The team connections they authorized go too, and no team still lists them.
+    const id = userId.trim().toLowerCase()
+
+    for (const row of await composioConnections()
+      .find({ authorizedBy: id }, { projection: { composioAccountId: 1 } })
+      .toArray()) {
+      await deleteAccount(row.composioAccountId)
+      await composioConnections().deleteOne({
+        _id: row._id,
+        authorizedBy: id,
+        composioAccountId: row.composioAccountId,
+      })
+    }
+    for (const row of await composioConnections()
+      .find({ memberAllowList: id }, { projection: { _id: 1 } })
+      .toArray()) {
+      await composioConnections().updateOne({ _id: row._id }, { $pull: { memberAllowList: id } })
+    }
   }
 
   /** Every connection made in a team, when the deleted team's data is erased. */
@@ -217,7 +235,12 @@ export function composioRevoker(
 
     for (const row of rows) {
       await deleteAccount(row.composioAccountId)
-      await composioConnections().deleteOne({ _id: row._id })
+      // Only the row as it was read: one that got another account meanwhile keeps it.
+      await composioConnections().deleteOne({
+        _id: row._id,
+        ...filter,
+        composioAccountId: row.composioAccountId,
+      })
     }
     await revokePending(filter)
   }

@@ -22,6 +22,8 @@ import type { TeamAuthVariables } from '@/middleware/auth'
 const objectId = z.string().regex(/^[0-9a-fA-F]{24}$/u)
 const MAX_LISTED = 1000
 
+// Nothing the provider returns proves an account is the same one, so a reconnection asked for
+// is a new connection, closed to every member.
 const startBody = z
   .object({ toolkit: toolkitSlug, reconnect: z.string().min(1).max(64).optional() })
   .strict()
@@ -37,13 +39,7 @@ const membersBody = z.object({ memberAllowList: z.array(objectId).max(MAX_LISTED
 const notFound = () => new AppError(404, 'composio_connection_not_found', 'Connection not found')
 
 type TeamStore = {
-  start(args: {
-    teamId: string
-    userId: string
-    toolkit: string
-    reconnect?: string
-    space: 'team'
-  }): Promise<unknown>
+  start(args: { teamId: string; userId: string; toolkit: string; space: 'team' }): Promise<unknown>
   complete(args: {
     teamId: string
     userId: string
@@ -86,7 +82,7 @@ export function createTeamConnectionRoutes(deps: {
       return {
         ...view,
         memberAllowList: row.memberAllowList ?? [],
-        authorizedBy: row.userId,
+        authorizedBy: row.authorizedBy ?? null,
         ...(row.orphanedAt ? { orphanedAt: row.orphanedAt.toISOString() } : {}),
       }
     })
@@ -122,14 +118,13 @@ export function createTeamConnectionRoutes(deps: {
   })
 
   app.post('/start', admin, zv('json', startBody), async (c) => {
-    const { toolkit, reconnect } = c.req.valid('json')
+    const { toolkit } = c.req.valid('json')
 
     return c.json(
       await store.start({
         teamId: c.get('teamId'),
         userId: c.get('userId'),
         toolkit,
-        ...(reconnect === undefined ? {} : { reconnect }),
         space: 'team',
       }),
     )
@@ -191,7 +186,12 @@ export function createTeamConnectionRoutes(deps: {
 
       if (!row) return
       accountId = row.composioAccountId
-      await queueRevocation(accountId, row, 'team_removed', session)
+      await queueRevocation(
+        accountId,
+        { teamId: row.teamId, userId: row.authorizedBy ?? '' },
+        'team_removed',
+        session,
+      )
       await composioConnections().deleteOne({ _id: row._id }, { session })
     })
     if (!accountId) throw notFound()

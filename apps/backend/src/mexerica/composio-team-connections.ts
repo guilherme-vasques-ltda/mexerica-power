@@ -15,7 +15,7 @@ export const teamConnectionsOn = (flags: TeamFlags = config.byos) =>
 
 type TeamFields = Pick<
   ComposioConnection,
-  'space' | 'userId' | 'membership' | 'memberAllowList' | 'orphanedAt'
+  'space' | 'authorizedBy' | 'membership' | 'memberAllowList' | 'orphanedAt'
 >
 type TeamDoc = Awaited<ReturnType<typeof teamMembers>>
 
@@ -24,12 +24,12 @@ type TeamDoc = Awaited<ReturnType<typeof teamMembers>>
  * team, and the administrator who authorized it is still in it with the same entry.
  */
 function usableIn(doc: TeamDoc, ownerUserId: string, row: Partial<TeamFields>) {
-  if (row.space !== 'team' || row.orphanedAt || !row.userId) return false
+  if (row.space !== 'team' || row.orphanedAt || !row.authorizedBy) return false
   const owner = normalizeId(ownerUserId)
 
   if (!(row.memberAllowList ?? []).includes(owner)) return false
   const member = membershipIn(doc, owner)
-  const authorizer = membershipIn(doc, row.userId)
+  const authorizer = membershipIn(doc, row.authorizedBy)
 
   return member.state === 'active' && authorizer.state === 'active' && inMembership(row, authorizer)
 }

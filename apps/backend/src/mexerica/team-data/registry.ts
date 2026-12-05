@@ -17,6 +17,7 @@ import { deleteAllVoiceKeys } from '../voice/key-store'
 import { FEATURE_TEAM_DATA } from './feature-data'
 import {
   eraseDepartureMarks,
+  eraseTeamLock,
   escape,
   noRevocationLeft,
   prefix,
@@ -139,9 +140,10 @@ export const MEXERICA_TEAM_DATA: TeamDataEntry[] = [
   },
   {
     collection: 'mexerica_composio_members',
-    holds: 'A counter per person that serializes their sign-ins',
+    holds: 'A counter per person, and per team, that serializes their sign-ins',
     exported: false,
     why: 'Internal lock',
+    eraseTeam: eraseTeamLock,
     // Its removal mark blocks new sign-ins, so it stays while the account can still sign in.
     eraseAccount: async (userId) => {
       if (await identityGone(userId))

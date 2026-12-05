@@ -149,6 +149,12 @@ export const endedRows = (teamId: string, userId: string, membership: Membership
   return { connections: ended, pending: ended }
 }
 
+/** The team connections a person authorized, under the same membership conditions. */
+export const authorized = <T extends { userId: string }>({ userId, ...rest }: T) => ({
+  ...rest,
+  authorizedBy: userId,
+})
+
 /** Rows from before this version, while the person has had only the current entry. */
 export const unboundRows = (teamId: string, userId: string, membership: Membership) =>
   membership.state === 'active' && membership.entries === 1
