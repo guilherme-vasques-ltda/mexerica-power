@@ -40,11 +40,7 @@ export async function providerFor(
 ): Promise<BotStorageProvider> {
   if (location.provider === 'local') return ctx.provider
   if (!ctx.providers)
-    throw new BotStorageError(
-      503,
-      'storage_provider_unavailable',
-      'This storage is not available right now',
-    )
+    throw new BotStorageError(503, 'storage_provider_unavailable', 'This storage is not available')
 
   return ctx.providers(location)
 }
