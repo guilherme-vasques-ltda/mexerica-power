@@ -46,5 +46,15 @@ export function mexericaPreloadApi(subscribeDeepLink: Subscribe) {
       ipcRenderer.invoke('mexerica:speak', requestId, provider, text),
     mexericaStopSpeaking: (requestId: string) =>
       ipcRenderer.invoke('mexerica:stopSpeaking', requestId),
+    mexericaReadingStarted: () => ipcRenderer.invoke('mexerica:readingStarted'),
+    onMexericaStopReading: (cb: () => void) => {
+      const handler = () => cb()
+
+      ipcRenderer.on('mexerica:stopReading', handler)
+
+      return () => {
+        ipcRenderer.removeListener('mexerica:stopReading', handler)
+      }
+    },
   }
 }

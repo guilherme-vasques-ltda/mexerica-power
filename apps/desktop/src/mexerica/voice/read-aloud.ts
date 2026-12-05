@@ -124,6 +124,15 @@ export function onReadingChange(listener: () => void) {
   return () => listeners.delete(listener)
 }
 
+let listening = false
+
+/** Another window starting to read stops this one, so two voices never talk at once. */
+function listenForOtherWindows() {
+  if (listening) return
+  listening = true
+  window.api.onMexericaStopReading(stopReading)
+}
+
 export function stopReading() {
   current?.stop()
   current = null
@@ -153,6 +162,8 @@ export async function readAloud(id: string, text: string, voice: ReadAloudVoice)
 
   current = playback
   changed()
+  listenForOtherWindows()
+  void window.api.mexericaReadingStarted().catch(() => undefined)
   try {
     for (const chunk of speechChunks(speakable)) {
       if (state.stopped) return

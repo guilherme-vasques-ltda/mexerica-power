@@ -124,6 +124,8 @@ function fakeWindow() {
 
           return new Promise((resolve, reject) => pending.push({ resolve, reject }))
         },
+        mexericaReadingStarted: () => Promise.resolve(),
+        onMexericaStopReading: () => () => undefined,
         mexericaStopSpeaking: (request: string) => {
           stopped.push(request)
           pending.at(-1)?.reject(new Error('aborted'))
@@ -192,6 +194,10 @@ test('the computer voice interrupted from outside ends the reading', async () =>
       onerror: ((event: { error: string }) => void) | null = null
     },
     window: {
+      api: {
+        mexericaReadingStarted: () => Promise.resolve(),
+        onMexericaStopReading: () => () => undefined,
+      },
       speechSynthesis: {
         getVoices: () => [{ lang: 'en-US', localService: true, default: true }],
         speak: (utterance: (typeof spoken)[number]) => spoken.push(utterance),

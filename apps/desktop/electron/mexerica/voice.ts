@@ -1,3 +1,5 @@
+import { BrowserWindow } from 'electron'
+
 import {
   capabilitiesFromResponse,
   parseVoiceKey,
@@ -9,6 +11,7 @@ import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
 import type { VoiceProvider } from '../../src/mexerica/voice/contract.ts'
+import type { IpcMainInvokeEvent } from 'electron'
 
 /** Read by status, not by body, so a server without voice behind any proxy leaves it hidden. */
 export async function readVoiceCapabilities() {
@@ -178,5 +181,12 @@ export const voiceChannels = {
     speakFor(requestId, provider, text),
   'mexerica:stopSpeaking': (_e: unknown, requestId: string) => {
     speaking.get(requestId)?.abort()
+  },
+  // One reading at a time across windows: the others stop theirs, pending audio included.
+  'mexerica:readingStarted': (e: IpcMainInvokeEvent) => {
+    for (const window of BrowserWindow.getAllWindows()) {
+      if (!window.isDestroyed() && window.webContents.id !== e.sender.id)
+        window.webContents.send('mexerica:stopReading')
+    }
   },
 }

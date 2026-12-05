@@ -38,4 +38,6 @@ export type MexericaWindowApi = {
     text: string,
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
   mexericaStopSpeaking(requestId: string): Promise<void>
+  mexericaReadingStarted(): Promise<void>
+  onMexericaStopReading(cb: () => void): () => void
 }

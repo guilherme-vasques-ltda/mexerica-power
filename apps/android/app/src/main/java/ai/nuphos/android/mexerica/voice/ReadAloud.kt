@@ -125,7 +125,8 @@ object ReadAloud {
             val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                 .setAudioAttributes(SPEECH)
                 .setOnAudioFocusChangeListener { change ->
-                    if (change == AudioManager.AUDIOFOCUS_LOSS || change == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
+                    // Speech is never ducked by the system, so even a "can duck" loss stops it.
+                    if (change < 0) {
                         scope.launch { if (job === mine) stop() }
                     }
                 }
