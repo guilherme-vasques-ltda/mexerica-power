@@ -97,23 +97,24 @@ class BotStorageApi(
 
     /**
      * Saves [file] to the person's destination only after its bytes arrived whole (2xx and the listed size) in a private
-     * temporary file under [tempDir]. Until then the destination is never opened; on any failure the temporary file is
-     * deleted and [discardDestination] is tried once, best effort, for the empty document the picker already made.
+     * temporary file under [tempDir]. Until then the destination is never opened; on any failure, the temporary file's
+     * creation included, it is deleted and [discardDestination] is tried once, best effort, for the picker's empty document.
      */
     suspend fun saveTo(file: StoredFile, tempDir: File, openDestination: () -> OutputStream?, discardDestination: () -> Unit) {
-        val temp = withContext(Dispatchers.IO) { File.createTempFile("bot-file-", ".part", tempDir) }
+        var temp: File? = null
         try {
-            withContext(Dispatchers.IO) { temp.outputStream().use { download(file.id, it) } }
+            val part = withContext(Dispatchers.IO) { File.createTempFile("bot-file-", ".part", tempDir) }.also { temp = it }
+            withContext(Dispatchers.IO) { part.outputStream().use { download(file.id, it) } }
             withContext(Dispatchers.IO) {
-                if (temp.length() != file.size) throw IOException("bot storage: incomplete download")
-                openDestination()?.use { out -> temp.inputStream().use { it.copyTo(out) } }
+                if (part.length() != file.size) throw IOException("bot storage: incomplete download")
+                openDestination()?.use { out -> part.inputStream().use { it.copyTo(out) } }
                     ?: throw IOException("bot storage: no destination")
             }
         } catch (failure: Throwable) {
             runCatching { discardDestination() }
             throw failure
         } finally {
-            withContext(NonCancellable + Dispatchers.IO) { temp.delete() }
+            temp?.let { withContext(NonCancellable + Dispatchers.IO) { it.delete() } }
         }
     }
 }

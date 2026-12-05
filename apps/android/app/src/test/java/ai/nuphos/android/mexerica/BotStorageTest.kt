@@ -252,6 +252,15 @@ class BotStorageTest {
                 assertTrue(id, temp.list()!!.isEmpty())
             }
 
+            // No temporary file can be made: nothing is asked of the server, and the picker's document is discarded once.
+            opened = 0; discarded = 0
+            val notADirectory = File(temp, "plain").apply { writeText("x") }
+            assertThrows(java.io.IOException::class.java) {
+                runBlocking { api.saveTo(stored("whole"), notADirectory, { opened++; destination }, { discarded++; throw SecurityException("no") }) }
+            }
+            assertEquals(0 to 1, opened to discarded)
+            notADirectory.delete()
+
             // A destination that cannot be written is discarded too, and nothing is left behind.
             discarded = 0
             assertThrows(java.io.IOException::class.java) { runBlocking { api.saveTo(stored("whole"), temp, { null }, { discarded++ }) } }
