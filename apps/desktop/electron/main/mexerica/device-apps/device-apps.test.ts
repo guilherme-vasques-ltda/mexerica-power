@@ -168,6 +168,7 @@ test('the helper gets only the fields the operation names, texts cut and the def
       app: 'calendar',
       op: 'create_event',
       args: {
+        idempotencyKey: 'w_create0001',
         title: 'x',
         start: '2026-12-01T10:00:00Z',
         end: '2026-12-01T11:00:00.000Z',

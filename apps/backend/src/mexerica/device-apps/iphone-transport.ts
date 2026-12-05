@@ -10,6 +10,7 @@ import { logEvent } from '@/lib/observability'
 import { busDeviceAppBodyRelay } from './bodies'
 import { mongoDeviceAppInstallationStore } from './installations'
 import { mongoPendingCallStore } from './pending'
+import { isWrite, UNCONFIRMED } from './writes'
 
 import type { DeviceAppBodyRelay, HeldCall } from './bodies'
 import type { DeviceAppInstallationStore } from './installations'
@@ -65,8 +66,11 @@ function timedOut(call: DeviceAppCall, stage: PendingStatus): DeviceAppResult {
     stage,
   })
 
-  return stage === 'pending'
-    ? refusal('busy', `The iPhone did not pick this up in time. ${OPEN_HINT}`)
+  if (stage === 'pending')
+    return refusal('busy', `The iPhone did not pick this up in time. ${OPEN_HINT}`)
+
+  return isWrite(call.app, call.op)
+    ? { ok: false, error: { code: 'unconfirmed', message: UNCONFIRMED } }
     : refusal(
         'failed',
         'The iPhone took this but did not answer in time, so whether it ran is unknown. Do not repeat a change without checking first.',

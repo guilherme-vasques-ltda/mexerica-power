@@ -16,8 +16,17 @@ final class MexericaDeviceAppsRunner {
     private let store = EKEventStore()
     private let maxText = 4000
     private let noAccess = "iOS has not given Mexerica access"
+    private let writes = MexericaDeviceAppsWrites()
 
     func run(app: String, op: String, args: Args) async -> Result<[String: Any], Failure> {
+        let key: String?
+        do { key = try MexericaDeviceAppsWire.writeKey(op, args) } catch let failure as Failure {
+            return .failure(failure)
+        } catch { return .failure(fail("invalid", "idempotencyKey is required")) }
+        return await writes.run(key: key) { await self.execute(app: app, op: op, args: args) }
+    }
+
+    private func execute(app: String, op: String, args: Args) async -> Result<[String: Any], Failure> {
         do {
             guard MexericaDeviceAppsWire.operations[app]?.contains(op) == true else {
                 throw fail("unsupported", "unknown operation")
@@ -150,10 +159,33 @@ final class MexericaDeviceAppsRunner {
         if EKEventStore.authorizationStatus(for: type) != .fullAccess { throw fail("not_authorized", noAccess) }
     }
 
+    /// A write needs full access too: with write-only access the calendar's account cannot be
+    /// checked, so it cannot be shown to be the person's own.
     private func requireWrite(_ type: EKEntityType) throws {
-        let status = EKEventStore.authorizationStatus(for: type)
-        if status != .fullAccess && status != .writeOnly { throw fail("not_authorized", noAccess) }
+        if EKEventStore.authorizationStatus(for: type) != .fullAccess { throw fail("not_authorized", noAccess) }
     }
+
+    private func sourceKind(_ type: EKSourceType) -> String? {
+        switch type {
+        case .local: return "local"
+        case .calDAV: return "calDAV"
+        case .exchange: return "exchange"
+        case .mobileMe: return "mobileMe"
+        default: return nil
+        }
+    }
+
+    /// Only the person's own calendar or list takes a write (see the rule in the wire).
+    private func personal(_ calendar: EKCalendar, _ type: EKEntityType) -> Bool {
+        let home = type == .event ? store.defaultCalendarForNewEvents : store.defaultCalendarForNewReminders()
+        let source = calendar.source
+        return MexericaDeviceAppsWire.personal(
+            writable: writable(calendar), source: source.flatMap { sourceKind($0.sourceType) },
+            delegate: source?.isDelegate ?? true,
+            sameAccountAsDefault: source != nil && home?.source?.sourceIdentifier == source?.sourceIdentifier)
+    }
+
+    private func version(_ item: EKCalendarItem) -> Date? { item.lastModifiedDate ?? item.creationDate }
 
     /// Subscribed, birthday and read-only calendars never take a write.
     private func writable(_ calendar: EKCalendar) -> Bool {
@@ -161,8 +193,8 @@ final class MexericaDeviceAppsRunner {
             && calendar.type != .birthday
     }
 
-    private func calendarJSON(_ calendar: EKCalendar) -> [String: Any] {
-        ["id": calendar.calendarIdentifier, "title": cut(calendar.title), "writable": writable(calendar)]
+    private func calendarJSON(_ calendar: EKCalendar, _ type: EKEntityType) -> [String: Any] {
+        ["id": calendar.calendarIdentifier, "title": cut(calendar.title), "writable": personal(calendar, type)]
     }
 
     private func eventJSON(_ event: EKEvent) -> [String: Any] {
@@ -175,6 +207,7 @@ final class MexericaDeviceAppsRunner {
             "allDay": event.isAllDay,
             "recurring": event.hasRecurrenceRules,
         ]
+        if let modified = version(event) { out["modified"] = iso(modified) }
         if let location = event.location, !location.isEmpty { out["location"] = cut(location) }
         if let notes = event.notes, !notes.isEmpty { out["notes"] = cut(notes) }
         return out
@@ -215,12 +248,16 @@ final class MexericaDeviceAppsRunner {
         let predicate = store.predicateForEvents(
             withStart: start.addingTimeInterval(-1), end: start.addingTimeInterval(1),
             calendars: any.calendar.map { [$0] })
-        guard let event = store.events(matching: predicate).first(where: {
-            $0.eventIdentifier == id && abs($0.startDate.timeIntervalSince(start)) < 1
-        }) else { throw fail("conflict", "the event changed since it was read") }
+        let found = store.events(matching: predicate)
+        guard let index = MexericaDeviceAppsWire.occurrence(
+            id: id, start: start, among: found.map { ($0.eventIdentifier, $0.startDate) })
+        else { throw fail("conflict", MexericaDeviceAppsWire.changedSinceRead) }
+        let event = found[index]
         if cut(event.title ?? "") != expected["title"] as? String {
-            throw fail("conflict", "the event changed since it was read")
+            throw fail("conflict", MexericaDeviceAppsWire.changedSinceRead)
         }
+        try MexericaDeviceAppsWire.checkVersion(have: version(event), expected: expected)
+        if event.hasAttendees { throw fail("read_only", "an event with invitees is not changed here") }
         return event
     }
 
@@ -232,14 +269,15 @@ final class MexericaDeviceAppsRunner {
         if let location = string(args, "location") { event.location = location.isEmpty ? nil : location }
         if let notes = string(args, "notes") { event.notes = notes.isEmpty ? nil : notes }
         guard let start = event.startDate, let end = event.endDate else { throw fail("invalid", "start and end are required") }
-        if end < start { throw fail("invalid", "end is before start") }
+        (event.startDate, event.endDate) = try MexericaDeviceAppsWire.eventDates(
+            start: start, end: end, allDay: event.isAllDay, calendar: .current)
     }
 
     private func calendarOp(_ op: String, _ args: Args) throws -> [String: Any] {
         switch op {
         case "list_calendars":
             try requireFull(.event)
-            return ["calendars": store.calendars(for: .event).map(calendarJSON)]
+            return ["calendars": store.calendars(for: .event).map { calendarJSON($0, .event) }]
         case "list_events":
             try requireFull(.event)
             guard let from = try date(args["from"]), let to = try date(args["to"]) else {
@@ -251,8 +289,8 @@ final class MexericaDeviceAppsRunner {
             let found = store.events(matching: predicate)
                 .filter { matches(query, [$0.title, $0.location, $0.notes]) }
                 .sorted { $0.startDate < $1.startDate }
-            let limit = limitOf(args)
-            return ["events": found.prefix(limit).map(eventJSON), "truncated": found.count > limit]
+            let page = MexericaDeviceAppsWire.page(found, limit: limitOf(args))
+            return ["events": page.items.map(eventJSON), "truncated": page.truncated]
         case "create_event":
             try requireWrite(.event)
             let calendar = try string(args, "calendarId").map {
@@ -260,7 +298,7 @@ final class MexericaDeviceAppsRunner {
                 return found
             } ?? store.defaultCalendarForNewEvents
             guard let calendar else { throw fail("not_found", "no calendar to add the event to") }
-            if !writable(calendar) { throw fail("read_only", "the calendar cannot be changed") }
+            if !personal(calendar, .event) { throw fail("read_only", "only the person's own calendar takes a write") }
             let event = EKEvent(eventStore: store)
             event.calendar = calendar
             try applyEvent(event, args)
@@ -269,7 +307,9 @@ final class MexericaDeviceAppsRunner {
         case "update_event", "delete_event":
             try requireFull(.event)
             let event = try occurrence(op, args)
-            if let calendar = event.calendar, !writable(calendar) { throw fail("read_only", "the calendar cannot be changed") }
+            guard let calendar = event.calendar, personal(calendar, .event) else {
+                throw fail("read_only", "only the person's own calendar takes a write")
+            }
             if op == "delete_event" {
                 do { try store.remove(event, span: .thisEvent, commit: true) } catch { throw saveError(error) }
                 return ["deleted": true]
@@ -295,6 +335,7 @@ final class MexericaDeviceAppsRunner {
             "completed": reminder.isCompleted,
             "priority": reminder.priority,
         ]
+        if let modified = version(reminder) { out["modified"] = iso(modified) }
         if let due = dueDate(reminder) { out["due"] = iso(due) }
         if let notes = reminder.notes, !notes.isEmpty { out["notes"] = cut(notes) }
         return out
@@ -306,8 +347,9 @@ final class MexericaDeviceAppsRunner {
             throw fail("not_found", "no such reminder")
         }
         if cut(found.title ?? "") != expected["title"] as? String {
-            throw fail("conflict", "the reminder changed since it was read")
+            throw fail("conflict", MexericaDeviceAppsWire.changedSinceRead)
         }
+        try MexericaDeviceAppsWire.checkVersion(have: version(found), expected: expected)
         return found
     }
 
@@ -332,7 +374,7 @@ final class MexericaDeviceAppsRunner {
         switch op {
         case "list_lists":
             try requireFull(.reminder)
-            return ["lists": store.calendars(for: .reminder).map(calendarJSON)]
+            return ["lists": store.calendars(for: .reminder).map { calendarJSON($0, .reminder) }]
         case "list_reminders":
             try requireFull(.reminder)
             let completed = args["completed"] as? Bool
@@ -351,8 +393,8 @@ final class MexericaDeviceAppsRunner {
                 default: return (left.title ?? "") < (right.title ?? "")
                 }
             }
-            let limit = limitOf(args)
-            return ["reminders": found.prefix(limit).map(reminderJSON), "truncated": found.count > limit]
+            let page = MexericaDeviceAppsWire.page(found, limit: limitOf(args))
+            return ["reminders": page.items.map(reminderJSON), "truncated": page.truncated]
         case "create_reminder":
             try requireWrite(.reminder)
             let list = try string(args, "listId").map {
@@ -360,7 +402,7 @@ final class MexericaDeviceAppsRunner {
                 return found
             } ?? store.defaultCalendarForNewReminders()
             guard let list else { throw fail("not_found", "no list to add the reminder to") }
-            if !writable(list) { throw fail("read_only", "the list cannot be changed") }
+            if !personal(list, .reminder) { throw fail("read_only", "only the person's own list takes a write") }
             let item = EKReminder(eventStore: store)
             item.calendar = list
             try applyReminder(item, args)
@@ -369,7 +411,9 @@ final class MexericaDeviceAppsRunner {
         case "update_reminder", "delete_reminder":
             try requireFull(.reminder)
             let item = try reminder(op, args)
-            if let list = item.calendar, !writable(list) { throw fail("read_only", "the list cannot be changed") }
+            guard let list = item.calendar, personal(list, .reminder) else {
+                throw fail("read_only", "only the person's own list takes a write")
+            }
             if op == "delete_reminder" {
                 do { try store.remove(item, commit: true) } catch { throw saveError(error) }
                 return ["deleted": true]

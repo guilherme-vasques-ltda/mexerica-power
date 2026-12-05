@@ -1,6 +1,6 @@
 // How one call reaches a device and its single answer comes back (protocol v1, see the plan's
-// protocolo.md). The Mac answers through its tunnel, in the change that brings it; until then it
-// answers `unsupported`. The iPhone answers through pending calls (iphone-transport.ts).
+// protocolo.md). The Mac answers through its tunnel (mac-transport.ts), the iPhone through pending
+// calls (iphone-transport.ts); any other platform answers `unsupported`.
 import type { LiveTurn } from './live-turn'
 import type { DeviceAppId, DeviceAppPlatform } from './types'
 
@@ -24,6 +24,7 @@ export type DeviceAppErrorCode =
   | 'failed'
   | 'device_offline'
   | 'timeout'
+  | 'unconfirmed'
 
 export type DeviceAppResult =
   { ok: true; data: unknown } | { ok: false; error: { code: DeviceAppErrorCode; message: string } }
@@ -75,6 +76,7 @@ const CODES: readonly DeviceAppErrorCode[] = [
   'read_only',
   'busy',
   'failed',
+  'unconfirmed',
 ]
 
 /** Reads a device's result frame for one call; anything else is a failure, never data. */

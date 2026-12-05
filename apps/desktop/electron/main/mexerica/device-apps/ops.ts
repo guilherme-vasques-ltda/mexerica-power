@@ -10,6 +10,7 @@ import {
   ids,
   int,
   invalid,
+  writeKey,
   limit,
   pick,
   text,
@@ -50,6 +51,7 @@ const OPS: Partial<Record<DeviceApp, Record<string, Spec>>> = {
     },
     create_event: {
       fields: {
+        idempotencyKey: writeKey,
         calendarId: id,
         title: text(true),
         start: date,
@@ -58,13 +60,14 @@ const OPS: Partial<Record<DeviceApp, Record<string, Spec>>> = {
         location: text(false),
         notes: text(false),
       },
-      required: ['title', 'start', 'end'],
+      required: ['idempotencyKey', 'title', 'start', 'end'],
       check: (args) => ordered('start', 'end', args),
     },
     update_event: {
       fields: {
+        idempotencyKey: writeKey,
         id,
-        expected: expected({ start: date, title: text(false) }),
+        expected: expected({ start: date, title: text(false), modified: date }),
         title: text(true),
         start: date,
         end: date,
@@ -72,15 +75,19 @@ const OPS: Partial<Record<DeviceApp, Record<string, Spec>>> = {
         location: text(false),
         notes: text(false),
       },
-      required: ['id', 'expected'],
+      required: ['idempotencyKey', 'id', 'expected'],
       check: (args) => {
         ordered('start', 'end', args)
         anyChange(args, EVENT_CHANGES)
       },
     },
     delete_event: {
-      fields: { id, expected: expected({ start: date, title: text(false) }) },
-      required: ['id', 'expected'],
+      fields: {
+        idempotencyKey: writeKey,
+        id,
+        expected: expected({ start: date, title: text(false), modified: date }),
+      },
+      required: ['idempotencyKey', 'id', 'expected'],
     },
   },
   reminders: {
@@ -89,25 +96,37 @@ const OPS: Partial<Record<DeviceApp, Record<string, Spec>>> = {
       fields: { listIds: ids, completed: bool, dueBefore: date, query: text(false), limit },
     },
     create_reminder: {
-      fields: { listId: id, title: text(true), due: date, notes: text(false), priority: int(0, 9) },
-      required: ['title'],
+      fields: {
+        idempotencyKey: writeKey,
+        listId: id,
+        title: text(true),
+        due: date,
+        notes: text(false),
+        priority: int(0, 9),
+      },
+      required: ['idempotencyKey', 'title'],
     },
     update_reminder: {
       fields: {
+        idempotencyKey: writeKey,
         id,
-        expected: expected({ title: text(false) }),
+        expected: expected({ title: text(false), modified: date }),
         title: text(true),
         due: date,
         notes: text(false),
         completed: bool,
         priority: int(0, 9),
       },
-      required: ['id', 'expected'],
+      required: ['idempotencyKey', 'id', 'expected'],
       check: (args) => anyChange(args, REMINDER_CHANGES),
     },
     delete_reminder: {
-      fields: { id, expected: expected({ title: text(false) }) },
-      required: ['id', 'expected'],
+      fields: {
+        idempotencyKey: writeKey,
+        id,
+        expected: expected({ title: text(false), modified: date }),
+      },
+      required: ['idempotencyKey', 'id', 'expected'],
     },
   },
   contacts: {

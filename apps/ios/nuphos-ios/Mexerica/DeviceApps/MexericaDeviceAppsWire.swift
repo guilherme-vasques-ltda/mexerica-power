@@ -19,10 +19,10 @@ enum MexericaDeviceAppsWire {
     static let maxRangeDays = 92
     /// What a change or removal must say it read, all of it, the same set as the Mac's helper.
     static let expectedFields: [String: [String]] = [
-        "update_event": ["start", "title"],
-        "delete_event": ["start", "title"],
-        "update_reminder": ["title"],
-        "delete_reminder": ["title"],
+        "update_event": ["start", "title", "modified"],
+        "delete_event": ["start", "title", "modified"],
+        "update_reminder": ["title", "modified"],
+        "delete_reminder": ["title", "modified"],
     ]
 
     /// The operations an iPhone answers. Notes are never searched or changed on the iPhone.
@@ -188,5 +188,110 @@ enum MexericaDeviceAppsWire {
         }
         if let data = try? JSONSerialization.data(withJSONObject: frame), data.count <= maxResultBytes { return data }
         return result(id, .failure(Failure(code: "failed", message: "the answer is too large to send")))
+    }
+}
+
+/// The write rules of Calendar and Reminders, the same as the Mac's helper: an idempotency key on
+/// every write, the version read before a change, the person's own calendar or list only, whole
+/// days for an all-day event, one occurrence of a series. Free of EventKit so it tests on its own.
+extension MexericaDeviceAppsWire {
+    static let writes: Set<String> = [
+        "create_event", "update_event", "delete_event", "create_reminder", "update_reminder", "delete_reminder",
+    ]
+    static let changedSinceRead = "the item changed since it was read; read it again and propose the change anew"
+    static let unconfirmed = "whether this change was saved could not be confirmed; it was not run again"
+
+    /// The key a write carries, set by the server; nil for a read, `invalid` when a write has none.
+    static func writeKey(_ op: String, _ args: [String: Any]) throws -> String? {
+        guard writes.contains(op) else { return nil }
+        guard let key = args["idempotencyKey"] as? String, (8...100).contains(key.count),
+              key.allSatisfy({ $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "_" || $0 == "-") })
+        else { throw invalid("idempotencyKey is required") }
+        return key
+    }
+
+    private static let isoPlain: ISO8601DateFormatter = {
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        return formatter
+    }()
+
+    /// A change runs only on the version the caller read: the same last change, to the second.
+    static func checkVersion(have: Date?, expected: [String: Any]) throws {
+        guard let text = expected["modified"] as? String, let want = isoPlain.date(from: text) else {
+            throw invalid("expected.modified is required")
+        }
+        guard let have, abs(have.timeIntervalSince(want)) < 1 else {
+            throw Failure(code: "conflict", message: changedSinceRead)
+        }
+    }
+
+    /// Account kinds a person's own calendar or list lives in; a birthday or subscribed one never.
+    static let personalSources: Set<String> = ["local", "calDAV", "exchange", "mobileMe"]
+
+    /// Whether a calendar or list is the person's own and takes a write; anything unsure is no.
+    static func personal(writable: Bool, source: String?, delegate: Bool, sameAccountAsDefault: Bool) -> Bool {
+        guard writable, let source, personalSources.contains(source), !delegate else { return false }
+        return sameAccountAsDefault
+    }
+
+    /// An all-day event covers whole days where it is, an end at midnight closing the day before;
+    /// a timed event keeps its exact instants, whatever the clock change between them.
+    static func eventDates(start: Date, end: Date, allDay: Bool, calendar: Calendar) throws -> (Date, Date) {
+        if end < start { throw invalid("end is before start") }
+        guard allDay else { return (start, end) }
+        let first = calendar.startOfDay(for: start)
+        let last = calendar.startOfDay(for: end.addingTimeInterval(-1))
+        return (first, max(first, last))
+    }
+
+    /// The one occurrence of a series the caller read: its id and its start, to the second.
+    static func occurrence(id: String, start: Date, among candidates: [(id: String?, start: Date)]) -> Int? {
+        candidates.firstIndex { $0.id == id && abs($0.start.timeIntervalSince(start)) < 1 }
+    }
+
+    /// At most `limit` items, and whether there were more.
+    static func page<T>(_ items: [T], limit: Int) -> (items: [T], truncated: Bool) {
+        (Array(items.prefix(limit)), items.count > limit)
+    }
+}
+
+/// The writes this iPhone already ran while the app is open, by idempotency key: the same key
+/// again gets the first answer, never a second write, and one still running answers `busy`.
+@MainActor
+final class MexericaDeviceAppsWrites {
+    typealias Outcome = Result<[String: Any], MexericaDeviceAppsWire.Failure>
+
+    private enum Entry {
+        case running
+        case done(Outcome, Date)
+    }
+
+    private var entries: [String: Entry] = [:]
+    private let keep: TimeInterval = 86_400
+    private let now: () -> Date
+
+    init(now: @escaping () -> Date = Date.init) { self.now = now }
+
+    func run(key: String?, _ execute: () async -> Outcome) async -> Outcome {
+        guard let key else { return await execute() }
+        switch entries[key] {
+        case .running:
+            return .failure(.init(code: "busy", message: "this change is still running"))
+        case let .done(outcome, _):
+            return outcome.map { $0.merging(["repeated": true]) { _, new in new } }
+        case nil:
+            break
+        }
+        let cutoff = now().addingTimeInterval(-keep)
+        entries = entries.filter { if case let .done(_, at) = $0.value { return at > cutoff } else { return true } }
+        entries[key] = .running
+        let outcome = await execute()
+        if case let .failure(failure) = outcome, failure.code == "busy" {
+            entries[key] = nil
+        } else {
+            entries[key] = .done(outcome, now())
+        }
+        return outcome
     }
 }

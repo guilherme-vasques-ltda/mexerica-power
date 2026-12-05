@@ -1,0 +1,153 @@
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+
+import { unsupportedReason } from './index.ts'
+import { answerCall } from './stream.ts'
+import { createWriteLedger } from './writes.ts'
+
+import type { HelperRequest } from './protocol.ts'
+import type { DeviceAppsDeps } from './stream.ts'
+
+const mac = { platform: 'darwin' as const, darwinMajor: 24 }
+const READ = { start: '2026-12-08T10:00:00Z', title: 'Dentist', modified: '2026-12-05T12:00:00Z' }
+
+function deps(run: (request: HelperRequest) => Promise<unknown>) {
+  const calls: HelperRequest[] = []
+  const value: DeviceAppsDeps = {
+    unsupported: () => unsupportedReason(mac),
+    writes: createWriteLedger(),
+    run: (request) => {
+      calls.push(request)
+
+      return run(request)
+    },
+  }
+
+  return { value, calls }
+}
+
+const call = (id: string, app: string, op: string, args: Record<string, unknown>) =>
+  JSON.stringify({ t: 'call', v: 1, id, app, op, args })
+
+const create = (id: string) =>
+  call(id, 'calendar', 'create_event', {
+    idempotencyKey: 'w_same000001',
+    title: 'x',
+    start: '2026-12-01T10:00:00Z',
+    end: '2026-12-01T11:00:00Z',
+  })
+const remove = (id: string) =>
+  call(id, 'calendar', 'delete_event', {
+    idempotencyKey: 'w_lost000001',
+    id: 'e1',
+    expected: READ,
+  })
+
+const code = (result: Awaited<ReturnType<typeof answerCall>>) =>
+  result.ok ? 'ok' : result.error.code
+
+test('every Calendar and Reminders write needs its key and, to change, the version it read', async () => {
+  const { value, calls } = deps(() => Promise.resolve({ ok: true, data: {} }))
+  const event = { title: 'x', start: '2026-12-01T10:00:00Z', end: '2026-12-01T11:00:00Z' }
+  const refused = [
+    call('c1', 'calendar', 'create_event', event),
+    call('c2', 'calendar', 'create_event', { ...event, idempotencyKey: 'bad key!' }),
+    call('c3', 'reminders', 'create_reminder', { title: 'x' }),
+    call('c4', 'calendar', 'delete_event', {
+      idempotencyKey: 'w_delete0001',
+      id: 'e1',
+      expected: { start: READ.start, title: READ.title },
+    }),
+    call('c5', 'reminders', 'update_reminder', {
+      idempotencyKey: 'w_update0001',
+      id: 'r1',
+      expected: { title: 'x' },
+      completed: true,
+    }),
+  ]
+
+  for (const raw of refused) assert.equal(code(await answerCall(raw, value)), 'invalid', raw)
+  assert.equal(calls.length, 0)
+})
+
+test('complete and undo are changes like any other; a series field never reaches the helper', async () => {
+  const { value, calls } = deps(() => Promise.resolve({ ok: true, data: {} }))
+  const reminder = { id: 'r1', expected: { title: 'Pay', modified: READ.modified } }
+
+  await answerCall(
+    call('c1', 'reminders', 'update_reminder', {
+      ...reminder,
+      idempotencyKey: 'w_complete01',
+      completed: true,
+    }),
+    value,
+  )
+  await answerCall(
+    call('c2', 'reminders', 'update_reminder', {
+      ...reminder,
+      idempotencyKey: 'w_undo000001',
+      completed: false,
+    }),
+    value,
+  )
+  await answerCall(
+    call('c3', 'calendar', 'update_event', {
+      idempotencyKey: 'w_series0001',
+      id: 'e1',
+      expected: READ,
+      title: 'Dentist (moved)',
+      span: 'futureEvents',
+      recurrence: 'weekly',
+    }),
+    value,
+  )
+
+  assert.deepEqual(
+    calls.map((c) => c.args.completed),
+    [true, false, undefined],
+  )
+  assert.deepEqual(calls[2]?.args, { id: 'e1', expected: READ, title: 'Dentist (moved)' })
+  assert.ok(calls.every((c) => !('idempotencyKey' in c.args)))
+})
+
+test('the same key again gets the first answer and never writes twice', async () => {
+  const { value, calls } = deps(() => Promise.resolve({ ok: true, data: { event: { id: 'e9' } } }))
+  const first = await answerCall(create('c1'), value)
+  const again = await answerCall(create('c2'), value)
+
+  assert.equal(calls.length, 1)
+  assert.deepEqual(first, { t: 'result', v: 1, id: 'c1', ok: true, data: { event: { id: 'e9' } } })
+  assert.deepEqual(again, {
+    t: 'result',
+    v: 1,
+    id: 'c2',
+    ok: true,
+    data: { event: { id: 'e9' }, repeated: true },
+  })
+})
+
+test('a write whose helper never answered is unconfirmed, and its key is never run again', async () => {
+  const { value, calls } = deps(() => Promise.reject(new Error('the helper was killed')))
+
+  assert.equal(code(await answerCall(remove('c1'), value)), 'unconfirmed')
+  assert.equal(code(await answerCall(remove('c2'), value)), 'unconfirmed')
+  assert.equal(calls.length, 1)
+})
+
+test('a conflict from the device is passed on, and a read is never held as a write', async () => {
+  const conflict = { ok: false, error: { code: 'conflict', message: 'the item changed' } }
+  const { value, calls } = deps(() => Promise.resolve(conflict))
+  const change = call('c1', 'calendar', 'update_event', {
+    idempotencyKey: 'w_changed001',
+    id: 'e1',
+    expected: READ,
+    title: 'y',
+  })
+
+  assert.equal(code(await answerCall(change, value)), 'conflict')
+  const list = call('c2', 'calendar', 'list_calendars', {})
+
+  await answerCall(list, value)
+  await answerCall(list, value)
+  assert.equal(calls.length, 3)
+})

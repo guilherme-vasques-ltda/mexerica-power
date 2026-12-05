@@ -33,7 +33,10 @@ import type { AuthVariables } from '@/middleware/auth'
  * The apps this server reaches end to end. Each one joins this list only in the change that
  * makes it work on a device, so turning the flag on never offers an app that does nothing.
  */
-export const READY_DEVICE_APPS: readonly DeviceAppOffer[] = []
+export const READY_DEVICE_APPS: readonly DeviceAppOffer[] = [
+  { app: 'calendar', platforms: ['macos', 'ios'], write: true },
+  { app: 'reminders', platforms: ['macos', 'ios'], write: true },
+]
 
 /** What this server supports, present only when on: an old app reads none of it. */
 export function deviceAppsCapabilities(

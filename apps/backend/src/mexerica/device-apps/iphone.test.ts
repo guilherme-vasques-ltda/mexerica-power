@@ -642,8 +642,8 @@ describe('a call reaches the iPhone through a pending call', () => {
     }).call(target(phone.id), call('create_event'))
 
     expect(late).toBe(409)
-    expect(result).toMatchObject({ ok: false, error: { code: 'failed' } })
-    expect(result.ok ? '' : result.error.message).toContain('unknown')
+    expect(result).toMatchObject({ ok: false, error: { code: 'unconfirmed' } })
+    expect(result.ok ? '' : result.error.message).toContain('Do not repeat it')
     expect(w.pending.docs).toEqual([])
   })
 

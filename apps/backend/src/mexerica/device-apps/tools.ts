@@ -13,9 +13,11 @@ import { deviceAppHosts } from './devices'
 import { mongoDeviceAppGrantStore } from './grants'
 import { iphoneTransport } from './iphone-transport'
 import { authorizedTurn } from './live-turn'
+import { macTransport } from './mac-transport'
 import { decideAccess, operationKind } from './policy'
 import { READY_DEVICE_APPS } from './routes'
 import { platformTransport } from './transport'
+import { withWriteKey } from './writes'
 
 import type { DeviceAppCard } from './approval'
 import type { DeviceAppHost } from './devices'
@@ -55,7 +57,7 @@ const defaults = (): DeviceAppToolDeps => ({
   liveTurn: (ctx) => authorizedTurn(ctx),
   member: async (ctx) => Boolean(await getTeamMembership(ctx.userId, ctx.teamId)),
   approve: (ctx, target, card) => approveDeviceAppCall(ctx, target, card),
-  transport: platformTransport({ ios: iphoneTransport() }),
+  transport: platformTransport({ macos: macTransport(), ios: iphoneTransport() }),
 })
 
 const ALLOW_HINT =
@@ -151,7 +153,10 @@ export async function runDeviceApp(
         ? `This bot may only read ${offer.app} on ${host.label}. ${ALLOW_HINT}`
         : `This bot may not use ${offer.app} on ${host.label}. ${ALLOW_HINT}`,
     )
-  const args = record(raw.arguments)
+  const args = withWriteKey(
+    { session: ctx.sessionId, turn: String(ctx.turnKey), app: offer.app, op: operation },
+    record(raw.arguments),
+  )
 
   if (decision.decision === 'card') {
     const card = { app: offer.app, operation, device: host.label }

@@ -19,6 +19,7 @@ export const ERROR_CODES = [
   'read_only',
   'busy',
   'failed',
+  'unconfirmed',
 ] as const
 export type DeviceAppsErrorCode = (typeof ERROR_CODES)[number]
 

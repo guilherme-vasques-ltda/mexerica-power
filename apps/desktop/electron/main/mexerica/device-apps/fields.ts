@@ -35,6 +35,15 @@ export const id: Field = (value, name) => {
   return value
 }
 
+const KEY = /^[\w-]{8,100}$/u
+
+/** The idempotency key every write carries, set by the server. */
+export const writeKey: Field = (value, name) => {
+  if (typeof value !== 'string' || !KEY.test(value)) throw invalid(`${name} is not a key`)
+
+  return value
+}
+
 export const ids: Field = (value, name) => {
   if (!Array.isArray(value) || value.length > MAX_IDS) throw invalid(`${name} is not a list of ids`)
 

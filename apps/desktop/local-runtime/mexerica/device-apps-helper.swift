@@ -176,10 +176,11 @@ func requireFull(_ type: EKEntityType) throws {
   }
 }
 
+/// A write needs full access too: with write-only access the calendar's account cannot be
+/// checked, so it cannot be shown to be the person's own.
 func requireWrite(_ type: EKEntityType) throws {
-  let status = EKEventStore.authorizationStatus(for: type)
-  if status != .fullAccess && status != .writeOnly {
-    throw fail("not_authorized", "macOS has not given this app access")
+  if EKEventStore.authorizationStatus(for: type) != .fullAccess {
+    throw fail("not_authorized", "macOS has not given this app full access, needed to write")
   }
 }
 
@@ -189,8 +190,48 @@ func writable(_ calendar: EKCalendar) -> Bool {
     && calendar.type != .birthday
 }
 
-func calendarJSON(_ calendar: EKCalendar) -> [String: Any] {
-  ["id": calendar.calendarIdentifier, "title": cut(calendar.title), "writable": writable(calendar)]
+/// Only the person's own calendar or list takes a write: writable, not delegated, from a local,
+/// CalDAV or Exchange account, and the same account as their default one. Anything else, or
+/// anything that cannot be told, is refused.
+func personal(_ calendar: EKCalendar, _ type: EKEntityType) -> Bool {
+  guard writable(calendar), let source = calendar.source, !source.isDelegate,
+    [.local, .calDAV, .exchange, .mobileMe].contains(source.sourceType)
+  else { return false }
+  let home = type == .event ? store.defaultCalendarForNewEvents : store.defaultCalendarForNewReminders()
+  guard let homeSource = home?.source else { return false }
+  return homeSource.sourceIdentifier == source.sourceIdentifier
+}
+
+func calendarJSON(_ calendar: EKCalendar, _ type: EKEntityType) -> [String: Any] {
+  [
+    "id": calendar.calendarIdentifier, "title": cut(calendar.title),
+    "writable": personal(calendar, type),
+  ]
+}
+
+let changedSinceRead = "the item changed since it was read; read it again and propose the change anew"
+
+/// The item's version: when it was last changed, or created when it never was.
+func version(_ item: EKCalendarItem) -> Date? { item.lastModifiedDate ?? item.creationDate }
+
+/// A change or removal runs only on the version the caller read.
+func checkVersion(_ item: EKCalendarItem, _ expected: [String: Any]) throws {
+  guard let want = try date(expected["modified"]) else {
+    throw fail("invalid", "expected.modified is required")
+  }
+  guard let have = version(item), abs(have.timeIntervalSince(want)) < 1 else {
+    throw fail("conflict", changedSinceRead)
+  }
+}
+
+/// An all-day event covers whole days where it is: from the first day's start to the last day's,
+/// an end at midnight closing the day before. A timed event keeps its exact instants.
+func eventDates(_ start: Date, _ end: Date, allDay: Bool, _ calendar: Calendar) throws -> (Date, Date) {
+  if end < start { throw fail("invalid", "end is before start") }
+  guard allDay else { return (start, end) }
+  let first = calendar.startOfDay(for: start)
+  let last = calendar.startOfDay(for: end.addingTimeInterval(-1))
+  return (first, max(first, last))
 }
 
 func eventJSON(_ event: EKEvent) -> [String: Any] {
@@ -203,6 +244,7 @@ func eventJSON(_ event: EKEvent) -> [String: Any] {
     "allDay": event.isAllDay,
     "recurring": event.hasRecurrenceRules,
   ]
+  if let modified = version(event) { out["modified"] = iso(modified) }
   if let location = event.location, !location.isEmpty { out["location"] = cut(location) }
   if let notes = event.notes, !notes.isEmpty { out["notes"] = cut(notes) }
   return out
@@ -250,8 +292,10 @@ func occurrence(_ id: String, _ expected: [String: Any]) throws -> EKEvent {
     })
   else { throw fail("conflict", "the event changed since it was read") }
   if let title = expected["title"] as? String, cut(event.title ?? "") != title {
-    throw fail("conflict", "the event changed since it was read")
+    throw fail("conflict", changedSinceRead)
   }
+  try checkVersion(event, expected)
+  if event.hasAttendees { throw fail("read_only", "an event with invitees is not changed here") }
   return event
 }
 
@@ -262,14 +306,18 @@ func applyEvent(_ event: EKEvent, _ args: [String: Any]) throws {
   if let allDay = args["allDay"] as? Bool { event.isAllDay = allDay }
   if let location = string(args, "location") { event.location = location.isEmpty ? nil : location }
   if let notes = string(args, "notes") { event.notes = notes.isEmpty ? nil : notes }
-  if event.endDate < event.startDate { throw fail("invalid", "end is before start") }
+  guard let start = event.startDate, let end = event.endDate else {
+    throw fail("invalid", "start and end are required")
+  }
+  (event.startDate, event.endDate) = try eventDates(
+    start, end, allDay: event.isAllDay, Calendar.current)
 }
 
 func calendarOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
   switch op {
   case "list_calendars":
     try requireFull(.event)
-    return ["calendars": store.calendars(for: .event).map(calendarJSON)]
+    return ["calendars": store.calendars(for: .event).map { calendarJSON($0, .event) }]
   case "list_events":
     try requireFull(.event)
     guard let from = try date(args["from"]), let to = try date(args["to"]) else {
@@ -293,7 +341,7 @@ func calendarOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
         return found
       } ?? store.defaultCalendarForNewEvents
     guard let calendar else { throw fail("not_found", "no calendar to add the event to") }
-    if !writable(calendar) { throw fail("read_only", "the calendar cannot be changed") }
+    if !personal(calendar, .event) { throw fail("read_only", "only the person's own calendar takes a write") }
     let event = EKEvent(eventStore: store)
     event.calendar = calendar
     try applyEvent(event, args)
@@ -302,8 +350,8 @@ func calendarOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
   case "update_event", "delete_event":
     try requireFull(.event)
     let event = try occurrence(string(args, "id") ?? "", object(args, "expected"))
-    if let calendar = event.calendar, !writable(calendar) {
-      throw fail("read_only", "the calendar cannot be changed")
+    guard let calendar = event.calendar, personal(calendar, .event) else {
+      throw fail("read_only", "only the person's own calendar takes a write")
     }
     if op == "delete_event" {
       do { try store.remove(event, span: .thisEvent, commit: true) } catch { throw saveError(error) }
@@ -330,6 +378,7 @@ func reminderJSON(_ reminder: EKReminder) -> [String: Any] {
     "completed": reminder.isCompleted,
     "priority": reminder.priority,
   ]
+  if let modified = version(reminder) { out["modified"] = iso(modified) }
   if let due = dueDate(reminder) { out["due"] = iso(due) }
   if let notes = reminder.notes, !notes.isEmpty { out["notes"] = cut(notes) }
   return out
@@ -340,8 +389,9 @@ func reminder(_ id: String, _ expected: [String: Any]) throws -> EKReminder {
     throw fail("not_found", "no such reminder")
   }
   if let title = expected["title"] as? String, cut(found.title ?? "") != title {
-    throw fail("conflict", "the reminder changed since it was read")
+    throw fail("conflict", changedSinceRead)
   }
+  try checkVersion(found, expected)
   return found
 }
 
@@ -360,7 +410,7 @@ func remindersOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
   switch op {
   case "list_lists":
     try requireFull(.reminder)
-    return ["lists": store.calendars(for: .reminder).map(calendarJSON)]
+    return ["lists": store.calendars(for: .reminder).map { calendarJSON($0, .reminder) }]
   case "list_reminders":
     try requireFull(.reminder)
     let predicate = store.predicateForReminders(in: calendars(args["listIds"], .reminder))
@@ -394,7 +444,7 @@ func remindersOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
         return found
       } ?? store.defaultCalendarForNewReminders()
     guard let list else { throw fail("not_found", "no list to add the reminder to") }
-    if !writable(list) { throw fail("read_only", "the list cannot be changed") }
+    if !personal(list, .reminder) { throw fail("read_only", "only the person's own list takes a write") }
     let item = EKReminder(eventStore: store)
     item.calendar = list
     try applyReminder(item, args)
@@ -403,7 +453,9 @@ func remindersOp(_ op: String, _ args: [String: Any]) throws -> [String: Any] {
   case "update_reminder", "delete_reminder":
     try requireFull(.reminder)
     let item = try reminder(string(args, "id") ?? "", object(args, "expected"))
-    if let list = item.calendar, !writable(list) { throw fail("read_only", "the list cannot be changed") }
+    guard let list = item.calendar, personal(list, .reminder) else {
+      throw fail("read_only", "only the person's own list takes a write")
+    }
     if op == "delete_reminder" {
       do { try store.remove(item, commit: true) } catch { throw saveError(error) }
       return ["deleted": true]
