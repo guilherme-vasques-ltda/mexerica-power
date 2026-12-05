@@ -1,6 +1,7 @@
 // Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 package ai.nuphos.android.data
 
+import ai.nuphos.android.mexerica.PluginsCopy
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.channels.trySendBlocking
 import kotlinx.coroutines.flow.Flow
@@ -166,6 +167,7 @@ object SseClient {
     private fun errorMessage(body: String): String? {
         if (body.isEmpty()) return null
         val json = JsonValue.parse(body) ?: return body
-        return json["error"]?.get("message")?.stringValue ?: json["message"]?.stringValue ?: body
+        val message = json["error"]?.get("message")?.stringValue ?: json["message"]?.stringValue
+        return message?.let(PluginsCopy::errorMessage) ?: body
     }
 }

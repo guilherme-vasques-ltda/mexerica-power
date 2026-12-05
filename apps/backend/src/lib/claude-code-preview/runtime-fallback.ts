@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import { randomUUID } from 'node:crypto'
 
 import { ObjectId } from 'mongodb'
@@ -8,6 +9,7 @@ import { pushTimelineEvent } from '@/lib/agent/db/participants'
 import { systemSender } from '@/lib/agent/message-metadata'
 import { AppError } from '@/lib/errors'
 import { logError } from '@/lib/observability'
+import { quotaSpentByTurn } from '@/mexerica/opencode-turn-quota'
 import { teamRuntimeFallbacks } from '@/models'
 
 import { resolveConversationChatRuntime } from './conversation-chat-route'
@@ -129,7 +131,7 @@ async function fallBack(
     // Removed, or not one this turn's sender may run on: passed over without naming it.
     if (id === runtimeId || !instance) continue
     if (failed.includes(id)) skipped.push({ label: instance.label, reason: 'failed recently' })
-    else if (lowOnUsage(quotas.find((quota) => quota.runtimeId === id)))
+    else if (lowOnUsage(quotaSpentByTurn(quotas.find((quota) => quota.runtimeId === id))))
       skipped.push({ label: instance.label, reason: 'low on usage' })
     else {
       try {
@@ -205,7 +207,7 @@ async function beforeTurnReason(conversation: Conversation): Promise<RuntimeFall
   }
   const [quota] = await listRuntimeQuotas(conversation.teamId, current)
 
-  return lowOnUsage(quota) ? 'quota' : null
+  return lowOnUsage(quotaSpentByTurn(quota, conversation)) ? 'quota' : null
 }
 
 /**

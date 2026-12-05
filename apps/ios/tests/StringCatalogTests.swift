@@ -2,7 +2,7 @@
 import Foundation
 
 // The languages Desktop ships; every string needs all of them unless it is marked not to be translated.
-let languages: Set = ["zh-Hant", "zh-Hans", "ja", "ko", "th", "id", "es", "pt-BR"]
+let languages: Set = ["zh-Hant", "zh-Hans", "ja", "ko", "th", "id", "es", "pt-BR", "fr"]
 let file = URL(filePath: CommandLine.arguments[1])
 // pt-BR is reviewed for the app's legal text only; the permission prompts in InfoPlist.xcstrings are not.
 let reviewedLegal: Set<String> = file.lastPathComponent == "Localizable.xcstrings" ? ["pt-BR", "zh-Hant", "zh-Hans"] : ["zh-Hant", "zh-Hans"]
@@ -11,7 +11,7 @@ let strings = catalog["strings"] as! [String: [String: Any]]
 var translated = 0
 // Every machine is a computer; there is no "cloud computer" (or cloud machine) beside it.
 let cloudComputer = try NSRegularExpression(
-    pattern: "cloud[ -]?(computer|machine)|(computer|machine)s? in the cloud|雲端電腦|雲電腦|云电脑|云端电脑|クラウドコンピュータ|클라우드 컴퓨터|(computadoras?|ordenador(es)?|máquinas?)( Linux)? en la nube|komputer cloud|คอมพิวเตอร์คลาวด์",
+    pattern: "cloud[ -]?(computer|machine)|(computer|machine)s? in the cloud|雲端電腦|雲電腦|云电脑|云端电脑|クラウドコンピュータ|클라우드 컴퓨터|(computadoras?|ordenador(es)?|máquinas?)( Linux)? en la nube|(ordinateurs?|machines?)( \\p{L}+)? (cloud|dans le cloud)|komputer cloud|คอมพิวเตอร์คลาวด์",
     options: [.caseInsensitive])
 // Users meet Bots, Tasks and runtimes, never "agents" (#3250, #4145).
 let agent = try NSRegularExpression(
