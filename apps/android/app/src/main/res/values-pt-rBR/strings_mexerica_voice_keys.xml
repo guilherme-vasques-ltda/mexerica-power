@@ -10,9 +10,14 @@
     <string name="mexerica_voice_key_save">Salvar</string>
     <string name="mexerica_voice_key_test">Testar</string>
     <string name="mexerica_voice_key_remove">Remover</string>
-    <string name="mexerica_voice_key_get">Obter uma chave da %1$s</string>
     <string name="mexerica_voice_key_invalid">O provedor não aceitou esta chave.</string>
     <string name="mexerica_voice_key_malformed">Isto não parece uma chave de API.</string>
     <string name="mexerica_voice_key_limited">Testes de chave demais. Tente de novo mais tarde.</string>
     <string name="mexerica_voice_key_unreachable">Não foi possível falar com o provedor de voz. Tente de novo.</string>
+    <string name="mexerica_voice_key_testing">Testando…</string>
+    <string name="mexerica_voice_key_works">Esta chave está funcionando.</string>
+    <string name="mexerica_voice_key_test_failed">Não foi possível testar a chave. Tente de novo.</string>
+    <string name="mexerica_voice_key_get_openai">Obter uma chave da OpenAI</string>
+    <string name="mexerica_voice_key_get_google">Obter uma chave do Google</string>
+    <string name="mexerica_voice_key_get_xai">Obter uma chave do Grok (xAI)</string>
 </resources>

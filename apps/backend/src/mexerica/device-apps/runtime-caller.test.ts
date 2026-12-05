@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 
 import { mintPreviewMcpToken } from '@/lib/claude-code-preview/mcp-token'
 
-import { turnAuthorized } from './live-turn'
+import { callTurnHolds, turnAuthorized } from './live-turn'
 import {
   currentRuntimeCaller,
   mintedSinceMove,
@@ -119,5 +119,51 @@ describe('the turn a runtime token may act in', () => {
     ).toBe(false)
     expect(turnAuthorized(ctx, { ...facts, caller: { ...caller, userId: 'user-bia' } })).toBe(false)
     expect(turnAuthorized(ctx, { ...facts, caller: null })).toBe(false)
+  })
+})
+
+describe('the turn a device call was sent from, checked again from any replica', () => {
+  const turn = {
+    userId: 'user-ana',
+    sessionId: 'bot-1',
+    teamId: 'team-1',
+    turnKey: 'turn-2',
+    jti: 'token-2',
+    mintedAt: 1_000,
+    messageId: 'm2',
+  }
+  const facts = {
+    conversation: { activeTurnKey: 'turn-2' },
+    mark: { messageId: 'm2', turnKey: 'turn-2', jti: 'token-2' },
+    last: { messageId: 'm2', metadata: typed },
+  }
+
+  test('holds while the same turn, token and message are still tied and active', () => {
+    expect(callTurnHolds(turn, facts)).toBe(true)
+  })
+
+  test('a newer turn, a new message, a mark tied again or a moved runtime no longer holds', () => {
+    expect(callTurnHolds(turn, { ...facts, conversation: { activeTurnKey: 'turn-3' } })).toBe(false)
+    expect(callTurnHolds(turn, { ...facts, mark: { messageId: 'm3' } })).toBe(false)
+    expect(
+      callTurnHolds(turn, {
+        ...facts,
+        mark: { messageId: 'm3', turnKey: 'turn-2', jti: 'token-2' },
+        last: { messageId: 'm3', metadata: typed },
+      }),
+    ).toBe(false)
+    expect(
+      callTurnHolds(turn, {
+        ...facts,
+        mark: { messageId: 'm2', turnKey: 'turn-2', jti: 'token-9' },
+      }),
+    ).toBe(false)
+    expect(
+      callTurnHolds(turn, {
+        ...facts,
+        conversation: { activeTurnKey: 'turn-2', movedAt: new Date(1_000_000) },
+      }),
+    ).toBe(false)
+    expect(callTurnHolds(turn, { ...facts, conversation: null })).toBe(false)
   })
 })

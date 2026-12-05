@@ -50,6 +50,7 @@ loads, in this order:
 3. **The built-in backend**, `https://api.mexerica.app` (`DEFAULT_API_URL`).
 
 <!-- openwiki: mermaid parse failed and this diagram was converted to a text fence so it does not break rendering. Fix the diagram source and restore the mermaid fence. Parser error: Heuristic: an unescaped angle bracket inside a label breaks rendering; rephrase the label. -->
+
 ```text
 flowchart TD
   A{NUPHOS_API_URL or<br/>ATLAS_API_URL set at launch?} -- yes --> L[use launch-time URL]

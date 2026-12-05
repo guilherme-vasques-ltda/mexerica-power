@@ -10,6 +10,8 @@ final class VoiceOffer {
     /// The person's saved keys, read only when the server takes keys.
     private var keys: [VoiceKey] = []
     private var session: String?
+    /// The account of the sign-in the offer was read for, so dictation follows that person's pick only.
+    private var account: (token: String, userID: String)?
     /// Bumped on every sign-in change, so a reply asked for an earlier one, even with the same token, is dropped.
     private var generation = 0
     private var loaded = false
@@ -64,6 +66,34 @@ final class VoiceOffer {
         return capabilities
     }
 
+    /// The provider that turns this sign-in's dictation into text, or nil for the server's own dictation.
+    /// Waits for a read already on its way, so a take right after opening the app uses the saved key.
+    /// A provider the person picked that cannot be used now is refused, never swapped.
+    func dictationProvider(for token: String) async throws -> String? {
+        if session == token, let loading { await loading.value }
+        let confirmed = account?.token == token
+        let chosen = confirmed ? VoiceToText.chosen(for: VoiceToText.account(account?.userID, token: token)) : nil
+        let read = session == token && loaded
+        switch VoiceToTextChoice.route(confirmed: confirmed, read: read, chosen: chosen,
+                                       offered: read ? capabilities : nil, keys: read ? keys : []) {
+        case .server: return nil
+        case .provider(let provider): return provider
+        case .unconfirmed:
+            throw Whisper.Failure(errorDescription: String(localized: "Could not reach the voice provider. Try again."))
+        case .lost:
+            throw Whisper.Failure(errorDescription: String(localized: "The voice key you chose is not working. Change it in Account > Voice."))
+        }
+    }
+
+    /// Whether this sign-in's server turns dictation into text with the person's own key.
+    func offersDictation(for token: String) -> Bool {
+        session == token && capabilities?.stt.isEmpty == false
+    }
+
+    func signedIn(_ userID: String?, token: String?) {
+        if let userID, let token, !userID.isEmpty { account = (token, userID) } else { account = nil }
+    }
+
     /// The saved keys of this sign-in only.
     func keys(for token: String?, consent: Bool) -> [VoiceKey] {
         capabilities(for: token, consent: consent) == nil ? [] : keys
@@ -95,7 +125,8 @@ private struct VoiceOfferLoader: ViewModifier {
     @Environment(AuthSession.self) private var session
 
     func body(content: Content) -> some View {
-        content.task(id: "\(session.token ?? "")|\(session.aiConsentAccepted)") {
+        content.task(id: "\(session.token ?? "")|\(session.aiConsentAccepted)|\(session.user?.id ?? "")") {
+            VoiceOffer.shared.signedIn(session.user?.id, token: session.token)
             await VoiceOffer.shared.refresh(token: session.token, consent: session.aiConsentAccepted)
             let offer = VoiceOffer.shared.capabilities(for: session.token, consent: session.aiConsentAccepted)
             if offer?.keys.isEmpty != false { await VoiceOffer.shared.refreshSaved(token: session.token) }

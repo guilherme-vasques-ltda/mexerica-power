@@ -68,6 +68,9 @@ object VoiceOffer {
         running.await()
     }
 
+    /** Whether this sign-in's server answered the last read; a failed one leaves the offer unknown. */
+    fun confirmed(token: String?): Boolean = token != null && session == token && loadedAt != 0L
+
     private suspend fun load(token: String) {
         val api = VoiceApi(token)
         val offered = try { api.capabilities() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { return }
@@ -103,7 +106,18 @@ object ReadAloud {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("$CHOSEN.$userId", voice).apply()
     }
 
-    fun toggle(context: Context, id: String, text: String, session: ai.nuphos.android.session.AuthSession, onError: (Throwable) -> Unit) {
+    /**
+     * Reads [text] aloud, or stops it when it is the one reading. A [preview] reads with that
+     * provider, model and voice instead of the saved ones, without saving them.
+     */
+    fun toggle(
+        context: Context,
+        id: String,
+        text: String,
+        session: ai.nuphos.android.session.AuthSession,
+        preview: Pair<String, SpeechChoice>? = null,
+        onError: (Throwable) -> Unit,
+    ) {
         val token = session.token
         val userId = session.user?.id
         if (readingId == id) { stop(); return }
@@ -111,7 +125,7 @@ object ReadAloud {
         // Nothing to hear leaves whatever is playing alone.
         if (parts.isEmpty()) return
         stop()
-        val voice = ReadAloudText.voice(chosen(context, userId), VoiceOffer.capabilities, VoiceOffer.keys)
+        val voice = preview?.first ?: ReadAloudText.voice(chosen(context, userId), VoiceOffer.capabilities, VoiceOffer.keys)
         val app = context.applicationContext
         readingId = id
         job = scope.launch {
@@ -138,7 +152,7 @@ object ReadAloud {
                     ensureActive()
                     if (session.token != token) return@launch
                     if (voice == ReadAloudText.DEVICE) speak(app, part)
-                    else play(VoiceApi(token ?: return@launch).speech(voice, part))
+                    else play(VoiceApi(token ?: return@launch).speech(voice, part, preview?.second))
                 }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e

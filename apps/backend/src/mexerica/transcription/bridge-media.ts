@@ -1,0 +1,80 @@
+import { AppError } from '@/lib/errors'
+
+import { issuedUploadUrl } from './mamute'
+
+import type { SignedUpload } from './mamute'
+import type { TranscriptionMedia } from './settings'
+import type { BridgeClient } from '@/mexerica/whatsapp/bridge-client'
+
+export const MEDIA_UPLOAD_FEATURE = 'media.upload'
+/** The bridge's own deadline is 5 minutes from download to the end of the PUT. */
+const UPLOAD_TIMEOUT_MS = 6 * 60_000
+
+type Bridge = Pick<BridgeClient, 'request' | 'features'>
+
+/** Whether this bridge can hand media to the provider; an older one never announces it. */
+export function bridgeUploadsMedia(bridge: Pick<BridgeClient, 'features'>): boolean {
+  return bridge.features.has(MEDIA_UPLOAD_FEATURE)
+}
+
+/** Tells the bridge which media of one pairing attempt it may keep; none turns keeping off. */
+export async function allowBridgeMedia(
+  bridge: Bridge,
+  account: string,
+  generation: number,
+  types: readonly TranscriptionMedia[],
+): Promise<void> {
+  if (!bridgeUploadsMedia(bridge)) return
+  await bridge.request('account.media', { account, generation, types: [...types] })
+}
+
+/**
+ * Has the bridge send one received media to the provider. The link only comes from an upload the
+ * provider's authenticated answer created, checked again here against the operator's hosts.
+ */
+export async function uploadThroughBridge(
+  bridge: Bridge,
+  media: {
+    account: string
+    generation: number
+    chat: string
+    id: string
+    maxBytes: number
+  },
+  upload: SignedUpload,
+  hosts: readonly string[],
+): Promise<number> {
+  if (!bridgeUploadsMedia(bridge)) {
+    throw new AppError(
+      409,
+      'transcription_bridge_outdated',
+      'The WhatsApp bridge cannot send media',
+    )
+  }
+  const uploadUrl = issuedUploadUrl(upload, hosts)
+  const answer = (await bridge.request(
+    'media.upload',
+    {
+      account: media.account,
+      generation: media.generation,
+      chat: media.chat,
+      id: media.id,
+      uploadUrl: uploadUrl.toString(),
+      maxBytes: media.maxBytes,
+    },
+    UPLOAD_TIMEOUT_MS,
+  )) as { bytes?: unknown } | null
+
+  const bytes = answer?.bytes
+
+  if (
+    typeof bytes !== 'number' ||
+    !Number.isSafeInteger(bytes) ||
+    bytes < 1 ||
+    bytes > media.maxBytes
+  ) {
+    throw new AppError(502, 'transcription_upload_failed', 'The media did not reach the provider')
+  }
+
+  return bytes
+}

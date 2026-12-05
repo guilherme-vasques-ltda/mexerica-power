@@ -45,19 +45,19 @@ scripts and dev tools.
 
 ## Layout
 
-| Path | Contents | Toolchain |
-| --- | --- | --- |
-| `apps/backend` | Bun + Hono API server (accounts, teams, conversations, runtimes, integrations) | Bun (version pinned in `.bun-version`) |
-| `apps/desktop` | Electron + Vite + React client, plus `local-runtime/` (the runtime bundle shipped to people's machines) | Node.js 22, pnpm 10 (`packageManager` in `apps/desktop/package.json`) |
-| `apps/runtime` | Agent runtime container image (`image/`) and the vendored Rust OpenAB gateway (`openab/`) | Docker, Node, Cargo |
-| `apps/ios` | SwiftUI app with notification, widget and share extensions | Xcode |
-| `apps/android` | Jetpack Compose app | Gradle (Kotlin DSL) |
-| `apps/cli` | Rust command-line client | Cargo, toolchain pinned in `apps/cli/rust-toolchain.toml` |
-| `packages/design-tokens` | Semantic design tokens (`src/tokens.mjs`) with a Tailwind adapter used by Desktop | Node |
-| `deploy/` | Self-hosting: `compose/`, `helm/`, `railway/` | Docker, Helm |
-| `scripts/` | `bun run dev` launcher, e2e harness, CI helper checks | Bun / Node |
-| `eslint-rules/` | Custom ESLint plugin (`nuphos`) shared by the lint configs | Node |
-| `docs/` | Feature design notes, BDD specs, testing and release guides | Markdown |
+| Path                     | Contents                                                                                                | Toolchain                                                             |
+| ------------------------ | ------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| `apps/backend`           | Bun + Hono API server (accounts, teams, conversations, runtimes, integrations)                          | Bun (version pinned in `.bun-version`)                                |
+| `apps/desktop`           | Electron + Vite + React client, plus `local-runtime/` (the runtime bundle shipped to people's machines) | Node.js 22, pnpm 10 (`packageManager` in `apps/desktop/package.json`) |
+| `apps/runtime`           | Agent runtime container image (`image/`) and the vendored Rust OpenAB gateway (`openab/`)               | Docker, Node, Cargo                                                   |
+| `apps/ios`               | SwiftUI app with notification, widget and share extensions                                              | Xcode                                                                 |
+| `apps/android`           | Jetpack Compose app                                                                                     | Gradle (Kotlin DSL)                                                   |
+| `apps/cli`               | Rust command-line client                                                                                | Cargo, toolchain pinned in `apps/cli/rust-toolchain.toml`             |
+| `packages/design-tokens` | Semantic design tokens (`src/tokens.mjs`) with a Tailwind adapter used by Desktop                       | Node                                                                  |
+| `deploy/`                | Self-hosting: `compose/`, `helm/`, `railway/`                                                           | Docker, Helm                                                          |
+| `scripts/`               | `bun run dev` launcher, e2e harness, CI helper checks                                                   | Bun / Node                                                            |
+| `eslint-rules/`          | Custom ESLint plugin (`nuphos`) shared by the lint configs                                              | Node                                                                  |
+| `docs/`                  | Feature design notes, BDD specs, testing and release guides                                             | Markdown                                                              |
 
 See [System overview](system-overview.md) for how these pieces talk to each
 other at runtime.
@@ -186,8 +186,8 @@ Other workflows under `.github/workflows/` handle releases
 platform builds (`android*.yml`, `ios-ui.yml`, `desktop-windows-*.yml`),
 runtime CI and dependency-update automation (`runtime-update-*.yml`).
 
-Repository rules for CI runners are documented in the README's *Working
-Guidelines*: macOS runners only for steps that need Xcode or the simulator, a
+Repository rules for CI runners are documented in the README's _Working
+Guidelines_: macOS runners only for steps that need Xcode or the simulator, a
 `timeout-minutes` on every job, a cancel-in-progress `concurrency` group on
 pull-request workflows, and never running a fork's pull request on the
 self-hosted `instabox-*` runners.

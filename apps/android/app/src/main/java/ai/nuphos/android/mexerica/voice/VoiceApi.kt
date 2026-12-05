@@ -11,10 +11,13 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.Response
+import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okio.BufferedSink
 import java.io.IOException
@@ -41,7 +44,7 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
             when {
                 response.code == 404 || response.code == 403 -> null
                 !response.isSuccessful -> throw IOException("voice capabilities: HTTP ${response.code}")
-                else -> VoiceCapabilities.parse(response.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString())?.forOrigin(origin)
+                else -> VoiceCapabilities.read(response.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString())?.forOrigin(origin)
             }
         }
     }
@@ -61,10 +64,24 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
 
     suspend fun removeKey(provider: String) { send("DELETE", "keys/$provider", expect = 204) }
 
-    /** The audio of [text] in the provider's voice, made with the person's own key. Kept in memory only. */
-    suspend fun speech(provider: String, text: String): ByteArray {
+    /** The models and voices each provider offers to read aloud, and the one the person picked. */
+    suspend fun speechVoices(): Map<String, SpeechVoiceOffer> =
+        SpeechVoices.parse(send("GET", "speech/voices", expect = 200)) ?: throw IOException("unexpected voice choice answer")
+
+    suspend fun saveSpeechVoice(provider: String, choice: SpeechChoice): SpeechChoice =
+        SpeechVoices.parseChoice(send("PUT", "speech/voices/$provider", choice.json().toString(), expect = 200))
+            ?: throw IOException("unexpected voice choice answer")
+
+    /**
+     * The audio of [text] in the provider's voice, made with the person's own key. Kept in memory only.
+     * With a [choice], reads in that model and voice without saving it, as the preview does.
+     */
+    suspend fun speech(provider: String, text: String, choice: SpeechChoice? = null): ByteArray {
         if (!VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
-        val json = buildJsonObject { put("provider", provider); put("text", text) }.toString().toByteArray()
+        val json = buildJsonObject {
+            put("provider", provider); put("text", text)
+            if (choice != null) { put("model", choice.model); put("voice", choice.voice) }
+        }.toString().toByteArray()
         // Sent once: a retry by the HTTP client would ask the provider again and bill the person twice.
         val body = object : okhttp3.RequestBody() {
             override fun contentType() = Http.jsonMedia
@@ -134,6 +151,42 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
         }
     }
 
+    /**
+     * A dictation turned into text by the provider the person picked, with their key on the server.
+     * The recording goes to this server only over HTTPS or to this device, is sent once and is not kept.
+     */
+    suspend fun transcribe(provider: String, file: java.io.File, prompt: String): VoiceTranscript {
+        if (!VoiceCapabilities.originIsSafe(origin)) throw Refused("voice_insecure_server")
+        val form = MultipartBody.Builder().setType(MultipartBody.FORM).addFormDataPart("provider", provider)
+        if (prompt.isNotBlank()) form.addFormDataPart("prompt", prompt.trim())
+        form.addFormDataPart("file", "dictation.m4a", file.asRequestBody("audio/mp4".toMediaType()))
+        val request = Request.Builder()
+            .url("$origin/mexerica-voice/transcription")
+            .post(oneShot(form.build()))
+            .header("Authorization", "Bearer $token")
+            .header("Accept", "application/json")
+            .header("x-atlas-client", Http.clientHeader())
+            .build()
+        val call = speechClient().newCall(request)
+        // Discarding the take cancels the upload itself, so the provider is not asked for it.
+        return suspendCancellableCoroutine { reading ->
+            reading.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : Callback {
+                override fun onFailure(call: Call, e: IOException) = reading.resumeWithException(e)
+
+                override fun onResponse(call: Call, response: Response) {
+                    runCatching {
+                        response.use {
+                            val text = it.body.bytesUpTo(MAX_ANSWER_BYTES).decodeToString()
+                            if (!it.isSuccessful) throw Refused(refusal(text), it.code)
+                            VoiceTranscript.parse(text) ?: throw IOException("unexpected voice transcript")
+                        }
+                    }.onSuccess { reading.resume(it) }.onFailure { reading.resumeWithException(it) }
+                }
+            })
+        }
+    }
+
     private fun liveProvider(provider: String): String = provider.takeIf(LiveCallChoice.SUPPORTED::contains) ?: throw Refused("not_found", 404)
 
     /** The server may take a minute to make the audio; same interceptors, longer wait, no retry. */
@@ -167,8 +220,9 @@ class VoiceApi(private val token: String, private val client: OkHttpClient = Htt
     }
 
     /** Sent once: each check of a key counts against the person's quota, so the HTTP client never resends it. */
-    private fun oneShot(text: String): RequestBody {
-        val inner = text.toRequestBody(Http.jsonMedia)
+    private fun oneShot(text: String): RequestBody = oneShot(text.toRequestBody(Http.jsonMedia))
+
+    private fun oneShot(inner: RequestBody): RequestBody {
         return object : RequestBody() {
             override fun contentType() = inner.contentType()
             override fun contentLength() = inner.contentLength()

@@ -23,13 +23,13 @@ describe('the server announces device apps only when on', () => {
   test('on: version 1 and only the apps that work end to end', async () => {
     expect(await announced(true)).toEqual({
       status: 200,
-      body: { deviceApps: { version: 1, apps: [...READY_DEVICE_APPS] } },
+      body: { deviceApps: { version: 1, installations: 1, apps: [...READY_DEVICE_APPS] } },
     })
   })
 
   test('an app is offered with its platforms and whether it can change things', () => {
     expect(deviceAppsCapabilities({ enabled: true }, [calendar])).toEqual({
-      deviceApps: { version: 1, apps: [calendar] },
+      deviceApps: { version: 1, installations: 1, apps: [calendar] },
     })
     expect(deviceAppsCapabilities({ enabled: false }, [calendar])).toEqual({})
   })

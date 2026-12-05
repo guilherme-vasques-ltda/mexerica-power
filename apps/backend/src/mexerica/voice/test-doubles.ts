@@ -1,22 +1,34 @@
 import type { VoiceRouteDeps } from './routes'
 import type { StagedKeyStore, StoredVoiceKey } from './keys'
+import type { SpeechChoice } from './speech-voices'
 
 /** Keys kept in memory and a sealer that only marks the text, for route tests. */
 export function memoryDeps(
-  overrides: Partial<Omit<VoiceRouteDeps, 'store'>> = {},
+  overrides: Partial<Omit<VoiceRouteDeps, 'store' | 'choices'>> = {},
 ): VoiceRouteDeps & {
   keys: Map<string, StoredVoiceKey>
   staged: Map<string, StoredVoiceKey>
+  chosen: Map<string, Record<string, SpeechChoice>>
   store: StagedKeyStore
 } {
   const keys = new Map<string, StoredVoiceKey>()
   const staged = new Map<string, StoredVoiceKey>()
   const counts = new Map<string, number>()
+  const chosen = new Map<string, Record<string, SpeechChoice>>()
   const id = (userId: string, provider: string) => `${userId}:${provider}`
 
   return {
     keys,
     staged,
+    chosen,
+    choices: {
+      saved: (userId) => Promise.resolve({ ...chosen.get(userId) }),
+      save: (userId, provider, choice) => {
+        chosen.set(userId, { ...chosen.get(userId), [provider]: choice })
+
+        return Promise.resolve()
+      },
+    },
     store: {
       list: (userId) =>
         Promise.resolve([...keys.values()].filter((entry) => entry.userId === userId)),

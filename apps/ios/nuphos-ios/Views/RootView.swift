@@ -1,3 +1,4 @@
+// Modified by Guilherme Vasques Ltda for Mexerica. See NOTICE.
 import SwiftUI
 
 /// Picks the screen for the current auth state.
@@ -33,6 +34,7 @@ struct RootView: View {
             }
         }
         .background(Theme.canvas.ignoresSafeArea())
+        .mexericaVoiceOffer()
         .animation(.easeInOut(duration: 0.25), value: isSignedIn)
         .task { await session.restore() }
         // nuphos.ai's "Open in Nuphos" hands the page over as nuphos://open.
@@ -56,6 +58,8 @@ struct RootView: View {
         #if os(iOS) && !NUPHOS_SHARE_EXTENSION
         // A request that needs a recent code waits on this sheet (StepUp.swift).
         .onAppear { stepUp.present = presentStepUp }
+        // Mexerica: answers device app calls while open (Mexerica/DeviceApps).
+        .mexericaDeviceApps()
         #endif
     }
 

@@ -14,6 +14,9 @@ export type StorageDeletion = {
   fileIds: string[]
   bytes: number
   reason: string
+  /** Who paid for the space, and whose bucket held it, when asked: the reason goes with them. */
+  payerUserId?: string
+  connectionId?: string
   createdAt: Date
   expiresAt: Date
   /** Set once the person said yes: the request can then only be finished, never dismissed. */
@@ -43,6 +46,10 @@ export async function requestDeletion(
     fileIds: files.map((file) => file._id),
     bytes: files.reduce((sum, file) => sum + file.size, 0),
     reason,
+    payerUserId: space.payerUserId,
+    ...('connectionId' in space.location && space.location.connectionId
+      ? { connectionId: space.location.connectionId }
+      : {}),
     createdAt: at,
     expiresAt: new Date(at.getTime() + DAY_MS),
   }

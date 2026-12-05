@@ -30,6 +30,7 @@ import type {
 import type { BotReactionsPreference, ReactionCapabilities } from './reactions/contract'
 import type { VoiceCapabilities, VoiceKey, VoiceProvider } from './voice/contract'
 import type { RealtimeOptions } from './voice/realtime-contract'
+import type { SpeechChoice, SpeechVoiceOffer } from './voice/speech-voices'
 
 /** The bridge calls Mexerica adds to the Desktop window API. */
 export type MexericaWindowApi = {
@@ -62,11 +63,38 @@ export type MexericaWindowApi = {
   mexericaSaveVoiceKey(provider: VoiceProvider, key: string): Promise<VoiceKey>
   mexericaTestVoiceKey(provider: VoiceProvider): Promise<VoiceKey>
   mexericaRemoveVoiceKey(provider: VoiceProvider): Promise<void>
+  /** With a choice, reads in that model and voice without saving it, as the preview does. */
   mexericaSpeak(
     requestId: string,
     provider: VoiceProvider,
     text: string,
+    choice?: SpeechChoice,
   ): Promise<{ type: string; audio: Uint8Array<ArrayBuffer> }>
+  mexericaSpeechVoices(): Promise<Partial<Record<VoiceProvider, SpeechVoiceOffer>>>
+  mexericaSaveSpeechVoice(provider: VoiceProvider, choice: SpeechChoice): Promise<SpeechChoice>
+  /** Refused when `account` is no longer the signed-in one: a take never goes out under another. */
+  mexericaTranscribe(
+    account: string,
+    provider: VoiceProvider,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ): Promise<{ text: string; language: string | null }>
+  /** The server's own dictation, under `account` only, with the AI sharing notice and no redirect. */
+  mexericaTranscribeOnServer(
+    account: string,
+    teamId: string,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ): Promise<{ text: string; language: string | null }>
+  /** Nuphos' own dictation request on plain HTTP, refused when `account` is no longer signed in. */
+  mexericaTranscribeAsNuphos(
+    account: string,
+    teamId: string,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ): Promise<{ text: string; language: string | null }>
+  /** `<user>@<server>` of the signed-in account, which a take is sent under. */
+  mexericaDictationAccount(): Promise<{ account: string; safe: boolean } | null>
   mexericaStopSpeaking(requestId: string): Promise<void>
   mexericaReadingStarted(): Promise<void>
   mexericaLiveCallOptions(provider: VoiceProvider): Promise<RealtimeOptions>

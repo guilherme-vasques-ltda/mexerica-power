@@ -6,6 +6,8 @@ import { LiveCallSetting } from './LiveCallSetting'
 import { ReadAloudSetting } from './ReadAloudSetting'
 import { useSavedVoiceKeys, useVoiceCapabilities, useVoiceKeys } from './use-voice'
 import { SavedVoiceKeys, VoiceKeys } from './VoiceKeys'
+import { currentVoiceToTextAccount, pickedVoiceProvider, savedVoiceToText } from './voice-to-text'
+import { VoiceToTextSetting } from './VoiceToTextSetting'
 
 const minutes = (seconds: number) => Math.max(1, Math.floor(seconds / 60))
 
@@ -22,14 +24,27 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
     />
   )
 
-  if (!voice) return removable
+  const picked = savedVoiceToText(currentVoiceToTextAccount(userId))
+  // A provider picked earlier keeps the choice reachable, so the person can go back to standard
+  // dictation even where the server no longer offers voice to text.
+  const pickedProvider = pickedVoiceProvider(picked)
+
+  if (!voice)
+    return pickedProvider ? (
+      <div>
+        <VoiceToTextSetting userId={userId} voice={null} keys={undefined} />
+        {removable}
+      </div>
+    ) : (
+      removable
+    )
 
   return (
     <div>
       <SectionHeader
         title={t('Voice')}
         description={t(
-          'Talk with your Bots and hear their replies. Audio goes straight from this device to the voice provider and is never stored by Mexerica; only the text joins the conversation.',
+          'Talk with your Bots and hear their replies. In a call, audio goes straight from this device to the voice provider; dictation and read aloud with your key pass through this server, which keeps nothing. Mexerica never stores the audio; only the text joins the conversation.',
         )}
       />
       <p className="text-[12px] text-tertiary">
@@ -46,7 +61,15 @@ export function VoiceSettingsSection({ userId }: { userId: string }) {
         </p>
       )}
       <LiveCallSetting userId={userId} voice={voice} keys={keys} />
-      <ReadAloudSetting userId={userId} providers={voice.tts} keys={keys} />
+      <ReadAloudSetting
+        userId={userId}
+        providers={voice.tts}
+        choices={voice.speechVoices}
+        keys={keys}
+      />
+      {(voice.stt.length > 0 || pickedProvider) && (
+        <VoiceToTextSetting userId={userId} voice={voice} keys={keys} />
+      )}
       <VoiceKeys userId={userId} providers={voice.keys} />
       {removable}
     </div>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="mexerica_voice_model">Model</string>
+    <string name="mexerica_voice_voice">Voice</string>
+    <string name="mexerica_voice_preview">Listen to a preview</string>
+    <string name="mexerica_voice_preview_stop">Stop preview</string>
+    <string name="mexerica_voice_preview_text">Hi! This is the voice that will read the replies to you.</string>
+    <string name="mexerica_voice_choice_failed">Could not save the voice</string>
+    <string name="mexerica_voice_choices_failed">Could not load the voices</string>
+    <string name="mexerica_voice_choices_retry">Try again</string>
+    <string name="mexerica_voice_preview_failed">Could not play the preview</string>
+</resources>

@@ -6,19 +6,30 @@ import { createMiddleware } from 'hono/factory'
 import { config } from '@/config'
 import { decryptLinearSecret, encryptLinearSecret } from '@/lib/byos/secrets'
 import { AppError } from '@/lib/errors'
-import { AI_CONSENT_VERSION, readAIConsent, shownConsentVersion } from '@/lib/identity/ai-consent'
 import { requireAuth } from '@/middleware/auth/core'
 
 import { VOICE_IMPLEMENTED, voiceCapabilities } from './capabilities'
+import { requireVoiceConsent, savedConsent } from './consent'
 import { accountDeletionPending, deleteAllVoiceKeys, mongoVoiceKeyStore } from './key-store'
 import { canSeal, checkVoiceKey, voiceKeyText, voiceKeyView, voiceProvider } from './keys'
 import { openProviderSocket } from './provider-socket'
 import { mountRealtimeRoutes } from './realtime-routes'
-import { speechText, synthesize } from './speech'
+import { SPEECH_MAX_AUDIO_BYTES, speechText, synthesize } from './speech'
+import { mongoSpeechChoiceStore, speechChoiceFor, speechVoiceRoutes } from './speech-voices'
+import { transcribe } from './transcription'
+import {
+  recordingChecked,
+  recordingOf,
+  transcriptionBodyLimit,
+  transcriptionQuotaFor,
+  transcriptionPrompt,
+} from './transcription-upload'
 
 import type { VoiceProvider } from './capabilities'
+import type { VoiceConsent } from './consent'
 import type { Upstream, VoiceKeySealer, VoiceKeyStore } from './keys'
 import type { OpenProviderSocket } from './provider-socket'
+import type { SpeechChoiceStore } from './speech-voices'
 import type { MexericaVoiceSettings } from '@/config/mexerica-voice'
 import type { AuthVariables } from '@/middleware/auth'
 
@@ -46,32 +57,13 @@ export const requireKeyOwner = createMiddleware<{ Variables: AuthVariables }>(as
   await next()
 })
 
-/** Whether the person agreed to the AI data sharing notice their client shows, or the first one. */
-export type VoiceConsent = (userId: string, sent: string | undefined) => Promise<boolean>
-
-const savedConsent: VoiceConsent = async (userId, sent) =>
-  (await readAIConsent(userId, shownConsentVersion(sent) ?? AI_CONSENT_VERSION)).accepted
-
-/** Voice sends what people say and read to AI providers, so it needs the AI sharing consent
- * on every request, even from a client that does not send the notice it shows. */
-const requireVoiceConsent = (consented: VoiceConsent) =>
-  createMiddleware<{ Variables: AuthVariables }>(async (c, next) => {
-    if (!(await consented(c.get('userId'), c.req.header('x-nuphos-ai-consent-version')))) {
-      throw new AppError(
-        403,
-        'ai_consent_required',
-        'Confirm your AI sharing choice before using voice',
-      )
-    }
-    await next()
-  })
-
 export type VoiceRouteDeps = {
   store: VoiceKeyStore
+  /** Each person's read-aloud model and voice per provider. */
+  choices: SpeechChoiceStore
   /** The same sealer and key as the personal Google and Linear credentials. */
   sealer: VoiceKeySealer
   upstream: Upstream
-  /** Live voice is spoken over the provider's socket, opened with the person's key. */
   openProviderSocket: OpenProviderSocket
   now: () => Date
   consented: VoiceConsent
@@ -84,10 +76,13 @@ export type VoiceRouteDeps = {
 export const VOICE_KEY_CHECKS_PER_HOUR = 30
 /** Read-aloud requests one person may send per hour, each billed to their own key. */
 export const VOICE_SPEECH_PER_HOUR = 300
+/** Dictations one person may send to a provider per hour. */
+export const VOICE_TRANSCRIPTIONS_PER_HOUR = 300
 const HOUR_MS = 60 * 60 * 1000
 
 const defaultDeps = (): VoiceRouteDeps => ({
   store: mongoVoiceKeyStore(),
+  choices: mongoSpeechChoiceStore(),
   sealer: { seal: encryptLinearSecret, open: decryptLinearSecret },
   upstream: fetch,
   openProviderSocket,
@@ -152,15 +147,24 @@ export function createMexericaVoiceRoutes(
   app.use('/keys/*', refuseWhileDeleting)
   app.use('/speech', refuseWhileDeleting)
   app.use('/realtime/*', refuseWhileDeleting)
+  app.use('/speech/*', refuseWhileDeleting)
+  app.use('/transcription', refuseWhileDeleting)
 
-  app.get('/capabilities', (c) => {
-    const voice = voiceCapabilities(
+  const offer = () =>
+    voiceCapabilities(
       settings,
       canSeal(deps.sealer) ? VOICE_IMPLEMENTED : { ...VOICE_IMPLEMENTED, keys: [] },
     )
 
+  app.get('/capabilities', (c) => {
+    const voice = offer()
+
     return c.json(voice ? { voice } : {})
   })
+  app.route(
+    '/speech/voices',
+    speechVoiceRoutes(() => offer()?.speechVoices ?? [], providerOf, deps.choices),
+  )
 
   app.put('/keys/:provider', requireEnabled, async (c) => {
     const userId = c.get('userId')
@@ -216,10 +220,7 @@ export function createMexericaVoiceRoutes(
   app.post('/speech', requireEnabled, async (c) => {
     if (!settings.tts) throw new AppError(404, 'not_found', 'Read aloud is not available')
     const userId = c.get('userId')
-    const body = (await c.req.json().catch(() => null)) as {
-      provider?: unknown
-      text?: unknown
-    } | null
+    const body = (await c.req.json().catch(() => null)) as Record<string, unknown> | null
     const provider = providerOf(typeof body?.provider === 'string' ? body.provider : '')
     const text = speechText(body?.text)
     const stored = await deps.store.get(userId, provider)
@@ -227,6 +228,8 @@ export function createMexericaVoiceRoutes(
     if (stored?.status !== 'ok') {
       throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
     }
+    const choice = await speechChoiceFor(deps.choices, userId, provider, body)
+
     if (!(await deps.store.reserve(`speech:${userId}`, VOICE_SPEECH_PER_HOUR, HOUR_MS))) {
       throw new AppError(
         429,
@@ -240,6 +243,8 @@ export function createMexericaVoiceRoutes(
       text,
       deps.upstream,
       c.req.raw.signal,
+      SPEECH_MAX_AUDIO_BYTES,
+      choice,
     ).catch(async (error: unknown) => {
       if ((error as { code?: unknown }).code === 'voice_key_invalid') {
         await deps.store.mark(userId, provider, stored.revision, 'invalid', deps.now())
@@ -251,6 +256,45 @@ export function createMexericaVoiceRoutes(
   })
 
   mountRealtimeRoutes(app, settings, deps)
+  const transcriptionQuota = transcriptionQuotaFor(settings.stt, (userId) =>
+    deps.store.reserve(`transcription:${userId}`, VOICE_TRANSCRIPTIONS_PER_HOUR, HOUR_MS),
+  )
+
+  app.post(
+    '/transcription',
+    requireEnabled,
+    transcriptionQuota,
+    transcriptionBodyLimit,
+    async (c) => {
+      const userId = c.get('userId')
+      const body = await c.req.parseBody().catch(() => {
+        throw new AppError(400, 'invalid_input', 'A recording is required')
+      })
+      const provider = providerOf(typeof body.provider === 'string' ? body.provider : '')
+      const checked = recordingChecked(body.file, provider)
+      const stored = await deps.store.get(userId, provider)
+
+      if (stored?.status !== 'ok') {
+        throw new AppError(409, 'voice_key_missing', 'Save a working key for this provider first')
+      }
+      const audio = await recordingOf(checked.file, provider)
+      const transcript = await transcribe(
+        provider,
+        deps.sealer.open(stored.secret),
+        audio,
+        deps.upstream,
+        transcriptionPrompt(body.prompt),
+        c.req.raw.signal,
+      ).catch(async (error: unknown) => {
+        if ((error as { code?: unknown }).code === 'voice_key_invalid') {
+          await deps.store.mark(userId, provider, stored.revision, 'invalid', deps.now())
+        }
+        throw error
+      })
+
+      return c.json(transcript)
+    },
+  )
 
   return app
 }

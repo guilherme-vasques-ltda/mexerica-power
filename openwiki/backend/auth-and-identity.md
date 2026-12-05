@@ -43,11 +43,11 @@ runtimes all belong to one.
 Every authenticated request carries `Authorization: Bearer <token>`.
 `requireAuth` (`middleware/auth/core.ts`) recognises three kinds:
 
-| Token | Shape | Issued by | Lifetime | Notes |
-| --- | --- | --- | --- | --- |
-| Sign-in session | opaque, prefix `nus_` | any sign-in | 14 days idle, 30 days absolute | one row per sign-in in `user_sessions`; only the SHA-256 is stored; signing out deletes the row (`lib/identity/sessions.ts`) |
-| CLI / bot token | opaque, prefix `nup_` | device login or `POST /auth/cli-tokens` | `personal`: lapses when unused; `agent`: until revoked | stored hashed in `cli_tokens`; listable and revocable (`lib/identity/cli-tokens.ts`) |
-| Agent-run token | HS256 JWT, `aud: nuphos` | the backend, for a running turn | ≤ 24 h | signed with `NUPHOS_JWT_SECRET` (`lib/identity/token.ts`); never given to a sign-in |
+| Token           | Shape                    | Issued by                               | Lifetime                                               | Notes                                                                                                                        |
+| --------------- | ------------------------ | --------------------------------------- | ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------- |
+| Sign-in session | opaque, prefix `nus_`    | any sign-in                             | 14 days idle, 30 days absolute                         | one row per sign-in in `user_sessions`; only the SHA-256 is stored; signing out deletes the row (`lib/identity/sessions.ts`) |
+| CLI / bot token | opaque, prefix `nup_`    | device login or `POST /auth/cli-tokens` | `personal`: lapses when unused; `agent`: until revoked | stored hashed in `cli_tokens`; listable and revocable (`lib/identity/cli-tokens.ts`)                                         |
+| Agent-run token | HS256 JWT, `aud: nuphos` | the backend, for a running turn         | ≤ 24 h                                                 | signed with `NUPHOS_JWT_SECRET` (`lib/identity/token.ts`); never given to a sign-in                                          |
 
 `authenticateToken` (`lib/identity/auth.ts`) checks a session first, then the
 JWT; the user is loaded with the credential's issue time so a password reset

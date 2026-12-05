@@ -16,12 +16,23 @@ import {
   unknownVoiceFailure,
   voiceOriginIsSafe,
 } from '../../src/mexerica/voice/contract.ts'
+import { parseSpeechChoice, parseSpeechVoices } from '../../src/mexerica/voice/speech-voices.ts'
 import { accountSignal, signedIn, stillCurrent } from '../account-request.ts'
 import { buildAtlasError } from '../atlas/error.ts'
+import { voiceTranscribe } from '../atlas/voice.ts'
 import { AI_CONSENT_VERSION } from '../auth/ai-consent.ts'
 import { CLIENT_VERSION_HEADER, CLIENT_VERSION_VALUE } from '../client-version.ts'
 
+import { INSECURE_SERVER, VOICE_ERRORS } from './voice-errors.ts'
+import {
+  dictationAccount,
+  transcribeAsNuphos,
+  transcribeOnServer,
+  transcribeWithProvider,
+} from './voice-transcription.ts'
+
 import type { VoiceProvider } from '../../src/mexerica/voice/contract.ts'
+import type { SpeechChoice } from '../../src/mexerica/voice/speech-voices.ts'
 import type { IpcMainInvokeEvent } from 'electron'
 
 /** Read by status, not by body, so a server without voice behind any proxy leaves it hidden. */
@@ -56,29 +67,7 @@ export async function readVoiceCapabilities() {
 
 const keyPath = (provider: VoiceProvider) => `/mexerica-voice/keys/${encodeURIComponent(provider)}`
 
-export const INSECURE_SERVER =
-  'Voice needs a server with HTTPS. This server uses plain HTTP, so voice is off here to keep your keys and messages private.'
-
 const AUDIO_TOO_LARGE = 'The audio for this text was too large to play'
-
-/** The only answers passed to the window; anything else from the server or a proxy is dropped,
- * since a body that echoed the request would carry the key. */
-const VOICE_ERRORS: Record<string, string> = {
-  ai_consent_required: 'Confirm your AI sharing choice before using voice',
-  account_deletion_pending: 'This account is being deleted',
-  not_found: 'Voice is not available on this server',
-  voice_key_missing: 'No key saved for this provider',
-  voice_key_invalid: 'The provider did not accept this key',
-  voice_key_malformed: 'This does not look like an API key',
-  voice_key_checks_limited: 'Too many key checks; try again later',
-  voice_provider_limited: 'The provider is limiting requests; wait a few minutes and try again',
-  voice_provider_unreachable: 'Could not reach the voice provider',
-  voice_speech_limited: 'Too many read-aloud requests; try again later',
-  voice_calls_limited: 'Too many calls in the last hour; try again later',
-  voice_model_unavailable: 'This model is not available for calls with your key',
-  voice_voice_unavailable: 'This voice is not available',
-  voice_no_realtime_model: 'Your key has no model for calls',
-}
 
 /** The error a refused voice request shows: only a known code, never the body. */
 export function voiceErrorFor(status: number, answer: unknown) {
@@ -149,11 +138,33 @@ export const voiceKeys = {
   },
 }
 
+/** The models and voices each provider offers to read aloud, and the one the person picked. */
+export const speechVoices = {
+  list: async () =>
+    parseSpeechVoices(await voiceRequest('GET', '/mexerica-voice/speech/voices', undefined, 200)),
+  save: async (provider: VoiceProvider, choice: SpeechChoice) =>
+    parseSpeechChoice(
+      (
+        (await voiceRequest(
+          'PUT',
+          `/mexerica-voice/speech/voices/${encodeURIComponent(provider)}`,
+          { model: choice.model, voice: choice.voice },
+          200,
+        )) as { chosen?: unknown } | null
+      )?.chosen,
+    ),
+}
+
 /**
  * The audio of `text` in the provider's voice, made with the person's own key on the server and
  * handed straight back. Nothing is kept here either; the window plays it from memory.
  */
-export async function speakWithProvider(provider: VoiceProvider, text: string, stop?: AbortSignal) {
+export async function speakWithProvider(
+  provider: VoiceProvider,
+  text: string,
+  stop?: AbortSignal,
+  choice?: SpeechChoice,
+) {
   const account = await signedIn()
 
   if (!voiceOriginIsSafe(account.api))
@@ -167,7 +178,10 @@ export async function speakWithProvider(provider: VoiceProvider, text: string, s
       [CLIENT_VERSION_HEADER]: CLIENT_VERSION_VALUE,
       'x-nuphos-ai-consent-version': AI_CONSENT_VERSION,
     },
-    body: JSON.stringify({ provider, text }),
+    // A preview sends the choice it plays; a reply is read with the saved one.
+    body: JSON.stringify(
+      choice ? { provider, text, model: choice.model, voice: choice.voice } : { provider, text },
+    ),
     // The text of the conversation goes to this server only, never to where it redirects.
     redirect: 'error',
     signal: stop ? AbortSignal.any([timeout, stop]) : timeout,
@@ -206,12 +220,17 @@ export async function speakWithProvider(provider: VoiceProvider, text: string, s
 /** Readings still waiting for audio, so Stop reaches the request and the server stops asking the provider. */
 const speaking = new Map<string, AbortController>()
 
-async function speakFor(requestId: string, provider: VoiceProvider, text: string) {
+async function speakFor(
+  requestId: string,
+  provider: VoiceProvider,
+  text: string,
+  choice?: SpeechChoice,
+) {
   const stop = new AbortController()
 
   speaking.set(requestId, stop)
   try {
-    return await speakWithProvider(provider, text, stop.signal)
+    return await speakWithProvider(provider, text, stop.signal, choice)
   } finally {
     speaking.delete(requestId)
   }
@@ -225,8 +244,38 @@ export const voiceChannels = {
     voiceKeys.save(provider, key),
   'mexerica:testVoiceKey': (_e: unknown, provider: VoiceProvider) => voiceKeys.test(provider),
   'mexerica:removeVoiceKey': (_e: unknown, provider: VoiceProvider) => voiceKeys.remove(provider),
-  'mexerica:speak': (_e: unknown, requestId: string, provider: VoiceProvider, text: string) =>
-    speakFor(requestId, provider, text),
+  'mexerica:speak': (
+    _e: unknown,
+    requestId: string,
+    provider: VoiceProvider,
+    text: string,
+    choice?: SpeechChoice,
+  ) => speakFor(requestId, provider, text, choice),
+  'mexerica:speechVoices': () => speechVoices.list(),
+  'mexerica:saveSpeechVoice': (_e: unknown, provider: VoiceProvider, choice: SpeechChoice) =>
+    speechVoices.save(provider, choice),
+  'mexerica:transcribe': (
+    _e: unknown,
+    account: string,
+    provider: VoiceProvider,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ) => transcribeWithProvider(account, provider, file, prompt),
+  'mexerica:transcribeOnServer': (
+    _e: unknown,
+    account: string,
+    teamId: string,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ) => transcribeOnServer(account, teamId, file, prompt),
+  'mexerica:transcribeAsNuphos': (
+    _e: unknown,
+    account: string,
+    teamId: string,
+    file: { filename: string; bytes: Uint8Array; contentType?: string },
+    prompt?: string,
+  ) => transcribeAsNuphos(account, () => voiceTranscribe(teamId, file, prompt)),
+  'mexerica:dictationAccount': () => dictationAccount(),
   'mexerica:stopSpeaking': (_e: unknown, requestId: string) => {
     speaking.get(requestId)?.abort()
   },

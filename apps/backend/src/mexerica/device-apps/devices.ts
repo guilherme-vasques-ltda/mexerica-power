@@ -1,8 +1,11 @@
-// Which of a person's devices can host device apps: only their own computer signed in as them.
-// A Box, a computer joined with a token or another person's device never can. The iPhone joins
-// in its own change, through its own registration.
+// Which of a person's devices can host device apps: only their own computer signed in as them,
+// and the iPhones they registered from the app. A Box, a computer joined with a token or another
+// person's device never can. An iPhone is listed here only: it is never a computer or a runtime.
 import { listAgentDevicesForUser } from '@/lib/agent/devices/store'
 
+import { mongoDeviceAppInstallationStore } from './installations'
+
+import type { DeviceAppInstallation } from './installations'
 import type { DeviceAppPlatform } from './types'
 import type { AgentDevice } from '@/lib/agent/devices/store'
 
@@ -19,10 +22,18 @@ export function deviceAppPlatform(
 export async function deviceAppHosts(
   userId: string,
   list: (userId: string) => Promise<AgentDevice[]> = listAgentDevicesForUser,
+  iphones: (userId: string) => Promise<DeviceAppInstallation[]> = (id) =>
+    mongoDeviceAppInstallationStore().list(id),
 ): Promise<DeviceAppHost[]> {
-  return (await list(userId)).flatMap((device) => {
+  const [devices, installs] = await Promise.all([list(userId), iphones(userId)])
+  const computers = devices.flatMap((device) => {
     const platform = device.userId === userId ? deviceAppPlatform(device) : null
 
     return platform ? [{ deviceId: device.deviceId, label: device.label, platform }] : []
   })
+  const phones = installs
+    .filter((install) => install.userId === userId)
+    .map((install) => ({ deviceId: install._id, label: install.label, platform: install.platform }))
+
+  return [...computers, ...phones]
 }
